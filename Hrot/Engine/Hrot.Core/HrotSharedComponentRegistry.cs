@@ -298,6 +298,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Combat.ScoringTarget>();                  // ⭐ B-3 - the tag a scoring-face prop gets at creation
         world.RegisterComponent<Fdp.Toolkit.Combat.AimedShot>();                      // ⭐ B-3 - the per-shot record (one entity per round fired at or striking a face; recorded)
         world.RegisterComponent<Fdp.Toolkit.Combat.EngagementFigure>();                 // ⭐ E-2 (CE-4809; marksmanship §23 EE-1) - when the lane's trainee first saw a figure (stamped once, recorded)
+        world.RegisterComponent<Fdp.Toolkit.Combat.MuzzleSweep>();                    // ⭐ CE-4810 G-4b (marksmanship §28 G4b-4) - on the trainee: the seconds his bore swept a friendly (brain-local, recorded)
         world.RegisterComponent<Fdp.Toolkit.Combat.FigureScoring>();                  // ⭐ E-1 (CE-4809; marksmanship §22 EF-5) - the points a hit on a figure scores by part class (authored in a scenario)
         world.RegisterComponent<Fdp.Toolkit.Combat.TargetMechanism>();                // ⭐ B-4 (CE-4802) - a pop-up target's schedule and state (authored in a scenario, recorded)
         world.RegisterManagedComponent<Fdp.Toolkit.Combat.CourseDefinition>();        // ⭐ CH-2 (CE-4803) - a course's schedule (authored in the course macro, set once)

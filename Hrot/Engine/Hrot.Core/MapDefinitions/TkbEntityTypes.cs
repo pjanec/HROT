@@ -161,6 +161,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ SD-S7 R-1 (CE-4783; devices §3.13g D-185) — the RIFLE device: a trainee's personal weapon aimed and fired by his own hands (the crosshair weapon mode, or a
         /// replica later). ⭐ 649 — free in the 640–659 device block (training E-3's "rifle 650" was stale: 650 is the driver device).</summary>
         public const long Device_Rifle = 649;
+        /// <summary>⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT device (one Axis, one named output <c>HeartRate</c>; Real or Fake by its params). 651 measured free on every lane 2026-12-05 (origin/backend, ui, behaviors, coordinator).</summary>
+        public const long Device_HeartRateBelt = 651;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;

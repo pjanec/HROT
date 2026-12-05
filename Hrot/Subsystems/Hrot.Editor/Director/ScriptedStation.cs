@@ -77,6 +77,7 @@ namespace Hrot.Editor.Director
         // ⭐ SD-S5e (do: body) — the BODY's control frames (the host's POST /entities/{id}/control service): sent only once a body row ran, and only on change
         private readonly Func<int, OperatorControlFrameEvent, string?>? _control;
         private bool _drivesBody;
+        private bool _run;             // ⭐ CE-4810 G-4b — the body RUNS (Gait 0) instead of walking (Gait 1)
         private int _walkTo;           // walk to this unit (network id) …
         private Vector3? _walkPoint;   // … or to this point
         private uint _bodySeq;
@@ -119,6 +120,7 @@ namespace Hrot.Editor.Director
             if (_body == 0) return "no unit is possessed at this station (do: possess first)";
             if (_control is null) return "this host cannot drive the body (no control service)";
             if (_world() is not { } w) return "no world";
+            if (action.Run is { } run && run != _run) { _run = run; _sentBody = (float.NaN, float.NaN, 0); }   // the gait is part of the frame: a change sends it again
             if (action.WalkTo is { } to)
             {
                 int id = IdOf(w, to);
@@ -163,7 +165,7 @@ namespace Hrot.Editor.Director
             _sentBody = (forward, yaw, _useSeq);
             return _control!(_body, new OperatorControlFrameEvent
             {
-                Seq = ++_bodySeq, Forward = forward, Yaw = yaw, Gait = 1,
+                Seq = ++_bodySeq, Forward = forward, Yaw = yaw, Gait = _run ? (byte)0 : (byte)1,
                 UseSeq = _useSeq, UseVerb = 0, UseTarget = _useTarget,
             });
         }
@@ -215,7 +217,7 @@ namespace Hrot.Editor.Director
             if (why != null) return why;
             _body = networkId;
             _bound = 0; _handles.Clear();
-            _drivesBody = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
+            _drivesBody = false; _run = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
             return null;
         }
 
@@ -229,7 +231,7 @@ namespace Hrot.Editor.Director
         {
             _body = networkId;
             _bound = 0; _handles.Clear();
-            _drivesBody = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
+            _drivesBody = false; _run = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
         }
 
         public string? View(long deviceNetworkId)

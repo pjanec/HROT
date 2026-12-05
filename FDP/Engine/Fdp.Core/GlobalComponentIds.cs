@@ -417,6 +417,10 @@ namespace Fdp.Core
         /// Brain group, replicated (<c>dtLethalitySettings</c>, 268). Id measured FREE 2026-12-05 by <c>ComponentIdCatalogueTests</c> (95: only an <c>Fdp.ModuleHost.Tests</c> fixture uses it).</summary>
         public const int LethalitySettings       = 95;
 
+        /// <summary><c>MuzzleSweep</c> — ⭐ CE-4810 G-4b (marksmanship §28 G4b-4): on the TRAINEE, how long (and how many times) his rifle's bore line has swept a FRIENDLY man (within 0.5 m of his torso centre, within 50 m). Unmanaged, recorded,
+        /// brain-local (written by the one serial <c>EngagementFigureSystem</c>; never replicated). Id 96 measured FREE 2026-12-05 (origin/backend, ui, behaviors, coordinator).</summary>
+        public const int MuzzleSweep             = 96;
+
         /// <summary><c>RamOrder</c> — ⭐ CE-4622 K-2 (DESIGN_Checkpoint_And_Ramming.md RM-2, §5a): a hull's "I am ramming this" (the target, or a crowd): its
         /// avoidance skips the target, its breach gate lets it break a weak barrier. Unmanaged, recorded; Brain group, replicated (<c>dtRamOrder</c>, 196).
         /// ⚠ 126 fixed by the coordinator (127 taken by CheckpointWatch; 128 RELEASED to the air lane — MissileDefenceState, R-4285).</summary>

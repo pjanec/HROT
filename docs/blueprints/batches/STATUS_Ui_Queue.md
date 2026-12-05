@@ -82,6 +82,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ▶ `2026-12-05` 02:20 — **FC-S1 reported (backend `32bc8ba617`), merged at `d96917dd3a`; CE-4825 BUILDING** (worker task 35, per §7a). F7-3 done by ui: the grading rules lifted to `Fdp.Toolkits` `Combat/FireControlRules.cs`, `EngagementMeasures.cs` routed to it (cross-lane, backend's file). New gap F7-7: the target's kind and plane size are not recorded ⇒ NOTE_Ui_To_Backend_FireControl_Debrief_Needs_Kind_Plane_Path.md (③ + ① the path, still open). Interim per F7-4 / F7-7.
 
 ✅ **CE-4825 BUILT `2026-12-05`** — `00979492b8` + `7250e5c7a5` (two fidelity rounds); REPORT_Ui_Fire_Control_Debrief.md. U-2's recorded-run proof waits on FC-S3 (CE-4826, coordinator); paths / kind / plane wait on backend (NOTE ① ③). Filed CE-6514. Open of mine: CE-6514, CE-6512, CE-6511. **Queue: idle — waiting for a handoff.**
+
+▶ `2026-12-05` 09:15 — NOTE_Coordinator_To_UI_Fire_Control_Gaps_Go_To_Behaviors.md read: the kind / plane / path record gaps are behaviors' V-4 (CE-4828); ui switches the debrief (F7-4 / F7-7) when behaviors' NOTE with the field names arrives. **Queue: idle — waiting for that NOTE or a handoff.**
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
