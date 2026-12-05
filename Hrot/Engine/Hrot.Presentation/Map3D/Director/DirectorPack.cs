@@ -30,7 +30,7 @@ namespace Hrot.UI.Common.Map3D.Director
     /// (<see cref="RoutingFrameSink"/>). ⚠ A host that HAS a node context must pass its <c>HrotNodeContext.LinkedClients</c> (the silent-default rule), late-bound (the node may be rebuilt); null = the map only.</param>
     /// <param name="Recordings">⭐ CE-1391 (§11u "as built: CE-1391") — the host's ONE recording opener (the Replay Browser's <c>IReplayBrowserControl</c>, the one
     /// <c>POST /replay</c> ends in): the render queue opens a job's recording and the runner a reel item's through it — with or without a debug HTTP host. Null = this
-    /// host opens no recordings (the editor): such a job fails, such a reel is refused.</param>
+    /// host opens no recordings (a live run; the editor opens them, CE-11023): such a job fails, such a reel is refused.</param>
     public sealed record DirectorPackHost(
         IDirectorHost Host,
         Func<WindowManager?> Wm,

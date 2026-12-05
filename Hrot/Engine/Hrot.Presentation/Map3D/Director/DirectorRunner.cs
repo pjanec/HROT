@@ -321,7 +321,8 @@ namespace Hrot.UI.Common.Map3D.Director
             if (t0 is { } start && _clock != null)   // ⭐ CE-4045 H3 — the steps "retired" are counted from the new clock, as SeekSource does
             {
                 _t0 = start;
-                _issued = _retiredSeen = (long)Math.Round(Rel / _clock.StepSeconds);
+                if (_host.SeekPending) BeginSeekWait(rebaseNextFrame: false);   // ⭐ CE-11091 — the seek has not landed: Rel is not the source's yet
+                else _issued = _retiredSeen = (long)Math.Round(Rel / _clock.StepSeconds);
             }
             Phase = DirectorPhase.Playing;
             _clock?.Start(_host.WallNow);
@@ -559,6 +560,7 @@ namespace Hrot.UI.Common.Map3D.Director
             _loopRefused = false;
             _film = FilmTimeMap.Identity; _seg = -1; _filmOver = false; _fastForwarding = false; _gapCard = false; _skippedBack.Clear();
             _seekStepDue = false;   // ⭐ CE-4127 — a step owed by the last item is not this one's
+            _seekWait = _seekRebase = _seekJudge = false;   // ⭐ CE-11091
             _subs = Array.Empty<Subtitle>(); _subNow = null;
             _views = Array.Empty<ViewChange>(); _viewNow = null; _graphics = Array.Empty<FilmGraphic>(); _graphicsNow = Array.Empty<GraphicFrame>();
             _ext?.Reset();
@@ -854,9 +856,62 @@ namespace Hrot.UI.Common.Map3D.Director
         private void SeekSource(double rel)
         {
             _host.Seek(_t0 + rel);
+            // ⭐ CE-11091 — a source that seeks THROUGH THE CLUSTER (the editor's review) lands a few frames later: until then Rel is the OLD position, so the
+            //   rebase waits (TickPlaying completes it). ⭐ A host whose seek lands at once (SeekPending false) rebases here, byte-identical to before.
+            if (_host.SeekPending) { BeginSeekWait(rebaseNextFrame: true); return; }
+            RebaseOnSource(true);
+        }
+
+        private void RebaseOnSource(bool nextFrame)
+        {
             _issued = _retiredSeen = (long)Math.Round(Rel / _clock!.StepSeconds);
             _clock.Start(_host.WallNow);
-            _nextFrameAt = Rel;   // ⭐ P2b — a capture's next frame is due HERE (a replay seeks back past it)
+            if (nextFrame) _nextFrameAt = Rel;   // ⭐ P2b — a capture's next frame is due HERE (a replay seeks back past it)
+        }
+
+        // ⭐ CE-11091 — a seek asked and not landed (IDirectorHost.SeekPending): the runner neither steps, frames nor judges the source until it has
+        private bool _seekWait, _seekRebase, _seekRebaseNextFrame, _seekJudge;
+        private double _seekWaitSince;
+        private int _seekWaitFrames;
+
+        /// <summary>How long (wall seconds) / how many frames a seek may stay pending before the item fails (the stills' wait budget).</summary>
+        public const double SeekLandSeconds = 5d;
+        public const int SeekLandFrames = DirectorStills.WaitFrames;
+
+        private void BeginSeekWait(bool rebaseNextFrame)
+        {
+            _seekWait = true; _seekRebase = true; _seekRebaseNextFrame = rebaseNextFrame;
+            _seekWaitSince = _host.WallNow; _seekWaitFrames = 0;
+        }
+
+        /// <summary>⭐ CE-11091 — true while this tick must do nothing for a seek in flight; on landing, completes the owed rebase / "did it move" judgement.</summary>
+        private bool AwaitingSeek()
+        {
+            if (!_seekWait && !_seekJudge) return false;
+            if (_host.SeekPending)
+            {
+                if (++_seekWaitFrames > SeekLandFrames || _host.WallNow - _seekWaitSince > SeekLandSeconds)
+                {
+                    _seekWait = _seekRebase = _seekJudge = false;
+                    _seekStepDue = false;
+                    Fail($"the source's seek did not land in {SeekLandSeconds:0} s / {SeekLandFrames} frames (at {Rel:0.###} s)");
+                }
+                return true;
+            }
+            if (_seekRebase) { _seekRebase = false; RebaseOnSource(_seekRebaseNextFrame); }
+            _seekWait = false;
+            if (_seekJudge)
+            {
+                _seekJudge = false;
+                // ⭐ CE-1303 P2a — a seekable source whose step did not move it has ENDED (judged here once the step's seek has landed)
+                if (Rel <= _seekStepFrom + 1e-9)
+                {
+                    Report.Problems.Add($"the source ends at {_seekStepFrom:0.###} s, before the take does ({_timeline!.End:0.###} s)");
+                    FinishItem();
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void Replan()
@@ -915,13 +970,14 @@ namespace Hrot.UI.Common.Map3D.Director
                 if (next >= _film.Segments.Count) { _filmOver = true; return; }
                 var n = _film.Segments[next];
                 _seg = next;
-                if (_host.CanSeek && Math.Abs(n.From - rel) > step + 1e-9) { SeekSource(n.From); rel = Rel; }   // a cut: forward over a gap, or back (a replay)
+                if (_host.CanSeek && Math.Abs(n.From - rel) > step + 1e-9) { SeekSource(n.From); if (_seekWait) return; rel = Rel; }   // a cut: forward over a gap, or back (a replay)
                 ApplyRate();
             }
         }
 
         private void TickPlaying()
         {
+            if (AwaitingSeek()) return;   // ⭐ CE-11091 — no step, no frame, no judgement while a seek is in flight
             // ⭐ CE-4127 — on a SEEKING host the step of the last frame is taken HERE, at the start of the next one: a recording moves at once
             //   when stepped, and the map draws AFTER this tick — stepped at the end, every picture showed the world one step past the moment its
             //   camera, subtitle and graphics were framed for (the body jumped against an over-the-shoulder camera whenever the step crossed one of
@@ -930,6 +986,7 @@ namespace Hrot.UI.Common.Map3D.Director
             {
                 _seekStepDue = false;
                 StepOnce(_seekStepPaced);
+                if (_host.SeekPending) { _seekWait = _seekJudge = true; _seekWaitSince = _host.WallNow; _seekWaitFrames = 0; return; }   // ⭐ CE-11091 — judged on landing
                 // ⭐ CE-1303 P2a — a seekable source that did not move has ENDED (a take longer than its recording): the item ends there, said in
                 //   the report — ⛔ not a run that waits forever on a clock that cannot advance
                 if (Rel <= _seekStepFrom + 1e-9)
@@ -946,6 +1003,7 @@ namespace Hrot.UI.Common.Map3D.Director
             if (!_film.IsIdentity)
             {
                 AdvanceSegments(ref rel);
+                if (_seekWait) return;   // ⭐ CE-11091 — the cut's seek has not landed
                 if (_filmOver) { FinishItem(); return; }
             }
 
@@ -959,6 +1017,7 @@ namespace Hrot.UI.Common.Map3D.Director
                     RefreshOpenTake();
                     var again = _timeline!.Shots.FirstOrDefault(s => s.Number == number) ?? _timeline.At(_shot.Start) ?? _shot;
                     SeekSource(Math.Max(again.Start, Segment?.From ?? double.NegativeInfinity));
+                    if (_seekWait) return;   // ⭐ CE-11091
                     rel = Rel;
                 }
                 else if (!_loopRefused)
