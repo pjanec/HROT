@@ -1,0 +1,297 @@
+// CE-11089 — HROT's HitMarks drawn on our skeleton (see HrotDpsHitMarks.h)
+#include "HrotDpsHitMarks.h"
+#include "HrotDpsSubsystem.h"
+#include "HrotDpsClient.h"
+#include "HrotDpsWorld.h"
+#include "DpsTopics.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Engine/StaticMesh.h"
+#include "Components/SkinnedMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/DecalComponent.h"
+#include "HrotRuntimeLibrary.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogHrotHitMarks, Log, All);
+
+namespace HrotMark
+{
+	// HROT's standing figure (PersonBody.Tables.g.cs, StandingAtEase), metres: the half-extents across a limb (its Y, Z) and the torso / head boxes
+	static const FVector TorsoHalf(0.12, 0.2, 0.28), HeadHalf(0.105, 0.1, 0.12);
+	static double LimbRadiusM(EPart P)
+	{
+		switch (P)
+		{
+		case EPart::ThighL: case EPart::ThighR: return 0.07;
+		case EPart::ShinL: case EPart::ShinR: return 0.065;
+		case EPart::UpperArmL: case EPart::UpperArmR: return 0.055;
+		default: return 0.05;   // a forearm
+		}
+	}
+	// HROT's Facing (the armour model's faces, read in the BODY frame): Front, Side, Rear, Top, Bottom
+	enum : uint8 { FaceFront = 0, FaceSide = 1, FaceRear = 2, FaceTop = 3, FaceBottom = 4 };
+
+	const TArray<FName>& JointBones()
+	{
+		static const TArray<FName> B = { TEXT("pelvis"), TEXT("neck_01"), TEXT("head"), TEXT("thigh_l"), TEXT("thigh_r"), TEXT("calf_l"), TEXT("calf_r"), TEXT("foot_l"),
+			TEXT("foot_r"), TEXT("upperarm_l"), TEXT("upperarm_r"), TEXT("lowerarm_l"), TEXT("lowerarm_r"), TEXT("hand_l"), TEXT("hand_r") };
+		return B;
+	}
+
+	FName BoneOf(EPart P)
+	{
+		switch (P)
+		{
+		case EPart::Head: return TEXT("head");
+		case EPart::Torso: return TEXT("spine_03");
+		case EPart::UpperArmL: return TEXT("upperarm_l");
+		case EPart::ForearmL: return TEXT("lowerarm_l");
+		case EPart::UpperArmR: return TEXT("upperarm_r");
+		case EPart::ForearmR: return TEXT("lowerarm_r");
+		case EPart::ThighL: return TEXT("thigh_l");
+		case EPart::ShinL: return TEXT("calf_l");
+		case EPart::ThighR: return TEXT("thigh_r");
+		case EPart::ShinR: return TEXT("calf_r");
+		default: return NAME_None;
+		}
+	}
+
+	FPlace Place(EPart Part, const FVector& Local, uint8 Face, const FJoints& J, double Scale)
+	{
+		FPlace Out;
+		const double M = 100.0 * Scale;   // HROT metres -> our cm
+		// the body's frame from the bones (any pose): up pelvis -> neck, left hip to hip, front = up x left
+		const FVector Up = (J.Neck - J.Pelvis).GetSafeNormal();
+		FVector Left = J.ThighL - J.ThighR; Left -= Up * (Left | Up); Left = Left.GetSafeNormal();
+		if (Up.IsNearlyZero() || Left.IsNearlyZero()) return Out;
+		const FVector Front = Up ^ Left;
+		const FVector X = FVector(FMath::Clamp(Local.X, -0.5, 0.5), FMath::Clamp(Local.Y, -0.5, 0.5), FMath::Clamp(Local.Z, -0.5, 0.5));
+		auto Dominant = [&X](const FVector& Ax, const FVector& Ay, const FVector& Az)   // the face the point lies on (the axis nearest ±0.5)
+		{
+			const FVector A = X.GetAbs();
+			return A.X >= A.Y && A.X >= A.Z ? Ax * FMath::Sign(X.X) : A.Y >= A.Z ? Ay * FMath::Sign(X.Y) : Az * FMath::Sign(X.Z);
+		};
+		if (Part == EPart::Torso || Part == EPart::Head)
+		{
+			// the body frame (x front, y left, z up): the torso box from the hips to the neck's base, the head's centred a little above the head bone
+			const FVector& H = Part == EPart::Torso ? TorsoHalf : HeadHalf;
+			const FVector Centre = Part == EPart::Torso ? FMath::Lerp(J.Pelvis, J.Neck, 0.5) : J.Head + Up * (0.04 * M);
+			const FVector Along = Part == EPart::Torso ? (J.Neck - J.Pelvis) * X.Z : Up * (X.Z * 2.0 * H.Z * M);
+			Out.Point = Centre + Front * (X.X * 2.0 * H.X * M) + Left * (X.Y * 2.0 * H.Y * M) + Along;
+			Out.Normal = Dominant(Front, Left, Up);
+			if (Out.Normal.IsNearlyZero()) Out.Normal = Front;
+			Out.bOk = true;
+			return Out;
+		}
+		// a limb: along it by x (from the joint to the next); round it on the side the round ENTERED (HROT's face, the body frame) - the arm's box turns
+		// with the pose (its Y / Z are not the body's), the face is stated in the body's frame
+		FVector A, B; bool bLeft = true;
+		switch (Part)
+		{
+		case EPart::ThighL: A = J.ThighL; B = J.CalfL; break;
+		case EPart::ShinL: A = J.CalfL; B = J.FootL; break;
+		case EPart::ThighR: A = J.ThighR; B = J.CalfR; bLeft = false; break;
+		case EPart::ShinR: A = J.CalfR; B = J.FootR; bLeft = false; break;
+		case EPart::UpperArmL: A = J.UpperArmL; B = J.LowerArmL; break;
+		case EPart::ForearmL: A = J.LowerArmL; B = J.HandL; break;
+		case EPart::UpperArmR: A = J.UpperArmR; B = J.LowerArmR; bLeft = false; break;
+		case EPart::ForearmR: A = J.LowerArmR; B = J.HandR; bLeft = false; break;
+		default: return Out;
+		}
+		const FVector U = (B - A).GetSafeNormal();
+		if (U.IsNearlyZero()) return Out;
+		const FVector Axis = FMath::Lerp(A, B, X.X + 0.5);
+		const FVector Outer = bLeft ? Left : -Left;   // "Side": the limb's outer side
+		FVector Dir = Face == FaceFront ? Front : Face == FaceRear ? -Front : Face == FaceTop ? Up : Face == FaceBottom ? -Up : Outer;
+		FVector N = Dir - U * (Dir | U);
+		if (N.SizeSquared() < 0.04) { N = Outer - U * (Outer | U); }   // the face runs along the limb (a raised arm hit from above): its outer side
+		if (N.IsNearlyZero()) N = Front - U * (Front | U);
+		if (N.IsNearlyZero()) return Out;
+		N.Normalize();
+		Out.Point = Axis + N * (LimbRadiusM(Part) * M); Out.Normal = N; Out.bOk = true;
+		return Out;
+	}
+
+	FMarkLook LookOf(EKind Kind, bool bFresh)
+	{
+		FMarkLook L;
+		const FLinearColor Fresh(0.42f, 0.015f, 0.015f), Old(0.16f, 0.02f, 0.015f);
+		switch (Kind)
+		{
+		case EKind::Fragment: L.SizeCm = 6; L.Colour = bFresh ? Fresh : Old; break;
+		case EKind::Burn: L.SizeCm = 16; L.Colour = FLinearColor(0.035f, 0.03f, 0.025f); break;
+		case EKind::Arrow: L.SizeCm = 45; L.Colour = FLinearColor(0.25f, 0.17f, 0.08f); L.bShaft = true; break;
+		case EKind::Bolt: L.SizeCm = 28; L.Colour = FLinearColor(0.12f, 0.1f, 0.08f); L.bShaft = true; break;
+		default: L.SizeCm = 9; L.Colour = bFresh ? Fresh : Old; break;   // a bullet, a penetration
+		}
+		return L;
+	}
+}
+
+
+
+UHrotDpsHitMarks* UHrotDpsHitMarks::Get(const UObject* WorldContext)
+{
+	const UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return W ? W->GetSubsystem<UHrotDpsHitMarks>() : nullptr;
+}
+
+void UHrotDpsHitMarks::Connect()
+{
+	if (Subs.Num()) return;
+	UHrotDpsSubsystem* Dps = GEngine ? GEngine->GetEngineSubsystem<UHrotDpsSubsystem>() : nullptr;
+	if (!Dps || !Dps->IsRunning()) return;
+	FHrotDpsClient& C = Dps->Client();
+	C.Refresh(TEXT("DPS_HitMarks"));   // TransientLocal STATE: a fresh reader per world, so a joiner gets every body's ring (U-18r)
+	Subs.Add({ TEXT("DPS_HitMarks"), C.Subscribe(TEXT("DPS_HitMarks"), [this](const FHrotDpsSample& S)
+	{
+		const auto& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_HitMarks*>(S.Data);
+		if (!S.bValid) { if (FBody* B = Bodies.Find(D.EntityId)) { Clear(*B); Bodies.Remove(D.EntityId); } return; }   // disposed with the entity
+		FBody& B = Bodies.FindOrAdd(D.EntityId);
+		B.Marks.Reset();
+		for (uint32 I = 0; I < D.Marks._length; ++I)
+		{
+			const auto& M = D.Marks._buffer[I];
+			B.Marks.Add({ M.Seq, HrotMark::EPart(M.Part), FVector(M.X, M.Y, M.Z), M.Face, HrotMark::EKind(M.Kind) });
+		}
+		B.bDirty = true;
+		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: %d marks (next %d)"), D.EntityId, B.Marks.Num(), D.NextSeq);
+	}) });
+}
+
+void UHrotDpsHitMarks::Clear(FBody& B)
+{
+	for (TPair<int32, FDrawn>& It : B.Drawn) if (USceneComponent* Cm = It.Value.Comp.Get()) Cm->DestroyComponent();
+	B.Drawn.Reset();
+}
+
+void UHrotDpsHitMarks::Tick(float)
+{
+	for (TPair<int32, FBody>& It : Bodies)
+	{
+		FBody& B = It.Value;
+		if (B.Drawn.Num() && !B.On.IsValid()) B.bDirty = true;   // the actor went (a kit swap, a respawn): draw them again on the new one
+		if (B.bDirty) Apply(It.Key, B);
+	}
+}
+
+void UHrotDpsHitMarks::Apply(int32 EntityId, FBody& B)
+{
+	const UHrotDpsWorld* W = UHrotDpsWorld::Get(this);
+	AActor* A = W ? W->ActorOf(EntityId) : nullptr;
+	if (!A) return;   // not spawned yet - stays dirty, drawn when it is
+	if (B.On.Get() != A) { Clear(B); B.On = A; }
+	B.bDirty = false;
+	// the figure: a skinned mesh with the mannequin's joints (a soldier's merged "Base", a crowd figure's body)
+	USkinnedMeshComponent* K = nullptr;
+	TInlineComponentArray<USkinnedMeshComponent*> Ks(A);
+	for (USkinnedMeshComponent* C : Ks)
+		if (C && C->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE && C->GetBoneIndex(TEXT("neck_01")) != INDEX_NONE && C->GetBoneIndex(TEXT("thigh_l")) != INDEX_NONE) { K = C; break; }
+	if (!K)
+	{
+		if (!B.bLoggedNoBones) { B.bLoggedNoBones = true; UE_LOG(LogHrotHitMarks, Warning, TEXT("entity %d (%s): no figure with the mannequin's joints - its %d marks are not drawn"), EntityId, *A->GetName(), B.Marks.Num()); }
+		return;
+	}
+	HrotMark::FJoints J;
+	FVector* Slots[] = { &J.Pelvis, &J.Neck, &J.Head, &J.ThighL, &J.ThighR, &J.CalfL, &J.CalfR, &J.FootL, &J.FootR, &J.UpperArmL, &J.UpperArmR, &J.LowerArmL, &J.LowerArmR, &J.HandL, &J.HandR };
+	const TArray<FName>& Names = HrotMark::JointBones();
+	for (int32 I = 0; I < Names.Num(); ++I) *Slots[I] = K->GetBoneLocation(Names[I]);   // world space (a missing bone reads the component's origin)
+	// the newest three are fresh (HM-2)
+	TArray<int32> Seqs; for (const FMark& M : B.Marks) Seqs.Add(M.Seq);
+	Seqs.Sort([](int32 X, int32 Y) { return X > Y; });
+	TSet<int32> Fresh; for (int32 I = 0; I < FMath::Min(3, Seqs.Num()); ++I) Fresh.Add(Seqs[I]);
+	// gone from the ring: removed
+	for (auto It = B.Drawn.CreateIterator(); It; ++It)
+		if (!Seqs.Contains(It.Key())) { if (USceneComponent* Cm = It.Value().Comp.Get()) Cm->DestroyComponent(); It.RemoveCurrent(); }
+	static UMaterialInterface* Plain = HrotLoadRooted<UMaterialInterface>(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));   // rooted (a plain static dangles)
+	static UMaterialInterface* Spot = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotBloodMark.M_HrotBloodMark"));   // scripts/unreal/hrot_shotfx_assets.py
+	static UStaticMesh* Cyl = HrotLoadRooted<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	const double Scale = FMath::Max(0.1, K->GetComponentScale().Z);
+	for (const FMark& M : B.Marks)
+	{
+		const bool bFresh = Fresh.Contains(M.Seq);
+		const HrotMark::FMarkLook L = HrotMark::LookOf(M.Kind, bFresh);
+		if (FDrawn* Was = B.Drawn.Find(M.Seq); Was && Was->Comp.IsValid())
+		{
+			if (Was->bFresh != bFresh)   // aged: darker
+			{
+				UMaterialInstanceDynamic* Mi = nullptr;
+				if (UDecalComponent* Dc = Cast<UDecalComponent>(Was->Comp.Get())) Mi = Cast<UMaterialInstanceDynamic>(Dc->GetDecalMaterial());
+				else if (UStaticMeshComponent* Sm = Cast<UStaticMeshComponent>(Was->Comp.Get())) Mi = Cast<UMaterialInstanceDynamic>(Sm->GetMaterial(0));
+				if (Mi) Mi->SetVectorParameterValue(TEXT("Color"), L.Colour);
+				Was->bFresh = bFresh;
+			}
+			continue;
+		}
+		const FName Bone = HrotMark::BoneOf(M.Part);
+		if (Bone.IsNone() || K->GetBoneIndex(Bone) == INDEX_NONE) continue;
+		const HrotMark::FPlace P = HrotMark::Place(M.Part, M.Local, M.Face, J, Scale);
+		if (!P.bOk) continue;
+		USceneComponent* Made = nullptr;
+		if (!L.bShaft)
+		{
+			// a spot: a DECAL projected into the body along the hit, so it lands on whatever the figure wears there (the vest, the pack, the sleeve
+			// stand 5-15 cm outside HROT's part box - a flat disc on the box was hidden inside them, measured live 2026-12-05). The projection box
+			// reaches from 4 cm inside the part's surface to 20 cm outside it: short of the part's far side (>= 11 cm away), so it marks one side only
+			if (!Spot) continue;
+			UDecalComponent* Dc = NewObject<UDecalComponent>(A);
+			Dc->SetupAttachment(K, Bone);
+			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Spot, Dc);
+			Mi->SetVectorParameterValue(TEXT("Color"), L.Colour);
+			Dc->SetDecalMaterial(Mi);
+			const double Half = L.SizeCm * Scale * 0.5;
+			Dc->DecalSize = FVector(12.0, Half, Half);   // X = the projection's half-depth
+			Dc->SetFadeScreenSize(0.f);                  // a small spot is not culled at distance
+			Dc->RegisterComponent();
+			Dc->SetWorldLocationAndRotation(P.Point + P.Normal * 8.0, FRotationMatrix::MakeFromX(-P.Normal).ToQuat());   // X points INTO the body
+			Made = Dc;
+		}
+		else
+		{
+			// an arrow / a bolt: a shaft standing out of the surface along the hit (the cylinder: 100 cm across and tall, its axis Z)
+			if (!Cyl) continue;
+			UStaticMeshComponent* Cm = NewObject<UStaticMeshComponent>(A);
+			Cm->SetMobility(EComponentMobility::Movable);
+			Cm->SetStaticMesh(Cyl);
+			Cm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Cm->SetCastShadow(false);
+			Cm->SetupAttachment(K, Bone);
+			Cm->RegisterComponent();
+			Cm->SetWorldLocationAndRotation(P.Point + P.Normal * (L.SizeCm * 0.5), FRotationMatrix::MakeFromZ(P.Normal).ToQuat());
+			Cm->SetWorldScale3D(FVector(0.009, 0.009, L.SizeCm / 100.0));
+			if (Plain) { UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Plain, Cm); Mi->SetVectorParameterValue(TEXT("Color"), L.Colour); Cm->SetMaterial(0, Mi); }
+			Made = Cm;
+		}
+		B.Drawn.Add(M.Seq, { Made, bFresh });
+		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: drew mark %d (part %u, kind %u, face %u) on %s at %s, normal %s"), EntityId, M.Seq, uint8(M.Part), uint8(M.Kind), M.Face, *Bone.ToString(), *P.Point.ToString(), *P.Normal.ToString());
+	}
+}
+
+FString UHrotDpsHitMarks::Describe(int32 EntityId) const
+{
+	const FBody* B = Bodies.Find(EntityId);
+	if (!B) return TEXT("no marks");
+	static const TCHAR* Parts[] = { TEXT("?"), TEXT("Head"), TEXT("Torso"), TEXT("UpperArmL"), TEXT("ForearmL"), TEXT("UpperArmR"), TEXT("ForearmR"), TEXT("ThighL"), TEXT("ShinL"), TEXT("ThighR"), TEXT("ShinR") };
+	static const TCHAR* Kinds[] = { TEXT("?"), TEXT("bullet"), TEXT("fragment"), TEXT("burn"), TEXT("penetration"), TEXT("arrow"), TEXT("bolt") };
+	FString S = FString::Printf(TEXT("%d marks, %d drawn%s:"), B->Marks.Num(), B->Drawn.Num(), B->On.IsValid() ? TEXT("") : TEXT(" (no actor)"));
+	for (const FMark& M : B->Marks)
+		S += FString::Printf(TEXT(" [%d %s %s (%.2f %.2f %.2f) face %u]"), M.Seq, uint8(M.Part) <= 10 ? Parts[uint8(M.Part)] : TEXT("?"), uint8(M.Kind) <= 6 ? Kinds[uint8(M.Kind)] : TEXT("?"),
+			M.Local.X, M.Local.Y, M.Local.Z, M.Face);
+	return S;
+}
+
+TArray<int32> UHrotDpsHitMarks::MarkedIds() const { TArray<int32> Out; Bodies.GetKeys(Out); return Out; }
+int32 UHrotDpsHitMarks::DrawnCount(int32 EntityId) const { const FBody* B = Bodies.Find(EntityId); return B ? B->Drawn.Num() : 0; }
+
+void UHrotDpsHitMarks::Deinitialize()
+{
+	if (GEngine)
+		if (UHrotDpsSubsystem* Dps = GEngine->GetEngineSubsystem<UHrotDpsSubsystem>())
+			for (const TPair<FString, int32>& S : Subs) Dps->Client().Unsubscribe(S.Key, S.Value);
+	Subs.Reset();
+	for (TPair<int32, FBody>& It : Bodies) Clear(It.Value);
+	Bodies.Reset();
+	Super::Deinitialize();
+}

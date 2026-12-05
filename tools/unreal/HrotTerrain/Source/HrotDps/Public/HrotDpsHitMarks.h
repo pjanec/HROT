@@ -1,0 +1,90 @@
+// CE-11089 (gateway DD-039, R-164; the DPS client guide "Marks on bodies") — BLOOD WHERE HE WAS HIT: HROT's HitMarks (the ring of the last 24 marks
+// on a person: body part, a point INSIDE the part's box (-0.5 .. 0.5 per axis, the part's frame), the face entered, the kind) drawn on OUR skeleton.
+// The client decides nothing: the part, the point and the kind are HROT's; we only place them on our bones.
+//
+//   DPS_HitMarks (state, key EntityId) ──► FBody (the marks by Seq) ──► the person's skinned mesh: each mark a DECAL projected into the body along the hit (or a shaft) ATTACHED TO
+//   its part's bone at the place HrotMark::Place computes, so it moves with the arm and falls with the body.
+//
+// HROT's part frame (FDP Physics/BodyParts, PersonBody.Tables.g.cs; Map 3D §6y HM-1/HM-2 draws the same): a LIMB's box runs along the limb — its local
+// +X from the joint toward the next one (hip → knee, shoulder → elbow), its Y the body's left, its Z the body's front; the TORSO and HEAD boxes are in
+// the body frame (x forward, y left, z up). A point on a face lies at ±0.5 on that axis — the mark is put just proud of the surface there.
+// Our figure: the UE mannequin bones (pelvis, neck_01, head, thigh_l, calf_l, foot_l, upperarm_l, lowerarm_l, hand_l and _r); the body's left is
+// thigh_r → thigh_l, its up pelvis → neck_01, its front up × left - so a prone or a dead man is marked on the right side too.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "HrotDpsHitMarks.generated.h"
+
+class USkinnedMeshComponent;
+class UStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+
+namespace HrotMark
+{
+	/** the gateway's BodyPart (the DPS contract's enum order) */
+	enum class EPart : uint8 { Unknown, Head, Torso, UpperArmL, ForearmL, UpperArmR, ForearmR, ThighL, ShinL, ThighR, ShinR };
+	/** the gateway's HitMarkKind */
+	enum class EKind : uint8 { Unknown, Bullet, Fragment, Burn, Penetration, Arrow, Bolt };
+
+	/** the joints a mark is placed by, in one space (cm) */
+	struct FJoints
+	{
+		FVector Pelvis, Neck, Head, ThighL, ThighR, CalfL, CalfR, FootL, FootR, UpperArmL, UpperArmR, LowerArmL, LowerArmR, HandL, HandR;
+	};
+	/** the bones of FJoints, in its order (the UE mannequin names) */
+	HROTDPS_API const TArray<FName>& JointBones();
+	/** the bone a part's mark is attached to (it moves with it) */
+	HROTDPS_API FName BoneOf(EPart Part);
+
+	/** where a mark lies: Point on the part's surface (cm, the joints' space), Normal outward from the part */
+	struct FPlace { FVector Point = FVector::ZeroVector, Normal = FVector::UpVector; bool bOk = false; };
+	/** HROT's part-local point (-0.5 .. 0.5) on our figure: the torso and head by all three coordinates (the body frame); a limb along it by x and
+	 *  round it on the side of Face (HROT's Facing in the body frame: 0 Front, 1 Side = the limb's outer side, 2 Rear, 3 Top, 4 Bottom).
+	 *  Scale = our figure's size against HROT's 1.8 m reference (1 = the same) */
+	HROTDPS_API FPlace Place(EPart Part, const FVector& Local, uint8 Face, const FJoints& J, double Scale = 1.0);
+
+	/** what a mark looks like (Map 3D §6y HM-2): its diameter (cm; a shaft's length for an arrow / bolt), its colour; Fresh = one of the newest three */
+	struct FMarkLook { double SizeCm = 9; FLinearColor Colour; bool bShaft = false; };
+	HROTDPS_API FMarkLook LookOf(EKind Kind, bool bFresh);
+}
+
+UCLASS()
+class HROTDPS_API UHrotDpsHitMarks : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+public:
+	static UHrotDpsHitMarks* Get(const UObject* WorldContext);
+	void Connect();
+	void Reconnect() { Subs.Reset(); Connect(); }
+
+	// for scripts, the rail and the log
+	UFUNCTION(BlueprintCallable, Category = "HROT|HitMarks", meta = (WorldContext = "WorldContext")) static UHrotDpsHitMarks* GetHitMarks(const UObject* WorldContext) { return Get(WorldContext); }
+	/** "N marks (M drawn on <bone set>): seq part kind at (x y z) ..." */
+	UFUNCTION(BlueprintCallable, Category = "HROT|HitMarks") FString Describe(int32 EntityId) const;
+	UFUNCTION(BlueprintCallable, Category = "HROT|HitMarks") TArray<int32> MarkedIds() const;
+	UFUNCTION(BlueprintCallable, Category = "HROT|HitMarks") int32 DrawnCount(int32 EntityId) const;
+
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UHrotDpsHitMarks, STATGROUP_Tickables); }
+	virtual bool DoesSupportWorldType(const EWorldType::Type T) const override { return T == EWorldType::Game || T == EWorldType::PIE; }
+	virtual void Deinitialize() override;
+
+private:
+	struct FMark { int32 Seq = 0; HrotMark::EPart Part = HrotMark::EPart::Unknown; FVector Local = FVector::ZeroVector; uint8 Face = 0; HrotMark::EKind Kind = HrotMark::EKind::Unknown; };
+	struct FDrawn { TWeakObjectPtr<USceneComponent> Comp;   // a decal (a spot) or a mesh (a shaft)
+		 bool bFresh = false; };
+	struct FBody
+	{
+		TArray<FMark> Marks;
+		TMap<int32, FDrawn> Drawn;   // by Seq
+		TWeakObjectPtr<AActor> On;   // the actor the drawn marks hang on (a new actor for the same entity draws them again)
+		bool bDirty = true;
+		bool bLoggedNoBones = false;
+	};
+	TArray<TPair<FString, int32>> Subs;
+	TMap<int32, FBody> Bodies;
+	void Apply(int32 EntityId, FBody& B);
+	void Clear(FBody& B);
+};

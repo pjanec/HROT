@@ -99,6 +99,7 @@ void UHrotDpsRender::ApplyWorld()
 	UWorld* W = World();
 	SetupWorld = W;
 	if (!W) return;
+	if (Capture && IsValid(Capture) && Capture->GetWorld() == W) Capture->Destroy();   // one capture per world: a job's start in the SAME world leaves no orphan
 	Capture = nullptr; bHadFrame = false;   // the capture actor belonged to the old world; the first frame here is a cut (warm-ups)
 	if (bAudio)
 	{
@@ -532,6 +533,9 @@ void UHrotDpsRender::RenderFrame(const FRequest& R)
 	const double Aspect = double(R.Width) / double(R.Height);
 	const double HFov = 2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(double(R.Fov)) * 0.5) * Aspect);
 	USceneCaptureComponent2D* C = Capture->GetCaptureComponent2D();
+	// ⛔ ALWAYS the target: a new capture (each job's start drops the old one) with a kept target of the same size had NONE - CaptureScene drew
+	// nowhere and every later job wrote the FIRST job's image (measured 2026-12-05: capture-now and stills byte-identical; proved live by distinct images per camera)
+	if (C->TextureTarget != Target) C->TextureTarget = Target;
 	C->SetWorldLocationAndRotation(At, Rot);
 	C->FOVAngle = float(FMath::RadiansToDegrees(HFov));
 	// a cut (the first frame, a jump, a turn, a new timeline): warm-up captures at this camera first, unrequested and unstepped (Q-4)
