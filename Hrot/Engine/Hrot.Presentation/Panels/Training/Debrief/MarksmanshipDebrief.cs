@@ -22,7 +22,7 @@ public sealed record DebriefShot(int Number, double FiredAt, bool Hit, float XMm
 /// ⭐ U2-7 — one INDICATOR of the attempt, as the debrief's table shows it: the macro's name and icon (colour from <see cref="IndicatorIcons"/>), the value in its unit (<see cref="IndicatorBars.ValueText"/>) and the bar fill / colour
 /// (<see cref="IndicatorBars.Of"/>). Read from the measure entities the way the HUD reads them (<see cref="RulesReader"/> + <see cref="IndicatorMarks"/>) — no second reader.
 /// </summary>
-public sealed record DebriefIndicator(string Id, string Name, string Glyph, uint IconRgb, string ValueText, float Fill, uint BarRgb, float Value);
+public sealed record DebriefIndicator(string Id, string Name, string Glyph, uint IconRgb, string ValueText, float Fill, uint BarRgb, float Value, float Target = 0f, bool Met = false, string TargetText = "");
 
 /// <summary>One target of the attempt: the face it was fired at, the rounds in firing order and the aggregates (U2-4).</summary>
 public sealed class DebriefTarget

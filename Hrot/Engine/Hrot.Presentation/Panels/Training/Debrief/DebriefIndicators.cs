@@ -30,7 +30,9 @@ public static class DebriefIndicators
         foreach (var (e, m) in mine)
         {
             var bar = IndicatorBars.Of(m, e.Status.Value);
-            rows.Add(new DebriefIndicator(m.Id, m.Name.Length > 0 && m.Name != m.Id ? m.Name : e.Status.Title.ToString(), bar.Glyph, bar.IconRgb, bar.ValueText, bar.Fill, bar.BarRgb, e.Status.Value));
+            rows.Add(new DebriefIndicator(m.Id, m.Name.Length > 0 && m.Name != m.Id ? m.Name : e.Status.Title.ToString(), bar.Glyph, bar.IconRgb, bar.ValueText, bar.Fill, bar.BarRgb, e.Status.Value,
+                Target: e.Status.Target, Met: e.Status.Score >= 1f,   // ⭐ CE-4825: the pass mark and whether it was reached (Score is already lower-is-better folded, ObjectiveRules)
+                TargetText: (m.Good < m.Bad ? "\u2264 " : "\u2265 ") + IndicatorBars.ValueText(e.Status.Target, m.Unit)));   // the comparator is the mark's own direction (GOOD below BAD ⇒ lower is better)
         }
         return rows;
     }
