@@ -313,11 +313,11 @@ def mover_course(name, what, ahead, lat_from, lat_to, speed, walls=()):
         json.dump(d, f, indent=2, ensure_ascii=False); f.write("\n")
 
 
-def cabin_host(name, what, judge, do, expect, later, course=None, run_for=40.0):
+def cabin_host(name, what, judge, do, expect, later, course=None, run_for=40.0, terrain=None, origin=None):
     """The cabin host: cabin-fc's two positions bound to stations 2 / 3, the Driver and the Gunner checked in (the Gunner's scripted station is 3, so 'onsite' = flow(3): a flow is numbered by its station),
     the Gunner's station viewing its seat's device (the RWS console); `do` rows are given relative to 'onsite' (seconds) and anchored here."""
     M = _mk()
-    O = (M["EYE"][0], 40.0)
+    O = origin or (M["EYE"][0], 40.0)   # ⭐ CE-4826 — a course longer than basic-desert (600 m) passes its own terrain and lane origin
     rows = [{"name": "bound2", "at": 0, "training": {"station": {"n": 2, "id": CABIN}}},
             {"name": "bound3", "at": 0, "training": {"station": {"n": 3, "id": CABIN}}},
             {"name": "drv", "at": 1, "training": {"checkIn": {"station": CABIN, "trainee": {"militaryId": "DEV-001"}, "position": "Driver"}}},
@@ -333,6 +333,7 @@ def cabin_host(name, what, judge, do, expect, later, course=None, run_for=40.0):
           "later": later + [CONSOLE], "anchors": {"onsite": {"on": "training", "path": "flow(3).state", "op": "in", "value": ["running", "onSite"]}}}
     if course: ch["anchors"]["attempt"] = {"on": "training", "path": "episode(c1).entities", "op": ">", "value": 0}
     sc = M["host_scenario"](f"What: {what} Judge: {judge} Check: scripts/scenario-regression.sh {name}", [("Lane1", "Start", O)])
+    if terrain: sc["header"]["terrainName"] = terrain
     sc["header"]["training"]["area"] = "firecontrol"   # ⭐ FC-1 (CE-4826) — the fire-control skill area in training/areas.json
     for e in sc["entities"].values():
         if e.get("RefKey", {}).get("Value") == "TraineeEvaluation": e["Behavior"]["Params"]["library"] = "macros/test/fc-console-eval"

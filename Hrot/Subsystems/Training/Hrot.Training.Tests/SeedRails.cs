@@ -142,7 +142,7 @@ public class SeedRails
         Assert.DoesNotContain(written, w => w.Contains("attempts") || w.Contains("events") || w.Contains("progress"));
 
         var store = StoreOf(d);
-        Assert.Equal(new[] { "navigation", "marksmanship", "drone" }, store.Areas().Value!.Areas.Select(a => a.Id).ToArray());   // three areas are intended (CE-4816; drone added by CE-2520): the rails below name the one they test
+        Assert.Equal(new[] { "navigation", "marksmanship", "drone", "firecontrol" }, store.Areas().Value!.Areas.Select(a => a.Id).ToArray());   // four areas are intended (CE-4816; drone added by CE-2520; firecontrol by CE-4826 FC-1): the rails below name the one they test
         var plan = store.Plan("nav-basic").Value!;
         Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, plan.Parts.SelectMany(p => p.Steps).Select(s => s.Id).ToArray());
         Assert.Equal(Trainees, store.Trainees(includeDeleted: false).Select(t => t.Key).ToArray());
@@ -304,6 +304,65 @@ public class SeedRails
             Assert.Equal(32, Convert.FromBase64String(e.GetProperty("hash").GetString()!).Length);
             Assert.True(e.GetProperty("version").GetInt32() >= 1);
         }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4826 (FC-S3) — every step of every seeded plan RESOLVES: its scenario file exists; an episode step's course macro exists with a header <c>training</c> block, its host exists with a valid
+    /// <c>Training</c> block of the SAME area and kind, and every evaluation library either names (the course's site <c>MemberEvaluation</c>, the host's trainee evaluation) exists and carries the
+    /// macro <c>Training</c> block a trainee library needs (a missing one REFUSES the check-in). 🔴 Mutation: a step naming a course or host that is not in the tree ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Seed_EveryPlanStep_ResolvesItsEpisodeHostAndEvaluationLibraries()
+    {
+        string repo = RepoRoot();
+        int steps = 0;
+        static JsonElement? Prop(JsonElement e, string name) { foreach (var p in e.EnumerateObject()) if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) return p.Value; return null; }
+        JsonDocument Load(string rel) { string f = Path.Combine(repo, rel.Replace('/', Path.DirectorySeparatorChar)); Assert.True(File.Exists(f), rel + " does not exist"); return JsonDocument.Parse(File.ReadAllBytes(f)); }
+        void Library(string lib, string owner)
+        {
+            string rel = lib.TrimEnd('/') + "/Default/scenario.json";
+            if (!File.Exists(Path.Combine(repo, rel))) rel = lib.TrimEnd('/') + "/scenario.json";
+            string f = Path.Combine(repo, rel);
+            Assert.True(File.Exists(f), $"{owner}: the evaluation library {lib} has no file");
+            var parsed = TrainingBlocks.ParseMacroDocument(rel, File.ReadAllBytes(f));
+            Assert.True(parsed.Ok, $"{owner}: {lib} is not a trainee library: {parsed.Refusal?.Message}");
+        }
+        void Libraries(JsonDocument doc, string owner)
+        {
+            if (Prop(doc.RootElement, "entities") is not { ValueKind: JsonValueKind.Object } ents) return;
+            foreach (var e in ents.EnumerateObject())
+            {
+                if (Prop(e.Value, "Behavior") is not { ValueKind: JsonValueKind.Object } b || Prop(b, "Name")?.GetString() != "MemberEvaluation" || Prop(b, "Params") is not { } prm) continue;
+                JsonElement pe = prm;
+                using var inner = prm.ValueKind == JsonValueKind.String ? JsonDocument.Parse(prm.GetString()!) : null;
+                if (inner is not null) pe = inner.RootElement;
+                if (Prop(pe, "library")?.GetString() is { Length: > 0 } lib) Library(lib, owner);
+            }
+        }
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(RepoTraining(), "plans"), "*.json"))
+        {
+            var plan = TrainingJson.FromBytes<PlanRecord>(File.ReadAllBytes(f))!;
+            foreach (var step in plan.Parts.SelectMany(x => x.Steps))
+            {
+                steps++;
+                string owner = $"{plan.Id}/{step.Id}";
+                string? scenario = step.Run?.Scenario ?? step.Scenario;
+                if (scenario is not null) { using var sd = Load("scenarios/" + scenario + "/scenario.json"); }
+                if (step.Run?.Episode is not { } episode) continue;
+                using var course = Load("macros/" + episode + "/scenario.json");
+                var ctr = Prop(course.RootElement, "header") is { } ch ? Prop(ch, "training") : null;
+                Assert.True(ctr is { ValueKind: JsonValueKind.Object }, owner + ": the course " + episode + " has no header training block");
+                Libraries(course, owner + " course " + episode);
+                Assert.False(string.IsNullOrEmpty(step.Run.Host), owner + ": an episode step names its host");
+                using var host = Load("scenarios/" + step.Run.Host + "/scenario.json");
+                var htr = TrainingBlocks.ParseScenario(Prop(host.RootElement, "header") is { } hh ? Prop(hh, "training") : null, step.Run.Host!);
+                Assert.True(htr.Ok, $"{owner}: host {step.Run.Host}: {htr.Refusal?.Message}");
+                Assert.Equal(Prop(ctr!.Value, "area")!.Value.GetString(), htr.Value!.Area);                                  // one area for the course and its host
+                Assert.Equal(Prop(ctr.Value, "kind")!.Value.GetString(), htr.Value.Kind);                                     // a rehearsal course on a rehearsal host
+                Libraries(host, owner + " host " + step.Run.Host);
+            }
+        }
+        Assert.True(steps >= 11, "the seeded plans have steps: " + steps);
     }
 
     /// <summary>⭐ CE-4730 (§22 SD-6) — the EQUIPMENT files reach a NAS that has none (the editor's catalogue then knows the dev stations), and an INSTALLER'S

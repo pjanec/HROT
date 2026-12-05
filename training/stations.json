@@ -170,7 +170,14 @@
         "spawn": {
           "tests/fc-procedure-record": "@Start",
           "tests/fc-tracking-record": "@Start",
-          "tests/fc-console-exposure-record": "@Start"
+          "tests/fc-console-exposure-record": "@Start",
+          "training/firecontrol/fc-cabin": "@Start",
+          "rehearsal/firecontrol/fc-cabin-check": "@Start",
+          "rehearsal/firecontrol/fc-cabin-check-l2": "@Start",
+          "rehearsal/firecontrol/fc-cabin-check-l3": "@Start",
+          "tests/fc-course-smoke-l1": "@Start",
+          "tests/fc-course-smoke-l2": "@Start",
+          "tests/fc-course-smoke-l3": "@Start"
         },
         "placed": null
       },

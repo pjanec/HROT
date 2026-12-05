@@ -1,0 +1,109 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: FC-C5 Windows: two scoring faces (the window panels of a range building, FC-13) 150 m ahead, 3 m left and right of the axis. The site MemberEvaluation inserts macros/evaluation/firecontrol-movers. Judge: Hits and time to first hit on the faces (the face records; faces have no engagement row).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "firecontrol",
+      "level": 2,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "fc5c0105-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -3.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Window 1",
+        "ForceId": "Hostile"
+      }
+    },
+    "fc5c0105-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          3.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Window 2",
+        "ForceId": "Hostile"
+      }
+    },
+    "fc5c0105-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/firecontrol-movers",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

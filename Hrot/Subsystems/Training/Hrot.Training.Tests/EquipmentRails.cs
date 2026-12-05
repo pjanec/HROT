@@ -415,7 +415,8 @@ public sealed class EquipmentRails
             // ⭐ CE-4827 — the fire-control cabin: the RWS console on the Gunner seat (type 123); its scenarios come later
             new StationRow("cabin-fc", "Fire-control cabin", "cabin-fc", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
                 null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
-                new CabinVehicleRow(123, new Dictionary<string, string> { ["tests/fc-procedure-record"] = "@Start", ["tests/fc-tracking-record"] = "@Start", ["tests/fc-console-exposure-record"] = "@Start" }, null),
+                new CabinVehicleRow(123, new Dictionary<string, string> { ["tests/fc-procedure-record"] = "@Start", ["tests/fc-tracking-record"] = "@Start", ["tests/fc-console-exposure-record"] = "@Start",
+                    ["training/firecontrol/fc-cabin"] = "@Start", ["rehearsal/firecontrol/fc-cabin-check"] = "@Start", ["rehearsal/firecontrol/fc-cabin-check-l2"] = "@Start", ["rehearsal/firecontrol/fc-cabin-check-l3"] = "@Start", ["tests/fc-course-smoke-l1"] = "@Start", ["tests/fc-course-smoke-l2"] = "@Start", ["tests/fc-course-smoke-l3"] = "@Start" }, null),
                 new[] { new CabinPositionRow(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionRow(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
         });
         var replicas = new ReplicasFile(1, new[]
