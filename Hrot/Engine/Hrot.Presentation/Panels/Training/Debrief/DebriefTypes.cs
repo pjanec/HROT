@@ -15,7 +15,7 @@ public sealed record DebriefRun(EntityRepository? World, Entity Man, double RunS
 public sealed record DebriefTargetSummary(string Name, int Type, int Rounds, int Hits, int Points, float GroupMm, Vector2 CentreMm, float BiasMm, float ReactionMin, float ReactionMean, float ReactionMax, float SteadinessMean, float HoleErrorPx = -1f, bool Zoomed = false);
 
 /// <summary>⭐ CE-4817 E9-5 — one FIGURE of an engagement debrief: its name, whether it was a no-shoot figure, its outcome (<c>down</c> · <c>hit</c> · <c>unhurt</c>), rounds, hits, marks, and <c>MarkErrorPx</c> = the largest distance in pixels between a mark as drawn and where <c>StandardFigure.Place</c> puts it through the draw transform (−1 until the figure was drawn).</summary>
-public sealed record DebriefFigureSummary(string Name, bool NoShoot, string Outcome, int Rounds, int Hits, int Marks, float MarkErrorPx = -1f);
+public sealed record DebriefFigureSummary(string Name, bool NoShoot, string Outcome, int Rounds, int Hits, int Marks, float MarkErrorPx = -1f, int Bursts = -1, float TrackMeanMrad = -1f, int Windows = -1, float ExposureUsed = -1f);
 
 /// <summary>What a controller reports of the attempt (T-54; the <c>flow(n).debrief</c> cue reads it): where it stands (<see cref="State"/>), the per-target rows in the order the targets were first fired at, and the totals.</summary>
 public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets, int Rounds, int Hits, int Points)
@@ -81,7 +81,7 @@ public sealed class DebriefControllers
 
     /// <summary>The registry the editor builds: the generic body over <paramref name="trainee"/> (the existing <c>TraineeDebriefWindow</c>) and the marksmanship controller.</summary>
     public static DebriefControllers Standard(Func<Hrot.Presentation.Windows.TraineeDebriefWindow?> trainee)
-        => new DebriefControllers(() => new GenericDebriefController(trainee)).Register(MarksmanshipDebriefController.KindName, () => new MarksmanshipDebriefController()).Register(EngagementDebriefController.KindName, () => new EngagementDebriefController());
+        => new DebriefControllers(() => new GenericDebriefController(trainee)).Register(MarksmanshipDebriefController.KindName, () => new MarksmanshipDebriefController()).Register(EngagementDebriefController.KindName, () => new EngagementDebriefController()).Register(FireControlDebriefController.KindName, () => new FireControlDebriefController());
 }
 
 /// <summary>⭐ U-2 (§5e) — today's T6 body, moved: draws the existing trainee debrief's content, nothing else. Behaviour identical to the screen's old direct call.</summary>

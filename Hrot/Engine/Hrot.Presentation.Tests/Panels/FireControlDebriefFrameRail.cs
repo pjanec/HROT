@@ -1,0 +1,161 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Combat;
+using Hrot.Editor.UiFrameRail;
+using Hrot.Presentation.Tests.Map3D;
+using Hrot.UI.Common.Panels;
+using ImGuiNET;
+using Xunit;
+
+namespace Hrot.Presentation.Tests.Panels;
+
+/// <summary>
+/// ⭐ CE-4825 FC-S2 (DESIGN_Fire_Control_Training §7 / F7-6, mockup <c>fire-control-debrief.svg</c> F1 / F2) — the fire-control debrief body on a REAL frame (Xvfb): F1 (the verdict box, the range map, a card per target, a timeline lane per target)
+/// and F2 (a mover opened: its outline with the hits and misses at <c>FaceX / FaceY</c>, the tracking chart, the burst table). Measured, not eyeballed (R-4138): the range map is 574 × 320 at the mockup's offset, the cards share one y / height / width / gap,
+/// the timeline lanes share one x / width / height and a 22 px pitch, a badge's pixel is its target's colour, a shot's pixel on the map is green (hit) or red (miss) where the map's own transform puts it, the outline's marks are at the plane map's
+/// pixels (the hit green, the miss red); a steady <c>Draw</c> allocates 0 B in both views; the frames go to <c>HROT_RAIL_SHOTS</c> as <c>fire-control-f1.png</c> / <c>fire-control-f2.png</c>, never committed.
+/// 🔴 Red-proof (compiles): the map's y drawn with <c>+</c> instead of <c>−</c> for a shot's forward distance ⇒ the shot-pixel row goes red.
+/// </summary>
+[Collection(Map3DFrameRail.Serial)]
+public sealed class FireControlDebriefFrameRail
+{
+    private const double RunStart = 100d;
+
+    private static void Window(Action body)
+    {
+        ImGui.SetNextWindowPos(new Vector2(20f, 20f)); ImGui.SetNextWindowSize(new Vector2(1000f, 960f));
+        ImGui.Begin("FireControl##rail", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoBackground);
+        body();
+        ImGui.End();
+    }
+
+    private static (int R, int G, int B) Rgb(uint rgb) => ((int)((rgb >> 16) & 0xFF), (int)((rgb >> 8) & 0xFF), (int)(rgb & 0xFF));
+    private static bool Near(Raylib_cs.Color c, (int R, int G, int B) e, int tol = 10) => Math.Abs(c.R - e.R) <= tol && Math.Abs(c.G - e.G) <= tol && Math.Abs(c.B - e.B) <= tol;
+
+    /// <summary>The mockup's course in miniature: two static vehicles, two movers (a tracking ring), a fleeting one (two windows), a man on a window panel and a no-fire vehicle never fired at; shots spread over 400 … 1000 m.</summary>
+    public static FireControlDebrief SampleModel()
+    {
+        var (w, man, g1, _) = FireControlDebriefTests.World(); double t = RunStart;
+        var t1 = FireControlDebriefTests.Row(w, "Truck 1", false, default, new[] { t + 2, }, new[] { t + 20 });
+        var t2 = FireControlDebriefTests.Row(w, "Truck 2", false, default, new[] { t + 10 }, new[] { t + 30 });
+        var mrad = new float[24]; for (int i = 0; i < mrad.Length; i++) mrad[i] = 40f - i * 1.4f;
+        var t3 = FireControlDebriefTests.Row(w, "Mover 20", false, default, new[] { t + 30 }, new[] { t + 52 }, mrad, t + 36d);
+        var t4 = FireControlDebriefTests.Row(w, "Mover 35", false, default, new[] { t + 50 }, new[] { t + 78 }, mrad, t + 56d);
+        var t5 = FireControlDebriefTests.Row(w, "Fleeting", false, default, new[] { t + 60, t + 72 }, new[] { t + 66, t + 77 });
+        var w1 = FireControlDebriefTests.Row(w, "Window B2", false, default, new[] { t + 80 }, new[] { t + 97 });
+        var n1 = FireControlDebriefTests.Row(w, "No-fire", true, default, new[] { t + 5 }, new[] { t + 95 });
+        void At(Entity f, double dt, bool hit, byte part, float xm, float ym, float lat, float fwd, int fx = 0, int fy = 0)
+            => FireControlDebriefTests.Shot(w, man, f, t + dt, hit, g1, part, xm, ym, faceXmm: fx, faceYmm: fy, origin: new Vector3(lat, fwd, 1f));
+        At(t1, 5.0, true, AimedShot.NoPart, 0.4f, 0.2f, -40f, 400f); At(t1, 5.1, true, AimedShot.NoPart, -0.6f, -0.1f, -40f, 400f);
+        At(t2, 14.0, true, AimedShot.NoPart, 0.9f, 0.5f, 110f, 800f); At(t2, 14.1, false, AimedShot.NoPart, 0, 0, 110f, 800f, 2600, 300); At(t2, 14.2, true, AimedShot.NoPart, -0.3f, 0.4f, 110f, 800f);
+        At(t3, 36.0, false, AimedShot.NoPart, 0, 0, -150f, 600f, -3200, 200); At(t3, 36.1, true, AimedShot.NoPart, 0.2f, 0.1f, -120f, 600f); At(t3, 40.0, true, AimedShot.NoPart, 0.5f, -0.2f, -60f, 600f); At(t3, 40.1, true, AimedShot.NoPart, 0.1f, 0.3f, -50f, 600f);
+        At(t4, 56.0, false, AimedShot.NoPart, 0, 0, 220f, 900f, 3600, -900); At(t4, 56.1, false, AimedShot.NoPart, 0, 0, 200f, 900f, 3000, 1300); At(t4, 62.0, true, AimedShot.NoPart, -0.2f, 0.2f, 160f, 900f);
+        At(t5, 62.0, true, AimedShot.NoPart, 0.1f, 0.1f, -260f, 700f); At(t5, 74.0, false, AimedShot.NoPart, 0, 0, -220f, 700f, 1000, 100);
+        At(w1, 85.0, true, 4, 0f, 0f, 260f, 1000f); At(w1, 88.0, false, 0xFF, 0, 0, 250f, 1000f, 600, 50);
+        foreach (var f in new[] { t1, t2, t3, t4, t5, w1, n1 }) w.DestroyEntity(f);
+        return FireControlDebrief.FromWorld(w, man, RunStart, default, "Movers 2 · Qualification · attempt 1");
+    }
+
+    [SkippableFact]
+    public void F1AndF2_LayoutIsTheMockups_MarksAreWhereTheMapsPutThem_AndEveryViewAllocatesNothing()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var model = SampleModel();
+        Assert.Equal(7, model.Targets.Count);
+        var c = new FireControlDebriefController(); c.Load(model, RunStart);
+        string shots = AirCombatLooksRail.ShotsDir();
+        using var frame = UiFrameHarness.Begin(1040, 1000);
+        long bytes = 0;
+        void Draw(int n = 1, bool measure = false)
+        {
+            for (int i = 0; i < n; i++)
+                frame.Step(() => Window(() =>
+                {
+                    long before = measure ? GC.GetAllocatedBytesForCurrentThread() : 0;
+                    c.Draw(new Vector2(960f, 940f));
+                    if (measure) bytes += GC.GetAllocatedBytesForCurrentThread() - before;
+                }));
+        }
+
+        // ── F1 ──
+        Draw(4);
+        Assert.Equal(FireControlDebriefController.View.Page, c.State);
+        var px = AirCombatLooksRail.ScreenOf(frame, () => Draw());
+        frame.Screenshot(Path.Combine(shots, "fire-control-f1.png"));
+        var o = c.CardRects[0].Min - new Vector2(FireControlDebriefController.CardsLeft, FireControlDebriefController.CardsTop);      // the body's origin, from the first card
+        // the range map: the mockup's size at the mockup's offset
+        var (m0, m1) = c.RangeMapRect;
+        Assert.Equal(new Vector2(FireControlDebriefController.MapW, FireControlDebriefController.MapH), m1 - m0);
+        Assert.Equal(o + new Vector2(FireControlDebriefController.MapX, FireControlDebriefController.MapY), m0);
+        // the cards: one y, one height, one width, one gap
+        for (int i = 0; i < 7; i++)
+        {
+            var (a, b) = c.CardRects[i];
+            Assert.Equal(FireControlDebriefController.CardH, b.Y - a.Y, 0.01f); Assert.Equal(FireControlDebriefController.CardW, b.X - a.X, 0.01f); Assert.Equal(c.CardRects[0].Min.Y, a.Y, 0.01f);
+            if (i > 0) Assert.Equal(FireControlDebriefController.CardGap, a.X - c.CardRects[i - 1].Max.X, 0.01f);
+        }
+        // the timeline lanes: one x, one width, one height, a 22 px pitch
+        for (int i = 0; i < 7; i++)
+        {
+            var (a, b) = c.LaneRects[i];
+            Assert.Equal(FireControlDebriefController.LaneW, b.X - a.X, 0.01f); Assert.Equal(15f, b.Y - a.Y, 0.01f); Assert.Equal(c.LaneRects[0].Min.X, a.X, 0.01f);
+            if (i > 0) Assert.Equal(FireControlDebriefController.LaneH, a.Y - c.LaneRects[i - 1].Min.Y, 0.01f);
+        }
+        Assert.Equal(o.X + FireControlDebriefController.LaneX, c.LaneRects[0].Min.X, 0.01f);
+        // the firing point is at the map's foot, centred; a badge's pixel (inside its disc, off the text) is its target's colour; a shot's pixel is its colour
+        Assert.Equal(m0.X + FireControlDebriefController.MapW * 0.5f, c.FiringPointPx.X, 0.01f); Assert.Equal(m1.Y - 14f, c.FiringPointPx.Y, 0.01f);
+        uint[] palette = { 0x6AB0FF, 0x6AB0FF, 0x3EC6B0, 0x3EC6B0, 0xE8943A, 0xA78BFA, 0x8A8A96 };
+        for (int i = 0; i < 6; i++)   // the no-fire vehicle was never fired at: no position, not on the map
+        {
+            var bp = c.BadgePx[i];
+            var col = px.Colours[(int)MathF.Round(bp.Y - 7f) * px.W + (int)MathF.Round(bp.X)];
+            Assert.True(Near(col, Rgb(palette[i])), $"badge {i}: {col.R},{col.G},{col.B}");
+        }
+        for (int i = 0; i < 6; i++)
+            for (int k = 0; k < model.Targets[i].Shots.Length; k++)
+            {
+                var e = c.ShotMapPx(i, k); var col = px.Colours[(int)MathF.Round(e.Y) * px.W + (int)MathF.Round(e.X)];
+                // a shot lying on a badge or another shot is not a clean read: judge only the isolated ones
+                bool clean = true;
+                for (int j = 0; j < 6 && clean; j++) { if (Vector2.Distance(c.BadgePx[j], e) < 13f) clean = false; for (int q = 0; q < model.Targets[j].Shots.Length && clean; q++) if ((j != i || q != k) && Vector2.Distance(c.ShotMapPx(j, q), e) < 8f) clean = false; }
+                if (!clean) continue;
+                if (model.Targets[i].Shots[k].Hit) Assert.True(Near(col, Rgb(0x5BD06A), 16), $"hit {i}/{k} at {e}: {col.R},{col.G},{col.B}");
+                else Assert.True(col.R > 200 && col.G < 130 && col.B < 130, $"miss {i}/{k} at {e}: {col.R},{col.G},{col.B}");
+            }
+        bytes = 0; Draw(20, measure: true);
+        Assert.Equal(0L, bytes);                                                                 // ⭐ HOT PATH — F1, 0 B
+
+        // ── F2: a mover opened ──
+        int mv = model.Targets.ToList().FindIndex(x => x.Card.Name == "Mover 20"), man5 = model.Targets.ToList().FindIndex(x => x.Card.Name == "Window B2");
+        c.OpenTarget(mv);
+        Draw(4);
+        Assert.Equal(FireControlDebriefController.View.Target, c.State);
+        var px2 = AirCombatLooksRail.ScreenOf(frame, () => Draw());
+        frame.Screenshot(Path.Combine(shots, "fire-control-f2.png"));
+        var t = model.Targets[mv];
+        Assert.Equal(4, t.Shots.Length); Assert.Equal(4, c.OutlineMarksDrawn);
+        Assert.InRange(c.Summary().Figures![mv].MarkErrorPx, 0f, 0.5f);
+        var om = c.OutlineMap;
+        for (int k = 0; k < t.Shots.Length; k++)
+        {
+            // the INDEPENDENT mapping: the plane's centre is the middle of the fitted box, x to the right, y UP (a smaller pixel y), the scale the box's width over the plane's
+            float sc = (om.Max.X - om.Min.X) / t.PlaneW; var mid = (om.Min + om.Max) * 0.5f;
+            var e = new Vector2(mid.X + t.Shots[k].X * sc, mid.Y - t.Shots[k].Y * sc);
+            var col = px2.Colours[(int)MathF.Round(e.Y) * px2.W + (int)MathF.Round(e.X)];
+            if (t.Shots[k].Hit) Assert.True(Near(col, Rgb(0x5BD06A), 16), $"F2 hit {k}: {col.R},{col.G},{col.B}"); else Assert.True(col.R > 200 && col.G < 130 && col.B < 130, $"F2 miss {k}: {col.R},{col.G},{col.B}");
+        }
+        // the chart is the mockup's size; the burst rows are one under another at 20 px
+        Assert.Equal(new Vector2(390f, 150f), c.ChartRect.Max - c.ChartRect.Min);
+        Assert.True(c.BurstRowRects.Length >= 2);
+        for (int k = 1; k < c.BurstRowRects.Length; k++) Assert.Equal(20f, c.BurstRowRects[k].Min.Y - c.BurstRowRects[k - 1].Min.Y, 0.01f);
+        bytes = 0; Draw(20, measure: true);
+        Assert.Equal(0L, bytes);                                                                 // ⭐ F2, 0 B
+        // a man opened: the standard figure, 0 B too
+        c.OpenTarget(man5); Draw(4); bytes = 0; Draw(20, measure: true); Assert.Equal(0L, bytes);
+        c.ToPage(); Draw(3);
+        Assert.Equal(FireControlDebriefController.View.Page, c.State);
+    }
+}
