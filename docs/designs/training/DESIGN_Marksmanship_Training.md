@@ -1900,3 +1900,84 @@ Rails: `AimedShotSystemTests.CE3533_*` (two: the join by the shot, the early str
 
 
 ⛔ **Superseded by this section** (marked in place): §16 / §22 / §23 "in the combat module" placement · §19's "`CourseSystem` … the combat module's PostSimulation" · §25 BR-1 / BR-2's *muscle* as the origin of records and rows · §25.1 BR-9a / BR-9b (254 / 255) and CE-3530's Muscle grant.
+
+## 27. G-4a — MOVERS, SHOOT / NO-SHOOT, the ADVANCED CHECK and WIND *(backend, `2026-12-05`, CE-4810 part a; §2.3 M-7 · M-8 · M-9; D-194's wind term; build-state: READY-TO-BUILD)*
+
+**INVENTORY (§27)** — graph `search_graph` `label: Class`: `.*Ballistic.*` (12: `BallisticsSystem`, `BallisticProjectile`, `BombBallistics`, `AmmoWeaponBallisticsDto` …), `.*TrackingError.*` 0, `.*HeartRate.*` 0, `.*MuzzleSafety.*` 0, `.*Mover.*` 7 (none a moving target); grep `Wind` (`WeatherConditions`, `WeatherField.WindAt`, `AreaEffectClouds`, `Descent`, `DroneLink`) · `AddTrack(` (one writer: `EngagementFigureSystem.SampleTracking`, `EngagementFigure.cs:282`). ⚠ Coverage could not be checked (the CLI has no `check_index_coverage`).
+
+| exists | file | used for |
+|---|---|---|
+| the point-mass integrator (gravity + G7 drag) | `Combat/PointMass.cs` (`Acceleration`, `Step`, `ZeroAngle`) | ⭐ the wind term goes INTO `Acceleration` — D-194 *"Wind = a later term in the same integrator"* |
+| the wind field | `Weather/WeatherField.WindAt(world, point, ground)` | the one wind read (parachutes, clouds already use it) |
+| the tracking ring + `TrackingError` | `EngagementFigure.Track` / `EngagementFigureSystem.SampleTracking` / `EngagementEvidence` (FC-S1) | M-7 REUSES it (FC handoff: *"G-4's movers reuse the `TrackingError` this writes once"*) |
+| a moving man | `MoveToLocation` mission at a set speed (E-3 ES-1, `mk-engage-patrol`) | the movers — ⛔ no new AI |
+| no-shoot figures | `Engagement.IsNoShoot` (civilians), `NoShootHits` (E-2) | M-8 |
+| an aim that follows a unit, offset on his plane | `control.aim {at, offsetMm}` (B-1), the scripted station re-aims every frame | the scripted lead in the scenarios |
+| `MissBias` | `MarksmanshipMeasures.cs:161` | the lag of a mover's misses |
+
+```mermaid
+classDiagram
+  direction LR
+  class PointMass { <<static, EXISTS>> Acceleration(v, k) → Acceleration(v, k, wind) · Step(ref v, dt, k, wind) · ZeroAngle (calm) }
+  class BallisticsSystem { <<EXISTS>> per human-aimed round per tick: wind = WindAt(round's start) }
+  class WeatherField { <<EXISTS>> WindAt(world, point, ground) }
+  class EngagementFigureSystem { <<EXISTS, brain>> SampleTracking: + the RIFLE source }
+  class WeaponDeviceAim { <<EXISTS>> Mode Safe/Single/Auto }
+  class DevicePoses { <<EXISTS>> TryWorld(device) → bore line }
+  class EngagementFigure { <<EXISTS, row>> Track ring (64 @ 4 Hz) }
+  class EngagementEvidence { <<EXISTS>> TrackingError = mean of the rows' samples }
+  BallisticsSystem ..> PointMass : Step with wind
+  BallisticsSystem ..> WeatherField : WindAt
+  EngagementFigureSystem ..> WeaponDeviceAim : Mode ≠ Safe
+  EngagementFigureSystem ..> DevicePoses : the bore line
+  EngagementFigureSystem --> EngagementFigure : AddTrack
+  EngagementEvidence ..> EngagementFigure
+```
+*What the picture shows that prose hid: no new class. Wind is one argument added to the existing integrator, and the rifle is a second source for the existing ring.*
+
+```mermaid
+sequenceDiagram
+  participant D as rifle device (Mode Single, laid on a mover)
+  participant S as EngagementFigureSystem (brain, serial, 4 Hz)
+  participant R as the mover's EngagementFigure row
+  participant M as TrackingError (objective)
+  loop every 1/4 s
+    S->>D: Mode ≠ Safe? bore = DevicePoses.TryWorld
+    S->>S: the lane's figure nearest the bore within TrackConeDegrees
+    S->>R: AddTrack(now, angle(bore, torso centre) mrad)
+  end
+  M->>R: mean of the subject's rows' samples (since the run)
+```
+
+```mermaid
+graph TD
+  CM["CombatModule (SimHost muscle; the editor composes it too)"] -->|registers, PostSimulation, every frame| BS[BallisticsSystem]
+  BS -->|each human-aimed round, each tick| PM["PointMass.Step(+ wind)"]
+  BS -->|reads| WF["WeatherField.WindAt — WeatherConditions on THIS node"]
+  CLP["CgfLogicPack (the brain; the editor)"] -->|registers, every frame| EFS[EngagementFigureSystem]
+  EFS -->|4 Hz| ST["SampleTracking: console source + RIFLE source"]
+  ST -->|reads| WDA["WeaponDeviceAim — ⚠ not replicated (R-1): editor tier only"]
+```
+*What the picture shows that prose hid: the wind is read on the MUSCLE (where rounds fly) and the rifle source runs on the BRAIN — and the rifle device's state is not replicated, so on a split the rifle source sees nothing. ⇒ G-4a is judged in the editor tier; the split rifle source is filed, not built (G4-8).*
+
+| # | decision | why |
+|---|---|---|
+| G4-1 | ⭐⭐ **WIND in the integrator**: `Acceleration(v, k, w)` = gravity − k·Cd(\|v−w\|/c)·\|v−w\|·(v−w), with `w` = `WindAt` at the start of the tick's flight (horizontal, 0 vertical), one read per round per tick, gusts ignored. ⭐ The ZERO stays CALM (a rifle is zeroed in no wind; the drift is what a shooter must hold off) | the proven point-mass model: drag acts on the AIR-relative velocity. ⛔ not a drift added after the flight (a second model) |
+| G4-2 | ⭐⭐ **the rifle feeds the ring**: in `SampleTracking`, a rifle device (`WeaponDeviceAim`) operated by a trainee, with `Mode ≠ Safe`, whose bore line (`DevicePoses.TryWorld`) has a figure of his lane within `TrackConeDegrees` ⇒ one sample into that figure's row. ⚠ **Deviation from the console source, said:** the console samples while its trigger is HELD; a single-shot press lasts one tick, so the rifle samples while it is OFF SAFE and LAID ON a figure — the hold the shooter tracks with | the FC handoff: TrackingError is written once and reused. ⛔ a second ring, or a rifle-only measure (ruling 9) |
+| G4-3 | the measure's text: *"… samples while the weapon was laid on him"* for both sources (`EngagementHost` line 208) | one wording, true of both |
+| G4-4 | **movers** = men of the course with a `MoveToLocation` across the lane at a set speed (walk 1.5 m/s, run 4 m/s), 50–150 m | E-3's rule: existing behaviours only |
+| G4-5 | **the lead in a scenario** = `aim {at: mover, offsetMm: [lead, 0]}`; lead = speed × time of flight to his range, DERIVED in the scenario's description | the grammar has it (B-1); ⛔ never fitted |
+| G4-6 | the plan's part `p3` keeps step `M-7` (`mk-engage-patrol`, attempts already cite it) and gains `M-7m` movers, `M-8`, `M-9` (R); `areas.json` unchanged (level 3 exists) | ⛔ never renumber a step attempts cite |
+| G4-8 | ⚠ **two premises the builder MEASURES first:** ① `WeatherConditions` is loaded on the muscle (a scenario's weather reaches SimHost), else the split's rounds fly calm — a rail or a `mk-wind` split run answers it; ② `WeaponDeviceAim` is not replicated (its own header) ⇒ the rifle source is editor-tier; a split needs a descriptor — FILE it | the module diagram above |
+| G4-7 | ⛔ **M-10 / M-11 are NOT here** — `MuzzleSafety` and `HeartRate` do not exist (graph: 0 / 0) and need their own design (a sensor device, a safe-arc rule) ⇒ G-4b, designed next | R-106: stop that item, never the batch |
+
+**Scenarios (R-4277)** — each with `description` (What / Judge) and `checks.json`:
+
+| scenario | situation | expect rows (derived) |
+|---|---|---|
+| `mk-movers` (M-7, T, `training/marksmanship`) | a walker then a runner crossing at 100 m; scripted rounds: 3 with the derived lead, 3 with none | lead rounds hit; no-lead rounds miss BEHIND the direction of travel (`MissBias` sign); `TrackingError` > 0 and within `lead / range` ± the sampling band |
+| `mk-shoot-noshoot` (M-8, T) | hostiles and civilians pop up together, then in turn | hostile hits as scripted; one round into a civilian ⇒ `NoShootHits` 1 ⇒ NO-GO |
+| `mk-advanced-check` (M-9, R) | movers + shoot / no-shoot, timed | GO with every hostile down and 0 no-shoot; a twin `-nogo` with a civilian hit |
+| `mk-wind` (tests) | a 300 m round in a uniform 5 m/s crosswind (one wind level below the ground: no surface fall-off), and the same round calm | lateral drift within ± 5 cm of the DERIVED drift: `scripts/derive-wind-drift.py` integrates the same physics independently (double precision) and cross-checks Didion's lag rule `w·(t − R/v0)` |
+
+**Rails:** `PointMass` — a crosswind's drift matches the lag rule within 1 %; calm unchanged bit for bit (the existing ballistics rails stay green: wind 0 ⇒ the same `Acceleration`) · `SampleTracking` — a rifle off Safe laid on a figure samples; Safe does not; 0 B over a steady window · the parallel checks on both.
