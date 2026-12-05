@@ -589,4 +589,22 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("common")] public ObjectiveCommon Common;
         [JsonPropertyName("target")] public float? Target;
     }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-8): <c>TrackingError</c>: the mean angle (milliradians) between the fire-control device's laid direction and the figure it tracked, over the samples taken at 4 Hz while its trigger was held (the figures' rows' <c>Track</c> rings); lower is better; default target 15 mrad. Scoped to the course run's lane (the measure's own episode tag).</summary>
+    [ParamsDto]
+    public struct TrackingErrorParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.TrackingError;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-7): <c>BurstDiscipline</c>: the mean rounds per BURST (consecutive rounds of one weapon at one figure, each less than 0.4 s after the one before), over the bursts fired at enemies; lower is better; default target 5 rounds. Scoped to the course run's lane.</summary>
+    [ParamsDto]
+    public struct BurstDisciplineParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.BurstDiscipline;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
 }

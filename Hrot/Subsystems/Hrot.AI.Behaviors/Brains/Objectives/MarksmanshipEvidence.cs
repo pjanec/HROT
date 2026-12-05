@@ -22,6 +22,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         public struct Shot
         {
             public double FiredAt; public Entity Target; public int TargetNet; public byte Outcome;
+            /// <summary>⭐ FC-7 (CE-4824) — the weapon that fired it (or, on a copy that did not resolve, its network id): a burst is one weapon's.</summary>
+            public Entity Shooter; public int ShooterNet;
             public short FaceX, FaceY, Zone, Score; public float ReactionTime; public Vector3 Start;
             /// <summary>⭐ P-6 (CE-4813) — the device's steadiness at the shot (mil), the man's stance (<c>StanceId</c> as a byte) and whether the record is still open (its trace not yet closed).</summary>
             public float Steadiness; public byte Stance, Open;
@@ -59,7 +61,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 // insertion keeps the buffer oldest-first (the query order is entity order, which is creation order — nearly sorted, so this is O(n))
                 int at = n++;
                 while (at > 0 && shots[at - 1].FiredAt > (double)r.FiredAt) { shots[at] = shots[at - 1]; at--; }
-                shots[at] = new Shot { FiredAt = (double)r.FiredAt, Target = r.Target, TargetNet = r.TargetNet, Outcome = r.Outcome, FaceX = r.FaceX, FaceY = r.FaceY, Zone = r.Zone, Score = r.Score, ReactionTime = r.ReactionTime, Start = r.Start, Steadiness = r.Steadiness, Stance = r.Stance, Open = r.Open };
+                shots[at] = new Shot { FiredAt = (double)r.FiredAt, Target = r.Target, TargetNet = r.TargetNet, Shooter = r.Shooter, ShooterNet = r.ShooterNet, Outcome = r.Outcome, FaceX = r.FaceX, FaceY = r.FaceY, Zone = r.Zone, Score = r.Score, ReactionTime = r.ReactionTime, Start = r.Start, Steadiness = r.Steadiness, Stance = r.Stance, Open = r.Open };
             }
             men.Clear();
             int cap = lastN > 0 ? Math.Min(lastN, MaxShots) : MaxShots;

@@ -418,6 +418,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string TorsoHeadShare = "TorsoHeadShare";
         public const string NoShootHits = "NoShootHits";
         public const string ExposureTime = "ExposureTime";
+        /// <summary>⭐ FC-S1 (CE-4824, fire-control training FC-8 / FC-7 / FC-10) — two more ENGAGEMENT-family MEASURES read by the same one evidence pass: <c>TrackingError</c> (the mean angle, mrad, between a fire-control device's laid direction and the figure it tracked while its trigger was held — the rows' <c>Track</c> rings) and
+        /// <c>BurstDiscipline</c> (the mean rounds per burst: consecutive rounds of one weapon at one figure less than <c>FireControlEvidence.BurstGapSeconds</c> apart). Both: lower is better.</summary>
+        public const string TrackingError = "TrackingError";
+        public const string BurstDiscipline = "BurstDiscipline";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

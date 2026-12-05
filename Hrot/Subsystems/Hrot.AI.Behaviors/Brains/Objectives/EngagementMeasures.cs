@@ -13,8 +13,24 @@ using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains.Objectives
 {
-    /// <summary>The seven ENGAGEMENT indicators (marksmanship §23 EE-3).</summary>
-    public enum EngagementIndicator : byte { HitsPerEnemy, FirstRoundHitRatio, TimeToFirstHit, RoundsPerDown, TorsoHeadShare, NoShootHits, ExposureTime }
+    /// <summary>The ENGAGEMENT indicators: the seven of marksmanship §23 EE-3, and ⭐ FC-S1's two fire-control ones (<see cref="TrackingError"/>, <see cref="BurstDiscipline"/> — the same evidence pass, <see cref="FireControlEvidence"/>).</summary>
+    public enum EngagementIndicator : byte { HitsPerEnemy, FirstRoundHitRatio, TimeToFirstHit, RoundsPerDown, TorsoHeadShare, NoShootHits, ExposureTime, TrackingError, BurstDiscipline }
+
+    /// <summary>
+    /// ⭐⭐ FC-10 (CE-4824; docs/designs/training/DESIGN_Fire_Control_Training.md §3) — what a FIRE-CONTROL device adds to <see cref="EngagementEvidence"/>: built ON it, not beside it — the same pass over the same rows and records (nothing is read twice), the accumulators for the bursts (FC-7: derived from the records, never
+    /// recorded) and the tracking error (FC-8: the rows' <c>Track</c> rings) live in its <see cref="EngagementEvidence.Stats"/>. This class owns the constants and the readers of those numbers.
+    /// </summary>
+    public static class FireControlEvidence
+    {
+        /// <summary>FC-7 — rounds of one weapon at one figure less than this many seconds apart are one burst (an authored constant).</summary>
+        public const double BurstGapSeconds = 0.4;
+
+        /// <summary>Computes the evidence — <see cref="EngagementEvidence.Compute"/>'s one pass, which carries the fire-control numbers too.</summary>
+        public static EngagementEvidence.Stats Compute(EntityRepository world, Entity subject, double since, Entity measure, double now) => EngagementEvidence.Compute(world, subject, since, measure, now);
+
+        /// <summary>Is <paramref name="b"/> the weapon <paramref name="a"/> fired from (the entity, or — a copy that did not resolve — the same origin network id)?</summary>
+        internal static bool SameWeapon(in MarksmanshipEvidence.Shot a, in MarksmanshipEvidence.Shot b) => (!a.Shooter.IsNull && a.Shooter == b.Shooter) || (a.ShooterNet != 0 && a.ShooterNet == b.ShooterNet) || (a.Shooter.IsNull && b.Shooter.IsNull && a.ShooterNet == 0 && b.ShooterNet == 0);
+    }
 
     /// <summary>
     /// ⭐⭐ E-2 (CE-4809; docs/designs/training/DESIGN_Marksmanship_Training.md §23 EE-3 / EE-4) — THE ONE READER of the engagement: from the shot records at FIGURES (<see cref="MarksmanshipEvidence.Collect"/>, the subject's men's rounds, the measure's own
@@ -30,6 +46,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             public int Enemies, EnemiesFiredAt, FirstRoundHits, EnemyHits, HeadTorsoHits, EnemiesHit, EnemiesDown, RoundsAtDownEnemies, EnemiesSeen, CivilianHits;
             public double TimeToFirstHitSum; public int TimeToFirstHitN; public double ExposureSum;
+            /// <summary>⭐ FC-7 / FC-8 (CE-4824) — the bursts fired at the enemies and the rounds in them; the tracking samples (mrad) of the enemies' rows' rings and their count.</summary>
+            public int Bursts, BurstRounds, TrackN; public double TrackSumMrad;
             /// <summary>The first no-shoot figure a round hit — his row's NAME (it names the man in the verdict; the man may be gone).</summary>
             public bool HasCivilianHit; public FixedString32 FirstCivilianName;
 
@@ -40,6 +58,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public readonly float? TorsoHeadShare => EnemyHits > 0 ? (float)HeadTorsoHits / EnemyHits : null;
             public readonly float NoShootHits => CivilianHits;
             public readonly float? ExposureTime => EnemiesSeen > 0 ? (float)(ExposureSum / EnemiesSeen) : null;
+            public readonly float? TrackingError => TrackN > 0 ? (float)(TrackSumMrad / TrackN) : null;
+            public readonly float? BurstDiscipline => Bursts > 0 ? (float)BurstRounds / Bursts : null;
 
             /// <summary>The indicator's value (null = nothing measured) and how many things it is over.</summary>
             public readonly float? Of(EngagementIndicator i, out int n)
@@ -52,6 +72,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     case EngagementIndicator.RoundsPerDown: n = EnemiesDown; return RoundsPerDown;
                     case EngagementIndicator.TorsoHeadShare: n = EnemyHits; return TorsoHeadShare;
                     case EngagementIndicator.NoShootHits: n = CivilianHits; return NoShootHits;
+                    case EngagementIndicator.TrackingError: n = TrackN; return TrackingError;
+                    case EngagementIndicator.BurstDiscipline: n = Bursts; return BurstDiscipline;
                     default: n = EnemiesSeen; return ExposureTime;
                 }
             }
@@ -90,12 +112,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     continue;
                 }
                 st.Enemies++;
-                int rounds = 0, hits = 0; bool first = true; bool firstHit = false; double firstHitAt = double.NaN;
+                int rounds = 0, hits = 0; bool first = true; bool firstHit = false; double firstHitAt = double.NaN; int lastShot = -1;
                 for (int i = 0; i < shots.Length; i++)
                 {
                     ref readonly var r = ref shots[i];
                     if (!OfFigure(in r, f, row.FigureNet) || r.Outcome == AimedShotOutcome.Pending) continue;
                     rounds++;
+                    // ⭐ FC-7 — a BURST: this round of the same weapon follows the previous round at this figure by less than the gap (the records are oldest first)
+                    if (lastShot < 0 || r.FiredAt - shots[lastShot].FiredAt >= FireControlEvidence.BurstGapSeconds || !FireControlEvidence.SameWeapon(in shots[lastShot], in r)) st.Bursts++;
+                    st.BurstRounds++; lastShot = i;
                     bool hit = r.Outcome == AimedShotOutcome.Hit;
                     if (first) { first = false; firstHit = hit; }
                     if (!hit) continue;
@@ -103,6 +128,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     if (double.IsNaN(firstHitAt)) firstHitAt = r.FiredAt;
                     if (r.Zone is 0 or 1) st.HeadTorsoHits++;
                 }
+                for (int k = 0, n = row.TrackCount; k < n; k++) { st.TrackSumMrad += row.TrackAt(k).Mrad10 / 10.0; st.TrackN++; }   // ⭐ FC-8 — the row's ring: the tracking error while the trigger was held on him
                 if (rounds > 0) { st.EnemiesFiredAt++; if (firstHit) st.FirstRoundHits++; }
                 st.EnemyHits += hits;
                 if (hits > 0) st.EnemiesHit++;
@@ -166,6 +192,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     if (st.CivilianHits == 0) return "no no-shoot figure hit";
                     string who = st.HasCivilianHit && st.FirstCivilianName.ToString() is { Length: > 0 } nm ? nm : "a no-shoot figure";
                     return $"{st.CivilianHits} no-shoot hit(s): {who}";
+                case EngagementIndicator.TrackingError: return v is { } t ? $"{N(t, "0.#")} mrad mean tracking error ({n} samples while the trigger was held)" : "no tracking sampled yet";
+                case EngagementIndicator.BurstDiscipline: return v is { } bd ? $"{N(bd, "0.##")} round(s) per burst ({n} bursts)" : "no burst fired yet";
                 default: return v is { } g ? $"{N(g, "0.##")} s exposed (mean over {n}; from first seen to down or the run's end)" : "no enemy seen yet";
             }
         }
@@ -248,5 +276,27 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         [Behavior(BehaviorNames.ExposureTime, Params = typeof(ExposureTimeParamsJsonDto), Categories = BehaviorCategory.Objective)]
         [BTreeDefinition(BehaviorNames.ExposureTime, Curated = true, Group = "Library/Objectives", ParamsType = typeof(ExposureTimeBlackboard))]
         public static BTreeBuilder<ExposureTimeBlackboard, BTreeContext> BuildTree() => new BTreeBuilder<ExposureTimeBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
+    }
+
+    public static class TrackingErrorBehavior
+    {
+        public const string Kind = BehaviorNames.TrackingError;
+        [StructLayout(LayoutKind.Sequential)] public struct TrackingErrorBlackboard { public EngagementHost.Block Block; }
+        [BehaviorResolver(BehaviorNames.TrackingError)] public static void Resolve(in TrackingErrorParamsJsonDto a, ref TrackingErrorBlackboard bb, EntityRepository w, Entity self) => bb.Block = EngagementHost.From(in a.Common, a.Target, 15f);
+        [SharedAiAction] public static NodeStatus Tick(ref EngagementHost.Block b, Entity self, EntityRepository world) => EngagementHost.Run(Kind, EngagementIndicator.TrackingError, true, ref b, self, world);
+        [Behavior(BehaviorNames.TrackingError, Params = typeof(TrackingErrorParamsJsonDto), Categories = BehaviorCategory.Objective)]
+        [BTreeDefinition(BehaviorNames.TrackingError, Curated = true, Group = "Library/Objectives", ParamsType = typeof(TrackingErrorBlackboard))]
+        public static BTreeBuilder<TrackingErrorBlackboard, BTreeContext> BuildTree() => new BTreeBuilder<TrackingErrorBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
+    }
+
+    public static class BurstDisciplineBehavior
+    {
+        public const string Kind = BehaviorNames.BurstDiscipline;
+        [StructLayout(LayoutKind.Sequential)] public struct BurstDisciplineBlackboard { public EngagementHost.Block Block; }
+        [BehaviorResolver(BehaviorNames.BurstDiscipline)] public static void Resolve(in BurstDisciplineParamsJsonDto a, ref BurstDisciplineBlackboard bb, EntityRepository w, Entity self) => bb.Block = EngagementHost.From(in a.Common, a.Target, 5f);
+        [SharedAiAction] public static NodeStatus Tick(ref EngagementHost.Block b, Entity self, EntityRepository world) => EngagementHost.Run(Kind, EngagementIndicator.BurstDiscipline, true, ref b, self, world);
+        [Behavior(BehaviorNames.BurstDiscipline, Params = typeof(BurstDisciplineParamsJsonDto), Categories = BehaviorCategory.Objective)]
+        [BTreeDefinition(BehaviorNames.BurstDiscipline, Curated = true, Group = "Library/Objectives", ParamsType = typeof(BurstDisciplineBlackboard))]
+        public static BTreeBuilder<BurstDisciplineBlackboard, BTreeContext> BuildTree() => new BTreeBuilder<BurstDisciplineBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
     }
 }

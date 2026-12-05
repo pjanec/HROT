@@ -39,13 +39,13 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>A DECIDED record at a figure: a hit in <paramref name="zone"/> (0 head · 1 torso · 2 limb) or a closed miss, fired at <paramref name="at"/>.</summary>
-        private static void FigShot(ObjWorld w, Entity man, Entity fig, double at, bool hit, short zone = 1, bool pending = false, EpisodeId episode = default)
+        private static void FigShot(ObjWorld w, Entity man, Entity fig, double at, bool hit, short zone = 1, bool pending = false, EpisodeId episode = default, Entity shooter = default)
         {
             EnsureShotRegistered(w);
             var e = w.Repo.CreateEntity();
             w.Repo.AddComponent(e, new AimedShot
             {
-                Man = man, Target = fig, Episode = episode, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), HitPart = AimedShot.NoPart,
+                Man = man, Shooter = shooter, Target = fig, Episode = episode, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), HitPart = AimedShot.NoPart,
                 Outcome = pending ? AimedShotOutcome.Pending : hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss, Zone = (short)(hit ? zone : -1), Score = hit ? (short)4 : (short)0, Open = (byte)(pending ? 1 : 0), ReactionTime = -1f,
             });
         }
@@ -275,5 +275,53 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0.5f, rs[0].Value, 4);   // 1 hit over the two rows (A hit once, B never)
             Assert.Equal(1f, rs[1].Value, 4);     // the one hit is a torso hit
         }
-    }
+    
+        // ═══ ⭐⭐ FC-S1 (CE-4824; DESIGN_Fire_Control_Training §3 FC-7 / FC-8 / FC-10, §6) — TrackingError and BurstDiscipline: the SAME evidence pass, two more indicators ═══
+
+        /// <summary>
+        /// TrackingError = the mean of the retained tracking samples (mrad) over the enemies' rows. Derived: A's ring holds 10, 20, 30 mrad, B's 40 and 60 ⇒ (10 + 20 + 30 + 40 + 60) / 5 = 32 mrad; a NO-SHOOT figure's samples are not the enemy tracking's. Lower is better, default target 15 ⇒ Score = 15 / 32 = 0.46875.
+        /// No sample ⇒ no value (Score 0, "no tracking sampled yet"), never a 0 that reads as perfect. 🔴 Red-proof (compiles): the ring not read (<c>row.TrackCount</c> loop dropped) ⇒ no value ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC8_TrackingError_IsTheMeanOfTheRowsRings_OverTheEnemies_AndNoSampleIsNoValue()
+        {
+            var (w, me) = EngagementWorld();
+            var empty = Measure(w, me, "TrackingError", () => { Figure(w, 40f, ForceId.Hostile, "A"); });
+            Assert.Equal(0f, empty.Score, 4);
+            Assert.Contains("no tracking sampled yet", empty.Reason.ToString());
+            var (w2, me2) = EngagementWorld();
+            var r = Measure(w2, me2, "TrackingError", () =>
+            {
+                var a = Figure(w2, 40f, ForceId.Hostile, "A"); var b = Figure(w2, 45f, ForceId.Hostile, "B"); var k = Figure(w2, 42f, ForceId.Neutral, "K", civilian: true);
+                void Ring(Entity fig, params float[] mrad) { foreach (var e in w2.Repo.Query().With<EngagementFigure>().Build()) if (w2.Repo.GetComponentRO<EngagementFigure>(e).Figure == fig) { ref var row = ref w2.Repo.GetComponentRW<EngagementFigure>(e); for (int i = 0; i < mrad.Length; i++) row.AddTrack(i * 0.25, mrad[i]); } }
+                Ring(a, 10f, 20f, 30f); Ring(b, 40f, 60f); Ring(k, 500f);
+            });
+            Assert.Equal(32f, r.Value, 3);
+            Assert.Equal(15f / 32f, r.Score, 4);
+        }
+
+        /// <summary>
+        /// BurstDiscipline = mean rounds per BURST (consecutive rounds of one weapon at one figure less than 0.4 s apart). Derived: at A, rounds at +0.10 +0.20 +0.30 (gaps 0.1 ⇒ one burst of 3), +1.00 +1.10 (a gap of 0.7 ⇒ a second burst of 2), +3.00 (a third of 1);
+        /// at B, rounds at +0.10 and +0.55 (a gap of 0.45 ≥ 0.4 ⇒ two bursts of 1); at C, two rounds 0.1 s apart from DIFFERENT weapons ⇒ two bursts of 1; a PENDING round counts for nothing; a round at a civilian is not an enemy's. Rounds 3+2+1+1+1+1+1 = 10, bursts 3+2+2 = 7
+        /// ⇒ 10 / 7 = 1.4286; lower is better, default target 5 ⇒ Score = 1. 🔴 Red-proof (compiles): the gap test dropped (every round joins the one before) ⇒ A = one burst of 6, B one of 2, C one of 2 ⇒ 10 / 3 = 3.33 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC7_BurstDiscipline_IsTheMeanRoundsPerBurst_OfOneWeaponAtOneFigure_WithinTheGap()
+        {
+            var (w, me) = EngagementWorld();
+            var gun1 = w.Repo.CreateEntity(); var gun2 = w.Repo.CreateEntity();
+            var r = Measure(w, me, "BurstDiscipline", () =>
+            {
+                double t = w.Time;
+                var a = Figure(w, 40f, ForceId.Hostile, "A"); var b = Figure(w, 45f, ForceId.Hostile, "B"); var c = Figure(w, 50f, ForceId.Hostile, "C"); var k = Figure(w, 42f, ForceId.Neutral, "K", civilian: true);
+                foreach (var d in new[] { 0.10, 0.20, 0.30, 1.00, 1.10, 3.00 }) FigShot(w, me, a, t + d, hit: false, shooter: gun1);
+                FigShot(w, me, b, t + 0.10, hit: false, shooter: gun1); FigShot(w, me, b, t + 0.55, hit: false, shooter: gun1);
+                FigShot(w, me, c, t + 0.10, hit: false, shooter: gun1); FigShot(w, me, c, t + 0.20, hit: false, shooter: gun2);
+                FigShot(w, me, a, t + 3.05, hit: false, shooter: gun1, pending: true);
+                FigShot(w, me, k, t + 0.10, hit: true, shooter: gun1); FigShot(w, me, k, t + 0.15, hit: true, shooter: gun1);
+            });
+            Assert.Equal(10f / 7f, r.Value, 3);
+            Assert.Equal(1f, r.Score, 4);
+        }
+}
 }
