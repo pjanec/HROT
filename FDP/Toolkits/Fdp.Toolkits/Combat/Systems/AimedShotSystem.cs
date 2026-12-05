@@ -38,12 +38,13 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly Func<EntityRepository, Entity, Entity>? _deviceOf;   // a rail's stand-in for the weapon → man → rifle device chain
 
         private readonly Func<EntityRepository, Entity, Entity>? _manOf;      // a rail's stand-in for weapon → controlling man
+        private readonly Func<EntityRepository, Entity, Entity>? _consoleOf;  // ⭐ FC-2 — a rail's stand-in for weapon → the fire-control device commanding it (the real chain is ControlledBy, resolved by the device tick)
 
         private readonly bool _gateOnAuthority;
 
         /// <param name="gateOnAuthority">⭐ CE-3533 (§26 D-3) — the brain pack's one execution gate: when set, a shot is recorded only on the node owning its man.</param>
         public AimedShotSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
-        internal AimedShotSystem(Func<EntityRepository, Entity, Entity> deviceOf, Func<EntityRepository, Entity, Entity>? manOf = null) { _deviceOf = deviceOf; _manOf = manOf; }
+        internal AimedShotSystem(Func<EntityRepository, Entity, Entity> deviceOf, Func<EntityRepository, Entity, Entity>? manOf = null, Func<EntityRepository, Entity, Entity>? consoleOf = null) { _deviceOf = deviceOf; _manOf = manOf; _consoleOf = consoleOf; }
 
         /// <summary>⭐ CE-3533 — the record and the strike are the same SHOT: the same round where it is local, else the same shooter, request and burst index (a request id 0 is no identity).</summary>
         private static bool SameShot(in AimedShot r, Entity round, Entity shooter, uint requestId, byte burstIndex)
@@ -78,6 +79,9 @@ namespace Fdp.Toolkit.Combat.Systems
             if ((f.Round.IsNull && f.RequestId == 0) || f.Quantity <= 0 || f.Refusal != FireRefusal.None || f.Velocity.LengthSquared() < 1e-6f) return;   // ⭐ CE-3533 — a remote round is known by its shot
             var dir = Vector3.Normalize(f.Velocity);
             var man = _manOf != null ? _manOf(repo, f.Shooter) : WeaponSystems.ControllerOf(repo, f.Shooter);
+            // ⭐ FC-2 (CE-4824) — a round fired through a FIRE-CONTROL DEVICE (a console commanding the weapon: FireControls.Of) names that device and its OPERATOR (DeviceOperators: the man in the seat that operates it): no new record, the same AimedShot
+            var console = _consoleOf != null ? _consoleOf(repo, f.Shooter) : _deviceOf != null ? Entity.Null : FireControls.Of(repo, f.Shooter);
+            if (!console.IsNull && DeviceOperators.OperatorOf(repo, console) is { IsNull: false } operatorOf) man = operatorOf;
             if (_gateOnAuthority && !man.IsNull && !Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, man)) return;   // ⭐ D-3 — the brain owning the man records his shots
             int site = SiteOf(repo, man);
             bool late = f.Round.IsNull;   // ⭐ CE-3533 (§26 D-8) — a REMOTE fire: it may reach this node after the fall its own round caused ⇒ the faces are judged as they were AT the fire
@@ -87,8 +91,10 @@ namespace Fdp.Toolkit.Combat.Systems
             bool asFigure = figureFound && (!faceFound || figureCos > faceCos);
             if (!faceFound && !figureFound) return;
             if (asFigure) { face = figure; centre = fCentre; normal = fNormal; right = fRight; faceDto = null!; }
-            float planeW = asFigure ? FigurePlane.Width : faceDto.Width, planeH = asFigure ? FigurePlane.Height : faceDto.Height;
-            var device = _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
+            float planeW, planeH;
+            if (asFigure) FigurePlane.Extent(repo, face, normal, out planeW, out planeH);   // ⭐ FC-3 — a person's torso plane, a vehicle's hull side
+            else { planeW = faceDto.Width; planeH = faceDto.Height; }
+            var device = !console.IsNull ? console : _deviceOf != null ? _deviceOf(repo, f.Shooter) : man.IsNull ? Entity.Null : RifleDevices.Of(repo, man);
             var rec = new AimedShot { Round = f.Round, Shooter = f.Shooter, Man = man, Device = device, Target = face, FiredAt = f.FiredAt, Start = f.Origin, Open = 1, Zone = -1, ReactionTime = -1f, HitPart = AimedShot.NoPart,
                                       RequestId = f.RequestId, BurstIndex = f.BurstIndex };
             if (asFigure) rec.Range = Vector3.Distance(f.Origin, centre);   // ⭐ E-1 (EF-4) — Start → his torso centre at the shot
@@ -265,7 +271,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 repo.AddComponent(rec, born);
                 _open.Add(rec);
             }
-            bool hasPart = d.HasBodyPart != 0;
+            bool hasPart = d.HasBodyPart != 0 && !Engagement.IsVehicleFigure(repo, d.Target);   // ⭐ FC-3 — a vehicle's part is not a person's: it has no head / limb, so its hit is the torso zone (the centre of mass), whatever part the round met
             int zone = Engagement.ZoneOf(hasPart, d.BodyPart);
             var scoring = Engagement.ScoringOf(repo);
             ref var s = ref repo.GetComponentRW<AimedShot>(rec);
@@ -343,7 +349,9 @@ namespace Fdp.Toolkit.Combat.Systems
                 return true;
             }
             width = FigurePlane.Width; height = FigurePlane.Height;
-            return FigurePlane.Of(repo, s.Target, s.Start, out centre, out normal, out right);
+            if (!FigurePlane.Of(repo, s.Target, s.Start, out centre, out normal, out right)) return false;
+            FigurePlane.Extent(repo, s.Target, normal, out width, out height);   // ⭐ FC-3
+            return true;
         }
 
         private static void Close(EntityRepository repo, Entity e)

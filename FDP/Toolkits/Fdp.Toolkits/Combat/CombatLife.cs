@@ -64,6 +64,20 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>
+        /// ⭐ FC-4 (CE-4824; DESIGN_Fire_Control_Training §3) — is a VEHICLE disabled: destroyed (<see cref="IsDestroyed"/>), or a mobility kill (<see cref="HitStopsMove"/>: a Mobility compartment over its threshold, or the type's
+        /// <see cref="MobilityKill"/> health fraction), or a firepower kill (a Firepower compartment). The same tests <see cref="ApplyHitCapabilities"/> strips <c>CanMove</c> / <c>CanShoot</c> by — read, never re-derived — so "down" for a vehicle
+        /// is the moment the hit rule stopped it, and a parked target the scenario never damaged is never disabled. 0 B.
+        /// </summary>
+        public static bool IsDisabled(EntityRepository repo, Entity entity)
+        {
+            if (!repo.IsAlive(entity)) return false;
+            if (IsDestroyed(repo, entity)) return true;
+            if (!repo.IsComponentTypeRegistered<Health>() || !repo.HasComponent<Health>(entity)) return false;
+            ref readonly var h = ref repo.GetComponentRO<Health>(entity);
+            return HitStopsMove(repo, entity, in h) || Fdp.Toolkit.Physics.BodyParts.Wounds.Has(repo, entity, Fdp.Toolkit.Tkb.Domain.WoundEffect.Firepower);
+        }
+
+        /// <summary>
         /// The mobility half of <see cref="ApplyHitCapabilities"/> for a unit still in the fight — the ONE test, shared with
         /// <see cref="RestoreHitCapabilities"/> so what strips and what gives back cannot disagree: a Mobility-effect compartment over its
         /// threshold (CE-3211), else the type's <see cref="MobilityKill"/> health fraction (CE-3092).

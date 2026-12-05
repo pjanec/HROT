@@ -418,6 +418,14 @@ namespace Hrot.Map.Definitions.Behavior
         public const string TorsoHeadShare = "TorsoHeadShare";
         public const string NoShootHits = "NoShootHits";
         public const string ExposureTime = "ExposureTime";
+        /// <summary>⭐ FC-S1 (CE-4824, fire-control training FC-8 / FC-7 / FC-10) — two more ENGAGEMENT-family MEASURES read by the same one evidence pass: <c>TrackingError</c> (the mean angle, mrad, between a fire-control device's laid direction and the figure it tracked while its trigger was held — the rows' <c>Track</c> rings) and
+        /// <c>BurstDiscipline</c> (the mean rounds per burst: consecutive rounds of one weapon at one figure less than <c>FireControlEvidence.BurstGapSeconds</c> apart). Both: lower is better.</summary>
+        public const string TrackingError = "TrackingError";
+        public const string BurstDiscipline = "BurstDiscipline";
+        /// <summary>⭐ FC-6 / FC-S1 (CE-4824) — <c>ExposureUsed</c>: how much of each CLOSED exposure window of an enemy the trainee used before hitting it (the time from the window's start to the first hit in it ÷ the window's length; a window with no hit counts 1), averaged. Lower is better.</summary>
+        public const string ExposureUsed = "ExposureUsed";
+        /// <summary>⭐ FC-9 / FC-S1 — <c>ProcedureOrder</c>: the fire-control device's procedure steps (POWER, ARM, FIRE) the trainee took in the authored order ÷ the steps he took, read from the console's recorded press counters against the sim clock. Higher is better.</summary>
+        public const string ProcedureOrder = "ProcedureOrder";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

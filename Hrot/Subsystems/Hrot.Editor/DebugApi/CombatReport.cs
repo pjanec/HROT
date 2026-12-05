@@ -53,6 +53,10 @@ namespace Hrot.Editor.DebugApi
                 {
                     ["name"] = r.Name.ToString(), ["site"] = r.Site, ["noShoot"] = (int)r.NoShoot, ["alive"] = !r.Figure.IsNull && world.IsAlive(r.Figure), ["figure"] = id,
                     ["seen"] = r.Seen, ["down"] = r.Down, ["seenAt"] = r.Seen ? System.Math.Round((double)r.FirstSeenAt, 4) : null, ["downAt"] = r.Down ? System.Math.Round((double)r.DownAt, 4) : null,
+                    // ⭐ FC-S1 (CE-4824) — the exposure windows (FC-6) and the tracking ring (FC-8): how many windows, whether the newest is open, the first's From / To (null while open), the ring's sample count and mean (mrad)
+                    ["windows"] = (int)r.ExposureCount, ["windowOpen"] = r.ExposureOpen,
+                    ["window1From"] = r.ExposureCount > 0 ? System.Math.Round((double)r.ExposureAt(0).From, 4) : null, ["window1To"] = r.ExposureCount > 0 && r.ExposureAt(0).To.Seconds >= 0d ? System.Math.Round((double)r.ExposureAt(0).To, 4) : null,
+                    ["trackSamples"] = r.TrackCount, ["trackMeanMrad"] = System.Math.Round(r.MeanTrackMrad(), 3),
                 });
             }
             return rows;
@@ -75,7 +79,7 @@ namespace Hrot.Editor.DebugApi
                 // ⭐ B-3 (§16 B3-8) — when the round has an AimedShot record, zone / score / faceX / faceY come FROM it (ONE source); the B-2 computation above is the fallback for a node without the system
                 string? zone = face.OnFace ? face.ZoneName : null; int? score = face.OnFace ? face.Score : null;
                 double? faceX = face.HasFace ? System.Math.Round(face.X * 1000d, 1) : null, faceY = face.HasFace ? System.Math.Round(face.Y * 1000d, 1) : null;
-                int? trace = null; int? shotIndex = null; long? closest = null; double? reaction = null; uint? exposure = null; int? stance = null; double? steadiness = null; int? hitPart = null; string? markPart = null; double? hitX = null, hitY = null, hitZ = null; double? figureRange = null;
+                int? trace = null; int? shotIndex = null; long? closest = null; double? reaction = null; uint? exposure = null; int? stance = null; double? steadiness = null; int? hitPart = null; string? markPart = null; double? hitX = null, hitY = null, hitZ = null; double? figureRange = null, figureX = null, figureY = null;
                 // ⭐ CE-3533 (marksmanship §26 D-2) — on a split the record is the BRAIN's and this node holds a copy with no round: the shot row finds it by the SHOT (shooter, request, burst index)
                 if (records != null && (records.TryGetValue(s.Bullet, out var rec) || (s.RequestId != 0 && TryByShot(world, s.Shooter, s.RequestId, s.BurstIndex, out rec))))
                 {
@@ -86,7 +90,7 @@ namespace Hrot.Editor.DebugApi
                     bool hitFace = rec.Outcome == AimedShotOutcome.Hit && rec.Zone >= -1;
                     zone = hitFace ? (rec.Zone >= 0 && rf != null && rec.Zone < rf.Zones.Count ? rf.Zones[rec.Zone].Name : "") : null;
                     score = hitFace ? rec.Score : null;
-                    if (rf == null && !rec.Target.IsNull && Engagement.IsMan(world, rec.Target))
+                    if (rf == null && !rec.Target.IsNull && (rec.Range > 0f || Engagement.IsMan(world, rec.Target)))   // ⭐ FC-S1 — a figure record carries its Range; a node without the lane's EpisodeTag (the MUSCLE: it is brain-only) cannot tell a lane VEHICLE by IsMan, the record can
                     {
                         // ⭐ E-1 (marksmanship §22) — a record at a FIGURE: zone = the part CLASS (head · torso · limb), its score FigureScoring's; hitPart / markPart / hitX / hitY / hitZ = the HitMarks entry the strike wrote, COPIED onto the record (§24 EO-1), and the part it names
                         //   (pose-free: the debrief draws it on a standard figure); figureRange = Start → his torso centre at the shot (m). A miss keeps zone / score null; its `closest` is the man.
@@ -94,6 +98,7 @@ namespace Hrot.Editor.DebugApi
                         zone = rec.Outcome == AimedShotOutcome.Hit ? Engagement.ZoneName(rec.Zone) : null;
                         score = rec.Outcome == AimedShotOutcome.Hit ? rec.Score : null;
                         figureRange = System.Math.Round((double)rec.Range, 3);
+                        if (rec.Outcome == AimedShotOutcome.Miss) { figureX = rec.FaceX; figureY = rec.FaceY; }   // ⭐ FC-S1 — a miss's place on the figure's plane (mm, x to the shooter's right, y up, from the plane centre): faceX / faceY stay null for a figure, this is the record's
                         if (rec.HitPart != AimedShot.NoPart)   // ⭐ §24 EO-1 — the strike's mark COPIED onto the record (it outlives the man): the part, and the point inside its unit box
                         {
                             hitPart = rec.HitPart; markPart = Fdp.Toolkit.Physics.BodyParts.PersonPart.NameOf(rec.HitPart);
@@ -128,7 +133,7 @@ namespace Hrot.Editor.DebugApi
                     ["ring"] = s.Outcome == ShotOutcome.Hit && s.EndPoint is { } strike && ArcheryScoring.RingAt(world, s.HitEntity, strike, s.Aim - s.Muzzle, TargetScoring.BulletRadiusM(world, s.Ammo)) is var ring && ring >= 0 ? ring : null,
                     // ⭐ B-2 (CE-4798, B2-6) — a hit on a SCORING FACE: the zone (null = no scoring face, or off the face; "" = on the face, in no zone), its score, and the strike on the face in mm (x the shooter's right, y up)
                     ["zone"] = zone, ["score"] = score, ["faceX"] = faceX, ["faceY"] = faceY,
-                    ["stance"] = stance, ["steadiness"] = steadiness, ["hitPart"] = hitPart, ["hitX"] = hitX, ["hitY"] = hitY, ["hitZ"] = hitZ, ["markPart"] = markPart, ["figureRange"] = figureRange, ["trace"] = trace, ["shotIndex"] = shotIndex, ["closest"] = closest, ["reaction"] = reaction, ["exposure"] = exposure,   // ⭐ B-3 — the record's trace points filled (0–15) and, for a MISS, the face the bore line passed closest to (a unit id)
+                    ["stance"] = stance, ["steadiness"] = steadiness, ["hitPart"] = hitPart, ["hitX"] = hitX, ["hitY"] = hitY, ["hitZ"] = hitZ, ["markPart"] = markPart, ["figureRange"] = figureRange, ["figureX"] = figureX, ["figureY"] = figureY, ["trace"] = trace, ["shotIndex"] = shotIndex, ["closest"] = closest, ["reaction"] = reaction, ["exposure"] = exposure,   // ⭐ B-3 — the record's trace points filled (0–15) and, for a MISS, the face the bore line passed closest to (a unit id)
                     // ⭐ CE-2180 — the trip from the brain: raised (brain's synced sim time, null when unknown) → fired here
                     ["raisedAt"] = s.RaisedAt > 0d ? (double)s.RaisedAt : null, ["firedAt"] = (double)s.FiredAt,
                     ["tripSeconds"] = s.RaisedAt > 0d ? (float)(s.FiredAt - s.RaisedAt) : null, ["caughtUpSeconds"] = (float)s.CaughtUpSeconds, ["owedFrames"] = s.OwedFrames, ["caughtUpFrames"] = s.CaughtUpFrames, ["frameDt"] = s.FrameDt,

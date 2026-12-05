@@ -48,5 +48,12 @@ namespace Hrot.NED.Descriptors
         public double FirstSeenAt, DownAt;
         public long EpisodeHi, EpisodeLo;
         [DdsManaged] public string Name;
+        /// <summary>⭐ FC-8 (CE-4824; fire-control design §3, R-169: APPENDED) — the tracking ring: how many samples the row ever took, and the retained ones (at most 64, oldest first): the sim time (s) and the angle in 0.1 mrad.</summary>
+        public uint TrackTotal;
+        [DdsManaged] public List<float> TrackAt;
+        [DdsManaged] public List<short> TrackMrad10;
+        /// <summary>⭐ FC-6 (CE-4824; R-169: APPENDED) — the exposure windows (at most 4, oldest first): start and end sim time (s); an end of -1 = still open.</summary>
+        [DdsManaged] public List<double> ExposureFrom;
+        [DdsManaged] public List<double> ExposureTo;
     }
 }

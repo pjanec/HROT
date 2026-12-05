@@ -39,13 +39,13 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>A DECIDED record at a figure: a hit in <paramref name="zone"/> (0 head · 1 torso · 2 limb) or a closed miss, fired at <paramref name="at"/>.</summary>
-        private static void FigShot(ObjWorld w, Entity man, Entity fig, double at, bool hit, short zone = 1, bool pending = false, EpisodeId episode = default)
+        private static void FigShot(ObjWorld w, Entity man, Entity fig, double at, bool hit, short zone = 1, bool pending = false, EpisodeId episode = default, Entity shooter = default)
         {
             EnsureShotRegistered(w);
             var e = w.Repo.CreateEntity();
             w.Repo.AddComponent(e, new AimedShot
             {
-                Man = man, Target = fig, Episode = episode, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), HitPart = AimedShot.NoPart,
+                Man = man, Shooter = shooter, Target = fig, Episode = episode, FiredAt = (SimInstant)at, Start = new Vector3(0f, 0f, 1.7f), HitPart = AimedShot.NoPart,
                 Outcome = pending ? AimedShotOutcome.Pending : hit ? AimedShotOutcome.Hit : AimedShotOutcome.Miss, Zone = (short)(hit ? zone : -1), Score = hit ? (short)4 : (short)0, Open = (byte)(pending ? 1 : 0), ReactionTime = -1f,
             });
         }
@@ -275,5 +275,134 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0.5f, rs[0].Value, 4);   // 1 hit over the two rows (A hit once, B never)
             Assert.Equal(1f, rs[1].Value, 4);     // the one hit is a torso hit
         }
-    }
+    
+        // ═══ ⭐⭐ FC-S1 (CE-4824; DESIGN_Fire_Control_Training §3 FC-7 / FC-8 / FC-10, §6) — TrackingError and BurstDiscipline: the SAME evidence pass, two more indicators ═══
+
+        /// <summary>
+        /// TrackingError = the mean of the retained tracking samples (mrad) over the enemies' rows. Derived: A's ring holds 10, 20, 30 mrad, B's 40 and 60 ⇒ (10 + 20 + 30 + 40 + 60) / 5 = 32 mrad; a NO-SHOOT figure's samples are not the enemy tracking's. Lower is better, default target 15 ⇒ Score = 15 / 32 = 0.46875.
+        /// No sample ⇒ no value (Score 0, "no tracking sampled yet"), never a 0 that reads as perfect. 🔴 Red-proof (compiles): the ring not read (<c>row.TrackCount</c> loop dropped) ⇒ no value ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC8_TrackingError_IsTheMeanOfTheRowsRings_OverTheEnemies_AndNoSampleIsNoValue()
+        {
+            var (w, me) = EngagementWorld();
+            var empty = Measure(w, me, "TrackingError", () => { Figure(w, 40f, ForceId.Hostile, "A"); });
+            Assert.Equal(0f, empty.Score, 4);
+            Assert.Contains("no tracking sampled yet", empty.Reason.ToString());
+            var (w2, me2) = EngagementWorld();
+            var r = Measure(w2, me2, "TrackingError", () =>
+            {
+                var a = Figure(w2, 40f, ForceId.Hostile, "A"); var b = Figure(w2, 45f, ForceId.Hostile, "B"); var k = Figure(w2, 42f, ForceId.Neutral, "K", civilian: true);
+                void Ring(Entity fig, params float[] mrad) { foreach (var e in w2.Repo.Query().With<EngagementFigure>().Build()) if (w2.Repo.GetComponentRO<EngagementFigure>(e).Figure == fig) { ref var row = ref w2.Repo.GetComponentRW<EngagementFigure>(e); for (int i = 0; i < mrad.Length; i++) row.AddTrack(i * 0.25, mrad[i]); } }
+                Ring(a, 10f, 20f, 30f); Ring(b, 40f, 60f); Ring(k, 500f);
+            });
+            Assert.Equal(32f, r.Value, 3);
+            Assert.Equal(15f / 32f, r.Score, 4);
+        }
+
+        /// <summary>
+        /// BurstDiscipline = mean rounds per BURST (consecutive rounds of one weapon at one figure less than 0.4 s apart). Derived: at A, rounds at +0.10 +0.20 +0.30 (gaps 0.1 ⇒ one burst of 3), +1.00 +1.10 (a gap of 0.7 ⇒ a second burst of 2), +3.00 (a third of 1);
+        /// at B, rounds at +0.10 and +0.55 (a gap of 0.45 ≥ 0.4 ⇒ two bursts of 1); at C, two rounds 0.1 s apart from DIFFERENT weapons ⇒ two bursts of 1; a PENDING round counts for nothing; a round at a civilian is not an enemy's. Rounds 3+2+1+1+1+1+1 = 10, bursts 3+2+2 = 7
+        /// ⇒ 10 / 7 = 1.4286; lower is better, default target 5 ⇒ Score = 1. 🔴 Red-proof (compiles): the gap test dropped (every round joins the one before) ⇒ A = one burst of 6, B one of 2, C one of 2 ⇒ 10 / 3 = 3.33 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC7_BurstDiscipline_IsTheMeanRoundsPerBurst_OfOneWeaponAtOneFigure_WithinTheGap()
+        {
+            var (w, me) = EngagementWorld();
+            var gun1 = w.Repo.CreateEntity(); var gun2 = w.Repo.CreateEntity();
+            var r = Measure(w, me, "BurstDiscipline", () =>
+            {
+                double t = w.Time;
+                var a = Figure(w, 40f, ForceId.Hostile, "A"); var b = Figure(w, 45f, ForceId.Hostile, "B"); var c = Figure(w, 50f, ForceId.Hostile, "C"); var k = Figure(w, 42f, ForceId.Neutral, "K", civilian: true);
+                foreach (var d in new[] { 0.10, 0.20, 0.30, 1.00, 1.10, 3.00 }) FigShot(w, me, a, t + d, hit: false, shooter: gun1);
+                FigShot(w, me, b, t + 0.10, hit: false, shooter: gun1); FigShot(w, me, b, t + 0.55, hit: false, shooter: gun1);
+                FigShot(w, me, c, t + 0.10, hit: false, shooter: gun1); FigShot(w, me, c, t + 0.20, hit: false, shooter: gun2);
+                FigShot(w, me, a, t + 3.05, hit: false, shooter: gun1, pending: true);
+                FigShot(w, me, k, t + 0.10, hit: true, shooter: gun1); FigShot(w, me, k, t + 0.15, hit: true, shooter: gun1);
+            });
+            Assert.Equal(10f / 7f, r.Value, 3);
+            Assert.Equal(1f, r.Score, 4);
+        }
+
+        // ═══ ⭐⭐ FC-S1 (CE-4824; FC-6 / FC-9) — ExposureUsed and ProcedureOrder ═══
+
+        /// <summary>
+        /// ExposureUsed = the mean share of each CLOSED exposure window used before the first hit in it (no hit = 1; an OPEN window is not judged; a civilian's windows are not an enemy's). Derived, t = the lane's start: A's windows (t+10, t+14) and (t+20, t+22) — a hit at t+11 in the first
+        /// = (11 − 10) / 4 = 0.25; the second has none = 1; B's window (t+30, t+34): a miss at t+31 (no hit) and a hit at t+32 = (32 − 30) / 4 = 0.5; C's window is open (t+40…) with a hit — not judged. Mean = (0.25 + 1 + 0.5) / 3 = 0.58333; lower is better, default target 0.5 ⇒ Score = 0.5 / 0.58333 = 0.85714.
+        /// No closed window ⇒ no value. 🔴 Red-proof (compiles): a window with no hit counted 0 instead of 1 ⇒ (0.25 + 0 + 0.5) / 3 = 0.25 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC6_ExposureUsed_IsTheMeanShareOfEachClosedWindowUsedBeforeTheHit_NoHitIsOne_AnOpenWindowIsNotJudged()
+        {
+            var (w, me) = EngagementWorld();
+            void Windows(Entity fig, params double[] ft) { foreach (var e in w.Repo.Query().With<EngagementFigure>().Build()) if (w.Repo.GetComponentRO<EngagementFigure>(e).Figure == fig) { ref var row = ref w.Repo.GetComponentRW<EngagementFigure>(e); for (int i = 0; i + 1 < ft.Length + 1; i += 2) { row.UpdateExposure(true, ft[i]); if (i + 1 < ft.Length) row.UpdateExposure(false, ft[i + 1]); } } }
+            var r = Measure(w, me, "ExposureUsed", () =>
+            {
+                double t = w.Time;
+                var a = Figure(w, 40f, ForceId.Hostile, "A"); var b = Figure(w, 45f, ForceId.Hostile, "B"); var c = Figure(w, 50f, ForceId.Hostile, "C"); var k = Figure(w, 42f, ForceId.Neutral, "K", civilian: true);
+                Windows(a, t + 10, t + 14, t + 20, t + 22); Windows(b, t + 30, t + 34); Windows(c, t + 40); Windows(k, t + 1, t + 2);
+                FigShot(w, me, a, t + 11, hit: true); FigShot(w, me, b, t + 31, hit: false); FigShot(w, me, b, t + 32, hit: true); FigShot(w, me, c, t + 41, hit: true);
+            });
+            Assert.Equal(0.58333f, r.Value, 4);
+            Assert.Equal(0.5f / 0.58333f, r.Score, 3);
+            var (w2, me2) = EngagementWorld();
+            var none = Measure(w2, me2, "ExposureUsed", () => { Figure(w2, 40f, ForceId.Hostile, "A"); });
+            Assert.Equal(0f, none.Score, 4); Assert.Contains("no exposure window closed yet", none.Reason.ToString());
+        }
+
+        /// <summary>
+        /// ProcedureOrder's state machine (FC-9), judged on the FIRST press of each step. Derived with a 3 s self-test: POWER at 10.0 ⇒ the test ends at 13.0. ARM at 12.9 is 0.1 s early ⇒ the step is out of order (ArmEarlyBy 0.1) and stays so when ARM is pressed again at 13.5; FIRE at 14 after an ARM press is in order:
+        /// 3 steps taken, 1 bad ⇒ 2 / 3. ARM at 13.0 exactly is in order; ARM before any POWER is bad ("never powered"); FIRE before any ARM is bad; POWER after ARM is bad. 🔴 Red-proof (compiles): the self-test term dropped (<c>now &lt; testEnds</c> ⇒ false) ⇒ the early ARM reads in order ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC9_ProcedureOrder_JudgesTheFirstPressOfEachStep_AgainstTheSelfTest()
+        {
+            static void Press(ref ProcedureOrderHost.Block b, double at, params int[] channels) { Span<int> moved = stackalloc int[16]; foreach (var c in channels) moved[c] = 1; ProcedureOrderHost.Step(ref b, moved, at, 3f); }
+            var b = new ProcedureOrderHost.Block();
+            Press(ref b, 10.0, 0); Press(ref b, 12.9, 1); Press(ref b, 13.5, 1); Press(ref b, 14.0, 2);
+            Assert.Equal((3, 1), (ProcedureOrderHost.Taken(b.Flags), ProcedureOrderHost.Bad(b.Flags)));
+            Assert.Equal(0.1f, b.ArmEarlyBy, 3);
+            Assert.NotEqual(0, b.Flags & ProcedureOrderHost.ArmBad); Assert.Equal(0, b.Flags & ProcedureOrderHost.FireBad);
+            var ok = new ProcedureOrderHost.Block(); Press(ref ok, 10.0, 0); Press(ref ok, 13.0, 1); Press(ref ok, 14.0, 2);
+            Assert.Equal((3, 0), (ProcedureOrderHost.Taken(ok.Flags), ProcedureOrderHost.Bad(ok.Flags)));
+            var unpowered = new ProcedureOrderHost.Block(); Press(ref unpowered, 5.0, 1);
+            Assert.NotEqual(0, unpowered.Flags & ProcedureOrderHost.ArmBad);
+            var noArm = new ProcedureOrderHost.Block(); Press(ref noArm, 5.0, 0); Press(ref noArm, 9.0, 2);
+            Assert.NotEqual(0, noArm.Flags & ProcedureOrderHost.FireBad);
+            var late = new ProcedureOrderHost.Block(); Press(ref late, 5.0, 1); Press(ref late, 6.0, 0);
+            Assert.NotEqual(0, late.Flags & ProcedureOrderHost.PowerBad);
+        }
+
+        /// <summary>
+        /// ProcedureOrder through the MEASURE: a man carries a fire-control console (the person-carry branch of <c>DeviceOperators</c>); its recorded press counters move POWER, then ARM on the next evaluation (a few ticks, far under the self-test's 3 s — no device type here, so the unit's 3 s default applies), then FIRE.
+        /// Two steps in order of three taken is not it: POWER ok, ARM before the test ended = bad, FIRE after ARM ok ⇒ 2 / 3 = 0.6667; before any press the measure has no value (Score 0) and its reason says so. 🔴 Red-proof (compiles): the press reader replaced by nothing (<c>moved</c> all 0) ⇒ never a value ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC9_ProcedureOrder_ReadsTheConsolesRecordedPressCounters()
+        {
+            var (w, me) = EngagementWorld();
+            var r = w.Repo;
+            foreach (var t in new[] { typeof(Fdp.Toolkit.Behavior.Devices.FireControl), typeof(Fdp.Toolkit.Behavior.Devices.DeviceInput), typeof(Fdp.Toolkit.Behavior.Components.IsEmbarkedTag), typeof(Fdp.Toolkit.Behavior.Components.PassengerBuffer), typeof(Fdp.Toolkit.Behavior.Components.PersonCarrier) }) { }
+            if (!r.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>()) r.RegisterComponent<Fdp.Toolkit.Behavior.Devices.FireControl>();
+            if (!r.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInput>()) r.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInput>();
+            if (!r.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) r.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            if (!r.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) r.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            if (!r.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>()) r.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            if (!r.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(me)) { r.AddComponent(me, new Fdp.Toolkit.Behavior.Components.PersonCarrier()); r.AddComponent(me, new Fdp.Toolkit.Behavior.Components.PassengerBuffer()); }
+            var console = r.CreateEntity();
+            r.AddComponent(console, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            r.AddComponent(console, new Fdp.Toolkit.Behavior.Devices.FireControl());
+            r.AddComponent(console, new Fdp.Toolkit.Behavior.Devices.DeviceInput());
+            r.AddComponent(console, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = me, Seat = 3 });
+            r.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(me).Passengers[3] = console;
+            var m = w.Objective("ProcedureOrder", MeasureJson(w, me));
+            void PressCh(int ch) { ref var inp = ref r.GetComponentRW<Fdp.Toolkit.Behavior.Devices.DeviceInput>(console); inp.Control.Presses[ch]++; w.Tick(0.1); w.Tick(0.1); }   // 0.2 s per press: ARM lands 0.2 s after POWER, far inside the 3 s self-test
+            w.Run(1); w.Tick(); w.Run(1);
+            Assert.Equal(0f, w.S(m).Score, 4);                                     // nothing pressed: no value
+            Assert.Contains("no procedure step taken yet", w.S(m).Reason.ToString());
+            PressCh(0); PressCh(1); PressCh(2);
+            Assert.Equal(2f / 3f, w.S(m).Value, 4);
+            Assert.Contains("ARM pressed", w.S(m).Reason.ToString());
+        }
+}
 }

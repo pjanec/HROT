@@ -1,12 +1,44 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
+using System.Numerics;
 using Fdp.Toolkit.Perception;
 
 namespace Fdp.Toolkit.Combat
 {
+    /// <summary>⭐ FC-8 (CE-4824; DESIGN_Fire_Control_Training §3) — one TRACKING sample: the sim time (s) it was taken and the angle (0.1 mrad, int16-clamped) between the console's laid direction and the line to the figure's plane centre.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TrackSample
+    {
+        public float At;
+        public short Mrad10;
+        public short Reserved;
+    }
+
+    /// <summary>⭐ FC-6 (CE-4824) — one EXPOSURE window: the sim time the figure became visible from the firing point and when it stopped (<see cref="EngagementFigure.None"/> while it is still open).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ExposureWindow
+    {
+        public SimInstant From, To;
+    }
+
+    /// <summary>⭐ FC-6 — the row's fixed <see cref="EngagementFigure.ExposureCapacity"/> windows (unmanaged).</summary>
+    [InlineArray(EngagementFigure.ExposureCapacity)]
+    public struct ExposureWindows
+    {
+        private ExposureWindow _element;
+    }
+
+    /// <summary>⭐ FC-8 — the row's fixed ring of <see cref="EngagementFigure.TrackCapacity"/> tracking samples (unmanaged).</summary>
+    [InlineArray(EngagementFigure.TrackCapacity)]
+    public struct TrackSamples
+    {
+        private TrackSample _element;
+    }
+
     /// <summary>
     /// ⭐⭐ §24 EO-3…EO-5 (CE-4809; docs/designs/training/DESIGN_Marksmanship_Training.md) — one ROW per figure of a trainee's lane, on an entity of its OWN (untagged), so it OUTLIVES the figure and the course: a course stop closes, then REMOVES its tagged
     /// entities (EP-21 / EP-22) and the debrief opens after that. Everything an engagement indicator or card needs about a man that the shot records do not carry is here: who he was (<see cref="Name"/>, the name the scenario's units use), whose lane
@@ -45,8 +77,94 @@ namespace Fdp.Toolkit.Combat
         /// <summary>⭐ §25 BR-4 (CE-3519) — on a COPY: the figure's ORIGIN network id, kept even when the figure does not resolve on the brain (<see cref="Figure"/> is then <c>Entity.Null</c>); the records of a copy name the same id (<c>AimedShot.TargetNet</c>). 0 on a row made here.</summary>
         public int FigureNet;
 
+        /// <summary>⭐ FC-8 — the capacity of the tracking ring: 64 samples at <see cref="TrackHz"/> = 16 s; a longer engagement keeps the LAST 16 s (FQ-3).</summary>
+        public const int TrackCapacity = 64;
+        /// <summary>⭐ FC-8 — the sampling rate (Hz) of <see cref="Track"/> while the trigger is held on a figure of the lane (an authored constant).</summary>
+        public const double TrackHz = 4d;
+
+        /// <summary>⭐ FC-8 (APPENDED) — how many samples were EVER written (the ring holds the last <see cref="TrackCapacity"/>); the newest is at <c>(TrackTotal - 1) % TrackCapacity</c>.</summary>
+        public uint TrackTotal;
+        /// <summary>⭐ FC-8 (APPENDED) — the tracking ring: the angle between the fire-control device's laid direction and this figure while its trigger was held (<see cref="TrackSample"/>). Read through <see cref="TrackCount"/> / <see cref="TrackAt"/>.</summary>
+        public TrackSamples Track;
+
+        /// <summary>⭐ FC-6 — the most exposure windows a row keeps (a fleeting target's appearances; later ones are not recorded).</summary>
+        public const int ExposureCapacity = 4;
+
+        /// <summary>⭐ FC-6 (APPENDED) — how many windows <see cref="Exposure"/> holds (0…<see cref="ExposureCapacity"/>); the last may still be open.</summary>
+        public byte ExposureCount;
+        /// <summary>⭐ FC-6 (APPENDED) — the windows the figure was VISIBLE FROM THE FIRING POINT in, oldest first (<see cref="ExposureWindow"/>). For a trainee who operates a fire-control device "visible" is the line from its optic (<see cref="Engagement.SeenFromOptic"/>); otherwise his own eye (<c>SightNow</c>). <see cref="FirstSeenAt"/> is the first window's <c>From</c>.</summary>
+        public ExposureWindows Exposure;
+
         public readonly bool Seen => FirstSeenAt.Seconds >= 0d;
         public readonly bool Down => DownAt.Seconds >= 0d;
+
+        /// <summary>⭐ FC-6 — the <paramref name="i"/>-th window (0 = oldest).</summary>
+        public readonly ExposureWindow ExposureAt(int i) => Unsafe.Add(ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Unsafe.AsRef(in Exposure)), i);
+
+        /// <summary>⭐ FC-6 — is the newest window still open (the figure is visible now)?</summary>
+        public readonly bool ExposureOpen => ExposureCount > 0 && ExposureAt(ExposureCount - 1).To.Seconds < 0d;
+
+        /// <summary>⭐ FC-6 — updates the windows for this tick: <paramref name="visible"/> and none open ⇒ a new window opens at <paramref name="now"/> (while there is room); not visible and one open ⇒ it closes at <paramref name="now"/>.</summary>
+        public void UpdateExposure(bool visible, double now)
+        {
+            bool open = ExposureOpen;
+            if (visible && !open && ExposureCount < ExposureCapacity)
+            {
+                Unsafe.Add(ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Exposure), ExposureCount) = new ExposureWindow { From = (SimInstant)now, To = (SimInstant)None };
+                ExposureCount++;
+            }
+            else if (!visible && open)
+                Unsafe.Add(ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Exposure), ExposureCount - 1).To = (SimInstant)now;
+        }
+
+        /// <summary>⭐ FC-6 (B-6) — rebuilds the windows from the wire (the copy reads as the original).</summary>
+        public void SetExposure(ReadOnlySpan<double> from, ReadOnlySpan<double> to)
+        {
+            int n = Math.Min(Math.Min(from.Length, to.Length), ExposureCapacity);
+            ExposureCount = (byte)n;
+            ref var w = ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Exposure);
+            for (int i = 0; i < n; i++) Unsafe.Add(ref w, i) = new ExposureWindow { From = (SimInstant)from[i], To = (SimInstant)to[i] };
+        }
+
+        /// <summary>⭐ FC-8 — the samples the ring holds now (0…<see cref="TrackCapacity"/>).</summary>
+        public readonly int TrackCount => Math.Min((int)TrackTotal, TrackCapacity);
+
+        /// <summary>⭐ FC-8 — the <paramref name="i"/>-th OLDEST retained sample (0 = oldest).</summary>
+        public readonly TrackSample TrackAt(int i)
+        {
+            int n = TrackCount;
+            int first = TrackTotal > TrackCapacity ? (int)(TrackTotal % TrackCapacity) : 0;
+            return System.Runtime.CompilerServices.Unsafe.Add(ref System.Runtime.CompilerServices.Unsafe.As<TrackSamples, TrackSample>(ref System.Runtime.CompilerServices.Unsafe.AsRef(in Track)), (first + i) % TrackCapacity);
+        }
+
+        /// <summary>⭐ FC-8 — appends a sample (<paramref name="mrad"/>: milliradians, clamped to ±3276.7); the oldest is overwritten when the ring is full. </summary>
+        public void AddTrack(double at, float mrad)
+        {
+            int slot = (int)(TrackTotal % TrackCapacity);
+            float v = float.IsNaN(mrad) ? 0f : MathF.Round(Math.Clamp(mrad, -3276.7f, 3276.7f) * 10f);
+            System.Runtime.CompilerServices.Unsafe.Add(ref System.Runtime.CompilerServices.Unsafe.As<TrackSamples, TrackSample>(ref Track), slot) = new TrackSample { At = (float)at, Mrad10 = (short)v };
+            TrackTotal++;
+        }
+
+        /// <summary>⭐ FC-8 (B-6) — rebuilds the ring from what the wire carried: <paramref name="total"/> samples ever taken, the retained ones oldest first. A copy then reads exactly as its original (<see cref="TrackCount"/>, <see cref="TrackAt"/>).</summary>
+        public void SetTrack(uint total, ReadOnlySpan<float> at, ReadOnlySpan<short> mrad10)
+        {
+            int n = Math.Min(Math.Min(at.Length, mrad10.Length), TrackCapacity);
+            TrackTotal = Math.Max(total, (uint)n);
+            int first = (int)((TrackTotal - (uint)n) % TrackCapacity);   // the slot the oldest retained sample sits in
+            ref var ring = ref Unsafe.As<TrackSamples, TrackSample>(ref Track);
+            for (int i = 0; i < n; i++) Unsafe.Add(ref ring, (first + i) % TrackCapacity) = new TrackSample { At = at[i], Mrad10 = mrad10[i] };
+        }
+
+        /// <summary>⭐ FC-8 — the mean of the retained samples in mrad (0 when none).</summary>
+        public readonly float MeanTrackMrad()
+        {
+            int n = TrackCount;
+            if (n == 0) return 0f;
+            double sum = 0d;
+            for (int i = 0; i < n; i++) sum += TrackAt(i).Mrad10;
+            return (float)(sum / n / 10d);
+        }
     }
 }
 
@@ -73,8 +191,12 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly List<Entity> _newFigures = new();
         private readonly List<Entity> _newTrainees = new();
         private readonly HashSet<Entity> _known = new();
+        private readonly Dictionary<Entity, Entity> _rowOf = new();   // ⭐ FC-8 — figure → its row, rebuilt each tick (grown, never shrunk)
+        private readonly List<Entity> _traineeConsole = new();      // ⭐ FC-6 — per trainee (the same index): the fire-control device he operates, else Null
+        private readonly List<Fdp.Toolkit.World.TraceCrossing> _crossings = new();   // ⭐ FC-6 — SightTrace's scratch
+        private double _nextTrack;                                   // ⭐ FC-8 — the sim time of the next tracking sample (4 Hz)
         private EntityRepository? _queryWorld;
-        private EntityQuery? _traineeQuery, _rowQuery;
+        private EntityQuery? _traineeQuery, _rowQuery, _consoleQuery;
 
         public void Execute(ISimulationView view, float deltaTime)
         {
@@ -85,6 +207,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 _queryWorld = repo;
                 _traineeQuery = repo.Query().With<Hrot.Common.TraineeOf>().With<SimTransform>().Build();
                 _rowQuery = repo.Query().With<EngagementFigure>().Build();
+                _consoleQuery = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>() ? repo.Query().With<Fdp.Toolkit.Behavior.Devices.FireControl>().Build() : null;
             }
             double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
 
@@ -92,10 +215,18 @@ namespace Fdp.Toolkit.Combat.Systems
             foreach (var trainee in _traineeQuery)
                 if (repo.IsAlive(trainee) && (!_gateOnAuthority || Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, trainee))) { _trainees.Add(trainee); _traineeSites.Add(repo.GetComponentRO<Hrot.Common.TraineeOf>(trainee).Site.NetworkId); }
             if (_trainees.Count == 0) return;
+            _traineeConsole.Clear();
+            for (int t = 0; t < _trainees.Count; t++) _traineeConsole.Add(Entity.Null);
+            if (_consoleQuery is not null)
+                foreach (var console in _consoleQuery)
+                {
+                    int t = _trainees.IndexOf(Fdp.Toolkit.Behavior.Devices.DeviceOperators.OperatorOf(repo, console));
+                    if (t >= 0) _traineeConsole[t] = console;
+                }
 
             // ── 1) who already has a row ───────────────────────────────────────────────────────────────────────────────────────────────────
-            _known.Clear();
-            foreach (var row in _rowQuery) _known.Add(repo.GetComponentRO<EngagementFigure>(row).Figure);
+            _known.Clear(); _rowOf.Clear();
+            foreach (var row in _rowQuery) { var fig = repo.GetComponentRO<EngagementFigure>(row).Figure; _known.Add(fig); if (!fig.IsNull) _rowOf[fig] = row; }
 
             // ── 2) meet the lane's figures: a row for each new one ────────────────────────────────────────────────────────────────────────────
             _newFigures.Clear(); _newTrainees.Clear();
@@ -128,17 +259,62 @@ namespace Fdp.Toolkit.Combat.Systems
             foreach (var rowEntity in _rowQuery)
             {
                 ref var r = ref repo.GetComponentRW<EngagementFigure>(rowEntity);
-                if (r.Figure.IsNull || !repo.IsAlive(r.Figure)) continue;   // gone: a row with no DownAt was removed, not downed
-                if (!r.Seen)
-                    for (int t = 0; t < _trainees.Count; t++)
-                        if (_traineeSites[t] == r.Site && SightNow.Sees(repo, _trainees[t], r.Figure)) { r.FirstSeenAt = (SimInstant)now; break; }
-                if (!r.Down && !Injury.IsInTheFight(repo, r.Figure))
+                if (r.Figure.IsNull || !repo.IsAlive(r.Figure)) { if (r.OriginNode == 0) r.UpdateExposure(false, now); continue; }   // gone: a row with no DownAt was removed, not downed; an open window ends with the course
+                // ⭐ FC-6 — seen by a trainee of his lane: through the optic of the fire-control device he operates, else with his own eye (the ONE seam; a console figure's FirstSeenAt is its first window's From)
+                bool seen = false;
+                for (int t = 0; t < _trainees.Count && !seen; t++)
+                    if (_traineeSites[t] == r.Site) seen = _traineeConsole[t].IsNull ? SightNow.Sees(repo, _trainees[t], r.Figure) : Engagement.SeenFromOptic(repo, _traineeConsole[t], r.Figure, _crossings);
+                if (!r.Seen && seen) r.FirstSeenAt = (SimInstant)now;
+                if (!r.Down && Engagement.IsDown(repo, r.Figure))   // ⭐ FC-4 — a man: out of the fight; a vehicle: disabled (CombatLife.IsDisabled)
                 {
                     double since = repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(r.Figure) ? repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(r.Figure).StateSince : 0d;
                     r.DownAt = (SimInstant)(since > 0d && since <= now ? since : now);   // the time of the change (Health.StateSince), not of its being noticed — E-2's rule
                 }
+                if (r.OriginNode == 0) r.UpdateExposure(seen && !r.Down, now);   // ⭐ FC-6 — the windows: a figure that is down is no longer exposed
+            }
+
+            // ── 4) ⭐ FC-8 — the tracking ring: a held trigger on a fire-control device, sampled at 4 Hz ─────────────────────────────────────────
+            SampleTracking(repo, now);
+        }
+
+        /// <summary>
+        /// ⭐ FC-8 (CE-4824; DESIGN_Fire_Control_Training §3) — the TRACKING sampler: at <see cref="EngagementFigure.TrackHz"/>, for each trainee who OPERATES a fire-control device (<c>DeviceOperators.OperatorOf</c>) whose
+        /// trigger is held (<c>FireControl.Trigger</c> = 1), the angle between the device's laid direction (<c>LayDir</c>, from its sight line's origin) and the line to the plane centre of the figure of his lane that lies nearest the lay
+        /// within <see cref="TrackConeDegrees"/> — into that figure's ROW (<see cref="EngagementFigure.AddTrack"/>). Serial, on the brain (the device's state is replicated here); 0 B: cached queries, the figure → row map, no closure.
+        /// </summary>
+        private void SampleTracking(EntityRepository repo, double now)
+        {
+            if (_consoleQuery is null || now < _nextTrack) return;
+            double slot = 1d / EngagementFigure.TrackHz;
+            _nextTrack = _nextTrack <= 0d || now - _nextTrack > 4d * slot ? now + slot : _nextTrack + slot;   // anchored on its own slots (no drift: 4 Hz, not 1 / (4 Hz rounded up to the tick)); far behind (a pause, a seek) ⇒ restart
+            foreach (var console in _consoleQuery)
+            {
+                ref readonly var fc = ref repo.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(console);
+                if (fc.Trigger == 0 || fc.LayDir.LengthSquared() < 0.5f) continue;
+                var op = Fdp.Toolkit.Behavior.Devices.DeviceOperators.OperatorOf(repo, console);
+                if (op.IsNull) continue;
+                int t = _trainees.IndexOf(op);
+                if (t < 0) continue;
+                Vector3 origin = fc.GuideDir.LengthSquared() >= 0.5f ? fc.GuideOrigin : repo.HasComponent<SimTransform>(console) ? repo.GetComponentRO<SimTransform>(console).Position : default;
+                var dir = Vector3.Normalize(fc.LayDir);
+                if (Engagement.Figures(repo, _traineeSites[t], op, _figures) == 0) continue;
+                float bestCos = MathF.Cos(TrackConeDegrees * MathF.PI / 180f); Entity best = Entity.Null;
+                for (int i = 0; i < _figures.Count; i++)
+                {
+                    if (!_rowOf.ContainsKey(_figures[i]) || !FigurePlane.TorsoCentre(repo, _figures[i], out var c)) continue;
+                    var to = c - origin; float len = to.Length();
+                    if (len < 1e-3f) continue;
+                    float cos = Vector3.Dot(dir, to / len);
+                    if (cos > bestCos) { bestCos = cos; best = _figures[i]; }
+                }
+                if (best.IsNull) continue;
+                ref var row = ref repo.GetComponentRW<EngagementFigure>(_rowOf[best]);
+                row.AddTrack(now, MathF.Acos(Math.Clamp(bestCos, -1f, 1f)) * 1000f);
             }
         }
+
+        /// <summary>⭐ FC-8 — the cone around the laid direction a figure must lie in to be the one being tracked: twice the shot's miss cone (<see cref="AimedShotSystem.MissConeDegrees"/>) — a lag above the miss cone is the very error the measure shows, so it must still be sampled.</summary>
+        public const float TrackConeDegrees = 2f * AimedShotSystem.MissConeDegrees;
 
         private static int SiteOf(EntityRepository repo, Entity trainee) => repo.GetComponentRO<Hrot.Common.TraineeOf>(trainee).Site.NetworkId;
 

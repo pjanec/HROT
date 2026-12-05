@@ -189,5 +189,41 @@ namespace Hrot.SimHost.Tests
                 Assert.True(r2 == 0 && q2 == 0, $"steady scans allocated record {r1} / {r2} B, row {q1} / {q2} B (the first of each pair may carry a one-off; the second must be 0)");
             }
         }
-    }
+    
+        /// <summary>
+        /// ⭐ FC-8 / B-6 (CE-4824; fire-control design §4 module diagram) — the row's TRACKING RING crosses the wire: the copy a station on ANOTHER node builds reads the same ring as its original (<c>TrackTotal</c>, the retained samples oldest first, each time and angle), also after
+        /// the ring has wrapped (70 samples taken, 64 kept). A tracking sample is a CHANGE: the egress sends the row again when <c>TrackTotal</c> moved and sends nothing while it stands still. 🔴 Red-proof (compiles): the ingress not calling <c>SetTrack</c> ⇒ the copy's ring is empty ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC8_ARowsTrackingRing_RoundTripsTheWire_WrappedToo_AndAGrowingRingIsSentAgain()
+        {
+            var (muscle, _, _, figure, _) = Node();
+            var row = new EngagementFigure { Figure = figure, Name = new FixedString32("Truck 1"), Site = 7, FirstSeenAt = (SimInstant)22.1, DownAt = (SimInstant)EngagementFigure.None };
+            for (int i = 0; i < 70; i++) row.AddTrack(30d + i * 0.25, 10f + i * 0.5f);   // sample i = 10 + 0.5 i mrad at 30 + 0.25 i s
+            row.UpdateExposure(true, 30d); row.UpdateExposure(false, 35d); row.UpdateExposure(true, 40d);   // FC-6: a closed window and an open one
+            var (brain, map, _, _, _) = Node();
+            using (muscle) using (brain)
+            {
+                var ing = new EngagementFigureRowIngressTranslator(null, map, Brain);
+                using (var cmd = new EntityCommandBuffer()) { ing.Apply(EngagementFigureRowEgressTranslator.ToSample(Muscle, 3, in row, 303), cmd, brain); cmd.Playback(brain); }
+                EngagementFigure got = default; int n = 0;
+                foreach (var e in brain.Query().With<EngagementFigure>().Build()) if (brain.GetComponentRO<EngagementFigure>(e).OriginNode != 0) { got = brain.GetComponentRO<EngagementFigure>(e); n++; }
+                Assert.Equal(1, n);
+                Assert.Equal((70u, 64), (got.TrackTotal, got.TrackCount));
+                for (int i = 0; i < 64; i++) Assert.Equal((row.TrackAt(i).At, row.TrackAt(i).Mrad10), (got.TrackAt(i).At, got.TrackAt(i).Mrad10));
+                Assert.Equal(10f + 6 * 0.5f, got.TrackAt(0).Mrad10 / 10f, 1);                // the oldest retained is sample 6: 13.0 mrad
+                Assert.Equal(row.MeanTrackMrad(), got.MeanTrackMrad(), 3);
+                Assert.Equal((2, true, 30d, 35d, 40d), (got.ExposureCount, got.ExposureOpen, (double)got.ExposureAt(0).From, (double)got.ExposureAt(0).To, (double)got.ExposureAt(1).From));   // FC-6: the windows too, the open one still open
+
+                var rg = new EngagementFigureRowEgressTranslator(null, Muscle);
+                var rowE = muscle.CreateEntity(); muscle.AddComponent(rowE, row);
+                rg.ScanAndPublish(muscle); rg.ScanAndPublish(muscle);
+                Assert.Equal(1L, rg.SentSampleCount);                                       // once, and nothing while it stands still
+                muscle.GetComponentRW<EngagementFigure>(rowE).AddTrack(48d, 12f); rg.ScanAndPublish(muscle);
+                Assert.Equal(2L, rg.SentSampleCount);                                       // a new sample is a change
+                muscle.GetComponentRW<EngagementFigure>(rowE).UpdateExposure(false, 49d); rg.ScanAndPublish(muscle);
+                Assert.Equal(3L, rg.SentSampleCount);                                       // FC-6: a window closing is a change too
+            }
+        }
+}
 }

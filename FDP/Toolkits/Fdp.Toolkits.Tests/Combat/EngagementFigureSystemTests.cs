@@ -162,5 +162,192 @@ namespace Fdp.Toolkits.Tests.Combat
             for (int i = 0; i < 1000; i++) Step();
             return GC.GetAllocatedBytesForCurrentThread() - before;
         }
-    }
+    
+        // ═══ ⭐⭐ FC-S1 (CE-4824; DESIGN_Fire_Control_Training §3 FC-4 / FC-8) — a vehicle's DownAt, and the tracking ring ═══
+
+        private Entity Vehicle(Vector3 at, int site = 7, float height = 2.0f, string name = "Truck", ForceId force = ForceId.Hostile)
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var v = _w.CreateEntity();
+            _w.AddComponent(v, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(v, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Truck, Length = 6f, Width = 2.5f });
+            _w.AddComponent(v, new Fdp.Toolkit.Combat.Components.Health { Current = 350f, Max = 350f });
+            _w.AddComponent(v, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 3f, Height = height });
+            _w.AddComponent(v, new EntityInfo { Name = new FixedString64(name), ForceId = force });
+            _w.AddComponent(v, new EpisodeTag { SiteNetworkId = site });
+            return v;
+        }
+
+        /// <summary>
+        /// ⭐ FC-4 — a lane vehicle gets a ROW like a man, and its DownAt is the moment it is DISABLED (<c>CombatLife.IsDisabled</c>: a mobility kill under the type's <c>MobilityKill</c> fraction, or destroyed), stamped once; an undamaged parked
+        /// one never reads down (the scenario authoring it does not make it "disabled"). Derived: 350 HP at fraction 0.6 ⇒ below 210 stops it; 100 HP is below, 300 is not. 🔴 Red-proof (compiles): <c>Engagement.IsDown</c> using <c>IsInTheFight</c> for a vehicle ⇒ a 100 HP truck never reads down ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC4_AVehicleRow_IsMadeLikeAMans_AndItsDownAtIsWhenItIsDisabled_Once()
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.MobilityKill>()) _w.RegisterComponent<Fdp.Toolkit.Combat.Components.MobilityKill>();
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1"); _w.AddComponent(truck, new Fdp.Toolkit.Combat.Components.MobilityKill { BelowFraction = 0.6f });
+            var parked = Vehicle(new Vector3(30f, 8f, 0f), name: "Truck 2");
+            Step(); Step();
+            Assert.Equal(2, Rows());
+            Assert.Equal(("Truck 1", 7, (byte)0), (RowOf(truck)!.Value.Name.ToString(), RowOf(truck)!.Value.Site, RowOf(truck)!.Value.NoShoot));
+            Assert.False(RowOf(truck)!.Value.Down);
+            _w.SetComponent(truck, new Fdp.Toolkit.Combat.Components.Health { Current = 300f, Max = 350f }); Step();
+            Assert.False(RowOf(truck)!.Value.Down);                                               // 300 ≥ 210: still running
+            _w.SetComponent(truck, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 350f, StateSince = 0.35 }); Step();
+            Assert.True(RowOf(truck)!.Value.Down);
+            Assert.Equal(0.35, (double)RowOf(truck)!.Value.DownAt, 6);                            // the time of the change (Health.StateSince), as a man's
+            double at = RowOf(truck)!.Value.DownAt;
+            for (int i = 0; i < 5; i++) Step();
+            Assert.Equal(at, (double)RowOf(truck)!.Value.DownAt);                                 // once
+            Assert.False(RowOf(parked)!.Value.Down);                                              // untouched
+        }
+
+        private Entity Console(Entity operatorMan, Vector3 at, byte trigger, Vector3 lay)
+        {
+            foreach (var _ in new[] { 0 })
+            {
+                if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+                if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+                if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+                if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.FireControl>();
+            }
+            if (!_w.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(operatorMan)) { _w.AddComponent(operatorMan, new Fdp.Toolkit.Behavior.Components.PersonCarrier()); _w.AddComponent(operatorMan, new Fdp.Toolkit.Behavior.Components.PassengerBuffer()); }
+            var d = _w.CreateEntity();
+            _w.AddComponent(d, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.FireControl { Trigger = trigger, LayDir = lay });
+            _w.AddComponent(d, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = operatorMan, Seat = 3 });
+            _w.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(operatorMan).Passengers[3] = d;
+            return d;
+        }
+
+        /// <summary>
+        /// ⭐ FC-8 — the tracking ring: while the operated console's trigger is held, each 0.25 s (4 Hz) the angle between its laid direction and the nearest lane figure's plane centre (inside the 6° cone) is appended to THAT figure's row. Derived: the console at (0, 0, 1),
+        /// the truck 30 m ahead, hull 2.0 m tall ⇒ its centre at (30, 0, 1) on the console's own height; a lay turned 0.02 rad about z from that line is exactly 0.02 rad = 20.0 mrad off ⇒ every sample reads 200 (0.1 mrad). 20 ticks of 0.1 s = 2 s ⇒ samples at 4 Hz = 8 (7 or 8: the window edge).
+        /// A released trigger samples nothing; a lay outside the cone (0.2 rad = 11.5° &gt; 6°) samples nothing; the 65th sample overwrites the oldest. 🔴 Red-proof (compiles): the trigger test dropped ⇒ the released console is sampled ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC8_TheTrackingRing_SamplesTheAngleAtFourHz_WhileTheTriggerIsHeld_OnAFigureInTheCone_AndKeepsTheLast64()
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1");
+            var lay = new Vector3(MathF.Cos(0.02f), MathF.Sin(0.02f), 0f);
+            var console = Console(trainee, new Vector3(0f, 0f, 1f), trigger: 0, lay);
+            for (int i = 0; i < 10; i++) Step();
+            Assert.Equal(0, RowOf(truck)!.Value.TrackCount);                                      // the trigger is not held: nothing
+            _w.GetComponentRW<Fdp.Toolkit.Behavior.Devices.FireControl>(console).Trigger = 1;
+            for (int i = 0; i < 20; i++) Step();                                                  // 2 s of 0.1 s ticks
+            var row = RowOf(truck)!.Value;
+            Assert.InRange(row.TrackCount, 7, 8);                                                 // 2 s at 4 Hz = 8 slots; the window's edge may cut one
+            for (int i = 0; i < row.TrackCount; i++) Assert.InRange(row.TrackAt(i).Mrad10, 199, 201);   // 20.0 mrad
+            Assert.True(row.TrackAt(1).At > row.TrackAt(0).At);                                   // oldest first, in time
+            Assert.Equal(20.0f, row.MeanTrackMrad(), 1);
+            int held = row.TrackCount;
+            _w.GetComponentRW<Fdp.Toolkit.Behavior.Devices.FireControl>(console).LayDir = new Vector3(MathF.Cos(0.2f), MathF.Sin(0.2f), 0f);   // 11.5 degrees off: not tracking him
+            for (int i = 0; i < 10; i++) Step();
+            Assert.Equal(held, RowOf(truck)!.Value.TrackCount);
+            var ring = new EngagementFigure();
+            for (int i = 0; i < 70; i++) ring.AddTrack(i * 0.25, i);                              // sample i = i mrad
+            Assert.Equal(64, ring.TrackCount); Assert.Equal(6 * 10, ring.TrackAt(0).Mrad10); Assert.Equal(69 * 10, ring.TrackAt(63).Mrad10);
+        }
+
+        /// <summary>⭐ FC-8 / HOT PATH — a steady tick with the trigger held and the sampler running allocates NOTHING, measured over TWO back-to-back windows after warm-up (both 0 B).</summary>
+        [Fact]
+        public void FC8_TheSamplerAndTheRowWriter_AllocateNothing_InASteadyTick()
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1");
+            Console(trainee, new Vector3(0f, 0f, 1f), trigger: 1, new Vector3(MathF.Cos(0.02f), MathF.Sin(0.02f), 0f));
+            for (int i = 0; i < 300; i++) Step();                                                  // warm-up: the row, the queries, the buffers
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) Step();
+            long a1 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) Step();
+            long a2 = GC.GetAllocatedBytesForCurrentThread();
+            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            Assert.Equal(64, RowOf(truck)!.Value.TrackCount);                                      // and it really ran: the ring is full
+        }
+
+        // ═══ ⭐⭐ FC-6 (CE-4824; DESIGN_Fire_Control_Training §3 / §11.2 FC-Q6) — exposure windows: visible from the firing point = the optic's line, the firing vehicle's own hull ignored ═══
+
+        private CarKinem.Spatial.SpatialHashGrid _grid;
+
+        private void Grid()
+        {
+            _grid = CarKinem.Spatial.SpatialHashGrid.Create(100, 100, 20f, 1000, Fdp.Core.Collections.Allocator.Persistent, originX: -1000f, originY: -1000f);
+            _grid.Clear();
+            _w.SetSingleton(new CarKinem.Spatial.SpatialGridData { Grid = _grid });
+        }
+
+        private void Index(params Entity[] bodies)
+        {
+            _grid.Clear();
+            foreach (var e in bodies) _grid.Add(e, new System.Numerics.Vector2(_w.GetComponentRO<SimTransform>(e).Position.X, _w.GetComponentRO<SimTransform>(e).Position.Y));
+            _w.SetSingleton(new CarKinem.Spatial.SpatialGridData { Grid = _grid });
+        }
+
+        /// <summary>
+        /// ⭐ FC-6 — the line from the console's optic to the figure's plane centre, with the firing vehicle's OWN hull ignored. Derived: the trainee sits in a 2.4 m tall hull (radius 3 m) at the origin carrying the console at his eye (1.7 m, inside the hull's height); a truck stands 40 m BEHIND the hull
+        /// with nothing between: the line leaves through the hull's own circle ⇒ it is visible (a gun on a hull must not "not see" behind itself); with ANOTHER body 20 m behind, in the line, it is not. The windows follow: opens when visible (FirstSeenAt = its From), closes when the wall appears, a second opens
+        /// when it goes — two windows; 🔴 Red-proof (compiles): the trace's source passed as <c>Entity.Null</c> (nothing ignored) ⇒ the hull blocks its own gun ⇒ no window ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC6_AnOpticSeesBehindItsOwnHull_AnotherBodyBlocks_AndTheWindowsOpenAndClose()
+        {
+            Grid();
+            try
+            {
+                var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+                var hull = Vehicle(Vector3.Zero, site: 0, height: 2.4f, name: "Own hull");
+                var console = Console(trainee, Vector3.Zero, trigger: 0, Vector3.UnitX);
+                _w.AddComponent(trainee, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = hull, Seat = 3 });
+                var target = Vehicle(new Vector3(-40f, 0f, 0f), height: 2.4f, name: "Truck behind");
+                var wall = Vehicle(new Vector3(-20f, 0f, 0f), site: 0, height: 2.4f, name: "Wall");
+                var scratch = new System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing>();
+                Index(hull, target);
+                Assert.True(Engagement.SeenFromOptic(_w, console, target, scratch));                  // behind its own hull, nothing else between: visible
+                Index(hull, target, wall);
+                Assert.False(Engagement.SeenFromOptic(_w, console, target, scratch));                 // a body in the line: not
+                Index(hull, target);
+                for (int i = 0; i < 3; i++) Step();
+                var r1 = RowOf(target)!.Value;
+                Assert.Equal(1, r1.ExposureCount); Assert.True(r1.ExposureOpen);
+                Assert.Equal((double)r1.ExposureAt(0).From, (double)r1.FirstSeenAt);                   // FirstSeenAt = the first window's From
+                Index(hull, target, wall); Step();
+                var r2 = RowOf(target)!.Value;
+                Assert.False(r2.ExposureOpen); Assert.Equal(1, r2.ExposureCount);
+                Assert.Equal(_now, (double)r2.ExposureAt(0).To, 6);                                    // closed on the tick the wall came
+                Index(hull, target); Step(); Step();
+                var r3 = RowOf(target)!.Value;
+                Assert.Equal(2, r3.ExposureCount); Assert.True(r3.ExposureOpen);                      // a second appearance: a second window
+                Assert.Equal((double)r1.FirstSeenAt, (double)r3.FirstSeenAt);                          // FirstSeenAt never moves
+            }
+            finally { _grid.Dispose(); }
+        }
+
+        /// <summary>⭐ FC-6 — a row keeps at most 4 windows (the 5th appearance is not recorded, the 4th still closes); a figure that goes DOWN closes its open window and opens none; a figure removed with the course closes it too.</summary>
+        [Fact]
+        public void FC6_AtMostFourWindows_DownAndRemovalCloseTheOpenOne()
+        {
+            var row = new EngagementFigure();
+            double t = 1d;
+            for (int k = 0; k < 6; k++) { row.UpdateExposure(true, t); t += 1d; row.UpdateExposure(false, t); t += 1d; }
+            Assert.Equal(4, row.ExposureCount);
+            Assert.Equal((1d, 2d), ((double)row.ExposureAt(0).From, (double)row.ExposureAt(0).To));
+            Assert.Equal((7d, 8d), ((double)row.ExposureAt(3).From, (double)row.ExposureAt(3).To));
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.MobilityKill>()) _w.RegisterComponent<Fdp.Toolkit.Combat.Components.MobilityKill>();
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1"); _w.AddComponent(truck, new Fdp.Toolkit.Combat.Components.MobilityKill { BelowFraction = 0.6f });
+            var other = Vehicle(new Vector3(30f, 9f, 0f), name: "Truck 2");
+            Step(); Step();                                                                         // no sight model: seen from the first tick ⇒ open
+            Assert.True(RowOf(truck)!.Value.ExposureOpen && RowOf(other)!.Value.ExposureOpen);
+            _w.SetComponent(truck, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 350f }); Step();   // disabled
+            Assert.False(RowOf(truck)!.Value.ExposureOpen); Assert.Equal(1, RowOf(truck)!.Value.ExposureCount);
+            for (int i = 0; i < 3; i++) Step();
+            Assert.Equal(1, RowOf(truck)!.Value.ExposureCount);                                      // down: none opens again
+            _w.DestroyEntity(other); Step();                                                         // removed with the course
+            Assert.False(RowOf(other)!.Value.ExposureOpen);
+        }
+}
 }
