@@ -747,6 +747,66 @@ Rejected: reuse the episode id or the instance GUID — collides with a kept ins
 
 **SUCCESS** ① a rail: one kit expanded twice with the same draw (two instance GUIDs) ⇒ identical picks and `$between` values; with two derived salts ⇒ they differ (seeded so they do) · ② the flow rail: `RepeatSame` puts the last stamp's draw on the next `EpisodeSpec`; the new stamp equals it · ③ the record round-trips (JSON) and an old record refuses · ④ `dt-repeat-same`: a drone course episode run, debrief closed with `repeatSame`, run again — the same malfunction KINDS start at the same delays after take-off (± one frame), on the editor and the split.
 
+### 9.10 DT-5 slice C — the drone area, the plan, Q-2 and the keyboard cap *(behaviors, `2026-12-05`, CE-2515 C + CE-2514 DT4-6; build-state: READY-TO-BUILD — 🔒 user: "Both approved, go ahead")*
+
+**INVENTORY** (reads + grep; `scripts/cbm.sh search_graph` `.*(Unlock|Counted|Plan(Step|Part)).*` Class → `UnlockParser`, `UnlockEvaluator`, `UnlockClause`, `UnlockResult`, `Counted`, `PlanStep`, `PlanPart` (`RuleContext` is a record — read, not listed); coverage cannot be checked — no `check_index_coverage` in the CLI):
+
+| seam | as it is | file |
+|---|---|---|
+| an area | `training/areas.json`: id, levels, skills, params | e.g. `navigation` |
+| a plan | `training/plans/*.json`: parts → steps; a step's `run` = an episode (course + host + args) and its `unlock` | `fc-courses.json`, `Definitions.cs:52-75` |
+| the unlock grammar | `always · released · stepPassed · partComplete · levelHeld · proficiency · allOf · anyOf` — parsed once, evaluated from scratch (R-2) | `UnlockParser.cs:30-58`, `UnlockEvaluator.cs:10-44` |
+| what counts | `Counted.IsCounted(a)` = Go or NoGo (RE-2) — the ONE gate every level / proficiency rule reads | `Counted.cs:11` |
+| a drawn fault | a `Trigger` entity with `Pick {group, count}` and `$between` params (DT-1) | `scenarios/tests/dt-variant-pick` |
+| a trigger's timing | `when` (a property match) then `Delay` | `TriggerBehavior.cs:119, 357` |
+| the drone course kit | `scripts/gen-drone-course.py` — today its malfunctions come from the CHECKS' `do` rows (a verify-only injection) | `gen-drone-course.py:304` |
+
+```mermaid
+classDiagram
+    class Area_drone { <<NEW data, areas.json>> levels 0–2 · skills flight / route / emergencies }
+    class Plan_dr_basic { <<NEW data, plans/dr-basic.json>> 6 steps: basic · route · emergency × training / qualification }
+    class DroneKit { <<EXISTING generator, grows>> fault triggers: Pick "faults" N · when airborne · Delay $between }
+    class PlanStep { <<EXISTING, grows>> + bool NeedsSticks }
+    class MetMalfunctions { <<NEW UnlockClause>> kinds[] — every kind met in a counted attempt }
+    class AttemptRecord { <<EXISTING, grows>> + string[] Malfunctions (kinds met) · + string Uncounted (why it does not count) }
+    class Counted { <<EXISTING, grows>> IsCounted = Go/NoGo AND Uncounted empty }
+    class StationOffer { <<EXISTING offer path, grows>> NeedsSticks and no pad ⇒ locked "needs stick input" }
+    Plan_dr_basic ..> DroneKit : run.episode
+    Plan_dr_basic ..> PlanStep
+    PlanStep ..> MetMalfunctions : a qualification's unlock
+    MetMalfunctions ..> AttemptRecord : reads Malfunctions
+    Counted ..> AttemptRecord : reads Uncounted
+    StationOffer ..> PlanStep : NeedsSticks
+```
+*What the picture shows that prose hid: both rules land on what ALREADY gates everything — an unlock clause and `IsCounted` — so no level, proficiency or recommendation code learns about drones or keyboards.*
+
+```mermaid
+sequenceDiagram
+    participant F as TrainingFlow (station)
+    participant S as TrainingService
+    participant R as Rules (Counted / UnlockEvaluator)
+    F->>S: RecordAttempt(draft: Input, Malfunctions met)
+    S->>S: step.NeedsSticks and Input == keyboard ⇒ Uncounted = "keyboard on a stick step"
+    S->>R: progress, levels, unlocks (from scratch)
+    R->>R: IsCounted skips Uncounted · metMalfunctions over counted attempts
+    F->>S: GetOffer — NeedsSticks and no pad at this station ⇒ locked, "needs stick input"
+```
+
+| # | decision | why |
+|---|---|---|
+| DC-1 | ⭐ **the `drone` area** — levels 0 Familiarisation · 1 Basic · 2 Qualified (§3; level 3 is slice 2); skills `drone.flight` · `drone.route` · `drone.emergencies` (the kit's indicators name them) | §3, §6 |
+| DC-2 | ⭐ **one plan `dr-basic`**, six steps: `DR-BASIC-T/Q` · `DR-ROUTE-T/Q` · `DR-EMERG-T/Q` (training / qualification), each an EPISODE of the drone course kit with args (route, faults on/off, count) | §6 ⑤; the kit is the one course (§9.2c) |
+| DC-3 | ⭐⭐ **malfunctions are KIT content**: one fault trigger per kind (`drone.link-loss · gps-loss · fast-drain · motor-failure · wind-gust`), `Pick {group "faults", count N}`, `when` the drone is airborne, `Delay $between [a, b]`; N = 1–2 in training, 2 in qualification (Q-3) | DB-1's draw then reproduces them; no verify-only injection |
+| DC-4 | ⭐⭐ **Q-2 = `metMalfunctions: [kinds…]`**, a new clause: met when every kind appears in the `Malfunctions` of a COUNTED attempt of this trainee; the qualification's unlock lists the kinds its kit can draw | an unlock clause, evaluated from scratch (R-2) — no stored flag |
+| DC-5 | ⭐ **`AttemptRecord.Malfunctions`** — the kinds that STARTED on his drone in the run (the drone's `Malfunctions` rows, read by the flow at the attempt's end) | the evidence DC-4 reads; also the debrief's list (slice D) |
+| DC-6 | ⭐⭐ **DT4-6 counting half: `AttemptRecord.Uncounted`** (a reason, empty = counts); the service sets it when the step `NeedsSticks` and the draft's `Input` is `keyboard`; `IsCounted` = Go/NoGo AND `Uncounted` empty | ONE gate — every rule already reads `IsCounted` |
+| DC-7 | ⭐ **DT4-6 offer half**: the station's offer shows a `NeedsSticks` step LOCKED with "needs stick input" while the station has no pad (`GamepadAvailable`) | the user's lean: never offer a run that cannot count |
+| DC-8 | ⭐ `NeedsSticks` is on the ATTI steps only: `DR-ROUTE-Q` and `DR-EMERG-Q` (level 2 manual rows, §3) | Q-4: keyboard reaches level 2 assisted |
+
+Rejected: a drone-specific "met" counter in the progress cache — a stored flag (R-2 forbids) · dropping keyboard attempts — the trainee and instructor must still see them · locking by a station setting — the pad's presence is the fact.
+
+**SUCCESS** ① `UnlockParser` / `UnlockEvaluator` rails for `metMalfunctions` (met / one kind missing / only in an uncounted attempt ⇒ not met) · ② `Counted` rail: an `Uncounted` Go does not raise the level · ③ the service rail: `NeedsSticks` + keyboard ⇒ `Uncounted` set; gamepad ⇒ empty · ④ the offer rail: no pad ⇒ locked with the reason · ⑤ the seed rails (`SeedRails.Seed_RepoTreeIsValid`) green with the new area and plan · ⑥ scenarios `tr-drone-basic` / `-route` / `-emergency` × training / qualification (six), each with expect rows; `dt-controls-keyboard` gains "not offered an ATTI qualification" (DT4-6) · ⑦ editor + split for each.
+
 ## 10. How a malfunction is injected into the device logic — end to end *(🔒 user, `2026-12-04`: "focus on the technical side of how the malfunctions will be injected into the device logic. And explain how it will work.")*
 
 ### 10.1 The path *(reconciled, round 10)*
