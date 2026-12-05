@@ -4,6 +4,10 @@ using System.Linq;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.ScenarioRules;
+using Hrot.UI.Common.Rules;
 using Hrot.Editor.UiFrameRail;
 using Hrot.Presentation.Tests.Map3D;
 using Hrot.UI.Common.Panels;
@@ -36,9 +40,26 @@ public sealed class FireControlDebriefFrameRail
     private static bool Near(Raylib_cs.Color c, (int R, int G, int B) e, int tol = 10) => Math.Abs(c.R - e.R) <= tol && Math.Abs(c.G - e.G) <= tol && Math.Abs(c.B - e.B) <= tol;
 
     /// <summary>The mockup's course in miniature: two static vehicles, two movers (a tracking ring), a fleeting one (two windows), a man on a window panel and a no-fire vehicle never fired at; shots spread over 400 … 1000 m.</summary>
-    public static FireControlDebrief SampleModel()
+    public static FireControlDebrief SampleModel() => Sample().Model;
+
+    /// <summary>The same course with REAL marked measures in the world (the table of F1): four measures of the man, each with its target and score — lower-is-better ones (tracking, bursts) and higher-is-better (hit ratio, procedure).</summary>
+    public static (FireControlDebrief Model, EntityRepository World, Entity Man) Sample()
     {
         var (w, man, g1, _) = FireControlDebriefTests.World(); double t = RunStart;
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<ObjectiveStatus>(); w.RegisterComponent<ObjectiveLinks>(); w.RegisterComponent<EntityInfo>();
+        w.AddComponent(man, new NetworkIdentity(1)); w.AddComponent(man, new EntityInfo { Name = new FixedString64("trainee"), ForceId = ForceId.Friend });
+        var marks = IndicatorMarks.Of(w);
+        void Measure(int id, string title, float value, float target, float score, IndicatorMark mark)
+        {
+            var e = w.CreateEntity(); w.AddComponent(e, new NetworkIdentity(50 + id));
+            w.AddComponent(e, new ObjectiveStatus { Title = new FixedString64(title), Kind = new FixedString32("Sample"), Role = ObjectiveRole.Measure, State = ObjectiveState.Active, Owner = ForceId.Friend, Scored = 1, Value = value, Target = target, Score = score });
+            w.AddComponent(e, new ObjectiveLinks { Parent = new EntityRef(0), Subject = new EntityRef(1) });
+            marks.Seed(e, mark);
+        }
+        Measure(1, "Hit ratio", 0.71f, 0.6f, 1f, new IndicatorMark("hit", "Hit ratio", "crosshairs", "ratio", 1f, 0f, true));
+        Measure(2, "Tracking error", 23.9f, 15f, 0.63f, new IndicatorMark("track", "Tracking error", "arrows-up-down-left-right", "mrad", 5f, 40f, true));
+        Measure(3, "Burst discipline", 1.6f, 5f, 1f, new IndicatorMark("burst", "Burst discipline", "fire", "rds", 3f, 8f, true));
+        Measure(4, "Procedure order", 0.83f, 1f, 0.83f, new IndicatorMark("proc", "Procedure order", "list-check", "ratio", 1f, 0f, true));
         var t1 = FireControlDebriefTests.Row(w, "Truck 1", false, default, new[] { t + 2, }, new[] { t + 20 });
         var t2 = FireControlDebriefTests.Row(w, "Truck 2", false, default, new[] { t + 10 }, new[] { t + 30 });
         var mrad = new float[24]; for (int i = 0; i < mrad.Length; i++) mrad[i] = 40f - i * 1.4f;
@@ -56,16 +77,16 @@ public sealed class FireControlDebriefFrameRail
         At(t5, 62.0, true, AimedShot.NoPart, 0.1f, 0.1f, -260f, 700f); At(t5, 74.0, false, AimedShot.NoPart, 0, 0, -220f, 700f, 1000, 100);
         At(w1, 85.0, true, 4, 0f, 0f, 260f, 1000f); At(w1, 88.0, false, 0xFF, 0, 0, 250f, 1000f, 600, 50);
         foreach (var f in new[] { t1, t2, t3, t4, t5, w1, n1 }) w.DestroyEntity(f);
-        return FireControlDebrief.FromWorld(w, man, RunStart, default, "Movers 2 · Qualification · attempt 1");
+        return (FireControlDebrief.FromWorld(w, man, RunStart, default, "Movers 2 · Qualification · attempt 1"), w, man);
     }
 
     [SkippableFact]
     public void F1AndF2_LayoutIsTheMockups_MarksAreWhereTheMapsPutThem_AndEveryViewAllocatesNothing()
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
-        var model = SampleModel();
+        var (model, world, man) = Sample();
         Assert.Equal(7, model.Targets.Count);
-        var c = new FireControlDebriefController(); c.Load(model, RunStart);
+        var c = new FireControlDebriefController(); c.Begin(new DebriefRun(world, man, RunStart, "firecontrol")); model = c.Model;
         string shots = AirCombatLooksRail.ShotsDir();
         using var frame = UiFrameHarness.Begin(1040, 1000);
         long bytes = 0;
@@ -125,6 +146,26 @@ public sealed class FireControlDebriefFrameRail
                 if (model.Targets[i].Shots[k].Hit) Assert.True(Near(col, Rgb(0x5BD06A), 16), $"hit {i}/{k} at {e}: {col.R},{col.G},{col.B}");
                 else Assert.True(col.R > 200 && col.G < 130 && col.B < 130, $"miss {i}/{k} at {e}: {col.R},{col.G},{col.B}");
             }
+        // the indicator table (mockup F1): four real measures, the target column right-aligned at ONE x, the ✓ / ✗ in the meaning's colour (reached green, not reached red) and drawn there
+        Assert.Equal(4, c.Indicators.Count);
+        Assert.Equal(new[] { true, false, true, false }, c.Indicators.Select(i => i.Met));
+        Assert.Equal(new[] { "\u2265 60 %", "\u2264 15 mrad", "\u2264 5 rds", "\u2265 100 %" }, c.Indicators.Select(i => i.TargetText));
+        Assert.All(c.IndicatorTargetRight, x => Assert.Equal(o.X + 330f, x, 0.01f));
+        for (int k = 0; k < 4; k++)
+        {
+            uint want = c.Indicators[k].Met ? 0x5BD06Au : 0xE65555u; Assert.Equal(want, ((c.IndicatorMetColour[k] & 0xFFu) << 16) | (c.IndicatorMetColour[k] & 0xFF00u) | ((c.IndicatorMetColour[k] >> 16) & 0xFFu));
+            int hits = 0; var mp = c.IndicatorMetPx[k];
+            for (int yy = 0; yy < 14; yy++) for (int xx = 0; xx < 14; xx++) { var col = px.Colours[(int)(mp.Y + yy) * px.W + (int)(mp.X + xx)]; if (Near(col, Rgb(want), 40)) hits++; }
+            Assert.True(hits >= 6, $"indicator {k}: the {(c.Indicators[k].Met ? "check" : "cross")} is not drawn in its colour ({hits} px)");
+        }
+        for (int k = 1; k < 4; k++) Assert.Equal(21f, c.IndicatorMetPx[k].Y - c.IndicatorMetPx[k - 1].Y, 0.01f);
+        // the cards: the first-hit time reads with its unit and decimal (the replay icon sits on the row BELOW it), the no-fire card shows no exposure bar
+        var ttfh = c.TextsForTest().Where(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^\d+\.\d s$")).ToArray();
+        Assert.True(ttfh.Length >= 5, string.Join("|", ttfh));
+        int nf = model.Targets.ToList().FindIndex(x => x.Card.NoShoot);
+        Assert.Equal(default, c.CardBarRect[nf]); Assert.NotEqual(default, c.CardBarRect[0]);
+        Assert.Contains("exposure used \u2014", c.TextsForTest());
+        { var (cb0, _) = c.CardRects[0]; int amber = 0; for (int yy = 106; yy < 120; yy++) for (int xx = 70; xx < 124; xx++) { var pc = px.Colours[(int)(cb0.Y + yy) * px.W + (int)(cb0.X + xx)]; if (pc.R > 180 && pc.G > 130 && pc.B < 110) amber++; } Assert.True(amber >= 10, $"the first-hit time is not drawn whole ({amber} amber px)"); }
         bytes = 0; Draw(20, measure: true);
         Assert.Equal(0L, bytes);                                                                 // ⭐ HOT PATH — F1, 0 B
 

@@ -35,7 +35,7 @@ public sealed class FireControlDebriefController : IDebriefController
     private static uint Hex(uint rgb, float a = 1f) => Abgr(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, a);
     private static uint FromRgb(uint rgb) => 0xFF000000u | ((rgb & 0xFFu) << 16) | (rgb & 0xFF00u) | ((rgb >> 16) & 0xFFu);
     private static readonly uint White = Hex(0xFFFFFF), Sub = Hex(0xC8C8D0), Dim = Hex(0x8A8A96), Ink = Hex(0x0F0F0F), CardBg = Hex(0x1A1A20), RowBg = Hex(0x1C1C22), RowSel = Hex(0x2C3A52), HeadCol = Hex(0x9FB7D8), RuleCol = Hex(0x3A3A46),
-        Green = Hex(0x5BD06A), Amber = Hex(0xF2C033), Red = Hex(0xE65555), Grey = Hex(0xA0A0AA), Teal = Hex(0x3EC6B0), BtnFill = Hex(0x23415F), BtnHot = Hex(0x2E5A86), NoGoBg = Hex(0x3A1E1E), GoBg = Hex(0x1E3A24),
+        Green = Hex(0x5BD06A), Amber = Hex(0xF2C033), Red = Hex(0xE65555), Grey = Hex(0xA0A0AA), Teal = Hex(0x3EC6B0), Link = Hex(0x6AB0FF), BtnFill = Hex(0x23415F), BtnHot = Hex(0x2E5A86), NoGoBg = Hex(0x3A1E1E), GoBg = Hex(0x1E3A24),
         MapBg = Hex(0x2E3A26), MapEdge = Hex(0x3A3A46), BandCol = Hex(0x4A5A3E), BandText = Hex(0x9AAA8A), LaneBg = Hex(0x16161B), BarBg = Hex(0x26262E), Hull = Hex(0x2A2A32), Wheel = Hex(0x1A1A20), Edge = Hex(0x000000),
         Building = Hex(0x55555F), ChartBg = Hex(0x16161B), HdrBg = Hex(0x2B2F38);
     // a target's colour by index (the mockup's TCOL: blue, blue, teal, teal, orange, violet, grey)
@@ -69,11 +69,12 @@ public sealed class FireControlDebriefController : IDebriefController
 
     // texts, built once at Load
     private string _engaged = "", _endClock = "", _headline = "", _title = "", _reason = "", _totals = "", _noRounds = "", _rangeNote = "";
-    private string[] _name = Array.Empty<string>(), _cardSub = Array.Empty<string>(), _hits = Array.Empty<string>(), _ttfh = Array.Empty<string>(), _expo = Array.Empty<string>(), _cardId = Array.Empty<string>(), _watchId = Array.Empty<string>(),
+    private string[] _name = Array.Empty<string>(), _cardSub = Array.Empty<string>(), _cardSub2 = Array.Empty<string>(), _hits = Array.Empty<string>(), _ttfh = Array.Empty<string>(), _expo = Array.Empty<string>(), _cardId = Array.Empty<string>(), _watchId = Array.Empty<string>(),
         _laneId = Array.Empty<string>(), _head2 = Array.Empty<string>(), _planeNote = Array.Empty<string>(), _missNote = Array.Empty<string>(), _expoNote = Array.Empty<string>(), _trackNote = Array.Empty<string>();
     private string[][] _burstTxt = Array.Empty<string[]>(), _burstId = Array.Empty<string[]>(), _shotLabel = Array.Empty<string[]>();
     private string[] _bandLabel = Array.Empty<string>(), _chartA = Array.Empty<string>(), _chartB = Array.Empty<string>();
-    private double[] _ta = Array.Empty<double>(), _tb = Array.Empty<double>();
+    private double[] _ta = Array.Empty<double>(), _tb = Array.Empty<double>(); private float[] _ymax = Array.Empty<float>();
+    private string[] _yTick1 = Array.Empty<string>(), _yTick2 = Array.Empty<string>(); private string[][] _bandTxt = Array.Empty<string[]>(); private static readonly string PassText = Inv($"pass \u2264 {PassBandMrad:0}");
     private string[] _indicatorText = Array.Empty<string>();
 
     // the range map's geometry, built once (metres along / across the firing line)
@@ -84,6 +85,8 @@ public sealed class FireControlDebriefController : IDebriefController
 
     // probes: where things were last drawn (a rail reads them)
     public (Vector2 Min, Vector2 Max)[] CardRects { get; private set; } = Array.Empty<(Vector2, Vector2)>();
+    /// <summary>The card's exposure bar as last drawn (a no-shoot card has none: default).</summary>
+    public (Vector2 Min, Vector2 Max)[] CardBarRect { get; private set; } = Array.Empty<(Vector2, Vector2)>();
     public (Vector2 Min, Vector2 Max)[] LaneRects { get; private set; } = Array.Empty<(Vector2, Vector2)>();
     public (Vector2 Min, Vector2 Max) RangeMapRect { get; private set; }
     public (Vector2 Min, Vector2 Max) ChartRect { get; private set; }
@@ -93,6 +96,10 @@ public sealed class FireControlDebriefController : IDebriefController
     public Vector2[] OutlineMarkPx { get; private set; } = Array.Empty<Vector2>();
     public int OutlineMarksDrawn { get; private set; }
     public Vector2[] BadgePx { get; private set; } = Array.Empty<Vector2>();
+    /// <summary>The indicator table's columns as last drawn (a rail): the target text's right edge (one x), the ✓ / ✗ colour and its position.</summary>
+    public float[] IndicatorTargetRight { get; private set; } = Array.Empty<float>();
+    public uint[] IndicatorMetColour { get; private set; } = Array.Empty<uint>();
+    public Vector2[] IndicatorMetPx { get; private set; } = Array.Empty<Vector2>();
     public Vector2 FiringPointPx { get; private set; }
     public float MapScale => _mapScale;
     /// <summary>The range map's pixel of shot <paramref name="k"/> of target <paramref name="i"/> (what the map draws it at), for a rail.</summary>
@@ -135,26 +142,28 @@ public sealed class FireControlDebriefController : IDebriefController
         _totals = tot.ToString();
         _indicatorText = new string[_indicators.Count];
         for (int i = 0; i < _indicators.Count; i++) _indicatorText[i] = _indicators[i].Name;
+        IndicatorTargetRight = new float[_indicators.Count]; IndicatorMetColour = new uint[_indicators.Count]; IndicatorMetPx = new Vector2[_indicators.Count];
         int engaged = 0, enemies = 0; foreach (var t in ts) if (!t.Card.NoShoot) { enemies++; if (t.Card.Rounds > 0) engaged++; }
         _engaged = Inv($"{engaged} of {enemies} targets engaged"); _endClock = MalfunctionCards.Clock(Math.Max(0d, _model.End - runStart));
         _noRounds = "No round was fired in this run.";
         _rangeNote = "no recorded path yet: each shot is where its target stood; a target never fired at is not drawn";
 
-        _name = new string[n]; _cardSub = new string[n]; _hits = new string[n]; _ttfh = new string[n]; _expo = new string[n]; _cardId = new string[n]; _watchId = new string[n]; _laneId = new string[n]; _head2 = new string[n];
-        _chartA = new string[n]; _chartB = new string[n]; _ta = new double[n]; _tb = new double[n];
+        _name = new string[n]; _cardSub = new string[n]; _cardSub2 = new string[n]; _hits = new string[n]; _ttfh = new string[n]; _expo = new string[n]; _cardId = new string[n]; _watchId = new string[n]; _laneId = new string[n]; _head2 = new string[n];
+        _chartA = new string[n]; _chartB = new string[n]; _ta = new double[n]; _tb = new double[n]; _ymax = new float[n]; _yTick1 = new string[n]; _yTick2 = new string[n]; _bandTxt = new string[n][];
         _planeNote = new string[n]; _missNote = new string[n]; _expoNote = new string[n]; _trackNote = new string[n];
         _burstTxt = new string[n][]; _burstId = new string[n][]; _shotLabel = new string[n][];
-        CardRects = new (Vector2, Vector2)[n]; LaneRects = new (Vector2, Vector2)[n]; BadgePx = new Vector2[n];
+        CardRects = new (Vector2, Vector2)[n]; CardBarRect = new (Vector2, Vector2)[n]; LaneRects = new (Vector2, Vector2)[n]; BadgePx = new Vector2[n];
         int maxPoly = 2;
         for (int i = 0; i < n; i++)
         {
             var t = ts[i]; var c = t.Card;
             _name[i] = c.Name; _cardId[i] = Inv($"##fc_card{i}"); _watchId[i] = Inv($"##fc_watch{i}"); _laneId[i] = Inv($"##fc_lane{i}");
-            string kind = t.Kind switch { FcKind.Vehicle => "Vehicle", FcKind.Man => "Man", _ => "Target" };
+            string kind = c.NoShoot ? (t.Kind == FcKind.Vehicle ? "No-fire vehicle" : "No-fire target") : t.Kind switch { FcKind.Vehicle => "Vehicle", FcKind.Man => "Man", _ => "Target" };
             _cardSub[i] = c.RangeM >= 0f ? Inv($"{kind} · {c.RangeM:0} m") : kind;
+            _cardSub2[i] = t.Windows.Length > 1 ? Inv($"{t.Windows.Length} windows") : "";
             _hits[i] = c.NoShoot ? Inv($"hits {c.Hits}") : c.Rounds > 0 ? Inv($"hits {c.Hits} / {c.Rounds}") : "0 rounds";
             _ttfh[i] = c.FirstHitAt >= 0d ? Inv($"{c.FirstHitAt - c.ExposedAt:0.0} s") : "—";
-            _expo[i] = t.ExposureUsed >= 0f ? Inv($"exposure used {t.ExposureUsed * 100f:0} %") : "";
+            _expo[i] = c.NoShoot ? "exposure used —" : t.ExposureUsed >= 0f ? Inv($"exposure used {t.ExposureUsed * 100f:0} %") : "";
             _head2[i] = c.RangeM >= 0f ? Inv($"{c.Name} · {kind} · {c.RangeM:0} m") : Inv($"{c.Name} · {kind}");
             _planeNote[i] = t.SizeKnown ? Inv($"plane {t.PlaneW:0.0} × {t.PlaneH:0.0} m") : "plane size unknown (default box)";
             // the misses by label, once
@@ -182,7 +191,10 @@ public sealed class FireControlDebriefController : IDebriefController
             {
                 double ta = t.Track[0].At, tb = Math.Max(ta + 1d, t.Track[^1].At);
                 foreach (var b in t.Bursts) { ta = Math.Min(ta, b.At); tb = Math.Max(tb, b.End); }
-                _ta[i] = ta; _tb[i] = tb; _chartA[i] = Inv($"{ta - runStart:0.0} s"); _chartB[i] = Inv($"{tb - runStart:0.0} s");
+                _ta[i] = ta; _tb[i] = tb; _chartA[i] = Inv($"first sight {ta - runStart:0.0} s"); _chartB[i] = Inv($"{tb - runStart:0.0} s");
+                float ymax = PassBandMrad * 1.6f; foreach (var smp in t.Track) ymax = MathF.Max(ymax, smp.Mrad * 1.15f);
+                ymax = MathF.Ceiling(ymax / 5f) * 5f; _ymax[i] = ymax; _yTick1[i] = Inv($"{ymax * 0.5f:0}"); _yTick2[i] = Inv($"{ymax:0}");
+                _bandTxt[i] = new string[t.Bursts.Length]; for (int k = 0; k < t.Bursts.Length; k++) _bandTxt[i][k] = Inv($"burst {k + 1}");
             }
             maxPoly = Math.Max(maxPoly, t.Track.Length);
         }
@@ -335,6 +347,11 @@ public sealed class FireControlDebriefController : IDebriefController
             var b0 = o + new Vector2(160f, iy + 2f); dl.AddRectFilled(b0, b0 + new Vector2(70f, 10f), BarBg, 2f);
             if (d.Fill > 0f) dl.AddRectFilled(b0, b0 + new Vector2(70f * Math.Clamp(d.Fill, 0f, 1f), 10f), FromRgb(d.BarRgb), 2f);
             dl.AddText(font, 11.5f, o + new Vector2(236f, iy), White, d.ValueText);
+            float tw = font.CalcTextSizeA(10f, float.MaxValue, 0f, d.TargetText).X;
+            dl.AddText(font, 10f, new Vector2(o.X + 330f - tw, o.Y + iy + 1f), Dim, d.TargetText);
+            uint mc = d.Met ? Green : Red; var mp = o + new Vector2(336f, iy + 1f);   // (iy is the row's offset from the body's origin)
+            dl.AddText(font, 10f, mp, mc, d.Met ? Fa.Check : Fa.Xmark);
+            IndicatorTargetRight[k] = o.X + 330f; IndicatorMetColour[k] = mc; IndicatorMetPx[k] = mp;
             iy += 21f;
         }
         if (_totals.Length > 0) dl.AddText(font, 10.5f, o + new Vector2(22f, iy + 6f), Sub, _totals);
@@ -373,7 +390,7 @@ public sealed class FireControlDebriefController : IDebriefController
         {
             float r = (b + 1) * _bandStep * _mapScale;
             dl.AddCircle(fp, r, BandCol, 96, 1f);
-            dl.AddText(font, 9f, new Vector2(fp.X + 4f, fp.Y - r - 11f), BandText, _bandLabel[b]);
+            { float lw = font.CalcTextSizeA(9f, float.MaxValue, 0f, _bandLabel[b]).X; dl.AddText(font, 9f, new Vector2(fp.X + r * 0.98f - 4f - lw, fp.Y - r * 0.2f - 13f), BandText, _bandLabel[b]); }
         }
         dl.AddTriangleFilled(new Vector2(fp.X, fp.Y - 9f), new Vector2(fp.X + 8f, fp.Y + 5f), new Vector2(fp.X - 8f, fp.Y + 5f), Green); dl.AddText(font, 9.5f, fp + new Vector2(12f, -6f), Green, "you");
         int n = _model.Targets.Count;
@@ -398,27 +415,31 @@ public sealed class FireControlDebriefController : IDebriefController
         dl.AddRectFilled(p, p1, CardBg, 4f); dl.AddRect(p, p1, c.NoShoot && c.Hits > 0 ? Red : MapEdge, 4f, ImDrawFlags.None, 1f);
         Badge(dl, font, p + new Vector2(14f, 14f), t.Id, col);
         dl.AddText(font, 11f, p + new Vector2(30f, 7f), White, _name[i]);
+        dl.AddText(font, 12f, p + new Vector2(CardW - 22f, 6f), c.NoShoot ? Grey : col, c.NoShoot ? Fa.Shield : t.Kind == FcKind.Man ? Fa.User : Fa.Car);   // the kind glyph (the mockup's truck / person / shield)
         dl.AddText(font, 10f, p + new Vector2(6f, 32f), Sub, _cardSub[i]);
+        if (_cardSub2[i].Length > 0) dl.AddText(font, 10f, p + new Vector2(6f, 44f), Sub, _cardSub2[i]);
         if (t.Kind == FcKind.Man)
         {
-            var map = StandardFigure.Draw(dl, p + new Vector2(46f, 48f), p + new Vector2(82f, 110f), back: false);
+            var map = StandardFigure.Draw(dl, p + new Vector2(46f, 58f), p + new Vector2(82f, 108f), back: false);
             _ = map;
         }
         else
         {
-            var m = VehicleOutline.Draw(dl, p + new Vector2(24f, 52f), p + new Vector2(104f, 100f), t.PlaneW, t.PlaneH, col, Hull, Wheel);
+            var m = VehicleOutline.Draw(dl, p + new Vector2(24f, 60f), p + new Vector2(104f, 104f), t.PlaneW, t.PlaneH, c.NoShoot ? Grey : col, Hull, Wheel);
             for (int k = 0; k < t.Shots.Length; k++) if (t.Shots[k].Placed) HitMark(dl, m.ToPx(t.Shots[k].X, t.Shots[k].Y), t.Shots[k].Hit, 2.6f);
         }
-        dl.AddText(font, 10.5f, p + new Vector2(6f, 112f), White, _hits[i]);
+        dl.AddText(font, 10.5f, p + new Vector2(6f, 108f), White, _hits[i]);
         float tw = font.CalcTextSizeA(10.5f, float.MaxValue, 0f, _ttfh[i]).X;
-        dl.AddText(font, 10.5f, new Vector2(p.X + CardW - 6f - tw, p.Y + 112f), Amber, _ttfh[i]);
-        if (t.ExposureUsed >= 0f)
+        dl.AddText(font, 10.5f, new Vector2(p.X + CardW - 6f - tw, p.Y + 108f), Amber, _ttfh[i]);
+        if (t.ExposureUsed >= 0f && !c.NoShoot)
         {
-            var b0 = p + new Vector2(6f, 126f); dl.AddRectFilled(b0, b0 + new Vector2(CardW - 12f, 7f), BarBg, 2f);
-            dl.AddRectFilled(b0, b0 + new Vector2((CardW - 12f) * Math.Clamp(t.ExposureUsed, 0f, 1f), 7f), Ramp(t.ExposureUsed), 2f);
-            dl.AddText(font, 8.5f, p + new Vector2(6f, 135f), Dim, _expo[i]);
+            var b0 = p + new Vector2(6f, 123f); dl.AddRectFilled(b0, b0 + new Vector2(CardW - 12f, 6f), BarBg, 2f);
+            dl.AddRectFilled(b0, b0 + new Vector2((CardW - 12f) * Math.Clamp(t.ExposureUsed, 0f, 1f), 6f), Ramp(t.ExposureUsed), 2f);
+            CardBarRect[i] = (b0, b0 + new Vector2(CardW - 12f, 6f));
         }
-        dl.AddText(font, 11f, p + new Vector2(CardW - 20f, CardH - 38f), Teal, Fa.Video);
+        else CardBarRect[i] = default;
+        if (_expo[i].Length > 0) dl.AddText(font, 8.5f, p + new Vector2(6f, 133f), Dim, _expo[i]);
+        dl.AddText(font, 11f, p + new Vector2(CardW - 22f, CardH - 18f), Teal, Fa.Video);
         ImGui.SetCursorScreenPos(p);
         if (ImGui.InvisibleButton(_cardId[i], new Vector2(CardW, CardH - 40f))) OpenTarget(i);
         ImGui.SetCursorScreenPos(p + new Vector2(CardW - 34f, CardH - 42f));
@@ -477,6 +498,12 @@ public sealed class FireControlDebriefController : IDebriefController
         dl.AddRectFilled(o, o + new Vector2(PW, 30f), HdrBg);
         Badge(dl, font, o + new Vector2(16f, 15f), t.Id, col);
         dl.AddText(font, 12f, o + new Vector2(32f, 8f), White, _head2[i]);
+        {   // the header's Back link (the mockup's "‹ Back"), top right
+            float bw = font.CalcTextSizeA(12f, float.MaxValue, 0f, "Back").X;
+            dl.AddText(font, 12f, o + new Vector2(PW - 16f - bw - 14f, 8f), Link, Fa.ChevronLeft); dl.AddText(font, 12f, o + new Vector2(PW - 10f - bw, 8f), Link, "Back");
+            ImGui.SetCursorScreenPos(o + new Vector2(PW - 24f - bw, 0f));
+            if (ImGui.InvisibleButton("##fc_backlink", new Vector2(bw + 20f, 30f))) ToPage();
+        }
         // the outline with every hit and miss
         Section(dl, font, o + new Vector2(12f, 50f), "Where it was hit", o.X + PW - 12f);
         var a0 = o + new Vector2(110f, 66f); var a1 = o + new Vector2(340f, 176f);
@@ -518,8 +545,7 @@ public sealed class FireControlDebriefController : IDebriefController
         if (t.Track.Length == 0) dl.AddText(font, 11f, new Vector2(cx + 10f, cy + 10f), Sub, _trackNote[i]);
         else
         {
-            float ymax = PassBandMrad * 1.6f; foreach (var s in t.Track) ymax = MathF.Max(ymax, s.Mrad * 1.15f);
-            double ta = _ta[i], tb = _tb[i];
+            float ymax = _ymax[i]; double ta = _ta[i], tb = _tb[i];
             float YV(float v) => cy + ch - Math.Clamp(v, 0f, ymax) / ymax * ch;
             dl.AddRectFilled(new Vector2(cx, YV(PassBandMrad)), new Vector2(cx + cw, cy + ch), (Green & 0x00FFFFFFu) | 0x1A000000u);
             dl.AddLine(new Vector2(cx, YV(PassBandMrad)), new Vector2(cx + cw, YV(PassBandMrad)), Green, 1f);
@@ -527,12 +553,17 @@ public sealed class FireControlDebriefController : IDebriefController
             {
                 float a = cx + cw * (float)((t.Bursts[k].At - ta) / (tb - ta)), b = cx + cw * (float)((t.Bursts[k].End - ta) / (tb - ta));
                 dl.AddRectFilled(new Vector2(a, cy), new Vector2(MathF.Max(b, a + 3f), cy + ch), ((t.Bursts[k].Hits > 0 ? Green : Red) & 0x00FFFFFFu) | 0x22000000u);
+                var bc = t.Bursts[k].Hits > 0 ? Green : Red;
+                dl.AddText(font, 9f, new Vector2(a + 2f, cy + 3f), bc, _bandTxt[i][k]);
+                if (t.Bursts[k].Hits > 0) dl.AddText(font, 8f, new Vector2(a + 2f + font.CalcTextSizeA(9f, float.MaxValue, 0f, _bandTxt[i][k]).X + 3f, cy + 4f), Green, Fa.Check);
             }
             int np = t.Track.Length; if (np > _poly.Length) Array.Resize(ref _poly, np);
             for (int k = 0; k < np; k++) _poly[k] = new Vector2(cx + cw * (float)((t.Track[k].At - ta) / (tb - ta)), YV(t.Track[k].Mrad));
             dl.AddPolyline(ref _poly[0], np, Teal, ImDrawFlags.None, 1.8f);
-            dl.AddText(font, 9f, new Vector2(cx + cw - 70f, YV(PassBandMrad) - 12f), Green, "pass line");
-            dl.AddText(font, 9f, new Vector2(cx - 18f, cy + ch - 10f), Dim, "0");
+            dl.AddText(font, 9f, new Vector2(cx + cw - 64f, YV(PassBandMrad) - 12f), Green, PassText);
+            dl.AddText(font, 9f, new Vector2(cx - 14f, cy + ch - 10f), Dim, "0");
+            dl.AddText(font, 9f, new Vector2(cx - 22f, cy + ch * 0.5f - 5f), Dim, _yTick1[i]);
+            dl.AddText(font, 9f, new Vector2(cx - 22f, cy - 1f), Dim, _yTick2[i]);
             dl.AddText(font, 9f, new Vector2(cx, cy + ch + 14f), Dim, _chartA[i]);
             float bw = font.CalcTextSizeA(9f, float.MaxValue, 0f, _chartB[i]).X; dl.AddText(font, 9f, new Vector2(cx + cw - bw, cy + ch + 14f), Dim, _chartB[i]);
         }
@@ -559,7 +590,7 @@ public sealed class FireControlDebriefController : IDebriefController
         float yb = by + 38f + Math.Max(1, t.Bursts.Length) * 20f + 4f;
         dl.AddText(font, 10f, new Vector2(o.X + 16f, yb), Dim, _expoNote[i]);
         if (Button(dl, font, new Vector2(o.X + 12f, yb + 24f), new Vector2(200f, 28f), Fa.Video, "Replay this target", "##fc_replay")) ReplayTarget();
-        if (Button(dl, font, new Vector2(o.X + PW - 140f, yb + 24f), new Vector2(128f, 28f), Fa.ArrowRight, "Back", "##fc_back")) ToPage();
+        if (Button(dl, font, new Vector2(o.X + PW - 140f, yb + 24f), new Vector2(128f, 28f), Fa.ChevronLeft, "Back", "##fc_back")) ToPage();
     }
 
     private static bool Button(ImDrawListPtr dl, ImFontPtr font, Vector2 p, Vector2 size, string glyph, string text, string id)

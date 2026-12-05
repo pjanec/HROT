@@ -160,6 +160,7 @@ public sealed class FireControlDebrief
                 if (s.PlaneOrigin != default) { posSum += s.PlaneOrigin; posN++; }
                 sumStart += s.Start; nStart++; last = Math.Max(last, mine[k].At);
             }
+            if (card.NoShoot) for (int w = 0; w < windows.Length; w++) windows[w] = windows[w] with { Used = -1f };   // a no-shoot target is not judged on exposure
             float usedMean = -1f; { double u = 0; int un = 0; foreach (var w in windows) if (w.Used >= 0f) { u += w.Used; un++; } if (un > 0) usedMean = (float)(u / un); }
 
             targets.Add(new FireControlTarget(card, id, kind, pw, ph, sizeKnown, windows, burstList.ToArray(), track, trackMean, usedMean, shots, posN > 0 ? posSum / posN : default, posN > 0));
