@@ -1,0 +1,114 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: FC-S1 B-0 (CE-4824; DESIGN_Fire_Control_Training section 2, the assumed row): does SightNow.Sees - the rule EngagementFigureSystem stamps FirstSeenAt with (and FC-6 would stamp exposure windows with) - see a figure THROUGH a RWS console's sight, the trainee in the operating seat? A scripted trainee possesses the gunner of an HMMWV (RWS) (TKB 121), powers and arms the console and lays it 180 degrees onto a truck 60 m BEHIND the hull and holds it there. Trucks stand 60 m ahead, 60 m behind and 2500 m ahead. Judge: (1) the control: the truck ahead is seen before the lay, and the one 2500 m away is never seen (beyond the 2000 m sensor range, so a sight model is running); (2) THE ANSWER: with the console laid on the truck behind and held 3 s, that truck is NOT seen and the one ahead still is - SightNow.Sees is the man's eye, it does not follow the console's sight. Fail: the truck behind seen (the rule already follows the console), or the truck ahead unseen (the eye moved with the lay). Check: scripts/scenario-regression.sh fc-sight-record"
+  },
+  "entities": {
+    "fc5a00b0-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "fc5a00b0-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          60,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck ahead",
+        "ForceId": "Hostile"
+      }
+    },
+    "fc5a00b0-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          -60,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck behind",
+        "ForceId": "Hostile"
+      }
+    },
+    "fc5a00b0-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          2500.0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck far",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}
