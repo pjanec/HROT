@@ -245,7 +245,7 @@ routed onto it (it had its own copy). Every arrow is a declared tick-start read.
 
 Rails: `DroneStationTests.CE2512_*`, `ScenarioRulesTests.CE2512_Sample_*`. Scenarios: `dt-link-losses-natural` · `dt-landing-accuracy` · `dt-battery-margin-na`.
 
-#### 9.2c The drone course — which drone, which route, which station *(round 19, `2026-12-04`, 🔒 user: "sounds good" to the shape below; round 20: the independent review folded — DC-3/4/8/9 amended, DC-12…15 added; build-state BUILDING — ①–④ BUILT `2026-12-05` (CE-2517…2520; `dt-course-kit` editor 12/12 + split 12/12), ⑤/⑥b CE-2521 and ⑥ CE-2522 open)*
+#### 9.2c The drone course — which drone, which route, which station *(round 19, `2026-12-04`, 🔒 user: "sounds good" to the shape below; round 20: the independent review folded — DC-3/4/8/9 amended, DC-12…15 added; build-state BUILT — ①–⑤/⑥b `2026-12-05` (CE-2517…2521: `dt-course-kit`, `-moved`, `-stop` editor 3/3 + split); ⑥ mode A dispatched to backend (CE-2522))*
 
 🔒 User, `2026-12-04`, the rules this section follows: *"route is not data on drone, route is an entity with waypoints on map"* · *"macros should not be needed
 for plain training scenario no matter how trainee registers"* · *"picking was only meant for drone predefined in scenario. if trainee check-in instantiates HIS
