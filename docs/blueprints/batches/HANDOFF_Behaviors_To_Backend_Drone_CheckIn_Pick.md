@@ -38,7 +38,7 @@ and the deploy are backend's.
 | `dt-pick-none` — TWO drones, no field | the check-in is accepted, the station names none, the flow's reason says the station is unpaired |
 
 ⭐ Build on `dt-course-kit`'s checks (`scripts/gen-drone-course.py`): the trainee selector `trainee:ci/device:1`, the `later` list, a site-less host is
-fine here (mode A needs no episode). ⚠ A field cue reads the DUMPED json: `ControlledEntities.Entity0` is the link itself (`!= null`), never `.Ref.NetworkId`.
+fine here (mode A needs no episode). ⚠ A field cue reads the DUMPED json: `ControlledEntities.Entity0` is the link itself — an EMPTY link dumps as the number `0` (`EntityLinkJsonConverter.Write`), so linked = `!= 0`, unpaired = `== 0`; never `.Ref.NetworkId`, never `null`. *(Re-dispatched under rule 1a: the first stamp said `!= null`, which holds trivially.)*
 
 ## Gates — the gate-report contract (CLAUDE.md rule 8)
 The touched test classes + `DeviceEquipTests` (the pairing) + the check-in suites you own; the three scenarios in both tiers; `tracker-counts.py --check`.
