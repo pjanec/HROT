@@ -280,8 +280,11 @@ write("dt-osd-route", host(6, "dt-osd-route",
 
 def osd_bars_checks():
     return flight_checks(extra_expect=[
-        {"name": "while he flies, the HUD shows the kit's three HUD indicators as bar rows (route, battery, link)", "on": "hud", "source": "station:1",
-         "element": "hud.own-evaluation", "count": ["==", 3], "after": "north", "before": "land"},
+        # ⚠ the bars hold the host's own evaluation's HUD row too (tr-flow-eval: measured 4 rows = the kit's 3 + 1) — so each kit row is asserted BY NAME
+        {"name": "while he flies, the HUD shows at least the kit's three HUD indicators as bar rows", "on": "hud", "source": "station:1",
+         "element": "hud.own-evaluation", "count": [">=", 3], "after": "north", "before": "land"},
+        *[{"name": f"... the {t} row", "on": "hud", "source": "station:1", "element": "hud.own-evaluation", "text": ["contains", t], "after": "north", "before": "land"}
+          for t in ("Route adherence", "Battery margin", "Link losses")],
         {"name": "... the route row reads in metres", "on": "hud", "source": "station:1", "element": "hud.own-evaluation", "text": ["contains", " m"], "after": "north", "before": "land"},
     ])
 
@@ -289,7 +292,7 @@ def osd_bars_checks():
 write("dt-osd-bars", host(7, "dt-osd-bars",
       "The indicator bars over the drone station's view (CE-2513, " + DOC + " §9.7; §9.1: the player HUD draws over a device view): DEV-001 flies the basic "
       "route through his ground station; the kit's indicators marked for the HUD (route adherence, battery margin, link losses) show as bar rows.",
-      "(1) three bar rows while he flies; (2) the route row is in metres. Fail: no rows over the station's view, or another count.",
+      "(1) the kit's three HUD indicators (route adherence, battery margin, link losses) show as bar rows while he flies (beside the host evaluation's own row); (2) the route row is in metres. Fail: no rows over the station's view, or a kit row missing.",
       (40, 40), NORTH), osd_bars_checks())
 
 print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved, dt-course-kit-stop, dt-osd-route and dt-osd-bars")

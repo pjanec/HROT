@@ -220,13 +220,49 @@
       "atEnd": true
     },
     {
-      "name": "while he flies, the HUD shows the kit's three HUD indicators as bar rows (route, battery, link)",
+      "name": "while he flies, the HUD shows at least the kit's three HUD indicators as bar rows",
       "on": "hud",
       "source": "station:1",
       "element": "hud.own-evaluation",
       "count": [
-        "==",
+        ">=",
         3
+      ],
+      "after": "north",
+      "before": "land"
+    },
+    {
+      "name": "... the Route adherence row",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "text": [
+        "contains",
+        "Route adherence"
+      ],
+      "after": "north",
+      "before": "land"
+    },
+    {
+      "name": "... the Battery margin row",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "text": [
+        "contains",
+        "Battery margin"
+      ],
+      "after": "north",
+      "before": "land"
+    },
+    {
+      "name": "... the Link losses row",
+      "on": "hud",
+      "source": "station:1",
+      "element": "hud.own-evaluation",
+      "text": [
+        "contains",
+        "Link losses"
       ],
       "after": "north",
       "before": "land"

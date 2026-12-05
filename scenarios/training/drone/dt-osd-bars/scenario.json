@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "berlin",
-    "description": "What: The indicator bars over the drone station's view (CE-2513, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c §9.7; §9.1: the player HUD draws over a device view): DEV-001 flies the basic route through his ground station; the kit's indicators marked for the HUD (route adherence, battery margin, link losses) show as bar rows. Judge: (1) three bar rows while he flies; (2) the route row is in metres. Fail: no rows over the station's view, or another count. Check: scripts/scenario-regression.sh dt-osd-bars",
+    "description": "What: The indicator bars over the drone station's view (CE-2513, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c §9.7; §9.1: the player HUD draws over a device view): DEV-001 flies the basic route through his ground station; the kit's indicators marked for the HUD (route adherence, battery margin, link losses) show as bar rows. Judge: (1) the kit's three HUD indicators (route adherence, battery margin, link losses) show as bar rows while he flies (beside the host evaluation's own row); (2) the route row is in metres. Fail: no rows over the station's view, or a kit row missing. Check: scripts/scenario-regression.sh dt-osd-bars",
     "training": {
       "schemaVersion": 1,
       "version": 1,
