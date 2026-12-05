@@ -1318,6 +1318,22 @@ public sealed class TheTrainingFlowTests
 
     // ═══════════════ ⭐ CE-6510 (§47 SE-1…SE-9) — the SELF episode path: a self-trainee runs an EPISODE step ═══════════════
 
+    /// <summary>
+    /// ⭐ CE-2522 (stations §24 PK-1a / PK-1b) — what the flow puts on the deploy wire for a drone station: the drone the check-in NAMES for that replica (its network id); a drone station with NO entry asks for the
+    /// scenario's only drone (−1); any other replica asks for none (0). 🔴 Mutation: the −1 default dropped ⇒ the unnamed station asks 0 ⇒ red.
+    /// </summary>
+    [Fact]
+    public void TheDeployWire_CarriesTheNamedDrone_MinusOneForAnUnnamedDroneStation_ZeroForAnyOtherReplica()
+    {
+        ReplicaInfo R(string id, string kind, long type) => new(id, kind, type, null, null, null, true);
+        CheckInInfo Info(params ControlPick[] picks) => new("r", "ci-1", "s", "desk-01", null!, new[] { R("DS-V01", TrainingFlow.DroneStationKind, 642), R("DS-V02", TrainingFlow.DroneStationKind, 642), R("B-V01", "binoculars", 641) },
+            null, CheckInMode.SelfTraining, "ready", DateTime.UtcNow, null, picks.Length == 0 ? null : picks);
+        var named = TrainingFlow.DevicesOf(Info(new ControlPick("DS-V02", 1007)))!;
+        Assert.Equal(new long[] { -1, 1007, 0 }, named.Select(d => d.Controls).ToArray());
+        var none = TrainingFlow.DevicesOf(Info())!;
+        Assert.Equal(new long[] { -1, -1, 0 }, none.Select(d => d.Controls).ToArray());
+    }
+
     private static int TagCount(EditorSubsystem editor, Guid episode)
     {
         var world = editor.NodeForTest!.World; int n = 0;

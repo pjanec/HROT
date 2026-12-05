@@ -80,6 +80,10 @@ public partial struct DeployDeviceWire
     public sbyte LinkTo;
     /// <summary>⭐ CE-4737 — a second link (<c>DeviceLinks.Peer1</c>); −1 = none. A device has two link slots.</summary>
     public sbyte LinkTo2;
+    /// <summary>⭐ CE-2522 (training stations §24 PK-1b) — the scenario DRONE this device (a drone ground station) commands: &gt; 0 = that drone's network id (the check-in named it), −1 = the scenario's ONLY drone
+    /// (exactly one live entity carrying <c>DroneLink</c>; any other count ⇒ no pairing), 0 = none. The deploy server pairs it with <c>DeviceCommands.Control(device, 0, drone)</c> the frame the device
+    /// exists — the ONE pairing write (devices D-147a). ⚠ APPENDED to a DDS struct: every node ships together (§22.6 R-9).</summary>
+    public long Controls;
 }
 
 /// <summary>The server's answer to the station's last request. Readers filter by <see cref="RequestId"/>.</summary>

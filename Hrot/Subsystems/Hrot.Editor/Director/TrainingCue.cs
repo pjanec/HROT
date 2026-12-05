@@ -80,7 +80,7 @@ namespace Hrot.Editor.Director
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities", "rule(<title>).need", "rule(<title>).cur", "rule(<title>).state",   // ⭐ CE-4796 — a rule read by its title, from the world (RuleCue); // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
-            "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).episode(<i>).phase",
+            "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).pairing", "flow(<n>).episode(<i>).phase",
             "flow(<n>).runId", "flow(<n>).episode(<i>).entities",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
         };
 
@@ -127,6 +127,7 @@ namespace Hrot.Editor.Director
             ("flowRun", new Regex(@"^flow\((?<a>\d+)\)\.runId$", RegexOptions.Compiled)),
             ("flowEpisodeEntities", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.entities$", RegexOptions.Compiled)),
             ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
+            ("flowPairing", new Regex(@"^flow\((?<a>\d+)\)\.pairing$", RegexOptions.Compiled)),   // ⭐ CE-2522 (stations §24 PK-1e) — his drone station's pairing line, read from the world
             // ⭐ backend (CE-4732 / CE-4733 scenarios) — a SCRIPTED `deploy` row's request, read from the station's seat: where its deploy client stands (choosing · requesting · takingControl · playing …) and the server's refusal sentence (its code first, e.g. "NoCheckIn: …"); null while none
             ("deployState", new Regex(@"^deploy\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
             ("deployRefusal", new Regex(@"^deploy\((?<a>\d+)\)\.refusal$", RegexOptions.Compiled)),
@@ -233,6 +234,8 @@ namespace Hrot.Editor.Director
                 }
                 case "flowEpisodes":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int en) ? en : -1) is { } ef ? JsonValue.Create(ef.EpisodesSeen) : null;
+                case "flowPairing":   // ⭐ CE-2522 — null when the station is not a drone station (or no flow); else "paired: <drone>" / "unpaired: …"
+                    return seats?.ExistingFlow(int.TryParse(p.Arg1, out int pn2) ? pn2 : -1)?.Pairing is { Length: > 0 } pairing ? JsonValue.Create(pairing) : null;
                 case "flowReview":
                     return seats?.ExistingFlow(int.TryParse(p.Arg1, out int vn) ? vn : -1) is not null ? JsonValue.Create(inReview) : null;   // false / true while that station's flow exists
                 case "flowReviewLead":

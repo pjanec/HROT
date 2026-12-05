@@ -1990,9 +1990,18 @@ namespace Hrot.Editor.Director
             }
             if (tr.Kind == "checkIn")
             {
+                // ⭐ CE-2522 (stations §24 PK-1a) — a drone named in the row is resolved to its LIVE network id now (the station UI / instructor pick from the live list)
+                var picks = new List<Hrot.Training.Contracts.ControlPick>();
+                foreach (var (replica, droneName) in tr.Controls)
+                {
+                    int droneId = _w.Named().Where(x => string.Equals(x.Name, droneName, StringComparison.Ordinal)).Select(x => x.Id).FirstOrDefault();
+                    if (droneId <= 0) ActionProblems.Add($"do at {rel:0.###} s: training.checkIn: controls: no unit named '{droneName}' for {replica}");
+                    else picks.Add(new Hrot.Training.Contracts.ControlPick(replica, droneId));
+                }
                 var request = new Hrot.Training.Contracts.CheckInRequest(a.Name ?? Guid.NewGuid().ToString("N"), tr.Station, tr.MilitaryId, tr.Position, tr.Replicas.ToArray(),
                     tr.Params is null ? null : System.Text.Json.JsonDocument.Parse(tr.Params.ToJsonString()).RootElement.Clone(), tr.Mode,
-                    Links: tr.Links.Count > 0 ? tr.Links.ToArray() : null);   // ⭐ CE-4737 LK-1
+                    Links: tr.Links.Count > 0 ? tr.Links.ToArray() : null,   // ⭐ CE-4737 LK-1
+                    Controls: picks.Count > 0 ? picks.ToArray() : null);   // ⭐ CE-2522 PK-1a
                 var result = host.Service.CheckInAsync(request).GetAwaiter().GetResult();
                 // ⭐ CE-4794 (Time Architecture §17.y.1) — the station's long poll learns of it through one pool hop; settle it here so the flow lands it on its next tick (a fixed frame)
                 if (result.Ok) _w.TrainingSeats?.SettleCheckInWaits(tr.Station);

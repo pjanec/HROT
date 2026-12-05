@@ -86,6 +86,13 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private readonly List<int> _scratch = new();
     [Fdp.Core.SessionState("the deploy server's join ledger per station: every unit id is checked against the live world before use; cleaned when a station leaves")]
     private readonly List<PendingSpawn> _pending = new();
+    /// <summary>⭐ CE-2522 (stations §24 PK-1c) — a drone station's pairing waiting for its device to exist: the device's network id, the wire's <c>Controls</c> (&gt; 0 a drone, −1 the only drone), the give-up time.</summary>
+    private readonly record struct PendingPairing(int DeviceNet, long Controls, long DeadlineMs);
+    [Fdp.Core.SessionState("the deploy server's pairings in flight: a device is checked against the live world before the write; dropped at the spawn timeout or when the world ends")]
+    private readonly List<PendingPairing> _pairings = new();
+
+    /// <summary>⭐ CE-2522 — the ONE pairing write: <c>DeviceCommands.Control(device, 0, drone)</c> (a seam only so a rail can count the writes — production never replaces it, D-147a: no second path to <c>ControlledEntities</c>).</summary>
+    public Func<EntityRepository, Entity, Entity, string?> PairingWrite { get; set; } = static (w, device, drone) => Fdp.Toolkit.Behavior.Devices.DeviceCommands.Control(w, device, 0, drone);
     [Fdp.Core.SessionState("the deploy server's join ledger per station: every unit id is checked against the live world before use; cleaned when a station leaves")]
     [Fdp.Core.FrameScratch("the requests taken this frame: cleared before and after each read")]
     private readonly List<GameplaySample<DeployRequestTopic>> _taken = new();
@@ -216,6 +223,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         PollValidations(repo);
         ReadDepartures(repo);
         ResolveSpawns(repo, now);
+        ResolvePairings(repo, now);   // ⭐ CE-2522 — a drone station whose device now exists is paired (the ONE write)
         Progress(repo, simNow);
         if (_offersDirty || now >= _nextOfferMs) { _nextOfferMs = now + PeriodMs; _offersDirty = false; PublishOffers(repo); }
     }
@@ -768,6 +776,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 if (!string.IsNullOrWhiteSpace(deviceParams)) extra.Add(new Fdp.Toolkit.Behavior.Devices.DeviceParams { Json = deviceParams });   // ⭐ CE-4735 — its behaviour starts with them
                 Hrot.Common.EntityCreation.DeviceEquip.EquipAtSpawn(repo, unitNetId, personType, side, dev.TkbType, dev.Seat, extra, at, ref used, out var deviceComps, out _);
                 deviceIds.Add(_spawner(dev.TkbType, at, deviceComps, deviceNet?[d] ?? 0));
+                if (dev.Controls != 0 && deviceIds[^1] != 0) _pairings.Add(new PendingPairing(deviceIds[^1], dev.Controls, _nowMs() + SpawnTimeoutMs));   // ⭐ CE-2522 PK-1c
                 if (dev.WeaponTkbType != 0)
                 {
                     // ⭐ CE-3510 (training §22 RW-4, R-3122) — the replica's real WEAPON in the SAME batch: pre-allocated, boarded into his HANDS (PresetSeatIntent),
@@ -804,6 +813,40 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (peer0 < 0) peer0 = to; else if (to != peer0) peer1 = to;
         }
         return peer0 >= 0;
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-2522 (stations §24 PK-1c / PK-1d) — each tick while a pairing waits: its device does not exist yet ⇒ wait (dropped at the spawn timeout); it exists ⇒ resolve the drone
+    /// (<see cref="DroneFor"/>) and send ONE <c>DeviceCommands.Control(device, 0, drone)</c> — the pairing write, never a second path to <c>ControlledEntities</c> (D-147a). No drone
+    /// (an id that is not a live drone, no drone, two or more for −1) ⇒ no write: the check-in stands and the station is simply unpaired. Serial, 0 B when nothing waits.
+    /// </summary>
+    private void ResolvePairings(EntityRepository repo, long nowMs)
+    {
+        for (int i = _pairings.Count - 1; i >= 0; i--)
+        {
+            var p = _pairings[i];
+            if (!_map.TryGetEntity(p.DeviceNet, out var device) || !Fdp.Toolkit.Behavior.Devices.DeviceMarker.IsDevice(repo, device))
+            {
+                if (nowMs >= p.DeadlineMs) _pairings.RemoveAt(i);   // the device never came
+                continue;
+            }
+            _pairings.RemoveAt(i);
+            var drone = DroneFor(repo, p.Controls);
+            if (!drone.IsNull) PairingWrite(repo, device, drone);
+        }
+    }
+
+    /// <summary>⭐ CE-2522 PK-1d — the drone a wire <c>Controls</c> names: &gt; 0 that network id when it is a live entity carrying <c>DroneLink</c>; −1 the ONLY live entity carrying it; else null.</summary>
+    internal Entity DroneFor(EntityRepository repo, long controls)
+    {
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.DroneLink>()) return Entity.Null;
+        if (controls > 0)
+            return controls <= int.MaxValue && _map.TryGetEntity((int)controls, out var named) && repo.IsAlive(named) && repo.HasComponent<Fdp.Toolkit.Motion.DroneLink>(named) ? named : Entity.Null;
+        if (controls != -1) return Entity.Null;
+        Entity only = Entity.Null; int n = 0;
+        foreach (var e in repo.Query().With<Fdp.Toolkit.Motion.DroneLink>().Build())
+            if (repo.IsAlive(e)) { only = e; if (++n > 1) return Entity.Null; }
+        return n == 1 ? only : Entity.Null;
     }
 
     /// <summary>Each tick while a spawn is pending: the man exists (his pre-allocated network id is in the map, alive) ⇒ the slot is TakingControl on him and the Player is told; 10 s ⇒ refused.</summary>
@@ -1138,6 +1181,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     {
         StandDown(repo);          // slots, answers and offers: gone from the wire
         _pending.Clear();         // a spawn in flight belongs to the world that ended
+        _pairings.Clear();
         _reseed = true;           // ⭐ S12-4 (Q114 J): the next world's spawn choice starts from ITS seed
         _spawned.Clear();         // so do the men this server made
         ForgetTraining(null);     // ⭐ CE-4732 — and every trainee ledger

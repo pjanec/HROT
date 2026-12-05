@@ -63,7 +63,12 @@ public enum CheckInMode { SelfTraining, InstructorLed }
 /// ⭐ CE-4737 (stations §23 LK-1) — <see cref="Links"/>: pairs of replica ids of THIS request's <c>Replicas</c> whose devices are linked from their first frame (null = none).</summary>
 public sealed record CheckInRequest(string RequestId, string Station, string Trainee, string? Position, string[] Replicas, JsonElement? Params,
                                     CheckInMode Mode, string? Pin = null, string? Spawn = null, string? Role = null,
-                                    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[][]? Links = null);
+                                    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[][]? Links = null,
+                                    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ControlPick[]? Controls = null);
+
+/// <summary>⭐ CE-2522 (stations §24 PK-1a) — which scenario drone the station replica <see cref="Replica"/> commands: <see cref="Entity"/> = the drone's network id from the LIVE world (never authored, S8).
+/// A replica of the request appears at most once; none named = the deploy pairs the scenario's only drone, if there is exactly one.</summary>
+public sealed record ControlPick(string Replica, long Entity);
 
 /// <summary>"seen": the station's tracker sees the replica; a virtual one is always seen (E-28).</summary>
 /// <summary>⭐ CE-3510 (training §22 RW-3) — <see cref="Weapon"/>: the carried weapon TKB type the replica stands for (null = none) — the station's deploy entry carries it.</summary>
@@ -76,7 +81,8 @@ public sealed record PositionInfo(string Name, long SeatStation, string VehicleS
 /// <summary>The answer to a check-in, to <c>WaitCheckInAsync</c> (§10.4) and to the server's <c>ValidateCheckInAsync</c>. State: "ready" | "queued".</summary>
 public sealed record CheckInInfo(string RequestId, string CheckIn, string SessionId, string Station, TraineeInfo Trainee, ReplicaInfo[] Replicas,
                                  PositionInfo? Position, CheckInMode Mode, string State, DateTime CheckedInUtc,
-                                 [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[][]? Links = null);
+                                 [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[][]? Links = null,
+                                 [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ControlPick[]? Controls = null);
 
 /// <summary>The attempt a check-out closed (E-29): only when he left a running scope.</summary>
 public sealed record ClosedAttempt(string Id, Outcome Outcome, string Reason);

@@ -557,7 +557,7 @@ namespace Hrot.Training.Station
             var list = new List<DeployDeviceWire>(replicas.Length);
             foreach (var r in replicas)
                 list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1,
-                                                WeaponTkbType = r.Weapon ?? 0, LinkTo = -1, LinkTo2 = -1 });   // ⭐ CE-3510 (RW-3) — the weapon the replica stands for, made in his hands
+                                                WeaponTkbType = r.Weapon ?? 0, LinkTo = -1, LinkTo2 = -1, Controls = ControlsOf(checkIn, r) });   // ⭐ CE-3510 (RW-3) — the weapon the replica stands for, made in his hands
             // ⭐ CE-4737 (stations §23 LK-2) — the check-in's links become indexes into THIS request's devices, on both ends (the service already checked the pairs)
             if (checkIn.Links is { Length: > 0 } links)
                 foreach (var pair in links)
@@ -567,6 +567,38 @@ namespace Hrot.Training.Station
                     AddLink(list, a, b); AddLink(list, b, a);
                 }
             return list;
+        }
+
+        /// <summary>⭐ CE-2522 (stations §24 PK-1a / PK-1b) — the wire's <c>Controls</c> for replica <paramref name="r"/>: the drone the check-in names for it (&gt; 0); a drone station with NO entry asks for the scenario's only drone (−1); any other replica 0.</summary>
+        internal static long ControlsOf(CheckInInfo checkIn, ReplicaInfo r)
+        {
+            if (checkIn.Controls is { Length: > 0 } picks)
+                for (int i = 0; i < picks.Length; i++) if (picks[i].Replica == r.Id) return picks[i].Entity;
+            return r.Kind == DroneStationKind ? -1 : 0;
+        }
+
+        /// <summary>The replica kind a drone ground station has (<c>training/equipment/replicas.json</c>).</summary>
+        public const string DroneStationKind = "droneStation";
+
+        /// <summary>
+        /// ⭐ CE-2522 (stations §24 PK-1e) — the line a drone station's pairing shows, READ BACK from the world (<c>OperatedDrones.Of(his man)</c>, the ONE trainee → drone path), so it cannot disagree with what was written:
+        /// <c>paired: &lt;drone's name&gt;</c> or <c>unpaired: …</c>; empty when the check-in has no drone station or his man is not deployed yet. Cue <c>flow(n).pairing</c>.
+        /// </summary>
+        public string Pairing
+        {
+            get
+            {
+                var info = _checkIn ?? _selfCheckInInfo;
+                if (info?.Replicas is not { Length: > 0 } rs || _manNet == 0 || _env.World() is not { } world) return "";
+                bool station = false;
+                foreach (var r in rs) if (r.Kind == DroneStationKind) { station = true; break; }
+                if (!station) return "";
+                var man = new Fdp.Toolkit.Replication.EntityRef(_manNet).Resolve(world);
+                var drone = Fdp.Toolkit.Behavior.Devices.OperatedDrones.Of(world, man);
+                if (drone.IsNull) return "unpaired: pair it in the device form";
+                string name = world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(drone) ? world.GetComponentRO<EntityInfo>(drone).Name.ToString() : "";
+                return "paired: " + (name.Length > 0 ? name : "#" + Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, drone));
+            }
         }
 
         private static void AddLink(List<DeployDeviceWire> list, int from, int to)

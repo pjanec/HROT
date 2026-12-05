@@ -228,6 +228,8 @@ namespace Hrot.Editor.Director
         public IReadOnlyList<string> Replicas { get; init; } = Array.Empty<string>();
         /// <summary>⭐ CE-4737 (stations §23 LK-1) — <c>checkIn.links</c>: pairs of this check-in's replica ids whose devices are linked from their first frame.</summary>
         public IReadOnlyList<string[]> Links { get; init; } = Array.Empty<string[]>();
+        /// <summary>⭐ CE-2522 (stations §24 PK-1a) — <c>checkIn.controls</c>: replica id → the NAME of the scenario drone its station commands; the verifier resolves the name to the LIVE network id (an authored id is never written, S8).</summary>
+        public IReadOnlyList<(string Replica, string Drone)> Controls { get; init; } = Array.Empty<(string, string)>();
         public JsonObject? Params { get; init; }
         public Hrot.Training.Contracts.CheckInMode Mode { get; init; } = Hrot.Training.Contracts.CheckInMode.SelfTraining;
         /// <summary><c>checkOut</c>: the NAME of the checkIn row to check out.</summary>
@@ -832,7 +834,7 @@ namespace Hrot.Editor.Director
                 if (a["name"]?.ToString() is not { Length: > 0 }) problems.Add($"{where}: a checkIn row needs a name (its answer is kept under it; checkOut and the training cue name it)");
                 if (ci is not JsonObject co) { problems.Add($"{where}: checkIn is {{station, trainee: {{militaryId}}, position?, replicas?, params?, mode?}}"); return null; }
                 foreach (var (k, _) in co)
-                    if (k is not ("station" or "trainee" or "position" or "replicas" or "links" or "params" or "mode")) problems.Add($"{where}: checkIn: unknown key '{k}'");
+                    if (k is not ("station" or "trainee" or "position" or "replicas" or "links" or "controls" or "params" or "mode")) problems.Add($"{where}: checkIn: unknown key '{k}'");
                 string? station = co["station"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
                 if (station is null) problems.Add($"{where}: checkIn.station is the station's id (a string)");
                 string? mid = co["trainee"] is JsonObject to && to["militaryId"] is JsonValue mv && mv.TryGetValue<string>(out var ms) && ms.Length > 0 ? ms : null;
@@ -879,6 +881,18 @@ namespace Hrot.Editor.Director
                         }
                     else problems.Add($"{where}: checkIn.links is a list of PAIRS of replica ids: [[\"RF-V01\", \"B-V01\"]]");
                 }
+                // ⭐ CE-2522 (stations §24 PK-1a) — `controls`: {"<replica id>": "<the drone's unit name>"}
+                var controls = new List<(string, string)>();
+                if (co["controls"] is { } cl)
+                {
+                    if (cl is JsonObject cobj)
+                        foreach (var (rk, rv) in cobj)
+                        {
+                            if (rv is JsonValue dv && dv.TryGetValue<string>(out var dn) && dn.Length > 0) controls.Add((rk, dn));
+                            else problems.Add($"{where}: checkIn.controls maps a replica id to the NAME of a scenario drone: {{\"DS-V01\": \"Drone 2\"}}");
+                        }
+                    else problems.Add($"{where}: checkIn.controls maps a replica id to the NAME of a scenario drone: {{\"DS-V01\": \"Drone 2\"}}");
+                }
                 var mode = Hrot.Training.Contracts.CheckInMode.SelfTraining;
                 if (co["mode"] is { } mn)
                 {
@@ -886,7 +900,7 @@ namespace Hrot.Editor.Director
                     else problems.Add($"{where}: checkIn.mode is selfTraining or instructorLed");
                 }
                 if (station is null || mid is null) return null;
-                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Links = links, Params = keyed, Mode = mode };
+                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Links = links, Controls = controls, Params = keyed, Mode = mode };
             }
             if (t["checkOut"] is { } cn)
             {

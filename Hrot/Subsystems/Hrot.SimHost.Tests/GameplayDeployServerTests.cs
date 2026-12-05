@@ -282,8 +282,8 @@ namespace Hrot.SimHost.Tests
                 Trainee = "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", CheckIn = "ci-0042",
                 Devices = new List<DeployDeviceWire>
                 {
-                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1, WeaponTkbType = 625, LinkTo = 1, LinkTo2 = -1 },   // ⭐ CE-3510 — the replica's weapon, appended · ⭐ CE-4737 — and its link, appended
-                    new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2, LinkTo = 0, LinkTo2 = 0 },
+                    new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1, WeaponTkbType = 625, LinkTo = 1, LinkTo2 = -1, Controls = 7007 },   // ⭐ CE-2522 — the drone it commands · ⭐ CE-3510 — the replica's weapon, appended · ⭐ CE-4737 — and its link, appended
+                    new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2, LinkTo = 0, LinkTo2 = 0, Controls = -1 },
                 },
                 Cabin = "cabin-1", VehicleType = 512, VehicleSpawnNetId = 20500, VehicleSeat = "Gunner",
             };
@@ -301,6 +301,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((625L, 0L), (got.Devices[0].WeaponTkbType, got.Devices[1].WeaponTkbType));   // ⭐ CE-3510 (RW-3) — the appended weapon field crosses the wire
             Assert.True(string.IsNullOrEmpty(got.Devices[1].Replica));
             Assert.Equal(((sbyte)1, (sbyte)-1, (sbyte)0, (sbyte)0), (got.Devices[0].LinkTo, got.Devices[0].LinkTo2, got.Devices[1].LinkTo, got.Devices[1].LinkTo2));   // ⭐ CE-4737 (LK-2) — the appended link fields cross the wire
+            Assert.Equal((7007L, -1L), (got.Devices[0].Controls, got.Devices[1].Controls));   // ⭐ CE-2522 (stations §24 PK-1b) — the appended pairing field crosses the wire (a drone's id, −1 = the only drone)
             Assert.Equal(("cabin-1", 512L, 20500, "Gunner"), (got.Cabin, got.VehicleType, got.VehicleSpawnNetId, got.VehicleSeat));
 
             _wire.Status!.Write(new DeployStatusTopic
@@ -1100,6 +1101,85 @@ namespace Hrot.SimHost.Tests
             Assert.Null(LinksOf(3));                                      // LinkTo −1: no DeviceLinks at all
             Assert.Null(LinksOf(4));                                      // a one-sided name (also what an unset struct reads as) is no link
             Assert.Null(LinksOf(0));                                      // the man
+        }
+
+        // ── ⭐ CE-2522 (stations §24 PK-1c / PK-1d) — a drone station's pairing ────────────────────────────────────────────────────
+
+        private Entity DroneAt(int netId)
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.DroneLink>()) _w.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new NetworkIdentity { Value = netId });
+            _w.AddComponent(e, new Fdp.Toolkit.Motion.DroneLink());
+            _map.Register(netId, e);
+            return e;
+        }
+
+        private Entity DeviceMade(int netId)
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new NetworkIdentity { Value = netId });
+            _w.AddComponent(e, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = TkbEntityTypes.Device_DroneStation });
+            _map.Register(netId, e);
+            return e;
+        }
+
+        /// <summary>A trainee request with ONE drone-station device carrying <paramref name="controls"/>; the pairing writes the server sends are recorded (never applied).</summary>
+        private List<(Entity Device, Entity Drone)> StationRequest(long controls, out int deviceNet)
+        {
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.DroneLink>()) _w.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
+            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            var writes = new List<(Entity, Entity)>();
+            _proc.PairingWrite = (w, device, drone) => { writes.Add((device, drone)); return null; };
+            string ci = CheckIn("CZ-1", "lane-1");
+            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_DroneStation, Replica = "DS-V01", Seat = -1, LinkTo = -1, LinkTo2 = -1, Controls = controls } } });
+            PumpUntil(() => _spawnCalls.Count == 2, "the man and his station");
+            deviceNet = _spawnCalls[1].NetId;
+            return writes;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-2522 (stations §24 PK-1c) — a pairing WAITS for its device: while the device does not exist the server sends nothing; the frame it exists the server sends exactly ONE pairing write, naming the drone the
+        /// wire named (not the other one), and never again. 🔴 Mutations: the device-alive wait dropped ⇒ a write before the device exists ⇒ red; the entry never removed ⇒ the second write ⇒ red.
+        /// </summary>
+        [Fact]
+        public void APairing_WaitsForItsDevice_ThenSendsOneWrite_ToTheNamedDrone()
+        {
+            var first = DroneAt(501); var second = DroneAt(502);
+            var writes = StationRequest(502, out int deviceNet);
+            Tick(); Tick(); Tick();
+            Assert.Empty(writes);                                   // the device is not alive yet: nothing is sent
+            var device = DeviceMade(deviceNet);
+            Tick();
+            var (d, drone) = Assert.Single(writes);
+            Assert.Equal((device, second), (d, drone));              // THAT drone, never the first
+            Assert.NotEqual(first, drone);
+            Tick(); Tick(); Tick();
+            Assert.Single(writes);                                  // once
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-2522 (PK-1d) — "the scenario's only drone" (−1): exactly ONE live entity carrying <c>DroneLink</c> ⇒ one write; NONE or TWO ⇒ no write (the check-in stands, the station is simply unpaired); a named id
+        /// that is not a drone ⇒ no write. 🔴 Mutation: −1 taking the first drone of two ⇒ the 2-drone row sends ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0, -1L, 0)]
+        [InlineData(1, -1L, 1)]
+        [InlineData(2, -1L, 0)]
+        [InlineData(2, 600L, 0)]    // 600 names an entity that is no drone
+        [InlineData(2, 0L, 0)]      // nothing asked
+        public void TheOnlyDrone_IsPaired_NoneOrTwoIsNot(int drones, long controls, int expectedWrites)
+        {
+            for (int i = 0; i < drones; i++) DroneAt(501 + i);
+            var notADrone = _w.CreateEntity(); _w.AddComponent(notADrone, new NetworkIdentity { Value = 600 }); _map.Register(600, notADrone);
+            var writes = StationRequest(controls, out int deviceNet);
+            DeviceMade(deviceNet);
+            Tick(); Tick();
+            Assert.Equal(expectedWrites, writes.Count);
         }
 
         /// <summary>

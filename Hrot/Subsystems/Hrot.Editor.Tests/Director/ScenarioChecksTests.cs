@@ -1317,6 +1317,29 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐ CE-2522 (stations §24 PK-1a, grammar §13 TG-1) — <c>checkIn.controls: {"&lt;replica&gt;": "&lt;drone name&gt;"}</c> parses into <c>TrainingAction.Controls</c> (the verifier resolves the name to the LIVE
+    /// network id, never an authored one — S8); anything that is not an object of strings is named. 🔴 Red-proof: <c>controls</c> dropped from the key list ⇒ "unknown key" ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CheckInControls_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5,
+              "do": [{"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"], "controls": {"DS-V01": "Drone 2"}}}},
+                     {"name": "plain", "at": 2, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"]}}}], "expect": [{"name": "l", "on": "training", "path": "replica(R-1).lost", "value": true}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(("DS-V01", "Drone 2"), Assert.Single(c.Do[0].Training!.Controls));
+        Assert.Empty(c.Do[1].Training!.Controls);
+        Parse("""
+            { "runFor": 3,
+              "do": [{"name": "a", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A"], "controls": {"A": 7}}}},
+                     {"name": "b", "at": 1, "training": {"checkIn": {"station": "s", "trainee": {"militaryId": "D"}, "replicas": ["A"], "controls": ["A"]}}}] }
+            """, out var bad);
+        Assert.Equal(2, bad.Count(p => p.Contains("checkIn.controls maps a replica id to the NAME of a scenario drone", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
     /// ⭐⭐ CE-4730 (stations §23 RS-3 — the silent-default rule: the host that HAS the sightings must PASS them) — asserted on the CONSTRUCTED object: the slot built over the device clock
     /// hands every run's FRESH host its own <c>ReplicaSightings</c> (a run starts having heard nothing), and the service that host built asks THEM: a hardware replica is refused
     /// <c>ReplicaNotSeen</c> until the run's sightings hear it, then accepted; the editor's own host carries sightings too. 🔴 Red-proof: <c>BeginRun</c> not passing <c>sightings:</c> ⇒

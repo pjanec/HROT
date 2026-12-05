@@ -127,6 +127,9 @@ public sealed partial class TrainingService
         // ⭐ CE-4737 (stations §23 LK-1) — the links this check-in declares: pairs of its OWN replicas
         if (LinksProblem(r.Links, r.Replicas) is { } linksWhy) return No<CheckInInfo>(RefusalCode.InvalidInput, linksWhy);
 
+        // ⭐ CE-2522 (stations §24 PK-1a) — the drone a station replica commands: SHAPE only (the service has no world; the deploy server answers every world question)
+        if (ControlsProblem(r.Controls, r.Replicas) is { } controlsWhy) return No<CheckInInfo>(RefusalCode.InvalidInput, controlsWhy);
+
         // replicas: all checked before one is held (a refusal holds nothing)
         var infos = new List<ReplicaInfo>();
         foreach (string id in r.Replicas ?? Array.Empty<string>())
@@ -153,9 +156,25 @@ public sealed partial class TrainingService
         _sessions[session.Token] = session;
         string ci = Id("ci-");
         session.CheckInId = ci;
-        var info = new CheckInInfo(r.RequestId, ci, session.Token, r.Station, InfoOf(t!), infos.ToArray(), position, r.Mode, "ready", now, r.Links is { Length: > 0 } ? r.Links : null);
+        var info = new CheckInInfo(r.RequestId, ci, session.Token, r.Station, InfoOf(t!), infos.ToArray(), position, r.Mode, "ready", now, r.Links is { Length: > 0 } ? r.Links : null, r.Controls is { Length: > 0 } ? r.Controls : null);
         _checkIns.Add(new CheckInRec { Seq = ++_checkInSeq, Info = info, Phase = CheckInPhase.Open, TraineeKey = t!.Key, TraineeName = info.Trainee.DisplayName, SessionToken = session.Token });
         return Result<CheckInInfo>.Success(info);
+    }
+
+    /// <summary>⭐ CE-2522 PK-1a — null when every <paramref name="controls"/> entry names a replica of THIS request, once, with a drone id above 0; else the sentence naming it.</summary>
+    internal static string? ControlsProblem(ControlPick[]? controls, string[]? replicas)
+    {
+        if (controls is null || controls.Length == 0) return null;
+        var own = new HashSet<string>(replicas ?? Array.Empty<string>(), StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var c in controls)
+        {
+            if (c is null || string.IsNullOrEmpty(c.Replica)) return "controls: an entry names no replica.";
+            if (!own.Contains(c.Replica)) return $"controls: '{c.Replica}' is not one of this check-in's replicas.";
+            if (!seen.Add(c.Replica)) return $"controls: '{c.Replica}' is named twice.";
+            if (c.Entity <= 0) return $"controls: '{c.Replica}' names drone {c.Entity}: a drone's network id is above 0.";
+        }
+        return null;
     }
 
     /// <summary>⭐ CE-4737 LK-1 / LK-3 — null when <paramref name="links"/> are pairs of two DIFFERENT replicas of <paramref name="replicas"/> (this request's), no pair twice, each replica in at most two; else the sentence naming the pair.</summary>

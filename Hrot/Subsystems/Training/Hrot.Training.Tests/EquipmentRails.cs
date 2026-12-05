@@ -313,6 +313,41 @@ public sealed class EquipmentRails
         Assert.True(plain.Ok); Assert.Null(plain.Value!.Links);   // no links declared: none carried
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-2522 (stations §24 PK-1a) — the check-in's CONTROLS through the real service: the service has no world, so it checks the SHAPE only — each entry names a replica of THIS request, once, with a drone id
+    /// above 0; anything else is refused <c>InvalidInput</c> naming it and holds nothing. A good one is carried to the station in <c>CheckInInfo.Controls</c>; none declared ⇒ none carried.
+    /// 🔴 Mutation: the "in this request" test dropped ⇒ the B-V99 row is accepted ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Controls_AReplicaOfTheRequestWithADroneId_IsCarried_AnythingElseIsRefusedNamingIt()
+    {
+        var (st, rp) = Files(replicas: j => j.Replace("\"version\": 1 } ] }", "\"version\": 1 },\n  { \"id\": \"RF-V01\", \"name\": \"rf\", \"kind\": \"rangefinder\", \"deviceType\": 640, \"active\": true, \"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }, \"maintenance\": null, \"version\": 1 },\n  { \"id\": \"B-V02\", \"name\": \"b2\", \"kind\": \"binoculars\", \"deviceType\": 641, \"active\": true, \"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }, \"maintenance\": null, \"version\": 1 },\n  { \"id\": \"B-V03\", \"name\": \"b3\", \"kind\": \"binoculars\", \"deviceType\": 641, \"active\": true, \"tracker\": null, \"calibration\": null, \"driver\": { \"type\": \"virtual\" }, \"maintenance\": null, \"version\": 1 } ] }"));
+        var files = new EquipmentCatalog(st, rp);
+        using var env = new ServiceEnv();
+        var service = new TrainingService(env.Store, env.Steps, new FileStationCatalog(files, _ => null), env.Clock, null);
+        CheckInRequest Req(string id, ControlPick[]? controls, params string[] replicas) => new(id, "lane-3-pc", "DEV-002", null, replicas, null, CheckInMode.SelfTraining, Controls: controls);
+        ControlPick[] C(params ControlPick[] picks) => picks;
+
+        void Refused(CheckInRequest r, string named)
+        {
+            var a = service.CheckIn(r);
+            Assert.Equal(RefusalCode.InvalidInput, a.Refusal?.Code);
+            Assert.Contains(named, a.Refusal!.Message);
+            Assert.Null(service.ReplicaHolder("B-V01"));   // a refused request holds nothing
+        }
+        Refused(Req("a", C(new ControlPick("B-V99", 1007)), "RF-V01", "B-V01"), "'B-V99'");                       // not a replica of this request
+        Refused(Req("b", C(new ControlPick("B-V01", 1007), new ControlPick("B-V01", 1008)), "RF-V01", "B-V01"), "twice");     // two entries for one replica
+        Refused(Req("c", C(new ControlPick("B-V01", 0)), "RF-V01", "B-V01"), "above 0");                           // an id that is no drone's
+        Refused(Req("d", C(new ControlPick("B-V01", -1)), "RF-V01", "B-V01"), "above 0");                          // −1 is the WIRE's word, never a check-in's
+
+        var ok = service.CheckIn(Req("e", C(new ControlPick("B-V01", 1007)), "RF-V01", "B-V01"));
+        Assert.True(ok.Ok, ok.Refusal?.Message);
+        Assert.Equal(new ControlPick("B-V01", 1007), Assert.Single(ok.Value!.Controls!));
+        Assert.True(service.CheckOut(ok.Value.CheckIn, "done").Ok);
+        var plain = service.CheckIn(Req("f", null, "B-V01"));
+        Assert.True(plain.Ok); Assert.Null(plain.Value!.Controls);   // none declared: none carried
+    }
+
     /// <summary>A host with no training has neither file: an EMPTY, VALID catalogue; a file that does not parse is an error naming it.</summary>
     [Fact]
     public void FromBytes_NoFilesIsEmptyAndValid_AnUnparsableFileIsAnError()
