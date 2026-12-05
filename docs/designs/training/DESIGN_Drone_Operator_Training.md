@@ -682,6 +682,71 @@ sequenceDiagram
 
 Rejected: a joystick API beside Raylib's gamepad — an RC transmitter in USB-joystick mode reaches Raylib as a gamepad only when SDL's mapping knows it; that is proved BY HAND on the Windows session (DR-13), not designed around · Mode 1 in the sim (a `RemoteControl` field) — the sim would carry a presentation preference · a separate keyboard adapter behaviour — a second path to the same axes (ruling 9).
 
+### 9.9 DT-5 slice B — the run's DRAW on the attempt, and "Repeat — same" *(behaviors, `2026-12-05`, CE-2515 B; build-state: READY-TO-BUILD — 🔒 user: "Both approved, go ahead", superseding DR-12's scenario-load plan)*
+
+**INVENTORY** (grep + reads; `scripts/cbm.sh search_graph` `.*(Episode|Variant|Draw).*` Class (first page, paged) → `EpisodeSpec`, `EpisodeRunStamp`, `EpisodeTag`, `EpisodeAttempt`, `CgfEpisodeLoadHandler`, `EpisodeRemoval`, … and UI `*Drawer`s — ⛔ no draw/salt type; coverage cannot be checked — no `check_index_coverage` in the CLI):
+
+| seam | as it is | file |
+|---|---|---|
+| ⭐ a macro's random draw | `ScenarioParams.Prepare(…, variant, salt)` → `ScenarioVariants.Apply(dom, variant, salt)`; inside a macro the salt is the INSTANCE GUID | `MacroExpander.cs:114`, `ScenarioParams.cs:30-34` |
+| the variant | ⭐ the HOST scenario's (`ScenarioDescriptionResident` args) — one per run, the same for every episode | `MacroExpansionSystem.cs:425-427` |
+| the instance GUID | DERIVED from the episode id: `EntityGuidDerivation.Derive(episodeId, "episode-course:" + course)` ⇒ every episode draws differently; ⚠ it is also the instance's IDENTITY (child GUIDs derive from it, SR-167) and a kept stop leaves the instance alive (§42 EP-21) ⇒ it cannot be reused | `CgfEpisodeLoadHandler.cs:154`, `MacroExpander.cs:70, 130` |
+| the start | `TrainingFlow.TickStarting` — a fresh `EpisodeId`, `EpisodeSpec(id, null, course, at, args, true)` | `TrainingFlow.Episodes.cs:379-391` |
+| the attempt's run | `EpisodeRunStamp(RunId, Course, Args, ArgsHash, Host, Lane, EpisodeId)` — ⛔ no draw | `Records.cs:20-21`, `TrainingFlow.Episodes.cs:218-219` |
+| Repeat / Next | `StationSession.CloseAndChoose(step)` — the same step again, a NEW draw | `StationSession.cs:280-286` |
+| a scenario drives the flow | `do.training.{choose,start,closeDebrief,…}` — the SAME call a button makes | `ScenarioVerification.cs:1964-1990` |
+
+```mermaid
+classDiagram
+    class EpisodeDraw { <<NEW, Fdp.Toolkits value>> int Variant · Guid Salt }
+    class EpisodeSpec { <<EXISTING, grows>> + EpisodeDraw? Draw }
+    class MacroInstance { <<EXISTING record, grows>> + Guid? DrawSalt · int? DrawVariant (init-only) }
+    class CgfEpisodeLoadHandler { <<EXISTING, grows>> spec.Draw ⇒ onto the MacroInstance }
+    class MacroExpansionSystem { <<EXISTING, grows>> draw = mi.Draw* ?? (host variant, instance guid) }
+    class MacroExpander { <<EXISTING, grows>> Flatten carries drawSalt beside instanceGuid }
+    class EpisodeRunStamp { <<EXISTING, grows>> + int? Variant · Guid? Salt (the draw it RAN) }
+    class TrainingFlow { <<EXISTING, grows>> RepeatSame() · _repeatDraw → TickStarting }
+    class StationSession { <<EXISTING, grows>> RepeatSame() = CloseDebrief + same step + the draw }
+    TrainingFlow ..> EpisodeSpec : builds (Draw when repeating)
+    CgfEpisodeLoadHandler ..> EpisodeSpec : reads
+    CgfEpisodeLoadHandler ..> MacroInstance : creates WITH the draw
+    MacroExpansionSystem ..> MacroInstance : reads
+    MacroExpansionSystem ..> MacroExpander : Expand(…, variant, drawSalt)
+    TrainingFlow ..> EpisodeRunStamp : stamps the draw
+    StationSession ..> TrainingFlow
+    EpisodeSpec --> EpisodeDraw
+```
+*What the picture shows that prose hid: the draw's salt is SEPARATED from the instance's identity — the identity stays fresh per episode (no GUID collision with a kept instance), only the draw repeats.*
+
+```mermaid
+sequenceDiagram
+    participant D as Debrief (Repeat — same)
+    participant S as StationSession
+    participant F as TrainingFlow
+    participant H as CgfEpisodeLoadHandler (owner)
+    participant X as MacroExpansionSystem
+    D->>S: RepeatSame()
+    S->>F: CloseDebrief, then Choose(the same step) with _repeatDraw = last attempt's (Variant, Salt)
+    F->>F: Start → TickStarting: EpisodeSpec(new id, course, at, args, Draw)
+    F->>H: ManageEpisode(spec)
+    H->>X: MacroInstance { DrawSalt, DrawVariant } (a fresh instance GUID)
+    X->>X: Prepare(…, DrawVariant, DrawSalt) ⇒ the same Pick / $between choices
+    F->>F: the attempt's EpisodeRunStamp records (Variant, Salt) — equal to the first
+```
+
+| # | decision | why |
+|---|---|---|
+| DB-1 | ⭐⭐ **the DRAW is (variant, salt)** and the attempt records BOTH on its `EpisodeRunStamp` — the one it RAN: an override when repeating, else (the host's variant, the derived instance GUID) | the variant alone cannot reproduce an episode: the salt differs per episode (measured, `CgfEpisodeLoadHandler.cs:154`) |
+| DB-2 | ⭐⭐ **the salt is not the identity**: `MacroInstance.DrawSalt` / `DrawVariant` (nullable, init-only — the component stays immutable) override ONLY the draw; the instance GUID stays derived from the NEW episode id | a kept instance (EP-21) holds the old GUID — reusing it collides; child identity (SR-167) must stay per episode |
+| DB-3 | ⭐ **every draw in the expansion uses the draw salt** — a nested macro's draw salt derives from the draw salt as its GUID derives from the instance GUID | a kit that nests a `Pick` group in a child macro repeats too |
+| DB-4 | ⭐ **"Repeat — same"** = `StationSession.RepeatSame()`: close the debrief, choose the SAME step, start it with the last attempt's draw; "Repeat — new faults" stays `CloseAndChoose` (a fresh draw) | one start path; the button is the debrief's (slice D) |
+| DB-5 | ⭐ a scenario's `do.training.repeatSame` = the same call (the `closeDebrief` row's shape) | R-4277: the scenario presses what the trainee presses |
+| DB-6 | ⭐ old records read `Variant` / `Salt` null ⇒ "Repeat — same" is refused for them ("this attempt did not record its draw") | additive JSON (schema unchanged); no guessing |
+
+Rejected: reuse the episode id or the instance GUID — collides with a kept instance and with child identity · a per-episode seed input — SR-101: the variant IS the randomness · putting the draw in the args JSON (`$salt`) — args are the AUTHOR's, and the args hash would change between "same" runs.
+
+**SUCCESS** ① a rail: one kit expanded twice with the same draw (two instance GUIDs) ⇒ identical picks and `$between` values; with two derived salts ⇒ they differ (seeded so they do) · ② the flow rail: `RepeatSame` puts the last stamp's draw on the next `EpisodeSpec`; the new stamp equals it · ③ the record round-trips (JSON) and an old record refuses · ④ `dt-repeat-same`: a drone course episode run, debrief closed with `repeatSame`, run again — the same malfunction KINDS start at the same delays after take-off (± one frame), on the editor and the split.
+
 ## 10. How a malfunction is injected into the device logic — end to end *(🔒 user, `2026-12-04`: "focus on the technical side of how the malfunctions will be injected into the device logic. And explain how it will work.")*
 
 ### 10.1 The path *(reconciled, round 10)*
