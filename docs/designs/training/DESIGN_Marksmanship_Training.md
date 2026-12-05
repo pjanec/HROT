@@ -1994,7 +1994,7 @@ graph TD
 | `mk-wind` | `scenarios/tests/mk-wind` + `mk-wind-calm` (the control): ONE wind level 1 000 m below the ground (`header.world.WeatherConditions`, no surface fall-off), a 300 m round at a round 10-ring face; the row: faceX = the DERIVED drift ± 50 mm (428.9 mm from `scripts/derive-wind-drift.py`, which also prints Didion's lag rule: agreement 0.001 %) | the calm twin is a SECOND scenario (the weather is global to a run) |
 
 **Measured premises (G4-8).**
-- ① *the weather reaches the muscle* — ✅ the world environment is registered on every node (`HrotSharedComponentRegistry`) and its translator publishes it (`IT-SA-5` carries it to SimHost on `dtWeather`); `mk-wind` was run on `scripts/cluster-verify-split.py` as well (see the report).
+- ① *the weather reaches the muscle* — ✅ the world environment is registered on every node (`HrotSharedComponentRegistry`) and its translator publishes it (`IT-SA-5` carries it to SimHost on `dtWeather`); ⭐ **measured on the split:** `python3 scripts/cluster-verify-split.py mk-wind` PASS (4 / 4 rows: the round flew on the muscle and its record on the brain reads faceX within the derived 429 ± 50 mm).
 - ② *the rifle source is editor-tier only* — ⛔ **REFUTED, nothing filed.** `WeaponDeviceAim` is not replicated, but the trainee's man AND his rifle device are made on the brain (§26), which is where `EngagementFigureSystem` runs: on `cluster-verify-split.py mk-movers` the tracking rows (`figure … trackMeanMrad`, e.g. Runner 1 3.93–6.63 mrad) held on the brain. No tracker row.
 
 **Findings that the scenarios taught (all MEASURED, none in the design before).**
