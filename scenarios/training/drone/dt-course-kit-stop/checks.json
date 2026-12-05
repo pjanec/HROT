@@ -72,7 +72,7 @@
       "who": "trainee:ci/device:1",
       "path": "ControlledEntities.Entity0",
       "op": "!=",
-      "value": null,
+      "value": 0,
       "after": "course",
       "before": "halt"
     },
@@ -91,7 +91,7 @@
       "who": "trainee:ci/device:1",
       "path": "ControlledEntities.Entity0",
       "op": "==",
-      "value": null,
+      "value": 0,
       "after": "halt",
       "before": "again"
     },
@@ -111,7 +111,7 @@
       "who": "trainee:ci/device:1",
       "path": "ControlledEntities.Entity0",
       "op": "!=",
-      "value": null,
+      "value": 0,
       "after": "again"
     }
   ]
