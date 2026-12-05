@@ -186,6 +186,9 @@ namespace Fdp.Toolkit.Replay
         /// <summary>⭐ <c>D18</c> — the exercise the replayed recording belongs to (from its <c>.meta.json</c>; empty when none).</summary>
         public ExerciseId RecordedExerciseId => _playback?.Metadata.ExerciseId ?? ExerciseId.Empty;
 
+        /// <summary>⭐ <c>CE-11090</c> — the scenario the replayed recording was made of (its metadata's name; null when none): the editor's director names the scenario of the open recording by it.</summary>
+        public string? RecordedScenarioName => _playback?.Metadata.ScenarioName;
+
         /// <summary>
         /// Wall-clock duration of the recording, as stored in
         /// <see cref="Fdp.Core.FlightRecorder.Metadata.RecordingMetadata.Duration"/>.

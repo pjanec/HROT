@@ -2047,6 +2047,103 @@ public sealed class DirectorRunnerTests : IDisposable
         Assert.True(waited - now <= DirectorStills.SceneFrames + 5, $"a not-ready scene only delays the capture ({now} -> {waited})");
     }
 
+    /// <summary>A source that SEEKS (a review / a recording): the director's step count is re-based on every seek, so a still's frame would carry hundreds of steps unless it owns none.</summary>
+    private sealed class SeekingEditor : FakeEditor, IDirectorHost
+    {
+        private double _sim;
+        public readonly List<double> Seeks = new();
+        public SeekingEditor(TakeStore takes) : base(takes) { }
+        bool IDirectorHost.CanSeek => true;
+        void IDirectorHost.Seek(double sourceSim) { Seeks.Add(sourceSim); _sim = sourceSim; }
+        double IDirectorHost.SimTime => _sim;
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-11090 (ST-1, ST-3, ST-5; DESIGN_Linked_Client_Director.md §5) — the STILLS of a take through the pack's ONE sink: with <c>frames: client</c> and a linked client that films, ONE
+    /// <c>Still</c> job (Begin once, <c>Frames</c> Client, End Ok), one scene frame per planned still carrying the film layer's pose, every frame owning NO step (a still is taken on a held
+    /// world: the client must never wait for clock steps that never come), and the map draws none; the status names the client (<c>framesTo</c>). 🔴 Mutations: the stills' context keeping the
+    /// runner's step (the <c>with { Step = 0 }</c> removed) ⇒ the Step rows; <c>Frames</c> not handed on by <c>DirectorStills.Start</c> ⇒ the job begins with Auto.
+    /// </summary>
+    [Fact]
+    public void CE11090_TheStillsOfATake_GoThroughTheSink_ToTheLinkedClient_EachFrameOwningNoStep()
+    {
+        var store = Store();
+        var host = new SeekingEditor(store);
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
+        using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);
+        view.Set(true, animate: false);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new FakeClient();
+        clients.Offer(client);
+        var map = new Sink();
+        var sink = new RoutingFrameSink(map, () => clients);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), sink);
+        var stills = new DirectorStills(runner, sink, () => true);
+        var renders = new DirectorRenders(runner, stills, sink, () => true, () => store, () => "s-a");
+        var (job, why) = renders.Enqueue(new RenderRequest { Kind = RenderKind.Stills, Scenario = "s-a", Take = "main", Times = new[] { 1d, 2.5d }, Width = 320, Height = 180,
+                                                             Frames = Hrot.Common.Infrastructure.FilmFrames.Client, Dir = Path.Combine(_root, "st-client") });
+        Assert.True(job != null, why);
+        for (int f = 0; f < 4000 && (renders.Busy || renders.Queued > 0); f++)
+        {
+            runner.Tick(); stills.Tick(); renders.Tick();
+            film.Draw3D(default); film.Update(1f / 60f); host.EndFrame();
+        }
+        for (int i = 0; i < 200 && client.Ends.Count == 0; i++) System.Threading.Thread.Sleep(5);
+        Assert.False(renders.Busy);
+
+        var begin = Assert.Single(client.Begins);
+        Assert.Equal((Hrot.Common.Infrastructure.FilmJobKind.Still, Hrot.Common.Infrastructure.FilmFrames.Client, 320, 180), (begin.Kind, begin.Frames, begin.Width, begin.Height));
+        Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Ok, Assert.Single(client.Ends).End);
+        List<Hrot.Common.Infrastructure.FilmFrame> frames;
+        lock (client.Frames) frames = client.Frames.ToList();
+        Assert.Equal(2, frames.Count);                                                      // anti-vacuity: both planned stills reached the client
+        Assert.Contains(1d, host.Seeks);                                                    // anti-vacuity: each still SEEKED (a recording), so the runner's step count moved to ~60 and ~150
+        Assert.Contains(2.5d, host.Seeks);
+        Assert.Equal(new[] { 0, 1 }, frames.Select(x => x.Index));
+        Assert.All(frames, x =>
+        {
+            Assert.Equal(begin.JobId, x.JobId);
+            Assert.Equal(Hrot.Common.Infrastructure.FilmFrameKind.Scene, x.Kind);
+            Assert.Equal(0L, x.Step);                                                       // ⭐ ST-3 — a still owns no step, whatever the runner had issued
+            Assert.True(x.Camera.FovDeg > 0f && x.Path.EndsWith(".png", StringComparison.Ordinal));
+        });
+        Assert.Empty(map.Frames);
+        Assert.Equal("the linked client 'fake client'", stills.Status()["framesTo"]!.GetValue<string>());
+        Assert.Equal(RenderState.Done, job!.State);
+    }
+
+    /// <summary>
+    /// ⭐ CE-11090 (ST-1) — <c>frames: client</c> with NO linked client that can film FAILS the job with the reason — never a silent fallback to the map: the sink's Begin is faulted, every later frame
+    /// faults with it, the map draws nothing, the client (offered but unable) hears nothing, and <c>Route</c> says why. 🔴 Mutation: <c>Choose</c> mapping Client to the map when none films ⇒ the map films.
+    /// </summary>
+    [Fact]
+    public void CE11090_FramesClient_WithNoClientThatFilms_FailsTheJobWithTheReason_NeverTheMap()
+    {
+        foreach (var offered in new[] { false, true })
+        {
+            var clients = new Hrot.Common.Infrastructure.LinkedClients();
+            var client = new FakeClient { Films = false };
+            if (offered) clients.Offer(client);
+            var map = new Sink();
+            var sink = new RoutingFrameSink(map, () => clients);
+            var job = new Hrot.Common.Infrastructure.FilmJob(Guid.NewGuid(), Hrot.Common.Infrastructure.FilmJobKind.Still, "capture", 0, 320, 180, 1, "f", Frames: Hrot.Common.Infrastructure.FilmFrames.Client);
+            var begin = sink.Begin(job);
+            Assert.True(begin.IsFaulted);
+            string why = offered ? "frames: client — the linked client 'fake client' cannot film now" : "frames: client — no linked client is connected to this node";
+            Assert.Equal(why, begin.Exception!.GetBaseException().Message);
+            Assert.Equal("refused: " + why, sink.Route);
+            Assert.False(sink.FilmsOnClient);
+            var frame = sink.Frame("x.png", 320, 180, 1, FilmOverlay.None, new FilmFrameContext(job.JobId, 0, 1d, 0, Array.Empty<string>(), Array.Empty<string>()));
+            Assert.True(frame.IsFaulted);                                                   // the same reason, not the map's picture
+            Assert.Equal(why, frame.Exception!.GetBaseException().Message);
+            Assert.Null(sink.End(job, new Hrot.Common.Infrastructure.FilmJobOutcome(Hrot.Common.Infrastructure.FilmJobEnd.Failed, why)).Result);
+            Assert.Empty(map.Frames);
+            Assert.Empty(client.Begins);
+            Assert.Empty(client.Frames);
+        }
+    }
+
     /// <summary>CE-1391's one opener seam, faked: every open succeeds (this rail is about the index wait, not the open).</summary>
     private sealed class OpensAnyRecording : Hrot.Presentation.DebugApi.IRecordingOpener
     {

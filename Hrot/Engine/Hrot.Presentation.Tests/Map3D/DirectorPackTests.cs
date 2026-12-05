@@ -98,9 +98,12 @@ public sealed class DirectorPackTests : IDisposable
         Assert.Same(registry, routing.Clients);
         Assert.Same(routing, pack.Stills.Sink);
         Assert.Same(routing, pack.Renders.Sink);
+        Assert.Same(routing, pack.Capture.Sink);   // ⭐ CE-11090 — capture NOW goes through the very same sink (no second capture path)
         var headless = DirectorPack.Attach(new DirectorPackHost(new BareHost(store), () => null, () => null, Headless: true, Pilot: () => null,
             Timeline: new Fdp.Presentation.Panels.Timeline.TimelinePanel(), LinkedClients: () => registry));
         Assert.Null(headless.Runner.Sink);
+        Assert.Null(headless.Capture.Sink);
+        Assert.NotNull(headless.Capture.Start(Path.Combine(_root, "x.png"), 320, 180, 1, Hrot.Common.Infrastructure.FilmFrames.Auto).Refusal);   // headless: refused, never a capture of nothing
     }
 
     /// <summary>⭐ CE-11018 — the contract's enums carry the director's values one to one (the sink casts them): subtitle positions and graphic kinds by NAME and value.</summary>

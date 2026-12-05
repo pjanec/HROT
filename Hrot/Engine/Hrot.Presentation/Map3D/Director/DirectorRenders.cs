@@ -273,7 +273,7 @@ namespace Hrot.UI.Common.Map3D.Director
             {
                 if (string.IsNullOrWhiteSpace(scenario)) { End(job, RenderState.Failed, "name the scenario (or a recording that names one)"); return; }
                 var dir = r.Dir ?? Path.Combine(Path.GetDirectoryName(store.TakePath(scenario!, r.Take))!, r.Take + ".stills", job.Id);
-                var (prepared, _, error) = DirectorStills.Prepare(new StillsRequest(scenario, r.Take, r.Times, r.EveryKey, r.Width, r.Height, dir, r.Captions),
+                var (prepared, _, error) = DirectorStills.Prepare(new StillsRequest(scenario, r.Take, r.Times, r.EveryKey, r.Width, r.Height, dir, r.Captions, r.Frames),
                                                                   _runner, store, _openScenario);
                 if (prepared == null) { End(job, RenderState.Failed, error!); return; }
                 job.Problems.AddRange(prepared.Problems);

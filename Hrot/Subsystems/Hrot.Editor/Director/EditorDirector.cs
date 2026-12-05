@@ -48,8 +48,11 @@ namespace Hrot.Editor.Director
                                   Func<string?> recordingPath, Func<string, IRecordedRun> openRecording,
                                   Func<Fdp.Toolkit.Vis3D.Map3DBuild?>? mapBuild = null,
                                   Func<Hrot.UI.Common.RunMode.ScenarioDoor?>? door = null, Func<string?>? loadedScenario = null,
-                                  Func<Hrot.UI.Common.RunMode.RunGate?>? gate = null, Func<Guid>? replayExercise = null)
+                                  Func<Hrot.UI.Common.RunMode.RunGate?>? gate = null, Func<Guid>? replayExercise = null,
+                                  Func<bool>? canSeek = null, Func<bool>? verifyRunning = null)
         {
+            _canSeek = canSeek;
+            _verifyRunning = verifyRunning;
             _door = door;
             _gate = gate;
             _replayExercise = replayExercise;
@@ -72,10 +75,45 @@ namespace Hrot.Editor.Director
         public EntityRepository? World => _world();
         private bool _loaded;
 
+        // ── ⭐⭐ CE-11090 (ST-4) — the editor's REVIEW / REPLAY is a source that SEEKS ─────────────────────────────────────────────────────────────────────────────
+        //    ⭐ CanSeek is the cluster timeline cursor's own (ClusterTimelineCursor.CanSeek = Review or Replay, through the ONE time facade — R-3059); a LIVE run stays
+        //    false (R-3034). Seek is the intent every facade seek builds (ReplaySessionIntents.Seek, the sim target wins) — the master lands it a few frames later, so
+        //    SeekPending says so (a still waits). ⛔ Not while a verify run holds the director: its look-back enters review itself and steps the runner its own way.
+        //    In review the recording IS the world (as the Replay Browser's host): nothing loads, "the preview" is the review, there is no entity count to watch.
+        private readonly Func<bool>? _canSeek;
+        private readonly Func<bool>? _verifyRunning;
+        private double? _seekTarget;
+        private double _seekAskedAt;
+
+        /// <summary>The source seeks: this editor shows a review or a replay (the cursor's <c>CanSeek</c>) and no verify run holds the director.</summary>
+        public bool CanSeek => _canSeek?.Invoke() == true && _verifyRunning?.Invoke() != true;
+
+        public void Seek(double sourceSim)
+        {
+            if (!CanSeek) throw new NotSupportedException("this host's source cannot seek (a live run)");
+            _seekTarget = sourceSim; _seekAskedAt = WallNow;
+            SeekReview(sourceSim);
+        }
+
+        /// <summary>A seek was asked and the world has not reached it yet (half a step of the review's own 1/20 s, at most <see cref="SeekLandSeconds"/> of wall time).</summary>
+        public bool SeekPending
+        {
+            get
+            {
+                if (_seekTarget is not { } target) return false;
+                if (Math.Abs(SimTime - target) <= 0.05 || WallNow - _seekAskedAt > SeekLandSeconds) { _seekTarget = null; return false; }
+                return true;
+            }
+        }
+
+        /// <summary>How long a seek through the cluster may take to show before a still stops waiting for it.</summary>
+        public const double SeekLandSeconds = 5d;
+
         public void LoadScenario(string scenario)
         {
             _loaded = true;
             LoadWent = false; LoadRefusal = null; LoadMayRetry = false;
+            if (CanSeek) { LoadWent = true; return; }   // ⭐ CE-11090 — the recording on screen IS the world: loading the scenario would LEAVE the review
             // ⭐ CE-4267 — through the scenario DOOR with the director's OWN asker: the UI's asker made every question an invisible modal behind the
             //   cinema (the load never went, later loads were dropped while it stayed open) — this one answers or says why, and `then` says it went
             if (_door?.Invoke() is { } door) { door.Open(scenario, _asker, then: () => { LoadWent = true; _lastOwnLoad = scenario; }); return; }
@@ -229,18 +267,18 @@ namespace Hrot.Editor.Director
             return Guid.Empty;
         }
 
-        public bool IsOperatingEdit => _operatingEdit();
+        public bool IsOperatingEdit => _operatingEdit() || CanSeek;   // ⭐ CE-11090 — a review is the world the director works on, as the Replay Browser's open recording
         /// <summary>The director loaded one, or the user did (the editor is then OperatingEdit).</summary>
         public bool HasLoadedAScenario => _loaded || _operatingEdit();
-        public int? EntityCount => _world()?.EntityCount;
+        public int? EntityCount => CanSeek ? null : _world()?.EntityCount;   // ⭐ CE-11090 — nothing reloads in a review: no edge for the ready probe to watch
         /// <summary>⭐ R-1046 — the editor's shown map's 3-D build (null headless: no map).</summary>
         public Fdp.Toolkit.Vis3D.Map3DBuild? MapBuild => _mapBuild?.Invoke();
-        public bool InPreview => _inPreview();
-        public void EnterPreview(bool startPaused) => _enterPreview(startPaused);
-        public void ExitPreview() => _exitPreview();
+        public bool InPreview => _inPreview() || CanSeek;
+        public void EnterPreview(bool startPaused) { if (CanSeek) Pause(); else _enterPreview(startPaused); }   // ⭐ CE-11090 — in a review "the preview" is the review: only the viewer's own playback pauses
+        public void ExitPreview() { if (CanSeek) Pause(); else _exitPreview(); }
         public bool Paused => _paused();
         public void Pause() => _pause();
-        public void StepBy(float seconds) => _stepBy(seconds);
+        public void StepBy(float seconds) { if (CanSeek) Seek(SimTime + seconds); else _stepBy(seconds); }   // ⭐ CE-11090 — a review steps by moving the playhead (as the Replay Browser's host)
         public double SimTime => _world() is { } w ? Fdp.Toolkit.Time.SimClock.Of(w).TotalTime : 0d;
         public double WallNow => _wall.Elapsed.TotalSeconds;
         public string? BehaviourName(int hash) => _behaviourName(hash);
