@@ -174,7 +174,7 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 | ⭐ a device's own history (the precedent) | `AimHistory`: the rifle device's OWN ring (8 samples, 7 / s), written by its own tick, `NoScenario` (recorded — a `NoReplay` ring failed the review's return check), 0 B per frame; `AimedShotSystem` copies the interesting part into the shot record, which reaches any node's debrief by its own topic (`dtAimedShotRecord` 251) | `WeaponDeviceAim.cs:66-95`, `AimedShotSystem.cs:88-90`, marksmanship §26 D-6 |
 | ⭐ the player HUD over a device view (measured) | `PossessionStation.DrawOverlay` draws `PlayerHudLayer` for the possessed MAN every frame (`PossessionStation.cs:661`); a device view suppresses only the compass (`:580`) ⇒ ✅ the indicator bars already draw while he flies through the station — top-left (`PlayerHudLayer.cs:238`, x 14, y 62); the OSD's mode chip sits at its canvas (14, 14) (`DroneStationHudGizmo.cs:230`) | `PlayerHudLayer.cs:64, 238` |
 | the wind | `WeatherField.WindAt(world, point, ground)` | `WeatherField.cs:317-322` |
-| hardware input | ⛔ no production gamepad / joystick read; the device axes already map Mode 2 | `KeymapReader.cs:235`, `EmbodiedKeys.cs:248-252` |
+| hardware input | ⛔ SUPERSEDED (§9.8, measured `2026-12-05`): the pad read EXISTS — `IInputProvider.GamepadAxis` (SD-S2a, Raylib); the device axes already map Mode 2 | `IInputProvider.cs:39-55`, `EmbodiedKeys.cs:248-252` |
 
 ### 9.2 Decisions
 
@@ -618,6 +618,69 @@ diamond 11 px, "WP n" at +16 / +9, the distance at +16 / +24 — mockup px), the
 | `HROT_WORLD_GUARD=1` and the 0 B rails | ⚠ the guard allocates (192 B per frame) in EVERY device HUD's 0 B rail (binoculars, rifle, designator, rangefinder, control units, the drone station…), with or without this change — the 0 B rails are judged with the parallel + read checks only |
 
 Rails `DroneStationHudGizmoTests.CE2513_*` (red-proved); scenarios `dt-osd-route`, `dt-osd-bars` (editor, strict).
+
+### 9.8 DT-4 — the controls: stick keys, Mode 1 / 2, calibration, `Input` on the attempt *(behaviors, `2026-12-05`, CE-2514; build-state: DESIGN)*
+
+**INVENTORY** (`scripts/cbm.sh search_graph`: `.*(Gamepad|Joystick).*` → 34 (the `MapGamepad` enums, `IInputProvider`, `RaylibInputProvider`, the SD-S2 design §3.13c — ⛔ no joystick class); `.*Keymap.*` Class → `Keymap` · `KeymapReader` · `KeymapConflict` · `KeymapEntry` (+ tests); `.*InputProvider.*` Class → `RaylibInputProvider` + three test doubles; `.*(ControlSetting|StickMode|Calibrat).*` Class → none; grep `GamepadAxis` · `DeviceAxis(` · `DeclareDeviceType` · `AttemptRecord` · `AudioSettings`; coverage cannot be checked — no `check_index_coverage` in the CLI):
+
+| seam | as it is | file |
+|---|---|---|
+| ⭐ the pad read — ⛔ §9.1's "no production pad read" is STALE | `IInputProvider.GamepadAvailable / GamepadAxis / GamepadButtonDown` (SD-S2a), Raylib-backed (pad 0) | `IInputProvider.cs:39-55`, `RaylibInputProvider.cs:46-49` |
+| one deadzone for every pad axis | `KeymapReader.PadDeadzone` 0.15, rescaled | `KeymapReader.cs:85, 141-150` |
+| the device's sticks — Mode 2 BY CONSTRUCTION | the device place maps left X / Y → axes 0 / 1, right X / Y → 2 / 3; the drone station's axes are YAW 0 · THROTTLE 1 · ROLL 2 · PITCH 3 | `EmbodiedKeys.cs:248-252`, `DroneStationState.cs:69` |
+| a device TYPE's own key place | `DeclareDeviceType` declares one Press row per element with a `Hotkey`; ⛔ an AXIS element is skipped (no keys) | `EmbodiedKeys.cs:117-131`, `VirtualPanelAdapter.cs:196-215` |
+| the axes reach the device | `VirtualPanelAdapter` → `Encoder.SetAxis(bound, a, DeviceAxis(a))`, the primary device only | `VirtualPanelAdapter.cs:186-189` |
+| a per-user settings file | `AudioSettings` → `audio.json` in `UserFiles`, never in the scenario, a bad file ⇒ defaults | `AudioSettings.cs` |
+| the attempt | `AttemptRecord` (schema 2): no input field | `Records.cs:52-79` |
+
+```mermaid
+classDiagram
+    class DeviceElementDto { <<EXISTING, grows>> + PlusKey · MinusKey (an Axis's keys) }
+    class EmbodiedKeys { <<EXISTING, grows>> DeclareDeviceType: two Axis rows per keyed axis }
+    class VirtualPanelAdapter { <<EXISTING, grows>> axis = pad row + the type's key rows · notes the SOURCE }
+    class DeviceDefDto { <<EXISTING, grows>> + RcSticks (Mode 1 / 2 applies) }
+    class ControlSettings { <<NEW, Hrot.Presentation>> StickMode 1|2 · PadCalibration · controls.json }
+    class PadCalibration { <<NEW>> per axis: Min · Centre · Max }
+    class KeymapReader { <<EXISTING, grows>> pad axis = calibrate → deadzone }
+    class DroneControlsWindow { <<NEW, D4>> input · mode · live sticks · Calibrate · key map · cap }
+    class StationInput { <<NEW>> Keyboard · Gamepad — what moved the sticks this run }
+    class AttemptRecord { <<EXISTING, grows>> + Input "keyboard" | "gamepad" | "" }
+    ControlSettings --> PadCalibration
+    KeymapReader ..> PadCalibration : applies
+    VirtualPanelAdapter ..> ControlSettings : StickMode when RcSticks
+    VirtualPanelAdapter ..> StationInput : writes
+    DroneControlsWindow ..> ControlSettings : edits, saves
+    EmbodiedKeys ..> DeviceElementDto
+    AttemptRecord ..> StationInput : stamped at record
+```
+*What the picture shows that prose hid: nothing new reads a pad — the work is the two MAPPINGS in front of the one existing read (keys onto an axis, Mode 1 onto a stick) and one fact carried to the attempt.*
+
+```mermaid
+sequenceDiagram
+    participant P as IInputProvider (pad / keys)
+    participant K as KeymapReader
+    participant V as VirtualPanelAdapter
+    participant E as DeviceInputEncoder
+    participant S as DroneStationBehavior
+    P->>K: raw axis
+    K->>K: calibrate (ControlSettings) → deadzone
+    V->>K: DeviceAxis(a) (pad) + type key rows (W/S …)
+    V->>V: Mode 1 and RcSticks ⇒ swap axes 1 ⇄ 3 · note source
+    V->>E: SetAxis(station, a, v)
+    E->>S: DeviceInput.Axes (YAW · THROTTLE · ROLL · PITCH)
+```
+
+| # | decision | why |
+|---|---|---|
+| DT4-1 | ⭐⭐ **keys on an axis are DATA on the element** — `DeviceElementDto.Axis(name, plusKey, minusKey)`; `DeclareDeviceType` declares a +1 and a −1 Axis row on the type's place, read beside the pad | ONE mechanism for every device type's keys (D-124); rebindable and listed in the Keyboard shortcuts window like every row; the type's place already shadows the body's WASD while the device is viewed |
+| DT4-2 | ⭐ the drone station's keys: **W/S pitch · A/D roll · Q/E yaw · R/F climb**; the mode buttons keep their letters (P · Enter · T · L · H · G) | §5's map; ⚠ deviation: "number keys = modes" → the existing letters (already in the HUD chips and scenarios) |
+| DT4-3 | ⭐⭐ **Mode 2 is the default and is what the axes already mean**; Mode 1 swaps the two stick Y axes (THROTTLE ⇄ PITCH) for a type marked `RcSticks` — applied where the pad meets the encoder, nowhere in the sim | the sim never knows the mode; the FCU and other devices are untouched by construction |
+| DT4-4 | ⭐ **calibration per pad axis** (min, centre, max — "move both sticks to every corner, let go, Done") in `ControlSettings` (`controls.json`, the `AudioSettings` pattern); `KeymapReader` applies it before the ONE deadzone | a transmitter's sticks rarely span exactly −1…+1 or rest at 0; one place for every pad axis |
+| DT4-5 | ⭐ **`Input` on the attempt**: `gamepad` when a pad stick moved the station during the run, else `keyboard`; `""` for a run with no station | the debrief and the instructor see how it was flown; Q-4's cap keys on it |
+| DT4-6 | ⭐ **the keyboard cap (Q-4)**: a plan step that needs stick input (`needsSticks`) is not offered while the station has no pad connected, and a `keyboard` attempt of such a step does not count toward its level | the rule binds to slice C's area / plan (CE-2515 C) — the flag and the check are built here, the steps that carry it there |
+| DT4-7 | ⭐ **D4** — a `Drone controls` window (the mockup's panel): input and its state · stick mode · both sticks live · switch assignments · Calibrate · the key map · the cap notice | the mockup is the acceptance spec (R-4138); a frame rail measures its layout |
+
+Rejected: a joystick API beside Raylib's gamepad — an RC transmitter in USB-joystick mode reaches Raylib as a gamepad only when SDL's mapping knows it; that is proved BY HAND on the Windows session (DR-13), not designed around · Mode 1 in the sim (a `RemoteControl` field) — the sim would carry a presentation preference · a separate keyboard adapter behaviour — a second path to the same axes (ruling 9).
 
 ## 10. How a malfunction is injected into the device logic — end to end *(🔒 user, `2026-12-04`: "focus on the technical side of how the malfunctions will be injected into the device logic. And explain how it will work.")*
 
