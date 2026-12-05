@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: FC-S1 FC-3 / FC-2 (CE-4824): a foot trainee with the rifle device (R-V01) on a lane; a parked hostile HMMWV stands 80 m ahead (an episode course). He fires a round at its hull centre and one 3.5 m beside it. A vehicle is a FIGURE of the lane (an engagement row, a record on its HULL plane). Judge: (1) round 1 is a hit in the torso zone, 4 points, with no body part; its figureRange is the start to the hull centre; (2) round 2 is a recorded miss that names the truck and lies 3.5 m to his right on the hull plane; (3) after the stop the truck's row remains (alive false, noShoot 0), one row. Fail: no record for a vehicle, a head / limb zone, a part, a range from the wrong point, a miss placed on a person-sized plane. Check: scripts/scenario-regression.sh fc-vehicle-record",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 1800
+    }
+  },
+  "entities": {
+    "f4c50000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 900
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000010": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000011": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

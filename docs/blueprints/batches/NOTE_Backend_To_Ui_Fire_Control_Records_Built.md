@@ -40,7 +40,7 @@ For **FC-S2's** `FireControlDebriefController` (CE-4825) and the coordinator's *
 
 `TrackingError`, `BurstDiscipline` and `ExposureUsed` come from `EngagementEvidence`'s ONE pass (`FireControlEvidence.Compute` is that pass); `ProcedureOrder` watches the console's counters (`ProcedureOrderHost`) — nothing is read twice — and are **null, never 0, when nothing was measured** (Score 0). They sit with the seven engagement indicators in a `macros/evaluation/*` the same way (`{"Name":"TrackingError","Params":{"common":…,"target":…}}`).
 
-For the debrief's own F2 chart you do not need a measure: **the row's ring IS the series** (`row.TrackAt(i).At` / `.Mrad10`), bursts are derived from the `AimedShot`s of that `Target` (`FiredAt` gaps < 0.4 s, same `Shooter`), and a **miss's** place is `FaceX` / `FaceY` — the start line's place on the **hull plane**, mm, x to the shooter's right, y up, from the hull centre (as for a man's miss; a HIT has both 0 and its place is the trace point `PointAt(ShotIndex)`). Behind / ahead of a mover is that `FaceX` against the hull's direction of travel as seen from the shooter.
+For the debrief's own F2 chart you do not need a measure: **the row's ring IS the series** (`row.TrackAt(i).At` / `.Mrad10`), bursts are derived from the `AimedShot`s of that `Target` (`FiredAt` gaps < 0.4 s, same `Shooter`), and a **miss's** place is `FaceX` / `FaceY` — the start line's place on the **hull plane**, mm, x to the shooter's right, y up, from the hull centre (as for a man's miss; a HIT has both 0 and its place is the trace point `PointAt(ShotIndex)`). ⚠ The shot ROW (`/combat/shots`) shows it as **`figureX` / `figureY`** — a figure's row keeps `faceX` / `faceY` null; read the RECORD's `FaceX` / `FaceY` directly. Behind / ahead of a mover is that `FaceX` against the hull's direction of travel as seen from the shooter.
 
 ## 3. NOT there yet (read before drawing the page)
 
@@ -48,5 +48,7 @@ For the debrief's own F2 chart you do not need a measure: **the row's ring IS th
 |---|---|---|
 | ⛔ a trainee in the console seat | no cabin type has the RWS console on the Gunner seat (FC-Q10, the lane lead's / the user's call) | FC-S3's console courses and a real-station debrief of one need it; the records above are all there for a FOOT trainee on a lane (rifle device, the eye) |
 | ⚠ `ProcedureOrder`'s steps are fixed POWER / ARM / FIRE | FQ-4's authored order per course is not built | the timeline's procedure band can show the three steps and which were out of order (the measure's reason names the first) |
+
+⭐ Runnable proof for FC-S3's expect rows to copy: `scenarios/tests/fc-vehicle-record` and `fc-nofire-record` (a foot trainee on a lane, an episode course of parked vehicles, derived rows; editor + split cluster) — the `figure` cue reads `windows` · `windowOpen` · `window1From` · `window1To` · `trackSamples` · `trackMeanMrad`.
 
 Everything the mockup draws from records exists: shots with their device / operator, per-target cards (rows, hits, misses, `NoShoot`, `DownAt`), **the visibility band (the exposure windows)**, the tracking chart (the ring), the burst table, the procedure result.

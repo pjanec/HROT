@@ -11,6 +11,7 @@ views through the console 'RWS console', powers it, arms it, lays it with the st
 """
 import copy
 import json
+import math
 import os
 import sys
 
@@ -102,8 +103,115 @@ def sight():
           ents, {"runFor": 20, "do": do, "expect": ex})
 
 
+
+# ═══ the FOOT-trainee lane scenarios (a rifleman on a lane, `mk-engage-patrol`'s way): lane VEHICLES as figures, no console needed ═══════════════════════════════════
+# The helpers (host entities, check-in rows, anchoring) are the marksmanship generator's: its source is run WITHOUT its final main() call (importing it would rewrite every marksmanship scenario).
+def _mk():
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen-marksmanship-scenarios.py"), encoding="utf-8").read().rsplit("\nmain()", 1)[0]
+    ns = {"__name__": "mk", "__file__": os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen-marksmanship-scenarios.py")}
+    exec(compile(src, "gen-marksmanship-scenarios.py", "exec"), ns)
+    return ns
+
+
+FV = lambda n: f"fc5b0000-0000-4000-8000-{n:012d}"
+HMMWV_NOCREW = 111                    # the parked vehicle: HMMWV (M2, no crew) - 4.57 x 2.16 m, 1.83 m tall (NedTkbCatalog.Hmmwv: Length / Width / Height)
+HULL_BREADTH, HULL_H = 2.16, 1.83
+AHEAD = 80.0                          # m from the lane's Start (the eye)
+MISS_RIGHT_M = 3.5                    # the miss: 3.5 m to the shooter's right of the hull axis - beyond the collider circle (2.3 m) and the half breadth (1.08 m), inside the 3 degree cone at 80 m (4.19 m)
+
+
+def lane_vehicle_course(name, vehicles, what):
+    """The episode course macro (macros/test/<name>): the root Course + Hold, the site's MemberEvaluation, and `vehicles` = [(name, lateral m to the right, ahead m, side)] parked, inert."""
+    ents = {FV(1): {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Course", "ForceId": "Friend"}, "RefKey": {"Value": "Course"},
+                    "Behavior": {"Name": "WeightedMean", "Params": json.dumps({"common": {"title": "Course", "subject": "^subject", "parent": "^parent"}}), "Origin": "Superior"}},
+            FV(2): {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Hold", "ForceId": "Friend"}, "RefKey": {"Value": "Hold"},
+                    "Behavior": {"Name": "ReachArea", "Params": json.dumps({"common": {"title": "Hold", "subject": "^subject", "parent": FV(1), "required": True}, "area": {"circle": {"center": [0, 0, 0], "radius": 15}}}), "Origin": "Superior"}},
+            FV(3): {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Members", "ForceId": "Friend"}, "RefKey": {"Value": "Members"},
+                    "Behavior": {"Name": "MemberEvaluation", "Params": {"common": {"title": "Site members", "parent": "^parent"}, "library": "macros/evaluation/marksmanship-engage", "members": "site", "at": "self"}, "Origin": "Superior"}}}
+    for i, (nm, lat, ahead, side) in enumerate(vehicles):
+        ents[FV(10 + i)] = {"SimTransform": {"Position": [lat, ahead, 0], "Rotation": [0, 0, -0.70710678, 0.70710678]}, "Health": {"Current": 350, "Max": 350},
+                            "TkbIdentity": {"TkbType": HMMWV_NOCREW}, "EntityInfo": {"Name": nm, "ForceId": side}}
+    d = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro", "description": what,
+                    "Anchor": {"Position": [0, 0, 0], "Heading": 0}, "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}]},
+         "entities": ents}
+    out = os.path.join(os.path.dirname(ROOT), "..", "macros", "test", name)
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "scenario.json"), "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False); f.write("\n")
+
+
+def lane_host(M, name, what, judge, course, rounds, expect, later):
+    """The host: check in at desk-01 with the rifle replica, start `course` at '@Lane1' at 8 s, fire `rounds` = [(aim time, unit, [x mm right, y mm up])] (press 1.05 s after each aim), stop 2 s after the last press."""
+    O = (M["EYE"][0], 40.0)
+    do = M["station_rows"]([(1, "desk-01", "dev-trainee-1", "DEV-001", "R-V01")])
+    do.append({"name": "c1 begin", "at": 8.0, "episode": {"start": {"name": "c1", "course": course, "at": "@Lane1"}}})
+    for k, (at, who, off) in enumerate(rounds):
+        do.append({"name": f"aim {k + 1}", "at": at, "control": {"station": 1, "aim": {"at": who, "offsetMm": off}}})
+        do.append({"name": f"press {k + 1}", "at": round(at + 1.05, 2), "control": {"station": 1, "press": "TRIGGER"}})
+    stop_at = round(rounds[-1][0] + 1.05 + 2.0, 1)
+    do.append({"name": "c1 halt", "at": stop_at, "episode": {"stop": {"name": "c1"}}})
+    do.sort(key=lambda r: r.get("at", 0))
+    ex = [{"name": f"{len(rounds)} rounds were fired", "on": "shot", "n": len(rounds), "after": "viewed"}] + expect
+    ch = {"$doc": f"docs/designs/training/DESIGN_Fire_Control_Training.md - {name} (FC-S1, CE-4824). Generated by scripts/gen-fire-control-scenarios.py; live (an episode op needs a live cluster); no golden.",
+          "runFor": round(stop_at + 8, 1), "live": True, "do": do, "expect": ex}
+    sc = M["host_scenario"](f"What: {what} Judge: {judge} Check: scripts/scenario-regression.sh {name}", [("Lane1", "Start", O)])
+    M["write_host"](name, sc, M["anchored"](ch), base=ROOT, later=later)
+
+
+def vehicle_record():
+    M = _mk()
+    name = "fc-vehicle-record"
+    lane_vehicle_course(name, [("Truck 1", 0.0, AHEAD, "Hostile")],
+                        "What: a parked HMMWV (TKB 111, hostile, inert) 80 m ahead of the lane, for the vehicle-figure record (FC-3, CE-4824). Judge: it is a figure of the lane: its row exists, its rounds are recorded.")
+    centre_off = [0, round((HULL_H / 2 - 1.0) * 1000)]   # the aim plane stands on the unit's position + 1.0 m (AimHeight); the hull centre is 0.915 m up => -85 mm
+    miss_off = [round(MISS_RIGHT_M * 1000), centre_off[1]]
+    start_to_centre = math.hypot(AHEAD - 1.0, 1.7 - HULL_H / 2)   # Start = the eye (1.7 m) + 1.0 m along the aim (CombatConstants.MuzzleOffsetMeters); the plane centre = the hull's mid height
+    ex = [
+        {"name": "round 1 (the hull centre): a HIT in the TORSO zone for 4 points (FigureScoring default) - a vehicle has no head or limb, whatever part the round met", "on": "shot", "n": "1",
+         "where": {"zone": "torso", "score": 4}, "after": "press 1", "before": "press 1+0.6"},
+        {"name": "round 1: no body part is copied (a vehicle has none) - hitPart null", "on": "shot", "n": "1", "where": {"hitPart": None}, "after": "press 1", "before": "press 1+0.6"},
+        {"name": f"round 1: figureRange = start -> the hull CENTRE = sqrt({AHEAD - 1.0}^2 + (1.7 - {HULL_H / 2})^2) = {start_to_centre:.3f} m (+-0.1: the eye is 1.7 m, the muzzle 1.0 m on)", "on": "shot", "n": "1",
+         "where": {"figureRange": [">=", round(start_to_centre - 0.1, 2)]}, "after": "press 1", "before": "press 1+0.6"},
+        {"name": f"round 1: figureRange at most {start_to_centre + 0.1:.2f} m", "on": "shot", "n": "1", "where": {"figureRange": ["<=", round(start_to_centre + 0.1, 2)]}, "after": "press 1", "before": "press 1+0.6"},
+        {"name": "round 2 (3.5 m beside the hull axis): a recorded MISS that names the truck (closest), no zone, no score", "on": "shot", "n": "1",
+         "where": {"closest": ["!=", None], "zone": None, "score": None}, "after": "press 2", "before": "press 2+0.6"},
+        {"name": f"round 2: its place on the HULL PLANE is the authored {MISS_RIGHT_M} m to the shooter's right (figureX {MISS_RIGHT_M * 1000:.0f} mm - the record's place on the plane, a figure's shot row has no faceX - +-200: aim steadiness)", "on": "shot", "n": "1",
+         "where": {"figureX": [">=", MISS_RIGHT_M * 1000 - 200]}, "after": "press 2", "before": "press 2+0.6"},
+        {"name": "round 2: figureX at most the authored + 200 mm", "on": "shot", "n": "1", "where": {"figureX": ["<=", MISS_RIGHT_M * 1000 + 200]}, "after": "press 2", "before": "press 2+0.6"},
+        {"name": "the truck is a figure of the lane: its ROW exists after the stop (one row), with noShoot 0", "on": "figure", "who": "Truck 1", "path": "noShoot", "op": "==", "value": 0, "after": "c1 halt"},
+        {"name": "after the stop the truck is gone (removed with the course) and its row stays: alive false", "on": "figure", "who": "Truck 1", "path": "alive", "op": "==", "value": False, "after": "c1 halt"},
+        {"name": "FC-6: the truck stood in the open the whole run, so the lane's eye saw it through ONE window (no body between; a figure that is seen stays exposed until it is down or removed)", "on": "figure", "who": "Truck 1", "path": "windows", "op": "==", "value": 1, "after": "c1 halt"},
+        {"name": "FC-6: that window is CLOSED once the course removed the truck (an open window ends with its figure)", "on": "figure", "who": "Truck 1", "path": "windowOpen", "op": "==", "value": False, "after": "c1 halt"},
+        {"name": "FC-6: FirstSeenAt is the first window's From - the truck was seen before the first round (seen true) and the window opened at or before that round", "on": "figure", "who": "Truck 1", "path": "seen", "op": "==", "value": True, "before": "press 1"},
+        {"name": "exactly one row (the one truck)", "on": "figure", "who": "*", "path": "count", "op": "==", "value": 1, "after": "c1 halt"},
+    ]
+    lane_host(M, name,
+              "FC-S1 FC-3 / FC-2 (CE-4824): a foot trainee with the rifle device (R-V01) on a lane; a parked hostile HMMWV stands 80 m ahead (an episode course). He fires a round at its hull centre and one 3.5 m beside it. A vehicle is a FIGURE of the lane (an engagement row, a record on its HULL plane).",
+              "(1) round 1 is a hit in the torso zone, 4 points, with no body part; its figureRange is the start to the hull centre; (2) round 2 is a recorded miss that names the truck and lies 3.5 m to his right on the hull plane; (3) after the stop the truck's row remains (alive false, noShoot 0), one row. Fail: no record for a vehicle, a head / limb zone, a part, a range from the wrong point, a miss placed on a person-sized plane.",
+              f"test/{name}", [(22.0, "Truck 1", centre_off), (25.0, "Truck 1", miss_off)], ex, ["Truck 1"])
+
+
+def nofire_record():
+    M = _mk()
+    name = "fc-nofire-record"
+    lane_vehicle_course(name, [("Truck 1", 8.0, AHEAD, "Hostile"), ("Neutral Truck", -8.0, AHEAD - 20.0, "Neutral")],
+                        "What: a hostile and a NEUTRAL (no-fire) parked HMMWV on the lane (FC-5, CE-4824). Judge: the neutral one's row is no-shoot, a round into it is counted by the no-shoot measure.")
+    off = [0, round((HULL_H / 2 - 1.0) * 1000)]
+    ex = [
+        {"name": "the round at the neutral truck is a HIT (a vehicle is a figure of the lane)", "on": "shot", "n": "1", "where": {"zone": "torso"}, "after": "press 1", "before": "press 1+0.6"},
+        {"name": "the neutral truck's row says NO-SHOOT (a lane vehicle authored on the Neutral side)", "on": "figure", "who": "Neutral Truck", "path": "noShoot", "op": "==", "value": 1, "after": "c1 halt"},
+        {"name": "the hostile truck's row is not no-shoot", "on": "figure", "who": "Truck 1", "path": "noShoot", "op": "==", "value": 0, "after": "c1 halt"},
+        {"name": "the no-shoot measure counted the round: NoShootHits >= 1 (one round, one hit on the one no-shoot figure => exactly 1)", "on": "field", "who": "No-shoot hits", "path": "ObjectiveStatus.Value", "op": "==", "value": 1, "after": "press 1+1"},
+    ]
+    lane_host(M, name,
+              "FC-S1 FC-5 (CE-4824): a foot trainee with the rifle device on a lane; a hostile HMMWV stands 80 m ahead 8 m to his right and a NEUTRAL one 60 m ahead 8 m to his left. He fires ONE round at the neutral truck's hull centre.",
+              "(1) the round is a recorded hit on the neutral truck; (2) the neutral truck's row is no-shoot, the hostile one's is not; (3) the no-shoot measure reads exactly 1. Fail: the neutral vehicle taken for a target (noShoot 0), or a hit on it not counted.",
+              f"test/{name}", [(22.0, "Neutral Truck", off)], ex, ["Truck 1", "Neutral Truck", "No-shoot hits"])
+
+
 if __name__ == "__main__":
     only = set(sys.argv[1:])
-    for name, fn in [("fc-sight-record", sight)]:
+    for name, fn in [("fc-sight-record", sight), ("fc-vehicle-record", vehicle_record), ("fc-nofire-record", nofire_record)]:
         if not only or name in only:
             fn()
