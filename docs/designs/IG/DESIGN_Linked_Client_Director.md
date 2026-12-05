@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-21
+updated: 2026-12-05 (§5 stills through the linked client, READY-TO-BUILD — CE-11090)
 build-state: BUILDING — CE-11018 BUILT (§3a); CE-11019, CE-11022, CE-11023, CE-11024, CE-11025 in backend's batch (STATUS_Backend_Linked_Client.md)
 current-answer: §2 the diagrams, §3 the items H-1 … H-8 with their CE ids, §4 the decisions (leans; the questions are Q113)
 stale-below: nothing
@@ -357,3 +357,67 @@ Unreal's run ([NOTE_UnrealIg_To_UiIntegration_Director_Test.md](../../blueprints
 | the rerun: `movie` named with no file; a map job with `sound: client` failed "no track" (H-8) | `MoviePath` set before the encode; the client's sound asked regardless of where the frames went | CE-11068: named only when written; the client's track only when the client filmed (`IFrameSink.FilmsOnClient`), else HROT's sound |
 | the rerun: stills refused on the editor (H-7) | stills need a host that SEEKS (`DirectorStills.Refusal`, `IDirectorHost.CanSeek`); the editor's host never seeks, and the Replay Browser (which does) has no linked client (R-11008) | ⛔ not changed — ⇒ **stills through a linked client are not reachable today** although `RoutingFrameSink` routes a Still job (CE-11018 §3a). Making the editor's director seek in its own replay would open it (a feature — the user's call) |
 
+
+## 5. STILLS through the linked client — capture now, and stills from the editor's review *(unreal-ig, `2026-12-05`; build-state: READY-TO-BUILD)*
+
+> 🔒 **User, `2026-12-05`:** *"I'd like to take some screenshots from interesting situations"* · *"How can we tell that we do not want the screenshot from HROT native
+> 3D map but from the external player station?"* · *"Okay, then I want both 1 and 2 and the fix of the filming counter."*
+
+**INVENTORY (§5)** — grep + reads at `unreal-ig` `3f72c5321` (graph not re-run this session; ⚠ coverage not checkable):
+- `POST /film/capture` (`DebugApiHost.cs:298-316`) calls `FilmStudio.Capture` DIRECTLY — the map only; it never passes the pack's `RoutingFrameSink`.
+- `FilmFrames { Auto, Map }` (`LinkedClientFilm.cs:12`) — no forced CLIENT value; `RoutingFrameSink.Begin` routes `Auto` to a client that `CanFilm`, else the map, and says so in `Route`.
+- `FilmJobKind { Reel, Still }` (`LinkedClientFilm.cs:8`); the gateway maps `Still` → `RenderKindStills` (gateway `DpsRenderService.cs:379`) — the wire is ready.
+- `DirectorStills` refuses a host that cannot seek (`CannotSeek`); `IDirectorHost.CanSeek => false` by default (`DirectorHost.cs:80`) and the editor's
+  `EditorDirectorHost` keeps it, live AND in review; ⭐ the editor's timeline cursor CAN seek in review (`ClusterTimelineCursor.CanSeek` = `Review or Replay`,
+  `ClusterTimelineCursor.cs:80`) through the ONE time facade (R-3059).
+
+```mermaid
+classDiagram
+    direction LR
+    class FilmFrames { <<existing enum>> Auto · Map · + Client (APPENDED) }
+    class RoutingFrameSink { <<existing, the ONE sink>> Begin: Client ⇒ the linked client or FAIL with the reason }
+    class FilmCaptureRoute { <<existing POST /film/capture>> + frames (auto · map · client) ⇒ a one-frame Still job through the pack's sink when not map }
+    class DirectorStills { <<existing>> unchanged: plans, seeks, captures through the sink }
+    class EditorDirectorHost { <<existing>> + CanSeek = the cluster cursor's (Review / Replay) · + Seek(sim) through the time facade }
+    class ClusterTimelineCursor { <<existing>> CanSeek · Seek }
+    FilmCaptureRoute ..> RoutingFrameSink : Begin(Still) · Frame · End
+    DirectorStills ..> RoutingFrameSink
+    EditorDirectorHost ..> ClusterTimelineCursor
+    DirectorStills ..> EditorDirectorHost : CanSeek · Seek
+    RoutingFrameSink ..> FilmFrames
+```
+
+*What the picture shows that prose hid:* both features go through the ONE sink that movies use (D-2) — the capture route stops bypassing it, and the editor's
+stills become possible by the host telling the truth about seeking in review; no second capture path and no second seek path.
+
+```mermaid
+sequenceDiagram
+    participant U as user (HTTP)
+    participant R as /film/capture
+    participant S as RoutingFrameSink
+    participant M as the map's film layer
+    participant C as linked client (gateway, Unreal)
+    U->>R: POST {path, frames: client}
+    R->>S: Begin(Still job, frames Client)
+    S->>C: BeginFilm (RenderJob Stills)
+    R->>S: Frame(path, the job's context - sim now)
+    S->>M: the camera pose only (PoseOnly)
+    S->>C: the frame at that camera - owns no step
+    C-->>S: FrameDone (the file under its render root)
+    R->>S: End(Ok)
+    R-->>U: {path, framesTo: the linked client 'dps', simTime}
+```
+
+| # | decision | rejected — one line |
+|---|---|---|
+| ST-1 | ⭐ `FilmFrames` APPENDS `Client`: a job that must be filmed by the linked client; `RoutingFrameSink.Begin` FAILS it with the reason (`Route`) when none `CanFilm` — never a silent fallback | `auto` only: the user asked to SAY "the player station, not the map" |
+| ST-2 | ⭐ `POST /film/capture` gains `frames` (`auto` default · `map` · `client`): `map` keeps today's direct `FilmStudio.Capture` byte for byte; otherwise ONE `Still` job of one scene frame through the pack's `RoutingFrameSink` at the current sim time (no step, no seek), its answer adding `framesTo` | a second client capture path beside the sink — D-2 forbids it |
+| ST-3 | ⭐ the frame of a capture-now owns no step: the client renders the world as it stands (gateway: *"a frame that owns no step names the last one in `StepSeq`"*); a live run keeps running | stepping one frame for a still: it would move a live run |
+| ST-4 | ⭐ `EditorDirectorHost.CanSeek` = the cluster timeline cursor's (true in Review / Replay); `Seek(sim)` = the cursor's ONE seek (R-3059). A LIVE run stays false (R-3034 unchanged) | a stills path of its own for the editor: duplicates `DirectorStills` |
+| ST-5 | ⭐ `/director/stills` on the editor in review = the Replay Browser's: the take's still keys, through the same sink — so with `frames: auto` / `client` Unreal renders them | the Replay Browser with a linked client: R-11008 keeps it out |
+| ST-6 | ⭐ where a client's file lands is the client's render root (as a movie's frames); the answer names the path there | copying images back to HROT: the client owns its files |
+
+**Scenarios / rails (R-4277):** a rail per decision — `/film/capture` `map` unchanged (golden of today's answer) · `client` with a fake linked client: one
+`Still` job, one scene frame owning no step, `framesTo` the client · `client` with none ⇒ refused with the reason · `EditorDirectorHost.CanSeek` false live,
+true in review, `Seek` lands on the cursor · `/director/stills` on the editor in review produces the plan's stills through the sink. Live with Unreal: a
+capture-now during `ua-tank-ammo`, and the take `ig-director-check`'s still keys from the editor's review of its recording — both written by Unreal.
