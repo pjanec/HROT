@@ -222,6 +222,12 @@ namespace Fdp.Toolkit.Combat.Components
         /// ticks at <see cref="GuidedRound.TicksPerSecond"/> (a bullet's 120 = 2 s), and counted in frames they shrank on a node that ticks faster (📐 the headless SimHost at ~240 Hz:
         /// an RWS round expired ~220 m out, short of a truck at 600 m).</summary>
         public SimInstant SpawnAt;
+
+        /// <summary>⭐ CE-3543 (APPENDED) — a point-mass round's LAST tick of flight (<see cref="Flight"/> 1): its start velocity and its dt, so the raycast of that segment
+        /// (cast one tick later, from <see cref="PreviousPosition"/>) follows the ARC, not its chord, when the tick is long (<c>BallisticsSystem.ArcSegmentSeconds</c>). 📐 Measured:
+        /// a first shot's 59 ms stall tick crossed a face 23 m out on its chord, 2.7 mm under the arc (g·dt²/8 at most) — a phase-1 round outside a ±2.5 mm box. ArcDt 0 = a single segment.</summary>
+        public Vector3 ArcV0;
+        public float ArcDt;
     }
 
     /// <summary>⭐ Stage 6 (<c>CE-1032</c>) — the warhead bits of <see cref="BallisticProjectile.Warhead"/>.</summary>
