@@ -1,0 +1,118 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c item ⑥b — runs LIVE; a live run records no golden.",
+  "runFor": 40,
+  "live": true,
+  "sampleEvery": 0.05,
+  "later": [
+    "Drone",
+    "Link his station"
+  ],
+  "do": [
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "DS-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "course",
+      "at": 5,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "training/drone/basic-route-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "halt",
+      "at": 15,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    },
+    {
+      "name": "again",
+      "at": 22,
+      "episode": {
+        "start": {
+          "name": "c2",
+          "course": "training/drone/basic-route-course",
+          "at": "@Lane1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the first kit links his station",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "!=",
+      "value": 0,
+      "after": "course",
+      "before": "halt"
+    },
+    {
+      "name": "the stop removes the kit",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": "==",
+      "value": 0,
+      "after": "halt",
+      "before": "again"
+    },
+    {
+      "name": "... and his station's link is cleared (no pairing outlives its drone, D-147a)",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "==",
+      "value": 0,
+      "after": "halt",
+      "before": "again"
+    },
+    {
+      "name": "a new episode links the NEW drone",
+      "on": "field",
+      "who": "*Link his station",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved",
+      "after": "again",
+      "before": "again+6"
+    },
+    {
+      "name": "... and his station names it",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "!=",
+      "value": 0,
+      "after": "again"
+    }
+  ]
+}

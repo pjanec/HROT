@@ -1,0 +1,121 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: The drone course STOPPED and started again (CE-2521, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c item ⑥b, DC-9): DEV-001 checks in with his ground station; the course starts at 5 s and its kit links his station to its drone; at 15 s the episode stops - the kit (drone, pad, route, rule, measures) is destroyed with the episode, and the station's pairing to the destroyed drone is cleared by its owner; at 22 s a second episode inserts a NEW kit, whose link rule links the new drone. Judge: (1) the first kit links his station; (2) the stop removes the kit and clears the link (never a pairing naming a destroyed drone - a save would write a GUID that names nothing); (3) the second episode's rule links the new drone within 6 s. Fail: the link survives the stop, or the second kit is not linked. Check: scripts/scenario-regression.sh dt-course-kit-stop",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "drone",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 300
+    }
+  },
+  "entities": {
+    "d5c00005-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 1
+      }
+    },
+    "d5c00005-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          32,
+          32,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "d5c00005-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      }
+    },
+    "d5c00005-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

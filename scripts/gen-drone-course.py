@@ -13,6 +13,7 @@ DOC = "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c"
 
 OBJECTIVE, TRIGGER, ROUTE, AREA, ROLE, SPAWN = 8860, 8861, 8802, 8803, 8815, 8814
 RECON, STATION_TYPE, SOLDIER = 407, "Drone station", 2002
+# ⚠ a field cue reads the DUMPED json: an EMPTY EntityLink dumps as the number 0 (EntityLinkJsonConverter.Write), a link as {NetworkId, Ref}
 STATION = "trainee:ci/device:1"   # his ground station: made with him at check-in from the replica DS-V01 (ReplicaOf)
 NORTH = [0, 0, 0.707107, 0.707107]   # facing +y
 
@@ -176,9 +177,9 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
             {"name": "he is on the site (the episode path)", "on": "training", "path": "flow(1).state", "op": "==", "value": "onSite", "after": "ci"},
             {"name": "his station is made with him from DS-V01", "on": "field", "who": STATION, "path": "ReplicaOf.ReplicaId", "op": "==", "value": "DS-V01", "after": "ci"},
             {"name": "DEV-001 is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
-            {"name": "the course inserts his kit: the link is up within 3 s (the link rule's ControlEntity saw it)", "on": "field", "who": "*Link his station",
-             "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved", "after": "course", "before": "course+3"},
-            {"name": "his station names a drone", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": None, "after": "course"},
+            {"name": "the course inserts his kit: the link is up within 6 s (the link rule's ControlEntity saw it; measured 0.9 s editor, 3 s on a split)", "on": "field",
+             "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved", "after": "course", "before": "course+6"},
+            {"name": "his station names a drone", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": 0, "after": "course"},
             {"name": "the link rule fired once", "on": "field", "who": "*Link his station", "path": "ObjectiveStatus.FireCount", "op": "==", "value": 1, "atEnd": True},
             {"name": "the link rule never failed", "never": {"on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Failed"}},
             status("route adherence is scored (he flew)", "*Route adherence", "Score", ">", 0, atEnd=True),
@@ -203,9 +204,55 @@ write("dt-course-kit", host(3, "dt-course-kit",
       "The drone course, mode B (CE-2520, " + DOC + "): the host has only a site '@Lane1', a spawn point and the role 'Trainee' who checks in with his ground station (the virtual replica DS-V01). DEV-001 checks in at desk-01; at 5 s the course training/drone/basic-route-course starts at '@Lane1' and inserts HIS kit "
       "there: a drone on a landing pad, a route 200 m north then 140 m east, the link rule and the measures. The link rule makes his carried station control "
       "the kit's drone; he powers, arms and takes off, flies north then east along the route, and lands.",
-      "(1) the check-in is accepted; (2) his station controls a drone within 3 s of the course start (the link rule, nothing from the host); (3) the rule "
+      "(1) the check-in is accepted; (2) his station controls a drone within 6 s of the course start (the link rule, nothing from the host); (3) the rule "
       "succeeded; (4) route adherence is scored and under 10 m; (5) the drone lands and landing accuracy is scored. Fail: no link, the rule fails, the "
       "route is not scored.",
       (40, 40), NORTH), flight_checks())
 
-print("wrote the drone course kit, course and dt-course-kit")
+# ── ⭐ CE-2521 (§9.2c items ⑤ + ⑥b) — the kit MOVES with its site, and an episode stop removes it and its link ───────────────────────────────────
+EAST = [0, 0, 0, 1]   # an identity rotation faces EAST (compass 90°): the whole kit turns 90° clockwise — north leg → east, east leg → south
+
+write("dt-course-kit-moved", host(4, "dt-course-kit-moved",
+      "The drone course at a SECOND site, turned 90° (CE-2521, " + DOC + " item ⑤): the same host as dt-course-kit, but '@Lane1' stands at (-200, 100) "
+      "facing EAST. The course places the kit at the site's anchor and heading (at: site), so the drone on its pad faces east and the route runs 200 m east, then "
+      "140 m south - the waypoints moved and turned with the kit (CE-2517). The trainee flies the SAME stick inputs (forward, then right: the sticks fly the "
+      "drone's own frame).",
+      "the same verdicts as dt-course-kit: the link within 6 s, route adherence scored and under 10 m, the landing scored. Fail: the route stayed where it was "
+      "authored (a huge deviation), or the kit did not turn.",
+      (-200, 100), EAST), flight_checks())
+
+
+def stop_checks():
+    return {
+        "$doc": DOC + " item ⑥b — runs LIVE; a live run records no golden.",
+        "runFor": 40, "live": True, "sampleEvery": 0.05,
+        "later": ["Drone", "Link his station"],
+        "do": [
+            {"name": "bound", "at": 0.5, "training": {"station": {"n": 1, "id": "desk-01"}}},
+            {"name": "ci", "at": 1, "training": {"checkIn": {"station": "desk-01", "trainee": {"militaryId": "DEV-001"}, "replicas": ["DS-V01"]}}},
+            {"name": "course", "at": 5, "episode": {"start": {"name": "c1", "course": "training/drone/basic-route-course", "at": "@Lane1"}}},
+            {"name": "halt", "at": 15, "episode": {"stop": {"name": "c1"}}},
+            {"name": "again", "at": 22, "episode": {"start": {"name": "c2", "course": "training/drone/basic-route-course", "at": "@Lane1"}}},
+        ],
+        "expect": [
+            {"name": "the first kit links his station", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": 0,
+             "after": "course", "before": "halt"},
+            {"name": "the stop removes the kit", "on": "training", "path": "episode(c1).entities", "op": "==", "value": 0, "after": "halt", "before": "again"},
+            {"name": "... and his station's link is cleared (no pairing outlives its drone, D-147a)", "on": "field", "who": STATION,
+             "path": "ControlledEntities.Entity0", "op": "==", "value": 0, "after": "halt", "before": "again"},
+            {"name": "a new episode links the NEW drone", "on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved",
+             "after": "again", "before": "again+6"},
+            {"name": "... and his station names it", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": 0, "after": "again"},
+        ],
+    }
+
+
+write("dt-course-kit-stop", host(5, "dt-course-kit-stop",
+      "The drone course STOPPED and started again (CE-2521, " + DOC + " item ⑥b, DC-9): DEV-001 checks in with his ground station; the course starts at 5 s "
+      "and its kit links his station to its drone; at 15 s the episode stops - the kit (drone, pad, route, rule, measures) is destroyed with the episode, and "
+      "the station's pairing to the destroyed drone is cleared by its owner; at 22 s a second episode inserts a NEW kit, whose link rule links the new drone.",
+      "(1) the first kit links his station; (2) the stop removes the kit and clears the link (never a pairing naming a destroyed drone - a save would write a GUID "
+      "that names nothing); (3) the second episode's rule links the new drone within 6 s. Fail: the link survives the stop, or the second kit is not linked.",
+      (40, 40), NORTH), stop_checks())
+
+print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved and dt-course-kit-stop")

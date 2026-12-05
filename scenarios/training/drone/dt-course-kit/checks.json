@@ -146,14 +146,14 @@
       "atEnd": true
     },
     {
-      "name": "the course inserts his kit: the link is up within 3 s (the link rule's ControlEntity saw it)",
+      "name": "the course inserts his kit: the link is up within 6 s (the link rule's ControlEntity saw it; measured 0.9 s editor, 3 s on a split)",
       "on": "field",
       "who": "*Link his station",
       "path": "ObjectiveStatus.State",
       "op": "==",
       "value": "Achieved",
       "after": "course",
-      "before": "course+3"
+      "before": "course+6"
     },
     {
       "name": "his station names a drone",
@@ -161,7 +161,7 @@
       "who": "trainee:ci/device:1",
       "path": "ControlledEntities.Entity0",
       "op": "!=",
-      "value": null,
+      "value": 0,
       "after": "course"
     },
     {
