@@ -1,7 +1,7 @@
 {
   "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 5e (U-2) / 5d (U-3) - tr-mk-debrief. Windowed (ui rows), no live: the SELF path (trainee 19a.3) - the id typed, R-V01 ticked on T1, Train marksmanship, the step, Open briefing, Start; the ten rounds are fired by the test aim of mk-kd-100 (same values, shifted to the run); the run ends on its own trigger; T6 shows the marksmanship debrief.",
   "windowed": true,
-  "runFor": 89.05,
+  "runFor": 95.05,
   "do": [
     {
       "name": "bind",
@@ -95,7 +95,7 @@
     },
     {
       "name": "press 1",
-      "at": 21.55,
+      "at": "aim 1+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -103,7 +103,7 @@
     },
     {
       "name": "aim 2",
-      "at": 22.0,
+      "at": "round 1+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -115,7 +115,7 @@
     },
     {
       "name": "press 2",
-      "at": 23.05,
+      "at": "aim 2+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -123,7 +123,7 @@
     },
     {
       "name": "aim 3",
-      "at": 23.5,
+      "at": "round 2+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -135,7 +135,7 @@
     },
     {
       "name": "press 3",
-      "at": 24.55,
+      "at": "aim 3+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -143,7 +143,7 @@
     },
     {
       "name": "aim 4",
-      "at": 25.0,
+      "at": "round 3+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -155,7 +155,7 @@
     },
     {
       "name": "press 4",
-      "at": 26.05,
+      "at": "aim 4+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -163,7 +163,7 @@
     },
     {
       "name": "aim 5",
-      "at": 26.5,
+      "at": "round 4+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -175,7 +175,7 @@
     },
     {
       "name": "press 5",
-      "at": 27.55,
+      "at": "aim 5+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -183,7 +183,7 @@
     },
     {
       "name": "aim 6",
-      "at": 28.0,
+      "at": "round 5+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -195,7 +195,7 @@
     },
     {
       "name": "press 6",
-      "at": 29.05,
+      "at": "aim 6+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -203,7 +203,7 @@
     },
     {
       "name": "aim 7",
-      "at": 29.5,
+      "at": "round 6+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -215,7 +215,7 @@
     },
     {
       "name": "press 7",
-      "at": 30.55,
+      "at": "aim 7+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -223,7 +223,7 @@
     },
     {
       "name": "aim 8",
-      "at": 31.0,
+      "at": "round 7+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -235,7 +235,7 @@
     },
     {
       "name": "press 8",
-      "at": 32.05,
+      "at": "aim 8+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -243,7 +243,7 @@
     },
     {
       "name": "aim 9",
-      "at": 32.5,
+      "at": "round 8+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -255,7 +255,7 @@
     },
     {
       "name": "press 9",
-      "at": 33.55,
+      "at": "aim 9+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -263,7 +263,7 @@
     },
     {
       "name": "aim 10",
-      "at": 34.0,
+      "at": "round 9+0.25",
       "control": {
         "station": 1,
         "aim": [
@@ -275,7 +275,7 @@
     },
     {
       "name": "press 10",
-      "at": 35.05,
+      "at": "aim 10+1.05",
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -283,49 +283,49 @@
     },
     {
       "name": "open the target",
-      "at": 40.05,
+      "at": "press 10+5",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/##mk_row0"
       }
     },
     {
       "name": "open shot 3",
-      "at": 42.05,
+      "at": "press 10+7",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/##mk_hole2"
       }
     },
     {
       "name": "next shot",
-      "at": 44.05,
+      "at": "press 10+9",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/>##mk_nshot"
       }
     },
     {
       "name": "previous shot",
-      "at": 46.05,
+      "at": "press 10+11",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/<##mk_pshot"
       }
     },
     {
       "name": "close the card",
-      "at": 48.05,
+      "at": "press 10+13",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/Close##mk_close"
       }
     },
     {
       "name": "back to the overview",
-      "at": 50.05,
+      "at": "press 10+15",
       "ui": {
         "imgui": "##mt_training_station/##ts_debrief_body/Overview##mk_ovw"
       }
     },
     {
       "name": "watch replay",
-      "at": 53.05,
+      "at": "press 10+18",
       "ui": {
         "imgui": "##mt_training_station/  Watch replay##ts_replay"
       }
@@ -340,7 +340,7 @@
     },
     {
       "name": "close",
-      "at": 79.05,
+      "at": "press 10+44",
       "training": {
         "closeDebrief": true
       }
@@ -594,5 +594,52 @@
       "value": "choosing",
       "atEnd": true
     }
-  ]
+  ],
+  "anchors": {
+    "round 1": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 1
+    },
+    "round 2": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 2
+    },
+    "round 3": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 3
+    },
+    "round 4": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 4
+    },
+    "round 5": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 5
+    },
+    "round 6": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 6
+    },
+    "round 7": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 7
+    },
+    "round 8": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 8
+    },
+    "round 9": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 9
+    }
+  }
 }

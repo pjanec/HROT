@@ -140,6 +140,70 @@ def decouple_trace_from_records(checks):
     return changed
 
 
+# ──────────────────────────────────────────────────────────────────
+# ⭐ CE-3522 (backend, 2026-12-05) — a windowed aim-and-press series is sequenced on STATE, not on the clock.
+#
+# 📐 Measured (tr-mk-debrief, windowed editor, probes in AimedShotSystem; holes read at the strike): a hole's place is a function of the aim the device holds
+# when the round leaves — the rows are `aim k` at t, `press k` at t + 1.05, `aim k+1` at t + 1.5: the round leaves ~0.5 s after its press, so the NEXT aim is due
+# ~0.4 s after the round. A windowed editor draws on a software rasteriser: under load a UI frame spans 0.2-0.7 s of sim time, and every row due inside it runs in
+# the same pass — `press k` and `aim k+1` land together, the round leaves with the NEXT aim, one hole moves by its offset (20-100 mm) and the score / group leave their band.
+# What the rows mean: "aim k, then fire at that aim, then (once it has gone) the next aim". So: `press k` waits on `aim k` having been SENT (+1.05 s, the lay time), and
+# `aim k+1` waits on `round k` having LEFT (a `shot` anchor, +0.25 s). The rows after the last press keep their spacing to it (the debrief is up when the series ends,
+# not at a fixed second). Idempotent: an already-sequenced checks dict is returned unchanged.
+# ──────────────────────────────────────────────────────────────────
+ROUND_LEAD = 0.25
+
+
+def sequence_rounds_on_state(checks, weapon="trainee:flow(1)/weapon", lead=ROUND_LEAD, slack=6.0):
+    """Returns the number of rows rewritten (0 = nothing to do / already sequenced)."""
+    do = checks.get("do") or []
+    pairs = []   # (aim row, press row)
+    for i, a in enumerate(do):
+        c = a.get("control") or {}
+        if "aim" in c and _num(a.get("at")) and i + 1 < len(do):
+            for b in do[i + 1:]:
+                bc = b.get("control") or {}
+                if bc.get("press") == "TRIGGER":
+                    if _num(b.get("at")):
+                        pairs.append((a, b))
+                    break
+                if "aim" in bc:
+                    break
+    if len(pairs) < 2:
+        return 0
+    anchors = checks.setdefault("anchors", {})
+    changed = 0
+    last_press = pairs[-1][1]
+    last_t = last_press["at"]
+    prev_press_t = 0.0
+    for k, (aim, press) in enumerate(pairs, start=1):
+        if not aim.get("name") or not press.get("name"):
+            raise ValueError("every aim / press row of a sequenced series is named")
+        gap = round(press["at"] - aim["at"], 3)
+        if k > 1:
+            # a deliberate pause between strings (the original aim waited longer than the usual 0.45 s after the last press) is kept, on top of the lead
+            pause = max(0.0, round(aim["at"] - prev_press_t - 0.45, 3))
+            anchors.setdefault(f"round {k - 1}", {"on": "shot", "by": weapon, "n": k - 1})
+            aim["at"] = f"round {k - 1}+{round(lead + pause, 3):g}"
+            changed += 1
+        prev_press_t = press["at"]
+        press["at"] = f"{aim['name']}+{gap:g}"
+        changed += 1
+    after = [a for a in do if _num(a.get("at")) and a["at"] > last_t]
+    for a in after:
+        a["at"] = f"{last_press['name']}+{round(a['at'] - last_t, 3):g}"
+        changed += 1
+    for e in checks.get("expect", []):
+        for key in ("after", "before"):
+            if _num(e.get(key)) and e[key] > last_t:
+                e[key] = f"{last_press['name']}+{round(e[key] - last_t, 3):g}"
+                changed += 1
+    if _num(checks.get("runFor")) and changed:
+        r = round(checks["runFor"] + slack, 3)
+        checks["runFor"] = int(r) if r == int(r) else r
+    return changed
+
+
 if __name__ == "__main__":
     # python3 scripts/scenario_anchoring.py <scenario dir>...   — applies bound_rows_by_next_press to each dir's checks.json (the mk-* have no generator)
     import json, sys
@@ -147,7 +211,7 @@ if __name__ == "__main__":
         path = d.rstrip("/") + "/checks.json"
         with open(path, encoding="utf-8") as f:
             ch = json.load(f)
-        n = bound_rows_by_next_press(ch) + (popup_state_waits(ch) if "popup" in d else 0) + (decouple_trace_from_records(ch) if "shot-record" in d else 0)
+        n = bound_rows_by_next_press(ch) + (popup_state_waits(ch) if "popup" in d else 0) + (decouple_trace_from_records(ch) if "shot-record" in d else 0) + (sequence_rounds_on_state(ch) if ch.get("windowed") is True else 0)
         if n:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(ch, f, indent=2, ensure_ascii=False)
