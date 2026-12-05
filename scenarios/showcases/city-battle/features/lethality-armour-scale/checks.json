@@ -1,0 +1,42 @@
+{
+  "$doc": "docs/designs/devices/DESIGN_Simulated_Devices.md §3.13h (CE-6016) — the same RPG man and dozer as bulldozer-armour (where the THIRD rocket kills): the only change is header.world.LethalitySettings.ArmourScale = 100. Expectation DERIVED: P = clamp((pen / (armour x scale) - 0.8) / 0.4) = 0 for any catalogue rocket, so the direct hit does 0; the blast does not scale (susceptibility is the platform's) but is bounded (BulldozerArmourTests: it does not move the arithmetic).",
+  "runFor": 60,
+  "golden": false,
+  "anchors": {
+    "rpg3": {
+      "on": "shot",
+      "by": "RPG Man",
+      "at": "Dozer RPG",
+      "hit": "Dozer RPG",
+      "n": 3
+    }
+  },
+  "expect": [
+    {
+      "name": "the RPG man hits his dozer three times (the third kills it at scale 1)",
+      "on": "shot",
+      "by": "RPG Man",
+      "at": "Dozer RPG",
+      "hit": "Dozer RPG",
+      "n": 3
+    },
+    {
+      "name": "it is STILL ALIVE two seconds after the third rocket (at scale 1 it is dead then)",
+      "on": "field",
+      "who": "Dozer RPG",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "after": "rpg3+2"
+    },
+    {
+      "name": "... and at the end",
+      "on": "field",
+      "who": "Dozer RPG",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "atEnd": true
+    }
+  ]
+}

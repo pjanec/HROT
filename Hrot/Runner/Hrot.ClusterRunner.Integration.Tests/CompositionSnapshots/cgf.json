@@ -9,11 +9,11 @@
   "counts": {
     "modules": 9,
     "systems": 188,
-    "translators": 254,
+    "translators": 256,
     "capabilities": 7,
     "providers": 0,
     "singletons": 10,
-    "componentTypes": 327
+    "componentTypes": 328
   },
   "modules": [
     "BehaviorDiagnosticsModule | name=BehaviorDiagnostics | run=Synchronous | data=Direct | hz=60",
@@ -252,6 +252,7 @@
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityBridgeCarried | ordinal=247",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityRamOrder | ordinal=196",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityPlaceRequest | ordinal=267",
+    "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityLethalitySettings | ordinal=268",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityBladeCut | ordinal=186",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityTreeDamage | ordinal=185",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityGroundHeatMarks | ordinal=242",
@@ -375,6 +376,7 @@
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityBridgeCarried | ordinal=247",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityRamOrder | ordinal=196",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityPlaceRequest | ordinal=267",
+    "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityLethalitySettings | ordinal=268",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityBladeCut | ordinal=186",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityTreeDamage | ordinal=185",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityGroundHeatMarks | ordinal=242",
@@ -637,6 +639,7 @@
     "Fdp.Toolkit.Combat.KnownCombatantList",
     "Fdp.Toolkit.Combat.LaidDownWeapons",
     "Fdp.Toolkit.Combat.Lean",
+    "Fdp.Toolkit.Combat.LethalitySettings",
     "Fdp.Toolkit.Combat.Mountable",
     "Fdp.Toolkit.Combat.ScoringTarget",
     "Fdp.Toolkit.Combat.TargetMechanism",

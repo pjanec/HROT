@@ -413,6 +413,10 @@ namespace Fdp.Core
         /// <c>ComponentIdCatalogueTests</c> (94–103: only Fdp.ModuleHost.Tests fixtures use them — a project that never registers a Hrot type).</summary>
         public const int PlaceRequest            = 94;
 
+        /// <summary><c>LethalitySettings</c> — ⭐ CE-6016 (devices §3.13h LS-1): the scenario's two LETHALITY scales on the World Environment — the drone battery's endurance and armour. Unmanaged, recorded, saved;
+        /// Brain group, replicated (<c>dtLethalitySettings</c>, 268). Id measured FREE 2026-12-05 by <c>ComponentIdCatalogueTests</c> (95: only an <c>Fdp.ModuleHost.Tests</c> fixture uses it).</summary>
+        public const int LethalitySettings       = 95;
+
         /// <summary><c>RamOrder</c> — ⭐ CE-4622 K-2 (DESIGN_Checkpoint_And_Ramming.md RM-2, §5a): a hull's "I am ramming this" (the target, or a crowd): its
         /// avoidance skips the target, its breach gate lets it break a weak barrier. Unmanaged, recorded; Brain group, replicated (<c>dtRamOrder</c>, 196).
         /// ⚠ 126 fixed by the coordinator (127 taken by CheckpointWatch; 128 RELEASED to the air lane — MissileDefenceState, R-4285).</summary>

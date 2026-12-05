@@ -294,6 +294,23 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6016</c> (devices §3.13h LS-5) — the scenario's lethality scales cross the wire byte for byte on <c>dtLethalitySettings</c> = 268 (component 95); an unchanged value matches its last sample
+        /// (no resend), a changed one differs. 🔴 Red-proof: drop the <c>ArmourScale</c> copy in <c>FromSample</c> ⇒ the bytes differ ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6016_TheLethalitySettings_RoundTripByteForByte_OnOrdinal268()
+        {
+            Assert.Equal(268L, (long)Hrot.NED.Descriptors.EDescriptorType.dtLethalitySettings);
+            Assert.Equal(95, GlobalComponentIds.LethalitySettings);
+            var ls = new Fdp.Toolkit.Combat.LethalitySettings { DroneEnduranceScale = 0.03f, ArmourScale = 0.5f };
+            var s = EntityLethalitySettingsEgressTranslator.ToSample(7108, in ls);
+            Assert.Equal((7108, 0.03f, 0.5f), (s.EntityId, s.DroneEnduranceScale, s.ArmourScale));
+            Assert.True(SameBytes(in ls, EntityLethalitySettingsIngressTranslator.FromSample(in s)));
+            var next = ls; next.ArmourScale = 0.25f;
+            Assert.NotEqual(EntityLethalitySettingsEgressTranslator.ToSample(7108, in next).ArmourScale, s.ArmourScale);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4693</c> (bridge laying BL-S3) — a bridge engineer's <c>BridgeCarried</c> (count, order, the span type, both banks, the target) crosses the wire byte for byte
         /// on <c>dtBridgeCarried</c> = 247, component 292; an unchanged one matches its last sample (no resend); a changed order differs (it is sent).
         /// 🔴 Red-proof: drop the far bank's copy in <c>FromSample</c> ⇒ the bytes differ.

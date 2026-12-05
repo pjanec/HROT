@@ -99,6 +99,48 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-6016</c> (devices §3.13h LS-3) — the scenario's ENDURANCE SCALE on the World Environment, acting in the ONE writer: 60 s of a 600 s battery drains 10 % unscaled; at scale 0.5 the
+        /// endurance is 300 s ⇒ 20 %; at 0.1 ⇒ 100 % in 60 s (empty exactly at 600 × 0.1 = 60 s); a field ≤ 0 is the TKB's. 🔴 Red-proof (compiles): the scale dropped from <c>Drain</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6016_TheEnduranceScale_ShortensTheFlight_TheTkbIsTheDefault()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Combat.LethalitySettings>();
+            var env = _w.CreateEntity();
+            _w.AddComponent(env, new Fdp.Toolkit.Combat.LethalitySettings { DroneEnduranceScale = 0f });
+            var sys = new DroneBatterySystem();
+            float After(float scale)
+            {
+                _w.SetComponent(env, new Fdp.Toolkit.Combat.LethalitySettings { DroneEnduranceScale = scale });
+                var d = Drone(600f);
+                for (int i = 0; i < 60 * 60; i++) sys.Execute(_w, Dt);
+                return Charge(d);
+            }
+            Assert.Equal(0.9f, After(0f), 3);      // ≤ 0 ⇒ the TKB's 600 s
+            Assert.Equal(0.8f, After(0.5f), 3);
+            Assert.Equal(0f, After(0.1f), 3);      // empty at 600 × 0.1 = 60 s
+            Assert.Equal(0.9f, After(1f), 3);
+        }
+
+        /// <summary>⭐ <c>CE-6016</c> — the reader: ≤ 0 or no component is 1, the first component's value otherwise; and a steady read allocates NOTHING (R-2084).</summary>
+        [Fact]
+        public void CE6016_TheScalesReader_DefaultsToOne_AndAllocatesNothing()
+        {
+            Assert.Equal(1f, Fdp.Toolkit.Combat.LethalityScales.Endurance(_w));           // the type is not even registered
+            _w.RegisterComponent<Fdp.Toolkit.Combat.LethalitySettings>();
+            Assert.Equal(1f, Fdp.Toolkit.Combat.LethalityScales.Armour(_w));              // registered, no entity
+            var env = _w.CreateEntity();
+            _w.AddComponent(env, new Fdp.Toolkit.Combat.LethalitySettings { DroneEnduranceScale = 0.25f, ArmourScale = -3f });
+            Assert.Equal((0.25f, 1f), (Fdp.Toolkit.Combat.LethalityScales.Endurance(_w), Fdp.Toolkit.Combat.LethalityScales.Armour(_w)));
+            float sink = 0;
+            for (int i = 0; i < 10; i++) sink += Fdp.Toolkit.Combat.LethalityScales.Endurance(_w);   // warm
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) sink += Fdp.Toolkit.Combat.LethalityScales.Endurance(_w) + Fdp.Toolkit.Combat.LethalityScales.Armour(_w);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.True(sink > 0);
+        }
+
+        /// <summary>
         /// ⭐⭐ Frozen in pause (🔒 user `2026-11-27`: "drone battery must freeze"): the system is <see cref="TickPolicy.WhenTimeAdvances"/> — off a frame that does not advance —
         /// and a dt of 0 moves nothing even if it is called. Gated on authority, a battery this node does not own is left alone.
         /// 🔴 Red-proof (compiles): the attribute removed ⇒ red.

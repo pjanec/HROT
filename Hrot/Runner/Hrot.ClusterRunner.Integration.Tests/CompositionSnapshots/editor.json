@@ -13,7 +13,7 @@
     "capabilities": 11,
     "providers": 1,
     "singletons": 14,
-    "componentTypes": 333
+    "componentTypes": 334
   },
   "modules": [
     "AnimationMuscleModule | name=AnimationMuscle | run=Synchronous | data=Direct | hz=60",
@@ -447,6 +447,7 @@
     "Fdp.Toolkit.Combat.KnownCombatantList",
     "Fdp.Toolkit.Combat.LaidDownWeapons",
     "Fdp.Toolkit.Combat.Lean",
+    "Fdp.Toolkit.Combat.LethalitySettings",
     "Fdp.Toolkit.Combat.Mountable",
     "Fdp.Toolkit.Combat.ScoringTarget",
     "Fdp.Toolkit.Combat.TargetMechanism",

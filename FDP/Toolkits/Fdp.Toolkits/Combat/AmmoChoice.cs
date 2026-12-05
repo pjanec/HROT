@@ -30,7 +30,7 @@ namespace Fdp.Toolkit.Combat
             var eye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(world, shooter, HitModel.LogicalStance(world, shooter));   // ⭐ CE-3257
             var middle = AimPoint.Middle(world, target, out _, out _);
             var facing = ArmorModel.FacingOfArrival(world.GetComponent<SimTransform>(target), middle - eye);
-            return ArmorModel.ArmourFor(CombatTkb.PlatformOf(world, target), facing, penetrator);
+            return ArmorModel.ArmourFor(CombatTkb.PlatformOf(world, target), facing, penetrator) * LethalityScales.Armour(world);   // ⭐ CE-6016 (LS-4) — the same scale the hit applies
         }
 
         /// <summary>The damage ONE round of <paramref name="ammo"/> from <paramref name="mount"/> is expected to do to

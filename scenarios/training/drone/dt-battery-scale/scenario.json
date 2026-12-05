@@ -1,0 +1,134 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: CE-6016 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13h (CE-6016)) — dt-pick-one's flight (ONE recon quadcopter, TKB 407, a 1800 s battery; DEV-001 checks in with his ground station, the deploy pairs it, he powers, arms and takes off) with the scenario's World Environment carrying LethalitySettings.DroneEnduranceScale = 0.02: its endurance is 1800 x 0.02 = 36 s of flight. Judge: (1) the battery is NOT empty before 36 s after the take-off press (it drains only while airborne, so it cannot be empty sooner); (2) it IS empty within 37 s of the hover (airborne since before it: hover + 36 s, plus a frame); (3) the pilot goes BatteryDown and the drone comes down (Airborne 0). Fail: a full-length flight (the knob ignored), or empty too early. Check: scripts/scenario-regression.sh dt-battery-scale",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "drone",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 300
+    },
+    "world": {
+      "LethalitySettings": {
+        "DroneEnduranceScale": 0.02
+      }
+    }
+  },
+  "entities": {
+    "d5c10003-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 1
+      }
+    },
+    "d5c10003-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    },
+    "d5c10003-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c10003-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          60,
+          40,
+          0.08
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "Health": {
+        "Current": 10,
+        "Max": 10
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Drone 1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Drone1"
+      },
+      "Behavior": {
+        "Name": "RemotePilot",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

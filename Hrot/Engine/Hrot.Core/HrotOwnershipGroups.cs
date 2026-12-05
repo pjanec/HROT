@@ -60,6 +60,7 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.BridgeCarried);   // ⭐ CE-4693 (BL-S3, BL-17) — the bridge engineer's span and order (dtBridgeCarried), written by its brain's LayBridge / RecoverBridge; the mover reads it
         brain.SetBit(GlobalComponentIds.RamOrder);   // ⭐ CE-4622 K-2 — the hull's ram order (dtRamOrder), written by its brain's RamTarget; the mover reads it
         brain.SetBit(GlobalComponentIds.PlaceRequest);   // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (dtPlaceRequest, the ManualDrive precedent); the muscle that owns SimTransform applies it once per Seq
+        brain.SetBit(GlobalComponentIds.LethalitySettings);   // ⭐ CE-6016 (devices §3.13h LS-5) — the scenario's lethality scales: the Brain that loads the scenario owns them (dtLethalitySettings); the muscle that resolves damage reads them
         brain.SetBit(GlobalComponentIds.AnimationMontageQueue);
         // ⭐ CE-513 / R-180 — an animation channel crosses nodes, so it is split: the Brain owns the REQUEST.
         brain.SetBit(GlobalComponentIds.AnimationChannel);

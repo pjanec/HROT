@@ -365,6 +365,18 @@ namespace Hrot.NED.Descriptors
         [DdsManaged] public List<DdsClearedLane> Lanes;
     }
 
+    // ⭐ CE-6016 (devices §3.13h LS-5) — the scenario's LETHALITY SCALES (LethalitySettings) on the World Environment, the Brain group's, applied on every other node: the TrafficDemand shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLethalitySettings
+    {
+        [DdsKey]
+        public int EntityId;
+        public float DroneEnduranceScale;
+        public float ArmourScale;
+    }
+
     // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (PlaceRequest), the Brain group's, applied on every other node (the node that owns the body's SimTransform reads it): the ManualDrive shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]

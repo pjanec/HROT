@@ -13,7 +13,7 @@
     "capabilities": 0,
     "providers": 0,
     "singletons": 6,
-    "componentTypes": 257
+    "componentTypes": 258
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -197,6 +197,7 @@
     "Fdp.Toolkit.Combat.KnownCombatantList",
     "Fdp.Toolkit.Combat.LaidDownWeapons",
     "Fdp.Toolkit.Combat.Lean",
+    "Fdp.Toolkit.Combat.LethalitySettings",
     "Fdp.Toolkit.Combat.Mountable",
     "Fdp.Toolkit.Combat.ScoringTarget",
     "Fdp.Toolkit.Combat.TargetMechanism",

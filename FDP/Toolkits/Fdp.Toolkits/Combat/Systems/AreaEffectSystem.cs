@@ -246,7 +246,7 @@ namespace Fdp.Toolkit.Combat.Systems
 
                 // ⭐ M1 — the face toward the burst in 3-D, at the hull's middle: a burst ABOVE a hull meets its roof. Fragments
                 //   are kinetic (the jet of a shaped charge is its direct hit, not its fragments).
-                var armour = ArmorModel.ArmourFor(platform, ArmorModel.FacingOf(tf, burst, hull * 0.5f));
+                float armour = ArmorModel.ArmourFor(platform, ArmorModel.FacingOf(tf, burst, hull * 0.5f)) * LethalityScales.Armour(repo);   // ⭐ CE-6016 (LS-4) — the scenario's armour scale
                 // ⭐⭐ CE-3203 (Building Interiors §3k.1, W-6″) — ONE fragment law for a man, a hull (AE5) and a weapon: the fragments that
                 //   strike it, the speed they keep, what one does to it. A warhead with no fragment count keeps the old dose.
                 var (kind, area, atDistance) = FragmentTargetOf(repo, e, platform, hull, stance, r);

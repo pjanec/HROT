@@ -75,6 +75,7 @@ namespace Fdp.Toolkit.Motion
             if (gateOnAuthority && !repo.HasAuthority<DroneBattery>(e)) return;
             float endurance = repo.GetComponentRO<FlightParams>(e).EnduranceSeconds;
             if (endurance <= 0f) return;
+            endurance *= Fdp.Toolkit.Combat.LethalityScales.Endurance(repo);   // ⭐ CE-6016 (devices §3.13h LS-3) — the scenario's scale, in the ONE writer
             float left = repo.GetComponentRO<DroneBattery>(e).Remaining01;
             if (left <= 0f || FlightGround.OnTheGround(repo, e)) return;
             // ⭐ CE-2509 (drone §10.2, MD-3) — a fast drain acts HERE, in the battery's one writer: × the malfunction's severity

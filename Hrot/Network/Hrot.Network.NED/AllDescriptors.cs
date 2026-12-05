@@ -288,6 +288,8 @@ namespace Hrot.NED.Descriptors
         dtLaserSpot                   = 266,
         // ⭐ CE-6512 (training §48 LR-1; backend's ordinals from 264) — a brain's ask to put a body at a point (PlaceRequest), its brain → the node that owns the body's SimTransform (the dtManualDrive shape).
         dtPlaceRequest                = 267,
+        // ⭐ CE-6016 (devices §3.13h LS-5; backend's ordinals from 264) — the scenario's lethality scales (LethalitySettings), the Brain group's, applied on every other node (the muscle resolving damage reads it).
+        dtLethalitySettings           = 268,
         // etc., all known descriptor types here
     }
 

@@ -452,6 +452,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityDevicePose` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device points relative to its mount (CE-3538, D-48): orientation, offset, optic field of view - Brain group, the device writes it from its operator's look; the muscle's beam leaves along it. Whole component, on change. Ordinal 265 |
 | `Hrot.NED.Descriptors.EntityLaserSpot` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device's laser lands (CE-3538, LS-14): up to 4 points (point, range, strength, the body hit as its network id, part), the request seq it answers, preview - Muscle group (applied to a device by its descriptor, R7-8), written ON THE DEVICE by LaserSpotSystem; the device's brain reads its range. Whole component, on change. Ordinal 266 |
 | `Hrot.NED.Descriptors.EntityPlaceRequest` | descriptor | yes: entity id | S | Hrot.Network.NED | A brain's ask to PUT a body at a point and facing (CE-6512, training §48): position, yaw, `Seq` — the Brain group's, applied once per `Seq` by the node that owns the body's `SimTransform`. Reliable, transient-local, keep-last 1 |
+| `Hrot.NED.Descriptors.EntityLethalitySettings` | descriptor | yes: entity id | S | Hrot.Network.NED | The scenario's lethality scales on the World Environment (CE-6016, devices §3.13h): `DroneEnduranceScale`, `ArmourScale` (≤ 0 = 1) — the Brain group's, applied on every other node so the muscle resolving damage reads what the brain drains the battery by. Reliable, transient-local, keep-last 1 |
 | `Hrot.NED.Descriptors.EntityBridgeCarried` | descriptor | yes: entity id | S | Hrot.Network.NED | A bridge engineer's span and its lay / recover order (CE-4693 BL-S3, `dtBridgeCarried` 247) - Brain group, its brain writes it; the mover reads the order. *(Row added by behaviors at CE-2505: the reflection rail found it undocumented.)* |
 | `Hrot.NED.Descriptors.EntityTargetSchedule` | descriptor | yes: entity id | S | Hrot.Network.NED | A pop-up target's AUTHORED schedule (CE-3525, marksmanship §25 BR-6, `dtTargetSchedule` 253) - scenario data the brain loads, owned by the creator; the muscle adds the running TargetMechanism from it once. *(Row added by behaviors at CE-2505.)* |
 | `Hrot.NED.Descriptors.EntityUnderFireKnowledge` | descriptor | yes: entity id | S | Hrot.Network.NED | A side's knowledge of ONE place under fire (CE-2468, DESIGN_Minefields §9b, `dtUnderFireKnowledge` 210): the shared place-knowledge header + cause, the frozen point, the range, the enemy strength. Fixed size. *(Row added by behaviors at CE-2505.)* |
@@ -752,6 +753,7 @@ or its number differs.
 | 265 | `dtDevicePose` | `Hrot.NED.Descriptors.EntityDevicePose` |  |
 | 266 | `dtLaserSpot` | `Hrot.NED.Descriptors.EntityLaserSpot` |  |
 | 267 | `dtPlaceRequest` | `Hrot.NED.Descriptors.EntityPlaceRequest` |  |
+| 268 | `dtLethalitySettings` | `Hrot.NED.Descriptors.EntityLethalitySettings` |  |
 
 ## SUMO traffic — a separate protocol on the same domain
 
