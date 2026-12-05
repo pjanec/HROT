@@ -13,6 +13,7 @@ DOC = "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c"
 
 OBJECTIVE, TRIGGER, ROUTE, AREA, ROLE, SPAWN = 8860, 8861, 8802, 8803, 8815, 8814
 RECON, STATION_TYPE, SOLDIER = 407, "Drone station", 2002
+# ⚠ a field cue reads the DUMPED json: an EMPTY EntityLink dumps as the number 0 (EntityLinkJsonConverter.Write), a link as {NetworkId, Ref}
 STATION = "trainee:ci/device:1"   # his ground station: made with him at check-in from the replica DS-V01 (ReplicaOf)
 NORTH = [0, 0, 0.707107, 0.707107]   # facing +y
 
@@ -178,7 +179,7 @@ def flight_checks(extra_expect=None, extra_do=None, run_for=150):
             {"name": "DEV-001 is accepted", "on": "training", "path": "refusal(ci).code", "op": "==", "value": None, "after": "ci", "atEnd": True},
             {"name": "the course inserts his kit: the link is up within 6 s (the link rule's ControlEntity saw it; measured 0.9 s editor, 3 s on a split)", "on": "field",
              "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved", "after": "course", "before": "course+6"},
-            {"name": "his station names a drone", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": None, "after": "course"},
+            {"name": "his station names a drone", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": 0, "after": "course"},
             {"name": "the link rule fired once", "on": "field", "who": "*Link his station", "path": "ObjectiveStatus.FireCount", "op": "==", "value": 1, "atEnd": True},
             {"name": "the link rule never failed", "never": {"on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Failed"}},
             status("route adherence is scored (he flew)", "*Route adherence", "Score", ">", 0, atEnd=True),
@@ -234,14 +235,14 @@ def stop_checks():
             {"name": "again", "at": 22, "episode": {"start": {"name": "c2", "course": "training/drone/basic-route-course", "at": "@Lane1"}}},
         ],
         "expect": [
-            {"name": "the first kit links his station", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": None,
+            {"name": "the first kit links his station", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": 0,
              "after": "course", "before": "halt"},
             {"name": "the stop removes the kit", "on": "training", "path": "episode(c1).entities", "op": "==", "value": 0, "after": "halt", "before": "again"},
             {"name": "... and his station's link is cleared (no pairing outlives its drone, D-147a)", "on": "field", "who": STATION,
-             "path": "ControlledEntities.Entity0", "op": "==", "value": None, "after": "halt", "before": "again"},
+             "path": "ControlledEntities.Entity0", "op": "==", "value": 0, "after": "halt", "before": "again"},
             {"name": "a new episode links the NEW drone", "on": "field", "who": "*Link his station", "path": "ObjectiveStatus.State", "op": "==", "value": "Achieved",
              "after": "again", "before": "again+6"},
-            {"name": "... and his station names it", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": None, "after": "again"},
+            {"name": "... and his station names it", "on": "field", "who": STATION, "path": "ControlledEntities.Entity0", "op": "!=", "value": 0, "after": "again"},
         ],
     }
 

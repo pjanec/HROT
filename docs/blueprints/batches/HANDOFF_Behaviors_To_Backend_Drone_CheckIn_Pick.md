@@ -10,7 +10,7 @@ related-designs:
 
 # HANDOFF — behaviors → `backend`: MODE A — pick a SCENARIO drone at check-in (CE-2522)
 
-**For:** `backend`. **From:** behaviors. **Dispatched at `5cf1a783b1`**; ⛔ scope frozen there (R-106 on a failed premise —
+**For:** `backend`. **From:** behaviors. **Dispatched at `89ce6307cb`** (re-stamped, rule 1a); ⛔ scope frozen there (R-106 on a failed premise —
 stop that item, report, never adapt silently). This is a FRAME: you design the details as step 1 (into the stations design, with the UML), then build.
 
 ## Why
