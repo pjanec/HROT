@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (round 21: §9.2c ①–④ AS BUILT — the replica at check-in DC-16, ControlEntity clear explicit, the route scaled to the flight, the 6 s link window, macros/evaluation/drone deleted) · 2026-12-04 (round 20: §9.2c independent review folded — verb Running until Applied, holder = the rule's subject, kit at the site, kit destroyed at StopEpisode + dead-slot clear, one-node dependency, onDeath fail, measures name the kit drone) · 2026-12-04 (round 19: §9.2c the drone course — kit macro per trainee (mode B), check-in pick (mode A), the ControlEntity verb, RouteAdherence on a RoutePlan entity; DESIGN, awaiting approval) · 2026-12-04 (round 18: CE-2512 DT-2 as built §9.2b — the measures, OperatedDrones, Sample min + n/a, the drone evaluation macro; route adherence OPEN) · 2026-12-04 (round 17: CE-2510 MF-4 as built §13.12 — the judge in the pilot tick, MalfunctionReactions 40 B rows + dtMalfunctionReactions 262, the measure on the man, MalfunctionCards) · 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-05 (§9.7 DT-3 the OSD route chip and waypoint marker, READY-TO-BUILD, CE-2513) · 2026-12-05 (round 21: §9.2c ①–④ AS BUILT — the replica at check-in DC-16, ControlEntity clear explicit, the route scaled to the flight, the 6 s link window, macros/evaluation/drone deleted) · 2026-12-04 (round 20: §9.2c independent review folded — verb Running until Applied, holder = the rule's subject, kit at the site, kit destroyed at StopEpisode + dead-slot clear, one-node dependency, onDeath fail, measures name the kit drone) · 2026-12-04 (round 19: §9.2c the drone course — kit macro per trainee (mode B), check-in pick (mode A), the ControlEntity verb, RouteAdherence on a RoutePlan entity; DESIGN, awaiting approval) · 2026-12-04 (round 18: CE-2512 DT-2 as built §9.2b — the measures, OperatedDrones, Sample min + n/a, the drone evaluation macro; route adherence OPEN) · 2026-12-04 (round 17: CE-2510 MF-4 as built §13.12 — the judge in the pilot tick, MalfunctionReactions 40 B rows + dtMalfunctionReactions 262, the measure on the man, MalfunctionCards) · 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — §9 (round 10) the whole slice, tracked: DT-0a CE-2508 · DT-0b CE-2502 · DT-1 CE-2511 · MF-3 CE-2509 · MF-4 CE-2510 · DT-2 CE-2512 · DT-3 CE-2513 · DT-4 CE-2514 · DT-5 CE-2515 (the generic MF-1/2/5: CE-2503…2507)
 current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule, §13.11 MF-3 as built, §13.12 MF-4 as built) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
 stale-below: nothing
@@ -538,6 +538,61 @@ sequenceDiagram
 segment never changes and is sent once; ④ 0 B per steady frame (the seal allocates nothing either); ⑤ the sealed segments (a touchdown and the exercise's end seal the partial one) reach the debrief's node
 on a split, in order; ⑥ replay restores the same records. Scenario `dt-flight-log` (a long route with a link loss: expect `FlightSegment` records ≥ 2 for the
 drone, contiguous `Index` 0…n, an event point with the link-lost bit at the malfunction's start ± one frame, the first point carrying the take-off bit).
+
+### 9.7 DT-3 — the OSD's ROUTE chip and next-waypoint marker *(behaviors, `2026-12-05`, CE-2513; build-state: READY-TO-BUILD)*
+
+**INVENTORY** (`scripts/cbm.sh search_graph` `.*(Route|Waypoint).*` Class → 60+, paged: `RoutePlan`/`MapRoute` (the entity), `AuthoredRouteGizmo` (the editor's), the
+navigation routes — ⛔ no HUD route element; `.*(Osd|HudGizmo|Project).*` Class → the device HUD gizmos + `CockpitHudProjector` — the ONE world→canvas pinhole
+(`CockpitHudProjector.Project`, its fov a constant, no outside caller); grep `RouteAdherence` → `DroneMeasures.cs:158` (`DistanceToRoute`, the polyline rule);
+grep `ControlledEntities` in `DroneStationBehavior` → `DroneOf` reads slot 0 only.)
+
+```mermaid
+classDiagram
+    class DroneStationHudGizmo { <<EXISTING, grows>> RouteChip · WaypointMarker }
+    class DroneStationBehavior { <<EXISTING, grows>> st.Route = slot 1 when a RoutePlan }
+    class DroneStationState { <<EXISTING, grows>> + Entity Route (appended) }
+    class ControlledEntities { <<EXISTING, D-147>> slot 0 drone · slot 1 its ROUTE }
+    class ControlEntityVerb { <<EXISTING, CE-2518>> slot arg }
+    class RoutePlan { <<EXISTING>> Waypoints · IsLoop }
+    class RouteGeometry { <<NEW, Hrot.Core>> Nearest(p, plan, out next) }
+    class RouteAdherenceBehavior { <<EXISTING>> DistanceToRoute → RouteGeometry }
+    class ViewCanvas { <<EXISTING, grows>> Project(eye, rot, fovY, world) }
+    class CockpitHudProjector { <<EXISTING>> Project → ViewCanvas.Project }
+    ControlEntityVerb ..> ControlledEntities : the kit's link rule, slot 1
+    DroneStationBehavior ..> ControlledEntities : reads
+    DroneStationBehavior --> DroneStationState
+    DroneStationHudGizmo ..> DroneStationState : st.Drone · st.Route
+    DroneStationHudGizmo ..> RouteGeometry
+    RouteAdherenceBehavior ..> RouteGeometry
+    DroneStationHudGizmo ..> ViewCanvas : the marker
+    CockpitHudProjector ..> ViewCanvas
+    RouteGeometry ..> RoutePlan
+```
+
+*What the picture shows that prose hid: the chip and the measure judge the route by ONE geometry, and the station reaches its route by the SAME pairing that reaches its drone — nothing new is authored on the OSD side.*
+
+```mermaid
+sequenceDiagram
+    participant K as the kit's link rule
+    participant S as DroneStationBehavior (brain)
+    participant G as DroneStationHudGizmo
+    K->>S: ControlEntity slot 0 = drone, slot 1 = route
+    S->>S: st.Drone = slot 0, st.Route = slot 1 (a RoutePlan)
+    G->>G: d = RouteGeometry.Nearest(drone xy, plan, out next)
+    G->>G: chip: d <= corridor ON ROUTE (green) else OFF ROUTE d m (amber)
+    G->>G: marker: ViewCanvas.Project(drone eye, yaw + gimbal pitch, device fov, WP next)
+```
+
+| # | decision | why |
+|---|---|---|
+| DT3-1 | ⭐⭐ **the station's ROUTE is slot 1 of its `ControlledEntities`**, set by the kit's link rule (a second `ControlEntity`, `slot: 1`, `@Route`); the station writes `st.Route` beside `st.Drone` | one pairing for every "the device works with an entity" (D-147); the drone already arrives this way; works with no evaluation running |
+| DT3-2 | ⭐⭐ **ONE route geometry** — `RouteGeometry.Nearest` (the polyline distance + the NEXT waypoint = the end of the nearest segment); `RouteAdherence` and the OSD both call it | ruling 9: the chip must never disagree with the judge |
+| DT3-3 | ⭐ **the chip** under the heading tape (D1): ON ROUTE (green) within the corridor, OFF ROUTE n m (amber) beyond; the corridor is `RouteAdherenceBehavior.DefaultCorridor` (10 m) | ⚠ a course that authors another corridor is judged by its own while the chip keeps 10 m — named, not hidden |
+| DT3-4 | ⭐ **the marker**: a gold diamond where the next waypoint is in the picture (`ViewCanvas.Project`, the cockpit's pinhole given the device's fov), "WP n" and its horizontal distance; a waypoint behind the camera draws nothing | the cockpit HUD's projection, generalised (its constant fov now an argument) |
+| DT3-5 | ⭐ **no route ⇒ neither is drawn** (D1's grey "next WP" state has no meaning without a route) | deviation from D1, named |
+| DT3-6 | ⭐ 0 B per steady frame: the texts cached per value (the gizmo's `Cached` pattern) | the hot-path rule |
+
+Rejected: the OSD finds the `RouteAdherence` measure of its operator — couples the OSD to the evaluation, and the measure's params need not exist on the node drawing the OSD · the zones in order (DR-11) — superseded by §9.2c · a new `StationRoute` component — a second pairing beside D-147's.
 
 ## 10. How a malfunction is injected into the device logic — end to end *(🔒 user, `2026-12-04`: "focus on the technical side of how the malfunctions will be injected into the device logic. And explain how it will work.")*
 
