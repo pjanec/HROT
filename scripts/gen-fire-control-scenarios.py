@@ -389,7 +389,9 @@ def tracking_record():
     #   — MODE twice in standby (SINGLE → BURST → AUTO), as dv-rws-point does
     do = [cpress("power", 2.0, "POWER"), cpress("mode burst", 4.5, "MODE"), cpress("mode auto", 4.8, "MODE"), cpress("armed", 6.0, "ARM"),
           {"name": "c1 begin", "at": 7.0, "episode": {"start": {"name": "c1", "course": f"test/{name}", "at": "@Lane1"}}},
-          {"name": "laid", "at": "attempt+4", "control": {"station": 3, "aim": {"at": "Truck 1"}}},
+          # ⭐ CE-8333 — laid 3 m ABOVE the truck: the rail measures the lay's error, not hits — since the cabin's gun fires (it operates itself) a burst on the truck
+          #   would knock it out mid-hold and end its samples; 3 m at 150 m adds 20 mrad, inside the bound below
+          {"name": "laid", "at": "attempt+4", "control": {"station": 3, "aim": {"at": "Truck 1", "offsetMm": [0, 3000]}}},
           {"name": "track", "at": "attempt+4.5", "control": {"station": 3, "hold": "FIRE", "for": 3.0}},
           {"name": "c1 halt", "at": "attempt+12", "episode": {"stop": {"name": "c1"}}}]
     ex = [{"name": "the truck's row holds TRACKING samples: 4 Hz while the trigger is held 3 s = 12, at least 8 (the first slot and the hold's edges)", "on": "figure", "who": "Truck 1", "path": "trackSamples", "op": ">=", "value": 8, "after": "c1 halt"},

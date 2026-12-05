@@ -106,7 +106,11 @@
       "control": {
         "station": 3,
         "aim": {
-          "at": "Truck 1"
+          "at": "Truck 1",
+          "offsetMm": [
+            0,
+            3000
+          ]
         }
       }
     },

@@ -1398,7 +1398,10 @@ namespace Hrot.SimHost.Tests
                                                () => _w.RegisterComponent<Hrot.Common.CabinOf>(), () => _w.RegisterComponent<Hrot.Common.CabinPosition>(), () => _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() })
                 reg();
             RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Crew", 0);
-            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            var cabinSpawn = Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            // ⭐ CE-8335 — the cabin's spawn point names its lane's SITE: both cabin men carry it in TraineeOf (a course's members "site" evaluation counts them)
+            Unit(990, ForceId.Friend, "Range 1");
+            var csp = _w.GetComponentRO<SpawnArea>(cabinSpawn); csp.Site = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(990)); _w.SetComponent(cabinSpawn, csp);
             string ciA = CheckIn("CZ-1", "lane-1"), ciB = CheckIn("CZ-2", "lane-2");
             string Cab(int station, string trainee, string ci, string seat)
             {
@@ -1415,6 +1418,7 @@ namespace Hrot.SimHost.Tests
             int vehicleId = _spawnCalls[0].NetId;
             var intent = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
             Assert.Equal((vehicleId, (byte)5), (intent.HostNetworkId, intent.Seat));   // the Driver seat of the cabin type
+            Assert.Equal(990, ((TraineeOf)_spawnCalls[1].Components.First(c => c is TraineeOf)).Site.NetworkId);   // ⭐ CE-8335 — the cabin spawn point's site
             Assert.Equal((Fdp.Core.StationId)StationA, ((Hrot.Common.CabinPosition)_spawnCalls[1].Components.First(c => c is Hrot.Common.CabinPosition)).Station);
 
             // what creation + SeatPresetSystem would do: the vehicle with its two device stations (6 ← Driver 5, 7 ← Gunner 3), the driver aboard
@@ -1450,6 +1454,7 @@ namespace Hrot.SimHost.Tests
             PumpUntil(() => _spawnCalls.Count == 3, "the gunner");
             var intentB = (PresetSeatIntent)_spawnCalls[2].Components.First(c => c is PresetSeatIntent);
             Assert.Equal((vehicleId, (byte)3), (intentB.HostNetworkId, intentB.Seat));   // the SAME vehicle, nothing new made
+            Assert.Equal(990, ((TraineeOf)_spawnCalls[2].Components.First(c => c is TraineeOf)).Site.NetworkId);   // ⭐ CE-8335 — a FOUND vehicle's man too
             Aboard(Materialise(2), 3);
             var ansB = Answer(b);
             Assert.True(ansB.Accepted, ansB.Reason);

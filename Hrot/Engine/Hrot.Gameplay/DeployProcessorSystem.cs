@@ -710,7 +710,10 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         if (trainee is { } t)
         {
             // ⭐ CE-4732 (TST-4) — his TraineeOf WITH its final value, in his creation components; the site is his spawn point's (E-23)
-            if (pointNetId != 0 && _map.TryGetEntity(pointNetId, out var point) && repo.HasComponent<SpawnArea>(point)) t.Site = repo.GetComponentRO<SpawnArea>(point).Site.Ref;
+            //   ⭐ CE-8335 — a CABIN man has no point of his own (he goes into a seat): his site is the CABIN's spawn point's (the request's VehicleSpawnNetId, found or made
+            //   vehicle alike) — 📐 measured: without it TraineeOf.Site was 0 and no course's site evaluation (members "site") ever counted a cabin trainee
+            int sitePoint = cabin is null ? pointNetId : r.VehicleSpawnNetId;
+            if (sitePoint != 0 && _map.TryGetEntity(sitePoint, out var point) && repo.HasComponent<SpawnArea>(point)) t.Site = repo.GetComponentRO<SpawnArea>(point).Site.Ref;
             comps = cabin is null ? new object[] { info, t, new Fdp.Toolkit.Scenario.EntityGuid(manGuid) }
                 : new object[] { info, t, new PresetSeatIntent { HostNetworkId = vehicleNetId, Seat = (byte)seat },   // ⭐ CE-4750 — into his seat, in the same batch
                                  new CabinPosition { Station = (StationId)r.StationNodeId },                          // ⭐ E-67 — his station operates his seat's device without a body
