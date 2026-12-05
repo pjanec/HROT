@@ -68,8 +68,10 @@ public:
 	/** U-18q — the D-B4 step count as the gateway states it (its answer in NOTE-…-Round-7-Render §5): since the last reset, a STATE topic
 	 *  counts once per INSTANCE taken (keep-last-1 can fold two writes of one instance into one sample; a keyless topic is one instance),
 	 *  an EVENT topic once per sample. Counted only while on (a render job) */
-	void ResetStepCount(bool bOn) { bCountStep = bOn; StepInstances.Reset(); StepEvents = 0; }
+	void ResetStepCount(bool bOn) { bCountStep = bOn; StepInstances.Reset(); StepEvents = 0; StepByTopic.Reset(); }
 	int64 GetStepCount() const { return StepInstances.Num() + StepEvents; }
+	/** the step count split by topic, "Topic n[ (k without data)]; ..." — for the over-count warning (G-6: which topic is the extra one) */
+	FString DescribeStepCount() const;
 	static bool IsEventTopic(const FString& Topic);
 
 	/** samples taken per topic since Start */
@@ -93,5 +95,7 @@ private:
 	bool bCountStep = false;
 	TSet<TPair<FString, uint64>> StepInstances;
 	int64 StepEvents = 0;
+	struct FStepTopic { int32 Counted = 0, NoData = 0; };
+	TMap<FString, FStepTopic> StepByTopic;
 	int32 TopicOf(const FString& Name, const struct FHrotDpsTopicDef*& OutDef);
 };

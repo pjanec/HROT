@@ -410,6 +410,9 @@ void UHrotDpsRender::OnFrame(const FHrotDpsSample& S)
 		R.Graphics.Add(MoveTemp(Gr));
 	}
 	R.SeenAt = RenderReal();
+	if (Fps <= 1)   // a stills / capture job (CE-11090): say which camera each still asked for - a few lines per job
+		UE_LOG(LogHrotDpsRender, Display, TEXT("still frame %d (step %lld, sim %.2f): camera at %.1f %.1f %.1f, forward %s, fov %.1f, '%s'"), R.Index, R.StepSeq, R.SimTime,
+			R.P.X, R.P.Y, R.P.Z, *R.Q.RotateVector(FVector3d::ForwardVector).ToString(), R.Fov, *R.File);
 	if (D.LayersOn._length || D.LayersOff._length) UE_LOG(LogHrotDpsRender, Verbose, TEXT("frame %d: layers on/off not drawn by this client"), R.Index);
 	Queue.Add(MoveTemp(R));
 }
@@ -427,7 +430,8 @@ bool UHrotDpsRender::BarrierMet(const FRequest& R, double Now)
 	{
 		// the gateway: "a count above it is a gateway defect - log it and present"
 		++Overcounts;
-		UE_LOG(LogHrotDpsRender, Warning, TEXT("frame %d: step %lld counted %lld world instances/events, the station said %u - presented"), R.Index, R.StepSeq, Got, St->Samples);
+		UE_LOG(LogHrotDpsRender, Warning, TEXT("frame %d: step %lld counted %lld world instances/events, the station said %u - presented [%s]"), R.Index, R.StepSeq, Got, St->Samples,
+			*GEngine->GetEngineSubsystem<UHrotDpsSubsystem>()->Client().DescribeStepCount());
 		return true;
 	}
 	if (Now - R.SeenAt >= BarrierGiveUp)

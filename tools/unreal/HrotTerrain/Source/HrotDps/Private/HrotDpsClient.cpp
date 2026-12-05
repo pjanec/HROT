@@ -38,14 +38,28 @@ bool FHrotDpsClient::IsEventTopic(const FString& Topic)
 
 bool FHrotDpsClient::IsWorldTopic(const FString& Topic)
 {
-	// DD-022 D-B4: not SimClock, ClockStep, ClockEcho, the render topics or GizmoFrame; and the client-written topics are nobody's step
+	// DD-022 D-B4: not SimClock, ClockStep, ClockEcho, the render topics or GizmoFrame; and the client-written topics are nobody's step.
+	// ⭐ nor Session — the client guide (ClockStep, since gateway T-085 6691a58): "Session is not counted: it arrives at once, also during a
+	// job". Counting it was CE-11064's "G-6" over-count (+1 on every frame; measured 2026-12-05: 386 of 386 exact without it)
 	static const TSet<FString> NotWorld = {
-		TEXT("DPS_SimClock"), TEXT("DPS_ClockStep"), TEXT("DPS_ClockEcho"), TEXT("DPS_RenderJob"), TEXT("DPS_FrameRequest"), TEXT("DPS_GizmoFrame"),
+		TEXT("DPS_Session"), TEXT("DPS_SimClock"),TEXT("DPS_ClockStep"), TEXT("DPS_ClockEcho"), TEXT("DPS_RenderJob"), TEXT("DPS_FrameRequest"), TEXT("DPS_GizmoFrame"),
 		TEXT("DPS_JoinRequest"), TEXT("DPS_ControlFrame"), TEXT("DPS_Leave"), TEXT("DPS_GizmoView"), TEXT("DPS_ClockProbe"), TEXT("DPS_StepAck"),
 		TEXT("DPS_ClientWorld"), TEXT("DPS_RenderClient"), TEXT("DPS_FrameDone"), TEXT("DPS_RenderJobResult") };
 	return !NotWorld.Contains(Topic);
 }
 FHrotDpsClient::~FHrotDpsClient() { Stop(); }
+
+FString FHrotDpsClient::DescribeStepCount() const
+{
+	FString Out;
+	for (const TPair<FString, FStepTopic>& It : StepByTopic)
+	{
+		if (!Out.IsEmpty()) Out += TEXT("; ");
+		Out += FString::Printf(TEXT("%s %d"), *It.Key, It.Value.Counted);
+		if (It.Value.NoData) Out += FString::Printf(TEXT(" (%d without data)"), It.Value.NoData);
+	}
+	return Out;
+}
 
 TArray<FString> FHrotDpsClient::TopicNames()
 {
@@ -162,7 +176,11 @@ int32 FHrotDpsClient::Poll()
 				for (const TPair<int32, FHandler>& H : It.Value.Handlers) H.Value(S);
 				if (bCountStep && IsWorldTopic(It.Key))   // U-18q: the barrier's count (an instance per state topic, a sample per event)
 				{
-					if (IsEventTopic(It.Key)) ++StepEvents; else StepInstances.Add({ It.Key, S.Instance });
+					bool bWas = false;   // TSet::Add says whether the instance was ALREADY counted
+					if (IsEventTopic(It.Key)) ++StepEvents; else StepInstances.Add({ It.Key, S.Instance }, &bWas);
+					FStepTopic& T = StepByTopic.FindOrAdd(It.Key);
+					if (!bWas) ++T.Counted;
+					if (!S.bValid) ++T.NoData;
 				}
 			}
 			dds_return_loan(It.Value.Handle, Buf, N);
