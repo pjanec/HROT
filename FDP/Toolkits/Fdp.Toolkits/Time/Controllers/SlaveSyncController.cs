@@ -201,9 +201,9 @@ namespace Fdp.Toolkit.Time.Controllers
                         // Barrier has already elapsed (or is 'now') -- snap immediately.
                         if (evt.RunToBarrier && _mode != SlaveMode.Stepping)
                         {
-                            _lateBarrierArrivals++;   // ⭐ CE-3547 — the one case a node goes back: it ran past the instant
+                            _lateBarrierArrivals++;   // ⭐ CE-3547 — the one case a node can go back (when it ran past the instant; behind it, it jumps forward)
                             Fdp.Core.Logging.FdpLog<SlaveSyncController>.Info(
-                                "[TimeSync][Slave#{0}] the pause arrived AFTER its barrier ({1:F1} ms late): back {2:F3}s → {3:F3}s.",
+                                "[TimeSync][Slave#{0}] the pause arrived AFTER its barrier ({1:F1} ms late): snaps {2:F3}s → {3:F3}s.",
                                 _localNodeId, (SyncedWallTicks - evt.BarrierWallTicks) / 10_000.0, _totalTime, evt.SimTimeSnapshot);
                         }
                         ApplyTimeSnap(evt);
@@ -215,6 +215,10 @@ namespace Fdp.Toolkit.Time.Controllers
                     {
                         // Barrier is in the future. Cleanly defer the state application.
                         // (This perfectly absorbs minor NTP jitter during SnapAndPause!)
+                        if (evt.RunToBarrier)
+                            Fdp.Core.Logging.FdpLog<SlaveSyncController>.Info(
+                                "[TimeSync][Slave#{0}] PAUSE: running on to the barrier ({1:F1} ms ahead) at SimTime {2:F3}s → {3:F3}s.",
+                                _localNodeId, (evt.BarrierWallTicks - SyncedWallTicks) / 10_000.0, _totalTime, evt.SimTimeSnapshot);
                         _pendingBarrierWallTicks = evt.BarrierWallTicks;
                         _pendingBarrierEvent = evt; // Uses the state-retention fix we added earlier
                         _mode = SlaveMode.BarrierPending;
@@ -396,8 +400,8 @@ namespace Fdp.Toolkit.Time.Controllers
                 _mode = SlaveMode.Stepping;
                 _pendingIntents.Clear();
                 _lastAcceptedStepFrameId = -1L;
-                Fdp.Core.Logging.FdpLog<SlaveSyncController>.Debug(
-                    "[TC3][Slave#{0}] BARRIER HIT (ran on). SimTime {1:F3}s → {2:F3}s. Entering Stepping.", _localNodeId, before, _totalTime);
+                Fdp.Core.Logging.FdpLog<SlaveSyncController>.Info(
+                    "[TimeSync][Slave#{0}] PAUSED at the barrier. SimTime {1:F3}s → {2:F3}s.", _localNodeId, before, _totalTime);
                 float d = (float)(_totalTime - before);
                 return BuildGlobalTime(d, d > 0f && _timeScale > 0f ? d / _timeScale : 0f);
             }
