@@ -539,6 +539,19 @@ segment never changes and is sent once; ④ 0 B per steady frame (the seal alloc
 on a split, in order; ⑥ replay restores the same records. Scenario `dt-flight-log` (a long route with a link loss: expect `FlightSegment` records ≥ 2 for the
 drone, contiguous `Index` 0…n, an event point with the link-lost bit at the malfunction's start ± one frame, the first point carrying the take-off bit).
 
+**AS BUILT** *(behaviors, `2026-12-05`, CE-2515 slice A; build-state: BUILT — slices B–D remain)* — built as drawn; deviations named, the old text SUPERSEDED where it differs:
+
+| what | as built |
+|---|---|
+| ids | components `FlightLog` = **92**, `FlightSegment` = **93** (the reserved constants in `GlobalComponentIds.cs`); ordinal `dtFlightSegment` = **263** (the reservation's spare); wire struct `FlightSegmentWire` (`Hrot.Network.NED/FlightSegmentWire.cs`, idl file `hrot-flight`) — the points as parallel lists (time, x, y, altitude, and battery · link · phase · events packed into one int) |
+| files | `FDP/Toolkits/Fdp.Toolkits/Motion/FlightLog.cs` (the structs, `FlightLogs.Step` — the one writer — and the serial seal follow-up); the call sits in `RemotePilotBehavior.Pilot` after the link is finalised; `Replication/Map/FlightSegmentTranslators.cs` (egress once per sealed record of this node, ingress builds a copy by key and never sends it on; registered in `SharedTranslatorPack`); `HrotSharedComponentRegistry` registers both components. ⛔ No ownership-group bit and no `BrainReads` declaration: the log has no topic and the pilot reads only its own entity; a record is not a descriptor of an entity (the `AimedShot` pattern) |
+| ⚠ SUPERSEDES the class box | `FlightLog` also holds `byte Flags` — the drone's state at its last point (airborne · link lost · GPS lost · malfunction live · started): an EVENT is a change of these bits, so no second pass over the registry is needed. `FlightSegment.OriginNode` / `RecordSeq` are 0 on a local record; the egress allocates the sequence when it sends |
+| when it logs | from the FIRST take-off (nothing is written while it has never flown; the first point carries the take-off bit); it is added to the drone WITH its first point (the parallel rule); a grounded drone after a touchdown writes nothing until it takes off again |
+| the seal | the 64th point, a touchdown, and the exercise leaving Running (`ExerciseResult.PhaseOf(world, self)` read in the pilot tick — a segment with points, the phase not Running) set `Sealed` and defer `FlightSegmentSeal` through `BatchContext.Later` (at once outside the parallel phase); the next tick clears |
+| cue for the scenarios | the verification grammar gained `on: "flight"` (a drone's sealed segments: `segments · contiguous · points · lastIndex · firstPointTakeOff · <event>At · linkLossStartedAt · linkLostLagMs`), read from a `flights` array on the `/combat/shots` reply (`CombatReport.FlightRows`; `EditorVerifyWorld`, `ClusterVerifyWorld`) |
+
+📌 Rails (`DroneStationTests` `CE2515_*`, `EntityDroneTranslatorTests` `CE2515_*`): the point rule and every event bit on its own frame, the 64th and the touchdown seals, the next-tick clear; a 30-minute flight keeps every point; a sealed segment's chunk version and bytes never change; 0 B steady and across a seal; the exercise's end seals; the pilot's own tick (take-off, a link loss within a frame, the touchdown seal) and under `BrainTickSystem`; the wire round-trip and "sent once, a copy never sent on" over real DDS. Scenario `dt-flight-log` (editor, parallel checks, and the split). ⏳ SUCCESS ⑥ (replay restores the same records) is not exercised here.
+
 ### 9.7 DT-3 — the OSD's ROUTE chip and next-waypoint marker *(behaviors, `2026-12-05`, CE-2513; build-state: BUILT)*
 
 **INVENTORY** (`scripts/cbm.sh search_graph` `.*(Route|Waypoint).*` Class → 60+, paged: `RoutePlan`/`MapRoute` (the entity), `AuthoredRouteGizmo` (the editor's), the

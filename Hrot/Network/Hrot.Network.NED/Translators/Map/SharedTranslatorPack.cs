@@ -300,6 +300,9 @@ namespace Hrot.Map.Common.Translators
             yield return new AimedShotRecordIngressTranslator(participant, entityMap, localNodeId);
             yield return new EngagementFigureRowEgressTranslator(participant, localNodeId);
             yield return new EngagementFigureRowIngressTranslator(participant, entityMap, localNodeId);
+            // ⭐ CE-2515 (drone §9.6) — a drone's SEALED flight segments as keyed state, published once: its brain's node → every node.
+            yield return new FlightSegmentEgressTranslator(participant, localNodeId);
+            yield return new FlightSegmentIngressTranslator(participant, localNodeId);
             yield return new EntityDescentEgressTranslator(participant);                  // ⭐ airborne B-1 — a man coming down
             yield return new EntityDescentIngressTranslator(participant, entityMap);
             // ⭐ CE-3110 I-2b (R-224) — a vehicle's passenger list (its owner → every node; each derives the passenger's side).

@@ -53,6 +53,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ §24 EO-3 (CE-4809) — the engagement rows (<c>EngagementFigure</c>, one per figure of a trainee's lane: name, site, noShoot, seenAt, downAt, alive; the <c>figures</c> array of <c>/combat/shots</c>). They outlive the figures (a course stop removes them); empty where the host serves none.</summary>
         JsonArray Figures() => new();
 
+        /// <summary>⭐ CE-2515 (drone §9.6) — the drones' sealed flight segments, one row per drone (<c>flights</c> of the <c>/combat/shots</c> reply): name, segments, contiguous, points, firstPointTakeOff, and the sim time of the first point with each event bit.</summary>
+        JsonArray Flights() => new();
+
         /// <summary>⭐ CE-4676 — the reports the brain node's inbox saw, newest first (the <c>GET /squad/reports</c> rows: serial, seenAt, from, to — network
         /// ids — and kind); empty where the host serves none.</summary>
         JsonArray Reports() => new();
@@ -364,6 +367,11 @@ namespace Hrot.Editor.Director
                     var frows = _w.Figures().OfType<JsonObject>().Where(r => Is(r["name"], a.Who!)).ToList();
                     bool fok = c.Path == "count" ? Compare(JsonValue.Create(frows.Count), c.Op, c.Value) : frows.Any(r => Compare(r[c.Path!], c.Op, c.Value));
                     return Lasted(c, -1, fok) ? _rel : null;
+                }
+                case "flight":   // ⭐ CE-2515 (drone §9.6) — a state cue on the drone's SEALED flight segments: the row of the drone named <who>; <path> (segments · contiguous · points · lastIndex · firstPointTakeOff · takeOffAt · touchdownAt · linkLostAt · linkBackAt · malfunctionStartAt · malfunctionEndAt · gpsLostAt · gpsBackAt) compares by op
+                {
+                    var flrows = _w.Flights().OfType<JsonObject>().Where(r => Is(r["name"], a.Who!)).ToList();
+                    return Lasted(c, -1, flrows.Any(r => Compare(r[c.Path!], c.Op, c.Value))) ? _rel : null;
                 }
                 case "report":   // ⭐ CE-4676 — the n-th report BY a unit (its sender) TO a unit (target), of a kind (is: "Spot" or ["Spot", "Contact"])
                 {

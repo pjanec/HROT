@@ -295,4 +295,41 @@ write("dt-osd-bars", host(7, "dt-osd-bars",
       "(1) the kit's three HUD indicators (route adherence, battery margin, link losses) show as bar rows while he flies (beside the host evaluation's own row); (2) the route row is in metres. Fail: no rows over the station's view, or a kit row missing.",
       (40, 40), NORTH), osd_bars_checks())
 
-print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved, dt-course-kit-stop, dt-osd-route and dt-osd-bars")
+# ── ⭐ CE-2515 (drone §9.6) — the flight HISTORY: a long flight, a link loss in the middle ───────────────────────────────────────────────────────
+def flight_log_checks():
+    ch = flight_checks(run_for=250)
+    legs = [("south", "east+11", {"3": -0.5}, 14), ("west", "south+15", {"2": -0.5}, 10), ("north 2", "west+11", {"3": 0.5}, 14), ("east 2", "north 2+15", {"2": 0.5}, 10),
+            ("south 2", "east 2+11", {"3": -0.5}, 14), ("west 2", "south 2+15", {"2": -0.5}, 10)]
+    do = [r for r in ch["do"] if r["name"] != "land"]
+    do.append({"name": "linkloss", "at": "north+5", "malfunction": {"who": "Drone", "op": "start", "kind": "drone.link-loss", "for": 3}})   # shorter than the failsafe's 5 s hover: the sticks resume
+    for name, at, axis, secs in legs:
+        do.append({"name": name, "at": at, "control": {"station": 1, "axis": axis, "for": secs}})
+    do.append(press("land", "west 2+11", "LAND"))
+    ch["do"] = do
+    drop = ("route adherence is scored", "... and he kept to the route", "landing is scored")   # a flown loop is not the course's route; only the HISTORY is judged here
+    ex = [e for e in ch["expect"] if not e["name"].startswith(drop)]
+    after = "land+12"
+    def fl(name, path, op, value, **kw): return {"name": name, "on": "flight", "who": "Drone", "path": path, "op": op, "value": value, "after": after, **kw}
+    ex += [
+        fl("the flight is kept as SEALED SEGMENT records: at least two (the 64th point seals the first, the touchdown seals the last) — derived: ~1.4 km flown at one point per 20 m + the events", "segments", ">=", 2),
+        fl("their indices are contiguous 0 … n - 1", "contiguous", "==", True),
+        fl("the first point carries the take-off bit", "firstPointTakeOff", "==", True),
+        fl("the history holds at least 64 + a partial segment of points", "points", ">", 64),
+        fl("an event point carries the link-lost bit", "linkLostAt", ">=", 0),
+        fl("... within one frame (17 ms) of the malfunction row's start: not later", "linkLostLagMs", "<=", 17),
+        fl("... and not earlier (the pilot's tick and the row's stamp are one frame apart at most)", "linkLostLagMs", ">=", -17),
+        fl("the link-back is a point too", "linkBackAt", ">=", 0),
+        fl("the touchdown is a point (and sealed the last segment)", "touchdownAt", ">", 0),
+    ]
+    ch["expect"] = ex
+    return ch
+
+
+write("dt-flight-log", host(8, "dt-flight-log",
+      "The drone's FLIGHT HISTORY (CE-2515, " + DOC + " §9.6): DEV-001 flies the course kit's drone out and back over two loops (north, east, south, west, twice, ~1.4 km); 5 s into the first north leg its radio fails for 3 s (a link-loss malfunction: "
+      "the failsafe hovers, the sticks resume when it is back); he lands. The drone writes a point at every event, every 2 s or 20 m; the 64th point and the touchdown seal its current segment into a record.",
+      "(1) at least two sealed FlightSegment records for the drone, contiguous indices 0 … n - 1; (2) the first point carries the take-off bit; (3) an event point carries the link-lost bit within one frame (17 ms) of the loss, and the link-back and the touchdown are points too. "
+      "Fail: one record (the 64th point never sealed), a gap in the indices, the link loss between two points.",
+      (40, 40), NORTH), flight_log_checks())
+
+print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved, dt-course-kit-stop, dt-osd-route, dt-osd-bars and dt-flight-log")

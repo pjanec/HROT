@@ -98,6 +98,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Motion.DroneBattery>();   // ⭐ devices SD-S2b (D-108) — a drone's one battery (DroneBatterySystem, brain group)
         world.RegisterComponent<Fdp.Toolkit.Motion.AirframeCondition>();
         world.RegisterComponent<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();   // ⭐ CE-2510 (drone §13.4) — the reactions to an entity's malfunctions (its brain's judge; brain group)   // ⭐ CE-2509 (drone §13.10) — an aircraft's physical condition (its brain writes, the muscle applies; brain group)
+        world.RegisterComponent<Fdp.Toolkit.Motion.FlightLog>();   // ⭐ CE-2515 (drone §9.6) — the drone's current flight segment (no topic: the sealed record travels)
+        world.RegisterComponent<Fdp.Toolkit.Motion.FlightSegment>();   // ⭐ CE-2515 — a sealed flight segment record (dtFlightSegment 263)
         world.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();      // ⭐ devices SD-S2c (D-106) — a remotely piloted drone's link + telemetry (its brain, brain group)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
         world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();   // ⭐ CE-3174 — the HUD's ammunition (dtWeaponAmmo)
