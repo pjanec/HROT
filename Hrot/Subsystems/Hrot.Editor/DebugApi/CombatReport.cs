@@ -56,6 +56,7 @@ namespace Hrot.Editor.DebugApi
                     // ⭐ FC-S1 (CE-4824) — the exposure windows (FC-6) and the tracking ring (FC-8): how many windows, whether the newest is open, the first's From / To (null while open), the ring's sample count and mean (mrad)
                     ["windows"] = (int)r.ExposureCount, ["windowOpen"] = r.ExposureOpen,
                     ["window1From"] = r.ExposureCount > 0 ? System.Math.Round((double)r.ExposureAt(0).From, 4) : null, ["window1To"] = r.ExposureCount > 0 && r.ExposureAt(0).To.Seconds >= 0d ? System.Math.Round((double)r.ExposureAt(0).To, 4) : null,
+                    ["window2From"] = r.ExposureCount > 1 ? System.Math.Round((double)r.ExposureAt(1).From, 4) : null, ["windowGap"] = r.ExposureCount > 1 && r.ExposureAt(0).To.Seconds >= 0d ? System.Math.Round((double)r.ExposureAt(1).From - (double)r.ExposureAt(0).To, 4) : null,   // ⭐ FC-S1 — the second window's start and the gap between the first window's end and it (s)
                     ["trackSamples"] = r.TrackCount, ["trackMeanMrad"] = System.Math.Round(r.MeanTrackMrad(), 3),
                 });
             }
