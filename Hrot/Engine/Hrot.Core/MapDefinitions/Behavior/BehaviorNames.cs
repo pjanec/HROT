@@ -422,6 +422,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// <c>BurstDiscipline</c> (the mean rounds per burst: consecutive rounds of one weapon at one figure less than <c>FireControlEvidence.BurstGapSeconds</c> apart). Both: lower is better.</summary>
         public const string TrackingError = "TrackingError";
         public const string BurstDiscipline = "BurstDiscipline";
+        /// <summary>⭐ FC-6 / FC-S1 (CE-4824) — <c>ExposureUsed</c>: how much of each CLOSED exposure window of an enemy the trainee used before hitting it (the time from the window's start to the first hit in it ÷ the window's length; a window with no hit counts 1), averaged. Lower is better.</summary>
+        public const string ExposureUsed = "ExposureUsed";
+        /// <summary>⭐ FC-9 / FC-S1 — <c>ProcedureOrder</c>: the fire-control device's procedure steps (POWER, ARM, FIRE) the trainee took in the authored order ÷ the steps he took, read from the console's recorded press counters against the sim clock. Higher is better.</summary>
+        public const string ProcedureOrder = "ProcedureOrder";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";

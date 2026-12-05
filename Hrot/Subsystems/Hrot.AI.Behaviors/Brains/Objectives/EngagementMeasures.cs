@@ -14,7 +14,7 @@ using Hrot.Map.Definitions.Behavior;
 namespace Hrot.AI.Behaviors.Brains.Objectives
 {
     /// <summary>The ENGAGEMENT indicators: the seven of marksmanship §23 EE-3, and ⭐ FC-S1's two fire-control ones (<see cref="TrackingError"/>, <see cref="BurstDiscipline"/> — the same evidence pass, <see cref="FireControlEvidence"/>).</summary>
-    public enum EngagementIndicator : byte { HitsPerEnemy, FirstRoundHitRatio, TimeToFirstHit, RoundsPerDown, TorsoHeadShare, NoShootHits, ExposureTime, TrackingError, BurstDiscipline }
+    public enum EngagementIndicator : byte { HitsPerEnemy, FirstRoundHitRatio, TimeToFirstHit, RoundsPerDown, TorsoHeadShare, NoShootHits, ExposureTime, TrackingError, BurstDiscipline, ExposureUsed }
 
     /// <summary>
     /// ⭐⭐ FC-10 (CE-4824; docs/designs/training/DESIGN_Fire_Control_Training.md §3) — what a FIRE-CONTROL device adds to <see cref="EngagementEvidence"/>: built ON it, not beside it — the same pass over the same rows and records (nothing is read twice), the accumulators for the bursts (FC-7: derived from the records, never
@@ -48,6 +48,8 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public double TimeToFirstHitSum; public int TimeToFirstHitN; public double ExposureSum;
             /// <summary>⭐ FC-7 / FC-8 (CE-4824) — the bursts fired at the enemies and the rounds in them; the tracking samples (mrad) of the enemies' rows' rings and their count.</summary>
             public int Bursts, BurstRounds, TrackN; public double TrackSumMrad;
+            /// <summary>⭐ FC-6 — the closed exposure windows of the enemies and the sum of the share of each used (hit time − start) ÷ length; no hit = 1.</summary>
+            public int WindowsN; public double WindowUsedSum;
             /// <summary>The first no-shoot figure a round hit — his row's NAME (it names the man in the verdict; the man may be gone).</summary>
             public bool HasCivilianHit; public FixedString32 FirstCivilianName;
 
@@ -59,6 +61,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public readonly float NoShootHits => CivilianHits;
             public readonly float? ExposureTime => EnemiesSeen > 0 ? (float)(ExposureSum / EnemiesSeen) : null;
             public readonly float? TrackingError => TrackN > 0 ? (float)(TrackSumMrad / TrackN) : null;
+            public readonly float? ExposureUsed => WindowsN > 0 ? (float)(WindowUsedSum / WindowsN) : null;
             public readonly float? BurstDiscipline => Bursts > 0 ? (float)BurstRounds / Bursts : null;
 
             /// <summary>The indicator's value (null = nothing measured) and how many things it is over.</summary>
@@ -74,6 +77,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     case EngagementIndicator.NoShootHits: n = CivilianHits; return NoShootHits;
                     case EngagementIndicator.TrackingError: n = TrackN; return TrackingError;
                     case EngagementIndicator.BurstDiscipline: n = Bursts; return BurstDiscipline;
+                    case EngagementIndicator.ExposureUsed: n = WindowsN; return ExposureUsed;
                     default: n = EnemiesSeen; return ExposureTime;
                 }
             }
@@ -127,6 +131,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     hits++;
                     if (double.IsNaN(firstHitAt)) firstHitAt = r.FiredAt;
                     if (r.Zone is 0 or 1) st.HeadTorsoHits++;
+                }
+                for (int w = 0; w < row.ExposureCount; w++)   // ⭐ FC-6 — each CLOSED window: how much of it was used before the first hit in it (an open one is not judged: its length is not yet known)
+                {
+                    var win = row.ExposureAt(w);
+                    if (win.To.Seconds < 0d) continue;
+                    double from = win.From, to = win.To, len = to - from, hitAt = double.NaN;
+                    for (int i = 0; i < shots.Length && double.IsNaN(hitAt); i++)
+                        if (OfFigure(in shots[i], f, row.FigureNet) && shots[i].Outcome == AimedShotOutcome.Hit && shots[i].FiredAt >= from && shots[i].FiredAt <= to) hitAt = shots[i].FiredAt;
+                    st.WindowsN++; st.WindowUsedSum += double.IsNaN(hitAt) ? 1d : len > 1e-9 ? (hitAt - from) / len : 0d;
                 }
                 for (int k = 0, n = row.TrackCount; k < n; k++) { st.TrackSumMrad += row.TrackAt(k).Mrad10 / 10.0; st.TrackN++; }   // ⭐ FC-8 — the row's ring: the tracking error while the trigger was held on him
                 if (rounds > 0) { st.EnemiesFiredAt++; if (firstHit) st.FirstRoundHits++; }
@@ -193,6 +206,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                     string who = st.HasCivilianHit && st.FirstCivilianName.ToString() is { Length: > 0 } nm ? nm : "a no-shoot figure";
                     return $"{st.CivilianHits} no-shoot hit(s): {who}";
                 case EngagementIndicator.TrackingError: return v is { } t ? $"{N(t, "0.#")} mrad mean tracking error ({n} samples while the trigger was held)" : "no tracking sampled yet";
+                case EngagementIndicator.ExposureUsed: return v is { } eu ? $"{N(eu, "0.##")} of an exposure window used before the hit (mean over {n} closed windows)" : "no exposure window closed yet";
                 case EngagementIndicator.BurstDiscipline: return v is { } bd ? $"{N(bd, "0.##")} round(s) per burst ({n} bursts)" : "no burst fired yet";
                 default: return v is { } g ? $"{N(g, "0.##")} s exposed (mean over {n}; from first seen to down or the run's end)" : "no enemy seen yet";
             }
@@ -298,5 +312,16 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         [Behavior(BehaviorNames.BurstDiscipline, Params = typeof(BurstDisciplineParamsJsonDto), Categories = BehaviorCategory.Objective)]
         [BTreeDefinition(BehaviorNames.BurstDiscipline, Curated = true, Group = "Library/Objectives", ParamsType = typeof(BurstDisciplineBlackboard))]
         public static BTreeBuilder<BurstDisciplineBlackboard, BTreeContext> BuildTree() => new BTreeBuilder<BurstDisciplineBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
+    }
+
+    public static class ExposureUsedBehavior
+    {
+        public const string Kind = BehaviorNames.ExposureUsed;
+        [StructLayout(LayoutKind.Sequential)] public struct ExposureUsedBlackboard { public EngagementHost.Block Block; }
+        [BehaviorResolver(BehaviorNames.ExposureUsed)] public static void Resolve(in ExposureUsedParamsJsonDto a, ref ExposureUsedBlackboard bb, EntityRepository w, Entity self) => bb.Block = EngagementHost.From(in a.Common, a.Target, 0.5f);
+        [SharedAiAction] public static NodeStatus Tick(ref EngagementHost.Block b, Entity self, EntityRepository world) => EngagementHost.Run(Kind, EngagementIndicator.ExposureUsed, true, ref b, self, world);
+        [Behavior(BehaviorNames.ExposureUsed, Params = typeof(ExposureUsedParamsJsonDto), Categories = BehaviorCategory.Objective)]
+        [BTreeDefinition(BehaviorNames.ExposureUsed, Curated = true, Group = "Library/Objectives", ParamsType = typeof(ExposureUsedBlackboard))]
+        public static BTreeBuilder<ExposureUsedBlackboard, BTreeContext> BuildTree() => new BTreeBuilder<ExposureUsedBlackboard, BTreeContext>().Action(bb => bb.Block, Tick);
     }
 }

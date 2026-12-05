@@ -607,4 +607,22 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("common")] public ObjectiveCommon Common;
         [JsonPropertyName("target")] public float? Target;
     }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-6): <c>ExposureUsed</c>: the mean share (0…1) of each closed exposure window of an enemy used before the first hit in it (no hit = 1); lower is better; default target 0.5. Scoped to the course run's lane.</summary>
+    [ParamsDto]
+    public struct ExposureUsedParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ExposureUsed;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
+
+    /// <summary>⭐ FC-S1 (CE-4824; FC-9): <c>ProcedureOrder</c>: the procedure steps taken in order ÷ steps taken (0…1; POWER → ARM no earlier than the self-test's end → FIRE after ARM), read from the operated console's press counters; higher is better; default target 1.</summary>
+    [ParamsDto]
+    public struct ProcedureOrderParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.ProcedureOrder;
+        [JsonPropertyName("common")] public ObjectiveCommon Common;
+        [JsonPropertyName("target")] public float? Target;
+    }
 }
