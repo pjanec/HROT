@@ -18,6 +18,20 @@ namespace Fdp.Toolkit.Combat
         public short Reserved;
     }
 
+    /// <summary>⭐ FC-6 (CE-4824) — one EXPOSURE window: the sim time the figure became visible from the firing point and when it stopped (<see cref="EngagementFigure.None"/> while it is still open).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ExposureWindow
+    {
+        public SimInstant From, To;
+    }
+
+    /// <summary>⭐ FC-6 — the row's fixed <see cref="EngagementFigure.ExposureCapacity"/> windows (unmanaged).</summary>
+    [InlineArray(EngagementFigure.ExposureCapacity)]
+    public struct ExposureWindows
+    {
+        private ExposureWindow _element;
+    }
+
     /// <summary>⭐ FC-8 — the row's fixed ring of <see cref="EngagementFigure.TrackCapacity"/> tracking samples (unmanaged).</summary>
     [InlineArray(EngagementFigure.TrackCapacity)]
     public struct TrackSamples
@@ -73,8 +87,44 @@ namespace Fdp.Toolkit.Combat
         /// <summary>⭐ FC-8 (APPENDED) — the tracking ring: the angle between the fire-control device's laid direction and this figure while its trigger was held (<see cref="TrackSample"/>). Read through <see cref="TrackCount"/> / <see cref="TrackAt"/>.</summary>
         public TrackSamples Track;
 
+        /// <summary>⭐ FC-6 — the most exposure windows a row keeps (a fleeting target's appearances; later ones are not recorded).</summary>
+        public const int ExposureCapacity = 4;
+
+        /// <summary>⭐ FC-6 (APPENDED) — how many windows <see cref="Exposure"/> holds (0…<see cref="ExposureCapacity"/>); the last may still be open.</summary>
+        public byte ExposureCount;
+        /// <summary>⭐ FC-6 (APPENDED) — the windows the figure was VISIBLE FROM THE FIRING POINT in, oldest first (<see cref="ExposureWindow"/>). For a trainee who operates a fire-control device "visible" is the line from its optic (<see cref="Engagement.SeenFromOptic"/>); otherwise his own eye (<c>SightNow</c>). <see cref="FirstSeenAt"/> is the first window's <c>From</c>.</summary>
+        public ExposureWindows Exposure;
+
         public readonly bool Seen => FirstSeenAt.Seconds >= 0d;
         public readonly bool Down => DownAt.Seconds >= 0d;
+
+        /// <summary>⭐ FC-6 — the <paramref name="i"/>-th window (0 = oldest).</summary>
+        public readonly ExposureWindow ExposureAt(int i) => Unsafe.Add(ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Unsafe.AsRef(in Exposure)), i);
+
+        /// <summary>⭐ FC-6 — is the newest window still open (the figure is visible now)?</summary>
+        public readonly bool ExposureOpen => ExposureCount > 0 && ExposureAt(ExposureCount - 1).To.Seconds < 0d;
+
+        /// <summary>⭐ FC-6 — updates the windows for this tick: <paramref name="visible"/> and none open ⇒ a new window opens at <paramref name="now"/> (while there is room); not visible and one open ⇒ it closes at <paramref name="now"/>.</summary>
+        public void UpdateExposure(bool visible, double now)
+        {
+            bool open = ExposureOpen;
+            if (visible && !open && ExposureCount < ExposureCapacity)
+            {
+                Unsafe.Add(ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Exposure), ExposureCount) = new ExposureWindow { From = (SimInstant)now, To = (SimInstant)None };
+                ExposureCount++;
+            }
+            else if (!visible && open)
+                Unsafe.Add(ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Exposure), ExposureCount - 1).To = (SimInstant)now;
+        }
+
+        /// <summary>⭐ FC-6 (B-6) — rebuilds the windows from the wire (the copy reads as the original).</summary>
+        public void SetExposure(ReadOnlySpan<double> from, ReadOnlySpan<double> to)
+        {
+            int n = Math.Min(Math.Min(from.Length, to.Length), ExposureCapacity);
+            ExposureCount = (byte)n;
+            ref var w = ref Unsafe.As<ExposureWindows, ExposureWindow>(ref Exposure);
+            for (int i = 0; i < n; i++) Unsafe.Add(ref w, i) = new ExposureWindow { From = (SimInstant)from[i], To = (SimInstant)to[i] };
+        }
 
         /// <summary>⭐ FC-8 — the samples the ring holds now (0…<see cref="TrackCapacity"/>).</summary>
         public readonly int TrackCount => Math.Min((int)TrackTotal, TrackCapacity);
@@ -142,6 +192,8 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly List<Entity> _newTrainees = new();
         private readonly HashSet<Entity> _known = new();
         private readonly Dictionary<Entity, Entity> _rowOf = new();   // ⭐ FC-8 — figure → its row, rebuilt each tick (grown, never shrunk)
+        private readonly List<Entity> _traineeConsole = new();      // ⭐ FC-6 — per trainee (the same index): the fire-control device he operates, else Null
+        private readonly List<Fdp.Toolkit.World.TraceCrossing> _crossings = new();   // ⭐ FC-6 — SightTrace's scratch
         private double _nextTrack;                                   // ⭐ FC-8 — the sim time of the next tracking sample (4 Hz)
         private EntityRepository? _queryWorld;
         private EntityQuery? _traineeQuery, _rowQuery, _consoleQuery;
@@ -163,6 +215,14 @@ namespace Fdp.Toolkit.Combat.Systems
             foreach (var trainee in _traineeQuery)
                 if (repo.IsAlive(trainee) && (!_gateOnAuthority || Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, trainee))) { _trainees.Add(trainee); _traineeSites.Add(repo.GetComponentRO<Hrot.Common.TraineeOf>(trainee).Site.NetworkId); }
             if (_trainees.Count == 0) return;
+            _traineeConsole.Clear();
+            for (int t = 0; t < _trainees.Count; t++) _traineeConsole.Add(Entity.Null);
+            if (_consoleQuery is not null)
+                foreach (var console in _consoleQuery)
+                {
+                    int t = _trainees.IndexOf(Fdp.Toolkit.Behavior.Devices.DeviceOperators.OperatorOf(repo, console));
+                    if (t >= 0) _traineeConsole[t] = console;
+                }
 
             // ── 1) who already has a row ───────────────────────────────────────────────────────────────────────────────────────────────────
             _known.Clear(); _rowOf.Clear();
@@ -199,15 +259,18 @@ namespace Fdp.Toolkit.Combat.Systems
             foreach (var rowEntity in _rowQuery)
             {
                 ref var r = ref repo.GetComponentRW<EngagementFigure>(rowEntity);
-                if (r.Figure.IsNull || !repo.IsAlive(r.Figure)) continue;   // gone: a row with no DownAt was removed, not downed
-                if (!r.Seen)
-                    for (int t = 0; t < _trainees.Count; t++)
-                        if (_traineeSites[t] == r.Site && SightNow.Sees(repo, _trainees[t], r.Figure)) { r.FirstSeenAt = (SimInstant)now; break; }
+                if (r.Figure.IsNull || !repo.IsAlive(r.Figure)) { if (r.OriginNode == 0) r.UpdateExposure(false, now); continue; }   // gone: a row with no DownAt was removed, not downed; an open window ends with the course
+                // ⭐ FC-6 — seen by a trainee of his lane: through the optic of the fire-control device he operates, else with his own eye (the ONE seam; a console figure's FirstSeenAt is its first window's From)
+                bool seen = false;
+                for (int t = 0; t < _trainees.Count && !seen; t++)
+                    if (_traineeSites[t] == r.Site) seen = _traineeConsole[t].IsNull ? SightNow.Sees(repo, _trainees[t], r.Figure) : Engagement.SeenFromOptic(repo, _traineeConsole[t], r.Figure, _crossings);
+                if (!r.Seen && seen) r.FirstSeenAt = (SimInstant)now;
                 if (!r.Down && Engagement.IsDown(repo, r.Figure))   // ⭐ FC-4 — a man: out of the fight; a vehicle: disabled (CombatLife.IsDisabled)
                 {
                     double since = repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(r.Figure) ? repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(r.Figure).StateSince : 0d;
                     r.DownAt = (SimInstant)(since > 0d && since <= now ? since : now);   // the time of the change (Health.StateSince), not of its being noticed — E-2's rule
                 }
+                if (r.OriginNode == 0) r.UpdateExposure(seen && !r.Down, now);   // ⭐ FC-6 — the windows: a figure that is down is no longer exposed
             }
 
             // ── 4) ⭐ FC-8 — the tracking ring: a held trigger on a fire-control device, sampled at 4 Hz ─────────────────────────────────────────

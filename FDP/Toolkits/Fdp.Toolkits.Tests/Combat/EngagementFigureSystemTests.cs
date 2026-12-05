@@ -268,5 +268,86 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
             Assert.Equal(64, RowOf(truck)!.Value.TrackCount);                                      // and it really ran: the ring is full
         }
+
+        // ═══ ⭐⭐ FC-6 (CE-4824; DESIGN_Fire_Control_Training §3 / §11.2 FC-Q6) — exposure windows: visible from the firing point = the optic's line, the firing vehicle's own hull ignored ═══
+
+        private CarKinem.Spatial.SpatialHashGrid _grid;
+
+        private void Grid()
+        {
+            _grid = CarKinem.Spatial.SpatialHashGrid.Create(100, 100, 20f, 1000, Fdp.Core.Collections.Allocator.Persistent, originX: -1000f, originY: -1000f);
+            _grid.Clear();
+            _w.SetSingleton(new CarKinem.Spatial.SpatialGridData { Grid = _grid });
+        }
+
+        private void Index(params Entity[] bodies)
+        {
+            _grid.Clear();
+            foreach (var e in bodies) _grid.Add(e, new System.Numerics.Vector2(_w.GetComponentRO<SimTransform>(e).Position.X, _w.GetComponentRO<SimTransform>(e).Position.Y));
+            _w.SetSingleton(new CarKinem.Spatial.SpatialGridData { Grid = _grid });
+        }
+
+        /// <summary>
+        /// ⭐ FC-6 — the line from the console's optic to the figure's plane centre, with the firing vehicle's OWN hull ignored. Derived: the trainee sits in a 2.4 m tall hull (radius 3 m) at the origin carrying the console at his eye (1.7 m, inside the hull's height); a truck stands 40 m BEHIND the hull
+        /// with nothing between: the line leaves through the hull's own circle ⇒ it is visible (a gun on a hull must not "not see" behind itself); with ANOTHER body 20 m behind, in the line, it is not. The windows follow: opens when visible (FirstSeenAt = its From), closes when the wall appears, a second opens
+        /// when it goes — two windows; 🔴 Red-proof (compiles): the trace's source passed as <c>Entity.Null</c> (nothing ignored) ⇒ the hull blocks its own gun ⇒ no window ⇒ red.
+        /// </summary>
+        [Fact]
+        public void FC6_AnOpticSeesBehindItsOwnHull_AnotherBodyBlocks_AndTheWindowsOpenAndClose()
+        {
+            Grid();
+            try
+            {
+                var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+                var hull = Vehicle(Vector3.Zero, site: 0, height: 2.4f, name: "Own hull");
+                var console = Console(trainee, Vector3.Zero, trigger: 0, Vector3.UnitX);
+                _w.AddComponent(trainee, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = hull, Seat = 3 });
+                var target = Vehicle(new Vector3(-40f, 0f, 0f), height: 2.4f, name: "Truck behind");
+                var wall = Vehicle(new Vector3(-20f, 0f, 0f), site: 0, height: 2.4f, name: "Wall");
+                var scratch = new System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing>();
+                Index(hull, target);
+                Assert.True(Engagement.SeenFromOptic(_w, console, target, scratch));                  // behind its own hull, nothing else between: visible
+                Index(hull, target, wall);
+                Assert.False(Engagement.SeenFromOptic(_w, console, target, scratch));                 // a body in the line: not
+                Index(hull, target);
+                for (int i = 0; i < 3; i++) Step();
+                var r1 = RowOf(target)!.Value;
+                Assert.Equal(1, r1.ExposureCount); Assert.True(r1.ExposureOpen);
+                Assert.Equal((double)r1.ExposureAt(0).From, (double)r1.FirstSeenAt);                   // FirstSeenAt = the first window's From
+                Index(hull, target, wall); Step();
+                var r2 = RowOf(target)!.Value;
+                Assert.False(r2.ExposureOpen); Assert.Equal(1, r2.ExposureCount);
+                Assert.Equal(_now, (double)r2.ExposureAt(0).To, 6);                                    // closed on the tick the wall came
+                Index(hull, target); Step(); Step();
+                var r3 = RowOf(target)!.Value;
+                Assert.Equal(2, r3.ExposureCount); Assert.True(r3.ExposureOpen);                      // a second appearance: a second window
+                Assert.Equal((double)r1.FirstSeenAt, (double)r3.FirstSeenAt);                          // FirstSeenAt never moves
+            }
+            finally { _grid.Dispose(); }
+        }
+
+        /// <summary>⭐ FC-6 — a row keeps at most 4 windows (the 5th appearance is not recorded, the 4th still closes); a figure that goes DOWN closes its open window and opens none; a figure removed with the course closes it too.</summary>
+        [Fact]
+        public void FC6_AtMostFourWindows_DownAndRemovalCloseTheOpenOne()
+        {
+            var row = new EngagementFigure();
+            double t = 1d;
+            for (int k = 0; k < 6; k++) { row.UpdateExposure(true, t); t += 1d; row.UpdateExposure(false, t); t += 1d; }
+            Assert.Equal(4, row.ExposureCount);
+            Assert.Equal((1d, 2d), ((double)row.ExposureAt(0).From, (double)row.ExposureAt(0).To));
+            Assert.Equal((7d, 8d), ((double)row.ExposureAt(3).From, (double)row.ExposureAt(3).To));
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.MobilityKill>()) _w.RegisterComponent<Fdp.Toolkit.Combat.Components.MobilityKill>();
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true, name: "Trainee");
+            var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1"); _w.AddComponent(truck, new Fdp.Toolkit.Combat.Components.MobilityKill { BelowFraction = 0.6f });
+            var other = Vehicle(new Vector3(30f, 9f, 0f), name: "Truck 2");
+            Step(); Step();                                                                         // no sight model: seen from the first tick ⇒ open
+            Assert.True(RowOf(truck)!.Value.ExposureOpen && RowOf(other)!.Value.ExposureOpen);
+            _w.SetComponent(truck, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 350f }); Step();   // disabled
+            Assert.False(RowOf(truck)!.Value.ExposureOpen); Assert.Equal(1, RowOf(truck)!.Value.ExposureCount);
+            for (int i = 0; i < 3; i++) Step();
+            Assert.Equal(1, RowOf(truck)!.Value.ExposureCount);                                      // down: none opens again
+            _w.DestroyEntity(other); Step();                                                         // removed with the course
+            Assert.False(RowOf(other)!.Value.ExposureOpen);
+        }
 }
 }

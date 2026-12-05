@@ -72,6 +72,19 @@ namespace Fdp.Toolkit.Combat
             return !(world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e));
         }
 
+        /// <summary>
+        /// ⭐ FC-6 (CE-4824; DESIGN_Fire_Control_Training §3 / §11.2 FC-Q6, approved) — is <paramref name="figure"/> VISIBLE FROM THE FIRING POINT: the line from the fire-control device's OPTIC (<c>DevicePoses.TryWorld</c>, D-171) to the figure's plane centre
+        /// (<see cref="FigurePlane.TorsoCentre"/>) meets the figure first, or nothing at all (<c>SightTrace.Trace</c>, the one trace the weapon's ranging uses). The trace IGNORES the firing vehicle's own hull and everything mounted on or riding it
+        /// (<c>SightTrace</c>'s own rule: the console's host chain and what rides it are never met) — a gun on a hull must not "not see" behind itself. ⛔ Not the man's eye (<c>SightNow</c>: measured by <c>fc-sight-record</c> not to follow the console's sight) and no
+        /// field-of-view cone: the lay does not decide whether a target is exposed, the terrain and the bodies between do. <paramref name="crossings"/> is the caller's scratch (0 B).
+        /// </summary>
+        public static bool SeenFromOptic(EntityRepository world, Entity console, Entity figure, List<Fdp.Toolkit.World.TraceCrossing> crossings)
+        {
+            if (!Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, console, out var from, out _) || !FigurePlane.TorsoCentre(world, figure, out var to)) return false;
+            if (!Fdp.Toolkit.Behavior.Devices.SightTrace.Trace(world, Fdp.Toolkit.World.WorldQuery.Of(world), console, from, to, crossings, out _, out var met, out _)) return true;   // nothing on the way: clear
+            return met == figure;   // the figure itself ends the line; terrain (a null entity) or another body does not
+        }
+
         /// <summary>⭐ FC-4 — has the figure stopped being a fighter: a man ⇒ no longer in the fight (<c>Injury</c>); a vehicle ⇒ DISABLED (<see cref="CombatLife.IsDisabled"/>: destroyed, a mobility kill, a firepower kill). The ONE "down" test of the row writer.</summary>
         public static bool IsDown(EntityRepository world, Entity figure)
             => IsVehicleFigure(world, figure) ? CombatLife.IsDisabled(world, figure) : !Injury.IsInTheFight(world, figure);

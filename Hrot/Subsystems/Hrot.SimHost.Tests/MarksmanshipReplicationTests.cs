@@ -200,6 +200,7 @@ namespace Hrot.SimHost.Tests
             var (muscle, _, _, figure, _) = Node();
             var row = new EngagementFigure { Figure = figure, Name = new FixedString32("Truck 1"), Site = 7, FirstSeenAt = (SimInstant)22.1, DownAt = (SimInstant)EngagementFigure.None };
             for (int i = 0; i < 70; i++) row.AddTrack(30d + i * 0.25, 10f + i * 0.5f);   // sample i = 10 + 0.5 i mrad at 30 + 0.25 i s
+            row.UpdateExposure(true, 30d); row.UpdateExposure(false, 35d); row.UpdateExposure(true, 40d);   // FC-6: a closed window and an open one
             var (brain, map, _, _, _) = Node();
             using (muscle) using (brain)
             {
@@ -212,6 +213,7 @@ namespace Hrot.SimHost.Tests
                 for (int i = 0; i < 64; i++) Assert.Equal((row.TrackAt(i).At, row.TrackAt(i).Mrad10), (got.TrackAt(i).At, got.TrackAt(i).Mrad10));
                 Assert.Equal(10f + 6 * 0.5f, got.TrackAt(0).Mrad10 / 10f, 1);                // the oldest retained is sample 6: 13.0 mrad
                 Assert.Equal(row.MeanTrackMrad(), got.MeanTrackMrad(), 3);
+                Assert.Equal((2, true, 30d, 35d, 40d), (got.ExposureCount, got.ExposureOpen, (double)got.ExposureAt(0).From, (double)got.ExposureAt(0).To, (double)got.ExposureAt(1).From));   // FC-6: the windows too, the open one still open
 
                 var rg = new EngagementFigureRowEgressTranslator(null, Muscle);
                 var rowE = muscle.CreateEntity(); muscle.AddComponent(rowE, row);
@@ -219,6 +221,8 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(1L, rg.SentSampleCount);                                       // once, and nothing while it stands still
                 muscle.GetComponentRW<EngagementFigure>(rowE).AddTrack(48d, 12f); rg.ScanAndPublish(muscle);
                 Assert.Equal(2L, rg.SentSampleCount);                                       // a new sample is a change
+                muscle.GetComponentRW<EngagementFigure>(rowE).UpdateExposure(false, 49d); rg.ScanAndPublish(muscle);
+                Assert.Equal(3L, rg.SentSampleCount);                                       // FC-6: a window closing is a change too
             }
         }
 }
