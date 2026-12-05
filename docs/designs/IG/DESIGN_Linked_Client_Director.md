@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (§5 stills through the linked client, BUILT — CE-11090; §5a-2 the film path waits on SeekPending — CE-11091)
+updated: 2026-12-05 (§5 stills through the linked client, BUILT — CE-11090; §5a-2 the film path waits on SeekPending — CE-11091; §5a-3 the editor host's playhead — CE-11092)
 build-state: BUILDING — CE-11018 BUILT (§3a); CE-11019, CE-11022, CE-11023, CE-11024, CE-11025 in backend's batch (STATUS_Backend_Linked_Client.md)
 current-answer: §2 the diagrams, §3 the items H-1 … H-8 with their CE ids, §4 the decisions (leans; the questions are Q113)
 stale-below: nothing
@@ -445,6 +445,18 @@ capture-now during `ua-tank-ammo`, and the take `ig-director-check`'s still keys
 | the rebase | `SeekSource` / `ResumePlaying(t0)`: pending ⇒ `BeginSeekWait`; the rebase (`_issued = _retiredSeen = round(Rel/step)`, `_clock.Start`, `_nextFrameAt = Rel`) runs on the first frame the seek has landed (`RebaseOnSource`). `AdvanceSegments` and the loop-shot return from the tick while a cut's seek is in flight |
 | the "ended" judgement | after the owed `StepOnce`, a pending host defers `Rel <= _seekStepFrom` (⇒ "the source ends") until the step's seek has landed |
 | the cap | pending longer than `SeekLandSeconds` (5 s wall) or `SeekLandFrames` (= `DirectorStills.WaitFrames`, 600) fails the item: *"the source's seek did not land in 5 s / 600 frames"* in the report, never waits for ever |
+
+#### 5a-3. ✅ As built — CE-11092 (unreal-ig, `2026-12-05`) — the editor host's playhead; landing = the master's round, not a tolerance
+
+Unreal's live rerun: every film from the editor's review still ended after ONE step. Cause: in review the world shows only RECORDED frames (~1/18 s apart; the master lands a seek ON a frame), so `StepBy` = `Seek(world time + 1/60)` landed on the same frame — `SimTime` never moved — and `SeekPending` by `|SimTime − target| ≤ 0.05` was already false for a 1/60 step (the §5a-2 wait never began). ⛔ **SUPERSEDED: ST-4's "pending until the world is within 0.05 s of the target".**
+
+| what | as built (`EditorDirectorHost`, the Replay Browser host's shape) |
+|---|---|
+| playhead | `Seek(t)` sets it; in review `SimTime` = the playhead and `StepBy(s)` = `Seek(playhead + s)` — from itself, never from the world's landed time. Dropped when the host leaves review (`CanSeek` false): a live run is unchanged |
+| landing | `SeekPending` = the master has not COMPLETED the round for this request id: read off the cluster view's op-outcome ring (`ClusterView.OutcomeOf`, via the core's `UiCache.View` — the same reader the unsaved check uses; folded every frame, so a one-frame `ClusterOpCompletedEvent` is not missed). `Rejected` ends the wait and drops the playhead (the runner sees an unmoved source). Fallback: 5 s wall. A host built without a reader keeps the 0.05 s tolerance (tests) |
+| the end | the master clamps a target past the last frame to it: a LANDED seek whose world is more than `EndGapSeconds` (0.2 s) behind the playhead ⇒ the recording ended ⇒ `SimTime` = the world's, so the runner's "did not move ⇒ the source ends" fires (≤ 0.2 s after the real end). 0.2 = ~3.5 recorded frames: a live gap is < 1 frame |
+
+Rails: `TheDirectorsStopIsTheOneIdleIntentTests.CE11092_…` (3: 60 steps each exact over a 1/18 s grid landing 0/2/5 frames late; past the end + a refused seek; not in review). No runner-level rail: `DirectorRunnerTests`' `LandingEditor` is the runner's side (CE-11091); a film over the real host would need the whole pack fixture.
 
 Not changed: `TickResolving`'s own seek-and-wait (a fixed frame wait, not a `Rel` read). Rails: `DirectorRunnerTests.CE11091_…` (3: a take on a source landing 0/1/3/7 frames late films every frame to its end at its planned second; a seek that never lands fails with its reason; the stills of a take carry each its own moment); the CE-11090 rails and every existing fake are the non-pending control.
 

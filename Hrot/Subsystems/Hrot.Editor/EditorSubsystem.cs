@@ -1867,6 +1867,7 @@ namespace Hrot.Editor
                     // ⭐ CE-11090 (ST-4) — the director's host seeks exactly when the event timeline's cursor does (Review / Replay, through the ONE time facade; MarksCursor is that
                     //   cursor, built below) — and not while a verify run holds the director (its look-back drives review itself)
                     canSeek: () => MarksCursor?.CanSeek ?? false,
+                    seekOutcome: id => _orchestratorCore?.UiCache.View.OutcomeOf(id),   // ⭐ CE-11092 — a seek has landed when the master's round COMPLETED (the cluster view's outcome ring, folded every frame — a one-frame event is not missed)
                     verifyRunning: () => _directorPack?.Runner is { Busy: true, Request.Mode: Hrot.UI.Common.Map3D.Director.DirectorMode.Plan });
                 // ⭐ CE-1303 P1 (§11j) — the film director is ONE pack (Hrot.Presentation); the editor contributes its host, the verifier
                 //   (CE-4061: the runner's one extension seam — CE-4042: late-bound to the debug service 8b builds below) and the Verify tab
