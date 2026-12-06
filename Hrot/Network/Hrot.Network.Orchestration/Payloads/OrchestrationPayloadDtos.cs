@@ -183,15 +183,24 @@ public record ManageEpisodePayloadDto(
     // ⭐ CE-4766 (§42 EP-21) — a STOP that closes and judges but removes nothing; absent from an older sender ⇒ false
     [property: JsonPropertyName("Keep")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    bool           Keep = false
+    bool           Keep = false,
+
+    // ⭐ CE-2515 B (drone §9.9 DB-2) — the draw a REPEATED course episode starts with; absent from an older sender ⇒ the fresh draw
+    [property: JsonPropertyName("DrawVariant")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int?           DrawVariant = null,
+
+    [property: JsonPropertyName("DrawSalt")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    Guid?          DrawSalt = null
 )
 {
     public static ManageEpisodePayloadDto From(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec s) =>
-        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep);
+        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep, s.Draw?.Variant, s.Draw?.Salt);
 
     /// <summary>The ONE conversion to <c>EpisodeSpec</c>.</summary>
     public Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec ToSpec() =>
-        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep);
+        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep, DrawSalt is { } salt ? new Fdp.Toolkit.Orchestration.Handlers.EpisodeDraw(DrawVariant ?? 0, salt) : null);
 };
 
 /// <summary>Payload DTO for <c>ClusterOpType.ExportArchive</c> / <c>ImportArchive</c> DDS requests.</summary>
@@ -516,15 +525,24 @@ public record NodeEpisodePayloadDto(
     // ⭐ CE-4766 (§42 EP-21) — a STOP that closes and judges but removes nothing; absent from an older sender ⇒ false
     [property: JsonPropertyName("Keep")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    bool           Keep = false
+    bool           Keep = false,
+
+    // ⭐ CE-2515 B (drone §9.9 DB-2) — the draw a REPEATED course episode starts with; absent from an older sender ⇒ the fresh draw
+    [property: JsonPropertyName("DrawVariant")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int?           DrawVariant = null,
+
+    [property: JsonPropertyName("DrawSalt")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    Guid?          DrawSalt = null
 )
 {
     public static NodeEpisodePayloadDto From(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec s) =>
-        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep);
+        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep, s.Draw?.Variant, s.Draw?.Salt);
 
     /// <summary>The ONE conversion to <c>EpisodeSpec</c>.</summary>
     public Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec ToSpec() =>
-        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep);
+        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep, DrawSalt is { } salt ? new Fdp.Toolkit.Orchestration.Handlers.EpisodeDraw(DrawVariant ?? 0, salt) : null);
 };
 
 /// <summary>Node-level prefetch payload DTO for <c>PrefetchFiles</c>.</summary>

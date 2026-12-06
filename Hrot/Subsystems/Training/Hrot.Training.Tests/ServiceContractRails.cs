@@ -280,6 +280,14 @@ public class ServiceContractRails
             // ⭐ CE-4744 B-6 — the optional JoinedAtSimTime round-trips, and a draft written WITHOUT it (an older client) reads it as null
             Assert.Null(d2.JoinedAtSimTime);
             Assert.Equal(14.25, TrainingJson.Deserialize<AttemptDraft>(TrainingJson.Serialize(draft with { JoinedAtSimTime = 14.25 }))!.JoinedAtSimTime);
+            // ⭐ CE-2515 B (drone §9.9 DB-6) — a stamp written BEFORE the draw was kept reads Variant / Salt null (additive JSON), and one with them reads them back
+            var withDraw = Assert.IsType<EpisodeRunStamp>(d2.Run) with { Variant = 7, DrawSeed = Guid.Parse("5a170000-0000-4000-8000-000000000042") };
+            var drawBack = TrainingJson.Deserialize<AttemptDraft>(TrainingJson.Serialize(draft with { Run = withDraw }))!.Run as EpisodeRunStamp;
+            Assert.Equal((7, withDraw.DrawSeed), (drawBack!.Variant, drawBack.DrawSeed));
+            var old = System.Text.Json.Nodes.JsonNode.Parse(TrainingJson.Serialize(draft with { Run = withDraw }))!.AsObject();
+            old["run"]!.AsObject().Remove("variant"); old["run"]!.AsObject().Remove("drawSeed");
+            var oldBack = TrainingJson.Deserialize<AttemptDraft>(old.ToJsonString())!.Run as EpisodeRunStamp;
+            Assert.Null(oldBack!.Variant); Assert.Null(oldBack.DrawSeed);
             // ⭐ CE-2514 (DT4-5) — the optional Input round-trips; a draft without it (an older client) reads ""
             Assert.Equal("", d2.Input);
             Assert.Equal("keyboard", TrainingJson.Deserialize<AttemptDraft>(TrainingJson.Serialize(draft with { Input = "keyboard" }))!.Input);

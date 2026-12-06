@@ -322,6 +322,7 @@ namespace Hrot.Training.Station
         public string? Choose(StepRef step)
         {
             if (State != TrainingFlowState.Choosing) return $"the station is {State}";
+            if (_repeatDraw is not null && _repeatStep != step) _repeatDraw = null;   // ⭐ CE-2515 B — a repeated draw belongs to the step it came from
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
             if (_env.Host()?.Store.Plan(step.Plan) is { Ok: true, Value.Guided: true })
                 return Call(service.GetOfferAsync(_session, null!), r =>

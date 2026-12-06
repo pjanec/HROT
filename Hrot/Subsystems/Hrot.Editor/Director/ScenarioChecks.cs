@@ -794,7 +794,7 @@ namespace Hrot.Editor.Director
             return new ReplicaAction { Id = id, Press = press, Axes = axes, For = forS, Drop = drop, Heartbeat = heartbeat };
         }
 
-        private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "logOut" };
+        private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "repeatSame", "logOut" };   // ⭐ CE-2515 B: repeatSame = the debrief's "Repeat — same"
 
         /// <summary>⭐ CE-4723 part 1 (TG-1) — <c>training: {checkIn: {...}}</c> · <c>{checkOut: "&lt;row name&gt;", reason?}</c>; the station-flow rows are a named problem.</summary>
         private static TrainingAction? TrainingActionOf(JsonObject a, string where, List<string> problems)
@@ -1054,7 +1054,7 @@ namespace Hrot.Editor.Director
 
             string? kind = null; string? mid = null, pin = null, step = null;
             int verbs = (t["login"] is null ? 0 : 1) + (t["choose"] is null ? 0 : 1) + FlowVerbs.Count(v => t[v] is not null);
-            if (verbs != 1) { problems.Add($"{where}: a station-flow row has exactly one of login, choose, start, back, giveUp, closeDebrief, logOut"); return null; }
+            if (verbs != 1) { problems.Add($"{where}: a station-flow row has exactly one of login, choose, start, back, giveUp, closeDebrief, repeatSame, logOut"); return null; }
             foreach (var (k, _) in t) if (!(k is "login" or "choose" or "station" || FlowVerbs.Contains(k))) problems.Add($"{where}: training: unknown key '{k}'");
             if (t["login"] is { } ln)
             {

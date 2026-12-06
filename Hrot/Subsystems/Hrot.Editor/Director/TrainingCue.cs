@@ -81,7 +81,7 @@ namespace Hrot.Editor.Director
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
             "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).pairing", "flow(<n>).episode(<i>).phase",
-            "flow(<n>).runId", "flow(<n>).episode(<i>).entities",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
+            "flow(<n>).runId", "flow(<n>).episode(<i>).entities", "flow(<n>).episode(<i>).faults", "flow(<n>).episode(<i>).faultsSameAs(<j>)",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -123,11 +123,14 @@ namespace Hrot.Editor.Director
             ("ruleCur", new Regex(@"^rule\((?<a>[^()]+)\)\.cur$", RegexOptions.Compiled)),
             ("ruleState", new Regex(@"^rule\((?<a>[^()]+)\)\.state$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
-            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
+            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|drawSeed|drawVariant|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
             ("flowEpisodePhase", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.phase$", RegexOptions.Compiled)),
             ("flowRun", new Regex(@"^flow\((?<a>\d+)\)\.runId$", RegexOptions.Compiled)),
             ("flowEpisodeEntities", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.entities$", RegexOptions.Compiled)),
             ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
+            // ⭐ CE-2515 B (drone §9.9, SUCCESS ④) — what the run SAW of an episode's malfunctions (EpisodeFaultLog: the drone dies with its episode): `kind@delay;…` after take-off, and whether two episodes' lists agree (kinds + delays ± 0.05 s)
+            ("flowEpisodeFaults", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.faults$", RegexOptions.Compiled)),
+            ("flowEpisodeFaultsSame", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.faultsSameAs\((?<c>\d+)\)$", RegexOptions.Compiled)),
             ("flowPairing", new Regex(@"^flow\((?<a>\d+)\)\.pairing$", RegexOptions.Compiled)),   // ⭐ CE-2522 (stations §24 PK-1e) — his drone station's pairing line, read from the world
             // ⭐ backend (CE-4732 / CE-4733 scenarios) — a SCRIPTED `deploy` row's request, read from the station's seat: where its deploy client stands (choosing · requesting · takingControl · playing …) and the server's refusal sentence (its code first, e.g. "NoCheckIn: …"); null while none
             ("deployState", new Regex(@"^deploy\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
@@ -221,6 +224,8 @@ namespace Hrot.Editor.Director
                     }
                     return p.Arg3 switch
                     {
+                        "drawSeed" => at.Run is EpisodeRunStamp { DrawSeed: { } seed } ? JsonValue.Create(seed.ToString("D")) : null,   // ⭐ CE-2515 B — the draw the episode attempt RAN (null on a scenario run / a record from before)
+                        "drawVariant" => at.Run is EpisodeRunStamp { Variant: { } dv } ? JsonValue.Create(dv) : null,
                         "joinedAt" => at.JoinedAtSimTime is { } ja ? JsonValue.Create(Math.Round(ja, 4)) : null,
                         "runId" => JsonValue.Create(at.Run.RunId),
                         "runKey" => JsonValue.Create(at.RunKey),

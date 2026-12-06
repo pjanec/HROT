@@ -26,6 +26,12 @@ namespace Fdp.Toolkit.Scenario
         /// <summary>The macro's path under <c>macros/</c> (<c>"test/fire-team"</c>) — the file is <c>macros/&lt;path&gt;/scenario.json</c>.</summary>
         public string Macro { get; init; } = string.Empty;
 
+        /// <summary>⭐ CE-2515 B (drone §9.9 DB-2) — an episode that REPEATS another's random draw: the salt every Pick / <c>$between</c> in this instance's expansion uses INSTEAD of the instance GUID (which stays the identity, SR-167). Null ⇒ the instance GUID. Never saved into a scenario (an episode instance is transient).</summary>
+        public Guid? DrawSalt { get; init; }
+
+        /// <summary>⭐ CE-2515 B — the variant the draw is made under INSTEAD of the host's. Null ⇒ the host scenario's.</summary>
+        public int? DrawVariant { get; init; }
+
         /// <summary>The instance's args: a JSON OBJECT (<c>"{}"</c> = none), overlaid key by key on the macro header's param defaults (SR-28).</summary>
         public string ArgsJson { get; init; } = "{}";
     }

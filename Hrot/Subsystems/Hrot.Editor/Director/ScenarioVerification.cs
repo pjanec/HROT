@@ -1010,6 +1010,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4723 — what the run's training do-rows were answered (by row name).</summary>
         public TrainingAnswers TrainingAnswers { get; } = new();
 
+        /// <summary>⭐ CE-2515 B — what the run saw of each course episode's malfunctions (fed every frame by <see cref="Observe(double)"/>).</summary>
+        public EpisodeFaultLog Faults { get; } = new();
+
         /// <summary>⭐ CE-4723 (TG-3) — the cue's path, read through the run's training service (never the files), compared by <c>op</c> / <c>value</c>.</summary>
         private bool TrainingHolds(CheckCue c)
         {
@@ -1017,6 +1020,10 @@ namespace Hrot.Editor.Director
             var parsed = TrainingPath.Parse(c.Path);
             if (parsed.Ok && parsed.Kind.StartsWith("episode", StringComparison.Ordinal))   // ⭐ CE-4767 (§18 ED-3) — read from the WORLD, not the training service
                 return _w.World is { } ew && Compare(EpisodeCue.Read(ew, EpisodeAction.EpisodeIdOf(_checks.Scenario, parsed.Arg1), parsed.Kind), c.Op, c.Value);
+            if (parsed.Ok && parsed.Kind == "flowEpisodeFaults")   // ⭐ CE-2515 B — what the run saw of the n-th episode's malfunctions (the drone is gone with its episode; the log is not)
+                return int.TryParse(parsed.Arg2, out int fi) && Faults.Faults(fi) is { } fs && Compare(System.Text.Json.Nodes.JsonValue.Create(fs), c.Op, c.Value);
+            if (parsed.Ok && parsed.Kind == "flowEpisodeFaultsSame")
+                return int.TryParse(parsed.Arg2, out int si) && int.TryParse(parsed.Arg3, out int sj) && Compare(System.Text.Json.Nodes.JsonValue.Create(Faults.Same(si, sj)), c.Op, c.Value);
             if (parsed.Ok && parsed.Kind == "flowEpisodeEntities")   // ⭐ CE-6510 (§47) — the n-th attempt's course entities still in the WORLD (the flow's own list says WHICH episode)
             {
                 var eps = _w.TrainingSeats?.ExistingFlow(int.TryParse(parsed.Arg1, out int fn) ? fn : -1)?.Episodes;
@@ -1774,6 +1781,7 @@ namespace Hrot.Editor.Director
                 var clock = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw);
                 clock.Advance(iw, this);   // ⭐ a no-op where the world's device tick advances it; the advancer where the devices tick on another node (a cluster run)
             }
+            if ((_w.SimWorld ?? _w.World) is { } faultWorld) _book.Faults.Observe(faultWorld);   // ⭐ CE-2515 B — every frame (the cue reads what the run saw of each episode's malfunctions)
             _frame++;
             LandFrameRelativeActions(rel);
             bool paused = _pauseLeft > 0 && PauseHeld;   // ⭐ CE-3536 — a live host counts paused frames only once its clock really stands
@@ -1961,7 +1969,7 @@ namespace Hrot.Editor.Director
                 if (a.Name != null) _book.Record(a.Name, rel);
                 return;
             }
-            if (tr.Kind is "login" or "logOut" or "choose" or "start" or "back" or "giveUp" or "closeDebrief" or "bind")
+            if (tr.Kind is "login" or "logOut" or "choose" or "start" or "back" or "giveUp" or "closeDebrief" or "repeatSame" or "bind")
             {
                 // ⭐ CE-4726c (§34 FC-2) — a station-flow row: the SAME call a screen button makes (D-1), never the service
                 if (_w.TrainingSeats is not { } seats) { ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind}: this host has no training seats"); return; }
@@ -1985,6 +1993,7 @@ namespace Hrot.Editor.Director
                             "start" => flow.Start(),
                             "back" => flow.Back(),
                             "giveUp" => flow.GiveUp(),
+                            "repeatSame" => flow.RepeatSame(),   // ⭐ CE-2515 B (drone §9.9 DB-5) — the debrief's "Repeat — same": the same call its button makes
                             _ => flow.CloseDebrief(),
                         };
                     }

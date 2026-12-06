@@ -167,7 +167,7 @@ namespace Hrot.Common.Macros
                 : EntityGuidDerivation.Derive(Guid.Empty, "instance:" + instanceId);   // a transient instance (SR-167's runtime case is S3b)
             var anchor = repo.HasComponent<SimTransform>(e) ? repo.GetComponentRO<SimTransform>(e) : default;
 
-            var result = _expander.Expand(mi, instanceId, guid, _localNode, anchor, Fdp.Toolkit.Scenario.LiveRefScope.Of(repo), _idAllocator, VariantOf(repo), EpisodeOf(repo, e));
+            var result = _expander.Expand(mi, instanceId, guid, _localNode, anchor, Fdp.Toolkit.Scenario.LiveRefScope.Of(repo), _idAllocator, mi.DrawVariant ?? VariantOf(repo), EpisodeOf(repo, e), mi.DrawSalt);
             if (!result.Ok)
             {
                 FdpLog<MacroExpansionSystem>.Error($"[Macros] instance #{instanceId} '{mi.Macro}' failed: {result.Failure}");
@@ -367,7 +367,7 @@ namespace Hrot.Common.Macros
             Guid guid = repo.IsComponentTypeRegistered<EntityGuid>() && repo.HasComponent<EntityGuid>(e) ? repo.GetComponentRO<EntityGuid>(e).Value
                       : EntityGuidDerivation.Derive(Guid.Empty, "instance:" + instanceId);
             var scope = Fdp.Toolkit.Scenario.LiveRefScope.Of(repo);
-            var now = _expander!.Expand(mi, instanceId, guid, _localNode, anchor, scope, _idAllocator, VariantOf(repo), EpisodeOf(repo, e));
+            var now = _expander!.Expand(mi, instanceId, guid, _localNode, anchor, scope, _idAllocator, mi.DrawVariant ?? VariantOf(repo), EpisodeOf(repo, e), mi.DrawSalt);
             if (!now.Ok)
             {
                 FdpLog<MacroExpansionSystem>.Error($"[Macros] instance #{instanceId} re-expansion of '{mi.Macro}' failed: {now.Failure} — its entities are left as they were");
@@ -447,7 +447,7 @@ namespace Hrot.Common.Macros
             var anchor = target.Anchor;
             var mi = target.Instance;
             var now = new MacroExpander.Result(children, null);
-            var before = _expander!.Expand(with.Instance, instanceId, guid, _localNode, with.Anchor, scope, new Hrot.Core.Network.SequentialIdAllocator(), VariantOf(repo), EpisodeOf(repo, e));
+            var before = _expander!.Expand(with.Instance, instanceId, guid, _localNode, with.Anchor, scope, new Hrot.Core.Network.SequentialIdAllocator(), with.Instance.DrawVariant ?? VariantOf(repo), EpisodeOf(repo, e), with.Instance.DrawSalt);
             var madeBefore = new HashSet<Guid>();
             var beforeByGuid = new Dictionary<Guid, EntityCreationRequest>();
             foreach (var c in before.Children) { madeBefore.Add(GuidOf(c)); beforeByGuid[GuidOf(c)] = c; }

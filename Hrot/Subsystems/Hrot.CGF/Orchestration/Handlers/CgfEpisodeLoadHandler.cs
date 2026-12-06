@@ -151,10 +151,12 @@ namespace Hrot.CGF.Orchestration.Handlers
                 return Task.FromResult<object?>(null);
             }
 
-            var guid = EntityGuidDerivation.Derive((Guid)spec.EpisodeId, "episode-course:" + spec.Course);
+            var guid = EpisodeCourseIdentity.InstanceGuid((Guid)spec.EpisodeId, spec.Course!);
+            // ⭐ CE-2515 B (drone §9.9 DB-2) — the DRAW: the salt is the instance GUID unless the start repeats an earlier draw; the variant is the host's unless it does. The instance carries it ALWAYS, so a kit it inserts draws from it too.
+            Guid drawSalt = spec.Draw?.Salt ?? guid; int? drawVariant = spec.Draw is { Variant: >= 0 } d ? d.Variant : null;
             _pendingRequests = new[]
             {
-                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId, SiteNetworkId = siteNetworkId, StartedAt = Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(_world) }),   // ⭐ CE-4776 (§43 OS-1) — the site travels on the tag
+                MacroInstanceRequest.Build(spec.Course!, position, new Bearing(headingDeg), spec.ArgsJson ?? "{}", guid, new EpisodeTag { EpisodeId = spec.EpisodeId, SiteNetworkId = siteNetworkId, StartedAt = Hrot.AI.Behaviors.Brains.Objectives.ObjectiveHost.Now(_world), DrawSalt = drawSalt, DrawVariant = drawVariant ?? -1 }, drawSalt, drawVariant),   // ⭐ CE-4776 (§43 OS-1) — the site travels on the tag
             };
             _pendingIsParticipating = true;
             return Task.FromResult<object?>(null);

@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: the drone course WITH FAULTS (plan step D-2) through the self-training screens, twice: the first draws two of five drone faults at delays between 5 and 20 s after take-off; the debrief's Repeat - same starts the SECOND with the first's recorded draw (CE-2515 B, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c section 9.9). Judge: the same malfunction KINDS start on the drone in both episodes, each at the same delay after take-off within 0.25 s (the sim step is dynamic); both attempts are recorded with a draw. Fail: other kinds, other delays, or no faults at all. Check: scripts/scenario-regression.sh dt-repeat-same"
+  },
+  "entities": {}
+}

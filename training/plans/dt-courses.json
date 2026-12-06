@@ -30,6 +30,19 @@
           "unlock": {
             "always": true
           }
+        },
+        {
+          "id": "D-2",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/basic-route-faults-course",
+            "host": "training/drone/dt-repeat-same-host",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
         }
       ]
     }

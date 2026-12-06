@@ -15,7 +15,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
     /// </summary>
     public static class MacroInstanceRequest
     {
-        public static EntityCreationRequest Build(string macro, WorldPoint at, Bearing heading, string argsJson, Guid instanceGuid, EpisodeTag? episode)
+        public static EntityCreationRequest Build(string macro, WorldPoint at, Bearing heading, string argsJson, Guid instanceGuid, EpisodeTag? episode, Guid? drawSalt = null, int? drawVariant = null)
         {
             var rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.WithHeadingDeg(System.Numerics.Quaternion.Identity, heading.Degrees);
             var initial = new List<object>
@@ -23,7 +23,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                 new SimTransform { Position = at, Rotation = rotation },
                 new EntityInfo { Name = macro.Length > 60 ? macro.Substring(0, 60) : macro },
                 new EntityGuid(instanceGuid),
-                new MacroInstance { Macro = macro, ArgsJson = string.IsNullOrWhiteSpace(argsJson) ? "{}" : argsJson },
+                new MacroInstance { Macro = macro, ArgsJson = string.IsNullOrWhiteSpace(argsJson) ? "{}" : argsJson, DrawSalt = drawSalt, DrawVariant = drawVariant },   // ⭐ CE-2515 B — a repeated (or recorded) random draw, apart from the identity
             };
             if (episode is { } tag) initial.Add(tag);
             return new EntityCreationRequest

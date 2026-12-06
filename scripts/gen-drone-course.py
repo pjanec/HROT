@@ -352,4 +352,90 @@ write("dt-controls-keyboard", host(9, "dt-controls-keyboard",
       "(1) the course made the attempt of plan step D-1; (2) its Input is 'keyboard' (a pad-flown attempt reads 'gamepad'). Fail: Input empty (the station-input fact never reached the flow) or 'gamepad'.",
       (40, 40), NORTH), controls_keyboard_checks())
 
+# ── ⭐ CE-2515 B (drone §9.9) — "Repeat — same": the SAME random faults at the SAME delays after take-off, from the run's recorded draw ─────────────────────────────────────
+import copy
+FAULT_KINDS = [("drone.link-loss", 3), ("drone.gps-loss", 5), ("drone.fast-drain", 5), ("drone.motor-failure", 4), ("drone.wind-gust", 6)]
+faults_kit = copy.deepcopy(kit)
+faults_kit["header"]["description"] = ("What: the drone course KIT WITH FAULTS (CE-2515 B, " + DOC + " §9.9): the basic-route kit plus five fault triggers on its drone — a Pick group 'faults' of 2 over link loss, GPS loss, fast drain, motor failure "
+                                       "and wind gust, each starting its kind once the drone is above 2 m, after a delay drawn between 5 and 20 s. Which two, and when, is the run's DRAW (variant + salt): a repeated episode repeats it.")
+for i, (kind, secs) in enumerate(FAULT_KINDS):
+    faults_kit["entities"][g(K, 60 + i)] = {
+        "TkbIdentity": {"TkbType": TRIGGER}, "EntityInfo": {"Name": f"Fault {i + 1}", "ForceId": "Friend"},
+        "Behavior": {"Name": "Trigger", "Params": {
+            "common": {"title": f"Fault {i + 1}: {kind}", "subject": "^subject"},
+            "when": {"$type": "OnEntity", "ref": "@Drone", "predicate": {"$type": "PropertyMatch", "componentType": "SimTransform", "propertyPath": "Position.Z", "operator": "Equals",
+                                                                          "predicate": {"$type": "Numeric", "minValue": 2}}},
+            "delay": {"$between": [5, 20]}, "maxFires": 1,
+            "do": [{"act": "Malfunction", "args": {"target": "@Drone", "kind": kind, "duration": secs}}]}, "Origin": "Superior"},
+        "Pick": {"group": "faults", "count": 2}}
+dump(os.path.join(REPO, "macros", "training", "drone", "basic-route-faults", "Default", "scenario.json"), faults_kit)
+faults_course = copy.deepcopy(course)
+faults_course["header"]["description"] = "What: the drone course with FAULTS (CE-2515 B): basic-route-course over the kit macros/training/drone/basic-route-faults. " + faults_course["header"]["description"]
+for e in faults_course["entities"].values():
+    prm = e.get("Behavior", {}).get("Params", {})
+    if prm.get("library") == "macros/training/drone/basic-route": prm["library"] = "macros/training/drone/basic-route-faults"
+dump(os.path.join(REPO, "macros", "training", "drone", "basic-route-faults-course", "scenario.json"), faults_course)
+
+# the host the flow loads for step D-2 (a role, a spawn point, the site, the host evaluation: as the other drone hosts) and the plan that names the step
+repeat_host = host(10, "dt-repeat-same-host", "the host of plan step D-2 (CE-2515 B): the drone course with faults runs at its site '@Lane1'.", "n/a - a host the training flow loads; judged by dt-repeat-same.", (40, 40), NORTH)
+dump(os.path.join(SCEN, "dt-repeat-same-host", "scenario.json"), repeat_host)
+plan = json.load(open(os.path.join(REPO, "training", "plans", "dt-courses.json"), encoding="utf-8"))
+steps = plan["parts"][0]["steps"]
+if not any(st["id"] == "D-2" for st in steps):
+    steps.append({"id": "D-2", "scenario": None, "run": {"scenario": None, "episode": "training/drone/basic-route-faults-course", "host": "training/drone/dt-repeat-same-host", "args": None}, "unlock": {"always": True}})
+with open(os.path.join(REPO, "training", "plans", "dt-courses.json"), "w", encoding="utf-8", newline="\n") as f: f.write(json.dumps(plan, indent=2, ensure_ascii=False))   # no trailing newline: the seed's canonical form
+FLOW = "trainee:flow(1)/device:1"   # the station the SELF flow made for him from the ticked replica
+
+
+def repeat_same_checks():
+    def fly(tag, start):
+        # fixed offsets from the Start press: the host load / the lane reset / the kit's link differ in length, so every row is a generous distance from the one before; both flights are the same rows
+        return [{"name": f"viewed {tag}", "at": f"{start}+14", "view": {"station": 1, "source": FLOW}},
+                press(f"powered {tag}", f"viewed {tag}+1", "POWER"), press(f"armed {tag}", f"powered {tag}+2", "ARM"), press(f"takeoff {tag}", f"armed {tag}+2", "TAKEOFF")]
+    return {
+        "$doc": DOC + " §9.9 (CE-2515 B) - the self-training screens run the drone course WITH FAULTS twice; the second is a Repeat - same. Windowed, live (a wall-paced run); no golden.",
+        "windowed": True, "runFor": 190.0,
+        "do": [
+            {"name": "history 1", "at": 0.2, "training": {"history": {"trainee": "dev-trainee-1", "plan": {"id": "dt-courses-run-1", "from": "dt-courses"}}}},
+            {"name": "bind", "at": 0.5, "training": {"station": {"n": 1, "id": "desk-01"}}},
+            {"name": "type the id", "at": 1.0, "ui": {"imgui": "##mt_training_station/##ts_id", "type": "DEV-001"}},
+            {"name": "tick his station", "at": 1.3, "ui": {"imgui": "##mt_training_station/##ts_rack_DS-V01"}},
+            {"name": "log in", "at": 1.6, "ui": {"imgui": "##mt_training_station/##ts_pin", "type": "000000", "enter": True}},
+            {"name": "choose D-2", "at": 7.0, "training": {"choose": "D-2"}},
+            {"name": "start", "at": 14.0, "training": {"start": True}},
+            *fly("1", "start"),
+            {"name": "end the first", "at": "takeoff 1+34", "training": {"giveUp": True}},
+            {"name": "repeat same", "at": "end the first+8", "training": {"repeatSame": True}},
+            {"name": "choose D-2 again", "at": "repeat same+4", "training": {"choose": "D-2"}},
+            {"name": "start again", "at": "choose D-2 again+4", "training": {"start": True}},
+            *fly("2", "start again"),
+            {"name": "end the second", "at": "takeoff 2+34", "training": {"giveUp": True}},
+            {"name": "close the second", "at": "end the second+8", "training": {"closeDebrief": True}},
+        ],
+        "expect": [
+            {"name": "the first course runs on the site", "on": "training", "path": "flow(1).state", "op": "==", "value": "onSite", "after": "start", "before": "end the first"},
+            {"name": "the first attempt ends in a debrief", "on": "training", "path": "flow(1).state", "op": "==", "value": "debriefing", "after": "end the first+3", "before": "repeat same"},
+            {"name": "Repeat - same closes the debrief: back at the step list", "on": "training", "path": "flow(1).state", "op": "==", "value": "choosing", "after": "repeat same+2", "before": "choose D-2 again"},
+            {"name": "choosing D-2 again briefs it", "on": "training", "path": "flow(1).state", "op": "==", "value": "briefing", "after": "choose D-2 again+2", "before": "start again"},
+            {"name": "the second course is on the site", "on": "training", "path": "flow(1).state", "op": "==", "value": "onSite", "after": "start again+3", "before": "end the second"},
+            {"name": "two episodes were started in all", "on": "training", "path": "flow(1).episodes", "op": "==", "value": 2, "atEnd": True},
+            {"name": "the first episode's drone had faults start (the draw picked two of five)", "on": "training", "path": "flow(1).episode(1).faults", "op": "contains", "value": "@", "atEnd": True},
+            {"name": "the second episode's drone had faults start", "on": "training", "path": "flow(1).episode(2).faults", "op": "contains", "value": "@", "atEnd": True},
+            {"name": "the SAME malfunction kinds started at the SAME delays after take-off (+-0.25 s: the sim step is dynamic, measured up to 0.09 and once above 0.15 on the split) in both episodes", "on": "training", "path": "flow(1).episode(1).faultsSameAs(2)", "op": "==", "value": True, "atEnd": True},
+            {"name": "both attempts are recorded", "on": "training", "path": "trainee(dev-trainee-1).attempts", "op": "==", "value": 2, "after": "close the second+3", "atEnd": True},
+            {"name": "the first record holds the draw it ran", "on": "training", "path": "trainee(dev-trainee-1).attempt(1).drawSeed", "op": "!=", "value": None, "atEnd": True},
+            {"name": "the second record holds a draw too", "on": "training", "path": "trainee(dev-trainee-1).attempt(2).drawSeed", "op": "!=", "value": None, "atEnd": True},
+        ],
+    }
+
+
+dump(os.path.join(SCEN, "dt-repeat-same", "scenario.json"), {
+    "$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+    "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "test-town",
+               "description": "What: the drone course WITH FAULTS (plan step D-2) through the self-training screens, twice: the first draws two of five drone faults at delays between 5 and 20 s after take-off; the debrief's Repeat - same starts the SECOND with the first's recorded draw "
+                              "(CE-2515 B, " + DOC + " section 9.9). Judge: the same malfunction KINDS start on the drone in both episodes, each at the same delay after take-off within 0.25 s (the sim step is dynamic); both attempts are recorded with a draw. Fail: other kinds, other delays, or no faults at all. "
+                              "Check: scripts/scenario-regression.sh dt-repeat-same"},
+    "entities": {}})
+dump(os.path.join(SCEN, "dt-repeat-same", "checks.json"), repeat_same_checks())
+
 print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved, dt-course-kit-stop, dt-osd-route, dt-osd-bars and dt-flight-log")

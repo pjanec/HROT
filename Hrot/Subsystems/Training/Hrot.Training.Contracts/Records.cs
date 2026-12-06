@@ -18,7 +18,8 @@ public abstract record RunStamp(string RunId);
 public sealed record ScenarioRunStamp(string RunId, ContentRef Scenario) : RunStamp(RunId);
 
 public sealed record EpisodeRunStamp(string RunId, ContentRef Course, JsonElement? Args, string ArgsHash,
-                                     ContentRef Host, string Lane, Guid EpisodeId) : RunStamp(RunId);
+                                     ContentRef Host, string Lane, Guid EpisodeId,
+                                     int? Variant = null, Guid? DrawSeed = null) : RunStamp(RunId);   // ⭐ CE-2515 B (drone §9.9 DB-1) — the random DRAW this run RAN: (variant, seed — the SALT of the draw; named seed because the store's secret-shape rail forbids a public "salt"); null on a record from before it ⇒ "Repeat — same" refuses (DB-6). Variant -1 = the host's own
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(RunRecordingRef), "run")]

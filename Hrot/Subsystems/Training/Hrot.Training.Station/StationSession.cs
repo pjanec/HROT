@@ -285,6 +285,16 @@ namespace Hrot.Training.Station
             return why;
         }
 
+        /// <summary>⭐ CE-2515 B (drone §9.9 DB-4) — "Repeat — same": close the debrief, arm the attempt's draw, choose the SAME step again (the debrief's other button, <see cref="CloseAndChoose"/>, draws afresh).</summary>
+        public string? RepeatSame()
+        {
+            if (Flow?.Step is not { } step) return "the station is not ready";
+            _queuedChoice = step.Step;
+            var why = Verb("training station: repeat same", f => f.RepeatSame());
+            if (why is not null) _queuedChoice = null;
+            return why;
+        }
+
         private string? Verb(string label, Func<TrainingFlow, string?> verb)
         {
             if (Flow is not { } flow) return "the station is not ready";

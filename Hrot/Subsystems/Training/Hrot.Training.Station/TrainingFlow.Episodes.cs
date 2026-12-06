@@ -215,8 +215,12 @@ namespace Hrot.Training.Station
             if (args != "{}") { try { using var d = JsonDocument.Parse(args); argsElement = d.RootElement.Clone(); } catch (JsonException) { } }
             string hash = "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(args))).ToLowerInvariant();
             int siteNet = _siteNet != 0 ? _siteNet : tag.SiteNetworkId;
+            // ⭐ CE-2515 B (drone §9.9 DB-1) — the draw this run RAN: the override its start carried (a "Repeat — same"), else the host's variant (-1 when this world cannot see it: the owner then draws under its own) and the
+            //   derived instance GUID — the SAME helper the owner's handler calls
+            var ran = episodeId == _episodeId && _startedDraw is { } over ? over
+                    : new EpisodeDraw(HostVariantOf(world), EpisodeCourseIdentity.InstanceGuid(episodeId, course));
             ep.Stamp = new EpisodeRunStamp(ep.RunId, host?.Headers.Course(course) ?? new ContentRef(course, 0, ""), argsElement, hash,
-                                           _content ?? new ContentRef(_scenarioPath, 0, ""), RefKeyOfNet(world, siteNet), episodeId);
+                                           _content ?? new ContentRef(_scenarioPath, 0, ""), RefKeyOfNet(world, siteNet), episodeId, ran.Variant, ran.Salt);
             // ⭐ CE-4744 (§44 Q4, TDR-10) — he joined a course that was ALREADY running: more than LateJoinSeconds after its start (the census tick and the expansion are not "late")
             if (tag.StartedAt > 0d && ep.SimStart - tag.StartedAt > LateJoinSeconds) ep.JoinedAt = ep.SimStart;
             _env.ResetInput?.Invoke();   // ⭐ CE-2514 (DT4-5) — a run begins: how it is flown is read from here on
@@ -376,6 +380,38 @@ namespace Hrot.Training.Station
             return false;
         }
 
+        /// <summary>⭐ CE-2515 B — the variant of the host scenario as THIS world sees it (the load stamps it on the brain only: a split's station world does not hold it ⇒ <see cref="EpisodeDraw.HostVariant"/>).</summary>
+        private static int HostVariantOf(EntityRepository world)
+            => world.HasSingletonManaged<ScenarioDescriptionResident>()
+                ? ScenarioVariants.VariantOf(world.GetSingletonManaged<ScenarioDescriptionResident>()?.Args) : EpisodeDraw.HostVariant;
+
+        /// <summary>The draw the NEXT start repeats (set by <see cref="RepeatSame"/>), and the one the episode in flight was started with (null = a fresh draw).</summary>
+        private EpisodeDraw? _repeatDraw, _startedDraw; private StepRef? _repeatStep;
+
+        /// <summary>The refusal of a "Repeat — same" on an attempt whose stamp holds no draw (a record from before the draw was kept) — DB-6.</summary>
+        public const string NoDrawRecorded = "this attempt did not record its draw";
+
+        /// <summary>
+        /// ⭐ CE-2515 B (drone §9.9 DB-4) — "Repeat — same": from the debrief of an EPISODE attempt, close it (the save) and arm the SAME draw for the next start of the same course. Refused when this attempt's stamp holds no
+        /// draw (DB-6) or is not an episode's. <c>StationSession.RepeatSame</c> then chooses the same step again, as <c>CloseAndChoose</c> does; the next <see cref="Start"/> sends the draw with the spec.
+        /// </summary>
+        public string? RepeatSame()
+        {
+            if (State != TrainingFlowState.Debriefing) return $"the station is {State}";
+            if (_draft?.Run is not EpisodeRunStamp stamp) return "only a course attempt can repeat its draw";
+            if (stamp.DrawSeed is not { } salt) { LastRefusal = NoDrawRecorded; LastRefusalCode = ""; return NoDrawRecorded; }
+            var why = CloseDebrief();
+            if (why is not null) return why;
+            _repeatDraw = new EpisodeDraw(stamp.Variant ?? EpisodeDraw.HostVariant, salt); _repeatStep = _step;
+            return null;
+        }
+
+        /// <summary>The draw armed for the next start (a rail reads it); null = none.</summary>
+        public EpisodeDraw? RepeatDraw => _repeatDraw;
+
+        /// <summary>The draw the episode in flight was STARTED with (null = a fresh one).</summary>
+        public EpisodeDraw? StartedDraw => _startedDraw;
+
         /// <summary>Starting: the ONE start — a fresh episode id, the course at the site's RefKey, the step's args. His member instance is found by the scan (the check-in path's code), never made here.</summary>
         private void TickStarting()
         {
@@ -384,7 +420,8 @@ namespace Hrot.Training.Station
             string at = RefKeyOfNet(world, _siteNet);
             if (at.Length == 0) { FailEpisode("the site of the host's start has no name"); return; }
             var id = Guid.NewGuid();
-            var spec = new EpisodeSpec(new EpisodeId(id), null, _course, at, _courseArgs, true);
+            var spec = new EpisodeSpec(new EpisodeId(id), null, _course, at, _courseArgs, true, Draw: _repeatDraw);
+            _startedDraw = _repeatDraw; _repeatDraw = null;   // ⭐ CE-2515 B — a repeat's draw is used ONCE: the next start is fresh again
             if (spec.Validate() is { } bad) { FailEpisode(bad); return; }
             _episodeId = id; _runId = RunIds.Episode(id); _manSubject = "";
             manage(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = spec });

@@ -1490,6 +1490,70 @@ public sealed class TheTrainingFlowTests
     }
 
     /// <summary>
+    /// ⭐⭐ CE-2515 B (drone §9.9 DB-1 / DB-4 / DB-6) — "Repeat — same": a course attempt's stamp holds the draw it RAN (the host's variant, the derived instance GUID — the owner's own helper); <c>RepeatSame</c> from its debrief closes the save
+    /// and arms that draw, the next start sends it on the spec, and the second attempt's stamp equals the first. A stamp without a draw (a record from before) is refused with the DB-6 sentence and arms nothing; outside a debrief it is refused.
+    /// 🔴 Red-proof: the flow stamping the override only when none is armed (always the fresh draw) ⇒ the second stamp differs ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void CE2515B_RepeatSame_PutsTheLastStampsDrawOnTheNextStart_AndTheNewStampEqualsIt_AStampWithoutOneRefuses()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Equal("the station is Choosing", flow.RepeatSame());                     // not from a step list
+            var step = new StepRef(EpisodePlan, 1, EpisodeStep);
+            Assert.Null(flow.Choose(step));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite, "on the site", () => Where(flow), timeoutMs: 180_000);
+            Frames(editor, () => flow.Episodes.Count == 1 && flow.Episodes[0].AttemptId.Length > 0 && flow.Episodes[0].Phase == "Running", "his attempt runs", () => Where(flow));
+            var first = flow.Episodes[0].EpisodeId;
+            Assert.Null(flow.StartedDraw);                                                  // a fresh start carries no override
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+
+            // DB-6 — a draft whose stamp holds no draw refuses, arms nothing, and the debrief stays open
+            var draftField = typeof(TrainingFlow).GetField("_draft", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            var real = (Hrot.Training.Contracts.AttemptDraft)draftField.GetValue(flow)!;
+            var realStamp = Assert.IsType<EpisodeRunStamp>(real.Run);
+            Assert.NotNull(realStamp.DrawSeed);
+            Assert.Equal(Fdp.Toolkit.Orchestration.Handlers.EpisodeCourseIdentity.InstanceGuid(first, realStamp.Course.Path), realStamp.DrawSeed);   // fresh: the derived instance GUID, the owner's helper
+            draftField.SetValue(flow, real with { Run = realStamp with { Variant = null, DrawSeed = null } });
+            Assert.Equal(TrainingFlow.NoDrawRecorded, flow.RepeatSame());
+            Assert.Null(flow.RepeatDraw);
+            Assert.Equal(TrainingFlowState.Debriefing, flow.State);
+            draftField.SetValue(flow, real);
+
+            Assert.Null(flow.RepeatSame());                                                 // DB-4: the save, and the draw armed
+            var armed = Assert.NotNull(flow.RepeatDraw);
+            Assert.Equal((realStamp.Variant ?? Fdp.Toolkit.Orchestration.Handlers.EpisodeDraw.HostVariant, realStamp.DrawSeed!.Value), (armed.Variant, armed.Salt));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "choosing again", () => Where(flow));
+            var recorded = Assert.IsType<EpisodeRunStamp>(Attempts(editor, first).Single().Run);
+            Assert.Equal((realStamp.Variant, realStamp.DrawSeed), (recorded.Variant, recorded.DrawSeed));   // the record carries what the draft held
+
+            Assert.Null(flow.Choose(step));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing again", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite && flow.Episodes.Count == 2 && flow.Episodes[1].AttemptId.Length > 0, "the second course", () => Where(flow), timeoutMs: 60_000);
+            Assert.Equal(armed, flow.StartedDraw);                                          // sent on the spec
+            Assert.Null(flow.RepeatDraw);                                                   // used ONCE
+            var second = flow.Episodes[1].EpisodeId;
+            Assert.NotEqual(first, second);
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing the second", () => Where(flow));
+            var secondStamp = Assert.IsType<EpisodeRunStamp>(((Hrot.Training.Contracts.AttemptDraft)draftField.GetValue(flow)!).Run);
+            Assert.Equal((recorded.Variant, recorded.DrawSeed), (secondStamp.Variant, secondStamp.DrawSeed));   // the new stamp EQUALS the first
+            Assert.NotEqual(Fdp.Toolkit.Orchestration.Handlers.EpisodeCourseIdentity.InstanceGuid(second, secondStamp.Course.Path), secondStamp.DrawSeed);   // …and is NOT the second episode's own derived one
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
     /// ⭐ CE-6512 (§48 LR-5) — the lane reset waits on STATE, never a delay: when his man cannot be placed (here: the node does not own his <c>SimTransform</c>, so no <c>PlaceRequestSystem</c> moves him) the flow waits
     /// 10 sim seconds, says so in <c>LastRefusal</c> (naming the lane point and the distance) and the second course STARTS ANYWAY. 🔴 Red-proof: the deadline branch dropped ⇒ the course never starts ⇒ red.
     /// </summary>

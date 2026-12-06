@@ -111,7 +111,8 @@ internal static class Samples
     {
         Plan = new PlanStamp { Id = "mk-rifle", Version = 1, Step = "M-2" },
         Run = new EpisodeRunStamp(id, new ContentRef("courses/field-fire", 2, "sha256:bb"), Json("""{ "upSeconds": [5, 10.5] }"""), "sha256:cc",
-                                   new ContentRef("ranges/flat-range", 0, "sha256:dd"), "@Lane3", Guid.Parse("c7e10000-0000-0000-0000-000000000001")),
+                                   new ContentRef("ranges/flat-range", 0, "sha256:dd"), "@Lane3", Guid.Parse("c7e10000-0000-0000-0000-000000000001"),
+                                   Variant: 7, DrawSeed: Guid.Parse("5a170000-0000-4000-8000-000000000042")),   // ⭐ CE-2515 B — the draw it RAN
         RunKey = "episode:courses/field-fire#sha256:cc",
         VerdictSource = VerdictSource.EpisodeRoot, Outcome = Outcome.Go, Kind = "training", Sim = new SimWindow(1312.4, 1460.9),
         Summary = Json("""{ "groupMm": { "a": 24.5 } }"""),
