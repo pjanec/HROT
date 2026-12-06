@@ -420,7 +420,7 @@ public sealed record ReelItem
     /// ⭐ <c>CE-1391</c> (TE-16: <i>"an item may name <c>{recording, take}</c>"</i>; §11u "as built: CE-1391") — the recording this item plays over
     /// (<c>"recording"</c>: a <c>.fdp</c> path, a recording's folder, an exercise id — <see cref="Hrot.Presentation.DebugApi.RecordingName.Parse"/>), opened by the
     /// runner before the item loads; its take is the one beside THAT recording. Null: the recording the play started on (a render job's <c>recording</c>,
-    /// else the one the host shows). A host that opens no recordings (the editor) refuses a reel with such an item.
+    /// else the one the host shows). A host that opens no recordings (a live run) refuses a reel with such an item; the Replay Browser and the editor's review (CE-11023) open them.
     /// </summary>
     public string? Recording { get; init; }
 }

@@ -202,4 +202,134 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
 
         Assert.Contains("exercise id", opener.Open(Hrot.Presentation.DebugApi.RecordingName.Exercise(Guid.Empty), 0d));
     }
+
+    /// <summary>
+    /// ⭐ CE-11092 — a master whose seek lands ON the recording's frame grid (1/18 s, on or before the target, clamped to the last frame) <see cref="Delay"/> frames after it is asked, then
+    /// "publishes" the round's completion (the outcome the host reads by request id). The world shows only those recorded frames.
+    /// </summary>
+    private sealed class GridMaster : Hrot.Presentation.DebugApi.IClusterMasterControl
+    {
+        public const double Grid = 1d / 18d;
+        public readonly Fdp.Core.EntityRepository World = new();
+        public readonly Dictionary<Guid, (OrchestrationStatusCode, string?)> Outcomes = new();
+        public double Last = 10d;
+        public int Delay = 3;
+        public bool Reject;
+        public int Seeks;
+        private (Guid Id, double Target, int Wait)? _inFlight;
+        public GridMaster() { World.RegisterComponent<Fdp.Core.GlobalTime>(); World.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 0d, TimeScale = 1f }); }
+        public double WorldTime => Fdp.Toolkit.Time.SimClock.Of(World).TotalTime;
+        public void SeekReplay(SeekReplayIntent intent) { Seeks++; _inFlight = (intent.RequestId, intent.TargetSimSeconds ?? 0d, Delay); }
+        /// <summary>One frame: the round in flight lands when its wait is over.</summary>
+        public void Tick()
+        {
+            if (_inFlight is not { } f) return;
+            if (f.Wait-- > 0) { _inFlight = f; return; }
+            _inFlight = null;
+            if (Reject) { Outcomes[f.Id] = (OrchestrationStatusCode.Rejected, "refused"); return; }
+            double land = Math.Min(Math.Floor(f.Target / Grid + 1e-9) * Grid, Math.Floor(Last / Grid) * Grid);
+            World.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = land, TimeScale = 1f });
+            Outcomes[f.Id] = (OrchestrationStatusCode.Success, null);
+        }
+        public void Transition(TransitionStateIntent intent) { }
+        public void SetReplayAxis(SetReplayAxisIntent intent) { }
+        public void SetReplayLoop(SetReplayLoopIntent intent) { }
+        public void Storage(ExecuteStorageOpIntent intent) { }
+        public void TakeCheckpoint(TakeCheckpointIntent intent) { }
+        public void RestoreCheckpoint(RestoreCheckpointIntent intent) { }
+        public void SetRunSettings(SetRunSettingsIntent intent) { }
+        public void CheckUnsaved(CheckUnsavedIntent intent) { }
+        public void Cancel(CancelOperationIntent intent) { }
+        public void Dump(ExecuteDiagnosticDumpIntent intent) { }
+        public void ManageEpisode(ManageEpisodeIntent intent) { }
+    }
+
+    private static EditorDirectorHost GridHost(GridMaster m, Func<bool> canSeek, Action<float>? stepBy = null)
+        => new(world: () => m.World, load: _ => { }, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
+               paused: () => true, pause: () => { }, stepBy: stepBy ?? (_ => { }), behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
+               writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: m, state: () => ClusterState.OperatingReview,
+               recordingPath: () => null, openRecording: _ => throw new NotSupportedException(),
+               canSeek: canSeek, seekOutcome: id => m.Outcomes.TryGetValue(id, out var o) ? o : null);
+
+    private static void Land(GridMaster m, Hrot.UI.Common.Map3D.Director.IDirectorHost d)
+    {
+        for (int f = 0; f < 50 && d.SeekPending; f++) m.Tick();
+        Assert.False(d.SeekPending);
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-11092 — in a review the host's SimTime is a PLAYHEAD: 60 consecutive 1/60 steps each wait for the master's round to COMPLETE (a seek landing on the 1/18 s recorded-frame grid, N frames
+    /// late) and each moves SimTime by exactly 1/60 — from the playhead, never from the world's landed time (which a step does not move). 🔴 Mutations: <c>StepBy</c> from the world's time ⇒ the first
+    /// step lands on the same frame, SimTime does not move; <c>SeekPending</c> by a time tolerance ⇒ a step is "landed" before it is sent (the pending row).
+    /// </summary>
+    [Fact]
+    public void CE11092_AReviewsSteps_MoveThePlayheadByExactlyOneStepEach_EachWaitingForTheMastersRound()
+    {
+        foreach (int delay in new[] { 0, 2, 5 })
+        {
+            var m = new GridMaster { Delay = delay };
+            Hrot.UI.Common.Map3D.Director.IDirectorHost d = GridHost(m, () => true);
+            d.Seek(2.0);
+            Land(m, d);
+            Assert.Equal(2.0, d.SimTime, 9);
+            for (int i = 1; i <= 60; i++)
+            {
+                d.StepBy(1f / 60f);
+                Assert.True(d.SeekPending, $"delay {delay}, step {i}: a step is pending until the master's round completes");
+                Land(m, d);
+                Assert.True(Math.Abs(d.SimTime - (2.0 + i / 60d)) < 1e-6, $"delay {delay}, step {i}: SimTime {d.SimTime:0.#######}");
+            }
+            Assert.Equal(61, m.Seeks);
+            Assert.True(m.WorldTime <= d.SimTime + 1e-9 && d.SimTime - m.WorldTime < GridMaster.Grid + 1e-9);   // the world is the recorded frame under the playhead
+        }
+    }
+
+    /// <summary>⭐ CE-11092 — a seek past the recording's end: the master clamps to the last frame, and once the playhead is more than <c>EndGapSeconds</c> past it SimTime is the WORLD's (the runner then judges "the source ends"); a refused seek leaves SimTime the world's.</summary>
+    [Fact]
+    public void CE11092_ASeekPastTheEnd_StopsAtTheLastFrame_AndARefusedSeekMovesNothing()
+    {
+        var m = new GridMaster { Last = 3d };
+        Hrot.UI.Common.Map3D.Director.IDirectorHost d = GridHost(m, () => true);
+        d.Seek(2.9);
+        Land(m, d);
+        double last = Math.Floor(3d / GridMaster.Grid) * GridMaster.Grid;
+        double seen = 0d;
+        bool ended = false;
+        for (int i = 0; i < 60 && !ended; i++)
+        {
+            d.StepBy(1f / 60f);
+            Land(m, d);
+            seen = d.SimTime;
+            ended = Math.Abs(seen - last) < 1e-9 && i > 3;
+        }
+        Assert.True(ended, $"SimTime never fell back to the last frame ({seen:0.###})");
+        Assert.Equal(last, m.WorldTime, 9);
+        Assert.True(seen <= last + 1e-9);                                                  // never reported past the end
+
+        var r = new GridMaster { Reject = true };
+        Hrot.UI.Common.Map3D.Director.IDirectorHost d2 = GridHost(r, () => true);
+        d2.Seek(5d);
+        Land(r, d2);
+        Assert.Equal(r.WorldTime, d2.SimTime);                                             // refused: the runner sees an unmoved source
+    }
+
+    /// <summary>⭐ CE-11092 — not in review: the step is the editor's own, SimTime the world's, no seek is sent, and a playhead left from an earlier review is dropped.</summary>
+    [Fact]
+    public void CE11092_NotInReview_TheOldBehaviourStands()
+    {
+        bool review = true;
+        var m = new GridMaster();
+        float stepped = 0f;
+        Hrot.UI.Common.Map3D.Director.IDirectorHost d = GridHost(m, () => review, s => stepped += s);
+        d.Seek(4d);
+        Land(m, d);
+        review = false;
+        d.StepBy(0.25f);
+        Assert.Equal(0.25f, stepped);
+        Assert.Equal(1, m.Seeks);
+        Assert.Equal(m.WorldTime, d.SimTime);
+        Assert.False(d.SeekPending);
+        review = true;
+        Assert.Equal(m.WorldTime, d.SimTime);                                              // the old playhead did not survive leaving the review
+    }
 }

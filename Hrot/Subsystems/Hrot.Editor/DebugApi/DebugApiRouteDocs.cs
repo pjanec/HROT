@@ -612,7 +612,7 @@ namespace Hrot.Editor.DebugApi
                 new("speed", "number", false, "Live: sim seconds per wall second (default 1)"),
                 new("loop", "boolean", false, "Live: play the reel again and again"),
                 new("capture", "object", false, "To film: {dir (one take: beside it, takes/<take>.render/), fps (30), size (1280x720), supersample (1), captions (true: burned in), movie (dir/<reel>.mp4), encode (true)}"),
-                new("recording", "string", false, "⭐ CE-4059 (TE-15) — the Replay Browser only: a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes; 400 on a host that opens no recordings (the editor)"),
+                new("recording", "string", false, "⭐ CE-4059 (TE-15) — a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes - the Replay Browser and the editor's review (CE-11023) both open recordings; 400 only on a host that opens none (a live run)"),
             },
             Notes: new[] { "docs/DESIGN_Film_Director.md §0, §3a, §3b, §4a. Plays in the editor's PREVIEW (R-4061); every item loads again (R-3034). Capture needs a window (Xvfb) and ffmpeg.",
                            "⭐ CE-4059 (docs/DESIGN_Director_Timeline_Editor.md §11r): in the Replay Browser a capture is paced by the take, not real time — the recording steps once per captured frame; {recording, take, capture:{}} renders a take of that recording to an MP4 beside it (scenario: the recording's own when omitted)." },
@@ -719,7 +719,7 @@ namespace Hrot.Editor.DebugApi
             Summary: "⭐ CE-4059 (CR-8) — the moments the drafter can film in the index the Event Timeline shows: every first shot of a shooter at a target, every hit, every blast, scored (blast 3 + damage/100, hit 2, shot 1), a moment within 2 s after another merged into it, in time order.",
             Returns: "{ scenario, complete, count, moments[{ lane, eventIndex, frame, sim, actor, actorName, subject, subjectName, score }] }",
             Hint:    "Pick one and POST /director/draft {lane, eventIndex}. 409 while no index is shown (run the scenario first). complete:false = a recording's index is still being read (ask again). Example: director_moments({})",
-            Params: new RouteParam[] { new("recording", "string", false, "⭐ CE-4059 (TE-15) — the Replay Browser only: a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes; 400 on a host that opens no recordings (the editor)") },
+            Params: new RouteParam[] { new("recording", "string", false, "⭐ CE-4059 (TE-15) — a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes - the Replay Browser and the editor's review (CE-11023) both open recordings; 400 only on a host that opens none (a live run)") },
             ExampleArgsJson: "{}",
             ExampleGist: "list the moments the drafter can film"),
         [("POST", "/director/draft")] = new RouteDoc(
@@ -733,7 +733,7 @@ namespace Hrot.Editor.DebugApi
                 new("lane", "string", true, "The event's lane: combat.shot, combat.hit or combat.blast"),
                 new("eventIndex", "integer", true, "The event's position in its lane (GET /director/moments)"),
                 new("replay", "boolean", false, "Add the slow replay from the reverse angle (default true)"),
-                new("recording", "string", false, "⭐ CE-4059 (TE-15) — the Replay Browser only: a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes; 400 on a host that opens no recordings (the editor)"),
+                new("recording", "string", false, "⭐ CE-4059 (TE-15) — a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes - the Replay Browser and the editor's review (CE-11023) both open recordings; 400 only on a host that opens none (a live run)"),
             },
             ExampleArgsJson: "{\"lane\":\"combat.shot\",\"eventIndex\":0}",
             ExampleGist: "draft a take on the first shot"),
@@ -745,7 +745,7 @@ namespace Hrot.Editor.DebugApi
             Hint:    "One of: times:[film seconds] · everyKey:true (each camera key once on screen) · neither (the keys that name a still — a documentation take). Default dir: beside the take (takes/<take>.stills/). Then read the sheet (an image). Example: director_stills({recording:\"/…/node_1.fdp\", take:\"main\", everyKey:true})",
             Params: new RouteParam[]
             {
-                new("recording", "string", false, "⭐ CE-4059 (TE-15) — the Replay Browser only: a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes; 400 on a host that opens no recordings (the editor)"),
+                new("recording", "string", false, "⭐ CE-4059 (TE-15) — a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes - the Replay Browser and the editor's review (CE-11023) both open recordings; 400 only on a host that opens none (a live run)"),
                 new("scenario", "string", false, "The take's scenario (default: the one the open recording names)"),
                 new("take", "string", false, "The take (default main); the OPEN take, unsaved edits included, is what is filmed"),
                 new("times", "array", false, "Film seconds to still (through the take's segments: a film second of a slow or replayed stretch maps to its source second)", ItemsJson: "{\"type\":\"number\"}"),
@@ -773,7 +773,7 @@ namespace Hrot.Editor.DebugApi
                 new("take", "string", true, "The take beside the open recording"),
                 new("scenario", "string", false, "Its scenario (default: the one the open recording names)"),
                 new("overwrite", "boolean", false, "Replace the scenario's take of the same name (default false: 409)"),
-                new("recording", "string", false, "⭐ CE-4059 (TE-15) — the Replay Browser only: a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes; 400 on a host that opens no recordings (the editor)"),
+                new("recording", "string", false, "⭐ CE-4059 (TE-15) — a recording (a node_N.fdp path, its folder, or an exercise id) opened FIRST through the same open POST /replay makes - the Replay Browser and the editor's review (CE-11023) both open recordings; 400 only on a host that opens none (a live run)"),
             },
             Notes: new[] { "docs/DESIGN_Director_Timeline_Editor.md §11s (D5 promote = a copy, D6 the bake rule, D7 a recording shows its scenario's own takes); docs/DESIGN_Film_Production.md workflow ⑧." },
             ExampleArgsJson: "{\"take\":\"main\"}",
@@ -795,7 +795,7 @@ namespace Hrot.Editor.DebugApi
             Params: new RouteParam[]
             {
                 new("kind", "string", false, "movie (default: one MP4 of the take or the reel) or stills (a take's stills and contact sheet)", EnumJson: "[\"movie\",\"stills\"]"),
-                new("recording", "string", false, "⭐ the Replay Browser only: a recording (a node_N.fdp path, its folder, or an exercise id) opened when THIS job starts, through the same open POST /replay makes; 400 on a host that opens no recordings (the editor)"),
+                new("recording", "string", false, "⭐ a recording (a node_N.fdp path, its folder, or an exercise id) opened when THIS job starts, through the same open POST /replay makes - the Replay Browser and the editor's review (CE-11023) both open recordings; 400 only on a host that opens none (a live run)"),
                 new("scenario", "string", false, "The take's scenario (default: the one the open recording names, or the editor's loaded scenario)"),
                 new("take", "string", false, "The take (default main)"),
                 new("reel", "string", false, "A saved reel (films/<name>.reel.json) instead of one take — a movie only"),
