@@ -65,7 +65,7 @@ private:
 	struct FGraphic { uint8 Kind = 0; TArray<FVector3d> Points; float Radius = 0; FString Text; uint32 Rgb = 0xFFFFFF; float Alpha = 1; };
 	struct FRequest
 	{
-		FString JobId; int32 Index = 0; uint8 Kind = 0; int64 StepSeq = 0; double SimTime = 0; float FilmRate = 1;
+		FString JobId; int32 Index = 0; uint8 Kind = 0; int64 StepSeq = 0, JumpSeq = 0; double SimTime = 0; float FilmRate = 1;   // JumpSeq: T-093 (DD-022 3i)
 		FVector3d P = FVector3d::ZeroVector; FQuat4d Q = FQuat4d::Identity; float Fov = 60;
 		int32 Width = 0, Height = 0, Supersample = 1; FString File, Subtitle; uint8 SubPos = 0; float SubAlpha = 1, Fade = 0;
 		TArray<FGraphic> Graphics;
@@ -90,6 +90,11 @@ private:
 	FString Dir;
 	TArray<FRequest> Queue;
 	TMap<int64, FStepInfo> StepsSeen;
+	// T-093 (DD-022 3i, HROT CE-11094): a film job on a REVIEW never steps - each landed seek is a JUMP STEP (ClockStep.JumpSeq > 0, its StepSeq the last
+	// real step's, so it is keyed apart). A frame naming a JumpSeq not yet presented waits on THAT jump's Samples; LastJump = the newest presented
+	TMap<int64, FStepInfo> JumpsSeen;
+	int64 LastJump = 0;
+	int32 JumpFrames = 0;
 	EPhase Phase = EPhase::Idle;
 	uint64 AdvanceFrame = 0;
 	double PhaseStart = 0;

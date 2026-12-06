@@ -141,6 +141,19 @@ bool FHrotDpsAnchorTest::RunTest(const FString&)
 	C.Reset();   // a new world: the anchor stays
 	TestEqual(TEXT("Reset keeps the anchor"), C.Now(122.0), 11.0, 1e-6);
 
+	// T-093 (DD-022 3i): a review's seek in a render job - the anchor of the new epoch, then its JUMP STEP at the WORLD's sim time (another base)
+	TestTrue(TEXT("the seek's anchor is a jump"), C.OnAnchor(true, Base + 22 * S + Off, 7.0, 1.f, 3, 8, 122.0));
+	TestFalse(TEXT("the jump step of that epoch is no second jump"), C.OnJumpStep(4.367, 3, 122.1));
+	TestEqual(TEXT("held at the jump step's target, not the anchor's time"), C.Now(125.0), 4.367, 1e-12);
+	TestFalse(TEXT("an anchor of the held epoch is ignored"), C.OnAnchor(false, Base + 23 * S + Off, 7.5, 1.f, 3, 8, 123.0));
+	TestEqual(TEXT("still at the jump's target"), C.Now(125.0), 4.367, 1e-12);
+	TestTrue(TEXT("a jump step of a new epoch (backwards) is a jump"), C.OnJumpStep(2.0, 4, 125.5));
+	TestEqual(TEXT("at the new jump's target"), C.Now(126.0), 2.0, 1e-12);
+	C.EndJumpHold();
+	TestFalse(TEXT("after the job anchors are followed again"), C.OnAnchor(false, Base + 27 * S + Off, 3.0, 1.f, 4, 8, 127.0));
+	TestEqual(TEXT("following the anchor"), C.Now(127.0), 3.0, 1e-6);
+	C.OnAnchor(false, Base + 21 * S + Off, 10.0, 1.f, 5, 0, 121.0);   // back to the run below's state (a new epoch)
+
 	// the offset steers 10 % for a small change, snaps for one over 1 s
 	const double O0 = C.GetOffsetTicks();
 	C.OnEcho(Base, Base + Off + 1000000 + 20000, Base + Off + 1000000 + 30000, Base + 50000);   // +100 ms

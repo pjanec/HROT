@@ -110,6 +110,13 @@ struct HROTDPS_API FHrotDpsClock
 	bool OnAnchor(bool bInStepped, int64 AnchorWallTicks, double AnchorSimTime, double TimeScale, int64 TimelineEpoch, int64 StepSeq, double RealNow);
 	/** ClockStep: while Stepped, presents TargetSimTime exactly. Returns true on a jump (a new TimelineEpoch) */
 	bool OnStep(int64 StepSeq, double TargetSimTime, int64 TimelineEpoch, double RealNow);
+	/** T-093 (DD-022 3i, D-J3): a JUMP STEP (a review's landed seek, in a render job): held Stepped at TargetSimTime - the WORLD's sim time, which in a
+	 *  review differs from a SimClock anchor's - and that epoch's anchors are ignored until EndJumpHold (they would move it to the anchor's time base).
+	 *  Returns true on a jump (a new TimelineEpoch) */
+	bool OnJumpStep(double TargetSimTime, int64 TimelineEpoch, double RealNow);
+	/** the render job ended: SimClock anchors are followed again */
+	void EndJumpHold() { JumpHoldEpoch = -1; }
+	bool IsJumpHeld() const { return JumpHoldEpoch >= 0; }
 	bool IsAnchored() const { return bAnchored; }
 	bool IsStepped() const { return bAnchored && bStepped; }
 	int64 GetTimelineEpoch() const { return TEpoch; }
@@ -140,6 +147,7 @@ private:
 	// the anchor
 	bool bAnchored = false, bStepped = false;
 	int64 AnchorWall = 0, TEpoch = 0, StepSeq = 0;
+	int64 JumpHoldEpoch = -1;   // T-093: the epoch a jump step holds (-1 = none)
 	double AnchorSim = 0, AScale = 1;
 	double EaseD = 0, EaseStart = -1;
 	// the wall
