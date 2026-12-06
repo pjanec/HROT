@@ -131,11 +131,18 @@ namespace Hrot.Training.Station
         /// <summary>⭐ CE-2514 DT4-6 (drone §9.10 DC-7) — the offer as THIS station may take it: a step that needs sticks reads <c>Locked</c> with "needs stick input" while the station has no pad (the service cannot know).</summary>
         private Offer? WithPadLock(Offer? offer)
         {
-            if (offer is null || Flow is not { NoPad: true } || !System.Linq.Enumerable.Any(offer.Steps, s => s.NeedsSticks && s.Open == StepOpen.Open)) return offer;
+            if (offer is null || Flow is not { NoPad: true }) return offer;
+            if (ReferenceEquals(offer, _lockedFrom)) return _locked;   // ⭐ R-2084: the getter is read every frame — build the locked copy once per offer
+            bool any = false;
+            for (int i = 0; i < offer.Steps.Length && !any; i++) any = offer.Steps[i] is { NeedsSticks: true, Open: StepOpen.Open };
+            _lockedFrom = offer;
+            if (!any) return _locked = offer;
             var steps = new OfferStep[offer.Steps.Length];
             for (int i = 0; i < steps.Length; i++) steps[i] = offer.Steps[i] is { NeedsSticks: true, Open: StepOpen.Open } s ? s with { Open = StepOpen.Locked, Why = TrainingFlow.NeedsSticksText } : offer.Steps[i];
-            return offer with { Steps = steps };
+            return _locked = offer with { Steps = steps };
         }
+
+        private Offer? _lockedFrom, _locked;
         public ProgressHistory? History { get { _ = Snapshot; return _history; } }
         public string? HistoryArea { get { _ = Snapshot; return _historyArea; } }
         public string? OfferArea { get { _ = Snapshot; return _offerArea; } }
