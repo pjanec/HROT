@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-06 (§5a-4 a still whose camera cannot be placed fails with the reason — CE-11093; §5 stills through the linked client, BUILT — CE-11090; §5a-2 the film path waits on SeekPending — CE-11091; §5a-3 the editor host's playhead — CE-11092)
+updated: 2026-12-06 (§5a-5 filming a review through the gateway: a frame owns the landed seeks — CE-11094, READY-TO-BUILD; §5a-4 a still whose camera cannot be placed fails with the reason — CE-11093; §5 stills through the linked client, BUILT — CE-11090; §5a-2 the film path waits on SeekPending — CE-11091; §5a-3 the editor host's playhead — CE-11092)
 build-state: BUILDING — CE-11018 BUILT (§3a); CE-11019, CE-11022, CE-11023, CE-11024, CE-11025 in backend's batch (STATUS_Backend_Linked_Client.md)
 current-answer: §2 the diagrams, §3 the items H-1 … H-8 with their CE ids, §4 the decisions (leans; the questions are Q113)
 stale-below: nothing
@@ -474,3 +474,45 @@ Unreal saw stills 3/4/6 as flat 2-D maps (or `TwoDRefused`). Headless, the one p
 | leftover shot | ⭐ checked **at capture**, not cleared at Begin: a still captures only when ITS OWN key at ITS OWN moment evaluates, which also covers a stale shot from `FinishEntering`'s pre-seek `DirectUpcoming` (a Begin-time clear would not). `Stop()` → `FilmStudio.Release()` already nulls the shot between stills |
 
 Not done (ruled): the `SceneReady` 180-frame expiry stays. Rails: `DirectorRunnerTests.CE11093_…` (2: an absent unit fails with it named and the other stills are taken; two unplaceable stills after a placed one capture nothing of the first's shot).
+
+#### 5a-5. Filming a review through the gateway — a frame owns the LANDED SEEKS since the previous one (CE-11094, unreal-ig, `2026-12-06`; build-state: READY-TO-BUILD)
+
+Gateway side: [DD-022 §3i](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-022-Dps-Director-Rendering.md) (R-166 there,
+measured live): in a review no `ClockStep` ever comes, so a frame claiming steps waits forever (Unreal rerun 2: frame 45 owned 262 = round(4.367 × 60) after
+the take-start seek rebased `_issued`); and in a job the world was held to its end (every still showed the world of the job's start). The gateway now turns
+each new `TimelineEpoch` (one per landed seek) into a **jump step**. HROT's half: `FilmFrameContext.Step` on a seeking host counts that host's landed seeks.
+
+```mermaid
+classDiagram
+    class IDirectorHost {
+        <<interface>>
+        +bool CanSeek
+        +bool SeekPending
+        +long? LandedSeeks  "null: a host whose seeks the gateway does not see as epochs"
+    }
+    class EditorDirectorHost {
+        +long? LandedSeeks  "+1 per seek round completed with Success (CE-11092 outcome)"
+    }
+    class ReplayDirectorHost {
+        +long? LandedSeeks = null  "no gateway in the Replay Browser (DD-022 H-5)"
+    }
+    class DirectorRunner {
+        -FilmFrameContext ContextFor(job, index)
+    }
+    class DirectorStills
+    IDirectorHost <|.. EditorDirectorHost
+    IDirectorHost <|.. ReplayDirectorHost
+    DirectorRunner --> IDirectorHost : Step = LandedSeeks ?? _issued
+    DirectorStills --> DirectorRunner : ContextFor (Step no longer forced to 0)
+```
+
+| rule | why |
+|---|---|
+| `Step = host.LandedSeeks ?? _issued` in `ContextFor` — for films AND stills (the stills' `with { Step = 0 }` of CE-11090 ST-3 goes) | the gateway pairs by order (DD-022 ~:690): a frame owns `Step − previous Step`. One landed seek = one epoch = one jump step, so the count matches by construction; a rebase to `round(Rel/step)` (262) can never be met |
+| only SUCCESS completions count | a refused seek moves no epoch ⇒ counting it would make a frame wait for a jump that never comes (30 s fault) |
+| a still owns the seeks since the previous still (≥ 1: its own `PlayFrom` seek) | the gateway releases the world gathered at that seek ⇒ the still's world is its own moment (the measured defect) |
+| a live run is unchanged (`LandedSeeks` counts only in review; live frames keep `_issued`, real steps) | live never seeks |
+
+The picture shows what prose hid: the ONE new member sits on the host, which already owns the seek and its outcome; the runner and the stills only read it.
+Rails (to build): a film over a fake seeking host that completes N seeks gives frame Steps 1..N (no 262); a refused seek is not counted; stills' frames carry
+increasing Steps; a live host's frames keep `_issued`.
