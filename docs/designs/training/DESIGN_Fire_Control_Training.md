@@ -5,8 +5,9 @@ build-state: BUILDING — FC-S1 BUILT except FC-Q10's three console scenarios (�
 current-answer: §3 the decisions (FC-1 … FC-14) · §4 the diagrams · §5 courses · §6 measures · §7 the debrief · §8 scenarios · §9 the open questions with leans
 stale-below: nothing
 known-rot: none
-known-conflict: R-4302 (PLAN_Training_Build.md — "no guided ammunition in any training item or scenario") blocks the guided-missile courses of §5; FQ-1 asks the user
+known-conflict: none (R-4302 / FQ-1 lifted for guided-missile fire-control training on 2026-12-06, R-4315; see DESIGN_Fire_Control_Missile_Training.md)
 related-designs:
+  - DESIGN_Fire_Control_Missile_Training.md -- APPENDIX (CE-4830..CE-4839): extends this design to guided missiles (MCLOS, SACLOS, LOBL, MITL), flight-aware AimedShot + GuidedFlightTrace, six missile measures, self-training HUD coaching, and M1/M2 debrief extensions
   - DESIGN_Marksmanship_Training.md — OWNS AimedShot (§3), the engagement family (§22–§25: EngagementFigure rows, FigurePlane, EngagementEvidence) and its debrief (§9a); this design EXTENDS the engagement family to vehicle figures and a fire-control device
   - DESIGN_Drone_Operator_Training.md — OWNS the drone areas and the map-plus-curves debrief (D3) whose layout F1 copies; the shared malfunction cards
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS skill areas, levels, proficiency, the rehearsal gate, the debrief frame (T6) and the controller registry (T-50); this adds the FIRE-CONTROL area

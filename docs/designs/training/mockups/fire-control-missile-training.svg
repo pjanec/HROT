@@ -1,0 +1,811 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1540' height='1660' viewBox='0 0 1540 1660'>
+<rect x='0' y='0' width='1540' height='1660' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Fire-control guided-missile training -- debrief extensions &amp; self-training HUD  (DESIGN_Fire_Control_Missile_Training)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED  |  grey dashed + 'unchanged' = CONTEXT  |  people, ids and numbers are invented examples.</text>
+<defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#5B87B8'/><stop offset='1' stop-color='#BFD3E3'/></linearGradient><linearGradient id='grass' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#6B7E4A'/><stop offset='1' stop-color='#4A5A33'/></linearGradient></defs>
+<text x='24' y='72' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>M1 - F1 DEBRIEF EXTENDED -- 2D missile trajectories, envelope arcs, armour-outcome cards, flight-duration timeline</text>
+<text x='24' y='90' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: FireControlDebriefController (same controller as gun courses) showing FM-5 Combined Cabin Qualification (RWS MG + ATGM pod). Shows 3 missile flights (top-attack F&amp;F, SACLOS</text>
+<text x='24' y='103.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>line, MITL retarget after cover) + 1 MG engagement + 1 no-fire vehicle.</text>
+<rect x='24' y='121.0' width='980' height='965' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='24' y='121.0' width='980' height='26' fill='#294A7A' rx='0' opacity='1'/>
+<path d='M256 448Q270 448 279 439Q288 430 288 416V406Q360 394 409 345Q458 295 470 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H470Q458 88 409 39Q359 -10 288 -22V-32Q288 -46 279 -55Q270 -64 256 -64Q242 -64 233 -55Q224 -46 224 -32V-22Q152 -10 103 39Q54 88 42 160H32Q18 160 9 169Q0 178 0 192Q0 206 9 215Q18 224 32 224H42Q54 296 103 345Q152 394 224 406V416Q224 430 233 439Q242 448 256 448ZM107 160Q117 116 149 85Q180 53 224 43V64Q224 78 233 87Q242 96 256 96Q270 96 279 87Q288 78 288 64V43Q332 53 363 85Q395 116 405 160H384Q370 160 361 169Q352 178 352 192Q352 206 361 215Q370 224 384 224H405Q395 268 363 299Q332 331 288 341V320Q288 306 279 297Q270 288 256 288Q242 288 233 297Q224 306 224 320V341Q180 331 149 299Q117 268 107 224H128Q142 224 151 215Q160 206 160 192Q160 178 151 169Q142 160 128 160H107ZM256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Q224 206 233 215Q242 224 256 224Z' fill='#FFFFFF' fill-opacity='1' transform='translate(32,138.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='52' y='139.0' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>HROT - Trainee station</text>
+<path d='M224 192Q259 192 288 209Q317 226 335 256Q352 286 352 320Q352 354 335 384Q317 414 288 431Q259 448 224 448Q189 448 160 431Q131 414 113 384Q96 354 96 320Q96 286 113 256Q131 226 160 209Q189 192 224 192ZM178 144Q103 142 52 92Q2 41 0 -34Q0 -47 9 -55Q17 -64 30 -64H418Q431 -64 439 -55Q448 -47 448 -34Q446 41 396 92Q345 142 270 144H178Z' fill='#5AA9FF' fill-opacity='1' transform='translate(754,138.7578125) scale(0.0234375,-0.0234375)'/>
+<text x='772' y='139.0' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Cpl. Jan Novotny - ATGM Pl.</text>
+<path d='M378 342 501 219 378 342 501 219Q512 208 512 192Q512 176 501 165L378 42Q368 32 354 32Q340 32 330 42Q320 52 320 66V128H192Q178 128 169 137Q160 146 160 160V224Q160 238 169 247Q178 256 192 256H320V318Q320 332 330 342Q340 352 354 352Q368 352 378 342ZM160 352H96H160H96Q82 352 73 343Q64 334 64 320V64Q64 50 73 41Q82 32 96 32H160Q174 32 183 23Q192 14 192 0Q192 -14 183 -23Q174 -32 160 -32H96Q55 -31 28 -4Q1 23 0 64V320Q1 361 28 388Q55 415 96 416H160Q174 416 183 407Q192 398 192 384Q192 370 183 361Q174 352 160 352Z' fill='#A0A0AA' fill-opacity='1' transform='translate(982,138.7578125) scale(0.0234375,-0.0234375)'/>
+<rect x='26' y='123.0' width='976' height='24' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='999' y='120.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged - station top bar</text>
+<rect x='26' y='149.0' width='976' height='935' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='998' y='1080.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>station debrief frame (T6) - unchanged</text>
+<rect x='40' y='159.0' width='224' height='56' fill='#1E3A24' rx='5' opacity='1'/>
+<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM369 239 241 111 369 239 241 111Q224 97 207 111L143 175Q129 192 143 209Q160 223 177 209L224 162L335 273Q352 287 369 273Q383 256 369 239Z' fill='#5BD06A' fill-opacity='1' transform='translate(52,196.30859375) scale(0.05078125,-0.05078125)'/>
+<text x='88' y='183.0' fill='#5BD06A' font-size='20' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>GO</text>
+<text x='88' y='202.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>4 / 4 armour &amp; soft down, 0 no-fire</text>
+<text x='278' y='179.0' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>FM-5 Combined Cabin Qual - attempt 2 - Cabin RWS + Spike/TOW pod</text>
+<text x='278' y='199.0' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Level 5 Guided Qualified - passed - 3 missiles fired (3 kills) + 14 MG rds - 3:48</text>
+<text x='40' y='243.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Indicators (missile + combined)</text>
+<line x1='244.6' y1='239.0' x2='380' y2='239.0' stroke='#4A4A55' stroke-width='1'/>
+<path d='M157 63 126 94 157 63 126 94Q113 108 118 126Q123 140 130 160H24Q10 160 3 172Q-3 184 3 196L56 285Q77 319 118 320H200Q204 326 207 331Q249 391 299 417Q349 443 398 447Q447 450 484 443Q502 438 507 420Q514 383 511 334Q507 285 481 235Q455 185 395 143Q390 140 384 136V54Q383 13 349 -8L260 -61Q248 -67 236 -61Q224 -54 224 -40V67Q203 60 188 55Q170 50 157 63ZM384 280Q407 281 419 300Q429 320 419 340Q407 359 384 360Q361 359 349 340Q339 320 349 300Q361 281 384 280Z' fill='#5BD06A' fill-opacity='1' transform='translate(44,259.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='260.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Missiles / kill</text>
+<rect x='176' y='251.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='251.0' width='56.1' height='10' fill='#88C05B' rx='2' opacity='1'/>
+<text x='248' y='260.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1.00 / kill</text>
+<text x='358' y='260.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>&lt;= 1.5</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,257.96484375) scale(0.01953125,-0.01953125)'/>
+<path d='M256 448Q270 448 279 439Q288 430 288 416V406Q360 394 409 345Q458 295 470 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H470Q458 88 409 39Q359 -10 288 -22V-32Q288 -46 279 -55Q270 -64 256 -64Q242 -64 233 -55Q224 -46 224 -32V-22Q152 -10 103 39Q54 88 42 160H32Q18 160 9 169Q0 178 0 192Q0 206 9 215Q18 224 32 224H42Q54 296 103 345Q152 394 224 406V416Q224 430 233 439Q242 448 256 448ZM107 160Q117 116 149 85Q180 53 224 43V64Q224 78 233 87Q242 96 256 96Q270 96 279 87Q288 78 288 64V43Q332 53 363 85Q395 116 405 160H384Q370 160 361 169Q352 178 352 192Q352 206 361 215Q370 224 384 224H405Q395 268 363 299Q332 331 288 341V320Q288 306 279 297Q270 288 256 288Q242 288 233 297Q224 306 224 320V341Q180 331 149 299Q117 268 107 224H128Q142 224 151 215Q160 206 160 192Q160 178 151 169Q142 160 128 160H107ZM256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Q224 206 233 215Q242 224 256 224Z' fill='#3EC6B0' fill-opacity='1' transform='translate(44,280.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='281.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Guidance hold</text>
+<rect x='176' y='272.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='272.0' width='42.9' height='10' fill='#B6B04C' rx='2' opacity='1'/>
+<text x='248' y='281.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1.6 mrad</text>
+<text x='358' y='281.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>&lt;= 2.5</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,278.96484375) scale(0.01953125,-0.01953125)'/>
+<path d='M0 192Q1 262 34 320Q68 378 128 414Q189 448 256 448Q323 448 384 414Q444 378 478 320Q511 262 512 192Q511 122 478 64Q444 6 384 -30Q323 -64 256 -64Q189 -64 128 -30Q68 6 34 64Q1 122 0 192ZM320 96Q320 116 309 132Q298 148 280 155V360Q278 382 256 384Q234 382 232 360V155Q214 148 203 132Q192 116 192 96Q193 69 211 51Q229 33 256 32Q283 33 301 51Q319 69 320 96ZM144 272Q158 272 167 281Q176 290 176 304Q176 318 167 327Q158 336 144 336Q130 336 121 327Q112 318 112 304Q112 290 121 281Q130 272 144 272ZM128 192Q128 206 119 215Q110 224 96 224Q82 224 73 215Q64 206 64 192Q64 178 73 169Q82 160 96 160Q110 160 119 169Q128 178 128 192ZM416 160Q430 160 439 169Q448 178 448 192Q448 206 439 215Q430 224 416 224Q402 224 393 215Q384 206 384 192Q384 178 393 169Q402 160 416 160ZM400 304Q400 318 391 327Q382 336 368 336Q354 336 345 327Q336 318 336 304Q336 290 345 281Q354 272 368 272Q382 272 391 281Q400 290 400 304Z' fill='#B07CF0' fill-opacity='1' transform='translate(44,301.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='302.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Steer smoothness</text>
+<rect x='176' y='293.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='293.0' width='56.76' height='10' fill='#97BB56' rx='2' opacity='1'/>
+<text x='248' y='302.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0.86 idx</text>
+<text x='358' y='302.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>>= 0.75</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,299.96484375) scale(0.01953125,-0.01953125)'/>
+<path d='M32 448Q18 448 9 439Q0 430 0 416Q0 402 9 393Q18 384 32 384V373Q33 307 79 260L147 192L79 124Q33 77 32 11V0Q18 0 9 -9Q0 -18 0 -32Q0 -46 9 -55Q18 -64 32 -64H64H352Q366 -64 375 -55Q384 -46 384 -32Q384 -18 375 -9Q366 0 352 0V11Q351 77 305 124L237 192L305 260Q351 307 352 373V384Q366 384 375 393Q384 402 384 416Q384 430 375 439Q366 448 352 448H320ZM96 373V384V373V384H288V373Q288 344 272 320H112Q96 344 96 373ZM112 64Q117 72 124 79L192 147L260 79Q267 72 272 64H112Z' fill='#F29B38' fill-opacity='1' transform='translate(44,322.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='323.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Launch margin</text>
+<rect x='176' y='314.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='314.0' width='51.480000000000004' height='10' fill='#9DB954' rx='2' opacity='1'/>
+<text x='248' y='323.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>+2.4 s</text>
+<text x='358' y='323.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>>= +0.5 s</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,320.96484375) scale(0.01953125,-0.01953125)'/>
+<path d='M144 304V256V304V256H304V304Q303 338 281 361Q258 383 224 384Q190 383 167 361Q145 338 144 304ZM80 256V304V256V304Q82 365 122 406Q163 446 224 448Q285 446 326 406Q366 365 368 304V256H384Q411 255 429 237Q447 219 448 192V0Q447 -27 429 -45Q411 -63 384 -64H64Q37 -63 19 -45Q1 -27 0 0V192Q1 219 19 237Q37 255 64 256H80Z' fill='#5AA9FF' fill-opacity='1' transform='translate(44,343.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='344.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Lock &amp; envelope</text>
+<rect x='176' y='335.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='335.0' width='66.0' height='10' fill='#6ACB65' rx='2' opacity='1'/>
+<text x='248' y='344.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>100 %</text>
+<text x='358' y='344.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>= 100 %</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,341.96484375) scale(0.01953125,-0.01953125)'/>
+<path d='M384 416H512H384H512Q526 416 535 407Q544 398 544 384Q544 370 535 361Q526 352 512 352H398Q389 312 352 295V0H512Q526 0 535 -9Q544 -18 544 -32Q544 -46 535 -55Q526 -64 512 -64H320H128Q114 -64 105 -55Q96 -46 96 -32Q96 -18 105 -9Q114 0 128 0H288V295Q251 312 242 352H128Q114 352 105 361Q96 370 96 384Q96 398 105 407Q114 416 128 416H256Q279 447 320 448Q361 447 384 416ZM440 128H584H440H584L512 252L440 128ZM512 32Q464 33 429 55Q395 77 386 111Q383 128 393 143L488 306Q496 320 512 320Q528 319 536 306L631 143Q641 128 638 111Q629 77 595 55Q560 33 512 32ZM127 252 54 128 127 252 54 128H199L127 252ZM1 111Q-2 128 8 143L103 306Q111 320 127 320Q143 319 151 306L246 143Q256 128 253 111Q244 77 209 55Q175 33 127 32Q79 33 44 55Q10 77 1 111Z' fill='#F2C033' fill-opacity='1' transform='translate(44,364.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='365.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Ammo economy</text>
+<rect x='176' y='356.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='356.0' width='66.0' height='10' fill='#79C560' rx='2' opacity='1'/>
+<text x='248' y='365.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>100 %</text>
+<text x='358' y='365.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>>= 90 %</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,362.96484375) scale(0.01953125,-0.01953125)'/>
+<path d='M256 448Q263 448 269 445L458 365Q475 358 485 343Q496 328 496 308Q497 257 479 188Q461 119 414 54Q368 -12 282 -55Q256 -67 230 -55Q144 -12 98 54Q51 119 33 188Q15 257 16 308Q16 328 27 343Q37 358 54 365L243 445Q249 448 256 448ZM256 381V3V381V3Q324 38 363 92Q401 146 417 203Q432 261 432 307L256 381Z' fill='#A0A0AA' fill-opacity='1' transform='translate(44,385.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='386.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>No-fire &amp; blast</text>
+<rect x='176' y='377.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='377.0' width='66.0' height='10' fill='#5BD06A' rx='2' opacity='1'/>
+<text x='248' y='386.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0</text>
+<text x='358' y='386.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>= 0</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,383.96484375) scale(0.01953125,-0.01953125)'/>
+<path d='M152 410Q167 394 154 376L82 296Q75 288 65 288Q54 288 47 295L7 335Q-7 352 7 369Q24 383 41 369L63 347L118 408Q134 423 152 410ZM152 250Q167 234 154 216L82 136Q75 128 65 128Q54 128 47 135L7 175Q-7 192 7 209Q24 223 41 209L63 187L118 248Q134 263 152 250ZM224 352Q224 366 233 375Q242 384 256 384H480Q494 384 503 375Q512 366 512 352Q512 338 503 329Q494 320 480 320H256Q242 320 233 329Q224 338 224 352ZM224 192Q224 206 233 215Q242 224 256 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H256Q242 160 233 169Q224 178 224 192ZM160 32Q160 46 169 55Q178 64 192 64H480Q494 64 503 55Q512 46 512 32Q512 18 503 9Q494 0 480 0H192Q178 0 169 9Q160 18 160 32ZM48 80Q75 79 90 56Q102 32 90 8Q75 -15 48 -16Q21 -15 6 8Q-6 32 6 56Q21 79 48 80Z' fill='#B07CF0' fill-opacity='1' transform='translate(44,406.3095703125) scale(0.0224609375,-0.0224609375)'/>
+<text x='62' y='407.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Procedure order</text>
+<rect x='176' y='398.0' width='66' height='10' fill='#26262E' rx='2' opacity='1'/>
+<rect x='176' y='398.0' width='66.0' height='10' fill='#6ACB65' rx='2' opacity='1'/>
+<text x='248' y='407.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>6 / 6</text>
+<text x='358' y='407.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>= 6 / 6</text>
+<path d='M439 343Q448 333 448 320Q448 307 439 297L183 41Q173 32 160 32Q147 32 137 41L9 169Q0 179 0 192Q0 205 9 215Q19 224 32 224Q45 224 55 215L160 109L393 343Q403 352 416 352Q429 352 439 343Z' fill='#5BD06A' fill-opacity='1' transform='translate(364,404.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='44' y='429.0' fill='#F2C033' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Flight F3 lost seeker on T3 behind B1 (1:54);</text>
+<text x='44' y='442.0' fill='#8A8A96' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>recovered in STICK (1.1 s) and retargeted T4.</text>
+<text x='44' y='458.0' fill='#5BD06A' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Soft target T5 engaged with 7.62 MG (ATGM saved).</text>
+<text x='396' y='241.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>The range -- missile flights, envelope arcs &amp; shots</text>
+<line x1='713.6' y1='237.0' x2='988' y2='237.0' stroke='#4A4A55' stroke-width='1'/>
+<rect x='396' y='241.0' width='592' height='326' fill='#283322' rx='3' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<path d='M 658.0 545.0 A 35 35 0 0 1 726.0 545.0 L 692.0 551.0 Z' fill='#E65555' fill-opacity='0.22'/>
+<path d='M 658.0 545.0 A 35 35 0 0 1 726.0 545.0' fill='none' stroke='#E65555' stroke-dasharray='3 2'/>
+<text x='654.0' y='541.0' fill='#E65555' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>min 65m</text>
+<path d='M 626.0 539.0 A 68 68 0 0 1 758.0 539.0' fill='none' stroke='#F2C033' stroke-dasharray='3 3'/>
+<text x='762.0' y='539.0' fill='#F2C033' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>top-atk 150m</text>
+<path d='M 581.6 525.7 A 115 115 0 0 1 802.4 525.7' fill='none' stroke='#4A5A3E' stroke-dasharray='4 4'/>
+<text x='798.4' y='521.7' fill='#9AAA8A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>500 m</text>
+<path d='M 504.8 508.1 A 195 195 0 0 1 879.2 508.1' fill='none' stroke='#4A5A3E' stroke-dasharray='4 4'/>
+<text x='875.2' y='504.1' fill='#9AAA8A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>1000 m</text>
+<path d='M 428.0 490.5 A 275 275 0 0 1 956.0 490.5' fill='none' stroke='#4A5A3E' stroke-dasharray='4 4'/>
+<text x='952.0' y='486.5' fill='#9AAA8A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>1500 m</text>
+<polygon points='692.0,542.0 700.0,556.0 684.0,556.0' fill='#5BD06A' stroke='#000'/>
+<text x='703.0' y='555.0' fill='#5BD06A' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>cabin-fc</text>
+<rect x='541' y='376.0' width='58' height='28' fill='#55555F' rx='0' stroke='#888' stroke-width='1' opacity='1'/>
+<text x='570' y='394.0' fill='#DDD' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>B1</text>
+<rect x='806' y='349.0' width='52' height='26' fill='#55555F' rx='0' stroke='#888' stroke-width='1' opacity='1'/>
+<text x='832' y='366.0' fill='#DDD' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>B2</text>
+<path d='M 692.0 543.0 Q 802.0 411.0, 866 289.0' fill='none' stroke='#5BD06A' stroke-width='2.2'/>
+<circle cx='882' cy='285.0' r='9' fill='#5BD06A' stroke='#000' stroke-width='1'/>
+<text x='882' y='288.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T1</text>
+<text x='894' y='289.0' fill='#5BD06A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MBT 1350m (ROOF)</text>
+<circle cx='866' cy='289.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<line x1='444' y1='456.0' x2='651' y2='456.0' stroke='#FFD700' stroke-width='1.5'/>
+<circle cx='444' cy='456.0' r='9' fill='#FFD700' stroke='#000' stroke-width='1'/>
+<text x='444' y='459.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T2</text>
+<text x='456' y='448.0' fill='#FFD700' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>APC 25 km/h</text>
+<path d='M 692.0 543.0 Q 652.0 489.0, 608 456.0' fill='none' stroke='#FFD700' stroke-width='2.2'/>
+<circle cx='608' cy='456.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<line x1='481' y1='389.0' x2='538' y2='389.0' stroke='#F29B38' stroke-width='2'/>
+<line x1='538' y1='389.0' x2='601' y2='389.0' stroke='#F29B38' stroke-width='1.2' stroke-dasharray='2 3'/>
+<circle cx='474' cy='389.0' r='9' fill='#F29B38' stroke='#000' stroke-width='1'/>
+<text x='474' y='392.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T3</text>
+<text x='468' y='405.0' fill='#F29B38' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>hid behind B1</text>
+<line x1='692.0' y1='543.0' x2='638' y2='441.0' stroke='#5BD06A' stroke-width='2.2'/>
+<line x1='638' y1='441.0' x2='622' y2='376.0' stroke='#E65555' stroke-width='2.0' stroke-dasharray='4 3'/>
+<path d='M 622 376.0 Q 614 349.0, 634 329.0' fill='none' stroke='#B07CF0' stroke-width='2.4'/>
+<line x1='634' y1='329.0' x2='671' y2='279.0' stroke='#5BD06A' stroke-width='2.2'/>
+<circle cx='638' cy='441.0' r='6.5' fill='#101015' stroke='#E65555' stroke-width='1.4'/>
+<text x='638' y='444.0' fill='#E65555' font-size='8' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>!</text>
+<circle cx='622' cy='376.0' r='6.5' fill='#101015' stroke='#B07CF0' stroke-width='1.4'/>
+<text x='622' y='379.0' fill='#B07CF0' font-size='8' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>M</text>
+<circle cx='634' cy='329.0' r='6.5' fill='#101015' stroke='#3EC6B0' stroke-width='1.4'/>
+<text x='634' y='332.0' fill='#3EC6B0' font-size='8' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>R</text>
+<circle cx='655' cy='279.0' r='9' fill='#B07CF0' stroke='#000' stroke-width='1'/>
+<text x='655' y='282.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T4</text>
+<text x='679' y='282.0' fill='#B07CF0' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>HVT Tank (retargeted)</text>
+<circle cx='671' cy='279.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<circle cx='770.0' cy='475.0' r='9' fill='#5AA9FF' stroke='#000' stroke-width='1'/>
+<text x='770.0' y='478.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T5</text>
+<text x='790.0' y='479.0' fill='#5AA9FF' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Pickup (MG)</text>
+<circle cx='786.0' cy='467.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<line x1='788.8' y1='466.8' x2='795.2' y2='473.2' stroke='#E65555' stroke-width='1.7'/>
+<line x1='788.8' y1='473.2' x2='795.2' y2='466.8' stroke='#E65555' stroke-width='1.7'/>
+<circle cx='789.0' cy='473.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<circle cx='751' cy='426.0' r='9' fill='#A0A0AA' stroke='#000' stroke-width='1'/>
+<text x='751' y='429.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>N1</text>
+<text x='751' y='443.0' fill='#A0A0AA' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>civilian (safe)</text>
+<line x1='404' y1='558.0' x2='422' y2='558.0' stroke='#5BD06A' stroke-width='2.2'/>
+<text x='426' y='562.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>seeker</text>
+<line x1='470' y1='558.0' x2='488' y2='558.0' stroke='#FFD700' stroke-width='2.2'/>
+<text x='492' y='562.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SACLOS line</text>
+<line x1='562' y1='558.0' x2='580' y2='558.0' stroke='#B07CF0' stroke-width='2.2'/>
+<text x='584' y='562.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MCLOS / stick</text>
+<line x1='662' y1='558.0' x2='680' y2='558.0' stroke='#E65555' stroke-width='2.0' stroke-dasharray='4 2'/>
+<text x='684' y='562.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>no lock</text>
+<text x='736' y='562.0' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>[!] lost  [M] stick  [R] retarget</text>
+<text x='40' y='595.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Targets &amp; weapon engagements -- click a card to inspect flight / bursts (M2)</text>
+<line x1='523.8' y1='591.0' x2='988' y2='591.0' stroke='#4A4A55' stroke-width='1'/>
+<rect x='40' y='597.0' width='152' height='152' fill='#1A1A20' rx='4' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<circle cx='54' cy='611.0' r='9' fill='#5BD06A' stroke='#000' stroke-width='1'/>
+<text x='54' y='614.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T1</text>
+<rect x='141.01923076923077' y='602.0' width='44.98076923076923' height='16' fill='#101015' rx='3' stroke='#5BD06A' stroke-width='1' opacity='1'/>
+<text x='163.5096153846154' y='613.0' fill='#5BD06A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>F&amp;F TOP</text>
+<text x='48' y='633.0' fill='#C8C8D0' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MBT - 1350 m</text>
+<rect x='62' y='658.64' width='93.60000000000001' height='14.280000000000001' fill='#2A2A32' rx='3' stroke='#5BD06A' stroke-width='1' opacity='1'/>
+<rect x='86.96000000000001' y='647.72' width='41.6' height='11.760000000000002' fill='#2A2A32' rx='3' stroke='#5BD06A' stroke-width='1' opacity='1'/>
+<line x1='128.56' y1='652.76' x2='163.92000000000002' y2='651.5' stroke='#5BD06A' stroke-width='2.0'/>
+<circle cx='74.48' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5BD06A'/>
+<circle cx='91.64' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5BD06A'/>
+<circle cx='108.80000000000001' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5BD06A'/>
+<circle cx='125.96000000000001' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5BD06A'/>
+<circle cx='143.12' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5BD06A'/>
+<line x1='112' y1='637.0' x2='112' y2='651.0' stroke='#5BD06A' stroke-width='1.8'/>
+<circle cx='112' cy='652.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<text x='48' y='701.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>ROOF 760>60mm</text>
+<text x='48' y='717.0' fill='#F2C033' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>TOF 9.6 s</text>
+<text x='48' y='733.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>K-kill (1 msl)</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(174,740.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='199' y='597.0' width='152' height='152' fill='#1A1A20' rx='4' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<circle cx='213' cy='611.0' r='9' fill='#FFD700' stroke='#000' stroke-width='1'/>
+<text x='213' y='614.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T2</text>
+<rect x='301.26153846153846' y='602.0' width='43.738461538461536' height='16' fill='#101015' rx='3' stroke='#FFD700' stroke-width='1' opacity='1'/>
+<text x='323.13076923076926' y='613.0' fill='#FFD700' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>SACLOS</text>
+<text x='207' y='633.0' fill='#C8C8D0' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>APC - 25 km/h</text>
+<rect x='221' y='658.64' width='93.60000000000001' height='14.280000000000001' fill='#2A2A32' rx='3' stroke='#FFD700' stroke-width='1' opacity='1'/>
+<rect x='245.96' y='647.72' width='41.6' height='11.760000000000002' fill='#2A2A32' rx='3' stroke='#FFD700' stroke-width='1' opacity='1'/>
+<line x1='287.56' y1='652.76' x2='322.92' y2='651.5' stroke='#FFD700' stroke-width='2.0'/>
+<circle cx='233.48' cy='675.44' r='4.2' fill='#1A1A20' stroke='#FFD700'/>
+<circle cx='250.64000000000001' cy='675.44' r='4.2' fill='#1A1A20' stroke='#FFD700'/>
+<circle cx='267.8' cy='675.44' r='4.2' fill='#1A1A20' stroke='#FFD700'/>
+<circle cx='284.96' cy='675.44' r='4.2' fill='#1A1A20' stroke='#FFD700'/>
+<circle cx='302.12' cy='675.44' r='4.2' fill='#1A1A20' stroke='#FFD700'/>
+<circle cx='267' cy='665.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<text x='207' y='701.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SIDE 800>80mm</text>
+<text x='207' y='717.0' fill='#F2C033' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>TOF 3.4 s</text>
+<text x='207' y='733.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>K-kill | +2.4s win</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(333,740.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='358' y='597.0' width='152' height='152' fill='#1A1A20' rx='4' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<circle cx='372' cy='611.0' r='9' fill='#F29B38' stroke='#000' stroke-width='1'/>
+<text x='372' y='614.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T3</text>
+<rect x='449.0153846153846' y='602.0' width='54.98461538461538' height='16' fill='#101015' rx='3' stroke='#F29B38' stroke-width='1' opacity='1'/>
+<text x='476.5076923076923' y='613.0' fill='#F29B38' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>OCCLUDED</text>
+<text x='366' y='633.0' fill='#C8C8D0' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Tank - fleeting</text>
+<rect x='380' y='658.64' width='93.60000000000001' height='14.280000000000001' fill='#2A2A32' rx='3' stroke='#F29B38' stroke-width='1' opacity='1'/>
+<rect x='404.96' y='647.72' width='41.6' height='11.760000000000002' fill='#2A2A32' rx='3' stroke='#F29B38' stroke-width='1' opacity='1'/>
+<line x1='446.56' y1='652.76' x2='481.92' y2='651.5' stroke='#F29B38' stroke-width='2.0'/>
+<circle cx='392.48' cy='675.44' r='4.2' fill='#1A1A20' stroke='#F29B38'/>
+<circle cx='409.64' cy='675.44' r='4.2' fill='#1A1A20' stroke='#F29B38'/>
+<circle cx='426.8' cy='675.44' r='4.2' fill='#1A1A20' stroke='#F29B38'/>
+<circle cx='443.96' cy='675.44' r='4.2' fill='#1A1A20' stroke='#F29B38'/>
+<circle cx='461.12' cy='675.44' r='4.2' fill='#1A1A20' stroke='#F29B38'/>
+<text x='366' y='701.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>Hid behind B1</text>
+<text x='366' y='717.0' fill='#F2C033' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>lost T+4.2s</text>
+<text x='366' y='733.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Diverted -> T4</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(492,740.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='517' y='597.0' width='152' height='152' fill='#1A1A20' rx='4' stroke='#4296FA' stroke-width='2' opacity='1'/>
+<circle cx='531' cy='611.0' r='9' fill='#B07CF0' stroke='#000' stroke-width='1'/>
+<text x='531' y='614.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T4</text>
+<rect x='583.1692307692308' y='602.0' width='79.83076923076923' height='16' fill='#101015' rx='3' stroke='#B07CF0' stroke-width='1' opacity='1'/>
+<text x='623.0846153846154' y='613.0' fill='#B07CF0' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>MITL RETARGET</text>
+<text x='525' y='633.0' fill='#C8C8D0' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Command MBT</text>
+<rect x='539' y='658.64' width='93.60000000000001' height='14.280000000000001' fill='#2A2A32' rx='3' stroke='#B07CF0' stroke-width='1' opacity='1'/>
+<rect x='563.96' y='647.72' width='41.6' height='11.760000000000002' fill='#2A2A32' rx='3' stroke='#B07CF0' stroke-width='1' opacity='1'/>
+<line x1='605.56' y1='652.76' x2='640.92' y2='651.5' stroke='#B07CF0' stroke-width='2.0'/>
+<circle cx='551.48' cy='675.44' r='4.2' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='568.64' cy='675.44' r='4.2' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='585.8' cy='675.44' r='4.2' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='602.96' cy='675.44' r='4.2' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='620.12' cy='675.44' r='4.2' fill='#1A1A20' stroke='#B07CF0'/>
+<line x1='589' y1='637.0' x2='589' y2='651.0' stroke='#5BD06A' stroke-width='1.8'/>
+<circle cx='589' cy='652.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<text x='525' y='701.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>ROOF 700>55mm</text>
+<text x='525' y='717.0' fill='#F2C033' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>TOF 11.2 s</text>
+<text x='525' y='733.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Retarget kill</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(651,740.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='676' y='597.0' width='152' height='152' fill='#1A1A20' rx='4' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<circle cx='690' cy='611.0' r='9' fill='#5AA9FF' stroke='#000' stroke-width='1'/>
+<text x='690' y='614.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T5</text>
+<rect x='763.026923076923' y='602.0' width='58.973076923076924' height='16' fill='#101015' rx='3' stroke='#5AA9FF' stroke-width='1' opacity='1'/>
+<text x='792.5134615384616' y='613.0' fill='#5AA9FF' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>RWS 7.62 MG</text>
+<text x='684' y='633.0' fill='#C8C8D0' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Soft pickup</text>
+<rect x='698' y='658.64' width='93.60000000000001' height='14.280000000000001' fill='#2A2A32' rx='3' stroke='#5AA9FF' stroke-width='1' opacity='1'/>
+<rect x='722.96' y='647.72' width='41.6' height='11.760000000000002' fill='#2A2A32' rx='3' stroke='#5AA9FF' stroke-width='1' opacity='1'/>
+<line x1='764.56' y1='652.76' x2='799.92' y2='651.5' stroke='#5AA9FF' stroke-width='2.0'/>
+<circle cx='710.48' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5AA9FF'/>
+<circle cx='727.64' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5AA9FF'/>
+<circle cx='744.8' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5AA9FF'/>
+<circle cx='761.96' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5AA9FF'/>
+<circle cx='779.12' cy='675.44' r='4.2' fill='#1A1A20' stroke='#5AA9FF'/>
+<circle cx='734' cy='663.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<circle cx='752' cy='665.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<text x='684' y='701.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>3 bursts (14 rds)</text>
+<text x='684' y='717.0' fill='#F2C033' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>TTFH 2.9 s</text>
+<text x='684' y='733.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Disabled (ATGM saved)</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(810,740.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='835' y='597.0' width='152' height='152' fill='#1A1A20' rx='4' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<circle cx='849' cy='611.0' r='9' fill='#A0A0AA' stroke='#000' stroke-width='1'/>
+<text x='849' y='614.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>N1</text>
+<rect x='932.75' y='602.0' width='48.25' height='16' fill='#101015' rx='3' stroke='#A0A0AA' stroke-width='1' opacity='1'/>
+<text x='956.875' y='613.0' fill='#A0A0AA' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>NO-FIRE</text>
+<text x='843' y='633.0' fill='#C8C8D0' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Civilian truck</text>
+<rect x='857' y='658.64' width='93.60000000000001' height='14.280000000000001' fill='#2A2A32' rx='3' stroke='#A0A0AA' stroke-width='1' opacity='1'/>
+<rect x='881.96' y='647.72' width='41.6' height='11.760000000000002' fill='#2A2A32' rx='3' stroke='#A0A0AA' stroke-width='1' opacity='1'/>
+<line x1='923.56' y1='652.76' x2='958.92' y2='651.5' stroke='#A0A0AA' stroke-width='2.0'/>
+<circle cx='869.48' cy='675.44' r='4.2' fill='#1A1A20' stroke='#A0A0AA'/>
+<circle cx='886.64' cy='675.44' r='4.2' fill='#1A1A20' stroke='#A0A0AA'/>
+<circle cx='903.8' cy='675.44' r='4.2' fill='#1A1A20' stroke='#A0A0AA'/>
+<circle cx='920.96' cy='675.44' r='4.2' fill='#1A1A20' stroke='#A0A0AA'/>
+<circle cx='938.12' cy='675.44' r='4.2' fill='#1A1A20' stroke='#A0A0AA'/>
+<text x='843' y='701.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>0 hits | clear</text>
+<text x='843' y='717.0' fill='#F2C033' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>--</text>
+<text x='843' y='733.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Safe separation</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(969,740.861328125) scale(0.021484375,-0.021484375)'/>
+<text x='40' y='771.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Timeline -- exposure windows, missile flight bars [launch -> impact] by guidance state &amp; MG bursts</text>
+<line x1='655.6' y1='767.0' x2='988' y2='767.0' stroke='#4A4A55' stroke-width='1'/>
+<circle cx='54' cy='785.0' r='8' fill='#5BD06A' stroke='#000' stroke-width='1'/>
+<text x='54' y='788.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T1</text>
+<rect x='82' y='778.0' width='906' height='15' fill='#16161B' rx='2' opacity='1'/>
+<rect x='118.24000000000001' y='778.0' width='271.80000000000007' height='15' fill='#5BD06A' rx='2' opacity='0.25'/>
+<circle cx='54' cy='807.0' r='8' fill='#FFD700' stroke='#000' stroke-width='1'/>
+<text x='54' y='810.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T2</text>
+<rect x='82' y='800.0' width='906' height='15' fill='#16161B' rx='2' opacity='1'/>
+<rect x='317.56' y='800.0' width='217.44' height='15' fill='#FFD700' rx='2' opacity='0.25'/>
+<circle cx='54' cy='829.0' r='8' fill='#F29B38' stroke='#000' stroke-width='1'/>
+<text x='54' y='832.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T3</text>
+<rect x='82' y='822.0' width='906' height='15' fill='#16161B' rx='2' opacity='1'/>
+<rect x='498.76' y='822.0' width='90.60000000000004' height='15' fill='#F29B38' rx='2' opacity='0.25'/>
+<rect x='770.5600000000001' y='822.0' width='72.47999999999996' height='15' fill='#F29B38' rx='2' opacity='0.25'/>
+<circle cx='54' cy='851.0' r='8' fill='#B07CF0' stroke='#000' stroke-width='1'/>
+<text x='54' y='854.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T4</text>
+<rect x='82' y='844.0' width='906' height='15' fill='#16161B' rx='2' opacity='1'/>
+<rect x='571.24' y='844.0' width='190.25999999999996' height='15' fill='#B07CF0' rx='2' opacity='0.25'/>
+<circle cx='54' cy='873.0' r='8' fill='#5AA9FF' stroke='#000' stroke-width='1'/>
+<text x='54' y='876.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T5</text>
+<rect x='82' y='866.0' width='906' height='15' fill='#16161B' rx='2' opacity='1'/>
+<rect x='752.4399999999999' y='866.0' width='181.19999999999996' height='15' fill='#5AA9FF' rx='2' opacity='0.25'/>
+<circle cx='54' cy='895.0' r='8' fill='#A0A0AA' stroke='#000' stroke-width='1'/>
+<text x='54' y='898.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>N1</text>
+<rect x='82' y='888.0' width='906' height='15' fill='#16161B' rx='2' opacity='1'/>
+<rect x='217.9' y='888.0' width='679.5' height='15' fill='#A0A0AA' rx='2' opacity='0.25'/>
+<rect x='163.54' y='780.0' width='108.72' height='11' fill='#5BD06A' rx='2' opacity='1'/>
+<text x='281.32' y='789.0' fill='#5BD06A' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>F1 Seeker 9.6s -> ROOF HIT</text>
+<rect x='380.98' y='802.0' width='72.48' height='11' fill='#FFD700' rx='2' opacity='1'/>
+<text x='462.52' y='811.0' fill='#FFD700' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>F2 SACLOS 3.4s (+2.4s margin)</text>
+<rect x='544.06' y='824.0' width='45.300000000000004' height='11' fill='#5BD06A' rx='1' opacity='1'/>
+<rect x='589.3600000000001' y='824.0' width='22.650000000000002' height='11' fill='#E65555' rx='1' opacity='1'/>
+<line x1='612.01' y1='835.0' x2='612.01' y2='847.0' stroke='#B07CF0' stroke-width='1.5' stroke-dasharray='2 2'/>
+<rect x='612.01' y='846.0' width='45.300000000000004' height='11' fill='#B07CF0' rx='1' opacity='1'/>
+<rect x='657.3100000000001' y='846.0' width='49.83' height='11' fill='#5BD06A' rx='1' opacity='1'/>
+<text x='716.1999999999999' y='855.0' fill='#B07CF0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>F3 Stick -> Retarget T4 -> HIT</text>
+<rect x='795.74' y='868.0' width='5' height='11' fill='#E65555' rx='1' opacity='1'/>
+<rect x='822.92' y='868.0' width='5' height='11' fill='#5BD06A' rx='1' opacity='1'/>
+<rect x='850.1' y='868.0' width='5' height='11' fill='#5BD06A' rx='1' opacity='1'/>
+<text x='870.22' y='877.0' fill='#5AA9FF' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MG bursts (3)</text>
+<path d='M152 410Q167 394 154 376L82 296Q75 288 65 288Q54 288 47 295L7 335Q-7 352 7 369Q24 383 41 369L63 347L118 408Q134 423 152 410ZM152 250Q167 234 154 216L82 136Q75 128 65 128Q54 128 47 135L7 175Q-7 192 7 209Q24 223 41 209L63 187L118 248Q134 263 152 250ZM224 352Q224 366 233 375Q242 384 256 384H480Q494 384 503 375Q512 366 512 352Q512 338 503 329Q494 320 480 320H256Q242 320 233 329Q224 338 224 352ZM224 192Q224 206 233 215Q242 224 256 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H256Q242 160 233 169Q224 178 224 192ZM160 32Q160 46 169 55Q178 64 192 64H480Q494 64 503 55Q512 46 512 32Q512 18 503 9Q494 0 480 0H192Q178 0 169 9Q160 18 160 32ZM48 80Q75 79 90 56Q102 32 90 8Q75 -15 48 -16Q21 -15 6 8Q-6 32 6 56Q21 79 48 80Z' fill='#B07CF0' fill-opacity='1' transform='translate(47,923.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='82' y='914.0' width='906' height='15' fill='#16161B' rx='2' opacity='1'/>
+<circle cx='91.06' cy='921.5' r='3.8' fill='#B07CF0'/>
+<circle cx='109.18' cy='921.5' r='3.8' fill='#B07CF0'/>
+<circle cx='145.42000000000002' cy='921.5' r='3.8' fill='#5AA9FF'/>
+<circle cx='163.54' cy='921.5' r='3.8' fill='#5BD06A'/>
+<circle cx='589.3600000000001' cy='921.5' r='3.8' fill='#E65555'/>
+<circle cx='612.01' cy='921.5' r='3.8' fill='#B07CF0'/>
+<circle cx='657.3100000000001' cy='921.5' r='3.8' fill='#3EC6B0'/>
+<circle cx='770.5600000000001' cy='921.5' r='3.8' fill='#5AA9FF'/>
+<text x='100' y='925.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PWR - TEST - TRACK - FIRE(F1) ... NO LOCK - GUIDE:STICK - RETARGET(T4) - SELECT(MG)</text>
+<text x='82' y='945.0' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0:00</text>
+<text x='988' y='945.0' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>3:48</text>
+<rect x='152' y='936.0' width='18' height='9' fill='#5BD06A' rx='1' opacity='1'/>
+<text x='176' y='945.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>seeker flight</text>
+<rect x='257' y='936.0' width='18' height='9' fill='#FFD700' rx='1' opacity='1'/>
+<text x='281' y='945.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SACLOS flight</text>
+<rect x='372' y='936.0' width='18' height='9' fill='#B07CF0' rx='1' opacity='1'/>
+<text x='396' y='945.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MCLOS / stick</text>
+<rect x='484' y='936.0' width='14' height='9' fill='#E65555' rx='1' opacity='1'/>
+<text x='502' y='945.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>no lock</text>
+<rect x='560' y='936.0' width='5' height='9' fill='#5BD06A' rx='1' opacity='1'/>
+<text x='570' y='945.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MG burst</text>
+<rect x='40' y='1046.0' width='172' height='28' fill='#23415F' rx='4' opacity='1'/>
+<path d='M275 414Q253 435 224 435Q195 435 173 414L34 275Q13 253 13 224Q13 195 34 173L173 34Q195 13 224 13Q253 13 275 34L414 173Q435 195 435 224Q435 253 414 275L275 414ZM200 224Q202 246 224 248Q246 246 248 224Q246 202 224 200Q202 202 200 224ZM96 248Q118 246 120 224Q118 202 96 200Q74 202 72 224Q74 246 96 248ZM224 72Q202 74 200 96Q202 118 224 120Q246 118 248 96Q246 74 224 72ZM352 248Q374 246 376 224Q374 202 352 200Q330 202 328 224Q330 246 352 248ZM224 328Q202 330 200 352Q202 374 224 376Q246 374 248 352Q246 330 224 328ZM320 0Q321 -27 339 -45Q357 -63 384 -64H576Q603 -63 621 -45Q639 -27 640 0V192Q639 219 621 237Q603 255 576 256H462Q470 228 464 200Q458 172 436 150L320 34V0ZM480 120Q502 118 504 96Q502 74 480 72Q458 74 456 96Q458 118 480 120Z' fill='#5AA9FF' fill-opacity='1' transform='translate(57.00961538461539,1064.7060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='77.00961538461539' y='1064.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Repeat - new layout</text>
+<rect x='222' y='1046.0' width='148' height='28' fill='#23415F' rx='4' opacity='1'/>
+<path d='M0 224Q0 210 9 201Q18 192 32 192Q46 192 55 201Q64 210 64 224Q65 265 92 292Q119 319 160 320H320V288Q321 267 340 258Q359 251 375 265L439 329Q448 339 448 352Q448 365 439 375L375 439Q359 453 340 445Q321 437 320 416V384H160Q92 382 47 337Q2 292 0 224ZM512 160Q512 174 503 183Q494 192 480 192Q466 192 457 183Q448 174 448 160Q447 119 420 92Q393 65 352 64H192V96Q191 117 172 126Q153 133 137 119L73 55Q64 45 64 32Q64 19 73 9L137 -55Q153 -69 172 -61Q191 -53 192 -32V0H352Q420 2 465 47Q510 92 512 160Z' fill='#5AA9FF' fill-opacity='1' transform='translate(243.93269230769232,1064.7060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='263.9326923076923' y='1064.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Repeat - same</text>
+<rect x='380' y='1046.0' width='144' height='28' fill='#23415F' rx='4' opacity='1'/>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(404.3557692307692,1064.7060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='424.3557692307692' y='1064.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Watch replay</text>
+<rect x='798' y='1046.0' width='190' height='28' fill='#3369AD' rx='4' opacity='1'/>
+<path d='M439 169Q448 179 448 192Q448 205 439 215L279 375Q269 384 256 384Q243 384 233 375Q224 365 224 352Q224 339 233 329L339 224H32Q18 224 9 215Q0 206 0 192Q0 178 9 169Q18 160 32 160H339L233 55Q224 45 224 32Q224 19 233 9Q243 0 256 0Q269 0 279 9L439 169Z' fill='#FFFFFF' fill-opacity='1' transform='translate(814.1538461538462,1064.7060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='834.1538461538462' y='1064.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Next: MCLOS Multi-Box</text>
+<text x='1030' y='72' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>M2 - F2 MISSILE FLIGHT INSPECTOR (card T4 opened)</text>
+<text x='1030' y='90' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: opened when clicking a missile-engaged card in F1. Replaces gun burst widgets with</text>
+<text x='1030' y='103.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>arrival aspect, vertical profile, guidance/stick telemetry, and flights table.</text>
+<rect x='1030' y='121.0' width='486' height='965' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='1030' y='121.0' width='486' height='30' fill='#1C344F' rx='0' opacity='1'/>
+<circle cx='1046' cy='136.0' r='9' fill='#B07CF0' stroke='#000' stroke-width='1'/>
+<text x='1046' y='139.5' fill='#000' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T4</text>
+<text x='1062' y='141.0' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Command MBT - 1420 m - Spike-LR (MITL retarget)</text>
+<text x='1506' y='141.0' fill='#6AB0FF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>&lt; Back</text>
+<text x='1042' y='177.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1. Arrival aspect &amp; armour penetration</text>
+<line x1='1288.5' y1='173.0' x2='1504' y2='173.0' stroke='#4A4A55' stroke-width='1'/>
+<rect x='1042' y='183.0' width='462' height='138' fill='#16161B' rx='3' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='1160' y='248.92' width='189.0' height='25.840000000000003' fill='#2A2A32' rx='3' stroke='#B07CF0' stroke-width='1' opacity='1'/>
+<rect x='1210.4' y='229.16' width='84.0' height='21.28' fill='#2A2A32' rx='3' stroke='#B07CF0' stroke-width='1' opacity='1'/>
+<line x1='1294.4' y1='238.28' x2='1365.8' y2='236.0' stroke='#B07CF0' stroke-width='2.0'/>
+<circle cx='1185.2' cy='279.32' r='7.6000000000000005' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='1219.85' cy='279.32' r='7.6000000000000005' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='1254.5' cy='279.32' r='7.6000000000000005' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='1289.15' cy='279.32' r='7.6000000000000005' fill='#1A1A20' stroke='#B07CF0'/>
+<circle cx='1323.8' cy='279.32' r='7.6000000000000005' fill='#1A1A20' stroke='#B07CF0'/>
+<line x1='1195' y1='189.0' x2='1248' y2='233.0' stroke='#5BD06A' stroke-width='2.4'/>
+<circle cx='1248' cy='233.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<text x='1178' y='201.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>58 deg dive (SEEKER)</text>
+<text x='1054' y='309.0' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>Struck: TOP ROOF  |  Tandem 700 mm > 55 mm RHA  |  Catastrophic kill</text>
+<text x='1042' y='347.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>2. Vertical flight profile (range vs altitude)</text>
+<line x1='1323.2' y1='343.0' x2='1504' y2='343.0' stroke='#4A4A55' stroke-width='1'/>
+<rect x='1072' y='355.0' width='428' height='150' fill='#16161B' rx='3' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<line x1='1072' y1='487.0' x2='1500' y2='487.0' stroke='#5C6B4E' stroke-width='2'/>
+<rect x='1248.32' y='461.0' width='24' height='26' fill='#55555F' rx='0' stroke='#888' stroke-width='1' opacity='1'/>
+<text x='1260.32' y='457.0' fill='#DDD' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>B1</text>
+<line x1='1072' y1='379.0' x2='1500' y2='379.0' stroke='#2A2A34' stroke-width='1' stroke-dasharray='3 3'/>
+<text x='1067' y='382.0' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>150 m</text>
+<line x1='1072' y1='433.0' x2='1500' y2='433.0' stroke='#2A2A34' stroke-width='1' stroke-dasharray='3 3'/>
+<text x='1067' y='436.0' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>75 m</text>
+<line x1='1072' y1='487.0' x2='1500' y2='487.0' stroke='#2A2A34' stroke-width='1' stroke-dasharray='3 3'/>
+<text x='1067' y='490.0' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>0 m</text>
+<path d='M 1078 483.0 Q 1157.6 412.0, 1251.76 409.0' fill='none' stroke='#5BD06A' stroke-width='2.2'/>
+<line x1='1251.76' y1='409.0' x2='1286.0' y2='406.0' stroke='#E65555' stroke-width='2.0' stroke-dasharray='4 2'/>
+<path d='M 1286.0 406.0 Q 1320.24 382.0, 1363.04 385.0' fill='none' stroke='#B07CF0' stroke-width='2.2'/>
+<path d='M 1363.04 385.0 Q 1431.52 388.0, 1474.32 481.0' fill='none' stroke='#5BD06A' stroke-width='2.2'/>
+<circle cx='1251.76' cy='409.0' r='6.5' fill='#101015' stroke='#E65555' stroke-width='1.4'/>
+<text x='1251.76' y='412.0' fill='#E65555' font-size='8' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>!</text>
+<circle cx='1286.0' cy='406.0' r='6.5' fill='#101015' stroke='#B07CF0' stroke-width='1.4'/>
+<text x='1286.0' y='409.0' fill='#B07CF0' font-size='8' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>M</text>
+<circle cx='1363.04' cy='385.0' r='6.5' fill='#101015' stroke='#3EC6B0' stroke-width='1.4'/>
+<text x='1363.04' y='388.0' fill='#3EC6B0' font-size='8' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>R</text>
+<circle cx='1474.32' cy='481.0' r='3.5' fill='#5BD06A' stroke='#000' stroke-width='0.8'/>
+<text x='1072' y='518.0' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0 m (launch)</text>
+<text x='1286.0' y='518.0' fill='#C8C8D0' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>apex 138 m</text>
+<text x='1500' y='518.0' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>1420 m (T4)</text>
+<text x='1042' y='549.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>3. In-flight guidance error (mrad) &amp; stick deflection (-1..+1)</text>
+<line x1='1429.7' y1='545.0' x2='1504' y2='545.0' stroke='#4A4A55' stroke-width='1'/>
+<rect x='1072' y='557.0' width='428' height='165' fill='#16161B' rx='3' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='1072' y='557.0' width='162.64000000000001' height='165' fill='#5BD06A' rx='0' opacity='0.07'/>
+<rect x='1234.64' y='557.0' width='42.800000000000004' height='165' fill='#E65555' rx='0' opacity='0.14'/>
+<rect x='1277.44' y='557.0' width='102.72' height='165' fill='#B07CF0' rx='0' opacity='0.1'/>
+<rect x='1380.1599999999999' y='557.0' width='119.84000000000002' height='165' fill='#5BD06A' rx='0' opacity='0.07'/>
+<text x='1153.32' y='570.0' fill='#5BD06A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>SEEKER (T3)</text>
+<text x='1256.04' y='570.0' fill='#E65555' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>LOST</text>
+<text x='1328.8' y='570.0' fill='#B07CF0' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>STICK</text>
+<text x='1440.08' y='570.0' fill='#5BD06A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>SEEKER (T4)</text>
+<line x1='1072' y1='652.7' x2='1500' y2='652.7' stroke='#5BD06A' stroke-width='1' stroke-dasharray='4 3'/>
+<text x='1496' y='648.7' fill='#5BD06A' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>hold &lt;= 2.5 mrad</text>
+<polyline points='1072.0,675.8 1102.5714285714287,680.75 1133.142857142857,685.7 1163.7142857142858,689.0 1194.2857142857142,682.4 1224.857142857143,679.1 1255.4285714285713,631.25 1286.0,609.8 1316.5714285714287,619.7 1347.142857142857,642.8 1377.7142857142858,662.6 1408.2857142857142,679.1 1438.857142857143,692.3 1469.4285714285716,702.2 1500.0,707.15' fill='none' stroke='#3EC6B0' stroke-width='1.8'/>
+<polyline points='1277.44,639.5 1294.56,606.5 1311.68,626.3 1328.8,614.75 1350.2,636.2 1380.1599999999999,639.5' fill='none' stroke='#B07CF0' stroke-width='1.8' stroke-dasharray='3 2'/>
+<text x='1067' y='593.3' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>6</text>
+<text x='1067' y='647.75' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>3</text>
+<text x='1067' y='705.5' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>0</text>
+<text x='1072' y='735.0' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>launch 0.0 s</text>
+<text x='1277.44' y='735.0' fill='#F2C033' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>recovery 1.1 s (pass &lt;= 2.5 s)</text>
+<text x='1500' y='735.0' fill='#8A8A96' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>impact 11.2 s</text>
+<text x='1042' y='764.0' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>4. Missile flights in this run</text>
+<line x1='1219.0' y1='760.0' x2='1504' y2='760.0' stroke='#4A4A55' stroke-width='1'/>
+<text x='1046' y='778.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>#</text>
+<text x='1066' y='778.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>launch</text>
+<text x='1116' y='778.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>TOF</text>
+<text x='1162' y='778.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>range</text>
+<text x='1214' y='778.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>mode / events</text>
+<text x='1350' y='778.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>outcome</text>
+<text x='1046' y='797.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>F1</text>
+<text x='1066' y='797.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0:21</text>
+<text x='1116' y='797.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>9.6 s</text>
+<text x='1162' y='797.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1350 m</text>
+<text x='1214' y='797.0' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Seeker (Top)</text>
+<text x='1350' y='797.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>T1 Roof K-kill</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(1488,795.861328125) scale(0.021484375,-0.021484375)'/>
+<text x='1046' y='819.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>F2</text>
+<text x='1066' y='819.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1:15</text>
+<text x='1116' y='819.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>3.4 s</text>
+<text x='1162' y='819.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>940 m</text>
+<text x='1214' y='819.0' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SACLOS (1.6 mrad)</text>
+<text x='1350' y='819.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>T2 Side K-kill</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(1488,817.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='1042' y='828.0' width='462' height='19' fill='#242432' rx='2' opacity='1'/>
+<text x='1046' y='841.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>F3</text>
+<text x='1066' y='841.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1:49</text>
+<text x='1116' y='841.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>11.2 s</text>
+<text x='1162' y='841.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1420 m</text>
+<text x='1214' y='841.0' fill='#B07CF0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Seek->Lost->Stick->Seek</text>
+<text x='1350' y='841.0' fill='#5BD06A' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>T4 Roof K-kill</text>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(1488,839.861328125) scale(0.021484375,-0.021484375)'/>
+<text x='1044' y='870.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MCLOS courses replace Seeker bands with continuous Stick X/Y vs bearing offset and show</text>
+<text x='1044' y='883.5' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>stick-reversal rate (smoothness index 0..1).</text>
+<rect x='1042' y='1042.0' width='176' height='28' fill='#23415F' rx='4' opacity='1'/>
+<path d='M0 320Q1 347 19 365Q37 383 64 384H320Q347 383 365 365Q383 347 384 320V64Q383 37 365 19Q347 1 320 0H64Q37 1 19 19Q1 37 0 64V320ZM559 348Q575 339 576 320V64Q575 45 559 36Q542 27 526 37L430 101L416 111V128V256V273L430 283L526 347Q542 356 559 348Z' fill='#3EC6B0' fill-opacity='1' transform='translate(1068.8461538461538,1060.7060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='1088.8461538461538' y='1060.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Replay sight view</text>
+<rect x='1226' y='1042.0' width='184' height='28' fill='#23415F' rx='4' opacity='1'/>
+<path d='M157 63 126 94 157 63 126 94Q113 108 118 126Q123 140 130 160H24Q10 160 3 172Q-3 184 3 196L56 285Q77 319 118 320H200Q204 326 207 331Q249 391 299 417Q349 443 398 447Q447 450 484 443Q502 438 507 420Q514 383 511 334Q507 285 481 235Q455 185 395 143Q390 140 384 136V54Q383 13 349 -8L260 -61Q248 -67 236 -61Q224 -54 224 -40V67Q203 60 188 55Q170 50 157 63ZM384 280Q407 281 419 300Q429 320 419 340Q407 359 384 360Q361 359 349 340Q339 320 349 300Q361 281 384 280Z' fill='#B07CF0' fill-opacity='1' transform='translate(1251.701923076923,1060.7060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='1271.701923076923' y='1060.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Replay missile view</text>
+<rect x='1420' y='1042.0' width='84' height='28' fill='#23415F' rx='4' opacity='1'/>
+<text x='1442.8653846153845' y='1060.5' fill='#FFFFFF' font-size='12.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>&lt; Back</text>
+<line x1='24' y1='1119' x2='1516' y2='1119' stroke='#4A4A55' stroke-width='1'/>
+<text x='24' y='1135' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>M3 - SELF-TRAINING HUD OVER MCLOS (9S415 control box, course FM-1)</text>
+<text x='24' y='1153' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SPECIFIES the top-left PlayerHud indicator bars (hud: true) and top-centre CoachingHint banner; the 9S415 optic, reticle, launcher</text>
+<text x='24' y='1166.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>lamps and stick gauge are existing device HUD context (unchanged).</text>
+<clipPath id='k1'><rect x='24' y='1184.0' width='640' height='360'/></clipPath><g clip-path='url(#k1)'>
+<g transform='translate(344.0,1364.0) scale(2.0) translate(-344.0,-1364.0)'>
+<rect x='-476' y='784.0' width='1640' height='598.0' fill='url(#sky)'/>
+<polygon points='-476,1382.0 144,1368.0 324,1378.0 494,1364.0 1164,1377.0 1164,1382.0' fill='#4C5E49'/>
+<rect x='-476' y='1382.0' width='1640' height='500' fill='url(#grass)'/>
+<circle cx='-236' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-223' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-210' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-197' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-184' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-171' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-158' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-145' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-132' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-119' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-106' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-93' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-80' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-67' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-54' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-41' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-28' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-15' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='-2' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='11' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='24' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='37' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='50' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='63' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='76' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='89' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='102' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='115' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='128' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='141' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='154' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='167' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='180' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='193' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='206' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='219' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='232' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='245' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='258' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='271' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='284' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='297' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='310' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='323' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='336' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='349' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='362' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='375' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='388' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='401' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='414' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='427' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='440' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='453' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='466' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='479' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='492' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='505' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='518' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='531' cy='1379.0' r='7' fill='#2F4A2E'/>
+<rect x='434' y='1369.0' width='26' height='14' fill='#A59A86' rx='0' opacity='1'/>
+<polygon points='430,1369.0 447,1359.0 464,1369.0' fill='#7A3B30'/>
+<rect x='348.0' y='1358.0' width='28' height='8' fill='#5B6350' rx='1.5' opacity='1'/>
+<rect x='355.0' y='1354.0' width='14' height='5' fill='#4B5342' rx='1.5' opacity='1'/>
+<line x1='368.0' y1='1356.0' x2='384.0' y2='1355.0' stroke='#4B5342' stroke-width='1.6'/>
+</g></g>
+<rect x='24' y='1184.0' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<mask id='km2'><rect x='24' y='1184.0' width='640' height='360' fill='#fff'/><circle cx='344.0' cy='1364.0' r='169.2' fill='#000'/></mask><rect x='24' y='1184.0' width='640' height='360' fill='#000' opacity='0.93' mask='url(#km2)'/>
+<line x1='336.0' y1='1364.0' x2='234.0' y2='1364.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='336.0' y1='1364.0' x2='234.0' y2='1364.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='344.0' y1='1356.0' x2='344.0' y2='1254.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='344.0' y1='1356.0' x2='344.0' y2='1254.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='352.0' y1='1364.0' x2='454.0' y2='1364.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='352.0' y1='1364.0' x2='454.0' y2='1364.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='344.0' y1='1372.0' x2='344.0' y2='1426.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='344.0' y1='1372.0' x2='344.0' y2='1426.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='326.5' y1='1361.0' x2='326.5' y2='1367.0' stroke='#000' stroke-width='3.2'/>
+<line x1='326.5' y1='1361.0' x2='326.5' y2='1367.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='341.0' y1='1346.5' x2='347.0' y2='1346.5' stroke='#000' stroke-width='3.2'/>
+<line x1='341.0' y1='1346.5' x2='347.0' y2='1346.5' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='361.5' y1='1361.0' x2='361.5' y2='1367.0' stroke='#000' stroke-width='3.2'/>
+<line x1='361.5' y1='1361.0' x2='361.5' y2='1367.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='341.0' y1='1381.5' x2='347.0' y2='1381.5' stroke='#000' stroke-width='3.2'/>
+<line x1='341.0' y1='1381.5' x2='347.0' y2='1381.5' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='309.0' y1='1359.0' x2='309.0' y2='1369.0' stroke='#000' stroke-width='3.2'/>
+<line x1='309.0' y1='1359.0' x2='309.0' y2='1369.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='339.0' y1='1329.0' x2='349.0' y2='1329.0' stroke='#000' stroke-width='3.2'/>
+<line x1='339.0' y1='1329.0' x2='349.0' y2='1329.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='379.0' y1='1359.0' x2='379.0' y2='1369.0' stroke='#000' stroke-width='3.2'/>
+<line x1='379.0' y1='1359.0' x2='379.0' y2='1369.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='339.0' y1='1399.0' x2='349.0' y2='1399.0' stroke='#000' stroke-width='3.2'/>
+<line x1='339.0' y1='1399.0' x2='349.0' y2='1399.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='291.5' y1='1361.0' x2='291.5' y2='1367.0' stroke='#000' stroke-width='3.2'/>
+<line x1='291.5' y1='1361.0' x2='291.5' y2='1367.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='341.0' y1='1311.5' x2='347.0' y2='1311.5' stroke='#000' stroke-width='3.2'/>
+<line x1='341.0' y1='1311.5' x2='347.0' y2='1311.5' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='396.5' y1='1361.0' x2='396.5' y2='1367.0' stroke='#000' stroke-width='3.2'/>
+<line x1='396.5' y1='1361.0' x2='396.5' y2='1367.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='341.0' y1='1416.5' x2='347.0' y2='1416.5' stroke='#000' stroke-width='3.2'/>
+<line x1='341.0' y1='1416.5' x2='347.0' y2='1416.5' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='274.0' y1='1359.0' x2='274.0' y2='1369.0' stroke='#000' stroke-width='3.2'/>
+<line x1='274.0' y1='1359.0' x2='274.0' y2='1369.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='339.0' y1='1294.0' x2='349.0' y2='1294.0' stroke='#000' stroke-width='3.2'/>
+<line x1='339.0' y1='1294.0' x2='349.0' y2='1294.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='414.0' y1='1359.0' x2='414.0' y2='1369.0' stroke='#000' stroke-width='3.2'/>
+<line x1='414.0' y1='1359.0' x2='414.0' y2='1369.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='256.5' y1='1361.0' x2='256.5' y2='1367.0' stroke='#000' stroke-width='3.2'/>
+<line x1='256.5' y1='1361.0' x2='256.5' y2='1367.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='341.0' y1='1276.5' x2='347.0' y2='1276.5' stroke='#000' stroke-width='3.2'/>
+<line x1='341.0' y1='1276.5' x2='347.0' y2='1276.5' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='431.5' y1='1361.0' x2='431.5' y2='1367.0' stroke='#000' stroke-width='3.2'/>
+<line x1='431.5' y1='1361.0' x2='431.5' y2='1367.0' stroke='#FFFFFF' stroke-width='1'/>
+<circle cx='344.0' cy='1364.0' r='1.8' fill='#FFFFFF' stroke='#000' stroke-width='0.8'/>
+<circle cx='322.0' cy='1376.0' r='5' fill='#FF9E2C' opacity='0.75'/>
+<circle cx='322.0' cy='1376.0' r='2.2' fill='#FFF6D0'/>
+<text x='64' y='1330.0' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>9S415 BOX</text>
+<rect x='64' y='1338.0' width='75.56923076923077' height='22' fill='#000' rx='4' stroke='#E65555' stroke-width='1.4' opacity='0.7'/>
+<text x='101.78461538461539' y='1354.0' fill='#E65555' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>GUIDING</text>
+<text x='64' y='1382.0' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>FLIGHT</text>
+<text x='132' y='1382.0' fill='#FFD700' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>T+ 5.2 s</text>
+<text x='64' y='1400.0' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MISSILES</text>
+<text x='132' y='1400.0' fill='#5BD06A' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>2 / 3</text>
+<rect x='66' y='1456.0' width='54' height='54' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.65'/>
+<line x1='93' y1='1460.0' x2='93' y2='1506.0' stroke='#555' stroke-width='1'/>
+<line x1='70' y1='1483.0' x2='116' y2='1483.0' stroke='#555' stroke-width='1'/>
+<circle cx='107' cy='1475.0' r='4.5' fill='#B07CF0'/>
+<text x='128' y='1488.0' fill='#C8C8D0' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STICK X +0.52  Y +0.28</text>
+<rect x='593.8923076923077' y='1494.0' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='600.8923076923077' y='1511.0' fill='#E0E0E8' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<rect x='634.0' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='639.5' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>V</text>
+<rect x='534.7846153846153' y='1494.0' width='56.107692307692304' height='24' fill='#000' rx='3' opacity='0.6'/>
+<text x='541.7846153846153' y='1511.0' fill='#6A6A74' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>FIRE</text>
+<rect x='574.8923076923077' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='580.3923076923077' y='1510.0' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>F</text>
+<rect x='482.9538461538461' y='1494.0' width='48.83076923076923' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='489.9538461538461' y='1511.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>ARM</text>
+<rect x='515.7846153846153' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='521.2846153846153' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>A</text>
+<rect x='409.29230769230765' y='1494.0' width='70.66153846153846' height='24' fill='#000' rx='3' opacity='0.6'/>
+<text x='416.29230769230765' y='1511.0' fill='#6A6A74' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SELECT</text>
+<rect x='463.9538461538461' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='469.4538461538461' y='1510.0' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>S</text>
+<rect x='342.9076923076923' y='1494.0' width='63.38461538461539' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='349.9076923076923' y='1511.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>POWER</text>
+<rect x='390.29230769230765' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='395.79230769230765' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>P</text>
+<rect x='58' y='1316.0' width='165' height='195' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='220' y='1313.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged - 9S415 HUD</text>
+<rect x='38' y='1198.0' width='242' height='98' fill='#0E1016' rx='4' stroke='#4296FA' stroke-width='1.2' opacity='0.84'/>
+<text x='46' y='1211.0' fill='#6AB0FF' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SELF-TRAINING FEEDBACK (hud.own-evaluation)</text>
+<path d='M0 192Q1 262 34 320Q68 378 128 414Q189 448 256 448Q323 448 384 414Q444 378 478 320Q511 262 512 192Q511 122 478 64Q444 6 384 -30Q323 -64 256 -64Q189 -64 128 -30Q68 6 34 64Q1 122 0 192ZM320 96Q320 116 309 132Q298 148 280 155V360Q278 382 256 384Q234 382 232 360V155Q214 148 203 132Q192 116 192 96Q193 69 211 51Q229 33 256 32Q283 33 301 51Q319 69 320 96ZM144 272Q158 272 167 281Q176 290 176 304Q176 318 167 327Q158 336 144 336Q130 336 121 327Q112 318 112 304Q112 290 121 281Q130 272 144 272ZM128 192Q128 206 119 215Q110 224 96 224Q82 224 73 215Q64 206 64 192Q64 178 73 169Q82 160 96 160Q110 160 119 169Q128 178 128 192ZM416 160Q430 160 439 169Q448 178 448 192Q448 206 439 215Q430 224 416 224Q402 224 393 215Q384 206 384 192Q384 178 393 169Q402 160 416 160ZM400 304Q400 318 391 327Q382 336 368 336Q354 336 345 327Q336 318 336 304Q336 290 345 281Q354 272 368 272Q382 272 391 281Q400 290 400 304Z' fill='#B07CF0' fill-opacity='1' transform='translate(46,1227.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='62' y='1228.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Steer smooth</text>
+<rect x='160' y='1220.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='160' y='1220.0' width='31.319999999999997' height='8' fill='#ED7C45' rx='2' opacity='1'/>
+<text x='273' y='1228.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>0.58 !</text>
+<path d='M256 448Q270 448 279 439Q288 430 288 416V406Q360 394 409 345Q458 295 470 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H470Q458 88 409 39Q359 -10 288 -22V-32Q288 -46 279 -55Q270 -64 256 -64Q242 -64 233 -55Q224 -46 224 -32V-22Q152 -10 103 39Q54 88 42 160H32Q18 160 9 169Q0 178 0 192Q0 206 9 215Q18 224 32 224H42Q54 296 103 345Q152 394 224 406V416Q224 430 233 439Q242 448 256 448ZM107 160Q117 116 149 85Q180 53 224 43V64Q224 78 233 87Q242 96 256 96Q270 96 279 87Q288 78 288 64V43Q332 53 363 85Q395 116 405 160H384Q370 160 361 169Q352 178 352 192Q352 206 361 215Q370 224 384 224H405Q395 268 363 299Q332 331 288 341V320Q288 306 279 297Q270 288 256 288Q242 288 233 297Q224 306 224 320V341Q180 331 149 299Q117 268 107 224H128Q142 224 151 215Q160 206 160 192Q160 178 151 169Q142 160 128 160H107ZM256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Q224 206 233 215Q242 224 256 224Z' fill='#3EC6B0' fill-opacity='1' transform='translate(46,1246.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='62' y='1247.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Closure err</text>
+<rect x='160' y='1239.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='160' y='1239.0' width='24.3' height='8' fill='#F1943B' rx='2' opacity='1'/>
+<text x='273' y='1247.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>4.2 mrad</text>
+<path d='M157 63 126 94 157 63 126 94Q113 108 118 126Q123 140 130 160H24Q10 160 3 172Q-3 184 3 196L56 285Q77 319 118 320H200Q204 326 207 331Q249 391 299 417Q349 443 398 447Q447 450 484 443Q502 438 507 420Q514 383 511 334Q507 285 481 235Q455 185 395 143Q390 140 384 136V54Q383 13 349 -8L260 -61Q248 -67 236 -61Q224 -54 224 -40V67Q203 60 188 55Q170 50 157 63ZM384 280Q407 281 419 300Q429 320 419 340Q407 359 384 360Q361 359 349 340Q339 320 349 300Q361 281 384 280Z' fill='#5BD06A' fill-opacity='1' transform='translate(46,1265.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='62' y='1266.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Missiles/kill</text>
+<rect x='160' y='1258.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='160' y='1258.0' width='48.6' height='8' fill='#79C560' rx='2' opacity='1'/>
+<text x='273' y='1266.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>1.0</text>
+<path d='M152 410Q167 394 154 376L82 296Q75 288 65 288Q54 288 47 295L7 335Q-7 352 7 369Q24 383 41 369L63 347L118 408Q134 423 152 410ZM152 250Q167 234 154 216L82 136Q75 128 65 128Q54 128 47 135L7 175Q-7 192 7 209Q24 223 41 209L63 187L118 248Q134 263 152 250ZM224 352Q224 366 233 375Q242 384 256 384H480Q494 384 503 375Q512 366 512 352Q512 338 503 329Q494 320 480 320H256Q242 320 233 329Q224 338 224 352ZM224 192Q224 206 233 215Q242 224 256 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H256Q242 160 233 169Q224 178 224 192ZM160 32Q160 46 169 55Q178 64 192 64H480Q494 64 503 55Q512 46 512 32Q512 18 503 9Q494 0 480 0H192Q178 0 169 9Q160 18 160 32ZM48 80Q75 79 90 56Q102 32 90 8Q75 -15 48 -16Q21 -15 6 8Q-6 32 6 56Q21 79 48 80Z' fill='#B07CF0' fill-opacity='1' transform='translate(46,1284.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='62' y='1285.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Procedure</text>
+<rect x='160' y='1277.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='160' y='1277.0' width='54.0' height='8' fill='#6ACB65' rx='2' opacity='1'/>
+<text x='273' y='1285.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>4 / 4</text>
+<rect x='180.5653846153846' y='1198.0' width='326.8692307692308' height='22' fill='#14120A' rx='4' stroke='#F2C033' stroke-width='1.3' opacity='0.88'/>
+<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM216 112H240H216H240V176H216Q194 178 192 200Q194 222 216 224H264Q286 222 288 200V112H296Q318 110 320 88Q318 66 296 64H216Q194 66 192 88Q194 110 216 112ZM256 320Q270 320 279 311Q288 302 288 288Q288 274 279 265Q270 256 256 256Q242 256 233 265Q224 274 224 288Q224 302 233 311Q242 320 256 320Z' fill='#F2C033' fill-opacity='1' transform='translate(188.5653846153846,1212.861328125) scale(0.021484375,-0.021484375)'/>
+<text x='204.5653846153846' y='1213.0' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>Over-correcting yaw -- return stick to neutral after turn</text>
+<text x='800' y='1135' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>M4 - SELF-TRAINING HUD OVER MITL SEEKER VIEW (Spike-LR, course FM-4)</text>
+<text x='800' y='1153' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SPECIFIES live Launch-Margin, Recovery-Time, and Economy bars + actionable CoachingHint when seeker loses lock behind cover.</text>
+<text x='800' y='1166.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Hidden automatically in Rehearsal / Qualification runs (hud: true in training mode only).</text>
+<clipPath id='k3'><rect x='800' y='1184.0' width='640' height='360'/></clipPath><g clip-path='url(#k3)'>
+<g transform='translate(1120.0,1364.0) scale(1.3) translate(-1120.0,-1364.0)'>
+<rect x='300' y='784.0' width='1640' height='598.0' fill='url(#sky)'/>
+<polygon points='300,1382.0 920,1368.0 1100,1378.0 1270,1364.0 1940,1377.0 1940,1382.0' fill='#4C5E49'/>
+<rect x='300' y='1382.0' width='1640' height='500' fill='url(#grass)'/>
+<circle cx='540' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='553' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='566' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='579' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='592' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='605' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='618' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='631' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='644' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='657' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='670' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='683' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='696' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='709' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='722' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='735' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='748' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='761' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='774' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='787' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='800' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='813' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='826' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='839' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='852' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='865' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='878' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='891' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='904' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='917' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='930' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='943' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='956' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='969' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='982' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='995' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1008' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1021' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1034' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1047' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1060' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1073' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1086' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1099' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1112' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1125' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1138' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1151' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1164' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1177' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1190' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1203' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1216' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1229' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1242' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1255' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1268' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1281' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1294' cy='1379.0' r='7' fill='#2F4A2E'/>
+<circle cx='1307' cy='1379.0' r='7' fill='#2F4A2E'/>
+<rect x='1210' y='1369.0' width='26' height='14' fill='#A59A86' rx='0' opacity='1'/>
+<polygon points='1206,1369.0 1223,1359.0 1240,1369.0' fill='#7A3B30'/>
+<rect x='1078.0' y='1358.0' width='60' height='22' fill='#8C8A80' rx='1' opacity='1'/>
+<rect x='1078.0' y='1358.0' width='60' height='4' fill='#6E6C63' rx='0' opacity='1'/>
+<rect x='1198.0' y='1346.0' width='28' height='8' fill='#5B6350' rx='1.5' opacity='1'/>
+<rect x='1205.0' y='1342.0' width='14' height='5' fill='#4B5342' rx='1.5' opacity='1'/>
+<line x1='1218.0' y1='1344.0' x2='1234.0' y2='1343.0' stroke='#4B5342' stroke-width='1.6'/>
+</g></g>
+<rect x='800' y='1184.0' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<line x1='814' y1='1198.0' x2='834' y2='1198.0' stroke='#000' stroke-width='3.6'/>
+<line x1='814' y1='1198.0' x2='834' y2='1198.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='814' y1='1198.0' x2='814' y2='1218.0' stroke='#000' stroke-width='3.6'/>
+<line x1='814' y1='1198.0' x2='814' y2='1218.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1426' y1='1198.0' x2='1406' y2='1198.0' stroke='#000' stroke-width='3.6'/>
+<line x1='1426' y1='1198.0' x2='1406' y2='1198.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1426' y1='1198.0' x2='1426' y2='1218.0' stroke='#000' stroke-width='3.6'/>
+<line x1='1426' y1='1198.0' x2='1426' y2='1218.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='814' y1='1530.0' x2='834' y2='1530.0' stroke='#000' stroke-width='3.6'/>
+<line x1='814' y1='1530.0' x2='834' y2='1530.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='814' y1='1530.0' x2='814' y2='1510.0' stroke='#000' stroke-width='3.6'/>
+<line x1='814' y1='1530.0' x2='814' y2='1510.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1426' y1='1530.0' x2='1406' y2='1530.0' stroke='#000' stroke-width='3.6'/>
+<line x1='1426' y1='1530.0' x2='1406' y2='1530.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1426' y1='1530.0' x2='1426' y2='1510.0' stroke='#000' stroke-width='3.6'/>
+<line x1='1426' y1='1530.0' x2='1426' y2='1510.0' stroke='#FFFFFF' stroke-width='1.4'/>
+<circle cx='1120.0' cy='1364.0' r='68' fill='none' stroke='#C8C8D0' stroke-width='1.2' stroke-dasharray='5 4'/>
+<rect x='1092.0' y='1354.0' width='32' height='22' fill='none' rx='0' stroke='#E65555' stroke-width='1.8' stroke-dasharray='4 2' opacity='1'/>
+<text x='1108.0' y='1350.0' fill='#E65555' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LOST (B1)</text>
+<rect x='1194.0' y='1339.0' width='36' height='18' fill='none' rx='0' stroke='#3EC6B0' stroke-width='1.2' stroke-dasharray='2 2' opacity='1'/>
+<text x='1212.0' y='1335.0' fill='#3EC6B0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>T4</text>
+<text x='1378' y='1259.0' fill='#F2C033' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>NO LOCK</text>
+<circle cx='1390' cy='1254.0' r='11' fill='#000' opacity='0.45'/><circle cx='1390' cy='1254.0' r='10' fill='#F2C033' opacity='0.28'/>
+<circle cx='1390' cy='1254.0' r='6' fill='#F2C033' stroke='#000' stroke-width='1.5'/>
+<rect x='1281.4615384615386' y='1270.0' width='146.53846153846155' height='20' fill='#000' rx='3' opacity='0.7'/>
+<path d='M192 384Q110 382 56 328Q2 274 0 192Q2 110 56 56Q110 2 192 0H448Q530 2 584 56Q638 110 640 192Q638 274 584 328Q530 382 448 384H192ZM496 280Q519 279 531 260Q541 240 531 220Q519 201 496 200Q473 201 461 220Q451 240 461 260Q473 279 496 280ZM392 144Q393 167 412 179Q432 189 452 179Q471 167 472 144Q471 121 452 109Q432 99 412 109Q393 121 392 144ZM168 248Q170 270 192 272Q214 270 216 248V216H248Q270 214 272 192Q270 170 248 168H216V136Q214 114 192 112Q170 114 168 136V168H136Q114 170 112 192Q114 214 136 216H168V248Z' fill='#B07CF0' fill-opacity='1' transform='translate(1287.4615384615386,1284.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='1305.4615384615386' y='1284.5' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<text x='1337.4615384615386' y='1284.5' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>MISSILE (1x)</text>
+<text x='1428.0' y='1304.0' fill='#A0A0AA' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>chase seeker camera</text>
+<text x='840' y='1330.0' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LOCK MISSILE UNIT</text>
+<rect x='840' y='1338.0' width='75.56923076923077' height='22' fill='#000' rx='4' stroke='#E65555' stroke-width='1.4' opacity='0.7'/>
+<text x='877.7846153846153' y='1354.0' fill='#E65555' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>GUIDING</text>
+<text x='840' y='1382.0' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>GUIDE</text>
+<text x='908' y='1382.0' fill='#F2C033' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SEEKER -> STICK</text>
+<text x='840' y='1400.0' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>TOF</text>
+<text x='908' y='1400.0' fill='#FFD700' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>T+ 4.6 s</text>
+<rect x='1369.8923076923077' y='1494.0' width='56.107692307692304' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='1376.8923076923077' y='1511.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>VIEW</text>
+<rect x='1410.0' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='1415.5' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>V</text>
+<rect x='1303.5076923076922' y='1494.0' width='63.38461538461539' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='1310.5076923076922' y='1511.0' fill='#E0E0E8' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>TRACK</text>
+<rect x='1350.8923076923077' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='1356.3923076923077' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>T</text>
+<rect x='1244.3999999999999' y='1494.0' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='1251.3999999999999' y='1511.0' fill='#E0E0E8' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ZOOM</text>
+<rect x='1284.5076923076922' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='1290.0076923076922' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>Z</text>
+<rect x='1185.2923076923075' y='1494.0' width='56.107692307692304' height='24' fill='#000' rx='3' opacity='0.6'/>
+<text x='1192.2923076923075' y='1511.0' fill='#6A6A74' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>FIRE</text>
+<rect x='1225.3999999999999' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1230.8999999999999' y='1510.0' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>F</text>
+<rect x='1133.4615384615383' y='1494.0' width='48.83076923076923' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='1140.4615384615383' y='1511.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>ARM</text>
+<rect x='1166.2923076923075' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='1171.7923076923075' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>A</text>
+<rect x='1067.0769230769229' y='1494.0' width='63.38461538461539' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='1074.0769230769229' y='1511.0' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>POWER</text>
+<rect x='1114.4615384615383' y='1500.0' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='1119.9615384615383' y='1510.0' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>P</text>
+<rect x='834' y='1316.0' width='195' height='115' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1026' y='1313.0' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged - CLU HUD (panel 29)</text>
+<rect x='814' y='1198.0' width='242' height='98' fill='#0E1016' rx='4' stroke='#4296FA' stroke-width='1.2' opacity='0.84'/>
+<text x='822' y='1211.0' fill='#6AB0FF' font-size='8.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SELF-TRAINING FEEDBACK (hud.own-evaluation)</text>
+<path d='M32 448Q18 448 9 439Q0 430 0 416Q0 402 9 393Q18 384 32 384V373Q33 307 79 260L147 192L79 124Q33 77 32 11V0Q18 0 9 -9Q0 -18 0 -32Q0 -46 9 -55Q18 -64 32 -64H64H352Q366 -64 375 -55Q384 -46 384 -32Q384 -18 375 -9Q366 0 352 0V11Q351 77 305 124L237 192L305 260Q351 307 352 373V384Q366 384 375 393Q384 402 384 416Q384 430 375 439Q366 448 352 448H320ZM96 373V384V373V384H288V373Q288 344 272 320H112Q96 344 96 373ZM112 64Q117 72 124 79L192 147L260 79Q267 72 272 64H112Z' fill='#F29B38' fill-opacity='1' transform='translate(822,1227.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='838' y='1228.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Win margin</text>
+<rect x='936' y='1220.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='936' y='1220.0' width='13.5' height='8' fill='#E8634F' rx='2' opacity='1'/>
+<text x='1049' y='1228.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>-1.8 s X</text>
+<path d='M176 448Q162 448 153 439Q144 430 144 416Q144 402 153 393Q162 384 176 384H192V350Q116 336 67 280Q18 224 16 144Q18 56 77 -3Q136 -62 224 -64Q312 -62 371 -3Q430 56 432 144Q431 208 399 257L423 281Q432 291 432 304Q432 317 423 327Q413 336 400 336Q387 336 377 327L356 305Q313 340 256 350V384H272Q286 384 295 393Q304 402 304 416Q304 430 295 439Q286 448 272 448H224ZM248 256V128V256V128Q246 106 224 104Q202 106 200 128V256Q202 278 224 280Q246 278 248 256Z' fill='#F2C033' fill-opacity='1' transform='translate(822,1246.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='838' y='1247.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Recovery</text>
+<rect x='936' y='1239.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='936' y='1239.0' width='44.279999999999994' height='8' fill='#97BB56' rx='2' opacity='1'/>
+<text x='1049' y='1247.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>0.9 s</text>
+<path d='M144 304V256V304V256H304V304Q303 338 281 361Q258 383 224 384Q190 383 167 361Q145 338 144 304ZM80 256V304V256V304Q82 365 122 406Q163 446 224 448Q285 446 326 406Q366 365 368 304V256H384Q411 255 429 237Q447 219 448 192V0Q447 -27 429 -45Q411 -63 384 -64H64Q37 -63 19 -45Q1 -27 0 0V192Q1 219 19 237Q37 255 64 256H80Z' fill='#5AA9FF' fill-opacity='1' transform='translate(822,1265.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='838' y='1266.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Envelope</text>
+<rect x='936' y='1258.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='936' y='1258.0' width='54.0' height='8' fill='#6ACB65' rx='2' opacity='1'/>
+<text x='1049' y='1266.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>100 %</text>
+<path d='M384 416H512H384H512Q526 416 535 407Q544 398 544 384Q544 370 535 361Q526 352 512 352H398Q389 312 352 295V0H512Q526 0 535 -9Q544 -18 544 -32Q544 -46 535 -55Q526 -64 512 -64H320H128Q114 -64 105 -55Q96 -46 96 -32Q96 -18 105 -9Q114 0 128 0H288V295Q251 312 242 352H128Q114 352 105 361Q96 370 96 384Q96 398 105 407Q114 416 128 416H256Q279 447 320 448Q361 447 384 416ZM440 128H584H440H584L512 252L440 128ZM512 32Q464 33 429 55Q395 77 386 111Q383 128 393 143L488 306Q496 320 512 320Q528 319 536 306L631 143Q641 128 638 111Q629 77 595 55Q560 33 512 32ZM127 252 54 128 127 252 54 128H199L127 252ZM1 111Q-2 128 8 143L103 306Q111 320 127 320Q143 319 151 306L246 143Q256 128 253 111Q244 77 209 55Q175 33 127 32Q79 33 44 55Q10 77 1 111Z' fill='#F2C033' fill-opacity='1' transform='translate(822,1284.96484375) scale(0.01953125,-0.01953125)'/>
+<text x='838' y='1285.0' fill='#FFFFFF' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Economy</text>
+<rect x='936' y='1277.0' width='54' height='8' fill='#26262E' rx='2' opacity='1'/>
+<rect x='936' y='1277.0' width='54.0' height='8' fill='#6ACB65' rx='2' opacity='1'/>
+<text x='1049' y='1285.0' fill='#FFFFFF' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>100 %</text>
+<rect x='917.1903846153846' y='1198.0' width='405.6192307692308' height='22' fill='#14120A' rx='4' stroke='#E65555' stroke-width='1.3' opacity='0.88'/>
+<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM216 112H240H216H240V176H216Q194 178 192 200Q194 222 216 224H264Q286 222 288 200V112H296Q318 110 320 88Q318 66 296 64H216Q194 66 192 88Q194 110 216 112ZM256 320Q270 320 279 311Q288 302 288 288Q288 274 279 265Q270 256 256 256Q242 256 233 265Q224 274 224 288Q224 302 233 311Q242 320 256 320Z' fill='#E65555' fill-opacity='1' transform='translate(925.1903846153846,1212.861328125) scale(0.021484375,-0.021484375)'/>
+<text x='941.1903846153846' y='1213.0' fill='#E65555' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>Lock lost behind B1 -- press [G] STICK to steer over or [T] TRACK on T4</text>
+<text x='24' y='1568.0' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='94' y='1568.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1) F1 Range Map: 2D missile trajectories coloured by GuidedFlightState (Seeker / Line / Stick / NoLock), event pins (!, M, R), and MinRange / TopAttackMin arcs. 2) F1 Target Cards &amp; Timeline: guidance mode badge, TOF, struck armour face vs penetration, and horizontal flight bars</text>
+<text x='94' y='1581.5' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>[FiredAt..ImpactAt] overlaid on exposure windows. 3) F2 Flight Inspector: arrival dive/aspect diagram, Range-vs-Altitude profile, Guidance/Stick telemetry chart, Flights table + Sight/Missile replay buttons. 4) M3/M4 Self-Training HUD: top-left live indicator bars</text>
+<text x='94' y='1595.0' fill='#C8C8D0' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>(SteerSmoothness, GuidanceHold, LaunchWindowMargin, MidFlightRecovery, AmmoEconomy) + CoachingHint banner.</text>
+</svg>
