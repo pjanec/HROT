@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-06 (§8 RS-6b: a transit and a drone react too, CE-4619) · 2026-11-17
 build-state: BUILT (2026-11-15; B-1…B-6 — §7 as-built; sam-site 3/3, deterministic at 1/4/8 threads) — was READY-TO-BUILD — RS-1…RS-9 (R-4258) amended by the §6 review RV-1…RV-17 and the user's two changes (R-4259: aircraft beyond the terrain, radiation published — RS-2a, RS-10); backend builds §5 B-1…B-6 (CE-4617), ui U-1…U-3 (CE-4618); CE-7020 is the programme row
-current-answer: ⭐ §8 RS-6b transit and drones (CE-4619, READY-TO-BUILD) · §1 inventory · §2 decisions (as amended) · §3 UML · §4 the engagement in time · §5 slices and acceptance · §6 the review · ⭐ §7 AS-BUILT (where the build deviated, §7 wins)
+current-answer: ⭐ §8 RS-6b transit and drones (CE-4619, BUILT — its AS BUILT paragraph wins) · §1 inventory · §2 decisions (as amended) · §3 UML · §4 the engagement in time · §5 slices and acceptance · §6 the review · ⭐ §7 AS-BUILT (where the build deviated, §7 wins)
 stale-below: § HISTORY at the bottom (§2–§5 as first approved)
 known-rot: §2a's missile id 6047 — taken (the 60 mm mortar smoke, CE-7025); as built 6050 (§7)
 known-conflict: none
@@ -353,7 +353,7 @@ waits for it (`ChaffTooEarly`).*
 | RS-10 "radiating" | `RadarEmissions.Radiates` = on AND the vehicle in the fight — the one rule the sensor, the warning receiver and the direction finding read | `sam-site`: a SAM destroyed while tracking kept its last "Track" |
 | RS-5 *"cued by a NON-radar contact"* | the row's fresh air sense (any sense); the radar's own contacts exist only while it radiates and it is off between engagements | no per-sense air sense exists; relocation outlasts the 3 s freshness |
 
-## 8. RS-6b — a TRANSIT and a DRONE react too *(behaviors, `2026-12-06`, CE-4619; build-state: READY-TO-BUILD — queue H-2: "design + build")*
+## 8. RS-6b — a TRANSIT and a DRONE react too *(behaviors, `2026-12-06`, CE-4619; build-state: BUILT — queue H-2)*
 
 **INVENTORY** (graph `search_graph` `(Weapon|Rifle|Gun)…` not needed here; reads + grep `MissileDefence.Run|RadarTracked|RadarEscape|DefendRoute|Defend(`;
 coverage cannot be checked — no `check_index_coverage` in the CLI):
@@ -419,17 +419,23 @@ sequenceDiagram
 
 | # | decision | why |
 |---|---|---|
-| RT-1 | ⭐⭐ a TRANSIT (`FlyTo`, `DefendRoute`) also escapes a TRACKING ground radar — the shared `RadarEscape` leg, 10 m above the ground (`AirAttackNodes.RadarEvadeAglM`), clear 8 s after the last track (`RadarClearS`); a missile beats the radar (the missile defence first) | RS-6's own reaction, the same constants; the user's RS-6 filed this row |
+| RT-1 | ⭐⭐ a TRANSIT (`FlyTo`, `DefendRoute`) also escapes a TRACKING ground radar — the shared `RadarEscape` leg, 10 m above the ground (`AirAttackNodes.RadarEvadeAglM`) for a helicopter or a drone; ⚠ AS BUILT: a fixed-wing transit does not answer the radar (no notch in the radar model — a plane cannot break the track), clear 8 s after the last track (`RadarClearS`); a missile beats the radar (the missile defence first) | RS-6's own reaction, the same constants; the user's RS-6 filed this row |
 | RT-2 | ⭐⭐ the drone attack profiles (`Dive`, `HoverDrop`) call the same `Defend` before their stage logic — ⛔ except a dive past its commit point (MC-4a): it is a warhead on its last line; `DroneRecon` calls it at the top of `Recon` | the gap is a missing CALL, not a missing defence (ruling 9) |
 | RT-3 | ⭐ every aircraft the receivers warn reacts — no drone exemption; ⚠ blast radius: `sam-site`'s loitering FPV now drops below the clutter floor when tracked — its rows (1)–(6) must still pass; a row that depended on the FPV staying tracked is a FINDING, reported, never edited to pass | one rule; the receivers already decide who is warned |
 | RT-4 | the state: `MissileDefenceState.RadarUntil`, written only by `MissileDefence` (per entity, R-4212) | the defence's state already lives there |
+
+⭐ **AS BUILT (`2026-12-06`, CE-4619)** — as drawn: `MissileDefence.Transit` (`Run` first; else tracked ⇒ `RadarUntil = now + RadarClearS` and the `RadarEscape` leg to the
+ground under it + `RadarEvadeAglM`; a running leg is left alone, a fresh track or an ended leg re-issues it); `AirOrderNodes.Defend` is public, calls it, and admits a
+radar-only-tracked aircraft (the state is added WITH its value by `Store`). ⚠ Deviation ①: a FIXED-WING transit does NOT answer the radar (its missile defence is unchanged). 📌 Measured twice on `ac-sam-dodge-route`: sent to 10 m AGL the Viper flew into a 445 m hill (lost at 55 s); beaming at its height it turned off its route, the SAM fired 1.4 s earlier and hit it (lost at 41 s). The radar model has NO notch — `RadarPerception` keeps any aircraft above the 15 m clutter floor — so a plane's escape breaks nothing; only a helicopter or a drone gets under the floor. RT-1 amended. ⚠ Deviation ③: a TRANSIT's escape flies ON to its leg's goal at 10 m above the ground (`Flight.Goal`, set by `AirOrderNodes.Defend`) — ⛔ not off the bearing: under the clutter floor the radar cannot see it, so turning away buys nothing. 📌 Measured on `rs-transit-react`: turned off the bearing, the UH-60 dropped, lost the track, climbed back 8 s later, was tracked again and never reached its Move point. The attack keeps its off-the-bearing leg (it must stay near its target). ⚠ Deviation ④: an escape always COMPLETES its descent — while still above the 15 m clutter floor the hold stays 8 s ahead (the radar tracks ONE target and switches: a brief track must not send a drone back up before it got under the floor; measured on `rs-transit-react`). ⚠ Deviation ⑤: the low leg arrives within 3 m (`MissileDefence.LowLegArrivalM`), not the order's 20 m — 📌 measured: the recon drone "arrived" over its circle's centre at ~32 m (3-D distance ≤ 20 m to the 12 m point) and hovered above the clutter floor for good. ⚠ Deviation ②: a `HoverDrop` drone defends only in `StageHover`'s approach — after an escape its
+outbound move would otherwise end as "arrived" and finish the attack early; a dive defends until its commit and never while its battery is out. The stages re-aim on their
+own steer clock (`NextSteer = 0` on each defended tick), so no resume flag. Rails `AirAttackNodesTests.CE4619_*` (2, red-proved: the commit guard removed; `RadarUntil = now`).
 
 Rejected: a drone-specific evasion (a second defence) · folding the attack's `StageRadarEvade` into `Transit` (it also comes round and refuses the pass — different
 semantics, kept) · a TKB "has a warning receiver" flag (no type needs the exemption yet).
 
 **SUCCESS** ① rails in the existing `MissileDefence` / air-order suites: a transit tracked ⇒ the escape point is off the bearing at 10 m AGL; cleared after 8 s ⇒ the leg resumes;
 a missile beats the radar · ② a `Dive` drone tracked before its commit escapes; past it does not · ③ scenario `rs-transit-react` (city-battle, the `sam-site` SAM): a UH-60
-on a Move across the radar's coverage and a `DroneRecon` drone near the hill — expect rows: each is warned TRACKED; each is below 15 m above the ground within 5 s of it;
+on a Move across the radar's coverage and a `DroneRecon` drone near the hill — expect rows: each is warned TRACKED; each is below 15 m above the ground within 30 s of it (⚠ AS BUILT: 5 s was a guess — measured 19.75 s on the editor for a UH-60 descending from ~100 m (later on the split), 8.75 s for the drone from 80 m);
 the UH-60 reaches its Move point; the drone is back circling at its recon height after the warning clears · ④ `sam-site`, `ac-sam-dodge`, `ac-sam-dodge-route` still pass ·
 ⑤ `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` + `python3 scripts/stepped-hash.py --threads 1,4,8 rs-transit-react` · ⑥ editor + split.
 

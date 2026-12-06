@@ -42,6 +42,10 @@ namespace Hrot.AI.Behaviors.Brains
             public float MoveZ, Speed;
             /// <summary>The heading to break from when the aircraft has no velocity yet (unit, horizontal).</summary>
             public Vector2 FallbackDir;
+            /// <summary>⭐ CE-4619 — a TRANSIT's goal (its leg's point, x/y): the radar escape flies there at 10 m above the ground — below the clutter floor the
+            /// radar cannot see it, so it never needs to turn away (only the attack, which must stay near its target, turns off the bearing).</summary>
+            public Vector2 Goal;
+            public bool HasGoal;
             /// <summary>The pilot's reaction to a launch (s; AC-12's skill + a LateWarning lapse's 2 s). 0 = at once.</summary>
             public float ReactionS;
             /// <summary>⭐ CE-10005 (AC-12, R-10019) — the decoys this pilot releases against ONE missile (0 ⇒ <see cref="AirAttackNodes.DecoySalvo"/>):
@@ -187,6 +191,54 @@ namespace Hrot.AI.Behaviors.Brains
             var w = world.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarWarning>(self);
             if (w.Level != Fdp.Toolkit.Perception.Radar.RadarWarningLevel.Tracked) return false;
             return w.Emitter.IsNull || !world.IsAlive(w.Emitter) || !Locomotions.IsAircraft(world, w.Emitter);
+        }
+
+        /// <summary>⭐ CE-4619 (RS-6b) — a TRANSIT's (or a drone's) defence: a missile defence / warning runs today's <see cref="Run"/> (a missile beats the
+        /// radar); else tracked by a ground radar ⇒ <c>RadarUntil = now + RadarClearS</c> and the escape leg (10 m above the ground under it);
+        /// else keep escaping until <c>RadarUntil</c>. True while it holds the aircraft. Writes the state only on change, added WITH its value.</summary>
+        /// <summary>⭐ CE-4619 — the low leg's arrival radius (m, 3-D): tight, so a leg that ends near its goal still gets down to the escape height.
+        /// 📌 Measured rs-transit-react: with the order's 20 m the recon drone "arrived" over its circle's centre at ~32 m and hovered there, above the
+        /// clutter floor, for good.</summary>
+        public const float LowLegArrivalM = 3f;
+
+        public static bool Transit(EntityRepository world, Entity self, double now, in Flight flight)
+        {
+            var before = Load(world, self);
+            var ds = before;
+            bool result = Run(world, self, ref ds, now, in flight, out _, out _);   // a missile beats the radar
+            // ⭐ a FIXED-WING transit does not answer the radar: the radar model has no notch (RadarPerception keeps any aircraft above the clutter
+            //   floor), so a plane's escape breaks nothing and only bends its flight — 📌 measured ac-sam-dodge-route: the Viper turned off its route,
+            //   the SAM fired 1.4 s earlier and hit it. Only a helicopter or a drone gets under the floor (10 m), which is where the escape works.
+            bool fixedWing = Locomotions.Of(world, self) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing;
+            if (!result && !fixedWing)
+            {
+                bool tracked = RadarTracked(world, self);
+                if (tracked) ds.RadarUntil = (SimInstant)(now + AirAttackNodes.RadarClearS);
+                if (tracked || now < (double)ds.RadarUntil)
+                {
+                    result = true;
+                    Vector3 at = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : Vector3.Zero;
+                    // ⭐ an escape always COMPLETES its descent: while still above the clutter floor the hold stays 8 s ahead — a brief track (the
+                    //   radar tracks one target and switches) must not send a drone back up before it ever got under the floor (rs-transit-react)
+                    float groundHere = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(at.X, at.Y) ?? 0f;
+                    if (at.Z - groundHere > Fdp.Toolkit.Perception.Sensors.RadarPerception.ClutterFloorM)
+                        ds.RadarUntil = (SimInstant)Math.Max((double)ds.RadarUntil, now + AirAttackNodes.RadarClearS);
+                    // a fresh track (no escape standing) or a leg that ended ⇒ a new leg; a running leg is left alone (the attack's :917 shape)
+                    bool fresh = now >= (double)before.RadarUntil;
+                    if ((tracked && fresh) || LocomotionMoveTo.Status(world, self) != Fbt.NodeStatus.Running)
+                    {
+                        float ground = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(at.X, at.Y) ?? 0f;
+                        // ⭐ a transit flies ON to its goal, low (📌 measured rs-transit-react: turned off the bearing, the UH-60 dropped, lost the track, climbed back
+                        //   8 s later, was tracked again and never reached its Move point); no goal ⇒ the attack's off-the-bearing leg
+                        if (flight.HasGoal)
+                            LocomotionMoveTo.Issue(world, self, new Vector3(flight.Goal.X, flight.Goal.Y, ground + AirAttackNodes.RadarEvadeAglM), flight.Speed,
+                                                   LowLegArrivalM, source: MoveSource.Attack);
+                        else RadarEscape(world, self, at, ground + AirAttackNodes.RadarEvadeAglM, flight.Speed, flight.FallbackDir);
+                    }
+                }
+            }
+            if (!AirAttackNodes.Same(in before, in ds)) Store(world, self, in ds);
+            return result;
         }
 
         /// <summary>⭐ CE-4617 — the radar escape leg: away from the radar's bearing (half beam, half away) down to <paramref name="z"/>, below
