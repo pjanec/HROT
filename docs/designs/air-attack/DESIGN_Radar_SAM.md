@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-17
+updated: 2026-12-06 (§8 RS-6b: a transit and a drone react too, CE-4619) · 2026-11-17
 build-state: BUILT (2026-11-15; B-1…B-6 — §7 as-built; sam-site 3/3, deterministic at 1/4/8 threads) — was READY-TO-BUILD — RS-1…RS-9 (R-4258) amended by the §6 review RV-1…RV-17 and the user's two changes (R-4259: aircraft beyond the terrain, radiation published — RS-2a, RS-10); backend builds §5 B-1…B-6 (CE-4617), ui U-1…U-3 (CE-4618); CE-7020 is the programme row
-current-answer: §1 inventory · §2 decisions (as amended) · §3 UML · §4 the engagement in time · §5 slices and acceptance · §6 the review · ⭐ §7 AS-BUILT (where the build deviated, §7 wins)
+current-answer: ⭐ §8 RS-6b transit and drones (CE-4619, READY-TO-BUILD) · §1 inventory · §2 decisions (as amended) · §3 UML · §4 the engagement in time · §5 slices and acceptance · §6 the review · ⭐ §7 AS-BUILT (where the build deviated, §7 wins)
 stale-below: § HISTORY at the bottom (§2–§5 as first approved)
 known-rot: §2a's missile id 6047 — taken (the 60 mm mortar smoke, CE-7025); as built 6050 (§7)
 known-conflict: none
@@ -352,6 +352,86 @@ waits for it (`ChaffTooEarly`).*
 | B-6 `sam-site` | on **city-battle** (its hill — the showcase's "hill AA"); the jet is the A-10 (no F-16 scenario exists); an FPV loiters near to keep the radar on past 30 s (shoot-and-scoot otherwise beats the direction finding — measured: 23 s on, then off). ⛔ **`2026-11-26` (CE-4701): the FPV beats only `QuietSeconds`, not RV-10's `OutcomeSeconds` (18 s after the salvo) — a salvo before ~12.3 s ends the emission under 30 s and no SPOT comes; measured salvo 8.27 s ⇒ On 0.25→27 s, 101→127 s, no SPOT. ✅ **Fixed by STAGING (CE-4701, user "build both backend fixes"): the SAM fires the moment its radar tracks (inside its 8 km reach, the A-10's range did not delay it — measured 7.1 km), so the A-10 now starts 9.2 km beyond the west edge, OUTSIDE the radar: salvo 23.37 s, SPOT 30.25 s, Off 41.5 s ⇒ 7/7.** RS-7 (30 s continuous) and RV-10 (relocate 18 s after the outcome) unchanged | the design named no terrain; RV-5's "relief" |
 | RS-10 "radiating" | `RadarEmissions.Radiates` = on AND the vehicle in the fight — the one rule the sensor, the warning receiver and the direction finding read | `sam-site`: a SAM destroyed while tracking kept its last "Track" |
 | RS-5 *"cued by a NON-radar contact"* | the row's fresh air sense (any sense); the radar's own contacts exist only while it radiates and it is off between engagements | no per-sense air sense exists; relocation outlasts the 3 s freshness |
+
+## 8. RS-6b — a TRANSIT and a DRONE react too *(behaviors, `2026-12-06`, CE-4619; build-state: READY-TO-BUILD — queue H-2: "design + build")*
+
+**INVENTORY** (graph `search_graph` `(Weapon|Rifle|Gun)…` not needed here; reads + grep `MissileDefence.Run|RadarTracked|RadarEscape|DefendRoute|Defend(`;
+coverage cannot be checked — no `check_index_coverage` in the CLI):
+
+| seam | as it is | where |
+|---|---|---|
+| ⭐ THE ONE missile defence | `MissileDefence.Run` (launch-started, beam / drag / decoys, state in the aircraft's own `MissileDefenceState`) | `MissileDefence.cs:14-150` (CE-10002, AC-9) |
+| ⭐ a transit's missile defence — ALREADY BUILT | `AirOrderNodes.FlyTo` (every Move / `AirPlatformMove`, `AirArmedSearch`'s fly-in) and `DefendRoute` (`FollowRoute`, `CgfNodes.cs:353`) call the private `Defend` ⇒ `MissileDefence.Run` | `AirOrderBehaviors.cs:50-110` (CE-10005 / CE-10006, `air` lane) |
+| ⭐ the radar escape leg | `MissileDefence.RadarTracked` (a ground radar TRACKING it; an aircraft emitter exempt, RV-3) + `RadarEscape` (half beam, half away, down below the clutter floor) | `MissileDefence.cs:179-205` (CE-4617) |
+| who calls the radar escape | ONLY the attack profiles: `AirAttackNodes` stage `StageRadarEvade`, 10 m above the target's ground, clears 8 s after the last track, the pass not counted | `AirAttackBehaviors.cs:563-570, 892-920` |
+| the warnings | `MissileWarningSensingSystem` (a launch at it) and `RadarWarningReceiverSystem` (searched / tracked) write on EVERY aircraft's brain node — drones included (`Locomotions.IsAircraft`) | `RadarWarningReceiverSystem.cs:10-60` |
+| ⛔ the gaps (this row) | a transit ignores a TRACKING radar (`Defend` enters on a missile only) · the drone profiles `Dive` / `HoverDrop` return BEFORE the attack's `Defend` (`AirAttackBehaviors.cs:555-556`) · `DroneRecon.Recon` has no defence at all | |
+
+```mermaid
+classDiagram
+  class MissileDefence { <<EXISTING, THE ONE>> Run(missile) · RadarTracked · RadarEscape · + Transit(world, self, now, flight) — missile first, else the radar escape }
+  class MissileDefenceState { <<EXISTING, the aircraft's own>> + SimInstant RadarUntil (the transit's radar clear time) }
+  class AirOrderNodes { <<EXISTING>> FlyTo · DefendRoute · Defend → now public AirOrderNodes.Defend = MissileDefence.Transit }
+  class AirAttackNodes { <<EXISTING>> its own StageRadarEvade (comes round, pass not counted) — UNCHANGED · Dive / HoverDrop now call Defend first }
+  class DroneReconBehavior { <<EXISTING>> Recon now calls AirOrderNodes.Defend first }
+  AirOrderNodes ..> MissileDefence : Transit
+  AirAttackNodes ..> AirOrderNodes : Defend (drone profiles, before the commit)
+  DroneReconBehavior ..> AirOrderNodes : Defend
+  MissileDefence --> MissileDefenceState : the one writer
+```
+*What the picture shows that prose hid: nothing new reacts — the transit's existing `Defend` grows the radar half of the ONE defence, and the two drone paths
+simply call the same `Defend` every other transit calls. The attack's radar stage stays its own because it also comes round and refuses to count the pass.*
+
+```mermaid
+graph TD
+  RWR["RadarWarningReceiverSystem · MissileWarningSensingSystem (CGF pack, before the brain tick)"] --> W["RadarWarning / MissileWarning on the aircraft"]
+  BT["BrainTickSystem — the aircraft's brain"] --> FT["AirOrderNodes.FlyTo (Move, AirPlatformMove, AirArmedSearch fly-in)"]
+  BT --> FR["CgfNodes FollowRoute → DefendRoute"]
+  BT --> DR["DroneRecon.Recon"]
+  BT --> AT["AirAttackNodes: Dive / HoverDrop (drones) · the other profiles"]
+  FT --> D["AirOrderNodes.Defend"]
+  FR --> D
+  DR --> D
+  AT -->|"Dive / HoverDrop before the commit"| D
+  AT -->|"the other profiles: UNCHANGED"| OWN["the attack's own Defend + StageRadarEvade"]
+  D --> MT["MissileDefence.Transit"]
+  W --> MT
+  MT --> MV["LocomotionMoveTo (the break / the escape)"]
+  COMMIT["a dive past its commit point (MC-4a)"] -.->|never evades: the warhead's last line| D
+  classDef dead stroke:#E65555,stroke-dasharray:4 3
+  class COMMIT dead
+```
+*What the picture shows that prose hid: every transit path already funnels into one `Defend`; the drone attack profiles are the only path that skipped it.*
+
+```mermaid
+sequenceDiagram
+  participant R as RadarWarningReceiver
+  participant B as the aircraft's brain (FlyTo / Recon / Dive)
+  participant M as MissileDefence.Transit
+  participant L as LocomotionMoveTo
+  R->>B: RadarWarning Tracked (the SAM's radar)
+  B->>M: Defend(self, the leg's point, height)
+  M->>M: a missile inbound? ⇒ Run (beam, decoys) — else tracked ⇒ RadarUntil = now + 8 s
+  M->>L: RadarEscape: off the bearing, 10 m above the ground
+  Note over B,M: no tracked warning for 8 s ⇒ Transit returns false
+  B->>L: the order's own leg again (FlyTo re-issues its point · a route resumes at ResumeIndex · Recon re-circles · the drone back to Search)
+```
+
+| # | decision | why |
+|---|---|---|
+| RT-1 | ⭐⭐ a TRANSIT (`FlyTo`, `DefendRoute`) also escapes a TRACKING ground radar — the shared `RadarEscape` leg, 10 m above the ground (`AirAttackNodes.RadarEvadeAglM`), clear 8 s after the last track (`RadarClearS`); a missile beats the radar (the missile defence first) | RS-6's own reaction, the same constants; the user's RS-6 filed this row |
+| RT-2 | ⭐⭐ the drone attack profiles (`Dive`, `HoverDrop`) call the same `Defend` before their stage logic — ⛔ except a dive past its commit point (MC-4a): it is a warhead on its last line; `DroneRecon` calls it at the top of `Recon` | the gap is a missing CALL, not a missing defence (ruling 9) |
+| RT-3 | ⭐ every aircraft the receivers warn reacts — no drone exemption; ⚠ blast radius: `sam-site`'s loitering FPV now drops below the clutter floor when tracked — its rows (1)–(6) must still pass; a row that depended on the FPV staying tracked is a FINDING, reported, never edited to pass | one rule; the receivers already decide who is warned |
+| RT-4 | the state: `MissileDefenceState.RadarUntil`, written only by `MissileDefence` (per entity, R-4212) | the defence's state already lives there |
+
+Rejected: a drone-specific evasion (a second defence) · folding the attack's `StageRadarEvade` into `Transit` (it also comes round and refuses the pass — different
+semantics, kept) · a TKB "has a warning receiver" flag (no type needs the exemption yet).
+
+**SUCCESS** ① rails in the existing `MissileDefence` / air-order suites: a transit tracked ⇒ the escape point is off the bearing at 10 m AGL; cleared after 8 s ⇒ the leg resumes;
+a missile beats the radar · ② a `Dive` drone tracked before its commit escapes; past it does not · ③ scenario `rs-transit-react` (city-battle, the `sam-site` SAM): a UH-60
+on a Move across the radar's coverage and a `DroneRecon` drone near the hill — expect rows: each is warned TRACKED; each is below 15 m above the ground within 5 s of it;
+the UH-60 reaches its Move point; the drone is back circling at its recon height after the warning clears · ④ `sam-site`, `ac-sam-dodge`, `ac-sam-dodge-route` still pass ·
+⑤ `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` + `python3 scripts/stepped-hash.py --threads 1,4,8 rs-transit-react` · ⑥ editor + split.
 
 ## ⛔ HISTORY — §2–§5 as first approved (R-4258), before the §6 review amended them (R-4259) — ⛔ do not quote
 
