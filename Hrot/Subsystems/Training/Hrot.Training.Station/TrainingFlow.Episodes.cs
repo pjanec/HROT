@@ -72,6 +72,28 @@ namespace Hrot.Training.Station
             }
         }
 
+        /// <summary>
+        /// ⭐ CE-2515 C (drone §9.10 DC-5) — the malfunction KINDS that STARTED on this episode's drone during the attempt: the drone's own <c>Malfunctions</c> rows (kept after they end, capacity 8) with <c>StartedAt</c> at or after the attempt's
+        /// start, named by <see cref="Fdp.Toolkit.Malfunctions.MalfunctionKinds"/>. Read where the draft is built — the course is still standing then (a stop that judges removes nothing); an attempt whose course is already GONE reads empty
+        /// (it was aborted: it counts nowhere). The drone is found by the episode's tag (a course has one drone per trainee's kit; a shared course would list every drone's kinds).
+        /// </summary>
+        private static string[] MalfunctionsMet(EntityRepository world, EpisodeAttempt ep)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>() || !world.IsComponentTypeRegistered<EpisodeTag>()) return Array.Empty<string>();
+            SortedSet<string>? kinds = null;
+            foreach (var e in world.Query().With<Fdp.Toolkit.Malfunctions.Malfunctions>().With<EpisodeTag>().Build())
+            {
+                if ((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId != ep.EpisodeId) continue;
+                ref readonly var reg = ref world.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(e);
+                for (int i = 0; i < reg.Count && i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity; i++)
+                {
+                    var row = reg.Rows[i];
+                    if (row.Kind != 0 && row.StartedAt >= ep.SimStart) (kinds ??= new SortedSet<string>(StringComparer.Ordinal)).Add(Fdp.Toolkit.Malfunctions.MalfunctionKinds.NameOf(row.Kind));
+                }
+            }
+            return kinds is null ? Array.Empty<string>() : System.Linq.Enumerable.ToArray(kinds);
+        }
+
         /// <summary>The attempt that finished last — the episode debrief (a view, cleared by <see cref="CloseDebrief"/>); null = none shown.</summary>
         public TrainingEpisodeInfo? EpisodeDebrief { get; private set; }
 
@@ -363,7 +385,7 @@ namespace Hrot.Training.Station
             double simEnd = SimClockTime(world);
             // ⭐ OS-5 — the recording is the HOST run's file and this attempt's window in it (the scenario path fills none today: the flow asks the node for the file now; EpisodeRecorderModule is NOT wired)
             RecordingRef? recording = _env.RecordingFile?.Invoke() is { Length: > 0 } file ? new EpisodeRecordingRef(file, _hostRunId.Length > 0 ? _hostRunId : _runId, ep.SimStart, simEnd) : null;
-            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt, Input: _env.InputKind?.Invoke() ?? "");   // ⭐ CE-2514 — how it was flown
+            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt, Input: _env.InputKind?.Invoke() ?? "", Malfunctions: MalfunctionsMet(world, ep));   // ⭐ CE-2514 — how it was flown
         }
 
         // ═══════════════════════════════════════════ ⭐ CE-6510 (§47) — the SELF episode path ═══════════════════════════════════════════

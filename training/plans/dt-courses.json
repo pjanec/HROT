@@ -43,6 +43,20 @@
           "unlock": {
             "always": true
           }
+        },
+        {
+          "id": "D-ATTI-Q",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/dr-route-q-course",
+            "host": "training/drone/dr-route-q-host",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          },
+          "needsSticks": true
         }
       ]
     }

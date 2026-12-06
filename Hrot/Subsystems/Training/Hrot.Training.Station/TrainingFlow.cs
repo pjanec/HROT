@@ -57,7 +57,7 @@ namespace Hrot.Training.Station
                                          Func<Guid, string?> LoadFailed, Func<TrainingHost?> Host, Func<ITrainingService?> Service, Func<long>? NowMs = null, Func<string?>? RecordingFile = null,
                                          Func<EntityRepository, Guid, bool>? CourseInstanceGone = null,
                                          Action<ManageEpisodeIntent>? ManageEpisode = null,
-                                         Func<string>? InputKind = null, Action? ResetInput = null);
+                                         Func<string>? InputKind = null, Action? ResetInput = null, Func<bool>? PadConnected = null);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4726b (§33 FL-1…FL-6; trainee design §23.2; stations §10 / §19) — ONE station's training flow: LoggedOut/Idle → (Choosing → Briefing → Loading) | (WaitingLive) → Spawning → Running → Debriefing → Saving →
@@ -322,6 +322,7 @@ namespace Hrot.Training.Station
         public string? Choose(StepRef step)
         {
             if (State != TrainingFlowState.Choosing) return $"the station is {State}";
+            if (NeedsStickInput(step)) { LastRefusal = NeedsSticksText; LastRefusalCode = nameof(RefusalCode.StepLocked); return NeedsSticksText; }   // ⭐ CE-2514 DT4-6 (DC-7): a stick step is not offered to a station with no pad
             if (_repeatDraw is not null && _repeatStep != step) _repeatDraw = null;   // ⭐ CE-2515 B — a repeated draw belongs to the step it came from
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
             if (_env.Host()?.Store.Plan(step.Plan) is { Ok: true, Value.Guided: true })
@@ -433,6 +434,16 @@ namespace Hrot.Training.Station
             _hostKept = false; _episodeId = Guid.Empty; _stopSent = false;
             if (_seat.Flow.State is DeployFlowState.Playing or DeployFlowState.TakingControl) _seat.Flow.Leave();
         }
+
+        /// <summary>⭐ CE-2514 DT4-6 (drone §9.10 DC-7) — the sentence a stick step shows (and is refused with) while the station has no pad.</summary>
+        public const string NeedsSticksText = "needs stick input";
+
+        /// <summary>The station has no pad (the host reports it; a host that reports nothing never locks).</summary>
+        public bool NoPad => _env.PadConnected is { } pad && !pad();
+
+        /// <summary>True when <paramref name="step"/> is marked <c>needsSticks</c> in its plan and this station has no pad.</summary>
+        public bool NeedsStickInput(StepRef step) =>
+            NoPad && _env.Host()?.Store.Plan(step.Plan) is { Ok: true } p && p.Value!.Parts.SelectMany(x => x.Steps).Any(s => s.Id == step.Step && s.NeedsSticks);
 
         /// <summary>RehearsalGated when the offer says the chosen step is gated, else StepLocked.</summary>
         private string StepGateCode()

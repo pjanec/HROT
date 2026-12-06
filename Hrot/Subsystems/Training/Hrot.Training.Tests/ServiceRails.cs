@@ -377,6 +377,41 @@ public abstract class TrainingServiceContract
         Assert.Equal("", stored.Single(a => a.Id == onTime.Value).Input);
     }
 
+    /// <summary>
+    /// ⭐ CE-2514 DT4-6 / CE-2515 C (drone §9.10 DC-5 / DC-6 / DC-7) — a step marked <c>needsSticks</c>: its OFFER row says so; a draft flown with the KEYBOARD is stored <c>Uncounted</c> "keyboard on a stick step" (a gamepad run, or the same keyboard run
+    /// of a step that needs no sticks, is not); the draft's malfunction kinds are copied onto the record; an uncounted Go neither raises the progress nor passes the step. 🔴 Red-proof: <c>Build</c> not setting <c>Uncounted</c> ⇒ a keyboard Go counts ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task RecordAttempt_AKeyboardRunOfAStickStep_IsUncounted_AndTheFaultsAreCopied()
+    {
+        using var env = new ServiceEnv();
+        var plan = env.Store.Plan("nav-basic").Value!;
+        var sticky = plan with { Parts = plan.Parts.Select(p => p with { Steps = p.Steps.Select(st => st.Id is "N-1" ? st with { NeedsSticks = true } : st).ToArray() }).ToArray() };
+        var put = env.Store.PutPlan(sticky, plan.Version); Assert.True(put.Ok);
+        int ver = put.Value;
+        var svc = Create(env);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        var offer = (await svc.GetOfferAsync(tok, "navigation")).Value!;
+        Assert.True(offer.Steps.Single(x => x.Step.Step == "N-1").NeedsSticks);                    // the offer says which steps need a pad
+        Assert.False(offer.Steps.Single(x => x.Step.Step == "N-2").NeedsSticks);
+
+        async Task<AttemptRecord> Run(string step, string input, params string[] kinds)
+        {
+            string id = "att-lane-3-" + (env.Store.Attempts("dev-trainee-1").Value!.Length + 1).ToString("0000");
+            Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N(step, ver), ServiceEnv.Run("r-" + id), new AttemptId(id))).Ok);
+            Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(id, runId: "r-" + id) with { Input = input, Malfunctions = kinds })).Ok);
+            return env.Store.Attempts("dev-trainee-1").Value!.Single(a => a.Id == id);
+        }
+        var keys = await Run("N-1", "keyboard", "drone.link-loss", "drone.gps-loss");
+        Assert.Equal(TrainingService.UncountedKeyboard, keys.Uncounted);
+        Assert.Equal(new[] { "drone.link-loss", "drone.gps-loss" }, keys.Malfunctions);
+        Assert.Empty((await svc.GetProgressAsync(tok)).Value!.Areas.Single(a => a.Area == "navigation").Skills);   // it raised nothing
+        var offerAfter = (await svc.GetOfferAsync(tok, "navigation")).Value!;
+        Assert.NotEqual(StepOpen.Open, offerAfter.Steps.Single(x => x.Step.Step == "N-2").Open);                  // …and did not open the rehearsal that N-1's pass would
+        Assert.Equal("", (await Run("N-1", "gamepad")).Uncounted);                                                  // a pad run counts
+        Assert.Equal("", (await Run("N-1", "")).Uncounted);                                                         // an unknown input is not "keyboard"
+    }
+
     [Fact]
     public async Task UnitOverview_FromAttempts()
     {

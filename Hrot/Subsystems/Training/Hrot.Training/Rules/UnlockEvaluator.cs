@@ -27,6 +27,13 @@ public static class UnlockEvaluator
                 var open = part.Steps.Where(s => !ctx.Passed(s.Id)).Select(s => s.Id).ToList();
                 return open.Count == 0 ? Ok : No($"Finish part {pc.Part} first (still to pass: {string.Join(", ", open)}).");
             }
+            case MetMalfunctions mm:
+            {
+                var met = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var a in ctx.Attempts) if (Counted.IsCounted(a)) foreach (var k in a.Malfunctions) met.Add(k);
+                var missing = mm.Kinds.Where(k => !met.Contains(k)).ToList();
+                return missing.Count == 0 ? Ok : No("Meet every fault first (still to meet: " + string.Join(", ", missing) + ").");
+            }
             case Released:
                 return ctx.Events.Any(e => e.Kind == "release" && Names(e, subject)) ? Ok : No("Needs an instructor's release.");
             case ProficiencyAtLeast pr:

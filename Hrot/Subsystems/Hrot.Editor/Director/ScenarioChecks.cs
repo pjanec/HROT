@@ -264,7 +264,7 @@ namespace Hrot.Editor.Director
     public sealed record DeployAction(int Station, string? StationId, string? Role, long Implicit, string? Point, byte Kit, string? Side, string? Trainee, string? CheckInRow, string? CheckInId, bool Twice, bool Leave);
 
     /// <summary>⭐ CE-4727 MR-1 — one attempt of a <c>history</c> row: <c>ago</c> is relative to the run's (frozen) training clock; <c>scores</c> are indicator id ⇒ score (default: 1 for a go, 0.3 otherwise).</summary>
-    public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores);
+    public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores, IReadOnlyList<string>? Malfunctions = null);   // ⭐ CE-2515 C: the malfunction kinds the seeded attempt met
 
     /// <summary>⭐ CE-4727 MR-1 — one progress event of a <c>history</c> row (levelSet · release · levelReset …).</summary>
     public sealed record HistoryEvent(string Kind, string? Area, int? Level, string? Step, TimeSpan Ago);
@@ -992,7 +992,7 @@ namespace Hrot.Editor.Director
                 {
                     string at = $"{where}: history.attempts[{i}]";
                     if (aa[i] is not JsonObject ao) { problems.Add($"{at} is not an object"); continue; }
-                    foreach (var (k, _) in ao) if (k is not ("step" or "outcome" or "ago" or "plan" or "scores")) problems.Add($"{at}: unknown key '{k}'");
+                    foreach (var (k, _) in ao) if (k is not ("step" or "outcome" or "ago" or "plan" or "scores" or "malfunctions")) problems.Add($"{at}: unknown key '{k}'");
                     string? step = ao["step"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
                     if (step is null) problems.Add($"{at}: step is a plan step id");
                     Hrot.Training.Contracts.Outcome outcome = default; bool okOutcome = ao["outcome"] is JsonValue ovv && ovv.TryGetValue<string>(out var os) && Enum.TryParse(os, ignoreCase: true, out outcome);
@@ -1004,7 +1004,13 @@ namespace Hrot.Editor.Director
                         if (sn is JsonObject so) { foreach (var (k, v) in so) if (v is JsonValue vv && vv.TryGetValue<double>(out var d) && d is >= 0 and <= 1) scores[k] = d; else problems.Add($"{at}: scores.{k} is a number 0…1"); }
                         else problems.Add($"{at}: scores is {{indicator id: 0…1}}");
                     }
-                    if (step is not null && okOutcome && ago is { } agoV) attempts.Add(new HistoryAttempt(step, ao["plan"]?.ToString(), outcome, agoV, scores));
+                    var met = new List<string>();
+                    if (ao["malfunctions"] is { } mn)
+                    {
+                        if (mn is JsonArray ma && ma.All(x => x is JsonValue xv && xv.TryGetValue<string>(out var xs) && xs.Length > 0)) met.AddRange(ma.Select(x => x!.GetValue<string>()));
+                        else problems.Add($"{at}: malfunctions is a list of kind names");
+                    }
+                    if (step is not null && okOutcome && ago is { } agoV) attempts.Add(new HistoryAttempt(step, ao["plan"]?.ToString(), outcome, agoV, scores, met));
                 }
             }
             var events = new List<HistoryEvent>();

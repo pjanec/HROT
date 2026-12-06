@@ -2810,7 +2810,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             ManageEpisode: master.ManageEpisode,   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
             // ⭐ CE-2514 (drone §9.8 DT4-5) — how the run is flown: this node's own station (its presentation world's possession), the SAME lookup the editor uses
             InputKind: () => Hrot.UI.Common.Map3D.StationInput.KindOf(_context?.PresentationWorld),
-            ResetInput: () => Hrot.UI.Common.Map3D.StationInput.Reset(_context?.PresentationWorld)));
+            ResetInput: () => Hrot.UI.Common.Map3D.StationInput.Reset(_context?.PresentationWorld),
+            PadConnected: () => Hrot.UI.Common.Map3D.StationInput.HasPad(_context?.PresentationWorld)));
     }
 
     /// <summary>⭐ RV-2 — whether THIS node is the cluster's ELECTED deploy server (the processor's last election); the station runs there only.</summary>

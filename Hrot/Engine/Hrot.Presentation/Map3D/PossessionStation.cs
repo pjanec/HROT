@@ -43,6 +43,9 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>⭐ CE-2514 (DT4-5) — how the run was flown: <c>gamepad</c> once a PAD stick moved the bound device since <see cref="ResetInputKind"/>, else <c>keyboard</c>.</summary>
         public string InputKind => _padUsed || _driver is { } d && d.Panel.PadMoved ? "gamepad" : "keyboard";
 
+        /// <summary>⭐ CE-2514 DT4-6 — the possession's input provider says a pad is connected; null while he is not possessing (no provider).</summary>
+        public bool? PadConnected => _driver?.Input?.GamepadAvailable;
+
         /// <summary>⭐ CE-2514 (DT4-5) — a run begins: nothing has moved the device yet.</summary>
         public void ResetInputKind() { _padUsed = false; _driver?.Panel.ResetInputKind(); }
 

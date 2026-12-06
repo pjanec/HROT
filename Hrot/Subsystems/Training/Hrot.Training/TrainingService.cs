@@ -17,10 +17,13 @@ public sealed partial class TrainingService
         public required DateTime Created; public DateTime LastUsed; public string? CheckInId;
     }
 
+    /// <summary>⭐ CE-2514 DT4-6 — the reason a keyboard run of a stick step does not count (the record's <c>Uncounted</c>).</summary>
+    public const string UncountedKeyboard = "keyboard on a stick step";
+
     private sealed class StartedAttempt
     {
         public required string Id; public required string TraineeKey; public required string Session; public required string Station;
-        public required StepRef Step; public StepInfo? Info; public required RunStamp Run; public required DateTime StartedUtc; public bool Done;
+        public required StepRef Step; public StepInfo? Info; public required RunStamp Run; public required DateTime StartedUtc; public bool Done; public bool NeedsSticks;
     }
 
     private readonly object _gate = new();
@@ -216,7 +219,7 @@ public sealed partial class TrainingService
         var scored = mine.Where(Counted.IsCounted).Select(a => a.RootScore ?? (a.Indicators.Length == 0 ? 0 : a.Indicators.Average(x => x.Score))).ToArray();
         string? best = scored.Length == 0 ? null : Proficiency.Fmt(scored.Max());
         var open = !st.Unlocked ? StepOpen.Locked : st.Gated ? StepOpen.Gated : StepOpen.Open;
-        return new OfferStep(new StepRef(po.Plan.Id, po.Plan.Version, st.Step), title, info?.Kind ?? "", info?.Level ?? 0, open, st.Reason, best, mine.Length);
+        return new OfferStep(new StepRef(po.Plan.Id, po.Plan.Version, st.Step), title, info?.Kind ?? "", info?.Level ?? 0, open, st.Reason, best, mine.Length, step.NeedsSticks);
     }
 
     private static OfferRecommendation MapRec(PlanOffer po, Recommendation r) => new(new StepRef(po.Plan.Id, po.Plan.Version, r.Step), r.Reason);
@@ -350,6 +353,7 @@ public sealed partial class TrainingService
             {
                 Id = id.Value, TraineeKey = who.Value.T.Key, Session = who.Value.S.Token, Station = who.Value.S.Station,
                 Step = new StepRef(po.Plan.Id, po.Plan.Version, step.Step), Info = info, Run = run, StartedUtc = _clock.UtcNow,
+                NeedsSticks = po.Plan.Parts.SelectMany(p => p.Steps).Any(s => s.Id == step.Step && s.NeedsSticks),
             };
             MarkPlaying(who.Value.S);
             return Result<AttemptId>.Success(id);
@@ -369,6 +373,8 @@ public sealed partial class TrainingService
             VerdictSource = d.VerdictSource, Outcome = d.Outcome, EndReason = d.EndReason, Indicators = d.Indicators, Summary = d.Summary, Recording = d.Recording,
             JoinedAtSimTime = d.JoinedAtSimTime,   // ⭐ CE-4744 (TDR-10)
             Input = d.Input ?? "",                  // ⭐ CE-2514 (DT4-5) — how the run was flown
+            Malfunctions = d.Malfunctions ?? Array.Empty<string>(),   // ⭐ CE-2515 C (DC-5)
+            Uncounted = started.NeedsSticks && d.Input == "keyboard" ? UncountedKeyboard : "",   // ⭐ CE-2514 DT4-6 (DC-6): a keyboard run of a stick step does not count
         };
         return Result<AttemptRecord>.Success(rec);
     }

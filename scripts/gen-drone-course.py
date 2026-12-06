@@ -341,6 +341,7 @@ def controls_keyboard_checks():
     ch["do"] = [{"name": "stop", "at": "land+10", "episode": {"stop": {"name": "c1"}}}] + [{"name": "history 1", "at": 0.2, "training": {"history": {"trainee": "dev-trainee-1", "plan": {"id": "dt-courses-run-1", "from": "dt-courses"}}}}] + ch["do"]
     ch["expect"] += [
         {"name": "the course made D-1's attempt (the plan step that names it)", "on": "training", "path": "lastAttempt.step", "op": "==", "value": "D-1", "atEnd": True},
+        {"name": "DT4-6: the keyboard station is NOT offered an ATTI qualification (D-ATTI-Q needs sticks: locked)", "on": "training", "path": "trainee(dev-trainee-1).step(D-ATTI-Q).state", "op": "==", "value": "locked", "atEnd": True},
         {"name": "the scripted station flies with KEYS (its axes are driven as keys): the attempt records Input keyboard", "on": "training", "path": "lastAttempt.input", "op": "==", "value": "keyboard", "atEnd": True},
     ]
     return ch
@@ -381,6 +382,8 @@ repeat_host = host(10, "dt-repeat-same-host", "the host of plan step D-2 (CE-251
 dump(os.path.join(SCEN, "dt-repeat-same-host", "scenario.json"), repeat_host)
 plan = json.load(open(os.path.join(REPO, "training", "plans", "dt-courses.json"), encoding="utf-8"))
 steps = plan["parts"][0]["steps"]
+if not any(st["id"] == "D-ATTI-Q" for st in steps):   # ⭐ CE-2514 DT4-6 — an ATTI qualification that needs sticks: dt-controls-keyboard expects the keyboard station is NOT offered it
+    steps.append({"id": "D-ATTI-Q", "scenario": None, "run": {"scenario": None, "episode": "training/drone/dr-route-q-course", "host": "training/drone/dr-route-q-host", "args": None}, "unlock": {"always": True}, "needsSticks": True})
 if not any(st["id"] == "D-2" for st in steps):
     steps.append({"id": "D-2", "scenario": None, "run": {"scenario": None, "episode": "training/drone/basic-route-faults-course", "host": "training/drone/dt-repeat-same-host", "args": None}, "unlock": {"always": True}})
 with open(os.path.join(REPO, "training", "plans", "dt-courses.json"), "w", encoding="utf-8", newline="\n") as f: f.write(json.dumps(plan, indent=2, ensure_ascii=False))   # no trailing newline: the seed's canonical form
@@ -437,5 +440,103 @@ dump(os.path.join(SCEN, "dt-repeat-same", "scenario.json"), {
                               "Check: scripts/scenario-regression.sh dt-repeat-same"},
     "entities": {}})
 dump(os.path.join(SCEN, "dt-repeat-same", "checks.json"), repeat_same_checks())
+
+# ── ⭐ CE-2515 C / CE-2514 DT4-6 (drone §9.10) — the drone area's PLAN dr-basic: six steps, each its own course macro (a step is found by its course) over a kit with 0 / 1 / 2 drawn faults ─────────────────
+# the fault kit is slice B's: basic-route-faults (Pick 2 of 5); the one-fault kit is the SAME triggers with count 1 (no second generator)
+fault1_kit = copy.deepcopy(faults_kit)
+for ent in fault1_kit["entities"].values():
+    if isinstance(ent, dict) and "Pick" in ent: ent["Pick"]["count"] = 1
+fault1_kit["header"]["description"] = fault1_kit["header"]["description"].replace("a Pick group 'faults' of 2", "a Pick group 'faults' of 1")
+dump(os.path.join(REPO, "macros", "training", "drone", "basic-route-fault1", "Default", "scenario.json"), fault1_kit)
+KITS = {"none": "macros/training/drone/basic-route", "one": "macros/training/drone/basic-route-fault1", "two": "macros/training/drone/basic-route-faults"}
+# (step id, course/host stem, kit, level, kind, needsSticks, unlock)
+ALL_KINDS = [k for k, _ in FAULT_KINDS]
+DR_STEPS = [
+    ("DR-BASIC-T", "dr-basic-t", "none", 1, "training", False, {"always": True}),
+    ("DR-BASIC-Q", "dr-basic-q", "none", 1, "rehearsal", False, {"stepPassed": "DR-BASIC-T"}),
+    ("DR-ROUTE-T", "dr-route-t", "none", 1, "training", False, {"stepPassed": "DR-BASIC-T"}),
+    ("DR-ROUTE-Q", "dr-route-q", "none", 2, "rehearsal", True, {"stepPassed": "DR-ROUTE-T"}),
+    ("DR-EMERG-T", "dr-emerg-t", "one", 1, "training", False, {"stepPassed": "DR-ROUTE-T"}),
+    ("DR-EMERG-Q", "dr-emerg-q", "two", 2, "rehearsal", True, {"allOf": [{"stepPassed": "DR-EMERG-T"}, {"metMalfunctions": ALL_KINDS}]}),
+]
+plan_steps = []
+for step_id, stem, kit_key, level, kind, sticks, unlock in DR_STEPS:
+    crs = copy.deepcopy(course)
+    crs["header"]["training"] = {"scope": "episode", "schemaVersion": 1, "version": 1, "area": "drone", "level": level, "kind": kind}
+    crs["header"]["description"] = f"What: the drone course of plan step {step_id} (CE-2515 C): basic-route-course over the kit {KITS[kit_key]}. " + course["header"]["description"]
+    for e in crs["entities"].values():
+        prm = e.get("Behavior", {}).get("Params", {})
+        if prm.get("library") == "macros/training/drone/basic-route": prm["library"] = KITS[kit_key]
+    dump(os.path.join(REPO, "macros", "training", "drone", stem + "-course", "scenario.json"), crs)
+    hst = host(11 + len(plan_steps), stem + "-host", f"the host of plan step {step_id} (CE-2515 C).", "n/a - a host the training flow loads; judged by tr-drone-*.", (40, 40), NORTH)
+    hst["header"]["training"]["kind"] = kind; hst["header"]["training"]["level"] = level
+    dump(os.path.join(SCEN, stem + "-host", "scenario.json"), hst)
+    st = {"id": step_id, "scenario": None, "run": {"scenario": None, "episode": "training/drone/" + stem + "-course", "host": "training/drone/" + stem + "-host", "args": None}, "unlock": unlock}
+    if sticks: st["needsSticks"] = True
+    plan_steps.append(st)
+dr_plan = {"schemaVersion": 1, "id": "dr-basic", "version": 1, "name": "Drone operator - basic (CE-2515 C)",
+           "recommend": {"policy": "in-order", "rehearsalWhen": "ready", "maxSuggestions": 3, "staleDays": 21}, "guided": False,
+           "parts": [{"id": "p1", "name": "Level 1 and 2", "unlock": {"always": True}, "steps": plan_steps}]}
+with open(os.path.join(REPO, "training", "plans", "dr-basic.json"), "w", encoding="utf-8", newline="\n") as f: f.write(json.dumps(dr_plan, indent=2, ensure_ascii=False))
+
+
+def tr_drone_checks(step_id, fly, expect, extra_do=()):
+    """The self-training screens on a dr-basic fixture plan: log in, choose the step, start (rows as dt-repeat-same)."""
+    do = [{"name": "history 1", "at": 0.2, "training": {"history": {"trainee": "dev-trainee-1", "plan": {"id": "dr-basic-run-1", "from": "dr-basic"}, "attempts": list(extra_do)}}},
+          {"name": "bind", "at": 0.5, "training": {"station": {"n": 1, "id": "desk-01"}}},
+          {"name": "type the id", "at": 1.0, "ui": {"imgui": "##mt_training_station/##ts_id", "type": "DEV-001"}},
+          {"name": "tick his station", "at": 1.3, "ui": {"imgui": "##mt_training_station/##ts_rack_DS-V01"}},
+          {"name": "log in", "at": 1.6, "ui": {"imgui": "##mt_training_station/##ts_pin", "type": "000000", "enter": True}},
+          {"name": "choose", "at": 7.0, "training": {"choose": step_id}}]
+    if fly:
+        do += [{"name": "start", "at": 14.0, "training": {"start": True}},
+               {"name": "viewed", "at": "start+14", "view": {"station": 1, "source": FLOW}},
+               press("powered", "viewed+1", "POWER"), press("armed", "powered+2", "ARM"), press("takeoff", "armed+2", "TAKEOFF"),
+               {"name": "north", "at": "takeoff+4", "control": {"station": 1, "axis": {"3": 0.5}, "for": 14}},
+               {"name": "end", "at": "takeoff+34", "training": {"giveUp": True}},
+               {"name": "close", "at": "end+8", "training": {"closeDebrief": True}}]
+    return {"$doc": DOC + " §9.10 (CE-2515 C) - self-training screens, windowed, live; no golden.", "windowed": True, "runFor": 90.0 if fly else 30.0, "do": do, "expect": expect}
+
+
+def tr_drone_scenario(name, what, judge, checks):
+    dump(os.path.join(SCEN, name, "scenario.json"), {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+         "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "test-town", "description": f"What: {what} Judge: {judge} Check: scripts/scenario-regression.sh {name}"}, "entities": {}})
+    dump(os.path.join(SCEN, name, "checks.json"), checks)
+
+
+def met(step, ago="PT10M", kinds=None):
+    a = {"step": step, "outcome": "go", "ago": ago}
+    if kinds: a["malfunctions"] = kinds
+    return a
+
+
+def step_state(step, value, **kw): return {"name": f"{step} reads {value}", "on": "training", "path": f"trainee(dev-trainee-1).step({step}).state", "op": "==", "value": value, **kw}
+
+
+# T steps: run the course by keyboard, expect the attempt recorded against the step
+for stem_step, name, extra in (("DR-BASIC-T", "tr-drone-basic-t", ()), ("DR-ROUTE-T", "tr-drone-route-t", (met("DR-BASIC-T"),)), ("DR-EMERG-T", "tr-drone-emergency-t", (met("DR-BASIC-T"), met("DR-ROUTE-T")))):
+    exp = [{"name": "the step is open to him (its unlock holds)", "on": "training", "path": "flow(1).state", "op": "==", "value": "onSite", "after": "start", "before": "end"},
+           {"name": f"the attempt is recorded for {stem_step}", "on": "training", "path": "lastAttempt.step", "op": "==", "value": stem_step, "atEnd": True},
+           {"name": "flown with the keyboard (the scripted station has no pad)", "on": "training", "path": "lastAttempt.input", "op": "==", "value": "keyboard", "atEnd": True},
+           {"name": "a keyboard run of a step that needs no sticks COUNTS", "on": "training", "path": "lastAttempt.uncounted", "op": "==", "value": "", "atEnd": True}]
+    if stem_step == "DR-EMERG-T":
+        exp += [{"name": "the drone met ONE drawn fault (Pick 1 of 5): its kind is on the attempt", "on": "training", "path": "lastAttempt.malfunctions", "op": "contains", "value": "drone.", "atEnd": True}]
+    tr_drone_scenario(name, f"plan step {stem_step} of dr-basic (CE-2515 C) through the self-training screens, flown by keys.", "the attempt is recorded with the step, Input keyboard, counted" + ("; the faults the drone met are on it" if stem_step == "DR-EMERG-T" else "") + ".",
+                      tr_drone_checks(stem_step, True, exp, extra))
+
+# Q steps: the unlock and the pad lock (no flight: a qualification of a stick step cannot be flown without a pad)
+tr_drone_scenario("tr-drone-basic-q", "plan step DR-BASIC-Q of dr-basic (CE-2515 C): a qualification locked until DR-BASIC-T is passed.", "locked before; open once DR-BASIC-T is passed (a keyboard run counts for a step that needs no sticks).",
+                  tr_drone_checks("DR-BASIC-Q", False, [step_state("DR-BASIC-Q", "locked", **{"atEnd": True}), {"name": "starting it is refused: stepLocked (the briefing shows the gate; Start refuses with its code)", "on": "training", "path": "flow(1).refusal.code", "op": "==", "value": "stepLocked", "after": "try to start", "atEnd": True}], ()))
+_bq = json.load(open(os.path.join(SCEN, "tr-drone-basic-q", "checks.json")))
+_bq["do"].append({"name": "try to start", "at": 14.0, "training": {"start": True}})
+dump(os.path.join(SCEN, "tr-drone-basic-q", "checks.json"), _bq)
+tr_drone_scenario("tr-drone-route-q", "plan step DR-ROUTE-Q of dr-basic (CE-2515 C / DT4-6): an ATTI qualification that needs stick input.", "its T step passed, the step is STILL locked on this keyboard station: choosing it is refused with 'needs stick input'.",
+                  tr_drone_checks("DR-ROUTE-Q", False, [step_state("DR-ROUTE-Q", "locked", atEnd=True),
+                                                         {"name": "choosing it is refused: needs stick input", "on": "training", "path": "flow(1).refusal.reason", "op": "==", "value": "needs stick input", "after": "choose", "atEnd": True}],
+                                  (met("DR-BASIC-T"), met("DR-ROUTE-T"))))
+tr_drone_scenario("tr-drone-emergency-q", "plan step DR-EMERG-Q of dr-basic (CE-2515 C / DC-4): needs every fault met in a counted attempt, and sticks.", "locked while a fault kind is missing (the unlock names it); with all five met in counted attempts the unlock holds and only the pad lock refuses 'needs stick input'.",
+                  tr_drone_checks("DR-EMERG-Q", False, [step_state("DR-EMERG-Q", "locked", atEnd=True),
+                                                         {"name": "choosing it is refused: needs stick input (every fault was met, the pad is missing)", "on": "training", "path": "flow(1).refusal.reason", "op": "==", "value": "needs stick input", "after": "choose", "atEnd": True}],
+                                  (met("DR-BASIC-T"), met("DR-ROUTE-T"), met("DR-EMERG-T", kinds=ALL_KINDS))))
 
 print("wrote the drone course kit, course, dt-course-kit, dt-course-kit-moved, dt-course-kit-stop, dt-osd-route, dt-osd-bars and dt-flight-log")

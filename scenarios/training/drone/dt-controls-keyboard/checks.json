@@ -214,6 +214,14 @@
       "atEnd": true
     },
     {
+      "name": "DT4-6: the keyboard station is NOT offered an ATTI qualification (D-ATTI-Q needs sticks: locked)",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(D-ATTI-Q).state",
+      "op": "==",
+      "value": "locked",
+      "atEnd": true
+    },
+    {
       "name": "the scripted station flies with KEYS (its axes are driven as keys): the attempt records Input keyboard",
       "on": "training",
       "path": "lastAttempt.input",

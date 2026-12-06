@@ -147,5 +147,15 @@ public static class StationInput
 {
     public static string KindOf(EntityRepository? uiWorld) => uiWorld is { } w ? ViewControl.Of(w)?.Possession?.InputKind ?? "" : "";
 
+    /// <summary>
+    /// ⭐ CE-2514 DT4-6 (drone §9.10 DC-7) — whether this station has a PAD (<c>GamepadAvailable</c>): the possession's own input provider when he is possessing, else the first gamepad of the process (a headless host has
+    /// none ⇒ false). A step that needs stick input is locked while this is false.
+    /// </summary>
+    public static bool HasPad(EntityRepository? uiWorld)
+    {
+        if (uiWorld is { } w && ViewControl.Of(w)?.Possession?.PadConnected is { } known) return known;
+        try { return Raylib_cs.Raylib.IsWindowReady() && Raylib_cs.Raylib.IsGamepadAvailable(0); } catch (Exception) { return false; }
+    }
+
     public static void Reset(EntityRepository? uiWorld) { if (uiWorld is { } w) ViewControl.Of(w)?.Possession?.ResetInputKind(); }
 }

@@ -118,6 +118,8 @@ internal static class Samples
         Summary = Json("""{ "groupMm": { "a": 24.5 } }"""),
         Recording = new EpisodeRecordingRef("episodes/c7e1_node1.fdp", "r-1", 1312.4, 1460.9),
         Input = "gamepad",   // ⭐ CE-2514 (DT4-5) — how it was flown
+        Malfunctions = new[] { "drone.link-loss", "drone.wind-gust" },   // ⭐ CE-2515 C (DC-5)
+        Uncounted = "keyboard on a stick step",                           // ⭐ CE-2514 DT4-6 (DC-6)
     };
 
     public static ProgressEventRecord Event(string id, string trainee, DateTime? utc = null) => new()

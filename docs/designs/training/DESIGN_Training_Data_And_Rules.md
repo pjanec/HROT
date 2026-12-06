@@ -7,7 +7,7 @@ stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
 related-designs:
-  - DESIGN_Drone_Operator_Training.md — §9.9 OWNS the meaning of EpisodeRunStamp.Variant / DrawSeed (the random draw a course attempt RAN) and "Repeat — same" (CE-2515 B)
+  - DESIGN_Drone_Operator_Training.md — §9.10 OWNS the `metMalfunctions` clause, `AttemptRecord.Malfunctions` / `Uncounted`, `PlanStep.NeedsSticks` and the drone plan `dr-basic` (CE-2515 C / CE-2514 DT4-6); §9.9 OWNS the meaning of EpisodeRunStamp.Variant / DrawSeed (the random draw a course attempt RAN) and "Repeat — same" (CE-2515 B)
   - DESIGN_Training_Feature_Scenarios.md — the FEATURE-TEST catalogue: the scenarios and expect rows that prove this design's features work (R-4277)
   - DESIGN_Training_Stations_And_Equipment.md — adds stations.json and replicas.json, the CheckIn command and the station roster; answers how the trainee is bound (at spawn for a scenario, as an argument of StartEpisode)
   - DESIGN_Trainee_Training_And_Assessment.md — OWNS the training-management DECISIONS (T-1…T-112); THIS document makes them concrete as files, formulas and calls, and must change when a decision there changes
@@ -197,6 +197,7 @@ scenario) can change version while the records keep naming the version they were
 | `{"stepPassed": "N-3"}` | an attempt of that step ended GO |
 | `{"proficiency": {"skillsOf": "N-1" \| "skills": [...], "atLeast": "ready" \| "nearly" \| 0.75}}` | every named skill's proficiency ≥ the mark |
 | `{"partComplete": "p1"}` | every step of the part has a GO |
+| `{"metMalfunctions": ["drone.link-loss", …]}` | ⭐ CE-2515 C — every named malfunction kind appears in the `Malfunctions` of a COUNTED attempt of this trainee (the union over attempts); the reason names the kinds still missing. Owner: DESIGN_Drone_Operator_Training.md §9.10 (DC-4) |
 | `{"released": true}` | an instructor's `release` event names this step or its level |
 | `{"allOf": [...]}`, `{"anyOf": [...]}` | the obvious |
 
@@ -1219,6 +1220,7 @@ off (Plan_Versioning + Store_StaleWrite) · `CurrentCulture` time formatting und
 ⑥ free-form JSON (`Unlock`, `Payload`, `Args`, `Summary`) is `JsonElement?`.
 ⑦ `PlanStep` carries §4.2's `scenario` string AND §15.1's `run` object.
 ⑧ `AttemptRecord.JoinedAtSimTime` (optional, TDR-10).
+⑧a ⭐ CE-2514 / CE-2515 C — `AttemptRecord.Input` (`gamepad` · `keyboard` · `""`), `Malfunctions` (`string[]`: the malfunction kinds that started on the trainee's drone in the run) and `Uncounted` (a reason, empty = it counts: `Counted.IsCounted` = Go/NoGo AND `Uncounted` empty — the one gate); `PlanStep.NeedsSticks` (a step that needs a pad: locked at a station with none, a keyboard run of it is uncounted). All additive: an old record reads `""` / empty. Owner: DESIGN_Drone_Operator_Training.md §9.8 / §9.10.
 ⑨ `schema.json` is written on the first write.
 ⑩ ⛔ **the credential folder is split by kind** — `private/credentials/trainee/<key>.json` and `…/instructor/<login>.json`, and the stored subject is checked on every read. Review finding: one folder keyed by the bare id let an instructor login equal to a trainee key share his secret. ⛔ SUPERSEDES §2's `private/credentials/<subjectKey>.json`.
 ⚠ Known: `MarkDeleted` appends its event before it rewrites the trainee; a crash between the two leaves an event with no stamp (audit only — the next `MarkDeleted` succeeds).

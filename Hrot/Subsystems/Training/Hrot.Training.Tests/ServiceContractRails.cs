@@ -288,6 +288,9 @@ public class ServiceContractRails
             old["run"]!.AsObject().Remove("variant"); old["run"]!.AsObject().Remove("drawSeed");
             var oldBack = TrainingJson.Deserialize<AttemptDraft>(old.ToJsonString())!.Run as EpisodeRunStamp;
             Assert.Null(oldBack!.Variant); Assert.Null(oldBack.DrawSeed);
+            // ⭐ CE-2515 C — the optional Malfunctions round-trips; a draft without it reads null
+            Assert.Null(d2.Malfunctions);
+            Assert.Equal(new[] { "drone.gps-loss" }, TrainingJson.Deserialize<AttemptDraft>(TrainingJson.Serialize(draft with { Malfunctions = new[] { "drone.gps-loss" } }))!.Malfunctions);
             // ⭐ CE-2514 (DT4-5) — the optional Input round-trips; a draft without it (an older client) reads ""
             Assert.Equal("", d2.Input);
             Assert.Equal("keyboard", TrainingJson.Deserialize<AttemptDraft>(TrainingJson.Serialize(draft with { Input = "keyboard" }))!.Input);

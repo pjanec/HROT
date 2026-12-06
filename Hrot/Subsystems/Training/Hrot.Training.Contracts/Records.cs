@@ -79,6 +79,10 @@ public sealed record AttemptRecord
     public double? JoinedAtSimTime { get; init; }
     /// <summary>⭐ CE-2514 (drone design §9.8 DT4-5) — how the run was flown: <c>gamepad</c> when a pad stick moved the station's device during it, <c>keyboard</c> otherwise, <c>""</c> for a run with no station input (an older record, a headless host). Additive: the schema stays 2.</summary>
     public string Input { get; init; } = "";
+    /// <summary>⭐ CE-2515 C (drone §9.10 DC-5) — the malfunction KINDS that started on the trainee's drone during the run (<c>drone.link-loss</c>, …); empty = none / not a drone run / a record from before.</summary>
+    public string[] Malfunctions { get; init; } = Array.Empty<string>();
+    /// <summary>⭐ CE-2514 DT4-6 (drone §9.10 DC-6) — why this attempt does not COUNT (empty = it counts): the one gate <c>Counted.IsCounted</c> reads, so no rule learns about keyboards.</summary>
+    public string Uncounted { get; init; } = "";
 }
 
 // §4.6 events/<trainee>/<yyyy>/<id>.json — APPEND-ONLY.

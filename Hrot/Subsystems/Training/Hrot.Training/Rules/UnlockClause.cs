@@ -9,6 +9,8 @@ public sealed record StepPassed(string Step) : UnlockClause;
 /// <summary>Every named skill's proficiency ≥ the mark. <c>SkillsOf</c> (a step id) or <c>Skills</c> (explicit ids).</summary>
 public sealed record ProficiencyAtLeast(string? SkillsOf, string[] Skills, ProficiencyMark AtLeast) : UnlockClause;
 public sealed record PartComplete(string Part) : UnlockClause;
+/// <summary>⭐ CE-2515 C (drone §9.10 DC-4, Q-2) — met when the union of the malfunction kinds of this trainee's COUNTED attempts covers every kind named.</summary>
+public sealed record MetMalfunctions(string[] Kinds) : UnlockClause;
 public sealed record Released : UnlockClause;
 public sealed record AllOf(UnlockClause[] Clauses) : UnlockClause;
 public sealed record AnyOf(UnlockClause[] Clauses) : UnlockClause;

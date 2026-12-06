@@ -1390,6 +1390,44 @@ public sealed class TheTrainingFlowTests
             var env = editor.TrainingSeats.FlowOf(1).EnvForTest;
             Assert.NotNull(env.InputKind);
             Assert.NotNull(env.ResetInput);
+            Assert.NotNull(env.PadConnected);   // ⭐ CE-2514 DT4-6 — whether the station has a pad (a stick step is locked while it has none)
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ CE-2514 DT4-6 (drone §9.10 DC-7) — a step that <c>needsSticks</c> is REFUSED at a station with no pad (the headless editor has none): <c>Choose</c> answers "needs stick input" with <c>StepLocked</c>, and a step that needs none is chosen as before.
+    /// 🔴 Red-proof: <c>NeedsStickInput</c> always false ⇒ the stick step reaches the briefing ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void DT4_AStickStep_IsRefusedAtAStationWithNoPad()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var store = editor.TrainingHost!.Store;
+            var always = JsonDocument.Parse("""{"always":true}""").RootElement.Clone();
+            if (!store.Plan("stick-plan").Ok) Assert.True(store.PutPlan(new PlanRecord
+            {
+                Id = "stick-plan", Version = 1, Name = "Stick",
+                Parts = new[] { new PlanPart { Id = "p1", Name = "L1", Unlock = always, Steps = new[]
+                {
+                    new PlanStep { Id = "S-1", Run = new PlanRun { Episode = SiteCourse, Host = SiteHost }, Unlock = always, NeedsSticks = true },
+                    new PlanStep { Id = "S-2", Run = new PlanRun { Episode = SiteCourse, Host = SiteHost }, Unlock = always },
+                } } },
+            }, 0).Ok);
+            var t = store.Trainee("dev-trainee-1").Value!;
+            if (!t.Plans.Contains("stick-plan")) Assert.True(store.PutTrainee(t with { Plans = t.Plans.Append("stick-plan").ToArray() }, t.Version).Ok);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.True(flow.NoPad);
+            Assert.Equal(TrainingFlow.NeedsSticksText, flow.Choose(new StepRef("stick-plan", 1, "S-1")));
+            Assert.Equal(TrainingFlow.NeedsSticksText, flow.LastRefusal); Assert.Equal(nameof(RefusalCode.StepLocked), flow.LastRefusalCode);
+            Assert.Equal(TrainingFlowState.Choosing, flow.State);
+            Assert.Null(flow.Choose(new StepRef("stick-plan", 1, "S-2")));   // a step that needs no sticks is chosen as before
         }
         finally { editor.Shutdown(); }
     }
