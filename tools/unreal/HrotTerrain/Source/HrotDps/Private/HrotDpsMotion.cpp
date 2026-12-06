@@ -100,6 +100,7 @@ void FHrotDpsClock::OnRate(double NewScale, double RealNow)
 bool FHrotDpsClock::OnAnchor(bool bInStepped, int64 AnchorWallTicks, double AnchorSimTime, double TimeScale, int64 TimelineEpoch, int64 InStepSeq,
 	double RealNow)
 {
+	if (JumpHoldEpoch >= 0 && TimelineEpoch == JumpHoldEpoch) return false;   // T-093: a jump step holds this epoch at the world's own time
 	const bool bJump = !bAnchored || TimelineEpoch != TEpoch;
 	const double Before = IsValid() ? Now(RealNow) : 0.0;
 	const bool bWasValid = IsValid();
@@ -127,6 +128,16 @@ bool FHrotDpsClock::OnStep(int64 InStepSeq, double TargetSimTime, int64 Timeline
 	}
 	if (!bStepped) return bJump;   // a step while running continuous: the formula already carries it
 	AnchorSim = TargetSimTime; StepSeq = InStepSeq;
+	EaseStart = -1; EaseD = 0;
+	return bJump;
+}
+
+bool FHrotDpsClock::OnJumpStep(double TargetSimTime, int64 TimelineEpoch, double RealNow)
+{
+	const bool bJump = !bAnchored || TimelineEpoch != TEpoch;
+	bAnchored = true; bStepped = true; TEpoch = TimelineEpoch; JumpHoldEpoch = TimelineEpoch;
+	AnchorWall = LocalTicks(RealNow) + int64(Offset); AScale = 0;
+	AnchorSim = TargetSimTime;
 	EaseStart = -1; EaseD = 0;
 	return bJump;
 }

@@ -271,7 +271,7 @@ void UHrotDpsRender::BeginJob(const FRenderJob& J)
 	Fps = FMath::Max(1, J.Fps); Width = J.Width; Height = J.Height; Supersample = FMath::Max(1, int32(J.Supersample));
 	bAudio = J.Audio; SampleRate = J.SampleRate; Channels = FMath::Max(1, int32(J.Channels));
 	Dir = UTF8_TO_TCHAR(J.Dir);
-	Queue.Reset(); StepsSeen.Reset();
+	Queue.Reset(); StepsSeen.Reset(); JumpsSeen.Reset(); LastJump = 0; JumpFrames = 0;
 	Frames = Written = Failed = Silences = WarmUps = BarrierWaits = BarrierTimeouts = Overcounts = Repeats = RepeatFrames = 0;
 	Presented.Reset();
 	bHadFrame = false; LastEpoch = -1;
@@ -352,6 +352,7 @@ void UHrotDpsRender::EndJob(bool bDone)
 	if (UHrotShotRenderer* SR = UHrotShotRenderer::Get(World())) SR->TimeSource = nullptr;
 	if (UHrotSoundscape* Snd = UHrotSoundscape::Get(World())) Snd->SetSpatialize(true);
 	if (UHrotDpsSubsystem* Dps = GEngine->GetEngineSubsystem<UHrotDpsSubsystem>()) Dps->Client().ResetStepCount(false);
+	if (UWorld* JW = SetupWorld.Get()) if (UHrotDpsWorld* DW = UHrotDpsWorld::Get(JW)) DW->EndJumpHold();   // T-093: SimClock anchors are followed again
 	SetupWorld = nullptr;
 	bJob = false; Phase = EPhase::Idle; ReadyJobId.Reset(); NextAnnounce = 0; Queue.Reset(); OrphanSince = 0;
 }
@@ -372,7 +373,8 @@ void UHrotDpsRender::OnStep(const FHrotDpsSample& S)
 {
 	if (!S.bValid || !bJob) return;
 	const FClockStep& D = *static_cast<const FClockStep*>(S.Data);
-	StepsSeen.Add(D.StepSeq, { D.Samples, D.AckRequired });
+	if (D.JumpSeq > 0) JumpsSeen.Add(D.JumpSeq, { D.Samples, D.AckRequired });   // T-093: a jump step (a review's landed seek)
+	else StepsSeen.Add(D.StepSeq, { D.Samples, D.AckRequired });
 }
 
 void UHrotDpsRender::OnFrame(const FHrotDpsSample& S)
@@ -396,7 +398,7 @@ void UHrotDpsRender::OnFrame(const FHrotDpsSample& S)
 			return;
 		}
 	FRequest R;
-	R.JobId = JobId; R.Index = D.FrameIndex; R.Kind = uint8(D.Kind); R.StepSeq = D.StepSeq; R.SimTime = D.SimTime;
+	R.JobId = JobId; R.Index = D.FrameIndex; R.Kind = uint8(D.Kind); R.StepSeq = D.StepSeq; R.JumpSeq = D.JumpSeq; R.SimTime = D.SimTime;
 	R.FilmRate = D.FilmRate > 0 ? D.FilmRate : 1.f;
 	R.P = FVector3d(D.Position.X, D.Position.Y, D.Position.Z);
 	R.Q = FQuat4d(D.Orientation.X, D.Orientation.Y, D.Orientation.Z, D.Orientation.W).GetNormalized();
@@ -422,8 +424,11 @@ bool UHrotDpsRender::BarrierMet(const FRequest& R, double Now)
 {
 	// D-B4: the step's world samples, counted since our last presentation (see the header). A frame with no stated step needs none.
 	if (R.Kind != SimNetGateway_Protocol_DdsPlayer_FrameKindScene) return true;   // owns no step (the client guide): no barrier
-	const FStepInfo* St = StepsSeen.Find(R.StepSeq);
-	if (!St && R.StepSeq != 0 && Now - R.SeenAt < BarrierGiveUp) return false;   // its ClockStep is not here yet
+	// T-093 (D-J2/D-J3): a frame naming a jump not yet presented waits on that jump step's Samples (counted since our last presentation, whatever
+	// their SimTime); a JumpSeq already presented is only carried along (the newest released in the job), the frame's own step decides then
+	const bool bJump = R.JumpSeq > LastJump;
+	const FStepInfo* St = bJump ? JumpsSeen.Find(R.JumpSeq) : StepsSeen.Find(R.StepSeq);
+	if (!St && (bJump || R.StepSeq != 0) && Now - R.SeenAt < BarrierGiveUp) return false;   // its ClockStep is not here yet
 	if (!St || St->Samples == 0) return true;
 	const int64 Got = GEngine->GetEngineSubsystem<UHrotDpsSubsystem>()->Client().GetStepCount();
 	if (Got == int64(St->Samples)) return true;
@@ -591,6 +596,16 @@ void UHrotDpsRender::Present(const FRequest& R, bool bOk, const FString& File, c
 		C.Write(TEXT("DPS_StepAck"), &A);
 	}
 	StepsSeen.Remove(R.StepSeq);
+	if (R.JumpSeq > LastJump)   // T-093: the jump step(s) up to the frame's are presented - acked as any step (StepAck names the step's StepSeq)
+	{
+		if (const FStepInfo* J = JumpsSeen.Find(R.JumpSeq); J && J->bAck && !StepsSeen.Contains(R.StepSeq))
+		{
+			SimNetGateway_Protocol_DdsPlayer_StepAck A{}; A.ClientId = ClientId; A.StepSeq = R.StepSeq; A.Checksum = 0;
+			C.Write(TEXT("DPS_StepAck"), &A);
+		}
+		for (auto It = JumpsSeen.CreateIterator(); It; ++It) if (It->Key <= R.JumpSeq) It.RemoveCurrent();
+		LastJump = R.JumpSeq; ++JumpFrames;
+	}
 	FDone Done; Done.StepSeq = R.StepSeq; Done.bOk = bOk; Done.File = File; Done.Why = Why; Done.Ms = Ms; Done.AudioSamples = AudioSamples;
 	WriteDone(R.JobId, R.Index, Done);
 	Presented.Add(R.Index, MoveTemp(Done));
@@ -727,8 +742,8 @@ void UHrotDpsRender::DrawOverlay(const FRequest& R, UCanvas* Canvas, FVector2D S
 FString UHrotDpsRender::Describe() const
 {
 	Audio::FMixerDevice* M = MixerOf(World());
-	return FString::Printf(TEXT("%s %s frames %d written %d failed %d silence %d repeat %d | warm-ups %d | audio %d samples @ %d x %d (%s) | barrier waits %d, timeouts %d, over %d | repeats %d | queue %d | last: %s"),
+	return FString::Printf(TEXT("%s %s frames %d written %d failed %d silence %d repeat %d | warm-ups %d | audio %d samples @ %d x %d (%s) | barrier waits %d, timeouts %d, over %d | jump frames %d (last jump %lld) | repeats %d | queue %d | last: %s"),
 		bJob ? *JobId : TEXT("no job"), bJob ? (bJobOk ? TEXT("ok") : TEXT("failed")) : TEXT("-"), Frames, Written, Failed, Silences, RepeatFrames, WarmUps,
-		TrackChannels > 0 ? Track.Num() / TrackChannels : 0, TrackRate, TrackChannels, NrtOf(M) ? TEXT("nrt") : TEXT("real-time"), BarrierWaits, BarrierTimeouts, Overcounts,
+		TrackChannels > 0 ? Track.Num() / TrackChannels : 0, TrackRate, TrackChannels, NrtOf(M) ? TEXT("nrt") : TEXT("real-time"), BarrierWaits, BarrierTimeouts, Overcounts, JumpFrames, LastJump,
 		Repeats, Queue.Num(), LastWhy.IsEmpty() ? TEXT("-") : *LastWhy);
 }
