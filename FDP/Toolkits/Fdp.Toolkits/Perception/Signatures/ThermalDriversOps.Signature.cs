@@ -78,11 +78,52 @@ namespace Fdp.Toolkit.Perception.Signatures
         }
 
         /// <summary>
+        /// ⭐ CE-11086 (R-11023; DESIGN_Sensor_View §5b) — an ENGINE's running gear (wheels, tracks, road wheels), 0..1, in closed form from the drivers every node
+        /// already has — the motion part of <see cref="SourceHeat"/>: driving (<see cref="HeatSourceState.Running"/>) warms it by the load since it started moving
+        /// (<c>load · Warm(t − MotionSince)</c>); stopped (Idle / Off / Dead) it cools from a full drive since it stopped (<c>Cool(t − MotionSince)</c>); a vehicle that
+        /// never moved (MotionSince at −∞) is cold. The type's own warm / cool rates. ⛔ No state of its own. A body ⇒ 0. 0 B.
+        /// </summary>
+        public static float GearHeat(in ThermalState type, in HeatSource source, float speed, double now)
+        {
+            if (!source.IsEngine) return 0f;
+            float reference = type.ReferenceSpeed > 0f ? type.ReferenceSpeed : 5f;
+            float load = Math.Clamp(speed / reference, 0f, 1f);
+            double warmRate = type.RunningHeatPerSecond > 0f ? type.RunningHeatPerSecond : 0.05;
+            double coolRate = type.CooldownPerSecond > 0f ? type.CooldownPerSecond : 0.02;
+            double motion = now - source.MotionSince.Seconds;
+            float gear = source.State == HeatSourceState.Running ? load * Warm(motion, warmRate) : Cool(motion, coolRate);
+            return Math.Clamp(gear, 0f, 1f);
+        }
+
+        /// <summary>
         /// ⭐ A barrel's heat at <paramref name="now"/>, 0..1, from its LAST shot (TD-5, §3d: the record a burst's end leaves) — the existing barrel rule
         /// (<c>Combat.BarrelHeat.Tick</c>: linear cooling at <paramref name="coolPerSecond"/>) in closed form. 0 before the shot or once cooled.
         /// </summary>
         public static float BarrelHeat(float heatAtLastShot, double lastShotAt, float coolPerSecond, double now)
             => Fdp.Toolkit.Combat.BarrelHeat.At(heatAtLastShot, lastShotAt, coolPerSecond, now);   // ⭐ CE-4659 — the ONE barrel rule
+
+        /// <summary>
+        /// ⭐⭐ CE-11083 (handoff <c>HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md</c>; DESIGN_Thermal_Drivers TD-5) — the hottest barrel of the STATION weapons
+        /// <paramref name="carrier"/> carries (a door gun on its helicopter, an RWS gun on its vehicle) at <paramref name="now"/>, in CLOSED FORM: each station weapon's own
+        /// <c>WeaponAmmo</c> burst record (its mount's last shot, the heat just after it, its cooling — written on a shot by <c>WeaponAmmoMirrorSystem</c>, replicated) through
+        /// <see cref="Fdp.Toolkit.Combat.BarrelHeat.At"/> — the SAME rule a unit's own mounts use, so every node and the IG gateway compute it. ⛔ SUPERSEDES the per-frame
+        /// copy into <c>ThermalState.BarrelHeat</c> (<c>ThermalHeatSystem</c>, retired). 0 B: a walk of the carrier's fixed passenger list.
+        /// </summary>
+        public static float StationBarrelHeat(Fdp.ModuleHost.Abstractions.ISimulationView view, Fdp.Core.Entity carrier, double now)
+        {
+            if (view is Fdp.Core.EntityRepository r && (!r.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()
+                || !r.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponAmmo>())) return 0f;
+            if (!view.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(carrier)) return 0f;
+            ref readonly var list = ref view.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(carrier);
+            float best = 0f;
+            for (int i = 0; i < Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity; i++)
+            {
+                var item = list.Passengers[i];
+                if (item.IsNull || item == carrier || !view.IsAlive(item) || !view.HasComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>(item)) continue;
+                best = MathF.Max(best, view.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponAmmo>(item).HottestBarrelAt(now));
+            }
+            return best;
+        }
 
         /// <summary>1 − e^(−t·rate): 0 at t ≤ 0 (or a time of "never").</summary>
         private static float Warm(double t, double rate) => t <= 0.0 || double.IsNaN(t) ? 0f : (float)(1.0 - Math.Exp(-t * rate));

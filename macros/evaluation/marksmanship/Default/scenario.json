@@ -1,0 +1,190 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the marksmanship evaluation of the training shooting steps (CE-4800 CH-1, docs/designs/training/DESIGN_Marksmanship_Training.md §18): a WeightedMean root 'Course' of the trainee over five MEASURES of the shot records (AimedShot) — 'Points' (TargetScore: the zone scores, target 50), 'Group' (Dispersion: the extreme spread of the hits on one face, mm, target 50), 'Bias right' / 'Bias up' (MissBias: the mean point of impact from the face's centre, signed mm, tolerance 25) and 'Reaction' (ReactionTime: the mean pop-up reaction, s, target 2). Only 'Points' is scored toward the verdict; the others are shown. Judge: the indicators score, group, bias-x, bias-y, reaction carry the measures' Value / Score / State (a step reads them with lastAttempt.indicator(<id>).value).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "score",
+          "objective": "@Score",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "points",
+          "good": 50,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "group",
+          "objective": "@Group",
+          "skill": "marksmanship.grouping",
+          "icon": "crosshairs",
+          "unit": "mm",
+          "good": 50,
+          "bad": 150,
+          "hud": true
+        },
+        {
+          "id": "bias-x",
+          "objective": "@BiasX",
+          "skill": "marksmanship.accuracy",
+          "icon": "left-right",
+          "unit": "mm",
+          "good": 0,
+          "bad": 100,
+          "hud": false
+        },
+        {
+          "id": "bias-y",
+          "objective": "@BiasY",
+          "skill": "marksmanship.accuracy",
+          "icon": "up-down",
+          "unit": "mm",
+          "good": 0,
+          "bad": 100,
+          "hud": false
+        },
+        {
+          "id": "reaction",
+          "objective": "@Reaction",
+          "skill": "marksmanship.speed",
+          "icon": "stopwatch",
+          "unit": "s",
+          "good": 2,
+          "bad": 5,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4c10000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c10000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Points",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Score"
+      },
+      "Behavior": {
+        "Name": "TargetScore",
+        "Params": "{\"common\": {\"title\": \"Points\", \"subject\": \"^subject\", \"parent\": \"f4c10000-0000-4000-8000-000000000001\", \"scored\": true}, \"target\": 50}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c10000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Group",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Group"
+      },
+      "Behavior": {
+        "Name": "Dispersion",
+        "Params": "{\"common\": {\"title\": \"Group\", \"subject\": \"^subject\", \"parent\": \"f4c10000-0000-4000-8000-000000000001\", \"scored\": false}, \"unit\": \"mm\", \"target\": 50}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c10000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Bias right",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "BiasX"
+      },
+      "Behavior": {
+        "Name": "MissBias",
+        "Params": "{\"common\": {\"title\": \"Bias right\", \"subject\": \"^subject\", \"parent\": \"f4c10000-0000-4000-8000-000000000001\", \"scored\": false}, \"axis\": \"right\", \"target\": 25}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c10000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Bias up",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "BiasY"
+      },
+      "Behavior": {
+        "Name": "MissBias",
+        "Params": "{\"common\": {\"title\": \"Bias up\", \"subject\": \"^subject\", \"parent\": \"f4c10000-0000-4000-8000-000000000001\", \"scored\": false}, \"axis\": \"up\", \"target\": 25}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c10000-0000-4000-8000-000000000006": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Reaction",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Reaction"
+      },
+      "Behavior": {
+        "Name": "ReactionTime",
+        "Params": "{\"common\": {\"title\": \"Reaction\", \"subject\": \"^subject\", \"parent\": \"f4c10000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 2}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

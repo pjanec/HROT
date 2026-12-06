@@ -283,12 +283,14 @@ public sealed class TimelinePanelFrameRail
         Assert.True(CountColour(open, Yellow, x0: 240) > 40, "X2 Expected: the dashed outline is drawn");
         Assert.True(CountColour(open, Green, x0: 240) > 30, "X2 Hatched: the diagonal lines are drawn");
         Assert.True(CountColour(open, Cyan, x0: 240) > 20, "X2 Pinned: the diamond and its tick are drawn");
-        Assert.True(CountColour(open, Orange, 0, 240) > 20, "X3: the node's status is drawn in its colour in the label column");
-        Assert.True(CountColour(open, Purple, 0, 240) > 20, "X3: the child's status is drawn");
+        int orangePx = CountColour(open, Orange, 0, 240), purplePx = CountColour(open, Purple, 0, 240);
+        // ⭐ CE-4814 S-3 re-baseline: the harness draws with the PRODUCT font now (Roboto, anti-aliased, thinner strokes) — the same status text lights 15 / 13 pixels within the colour tolerance where ImGui's built-in bitmap font lit > 20. The row's absence is still judged exactly (the collapsed shot: 0).
+        Assert.True(orangePx > 8, $"X3: the node's status is drawn in its colour in the label column ({orangePx} px; purple {purplePx}; the product font's thin strokes: was > 20 with the built-in font)");
+        Assert.True(purplePx > 8, $"X3: the child's status is drawn ({purplePx} px; the product font's thin strokes: was > 20 with the built-in font)");
         panel.SetCollapsed("ambush", true);
         string shut = Shoot(panel, tracks, "timeline-r1-2-collapsed.png");
         Assert.Equal(0, CountColour(shut, Purple, 0, 240));   // the child row is gone
-        Assert.True(CountColour(shut, Orange, 0, 240) > 20, "the node itself stays, with its status");
+        Assert.True(CountColour(shut, Orange, 0, 240) > 8, "the node itself stays, with its status (the product font's thin strokes: > 8 here, was > 20 with the built-in font — S-3)");
         Assert.True(CountColour(shut, Magenta, x0: 240) > 10, "a header-less track below it is not hidden");
     }
 

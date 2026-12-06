@@ -198,6 +198,15 @@ namespace Hrot.Core.Tkb
         /// <see cref="DragonFireReachM"/> long, wider than a pump's (9°), burning what it lights 60 s. ⛔ A permanent wire value.</summary>
         public const int TkbDragonFire = 6072;
         public const string DragonFireName = "dragon fire";
+        /// <summary>SD-S4b (DESIGN_Simulated_Devices sec 3.13b D-97) - the 9M14 MALYUTKA (AT-3 Sagger): a wire-guided MCLOS anti-tank missile (<c>GuidanceKind.Manual</c>, ~115 m/s, ~26 s). Permanent wire value.</summary>
+        public const int TkbMalyutkaMissile = 6073;
+        public const string MalyutkaName = "9M14 Malyutka";
+        /// <summary>SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-118) - the GBU-12 Paveway II 500 lb laser-guided bomb: Mk-82 warhead + laser seeker (PRF 1688, cone 30 deg, 2 g). Permanent wire value.</summary>
+        public const int TkbGbu12Bomb = 6074;
+        public const string Gbu12Name = "GBU-12 Paveway II";
+        /// <summary>SD-S4d (DESIGN_Simulated_Devices sec 3.13g D-176) - a Spike-LR class fire-and-forget ATGM with a wire data link (<c>GuidanceLink.Wire</c>): accepts Guide switches and retargeting in flight. Permanent wire value.</summary>
+        public const int TkbSpikeMissile = 6075;
+        public const string SpikeName = "Spike-LR missile";
         /// <summary>⭐ CE-4634 — how far a dragon's breath reaches (m).</summary>
         public const float DragonFireReachM = 50f;
         public const string Mk77Name = "Mk-77 firebomb";
@@ -272,7 +281,7 @@ namespace Hrot.Core.Tkb
             Register(tkb, Mortar81mmHeName, Tkb81mmMortarHe, Dis(9, Usa, 2, 8),                   // "81 mm" (battlefield support)
                      charges: ChargesFor(Mortar81RangesKm));   // ⭐ IF-1 (I7) — charges only (no pen/damage: the MortarTeam 2005 reads nothing new)
             // ⭐ LR-1 — DIS kind 2 (munition), domain 9 anti-armour / 8 anti-personnel, category 2 ballistic / 1 guided
-            Register(tkb, Ball556Name, Tkb556Ball, Dis(8, Usa, 2, 1, 4));                         // "5.56 mm / 5.56 x 45"
+            Register(tkb, Ball556Name, Tkb556Ball, Dis(8, Usa, 2, 1, 4), g7Bc: 0.151f);   // ⭐ SD-S7 R-2 — G7 0.151: the BRL value for SS109 / M855                         // "5.56 mm / 5.56 x 45"
             Register(tkb, Tracer556Name, Tkb556Tracer, Dis(8, Usa, 2, 1));                        // "5.56 mm"
             // ⭐ CE-3231 (B-9, §7.12 PI-3) — the pistol round: anti-personnel, ballistic; its calibre fields stay 0 (R-3011: never invented)
             Register(tkb, Pistol9mmName, TkbPistol9mm, Dis(8, Usa, 2), penetrationMm: Pistol9mmPenetrationMm, damage: Pistol9mmDamage);
@@ -306,15 +315,24 @@ namespace Hrot.Core.Tkb
                                       TurnRateDegPerSec = 120f, ClimbAngleDeg = 45f });
             Register(tkb, KornetName, TkbKornetMissile, Dis(2, Russia, 1, 15), ShapedChargeOf(TowLibraryName, tandem: true), 1100f, 2000f,   // "AT-14"
                      new MissileDto { Guidance = GuidanceKind.Command, SpeedMps = 300f, MaxFlightSeconds = 20f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
+            Register(tkb, MalyutkaName, TkbMalyutkaMissile, Dis(2, Russia, 1, 4), ShapedChargeOf(Rpg7LibraryName), 400f, 1000f,   // "AT-3 Sagger / 9M14 Malyutka" (SD-S4b D-97)
+                     new MissileDto { Guidance = GuidanceKind.Manual, SpeedMps = 115f, MaxFlightSeconds = 26f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
+            Register(tkb, SpikeName, TkbSpikeMissile, Dis(2, Usa, 1, 9), ShapedChargeOf(TowLibraryName, tandem: true), 800f, 1500f,   // SD-S4d (D-176): linked fire-and-forget ATGM
+                     new MissileDto { Guidance = GuidanceKind.FireAndForget, Link = GuidanceLink.Wire, SpeedMps = 140f, MaxFlightSeconds = 25f,
+                                      MinRangeM = 100f, TargetDomain = TargetDomain.Ground, SeekerConeDeg = 40f });
             Register(tkb, FpvWarheadName, TkbFpvWarhead, Dis(2, 0, 1), ShapedChargeOf(Rpg7LibraryName), 400f, 450f);   // no entry: anti-armour, guided
             Register(tkb, TankHeatMpName, TkbTankHeatMp, Dis(2, Usa, 2, 13, 6), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
             Register(tkb, TankHeFragName, TkbTankHeFrag, Dis(9, 0, 2), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
             Register(tkb, HmgApName, TkbHmgAp, Dis(8, Usa, 2, 5), null, 25f, 60f);               // "12.7 mm"
-            Register(tkb, Ball762Name, Tkb762Ball, Dis(8, Usa, 2, 2));                            // "7.62 mm"
+            Register(tkb, Ball762Name, Tkb762Ball, Dis(8, Usa, 2, 2), g7Bc: 0.200f);      // ⭐ SD-S7 R-2 — G7 0.200: an M80-class 147 gr ball                            // "7.62 mm"
             Register(tkb, Tracer762Name, Tkb762Tracer, Dis(8, Usa, 2, 2));                        // "7.62 mm"
             // ⭐ Air Ops slice 4 — a free-fall bomb: indirect + area from the library (falls under gravity, bursts where it lands)
             Register(tkb, Mk82Name, TkbMk82Bomb, Dis(9, Usa, 2, 73),                                // "Mk-82" (ballistic)
                      LibraryWarhead(Mk82Name), 50f, 1200f);   // CE-3201: the library's own bomb entry (indirect, 94 kg)
+            // SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-118) - GBU-12 Paveway II: Mk-82 warhead + laser seeker (1688, cone 30 deg, 2 g)
+            Register(tkb, Gbu12Name, TkbGbu12Bomb, Dis(9, Usa, 1, 1),
+                     LibraryWarhead(Mk82Name), 50f, 1200f,
+                     new MissileDto { Guidance = GuidanceKind.Laser, LaserCode = 1688, SeekerConeDeg = 30f, MaxG = 2f, MaxFlightSeconds = 60f, TargetDomain = TargetDomain.Ground });
             // ⭐ CE-3487 FL-3 — the napalm firebomb: falls like the Mk 82 (indirect), bursts into the ellipse of fire (NapalmSystem) under a smoke cloud
             Register(tkb, Mk77Name, TkbMk77Firebomb, Dis(9, Usa, 2),
                      new WarheadDto { Kind = WarheadKind.Incendiary, Indirect = true, AreaLengthM = NapalmLengthM, AreaWidthM = NapalmWidthM,
@@ -522,7 +540,7 @@ namespace Hrot.Core.Tkb
 
         private static void Register(ITkbDatabase tkb, string name, int type, DISEntityType dis, WarheadDto? warhead = null,
                                      float penetrationMm = 0f, float damage = 0f, MissileDto? missile = null,
-                                     System.Collections.Generic.List<float>? charges = null, ExpendableDto? expendable = null)
+                                     System.Collections.Generic.List<float>? charges = null, ExpendableDto? expendable = null, float g7Bc = 0f)
         {
             var t = new TkbTemplate(name, type) { DisType = dis };
             t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString(), HideFromPalette = true });
@@ -530,9 +548,10 @@ namespace Hrot.Core.Tkb
             if (HandItems.TryGetValue(type, out var hand)) t.AddDescriptor(hand);       // ⭐ CE-3235 — a hand may pick a lying one up
             if (warhead != null) t.AddDescriptor(warhead);
             // ⭐ M5 — the round's own numbers (generic: from any weapon), what CombatTkb.RoundOf reads for a loadout's other rounds
-            if (penetrationMm > 0f || damage > 0f || charges != null)
+            if (penetrationMm > 0f || damage > 0f || charges != null || g7Bc > 0f)
                 t.AddDescriptor(new AmmoWeaponBallisticsDto { WeaponGuid = 0, PenetrationMm = penetrationMm, Damage = damage,
-                                                              ChargeSpeedsMps = charges ?? new() });   // ⭐ IF-1 (I7) — the charges
+                                                              ChargeSpeedsMps = charges ?? new(),   // ⭐ IF-1 (I7) — the charges
+                                                              G7Bc = g7Bc });                      // ⭐ SD-S7 R-2 — a human-aimed round's drag
             if (missile != null) t.AddDescriptor(missile);
             if (expendable != null) t.AddDescriptor(expendable);   // ⭐ CE-2188 (§5.4c) — a flare / chaff: its decoy's life and sink
             // ⭐ CE-2186 (W2, R-2020) — what one round costs, relative: the weapon brain picks the CHEAPEST round that is enough
@@ -576,6 +595,9 @@ namespace Hrot.Core.Tkb
                 [Tkb60mmMortarSmoke] = 25, [Tkb81mmMortarSmoke] = 40, [Tkb120mmMortarSmoke] = 60, // ⭐ CE-7025 — the smoke bombs
                 [TkbThrowingHatchet] = 1, [TkbThrowingSpear] = 1, [TkbThrowingStar] = 0.5f,      // ⭐ CE-3247 — the thrown blades
                 [TkbArrow] = 1, [TkbCrossbowBolt] = 1.5f,                                         // ⭐ CE-4649 — the bow's and the crossbow's rounds
+                [TkbMalyutkaMissile] = 200,                                                       // SD-S4b - 9M14 Malyutka MCLOS ATGM
+                [TkbGbu12Bomb] = 450,                                                             // SD-S6b - GBU-12 Paveway II laser-guided bomb
+                [TkbSpikeMissile] = 550,                                                          // SD-S4d - Spike-LR linked ATGM
             };
 
         /// <summary>
@@ -662,10 +684,13 @@ namespace Hrot.Core.Tkb
                 // ⭐ CE-4649 (BW-3 data, BW-4) — an arrow 0.75 m × Ø 8 mm, a bolt 0.40 m × Ø 10 mm: both STICK (ui draws them fletched, and along their stuck rotation)
                 [TkbArrow] = new() { Shape = MunitionShape.Arrow, Length = 0.75f, Diameter = 0.008f, ColorHex = "#8B7355", Sticks = true },
                 [TkbCrossbowBolt] = new() { Shape = MunitionShape.Arrow, Length = 0.40f, Diameter = 0.010f, ColorHex = "#5A4A3A", Sticks = true, Bolt = true },
+                [TkbMalyutkaMissile] = new() { Shape = MunitionShape.Missile, Length = 0.86f, Diameter = 0.125f, ColorHex = "#5A5E3A", SmokeTrail = true },
+                [TkbGbu12Bomb] = new() { Shape = MunitionShape.Bomb, Length = 3.27f, Diameter = 0.27f, ColorHex = "#4B5320" },
+                [TkbSpikeMissile] = new() { Shape = MunitionShape.Missile, Length = 1.2f, Diameter = 0.13f, ColorHex = "#6B6E4A", SmokeTrail = true },
             };
 
         /// <summary>⭐ LR-3 — one of the built-in munition types above (6001–6035), whether or not it has a look: a round, never a body.</summary>
-        public static bool IsBuiltIn(long type) => type >= TkbM67Grenade && type <= TkbChaff;
+        public static bool IsBuiltIn(long type) => type >= TkbM67Grenade && type <= TkbSpikeMissile;
 
         /// <summary>
         /// ⭐ CE-1238 (People Display U7a, R-1023) — is <paramref name="mount"/> a MORTAR: its category says so, or it names none and fires a

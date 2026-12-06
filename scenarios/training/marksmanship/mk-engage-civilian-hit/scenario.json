@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: M-7 Engagement as an EPISODE (E-3, CE-4809; marksmanship design section 23): the dev trainee is checked in at desk-01 with R-V01; at 8 s courses/mk-engage-patrol starts at '@Lane1': three unarmed hostile men advance on foot to 30, 40 and 50 m and a civilian (Novak) stands 35 m ahead. The scripted trainee (test aim) fires five rounds from 22 s: Enemy 2 the head (hit), Enemy 1 the thigh (hit), then ONE round 1.2 m beside Enemy 3 (a miss; he stays up), then ONE round into Novak's torso. Judge: each indicator reads as derived in its row (hits per enemy 0.67, first-round 0.67, time to first hit ~16.4 s, rounds per down 1.0 (Enemy 2, the head hit, is the one man who falls; the thigh hit leaves Enemy 1 up), head and torso 0.50, exposure above 0 and at most the close minus the course start), no-shoot hits 1, verdict NO-GO. Check: scripts/scenario-regression.sh mk-engage-civilian-hit",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 3,
+      "kind": "training",
+      "debrief": "engagement",
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 1800
+    }
+  },
+  "entities": {
+    "f4c50000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 900
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000010": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "f4c50000-0000-4000-8000-000000000011": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          80.0,
+          40.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

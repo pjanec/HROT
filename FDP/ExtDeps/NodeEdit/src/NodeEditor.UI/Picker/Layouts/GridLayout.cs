@@ -162,7 +162,7 @@ internal static class GridLayout
     {
         var entry = re.Entry;
         var dl = ImGui.GetWindowDrawList();
-        ImGui.PushID(i);
+        ImGui.PushID(entry.Id);   // ⭐ U-1c — the tile's ImGui id is the ENTRY's stable id, never its filtered index: a ui row addresses "…/<entry id>/##tile" whatever the filter, group or search
 
         var pos = ImGui.GetCursorScreenPos();
         var size = new Vector2(tileW, tileH);
@@ -282,7 +282,7 @@ internal static class GridLayout
             bool sel    = state.SelectedFilteredIndices.Contains(i);
             bool focus  = state.KeyboardFocusIndex == i;
 
-            ImGui.PushID(i);
+            ImGui.PushID(re.Entry.Id);   // ⭐ U-1c — the entry's stable id, not its filtered index (see DrawTile)
 
             // Tile background.
             var pos  = ImGui.GetCursorScreenPos();

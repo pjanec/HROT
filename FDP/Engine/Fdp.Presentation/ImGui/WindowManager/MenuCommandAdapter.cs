@@ -26,7 +26,7 @@ public static class MenuCommandAdapter
     /// caller does. ⚠ The default keeps every existing call byte-identical.
     /// </param>
     public static void Register(GlobalMenuRegistry menu, IEditorCommands commands, string commandId,
-                                string menuPath, string? perspective = null, bool allowedInIdle = false)
+                                string menuPath, string? perspective = null, bool allowedInIdle = false, Func<string?>? tooltip = null)
     {
         ArgumentNullException.ThrowIfNull(menu);
         ArgumentNullException.ThrowIfNull(commands);
@@ -65,7 +65,7 @@ public static class MenuCommandAdapter
 
         // Apply shortcut and enabled state to the leaf node.
         ApplyLeafNode(menu, menuPath, descriptor);
-        if (FindNode(menu.Root, menuPath) is { } leaf) leaf.CommandId = commandId;   // ⭐ U-1 — the start surface keys an action's look on the command, not the label
+        if (FindNode(menu.Root, menuPath) is { } leaf) { leaf.CommandId = commandId; leaf.Tooltip = tooltip; }   // ⭐ U-1 — the start surface keys an action's look on the command, not the label
     }
 
     /// <summary>

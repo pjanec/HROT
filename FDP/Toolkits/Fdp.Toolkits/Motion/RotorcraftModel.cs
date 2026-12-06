@@ -123,32 +123,74 @@ namespace Fdp.Toolkit.Motion
                 if (d.Vertical <= 0f) { f.Velocity.Linear = Vector3.Zero; return; }   // on the ground until the collective comes up
                 SetAirborne(ref f, 1);
             }
+            // ⭐ CE-2508 (drone §9.2 DR-0) — the air it flies in: the wind where it is (WeatherField, the one wind; calm when the scenario states
+            //   none ⇒ every pre-CE-2508 flight is unchanged) and the airframe's condition (the CE-2509 seam, today the healthy airframe)
+            var air = AirframeOf(in f);
+            var pos0 = f.Transform.Position;
+            var wind = Fdp.Toolkit.Weather.WeatherField.WindAt(f.World, pos0, f.Ground(pos0.X, pos0.Y)) + air.GustMps;
             float before = YawOf(f.Transform.Rotation);
-            float yaw = TurnToward(before, d.Yaw, p.TurnRateDeg, dt);
-            float fwdWant = Math.Clamp(d.Forward, -1f, 1f) * p.MaxSpeedMps, latWant = Math.Clamp(d.Lateral, -1f, 1f) * p.MaxSpeedMps;
-            var want = new Vector3(MathF.Cos(yaw) * fwdWant - MathF.Sin(yaw) * latWant, MathF.Sin(yaw) * fwdWant + MathF.Cos(yaw) * latWant,
-                                   Math.Clamp(d.Vertical, -1f, 1f) * p.ClimbMps);
-            // ⭐ R-3007 — the axes ask for a velocity; the body reaches it at the type's acceleration (a UH-60 3 m/s², an FPV drone 15).
-            //   Keys released ⇒ it brakes to a hover and holds it there (the hover hold)
+            // ⭐ CE-2509 — short of thrust, its yaw authority falls with it; the drift turns it on top (the brain stops holding a heading — it follows the drift)
+            float yaw = TurnToward(before, d.Yaw, p.TurnRateDeg * air.ThrustFactor, dt) + air.YawDriftDegS * MathF.PI / 180f * dt;
+            float top = MathF.Max(p.MaxSpeedMps * air.ThrustFactor, 1f);
+            float climb = p.ClimbMps * air.ThrustFactor;
             var v = f.Velocity.Linear;
-            float step = Accel(in p) * dt;
-            var dh = new Vector2(want.X - v.X, want.Y - v.Y);
-            if (dh.Length() > step) dh *= step / dh.Length();
-            v = new Vector3(v.X + dh.X, v.Y + dh.Y, v.Z + Math.Clamp(want.Z - v.Z, -step, step));
-            // the body-frame speeds the tilt is drawn from
-            float fwd = MathF.Cos(yaw) * v.X + MathF.Sin(yaw) * v.Y, lat = -MathF.Sin(yaw) * v.X + MathF.Cos(yaw) * v.Y;
-            // ⭐ Air Ops slice 6 (E5, §6 B3) — the same tilt a route draws: the nose down as it flies forward, the roll into a strafe
-            //   and into the turn; level again in the hover the released keys leave it in
-            float yawRate = MathF.IEEERemainder(yaw - before, 2f * MathF.PI) / MathF.Max(dt, 1e-4f);
-            float top = MathF.Max(p.MaxSpeedMps, 1f);
-            float pitchTarget = -MaxPitchDeg * MathF.PI / 180f * fwd / top;
-            float rollTarget = -MaxBankDeg * MathF.PI / 180f * lat / top - MathF.Atan(fwd * yawRate / Gravity);
+            float step = Accel(in p) * air.ThrustFactor * dt;
+            float sink = (1f - air.ThrustFactor) * SinkShare * p.ClimbMps;   // ⭐ CE-2509 — 0 for a healthy airframe
+            float vz = v.Z + Math.Clamp(Math.Clamp(d.Vertical, -1f, 1f) * climb - sink - v.Z, -step, step);
             var (pitchNow, rollNow) = TiltOf(f.Transform.Rotation);
             float maxPitch = MaxPitchDeg * MathF.PI / 180f, maxRoll = MaxBankDeg * MathF.PI / 180f, tiltStep = TiltRateDeg * MathF.PI / 180f * dt;
-            float pitch = pitchNow + Math.Clamp(Math.Clamp(pitchTarget, -maxPitch, maxPitch) - pitchNow, -tiltStep, tiltStep);
-            float roll = rollNow + Math.Clamp(Math.Clamp(rollTarget, -maxRoll, maxRoll) - rollNow, -tiltStep, tiltStep);
-            Fly(ref f, yaw, v, dt);
-            f.Transform.Rotation = BodyGeometry.Rotation(yaw, new RestingPose(0f, (Fdp.Core.Angle)(pitch), (Fdp.Core.Angle)(roll)));
+            float pitchTarget, rollTarget;
+            Vector2 ground;
+            if ((d.Flags & ManualDrive.FlagAtti) != 0)
+            {
+                // ⭐ ATTI — the sticks ask a TILT (full stick = the top tilt); the tilt is the thrust's horizontal share, the air's drag pulls the
+                //   AIRSPEED back (the drag that makes the top tilt fly the top speed), and nothing holds its position: the wind carries it
+                pitchTarget = -Math.Clamp(d.Forward, -1f, 1f) * maxPitch;
+                rollTarget = -Math.Clamp(d.Lateral, -1f, 1f) * maxRoll;
+                float pitch = pitchNow + Math.Clamp(pitchTarget - pitchNow, -tiltStep, tiltStep);
+                float roll = rollNow + Math.Clamp(rollTarget - rollNow, -tiltStep, tiltStep);
+                float fwdA = Gravity * MathF.Tan(-pitch) * air.ThrustFactor, latA = Gravity * MathF.Tan(-roll) * air.ThrustFactor;
+                var thrust = new Vector2(MathF.Cos(yaw) * fwdA - MathF.Sin(yaw) * latA, MathF.Sin(yaw) * fwdA + MathF.Cos(yaw) * latA);
+                float drag = Gravity * MathF.Tan(maxPitch) / MathF.Max(p.MaxSpeedMps, 1f);
+                var airspeed = new Vector2(v.X, v.Y) - wind;
+                airspeed += (thrust - drag * airspeed) * dt;
+                ground = airspeed + wind;
+                v = new Vector3(ground.X, ground.Y, vz);
+                Fly(ref f, yaw, v, dt);
+                f.Transform.Rotation = BodyGeometry.Rotation(yaw, new RestingPose(0f, (Fdp.Core.Angle)(pitch), (Fdp.Core.Angle)(roll)));
+            }
+            else
+            {
+                float fwdWant = Math.Clamp(d.Forward, -1f, 1f) * p.MaxSpeedMps, latWant = Math.Clamp(d.Lateral, -1f, 1f) * p.MaxSpeedMps;
+                var want = new Vector2(MathF.Cos(yaw) * fwdWant - MathF.Sin(yaw) * latWant, MathF.Sin(yaw) * fwdWant + MathF.Cos(yaw) * latWant);
+                // ⭐ R-3007 — the axes ask for a velocity OVER THE GROUND; the body reaches it at the type's acceleration (a UH-60 3 m/s², an FPV
+                //   drone 15). Keys released ⇒ it brakes to a hover and holds it there (the hover hold). ⭐ CE-2508 POS — the hold cancels the
+                //   wind as long as the airspeed it needs is within its top speed; a wind stronger than that carries it at the difference
+                var dh = new Vector2(want.X - v.X, want.Y - v.Y);
+                if (dh.Length() > step) dh *= step / dh.Length();
+                ground = new Vector2(v.X + dh.X, v.Y + dh.Y);
+                //   (the limit is never below the asked ground speed itself, so in calm air nothing changes: a diagonal stick still flies √2 × top)
+                var airspeed = ground - wind;
+                float limit = MathF.Max(top, ground.Length());
+                if (airspeed.Length() > limit) ground = wind + airspeed * (limit / airspeed.Length());
+                v = new Vector3(ground.X, ground.Y, vz);
+                // the body-frame AIRSPEEDS the tilt is drawn from (in a wind it leans into it while it holds)
+                var tilted = ground - wind;
+                float fwd = MathF.Cos(yaw) * tilted.X + MathF.Sin(yaw) * tilted.Y, lat = -MathF.Sin(yaw) * tilted.X + MathF.Cos(yaw) * tilted.Y;
+                // ⭐ Air Ops slice 6 (E5, §6 B3) — the same tilt a route draws: the nose down as it flies forward, the roll into a strafe
+                //   and into the turn; level again in the hover the released keys leave it in
+                float yawRate = MathF.IEEERemainder(yaw - before, 2f * MathF.PI) / MathF.Max(dt, 1e-4f);
+                float topTilt = MathF.Max(p.MaxSpeedMps, 1f);
+                pitchTarget = -MaxPitchDeg * MathF.PI / 180f * fwd / topTilt;
+                rollTarget = -MaxBankDeg * MathF.PI / 180f * lat / topTilt - MathF.Atan(fwd * yawRate / Gravity);
+                float pitch = pitchNow + Math.Clamp(Math.Clamp(pitchTarget, -maxPitch, maxPitch) - pitchNow, -tiltStep, tiltStep);
+                float roll = rollNow + Math.Clamp(Math.Clamp(rollTarget, -maxRoll, maxRoll) - rollNow, -tiltStep, tiltStep);
+                Fly(ref f, yaw, v, dt);
+                f.Transform.Rotation = BodyGeometry.Rotation(yaw, new RestingPose(0f, (Fdp.Core.Angle)(pitch), (Fdp.Core.Angle)(roll)));
+                // ⭐ CE-2509 — the share of a gust the hold cannot cancel moves it (its position only: the velocity the hold works from stays its own)
+                if (air.GustMps != Vector2.Zero)
+                    f.Transform.Position += new Vector3(air.GustMps.X * PosGustSlip * dt, air.GustMps.Y * PosGustSlip * dt, 0f);
+            }
             // a body with gear that comes down onto the ground sets down on it (no crash for a gentle landing)
             if (v.Z < 0f && Geometry(f) is { } geo)
             {
@@ -156,6 +198,35 @@ namespace Fdp.Toolkit.Motion
                 if (f.Transform.Position.Z <= pose.Z) TouchDown(ref f, yaw, pose);
             }
         }
+
+        /// <summary>⭐ CE-2508 — what an airframe's condition does to its flight: its thrust (× top speed, climb and acceleration), a yaw it drifts
+        /// by (°/s) and a gust on top of the wind (m/s, X east, Y north).</summary>
+        public readonly struct AirframeEffect
+        {
+            public readonly float ThrustFactor, YawDriftDegS;
+            public readonly Vector2 GustMps;
+            public AirframeEffect(float thrustFactor, float yawDriftDegS, Vector2 gustMps) { ThrustFactor = thrustFactor; YawDriftDegS = yawDriftDegS; GustMps = gustMps; }
+            /// <summary>A healthy airframe: full thrust, no drift, no gust.</summary>
+            public static AirframeEffect Healthy => new(1f, 0f, Vector2.Zero);
+        }
+
+        /// <summary>⭐⭐ THE SEAM for <see cref="AirframeCondition"/> (CE-2509, drone §13.10 MF-3: unmanaged, the brain group, its own topic <c>dtAirframeCondition</c> 261):
+        /// the ONE place the model takes it. Absent ⇒ a healthy airframe (every body that never had a fault flies exactly as before).</summary>
+        private static AirframeEffect AirframeOf(in MotionFrame f)
+        {
+            if (!f.World.IsComponentTypeRegistered<AirframeCondition>() || !f.World.HasComponent<AirframeCondition>(f.Self)) return AirframeEffect.Healthy;
+            ref readonly var c = ref f.World.GetComponentRO<AirframeCondition>(f.Self);
+            return new AirframeEffect(Math.Clamp(c.ThrustFactor, 0f, 1f), c.YawDriftDegS, c.GustMps);
+        }
+
+        /// <summary>⭐ CE-2509 — the sink of a body short of thrust: (1 − thrust) × this × its climb rate (m/s) — half its climb rate at half its thrust's loss.
+        /// Below 1 the collective's whole range shifts down by it: centred it sinks, full up it climbs only what is left.</summary>
+        public const float SinkShare = 0.5f;
+
+        /// <summary>⭐ CE-2509 — the share of a GUST the POS hold cannot cancel (m/s carried per m/s of gust). ⚠ The hold is a velocity hold with no position memory,
+        /// so it would cancel any gust below its top speed outright; a real position loop has a finite bandwidth and is pushed off its point — this is that lag,
+        /// simplified to a steady share while the gust blows. ⛔ The hold does not fly back: the trainee does (the wind-gust reaction, §10.3).</summary>
+        public const float PosGustSlip = 0.35f;
 
         // ── the route ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 

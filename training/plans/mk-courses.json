@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "mk-courses",
+  "version": 1,
+  "name": "Marksmanship - courses (CH-2)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "M-4",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-field-fire",
+            "host": "training/marksmanship/mk-field-fire",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "M-6",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/mk-qualification",
+            "host": "rehearsal/marksmanship/mk-qualification",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    }
+  ]
+}

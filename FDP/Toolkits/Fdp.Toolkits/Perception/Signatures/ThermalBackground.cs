@@ -89,7 +89,7 @@ namespace Fdp.Toolkit.Perception.Signatures
             }
             ThermalScene.ClassTemperatures(in s, in b._forcing, b._flat, b._gain, b._eps);
             b.SkyC = ThermalScene.SkyC(in s);
-            b.AirC = s.TemperatureC;
+            b.AirC = ThermalScene.AirC(in s);   // ⭐ CE-11082 ① — the one air rule (the 3-D view's too)
             for (int i = 0; i < ThermalScene.ClassCount; i++) b._apparent[i] = ThermalScene.Apparent(b._flat[i], b._eps[i], b.SkyC);
             b.HullC = b._apparent[(int)ThermalClassId.PaintedMetal];
             return b;
@@ -100,11 +100,12 @@ namespace Fdp.Toolkit.Perception.Signatures
         {
             if (ReferenceEquals(materials, _classesFrom)) return;
             _classesFrom = materials;
-            _byGround[(int)GroundClass.Open] = ThermalScene.FromName(materials.SurfaceThermalClass("ground") ?? "soil-dry");
-            _byGround[(int)GroundClass.Field] = ThermalScene.FromName(materials.SurfaceThermalClass("open") ?? "grass");
-            _byGround[(int)GroundClass.Scrub] = ThermalScene.FromName(materials.SurfaceThermalClass("scrub") ?? "grass");
-            _byGround[(int)GroundClass.Forest] = ThermalScene.FromName(materials.SurfaceThermalClass("forest") ?? "dense-vegetation");
-            _byGround[(int)GroundClass.Water] = ThermalScene.FromName(materials.SurfaceThermalClass("water") ?? "water");
+            // ⭐ CE-11082 ② — the one surface rule (the 3-D map's terrain codes are mapped through it too)
+            _byGround[(int)GroundClass.Open] = ThermalScene.SurfaceClass(materials, "ground");
+            _byGround[(int)GroundClass.Field] = ThermalScene.SurfaceClass(materials, "open");
+            _byGround[(int)GroundClass.Scrub] = ThermalScene.SurfaceClass(materials, "scrub");
+            _byGround[(int)GroundClass.Forest] = ThermalScene.SurfaceClass(materials, "forest");
+            _byGround[(int)GroundClass.Water] = ThermalScene.SurfaceClass(materials, "water");
             _byGround[(int)GroundClass.Road] = ThermalClassId.Asphalt;
         }
 

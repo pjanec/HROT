@@ -737,7 +737,8 @@ ever considered, which is what obligation ① exists to prevent.
   |---|---|
   | ⛔ **never `send_later` / `create_trigger` a "check the other lanes" reminder** | ⭐ each firing waits for the user's approval, and the session stalls until they give it |
   | ⭐⭐ **instead: `git fetch` the other lanes at the end of each piece of work** | `git fetch origin behaviors ui coordinator` then `git diff --name-only HEAD...origin/<lane>` for new `HANDOFF_*` / `STEER_*` / `NOTE_*` addressed to your lane; follow what is there before starting the next item |
-  | ⭐⭐ **EXCEPTION `2026-11-18` — the hourly SELF-WAKE-UP after a rate-limit stop** (R-4291) | 🔒 user: *"pls write that to the handoffs, no testing first"* — a lane on a handoff under `PROTOCOL_Autonomous_Lanes.md` creates ONE hourly scheduled task into ITS OWN session that resumes its queue — or, when the queue is empty, takes new handoffs addressed to it; ⛔ never deleted (R-4292) (§1a there); ⛔ still never a trigger to watch other lanes |
+  | ⭐⭐ **EXCEPTION `2026-11-18` — the hourly SELF-WAKE-UP after a rate-limit stop** (R-4291) | 🔒 user: *"pls write that to the handoffs, no testing first"* — a lane on a handoff under `PROTOCOL_Autonomous_Lanes.md` creates ONE hourly scheduled task into ITS OWN session that resumes its queue — or, when the queue is empty, takes new handoffs addressed to it; ⛔ never deleted (R-4292) (§1a there); ⛔ otherwise still never a trigger to watch other lanes |
+  | ⭐⭐ **EXCEPTION `2026-12-04` — the coordinator's hourly LANE CHECK, asked for by the user** | 🔒 user: *"pls enable hourly automatic wakeup checking for notes from other lanes"* · *"periodical hourly wake ups … were working just fine on other lanes … the lane itself should not try changing the hooks which would block it on approval"* — ONE hourly scheduled task into the coordinator's own session: fetch the lanes, merge, steer; nothing new ⇒ one line, no commit. ⛔⛔ **A firing never does anything that needs approval**: no edits to hooks, `.claude/settings*.json`, permissions or MCP config, and no creating / changing / deleting scheduled tasks |
 
 - ### ⭐⭐⭐ SONNET DELEGATION *(user, `2026-10-26`, revised `2026-10-29`)*
   📐 Measured `2026-10-29`: a fresh agent spent ~100k+ tokens re-reading before any work, and 8–42 min per task — mostly cold builds and broad
@@ -1050,6 +1051,13 @@ packages never reached their `bin`**. ⇒ the terrain index failed at load, the 
 | ⭐⭐ **many unrelated reds failing the SAME way after a merge ⇒ suspect the build, not the code** | 📌 the tell here: 32/32 scenarios, each failing at the same wait after ~27 s |
 | ⭐⭐ **the decisive probe: the same commit in a CLEAN worktree** *(`git worktree add`, a full build with restore)* | ⭐ passes there ⇒ your tree's build output is stale; ⛔ never bisect commits until this rules the tree out |
 
+
+#### ⛔⛔ THE FOURTH STALE-BINARY TRAP — **a mutation restored with an OLD mtime is not rebuilt** *(measured `2026-12-01`, CE-4744 — twice in one batch)*
+
+📌 A red-proof mutates a source, tests, then restores it — ⛔ a restore that brings back the file's OLD timestamp (`git checkout`, `cp -p`, a
+stash pop) leaves the incremental build believing the mutant output is newer ⇒ ⚠ every later run tests the MUTANT, and its reds look like real
+failures (an hour lost on two scenario rows; then 5 "failing" rails on the committed tree — all green after a touch + rebuild). ⭐ After a
+mutation batch: `git diff --name-only <base> HEAD | xargs touch`, build the TEST project once, and only then trust a result or push.
 
 ### ⛔⛔⛔ T-1 — **EVERY FEATURE HAS ITS OWN RAILS. FIND AND RUN THEM FIRST** *(user, `2026-09-04`)*
 

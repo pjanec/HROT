@@ -1,0 +1,164 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md §4 tr-episode-scoped (CE-4743): an episode started at one site touches only the trainees on that site. Runs LIVE; a live run records no golden.",
+  "runFor": 24,
+  "live": true,
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-pair-run-1",
+            "from": "ep-pair"
+          }
+        }
+      }
+    },
+    {
+      "name": "history 2",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-2",
+          "plan": {
+            "id": "ep-pair-run-2",
+            "from": "ep-pair"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "bound 2",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "ci2",
+      "at": 1.5,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-pair-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 20,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "DEV-001 is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002 is accepted",
+      "on": "training",
+      "path": "refusal(ci2).code",
+      "op": "==",
+      "value": null,
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "the course holds entities while it runs (its tag)",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">",
+      "value": 0,
+      "after": "c1 begin",
+      "before": "c1 halt"
+    },
+    {
+      "name": "DEV-001 (Lane1) gets one attempt",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "and it is an episode run",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).runId",
+      "op": "contains",
+      "value": "epi-",
+      "after": "c1 halt"
+    },
+    {
+      "name": "DEV-002 (Lane2) gets no attempt from Lane1's course",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempts",
+      "op": "==",
+      "value": 0,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "nothing of the course remains after the stop",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": "==",
+      "value": 0,
+      "after": "c1 halt",
+      "atEnd": true
+    }
+  ]
+}

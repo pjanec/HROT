@@ -1,0 +1,70 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S5e (§3.10b D-179 / D-180). Binoculars lie LOOSE on the ground 6 m east of the Observer - nobody carries them, as a device placed from Add Entity > Devices lies. A scripted trainee possesses the Observer, walks him to the binoculars and presses USE on them: TAKE is offered for any portable item lying alone, a device too, so they go into his first open station that takes a device (kit seat 4). Then his view is bound to them. Judge: (1) he walks to them (within 1.5 m) before he takes them; (2) before the press they lie loose (no carrier), after it they are in kit seat 4 of HIS kit and his use press is answered Done; (3) bound to them, the view shows the binoculars' HUD (BINOCULARS) at their default zoom. Fail: no Take offered, the binoculars left on the ground or put elsewhere, or no HUD once viewed. Check: scripts/scenario-regression.sh dv-device-pickup"
+  },
+  "entities": {
+    "d5e1000d-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1000d-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          6,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 641
+      },
+      "EntityInfo": {
+        "Name": "Binoculars",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

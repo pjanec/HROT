@@ -39,7 +39,7 @@ namespace Fdp.Toolkit.Scenario
             try { prepared = ScenarioParams.Resolve(ScenarioDescription.HeaderOf(world), argsJson, null, "the preview's preset", variant); }
             catch (ScenarioParams.ArgsRefused r) { return new Result(0, 0, 0, r.Message); }
 
-            var result = variant != 0 ? ApplyVariant(world, variant) : default;   // ⭐ the load's order: variant first (a removed entity binds nothing)
+            var result = variant != 0 ? ApplyVariant(world, variant, serializer) : default;   // ⭐ the load's order: variant first (a removed entity binds nothing)
             try
             {
                 var (bound, unbound) = ApplyParams(world, serializer, prepared.Source);
@@ -50,7 +50,7 @@ namespace Fdp.Toolkit.Scenario
             return result;
         }
 
-        private static Result ApplyVariant(EntityRepository world, int variant)
+        private static Result ApplyVariant(EntityRepository world, int variant, ScenarioSerializer? serializer)
         {
             if (!world.IsComponentTypeRegistered<EntityGuid>() || !world.GetRegisteredComponentTypes().ContainsKey(typeof(VariantForms))) return default;
             var absent = new List<Entity>();
@@ -60,7 +60,7 @@ namespace Fdp.Toolkit.Scenario
                 var forms = world.GetManagedComponentRO<VariantForms>(e);
                 if (forms == null) continue;
                 string key = world.GetComponentRO<EntityGuid>(e).Value.ToString();
-                if (forms.Presence is double p && !ScenarioVariants.IsPresent(variant, Guid.Empty, key, p)) { absent.Add(e); continue; }
+                if (forms.Presence is double p && !ScenarioVariants.IsPresent(variant, Guid.Empty, forms.PresenceWith ?? key, p)) { absent.Add(e); continue; }
 
                 int positionChosen = forms.PositionChosen, macroChosen = forms.MacroChosen;
                 if (forms.PositionsJson != null && ScenarioVariants.PositionsOf(JsonNode.Parse(forms.PositionsJson)) is { Count: > 0 } places)
@@ -88,6 +88,55 @@ namespace Fdp.Toolkit.Scenario
                 }
                 world.SetManagedComponent(e, forms with { Variant = variant, PositionChosen = positionChosen, MacroChosen = macroChosen });
             }
+            // ⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — the Pick groups of the PRESENT members, decided as the load decides (ScenarioVariants.PickChosen)
+            var groups = new Dictionary<string, (int Count, List<(string, double)> Members, List<Entity> Entities)>(StringComparer.Ordinal);
+            var absentSet = new HashSet<Entity>(absent);
+            foreach (var e in world.Query().WithManaged<VariantForms>().With<EntityGuid>().Build())
+            {
+                if (absentSet.Contains(e)) continue;
+                var forms = world.GetManagedComponentRO<VariantForms>(e);
+                if (forms?.PickJson == null) continue;
+                string key = world.GetComponentRO<EntityGuid>(e).Value.ToString();
+                var (g, c, w) = ScenarioVariants.PickOf(JsonNode.Parse(forms.PickJson), key, "the preview's preset");
+                if (!groups.TryGetValue(g, out var grp)) groups[g] = grp = (c, new List<(string, double)>(), new List<Entity>());
+                grp.Members.Add((key, w)); grp.Entities.Add(e);
+            }
+            foreach (var (_, (count, members, entities)) in groups)
+            {
+                var kept = ScenarioVariants.PickChosen(members, count, variant, Guid.Empty);
+                for (int i = 0; i < members.Count; i++) if (!kept.Contains(members[i].Item1)) absent.Add(entities[i]);
+            }
+            // ⭐ CE-2511 — every authored range takes the variant's number, through the serializer round trip ApplyParams uses
+            if (serializer != null)
+            {
+                var resolver = ScenarioSerializer.ResolverFor(world);
+                var mask = world.GetSaveableMask();
+                var ranged = new List<Entity>();
+                foreach (var e in world.Query().WithManaged<VariantForms>().With<EntityGuid>().Build())
+                    if (!absent.Contains(e) && world.GetManagedComponentRO<VariantForms>(e)?.BetweenJson != null) ranged.Add(e);
+                foreach (var e in ranged)
+                {
+                    var forms = world.GetManagedComponentRO<VariantForms>(e)!;
+                    if (JsonNode.Parse(forms.BetweenJson!) is not JsonArray list) continue;
+                    string key = world.GetComponentRO<EntityGuid>(e).Value.ToString();
+                    var node = serializer.SerializeEntity(world, e, resolver, mask);
+                    var before = (JsonObject)node.DeepClone();
+                    var wrote = new JsonArray();
+                    foreach (var item in list)
+                    {
+                        if (item is not JsonObject r || r["path"] is not JsonArray path || path.Count == 0) continue;
+                        double a = r["a"]!.GetValue<double>(), b = r["b"]!.GetValue<double>();
+                        double v = ScenarioVariants.BetweenValue(a, b, variant, Guid.Empty, key, path.ToJsonString());
+                        SetAt(node, path, v);
+                        var copy = (JsonObject)r.DeepClone(); copy["wrote"] = v; wrote.Add(copy);
+                    }
+                    var changed = new JsonObject();
+                    foreach (var (k, v) in node) if (!JsonNode.DeepEquals(before[k], v)) changed[k] = v?.DeepClone();
+                    if (changed.Count > 0)
+                        serializer.DeserializeWith(world, new JsonObject { ["Entities"] = new JsonObject { [key] = changed } }, resolver, new Dictionary<string, Entity> { [key] = e });
+                    world.SetManagedComponent(e, world.GetManagedComponentRO<VariantForms>(e)! with { BetweenJson = wrote.ToJsonString() });
+                }
+            }
             foreach (var e in absent) world.DestroyEntity(e);
             return new Result(absent.Count, placed, macros, null);
         }
@@ -97,6 +146,25 @@ namespace Fdp.Toolkit.Scenario
         /// <see cref="ParamBinder.ApplyBindings"/> (the load's own call), and ONLY the components whose JSON changed are injected back — as NEW values, so a
         /// managed component the keyframe holds by reference is never touched (the rewind restores it).
         /// </summary>
+        /// <summary>Writes <paramref name="value"/> at <paramref name="path"/> (keys and indexes) in <paramref name="node"/>; a whole number stays whole.</summary>
+        private static void SetAt(JsonObject node, JsonArray path, double value)
+        {
+            JsonNode? parent = node;
+            for (int i = 0; i < path.Count - 1 && parent != null; i++) parent = Step(parent, path[i]);
+            JsonNode number = Math.Floor(value) == value && Math.Abs(value) < int.MaxValue ? JsonValue.Create((int)value)! : JsonValue.Create(value)!;
+            var last = path[path.Count - 1];
+            if (parent is JsonObject po && last is JsonValue lk && lk.TryGetValue<string>(out var name)) po[Key(po, name)] = number;
+            else if (parent is JsonArray pa && last is JsonValue li && li.TryGetValue<int>(out var idx) && idx < pa.Count) pa[idx] = number;
+
+            static JsonNode? Step(JsonNode n, JsonNode? k) => k switch
+            {
+                JsonValue kv when n is JsonObject o && kv.TryGetValue<string>(out var s) => o[Key(o, s)],
+                JsonValue kv when n is JsonArray a && kv.TryGetValue<int>(out var i) && i >= 0 && i < a.Count => a[i],
+                _ => null,
+            };
+            static string Key(JsonObject o, string name) { foreach (var (k, _) in o) if (string.Equals(k, name, StringComparison.OrdinalIgnoreCase)) return k; return name; }
+        }
+
         private static (int Bound, int Unbound) ApplyParams(EntityRepository world, ScenarioSerializer? serializer, IParamSource source)
         {
             if (!world.IsComponentTypeRegistered<EntityGuid>() || !world.GetRegisteredComponentTypes().ContainsKey(typeof(ParamBindings))) return default;

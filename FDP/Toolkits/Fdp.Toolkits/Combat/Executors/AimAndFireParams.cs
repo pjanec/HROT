@@ -50,6 +50,37 @@ namespace Fdp.Toolkit.Combat.Executors
         /// <summary>⭐ CE-4143 — 1 when this is an operator shot along the barrel (<see cref="OperatorAlongBarrel"/>).</summary>
         public readonly byte AlongBarrel => Operator == OperatorAlongBarrel ? (byte)1 : (byte)0;
 
+        /// <summary>SD-S4c (DESIGN_Simulated_Devices sec 3.13g D-175) - the <see cref="Operator"/> value of a shot at a UNIT the muscle LEADS (<see cref="Target"/> set: an operator's lock, a remote
+        /// console). Same rule as <see cref="OperatorAlongBarrel"/>: the struct is its 32 bytes, so the aim mode rides the operator byte (every reader asks <c>Operator != 0</c>).</summary>
+        public const byte OperatorLed = 3;
+
+        /// <summary>SD-S4c (D-181) - the <see cref="Operator"/> value of a shot along a SIGHT LINE: <see cref="Point"/> is not a point but the line (<see cref="LineOrder"/>), no target.</summary>
+        public const byte OperatorLine = 4;
+
+        /// <summary>⭐ SD-S7 R-1 (DESIGN_Simulated_Devices §3.13g-R D-193) - the <see cref="Operator"/> value of a HUMAN-aimed shot: a rifle device's bore line (<see cref="Point"/> far along it),
+        /// fired by the man's brain; the muscle adds no spread (<c>WeaponFireIntent.Human</c>). Same rule as the others: it rides the operator byte.</summary>
+        public const byte OperatorHuman = 5;
+
+        /// <summary>SD-S4c - how the muscle aims this order (<see cref="Components.AimModes"/>), read from the operator byte; a computed property, so it is no pin of the node's schema.</summary>
+        public readonly byte AimMode => Operator == OperatorLed ? Components.AimModes.Led : Operator == OperatorLine ? Components.AimModes.Line : Components.AimModes.Middle;
+
+        /// <summary>SD-S4c - a sight LINE order's <see cref="Point"/>: the world direction as a UNIT vector to have the muscle MEASURE the range (AUTO), or the direction scaled by a HELD range in metres
+        /// (HOLD, at least <see cref="MinHeldRangeM"/>, so its length is told from a unit vector).</summary>
+        public static System.Numerics.Vector3 LineOrder(System.Numerics.Vector3 direction, float rangeM)
+        {
+            var d = direction.LengthSquared() > 1e-9f ? System.Numerics.Vector3.Normalize(direction) : System.Numerics.Vector3.UnitX;
+            return rangeM >= MinHeldRangeM ? d * rangeM : d;
+        }
+
+        /// <summary>The shortest range a sight line can HOLD (m): below it a line's <see cref="Point"/> reads as "measure".</summary>
+        public const float MinHeldRangeM = 2f;
+
+        /// <summary>SD-S4c - a LINE order's direction (unit).</summary>
+        public readonly System.Numerics.Vector3 LineDirection => Point.LengthSquared() > 1e-9f ? System.Numerics.Vector3.Normalize(Point) : System.Numerics.Vector3.Zero;
+
+        /// <summary>SD-S4c - a LINE order's held range (m); 0 = the muscle measures it.</summary>
+        public readonly float LineRange => Point.Length() >= MinHeldRangeM ? Point.Length() : 0f;
+
         /// <summary>⭐ <c>CE-3172</c> S4d — operator fire only: 1 = the trigger is held (fire), 0 = aim only (a turret tracks
         /// <see cref="Point"/>).</summary>
         public byte Trigger;

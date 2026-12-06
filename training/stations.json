@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "stations": [
+    {
+      "id": "desk-01",
+      "name": "Training room — desk 1",
+      "node": "desk-01",
+      "active": true,
+      "modes": [
+        "selfTraining",
+        "instructorLed"
+      ],
+      "spawns": {},
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": [
+        "B-V01",
+        "B-V02",
+        "B-V03",
+        "R-V01",
+        "R-V02",
+        "DS-V01"
+      ],
+      "checkIn": {
+        "screen": true,
+        "external": [],
+        "maxTrainees": 1
+      },
+      "version": 1,
+      "kind": null,
+      "vehicle": null,
+      "positions": null
+    },
+    {
+      "id": "desk-02",
+      "name": "Training room — desk 2",
+      "node": "desk-02",
+      "active": true,
+      "modes": [
+        "selfTraining",
+        "instructorLed"
+      ],
+      "spawns": {
+        "tests/tr-checkin-two-sites": "@Start2",
+        "tests/tr-episode-death-fail": "@Start2",
+        "tests/tr-episode-pair": "@Start2",
+        "tests/tr-episode-scoped": "@Start2",
+        "tests/tr-episode-stop-at-join": "@Start2",
+        "tests/tr-scenario-two-trainees-late": "@Start2",
+        "tests/tr-episode-verdict-per-trainee": "@Start2",
+        "training/marksmanship/mk-two-lanes": "@Start2"
+      },
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": [
+        "B-V01",
+        "B-V02",
+        "B-V03",
+        "R-V03"
+      ],
+      "checkIn": {
+        "screen": true,
+        "external": [],
+        "maxTrainees": 1
+      },
+      "version": 1,
+      "kind": null,
+      "vehicle": null,
+      "positions": null
+    },
+    {
+      "id": "cabin-1",
+      "name": "Vehicle cabin 1",
+      "node": "cabin-1",
+      "active": true,
+      "modes": [
+        "selfTraining",
+        "instructorLed"
+      ],
+      "spawns": null,
+      "trackerHub": null,
+      "trackerCalibration": null,
+      "rack": null,
+      "checkIn": {
+        "screen": true,
+        "external": [],
+        "maxTrainees": 2
+      },
+      "version": 1,
+      "kind": "cabin",
+      "vehicle": {
+        "type": 122,
+        "spawn": {
+          "tests/tr-cabin-checkin": "@Start",
+          "tests/tr-cabin-checkout-one": "@Start",
+          "tests/tr-cabin-last-out": "@Start",
+          "tests/tr-cabin-second-finds-vehicle": "@Start",
+          "tests/tr-cabin-drive": "@Start",
+          "tests/tr-cabin-reverse": "@Start",
+          "tests/tr-cabin-only-driver-drives": "@Start",
+          "tests/tr-cabin-only-gunner-lases": "@Start",
+          "tests/tr-cabin-driver-alone": "@Start",
+          "tests/tr-cabin-ltd-marks": "@Start",
+          "tests/tr-cabin-ltd-slew": "@Start",
+          "tests/tr-cabin-shared-view": "@Start",
+          "tests/tr-cabin-own-monitor": "@Start",
+          "tests/tr-cabin-replay": "@Start"
+        },
+        "placed": null
+      },
+      "positions": [
+        {
+          "seat": 1,
+          "vehicleSeat": "Driver",
+          "hardware": {
+            "type": "virtual"
+          }
+        },
+        {
+          "seat": 2,
+          "vehicleSeat": "Gunner",
+          "hardware": {
+            "type": "virtual"
+          }
+        }
+      ],
+      "display": {
+        "source": {
+          "vehicleSeat": "Commander",
+          "eye": "hatch"
+        },
+        "channels": [
+          {
+            "yawDeg": -60,
+            "fovDeg": 60
+          },
+          {
+            "yawDeg": 0,
+            "fovDeg": 60
+          },
+          {
+            "yawDeg": 60,
+            "fovDeg": 60
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-87..D-91, 3.13b D-112 / D-178, panel 10). The TOW (sight unit) is authored with TWO rounds. On flight 1 the trainee presses VIEW in flight (entering the missile's chase view while continuing to track the crossing tank, D-90), toggles VIEW off and back on inside a 30-frame pause (D-91), then presses VIEW back to the shooter before impact. On flight 2 at a parked truck he presses VIEW in flight and leaves it on through impact. Judge: (1) VIEW before launch is refused; (2) in flight VIEW sets DeviceView.Mode == Chase and draws the missile-view AIM readout (panel 10), toggles cleanly in pause too, and steering from the missile view still hits the crossing tank; (3) VIEW back returns DeviceView to Eyes before flight 1 ends; (4) when flight 2 ends while viewing the missile, the view automatically returns to the shooter (ViewFromRound == 0, Eyes) and the emptied sight shows STANDBY with NO MISSILE (D-112). Station 3-D camera suggestion Follow -> Operator is pinned in PossessionStationTests. Fail: VIEW stuck, pause toggle ignored, missed target, or NO MISSILE missing. Check: scripts/scenario-regression.sh dv-steer-view-toggle"
+  },
+  "entities": {
+    "d5e10021-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 619
+      },
+      "EntityInfo": {
+        "Name": "TOW",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10021-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "d5e10021-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10021-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "d5e10021-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          700,
+          -150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            700,
+            250,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10021-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          600,
+          60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Second target",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

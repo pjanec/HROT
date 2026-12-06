@@ -1,0 +1,248 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a748 (CE-6512, LR-1\u2026LR-5) \u2014 the lane reset between two courses on one host. Hand-authored; live (an episode op needs an OperatingLive cluster); no golden. Anchors, never fixed times, after the log-in (the same rows hold on a slower split): 'onsite' (his man stands at the site), 'debrief1' (the first course judged), 'second' (the second course's entities exist). Expectations derived, not fitted: the lane point is the spawn point @Start of tests/tr-episode-site-two-courses = (100, 100); the walk puts him at (100, 110) = 10.0 m off; the reset tolerance is \u00a748 LR-5's 0.5 m. The Resetting step itself lasts a frame or two (the request is applied the tick after it is written): it is pinned by the flow's own rails (TheTrainingFlowTests.SelfEpisode_*), not sampled here \u2014 the rows judge its EFFECT at the first frame the second course exists.",
+  "runFor": 45,
+  "live": true,
+  "anchors": {
+    "onsite": {
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite"
+    },
+    "debrief1": {
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "debriefing"
+    },
+    "second": {
+      "on": "training",
+      "path": "flow(1).episode(2).entities",
+      "op": ">",
+      "value": 0
+    }
+  },
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-site-run",
+            "from": "ep-site"
+          }
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "choose E-1",
+      "at": 4.0,
+      "training": {
+        "choose": "E-1"
+      }
+    },
+    {
+      "name": "start",
+      "at": 7.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "crouch",
+      "at": "onsite+6",
+      "set": {
+        "who": "trainee:flow(1)",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Crouched"
+        }
+      }
+    },
+    {
+      "name": "walk off",
+      "at": "onsite+7",
+      "set": {
+        "who": "trainee:flow(1)",
+        "component": "SimTransform",
+        "patch": {
+          "Position": [
+            100,
+            110,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "finish the first course",
+      "at": "onsite+11",
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close",
+      "at": "debrief1+2",
+      "training": {
+        "closeDebrief": true
+      }
+    },
+    {
+      "name": "choose E-1 again",
+      "at": "close+4",
+      "training": {
+        "choose": "E-1"
+      }
+    },
+    {
+      "name": "start again",
+      "at": "choose E-1 again+3",
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "finish the second course",
+      "at": "second+6",
+      "training": {
+        "giveUp": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the flow reaches the site",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "start",
+      "before": "walk off"
+    },
+    {
+      "name": "his man stands on his lane before the walk",
+      "on": "near",
+      "who": "trainee:flow(1)",
+      "point": [
+        100,
+        100
+      ],
+      "within": 0.5,
+      "after": "onsite",
+      "before": "walk off"
+    },
+    {
+      "name": "the walk takes him 10 m off his lane",
+      "on": "near",
+      "who": "trainee:flow(1)",
+      "point": [
+        100,
+        110
+      ],
+      "within": 0.5,
+      "after": "walk off",
+      "before": "finish the first course"
+    },
+    {
+      "name": "... and he is crouched",
+      "on": "field",
+      "who": "trainee:flow(1)",
+      "path": "StanceIntent.TargetStance",
+      "op": "==",
+      "value": "Crouched",
+      "after": "crouch",
+      "before": "finish the first course"
+    },
+    {
+      "name": "the first course is judged",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "debriefing",
+      "after": "finish the first course",
+      "before": "close"
+    },
+    {
+      "name": "after the first course and its debrief he is STILL off his lane (nothing moved him before the next start)",
+      "on": "near",
+      "who": "trainee:flow(1)",
+      "point": [
+        100,
+        110
+      ],
+      "within": 0.5,
+      "after": "close",
+      "before": "start again"
+    },
+    {
+      "name": "the second course runs on the same host",
+      "on": "training",
+      "path": "flow(1).episode(2).entities",
+      "op": ">=",
+      "value": 1,
+      "after": "start again"
+    },
+    {
+      "name": "at the second course's start his man is back within 0.5 m of the lane point",
+      "on": "near",
+      "who": "trainee:flow(1)",
+      "point": [
+        100,
+        100
+      ],
+      "within": 0.5,
+      "after": "second",
+      "before": "finish the second course"
+    },
+    {
+      "name": "... standing",
+      "on": "field",
+      "who": "trainee:flow(1)",
+      "path": "StanceIntent.TargetStance",
+      "op": "==",
+      "value": "Standing",
+      "after": "second",
+      "before": "finish the second course"
+    },
+    {
+      "name": "the reset had nothing to apologise for (no refusal reason)",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "==",
+      "value": null,
+      "after": "second",
+      "before": "finish the second course"
+    },
+    {
+      "name": "two courses were started in all, on one host",
+      "on": "training",
+      "path": "flow(1).episodes",
+      "op": "==",
+      "value": 2,
+      "atEnd": true
+    }
+  ]
+}

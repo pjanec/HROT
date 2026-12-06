@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4c (DESIGN_Simulated_Devices 3.13f D-151 / D-154 / D-157, D-78 / D-83). The RWS console armed on AUTO and laid on the truck. The sim is PAUSED for 90 frames: in it the trainee holds FIRE down, swings the stick hard, steps MODE (to SINGLE), then centres the stick; the pause ends with FIRE still held, and he lets go later. Judge: (1) in the pause READY is off, the trigger level is off, the belt is untouched, the lay and the gun's aim have not moved - nothing turns, nothing fires; (2) MODE, a latching switch, DOES step in the pause (device state); (3) after the pause the unit is still ARMED and, on SINGLE, the held FIRE is a level nobody asked to launch from: no round - a press is never remembered. Fail: a round in the pause, a lay that moved, MODE refused, or a launch on resume. Check: scripts/scenario-regression.sh dv-rws-paused"
+  },
+  "entities": {
+    "d5e1000c-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e1000c-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          56.4,
+          20.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

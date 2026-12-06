@@ -27,6 +27,7 @@ public static class HrotForms
             FormCatalogue.Register(Unit);
             FormCatalogue.Register(SlotsForm.Decl);   // ⭐ CE-8612 (UI-7) — a stochastic unit's slot table
             FormCatalogue.Register(CrewAndCargo);
+            FormCatalogue.Register(DeviceForm.Decl);   // ⭐ SD-S5e (D-175) — a device's links, stacking and what it controls
             FormCatalogue.Register(Shape);
             FormCatalogue.Register(Scenario);
         }
@@ -61,6 +62,30 @@ public static class HrotForms
     private static readonly string[] RoleWords = { "Passenger", "Driver", "Gunner", "Commander", "Weapon station" };
 
     // ── ⭐ U-24 / S5 (DESIGN_Initial_State §4.2) — Damage: one number row per PART of his body (Damage.Part.*, attribute 85, the part id as the sub-index) and the mobility kill as a switch (86) ─────────────
+
+    // ── ⭐ CE-11061 (docs/DESIGN_Injury_States.md §9, mockup UX/revive-visual.svg) — Revive: the Strength row's trailing action ─────────────
+
+    /// <summary>The Strength row's action: one edit-framework <c>Revive</c> to the node that applies his Health.</summary>
+    private static readonly FieldAction Revive = new()
+    {
+        Icon = new NodeEditor.Core.Widgets.IconGlyph(Fdp.Presentation.Fonts.IconsFontAwesome6.HeartPulse, NodeEditor.Core.Widgets.IconPalette.Green),
+        Tip = "Revive — back in the fight: full health, wounds and stun cleared, can move and fire. His brain starts idle and takes orders again.",
+        Offered = ReviveOffered,
+        Op = e => Fdp.Toolkit.Replication.Edits.EditOp.Revive(e),
+    };
+
+    /// <summary>RV-2 — offered while he is not whole: below full health, or a wounded body part (a man at full health with a wound is not Ok).</summary>
+    public static bool ReviveOffered(EntityRepository w, Entity e)
+    {
+        if (!w.IsComponentTypeRegistered<Health>() || !w.HasComponent<Health>(e)) return false;
+        ref readonly var h = ref w.GetComponentRO<Health>(e);
+        if (h.Max <= 0f) return false;
+        if (h.Current < h.Max) return true;
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.BodyParts.PartDamage>() || !w.HasComponent<Fdp.Toolkit.Physics.BodyParts.PartDamage>(e)) return false;
+        ref readonly var d = ref w.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.PartDamage>(e);
+        for (byte p = 0; p < Fdp.Toolkit.Physics.BodyParts.PartDamage.MaxParts; p++) if (d.LevelOf(p) != 0) return true;
+        return false;
+    }
 
     private static bool HasBody(EntityRepository w, Entity e)
         => w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.BodyParts.PartDamage>() && w.IsComponentTypeRegistered<Health>() && w.HasComponent<Health>(e)
@@ -114,6 +139,13 @@ public static class HrotForms
         return f;
     }
 
+
+    // ⚠ The row words a declaration reads are declared ABOVE it: static initialisers run in file order, so a word array below `Unit` was still null when
+    //   its lists were built (measured: Carried by / Carries / Second man / Kit had no RowLabels — their words were missing from the label column).
+    private static readonly string[] CarryWords = { "Carried", "Carried", "Dragged", "Stretcher", "Second man" };   // by CarryMode (Seated reads as Carried), then the assistant
+    private static readonly string[] StationWords = { "Hands", "Back", "Hidden" };
+    /// <summary>⭐ SD-S5e — the Kit list's row words, by the row's place (static: the label column lines up).</summary>
+    private static readonly string[] KitWords = { "Kit 1", "Kit 2", "Kit 3", "Kit 4", "Kit 5", "Kit 6", "Kit 7", "Kit 8", "Kit 9", "Kit 10", "Kit 11", "Kit 12" };
 
     /// <summary>
     /// ⭐ D3 — the <b>Unit</b> form (§3): name · side · posture · strength · playable side / slot; ⚙ the entity's network id and TKB template.
@@ -181,7 +213,11 @@ public static class HrotForms
             {
                 Label = "Strength", Attribute = "Health.Current", Min = 0,
                 MaxOf = (w, e) => w.GetComponentRO<Health>(e).Max,   // derived: the max — no attribute reads it   // reads "80 / 100"; the write stays Health.Current
+                Action = Revive,   // ⭐ CE-11061 (Injury States §9) — the trailing Revive; the number above sets ONLY the number (R-11021)
             },
+            // ⭐ CE-6501 (DESIGN_Bridge_Laying §13, mockup ③) — a bridge engineer: what it does with its span, and the last refusal in its own words (read-only)
+            new FormField { Label = "Bridge", Kind = FieldKind.Text, Has = BridgeFacts.IsBridgeLayer, ReadText = BridgeFacts.StateText },
+            new FormField { Label = "Refused", Kind = FieldKind.Text, Has = BridgeFacts.IsRefused, ReadText = BridgeFacts.RefusalText },
             // ⭐ CE-8601 (exp/agg-ui, DESIGN_Stochastic_Unit_UI §4 UI-3) — a UNIT's strength and ammunition: men present / authorized + the SITREP colour (UnitStrength,
             //   the ONE strength seam) and its rounds (the staff's RoundsOf / AmmoOf). Read-only, derived; a man keeps his Health row below.
             //   ⭐ CE-8606 (UI-10) — drawn as GAUGES: the bar in the SITREP colour with the numbers on it, the thresholds as ticks, the word + glyph chip
@@ -310,6 +346,20 @@ public static class HrotForms
                 AddLabel = "Add...",
                 Add = SeedKnown,
             },
+            // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-173 ①, mockup devices-equip.svg 28) — KIT: the devices in his kit stations (DeviceEquip.KitOf), Take away → the ONE
+            //   DeviceEquip.TakeAway; the footer counts the free kit stations. Equip… opens the ONE type picker on Devices (mockup 29) and the chosen type goes to the ONE
+            //   DeviceEquip.Equip — the same action as the map's Equip ▸ (D-173: three ways in, one action). Shown only for a man with a kit station.
+            new FormList
+            {
+                Label = "Kit", RowLabels = KitWords,
+                Has = HasDeviceStations,
+                Fill = FillKit,
+                Footer = KitFooter,
+                RemoveLabel = "Take away",
+                Remove = TakeAwayDevice,
+                AddLabel = "Equip...", TypeGroup = DevicesGroup, TypeTitle = "Equip a device", TypeAction = "Equip",
+                AddType = (w, unit, type) => Hrot.Common.EntityCreation.DeviceEquip.Equip(w, unit, type),
+            },
             // ⭐ L-13 / CE-4313 (Scenario lifecycle LC-5) — the COMMANDER row: who he answers to (the ORBAT's Command relation). Commander… → the ONE write path the
             //   ORBAT's drop takes (`Edits.Submit(EditOp.SetCommander)`), refused by the ORBAT's own rule (`CommandHierarchyAdapter.ReparentRefusal`); Detach → no commander.
             new FormList
@@ -363,9 +413,7 @@ public static class HrotForms
     private static FormField[] Concat(FormField[] a, FormField[] b) { var r = new FormField[a.Length + b.Length]; a.CopyTo(r, 0); b.CopyTo(r, a.Length); return r; }
 
     private static readonly string[] UnitWords = { "Unit" };
-    private static readonly string[] CarryWords = { "Carried", "Carried", "Dragged", "Stretcher", "Second man" };   // by CarryMode (Seated reads as Carried), then the assistant
 
-    private static readonly string[] StationWords = { "Hands", "Back", "Hidden" };
 
     private static bool HasStations(EntityRepository w, Entity e)
         => w.IsAlive(e) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierStations>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>(e)
@@ -381,7 +429,8 @@ public static class HrotForms
         {
             if (!stations.IsStation(i)) continue;
             var weapon = buf.Passengers[i];
-            if (weapon.IsNull || !w.IsAlive(weapon) || !Fdp.Toolkit.Behavior.Embarkation.IsWeaponSystem(w, weapon)) continue;
+            if (weapon.IsNull || !w.IsAlive(weapon) || !Fdp.Toolkit.Combat.Items.IsMountable(w, weapon)) continue;
+            if (Hrot.Common.EntityCreation.DeviceEquip.IsDevice(w, weapon)) continue;   // ⭐ SD-S5e — a device in a kit station is the Kit list's row, not a carried weapon
             into.Add(new FormListItem(stations.IsConcealed(i) ? StationWords[2] : stations.IsStowed(i) ? StationWords[1] : StationWords[0], NameOf(w, weapon, "(a weapon)"), weapon));
         }
     }
@@ -389,7 +438,7 @@ public static class HrotForms
     private static string? AddWeapon(EntityRepository w, Entity man, Entity weapon)
     {
         if (!HasStations(w, man)) return "he has nowhere to carry a weapon";
-        if (!Fdp.Toolkit.Behavior.Embarkation.IsWeaponSystem(w, weapon)) return "that is not a weapon";
+        if (!Fdp.Toolkit.Combat.Items.IsMountable(w, weapon)) return "that is not a weapon";
         return Fdp.Toolkit.Behavior.Embarkation.CanEmbark(w, weapon, man) switch
         {
             Fdp.Toolkit.Behavior.EmbarkResult.Applied => Hrot.Common.Orders.EmbarkOrders.Embark(w, weapon, man) ? null : "not sent",
@@ -601,6 +650,75 @@ public static class HrotForms
         => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e);
 
     /// <summary>One row when he is aboard: the seat's role, the vehicle's name; the row's item is HIM (Take off disembarks him).</summary>
+
+    /// <summary>⭐ SD-S5e (D-173 ①) — his kit's devices, in seat order (DeviceEquip.KitOf — 0 B); none for a man with no device station.</summary>
+    private static void FillKit(EntityRepository w, Entity e, System.Collections.Generic.List<FormListItem> into)
+    {
+        Span<Hrot.Common.EntityCreation.DeviceEquip.KitSeat> kit = stackalloc Hrot.Common.EntityCreation.DeviceEquip.KitSeat[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        int n = Hrot.Common.EntityCreation.DeviceEquip.KitOf(w, e, kit);
+        for (int i = 0; i < n && i < KitWords.Length; i++) into.Add(new FormListItem(KitWords[i], DeviceName(w, kit[i].Device), kit[i].Device));
+    }
+
+    /// <summary>⭐ SD-S5e — <i>2 of 4 kit stations free</i>; null for a man with no device station (the list then shows nothing).</summary>
+    private static string? KitFooter(EntityRepository w, Entity e)
+    {
+        int free = Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(w, e, out int total);
+        if (total <= 0) return null;
+        if (free != _kitFree || total != _kitTotal) { _kitFree = free; _kitTotal = total; _kitText = $"{free} of {total} kit stations free"; }   // rebuilt only on a change (0 B steady)
+        return _kitText;
+    }
+    [ThreadStatic] private static int _kitFree, _kitTotal;
+    [ThreadStatic] private static string? _kitText;
+
+    /// <summary>⭐ SD-S5e — the gallery group a Kit / Device stations list's type picker opens on (the shipped <c>groups.json</c> name, GalleryGroups.DevicesName).</summary>
+    internal const string DevicesGroup = "Devices";
+
+    /// <summary>⭐ SD-S5e — a host with at least one device station (a man's kit, a vehicle's device station): only then its Kit / Device stations list.</summary>
+    private static bool HasDeviceStations(EntityRepository w, Entity e)
+    {
+        Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(w, e, out int total);
+        return total > 0;
+    }
+
+    private static void TakeAwayDevice(EntityRepository w, FormListItem it)
+    {
+        if (Hrot.Common.EntityCreation.DeviceEquip.TakeAway(w, it.Item) is { } why) Fdp.Core.Logging.FdpLog<FormDecl>.Warn("[Kit] Take away refused: {0}", why);
+    }
+
+    private static readonly string[] StationNumberWords = { "Station 1", "Station 2", "Station 3", "Station 4", "Station 5", "Station 6", "Station 7", "Station 8", "Station 9", "Station 10", "Station 11", "Station 12" };
+
+    /// <summary>⭐ SD-S5e (D-173 ②) — the devices on a vehicle's device stations, in station order (0 B).</summary>
+    private static void FillMounted(EntityRepository w, Entity e, System.Collections.Generic.List<FormListItem> into)
+    {
+        Span<Hrot.Common.EntityCreation.DeviceEquip.KitSeat> kit = stackalloc Hrot.Common.EntityCreation.DeviceEquip.KitSeat[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        int n = Hrot.Common.EntityCreation.DeviceEquip.KitOf(w, e, kit);
+        for (int i = 0; i < n && i < StationNumberWords.Length; i++) into.Add(new FormListItem(StationNumberWords[i], DeviceName(w, kit[i].Device), kit[i].Device));
+    }
+
+    /// <summary>⭐ SD-S5e — <i>1 of 2 device stations free</i> (rebuilt only on a change).</summary>
+    private static string? MountedFooter(EntityRepository w, Entity e)
+    {
+        int free = Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(w, e, out int total);
+        if (total <= 0) return null;
+        if (free != _mountFree || total != _mountTotal) { _mountFree = free; _mountTotal = total; _mountText = $"{free} of {total} device stations free"; }
+        return _mountText;
+    }
+    [ThreadStatic] private static int _mountFree, _mountTotal;
+    [ThreadStatic] private static string? _mountText;
+
+    /// <summary>A device's name: its own (EntityInfo), else its type's (the TKB).</summary>
+    private static FixedString64 DeviceName(EntityRepository w, Entity d)
+    {
+        if (w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(d) && w.GetComponentRO<EntityInfo>(d).Name.Length > 0) return w.GetComponentRO<EntityInfo>(d).Name;
+        if (w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()
+            && w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(d)
+            && w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!.GetByType((long)w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(d).TkbType) is { } t)
+            return DeviceNames.TryGetValue(t, out var cached) ? cached : DeviceNames[t] = new FixedString64(t.Name);
+        return new FixedString64("(a device)");
+    }
+    [ThreadStatic] private static System.Collections.Generic.Dictionary<Fdp.Interfaces.TkbTemplate, FixedString64>? _deviceNames;
+    private static System.Collections.Generic.Dictionary<Fdp.Interfaces.TkbTemplate, FixedString64> DeviceNames => _deviceNames ??= new();
+
     private static void FillAboard(EntityRepository w, Entity e, System.Collections.Generic.List<FormListItem> into)
     {
         if (!IsAboard(w, e)) return;
@@ -643,6 +761,19 @@ public static class HrotForms
                 Remove = (w, it) => Hrot.Common.Orders.EmbarkOrders.Disembark(w, it.Item),
                 AddLabel = "Put aboard...",
                 Add = PutAboard,
+            },
+            // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
+            //   and the chosen type goes to the ONE DeviceEquip.Equip (its first free station that takes it). Shown only for a host with a device station.
+            new FormList
+            {
+                Label = "Device stations", RowLabels = StationNumberWords,
+                Has = HasDeviceStations,
+                Fill = FillMounted,
+                Footer = MountedFooter,
+                RemoveLabel = "Take away",
+                Remove = TakeAwayDevice,
+                AddLabel = "Mount device...", TypeGroup = DevicesGroup, TypeTitle = "Mount a device", TypeAction = "Mount",
+                AddType = (w, host, type) => Hrot.Common.EntityCreation.DeviceEquip.Equip(w, host, type),
             },
         },
     };

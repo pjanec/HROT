@@ -201,11 +201,21 @@ namespace Fdp.Core
         private QueryCandidateIndex? _candidateIndex;
         private int _queryIndexDepth;
         private bool _candidatesBuiltInScope;   // at most ONE build per scope: a live enumerator's array is never rewritten under it
+        private int _queryIndexThread;   // ⭐ CE-5050 — the thread that opened the outermost scope: the only one that may BUILD the index
+        private long _candidateBuildsAborted;
 
         /// <summary>⭐ <c>CE-2418</c> — while the returned scope lives, a query on THIS repository walks only the entities of its rarest included
         /// type (a candidate index built from the masks in one pass, voided by any structural change) instead of every entity. For a burst of
         /// queries on one thread (the egress pass). Nests; dispose it.</summary>
-        public QueryIndexScopeHandle QueryIndexScope() { _queryIndexDepth++; return new QueryIndexScopeHandle(this); }
+        public QueryIndexScopeHandle QueryIndexScope()
+        {
+            if (_queryIndexDepth++ == 0) _queryIndexThread = Environment.CurrentManagedThreadId;   // ⭐ CE-5050 — the scope's owner
+            return new QueryIndexScopeHandle(this);
+        }
+
+        /// <summary>⭐ CE-5050 — how many candidate-index builds were abandoned because a mask changed under them (another thread wrote this repository
+        /// mid-build); each fell back to the full walk. 0 in a healthy run.</summary>
+        public long CandidateBuildsAborted => Interlocked.Read(ref _candidateBuildsAborted);
 
         /// <summary>
         /// ⭐ CE-3427 N-1 — inside a <see cref="QueryIndexScope"/>: builds the candidate index NOW, so the scope's queries may run on several
@@ -244,10 +254,26 @@ namespace Fdp.Core
             {
                 // a structural change inside the scope: walk everything for the rest of it (an enumerator may still hold the array)
                 if (_candidatesBuiltInScope) return false;
-                index.Build(this);
+                // ⭐⭐ CE-5050 — ONLY the scope's owner builds. 📐 The scope is the REPOSITORY's (a depth counter), so a query on ANY thread inside it
+                //   used to build this one shared index — a debug-API read on the HTTP thread during the egress's scope rebuilt it under the egress
+                //   (two builds clearing each other's counts ⇒ IndexOutOfRangeException in Build, the process dead). Another thread walks every
+                //   entity instead; it may still READ an index the owner built fresh in this scope (CE-3427 N-1's parallel scan, after PrepareQueryIndex).
+                if (Environment.CurrentManagedThreadId != _queryIndexThread) return false;
+                if (!index.Build(this)) { ReportAbortedBuild(); return false; }
                 _candidatesBuiltInScope = true;
             }
+            else if (Environment.CurrentManagedThreadId != _queryIndexThread && !_candidatesBuiltInScope) return false;   // ⭐ CE-5050 — fresh, but not this scope's: the owner may rebuild it
             return index.Rarest(include, out entities, out from, out count);
+        }
+
+        /// <summary>⭐ CE-5050 — counts an abandoned build and warns (the first five, then at powers of two: loud, never a flood). Its own non-inlined method: the
+        /// cold, logging path stays out of the hot <see cref="TryQueryCandidates"/>.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void ReportAbortedBuild()
+        {
+            long n = Interlocked.Increment(ref _candidateBuildsAborted);
+            if (n <= 5 || (n & (n - 1)) == 0)
+                Logging.FdpLog<EntityRepository>.Warn("[CE-5050] the query-candidate index was abandoned mid-build ({0} so far): a component mask changed while it was built — another thread wrote this repository during the scan. The queries walk every entity instead.", n);
         }
 
         /// <summary>

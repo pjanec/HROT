@@ -46,7 +46,7 @@ public static class PlayerHudLayer
         if ((training || game || wantBoard || wantPopups || wantCoach) && w.IsComponentTypeRegistered<ObjectiveStatus>())
         {
             var entries = RulesReader.Read(w, includeAuthored: false);
-            if (training) t = TrainingHud.Build(entries, view, now, e => MissionSummaryModel.SideOfRule(w, e));
+            if (training) t = TrainingHud.Build(entries, view, now, e => MissionSummaryModel.SideOfRule(w, e), e => IndicatorMarks.Of(w).For(w, e.Entity));   // ⭐ CE-4754 — the indicator bars
             if (game) g = GameHud.Build(entries, view, now, w.HasComponent<SimTransform>(unit) ? new Vector2(w.GetComponentRO<SimTransform>(unit).Position.X, w.GetComponentRO<SimTransform>(unit).Position.Y) : null, e => MissionSummaryModel.SideOfRule(w, e));
             if (wantCoach) coaching = CoachingHint.Build(entries, view, e => LiveLeafOverlay.Read(w, e.Entity));
             if (wantPopups) popups = ScorePopups.In(w).Update(entries, view.UnitNetId, now);
@@ -70,6 +70,7 @@ public static class PlayerHudLayer
         if (f.View.IsNone) return;
         if (f.Game is { } g) DrawBar(g, f.View, size, font, on);
         DrawRightColumn(f, size, font, on);
+        if (f.Training is { } tb && on(HudFeatures.OwnEvaluation)) DrawIndicatorBars(tb, font);   // ⭐ CE-4754
         if (f.Game is { Streak: >= GameHud.StreakShownFrom } s && on(HudFeatures.ScorePopups)) DrawStreak(s.Streak, camera, font);
         DrawPopups(f, camera, font);
         if (f.Board is { IsGame: true } board) DrawBoard(board, size, font);
@@ -146,7 +147,7 @@ public static class PlayerHudLayer
         if (f.Training is { } t)
         {
             if (on(HudFeatures.Objectives) && t.Objectives.Count > 0) y = DrawObjectives(t.Objectives, right, y, font);
-            if (on(HudFeatures.OwnEvaluation) && t.Standards.Count > 0) y = DrawStandards(t, right, y, font);
+            if (on(HudFeatures.OwnEvaluation) && TextRows(t.Standards) > 0) y = DrawStandards(t, right, y, font);
         }
         if (f.Coaching is { Length: > 0 } hint && on(HudFeatures.Coaching))
         {
@@ -199,25 +200,64 @@ public static class PlayerHudLayer
                 Raylib.DrawLineEx(new Vector2(cx - 4, cy - 4), new Vector2(cx + 4, cy + 4), 2.2f, Rgb(0xE5645A));
                 Raylib.DrawLineEx(new Vector2(cx - 4, cy + 4), new Vector2(cx + 4, cy - 4), 2.2f, Rgb(0xE5645A));
                 break;
+            case HudMark.NotObserved: Raylib.DrawLineEx(new Vector2(cx - 5, cy), new Vector2(cx + 5, cy), 2.0f, new Color(140, 146, 155, 255)); break;   // ⭐ CE-4744: a grey dash
             default: Raylib.DrawCircleLines((int)cx, (int)cy, 5f, new Color(170, 176, 185, 255)); break;
         }
     }
 
+    private static int TextRows(IReadOnlyList<StandardLine> lines)
+    {
+        int n = 0;
+        for (int i = 0; i < lines.Count; i++) if (lines[i].Bar is null) n++;
+        return n;
+    }
+
     private static float DrawStandards(TrainingHudModel t, float right, float y, Font? font)
     {
-        var lines = t.Standards;
-        float inner = Math.Max(240f, lines.Max(l => HudText.Measure(font, l.Title, Small) + HudText.Measure(font, l.Text, Small) + 24));
-        float w = inner + Pad * 2, x = right - w, h = Pad * 2 + Row + lines.Count * Row;
+        var lines = t.Standards;   // ⭐ CE-4754 — the rows with a BAR draw top-left (DrawIndicatorBars); the rest stay here as text
+        float inner = 240f;
+        for (int i = 0; i < lines.Count; i++) if (lines[i].Bar is null) inner = MathF.Max(inner, HudText.Measure(font, lines[i].Title, Small) + HudText.Measure(font, lines[i].Text, Small) + 24);
+        float w = inner + Pad * 2, x = right - w, h = Pad * 2 + Row + TextRows(lines) * Row;
         Raylib.DrawRectangleRounded(new Rectangle(x, y, w, h), 0.08f, 6, new Color(8, 10, 12, 150));
         HudText.Draw(font, t.StandardsAreTeams ? "TEAM STANDARDS" : "MY STANDARDS", x + Pad, y + Pad - 2, 13, new Color(160, 166, 175, 255));
         float cy = y + Pad + Row - 2;
-        foreach (var l in lines)
+        for (int i = 0; i < lines.Count; i++)
         {
+            var l = lines[i];
+            if (l.Bar is not null) continue;
             HudText.Draw(font, l.Title, x + Pad, cy + 1, Small, new Color(225, 228, 232, 255));
             HudText.Draw(font, l.Text, x + w - Pad - HudText.Measure(font, l.Text, Small), cy + 1, Small, Rgb(l.Rgb));
             cy += Row;
         }
         return y + h + 6;
+    }
+
+    // ── ⭐ CE-4754 (trainee design §19 T5, §17.4) — the indicator BARS, top-left: ICON · name · a fill toward GOOD in the ramp colour · the value
+
+    /// <summary>The bar column's geometry (the frame rail measures it against the mockup): left edge, row width, row height, the gap, where the bar starts / ends.</summary>
+    public const float BarsLeft = 14f, BarRowW = 300f, BarRowH = 26f, BarGap = 4f, BarStart = 150f, BarValueW = 62f, BarIcon = 16f;
+
+    /// <summary>Paints the rows of <paramref name="t"/> that carry a <see cref="StandardLine.Bar"/>, from <see cref="Top"/> down; returns how many. Index loops, no LINQ (hot path).</summary>
+    public static int DrawIndicatorBars(TrainingHudModel t, Font? font)
+    {
+        float y = Top;
+        int n = 0;
+        var lines = t.Standards;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].Bar is not { } b) continue;
+            float x = BarsLeft;
+            Raylib.DrawRectangleRounded(new Rectangle(x, y, BarRowW, BarRowH), 0.15f, 4, new Color(11, 11, 14, 200));
+            HudText.DrawIcon(b.Glyph, x + 6, y + (BarRowH - BarIcon) / 2f, BarIcon, Rgb(b.IconRgb));
+            HudText.Draw(font, lines[i].Title, x + 28, y + 4, Small, new Color(235, 238, 242, 255));
+            float bx = x + BarStart, bw = BarRowW - BarStart - BarValueW;
+            Raylib.DrawRectangle((int)bx, (int)(y + 6), (int)bw, (int)(BarRowH - 12), new Color(38, 38, 46, 255));
+            Raylib.DrawRectangle((int)bx, (int)(y + 6), (int)(bw * b.Fill), (int)(BarRowH - 12), Rgb(b.BarRgb));
+            HudText.Draw(font, b.ValueText, x + BarRowW - 6 - HudText.Measure(font, b.ValueText, Small), y + 4, Small, new Color(235, 238, 242, 255));
+            y += BarRowH + BarGap;
+            n++;
+        }
+        return n;
     }
 
     // ── the streak and the bounty

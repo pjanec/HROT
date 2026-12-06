@@ -20,6 +20,7 @@ namespace Hrot.Editor.DebugApi
         {
             "/panels", "/director", "/film", "/map", "/view", "/editor", "/documents", "/perspective", "/perspectives", "/audio", "/annotations",
             "/selection",   // ⭐ R-4211 — the selection is the UI's own (A), written by the interaction block
+            "/ui",          // ⭐ CE-1994 (R-1) — simulated user input: the window's input frame, the station's HUD, ImGui — all the UI thread's
         };
 
         /// <summary>Is <paramref name="template"/> a UI-side route?</summary>

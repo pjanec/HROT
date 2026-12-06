@@ -1,0 +1,167 @@
+{
+  "$doc": "tr-device-linked-pair: live; no golden. CE-4737 LK-1 / LK-2: the check-in declares RF-V01 and B-V01 linked; SEND hands the ranged point to the binoculars (as dv-linked-target, through a check-in).",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "RF-V01",
+            "B-V01"
+          ],
+          "links": [
+            [
+              "RF-V01",
+              "B-V01"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 3,
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "aimed",
+      "at": 3.5,
+      "control": {
+        "station": 1,
+        "aim": "Marker 450"
+      }
+    },
+    {
+      "name": "ranged",
+      "at": 5,
+      "control": {
+        "station": 1,
+        "press": "RANGE"
+      }
+    },
+    {
+      "name": "sent",
+      "at": 7,
+      "control": {
+        "station": 1,
+        "press": "SEND"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the rangefinder measured the marker",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RangefinderState",
+      "field": "LastRange",
+      "op": ">=",
+      "value": 447.0,
+      "after": "ranged",
+      "also": [
+        {
+          "path": "LastRange",
+          "op": "<=",
+          "value": 450.5
+        }
+      ]
+    },
+    {
+      "name": "before SEND the binoculars hold no target",
+      "on": "field",
+      "who": "trainee:ci/device:2",
+      "memory": "BinocularsState",
+      "field": "HasTarget",
+      "op": "==",
+      "value": 0,
+      "after": "ranged",
+      "before": "sent"
+    },
+    {
+      "name": "SEND hands the target to the linked binoculars",
+      "on": "field",
+      "who": "trainee:ci/device:2",
+      "memory": "BinocularsState",
+      "field": "HasTarget",
+      "op": "==",
+      "value": 1,
+      "after": "sent",
+      "also": [
+        {
+          "path": "Target.Point.X",
+          "op": ">=",
+          "value": -133.8
+        },
+        {
+          "path": "Target.Point.X",
+          "op": "<=",
+          "value": -129.8
+        },
+        {
+          "path": "Target.Point.Y",
+          "op": ">=",
+          "value": 16.2
+        },
+        {
+          "path": "Target.Point.Y",
+          "op": "<=",
+          "value": 20.2
+        },
+        {
+          "path": "Target.Range",
+          "op": ">=",
+          "value": 447.0
+        },
+        {
+          "path": "Target.Range",
+          "op": "<=",
+          "value": 450.5
+        },
+        {
+          "path": "Target.FromType",
+          "op": "==",
+          "value": 640
+        }
+      ]
+    },
+    {
+      "name": "the rangefinder counts one target sent",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RangefinderState",
+      "field": "Sent",
+      "op": "==",
+      "value": 1,
+      "after": "sent"
+    }
+  ]
+}

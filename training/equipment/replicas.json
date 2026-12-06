@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "replicas": [
+    {
+      "id": "B-V01",
+      "name": "Binoculars (virtual)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
+    },
+    {
+      "id": "RF-V01",
+      "name": "Rangefinder (virtual)",
+      "kind": "rangefinder",
+      "deviceType": 640,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
+    },
+    {
+      "id": "B-V02",
+      "name": "Binoculars 2 (virtual, preset 10x)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": {
+        "zoom": 10
+      }
+    },
+    {
+      "id": "B-V03",
+      "name": "Binoculars 3 (virtual, preset 10x)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": {
+        "zoom": 10
+      }
+    },
+    {
+      "id": "B-X01",
+      "name": "Binoculars (virtual, OUT OF SERVICE)",
+      "kind": "binoculars",
+      "deviceType": 641,
+      "active": false,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
+    },
+    {
+      "id": "R-V01",
+      "name": "Rifle (virtual)",
+      "kind": "rifle",
+      "deviceType": 649,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null,
+      "weapon": 625
+    },
+    {
+      "id": "R-V02",
+      "name": "Pistol (virtual)",
+      "kind": "pistol",
+      "deviceType": 649,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null,
+      "weapon": 626
+    },
+    {
+      "id": "R-V03",
+      "name": "Rifle 2 (virtual)",
+      "kind": "rifle",
+      "deviceType": 649,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null,
+      "weapon": 625
+    },
+    {
+      "id": "RF-H01",
+      "name": "Rangefinder (hardware, dev bench)",
+      "kind": "rangefinder",
+      "deviceType": 640,
+      "active": true,
+      "tracker": {
+        "id": "T-RF01",
+        "hub": "vive-lighthouse"
+      },
+      "calibration": null,
+      "driver": {
+        "type": "replica-usb-hid"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
+    },
+    {
+      "id": "DS-V01",
+      "name": "Drone ground station (virtual)",
+      "kind": "droneStation",
+      "deviceType": 642,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": null
+    },
+    {
+      "id": "HR-V01",
+      "name": "Heart-rate belt (fake: from the wearer's speed and stress)",
+      "kind": "heartrate",
+      "deviceType": 651,
+      "active": true,
+      "tracker": null,
+      "calibration": null,
+      "driver": {
+        "type": "virtual"
+      },
+      "maintenance": null,
+      "version": 1,
+      "params": {
+        "source": "Fake"
+      }
+    }
+  ]
+}

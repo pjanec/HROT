@@ -1,0 +1,151 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: CE-4739 / CE-4776 (DESIGN_Training_Data_And_Rules \u00a743 OS-4 / OS-5, DESIGN_Training_Feature_Scenarios tr-run-ids) \u2014 the ID TABLE on the episode path. One trainee at a site, ONE course started at 6 s and stopped at 12 s. Judge: (1) the attempt's run id is epi-<episode id> (never scn-); (2) its run key is <run id>@<host role> (the editor's role: editor); (3) its recording ref is an episode window (the host run's file, a start and an end in sim seconds) \u2014 not a whole-run ref. Fail: a scn- id on an episode attempt, a key without the role, or no window. The scn- id of a scenario run is railed by Flow_RunId_IsTheLoadsExercise. Check: scripts/scenario-regression.sh tr-run-ids",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 120
+    }
+  },
+  "entities": {
+    "f10e0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          100,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          110,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "f10e0000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 90
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

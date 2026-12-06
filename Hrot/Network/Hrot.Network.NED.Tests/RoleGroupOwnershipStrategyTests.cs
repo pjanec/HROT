@@ -59,7 +59,16 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtUnitSlotTable),     // ⭐ CE-8001 — its slot table
         D(EDescriptorType.dtUnitHoldings),    // ⭐ CE-8001 — its holdings
         D(EDescriptorType.dtAirCombatSteer),    // ⭐ CE-10000 (AC-2) — a fighter's order (its brain)
-        D(EDescriptorType.dtAirArena) };        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
+        D(EDescriptorType.dtAirArena),
+        // ⭐ pinned by behaviors at CE-2505 (cross-lane: this rail had gone stale — production grants these to the brain, measured 2026-12-04):
+        D(EDescriptorType.dtFireState), D(EDescriptorType.dtVehicleOpenings), D(EDescriptorType.dtVehicleLights), D(EDescriptorType.dtBridgeCarried), D(EDescriptorType.dtFireControl),
+        D(EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command (its brain)
+        D(EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
+        D(EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258) — a drone's battery
+        D(EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
+        D(EDescriptorType.dtAirframeCondition),
+        D(EDescriptorType.dtMalfunctionReactions),   // ⭐ CE-2510 (262) — the reactions to its malfunctions
+        D(EDescriptorType.dtLaserPointing), D(EDescriptorType.dtDevicePose), D(EDescriptorType.dtPlaceRequest), D(EDescriptorType.dtLethalitySettings) };   // ⭐ CE-6016 (268, devices §3.13h) — the scenario's lethality scales.    // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point. ⭐ CE-3538 (264 / 265) — a device's laser pointing and pose (its brain);   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
     private static readonly long[] Muscle     = { D(EDescriptorType.dtWorldPos), D(EDescriptorType.dtNavigationStatus),
         D(EDescriptorType.dtStanceStatus),    // ⭐ CE-2121 — the body's stance report
         D(EDescriptorType.dtTurretPose),      // ⭐ CE-1049 WL-1b — the turret pose, Muscle-owned
@@ -69,7 +78,10 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtLookState),
         D(EDescriptorType.dtSpawnLevel),   // ⭐ CE-3271 (Q94 D) — the birth level travels with the position
         D(EDescriptorType.dtUnderFire),    // ⭐ CE-1223 — when a man was last under fire, stamped on the Muscle
-        D(EDescriptorType.dtFighterPilotState) };   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
+        D(EDescriptorType.dtFighterPilotState),
+        // ⭐ pinned by behaviors at CE-2505 (cross-lane, the rail was stale — production grants these to the muscle, measured 2026-12-04):
+        D(EDescriptorType.dtHeatSource), D(EDescriptorType.dtGuidedFlight), D(EDescriptorType.dtTargetMechanism),
+        D(EDescriptorType.dtFlightState), D(EDescriptorType.dtLaserSpot) };   // ⭐ CE-3538 (266) — where a device's laser lands (the muscle). ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
     private static readonly long[] Perception = { D(EDescriptorType.dtEqsResult) };
 
     private static RoleGroupOwnershipStrategy Strategy(bool withBrain = true, bool withMuscle = true)
@@ -166,4 +178,72 @@ public sealed class RoleGroupOwnershipStrategyTests
     [Fact]
     public void NoTemplate_GrantsNothing()
         => Assert.Empty(Strategy().GetInitialGrants(new GrantRequest(default, null, Player)));
+
+    /// <summary>
+    /// ⭐ training stations §22.5 <b>M-5</b> (the replica weapon, RW-4 / §22.6 R-6) — the weapon the deploy server makes in a man's batch is owned,
+    /// group by group, by the SAME nodes as the man: <c>DeployProcessorSystem</c>'s spawner publishes every item of the batch with the server's own node
+    /// as owner (<c>GameplayServerPack.SpawnerOf</c>), each entity is then granted by THIS strategy from ITS template, and the pick of a role's node is
+    /// the lowest node id carrying it (CE-4075) — a function of the cluster alone. So the man's brain (his weapon channel, his
+    /// <c>WeaponDispatcherSystem</c> job, which claims the weapons he controls) runs on the node that owns his weapon's <c>WeaponState</c> (a Brain-group
+    /// linked component), and the muscle that aims the weapon is the man's muscle. Two Brain nodes are present so the creator can be a Brain that is
+    /// NOT the pick. Real catalogue templates stand in for the trainee body and the M4A1 (the infantry soldier 2002 and the pick-up rifle 616): the
+    /// groups apply by DESCRIPTOR (a brain tier, kinematics, a combat platform), which the new types keep.
+    /// </summary>
+    [Fact]
+    public void AManAndTheWeaponMadeInHisBatch_ShareTheirBrainNodeAndTheirMuscleNode_WhicheverNodeCreatesThem_M5()
+    {
+        const int Cgf2 = 410;   // a second Brain node whose id is not the lowest
+        var cache = new SimpleClusterStateCache();
+        cache.UpdateNode(new NodeCapability { NodeId = (Fdp.Core.NodeId)(SimHost), Role = NodeRole.MuscleGround | NodeRole.Perception | NodeRole.NavigationSolver });
+        cache.UpdateNode(new NodeCapability { NodeId = (Fdp.Core.NodeId)(Cgf), Role = NodeRole.Brain });
+        cache.UpdateNode(new NodeCapability { NodeId = (Fdp.Core.NodeId)(Cgf2), Role = NodeRole.Brain });
+        var strategy = new RoleGroupOwnershipStrategy(cache, HrotOwnershipGroups.Table, NedOwnershipGroupBinding.GroupDescriptors);
+
+        var tkb = HrotEnvironment.CreateTkb();
+        var man = tkb.GetByType(2002)!;     // the infantry soldier
+        var weapon = tkb.GetByType(616)!;   // the pick-up rifle (a weapon-system type carried in the HANDS station)
+        long brainDescriptor = NedOwnershipGroupBinding.GroupDescriptors[NodeRole.Brain][0];
+        long worldPos = D(EDescriptorType.dtWorldPos);
+
+        static int NodeOf(System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.NetworkSpawning.Events.DescriptorGrant> grants, long descriptor, int creator)
+        {
+            foreach (var g in grants) if (g.DescriptorTypeId == descriptor) return (int)g.NodeId;
+            return creator;   // G-5: not granted ⇒ the creator keeps it
+        }
+
+        foreach (int creator in new[] { Cgf, Cgf2, SimHost })
+        {
+            var manGrants = strategy.GetInitialGrants(new GrantRequest(default, man, creator));
+            var weaponGrants = strategy.GetInitialGrants(new GrantRequest(default, weapon, creator));
+            // the whole Brain group, descriptor by descriptor: one node, and the same one for the man and his weapon
+            foreach (long d in NedOwnershipGroupBinding.GroupDescriptors[NodeRole.Brain])
+                Assert.Equal(NodeOf(manGrants, d, creator), NodeOf(weaponGrants, d, creator));
+            Assert.Equal(Cgf, NodeOf(weaponGrants, brainDescriptor, creator));   // not vacuous: the weapon IS in the group, on the lowest Brain id
+            Assert.Equal(SimHost, NodeOf(weaponGrants, worldPos, creator));      // and its Muscle group (kinematics: WeaponSystemDto, WS-4) is the man's
+            Assert.Equal(SimHost, NodeOf(manGrants, worldPos, creator));
+        }
+    }
+
+    /// <summary>
+    /// ⭐ CE-3538 (devices §3.8 LS-14, R7-8: "LaserSpot a muscle-owned group by a device descriptor") — a DEVICE (here the laser rangefinder) gets the Muscle group:
+    /// its <c>dtLaserSpot</c> goes to the muscle node, which traces the beam (LaserSpotSystem) and writes the spot ON the device. ⛔ Before, a device carried no grant at all
+    /// (measured on the split: no ownership map on the device), so its creator — the brain — owned the spot the muscle wrote, and the spot never left the muscle.
+    /// Its pointing and pose (the Brain group) stay where the device's logic runs: the creator (no brain template ⇒ G-5, not granted).
+    /// </summary>
+    [Fact]
+    public void CE3538_ADevice_GetsTheMuscleGroup_ItsLaserSpotGoesToTheMuscle_ItsPointingStaysWithTheBrain()
+    {
+        var strategy = Strategy();
+        var device = HrotEnvironment.CreateTkb().GetByType(TkbEntityTypes.Device_LaserRangefinder)!;
+        Assert.NotNull(device.GetDescriptor<DeviceDefDto>());
+        var grants = strategy.GetInitialGrants(new GrantRequest(default, device, Cgf));
+        static int NodeOf(System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.NetworkSpawning.Events.DescriptorGrant> g, long d, int creator)
+        {
+            foreach (var x in g) if (x.DescriptorTypeId == d) return (int)x.NodeId;
+            return creator;
+        }
+        Assert.Equal(SimHost, NodeOf(grants, D(EDescriptorType.dtLaserSpot), Cgf));
+        Assert.Equal(Cgf, NodeOf(grants, D(EDescriptorType.dtLaserPointing), Cgf));
+        Assert.Equal(Cgf, NodeOf(grants, D(EDescriptorType.dtDevicePose), Cgf));
+    }
 }

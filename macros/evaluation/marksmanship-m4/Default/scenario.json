@@ -1,0 +1,136 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-4 Field fire (CH-2): Hits (the records on a face), Rounds fired (target 6) and the mean Reaction; scored on the hits (target 6), practice (no verdict is the point: the indicators are).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "hits",
+          "objective": "@Hits",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 6,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "rounds",
+          "objective": "@Rounds",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "rounds",
+          "good": 6,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "reaction",
+          "objective": "@Reaction",
+          "skill": "marksmanship.speed",
+          "icon": "stopwatch",
+          "unit": "s",
+          "good": 2,
+          "bad": 5,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4c60000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}, \"passScore\": 0.01}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Hits"
+      },
+      "Behavior": {
+        "Name": "Hits",
+        "Params": "{\"common\": {\"title\": \"Hits\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000001\", \"scored\": true}, \"target\": 6}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Rounds",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Rounds"
+      },
+      "Behavior": {
+        "Name": "RoundsFired",
+        "Params": "{\"common\": {\"title\": \"Rounds\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 6}",
+        "Origin": "Superior"
+      }
+    },
+    "f4c60000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Reaction",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Reaction"
+      },
+      "Behavior": {
+        "Name": "ReactionTime",
+        "Params": "{\"common\": {\"title\": \"Reaction\", \"subject\": \"^subject\", \"parent\": \"f4c60000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 2}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

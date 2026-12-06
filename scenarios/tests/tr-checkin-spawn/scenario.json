@@ -1,0 +1,125 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: training stations CE-4732 / CE-4734 (DESIGN_Training_Feature_Scenarios \u00a74.2 tr-checkin-spawn). The instructor checks the dev trainee (DEV-001) in at the dev station desk-01, bound to scripted station 1, with the virtual binoculars replica B-V01; the station's flow sends the trainee's deploy through the ONE deploy client and the deploy server authenticates the check-in, spawns his man at the role's point @Start (100, 100) stamped TraineeOf, and makes the binoculars in his kit with ReplicaOf. Judge: (1) the check-in is accepted; (2) his man stands on @Start (within 1 m); (3) his man's TraineeOf names the dev trainee and the check-in. (4) the binoculars made with him (trainee:ci/device:1) are bound to the replica B-V01 (ReplicaOf). Fail: a refusal, no man for the check-in, a man elsewhere, an unstamped man, or no bound device. Check: scripts/scenario-regression.sh tr-checkin-spawn",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 60
+    }
+  },
+  "entities": {
+    "f10b0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 4
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          100,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f10b0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "The end",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "The end"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 25
+          },
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "time"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

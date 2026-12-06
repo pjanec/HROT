@@ -242,7 +242,11 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         double yaw = Math.Atan2(ay - y, ax - x);
         var rot = SimMath.FromYaw((float)yaw);
         var at = new Vector3((float)x, (float)y, (float)c.Z);
-        string heading = string.Create(CultureInfo.InvariantCulture, $"{{\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###}}}");
+        // ⭐ Player Join D-9 (user, 2026-12-02: "would be nice if these became possessable after the conversion; same for the drivers") — the car and its
+        //   driver are PLAYABLE, on the Neutral side civilians carry. Through the creation ATTRIBUTES (Playable.Side / SlotName are BrainLocal attributes,
+        //   applied on the creating brain): ⛔ never InitialComponents — the forwarded request keeps only a whitelist, and Playable never rides NED (R-4102).
+        string heading = string.Create(CultureInfo.InvariantCulture,
+            $"{{\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###},{PlayableJson("Car " + netId)}}}");
         world.Bus.PublishManaged(new EntityCreationRequest
         {
             RequestId = Guid.NewGuid(),
@@ -264,14 +268,17 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
             InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
             IsTransient = true,
             InitialComponents = new List<object> { new SimTransform { Position = door, Rotation = rot } },
-            InitialAttributesJson = FrightJson(yaw, c.FrightFrom),
+            InitialAttributesJson = FrightJson(yaw, c.FrightFrom, "Driver " + netId),
         });
     }
 
     /// <summary>The fright the civilian is born with (CE-4024) and his heading, as creation attributes (compass degrees for the heading).</summary>
-    public static string FrightJson(double yawRad, Vector3 from)
+    public static string FrightJson(double yawRad, Vector3 from, string? playableSlot = null)
         => string.Create(CultureInfo.InvariantCulture,
-            $"{{\"Heading\":{90.0 - yawRad * 180.0 / Math.PI:0.###},\"Fear\":1,\"FrightFrom\":{{\"X\":{from.X:0.###},\"Y\":{from.Y:0.###},\"Z\":{from.Z:0.###}}}}}");
+            $"{{\"Heading\":{90.0 - yawRad * 180.0 / Math.PI:0.###},\"Fear\":1,\"FrightFrom\":{{\"X\":{from.X:0.###},\"Y\":{from.Y:0.###},\"Z\":{from.Z:0.###}}}{(playableSlot is null ? "" : "," + PlayableJson(playableSlot))}}}");
+
+    /// <summary>⭐ The <c>Playable</c> creation attributes of a given-up car or its driver (Player Join D-9): the Neutral side, the slot name (≤ 31 B).</summary>
+    public static string PlayableJson(string slot) => "\"Playable\":{\"Side\":\"FORCE_NEUTRAL\",\"SlotName\":\"" + slot + "\"}";
 
     /// <summary>⭐ K5 — the civilian type for a pedestrian (SUMO's carry no age or sex): four in ten men, four in ten women, one child, one
     /// elderly, by the id — the same on every node.</summary>

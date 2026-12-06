@@ -1,0 +1,162 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='960' viewBox='0 0 1400 960'>
+<rect x='0' y='0' width='1400' height='960' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Training stations — the DRIVER CONTROLS HUD  (CE-4748, DESIGN_Training_Stations_And_Equipment §21)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · the scene is illustrative · the chips are CLICKABLE (D-122) and carry their hotkey (D-124).</text>
+<text x='30' y='96' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>22 · driving in D, engine on, lights on — throttle 60 %, steering a little left</text>
+<rect x='30' y='110' width='640' height='180.0' fill='#8FA9BE'/>
+<rect x='30' y='290.0' width='640' height='180.0' fill='#6B7F55'/>
+<polygon points='332.0,290.0 368.0,290.0 540.0,470 160.0,470' fill='#77746C'/>
+<rect x='30' y='110' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='662' y='464' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>the view (illustrative — context)</text>
+<text x='70' y='160' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>DRIVER CONTROLS</text>
+<text x='70' y='180' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ENGINE</text>
+<text x='130' y='180' fill='#5BD06A' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ON</text>
+<text x='70' y='199' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LIGHTS</text>
+<text x='130' y='199' fill='#FFD700' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ON</text>
+<text x='630' y='160' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SPEED</text>
+<text x='630' y='188' fill='#FFD700' font-size='24' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>42 km/h</text>
+<text x='70' y='342' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>THROTTLE</text>
+<rect x='70' y='348' width='150' height='8' fill='#000000' rx='0' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<rect x='71' y='349' width='88.8' height='6' fill='#5BD06A' rx='0' opacity='1'/>
+<text x='70' y='366' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>BRAKE</text>
+<rect x='70' y='372' width='150' height='8' fill='#000000' rx='0' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='70' y='400' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>GEAR</text>
+<rect x='70' y='406' width='24' height='22' fill='#FFD700' rx='3' stroke='#FFD700' stroke-width='1' opacity='1'/>
+<text x='82' y='422' fill='#000000' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>D</text>
+<rect x='98' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='110' y='422' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>R</text>
+<rect x='126' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='138' y='422' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>N</text>
+<rect x='154' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='166' y='422' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>1</text>
+<rect x='182' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='194' y='422' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>2</text>
+<rect x='210' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='222' y='422' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>3</text>
+<line x1='270.0' y1='446' x2='430.0' y2='446' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='350.0' y1='441' x2='350.0' y2='451' stroke='#FFFFFF' stroke-width='1.4'/>
+<rect x='326.0' y='450' width='8' height='7' fill='#FFD700' rx='0' stroke='#000000' stroke-width='1' opacity='1'/>
+<rect x='571.6' y='406' width='64.4' height='22' fill='#1F1F27' rx='4' stroke='#8A8A96' stroke-width='1' opacity='1'/>
+<text x='578.6' y='421' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>HORN</text>
+<rect x='616.0' y='410' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='623.0' y='421' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>H</text>
+<rect x='486.0' y='406' width='79.6' height='22' fill='#2C5D8F' rx='4' opacity='1'/>
+<text x='493.0' y='421' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LIGHTS</text>
+<rect x='545.6' y='410' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='552.6' y='421' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>L</text>
+<rect x='400.4' y='406' width='79.6' height='22' fill='#2C5D8F' rx='4' opacity='1'/>
+<text x='407.4' y='421' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ENGINE</text>
+<rect x='460.0' y='410' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='467.0' y='421' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>I</text>
+<text x='730' y='96' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>23 · engine off — the throttle and the gear strip greyed, 0 km/h</text>
+<rect x='730' y='110' width='640' height='180.0' fill='#8FA9BE'/>
+<rect x='730' y='290.0' width='640' height='180.0' fill='#6B7F55'/>
+<polygon points='1032.0,290.0 1068.0,290.0 1240.0,470 860.0,470' fill='#77746C'/>
+<rect x='730' y='110' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='1362' y='464' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>the view (illustrative — context)</text>
+<text x='770' y='160' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>DRIVER CONTROLS</text>
+<text x='770' y='180' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ENGINE</text>
+<text x='830' y='180' fill='#8A8A96' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>OFF</text>
+<text x='770' y='199' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LIGHTS</text>
+<text x='830' y='199' fill='#8A8A96' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>OFF</text>
+<text x='1330' y='160' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SPEED</text>
+<text x='1330' y='188' fill='#FFD700' font-size='24' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>0 km/h</text>
+<text x='770' y='342' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>THROTTLE</text>
+<rect x='770' y='348' width='150' height='8' fill='#000000' rx='0' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='770' y='366' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>BRAKE</text>
+<rect x='770' y='372' width='150' height='8' fill='#000000' rx='0' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='770' y='400' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>GEAR</text>
+<rect x='770' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='782' y='422' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>D</text>
+<rect x='798' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='810' y='422' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>R</text>
+<rect x='826' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='838' y='422' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>N</text>
+<rect x='854' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='866' y='422' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>1</text>
+<rect x='882' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='894' y='422' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>2</text>
+<rect x='910' y='406' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='922' y='422' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>3</text>
+<line x1='970.0' y1='446' x2='1130.0' y2='446' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1050.0' y1='441' x2='1050.0' y2='451' stroke='#FFFFFF' stroke-width='1.4'/>
+<rect x='1046.0' y='450' width='8' height='7' fill='#FFD700' rx='0' stroke='#000000' stroke-width='1' opacity='1'/>
+<rect x='1271.6' y='406' width='64.4' height='22' fill='#1F1F27' rx='4' stroke='#8A8A96' stroke-width='1' opacity='1'/>
+<text x='1278.6' y='421' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>HORN</text>
+<rect x='1316.0' y='410' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1323.0' y='421' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>H</text>
+<rect x='1186.0' y='406' width='79.6' height='22' fill='#1F1F27' rx='4' stroke='#8A8A96' stroke-width='1' opacity='1'/>
+<text x='1193.0' y='421' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LIGHTS</text>
+<rect x='1245.6' y='410' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1252.6' y='421' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>L</text>
+<rect x='1100.4' y='406' width='79.6' height='22' fill='#1F1F27' rx='4' stroke='#8A8A96' stroke-width='1' opacity='1'/>
+<text x='1107.4' y='421' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ENGINE</text>
+<rect x='1160.0' y='410' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1167.0' y='421' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>I</text>
+<text x='30' y='546' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>24 · reversing: gear R, braking 80 %, the horn held</text>
+<rect x='30' y='560' width='640' height='180.0' fill='#8FA9BE'/>
+<rect x='30' y='740.0' width='640' height='180.0' fill='#6B7F55'/>
+<polygon points='332.0,740.0 368.0,740.0 540.0,920 160.0,920' fill='#77746C'/>
+<rect x='30' y='560' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='662' y='914' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>the view (illustrative — context)</text>
+<text x='70' y='610' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>DRIVER CONTROLS</text>
+<text x='70' y='630' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ENGINE</text>
+<text x='130' y='630' fill='#5BD06A' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ON</text>
+<text x='70' y='649' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LIGHTS</text>
+<text x='130' y='649' fill='#8A8A96' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>OFF</text>
+<text x='630' y='610' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SPEED</text>
+<text x='630' y='638' fill='#FFD700' font-size='24' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>6 km/h</text>
+<text x='70' y='792' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>THROTTLE</text>
+<rect x='70' y='798' width='150' height='8' fill='#000000' rx='0' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='70' y='816' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>BRAKE</text>
+<rect x='70' y='822' width='150' height='8' fill='#000000' rx='0' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<rect x='71' y='823' width='118.4' height='6' fill='#FF3B30' rx='0' opacity='1'/>
+<text x='70' y='850' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>GEAR</text>
+<rect x='70' y='856' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='82' y='872' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>D</text>
+<rect x='98' y='856' width='24' height='22' fill='#FFD700' rx='3' stroke='#FFD700' stroke-width='1' opacity='1'/>
+<text x='110' y='872' fill='#000000' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>R</text>
+<rect x='126' y='856' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='138' y='872' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>N</text>
+<rect x='154' y='856' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='166' y='872' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>1</text>
+<rect x='182' y='856' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='194' y='872' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>2</text>
+<rect x='210' y='856' width='24' height='22' fill='#000000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='222' y='872' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>3</text>
+<line x1='270.0' y1='896' x2='430.0' y2='896' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='350.0' y1='891' x2='350.0' y2='901' stroke='#FFFFFF' stroke-width='1.4'/>
+<rect x='378.0' y='900' width='8' height='7' fill='#FFD700' rx='0' stroke='#000000' stroke-width='1' opacity='1'/>
+<rect x='571.6' y='856' width='64.4' height='22' fill='#2C5D8F' rx='4' opacity='1'/>
+<text x='578.6' y='871' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>HORN</text>
+<rect x='616.0' y='860' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='623.0' y='871' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>H</text>
+<rect x='486.0' y='856' width='79.6' height='22' fill='#1F1F27' rx='4' stroke='#8A8A96' stroke-width='1' opacity='1'/>
+<text x='493.0' y='871' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LIGHTS</text>
+<rect x='545.6' y='860' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='552.6' y='871' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>L</text>
+<rect x='400.4' y='856' width='79.6' height='22' fill='#2C5D8F' rx='4' opacity='1'/>
+<text x='407.4' y='871' fill='#FFFFFF' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ENGINE</text>
+<rect x='460.0' y='860' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='467.0' y='871' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>I</text>
+<text x='730' y='580' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SPECIFIED (mockup px, a 640 × 360 frame):</text>
+<text x='730' y='594' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  status: 'DRIVER CONTROLS' (40, 50) bold 12 #C8C8D0;</text>
+<text x='730' y='608' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    ENGINE (40, 70) ON green / OFF grey at x 100;</text>
+<text x='730' y='622' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    LIGHTS (40, 89) ON gold / OFF grey at x 100</text>
+<text x='730' y='636' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  SPEED: label and '&lt;n> km/h' bold 24 gold, right-aligned</text>
+<text x='730' y='650' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    at x 600, y 50 / 78 — the host vehicle's ground speed</text>
+<text x='730' y='664' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  THROTTLE bar (40, 238) 150 × 8, green share = Throttle (≥ 0)</text>
+<text x='730' y='678' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  BRAKE bar (40, 262), red share = Brake</text>
+<text x='730' y='692' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  GEAR: six boxes 24 × 22 from (40, 296), 28 apart, D R N 1 2 3,</text>
+<text x='730' y='706' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    the current one gold with a black letter</text>
+<text x='730' y='720' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  STEER: a 160-px track centred at y 336, a gold 8 × 7 square</text>
+<text x='730' y='734' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    at −Steer × 80 (+ left ⇒ left of centre), below the track</text>
+<text x='730' y='748' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  chips ENGINE · LIGHTS · HORN through HudPanel, right-aligned</text>
+<text x='730' y='762' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    at x 606, y 296 (the designator's row): lit = on / held</text>
+<text x='730' y='776' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  engine off ⇒ the throttle bar and the gear strip grey</text>
+<text x='730' y='790' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'></text>
+<text x='730' y='804' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: the whole layout (§21 named this HUD; its content is</text>
+<text x='730' y='818' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  this sheet's). Reads DriveControl on the device and the host</text>
+<text x='730' y='832' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  vehicle's SimVelocity; writes nothing. One projector on the</text>
+<text x='730' y='846' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  BRAIN, keyed by the device type (DeviceHuds.IsVisible).</text>
+</svg>

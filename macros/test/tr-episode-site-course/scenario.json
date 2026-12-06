@@ -1,0 +1,65 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the smallest SITE COURSE (CE-4776, DESIGN_Training_Data_And_Rules \u00a743 OS-2/OS-3): ONE 'Members' MemberEvaluation (members: site) over macros/test/tr-flow-eval - it inserts the evaluation for every trainee standing at the SITE the course was started at (the episode tag's site), laid out at him. Judge: started as an episode at a site with one trainee it makes one member instance of his; its root is Achieved at once; a stop closes the course and every member instance, then removes them.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "navigation",
+      "level": 1,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "f10d0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

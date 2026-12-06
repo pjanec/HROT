@@ -12,6 +12,7 @@ related-designs:
   - ../hill-attack/DESIGN.md — owns the CE-466 combat-death rule (CombatLife.IsAlive) that §5.1a's first guard reuses.
   - ../../DESIGN_Node_Roles_And_Policies.md — OWNS R-3015 (one translator set on every node; an event ingress drops its own samples), §3.5 — §6.4a is that rule applied to the hit pair.
   - ../../DESIGN_Civilians_And_Crowd_Control.md — OWNS the blow (§5i) and the gas cloud whose hits §6.4a carries off a CGF brain.
+  - ../training/DESIGN_Marksmanship_Training.md — §26 OWNS the training-logic placement (CE-3533): course, shot records and figure rows on the brain; principle 6 here states the rule for every split.
   - ../../DESIGN_Decision_Layer.md — owns the ROE (R-200, §4.4) and RecentSenses (§4.3) that §5.1a's ROE guard enforces.
 -->
 # BS-1 Design: Brain / Muscle Node Separation
@@ -169,6 +170,16 @@ Brain                    DDS                     Muscle
 5. **NavigationIntent as the single locomotion command.** All Brain-tier locomotion executors must
    write `NavigationIntent` (not `NavState`). The existing `NavigationIntentBridgeSystem` on the
    Muscle translates this intent into `NavState`.
+
+6. ⭐⭐⭐ **Training logic is on the BRAIN, never on the Muscle** *(user, `2026-12-04`, CE-3533)*. 🔒 *"the training logic moves
+   to CGF — for sure yes, it should have never leaked to muscle node / does not matter how big blast radius it has, it is
+   plain wrong so it needs to be fixed"* · *"SimHost is 'dumb' muscle, it just fires in given direction."*
+   The course, the shot records, the engagement figure rows and every measure judged from them (`CourseSystem`,
+   `AimedShotSystem`, `EngagementFigureSystem` — composed in `CgfLogicPack`) run on the Brain. The Muscle reports only what
+   PHYSICALLY happened — the fire, the strike, the target's rise and fall — and echoes the shot's identity it was asked for
+   (`RequestId` / `BurstIndex`). ⛔ Never a measured or training value on a generic fire/strike message (steadiness, stance,
+   a trainee link), and ⛔ no `TraineeOf` reader on the Muscle. 📄 The placement and its as-built:
+   [`DESIGN_Marksmanship_Training.md` §26](../training/DESIGN_Marksmanship_Training.md).
 
 ---
 

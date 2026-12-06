@@ -1,0 +1,146 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Drone measures DT-2 (CE-2512, DESIGN_Drone_Operator_Training §9 DR-8). The dv-drone-fly start in calm air; once it hovers over its launch point the trainee presses LAND and it comes down where it is - 3 m from the landing pad (a 1 m circle 3 m east of the launch point). A LandingAccuracy measure whose subject is the MAN reaches his drone through the station. Judge: (1) it lands (FlightState.Airborne 0 after LAND); (2) the measure reads 3 m +- 0.5 at the end; (3) before the landing it reads 0 - standing on its feet at the start is no landing. Fail: it counts the start, or the distance is wrong. Check: scripts/scenario-regression.sh dt-landing-accuracy"
+  },
+  "entities": {
+    "d5e10030-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -300,
+          -400,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 642
+      },
+      "EntityInfo": {
+        "Name": "Drone station",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10030-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "ControlledEntities": {
+        "Entity0": "d5e10030-0000-4000-8000-000000000002"
+      }
+    },
+    "d5e10030-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -300,
+          -400,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Operator",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10030-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e10030-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -296,
+          -400,
+          0.08
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "Health": {
+        "Current": 10,
+        "Max": 10
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Drone",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "RemotePilot",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10030-0000-4000-8000-000000000030": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Landing accuracy",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "LandingAccuracy",
+        "Params": {
+          "common": {
+            "title": "Landing accuracy",
+            "subject": "d5e10030-0000-4000-8000-000000000001"
+          },
+          "pad": {
+            "circle": {
+              "center": [
+                -293,
+                -400,
+                0
+              ],
+              "radius": 1
+            }
+          }
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

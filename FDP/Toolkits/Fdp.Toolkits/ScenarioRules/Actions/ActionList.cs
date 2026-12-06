@@ -22,7 +22,7 @@ namespace Fdp.Toolkit.ScenarioRules.Actions
     public sealed class ActionStep : Fdp.Toolkit.Scenario.BindableNode
     {
         [System.Text.Json.Serialization.JsonPropertyName("act")] public string Act { get; init; } = "";
-        [System.Text.Json.Serialization.JsonPropertyName("args")] public JsonObject? Args { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("args")] [Fdp.Toolkit.Replication.ArgsTypedBy(typeof(ActionStepArgsType))] public JsonObject? Args { get; init; }
 
         /// <summary>The list as the JSON string the runtime keeps (<see cref="ActionList.Get"/> parses it): ONE serialisation, the params contract's own.</summary>
         public static string ToJson(System.Collections.Generic.IEnumerable<ActionStep>? steps)
@@ -163,6 +163,22 @@ namespace Fdp.Toolkit.ScenarioRules.Actions
                 ActionFailure.Stamp(world, self, s.Index, step.Act);
                 return NodeStatus.Failure;
             }
+        }
+    }
+
+    /// <summary>⭐ CE-4769 (DESIGN_Scenario_Macros §18) — types a step's free <c>args</c> by its <c>act</c>: the catalogue's <see cref="ActionEntry.ParamsType"/>. An unknown or AMBIGUOUS act ⇒ null (the step's own validation names it).</summary>
+    public sealed class ActionStepArgsType : Fdp.Toolkit.Replication.IArgsType
+    {
+        public System.Type? Of(System.Text.Json.Nodes.JsonObject owner) =>
+            owner["act"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var act) ? ForAct(act) : null;
+
+        public System.Type? Of(object owner) => owner is ActionStep s ? ForAct(s.Act) : null;
+
+        private static System.Type? ForAct(string? act)
+        {
+            if (string.IsNullOrEmpty(act)) return null;
+            try { return ActionCatalogue.TryGet(act, out var e) ? e.ParamsType : null; }
+            catch (System.InvalidOperationException) { return null; }   // an ambiguous short name
         }
     }
 }

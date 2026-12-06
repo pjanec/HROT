@@ -53,6 +53,10 @@ public sealed class BinaryPatchContext
     /// <summary>⭐ Set by a handler whose effect is judged later (a rule's live edit / control): the owner then reports <c>Pending</c> instead of <c>Applied</c>, and the judge reports the final verdict.</summary>
     public bool Deferred { get; set; }
 
+    /// <summary>⭐ CE-2503 — set by a handler that REFUSES the request on the owner (a full malfunction request ring): the owner then reports <c>Refused</c> with this reason instead of
+    /// <c>Applied</c> / <c>Pending</c>. ⛔ A handler must not report the refusal itself — the route's own report comes after it and the log keeps the latest.</summary>
+    public string? Refusal { get; set; }
+
     // ── Scratchpad ────────────────────────────────────────────────────────────
 
     /// <summary>

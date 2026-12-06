@@ -32,7 +32,7 @@ public sealed class OperationStep : ISysOpStep
     public ClusterOpType Operation    { get; }
     /// <summary>
     /// Strongly-typed payload (e.g. <c>string</c> scenarioId, <c>long</c> ticks,
-    /// <see cref="EpisodeHandlerPayload"/>, etc.). Null for operations that carry no domain data.
+    /// <see cref="EpisodeSpec"/>, etc.). Null for operations that carry no domain data.
     /// </summary>
     public object?       DomainPayload { get; }
     public OperationStep(ClusterOpType operation, object? domainPayload = null)
@@ -174,14 +174,14 @@ public sealed class ClusterMasterPlanner
     /// <list type="bullet">
     ///   <item><see cref="OperationStep"/>(<see cref="ClusterOpType.PrefetchScenario"/>, scenarioId) —
     ///         ensures episode asset files are staged on all nodes.</item>
-    ///   <item><see cref="OperationStep"/>(<see cref="ClusterOpType.ManageEpisode"/>, <see cref="EpisodeHandlerPayload"/>) —
+    ///   <item><see cref="OperationStep"/>(<see cref="ClusterOpType.ManageEpisode"/>, <see cref="EpisodeSpec"/>) —
     ///         signals <c>ClusterMaster</c> to fan out <c>StartEpisode</c> to nodes.</item>
     /// </list>
     /// </para>
     /// <para>
     /// <b>Stop trajectory:</b>
     /// <list type="bullet">
-    ///   <item><see cref="OperationStep"/>(<see cref="ClusterOpType.ManageEpisode"/>, <see cref="EpisodeHandlerPayload"/>) —
+    ///   <item><see cref="OperationStep"/>(<see cref="ClusterOpType.ManageEpisode"/>, <see cref="EpisodeSpec"/>) —
     ///         signals <c>ClusterMaster</c> to fan out <c>StopEpisode</c> to nodes.</item>
     /// </list>
     /// </para>
@@ -197,20 +197,20 @@ public sealed class ClusterMasterPlanner
             throw new InvalidOperationException(
                 $"[TransitionPlanner] ManageEpisode requires OperatingLive; current state is {current}.");
 
-        if (intent.EpisodeId == Guid.Empty)
+        var spec = intent.Spec;
+        if (spec.EpisodeId == Guid.Empty)
             throw new InvalidOperationException(
                 "[TransitionPlanner] ManageEpisode intent missing required EpisodeId.");
 
         var queue = new Queue<ISysOpStep>();
 
-        if (intent.IsStart)
+        if (spec.IsStart)
         {
-            if (string.IsNullOrWhiteSpace(intent.ScenarioId))
-                throw new InvalidOperationException(
-                    "[TransitionPlanner] ManageEpisode IsStart=true missing required ScenarioId.");
+            if (spec.Validate() is { } why)
+                throw new InvalidOperationException($"[TransitionPlanner] ManageEpisode IsStart=true invalid: {why}.");
 
-            // Prefetch episode asset files to all nodes before injection.
-            queue.Enqueue(new OperationStep(ClusterOpType.PrefetchScenario, intent.ScenarioId));
+            // Prefetch episode asset files to all nodes before injection — ⭐ CE-4764 (§40 EP-14) a COURSE episode names no scenario, so it has nothing to prefetch.
+            if (!spec.IsCourse) queue.Enqueue(new OperationStep(ClusterOpType.PrefetchScenario, spec.ScenarioId));
             // Fan out StartEpisode to all nodes; carry intent as payload for ClusterMaster.
             queue.Enqueue(new OperationStep(ClusterOpType.ManageEpisode, intent));
         }

@@ -1,0 +1,135 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a745 (CE-4745): a death in a course that goes on (onDeath continue). Runs LIVE; a live run records no golden.",
+  "runFor": 30,
+  "live": true,
+  "later": [
+    "Trainee 1"
+  ],
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-life-run-1",
+            "from": "ep-life"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-continue-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "kill",
+      "at": 13,
+      "set": {
+        "who": "Trainee 1",
+        "component": "Health",
+        "patch": {
+          "Current": 0
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 24,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "his attempt stays open across the death",
+      "on": "training",
+      "path": "flow(1).episode(1).phase",
+      "op": "==",
+      "value": "running",
+      "after": "kill+4",
+      "before": "c1 halt"
+    },
+    {
+      "name": "nothing is recorded yet",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 0,
+      "after": "kill+4",
+      "before": "c1 halt"
+    },
+    {
+      "name": "one attempt over two lives",
+      "on": "training",
+      "path": "flow(1).episodes",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "his respawned man carries his TraineeOf",
+      "on": "field",
+      "who": "*",
+      "fighting": true,
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "kill+4"
+    },
+    {
+      "name": "the verdict is the last life's: GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).outcome",
+      "op": "==",
+      "value": "go",
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "step 2 ended before he came back",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).indicator(step-2).state",
+      "op": "==",
+      "value": "notObserved",
+      "after": "c1 halt",
+      "atEnd": true
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Two scripted trainees in ONE editor run (DESIGN_Scenario_Regression §12, CE-4724; FS-G5). Two riflemen stand 20 m apart on flat berlin. Station 1 (the node's own) possesses Alpha and walks him 8 m east; station 2 (a second seat of the same node) possesses Bravo and walks him 8 m east. Judge: (1) each walks to his own point (within 1.5 m); (2) the two possessions carry different stations - Alpha's PossessedBy.StationNodeId is the node's own, Bravo's is the same node's seat 1 (1 | 1 << 16 = 65537); (3) station 1's man is still held by station 1 after station 2 possesses (a second station never takes the first one's unit). Fail: both possessions name one station, station 2's possess releases Alpha, or a man does not walk. Check: scripts/scenario-regression.sh sr-two-stations"
+  },
+  "entities": {
+    "5a2e0001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Alpha",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "5a2e0001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          0,
+          20,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Bravo",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

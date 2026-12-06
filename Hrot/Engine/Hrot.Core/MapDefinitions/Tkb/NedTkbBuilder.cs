@@ -30,9 +30,14 @@ namespace Hrot.Map.Definitions.Tkb
         /// <summary>
         /// Define new vehicle entity type.
         /// </summary>
-        public NedTkbBuilder DefineVehicle(long tkbId, string name)
+        public NedTkbBuilder DefineVehicle(long tkbId, string name) => DefineVehicle(tkbId, name, categoryPath: "");
+
+        /// <summary>⭐ SD-S5e (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10b D-179) — the same, with the template's own <c>CategoryPath</c>: the Add Entity
+        /// picker's folder for a type with NO DIS type (<c>EntityTypeCatalog.CategoryOf</c> — "Devices"). ⭐ A folder, not a DIS type: a DIS type would move the
+        /// type's map layer (<c>MapLayerAssignmentSystem</c>) and every golden that hashes it.</summary>
+        public NedTkbBuilder DefineVehicle(long tkbId, string name, string categoryPath)
         {
-            var template = new TkbTemplate(name, tkbId);
+            var template = new TkbTemplate(name, tkbId, categoryPath);
             template.AddDescriptor(new TkbMasterDto { CustomName = name });
             // ⭐ Birth-criticality is DERIVED from [BirthCritical] on the component type (2026-09-13) —
             //   it is no longer declared per template. 📄 docs/designs/tkb-1/DESIGN.md §6.6a.
@@ -207,6 +212,16 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-4693</c> (BL-S3 / BL-S4) — the type LAYS BRIDGES: which span it carries, how many, the longest gap, build and recover seconds
+        /// (<c>Engineering.BridgeLayer</c>). A type without this lays none.</summary>
+        public NedTkbBuilder WithBridgeLayer(long tkbId, Fdp.Toolkit.Tkb.Domain.BridgeLayerDto layer)
+        {
+            var template = _db.GetByType(tkbId)
+                ?? throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(layer);
+            return this;
+        }
+
         /// <summary>⭐ Airborne insertion B-5 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §4) — the type JUMPS: its parachute
         /// (<c>Gen.Parachute</c>). A type without one that is made to jump gets a round canopy's defaults.</summary>
         public NedTkbBuilder WithParachute(long tkbId, Fdp.Toolkit.Tkb.Domain.ParachuteDto parachute)
@@ -319,6 +334,7 @@ namespace Hrot.Map.Definitions.Tkb
                     suite.Mounts.Add(new WeaponMountDto
                     {
                         InitialAmmunition = wm.Ammunition,
+                        WeaponType        = wm.WeaponType ?? "",   // ⭐ CE-4736 (TST-12) — the mount's identity a device type names
                         MuzzleVelocity    = wm.MuzzleVelocity > 0f ? wm.MuzzleVelocity : EngineFallbacks.MuzzleVelocityFromRange(wm.Range),   // ⭐ CE-3233
                         // ⭐ CE-3071 (A4) — each mount keeps its OWN range and munition (the TOW is not the 25 mm).
                         Range             = wm.Range,
@@ -348,6 +364,7 @@ namespace Hrot.Map.Definitions.Tkb
                         MinElevationDeg   = wm.MinElevationDeg,
                         MaxElevationDeg   = wm.MaxElevationDeg,
                         RateOfFire        = wm.RateOfFire,       // ⭐ CE-2188 (BS-1 §5.4c) — a dispenser's release interval
+                        FireModes         = wm.FireModes,        // ⭐ CE-3512 (RW-8) — the selector positions the weapon has
                         RoundsInFlight    = wm.RoundsInFlight,   // ⭐ CE-4617 (RV-2) — a guided mount's salvo
                         SalvoIntervalS    = wm.SalvoIntervalS,
                         Appearance        = wm.Look is { } look ? new ItemAppearanceDto { Look = look } : null,   // ⭐ CE-3233 (B-11, ST-7)
@@ -453,6 +470,54 @@ namespace Hrot.Map.Definitions.Tkb
             if (template == null)
                 throw new InvalidOperationException($"Template {tkbId} not found");
             template.AddDescriptor(weaponSystem ?? throw new ArgumentNullException(nameof(weaponSystem)));
+            return this;
+        }
+
+        /// <summary>⭐⭐ Simulated devices S1e-1 (DESIGN_Simulated_Devices §3.1 R7-4) — a DEVICE type: its <c>Gen.Device</c> descriptor (the behaviour, the channel
+        /// names, the optic) and a brain WITHOUT a default behaviour (<c>BrainTier</c> BTree — the device tick starts <see cref="DeviceDefDto.Behavior"/>);
+        /// <c>DeviceTkbTranslator</c> writes its <c>Mountable</c> (kind Device) and <c>DeviceInfo</c>, and <c>BehaviorTkbTranslator</c> stamps no tactical block.</summary>
+        public NedTkbBuilder WithDevice(long tkbId, DeviceDefDto device)
+        {
+            var template = _db.GetByType(tkbId);
+            if (template == null)
+                throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(device ?? throw new ArgumentNullException(nameof(device)));
+            template.AddDescriptor(new BehaviorProfileDto
+            {
+                SimTier = BehaviorConstants.SimTierTactical,
+                BrainTier = BehaviorConstants.BrainTierBTree,
+            });
+            return this;
+        }
+
+        /// <summary>⭐ SD-S5c (devices §3.13d D-113) — a LASER TARGET DESIGNATOR type's duty cycle and default code (<c>Gen.LaserDesignator</c>).</summary>
+        public NedTkbBuilder WithLaserDesignator(long tkbId, Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto designator)
+        {
+            var template = _db.GetByType(tkbId);
+            if (template == null)
+                throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(designator ?? throw new ArgumentNullException(nameof(designator)));
+            return this;
+        }
+
+        /// <summary>⭐ SD-S2c (devices §3.13c D-106) — a type flown by RADIO from a ground station: its link's range and failsafe (<c>Gen.RemoteLink</c>).</summary>
+        public NedTkbBuilder WithRemoteLink(long tkbId, Fdp.Toolkit.Tkb.Domain.RemoteLinkDto link)
+        {
+            var template = _db.GetByType(tkbId);
+            if (template == null)
+                throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(link ?? throw new ArgumentNullException(nameof(link)));
+            return this;
+        }
+
+        /// <summary>⭐ CE-2504 (docs/designs/malfunctions/DESIGN_Malfunctions.md §4, M-5) — the malfunctions the type HAS (<c>Gen.Malfunctions</c>): every kind listed, with its
+        /// numbers. ⛔ Only a device or a brain-hosted type may carry it (<c>MalfunctionTkbTranslator</c> refuses the load otherwise).</summary>
+        public NedTkbBuilder WithMalfunctions(long tkbId, Fdp.Toolkit.Tkb.Domain.MalfunctionsDto malfunctions)
+        {
+            var template = _db.GetByType(tkbId);
+            if (template == null)
+                throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(malfunctions ?? throw new ArgumentNullException(nameof(malfunctions)));
             return this;
         }
 

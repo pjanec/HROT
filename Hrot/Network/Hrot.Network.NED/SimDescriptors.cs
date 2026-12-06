@@ -119,6 +119,15 @@ namespace Hrot.NED.Descriptors
         public float Bottom;
         public float Top;
         public byte Kind;
+        /// <summary>⭐ CE-11051 — when it was made or last widened (sim seconds; 0 = from a save) and its blast point (terrain-local metres).</summary>
+        public double MadeAt;
+        public float BlastX;
+        public float BlastY;
+        public float BlastZ;
+        /// <summary>⭐ CE-11054 — what made it (<c>BreachCause</c>: 0 unknown, 1 detonation, 2 ram, 3 blade, 4 push), the explosive kg the breach rule used (0 = contact) and the acting vehicle's network id (0 = none).</summary>
+        public byte Cause;
+        public float ExplosiveKg;
+        public int Actor;
     }
 
     // ⭐ CE-4391 S-1 (docs/DESIGN_Terrain_Import_UTM.md §8.2 B-11) — a building's wall breaches, published by the node that decided them (it owns the entity;
@@ -144,6 +153,16 @@ namespace Hrot.NED.Descriptors
         public string Key;
 
         [DdsManaged] public List<DdsWallBreach> Breaches;
+
+        /// <summary>⭐ CE-11051 — when the building collapsed (sim seconds; 0 = not collapsed, or from a save).</summary>
+        public double CollapsedAt;
+
+        /// <summary>⭐ CE-11054 — what collapsed it (<c>BreachCause</c>), its blast point (terrain-local metres) and the explosive kg; meaningless while <see cref="Collapsed"/> is 0.</summary>
+        public byte CollapseCause;
+        public float CollapseBlastX;
+        public float CollapseBlastY;
+        public float CollapseBlastZ;
+        public float CollapseKg;
     }
 
     /// <summary>⭐ CE-5033 (glass windows GW-2) — one damaged window of <see cref="EntityWindowDamage"/>: its panel WITHIN the building (LOCAL, as a breach's), its opening on
@@ -158,6 +177,8 @@ namespace Hrot.NED.Descriptors
         public byte V0;
         public byte U1;
         public byte V1;
+        /// <summary>⭐ CE-11051 — the sim time (s) of its last hit (0 = from a save).</summary>
+        public double HitAt;
     }
 
     // ⭐ CE-5033 (docs/DESIGN_Glass_Windows.md D-3) — a building's damaged window panes, on its damage entity, published by the node that decided them and applied on every
@@ -344,6 +365,33 @@ namespace Hrot.NED.Descriptors
         [DdsManaged] public List<DdsClearedLane> Lanes;
     }
 
+    // ⭐ CE-6016 (devices §3.13h LS-5) — the scenario's LETHALITY SCALES (LethalitySettings) on the World Environment, the Brain group's, applied on every other node: the TrafficDemand shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLethalitySettings
+    {
+        [DdsKey]
+        public int EntityId;
+        public float DroneEnduranceScale;
+        public float ArmourScale;
+    }
+
+    // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (PlaceRequest), the Brain group's, applied on every other node (the node that owns the body's SimTransform reads it): the ManualDrive shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityPlaceRequest
+    {
+        [DdsKey]
+        public int EntityId;
+        public float PosX;
+        public float PosY;
+        public float PosZ;
+        public float Yaw;
+        public uint Seq;
+    }
+
     // ⭐ CE-4622 K-2 — a hull's ram order (RamOrder), the Brain group's, applied on every other node (the node that moves the hull reads it): the MineClearing shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]
@@ -371,6 +419,28 @@ namespace Hrot.NED.Descriptors
         public float ToX;
         public float ToY;
         public float ToZ;
+    }
+
+    // ⭐ CE-4693 (BL-S3) — a bridge engineer's span (BridgeCarried), the Brain group's, applied on every other node (the mover reads the order): the MineClearing shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityBridgeCarried
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Count;
+        public byte Order;
+        public long BridgeType;
+        public float NearX;
+        public float NearY;
+        public float NearZ;
+        public float FarX;
+        public float FarY;
+        public float FarZ;
+        public int TargetNetId;
+        public byte Refusal;
+        public float GapM;
     }
 
     // ⭐ CE-4603 (B-6) — one cell's felled lone trunks (their centimetre keys), the felling node → every node. Reliable + TransientLocal + KeepLast(1).
@@ -594,7 +664,7 @@ namespace Hrot.NED.Descriptors
 
         /// <summary><c>ObjectiveRole</c>: 0 Objective · 1 Measure · 2 Trigger.</summary>
         public byte Role;
-        /// <summary><c>ObjectiveState</c>: 0 Pending · 1 Active · 2 Achieved · 3 Failed · 4 Inactive · 5 Skipped.</summary>
+        /// <summary><c>ObjectiveState</c>: 0 Pending · 1 Active · 2 Achieved · 3 Failed · 4 Inactive · 5 Skipped · 6 NotObserved (CE-4744).</summary>
         public byte State;
         /// <summary>1 = final: the exercise closed it.</summary>
         public byte Closed;
@@ -814,6 +884,16 @@ namespace Hrot.NED.Descriptors
         public byte Arc;
         /// <summary>⭐ CE-4143 (DESIGN_Entity_Control §8r; APPENDED, R-169) — <c>WeaponTask.AlongBarrel</c>: 1 = fire along the barrel, no on-target gate.</summary>
         public byte AlongBarrel;
+        /// <summary>SD-S4c (DESIGN_Simulated_Devices 3.13g D-175 / D-181; APPENDED, R-169) - <c>WeaponTask.AimMode</c>: 0 middle, 1 led, 2 a sight line.</summary>
+        public byte AimMode;
+        /// <summary>SD-S4c - <c>WeaponTask.Direction</c> (a sight line's world direction) and <c>RangeM</c> (0 = measure).</summary>
+        public float DirectionX;
+        public float DirectionY;
+        public float DirectionZ;
+        public float RangeM;
+        /// <summary>SD-S4b (D-95; APPENDED, R-169) - <c>WeaponTask.DeviceNetworkId</c> (0 = none) and <c>DeviceLaunchSeq</c>: the fire-control device this order fires for, and the launch seq it acted on.</summary>
+        public int DeviceNetworkId;
+        public uint DeviceLaunchSeq;
     }
 
     // ⭐ WL-2b (CE-1049) — the weapon muscle's report on that order (W-3), Muscle → Brain, same key.
@@ -830,6 +910,13 @@ namespace Hrot.NED.Descriptors
         /// <summary><c>WeaponTaskFailure</c>.</summary>
         public byte Reason;
         public ushort RoundsFired;
+        /// <summary>SD-S4c (D-175 / D-181; APPENDED, R-169) - <c>WeaponTaskStatus.AimPoint</c> (the muscle's lead / ranged point, 1 m) and <c>MeasuredRange</c>.</summary>
+        public float AimPointX;
+        public float AimPointY;
+        public float AimPointZ;
+        public float MeasuredRange;
+        /// <summary>SD-S4d (D-174; APPENDED, R-169) - <c>WeaponTaskStatus.SightHit</c>: the network id of the body the sight line meets first (0 = none).</summary>
+        public int SightHit;
     }
 
     // ⭐ WL-6 (W-13d, R-272) — the weapon brain's posture of a unit's weapon (at ease / ready / aimed), Brain → every node, keyed by the
@@ -870,6 +957,9 @@ namespace Hrot.NED.Descriptors
         public byte Gait;
         public uint Seq;
         public float Vertical;   // ⭐ CE-2168 (Motion Domains MD-D) — a flyer's climb axis; appended (the handoff's one allowed wire change)
+        public float Brake;      // ⭐ CE-4747 (training stations TST-10) — a vehicle's brake pedal 0…1; APPENDED (R-42), an older sender reads 0 = none
+        public sbyte Gear;       // ⭐ CE-4747 — a vehicle's gear (0 auto = as before, −1 R, −2 N, 1…n forward); APPENDED
+        public byte Flags;       // ⭐ CE-2508 (drone §9.2 DR-0) — a flyer's ManualDrive.Flags (1 = ATTI); APPENDED, an older sender reads 0 = POS
     }
 
     // ⭐ CE-3172 S4e (§8c, C-3) — which station holds a unit, Brain → every node, keyed by the unit. Reliable + TransientLocal +
@@ -1443,6 +1533,49 @@ namespace Hrot.NED.Descriptors
         [DdsManaged] public List<DdsHitMark> Marks;
     }
 
+    // ⭐ CE-11088 (marksmanship §25 BR-6; the HitMarks shape) — a pop-up target's CHANGING state, the Muscle (MuscleGround group: TargetMechanismSystem is composed there) → every node, keyed by the
+    //   entity. The authored schedule (Rise / Hold / Kind / FallsWhenHit / Count) stays scenario data on every node. Reliable + TransientLocal + KeepLast 1: it changes a few times per exposure and a late joiner must see the current state.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityTargetMechanism
+    {
+        [DdsKey] public int EntityId;
+        public byte Up;
+        public byte DownReason;
+        public byte Armed;
+        public uint Exposure;
+        public double UpSince;
+        public double Origin;
+        // ⭐ CE-3525 (BR-6 correction) — the schedule too: the course (CH-2) writes exposures INTO a target's mechanism ON THE MUSCLE, so the brain must see them
+        public byte Kind;
+        public byte FallsWhenHit;
+        public byte Count;
+        public float Rise0, Rise1, Rise2, Rise3, Rise4, Rise5, Rise6, Rise7;
+        public float Hold0, Hold1, Hold2, Hold3, Hold4, Hold5, Hold6, Hold7;
+        // ⭐ CE-3533 (§26 D-8; R-169 APPENDED) — when the current exposure went down: the brain judges a fire that reaches it after the fall by the face's state AT the fire
+        public double DownAt;
+    }
+
+    // ⭐ CE-3525 (marksmanship §25 BR-6 CORRECTION) — a pop-up target's AUTHORED schedule: scenario data the BRAIN loads (the creator owns it: no ownership-group entry, like dtEntityInfo's creator group,
+    //   component 164) → the muscle, which ADDS the TargetMechanism from it ONCE (Up 0) and from then on owns the running state (dtTargetMechanism). Found by the first split-cluster run: SimHost's Popup had no
+    //   TargetMechanism at all, so it scored every round. Reliable + TransientLocal + KeepLast 1: a late muscle still gets it.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityTargetSchedule
+    {
+        [DdsKey] public int EntityId;
+        public byte Kind;
+        public byte FallsWhenHit;
+        public byte Count;
+        public float Rise0, Rise1, Rise2, Rise3, Rise4, Rise5, Rise6, Rise7;
+        public float Hold0, Hold1, Hold2, Hold3, Hold4, Hold5, Hold6, Hold7;
+        // ⭐ CE-3533 (marksmanship §26 D-4; R-169 APPENDED) — the plan's time origin: 0 = the muscle arms the mechanism at its own first tick (an authored target); set = the brain's
+        //   course started this exposure at that sim time. A CHANGED plan (any field, this one included) restarts the muscle's mechanism.
+        public double Origin;
+    }
+
     // ⭐ Airborne insertion B-1 (docs/designs/airborne/DESIGN_Airborne_Insertion.md D-1) — a body coming down a rope or under a canopy,
     //   the node that owns his position (MuscleGround group) → every node, keyed by the entity; Kind 0 = his descent is over (the
     //   component removed). Reliable + TransientLocal + KeepLast 1 (the EntityWeaponPosture QoS): it changes a few times per descent and a
@@ -1557,6 +1690,32 @@ namespace Hrot.NED.Descriptors
 
         /// <summary>The instance's args — a JSON object, <c>"{}"</c> = none.</summary>
         public string ArgsJson;
+    }
+
+    // ⭐ CE-11034 (R-11014; docs/designs/audio/DESIGN_Ambience.md §1, §2) — one AMBIENCE LAYER: a kind (a dotted NAME, never a sample), an intensity, a radius, the sim time it ends.
+    //   Published by the node that owns the layer (its creator — no group) on change, and DISPOSED when the layer ends (the expiry system's network destroy); applied on every other node.
+    //   Positionless = heard everywhere; a positioned layer's position rides the ordinary entity transform. Reliable + TransientLocal + KeepLast(1) keyed by entity: a late joiner
+    //   hears what is sounding. SI on the wire: seconds of sim time, metres.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    [DdsManaged]
+    public partial struct EntityAmbience
+    {
+        [DdsKey]
+        public int EntityId;
+
+        /// <summary>The kind: a dotted name from the one list (<c>alarm.airraid</c>); a reader plays its nearest known ancestor.</summary>
+        public string Kind;
+
+        /// <summary>How strong, 0…1.</summary>
+        public float Intensity;
+
+        /// <summary>Metres within which a positioned layer is heard (ignored without a position).</summary>
+        public float Radius;
+
+        /// <summary>The sim time it ends (<c>ISimClock.TotalTime</c>, seconds); 0 = until removed.</summary>
+        public double Until;
     }
 
     // ⭐ macros S3a ③ (SR-175) — the expander's verdict on an instance: <c>MacroExpansionState</c> (0 None · 1 Expanding · 2 Done · 3 Failed) and why it failed.
@@ -2035,6 +2194,304 @@ namespace Hrot.NED.Descriptors
         public byte  Via;
         /// <summary>⭐ <c>CE-2474</c> (Sensing §8.6d) — the bang's token on the hearing node (0 = a continuous sound); never its source.</summary>
         public long  Sound;
+    }
+
+    // SD-S4b (DESIGN_Simulated_Devices sec 3.13b D-82 / D-88 / D-96) - a fire-control DEVICE's FireControl, the Brain group's (the device's own brain writes it: what it asks of its weapon, the guide line, the stick), applied on
+    //   every other node - the MUSCLE that flies the round reads it (GuidedRoundSystem). Keyed by the device's network id. Whole component, on change; Target (EntityRef) as its network id.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityFireControl
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Ready;
+        public byte ViewFromRound;
+        public byte Selected;
+        public byte Trigger;
+        public byte FireMode;
+        public byte Aim;
+        public byte Guide;
+        public byte LockState;
+        public uint LaunchSeq;
+        public uint TargetSeq;
+        public int TargetNetId;
+        public float GuideOriginX;
+        public float GuideOriginY;
+        public float GuideOriginZ;
+        public float GuideDirX;
+        public float GuideDirY;
+        public float GuideDirZ;
+        public float LayDirX;
+        public float LayDirY;
+        public float LayDirZ;
+        public float AimPointX;
+        public float AimPointY;
+        public float AimPointZ;
+        public float Steer0;
+        public float Steer1;
+        public float Zoom;
+        public float RangeM;
+    }
+
+    // SD-S4b (D-88 / D-99) - the flight of the round a fire-control device launched, the Muscle group's, written by the muscle ON THE WEAPON (a Muscle-group entity; a device is not one) and applied on every other node - the
+    //   device's brain reads it. Keyed by the WEAPON's network id. The round as its network id (0 = none / unknown here); the sight line's offset from the round's heading in tenths of a degree is computed where the round is.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityGuidedFlight
+    {
+        [DdsKey]
+        public int EntityId;
+        public uint LaunchSeq;
+        public int RoundNetId;
+        public byte Live;
+        public byte State;
+        public short AimBearing10;
+        public short AimElevation10;
+        public int SeekerHit;
+        public ushort SeekerRangeM;
+        public short TargetBearing10;
+        public short TargetElevation10;
+    }
+
+    // ⭐ CE-3538 (DESIGN_Simulated_Devices §3.8 LS-14, R7-8) — a device's LASER as its logic points it (LaserPointing), the Brain group's (the device's own brain writes it), applied on every other node —
+    //   the MUSCLE traces the beam from it (LaserSpotSystem). Keyed by the device's network id. Whole component, on change. Ordinal 264.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLaserPointing
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte On;
+        public byte Band;
+        public float Power;
+        public float DirX;
+        public float DirY;
+        public float DirZ;
+        public uint Seq;
+        public ushort Code;
+    }
+
+    // ⭐ CE-3538 (D-48, R7-8) — where a device POINTS relative to its mount (DevicePose), the Brain group's (the device's own logic writes it from its operator's look), applied on every
+    //   other node — the muscle's beam leaves along it (DevicePoses.TryWorld). Keyed by the device's network id. Whole component, on change. Ordinal 265.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDevicePose
+    {
+        [DdsKey]
+        public int EntityId;
+        public float OrientX;
+        public float OrientY;
+        public float OrientZ;
+        public float OrientW;
+        public float OffsetX;
+        public float OffsetY;
+        public float OffsetZ;
+        public float FovDegrees;
+    }
+
+    // ⭐ CE-3538 (LS-14, R7-8) — where a device's laser LANDS (LaserSpot), the Muscle group's (LaserSpotSystem, on the node that owns the bodies, writes it ON THE DEVICE), applied on every other
+    //   node — the device's brain reads its range / designation, the station draws it. Keyed by the device's network id. Whole component, on change; each point's Hit as its network id (0 = terrain / unknown).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLaserSpot
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Count;
+        public byte Preview;
+        public uint PointingSeq;
+        public float P0X;
+        public float P0Y;
+        public float P0Z;
+        public float P0Range;
+        public float P0Strength;
+        public int   P0HitNetId;
+        public int   P0Part;
+        public float P1X;
+        public float P1Y;
+        public float P1Z;
+        public float P1Range;
+        public float P1Strength;
+        public int   P1HitNetId;
+        public int   P1Part;
+        public float P2X;
+        public float P2Y;
+        public float P2Z;
+        public float P2Range;
+        public float P2Strength;
+        public int   P2HitNetId;
+        public int   P2Part;
+        public float P3X;
+        public float P3Y;
+        public float P3Z;
+        public float P3Range;
+        public float P3Strength;
+        public int   P3HitNetId;
+        public int   P3Part;
+    }
+
+
+    // ⭐ CE-2502 (DESIGN_Drone_Operator_Training.md §13.5 / §13.10 DT-0b) — a drone ground station's COMMAND (RemoteControl), the Brain group's (the station device's own brain writes
+    //   it), applied on every other node — the DRONE's brain (RemotePilotBehavior) reads it there. Keyed by the station's network id. Whole component, on change. Ordinal 256 (behaviors' reservation).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityRemoteControl
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Mode;
+        public float Forward;
+        public float Lateral;
+        public float Yaw;
+        public float Vertical;
+        public float CameraPitch;
+        public uint Seq;
+        public byte Stabilise;   // ⭐ CE-2508 (drone §9.2 DR-0) — RemoteControl.Stabilise (0 POS, 1 ATTI); APPENDED, an older sender reads 0 = POS
+    }
+
+    // ⭐ CE-2502 — a remotely piloted drone's LINK and telemetry (DroneLink), the Brain group's (its pilot writes it on itself), applied on every other node — the ground station and its OSD
+    //   read it. Keyed by the drone's network id. Whole component, on change. Ordinal 257.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneLink
+    {
+        [DdsKey]
+        public int EntityId;
+        public float Quality;
+        public byte Jammed;
+        public byte Lost;
+        public byte Phase;
+        public uint AckSeq;
+        public byte GpsSats;     // ⭐ CE-2509 (MF-3) — 12, or 0 (GPS lost)
+        public byte Alerts;      // ⭐ CE-2509 — DroneAlerts (GPS · motor · wind)
+        public byte WindMps;     // ⭐ CE-2509 — the gust it reports
+    }
+
+    /// <summary>⭐ CE-2505 (DESIGN_Malfunctions.md §3a, §3c) — one malfunction row of <see cref="EntityMalfunctions"/>, field for field the registry's 48-byte row (the kind is its
+    /// name's hash; the enums as bytes).</summary>
+    [DdsStruct]
+    public partial struct DdsMalfunctionRow
+    {
+        public int Kind;
+        public uint RequestSeq;
+        public ushort RowId;
+        public byte State;
+        public byte EndedBy;
+        public byte Source;
+        public byte Expected;
+        public byte Mistakes;
+        public byte Progress;
+        public float Severity;
+        public float WithinSeconds;
+        public double StartedAt;
+        public double EndsAt;
+        public double EndedAt;
+    }
+
+    // ⭐ CE-2505 (docs/designs/malfunctions/DESIGN_Malfunctions.md §3c, MF-1c) — an entity's MALFUNCTION REGISTRY (Malfunctions), the Brain group's (its own MalfunctionStep writes it),
+    //   applied on every other node — the instructor's tab, the measures and the debrief read it. ⛔ The muscle never reads it (marksmanship §26): a malfunction that changes physics
+    //   travels as a physical condition (AirframeCondition). Eight flat rows (the EntityPartDamage shape). Keyed by the entity; on change — a row starts or ends. Ordinal 260.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityMalfunctions
+    {
+        [DdsKey]
+        public int EntityId;
+        public ushort NextRowId;
+        public byte Count;
+        public byte Reserved;
+        public DdsMalfunctionRow R0;
+        public DdsMalfunctionRow R1;
+        public DdsMalfunctionRow R2;
+        public DdsMalfunctionRow R3;
+        public DdsMalfunctionRow R4;
+        public DdsMalfunctionRow R5;
+        public DdsMalfunctionRow R6;
+        public DdsMalfunctionRow R7;
+    }
+
+    // ⭐ CE-2502 — a drone's BATTERY (DroneBattery), the Brain group's (DroneBatterySystem on its brain node), applied on every other node — the station's OSD reads it. Keyed by the drone's
+    //   network id. On change. Ordinal 258.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneBattery
+    {
+        [DdsKey]
+        public int EntityId;
+        public float Remaining01;
+    }
+
+    /// <summary>⭐ CE-2510 — one row of <see cref="EntityMalfunctionReactions"/>, field for field the judge's 40-byte <c>MalfunctionReaction</c>.</summary>
+    [DdsStruct]
+    public partial struct DdsMalfunctionReaction
+    {
+        public ushort RowId;
+        public byte Met;
+        public byte Reserved;
+        public float Seconds;
+        public double ReactedAt;
+        public double Since;
+        public uint AnchorSeq;
+        public float AnchorX;
+        public float AnchorY;
+        public float Within;
+    }
+
+    // ⭐ CE-2510 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.4, MF-4) — the trainee's REACTIONS to an entity's malfunctions (MalfunctionReactions), the Brain group's
+    //   (the drone's own pilot tick judges them), applied on every other node — the measure and the debrief read them. Eight flat rows. Keyed by the entity; on change (a verdict,
+    //   a clock starting). Ordinal 262.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityMalfunctionReactions
+    {
+        [DdsKey]
+        public int EntityId;
+        public DdsMalfunctionReaction R0;
+        public DdsMalfunctionReaction R1;
+        public DdsMalfunctionReaction R2;
+        public DdsMalfunctionReaction R3;
+        public DdsMalfunctionReaction R4;
+        public DdsMalfunctionReaction R5;
+        public DdsMalfunctionReaction R6;
+        public DdsMalfunctionReaction R7;
+    }
+
+    // ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.10, MF-3) — an aircraft's PHYSICAL condition (AirframeCondition): the share of its thrust it has,
+    //   the yaw it drifts by, a gust on top of the wind. Its brain decides it (a malfunction, later a hit), the muscle's motion model applies it — the muscle never learns
+    //   why. Keyed by the entity's network id. On change. Ordinal 261.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityAirframeCondition
+    {
+        [DdsKey]
+        public int EntityId;
+        public float ThrustFactor;
+        public float YawDriftDegS;
+        public float GustX;
+        public float GustY;
+    }
+
+    // ⭐ CE-2502 — whether a flyer is AIRBORNE (FlightState.Airborne), the Muscle group's (the motion model on the node that moves it), applied on every other node's copy — the brain's
+    //   pilot and battery, threat evaluation, the 3-D body and the sound read it. ONLY the flag: the rest of FlightState stays the muscle's never-sent state. Keyed by the flyer's network id. On change. Ordinal 259.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityFlightState
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte Airborne;
     }
 
 }

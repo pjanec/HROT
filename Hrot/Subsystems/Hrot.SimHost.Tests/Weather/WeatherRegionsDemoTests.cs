@@ -49,4 +49,32 @@ public sealed class WeatherRegionsDemoTests
         Assert.InRange(between.VisibilityM, fog.VisibilityM, clear.VisibilityM);
         Assert.True(between.CloudOctas > clear.CloudOctas, $"the overcast darkens the blend: {between.CloudOctas} vs {clear.CloudOctas} octas");
     }
+
+    /// <summary>⭐ CE-3537 — a scenario whose header carries WEATHER and no clock, loaded as the load does (InjectEntity, then the production
+    /// serializer): the wind it authored is the wind <see cref="WeatherField.WindAt(EntityRepository, Vector3, float)"/> answers. The shipped
+    /// <c>ua-weather-regions</c> with its header clock removed and a 6 m/s wind from the west at every height. 🔴 Red before the fix: the
+    /// environment had no <c>ScenarioClock</c>, <c>GlobalOf</c> passed it over, and the wind read calm (measured in dt-atti-wind).</summary>
+    [Fact]
+    public void CE3537_HeaderWeatherWithoutAClock_IsTheWeatherTheWorldReads()
+    {
+        var dom = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(TestRepo.ScenarioFile("ua-weather-regions")))!;
+        var world = Fdp.Toolkit.Scenario.ScenarioWorldSection.Of(dom)!;
+        Assert.True(world.Remove("ScenarioClock"));
+        var weather = (System.Text.Json.Nodes.JsonObject)world["WeatherConditions"]!;
+        weather["WindCount"] = 1;
+        weather["WindAltitudeM"] = new System.Text.Json.Nodes.JsonArray(-1000, 0, 0, 0, 0, 0, 0, 0);
+        weather["WindFromDeg"] = new System.Text.Json.Nodes.JsonArray(270, 0, 0, 0, 0, 0, 0, 0);
+        weather["WindSpeedMps"] = new System.Text.Json.Nodes.JsonArray(6, 0, 0, 0, 0, 0, 0, 0);
+        weather["WindGustMps"] = new System.Text.Json.Nodes.JsonArray(0, 0, 0, 0, 0, 0, 0, 0);
+
+        using var w = new EntityRepository();
+        SimHostComponentRegistry.RegisterAll(w);
+        HrotScenarioSerializerFactory.Build(new Fdp.Toolkit.Behavior.BehaviorRegistry())
+            .Deserialize(w, Fdp.Toolkit.Scenario.ScenarioWorldSection.InjectEntity(dom.ToJsonString(), Hrot.Map.Common.TkbEntityTypes.WorldEnvironment));
+
+        Assert.True(ScenarioTime.TryClock(w, out var clock), "the World Environment carries a clock");
+        Assert.Equal(ScenarioClock.DefaultStartUtc, clock.StartUtc);
+        var wind = WeatherField.WindAt(w, new Vector3(60f, 300f, 20f), 0f);   // clear west of the regions: the global weather alone
+        Assert.True(MathF.Abs(wind.X - 6f) < 0.01f && MathF.Abs(wind.Y) < 0.01f, $"a 6 m/s wind from the west blows east: {wind}");
+    }
 }

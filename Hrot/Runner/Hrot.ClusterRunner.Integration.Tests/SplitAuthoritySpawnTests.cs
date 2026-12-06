@@ -355,6 +355,71 @@ namespace Hrot.ClusterRunner.Integration.Tests;
         finally { FdpConfig.EnforceExplicitEventRegistration = previousStrictMode; }
     }
 
+    // ── CE-2505 ───────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// ⭐ CE-2505 (docs/designs/malfunctions/DESIGN_Malfunctions.md §3c, MF-1c) — a MALFUNCTION REQUEST across the split: a laser rangefinder (a device, TKB 640) is created on CGF,
+    /// whose node owns its brain group (<c>Malfunctions</c> + <c>MalfunctionControl</c>, <c>HrotOwnershipGroups</c>); SimHost — not the owner — asks it for a video loss through the ONE
+    /// request path (<c>MalfunctionCommands</c> → <c>EditRequests</c>): ① the request reaches the owner and is committed there (its ring), ② the device's own step applies it (a row on
+    /// CGF), ③ the verdict reaches SimHost's outcome log (Applied, its row named), ④ the registry itself travels back (dtMalfunctions 260) so SimHost reads the row.
+    /// ⛔ The muscle never READS the registry (marksmanship §26): measured `2026-12-04` — no system composed on SimHost references <c>Malfunctions</c>; this rail only proves the
+    /// copy is there for the instructor's / measures' node, which may be any node.
+    /// 🔴 Red-proofs: drop the registry egress from <c>SharedTranslatorPack</c> ⇒ ④ times out; drop the brain-group bits ⇒ the request is applied nowhere (① times out).
+    /// <para>Domain 39 — explicit, like IT-SA-5's 35.</para>
+    /// </summary>
+    [Fact]
+    public void CE2505_AMalfunctionAskedByTheNonOwner_IsAppliedByTheOwner_AndTheRowAndTheVerdictComeBack()
+    {
+        bool previousStrictMode = FdpConfig.EnforceExplicitEventRegistration;
+        FdpConfig.EnforceExplicitEventRegistration = true;
+        try
+        {
+            using var simHost = new HrotRunnerHarness("simhost", 39);
+            using var cgf     = new CgfHarness(39);
+            cgf.PumpFrames(20);
+            PumpBothFrames(simHost, cgf, 40);
+
+            var cgfWorld = cgf.World!;
+            cgf.CgfSvc.EntityCreation!.Publish(new Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest
+            {
+                RequestId          = Guid.NewGuid(),
+                OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+                TkbType            = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Device_LaserRangefinder),
+                InitialComponents  = new System.Collections.Generic.List<object> { new SimTransform { Position = new System.Numerics.Vector3(10, 10, 7) } },
+            });
+            Assert.True(PumpBothUntil(simHost, cgf, () => !OfType(cgfWorld, TkbEntityTypes.Device_LaserRangefinder).IsNull, PropagationTimeoutMs),
+                "the rangefinder was never created on CGF");
+            // ⭐ the copy needs NO request slot: a non-owner's write is refused by the authority gate and becomes a change-request to the owner
+            Assert.True(PumpBothUntil(simHost, cgf, () => simHost.SimHost.World is { } w && !OfType(w, TkbEntityTypes.Device_LaserRangefinder).IsNull, PropagationTimeoutMs),
+                "the rangefinder never reached SimHost");
+            var simWorld = simHost.SimHost.World!;
+            var simRf = OfType(simWorld, TkbEntityTypes.Device_LaserRangefinder);
+            var cgfRf = OfType(cgfWorld, TkbEntityTypes.Device_LaserRangefinder);
+            Assert.True(PumpBothUntil(simHost, cgf, () => cgfWorld.HasAuthority<Fdp.Toolkit.Malfunctions.MalfunctionControl>(cgfRf), AuthorityTimeoutMs),
+                "CGF (the brain) never got authority over the rangefinder's MalfunctionControl — the brain group bits");
+            Assert.False(simWorld.HasAuthority<Fdp.Toolkit.Malfunctions.MalfunctionControl>(simRf), "SimHost must not own the request slot");
+
+            // ① ② the NON-owner asks: the request travels to CGF, is committed there and the device's own step applies it
+            var ticket = Fdp.Toolkit.Malfunctions.MalfunctionCommands.Start(simWorld, simRf, "device.video-loss", durationSeconds: 30f, source: Fdp.Toolkit.Malfunctions.MalfunctionSource.Instructor);
+            Assert.Equal(Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Requested, ticket.Route);
+            int kind = Fdp.Toolkit.Malfunctions.MalfunctionKinds.HashOf("device.video-loss");
+            Assert.True(PumpBothUntil(simHost, cgf, () => Fdp.Toolkit.Malfunctions.MalfunctionOps.IsActive(in cgfWorld.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(cgfRf), kind), AuthorityTimeoutMs),
+                "the owner (CGF) never applied the request SimHost sent");
+            Assert.Equal(Fdp.Toolkit.Malfunctions.MalfunctionSource.Instructor, cgfWorld.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(cgfRf).Rows[0].Source);
+
+            // ③ the verdict reaches the asker
+            Assert.True(PumpBothUntil(simHost, cgf, () => Fdp.Toolkit.Replication.Edits.EditOutcomeLog.Of(simWorld).TryGet(ticket.RequestId, out var o)
+                                                         && o.Status == Fdp.Toolkit.Replication.Edits.EditStatus.Applied, AuthorityTimeoutMs),
+                "SimHost never learned the owner's verdict: " + (Fdp.Toolkit.Replication.Edits.EditOutcomeLog.Of(simWorld).TryGet(ticket.RequestId, out var last) ? $"{last.Status} {last.Reason}" : "none"));
+
+            // ④ the registry travels back (dtMalfunctions): SimHost's copy holds the row
+            Assert.True(PumpBothUntil(simHost, cgf, () => Fdp.Toolkit.Malfunctions.MalfunctionOps.IsActive(in simWorld.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(simRf), kind), PropagationTimeoutMs),
+                "the registry never reached SimHost (dtMalfunctions 260)");
+            Assert.Equal(cgfWorld.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(cgfRf).Rows[0].RowId, simWorld.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(simRf).Rows[0].RowId);
+        }
+        finally { FdpConfig.EnforceExplicitEventRegistration = previousStrictMode; }
+    }
+
     // ── IT-SA-6 ───────────────────────────────────────────────────────────────
 
     /// <summary>

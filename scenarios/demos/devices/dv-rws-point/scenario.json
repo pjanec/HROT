@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-181, mockup 31). The HMMWV (RWS) (TKB 121) armed on AUTO, unlocked, with a hostile truck parked broadside 600 m ahead at (600, 0). The trainee slews off and back onto the truck, drops the cross onto its hull, waits for the gun to converge on the measured range, and holds FIRE. Judge: (1) nothing is locked (LockState == 0); (2) once the cross rests on the truck, the muscle measures the range on the truck (~596 - 604 m) and converges (OnTarget == 1); (3) AUTO fire hits the truck at 600 m. Fail: wrong range, no convergence, or no hit. Check: scripts/scenario-regression.sh dv-rws-point"
+  },
+  "entities": {
+    "d5e10026-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e10026-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          600,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Truck",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §13 (CE-4723 part 1, TG-1..TG-5) — the training harness smoke: a check-in at an unknown station, the training clock moved a day, the dev trainee's attempts and first step read through the service. The 'names the trainee's man' row is added by backend with CE-4732 (TG-4).",
+  "runFor": 6,
+  "golden": { "every": 3 },
+  "do": [
+    { "name": "ci-x", "at": 0.5, "training": { "checkIn": { "station": "no-such-station", "trainee": { "militaryId": "DEV-001" } } } },
+    { "name": "a day later", "at": 2.0, "clock": { "advance": "P1D" } }
+  ],
+  "expect": [
+    { "name": "every run starts on the fixed clock", "on": "training", "path": "clock.utc", "op": "==", "value": "2026-01-01T00:00:00Z", "before": "a day later" },
+    { "name": "the clock moved a day", "on": "training", "path": "clock.utc", "op": "==", "value": "2026-01-02T00:00:00Z", "after": "a day later", "atEnd": true },
+    { "name": "a check-in at an unknown station is refused", "on": "training", "path": "refusal(ci-x).code", "op": "==", "value": "unknownStation", "after": "ci-x" },
+    { "name": "the dev trainee has made no attempt", "on": "training", "path": "trainee(dev-trainee-1).attempts", "op": "==", "value": 0, "atEnd": true },
+    { "name": "his first step is open", "on": "training", "path": "trainee(dev-trainee-1).step(N-1).state", "op": "==", "value": "open", "atEnd": true }
+  ]
+}

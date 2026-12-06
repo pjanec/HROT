@@ -1,0 +1,264 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 5d - mk-gizmo-visibility (U-3, CE-4807). Windowed (ui rows, the gizmo feed). The trainee flow is tr-watch-replay's (station 1, step N-1); a scripted Observer on station 2 fires three rounds at a face BEFORE the step (the positive control: the layer draws three holes). The step start loads the step's own scenario, so the Observer and the records are gone then: during the step the gate is proved at the MASK the view is given (TrainingAim.active), not by holes - and the review's holes by the primitive rail AimedShotGizmoRail (no step of the flow's content has a face and a shooter before M-2). No golden (Live); a product review freezes the sim time, so the review row carries inReview instead of a time.",
+  "windowed": true,
+  "runFor": 51,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "possessed",
+      "at": 2.0,
+      "possess": {
+        "who": "Observer",
+        "station": 2
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "is operated+0.25",
+      "view": {
+        "station": 2,
+        "source": "Rifle"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": "is operated+0.75",
+      "control": {
+        "station": 2,
+        "aim": [
+          175.0,
+          150.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "single",
+      "at": "is operated+0.95",
+      "control": {
+        "station": 2,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "train",
+      "at": "is operated+1.75",
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train0"
+      }
+    },
+    {
+      "name": "press 1",
+      "at": "is operated+1.8",
+      "control": {
+        "station": 2,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": "is operated+2.55",
+      "control": {
+        "station": 2,
+        "aim": [
+          175.0,
+          150.05,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 2",
+      "at": "is operated+3",
+      "control": {
+        "station": 2,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": "is operated+3.75",
+      "control": {
+        "station": 2,
+        "aim": [
+          175.0,
+          149.95,
+          1.0341
+        ]
+      }
+    },
+    {
+      "name": "press 3",
+      "at": "is operated+4.2",
+      "control": {
+        "station": 2,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "select N-1",
+      "at": "is operated+4.75",
+      "ui": {
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_N-1"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": "is operated+7.75",
+      "ui": {
+        "imgui": "##mt_training_station/  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": "is operated+11.75",
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "give up",
+      "at": "is operated+22.75",
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "watch replay",
+      "at": "is operated+25.75",
+      "ui": {
+        "imgui": "##mt_training_station/  Watch replay##ts_replay"
+      }
+    },
+    {
+      "name": "back to the debrief",
+      "ui": {
+        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
+      },
+      "after": "watch replay",
+      "frames": 240
+    },
+    {
+      "name": "close",
+      "at": "is operated+42.75",
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "give up"
+    },
+    {
+      "name": "before he is a trainee the three holes ARE drawn (the records exist, the layer is on)",
+      "on": "gizmo",
+      "path": "TrainingAim.Sphere",
+      "count": [
+        "==",
+        3
+      ],
+      "after": "press 3+1.6",
+      "before": "start"
+    },
+    {
+      "name": "and the layer's bit is in the mask the view is given",
+      "on": "gizmo",
+      "path": "TrainingAim.active",
+      "count": [
+        "==",
+        1
+      ],
+      "after": "press 3+1.6",
+      "before": "start"
+    },
+    {
+      "name": "while he runs the step the layer is OFF in his view (the gate: this station drives a trainee, the run is live)",
+      "on": "gizmo",
+      "path": "TrainingAim.active",
+      "count": [
+        "==",
+        0
+      ],
+      "after": "start+3",
+      "before": "give up"
+    },
+    {
+      "name": "and nothing of the layer is drawn to him",
+      "on": "gizmo",
+      "path": "TrainingAim",
+      "count": [
+        "==",
+        0
+      ],
+      "after": "start+3",
+      "before": "give up"
+    },
+    {
+      "name": "in the review (Watch replay) the layer is ON again",
+      "on": "gizmo",
+      "path": "TrainingAim.active",
+      "count": [
+        "==",
+        1
+      ],
+      "inReview": true
+    },
+    {
+      "name": "Watch replay puts the cluster in a review",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": true
+    },
+    {
+      "name": "after Back the review is over",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": false,
+      "atEnd": true
+    }
+  ],
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    }
+  }
+}

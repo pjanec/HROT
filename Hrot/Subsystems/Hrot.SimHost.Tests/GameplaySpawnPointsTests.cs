@@ -140,6 +140,59 @@ namespace Hrot.SimHost.Tests
             Assert.False(SpawnPoints.Pick(_w, ForceId.Friend, new Random(1), out _, out _, out string notArea, body)); Assert.Equal("NoSuchArea", notArea);
             Assert.False(SpawnPoints.Pick(_w, ForceId.Friend, new Random(1), out _, out _, out string none, Entity.Null)); Assert.Equal("NoSuchArea", none);
         }
+
+        // ── ⭐ CE-4728 (training stations §19 TST-1) — spawn POINTS ──
+
+        private Entity Point(ForceId side, Vector3 at, float facing, int role = 0)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(e, new SpawnArea { Side = side, FacingDeg = facing, Mode = SpawnAreaMode.Point, Role = new Fdp.Toolkit.Replication.EntityRef(role) });
+            return e;
+        }
+
+        /// <summary>A POINT gives EXACTLY its position and facing, needs no outline, and is never drawn by the random pick (a side with only a point has "no spawn area").
+        /// ✅ Red-proof: the point branch taking the area pick ⇒ NoSuchArea (no outline) ⇒ red; points not excluded from the random choice ⇒ the last assert red.</summary>
+        [Fact]
+        public void APoint_IsTheExactPositionAndFacing_AndNeverPickedAtRandom()
+        {
+            var p = Point(ForceId.Friend, new Vector3(214f, -88f, 312f), facing: 37.5f);
+            Assert.True(SpawnPoints.PickPoint(_w, p, ForceId.Friend, roleNetId: -70011, menSpawnedForIt: null, out var pos, out float yaw, out string why), why);
+            Assert.Equal(new Vector3(214f, -88f, 312f), pos);
+            Assert.Equal(37.5f, yaw);
+            Assert.False(SpawnPoints.Pick(_w, ForceId.Friend, new Random(1), out _, out _, out string random));
+            Assert.Equal(SpawnPoints.NoArea(ForceId.Friend), random);
+        }
+
+        /// <summary>Two points a metre apart never refuse each other, and a man standing beside a point (not spawned for it) does not take it: the 3 m crowd rule does not apply to points.
+        /// ✅ Red-proof: the crowd rule applied to points ⇒ red.</summary>
+        [Fact]
+        public void TwoPointsAMetreApart_AndABystander_DoNotRefuseEachOther()
+        {
+            var a = Point(ForceId.Friend, new Vector3(0f, 0f, 0f), 0f);
+            var b = Point(ForceId.Friend, new Vector3(1f, 0f, 0f), 0f);
+            Body(new Vector3(0.5f, 0f, 0f));
+            Assert.True(SpawnPoints.PickPoint(_w, a, ForceId.Friend, 0, null, out _, out _, out string wa), wa);
+            Assert.True(SpawnPoints.PickPoint(_w, b, ForceId.Friend, 0, null, out _, out _, out string wb), wb);
+        }
+
+        /// <summary>A point that names a role refuses another role (<c>SpawnRefusesRole</c>); another side's point ⇒ <c>WrongSide</c>; an AREA named as a point ⇒ <c>NoSuchArea</c>.
+        /// ✅ Red-proof: the role check dropped ⇒ red.</summary>
+        [Fact]
+        public void APointsRoleAndSide_AreChecked()
+        {
+            var gunnerOnly = Point(ForceId.Friend, new Vector3(5f, 5f, 0f), 0f, role: 30002);
+            Assert.True(SpawnPoints.PickPoint(_w, gunnerOnly, ForceId.Friend, 30002, null, out _, out _, out string ok), ok);
+            Assert.False(SpawnPoints.PickPoint(_w, gunnerOnly, ForceId.Friend, 30001, null, out _, out _, out string role));
+            Assert.StartsWith(SpawnPoints.SpawnRefusesRole, role);
+            Assert.False(SpawnPoints.PickPoint(_w, gunnerOnly, ForceId.Friend, -70011, null, out _, out _, out string implicitRole));
+            Assert.StartsWith(SpawnPoints.SpawnRefusesRole, implicitRole);
+            Assert.False(SpawnPoints.PickPoint(_w, gunnerOnly, ForceId.Hostile, 30002, null, out _, out _, out string side));
+            Assert.Equal(SpawnPoints.WrongSide, side);
+            var area = Area(ForceId.Friend, new Vector3(0f, 0f, 0f), LShape);
+            Assert.False(SpawnPoints.PickPoint(_w, area, ForceId.Friend, 0, null, out _, out _, out string notPoint));
+            Assert.Equal(SpawnPoints.NoSuchArea, notPoint);
+        }
     }
 
     /// <summary>

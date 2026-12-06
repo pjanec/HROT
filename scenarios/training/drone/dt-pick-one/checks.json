@@ -1,0 +1,144 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Stations_And_Equipment.md §24 (CE-2522, PK-1) — runs LIVE (a check-in spawns its man only on an OperatingLive world); a live run records no golden. Rows after the check-in run from ANCHORS, so the same rows hold on a slower split.",
+  "runFor": 60,
+  "live": true,
+  "sampleEvery": 0.05,
+  "anchors": {
+    "has station": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "DS-V01"
+    },
+    "is paired": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "!=",
+      "value": 0
+    },
+    "is linked": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Linked"
+    },
+    "is armed": {
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Armed"
+    }
+  },
+  "do": [
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "DS-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "is paired+0.5",
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "powered",
+      "at": "viewed+0.5",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "is linked+0.25",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "takeoff",
+      "at": "is armed+0.25",
+      "control": {
+        "station": 1,
+        "press": "TAKEOFF"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "DEV-001 is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "his station is made with him from DS-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "DS-V01",
+      "after": "ci"
+    },
+    {
+      "name": "his station names a drone within 3 s (the deploy paired the only one)",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ControlledEntities.Entity0",
+      "op": "!=",
+      "value": 0,
+      "after": "has station",
+      "before": "has station+3"
+    },
+    {
+      "name": "the flow says so: paired: Drone 1",
+      "on": "training",
+      "path": "flow(1).pairing",
+      "op": "contains",
+      "value": "paired: Drone 1",
+      "after": "is paired"
+    },
+    {
+      "name": "he took off: Drone 1 is above 2 m four seconds after the take-off press",
+      "on": "field",
+      "who": "Drone 1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 2,
+      "after": "takeoff+4"
+    }
+  ]
+}

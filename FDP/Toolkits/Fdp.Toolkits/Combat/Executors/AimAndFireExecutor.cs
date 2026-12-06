@@ -58,6 +58,7 @@ namespace Fdp.Toolkit.Combat.Executors
                 *(Entity*)dst = p.Target;
             AimTimer(ref channel) = default;   // ⭐ CE-3136 P-3 — a new action aims afresh
             RoundsFired(ref channel) = 0;      // ⭐ CE-3136 B7
+            Burst(ref channel) = default;      // ⭐ CE-11033 — a new action opens its own bursts
 
             channel.Status = NodeStatus.Running;
         }
@@ -265,7 +266,7 @@ namespace Fdp.Toolkit.Combat.Executors
             //   at his range: held the same way, so the round leaves the moment he is clear
             //   ⭐ CE-3486 (flame F-9, Protocol III) — a flamethrower: nor while one is anywhere in the FLAME it would throw (its whole reach and cone)
             if (!bomb && (LineOfFire.BlockedByNeutral(world, platform, p.Target, HitModel.Sigma(world, platform, mountDto, HitModel.Now(world)))
-                          || LineOfFire.NeutralInFlame(world, platform, mountDto, loadedAmmo, p.Target)))
+                          || LineOfFire.NeutralInFlame(world, platform, platformMount, mountDto, loadedAmmo, p.Target)))
             {
                 channel.Status = NodeStatus.Running;
                 Say(world, entity, ActionReason.HoldNeutralOnLine, p.Target);
@@ -292,8 +293,16 @@ namespace Fdp.Toolkit.Combat.Executors
                 return;
             }
 
+            //   ⭐ CE-11033 (§5l, R-11013) — the AI fires in short bursts: this round's place in its burst rides on the intent (the muscle copies it to the
+            //   notification); inside a burst the gap is the mount's cyclic gap, after its last round the rule's pause (never under the asked interval).
+            //   A weapon system fired through its carrier (platform != entity) keeps today's rule.
+            float gapSeconds = CooldownFor(p.CooldownSeconds, mountDto);
+            var stamp = platform == entity
+                ? FireBursts.Step(world, entity, p.Target, mountDto, false, channel.ActionInstanceId, ref Burst(ref channel), gapSeconds, out gapSeconds)
+                : default;
             world.Bus.Publish(new WeaponFireIntent
             {
+                BurstId = stamp.Id, BurstRounds = stamp.Rounds, BurstIndex = stamp.Index,
                 Shooter     = platform,        // ⭐ WS-3 — a controlled weapon system's round leaves its own muzzle
                 Target      = p.Target,
                 WeaponIndex = platformMount,
@@ -306,7 +315,7 @@ namespace Fdp.Toolkit.Combat.Executors
 
             // ⭐ CE-3136 P-5 / M8 — the total, the magazine and the loaded type are spent by the muscle's ANSWER (ShotLedger.Answer), not here
             // ⭐ CE-2199 — 0 = the mount's own rate · ⭐ CE-2323 (R-2063) — each gap his own, so men do not stay in step
-            weapon.CooldownSecondsRemaining = FirePacing.Gap(CooldownFor(p.CooldownSeconds, mountDto), platform, RoundsFired(ref channel), channel.ActionInstanceId);
+            weapon.CooldownSecondsRemaining = FirePacing.Gap(gapSeconds, platform, RoundsFired(ref channel), channel.ActionInstanceId);
 
             int fired = ++RoundsFired(ref channel);
             channel.Status = p.Rounds > 0 && fired >= p.Rounds ? NodeStatus.Success : NodeStatus.Running;
@@ -355,13 +364,14 @@ namespace Fdp.Toolkit.Combat.Executors
             WeaponPostureOf.SetActiveMount(world, entity, mountIndex);   // ⭐ CE-1222 — the weapon the OPERATOR picked, on the wire (as the AI path, :102)
             if (!world.HasComponent<WeaponState>(mountEntity)) return;
             ref var weapon = ref world.GetComponentRW<WeaponState>(mountEntity);
+            ApplyOrders(world, entity, mountEntity, ref weapon);   // ⭐ CE-3511 (training §22 RW-7) — his reload / ammo-switch orders, on the weapon he fires
             // ⭐ WS-3 — an operator firing a controlled weapon system fires it as itself (its mount 0, turret, muzzle), when it may fire
             Entity platform = entity;
             if (WeaponSystems.IsControlledIndex(mountIndex)) { platform = mountEntity; mountIndex = 0; }
             if (WeaponSystems.IsWeaponSystem(world, platform) && SystemHold(world, entity, platform, Entity.Null) is { } systemHold)
             {
                 ReleaseTurrets(world, entity);
-                SayAt(world, entity, systemHold, p.Point);
+                SayAt(world, entity, systemHold, p.AimMode == AimModes.Line ? default : p.Point);   // SD-S4c - a LINE's Point is its direction, not a place
                 return;
             }
             if (platform == entity && WeaponLaying.IsLaidDown(world, entity, mountIndex))   // ⭐ CE-3232 (LD-3)
@@ -407,12 +417,29 @@ namespace Fdp.Toolkit.Combat.Executors
             // ⭐ CE-1358 (§5k) — the operator asks 0 = the mount's own cyclic rate (CooldownFor); the barrel heat blocks the bursts
             float gap = FirePacing.Gap(CooldownFor(p.CooldownSeconds, mountDto), platform, RoundsFired(ref channel), channel.ActionInstanceId);
             var reason = FireAtPointExecutor.ShootAtPoint(world, platform, mountIndex, ref weapon, point, gap, dt, obeyRoe: false, obeyArc: false,
-                                                          ammo: loadedAmmo);
+                                                          ammo: loadedAmmo, human: p.Operator == AimAndFireParams.OperatorHuman ? (byte)1 : (byte)0);   // ⭐ SD-S7 R-1 (D-193)
             if (reason == ActionReason.Firing)
             {
                 RoundsFired(ref channel)++;   // ⭐ CE-1079 / Q94 A-3 — the loaded type's count is spent by the muscle's answer (ShotLedger)
             }
             SayAt(world, entity, reason, point);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3511 (training §22 RW-7, §22.6 R-3) — the operator's ORDERS (<see cref="OperatorWeaponOrders"/>, raised by his brain on himself) applied to the weapon this task
+        /// fires (<paramref name="mountEntity"/>: his own mount, or the weapon in his hands / at his station): each ordered reload ⇒ <see cref="Magazine.Reload"/> once; the
+        /// ammo-switch steps ⇒ <see cref="AmmoChoice.Cycle"/> once for their sum. This task claims the weapons he controls (Parallel Simulation §18.7), so it is the one
+        /// writer of that weapon's state — the brain never is. 0 B.
+        /// </summary>
+        private static void ApplyOrders(EntityRepository world, Entity operatorUnit, Entity mountEntity, ref WeaponState weapon)
+        {
+            if (!world.IsComponentTypeRegistered<OperatorWeaponOrders>() || !world.HasComponent<OperatorWeaponOrders>(operatorUnit)) return;
+            ref readonly var seen = ref world.GetComponentRO<OperatorWeaponOrders>(operatorUnit);
+            if (seen.ReloadSeq == seen.AppliedReloadSeq && seen.AmmoSteps == seen.AppliedAmmoSteps) return;
+            ref var o = ref world.GetComponentRW<OperatorWeaponOrders>(operatorUnit);
+            if (o.ReloadSeq != o.AppliedReloadSeq) { o.AppliedReloadSeq = o.ReloadSeq; Magazine.Reload(ref weapon); }
+            int steps = unchecked((int)(o.AmmoSteps - o.AppliedAmmoSteps));
+            if (steps != 0) { o.AppliedAmmoSteps = o.AmmoSteps; if (steps > 0) AmmoChoice.Cycle(world, mountEntity, steps, weapon.ReloadSeconds); }
         }
 
         private static void SayAt(EntityRepository world, Entity unit, ActionReason reason, Vector3 point)
@@ -476,14 +503,20 @@ namespace Fdp.Toolkit.Combat.Executors
             float blindSigma = HitModel.Sigma(world, shooter, mountDto, HitModel.Now(world));
             if (LineOfFire.BlockedByFriendly(world, shooter, point, blindSigma)) { Say(world, entity, ActionReason.HoldFriendlyOnLine, p.Target); return; }   // ⭐ CE-8308
             if (LineOfFire.BlockedByNeutral(world, shooter, point, blindSigma)
-                || LineOfFire.NeutralInFlame(world, shooter, mountDto, loadedAmmo, point))   // ⭐ CE-3486 (flame F-9)
+                || LineOfFire.NeutralInFlame(world, shooter, mountIndex, mountDto, loadedAmmo, point))   // ⭐ CE-3486 (flame F-9) + CE-3490 BA-S1 (the mount passed)
             { Say(world, entity, ActionReason.HoldNeutralOnLine, p.Target); return; }   // ⭐ AW-20
             if (ShotLedger.Held(in weapon, out var refused)) { Say(world, entity, HoldReasonOf(refused), p.Target); return; }   // ⭐ CE-2218 → Q94 A-4: the muscle's refusal
             if (Fdp.Toolkit.Behavior.Components.EngagementAreas.IsNoFire(world, entity, point)) { SayAt(world, entity, ActionReason.HoldNoFireArea, point); return; }   // ⭐ CE-2282
             if (!RoePermitsFire(world, entity)) { Say(world, entity, ActionReason.HoldRoe, p.Target); return; }
 
+            // ⭐ CE-11033 (§5l) — suppressing fire is the 3–5 round burst with the longer pause (the brain's own entity only)
+            float blindGap = MathF.Max(p.CooldownSeconds, 0.1f) * BlindCooldownFactor;
+            var stamp = shooter == entity
+                ? FireBursts.Step(world, entity, p.Target, mountDto, true, channel.ActionInstanceId, ref Burst(ref channel), blindGap, out blindGap)
+                : default;
             world.Bus.Publish(new WeaponFireIntent
             {
+                BurstId = stamp.Id, BurstRounds = stamp.Rounds, BurstIndex = stamp.Index,
                 Shooter     = shooter,   // ⭐ WS-3 — the controlled weapon system itself, else the unit
                 Target      = Entity.Null,
                 WeaponIndex = mountIndex,
@@ -494,7 +527,7 @@ namespace Fdp.Toolkit.Combat.Executors
                 RaisedAt    = (SimInstant)(HitModel.Now(world)),   // ⭐ CE-2180
                 RequestId   = ShotLedger.Ask(ref weapon),   // ⭐⭐ Q94 A-3 — asked; the muscle's answer spends it
             });
-            weapon.CooldownSecondsRemaining = FirePacing.Gap(MathF.Max(p.CooldownSeconds, 0.1f) * BlindCooldownFactor, shooter,   // ⭐ CE-2323
+            weapon.CooldownSecondsRemaining = FirePacing.Gap(blindGap, shooter,   // ⭐ CE-2323
                                                              RoundsFired(ref channel), channel.ActionInstanceId);
             int fired = ++RoundsFired(ref channel);
             if (p.Rounds > 0 && fired >= p.Rounds) channel.Status = NodeStatus.Success;
@@ -547,9 +580,10 @@ namespace Fdp.Toolkit.Combat.Executors
             //   order, so the rounds in flight keep counting while the operator sweeps.
             // ⭐ CE-1078 (§8e D-1) — an operator may LOCK a shot on a unit (Target set): the muscle then follows the unit, as for the AI.
             bool op = p.Operator != 0;
-            bool atPoint = op && p.Target.IsNull;
+            bool line = op && p.AimMode == AimModes.Line;   // SD-S4c (D-181) - a sight line: no point, no target; the muscle ranges it
+            bool atPoint = op && p.Target.IsNull && !line;
             bool fresh = current.Mode == WeaponTaskMode.Idle || current.Target != p.Target
-                      || current.MountIndex != (byte)mountIndex;
+                      || current.MountIndex != (byte)mountIndex || current.AimMode != (op ? p.AimMode : AimModes.Middle);
             // ⭐⭐ M4 (D-D: "the lock IS the aim time") — a turret mount that DECLARES an aim time locks before its first grant: the
             //   target seen continuously that long, the clock restarting on lost sight or a new target. The aim clock carries it (Ready
             //   = locked); once locked the same clock carries the guided-flight hold, as before. A mount with no AimSeconds never locks.
@@ -565,6 +599,7 @@ namespace Fdp.Toolkit.Combat.Executors
             var status = world.IsComponentTypeRegistered<WeaponTaskStatus>() && world.HasComponent<WeaponTaskStatus>(part)
                 ? world.GetComponent<WeaponTaskStatus>(part) : default;
             bool mine = status.Epoch == epoch && !fresh;
+            if (accounted < 0) accounted = mine ? status.RoundsFired : 0;   // ⭐ CE-11033 — a per-shot burst state (bit 31 set) shared this int: not a count
             if (mine)
             {
                 for (int n = status.RoundsFired - accounted; n > 0 && weapon.Ammo > 0; n--)
@@ -631,8 +666,22 @@ namespace Fdp.Toolkit.Combat.Executors
                 CooldownSeconds = CooldownFor(p.CooldownSeconds, mountDto),   // ⭐ CE-2199 — the muscle times the rounds by it
                 Epoch = epoch,
                 AmmoGuid = unchecked((ulong)loadedAmmo),   // ⭐ M8 — the loaded round (0 = the mount's own); it rides EntityWeaponTask
+                AimMode = op ? p.AimMode : AimModes.Middle,   // SD-S4c (D-175) - the muscle leads a LED target, ranges a LINE
+                Direction = line ? p.LineDirection : default,
+                RangeM = line ? p.LineRange : 0f,
                 AlongBarrel = atPoint ? p.AlongBarrel : (byte)0,   // ⭐ CE-4143 (§8r) — a player's SIGHT shot fires along the barrel
             };
+            // SD-S4b (D-95, cluster-correct) - an OPERATOR order for a weapon with a fire-control device names that device (its network id) and the launch seq it acted on, in the TASK: the weapon
+            //   muscle may be another node and has no brain-side index to find the device by. An AI order (not op) names none: its round flies today's line (D-79)
+            if (op)
+            {
+                var device = Fdp.Toolkit.Behavior.Devices.FireControls.Of(world, world.GetComponentRO<Fdp.Toolkit.Replication.Components.PartMetadata>(part).ParentEntity);   // the weapon the turret belongs to
+                if (!device.IsNull)
+                {
+                    next.DeviceNetworkId = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, device);
+                    next.DeviceLaunchSeq = world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(device).LaunchSeq;
+                }
+            }
             if (fresh || !current.Equals(next)) world.SetComponent(part, next);
 
             channel.Status = NodeStatus.Running;
@@ -641,7 +690,8 @@ namespace Fdp.Toolkit.Combat.Executors
                 SayAt(world, entity, beyond && p.Trigger != 0 ? ActionReason.OutOfArc   // ⭐ CE-1359
                     : BarrelHeat.IsOverheated(weapon) ? ActionReason.Overheated   // ⭐ CE-1358
                     : !loaded ? ActionReason.Reloading : p.Trigger == 0 ? ActionReason.Aiming
-                    : mine && status.State == WeaponTaskState.Slewing ? ActionReason.Slewing : ActionReason.Firing, p.Point);
+                    : mine && status.State == WeaponTaskState.Slewing ? ActionReason.Slewing : ActionReason.Firing,
+                    line ? (mine ? status.AimPoint : default) : p.Point);   // SD-S4c - a LINE's Point is its direction, not a place: the HUD's posture shows the point the muscle ranged
                 return;
             }
             if (!seen) Say(world, entity, ActionReason.HoldNotSeen, p.Target);
@@ -835,6 +885,14 @@ namespace Fdp.Toolkit.Combat.Executors
                 ref var task = ref world.GetComponentRW<WeaponTask>(part);
                 if (task.Mode != WeaponTaskMode.Idle) task = new WeaponTask { Mode = WeaponTaskMode.Idle, Epoch = task.Epoch };
             }
+        }
+
+        /// <summary>⭐ <c>CE-11033</c> — the brain's burst state, bytes 28–31 of the channel state (shared with <see cref="Accounted"/>, which only
+        /// the turret path reads and resets on a fresh epoch; the per-shot path, where bursts live, never reads it).</summary>
+        private static unsafe ref FireBursts.BurstState Burst(ref WeaponChannel channel)
+        {
+            fixed (byte* s = channel.State)
+                return ref Unsafe.AsRef<FireBursts.BurstState>(s + sizeof(Entity) + sizeof(AimState) + sizeof(int));
         }
 
         /// <summary>⭐ WL-3 — rounds of the current turret epoch already spent here (bytes 28–31, after the action's round count).</summary>

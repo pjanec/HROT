@@ -1,0 +1,89 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-175: AI ground orders keep AimMode = MIDDLE). An unpaired sentry gun (TKB 608, WeaponSystemHold, no console) engages a hostile truck driving toward it from 140 m. Judge: The unpaired AI ground weapon engages and hits the moving truck on its unchanged path. Fail: no shot or no hit. Check: scripts/scenario-regression.sh dv-ai-ground-unchanged"
+  },
+  "entities": {
+    "d5e10027-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 608
+      },
+      "EntityInfo": {
+        "Name": "Sentry",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "WeaponSystemHold",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10027-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          140,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Moving Truck",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            30,
+            0,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

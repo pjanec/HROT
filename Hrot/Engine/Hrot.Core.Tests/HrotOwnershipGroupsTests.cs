@@ -146,5 +146,18 @@ namespace Hrot.Map.Common.Tests
             Assert.NotEmpty(combat);
             Assert.All(combat, t => Assert.True(T.Groups[NodeRole.Brain].AppliesTo(t), $"{t.Name} has Health but no brain"));
         }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-3533</c> (marksmanship §26 D-5; user ruling 2026-12-04: "the training logic moves to CGF … it should have never leaked to muscle node") — a COURSE controller (CE-3530's
+        /// type 8870, kept) is in NO group: its creator, the brain, runs <c>CourseSystem</c> and keeps <c>CourseProgress</c>. 🔴 Red-proof: CE-3530's <c>CourseDto</c> clause back in <c>HasKinematics</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3533_ACourseControllerStaysWithItsCreator_TheBrain_NoGroupTakesItsProgress()
+        {
+            var all = HrotEnvironment.CreateTkb().GetAll();
+            var course = all.Single(t => t.TkbType == Hrot.Map.Common.TkbEntityTypes.Course);   // ⭐ CE-3530's type stays
+            Assert.False(T.Groups[NodeRole.MuscleGround].AppliesTo(course));   // ⛔ training logic never on the muscle (marksmanship §26 D-5)
+            Assert.Equal(NodeRole.None, T.GroupOf(GlobalComponentIds.CourseProgress));   // the creator (the brain, whose CourseSystem runs it) keeps it
+        }
     }
 }

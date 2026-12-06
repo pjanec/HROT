@@ -1,0 +1,575 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 5e (U2-5) - tr-mk-debrief-holes. Windowed, no live: the SELF path, rifle ticked, step M-1 (15 rounds by the test aim of mk-grouping-25); in the debrief's target view the holes lie where the face's own rectangle puts each shot's FaceX / FaceY, within 2 px, in the zoomed and the whole-face view (the cue holeError).",
+  "windowed": true,
+  "runFor": 96.55,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick the rifle",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_R-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "train",
+      "at": 4.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train1"
+      }
+    },
+    {
+      "name": "select the step",
+      "at": 7.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_MK-1"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": 10.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 18.0,
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": 19.0,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": 20.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.048,
+          0.9941
+        ]
+      }
+    },
+    {
+      "name": "press 1",
+      "at": "aim 1+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": "round 1+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          1.0041
+        ]
+      }
+    },
+    {
+      "name": "press 2",
+      "at": "aim 2+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": "round 2+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 3",
+      "at": "aim 3+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 4",
+      "at": "round 3+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.032,
+          0.9991
+        ]
+      }
+    },
+    {
+      "name": "press 4",
+      "at": "aim 4+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 5",
+      "at": "round 4+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.008,
+          0.9891
+        ]
+      }
+    },
+    {
+      "name": "press 5",
+      "at": "aim 5+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 6",
+      "at": "round 5+2.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          99.991,
+          0.9941
+        ]
+      }
+    },
+    {
+      "name": "press 6",
+      "at": "aim 6+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 7",
+      "at": "round 6+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          1.0021
+        ]
+      }
+    },
+    {
+      "name": "press 7",
+      "at": "aim 7+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 8",
+      "at": "round 7+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          0.9861
+        ]
+      }
+    },
+    {
+      "name": "press 8",
+      "at": "aim 8+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 9",
+      "at": "round 8+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          0.9941
+        ]
+      }
+    },
+    {
+      "name": "press 9",
+      "at": "aim 9+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 10",
+      "at": "round 9+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.021,
+          0.9941
+        ]
+      }
+    },
+    {
+      "name": "press 10",
+      "at": "aim 10+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 11",
+      "at": "round 10+2.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          0.9971
+        ]
+      }
+    },
+    {
+      "name": "press 11",
+      "at": "aim 11+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 12",
+      "at": "round 11+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          0.9911
+        ]
+      }
+    },
+    {
+      "name": "press 12",
+      "at": "aim 12+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 13",
+      "at": "round 12+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.024,
+          0.9941
+        ]
+      }
+    },
+    {
+      "name": "press 13",
+      "at": "aim 13+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 14",
+      "at": "round 13+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.016,
+          0.9941
+        ]
+      }
+    },
+    {
+      "name": "press 14",
+      "at": "aim 14+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 15",
+      "at": "round 14+0.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.02,
+          0.9941
+        ]
+      }
+    },
+    {
+      "name": "press 15",
+      "at": "aim 15+1.05",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "open the target",
+      "at": "press 15+5",
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##mk_row0"
+      }
+    },
+    {
+      "name": "whole face",
+      "at": "press 15+10",
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/Whole face##mk_whole"
+      }
+    },
+    {
+      "name": "overview",
+      "at": "press 15+15",
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/Overview##mk_ovw"
+      }
+    },
+    {
+      "name": "close",
+      "at": "press 15+18",
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start+2",
+      "before": "press 15+1"
+    },
+    {
+      "name": "the attempt is M-1's",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "MK-1",
+      "atEnd": true
+    },
+    {
+      "name": "the debrief shows one target",
+      "on": "training",
+      "path": "flow(1).debrief.targets",
+      "op": "==",
+      "value": 1,
+      "after": "press 15+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the debrief shows fifteen rounds",
+      "on": "training",
+      "path": "flow(1).debrief.rounds",
+      "op": "==",
+      "value": 15,
+      "after": "press 15+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the target lists fifteen holes",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).holes",
+      "op": "==",
+      "value": 15,
+      "after": "press 15+3",
+      "before": "open the target"
+    },
+    {
+      "name": "the zoomed view is the default",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).zoomed",
+      "op": "==",
+      "value": true,
+      "after": "open the target+2",
+      "before": "whole face"
+    },
+    {
+      "name": "zoomed: every hole is at its face x / y, 2 px",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).holeError",
+      "op": "<=",
+      "value": 2,
+      "after": "open the target+2",
+      "before": "whole face"
+    },
+    {
+      "name": "whole face: the view is the whole face",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).zoomed",
+      "op": "==",
+      "value": false,
+      "after": "whole face+2",
+      "before": "overview"
+    },
+    {
+      "name": "whole face: every hole is at its face x / y, 2 px",
+      "on": "training",
+      "path": "flow(1).debrief.target(1).holeError",
+      "op": "<=",
+      "value": 2,
+      "after": "whole face+2",
+      "before": "overview"
+    },
+    {
+      "name": "the flow is back at the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "atEnd": true
+    }
+  ],
+  "anchors": {
+    "round 1": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 1
+    },
+    "round 2": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 2
+    },
+    "round 3": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 3
+    },
+    "round 4": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 4
+    },
+    "round 5": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 5
+    },
+    "round 6": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 6
+    },
+    "round 7": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 7
+    },
+    "round 8": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 8
+    },
+    "round 9": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 9
+    },
+    "round 10": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 10
+    },
+    "round 11": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 11
+    },
+    "round 12": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 12
+    },
+    "round 13": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 13
+    },
+    "round 14": {
+      "on": "shot",
+      "by": "trainee:flow(1)/weapon",
+      "n": 14
+    }
+  }
+}

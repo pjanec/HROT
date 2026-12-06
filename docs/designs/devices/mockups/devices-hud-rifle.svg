@@ -1,0 +1,320 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1460' height='1330' viewBox='0 0 1460 1330'>
+<rect x='0' y='0' width='1460' height='1330' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Simulated devices — the RIFLE DEVICE and its WEAPON MODE  (SD-S7 R-1, DESIGN_Simulated_Devices §3.13g D-190 / D-196 / D-197)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED · grey dashed + 'unchanged' = CONTEXT · the range is illustrative · WEAPON mode: LMB is the TRIGGER, nothing on the HUD is clickable.</text>
+<defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#5B87B8'/><stop offset='1' stop-color='#BFD3E3'/></linearGradient><linearGradient id='grass' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#6B7E4A'/><stop offset='1' stop-color='#4A5A33'/></linearGradient></defs>
+<rect x='30' y='56' width='12' height='12' fill='#000' rx='0' stroke='#FFFFFF' stroke-width='1' opacity='1'/>
+<text x='48' y='66' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>specified HUD element (dark halo) — chips carry their key in a key box</text>
+<rect x='560' y='56' width='12' height='12' fill='none' rx='0' stroke='#FFD700' stroke-width='2' opacity='1'/>
+<text x='578' y='66' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the station adapter (the mode banner; the hover frame only in POINT)</text>
+<rect x='1040' y='56' width='12' height='12' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1058' y='66' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>context — unchanged</text>
+<text x='30' y='88' fill='#F2C033' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Frames are 640 × 360, the view bound to the rifle device (the bore line from the man's eye). WEAPON is the mode a bound rifle opens in; P toggles POINT. Positions and keys are PROPOSALS.</text>
+<text x='30' y='112' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>33 · WEAPON mode, the lever on SAFE — LMB presses the trigger, nothing fires</text>
+<text x='30' y='128' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the bore-line crosshair (white: safe), RIFLE, MODE SAFE, SHOTS, STEADY, the chips TRIGGER (LMB) and</text>
+<text x='30' y='141' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MODE (Y), the WEAPON banner. No cursor: the mouse aims.</text>
+<clipPath id='z1'><rect x='30' y='150' width='640' height='360'/></clipPath><g clip-path='url(#z1)'>
+<rect x='30' y='150' width='640' height='187.20000000000002' fill='url(#sky)'/>
+<polygon points='30,337.20000000000005 200,311.20000000000005 500,307.20000000000005 670,329.20000000000005 670,337.20000000000005 ' fill='#7A6A4E'/>
+<rect x='30' y='337.20000000000005' width='640' height='360' fill='url(#grass)'/>
+<rect x='348.0' y='352.0' width='4' height='38' fill='#5A4632' rx='0' opacity='1'/>
+<rect x='324.0' y='304.0' width='52' height='52' fill='#E8E2D0' rx='0' stroke='#3A3A3A' stroke-width='1' opacity='1'/>
+<circle cx='350.0' cy='330.0' r='22' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='330.0' r='17' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='330.0' r='12' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='330.0' r='7' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='330.0' r='3' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+</g>
+<rect x='30' y='150' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<g opacity='1'>
+<line x1='316.0' y1='330.0' x2='270.0' y2='330.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='316.0' y1='330.0' x2='270.0' y2='330.0' stroke='#FFFFFF' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='384.0' y1='330.0' x2='430.0' y2='330.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='384.0' y1='330.0' x2='430.0' y2='330.0' stroke='#FFFFFF' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='350.0' y1='364.0' x2='350.0' y2='410.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='350.0' y1='364.0' x2='350.0' y2='410.0' stroke='#FFFFFF' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='344.0' y1='330.0' x2='356.0' y2='330.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='344.0' y1='330.0' x2='356.0' y2='330.0' stroke='#FFFFFF' stroke-width='1.2'/>
+</g>
+<g opacity='1'>
+<line x1='350.0' y1='324.0' x2='350.0' y2='336.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='350.0' y1='324.0' x2='350.0' y2='336.0' stroke='#FFFFFF' stroke-width='1.2'/>
+</g>
+<text x='70' y='196' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>RIFLE  M4-class  5.56</text>
+<text x='70' y='216' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<text x='122' y='216' fill='#F2C033' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SAFE</text>
+<text x='70' y='235' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SHOTS</text>
+<text x='122' y='235' fill='#FFD700' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>0</text>
+<text x='70' y='260' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STEADY</text>
+<rect x='122' y='252' width='150' height='9' fill='#000' rx='2' stroke='#8A8A96' stroke-width='0.8' opacity='0.6'/>
+<rect x='123' y='253' width='29.6' height='7' fill='#5BD06A' rx='2' opacity='1'/>
+<text x='278' y='261' fill='#5BD06A' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>0.6 mil</text>
+<rect x='465.91923076923075' y='184' width='174.08076923076925' height='24' fill='#000' rx='3' stroke='#FFD700' stroke-width='1.2' opacity='0.62'/>
+<path d='M256 448Q270 448 279 439Q288 430 288 416V406Q360 394 409 345Q458 295 470 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H470Q458 88 409 39Q359 -10 288 -22V-32Q288 -46 279 -55Q270 -64 256 -64Q242 -64 233 -55Q224 -46 224 -32V-22Q152 -10 103 39Q54 88 42 160H32Q18 160 9 169Q0 178 0 192Q0 206 9 215Q18 224 32 224H42Q54 296 103 345Q152 394 224 406V416Q224 430 233 439Q242 448 256 448ZM107 160Q117 116 149 85Q180 53 224 43V64Q224 78 233 87Q242 96 256 96Q270 96 279 87Q288 78 288 64V43Q332 53 363 85Q395 116 405 160H384Q370 160 361 169Q352 178 352 192Q352 206 361 215Q370 224 384 224H405Q395 268 363 299Q332 331 288 341V320Q288 306 279 297Q270 288 256 288Q242 288 233 297Q224 306 224 320V341Q180 331 149 299Q117 268 107 224H128Q142 224 151 215Q160 206 160 192Q160 178 151 169Q142 160 128 160H107ZM256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Q224 206 233 215Q242 224 256 224Z' fill='#FFD700' fill-opacity='1' transform='translate(473.91923076923075,200.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='493.91923076923075' y='200.5' fill='#FFD700' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>WEAPON — LMB fires</text>
+<rect x='618.0' y='189' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='625.0' y='199.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>P</text>
+<rect x='569.2846153846153' y='444' width='66.71538461538461' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
+<text x='577.2846153846153' y='461.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<rect x='615.7153846153847' y='450' width='14.284615384615384' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='622.8576923076923' y='460.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>Y</text>
+<rect x='461.176923076923' y='444' width='102.1076923076923' height='26' fill='#3369AD' rx='3' opacity='0.85'/>
+<text x='469.176923076923' y='461.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>TRIGGER</text>
+<rect x='530.4307692307692' y='450' width='26.85384615384615' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='543.8576923076922' y='460.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LMB</text>
+<rect x='240.0' y='154' width='220' height='18' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='460.0' y='151' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — compass</text>
+<rect x='64' y='418' width='120' height='40' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='184' y='415' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — unit lines</text>
+<rect x='72' y='426' width='90' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='72' y='436' width='72' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='72' y='446' width='54' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<text x='30' y='526' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='96' y='526' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>WEAPON banner (gold, its key P) · the crosshair is the BORE LINE (the device's world pose, D-195), white</text>
+<text x='96' y='539.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>while SAFE · MODE SAFE (amber) · SHOTS 0 · STEADY 0.6 mil (green bar: the line's spread over the last</text>
+<text x='96' y='553.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>second, D-190) · TRIGGER lit while LMB is held — the device takes the press, MODE SAFE fires nothing</text>
+<text x='96' y='566.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>(D-196)</text>
+<text x='30' y='582.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='96' y='582.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>compass · unit lines · the range (illustrative)</text>
+<text x='30' y='599.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Judged by dv-rifle-crosshair: 'safety on ⇒ nothing fires' (no WeaponFireIntent, SHOTS stays 0).</text>
+<text x='30' y='614.5' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: no cursor at all in WEAPON mode (the mouse turns the look and the bore with it); the banner names how to leave</text>
+<text x='30' y='627.5' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>it.</text>
+<text x='750' y='112' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>34 · WEAPON mode, SINGLE — one press, one shot (D-196); the strike on the face</text>
+<text x='750' y='128' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the crosshair red (it fires), MODE SINGLE, SHOTS 1, STEADY just before the press, the strike on the paper</text>
+<text x='750' y='141' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>face (the world, not the HUD).</text>
+<clipPath id='z2'><rect x='750' y='150' width='640' height='360'/></clipPath><g clip-path='url(#z2)'>
+<rect x='750' y='150' width='640' height='187.20000000000002' fill='url(#sky)'/>
+<polygon points='750,337.20000000000005 920,311.20000000000005 1220,307.20000000000005 1390,329.20000000000005 1390,337.20000000000005 ' fill='#7A6A4E'/>
+<rect x='750' y='337.20000000000005' width='640' height='360' fill='url(#grass)'/>
+<rect x='1068.0' y='352.0' width='4' height='38' fill='#5A4632' rx='0' opacity='1'/>
+<rect x='1044.0' y='304.0' width='52' height='52' fill='#E8E2D0' rx='0' stroke='#3A3A3A' stroke-width='1' opacity='1'/>
+<circle cx='1070.0' cy='330.0' r='22' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='330.0' r='17' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='330.0' r='12' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='330.0' r='7' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='330.0' r='3' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1073.0' cy='328.0' r='1.6' fill='#000' stroke='#FFF' stroke-width='0.6'/>
+</g>
+<rect x='750' y='150' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<g opacity='1'>
+<line x1='1036.0' y1='330.0' x2='990.0' y2='330.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='1036.0' y1='330.0' x2='990.0' y2='330.0' stroke='#FF3B30' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='1104.0' y1='330.0' x2='1150.0' y2='330.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='1104.0' y1='330.0' x2='1150.0' y2='330.0' stroke='#FF3B30' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='1070.0' y1='364.0' x2='1070.0' y2='410.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='1070.0' y1='364.0' x2='1070.0' y2='410.0' stroke='#FF3B30' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='1064.0' y1='330.0' x2='1076.0' y2='330.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1064.0' y1='330.0' x2='1076.0' y2='330.0' stroke='#FF3B30' stroke-width='1.2'/>
+</g>
+<g opacity='1'>
+<line x1='1070.0' y1='324.0' x2='1070.0' y2='336.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1070.0' y1='324.0' x2='1070.0' y2='336.0' stroke='#FF3B30' stroke-width='1.2'/>
+</g>
+<text x='790' y='196' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>RIFLE  M4-class  5.56</text>
+<text x='790' y='216' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<text x='842' y='216' fill='#5BD06A' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SINGLE</text>
+<text x='790' y='235' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SHOTS</text>
+<text x='842' y='235' fill='#FFD700' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>1</text>
+<text x='790' y='260' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STEADY</text>
+<rect x='842' y='252' width='150' height='9' fill='#000' rx='2' stroke='#8A8A96' stroke-width='0.8' opacity='0.6'/>
+<rect x='843' y='253' width='19.240000000000002' height='7' fill='#5BD06A' rx='2' opacity='1'/>
+<text x='998' y='261' fill='#5BD06A' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>0.4 mil</text>
+<rect x='1185.9192307692308' y='184' width='174.08076923076925' height='24' fill='#000' rx='3' stroke='#FFD700' stroke-width='1.2' opacity='0.62'/>
+<path d='M256 448Q270 448 279 439Q288 430 288 416V406Q360 394 409 345Q458 295 470 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H470Q458 88 409 39Q359 -10 288 -22V-32Q288 -46 279 -55Q270 -64 256 -64Q242 -64 233 -55Q224 -46 224 -32V-22Q152 -10 103 39Q54 88 42 160H32Q18 160 9 169Q0 178 0 192Q0 206 9 215Q18 224 32 224H42Q54 296 103 345Q152 394 224 406V416Q224 430 233 439Q242 448 256 448ZM107 160Q117 116 149 85Q180 53 224 43V64Q224 78 233 87Q242 96 256 96Q270 96 279 87Q288 78 288 64V43Q332 53 363 85Q395 116 405 160H384Q370 160 361 169Q352 178 352 192Q352 206 361 215Q370 224 384 224H405Q395 268 363 299Q332 331 288 341V320Q288 306 279 297Q270 288 256 288Q242 288 233 297Q224 306 224 320V341Q180 331 149 299Q117 268 107 224H128Q142 224 151 215Q160 206 160 192Q160 178 151 169Q142 160 128 160H107ZM256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Q224 206 233 215Q242 224 256 224Z' fill='#FFD700' fill-opacity='1' transform='translate(1193.9192307692308,200.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='1213.9192307692308' y='200.5' fill='#FFD700' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>WEAPON — LMB fires</text>
+<rect x='1338.0' y='189' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1345.0' y='199.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>P</text>
+<rect x='1289.2846153846153' y='444' width='66.71538461538461' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
+<text x='1297.2846153846153' y='461.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<rect x='1335.7153846153847' y='450' width='14.284615384615384' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1342.8576923076923' y='460.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>Y</text>
+<rect x='1181.176923076923' y='444' width='102.1076923076923' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
+<text x='1189.176923076923' y='461.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>TRIGGER</text>
+<rect x='1250.430769230769' y='450' width='26.85384615384615' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1263.8576923076923' y='460.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LMB</text>
+<rect x='960.0' y='154' width='220' height='18' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1180.0' y='151' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — compass</text>
+<rect x='784' y='418' width='120' height='40' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='904' y='415' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — unit lines</text>
+<rect x='792' y='426' width='90' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='792' y='436' width='72' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='792' y='446' width='54' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<text x='750' y='526' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='816' y='526' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the crosshair RED (the lever would fire) · MODE SINGLE (green) · SHOTS 1 (the device's own count of</text>
+<text x='816' y='539.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>what it fired) · STEADY 0.4 mil · TRIGGER not lit (released: a held SINGLE fires once, the next shot</text>
+<text x='816' y='553.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>needs a new press)</text>
+<text x='750' y='568.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='816' y='568.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>compass · unit lines · the strike on the face is the WORLD (the round through the whole chain: device → his</text>
+<text x='816' y='582.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>brain → the one fire path)</text>
+<text x='750' y='599.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Judged by dv-rifle-crosshair: the hit and its zone (ArcheryScoring on the face), and 'Single ⇒ one shot per press'.</text>
+<text x='750' y='614.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>No spread is added: the round leaves along the bore line (D-193); the trainee's hold is the only error.</text>
+<text x='30' y='714' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>35 · WEAPON mode, AUTO — the trigger held, rounds while it is held; STEADY worsens</text>
+<text x='30' y='730' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the crosshair red, MODE AUTO (red), SHOTS counting, STEADY in the red (the recoil climbs the line), TRIGGER</text>
+<text x='30' y='743' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>lit.</text>
+<clipPath id='z3'><rect x='30' y='752' width='640' height='360'/></clipPath><g clip-path='url(#z3)'>
+<rect x='30' y='752' width='640' height='187.20000000000002' fill='url(#sky)'/>
+<polygon points='30,939.2 200,913.2 500,909.2 670,931.2 670,939.2 ' fill='#7A6A4E'/>
+<rect x='30' y='939.2' width='640' height='360' fill='url(#grass)'/>
+<rect x='348.0' y='954.0' width='4' height='38' fill='#5A4632' rx='0' opacity='1'/>
+<rect x='324.0' y='906.0' width='52' height='52' fill='#E8E2D0' rx='0' stroke='#3A3A3A' stroke-width='1' opacity='1'/>
+<circle cx='350.0' cy='932.0' r='22' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='932.0' r='17' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='932.0' r='12' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='932.0' r='7' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='350.0' cy='932.0' r='3' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='352.0' cy='933.0' r='1.6' fill='#000' stroke='#FFF' stroke-width='0.6'/>
+<circle cx='346.0' cy='926.0' r='1.6' fill='#000' stroke='#FFF' stroke-width='0.6'/>
+<circle cx='356.0' cy='921.0' r='1.6' fill='#000' stroke='#FFF' stroke-width='0.6'/>
+<circle cx='349.0' cy='917.0' r='1.6' fill='#000' stroke='#FFF' stroke-width='0.6'/>
+</g>
+<rect x='30' y='752' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<g opacity='1'>
+<line x1='316.0' y1='932.0' x2='270.0' y2='932.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='316.0' y1='932.0' x2='270.0' y2='932.0' stroke='#FF3B30' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='384.0' y1='932.0' x2='430.0' y2='932.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='384.0' y1='932.0' x2='430.0' y2='932.0' stroke='#FF3B30' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='350.0' y1='966.0' x2='350.0' y2='1012.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='350.0' y1='966.0' x2='350.0' y2='1012.0' stroke='#FF3B30' stroke-width='1.6'/>
+</g>
+<g opacity='1'>
+<line x1='344.0' y1='932.0' x2='356.0' y2='932.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='344.0' y1='932.0' x2='356.0' y2='932.0' stroke='#FF3B30' stroke-width='1.2'/>
+</g>
+<g opacity='1'>
+<line x1='350.0' y1='926.0' x2='350.0' y2='938.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='350.0' y1='926.0' x2='350.0' y2='938.0' stroke='#FF3B30' stroke-width='1.2'/>
+</g>
+<text x='70' y='798' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>RIFLE  M4-class  5.56</text>
+<text x='70' y='818' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<text x='122' y='818' fill='#FF3B30' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>AUTO</text>
+<text x='70' y='837' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SHOTS</text>
+<text x='122' y='837' fill='#FFD700' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>7</text>
+<text x='70' y='862' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STEADY</text>
+<rect x='122' y='854' width='150' height='9' fill='#000' rx='2' stroke='#8A8A96' stroke-width='0.8' opacity='0.6'/>
+<rect x='123' y='855' width='118.4' height='7' fill='#FF3B30' rx='2' opacity='1'/>
+<text x='278' y='863' fill='#FF3B30' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>2.3 mil</text>
+<rect x='465.91923076923075' y='786' width='174.08076923076925' height='24' fill='#000' rx='3' stroke='#FFD700' stroke-width='1.2' opacity='0.62'/>
+<path d='M256 448Q270 448 279 439Q288 430 288 416V406Q360 394 409 345Q458 295 470 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H470Q458 88 409 39Q359 -10 288 -22V-32Q288 -46 279 -55Q270 -64 256 -64Q242 -64 233 -55Q224 -46 224 -32V-22Q152 -10 103 39Q54 88 42 160H32Q18 160 9 169Q0 178 0 192Q0 206 9 215Q18 224 32 224H42Q54 296 103 345Q152 394 224 406V416Q224 430 233 439Q242 448 256 448ZM107 160Q117 116 149 85Q180 53 224 43V64Q224 78 233 87Q242 96 256 96Q270 96 279 87Q288 78 288 64V43Q332 53 363 85Q395 116 405 160H384Q370 160 361 169Q352 178 352 192Q352 206 361 215Q370 224 384 224H405Q395 268 363 299Q332 331 288 341V320Q288 306 279 297Q270 288 256 288Q242 288 233 297Q224 306 224 320V341Q180 331 149 299Q117 268 107 224H128Q142 224 151 215Q160 206 160 192Q160 178 151 169Q142 160 128 160H107ZM256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Q224 206 233 215Q242 224 256 224Z' fill='#FFD700' fill-opacity='1' transform='translate(473.91923076923075,802.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='493.91923076923075' y='802.5' fill='#FFD700' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>WEAPON — LMB fires</text>
+<rect x='618.0' y='791' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='625.0' y='801.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>P</text>
+<rect x='569.2846153846153' y='1046' width='66.71538461538461' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
+<text x='577.2846153846153' y='1063.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<rect x='615.7153846153847' y='1052' width='14.284615384615384' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='622.8576923076923' y='1062.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>Y</text>
+<rect x='461.176923076923' y='1046' width='102.1076923076923' height='26' fill='#3369AD' rx='3' opacity='0.85'/>
+<text x='469.176923076923' y='1063.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>TRIGGER</text>
+<rect x='530.4307692307692' y='1052' width='26.85384615384615' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='543.8576923076922' y='1062.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LMB</text>
+<rect x='240.0' y='756' width='220' height='18' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='460.0' y='753' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — compass</text>
+<rect x='64' y='1020' width='120' height='40' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='184' y='1017' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — unit lines</text>
+<rect x='72' y='1028' width='90' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='72' y='1038' width='72' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='72' y='1048' width='54' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<text x='30' y='1128' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='96' y='1128' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>MODE AUTO (red) · SHOTS 7 · STEADY 2.3 mil, the bar red · TRIGGER lit while held — the rounds go while</text>
+<text x='96' y='1141.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>it is held (his brain fires the weapon's own rate)</text>
+<text x='30' y='1157.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='96' y='1157.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>compass · unit lines · the climbing group on the face (the world)</text>
+<text x='30' y='1174.5' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: the bar's bands — green &lt; 1 mil, amber &lt; 2, red above (one mil ≈ 10 cm at 100 m).</text>
+<text x='750' y='714' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>36 · POINT mode (P) — the HUD is clickable again; LMB on MODE steps the lever</text>
+<text x='750' y='730' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the POINT banner, the cursor free, the hover frame on MODE, the crosshair dimmed — the rifle does not fire</text>
+<text x='750' y='743' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>from this mode. Paused here: the lever still steps (device-local).</text>
+<clipPath id='z4'><rect x='750' y='752' width='640' height='360'/></clipPath><g clip-path='url(#z4)'>
+<rect x='750' y='752' width='640' height='187.20000000000002' fill='url(#sky)'/>
+<polygon points='750,939.2 920,913.2 1220,909.2 1390,931.2 1390,939.2 ' fill='#7A6A4E'/>
+<rect x='750' y='939.2' width='640' height='360' fill='url(#grass)'/>
+<rect x='1068.0' y='954.0' width='4' height='38' fill='#5A4632' rx='0' opacity='1'/>
+<rect x='1044.0' y='906.0' width='52' height='52' fill='#E8E2D0' rx='0' stroke='#3A3A3A' stroke-width='1' opacity='1'/>
+<circle cx='1070.0' cy='932.0' r='22' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='932.0' r='17' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='932.0' r='12' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='932.0' r='7' fill='#2A2A2A' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1070.0' cy='932.0' r='3' fill='#E8E2D0' stroke='#3A3A3A' stroke-width='0.8'/>
+<circle cx='1073.0' cy='930.0' r='1.6' fill='#000' stroke='#FFF' stroke-width='0.6'/>
+</g>
+<rect x='750' y='752' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<g opacity='0.45'>
+<line x1='1036.0' y1='932.0' x2='990.0' y2='932.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='1036.0' y1='932.0' x2='990.0' y2='932.0' stroke='#FFFFFF' stroke-width='1.6'/>
+</g>
+<g opacity='0.45'>
+<line x1='1104.0' y1='932.0' x2='1150.0' y2='932.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='1104.0' y1='932.0' x2='1150.0' y2='932.0' stroke='#FFFFFF' stroke-width='1.6'/>
+</g>
+<g opacity='0.45'>
+<line x1='1070.0' y1='966.0' x2='1070.0' y2='1012.0' stroke='#000' stroke-width='3.8000000000000003'/>
+<line x1='1070.0' y1='966.0' x2='1070.0' y2='1012.0' stroke='#FFFFFF' stroke-width='1.6'/>
+</g>
+<g opacity='0.45'>
+<line x1='1064.0' y1='932.0' x2='1076.0' y2='932.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1064.0' y1='932.0' x2='1076.0' y2='932.0' stroke='#FFFFFF' stroke-width='1.2'/>
+</g>
+<g opacity='0.45'>
+<line x1='1070.0' y1='926.0' x2='1070.0' y2='938.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1070.0' y1='926.0' x2='1070.0' y2='938.0' stroke='#FFFFFF' stroke-width='1.2'/>
+</g>
+<text x='790' y='798' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>RIFLE  M4-class  5.56</text>
+<text x='790' y='818' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<text x='842' y='818' fill='#5BD06A' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SINGLE</text>
+<text x='790' y='837' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>SHOTS</text>
+<text x='842' y='837' fill='#FFD700' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>1</text>
+<text x='790' y='862' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STEADY</text>
+<rect x='842' y='854' width='150' height='9' fill='#000' rx='2' stroke='#8A8A96' stroke-width='0.8' opacity='0.6'/>
+<rect x='843' y='855' width='25.16' height='7' fill='#5BD06A' rx='2' opacity='1'/>
+<text x='998' y='863' fill='#5BD06A' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>0.5 mil</text>
+<rect x='1142.4846153846154' y='786' width='217.5153846153846' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1.2' opacity='0.62'/>
+<path d='M0 393V22V393V22Q2 2 22 0Q32 0 39 7L121 102L179 -14Q186 -26 198 -30Q210 -34 222 -29Q234 -22 238 -10Q242 2 236 14L180 128H298Q318 130 320 150Q320 160 313 167L39 410Q32 416 23 416Q2 414 0 393Z' fill='#C8C8D0' fill-opacity='1' transform='translate(1150.4846153846154,802.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='1170.4846153846154' y='802.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>POINT — LMB clicks the HUD</text>
+<rect x='1338.0' y='791' width='14' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1345.0' y='801.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>P</text>
+<rect x='1289.2846153846153' y='1046' width='66.71538461538461' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
+<text x='1297.2846153846153' y='1063.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>MODE</text>
+<rect x='1335.7153846153847' y='1052' width='14.284615384615384' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1342.8576923076923' y='1062.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>Y</text>
+<rect x='1286.2846153846153' y='1043' width='72.71538461538461' height='32' fill='none' rx='4' stroke='#FFD700' stroke-width='2' opacity='1'/>
+<rect x='1181.176923076923' y='1046' width='102.1076923076923' height='26' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.62'/>
+<text x='1189.176923076923' y='1063.5' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>TRIGGER</text>
+<rect x='1250.430769230769' y='1052' width='26.85384615384615' height='14' fill='none' rx='2' stroke='#C8C8D0' stroke-width='1' opacity='1'/>
+<text x='1263.8576923076923' y='1062.5' fill='#C8C8D0' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>LMB</text>
+<rect x='960.0' y='756' width='220' height='18' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1180.0' y='753' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — compass</text>
+<rect x='784' y='1020' width='120' height='40' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='904' y='1017' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — unit lines</text>
+<rect x='792' y='1028' width='90' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='792' y='1038' width='72' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='792' y='1048' width='54' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<path d='M288 416Q288 430 279 439Q270 448 256 448Q242 448 233 439Q224 430 224 416V208Q223 193 208 192Q193 193 192 208V384Q192 398 183 407Q174 416 160 416Q146 416 137 407Q128 398 128 384V112Q128 110 128 107L68 165Q55 176 39 176Q23 176 11 164Q0 151 0 135Q0 119 12 107L125 0Q192 -63 285 -64H304Q379 -62 428 -12Q478 37 480 112V320Q480 334 471 343Q462 352 448 352Q434 352 425 343Q416 334 416 320V208Q415 193 400 192Q385 193 384 208V384Q384 398 375 407Q366 416 352 416Q338 416 329 407Q320 398 320 384V208Q319 193 304 192Q289 193 288 208V416Z' fill='#FFFFFF' fill-opacity='1' transform='translate(1346.0,1078.13671875) scale(0.03515625,-0.03515625)'/>
+<rect x='750' y='1120' width='300' height='24' fill='#1B1B1F' rx='3' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64Z' fill='#E63838' fill-opacity='1' transform='translate(758,1136.654296875) scale(0.025390625,-0.025390625)'/>
+<path d='M73 409Q49 423 25 410Q1 396 0 368V16Q1 -12 25 -26Q49 -39 73 -25L361 151Q383 165 384 192Q383 218 361 233L73 409Z' fill='#E63838' fill-opacity='1' transform='translate(790,1136.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='814' y='1136' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>toolbar, paused: ▶ shown (context)</text>
+<text x='750' y='1162' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='816' y='1162' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the POINT banner (white) · the cursor free with the hand on MODE and its hover frame (gold) · the</text>
+<text x='816' y='1175.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>crosshair dimmed · a click on MODE steps SAFE → SINGLE → AUTO → SAFE, exactly the press the key Y or a</text>
+<text x='816' y='1189.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>replica's lever makes; in a PAUSE it still steps (device state), and a trigger press in a pause is refused</text>
+<text x='816' y='1202.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>(DCP-3: a world effect)</text>
+<text x='750' y='1218.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='816' y='1218.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the toolbar's run controls (paused) · compass · unit lines</text>
+<text x='750' y='1235.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>The same PanelButtons and hover as every device (D-122); only WEAPON mode turns them off and gives LMB to the trigger</text>
+<text x='750' y='1248.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>(D-197).</text>
+<text x='750' y='1263.5' fill='#F2C033' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>PROPOSAL: a rifle view opens in WEAPON mode; P toggles, the mode is the station's (local), never the device's.</text>
+</svg>

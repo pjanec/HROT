@@ -1,0 +1,96 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md 4.2 tr-checkin-retry (CE-4732 TST-7): a retried request spawns nothing more. Live; no golden.",
+  "runFor": 12,
+  "live": true,
+  "do": [
+    {
+      "name": "open",
+      "at": 0,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "stationId": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "twice",
+      "at": 3,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "role": "Trainee",
+          "point": "@Start",
+          "trainee": "dev-trainee-1",
+          "checkIn": "ci",
+          "twice": true
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "his man exists, his",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "twice"
+    },
+    {
+      "name": "never two men for the one request",
+      "never": {
+        "on": "field",
+        "who": "*",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1",
+        "quantifier": "atLeast:2"
+      },
+      "after": "twice"
+    },
+    {
+      "name": "the seat plays him",
+      "on": "training",
+      "path": "deploy(1).state",
+      "op": "==",
+      "value": "playing",
+      "after": "twice",
+      "atEnd": true
+    },
+    {
+      "name": "the retry was not refused",
+      "on": "training",
+      "path": "deploy(1).refusal",
+      "op": "==",
+      "value": null,
+      "after": "twice",
+      "atEnd": true
+    }
+  ]
+}

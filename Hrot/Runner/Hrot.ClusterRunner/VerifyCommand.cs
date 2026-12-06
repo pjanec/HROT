@@ -72,14 +72,19 @@ internal static class VerifyCommand
         Console.WriteLine($"[Verify] {scenarios.Count} scenarios, each in a fresh process; logs and reports in {dir}");
         foreach (var s in scenarios)
         {
+            // ⭐ CE-4746 B-6 — a scenario whose checks.json says "review": {"at": s} is judged by the review check (H5), the way a "live" one is loaded live: the opt-in is in its own data, so the runner line stays the same
+            if (ReviewAtOf(s) is { } reviewAt)
+            {
+                var (ritem, rok, rseconds, rlog) = ReviewOne(keep, s, Math.Max(1d, Math.Round(reviewAt)), dir, childLimit, judgeRows: true);
+                reports.Add(ritem);
+                cases.Add((s, rok ? 0 : 1, rseconds, ritem, rlog));
+                if (!rok) failed.Add(s);
+                continue;
+            }
             var childReport = Path.Combine(dir, s + ".json");
             var log = Path.Combine(dir, s + ".log");
             var psi = CommandLineVerify.SelfStartInfo(keep.Concat(new[] { "--verify", s, "--verify-report", childReport }));
-            // ⭐ a PRIVATE staging root per child: every editor boot seeds the curated scenarios into its working copy, and a sibling
-            //    capturing a golden there made the boot throw "used by another process" (📐 measured, three streams in parallel). The
-            //    golden that is kept goes to the source tree anyway (TakeStore.SaveScenarioJson).
-            var staging = Path.Combine(dir, ".staging", s);
-            psi.Environment["FDP_STAGING_ROOT"] = staging;
+            var staging = PrivateStaging(psi, dir, s);
             var started = Stopwatch.StartNew();
             int code;
             using (var writer = new StreamWriter(log))
@@ -93,7 +98,7 @@ internal static class VerifyCommand
                 if (!p.WaitForExit((int)childLimit.TotalMilliseconds)) { try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } code = 124; }
                 else { p.WaitForExit(); code = p.ExitCode; }
             }
-            try { Directory.Delete(staging, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            DropStaging(staging);
             JsonNode? r = File.Exists(childReport) ? JsonNode.Parse(File.ReadAllText(childReport)) : null;
             // ⭐ a child that never started its scenario ("not started: no checks.json …") writes a report with an EMPTY scenarios array —
             //   ⛔ indexing [0] threw ArgumentOutOfRangeException and the parent crashed instead of printing the failure (found 2026-11-02).
@@ -264,44 +269,10 @@ internal static class VerifyCommand
         Console.WriteLine($"[Verify H5] {scenarios.Count} scenarios: live, a review at {t1} s, back to live — against a straight live run; output in {dir}");
         foreach (var s in scenarios)
         {
-            var started = Stopwatch.StartNew();
-            string runA = Path.Combine(dir, s + ".h5-a.json"), runB = Path.Combine(dir, s + ".h5-b.json"), repB = Path.Combine(dir, s + ".h5-b.report.json");
-            foreach (var f in new[] { runA, runB, repB }) if (File.Exists(f)) File.Delete(f);
-            int codeA = RunChild(keep, s, Path.Combine(dir, s + ".h5-a.report.json"), Path.Combine(dir, s + ".h5-a.log"),
-                                 CommandLineVerify.ReviewVariable, Json(new ReviewCheck(t1, Straight: true, runA)), childLimit);
-            int codeB = RunChild(keep, s, repB, Path.Combine(dir, s + ".h5-b.log"),
-                                 CommandLineVerify.ReviewVariable, Json(new ReviewCheck(t1, Straight: false, runB)), childLimit);
-            var item = new JsonObject { ["scenario"] = s, ["reviewAt"] = t1, ["exitA"] = codeA, ["exitB"] = codeB };
-            var problems = new JsonArray();
-            var b = File.Exists(repB) ? JsonNode.Parse(File.ReadAllText(repB))?["scenarios"]?[0] as JsonObject : null;
-            if (b == null) problems.Add($"run B wrote no report (exit {codeB}; log {s}.h5-b.log)");
-            else
-            {
-                foreach (var key in new[] { "review", "returnDiff" })   // ⭐ the look-back's nested shape (LookBackResult.ToJson) and the return
-                    item[key] = b[key]?.DeepClone();
-                foreach (var p in (b["problems"] as JsonArray ?? new JsonArray())) problems.Add(p?.DeepClone());
-            }
-            if (!File.Exists(runA) || !File.Exists(runB)) problems.Add($"a run is missing (A exit {codeA}, B exit {codeB}; logs {s}.h5-a.log, {s}.h5-b.log)");
-            else
-            {
-                var after = ScenarioGolden.CompareFrom(JsonNode.Parse(File.ReadAllText(runA))!.AsObject(), JsonNode.Parse(File.ReadAllText(runB))!.AsObject(), t1);
-                item["after"] = after.Count == 0 ? "same" : "different";
-                item["afterDiff"] = new JsonArray(after.Select(d => (JsonNode?)d).ToArray());
-            }
-            if (problems.Count > 0) item["problems"] = problems;
-            var review = item["review"] as JsonObject;
-            var reviewProblems = review?["problems"] as JsonArray ?? new JsonArray();
-            bool ok = problems.Count == 0 && review?["verdict"]?.ToString() == "same" && (item["returnDiff"] as JsonArray ?? new JsonArray()).Count == 0
-                      && reviewProblems.Count == 0 && item["after"]?.ToString() == "same";
-            item["status"] = ok ? "pass" : "fail";
+            var (item, ok, seconds, log) = ReviewOne(keep, s, t1, dir, childLimit);
             reports.Add(item);
-            cases.Add((s, ok ? 0 : 1, started.Elapsed.TotalSeconds, item, Path.Combine(dir, s + ".h5-b.log")));
+            cases.Add((s, ok ? 0 : 1, seconds, item, log));
             if (!ok) failed.Add(s);
-            Console.WriteLine($"[Verify H5] {(ok ? "SAME" : "FAIL")} {s} — review {review?["verdict"] ?? "?"}, return {((item["returnDiff"] as JsonArray)?.Count == 0 ? "exact" : "differs")}, after {item["after"] ?? "?"} — {started.Elapsed.TotalSeconds:0} s");
-            foreach (var (key, list) in new[] { ("reviewDiff", review?["diff"]), ("returnDiff", item["returnDiff"]), ("afterDiff", item["afterDiff"]), ("reviewProblems", review?["problems"]) })
-                foreach (var d in (list as JsonArray ?? new JsonArray())) Console.WriteLine($"    {key}: {d}");
-            foreach (var d in (review?["notCarried"] as JsonArray ?? new JsonArray())) Console.WriteLine($"    (not recorded, by the manifest) {d}");
-            foreach (var p in problems) Console.WriteLine($"    PROBLEM {p}");
         }
         var all = new JsonObject
         {
@@ -316,21 +287,110 @@ internal static class VerifyCommand
         return failed.Count == 0 ? 0 : 1;
     }
 
+    /// <summary>⭐ CE-4746 B-6 — the <c>"review": {"at": s}</c> of the scenario's <c>checks.json</c> in the source tree (the parent boots no editor); null = none, or no checks to read.</summary>
+    internal static double? ReviewAtOf(string scenario)
+        => Hrot.ScenarioEditor.Services.CuratedScenarios.TryFindSourceScenariosDirectory() is { } root ? ReviewAtIn(root, scenario) : null;
+
+    /// <summary><see cref="ReviewAtOf"/> over a given scenarios folder (a rail's).</summary>
+    internal static double? ReviewAtIn(string root, string scenario)
+    {
+        var folder = Fdp.Toolkit.Orchestration.ScenarioFolderIndex.Enumerate(root).FirstOrDefault(f => string.Equals(f.Name, scenario, StringComparison.Ordinal));
+        var path = folder.Directory is null ? null : Path.Combine(folder.Directory, ChecksJson.FileName);
+        if (path is null || !File.Exists(path)) return null;
+        try { return ChecksJson.Parse((JsonObject)JsonNode.Parse(File.ReadAllText(path))!, scenario, new List<string>()).Review; }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4746 B-6 — ONE scenario's review check (H5), the body of <see cref="RunReviewChecks"/>'s loop: two fresh LIVE children (A straight, B reviewed at <paramref name="t1"/>), the review and the return judged in B, the run after it
+    /// compared with A. Shared with <see cref="RunChildren"/>, which runs a scenario whose <c>checks.json</c> carries <c>"review": {"at": s}</c> through it — ONE implementation of the review check, never a second driver.
+    /// </summary>
+    private static (JsonObject Item, bool Ok, double Seconds, string Log) ReviewOne(List<string> keep, string s, double t1, string dir, TimeSpan childLimit, bool judgeRows = false)
+    {
+        var started = Stopwatch.StartNew();
+        string runA = Path.Combine(dir, s + ".h5-a.json"), runB = Path.Combine(dir, s + ".h5-b.json"), repB = Path.Combine(dir, s + ".h5-b.report.json");
+        foreach (var f in new[] { runA, runB, repB }) if (File.Exists(f)) File.Delete(f);
+        int codeA = RunChild(keep, s, Path.Combine(dir, s + ".h5-a.report.json"), Path.Combine(dir, s + ".h5-a.log"),
+                             CommandLineVerify.ReviewVariable, Json(new ReviewCheck(t1, Straight: true, runA)), childLimit);
+        int codeB = RunChild(keep, s, repB, Path.Combine(dir, s + ".h5-b.log"),
+                             CommandLineVerify.ReviewVariable, Json(new ReviewCheck(t1, Straight: false, runB)), childLimit);
+        var item = new JsonObject { ["scenario"] = s, ["reviewAt"] = t1, ["exitA"] = codeA, ["exitB"] = codeB };
+        var problems = new JsonArray();
+        var b = File.Exists(repB) ? JsonNode.Parse(File.ReadAllText(repB))?["scenarios"]?[0] as JsonObject : null;
+        if (b == null) problems.Add($"run B wrote no report (exit {codeB}; log {s}.h5-b.log)");
+        else
+        {
+            foreach (var key in new[] { "review", "returnDiff" })   // ⭐ the look-back's nested shape (LookBackResult.ToJson) and the return
+                item[key] = b[key]?.DeepClone();
+            foreach (var p in (b["problems"] as JsonArray ?? new JsonArray())) problems.Add(p?.DeepClone());
+        }
+        if (!File.Exists(runA) || !File.Exists(runB)) problems.Add($"a run is missing (A exit {codeA}, B exit {codeB}; logs {s}.h5-a.log, {s}.h5-b.log)");
+        else
+        {
+            var after = ScenarioGolden.CompareFrom(JsonNode.Parse(File.ReadAllText(runA))!.AsObject(), JsonNode.Parse(File.ReadAllText(runB))!.AsObject(), t1);
+            item["after"] = after.Count == 0 ? "same" : "different";
+            item["afterDiff"] = new JsonArray(after.Select(d => (JsonNode?)d).ToArray());
+        }
+        // ⭐ CE-4746 B-6 — a scenario that opted into the review by its own checks.json is judged by ITS expect rows too (run B's): a failed row fails the item. (The standalone H5 line keeps judging the review, the return and the run after it only.)
+        bool rowsOk = true;
+        if (judgeRows && b?["verdicts"] is JsonArray verdicts)
+        {
+            item["verdicts"] = verdicts.DeepClone();
+            foreach (var v in verdicts.OfType<JsonObject>().Where(v => (bool?)v["ok"] != true)) { rowsOk = false; problems.Add($"expect row '{v["name"]}' failed in the reviewed run"); }
+        }
+        if (problems.Count > 0) item["problems"] = problems;
+        var review = item["review"] as JsonObject;
+        var reviewProblems = review?["problems"] as JsonArray ?? new JsonArray();
+        bool ok = problems.Count == 0 && review?["verdict"]?.ToString() == "same" && (item["returnDiff"] as JsonArray ?? new JsonArray()).Count == 0
+                  && reviewProblems.Count == 0 && item["after"]?.ToString() == "same" && rowsOk;
+        item["status"] = ok ? "pass" : "fail";
+                    Console.WriteLine($"[Verify H5] {(ok ? "SAME" : "FAIL")} {s} — review {review?["verdict"] ?? "?"}, return {((item["returnDiff"] as JsonArray)?.Count == 0 ? "exact" : "differs")}, after {item["after"] ?? "?"} — {started.Elapsed.TotalSeconds:0} s");
+        foreach (var (key, list) in new[] { ("reviewDiff", review?["diff"]), ("returnDiff", item["returnDiff"]), ("afterDiff", item["afterDiff"]), ("reviewProblems", review?["problems"]) })
+            foreach (var d in (list as JsonArray ?? new JsonArray())) Console.WriteLine($"    {key}: {d}");
+        foreach (var d in (review?["notCarried"] as JsonArray ?? new JsonArray())) Console.WriteLine($"    (not recorded, by the manifest) {d}");
+        foreach (var p in problems) Console.WriteLine($"    PROBLEM {p}");
+        return (item, ok, started.Elapsed.TotalSeconds, Path.Combine(dir, s + ".h5-b.log"));
+    }
+
     // ⭐ B5 / H5 — one child: this binary again, verifying one scenario as one half of R1 or of the review check (the half rides in the environment)
     private static int RunChild(IEnumerable<string> keep, string scenario, string childReport, string log, string variable, string half, TimeSpan limit)
     {
         var psi = CommandLineVerify.SelfStartInfo(keep.Concat(new[] { "--verify", scenario, "--verify-report", childReport }));
         psi.Environment[variable] = half;
-        using var writer = new StreamWriter(log);
-        using var p = new Process { StartInfo = psi };
-        p.OutputDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
-        p.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
-        p.Start();
-        p.BeginOutputReadLine();
-        p.BeginErrorReadLine();
-        if (!p.WaitForExit((int)limit.TotalMilliseconds)) { try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } return 124; }
-        p.WaitForExit();
-        return p.ExitCode;
+        // ⭐ CE-4819 — the review's / restore's children too (each of the two halves its own): 📐 without it they wrote the repo's data/nodes, and two review
+        //   checks in parallel collided there ("used by another process" in the macro sync ⇒ the load abandoned, the run missing)
+        var staging = PrivateStaging(psi, Path.GetDirectoryName(childReport)!, Path.GetFileNameWithoutExtension(childReport));
+        try
+        {
+            using var writer = new StreamWriter(log);
+            using var p = new Process { StartInfo = psi };
+            p.OutputDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
+            p.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (writer) writer.WriteLine(e.Data); };
+            p.Start();
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
+            if (!p.WaitForExit((int)limit.TotalMilliseconds)) { try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } return 124; }
+            p.WaitForExit();
+            return p.ExitCode;
+        }
+        finally { DropStaging(staging); }
+    }
+
+    /// <summary>
+    /// ⭐ The ONE rule for a verify child's working copy: a PRIVATE staging root (<c>FDP_STAGING_ROOT</c> = <c>&lt;dir&gt;/.staging/&lt;name&gt;</c>). Every editor boot seeds
+    /// the curated scenarios and the node trees into its working copy, and a sibling writing the same copy made the boot throw "used by another process"
+    /// (📐 measured, three streams in parallel; CE-4819 the review's halves). The golden that is kept goes to the source tree anyway (TakeStore.SaveScenarioJson).
+    /// </summary>
+    internal static string PrivateStaging(ProcessStartInfo psi, string dir, string name)
+    {
+        var staging = Path.Combine(dir, ".staging", name);
+        psi.Environment["FDP_STAGING_ROOT"] = staging;
+        return staging;
+    }
+
+    private static void DropStaging(string staging)
+    {
+        try { Directory.Delete(staging, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>The arguments without <c>--verify</c> / <c>--verify-report</c> and their values (the parent names each child's own).</summary>

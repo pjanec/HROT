@@ -1,0 +1,83 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Malfunctions MF-1 (DESIGN_Malfunctions §3, §4). At 2 s the instructor (the debug API's request, the instructor's path) asks the laser rangefinder for a GPS LOSS (drone.gps-loss) — a drone's malfunction, which the rangefinder's type does not list. Judge: (1) the request is REFUSED by the rangefinder itself, with the reason (not in its type's list); (2) its registry never holds a row. Fail: the request is applied, or answered with no reason, or a row appears. Check: scripts/scenario-regression.sh mf-refused-kind"
+  },
+  "entities": {
+    "3a1f0002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "3a1f0002-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "3a1f0002-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 640
+      },
+      "EntityInfo": {
+        "Name": "Rangefinder",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0002-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    }
+  }
+}

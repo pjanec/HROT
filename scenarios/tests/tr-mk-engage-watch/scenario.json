@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: after the engagement run, Watch on Enemy 2's card, Back, then Enemy 2's figure view, Seek on his first round row, Back. Judge: each review opens 2 s before the round it was asked for; Back returns to the overview, then to the same figure view."
+  },
+  "entities": {}
+}

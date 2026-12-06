@@ -83,7 +83,7 @@ namespace Hrot.UI.Common.Audio
             _held = held ?? throw new ArgumentNullException(nameof(held));
             _ear = ear ?? throw new ArgumentNullException(nameof(ear));
             _makeOutput = output ?? DefaultOutput;
-            _keyPressed = keyPressed ?? (k => Raylib.IsWindowReady() && Raylib.IsKeyPressed(k));
+            _keyPressed = keyPressed ?? (k => Raylib.IsWindowReady() && global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(k));
             _keys = DebugKeys.Reader(keymap ?? Fdp.Toolkit.Input.Keymap.Process, new PressedKeys(_keyPressed));
             Mixer = new SoundMixer();
             Sources = new SoundSources(tkb, Mixer);

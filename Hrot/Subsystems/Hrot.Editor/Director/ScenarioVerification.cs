@@ -1,3 +1,4 @@
+using Hrot.Training.Station;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,6 +19,13 @@ namespace Hrot.Editor.Director
     public interface IVerifyWorld
     {
         EntityRepository? World { get; }
+
+        /// <summary>⭐ CE-4778 (TI-1, docs/DESIGN_Simulated_User_Input.md §8; R-4305) — the world TEST input enters: where a person's does. On a composed / threaded node that is the PRESENTATION world A (the scripted
+        /// stations and the fake replicas publish on its bus; the A→S hop carries the events to S, as for a user's station — ⛔ never straight into S, which is how CE-1993 hid); on a single-world host the one world.</summary>
+        EntityRepository? InputWorld => World;
+
+        /// <summary>⭐ CE-4746 B-4 — the SIMULATION's world (S on a composed / threaded node, where <see cref="World"/> is the presentation's A): what <c>GET /world/hash</c> hashes, so the verify result's <c>worldHash</c> is the same number.</summary>
+        EntityRepository? SimWorld => World;
 
         /// <summary>The units by name (the director's <see cref="WorldUnits"/>) — ⚠ ONE id per name.</summary>
         IShotWorld Units { get; }
@@ -42,8 +50,132 @@ namespace Hrot.Editor.Director
         /// <summary>The detonation log's rows, newest first (the <c>/combat/detonations</c> rows).</summary>
         JsonArray Blasts();
 
+        /// <summary>⭐ §24 EO-3 (CE-4809) — the engagement rows (<c>EngagementFigure</c>, one per figure of a trainee's lane: name, site, noShoot, seenAt, downAt, alive; the <c>figures</c> array of <c>/combat/shots</c>). They outlive the figures (a course stop removes them); empty where the host serves none.</summary>
+        JsonArray Figures() => new();
+
+        /// <summary>⭐ CE-4676 — the reports the brain node's inbox saw, newest first (the <c>GET /squad/reports</c> rows: serial, seenAt, from, to — network
+        /// ids — and kind); empty where the host serves none.</summary>
+        JsonArray Reports() => new();
+
+        /// <summary>⭐ CE-4679 — a commander seat holds the clock for its mind (think-pause): the run steps no further until it answers. False where
+        /// the host has no seats.</summary>
+        bool CommanderHoldsClock() => false;
+
         /// <summary>Patches one component; null when written, else why not.</summary>
         string? SetComponent(int networkId, string component, JsonObject patch);
+
+        /// <summary>⭐ CE-3494 F3 — gives the unit an operator order (a <c>POST /orders</c> item, no <c>networkId</c>); null when accepted, else why not.</summary>
+        string? Order(int networkId, JsonObject order) => "this host gives no orders";
+
+        /// <summary>⭐ CE-2504 — the instructor's malfunction request to the unit (a <c>POST /entities/{id}/malfunction</c> body); the request id, or why not.</summary>
+        (Guid? RequestId, string? Error) Malfunction(int networkId, JsonObject body) => (null, "this host asks for no malfunctions");
+
+        /// <summary>⭐ CE-2504 — the LATEST outcome this node knows of an edit request (<c>GET /edits/{requestId}</c>): its status and reason; null when none yet.</summary>
+        (string Status, string Reason)? EditOutcome(Guid requestId) => null;
+
+        /// <summary>⭐ CE-3494 F3 — resumes the unit's held mission plan (<c>POST /missions/{id}/resume</c>); null when sent, else why not.</summary>
+        string? ResumePlan(int networkId) => "this host resumes no plans";
+
+        /// <summary>⭐ CE-11061 — revives the unit (<c>POST /entities/{id}/revive</c>); null when revived or asked of its owner, else why not.</summary>
+        string? Revive(int networkId) => "this host revives no units";
+
+        /// <summary>⭐⭐ Simulated devices S1e-2 (DESIGN_Simulated_Devices §5a) — this node's station, driven by the checks (<c>do: possess / control / view</c>);
+        /// null where the host has none (a do row then says so).</summary>
+        IVerifyStation? Station => null;
+
+        /// <summary>⭐ CE-1996 / TI-4 — a <c>ui</c> do-row on this host's REAL UI (<paramref name="unit"/>: a <c>menu</c> row's unit, resolved by name); null when
+        /// queued, else why not. Default: no UI (a headless host) — the row refuses.</summary>
+        string? Ui(UiAction ui, int? unit) => "this host draws no UI (headless) — a ui row needs the windowed run (\"windowed\": true, under xvfb)";
+
+        /// <summary>⭐ CE-4767 (§18 ED-1) — the cluster master's control, the one issuer path for an <c>episode</c> do-row; null where the host holds none (a row then says so).</summary>
+        Hrot.Presentation.DebugApi.IClusterMasterControl? Master => null;
+
+        /// <summary>⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-2) — scripted station <paramref name="n"/> (1…<see cref="ScenarioChecks.MaxScriptedStations"/>): 1 is
+        /// <see cref="Station"/>, the node's own; a host with more answers 2…n too. Null where the host has no such station (a do row then says so).</summary>
+        IVerifyStation? StationAt(int n) => n == 1 ? Station : null;
+
+        /// <summary>⭐ CE-4723 part 1 (TG-1/TG-3) — the training host this run reads and drives (the editor's, fresh per verify run, TG-5); null where the host has none
+        /// (a training row then says so).</summary>
+        Hrot.Training.Hosting.TrainingHost? Training => null;
+
+        /// <summary>⭐ CE-4726c (§34 FC-2) — the editor's training seats (the station flows the <c>training</c> flow rows drive); null where the host has none.</summary>
+        TrainingSeats? TrainingSeats => null;
+
+        /// <summary>⭐ U-4 — the cluster shows a REVIEW (a During Action Review the product started): the editor's time facade's mode, the one source the trainee station reads; false where the host has none.</summary>
+        bool InReview => false;
+
+        /// <summary>⭐ U-2 — the debrief controller the station adapter of station <paramref name="n"/> holds (the <c>flow(n).debrief</c> cue's source); null where there is none.</summary>
+        Hrot.UI.Common.Panels.IDebriefController? DebriefOf(int n) => null;
+
+        /// <summary>⭐ CE-4723 (TG-4) — the network id of the man the check-in named <paramref name="checkIn"/> (a scenario's row name) brought; null = none yet.
+        /// Backend's CE-4732 implements it from <c>TraineeOf.checkIn</c>.</summary>
+        int? TraineeMan(string checkIn) => null;
+
+        /// <summary>⭐ CE-4732 (TG-4) — the network id of the man whose <c>TraineeOf.CheckIn</c> is the SERVICE's check-in id <paramref name="checkInId"/>; null = none.
+        /// The verifier maps a row name to that id (its accepted check-in) and asks here when <see cref="TraineeMan"/> knows none.</summary>
+        int? TraineeManById(string checkInId) => null;
+
+        /// <summary>⭐ CE-4750 (FS-G8, backend) — <c>who: "cabin:&lt;cabin id&gt;"</c>: the network id of the vehicle carrying <c>CabinOf.Cabin == cabin</c>; null = none (yet, or gone).</summary>
+        int? CabinVehicle(string cabin) => null;
+
+        /// <summary>⭐ CE-4750 — <c>cabin:&lt;id&gt;/station:&lt;n&gt;</c>: the device aboard the cabin vehicle's passenger slot <paramref name="station"/> (its device station); null = none.</summary>
+        int? CabinStationDevice(string cabin, int station) => null;
+
+        /// <summary>⭐ CE-4723 (TG-5) — a verify run begins: the host builds its fresh training host. No-op where there is none.</summary>
+        void BeginTrainingRun() { }
+
+        /// <summary>⭐ CE-4723 — the run ended: the editor's own training host stands again.</summary>
+        void EndTrainingRun() { }
+
+        /// <summary>⭐ CE-4724 — every station that exists now, for the per-frame <c>Frame</c> (a station never asked for is not created just to tick).</summary>
+        IEnumerable<IVerifyStation> Stations => Station is { } s ? new[] { s } : Array.Empty<IVerifyStation>();
+
+        /// <summary>⭐ S1e-2 — the unit's <c>[UnitMemory]</c> struct named <paramref name="type"/> as JSON (enums by name, an entity as the name of the unit it
+        /// holds), read on the unit's BRAIN; null when the unit or the type is unknown here.</summary>
+        JsonObject? Memory(int networkId, string type) => null;
+
+        /// <summary>⭐ S1e-2 — the HUD run a view bound to <paramref name="source"/> (a network id) draws in the frame's PUBLISHED primitives: its texts into
+        /// <paramref name="texts"/>, the run's primitive count returned (0 = no run); −1 where the host reads no gizmo feed.</summary>
+        int HudRun(long source, List<string> texts) => -1;
+
+        /// <summary>⭐ S1e-2 — keeps the host's gizmo feed DRAWING (the headless editor's gate, CE-11045, shuts after an idle spell): called on every
+        /// frame of a run whose checks read a HUD, so a <c>hud</c> row judged only later (an <c>atPausedFrame</c> row) reads a drawn frame, not one
+        /// published while the gate was shut.</summary>
+        void KeepHudFeed() { }
+
+        /// <summary>⭐ U-3 — how many primitives of debug layer <paramref name="layer"/> (and of <paramref name="shape"/>, −1 = any) the host's PUBLISHED gizmo frame holds: the frame is already the layer mask's — a layer the mask hides
+        /// has none; −1 where the host reads no gizmo feed.</summary>
+        int GizmoCount(byte layer, int shape) => -1;
+    }
+
+    /// <summary>
+    /// ⭐⭐ Simulated devices S1e-2 (docs/designs/devices/DESIGN_Simulated_Devices.md §5a) — a station the checks drive as a scripted TRAINEE: possess a unit (as
+    /// the HTTP possess does), bind its view to a device, and control that device — through the SAME device-frame sender a keyboard, a gamepad or a replica
+    /// fills (<c>DeviceInputEncoder</c>, SD-S5v). <see cref="Frame"/> is called on EVERY frame of the run (paused ones too): it sends one frame per device the station
+    /// operates, as the real station does each input frame. Main thread.
+    /// </summary>
+    public interface IVerifyStation
+    {
+        /// <summary>The station possesses the unit; null when asked, else why not.</summary>
+        string? Possess(int networkId);
+        /// <summary>The view is bound to the device (a network id; 0 = the plain eye); null when bound, else why not (he does not operate it).</summary>
+        string? View(long deviceNetworkId);
+        /// <summary>Presses the bound device's buttons by NAME, holds its axes for <c>for</c> s, aims the look; null when taken, else why not.</summary>
+        string? Control(StationAction action, double rel);
+        /// <summary>One input frame (every frame of the run).</summary>
+        void Frame(double rel);
+        /// <summary>The network id the station's view is bound to (0 = the plain eye) — the <c>hud</c> cue's <c>"source": "station:1"</c>.</summary>
+        long BoundSource { get; }
+
+        /// <summary>⭐ SD-S5v (<c>do: click</c>) — clicks the bound device's HUD button by its element NAME, through the panel's click path; null when clicked, else why not.</summary>
+        string? Click(StationAction action, double rel) => "this station cannot click a HUD button";
+
+        /// <summary>⭐ SD-S5e (<c>do: body</c>) — drives the possessed BODY: walk to a unit / point, press USE once on a unit; null when taken, else why not.</summary>
+        string? Body(StationAction action, double rel) => "this station cannot drive the body";
+
+        /// <summary>⭐ CE-4726c — the man the station drives now (0 = none), and <see cref="Adopt"/>: drive a man the station's TRAINING SEAT took through the deploy flow (no second possess).</summary>
+        int BodyId => 0;
+        void Adopt(int networkId) { }
     }
 
     /// <summary>One expectation's verdict: <see cref="Time"/> is when it held (or, for <c>never</c>, when it was broken).</summary>
@@ -75,6 +207,9 @@ namespace Hrot.Editor.Director
         private readonly Dictionary<string, double> _outside = new(StringComparer.Ordinal);
         private readonly SortedDictionary<long, JsonObject> _shots = new();
         private readonly List<JsonObject> _blasts = new();
+        // ⭐ CE-4676 — the reports this node's inbox saw (SquadReportLog), in arrival order: {serial, t (run-relative), from, to, kind}
+        private readonly List<JsonObject> _reports = new();
+        private long _reportSeen;
         private long _shotFloor = -1, _blastFloor = -1, _blastSeen = -1;
         private Dictionary<int, string> _nameOf = new();
         private double _rel;
@@ -82,6 +217,8 @@ namespace Hrot.Editor.Director
         // ⭐ CE-2455 — "for": since when each (cue, unit) has held without a break (unit -1 = the cue itself); "still": where each (cue, unit) settled
         private readonly Dictionary<(CheckCue Cue, int Unit), double> _heldSince = new();
         private readonly Dictionary<(CheckCue Cue, int Unit), System.Numerics.Vector2> _settledAt = new();
+        private readonly Dictionary<(CheckCue Cue, int Unit), float> _yawAt = new();
+        private readonly CheckCue[] _headingCues;   // ⭐ CE-4774 — every heading cue: its reference yaw is taken every sample, whether or not its row is judged then (an atEnd row is judged once)   // ⭐ CE-4774 — heading: the yaw at `since`
         // ⭐ CE-2456 — the standing vehicles' cover points of THIS sample (the AI's own live rule), built on the first cover cue that asks
         private List<Fdp.Toolkit.Spatial.Eqs.CoverPoint>? _vehiclePoints;
         // ⭐ CE-2458 — the unit that made each per-unit cue hold THIS sample, and who broke each never row
@@ -89,12 +226,19 @@ namespace Hrot.Editor.Director
         private readonly Dictionary<string, string> _brokenBy = new(StringComparer.Ordinal);
 
         /// <param name="t0">The sim time the run started at (rows carry absolute sim times).</param>
+        // ⭐ CE-2504 — the malfunction requests this run's do-rows sent: (the unit's network id, the request id), read by the request cue
+        private readonly List<(int Unit, Guid RequestId)> _requests = new();
+
+        /// <summary>⭐ CE-2504 — a <c>malfunction</c> do-row sent a request to <paramref name="unit"/>; the <c>request</c> cue reads its outcome.</summary>
+        public void Requested(int unit, Guid requestId) => _requests.Add((unit, requestId));
+
         public ConditionBook(ScenarioChecks checks, IVerifyWorld world, double t0)
         {
             _checks = checks ?? throw new ArgumentNullException(nameof(checks));
             _w = world ?? throw new ArgumentNullException(nameof(world));
             _t0 = t0;
             // ⚠ the logs live beside the world and outlast a load: only what happens from now on counts
+            _headingCues = checks.Expect.Select(e => e.Cue).Concat(checks.Anchors.Values).Where(c => c.On == "heading").ToArray();
             _shotFloor = MaxSeq(world.Shots());
             _blastFloor = MaxSeq(world.Blasts());
         }
@@ -111,24 +255,33 @@ namespace Hrot.Editor.Director
 
         public double? TimeOf(AtExpr? at) => at?.Resolve(n => _times.TryGetValue(n, out var t) ? t : null);
 
-        /// <summary>One sample: the rows since the last, then every anchor and expectation still open.</summary>
-        public void Observe(double rel)
+        /// <summary>One sample: the rows since the last, then every anchor and expectation still open. ⭐ S1e-2 — <paramref name="pausedFrame"/>: the n-th
+        /// frame of a <c>do: pause</c> (0 = not paused) — an <c>atPausedFrame</c> row is judged on that frame only.</summary>
+        public void Observe(double rel, int pausedFrame = 0)
         {
             _rel = rel;
+            _memo.Clear();
             _comps.Clear();
             _vehiclePoints = null;
             _holder.Clear();
             _nameOf = _w.Named().GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Name);
             ReadRows();
+            for (int i = 0; i < _headingCues.Length; i++) CaptureHeading(_headingCues[i]);
             foreach (var (name, cue) in _checks.Anchors)
                 if (!_times.ContainsKey(name) && When(cue) is { } t) _times[name] = t;
             foreach (var e in _checks.Expect)
             {
                 if (e.AtEnd) continue;
+                if (e.AtPausedFrame is { } apf)   // ⭐ S1e-2 — judged on that paused frame only (the sim time stands still there)
+                {
+                    if (pausedFrame == apf && !_times.ContainsKey(e.Name) && When(e.Cue) is not null) _times[e.Name] = rel;
+                    continue;
+                }
                 double? lo = TimeOf(e.After), hi = TimeOf(e.Before);
                 if (e.After is { Anchor: not null } && lo is null) continue;   // its window opens on a beat not seen yet
                 if (e.Never)
                 {
+                    if (SettlesLate(e.Cue)) continue;   // ⭐ CE-3541 — judged on the rows' FINAL state, in Finish
                     if (_broken.ContainsKey(e.Name) || (hi is { } h0 && rel > h0 + 1e-9)) continue;
                     if (When(e.Cue, lo) is { } b && (lo is null || b >= lo - 1e-9) && (hi is null || b <= hi + 1e-9))
                     {
@@ -143,16 +296,36 @@ namespace Hrot.Editor.Director
             }
         }
 
+        /// <summary>
+        /// ⭐ CE-3541 (Scenario Regression §11.6) — a <c>never</c> on a SHOT row (<c>shot</c> / <c>hit</c>) is judged on the row's FINAL state, when the run is over: a round is logged when FIRED and
+        /// its row is completed IN PLACE (the end point while it flies, the outcome when it lands, and — on a split — the brain's record joined in a round trip later). Judged mid-flight, a
+        /// never broke on a row that was not finished yet (📐 <c>mk-engage-record</c> on the split: figureRange null at the shot, 24.006 m in the same row at the end). The break time is the
+        /// row's own <c>firedAt</c>, as before.
+        /// </summary>
+        private static bool SettlesLate(CheckCue c) => c.On is "shot" or "hit";
+
         /// <summary>The run is over: a last sample, then the <c>atEnd</c> expectations.</summary>
         public void Finish(double rel)
         {
             Observe(rel);
+            foreach (var e in _checks.Expect)
+            {
+                if (!e.Never || e.AtEnd || e.AtPausedFrame is not null || !SettlesLate(e.Cue) || _broken.ContainsKey(e.Name)) continue;
+                double? lo = TimeOf(e.After), hi = TimeOf(e.Before);
+                if (e.After is { Anchor: not null } && lo is null) continue;
+                if (When(e.Cue, lo) is { } b && (lo is null || b >= lo - 1e-9) && (hi is null || b <= hi + 1e-9))
+                {
+                    _broken[e.Name] = b;
+                    if (_holder.TryGetValue(e.Cue, out var who) && _nameOf.TryGetValue(who, out var name)) _brokenBy[e.Name] = name;
+                }
+            }
             foreach (var e in _checks.Expect.Where(x => x.AtEnd))
                 if (When(e.Cue) is not null) _times[e.Name] = rel;
         }
 
         public IReadOnlyList<Verdict> Verdicts() => _checks.Expect.Select(e =>
-            e.If != null && !_times.ContainsKey(e.If) ? new Verdict(e.Name, true, null, "skipped")
+            (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
+            : e.AtPausedFrame is { } apf ? new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var pt) ? pt : null, $"pausedFrame:{apf}")
             : e.Never ? new Verdict(e.Name, !_broken.ContainsKey(e.Name), _broken.TryGetValue(e.Name, out var b) ? b : null, "never",
                                     By: _brokenBy.TryGetValue(e.Name, out var by) ? by : null)
                     : new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var t) ? t : null, e.AtEnd ? "atEnd" : "once",
@@ -172,6 +345,31 @@ namespace Hrot.Editor.Director
                     var rows = _shots.Values.Where(r => (a.By == null || Is(r["shooter"], a.By)) && (a.Target == null || Is(r["target"], a.Target))
                                                         && (c.Hit == null || Is(r["hit"], c.Hit)) && WhereOk(r, c.Where))
                         .Select(r => Rel(r["firedAt"])).Where(t => from is null || t >= from - 1e-9).ToList();
+                    return rows.Count >= a.N ? rows[a.N - 1] : null;
+                }
+                case "request":   // ⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — the LATEST outcome of a malfunction request a do-row sent to who: its status is one of is, its reason matches
+                {
+                    var asked = UnitsNamed(a.Who!).ToHashSet();
+                    foreach (var (unit, rid) in _requests)
+                    {
+                        if (!asked.Contains(unit) || _w.EditOutcome(rid) is not { } o) continue;
+                        if (a.Is != null && !KindIs(o.Status, a.Is)) continue;
+                        if (c.Reason is { } why && !Compare(JsonValue.Create(o.Reason), why.Op, why.Value)) continue;
+                        return _rel;
+                    }
+                    return null;
+                }
+                case "figure":   // ⭐ §24 EO-3 (CE-4809) — a state cue on the engagement ROWS (they outlive the figure): a row named <who> whose <path> (name · site · noShoot · seenAt · downAt · alive) compares by op; path "count" = how many rows the name matches
+                {
+                    var frows = _w.Figures().OfType<JsonObject>().Where(r => Is(r["name"], a.Who!)).ToList();
+                    bool fok = c.Path == "count" ? Compare(JsonValue.Create(frows.Count), c.Op, c.Value) : frows.Any(r => Compare(r[c.Path!], c.Op, c.Value));
+                    return Lasted(c, -1, fok) ? _rel : null;
+                }
+                case "report":   // ⭐ CE-4676 — the n-th report BY a unit (its sender) TO a unit (target), of a kind (is: "Spot" or ["Spot", "Contact"])
+                {
+                    var rows = _reports.Where(r => (a.By == null || Is(r["from"], a.By)) && (a.Target == null || Is(r["to"], a.Target))
+                                                   && (a.Is == null || KindIs(r["kind"]?.ToString(), a.Is)))
+                        .Select(r => Num(r["t"])!.Value).Where(t => from is null || t >= from - 1e-9).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
                 }
                 case "blast":
@@ -197,8 +395,9 @@ namespace Hrot.Editor.Director
                     if (c.Dead) units = units.Where(id => HealthOf(id) is <= 0f).ToList();   // ⭐ CE-4672 — only the dead the name matches
                     if (c.Fighting) units = units.Where(InTheFight).ToList();                // ⭐ CE-2455 — only the men still in the fight
                     var want = c.Value is JsonValue v && v.ToString() == "$now" ? JsonValue.Create(_rel + _t0) : c.Value;
-                    int held = units.Count(id => Lasted(c, id, FieldHolds(Components(id), c.Path!, c.Op, want, c.Elements, c.Where)
-                                                 && c.Also.All(x => FieldHolds(Components(id), x.Path, x.Op, x.Value, 1))));   // ⭐ CE-2443 — the same unit meets every "also" too · CE-2455 for
+                    // ⭐ S1e-2 — with memory: the unit's [UnitMemory] struct by name, read on its brain, instead of its dumped components
+                    int held = units.Count(id => Lasted(c, id, FieldHolds(FieldSource(c, id), c.Path!, c.Op, want, c.Elements, c.Where)
+                                                 && c.Also.All(x => FieldHolds(FieldSource(c, id), x.Path, x.Op, x.Value, 1))));   // ⭐ CE-2443 — the same unit meets every "also" too · CE-2455 for
                     bool ok = c.Quantifier switch
                     {
                         "any" => held > 0,
@@ -218,6 +417,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, BetweenHolds(c)) ? _rel : null;
                 case "cover":
                     return CoverHolds(c) ? _rel : null;      // per unit (CE-2455 for)
+                case "heading":
+                    return HeadingHolds(c) ? _rel : null;    // ⭐ CE-4774 — per unit
                 case "still":
                     return StillHolds(c) ? _rel : null;      // ⭐ CE-2455 — per unit
                 case "exposed":
@@ -226,11 +427,23 @@ namespace Hrot.Editor.Director
                     return PerceivesHolds(c) ? _rel : null;  // ⭐ CE-2476 — per unit
                 case "bunched":
                     return Lasted(c, -1, BunchedHolds(c)) ? _rel : null;
+                case "hud":
+                    return Lasted(c, -1, HudHolds(c)) ? _rel : null;   // ⭐ S1e-2
+                case "gizmo":
+                    return Lasted(c, -1, c.Path is { } gp && GizmoCue.TryParse(gp, out byte gl, out int gs) && c.Count is { } gc && (c.InReview is not { } wantReview || _w.InReview == wantReview) && _w.GizmoCount(gl, gs) is var gn && gn >= 0 && Compare(JsonValue.Create(gn), gc.Op, gc.Value)) ? _rel : null;   // ⭐ U-3
+                case "face":
+                    return Lasted(c, -1, c.Path is { } fp && FaceCue.TryParse(fp, out int faceType) && Compare(JsonValue.Create(Hrot.UI.Common.Map3D.TargetFacePictures.Loaded(faceType)), c.Op, c.Value)) ? _rel : null;   // ⭐ U-1c
+                case "view":
+                    return Lasted(c, -1, ViewHolds(c)) ? _rel : null;   // ⭐ CE-4751 (SV-6) — what a cabin position's display shows
+                case "training":
+                    return Lasted(c, -1, TrainingHolds(c)) ? _rel : null;   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service
                 default:
                 {
                     // a task cue may name several behaviours: any of them
                     var specs = a.Is is JsonArray many ? many.Select(x => a with { Is = x?.DeepClone() }) : new[] { a };
-                    if (_w.World is { } world) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
+                    // ⭐ CE-4732 (backend, cross-lane) — "trainee:<row>" is no NAME the world's unit table knows (the man exists only after the check-in):
+                    //   it is resolved by UnitsNamed and read per unit below, as the field cue reads it. ⛔ Before, a live near / task cue on it read false.
+                    if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "") && !CabinRef.Is(a.Who)) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
                     // ⭐ RT-5 (R-3094) — a world with no repository (the cluster tier reads a node over HTTP): the SAME value comparisons
                     //   (AnchorBook's TaskHolds / SideHolds / HealthHolds / EmbarkHolds / GestureHolds, CE-4117 N6) on the unit's dumped components.
                     //   ⛔ Before, every near / task / side / health / embark / gesture cue silently read false there.
@@ -439,6 +652,76 @@ namespace Hrot.Editor.Director
         /// <see cref="CheckCue.Quantifier"/> counts them. 📌 With <c>fighting</c> and a window after the first contact: "a man in the fight stood still 20 s".
         /// Both tiers (<see cref="PositionOf"/>).
         /// </summary>
+        private bool HeadingHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Since is not { } since || !_times.ContainsKey(since)) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (YawOf(id, c.Frame == "mount") is not { } yaw) continue;
+                if (!_yawAt.TryGetValue((c, id), out var then)) { _yawAt[(c, id)] = yaw; then = yaw; }
+                float d = MathF.Abs(yaw - then) % 360f;
+                if (d > 180f) d = 360f - d;
+                units++;
+                if (Compare(JsonValue.Create((double)d), c.Op, c.Value)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>⭐ CE-4774 — the first sample once <c>since</c> has happened is each unit's reference yaw, stored once per row and unit (no allocation after that).</summary>
+        private void CaptureHeading(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Since is not { } since || !_times.ContainsKey(since)) return;
+            foreach (var id in UnitsNamed(who))
+                if (!_yawAt.ContainsKey((c, id)) && YawOf(id, c.Frame == "mount") is { } yaw) _yawAt[(c, id)] = yaw;
+        }
+
+        /// <summary>⭐ CE-4774 — a unit's / device's yaw in degrees through THE heading helper (<c>SimTransformBridgeSystem.RotationToHeadingDeg</c>): mount = its
+        /// <c>DevicePose.Orientation</c>; world = a device's <c>DevicePoses.TryWorld</c> rotation, else a unit's <c>SimTransform.Rotation</c>. Live repository only.</summary>
+        private float? YawOf(int id, bool mount)
+        {
+            if (_w.World is not { } world) return null;
+            var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+            if (e.IsNull || !world.IsAlive(e)) return null;
+            bool device = world.HasComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>(e);
+            if (mount) return device ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DevicePose>(e).Orientation) : null;
+            if (device && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out _, out var rot)) return Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rot);
+            return world.HasComponent<SimTransform>(e) ? Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation) : null;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station n's <c>shared</c> display (the cabin's, from the commander eyepoint its <c>stations.json</c> <c>display.source</c> names) or its <c>own</c> monitor (the device
+        /// its seat operates) shows <c>source</c>; with <c>yawOf</c>, the display's yaw differs from that unit's heading by <c>op</c> <c>tol</c> degrees (the short way round; default within). The SAME <c>CabinViews</c> the
+        /// station's camera calls, on the node's world — so a run judges what the window would draw. False when there is no cabin man, no display or no pose.
+        /// </summary>
+        private bool ViewHolds(CheckCue c)
+        {
+            if (_w.SimWorld is not { } world || _w.TrainingSeats is not { } seats) return false;
+            var station = seats.StationOf(c.ViewStation);
+            Hrot.UI.Common.Map3D.CabinViewPose pose;
+            if (c.Display == "shared")
+            {
+                if (Hrot.UI.Common.Map3D.CabinViews.CabinIdOf(world, station) is not { } cabin || _w.Training?.Stations.Station(cabin)?.Display is not { Source: { } src }) return false;
+                if (!Hrot.UI.Common.Map3D.CabinViews.Shared(world, station, src.VehicleSeat, src.Eye, out pose)) return false;
+            }
+            else if (!Hrot.UI.Common.Map3D.CabinViews.Own(world, station, out pose)) return false;
+            if (!string.Equals(pose.Label, c.Source, StringComparison.Ordinal)) return false;
+            if (c.YawOf is not { } of) return true;
+            float shown = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(pose.Rotation);
+            foreach (var id in UnitsNamed(of))
+            {
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e)) continue;
+                float? target = null;
+                if (world.HasComponent<Fdp.Toolkit.Behavior.Devices.DevicePose>(e) && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out _, out var rot)) target = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rot);
+                else if (world.HasComponent<SimTransform>(e)) target = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation);
+                if (target is not { } t) continue;
+                double delta = Math.Abs(((shown - t) % 360d + 540d) % 360d - 180d);   // 0..180, the short way round
+                return Compare(JsonValue.Create(delta), c.Op, JsonValue.Create(c.Tol));
+            }
+            return false;
+        }
+
         private bool StillHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who) return false;
@@ -530,6 +813,76 @@ namespace Hrot.Editor.Director
                 if (Lasted(c, id, ok)) held++;
             }
             return Quantified(c.Quantifier, units, held);
+        }
+
+        // ⭐ S1e-2 — the memory structs read this sample (a judge's cache, never per frame of the sim)
+        private readonly Dictionary<(int, string), JsonObject?> _memo = new();
+        private readonly List<string> _hudTexts = new();
+
+        /// <summary>⭐ S1e-2 — what a <c>field</c> cue reads on <paramref name="id"/>: its <c>[UnitMemory]</c> struct when the cue names one, else its dump.</summary>
+        private JsonNode? FieldSource(CheckCue c, int id)
+        {
+            if (c.Memory is not { } type) return Components(id);
+            if (!_memo.TryGetValue((id, type), out var m)) _memo[(id, type)] = m = _w.Memory(id, type);
+            return m;
+        }
+
+        /// <summary>
+        /// ⭐⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — <c>hud</c>: the frame's PUBLISHED primitives as a view bound to the source draws them (<c>HudScopes.Keep</c>):
+        /// its run's primitive count compares by <c>count</c>, and some text of the run by <c>text</c> (both when both are given). The source is the unit
+        /// the name matches (its network id — what a HUD run is scoped by, D-41).
+        /// </summary>
+        private bool HudHolds(CheckCue c)
+        {
+            if (c.Source is not { } name) return false;
+            if (c.Element is { } element) return HudElementHolds(c, name, element);   // ⭐ CE-4754
+            // ⭐ "station:1" — what the station's VIEW shows: the run of the source it is bound to now (the eye ⇒ no run)
+            //   — read as a view bound to source 0, whose run is empty and whose texts are the unscoped ones (so "count == 0" holds on the eye)
+            IEnumerable<int> sources = CheckCue.StationViewOf(name) is { } stationN ? (_w.StationAt(stationN) is { } st ? new[] { (int)st.BoundSource } : Array.Empty<int>()) : UnitsNamed(name);
+            foreach (var id in sources)
+            {
+                _hudTexts.Clear();
+                int n = _w.HudRun(id, _hudTexts);
+                if (n < 0) return false;
+                if (c.Count is { } cnt && !Compare(JsonValue.Create(n), cnt.Op, cnt.Value)) continue;
+                if (c.Text is { } t)
+                {
+                    bool any = false;
+                    foreach (var text in _hudTexts) if (Compare(JsonValue.Create(text), t.Op, t.Value)) { any = true; break; }
+                    if (!any) continue;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4754 (trainee design §19a SS-6) — <c>hud</c> with <c>element</c>: the Player HUD's element as it is COMPOSED for the man the source drives
+        /// (<c>station:n</c> ⇒ the station's body; else the named units) — <see cref="Hrot.UI.Common.Map3D.PlayerHudLayer.Compose"/>, the model the HUD draws. Each own-evaluation
+        /// row reads as <c>"&lt;name&gt; &lt;value&gt;"</c> (a bar's value text, else the row's text); <c>count</c> = the rows.
+        /// </summary>
+        private bool HudElementHolds(CheckCue c, string name, string element)
+        {
+            if (_w.World is not { } world) return false;
+            // a station driving no man shows NO rows (so "the bars are gone at the end" can be said: count == 0); a named unit that is gone shows none either
+            var units = CheckCue.StationViewOf(name) is { } stationN ? (_w.StationAt(stationN) is { BodyId: > 0 } st ? new List<int> { st.BodyId } : new List<int> { 0 }) : UnitsNamed(name).ToList();
+            double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(world);
+            foreach (var id in units)
+            {
+                var unit = id == 0 ? Entity.Null : Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, id);
+                _hudTexts.Clear();
+                if (!unit.IsNull && Hrot.UI.Common.Map3D.PlayerHudLayer.Compose(world, unit, now, f => f == element).Training is { } t)
+                    foreach (var row in t.Standards) _hudTexts.Add(row.Title + " " + (row.Bar is { } b ? b.ValueText : row.Text));
+                if (c.Count is { } cnt && !Compare(JsonValue.Create(_hudTexts.Count), cnt.Op, cnt.Value)) continue;
+                if (c.Text is { } tx)
+                {
+                    bool any = false;
+                    foreach (var text in _hudTexts) if (Compare(JsonValue.Create(text), tx.Op, tx.Value)) { any = true; break; }
+                    if (!any) continue;
+                }
+                return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ <c>CE-2455</c> — <paramref name="holds"/> for <paramref name="unit"/> (−1 = the cue itself) at this sample, and it has held at every sample
@@ -646,8 +999,94 @@ namespace Hrot.Editor.Director
             return c;
         }
 
-        private IEnumerable<int> UnitsNamed(string who)
+        /// <summary>⭐ CE-4723 — what the run's training do-rows were answered (by row name).</summary>
+        public TrainingAnswers TrainingAnswers { get; } = new();
+
+        /// <summary>⭐ CE-4723 (TG-3) — the cue's path, read through the run's training service (never the files), compared by <c>op</c> / <c>value</c>.</summary>
+        private bool TrainingHolds(CheckCue c)
         {
+            if (c.Path is null) return false;
+            var parsed = TrainingPath.Parse(c.Path);
+            if (parsed.Ok && parsed.Kind.StartsWith("episode", StringComparison.Ordinal))   // ⭐ CE-4767 (§18 ED-3) — read from the WORLD, not the training service
+                return _w.World is { } ew && Compare(EpisodeCue.Read(ew, EpisodeAction.EpisodeIdOf(_checks.Scenario, parsed.Arg1), parsed.Kind), c.Op, c.Value);
+            if (parsed.Ok && parsed.Kind == "flowEpisodeEntities")   // ⭐ CE-6510 (§47) — the n-th attempt's course entities still in the WORLD (the flow's own list says WHICH episode)
+            {
+                var eps = _w.TrainingSeats?.ExistingFlow(int.TryParse(parsed.Arg1, out int fn) ? fn : -1)?.Episodes;
+                return eps is not null && int.TryParse(parsed.Arg2, out int ix) && ix >= 1 && ix <= eps.Count && _w.World is { } fw
+                    && Compare(EpisodeCue.Read(fw, eps[ix - 1].EpisodeId, "episodeEntities"), c.Op, c.Value);
+            }
+            if (parsed.Ok && parsed.Kind.StartsWith("rule", StringComparison.Ordinal))   // ⭐ CE-4796 — a rule's status by TITLE, from the world
+                return _w.World is { } rw && Compare(RuleCue.Read(rw, parsed.Arg1, parsed.Kind), c.Op, c.Value);
+            if (_w.Training is not { } host) return false;
+            return parsed.Ok && Compare(TrainingPath.Read(host, TrainingAnswers, parsed, _w.TrainingSeats, _w.InReview, _w.DebriefOf), c.Op, c.Value);
+        }
+
+        /// <summary>⭐ CE-4732 (TG-4) — the man a check-in ROW brought: the world's own answer by name, else the man stamped with that row's accepted check-in id.</summary>
+        internal int? ManOfCheckIn(string row)
+            => FlowManOf(row) ?? _w.TraineeMan(row) ?? (TrainingAnswers.CheckIns.TryGetValue(row, out var ci) && ci.Ok ? _w.TraineeManById(ci.Value!.CheckIn) : null);
+
+        /// <summary>⭐ backend (LV-3, DESIGN_Scenario_Regression.md) — the <paramref name="n"/>-th device (1-based) made with <paramref name="man"/>: the one
+        /// deploy client's answer (<c>DeployFlowSystem.DeviceNetIds</c>), held by the station flow that ran him; null when no flow ran him or he has fewer.</summary>
+        private int? DeviceOfMan(int man, int n)
+        {
+            if (n < 1 || _w.TrainingSeats is not { } seats) return null;
+            for (int s = 1; s <= Math.Max(seats.Count, 8); s++)   // the seats are numbered 1…8 (ST2-3)
+                if (seats.ExistingFlow(s) is { } f && f.ManNetId == man) return n <= f.DeviceNetIds.Count ? f.DeviceNetIds[n - 1] : null;
+            return null;
+        }
+
+        /// <summary>⭐ CE-3510 (training §22.6 R-5) — <paramref name="man"/>'s PRIMARY weapon by the executor's own rule (<c>WeaponSystems.PrimaryMount</c>): the weapon in his
+        /// hands, or he himself when he carries a mount of his own; null when he is not in the world or has nothing to fire.</summary>
+        private int? PrimaryOfMan(int man)
+        {
+            if (_w.World is not { } world) return null;
+            var e = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(world, man);
+            if (e.IsNull || !world.IsAlive(e)) return null;
+            if (Fdp.Toolkit.Combat.WeaponSystems.PrimaryMount(world, e, out var mount) == 0 && !world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponState>(e)) return null;
+            int id = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, mount);
+            return id > 0 ? id : null;
+        }
+
+        /// <summary>⭐ CE-4750 — the device <paramref name="man"/>'s cabin seat operates, from the flow that ran him; null when none.</summary>
+        private int? SeatDeviceOfMan(int man)
+        {
+            if (_w.TrainingSeats is not { } seats) return null;
+            for (int s = 1; s <= Math.Max(seats.Count, 8); s++)
+                if (seats.ExistingFlow(s) is { } f && f.ManNetId == man) return f.SeatDeviceNetId > 0 ? f.SeatDeviceNetId : null;
+            return null;
+        }
+
+        /// <summary>⭐ CE-4726c — <c>trainee:flow(n)</c>: the man station n's training flow spawned (the flow's own check-in has no row name); null when there is none yet.</summary>
+        private int? FlowManOf(string row)
+        {
+            if (!row.StartsWith("flow(", StringComparison.Ordinal) || !row.EndsWith(')') || !int.TryParse(row.AsSpan(5, row.Length - 6), NumberStyles.None, CultureInfo.InvariantCulture, out int n)) return null;
+            return _w.TrainingSeats?.ExistingFlow(n) is { ManNetId: > 0 } f ? f.ManNetId : null;
+        }
+
+        internal IEnumerable<int> UnitsNamed(string who)
+        {
+            if (who.StartsWith(CabinRef.Prefix, StringComparison.Ordinal))   // ⭐ CE-4750 (FS-G8) — the cabin's vehicle, found by CabinOf (none ⇒ no unit)
+            {
+                string rest = who.Substring(CabinRef.Prefix.Length);
+                int st = rest.IndexOf(CabinRef.StationInfix, StringComparison.Ordinal);
+                if (st >= 0)
+                {
+                    if (int.TryParse(rest.AsSpan(st + CabinRef.StationInfix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && _w.CabinStationDevice(rest.Substring(0, st), n) is { } device) yield return device;
+                    yield break;
+                }
+                if (_w.CabinVehicle(rest) is { } vehicle) yield return vehicle;
+                yield break;
+            }
+            if (TraineeRef.Is(who))   // ⭐ CE-4723 (TG-4) — the man a check-in brought, through the world's seam (none yet ⇒ no unit)
+            {
+                if (ManOfCheckIn(TraineeRef.CheckInOf(who)) is not { } man) yield break;
+                if (TraineeRef.IsSeat(who)) { if (SeatDeviceOfMan(man) is { } seatDevice) yield return seatDevice; yield break; }   // ⭐ CE-4750 — his cabin seat's device
+                if (TraineeRef.IsWeapon(who)) { if (PrimaryOfMan(man) is { } weapon) yield return weapon; yield break; }   // ⭐ CE-3510 — his primary (the weapon in his hands)
+                int device = TraineeRef.DeviceOf(who);
+                if (device == 0) { yield return man; yield break; }
+                if (DeviceOfMan(man, device) is { } d) yield return d;   // ⭐ backend (LV-3) — trainee:<row>/device:<n>
+                yield break;
+            }
             // ⭐ R-8335 (agg-behaviors, cross-lane) — a NETWORK ID names the unit too, as the near / task cues already read it (WorldUnits.Resolve): an
             //   UNNAMED entity (a stochastic unit's split children, which carry no name) is otherwise out of every field cue's reach
             if (who.Length > 0 && char.IsAsciiDigit(who[0]) && int.TryParse(who, NumberStyles.None, CultureInfo.InvariantCulture, out int networkId))
@@ -670,13 +1109,54 @@ namespace Hrot.Editor.Director
         private bool Is(JsonNode? unit, string who)
         {
             if (unit is null) return false;
+            // ⭐ CE-4805 — "trainee:<row>[/weapon|/device:n]" is no NAME: it is the unit the check-in brought, resolved at run time as the field cues resolve it (UnitsNamed); the record's unit is its network id
+            if (TraineeRef.Is(who))
+            {
+                // the row holds the unit's network id, or its NAME when the unit's table names it (ReadRows replaces an id by the name it knows): match either
+                foreach (int member in UnitsNamed(who))
+                    if (Num(unit) is { } uid ? (int)uid == member : _nameOf.TryGetValue(member, out var nm) && string.Equals(nm, unit.ToString(), StringComparison.Ordinal)) return true;
+                return false;
+            }
             string? name = Num(unit) is { } id ? (_nameOf.TryGetValue((int)id, out var n) ? n : null) : unit.ToString();
             if (name == null) return false;
             return who.StartsWith('*') ? name.Contains(who[1..], StringComparison.Ordinal) : string.Equals(name, who, StringComparison.Ordinal);
         }
 
+        private static bool KindIs(string? kind, JsonNode want)
+            => kind != null && (want is JsonArray many ? many.Any(x => string.Equals(x?.ToString(), kind, StringComparison.OrdinalIgnoreCase))
+                                                       : string.Equals(want.ToString(), kind, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>⭐ CE-4676 — the reports the inbox saw since the last sample, oldest first — through the verify world (the debug service's
+        /// <c>GET /squad/reports</c>, which reads the BRAIN world; ⛔ not <see cref="IVerifyWorld.World"/>, which in the threaded editor is the UI's
+        /// mirror and has no report log).</summary>
+        private void ReadReports()
+        {
+            var fresh = new List<JsonObject>();
+            foreach (var r in _w.Reports().OfType<JsonObject>())
+            {
+                long serial = (long)(Num(r["serial"]) ?? -1);
+                if (serial <= _reportSeen) continue;
+                var row = new JsonObject
+                {
+                    ["serial"] = serial, ["t"] = Math.Round((Num(r["seenAt"]) ?? 0d) - _t0, 4), ["kind"] = r["kind"]?.ToString(),
+                    ["from"] = r["from"]?.DeepClone(), ["to"] = r["to"]?.DeepClone(),
+                };
+                foreach (var k in new[] { "from", "to" })
+                    if (Num(row[k]) is { } id && _nameOf.TryGetValue((int)id, out var n)) row[k] = n;
+                fresh.Add(row);
+            }
+            foreach (var row in fresh.OrderBy(r => Num(r["serial"])))
+            {
+                _reports.Add(row);
+                _reportSeen = Math.Max(_reportSeen, (long)(Num(row["serial"]) ?? -1));
+            }
+        }
+
         private void ReadRows()
         {
+            // ⭐ the event rows (shots, blasts, reports) ACCUMULATE over the live run, and a REVIEW restores PAST records: reading the rows while one is up would count them twice. (An IndexOutOfRangeException in QueryCandidateIndex.Build during a review's restore is a SEPARATE engine finding — this guard does not fix it.)
+            if (_w.InReview) return;
+            ReadReports();
             foreach (var r in _w.Shots().OfType<JsonObject>())
             {
                 long seq = (long)(Num(r["seq"]) ?? -1);
@@ -1094,6 +1574,10 @@ namespace Hrot.Editor.Director
         public List<string> Written { get; } = new();
         public JsonObject? GoldenJson { get; set; }
 
+        /// <summary>⭐ CE-4746 B-4 (DESIGN_Training_Data_And_Rules.md §46, L-6) — <c>Hrot.Editor.DebugApi.WorldHashReport</c> of the run's world at <c>runFor</c>, taken BEFORE the live stop (a stopped live world is torn down): the very report <c>GET /world/hash?byType=1</c>
+        /// answers — <c>{hash, simTime, tick, entities, types}</c>. What <c>stepped-hash.py --verify</c> compares across thread counts. Null on a host with no world of its own (a cluster node read over HTTP).</summary>
+        public JsonObject? WorldHash { get; set; }
+
         /// <summary>The run was a RELOAD in a process that had loaded a scenario before (CE-3294: state that outlives a load).</summary>
         public bool Reload { get; private set; }
 
@@ -1171,6 +1655,7 @@ namespace Hrot.Editor.Director
             ["branch"] = Branch?.ToJson(),
             ["branchAt"] = BranchAt,
             ["branchClock"] = BranchClock is { } c ? Math.Round(c, 4) : null,
+            ["worldHash"] = WorldHash?.DeepClone(),
         };
     }
 
@@ -1263,33 +1748,405 @@ namespace Hrot.Editor.Director
                   .Where(n => n.StartsWith('*') ? !units.Names.Any(x => x.Contains(n[1..], StringComparison.Ordinal)) : units.Resolve(n) is null)
                   .Select(n => $"no unit named '{n}' in {checks.Scenario}").ToList();
 
+        /// <summary>
+        /// Called on EVERY frame of the run. ⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — inside a <c>do: pause</c> each frame is a PAUSED FRAME: its
+        /// <c>atPausedFrame</c> actions land, the book samples it (so a <c>never</c> row is judged on every paused frame, and an <c>atPausedFrame</c> row on its
+        /// own), and the scripted station sends its frames — every frame, paused or not, as a real station does.
+        /// </summary>
         public void Observe(double rel)
         {
-            if (rel + 1e-9 >= _nextSample) { _book.Observe(rel); _nextSample += _checks.SampleEvery; }
+            // ⭐ CE-6513 (docs/DESIGN_Scenario_Regression.md §22 RV-1) — the run's axis NEVER goes back: a review shows the recording in world A, so its clock jumps back to the reviewed moment — and (measured, task 36) ~1 s BEFORE the review
+            // flag flips, so the rule keys on the CLOCK, not the flag. A row windowed `after` the click is then sampled inside the review, and a frame-counted action still lands
+            if (rel < _liveRel) rel = _liveRel; else _liveRel = rel;
+            // ⭐ R-3120 DCP-5 — a verify run's paused frames move EVERY device clock of the process (the input world A's and the node's S) a FIXED step (1/60 s), cleared at Finish — so `atPausedFrame: N` is a reproducible input time
+            // (CE-4778's per-world setter folded into this one value)
+            if (!_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = VerifyPausedStep; _clockFixed = true; }
+            if (_w.InputWorld is { } iw)
+            {
+                var clock = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(iw);
+                clock.Advance(iw, this);   // ⭐ a no-op where the world's device tick advances it; the advancer where the devices tick on another node (a cluster run)
+            }
+            _frame++;
+            LandFrameRelativeActions(rel);
+            bool paused = _pauseLeft > 0 && PauseHeld;   // ⭐ CE-3536 — a live host counts paused frames only once its clock really stands
+            if (paused)
+            {
+                _pausedFrame++;
+                if (_pausedFrame == 1 && _pauseName != null) _book.Record(_pauseName, rel);
+                foreach (var a in _checks.Do)
+                    if (a.AtPausedFrame == _pausedFrame && !_done.Contains(a)) { _done.Add(a); Apply(a, rel); }
+            }
+            foreach (var station in _w.Stations) station.Frame(rel);   // ⭐ CE-4724 — every CREATED station each frame
+            _replicas?.Frame(rel);   // ⭐ FS-G6 — every fake replica's input frame
+            if (_readsHud || _readsGizmo) _w.KeepHudFeed();   // ⭐ S1e-2 — every frame: the HUD must be drawing when a hud row is judged
+            if (paused) _book.Observe(rel, _pausedFrame);
+            else if (rel + 1e-9 >= _nextSample) { _book.Observe(rel); _nextSample += _checks.SampleEvery; }
+            else if (rel > 0d && rel <= _lastRel + 1e-9) _book.Observe(rel);   // ⭐ one rule: a frame whose sim time STANDS is sampled (a product review freezes the sim time; a do: pause already samples every frame)
+            _lastRel = rel;
             if (_run != null && rel + 1e-9 >= _nextSnapshot) { _run.Snapshot(rel); _nextSnapshot += _every!.Value; }
         }
+
+        // ⭐ S1e-2 — the pause in progress: frames still to hold, the paused frame we are on, the pause's name (recorded on its first paused frame)
+        private int _pauseLeft, _pausedFrame;
+        // ⭐ `after` + `frames` — the run's frame counter, the frame each NAMED action landed on, and the last sampled sim time (a standing frame)
+        private long _frame; private double _lastRel = double.NegativeInfinity;
+        private double _liveRel = double.NegativeInfinity;   // ⭐ CE-6513 — the last rel seen while NOT in a review
+        private readonly Dictionary<string, long> _landedFrame = new(StringComparer.Ordinal);
+
+        /// <summary>⭐ <c>{"after": "<row>", "frames": N}</c> — an action lands on the N-th rendered frame after the named action landed, whatever the sim time does.</summary>
+        private void LandFrameRelativeActions(double rel)
+        {
+            foreach (var a in _checks.Do)
+            {
+                if (a.AfterAction is not { } after || _done.Contains(a) || !_landedFrame.TryGetValue(after, out long landed) || _frame - landed < a.AfterFrames) continue;
+                _done.Add(a);
+                Apply(a, rel);
+                if (a.Name != null) _landedFrame[a.Name] = _frame;
+            }
+        }
+        /// <summary>⭐ R-3120 DCP-5 — the device clock's step per paused frame in a verify run (s).</summary>
+        public const double VerifyPausedStep = 1.0 / 60.0;
+        private bool _clockFixed;
+        // ⭐ SD-S5v — a do: click reads the HUD too (its PanelButtons): the gizmo feed must be drawing when the click lands
+        private bool _readsHud => _hudChecks ??= _checks.Expect.Any(e => e.Cue.On == "hud") || _checks.Anchors.Values.Any(c => c.On == "hud")
+                                              || _checks.Do.Any(a => a.Station?.Kind == "click");
+        private bool? _hudChecks;
+        private bool _readsGizmo => _gizmoChecks ??= _checks.Expect.Any(e => e.Cue.On == "gizmo") || _checks.Anchors.Values.Any(c => c.On == "gizmo");
+        private bool? _gizmoChecks;
+        private string? _pauseName;
+
+        /// <summary>⭐ S1e-2 — the run's step is HELD this frame (a <c>do: pause</c> holds the sim time for its frames; the frames go on). Called once a frame.</summary>
+        public bool HoldStep()
+        {
+            if (_pauseLeft <= 0) return false;
+            _pauseLeft--;
+            return true;
+        }
+
+        /// <summary>⭐ S1e-2 — a pause is in progress (rails).</summary>
+        public bool Paused => _pauseLeft > 0;
+
+        /// <summary>⭐ CE-3546 (docs/DESIGN_Scenario_Regression.md §11.6) — a CLUSTER pause the live driver asked for landed at an EARLIER sim time than the node had run to:
+        /// the master freezes its clock when it handles the pause and every slave snaps back to that instant when the event reaches it (measured on the split: 96.547 → 96.373 s,
+        /// the event's ~4-frame trip). The run's axis follows the cluster there — the paused instant is the one the cluster holds, as the editor tier's held step is — instead of
+        /// the CE-6513 clamp holding it at the overrun, which made the re-lived LIVE frames after the resume look like frames standing at the paused instant.
+        /// ⛔ Only for this: a review's jump back is still clamped.</summary>
+        public void ClusterPauseSnappedBack() => _liveRel = double.NegativeInfinity;
+
+        /// <summary>⭐ CE-3536 (DESIGN_Scenario_Regression §11.6) — whether the host's clock is HELD this frame while a pause is in progress. The editor tier holds its own
+        /// step at once (<c>HoldsStep</c>), so it is always true there; the live driver asks the CLUSTER to pause, which lands on the barrier a few frames later — until
+        /// the brain's sim time stands, the frames are not paused frames (an <c>atPausedFrame</c> action must not land while the world still runs).</summary>
+        public bool PauseHeld { get; set; } = true;
 
         /// <summary>Each action due by <paramref name="rel"/> is applied now (before this frame's step).</summary>
         public void ApplyDue(double rel)
         {
             foreach (var a in _checks.Do)
             {
+                if (a.AtPausedFrame != null || a.AfterAction != null) continue;   // ⭐ S1e-2 — lands on its paused frame (Observe); ⭐ after + frames — on its frame (Observe)
                 if (_done.Contains(a) || _book.TimeOf(a.At) is not { } at || rel + 1e-9 < at) continue;
                 _done.Add(a);
-                var ids = _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
+                Apply(a, rel);
+                if (a.Name != null) _landedFrame[a.Name] = _frame;
+            }
+        }
+
+        private void Apply(CheckAction a, double rel)
+        {
+            {
+                if (a.Ui is { } ui) { ApplyUi(a, ui, rel); return; }   // ⭐ CE-1996 / TI-4
+                if (a.Station is { } st) { ApplyStation(a, st, rel); return; }
+                if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }
+                if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
+                if (a.Episode is { } ep) { ApplyEpisode(a, ep, rel); return; }
+                if (a.Replica is { } rp)   // ⭐ FS-G6 — a fake replica's input, through a Replica-source encoder
+                {
+                    _replicas ??= new ReplicaFeeds(() => _w.InputWorld, sightings: () => _w.Training?.Sightings);   // ⭐ CE-4730 RS-2 — and the run's training host hears what it feeds   // ⭐ backend — the node's world, as the scripted stations' (⛔ the mirror: its bus has no device tick ⇒ never heard)
+                    if (_replicas.Apply(rp, rel) is { } why) ActionProblems.Add($"do at {rel:0.###} s: replica {rp.Id}: {why}");
+                    if (a.Name != null) _book.Record(a.Name, rel);
+                    return;
+                }
+                var ids = TraineeRef.Is(a.Who) ? (ManOfCheckIn(TraineeRef.CheckInOf(a.Who)) is { } man ? new List<int> { man } : new List<int>())   // ⭐ CE-4723 (TG-4)
+                    : _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
                                                                        : string.Equals(x.Name, a.Who, StringComparison.Ordinal))
                                     .Select(x => x.Id).Distinct().ToList();
-                if (ids.Count == 0) ActionProblems.Add($"do at {rel:0.###} s: no unit '{a.Who}'");
+                if (ids.Count == 0) ActionProblems.Add($"do at {rel:0.###} s: {NoMan(a.Who, "unit")}");
                 foreach (var id in ids)
-                    if (_w.SetComponent(id, a.Component, a.Patch) is { } why) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.{a.Component}: {why}");
+                {
+                    if (a.Malfunction is { } mal)   // ⭐ CE-2504 — the request id is kept for the request cue
+                    {
+                        var (rid, merr) = _w.Malfunction(id, mal);
+                        if (rid is { } g) _book.Requested(id, g);
+                        if (merr != null) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.malfunction: {merr}");
+                        continue;
+                    }
+                    string? why = a.Order is { } order ? _w.Order(id, order)
+                                : a.Resume ? _w.ResumePlan(id)
+                                : a.Revive ? _w.Revive(id)
+                                : _w.SetComponent(id, a.Component, a.Patch);
+                    string what = a.Order != null ? "order" : a.Resume ? "resume" : a.Revive ? "revive" : a.Component;
+                    if (why != null) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.{what}: {why}");
+                }
                 if (a.Name != null) _book.Record(a.Name, rel);
             }
         }
 
+        // ⭐ CE-4767 (§18 ED-4) — the episodes this run started and has not stopped (by name)
+        private readonly HashSet<string> _runningEpisodes = new(StringComparer.Ordinal);
+
+        /// <summary>⭐ CE-4767 (§18 ED-2 / ED-4) — an <c>episode</c> row: an <c>EpisodeSpec</c> (the id derived from the scenario and the name) handed to the cluster master through <see cref="IVerifyWorld.Master"/>.
+        /// A stop of an unknown name and a second start of a running name are named problems.</summary>
+        private void ApplyEpisode(CheckAction a, EpisodeAction ep, double rel)
+        {
+            string row = $"do at {rel:0.###} s: episode {ep.Kind} '{ep.EpisodeName}'";
+            if (_w.Master is not { } master) { ActionProblems.Add($"{row}: this host has no cluster master"); return; }
+            bool start = ep.Kind == "start";
+            if (start && _runningEpisodes.Contains(ep.EpisodeName)) { ActionProblems.Add($"{row}: an episode of that name is already running"); return; }
+            if (!start && !_runningEpisodes.Contains(ep.EpisodeName)) { ActionProblems.Add($"{row}: no running episode of that name"); return; }
+            var id = new Fdp.Core.EpisodeId(EpisodeAction.EpisodeIdOf(_checks.Scenario, ep.EpisodeName));
+            var spec = start ? new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, ep.ScenarioId, ep.Course, ep.At, ep.ArgsJson, true)
+                             : new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, null, null, null, null, false, ep.Keep);
+            if (spec.Validate() is { } bad) { ActionProblems.Add($"{row}: {bad}"); return; }
+            try { master.ManageEpisode(new Fdp.Toolkit.Orchestration.ManageEpisodeIntent { TransactionId = Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive((Guid)id, "txn:" + ep.Kind), Spec = spec }); }
+            catch (Exception e) { ActionProblems.Add($"{row}: {e.Message}"); return; }
+            if (start) _runningEpisodes.Add(ep.EpisodeName); else _runningEpisodes.Remove(ep.EpisodeName);
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4723 part 1 (TG-1) — a <c>training</c> row: the scripted check-in source, through the run's <see cref="Hrot.Training.Contracts.ITrainingService"/>. The embedded
+        /// service completes each call on the thread pool (never on this thread), so the task is awaited SYNCHRONOUSLY here — the verifier applies a row between two
+        /// steps, and an expected refusal is a VALUE kept under the row's name (the cue and a later check-out read it), never a problem of the row.
+        /// </summary>
+        private void ApplyTraining(CheckAction a, TrainingAction tr, double rel)
+        {
+            if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: training: this host has no training service"); return; }
+            var answers = _book.TrainingAnswers;
+            if (tr.Kind == "reportReplica")
+            {
+                if (!answers.CheckIns.TryGetValue(tr.ReportOf!, out var rci) || !rci.Ok)
+                { ActionProblems.Add($"do at {rel:0.###} s: training.reportReplica: no accepted check-in named '{tr.ReportOf}'"); return; }
+                var rres = host.Service.ReportReplicaAsync(rci.Value!.CheckIn, tr.ReplicaId!, tr.Lost).GetAwaiter().GetResult();
+                if (!rres.Ok) ActionProblems.Add($"do at {rel:0.###} s: training.reportReplica: {rres.Refusal!.Message}");
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
+            if (tr.Kind == "offline")
+            {
+                host.Link.Offline = tr.Offline;   // ⭐ CE-4727 MR-2 — the run's service link (beneath the spool)
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
+            if (tr.Kind == "deploy") { ApplyDeploy(a, tr.Deploy!, rel); return; }
+            if (tr.Kind == "stationLost")
+            {
+                // ⭐ backend (CE-4733 TST-15) — the station's NODE departs, as ClusterCapabilityIngestSystem raises it when a node's heartbeat goes not-alive: the SAME event the deploy server reads
+                if (_w.TrainingSeats is not { } lostSeats || _w.SimWorld is not { } lostWorld) { ActionProblems.Add($"do at {rel:0.###} s: training.stationLost: this host has no training seats / world"); return; }
+                if (!lostWorld.Bus.IsRegistered<Fdp.Toolkit.Replication.Messages.NodeDeparted>()) lostWorld.Bus.Register<Fdp.Toolkit.Replication.Messages.NodeDeparted>();
+                lostWorld.Bus.Publish(new Fdp.Toolkit.Replication.Messages.NodeDeparted { NodeId = lostSeats.StationOf(tr.FlowStation).Node });
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
+            if (tr.Kind == "history")
+            {
+                foreach (var why in TrainingHistory.Apply(host, tr.History!)) ActionProblems.Add($"do at {rel:0.###} s: training.history: {why}");
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
+            if (tr.Kind is "login" or "logOut" or "choose" or "start" or "back" or "giveUp" or "closeDebrief" or "bind")
+            {
+                // ⭐ CE-4726c (§34 FC-2) — a station-flow row: the SAME call a screen button makes (D-1), never the service
+                if (_w.TrainingSeats is not { } seats) { ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind}: this host has no training seats"); return; }
+                string? why; bool refusal = false;
+                try
+                {
+                    if (tr.Kind == "bind")
+                    {
+                        seats.Bind(tr.FlowStation, tr.BindId!);
+                        seats.FlowOf(tr.FlowStation);   // ⭐ backend (CE-4732 scenarios) — the bound station's flow exists from the bind, so it WAITS for a check-in (instructor-led); before, only a later flow row made it and a scripted check-in spawned nobody
+                        why = null;
+                    }
+                    else
+                    {
+                        var flow = seats.FlowOf(tr.FlowStation);
+                        why = tr.Kind switch
+                        {
+                            "login" => flow.LogIn(tr.MilitaryId, tr.Pin ?? ""),
+                            "logOut" => flow.LogOut(),
+                            "choose" => flow.Choose(tr.StepId!),
+                            "start" => flow.Start(),
+                            "back" => flow.Back(),
+                            "giveUp" => flow.GiveUp(),
+                            _ => flow.CloseDebrief(),
+                        };
+                    }
+                }
+                catch (InvalidOperationException e) { why = e.Message; }
+                // ⭐ CE-4727 — a refusal the flow RECORDED (its code is on flow(n).refusal.*) is a value the expect rows read, like a refused check-in: never a problem of the row
+                if (why != null && tr.Kind != "bind" && _w.TrainingSeats?.ExistingFlow(tr.FlowStation) is { LastRefusalCode.Length: > 0 } rf && rf.LastRefusal == why) refusal = true;
+                if (why != null && !refusal) ActionProblems.Add($"do at {rel:0.###} s: training.{tr.Kind} (station {tr.FlowStation}): {why}");
+                if (a.Name != null) _book.Record(a.Name, rel);
+                return;
+            }
+            if (tr.Kind == "checkIn")
+            {
+                // ⭐ CE-2522 (stations §24 PK-1a) — a drone named in the row is resolved to its LIVE network id now (the station UI / instructor pick from the live list)
+                var picks = new List<Hrot.Training.Contracts.ControlPick>();
+                foreach (var (replica, droneName) in tr.Controls)
+                {
+                    int droneId = _w.Named().Where(x => string.Equals(x.Name, droneName, StringComparison.Ordinal)).Select(x => x.Id).FirstOrDefault();
+                    if (droneId <= 0) ActionProblems.Add($"do at {rel:0.###} s: training.checkIn: controls: no unit named '{droneName}' for {replica}");
+                    else picks.Add(new Hrot.Training.Contracts.ControlPick(replica, droneId));
+                }
+                var request = new Hrot.Training.Contracts.CheckInRequest(a.Name ?? Guid.NewGuid().ToString("N"), tr.Station, tr.MilitaryId, tr.Position, tr.Replicas.ToArray(),
+                    tr.Params is null ? null : System.Text.Json.JsonDocument.Parse(tr.Params.ToJsonString()).RootElement.Clone(), tr.Mode,
+                    Links: tr.Links.Count > 0 ? tr.Links.ToArray() : null,   // ⭐ CE-4737 LK-1
+                    Controls: picks.Count > 0 ? picks.ToArray() : null);   // ⭐ CE-2522 PK-1a
+                var result = host.Service.CheckInAsync(request).GetAwaiter().GetResult();
+                // ⭐ CE-4794 (Time Architecture §17.y.1) — the station's long poll learns of it through one pool hop; settle it here so the flow lands it on its next tick (a fixed frame)
+                if (result.Ok) _w.TrainingSeats?.SettleCheckInWaits(tr.Station);
+                if (a.Name != null) answers.CheckIns[a.Name] = result;
+            }
+            else
+            {
+                if (!answers.CheckIns.TryGetValue(tr.CheckOutOf!, out var ci) || !ci.Ok)
+                { ActionProblems.Add($"do at {rel:0.###} s: training.checkOut: no accepted check-in named '{tr.CheckOutOf}'"); return; }
+                var result = host.Service.CheckOutAsync(ci.Value!.CheckIn, tr.Reason ?? "scripted check-out").GetAwaiter().GetResult();
+                if (a.Name != null) answers.CheckOuts[a.Name] = result;
+            }
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>
+        /// ⭐ backend (CE-4728 / CE-4729 / CE-4732 / CE-4733 scenarios) — a <c>deploy</c> row: a request through station n's ONE deploy client, the wire the training flow itself uses (a game player's join, a
+        /// trainee's request with a check-in the scenario made or one the service does not know, a retry, a leave). ⛔ No log read: the answer is the seat's own (<c>deploy(n).state</c> / <c>.refusal</c>) and the world's.
+        /// </summary>
+        private void ApplyDeploy(CheckAction a, DeployAction d, double rel)
+        {
+            string at = $"do at {rel:0.###} s: training.deploy (station {d.Station})";
+            if (_w.TrainingSeats is not { } seats || _w.SimWorld is not { } world) { ActionProblems.Add($"{at}: this host has no training seats / world"); return; }
+            try
+            {
+                if (d.StationId != null) seats.Bind(d.Station, d.StationId);   // the gate maps the seat's requests to this stations.json id — and no training FLOW is made, so nothing else deploys for the check-in
+                var flow = seats.SeatOf(d.Station).Flow;
+                if (!d.Leave && d.Role is null && d.Implicit == 0) { }   // OPEN: the seat now exists and ticks; the next frame it reads the server's offers
+                else if (d.Leave)
+                {
+                    if (!flow.Leave()) ActionProblems.Add($"{at}: nothing to leave (the seat has joined nothing)");
+                }
+                else
+                {
+                    var side = ForceId.Friend;
+                    int roleNet = 0, pointNet = 0;
+                    if (d.Implicit != 0) roleNet = checked((int)-d.Implicit);
+                    else if (world.IsComponentTypeRegistered<Hrot.Common.DeployRole>() && world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>())
+                        foreach (var e in world.Query().With<Hrot.Common.DeployRole>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+                        {
+                            ref readonly var r = ref world.GetComponentRO<Hrot.Common.DeployRole>(e);
+                            if (!string.Equals(r.Name.ToString(), d.Role, StringComparison.Ordinal)) continue;
+                            side = r.Side; roleNet = world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value; break;
+                        }
+                    if (roleNet == 0) { ActionProblems.Add($"{at}: the scenario has no deploy role '{d.Role}'"); return; }
+                    if (d.Side != null && !Enum.TryParse(d.Side, ignoreCase: true, out side)) { ActionProblems.Add($"{at}: side '{d.Side}' is no force"); return; }
+                    if (d.Point != null)
+                    {
+                        string key = d.Point.TrimStart('@');
+                        if (world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>() && world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>())
+                            foreach (var e in world.Query().With<Fdp.Toolkit.Scenario.RefKey>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+                                if (world.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value.ToString() == key) { pointNet = world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value; break; }
+                        if (pointNet == 0) { ActionProblems.Add($"{at}: the scenario has no point '@{key}'"); return; }
+                    }
+                    string? checkIn = d.CheckInId;
+                    if (d.CheckInRow != null)
+                    {
+                        if (!_book.TrainingAnswers.CheckIns.TryGetValue(d.CheckInRow, out var ci) || !ci.Ok) { ActionProblems.Add($"{at}: no accepted check-in named '{d.CheckInRow}'"); return; }
+                        checkIn = ci.Value!.CheckIn;
+                    }
+                    bool sent = d.Trainee != null
+                        ? flow.RequestTraining(side, roleNet, pointNet, d.Trainee, checkIn!, null, d.Kit)
+                        : flow.Request(side, roleNet, d.Kit, pointNet);
+                    if (!sent) { ActionProblems.Add($"{at}: the deploy client is {flow.State}, not Choosing — it takes a request only once it has read the server's offers"); return; }
+                    if (d.Twice && !flow.Resend()) ActionProblems.Add($"{at}: nothing in flight to send twice");
+                }
+            }
+            catch (InvalidOperationException e) { ActionProblems.Add($"{at}: {e.Message}"); }
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>⭐ CE-4723 part 1 (TG-2) — moves the run's training clock ONLY; the sim time is untouched.</summary>
+        private void ApplyClock(CheckAction a, ClockAction ck, double rel)
+        {
+            if (_w.Training is not { } host) { ActionProblems.Add($"do at {rel:0.###} s: clock: this host has no training service"); return; }
+            if (ck.Advance is { } by) host.Clock.Add(by); else host.Clock.Set(ck.SetUtc!.Value);
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §11) — a person's input on the REAL UI, through the host's <c>/ui</c> service (the window's input
+        /// frame, the station's HUD, the map menu, ImGui). A host with no window refuses — a problem in the verdict, never a silent skip.</summary>
+        private void ApplyUi(CheckAction a, UiAction ui, double rel)
+        {
+            int? unit = null;
+            if (ui.Who is { } who)
+            {
+                unit = _w.Named().Where(x => string.Equals(x.Name, who, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
+                if (unit is null) { ActionProblems.Add($"do at {rel:0.###} s: ui {ui.Kind}: no unit '{who}'"); return; }
+            }
+            if (_w.Ui(ui, unit) is { } why) ActionProblems.Add($"do at {rel:0.###} s: ui {ui.Kind} '{ui.Value}'{(ui.Type != null ? " (typing)" : "")}: {why}");
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>⭐ S1e-2 — a trainee's action: through the host's station (possess · control · view), or the verifier's own pause.</summary>
+        private void ApplyStation(CheckAction a, StationAction st, double rel)
+        {
+            string when = a.AtPausedFrame is { } pf ? $"paused frame {pf}" : $"{rel:0.###} s";
+            if (st.Kind == "pause")
+            {
+                _pauseLeft = st.Frames;
+                _pausedFrame = 0;
+                _pauseName = a.Name;   // recorded on the first paused frame (the instant the sim time stands at)
+                return;
+            }
+            string? why;
+            if (_w.StationAt(st.Station) is not { } station) why = st.Station == 1 ? "this host has no station to drive" : $"this host has no station {st.Station} to drive";
+            else
+            {
+                // ⭐ CE-4726c — the man a station's training flow spawned for it is the one the body / control rows drive (SE-3: the seat possessed him; the scripted station adopts)
+                if (st.Kind is "body" or "control" or "view" or "click" && _w.TrainingSeats?.ExistingFlow(st.Station) is { ManNetId: > 0 } flowOf && station.BodyId != flowOf.ManNetId) station.Adopt(flowOf.ManNetId);
+                int? IdOf(string? name) => name == null ? null : TraineeRef.Is(name) || CabinRef.Is(name) ? _book.UnitsNamed(name).Select(x => (int?)x).FirstOrDefault() : _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => (int?)x.Id).FirstOrDefault();
+                why = st.Kind switch
+                {
+                    "possess" => IdOf(st.Who) is { } who ? station.Possess(who) : NoMan(st.Who, "unit"),
+                    "view" => st.Who == null ? station.View(0) : IdOf(st.Who) is { } dev ? station.View(dev) : NoMan(st.Who, "device"),
+                    "click" => station.Click(st, rel),
+                    "body" => station.Body(st, rel),
+                    _ => station.Control(st, rel),
+                };
+            }
+            if (why != null) ActionProblems.Add($"do at {when}: {st.Kind}: {why}");
+            if (a.Name != null && st.Kind != "pause") _book.Record(a.Name, rel);
+        }
+
+        private ReplicaFeeds? _replicas;
+
+        private int? ManOfCheckIn(string row) => _book.ManOfCheckIn(row);
+
+        private static string NoMan(string? who, string what) => TraineeRef.Is(who) ? $"no man for check-in {TraineeRef.CheckInOf(who!)} yet" : $"no {what} '{who}'";
+
+        /// <summary>The world hash of the result; <c>HROT_VERIFY_HASH_ROWS=Type[:bytes]</c> adds that type's rows (which ENTITIES differ between two runs, and which bytes) — what <c>stepped-hash.py --verify --rows</c> asks.</summary>
+        private static JsonObject HashOf(EntityRepository world)
+        {
+            var spec = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotVerifyHashRows) ?? "";
+            if (spec.Length == 0) return Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType: true);
+            bool bytes = spec.EndsWith(":bytes", StringComparison.Ordinal);
+            return Hrot.Editor.DebugApi.WorldHashReport.Of(world, byType: true, rowsOf: bytes ? spec[..^6] : spec, rowBytes: bytes);
+        }
+
         public VerifyResult Finish(double rel, long steps)
         {
+            if (_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; _clockFixed = false; }   // ⭐ DCP-5 — a live session after the run steps on the wall again
             _book.Finish(rel);
             var r = new VerifyResult();
+            if (_w.SimWorld is { } hashed) r.WorldHash = HashOf(hashed);   // ⭐ CE-4746 B-4 — at runFor, before the live stop, by the ONE function /world/hash uses
             r.Verdicts.AddRange(_book.Verdicts());
             r.Problems.AddRange(ActionProblems);
             foreach (var a in _checks.Do.Where(a => !_done.Contains(a))) r.Problems.Add($"an action never ran (its time '{a.At}' was not reached)");

@@ -102,6 +102,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (evt.Penetration > 0f && !float.IsNaN(zone.ArmourOn((Facing)evt.Face))) armour = zone.ArmourOn((Facing)evt.Face);
                     multiplier = zone.Multiplier;
                 }
+                if (evt.Penetration > 0f) armour *= LethalityScales.Armour(repo);   // ⭐ CE-6016 (devices §3.13h LS-4) — the scenario's armour scale, after the zone override (a vest scales too)
                 float damage = ArmorModel.HitDamage(evt.Penetration, evt.Damage, armour) * multiplier;
 
                 // ⭐ CE-3219 (civilians B-1, CV-6) — a BLUNT round (a baton round, a thrown stone) knocks the man it hits down for its

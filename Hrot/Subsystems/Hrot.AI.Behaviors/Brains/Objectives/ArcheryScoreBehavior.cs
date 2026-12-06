@@ -68,7 +68,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 ref readonly var h = ref hits[i];
                 if (h.Shooter != subject || h.Target.IsNull || CombatTkb.VisualOf(world, h.Ammo) is not { Sticks: true }) continue;
-                int ring = ArcheryScoring.RingAt(world, h.Target, new Vector3(h.HitX, h.HitY, h.HitZ), new Vector3(h.TravelX, h.TravelY, h.TravelZ));
+                int ring = ArcheryScoring.RingAt(world, h.Target, new Vector3(h.HitX, h.HitY, h.HitZ), new Vector3(h.TravelX, h.TravelY, h.TravelZ), TargetScoring.BulletRadiusM(world, h.Ammo));   // ⭐ B-2 — the bullet's edge, not its centre
                 if (ring < 0) continue;   // not an archery target
                 rings += ring; arrows++;
             }

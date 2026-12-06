@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: navigation N-4, the level-2 rehearsal (CE-4763 NV-4). dev-trainee-1 holds level 1 and has been released to N-4 (both seeded three days back through the history do-row); the scripted station walks him cleanly through the five checkpoints in order, around the forbidden area. Judge: the attempt is GO (his member root Achieved), level 2 Qualified becomes held, and the forbidden indicator is clean."
+ },
+ "entities": {}
+}

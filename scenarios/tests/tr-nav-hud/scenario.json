@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: the trainee's own-evaluation HUD bars on the first navigation step (CE-4754, trainee design \u00a719 T5, \u00a719a). The do-rows bind station 1, log dev-trainee-1 in, choose N-1, press Start (the editor loads nav-n1-three-checkpoints Live and spawns him through the station's seat), walk him to checkpoint 1, and close the debrief. Judge: while he runs, hud.own-evaluation shows TWO bar rows (the macro's hud indicators: checkpoints reached as a percentage, the course time as m:ss); the checkpoint row moves above 0 % once he reaches checkpoint 1; after the debrief closes the station drives no man and the element shows no rows."
+  },
+  "entities": {}
+}

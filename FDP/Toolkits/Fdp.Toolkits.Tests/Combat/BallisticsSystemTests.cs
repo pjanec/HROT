@@ -50,7 +50,92 @@ namespace Fdp.Toolkit.Combat.Tests
         /// <summary>Sets the world's simulated tick via the GlobalTime singleton.</summary>
         private void SetCurrentTick(uint tick)
         {
-            _world.SetSingleton(new GlobalTime { FrameNumber = tick, TimeScale = 1f });
+            _world.SetSingleton(new GlobalTime { FrameNumber = tick, TotalTime = tick / (double)GuidedRound.TicksPerSecond, TimeScale = 1f });   // ⭐ CE-3539 — a 60 Hz node: frame n is n/60 s
+        }
+
+        /// <summary>
+        /// ⭐ CE-3539 — a bullet's lifetime is SIM seconds (2 s), never frames: on a node that ticks 240 Hz (📐 the headless SimHost) 121 frames are 0.5 s and the round still flies; at 2 s
+        /// it is gone. 📌 dv-rws-point on the split: every RWS round expired ~220 m out, short of the truck at 600 m. 🔴 Red-proof: the lifetime counted in frames ⇒ gone at frame 121.
+        /// </summary>
+        [Fact]
+        public void CE3539_ABulletsLifetime_IsSimSeconds_NotFrames_OnANodeThatTicksFaster()
+        {
+            var bullet = SpawnBullet(new Vector3(1f, 0f, 0f), spawnTick: 0);
+            _world.SetSingleton(new GlobalTime { FrameNumber = 121, TotalTime = 121 / 240.0, TimeScale = 1f });
+            _sys.Execute(_world, 1f / 240f);
+            Assert.True(_world.IsAlive(bullet), "121 frames at 240 Hz are 0.5 s: a bullet lives 2 s");
+            _world.SetSingleton(new GlobalTime { FrameNumber = 481, TotalTime = 481 / 240.0, TimeScale = 1f });
+            _sys.Execute(_world, 1f / 240f);
+            Assert.False(_world.IsAlive(bullet), "past 2 s of sim time it is spent");
+        }
+
+        /// <summary>
+        /// ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-2 / B2-3) — a POINT-MASS round (<c>Flight</c> 1): each tick the system hands the position owner the tick's MEAN velocity
+        /// (<c>PointMass.Step</c>'s Δpos / dt) and keeps the true end velocity on the round; a <c>Flight</c> 0 round's velocity is never touched; 0 B per tick.
+        /// 🔴 Red-proof (compile): the point-mass branch removed ⇒ the velocity unchanged ⇒ red.
+        /// </summary>
+        [Fact]
+        public void R2_APointMassRound_GetsTheTicksMeanVelocity_AStraightRoundIsUntouched()
+        {
+            const float dt = 1f / 60f;
+            float k = Fdp.Toolkit.Combat.PointMass.DragK(0.151f);
+            var v0 = new Vector3(930f, 0f, 0f);
+            var pm = SpawnBullet(Vector3.Zero, 0);
+            ref var proj = ref _world.GetComponentRW<BallisticProjectile>(pm);
+            proj.Flight = 1; proj.DragK = k; proj.TrueVelocity = v0;
+            _world.GetComponentRW<SimVelocity>(pm).Linear = v0;
+            var straight = SpawnBullet(new Vector3(0f, 50f, 0f), 0);
+            _sys.Execute(_world, dt);
+            var vEnd = v0;
+            var d = Fdp.Toolkit.Combat.PointMass.Step(ref vEnd, dt, k);
+            Assert.Equal(d / dt, _world.GetComponent<SimVelocity>(pm).Linear);
+            Assert.Equal(vEnd, _world.GetComponent<BallisticProjectile>(pm).TrueVelocity);
+            Assert.True(_world.GetComponent<SimVelocity>(pm).Linear.Z < 0f, "it falls");
+            Assert.True(_world.GetComponent<SimVelocity>(pm).Linear.X < 930f, "drag slows it");
+            Assert.Equal(new Vector3(100f, 0f, 0f), _world.GetComponent<SimVelocity>(straight).Linear);
+        }
+
+        /// <summary>
+        /// ⭐ CE-3543 (DESIGN_Marksmanship_Training §26) — a point-mass round's LONG tick is cast along its ARC, not its chord: a 59 ms tick (📐 a first shot's stall) is cast in
+        /// ⌈dt·60⌉ = 4 contiguous pieces whose joints are the RK4 flight's own points, from the segment's start to where the position owner put the round; its middle joint stands
+        /// ~4 mm ABOVE the chord (g·dt²/8 — the chord hit a face 23 m out 2.7 mm low: mk-sway phase 1 outside its ±2.5 mm box). A 1/60 s tick stays ONE segment (a 60 Hz run unchanged).
+        /// 🔴 Red-proof: the arc branch never taken ⇒ one segment ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0.059f, 4)]
+        [InlineData(1f / 60f, 1)]
+        public void CE3543_APointMassRoundsLongTick_IsCastAlongItsArc_AShortOneStaysOneSegment(float dt, int pieces)
+        {
+            float k = Fdp.Toolkit.Combat.PointMass.DragK(0.151f);
+            var v0 = new Vector3(930f, 0f, 0f);
+            var start = new Vector3(0f, 0f, 1.7f);
+            var pm = SpawnBullet(start, 0, previousPosition: start);
+            ref var proj = ref _world.GetComponentRW<BallisticProjectile>(pm);
+            proj.Flight = 1; proj.DragK = k; proj.TrueVelocity = v0;
+            _world.GetComponentRW<SimVelocity>(pm).Linear = v0;
+            SetCurrentTick(1);
+            _sys.Execute(_world, dt);   // the long tick: the step (its mean velocity), the arc kept
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            var end = start + _world.GetComponent<SimVelocity>(pm).Linear * dt;   // LinearKinematicsSystem's move
+            _world.GetComponentRW<SimTransform>(pm).Position = end;
+            SetCurrentTick(2);
+            _sys.Execute(_world, 1f / 60f);   // casts the long tick's segment
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            var rays = _world.Bus.Read<RaycastRequestEvent>().ToArray();
+            Assert.Equal(pieces, rays.Length);
+            Assert.Equal(start, rays[0].Start);
+            Assert.Equal(end, rays[^1].End);
+            for (int i = 1; i < rays.Length; i++) Assert.Equal(rays[i - 1].End, rays[i].Start);
+            if (pieces == 1) return;
+            var v = v0; float h = dt / pieces;
+            var joint = start + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k);
+            joint += Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k);
+            Assert.True(Vector3.Distance(joint, rays[1].End) < 1e-4f, $"the joints are the flight's own points: {rays[1].End} vs {joint}");
+            float f = (joint.X - start.X) / (end.X - start.X);
+            float chordZ = start.Z + f * (end.Z - start.Z);
+            Assert.True(rays[1].End.Z - chordZ > 0.003f, $"the arc stands above the chord: {rays[1].End.Z - chordZ:F5} m");
         }
 
         /// <summary>
@@ -356,6 +441,46 @@ namespace Fdp.Toolkit.Combat.Tests
             finally { grid.Dispose(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3548</c> — a round's LAST segment still near-misses the man just beyond its end: the round lands (or strikes the man beside him) 1 m
+        /// short of his closest approach and never flies another tick. 📐 Before: CE-4652's UNCLAMPED test dropped him (his projection lies past the segment)
+        /// ⇒ <c>archer-ambush</c>'s patrol never halted under the arrows. 🔴 Red-proof: the unclamped test ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE3548_ARoundWhoseFlightEndsJustShortOfAMan_StillNearMissesHim_Once()
+        {
+            _world.RegisterComponent<EntityInfo>();
+            _world.RegisterEvent<Fdp.Toolkit.Combat.Events.NearMissEvent>();
+            var grid = global::CarKinem.Spatial.SpatialHashGrid.Create(100, 100, 5f, 100, Fdp.Core.Collections.Allocator.Persistent);
+            try
+            {
+                grid.Clear();
+                _world.SetSingleton(new global::CarKinem.Spatial.SpatialGridData { Grid = grid });
+                Entity Unit(Vector2 at, ForceId force)
+                {
+                    var e = _world.CreateEntity();
+                    _world.AddComponent(e, new SimTransform { Position = new Vector3(at, 0f), Rotation = Quaternion.Identity });
+                    _world.AddComponent(e, new EntityInfo { ForceId = force });
+                    grid.Add(e, at);
+                    return e;
+                }
+                var shooter = Unit(new Vector2(0f, 0f), ForceId.Friend);
+                var man = Unit(new Vector2(31.5f, 1f), ForceId.Hostile);   // 1 m past the round's last position, 1 m beside its line
+                SpawnBullet(new Vector3(30.5f, 0f, 0f), 0, shooter, previousPosition: new Vector3(10f, 0f, 0f));
+
+                int n = 0;
+                for (int k = 0; k < 2; k++)   // the round stays where it ended (it landed): a second tick has a zero-length segment
+                {
+                    _sys.Execute(_world, 0.016f);
+                    ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+                    _world.Bus.SwapBuffers();
+                    foreach (var ev in _world.Bus.Read<Fdp.Toolkit.Combat.Events.NearMissEvent>()) if (ev.Unit == man) n++;
+                }
+                Assert.Equal(1, n);
+            }
+            finally { grid.Dispose(); }
+        }
+
         // ── ⭐ Buildings §3d P2 (R-217) — rounds through the terrain ─────────────────────────────────────────────
 
         /// <summary>A concrete wall at y = 10 (0.2 m), two wooden fences at y = 20 and y = 30 (0.05 m — 3 mm RHA each), a chain-link
@@ -617,6 +742,59 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(15f, req.End.Y);
             Assert.Equal(0u, _world.GetComponent<BallisticProjectile>(round).StoppedTick);
             Assert.Equal(0, _world.GetComponent<BallisticProjectile>(round).TerrainFlags);   // untouched without terrain
+        }
+
+        /// <summary>The scenario's global weather: ONE steady wind toward <paramref name="toward"/> at every height (the same World Environment a scenario authors).</summary>
+        private void Wind(Vector2 toward)
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>();
+            _world.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();
+            var env = _world.CreateEntity();
+            _world.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = Fdp.Toolkit.Weather.ScenarioClock.DefaultStartUtc.Ticks });
+            _world.AddComponent(env, Fdp.Toolkit.Weather.WeatherConditions.SteadyWind(toward));
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4810 G4-1 (DESIGN_Marksmanship_Training §27) — a point-mass round flies in the scenario's WIND: the tick's mean velocity is <c>PointMass.Step(…, wind)</c>'s, the wind kept on the round (<c>ArcWind</c>), and the NEXT tick's
+        /// long-tick raycast re-flies the SAME air — the arc's joint is the wind-flown flight's own point (a 59 ms tick: 4 pieces), not the calm one 3 mm away. A round in no weather flies calm (the existing rails). Derived: 5 m/s toward +Y,
+        /// the 5.56 ball: over 59 ms the lateral velocity grows by 5·(1 − vx/v0) ≈ 5·0.0066 = 0.033 m/s ⇒ ~1 mm lateral at the end — the joint must carry it, to 1e-4 m.
+        /// 🔴 Red-proof (compiles): the cast arc re-flown calm (<c>arcWind</c> dropped) ⇒ the joint misses the wind-flown point ⇒ red.
+        /// </summary>
+        [Fact]
+        public void G41_APointMassRound_FliesInTheWind_AndItsLongTickRayFollowsTheSameAir()
+        {
+            const float dt = 0.059f; var wind = new Vector2(0f, 5f);
+            Wind(wind);
+            float k = Fdp.Toolkit.Combat.PointMass.DragK(0.151f);
+            var v0 = new Vector3(930f, 0f, 0f); var start = new Vector3(0f, 0f, 1.7f);
+            var pm = SpawnBullet(start, 0, previousPosition: start);
+            ref var proj = ref _world.GetComponentRW<BallisticProjectile>(pm);
+            proj.Flight = 1; proj.DragK = k; proj.TrueVelocity = v0;
+            _world.GetComponentRW<SimVelocity>(pm).Linear = v0;
+            SetCurrentTick(1);
+            _sys.Execute(_world, dt);
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            wind = _world.GetComponent<BallisticProjectile>(pm).ArcWind;   // what the field read (SteadyWind's float trig: 4e-7 east of the 5 m/s north)
+            Assert.True(Vector2.Distance(wind, new Vector2(0f, 5f)) < 1e-5f, $"the round was handed the scenario's wind: {wind}");
+            var vWind = v0; var d = Fdp.Toolkit.Combat.PointMass.Step(ref vWind, dt, k, wind);
+            Assert.Equal(d / dt, _world.GetComponent<SimVelocity>(pm).Linear);
+            Assert.Equal(vWind, _world.GetComponent<BallisticProjectile>(pm).TrueVelocity);
+            Assert.True(_world.GetComponent<SimVelocity>(pm).Linear.Y > 0f, "downwind");
+            var end = start + _world.GetComponent<SimVelocity>(pm).Linear * dt;
+            _world.GetComponentRW<SimTransform>(pm).Position = end;
+            SetCurrentTick(2);
+            _sys.Execute(_world, 1f / 60f);
+            ((EntityCommandBuffer)((ISimulationView)_world).GetCommandBuffer()).Playback(_world);
+            _world.Bus.SwapBuffers();
+            var rays = _world.Bus.Read<RaycastRequestEvent>().ToArray();
+            Assert.Equal(4, rays.Length);
+            var v = v0; float h = dt / 4f;
+            var joint = start + Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k, wind);
+            joint += Fdp.Toolkit.Combat.PointMass.Step(ref v, h, k, wind);
+            Assert.True(Vector3.Distance(joint, rays[1].End) < 1e-5f, $"the ray follows the wind-flown arc: {rays[1].End} vs {joint}");
+            var vc = v0; var calm = start + Fdp.Toolkit.Combat.PointMass.Step(ref vc, h, k); calm += Fdp.Toolkit.Combat.PointMass.Step(ref vc, h, k);
+            Assert.True(Vector3.Distance(calm, joint) > 1e-4f, "(the calm joint is a different point — the rail can tell them apart)");
         }
     }
 }

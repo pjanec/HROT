@@ -1,0 +1,140 @@
+{
+  "$doc": "tr-device-replica-drop (CE-4737, §4.3; R-3120 DCP-S2): a fake replica feed is heard, drops just before a PAUSE, reads no signal INSIDE the pause (the device clock runs on paused frames), returns; the binding and the service follow. Live (the flow needs Live).",
+  "runFor": 24,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "fed",
+      "at": 4,
+      "replica": {
+        "id": "B-V01",
+        "press": "ZOOM IN"
+      }
+    },
+    {
+      "name": "dropped",
+      "at": 5.9,
+      "replica": {
+        "id": "B-V01",
+        "drop": true
+      }
+    },
+    {
+      "name": "paused",
+      "at": 6,
+      "pause": {
+        "frames": 180
+      }
+    },
+    {
+      "name": "back",
+      "at": 18,
+      "replica": {
+        "id": "B-V01",
+        "drop": false,
+        "press": "ZOOM OUT"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "the replica is heard after the press",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 1,
+      "after": "fed",
+      "before": "dropped"
+    },
+    {
+      "name": "still heard on the first paused frame (its last heal is under 2 s old)",
+      "atPausedFrame": 1,
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 1
+    },
+    {
+      "name": "the drop reads no signal INSIDE the pause, by paused frame 150 (2.5 s at the verify run's 1/60 s step)",
+      "atPausedFrame": 150,
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "name": "the drop reads no signal",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 0,
+      "after": "dropped",
+      "before": "back"
+    },
+    {
+      "name": "the service records B-V01 lost",
+      "on": "training",
+      "path": "replica(B-V01).lost",
+      "op": "==",
+      "value": true,
+      "after": "dropped",
+      "before": "back"
+    },
+    {
+      "name": "the signal is back",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "the service records B-V01 back",
+      "on": "training",
+      "path": "replica(B-V01).lost",
+      "op": "==",
+      "value": false,
+      "after": "back",
+      "atEnd": true
+    }
+  ]
+}

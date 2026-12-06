@@ -274,5 +274,65 @@ namespace Hrot.SimHost.Tests
             var off = ro; off.Active = 0;
             Assert.False(EntityRamOrderEgressTranslator.Same(in s, in off));
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-6512</c> (training §48 LR-1) — a brain's <c>PlaceRequest</c> (the point, the yaw, the <c>Seq</c>) crosses the wire byte for byte on <c>dtPlaceRequest</c> = 267 (component 94); the same sample
+        /// matches its last (no resend), a NEW <c>Seq</c> differs (it is sent) — a repeated request would never move the body twice.
+        /// 🔴 Red-proof: drop the <c>Seq</c> copy in <c>FromSample</c> ⇒ the bytes differ.
+        /// </summary>
+        [Fact]
+        public void CE6512_ThePlaceRequest_RoundTripsByteForByte_OnOrdinal267()
+        {
+            Assert.Equal(267L, (long)Hrot.NED.Descriptors.EDescriptorType.dtPlaceRequest);
+            Assert.Equal(94, GlobalComponentIds.PlaceRequest);
+            var pr = new Fdp.Toolkit.Navigation.PlaceRequest { Pos = new Fdp.Core.WorldPoint(100.5f, -20.25f, 3f), Yaw = 1.25f, Seq = 6512 };
+            var s = EntityPlaceRequestEgressTranslator.ToSample(7107, in pr);
+            Assert.True(EntityPlaceRequestEgressTranslator.Same(in s, in pr));
+            Assert.True(SameBytes(in pr, EntityPlaceRequestIngressTranslator.FromSample(in s)));
+            var next = pr; next.Seq++;
+            Assert.False(EntityPlaceRequestEgressTranslator.Same(in s, in next));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-6016</c> (devices §3.13h LS-5) — the scenario's lethality scales cross the wire byte for byte on <c>dtLethalitySettings</c> = 268 (component 95); an unchanged value matches its last sample
+        /// (no resend), a changed one differs. 🔴 Red-proof: drop the <c>ArmourScale</c> copy in <c>FromSample</c> ⇒ the bytes differ ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6016_TheLethalitySettings_RoundTripByteForByte_OnOrdinal268()
+        {
+            Assert.Equal(268L, (long)Hrot.NED.Descriptors.EDescriptorType.dtLethalitySettings);
+            Assert.Equal(95, GlobalComponentIds.LethalitySettings);
+            var ls = new Fdp.Toolkit.Combat.LethalitySettings { DroneEnduranceScale = 0.03f, ArmourScale = 0.5f };
+            var s = EntityLethalitySettingsEgressTranslator.ToSample(7108, in ls);
+            Assert.Equal((7108, 0.03f, 0.5f), (s.EntityId, s.DroneEnduranceScale, s.ArmourScale));
+            Assert.True(SameBytes(in ls, EntityLethalitySettingsIngressTranslator.FromSample(in s)));
+            var next = ls; next.ArmourScale = 0.25f;
+            Assert.NotEqual(EntityLethalitySettingsEgressTranslator.ToSample(7108, in next).ArmourScale, s.ArmourScale);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4693</c> (bridge laying BL-S3) — a bridge engineer's <c>BridgeCarried</c> (count, order, the span type, both banks, the target) crosses the wire byte for byte
+        /// on <c>dtBridgeCarried</c> = 247, component 292; an unchanged one matches its last sample (no resend); a changed order differs (it is sent).
+        /// 🔴 Red-proof: drop the far bank's copy in <c>FromSample</c> ⇒ the bytes differ.
+        /// </summary>
+        [Fact]
+        public void CE4693_TheBridgeCarried_RoundTripsByteForByte_OnOrdinal247()
+        {
+            Assert.Equal(247L, (long)Hrot.NED.Descriptors.EDescriptorType.dtBridgeCarried);
+            Assert.Equal(292, GlobalComponentIds.BridgeCarried);
+            var bc = new Fdp.Toolkit.Terrain.BridgeCarried
+            {
+                Count = 1, Order = Fdp.Toolkit.Terrain.BridgeOrder.Lay, BridgeType = 8825,
+                NearBank = new Fdp.Core.WorldPoint(10.5f, -3f, 1.25f), FarBank = new Fdp.Core.WorldPoint(34.25f, -2f, 1.5f), Target = new Fdp.Toolkit.Replication.EntityRef(4693),
+                Refusal = Fdp.Toolkit.Terrain.BridgeRefusal.GapTooWide, GapM = 31.5f,
+            };
+            var s = EntityBridgeCarriedEgressTranslator.ToSample(7107, in bc);
+            Assert.True(EntityBridgeCarriedEgressTranslator.Same(in s, in bc));
+            Assert.True(SameBytes(in bc, EntityBridgeCarriedIngressTranslator.FromSample(in s)));
+            var recover = bc; recover.Order = Fdp.Toolkit.Terrain.BridgeOrder.Recover;
+            Assert.False(EntityBridgeCarriedEgressTranslator.Same(in s, in recover));
+            var cleared = bc; cleared.Refusal = Fdp.Toolkit.Terrain.BridgeRefusal.NotRefused;
+            Assert.False(EntityBridgeCarriedEgressTranslator.Same(in s, in cleared));
+        }
     }
 }

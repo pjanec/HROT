@@ -1,0 +1,22 @@
+# HANDOFF — `unreal-ig` → `ui`: four small HROT changes so the gateway can send devices and the thermal view to Unreal (CE-11080 … CE-11083)
+
+| | |
+|---|---|
+| **From** | the HROT-integration session (`unreal-ig`), 2026-11-30 |
+| **For** | `ui` (the thermal view's and the devices' station owner) |
+| **Dispatched at** | `unreal-ig` @ `ab7b6a23a` + the commit adding this file |
+| **User, verbatim** | *"Unreal doesn't need to wait at all for anything. It can implement the night vision and thermal vision mode completely independently on the devices, and the devices will be just triggering the sensor mode change. The whole thermal view was implemented by the UI lane, so whatever needs to be done, we can put it into UI lane handoff. And I think also the barrel heating might be done by UI lane, so that we do not bother backend lane."* |
+| **Why** | the gateway's designs [DD-037](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-037-Dps-Devices-Hud-And-Lasers.md) (devices, approved R-159) and [DD-038](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-038-Dps-Thermal-View.md) (thermal, approved R-162) send HROT's ONE rule for each fact (R-157); their independent review (§10 of each) found four places where that rule is missing, doubled, or only in the raylib layer |
+| **Scope** | frozen at the dispatch sha; a later document that invalidates an item ⇒ STOP that item and report it. ⭐ Not urgent for Unreal: it builds its night / thermal rendering now, with its own switch |
+
+## The items — each small, each in an existing place
+
+| id | what | where (measured) | ⭐ lean | accept |
+|---|---|---|---|---|
+| **CE-11081** | ⭐ **a device says its optic's sensor mode** — the DATA half of D-71: a field the device writes beside its field of view, e.g. `DevicePose.Sensor` (`Day` · `NightVision` · `Thermal`) | `DevicePose` holds only `Orientation`, `Offset`, `FovDegrees` (`Fdp.Toolkits/Behavior/Devices/DevicePose.cs:19-24`); no device has a sensor mode today (grep) | the field (appended, unmanaged, replicated as `DevicePose` is), written by a device type with a night / thermal optic from its state, `Day` for every other; HROT's own map following it (D-71's view half) is yours to schedule, not needed by the gateway | a rail: a device type with a thermal mode writes `Thermal` after its mode press, `Day` after the next; 0 B steady |
+| **CE-11080** | a device's LABEL and ICON rule reachable outside the raylib layer | `PossessionStation.SourceLook` (`Hrot.Presentation`, `PossessionStation.cs:639-650`) — the gateway (a node extension without Hrot.Presentation) cannot call it | move it to Fdp.Toolkits (or `Hrot.Look`); the station calls the moved rule | the station's `VIEW ▸` strip unchanged (its rails); the rule called from a non-UI test |
+| **CE-11082** | ONE rule for the air °C, ONE map ground → thermal class, the mark and effect constants out of the raylib layer | ① `SensorView.cs:228` uses `GroundTemperatureC`, `ThermalBackground.cs:92` uses `TemperatureC`; ② `TerrainLayer3D.cs:298-316` (hard-coded code → class, open ground = Grass) vs `materials.json` `surfaceThermalClasses` (open ground = SoilDry); ③ `StandMarkK` / `BurnedMarkK` / `ImprintMarkK`, the stand's cool share, the soot / smoke / dust rises in `EffectLayer.cs:785, 818-832` | ① one rule (yours to say which is right), used by both; ② one table (the data file's, the shader's codes mapped through it); ③ the constants into Fdp.Toolkits (`ThermalScene`), `EffectLayer` reading them | the thermal frame rails (`SensorViewFrameRail` TH-4 / TH-5) unchanged or re-pinned with the reason; a rail that the two callers give the same air °C |
+| **CE-11083** | a station weapon's barrel heat in CLOSED form, as a unit's mounts are | `ThermalHeatSystem.cs:30-44` integrates `ThermalState.BarrelHeat` every frame; a unit's mounts are `WeaponAmmo` `HeatAtLastShot` / `LastShotAt` / `CoolPerSecond` (`WeaponAmmo.cs:54-87`) with the one rule `BarrelHeat.At` | the station weapon keeps the same three drivers and reads `BarrelHeat.At`; the per-frame integration goes | the AI's thermal signature and the view unchanged for a firing station weapon (rails); 0 B steady |
+
+**Gates:** the gate-report contract (CLAUDE.md rule 8); the thermal and device suites; `xvfb-run -a` for the frame rails. Fold the as-built into
+`DESIGN_Sensor_View.md` §5 and `DESIGN_Simulated_Devices.md` (D-71's data half) and say the commit — the gateway's designs then send these as data.

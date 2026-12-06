@@ -70,13 +70,46 @@ namespace Hrot.Editor.Director
         public bool Squad { get; init; }
         /// <summary>⭐ <c>CE-2476</c> <c>perceives</c>: false skips a contact heard only through an opening (D-8 — "look there", not "he is there").</summary>
         public bool Through { get; init; } = true;
+        /// <summary>⭐⭐ Simulated devices S1e-2 (DESIGN_Simulated_Devices §5a) — <c>field</c> with <c>memory</c>: the unit's <c>[UnitMemory]</c> struct of this
+        /// NAME (<c>RangefinderState</c>) is read instead of its dumped components, <see cref="Path"/> naming its field (<c>"field": "LastRange"</c>); an entity
+        /// field reads as the name of the unit it holds.</summary>
+        public string? Memory { get; init; }
+        /// <summary>⭐ S1e-2 <c>hud</c>: the source (a device, or a unit) whose HUD RUN a view bound to it draws.</summary>
+        public string? Source { get; init; }
+        /// <summary>⭐ <c>CE-4774</c> <c>heading</c> — <c>mount</c> (a device's <c>DevicePose.Orientation</c> yaw, relative to its carrier) or <c>world</c> (default).</summary>
+        public string Frame { get; init; } = "world";
+        /// <summary>⭐ <c>CE-4774</c> <c>heading</c> — the do-row / anchor / expectation whose time the turn is measured FROM.</summary>
+        public string? Since { get; init; }
+        /// <summary>⭐ CE-4751 <c>view</c> (SV-6) — the cabin position (scripted station number) whose display is judged.</summary>
+        public int ViewStation { get; init; } = 1;
+        /// <summary>⭐ CE-4751 <c>view</c> — <c>shared</c> (the cabin's picture, from the commander eyepoint) or <c>own</c> (the position's own monitor: the device its seat operates).</summary>
+        public string? Display { get; init; }
+        /// <summary>⭐ CE-4751 <c>view</c> — the unit whose heading the display's yaw is compared with (a name, <c>cabin:&lt;id&gt;</c> the vehicle, <c>trainee:&lt;row&gt;/device:n</c>); null = the label alone is judged.</summary>
+        public string? YawOf { get; init; }
+        /// <summary>⭐ CE-4751 <c>view</c> — how many degrees the display's yaw may differ from <see cref="YawOf"/>'s (default 1).</summary>
+        public double Tol { get; init; } = 1d;
+        /// <summary>⭐⭐ CE-4754 <c>hud</c>: <c>"element": "hud.own-evaluation"</c> — read the PLAYER HUD's element (the rows <c>PlayerHudLayer.Compose</c> builds for the man the
+        /// source station drives — the same model the HUD draws) instead of a device's HUD run: <c>count</c> = its rows, <c>text</c> = a row's <c>"&lt;name&gt; &lt;value&gt;"</c>.</summary>
+        public string? Element { get; init; }
+        /// <summary>⭐ CE-4754 — the Player-HUD elements a <c>hud</c> cue may read.</summary>
+        public static readonly IReadOnlyList<string> HudElements = new[] { Hrot.Common.Infrastructure.HudFeatures.OwnEvaluation };
+        /// <summary>⭐ S1e-2 <c>hud</c>: <c>"text": [op, value]</c> — some text of the run compares (<c>contains</c> …).</summary>
+        public (string Op, JsonNode? Value)? Text { get; init; }
+        /// <summary>⭐ CE-2504 — <c>request</c>: the outcome's reason as <c>[op, text]</c> (e.g. <c>["contains", "not in this type"]</c>).</summary>
+        public (string Op, JsonNode? Value)? Reason { get; init; }
+        /// <summary>⭐ S1e-2 <c>hud</c>: <c>"count": [op, n]</c> — the run's primitive count compares (<c>[">", 0]</c>: the view shows the source's HUD).</summary>
+        public (string Op, JsonNode? Value)? Count { get; init; }
+        /// <summary>⭐ U-3 <c>gizmo</c>: <c>"inReview": true | false</c> — the cue holds only while the cluster IS (or is NOT) showing a review (the same read the <c>training</c> cue's <c>flow(n).review</c> makes), so a count is tied to the review frames, whose <c>rel</c> no <c>after</c> row can name.</summary>
+        public bool? InReview { get; init; }
 
         public string On => Spec.On;
 
         /// <summary>The cues a check may use: the take's nine, <c>field</c> and ⭐ <c>knowledge</c> (CE-4624 — what a side knows of a minefield:
         /// <c>"is": "Marked"</c>, or a cell state — <c>Suspected</c> / <c>KnownClear</c> / <c>KnownMined</c> / <c>Unknown</c> — counted and compared by
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives" }).ToArray();
+        /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
+        public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "request" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -90,7 +123,20 @@ namespace Hrot.Editor.Director
 
         public IEnumerable<string> Names() => Spec.Names().Concat(Hit != null ? new[] { Hit } : Array.Empty<string>())
             .Concat(From != null ? new[] { From } : Array.Empty<string>())
-            .Concat(To != null ? new[] { To } : Array.Empty<string>());
+            .Concat(To != null ? new[] { To } : Array.Empty<string>())
+            .Concat(Source != null && On != "view" && StationViewOf(Source) is null ? new[] { Source } : Array.Empty<string>())   // ⭐ CE-4751 — a view cue's source is a LABEL, not a unit
+            .Concat(YawOf != null && !TraineeRef.Is(YawOf) && !CabinRef.Is(YawOf) ? new[] { YawOf } : Array.Empty<string>());
+
+        /// <summary>⭐ S1e-2 — a <c>hud</c> cue's source naming the station's VIEW (whatever it is bound to now), not a unit. Station 1's; see <see cref="StationViewOf"/>.</summary>
+        public const string StationView = "station:1";
+
+        /// <summary>⭐ CE-4724 (ST2-4) — the station a <c>station:&lt;n&gt;</c> source names (1…<see cref="ScenarioChecks.MaxScriptedStations"/>), or null when the source is a unit's name.</summary>
+        public static int? StationViewOf(string? source)
+        {
+            const string prefix = "station:";
+            if (source is null || !source.StartsWith(prefix, StringComparison.Ordinal)) return null;
+            return int.TryParse(source.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations ? n : null;
+        }
     }
 
     /// <summary>⭐ One expectation: the cue holds once in [<see cref="After"/>, <see cref="Before"/>], NEVER in it, or at the end.</summary>
@@ -106,6 +152,150 @@ namespace Hrot.Editor.Director
         /// for a line about an EVENT the run need not produce (📌 Bridgehead: "a civilian harmed fails the tree", once the fire-discipline fix
         /// CE-2379 stopped the accidental harm the row relied on).</summary>
         public string? If { get; init; }
+        /// <summary>⭐ <c>CE-4693</c> — the mirror of <see cref="If"/>: judged only when this anchor / action / expectation did NOT happen; else <c>skipped</c>.
+        /// For a scenario with two legitimate outcomes (📌 <c>bl-river-crossing</c>: the sapper silenced ⇒ the bridge held and is recovered; his charge
+        /// fired ⇒ the fall), each outcome's rows keyed on the same event.</summary>
+        public string? Unless { get; init; }
+        /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — judged ONLY at the n-th paused frame of a <c>do: pause</c> (1 = the first): the sim time stands
+        /// still there, the run's frames go on — so "the menu changed while time did not" is a row.</summary>
+        public int? AtPausedFrame { get; init; }
+    }
+
+    /// <summary>
+    /// ⭐⭐ Simulated devices S1e-2 (docs/designs/devices/DESIGN_Simulated_Devices.md §5a) — what a scripted TRAINEE does at a station: <c>possess</c> a
+    /// unit (as the HTTP possess does), <c>control</c> the device the view shows (press buttons by their TKB NAME, set axes, aim the look at a unit or a
+    /// point — through the SAME sender a keyboard or a replica fills), bind the <c>view</c> to a device (or the plain eye), or <c>pause</c>: hold the sim
+    /// time for n frames while the run keeps stepping frames (the verifier samples every paused frame).
+    /// </summary>
+    public sealed record StationAction
+    {
+        /// <summary>possess · control · view · pause · ⭐ SD-S5v click · ⭐ SD-S5e body</summary>
+        public string Kind { get; init; } = "";
+        /// <summary>The station (1 = this node's own — the only one in the editor tier).</summary>
+        public int Station { get; init; } = 1;
+        /// <summary><c>possess</c>: the unit; <c>view</c>: the device (null = the plain eye).</summary>
+        public string? Who { get; init; }
+        /// <summary><c>control</c>: elements pressed once each, by the device type's element NAME (<c>DeviceDefDto.Elements</c>, D-142 — a switch steps).</summary>
+        public IReadOnlyList<string> Press { get; init; } = Array.Empty<string>();
+        /// <summary><c>control</c>: axis index (0–3) ⇒ value (−1…1), held for <see cref="For"/> s (0 = until changed).</summary>
+        public IReadOnlyList<(int Axis, float Value)> Axes { get; init; } = Array.Empty<(int, float)>();
+        /// <summary><c>control</c>: the look aims at this unit (its centre) …</summary>
+        public string? AimAt { get; init; }
+        /// <summary>… or at this world point.</summary>
+        public System.Numerics.Vector3? AimPoint { get; init; }
+        public double For { get; init; }
+        /// <summary><c>pause</c>: how many frames the sim time is held.</summary>
+        public int Frames { get; init; }
+        /// <summary>⭐ SD-S5v <c>click</c>: the HUD button to click, by the element's NAME (its chip's PanelButton on the bound view's HUD).</summary>
+        public string? Button { get; init; }
+        /// <summary>SD-S4c <c>control</c>: buttons held DOWN (a trigger), by element NAME, released after <see cref="For"/> s (0 = until a <see cref="Release"/> names them) - the level a pad's held button sends.</summary>
+        public IReadOnlyList<string> Hold { get; init; } = Array.Empty<string>();
+        /// <summary>SD-S4c <c>control</c>: held buttons let go, by element NAME.</summary>
+        public IReadOnlyList<string> Release { get; init; } = Array.Empty<string>();
+        /// <summary>⭐ SD-S5e <c>body</c> (DESIGN_Simulated_Devices §3.10b D-180): the possessed BODY walks to this unit (its name) …</summary>
+        public string? WalkTo { get; init; }
+        /// <summary>… or to this world point (it stops within <c>ScriptedStation.ArriveM</c>).</summary>
+        public System.Numerics.Vector3? WalkPoint { get; init; }
+        /// <summary>⭐ CE-4810 G-4b <c>body</c>: <c>gait: "run"</c> — the walk is RUN (the body's Gait 0: the type's top speed, <c>CarKinematicsSystem</c>) instead of walked (Gait 1, the default); it holds for this and later walks until a walk says <c>gait: "walk"</c>.</summary>
+        public bool? Run { get; init; }
+        /// <summary>⭐ SD-S5e <c>body</c>: presses the body's USE (F / E) once on this unit (its name) — the primary verb the one rule offers (Take, Board, Open …).</summary>
+        public string? UseOn { get; init; }
+        /// <summary>⭐ CE-4777 (§19) <c>control</c>: <c>handles: {traverse, elevation}</c> (each −1…1) — the cabin gunner's handles, for <see cref="For"/> s (0 = until changed); the device's look is then the
+        /// <see cref="Fdp.Toolkit.Behavior.Devices.HandlesLookAdapter"/>'s, relative to its mount. <see cref="HandlesSet"/> with a null <see cref="Handles"/> is <c>handles: null</c> — the look goes back to the station.</summary>
+        public (float Traverse, float Elevation)? Handles { get; init; }
+        public bool HandlesSet { get; init; }
+        /// <summary>⭐ B-1 (CE-4801) <c>control.aim</c> object form <c>{at, offsetMm}</c>: the aim point is moved on the plane facing the shooter — x to his right, y up, in millimetres (null = none).</summary>
+        public System.Numerics.Vector2? AimOffsetMm { get; init; }
+        /// <summary>⭐ B-1 <c>control.sway</c> was in the row (an object, or null = stop): a row without it keeps the previous sway.</summary>
+        public bool SwaySet { get; init; }
+        /// <summary>⭐ B-1 the sway's amplitude in milliradians (0 = none) …</summary>
+        public float SwayAmplitudeMil { get; init; }
+        /// <summary>… its frequency in Hz …</summary>
+        public float SwayHz { get; init; }
+        /// <summary>… and its seed (the phases).</summary>
+        public int SwaySeed { get; init; } = 1;
+    }
+
+    /// <summary>
+    /// ⭐ CE-4723 part 1 (docs/DESIGN_Scenario_Regression.md §13 TG-1) — a <c>training</c> do-row: a check-in made through the editor's training service (the
+    /// scripted check-in source, stations §10) or a check-out of one the scenario made earlier. The answer is kept under the row's <c>name</c>.
+    /// </summary>
+    public sealed record TrainingAction
+    {
+        /// <summary>checkIn · checkOut</summary>
+        public string Kind { get; init; } = "";
+        public string Station { get; init; } = "";
+        public string MilitaryId { get; init; } = "";
+        public string? Position { get; init; }
+        public IReadOnlyList<string> Replicas { get; init; } = Array.Empty<string>();
+        /// <summary>⭐ CE-4737 (stations §23 LK-1) — <c>checkIn.links</c>: pairs of this check-in's replica ids whose devices are linked from their first frame.</summary>
+        public IReadOnlyList<string[]> Links { get; init; } = Array.Empty<string[]>();
+        /// <summary>⭐ CE-2522 (stations §24 PK-1a) — <c>checkIn.controls</c>: replica id → the NAME of the scenario drone its station commands; the verifier resolves the name to the LIVE network id (an authored id is never written, S8).</summary>
+        public IReadOnlyList<(string Replica, string Drone)> Controls { get; init; } = Array.Empty<(string, string)>();
+        public JsonObject? Params { get; init; }
+        public Hrot.Training.Contracts.CheckInMode Mode { get; init; } = Hrot.Training.Contracts.CheckInMode.SelfTraining;
+        /// <summary><c>checkOut</c>: the NAME of the checkIn row to check out.</summary>
+        public string? CheckOutOf { get; init; }
+        public string? Reason { get; init; }
+        /// <summary>⭐ CE-4726c (§34 FC-2) — the station flow's rows: login · logOut · choose · start · back · giveUp · closeDebrief · bind. The station (1-based) the row acts on.</summary>
+        public int FlowStation { get; init; } = 1;
+        /// <summary><c>login</c>: his PIN.</summary>
+        public string? Pin { get; init; }
+        /// <summary><c>choose</c>: the plan step id (<c>N-1</c>).</summary>
+        public string? StepId { get; init; }
+        /// <summary><c>bind</c>: the stations.json id station <see cref="FlowStation"/> is bound to.</summary>
+        public string? BindId { get; init; }
+        /// <summary>⭐ CE-4727 MR-1 — <c>history</c>: records written to the RUN's temp store before the run (a fixture, never production data).</summary>
+        public HistoryAction? History { get; init; }
+        /// <summary>⭐ CE-4727 MR-2 — <c>offline</c>: the run's service link is down (true) or back (false).</summary>
+        public bool Offline { get; init; }
+        /// <summary>⭐ FS-G6 FR-4 — <c>reportReplica</c>: the check-in ROW whose replica <see cref="ReplicaId"/> is reported lost / back (<see cref="Lost"/>) through <c>ReportReplicaAsync</c>.</summary>
+        public string? ReportOf { get; init; }
+        public string? ReplicaId { get; init; }
+        public bool Lost { get; init; }
+        /// <summary>⭐ backend (CE-4728 / CE-4729 / CE-4732 / CE-4733 scenarios) — <c>deploy</c>: a request through station <see cref="FlowStation"/>'s deploy client (the raw wire the flow itself uses).</summary>
+        public DeployAction? Deploy { get; init; }
+    }
+
+    /// <summary>
+    /// ⭐ backend — the <c>deploy</c> row: <c>{station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}</c> or <c>{station, leave: true}</c>.
+    /// A GAME request when no <c>trainee</c> (the seat joins as a player); a TRAINEE request carries his key and a check-in (a row's, or a literal id the service does not know).
+    /// </summary>
+    public sealed record DeployAction(int Station, string? StationId, string? Role, long Implicit, string? Point, byte Kit, string? Side, string? Trainee, string? CheckInRow, string? CheckInId, bool Twice, bool Leave);
+
+    /// <summary>⭐ CE-4727 MR-1 — one attempt of a <c>history</c> row: <c>ago</c> is relative to the run's (frozen) training clock; <c>scores</c> are indicator id ⇒ score (default: 1 for a go, 0.3 otherwise).</summary>
+    public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores);
+
+    /// <summary>⭐ CE-4727 MR-1 — one progress event of a <c>history</c> row (levelSet · release · levelReset …).</summary>
+    public sealed record HistoryEvent(string Kind, string? Area, int? Level, string? Step, TimeSpan Ago);
+
+    /// <summary>⭐ CE-4727 MR-1 — a plan fixture: a copy of plan <see cref="From"/> under <see cref="Id"/> (guided or not) that the trainee follows ALONE from then on. Never edits a seeded plan.</summary>
+    public sealed record HistoryPlan(string Id, string From, bool Guided);
+
+    /// <summary>⭐ CE-4727 MR-1 — the <c>history</c> row: what the trainee has already done, written through <c>ITrainingStore</c> into the run's temp store.</summary>
+    public sealed record HistoryAction(string Trainee, HistoryPlan? Plan, IReadOnlyList<HistoryAttempt> Attempts, IReadOnlyList<HistoryEvent> Events);
+
+    /// <summary>⭐ CE-4723 part 1 (TG-2) — a <c>clock</c> do-row: moves the training service's clock ONLY (the sim time is untouched).</summary>
+    public sealed record ClockAction
+    {
+        /// <summary><c>advance</c>: an ISO-8601 duration (<c>P1D</c>, <c>PT36H</c>).</summary>
+        public TimeSpan? Advance { get; init; }
+        /// <summary><c>set</c>: an absolute UTC time.</summary>
+        public DateTime? SetUtc { get; init; }
+    }
+
+    /// <summary>⭐ FS-G6 (DESIGN_Scenario_Regression §14 FR-1) — a <c>replica</c> do-row: feeds the device replica <see cref="Id"/> serves, as its physical replica would (source Replica).</summary>
+    public sealed record ReplicaAction
+    {
+        public string Id { get; init; } = "";
+        public IReadOnlyList<string> Press { get; init; } = Array.Empty<string>();
+        /// <summary>Axis element NAME ⇒ value (−1…1), held for <see cref="For"/> s (0 = until changed).</summary>
+        public IReadOnlyList<(string Axis, float Value)> Axes { get; init; } = Array.Empty<(string, float)>();
+        public double For { get; init; }
+        /// <summary>true: the feed goes silent (no frame at all); false: it resumes; null: unchanged.</summary>
+        public bool? Drop { get; init; }
+        /// <summary>⭐ CE-4730 (stations §23 RS-2) — <c>heartbeat: true</c>: the replica feeds BEFORE any device exists (the station hears it, so a check-in sees it); the feed then flushes every run frame, as a live replica's adapter would.</summary>
+        public bool Heartbeat { get; init; }
     }
 
     /// <summary>⭐ A change the check makes to the world at <see cref="At"/> (the old live checks' hand edits — wound a man, set an attribute).</summary>
@@ -116,15 +306,112 @@ namespace Hrot.Editor.Director
         public string Who { get; init; } = "";
         public string Component { get; init; } = "";
         public JsonObject Patch { get; init; } = new();
+        /// <summary>⭐ CE-3494 F3 — an OPERATOR ORDER instead of a component patch: a <c>POST /orders</c> item (<c>kind</c>, <c>behavior</c>, <c>params</c> …)
+        /// given to every unit <see cref="Who"/> names, through the same service the route uses. The verifier applies actions between steps, so the
+        /// order is given while the world is paused — it takes effect at the next step (DESIGN_Unit_Intent.md R1).</summary>
+        public JsonObject? Order { get; init; }
+        /// <summary>⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — an INSTRUCTOR's malfunction request: the <c>POST /entities/{id}/malfunction</c> body (<c>op</c>, <c>kind</c>, <c>severity</c>,
+        /// <c>for</c>, <c>within</c>, <c>expected</c>, <c>row</c>) for the unit <see cref="Who"/> names; its request id is kept for the <c>request</c> cue.</summary>
+        public JsonObject? Malfunction { get; init; }
+        /// <summary>⭐ CE-3494 F3 — resume the unit's held (or halted) mission plan — the <c>POST /missions/{id}/resume</c> service.</summary>
+        public bool Resume { get; init; }
+        /// <summary>⭐ CE-11061 — REVIVE the unit (the Unit form's Revive, <c>POST /entities/{id}/revive</c>): back in the fight, through the edit framework.</summary>
+        public bool Revive { get; init; }
+        /// <summary>⭐ S1e-2 — a trainee's action at a station (possess · control · view · pause) instead of a world edit.</summary>
+        public StationAction? Station { get; init; }
+        /// <summary>⭐ S1e-2 — applied on the n-th paused frame of a <c>do: pause</c> instead of at <see cref="At"/> (the sim time stands still there).</summary>
+        public int? AtPausedFrame { get; init; }
+        /// <summary>⭐ <c>after</c> + <c>frames</c> — applied on the <see cref="AfterFrames"/>-th rendered frame after the do-row named <see cref="AfterAction"/> landed, instead of at a time (a product review freezes the sim time).</summary>
+        public string? AfterAction { get; init; }
+        public int AfterFrames { get; init; }
+        /// <summary>⭐ CE-4723 part 1 (TG-1) — a check-in / check-out through the editor's training service.</summary>
+        public TrainingAction? Training { get; init; }
+        /// <summary>⭐ CE-4723 part 1 (TG-2) — the training service's clock moved.</summary>
+        public ClockAction? Clock { get; init; }
+        /// <summary>⭐ FS-G6 — a fake replica's input (or its drop).</summary>
+        public ReplicaAction? Replica { get; init; }
+        /// <summary>⭐ CE-4767 (§18 ED-2) — an episode start / stop through the cluster master.</summary>
+        public EpisodeAction? Episode { get; init; }
+        /// <summary>⭐ CE-1996 / TI-4 — a person's input on the REAL UI (DESIGN_Simulated_User_Input §11): through the <c>/ui</c> service, in a windowed run.</summary>
+        public UiAction? Ui { get; init; }
+    }
+
+    /// <summary>
+    /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of <c>{"command":"scenario.close"}</c> (⭐ CE-4814: a registered SHELL command by id — what a menu click runs; the <c>POST /editor/commands/{id}/invoke</c> code) ·
+    /// <c>{"hud":"POWER"}</c> (click the bound device's HUD button by name) · <c>{"hudKey":"POWER"}</c> (its hotkey) · <c>{"key":"B"}</c> (a key press on the window) ·
+    /// <c>{"click":{"x":…,"y":…}}</c> (a click on the map, window pixels) · ⭐ U-1c <c>{"mapClick":{"at":[x,y(,z)],"button":"left"|"right"}}</c> (a click at a WORLD point: the map camera's own
+    /// <c>WorldToScreen</c> gives the pixel; refused when the point is off screen or a panel covers it) · ⭐ U-1c <c>{"mapView":"3d"|"2d"}</c> (View ▸ 2-D / 3-D Map) · <c>{"menu":{"who":"Observer","item":"Possess (FPS)"}}</c> (the unit's own map menu) ·
+    /// <c>{"imgui":"Window/Label"}</c> (an ImGui widget by its ID path; ⭐ with <c>"type":"text"</c> and optionally <c>"enter":true</c> the text is TYPED into that field — the <c>/ui/imgui/type</c> route's code) · ⭐ SD-S7 R-1: <c>{"button":"left"}</c> (a click of that mouse button where the pointer IS — a
+    /// person's LMB without guessing window pixels; the weapon device's trigger in the station's WEAPON mode).
+    /// </summary>
+    public sealed record UiAction
+    {
+        /// <summary><c>hud</c> · <c>hudKey</c> · <c>key</c> · <c>click</c> · <c>mapClick</c> · <c>button</c> · <c>menu</c> · <c>imgui</c>.</summary>
+        public string Kind { get; init; } = "";
+        /// <summary>The element, key, ImGui path or menu item.</summary>
+        public string Value { get; init; } = "";
+        /// <summary><c>menu</c>: the unit by name.</summary>
+        public string? Who { get; init; }
+        /// <summary>⭐ <c>imgui</c> only: the text TYPED into the field the path names (it is activated first) — null = a plain activation (a click).</summary>
+        public string? Type { get; init; }
+        /// <summary>⭐ <c>imgui</c> with <see cref="Type"/>: press Enter after the text.</summary>
+        public bool Enter { get; init; }
+        /// <summary><c>click</c>: window pixels.</summary>
+        public float X { get; init; }
+        public float Y { get; init; }
+        /// <summary>⭐ U-1c <c>mapView</c> object form: the 3-D camera pose to show (look-at point, distance in metres, pitch and yaw in degrees — null ⇒ 35° down, north up). Null ⇒ the row is the <c>"3d"</c> / <c>"2d"</c> switch (<see cref="Value"/>).</summary>
+        public MapViewPose? Pose { get; init; }
+        /// <summary>⭐ U-1c <c>mapClick</c>: the WORLD point (x, y) and, optionally, its height; the mouse button (<c>left</c> / <c>right</c>).</summary>
+        public float WorldX { get; init; }
+        public float WorldY { get; init; }
+        public float? WorldZ { get; init; }
+        public string MapButton { get; init; } = "left";
+    }
+
+    /// <summary>⭐ U-1c — the 3-D map camera a <c>mapView</c> row shows: <see cref="LookAt"/> (x, y, z — the ground height by default 0), <see cref="Distance"/> m from it, <see cref="PitchDeg"/> (negative = looking down) and <see cref="YawDeg"/> (null ⇒ north up).</summary>
+    public sealed record MapViewPose(float X, float Y, float Z, float Distance, float PitchDeg, float? YawDeg);
+
+    /// <summary>⭐ CE-4767 (DESIGN_Scenario_Regression §18 ED-2) — an <c>episode</c> do-row: <c>start</c> (a <c>course</c> macro at the <c>RefKey</c> place <c>at</c>, or a <c>scenario</c>) or <c>stop</c>
+    /// (<c>keep</c>: close and judge, remove nothing). The scenario NAMES the episode; its <see cref="EpisodeIdOf"/> is derived, so a re-run gets the same id.</summary>
+    public sealed record EpisodeAction
+    {
+        /// <summary><c>start</c> | <c>stop</c>.</summary>
+        public string Kind { get; init; } = "start";
+        /// <summary>The episode's name in this scenario (what the <c>episode(&lt;name&gt;)</c> cue and a later stop name).</summary>
+        public string EpisodeName { get; init; } = "";
+        public string? Course { get; init; }
+        public string? ScenarioId { get; init; }
+        public string? At { get; init; }
+        /// <summary>The macro's args as JSON (<c>{}</c> when none).</summary>
+        public string ArgsJson { get; init; } = "{}";
+        public bool Keep { get; init; }
+
+        /// <summary>⭐ ED-2 — the episode's id: <c>uuidv5(uuidv5(nil, "episode-run:" + scenario), name)</c> (<see cref="Fdp.Toolkit.Scenario.EntityGuidDerivation"/>, the ONE rule): the same scenario and name give the same id in every run.</summary>
+        public static Guid EpisodeIdOf(string scenario, string name)
+            => Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(Guid.Empty, "episode-run:" + scenario), name);
     }
 
     /// <summary>⭐ <c>CE-4042</c> — <c>scenarios/&lt;s&gt;/checks.json</c>: what a scenario must do, as data (§3).</summary>
     public sealed record ScenarioChecks
     {
+        /// <summary>⭐ CE-4724 (ST2-1) — how many scripted stations a scenario may drive in the editor tier: station 1 is the node's own, 2…8 are further seats of it.</summary>
+        public const int MaxScriptedStations = 8;
+
         public string Scenario { get; init; } = "";
         public double RunFor { get; init; } = 60d;
         /// <summary>Seconds between golden snapshots; null = no golden (a demo, §5).</summary>
         public double? GoldenEvery { get; init; }
+        /// <summary>⭐ CE-4759 (DESIGN_Scenario_Regression §15 LV-1) — the scenario asks to be loaded LIVE in a verify run (<c>"live": true</c>), as a replay / review item is: a scripted check-in
+        /// spawns its man only on an <c>OperatingLive</c> world. ⛔ A live run records no golden (LV-2): <c>live</c> with <c>golden</c> is refused when the checks load.</summary>
+        public bool Live { get; init; }
+        /// <summary>⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — <c>"variant": N</c> with <c>"live": true</c>: the live run loads THAT run variant (the <c>$variant</c> arg) instead of 0 (as
+        /// authored, AQ108 D24) — a scenario that proves a variant's draw names the variant it proves, so the run stays the same every time.</summary>
+        public int Variant { get; init; }
+        /// <summary>⭐ CE-4746 B-6 (DESIGN_Training_Data_And_Rules.md §46; Scenario Regression §10-3 H5, §15 LV-1) — <c>"review": {"at": s}</c>: the scenario opts into the REVIEW check as <c>live</c> opts into a live load: the runner reviews the live run from
+        /// 0 to <c>at</c> through the master, returns to live, runs on, and judges the review, the return (every component) and the run after it against a straight run. Needs <c>"live": true</c> (a review is of a live run). Null = none.</summary>
+        public double? Review { get; init; }
+        /// <summary>⭐ CE-1996 / TI-4 — the run needs a window (<c>"windowed": true</c>): its <c>ui</c> rows drive the real UI. A headless run refuses those rows, never skips them.</summary>
+        public bool Windowed { get; init; }
         /// <summary>The golden keeps every component IN FULL instead of its hash — to run a difference down (large; not for git).</summary>
         public bool GoldenFull { get; init; }
         /// <summary>How often the world is read for the cues (sim seconds; actions still land on their exact step).</summary>
@@ -138,12 +425,15 @@ namespace Hrot.Editor.Director
 
         /// <summary>Every unit a cue or an action names (to validate against the scenario's cast).</summary>
         /// <summary>⭐ RT-3 — the component paths the expectations read (a golden keeps them as visible state).</summary>
-        public IEnumerable<string> Paths() => Expect.Select(e => e.Cue.Path).Where(p => !string.IsNullOrEmpty(p)).Select(p => p!).Distinct(StringComparer.Ordinal);
+        public IEnumerable<string> Paths() => Expect.Where(e => e.Cue.Memory == null).Select(e => e.Cue.Path).Where(p => !string.IsNullOrEmpty(p)).Select(p => p!).Distinct(StringComparer.Ordinal);
 
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Select(a => a.Who))
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Ui?.Who != null).Select(a => a.Ui!.Who!))   // ⭐ CE-1996 — a ui menu row names its unit; the other ui rows name none   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
+                .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
+                .Where(n => !TraineeRef.Is(n) && !CabinRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
                 .Distinct(StringComparer.Ordinal);
     }
 
@@ -155,7 +445,7 @@ namespace Hrot.Editor.Director
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
+                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -173,6 +463,33 @@ namespace Hrot.Editor.Director
                 default: problems.Add("golden is {\"every\": seconds} or false"); break;
             }
 
+            bool live = false;
+            // ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — the run needs a WINDOW: its ui rows drive the real UI (xvfb, hidden window); headless they refuse
+            bool windowed = false;
+            if (json["windowed"] is { } wn)
+            {
+                if (wn is JsonValue wnv && wnv.TryGetValue<bool>(out var wb)) windowed = wb; else problems.Add("windowed is true or false");
+            }
+            if (json["live"] is { } lv)
+            {
+                if (lv is JsonValue lvv && lvv.TryGetValue<bool>(out var lb)) live = lb; else problems.Add("live is true or false");
+            }
+            if (live && every is not null) problems.Add("a live run records no golden (§15 LV-2) — drop `golden`");
+            int variant = 0;   // ⭐ CE-2511 — "variant": N (≥ 0), a live run's $variant
+            if (json["variant"] is { } vn)
+            {
+                if (vn is JsonValue vnv && vnv.TryGetValue<int>(out var vi) && vi >= 0) variant = vi; else problems.Add("variant is a whole number ≥ 0 (the run's $variant)");
+                if (!live) problems.Add("a variant belongs to a live run (\"live\": true) — a preview is as authored");
+            }
+            double? review = null;   // ⭐ CE-4746 B-6 — "review": {"at": seconds}
+            if (json["review"] is { } reviewNode)
+            {
+                if (reviewNode is JsonObject ro && ro["at"] is { } rat && TakeJson.Double(rat) is { } rsec && rsec > 0) review = rsec;
+                else problems.Add("review is {\"at\": seconds}, seconds > 0");
+                if (reviewNode is JsonObject ro2) foreach (var (k, _) in ro2) if (k != "at") problems.Add($"review: unknown key '{k}'");
+                if (!live) problems.Add("a review is of a LIVE run (§10-3) — add \"live\": true beside `review`");
+            }
+
             var anchors = new Dictionary<string, CheckCue>(StringComparer.Ordinal);
             if (json["anchors"] is JsonObject ao)
                 foreach (var (k, v) in ao)
@@ -180,18 +497,113 @@ namespace Hrot.Editor.Director
                     else problems.Add($"anchor '{k}' is not an object");
 
             var actions = new List<CheckAction>();
+            var seenNames = new HashSet<string>(StringComparer.Ordinal); (string After, int Frames)? pendingRel = null;
+            void Add(CheckAction x) => actions.Add(pendingRel is { } r ? x with { AfterAction = r.After, AfterFrames = r.Frames } : x);
             if (json["do"] is JsonArray da)
                 for (int i = 0; i < da.Count; i++)
                 {
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "set")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction")) problems.Add($"{where}: unknown key '{k}'");
+                    int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
+                              + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction"); continue; }
+                    // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
+                    int? atPaused = null;
+                    if (a["atPausedFrame"] is { } apf)
+                    {
+                        if (apf is JsonValue pv && pv.TryGetValue<int>(out int pn) && pn >= 1) atPaused = pn;
+                        else { problems.Add($"{where}: atPausedFrame is a whole frame number >= 1"); continue; }
+                        if (a["pause"] is not null) { problems.Add($"{where}: a pause starts at a time, not at a paused frame"); continue; }
+                        if (a["at"] is not null) { problems.Add($"{where}: at and atPausedFrame together"); continue; }
+                    }
+                    // ⭐ `after` + `frames` — on the N-th rendered frame after an earlier do-row landed (any action kind)
+                    pendingRel = null;
+                    if (a["after"] is not null || a["frames"] is not null)
+                    {
+                        if (a["after"] is null) { problems.Add($"{where}: frames without after (the do-row it counts from)"); continue; }
+                        if (a["frames"] is null) { problems.Add($"{where}: after without frames (how many rendered frames later)"); continue; }
+                        if (a["at"] is not null || a["atPausedFrame"] is not null) { problems.Add($"{where}: after + frames instead of at or atPausedFrame, not together"); continue; }
+                        string? afterName = a["after"] is JsonValue av && av.TryGetValue<string>(out var an) ? an : null;
+                        if (a["frames"] is not JsonValue fv || !fv.TryGetValue<int>(out int fn) || fn < 1) { problems.Add($"{where}: frames is a whole number of frames >= 1"); continue; }
+                        if (afterName is null || !seenNames.Contains(afterName)) { problems.Add($"{where}: after names '{afterName}', which is no earlier do-row"); continue; }
+                        pendingRel = (afterName, fn);
+                        atPaused = null;
+                    }
+                    if (a["name"]?.ToString() is { Length: > 0 } thisName) seenNames.Add(thisName);
+                    var at = pendingRel is not null ? new AtExpr(0d) : atPaused is null ? Time(a["at"], where + " at", problems) : new AtExpr(0d);
+                    if (at is null) { problems.Add($"{where}: at is required"); continue; }
+                    if (a["ui"] is not null)   // ⭐ CE-1996 / TI-4 — the REAL UI, through the /ui service (a windowed run only)
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        if (UiActionOf(a["ui"]!, where, problems) is { } ui)
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Ui = ui });
+                        continue;
+                    }
+                    if (a["episode"] is not null)   // ⭐ CE-4767 (§18 ED-2) — an episode started / stopped through the master
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        if (EpisodeActionOf(a["episode"]!, where, problems) is { } episode)
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Episode = episode });
+                        continue;
+                    }
+                    if (a["replica"] is not null)
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        if (ReplicaActionOf(a["replica"]!, where, problems) is { } replica)
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Replica = replica });
+                        continue;
+                    }
+                    if (a["training"] is not null || a["clock"] is not null)
+                    {
+                        if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action"); continue; }
+                        var training = a["training"] is not null ? TrainingActionOf(a, where, problems) : null;
+                        var clock = a["clock"] is not null ? ClockActionOf(a["clock"]!, where, problems) : null;
+                        if (training is not null || clock is not null)
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Training = training, Clock = clock });
+                        continue;
+                    }
+                    if (a["possess"] is not null || a["control"] is not null || a["view"] is not null || a["pause"] is not null || a["click"] is not null || a["body"] is not null)
+                    {
+                        if (StationActionOf(a, where, problems) is { } station)
+                            Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, AtPausedFrame = atPaused, Who = station.Who ?? "", Station = station });
+                        continue;
+                    }
+                    if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action (possess, control, view)"); continue; }
+                    if (a["order"] is not null)
+                    {
+                        if (a["order"] is not JsonObject ord || ord["who"] is null || ord["kind"] is null)
+                        { problems.Add($"{where}: order is {{who, kind, …}} — a POST /orders item"); continue; }
+                        var item = (JsonObject)ord.DeepClone();
+                        item.Remove("who");
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = ord["who"]!.ToString(), Order = item });
+                        continue;
+                    }
+                    if (a["malfunction"] is not null)   // ⭐ CE-2504 — {"malfunction": {who, op: start | end, kind, severity?, for?, within?, expected?, row?}}
+                    {
+                        if (MalfunctionActionOf(a["malfunction"]!, where, problems) is not { } mal) continue;
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = mal.Who, Malfunction = mal.Body });
+                        continue;
+                    }
+                    if (a["resume"] is not null)
+                    {
+                        if (a["resume"] is not JsonValue rv || !rv.TryGetValue<string>(out var rwho) || rwho.Length == 0)
+                        { problems.Add($"{where}: resume is the unit's name"); continue; }
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = rwho, Resume = true });
+                        continue;
+                    }
+                    if (a["revive"] is not null)   // ⭐ CE-11061 — "revive": "<unit name>"
+                    {
+                        if (a["revive"] is not JsonValue vv || !vv.TryGetValue<string>(out var vwho) || vwho.Length == 0)
+                        { problems.Add($"{where}: revive is the unit's name"); continue; }
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = vwho, Revive = true });
+                        continue;
+                    }
                     if (a["set"] is not JsonObject set || set["who"] is null || set["component"] is null || set["patch"] is not JsonObject patch)
                     { problems.Add($"{where}: set is {{who, component, patch}}"); continue; }
-                    var at = Time(a["at"], where + " at", problems);
-                    if (at is null) { problems.Add($"{where}: at is required"); continue; }
-                    actions.Add(new CheckAction
+                    Add(new CheckAction
                     {
                         Name = a["name"]?.ToString(), At = at.Value, Who = set["who"]!.ToString(), Component = set["component"]!.ToString(),
                         Patch = (JsonObject)patch.DeepClone(),
@@ -212,17 +624,27 @@ namespace Hrot.Editor.Director
                     bool atEnd = e["atEnd"] is JsonValue ev && ev.TryGetValue<bool>(out var ae) && ae;
                     CheckCue cue = never
                         ? ParseCue((JsonObject)e["never"]!, where + " never", problems, Array.Empty<string>())
-                        : ParseCue(e, where, problems, new[] { "name", "after", "before", "atEnd", "never", "if" });
+                        : ParseCue(e, where, problems, new[] { "name", "after", "before", "atEnd", "never", "if", "unless", "atPausedFrame" });
                     if (never)
                         foreach (var (k, _) in e)
-                            if (k is not ("name" or "never" or "after" or "before" or "if")) problems.Add($"{where}: unknown key '{k}' beside never");
+                            if (k is not ("name" or "never" or "after" or "before" or "if" or "unless")) problems.Add($"{where}: unknown key '{k}' beside never");
+                    int? atPausedFrame = null;   // ⭐ S1e-2
+                    if (e["atPausedFrame"] is { } epf)
+                    {
+                        if (epf is JsonValue epv && epv.TryGetValue<int>(out int epn) && epn >= 1) atPausedFrame = epn;
+                        else problems.Add($"{where}: atPausedFrame is a whole frame number >= 1");
+                        if (atEnd) problems.Add($"{where}: atPausedFrame and atEnd together");
+                    }
                     if (never && atEnd) problems.Add($"{where}: never and atEnd together");
                     expect.Add(new Expectation
                     {
                         Name = name!, Cue = cue, Never = never, AtEnd = atEnd,
                         After = Time(e["after"], where + " after", problems), Before = Time(e["before"], where + " before", problems),
                         If = e["if"]?.ToString(),
+                        Unless = e["unless"]?.ToString(),
+                        AtPausedFrame = atPausedFrame,
                     });
+                    if (e["if"] != null && e["unless"] != null) problems.Add($"{where}: if and unless together");
                 }
 
             if (expect.Count == 0) problems.Add("expect is empty — a check with nothing to judge");
@@ -235,8 +657,12 @@ namespace Hrot.Editor.Director
             var known = new HashSet<string>(anchors.Keys.Concat(actions.Where(a => a.Name != null).Select(a => a.Name!)).Concat(seen), StringComparer.Ordinal);
             foreach (var t in actions.Select(a => (AtExpr?)a.At).Concat(expect.SelectMany(e => new[] { e.After, e.Before })))
                 if (t is { Anchor: { } n } && !known.Contains(n)) problems.Add($"a time names '{n}', which is no anchor, action or expectation");
+            foreach (var e in expect.Where(x => x.Cue.Since != null && !known.Contains(x.Cue.Since)))
+                problems.Add($"expect '{e.Name}': since names '{e.Cue.Since}', which is no anchor, action or expectation");
             foreach (var e in expect.Where(x => x.If != null && !known.Contains(x.If)))
                 problems.Add($"expect '{e.Name}': if names '{e.If}', which is no anchor, action or expectation");
+            foreach (var e in expect.Where(x => x.Unless != null && !known.Contains(x.Unless)))
+                problems.Add($"expect '{e.Name}': unless names '{e.Unless}', which is no anchor, action or expectation");
 
             var later = new List<string>();
             if (json["later"] is { } ln)
@@ -246,11 +672,77 @@ namespace Hrot.Editor.Director
                 else problems.Add("later must be a list of unit names (the units a trigger inserts during the run)");
             }
 
+            if (!windowed && actions.Any(x => x.Ui != null)) problems.Add("a ui row drives the real UI — the checks must say \"windowed\": true (the run then needs a window: xvfb, HROT_HIDDEN_WINDOW=1)");
             return new ScenarioChecks
             {
-                Scenario = scenario, RunFor = runFor, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
+                Windowed = windowed,
+                Scenario = scenario, RunFor = runFor, Live = live, Variant = variant, Review = review, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
                 Anchors = anchors, Do = actions, Expect = expect, Later = later,
             };
+        }
+
+        private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
+        {
+            if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
+            foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "mapClick" or "mapView" or "button" or "menu" or "imgui" or "command" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");
+            // ⭐ type / enter are not a kind: they go WITH an imgui row (text into the widget it names)
+            var kinds = o.Where(kv => kv.Key is not ("type" or "enter")).ToList();
+            if (kinds.Count != 1) { problems.Add($"{where}: ui: exactly one of hud, hudKey, key, click, mapClick, mapView, button, menu, imgui, command"); return null; }
+            var (kind, v) = kinds[0];
+            if ((o.ContainsKey("type") || o.ContainsKey("enter")) && kind != "imgui") { problems.Add($"{where}: ui: type and enter go with imgui only"); return null; }
+            if (kind == "imgui" && (o.ContainsKey("type") || o.ContainsKey("enter")))
+            {
+                if (o["type"] is not JsonValue tv || !tv.TryGetValue<string>(out var typed) || typed.Length == 0) { problems.Add($"{where}: ui: imgui type is the text to type (enter needs a type)"); return null; }
+                bool enter = false;
+                if (o["enter"] is { } en && !(en is JsonValue ev && ev.TryGetValue<bool>(out enter))) { problems.Add($"{where}: ui: enter is true or false"); return null; }
+                if (v is JsonValue pv && pv.TryGetValue<string>(out var path) && !string.IsNullOrWhiteSpace(path)) return new UiAction { Kind = kind, Value = path, Type = typed, Enter = enter };
+                problems.Add($"{where}: ui: imgui is a name"); return null;
+            }
+            string? Text(JsonNode? x) => x is JsonValue jv && jv.TryGetValue<string>(out var t) && !string.IsNullOrWhiteSpace(t) ? t : null;
+            switch (kind)
+            {
+                case "hud" or "hudKey" or "key" or "imgui" or "command":   // ⭐ CE-4814 — command: a shell command id, run through the /editor/commands/{id}/invoke code (a disabled or unknown id is the row's problem)
+                    if (Text(v) is { } t) return new UiAction { Kind = kind, Value = t };
+                    problems.Add($"{where}: ui: {kind} is a name"); return null;
+                case "button":
+                    if (Text(v) is "left" or "right" or "middle") return new UiAction { Kind = kind, Value = Text(v)! };
+                    problems.Add($"{where}: ui: button is left, right or middle"); return null;
+                case "click":
+                    if (v is JsonObject c && c["x"] is JsonValue xv && xv.TryGetValue<float>(out var x) && c["y"] is JsonValue yv && yv.TryGetValue<float>(out var y))
+                        return new UiAction { Kind = kind, X = x, Y = y };
+                    problems.Add($"{where}: ui: click is {{x, y}} (window pixels)"); return null;
+                case "mapView":   // ⭐ U-1c — "3d" | "2d": View ▸ 2-D / 3-D Map; or {lookAt: [x, y(, z)], distance, pitchDeg?, yawDeg?}: the 3-D camera pose
+                    if (Text(v) is "3d" or "2d") return new UiAction { Kind = kind, Value = Text(v)! };
+                    if (v is JsonObject pv)
+                    {
+                        foreach (var (pk, _) in pv) if (pk is not ("lookAt" or "distance" or "pitchDeg" or "yawDeg")) problems.Add($"{where}: ui: mapView: unknown key '{pk}'");
+                        float? Num(string key) => pv[key] is JsonValue nv && nv.TryGetValue<float>(out var f) && float.IsFinite(f) ? f : null;
+                        if (pv["lookAt"] is JsonArray la && la.Count is 2 or 3 && la.All(c => c is JsonValue cv && cv.TryGetValue<float>(out var f) && float.IsFinite(f)) && Num("distance") is > 0f and var dist)
+                            return new UiAction { Kind = kind, Value = "pose", Pose = new MapViewPose(la[0]!.GetValue<float>(), la[1]!.GetValue<float>(), la.Count == 3 ? la[2]!.GetValue<float>() : 0f, dist, Num("pitchDeg") ?? -35f, Num("yawDeg")) };
+                    }
+                    problems.Add($"{where}: ui: mapView is 3d, 2d, or {{lookAt: [x, y], distance: m > 0, pitchDeg?, yawDeg?}}"); return null;
+                case "mapClick":   // ⭐ U-1c — {"at": [x, y] | [x, y, z], "button"?: "left" | "right"}
+                    if (v is JsonObject mc)
+                    {
+                        foreach (var (mk, _) in mc) if (mk is not ("at" or "button")) problems.Add($"{where}: ui: mapClick: unknown key '{mk}'");
+                        string button = "left";
+                        if (mc["button"] is { } bn)
+                        {
+                            if (Text(bn) is "left" or "right") button = Text(bn)!;
+                            else { problems.Add($"{where}: ui: mapClick button is left or right"); return null; }
+                        }
+                        if (mc["at"] is JsonArray at && at.Count is 2 or 3 && at.All(c => c is JsonValue cv && cv.TryGetValue<float>(out var f) && float.IsFinite(f)))
+                            return new UiAction { Kind = kind, WorldX = at[0]!.GetValue<float>(), WorldY = at[1]!.GetValue<float>(), WorldZ = at.Count == 3 ? at[2]!.GetValue<float>() : null, MapButton = button };
+                    }
+                    problems.Add($"{where}: ui: mapClick is {{at: [x, y] (world metres; a third number is the height), button?: left | right}}"); return null;
+                default:   // menu
+                    if (v is JsonObject m && Text(m["who"]) is { } who && Text(m["item"]) is { } item)
+                    {
+                        foreach (var (mk, _) in m) if (mk is not ("who" or "item")) problems.Add($"{where}: ui: menu: unknown key '{mk}'");
+                        return new UiAction { Kind = kind, Who = who, Value = item };
+                    }
+                    problems.Add($"{where}: ui: menu is {{who, item}}"); return null;
+            }
         }
 
         private static AtExpr? Time(JsonNode? n, string where, List<string> problems)
@@ -258,6 +750,551 @@ namespace Hrot.Editor.Director
             if (n is null) return null;
             try { return AtExpr.Parse(n); }
             catch (FormatException ex) { problems.Add($"{where}: {ex.Message}"); return null; }
+        }
+
+        /// <summary>⭐ FS-G6 FR-1 — <c>replica: {id, press?, axis?: {"Throttle": 0.6}, for?, drop?, heartbeat?}</c> (⭐ CE-4730: <c>heartbeat: true</c> feeds before a device exists).</summary>
+        private static ReplicaAction? ReplicaActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject ro) { problems.Add($"{where}: replica is {{id, press | axis | drop | heartbeat, for}}"); return null; }
+            foreach (var (k, _) in ro) if (k is not ("id" or "press" or "axis" or "for" or "drop" or "heartbeat")) problems.Add($"{where}: replica: unknown key '{k}'");
+            string? id = ro["id"] is JsonValue iv && iv.TryGetValue<string>(out var ids) && ids.Length > 0 ? ids : null;
+            if (id is null) problems.Add($"{where}: replica.id is the replica's id (R-0417)");
+            var press = new List<string>();
+            switch (ro["press"])
+            {
+                case null: break;
+                case JsonValue one when one.TryGetValue<string>(out var b) && b.Length > 0: press.Add(b); break;
+                case JsonArray many when many.All(x => x is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0): press.AddRange(many.Select(x => x!.GetValue<string>())); break;
+                default: problems.Add($"{where}: replica.press is an element name or a list of them"); break;
+            }
+            var axes = new List<(string, float)>();
+            if (ro["axis"] is { } an)
+            {
+                if (an is not JsonObject ao) problems.Add($"{where}: replica.axis is {{\"Throttle\": v, …}} (an axis element name, v in -1…1)");
+                else
+                    foreach (var (k, v) in ao)
+                        if (v is JsonValue av && av.TryGetValue<double>(out double val) && val is >= -1d and <= 1d) axes.Add((k, (float)val));
+                        else problems.Add($"{where}: replica.axis '{k}': the value is -1…1");
+            }
+            double forS = ro["for"] is JsonValue fv && fv.TryGetValue<double>(out double fs) ? fs : 0d;
+            if (ro["for"] is not null && (!(forS > 0d) || axes.Count == 0)) problems.Add($"{where}: replica.for is seconds (> 0) and goes with axis");
+            bool? drop = null;
+            if (ro["drop"] is { } dn)
+            {
+                if (dn is JsonValue dv && dv.TryGetValue<bool>(out var d)) drop = d; else problems.Add($"{where}: replica.drop is true or false");
+            }
+            bool heartbeat = false;
+            if (ro["heartbeat"] is { } hn)
+            {
+                if (hn is JsonValue hv && hv.TryGetValue<bool>(out var h) && h) heartbeat = true; else problems.Add($"{where}: replica.heartbeat is true (the feed starts before any device exists)");
+                if (press.Count > 0 || axes.Count > 0) problems.Add($"{where}: replica.heartbeat goes alone (a press or an axis needs the device a check-in makes)");
+            }
+            if (press.Count == 0 && axes.Count == 0 && drop is null && !heartbeat) problems.Add($"{where}: replica needs press, axis, drop or heartbeat");
+            if (id is null) return null;
+            return new ReplicaAction { Id = id, Press = press, Axes = axes, For = forS, Drop = drop, Heartbeat = heartbeat };
+        }
+
+        private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "logOut" };
+
+        /// <summary>⭐ CE-4723 part 1 (TG-1) — <c>training: {checkIn: {...}}</c> · <c>{checkOut: "&lt;row name&gt;", reason?}</c>; the station-flow rows are a named problem.</summary>
+        private static TrainingAction? TrainingActionOf(JsonObject a, string where, List<string> problems)
+        {
+            if (a["training"] is not JsonObject t) { problems.Add($"{where}: training is {{checkIn: {{…}}}} or {{checkOut: \"<row name>\"}}"); return null; }
+            if (t["history"] is not null) return HistoryActionOf(t, where, problems);
+            if (t["deploy"] is not null) return DeployActionOf(t, where, problems);
+            if (t["stationLost"] is not null)
+            {
+                foreach (var (k, _) in t) if (k != "stationLost") problems.Add($"{where}: training: unknown key '{k}' beside stationLost");
+                if (t["stationLost"] is JsonValue sl && sl.TryGetValue<int>(out int lostN) && lostN is >= 1 and <= ScenarioChecks.MaxScriptedStations) return new TrainingAction { Kind = "stationLost", FlowStation = lostN };
+                problems.Add($"{where}: stationLost is the station number 1…{ScenarioChecks.MaxScriptedStations} whose node departs");
+                return null;
+            }
+            if (t["reportReplica"] is not null)
+            {
+                foreach (var (k, _) in t) if (k != "reportReplica") problems.Add($"{where}: training: unknown key '{k}' beside reportReplica");
+                if (t["reportReplica"] is not JsonObject rr) { problems.Add($"{where}: reportReplica is {{checkIn: \"<row name>\", replica, lost}}"); return null; }
+                foreach (var (k, _) in rr) if (k is not ("checkIn" or "replica" or "lost")) problems.Add($"{where}: reportReplica: unknown key '{k}'");
+                string? rci = rr["checkIn"] is JsonValue cv && cv.TryGetValue<string>(out var cs) && cs.Length > 0 ? cs : null;
+                string? rid = rr["replica"] is JsonValue rv && rv.TryGetValue<string>(out var rs) && rs.Length > 0 ? rs : null;
+                bool? lost = rr["lost"] is JsonValue lv && lv.TryGetValue<bool>(out var lb) ? lb : null;
+                if (rci is null) problems.Add($"{where}: reportReplica.checkIn is the name of a checkIn row");
+                if (rid is null) problems.Add($"{where}: reportReplica.replica is a replica id");
+                if (lost is null) problems.Add($"{where}: reportReplica.lost is true or false");
+                return rci is null || rid is null || lost is null ? null : new TrainingAction { Kind = "reportReplica", ReportOf = rci, ReplicaId = rid, Lost = lost.Value };
+            }
+            if (t["offline"] is not null)
+            {
+                foreach (var (k, _) in t) if (k != "offline") problems.Add($"{where}: training: unknown key '{k}' beside offline");
+                if (t["offline"] is JsonValue ov && ov.TryGetValue<bool>(out var off)) return new TrainingAction { Kind = "offline", Offline = off };
+                problems.Add($"{where}: offline is true or false");
+                return null;
+            }
+            if (t["login"] is not null || t["choose"] is not null || t["station"] is not null || FlowVerbs.Any(v => t[v] is not null)) return FlowActionOf(t, where, problems);
+            if (t["checkIn"] is { } ci)
+            {
+                foreach (var (k, _) in t) if (k != "checkIn") problems.Add($"{where}: training: unknown key '{k}' beside checkIn");
+                if (a["name"]?.ToString() is not { Length: > 0 }) problems.Add($"{where}: a checkIn row needs a name (its answer is kept under it; checkOut and the training cue name it)");
+                if (ci is not JsonObject co) { problems.Add($"{where}: checkIn is {{station, trainee: {{militaryId}}, position?, replicas?, params?, mode?}}"); return null; }
+                foreach (var (k, _) in co)
+                    if (k is not ("station" or "trainee" or "position" or "replicas" or "links" or "controls" or "params" or "mode")) problems.Add($"{where}: checkIn: unknown key '{k}'");
+                string? station = co["station"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
+                if (station is null) problems.Add($"{where}: checkIn.station is the station's id (a string)");
+                string? mid = co["trainee"] is JsonObject to && to["militaryId"] is JsonValue mv && mv.TryGetValue<string>(out var ms) && ms.Length > 0 ? ms : null;
+                if (mid is null) problems.Add($"{where}: checkIn.trainee is {{\"militaryId\": \"…\"}}");
+                string? position = null;
+                if (co["position"] is { } pn) { if (pn is JsonValue pv && pv.TryGetValue<string>(out var ps) && ps.Length > 0) position = ps; else problems.Add($"{where}: checkIn.position is a position name"); }
+                var replicas = new List<string>();
+                // ⭐ CE-4735 (E-43 layer ③, backend, cross-lane) — a replica entry is its id, or {"id", "params"} (the design's check-in form): the params are
+                //   THIS replica's (per concrete device), gathered into the request's Params keyed by replica id; "params" itself is that keyed object too
+                JsonObject? keyed = co["params"] is JsonObject pk ? (JsonObject)pk.DeepClone() : null;
+                if (co["params"] is { } prn && prn is not JsonObject) problems.Add($"{where}: checkIn.params is an object keyed by replica id: {{\"<replica>\": {{…}}}}");
+                if (keyed is not null)
+                    foreach (var (k, v) in keyed) if (v is not JsonObject) problems.Add($"{where}: checkIn.params.{k} is an object of that device's params");
+                if (co["replicas"] is { } rn)
+                {
+                    if (rn is JsonArray ra)
+                        foreach (var x in ra)
+                        {
+                            if (x is JsonValue v && v.TryGetValue<string>(out var rs) && rs.Length > 0) { replicas.Add(rs); continue; }
+                            if (x is JsonObject ro && ro["id"] is JsonValue iv && iv.TryGetValue<string>(out var rid) && rid.Length > 0)
+                            {
+                                foreach (var (k, _) in ro) if (k is not ("id" or "params")) problems.Add($"{where}: checkIn.replicas: unknown key '{k}' (an entry is {{id, params?}})");
+                                replicas.Add(rid);
+                                if (ro["params"] is { } rp)
+                                {
+                                    if (rp is not JsonObject) problems.Add($"{where}: checkIn.replicas '{rid}': params is an object");
+                                    else (keyed ??= new JsonObject())[rid] = rp.DeepClone();
+                                }
+                                continue;
+                            }
+                            problems.Add($"{where}: checkIn.replicas is a list of replica ids or {{id, params}} entries");
+                        }
+                    else problems.Add($"{where}: checkIn.replicas is a list of replica ids or {{id, params}} entries");
+                }
+                // ⭐ CE-4737 (stations §23 LK-1) — `links`: [[a, b], …], each a PAIR of ids from this check-in's `replicas` (the service checks the rest and names the pair)
+                var links = new List<string[]>();
+                if (co["links"] is { } ln)
+                {
+                    if (ln is JsonArray la)
+                        foreach (var x in la)
+                        {
+                            if (x is JsonArray pa && pa.Count == 2 && pa.All(y => y is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0)) links.Add(new[] { pa[0]!.GetValue<string>(), pa[1]!.GetValue<string>() });
+                            else problems.Add($"{where}: checkIn.links is a list of PAIRS of replica ids: [[\"RF-V01\", \"B-V01\"]]");
+                        }
+                    else problems.Add($"{where}: checkIn.links is a list of PAIRS of replica ids: [[\"RF-V01\", \"B-V01\"]]");
+                }
+                // ⭐ CE-2522 (stations §24 PK-1a) — `controls`: {"<replica id>": "<the drone's unit name>"}
+                var controls = new List<(string, string)>();
+                if (co["controls"] is { } cl)
+                {
+                    if (cl is JsonObject cobj)
+                        foreach (var (rk, rv) in cobj)
+                        {
+                            if (rv is JsonValue dv && dv.TryGetValue<string>(out var dn) && dn.Length > 0) controls.Add((rk, dn));
+                            else problems.Add($"{where}: checkIn.controls maps a replica id to the NAME of a scenario drone: {{\"DS-V01\": \"Drone 2\"}}");
+                        }
+                    else problems.Add($"{where}: checkIn.controls maps a replica id to the NAME of a scenario drone: {{\"DS-V01\": \"Drone 2\"}}");
+                }
+                var mode = Hrot.Training.Contracts.CheckInMode.SelfTraining;
+                if (co["mode"] is { } mn)
+                {
+                    if (mn is JsonValue mov && mov.TryGetValue<string>(out var mos) && Enum.TryParse(mos, ignoreCase: true, out Hrot.Training.Contracts.CheckInMode parsed)) mode = parsed;
+                    else problems.Add($"{where}: checkIn.mode is selfTraining or instructorLed");
+                }
+                if (station is null || mid is null) return null;
+                return new TrainingAction { Kind = "checkIn", Station = station, MilitaryId = mid, Position = position, Replicas = replicas, Links = links, Controls = controls, Params = keyed, Mode = mode };
+            }
+            if (t["checkOut"] is { } cn)
+            {
+                foreach (var (k, _) in t) if (k is not ("checkOut" or "reason")) problems.Add($"{where}: training: unknown key '{k}' beside checkOut");
+                if (cn is not JsonValue cv || !cv.TryGetValue<string>(out var cname) || cname.Length == 0) { problems.Add($"{where}: checkOut is the name of the checkIn row"); return null; }
+                if (t["reason"] is { } rsn && !(rsn is JsonValue rv && rv.TryGetValue<string>(out _))) problems.Add($"{where}: checkOut reason is a string");
+                return new TrainingAction { Kind = "checkOut", CheckOutOf = cname, Reason = t["reason"]?.ToString() };
+            }
+            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}}, {{history}}, {{offline}}, {{deploy}}, {{stationLost}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
+            return null;
+        }
+
+        /// <summary>⭐ backend — <c>training: {deploy: {station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}}</c> or <c>{deploy: {station, leave: true}}</c>.</summary>
+        private static TrainingAction? DeployActionOf(JsonObject t, string where, List<string> problems)
+        {
+            foreach (var (k, _) in t) if (k != "deploy") problems.Add($"{where}: training: unknown key '{k}' beside deploy");
+            if (t["deploy"] is not JsonObject d) { problems.Add($"{where}: deploy is {{station, role | implicit, trainee?, checkIn?, …}} or {{station, leave: true}}"); return null; }
+            foreach (var (k, _) in d)
+                if (k is not ("station" or "stationId" or "role" or "implicit" or "point" or "kit" or "side" or "trainee" or "checkIn" or "checkInId" or "twice" or "leave")) problems.Add($"{where}: deploy: unknown key '{k}'");
+            string? Str(string key) => d[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+            bool Flag(string key) => d[key] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+            int station = 1;
+            if (d["station"] is { } sn)
+            {
+                if (sn is JsonValue sv && sv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = n;
+                else problems.Add($"{where}: deploy.station is 1…{ScenarioChecks.MaxScriptedStations}");
+            }
+            bool leave = Flag("leave");
+            long implicitType = 0;
+            if (d["implicit"] is { } im)
+            {
+                if (im is JsonValue iv && iv.TryGetValue<long>(out long it) && it > 0) implicitType = it; else problems.Add($"{where}: deploy.implicit is the person's TKB type id");
+            }
+            byte kit = 0;
+            if (d["kit"] is { } kn)
+            {
+                if (kn is JsonValue kv && kv.TryGetValue<int>(out int ki) && ki is >= 0 and <= 255) kit = (byte)ki; else problems.Add($"{where}: deploy.kit is 0…255");
+            }
+            string? role = Str("role"), trainee = Str("trainee"), checkInRow = Str("checkIn"), checkInId = Str("checkInId");
+            if (leave)
+            {
+                foreach (var (k, _) in d) if (k is not ("station" or "leave")) problems.Add($"{where}: deploy.leave stands with station only (not '{k}')");
+            }
+            else if (role is null && implicitType == 0 && d.All(kv => kv.Key is "station" or "stationId")) { }   // OPEN: only creates the station's seat (and binds its id) — a seat takes a request one frame after it exists
+            else
+            {
+                if ((role is null) == (implicitType == 0)) problems.Add($"{where}: deploy needs exactly one of role (a Deploy Role's name) and implicit (a person TKB type)");
+                if (trainee is not null && checkInRow is null && checkInId is null) problems.Add($"{where}: a trainee request carries a check-in: checkIn (a checkIn row's name) or checkInId (a literal id)");
+                if (trainee is null && (checkInRow is not null || checkInId is not null)) problems.Add($"{where}: a check-in goes with a trainee");
+                if (checkInRow is not null && checkInId is not null) problems.Add($"{where}: deploy.checkIn and deploy.checkInId together");
+            }
+            return new TrainingAction { Kind = "deploy", FlowStation = station, Deploy = new DeployAction(station, Str("stationId"), role, implicitType, Str("point"), kit, Str("side"), trainee, checkInRow, checkInId, Flag("twice"), leave) };
+        }
+
+        private static TimeSpan? AgoOf(JsonNode? n, string where, List<string> problems)
+        {
+            if (n is null) return TimeSpan.Zero;
+            try { if (n is JsonValue v && v.TryGetValue<string>(out var text)) return System.Xml.XmlConvert.ToTimeSpan(text); }
+            catch (Exception e) when (e is FormatException or OverflowException) { }
+            problems.Add($"{where}: ago '{n}' is not an ISO-8601 duration (PT1H, P60D)");
+            return null;
+        }
+
+        /// <summary>⭐ CE-4727 MR-1 — <c>training: {history: {trainee, plan?: {id, from, guided?}, attempts?: [{step, outcome, ago?, plan?, scores?}], events?: [{kind, area?, level?, step?, ago?}]}}</c>.</summary>
+        private static TrainingAction? HistoryActionOf(JsonObject t, string where, List<string> problems)
+        {
+            foreach (var (k, _) in t) if (k != "history") problems.Add($"{where}: training: unknown key '{k}' beside history");
+            if (t["history"] is not JsonObject h) { problems.Add($"{where}: history is {{trainee, plan?, attempts?, events?}}"); return null; }
+            foreach (var (k, _) in h) if (k is not ("trainee" or "plan" or "attempts" or "events")) problems.Add($"{where}: history: unknown key '{k}'");
+            string? trainee = h["trainee"] is JsonValue tv && tv.TryGetValue<string>(out var ts) && ts.Length > 0 ? ts : null;
+            if (trainee is null) problems.Add($"{where}: history.trainee is a trainee key");
+            HistoryPlan? plan = null;
+            if (h["plan"] is { } pn)
+            {
+                if (pn is JsonObject po && po["id"] is JsonValue pid && pid.TryGetValue<string>(out var pids) && pids.Length > 0 && po["from"] is JsonValue pf && pf.TryGetValue<string>(out var pfs) && pfs.Length > 0)
+                {
+                    foreach (var (k, _) in po) if (k is not ("id" or "from" or "guided")) problems.Add($"{where}: history.plan: unknown key '{k}'");
+                    plan = new HistoryPlan(pids, pfs, po["guided"] is JsonValue gv && gv.TryGetValue<bool>(out var g) && g);
+                }
+                else problems.Add($"{where}: history.plan is {{id, from, guided?}}");
+            }
+            var attempts = new List<HistoryAttempt>();
+            if (h["attempts"] is { } an)
+            {
+                if (an is not JsonArray aa) problems.Add($"{where}: history.attempts is a list");
+                else for (int i = 0; i < aa.Count; i++)
+                {
+                    string at = $"{where}: history.attempts[{i}]";
+                    if (aa[i] is not JsonObject ao) { problems.Add($"{at} is not an object"); continue; }
+                    foreach (var (k, _) in ao) if (k is not ("step" or "outcome" or "ago" or "plan" or "scores")) problems.Add($"{at}: unknown key '{k}'");
+                    string? step = ao["step"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
+                    if (step is null) problems.Add($"{at}: step is a plan step id");
+                    Hrot.Training.Contracts.Outcome outcome = default; bool okOutcome = ao["outcome"] is JsonValue ovv && ovv.TryGetValue<string>(out var os) && Enum.TryParse(os, ignoreCase: true, out outcome);
+                    if (!okOutcome) problems.Add($"{at}: outcome is go, noGo, aborted or abandoned");
+                    var ago = AgoOf(ao["ago"], at, problems);
+                    var scores = new Dictionary<string, double>(StringComparer.Ordinal);
+                    if (ao["scores"] is { } sn)
+                    {
+                        if (sn is JsonObject so) { foreach (var (k, v) in so) if (v is JsonValue vv && vv.TryGetValue<double>(out var d) && d is >= 0 and <= 1) scores[k] = d; else problems.Add($"{at}: scores.{k} is a number 0…1"); }
+                        else problems.Add($"{at}: scores is {{indicator id: 0…1}}");
+                    }
+                    if (step is not null && okOutcome && ago is { } agoV) attempts.Add(new HistoryAttempt(step, ao["plan"]?.ToString(), outcome, agoV, scores));
+                }
+            }
+            var events = new List<HistoryEvent>();
+            if (h["events"] is { } en)
+            {
+                if (en is not JsonArray ea) problems.Add($"{where}: history.events is a list");
+                else for (int i = 0; i < ea.Count; i++)
+                {
+                    string at = $"{where}: history.events[{i}]";
+                    if (ea[i] is not JsonObject eo) { problems.Add($"{at} is not an object"); continue; }
+                    foreach (var (k, _) in eo) if (k is not ("kind" or "area" or "level" or "step" or "ago")) problems.Add($"{at}: unknown key '{k}'");
+                    string? kind = eo["kind"] is JsonValue kv && kv.TryGetValue<string>(out var ks) && ks.Length > 0 ? ks : null;
+                    if (kind is null) problems.Add($"{at}: kind is an event kind (levelSet, release, levelReset …)");
+                    int? level = eo["level"] is JsonValue lv && lv.TryGetValue<int>(out var li) ? li : null;
+                    if (eo["level"] is not null && level is null) problems.Add($"{at}: level is a number");
+                    var ago = AgoOf(eo["ago"], at, problems);
+                    if (kind is not null && ago is { } agoV) events.Add(new HistoryEvent(kind, eo["area"]?.ToString(), level, eo["step"]?.ToString(), agoV));
+                }
+            }
+            if (trainee is null) return null;
+            return new TrainingAction { Kind = "history", History = new HistoryAction(trainee, plan, attempts, events) };
+        }
+
+        /// <summary>
+        /// ⭐ CE-4726c (§34 FC-2) — the station-flow rows: <c>{login: {militaryId, pin}, station?}</c> · <c>{choose: "N-1", station?}</c> · <c>{start|back|giveUp|closeDebrief|logOut: true, station?}</c> · <c>{station: {n, id}}</c> (Bind).
+        /// Each runs the flow EXACTLY as a screen button does; <c>station</c> (default 1) is the training station the row acts on.
+        /// </summary>
+        private static TrainingAction? FlowActionOf(JsonObject t, string where, List<string> problems)
+        {
+            int station = 1;
+            string? bindId = null; bool bind = false;
+            if (t["station"] is { } sn)
+            {
+                if (sn is JsonObject so)
+                {
+                    foreach (var (k, _) in so) if (k is not ("n" or "id")) problems.Add($"{where}: training.station: unknown key '{k}'");
+                    if (t.Count != 1) problems.Add($"{where}: a station bind row ({{station: {{n, id}}}}) stands alone");
+                    if (so["n"] is JsonValue nv && nv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = n;
+                    else problems.Add($"{where}: training.station.n is 1…{ScenarioChecks.MaxScriptedStations}");
+                    if (so["id"] is JsonValue iv && iv.TryGetValue<string>(out var id) && id.Length > 0) bindId = id; else problems.Add($"{where}: training.station.id is a stations.json id");
+                    bind = true;
+                }
+                else if (sn is JsonValue sv && sv.TryGetValue<int>(out int sNum) && sNum is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = sNum;
+                else problems.Add($"{where}: training.station is a number 1…{ScenarioChecks.MaxScriptedStations} (or {{n, id}} to bind)");
+            }
+            if (bind) return bindId is null ? null : new TrainingAction { Kind = "bind", FlowStation = station, BindId = bindId };
+
+            string? kind = null; string? mid = null, pin = null, step = null;
+            int verbs = (t["login"] is null ? 0 : 1) + (t["choose"] is null ? 0 : 1) + FlowVerbs.Count(v => t[v] is not null);
+            if (verbs != 1) { problems.Add($"{where}: a station-flow row has exactly one of login, choose, start, back, giveUp, closeDebrief, logOut"); return null; }
+            foreach (var (k, _) in t) if (!(k is "login" or "choose" or "station" || FlowVerbs.Contains(k))) problems.Add($"{where}: training: unknown key '{k}'");
+            if (t["login"] is { } ln)
+            {
+                kind = "login";
+                if (ln is JsonObject lo)
+                {
+                    foreach (var (k, _) in lo) if (k is not ("militaryId" or "pin")) problems.Add($"{where}: login: unknown key '{k}'");
+                    mid = lo["militaryId"] is JsonValue mv && mv.TryGetValue<string>(out var ms) && ms.Length > 0 ? ms : null;
+                    pin = lo["pin"] is JsonValue pv ? pv.ToString() : null;
+                }
+                if (mid is null || pin is null) { problems.Add($"{where}: login is {{\"militaryId\": \"…\", \"pin\": \"…\"}}"); return null; }
+            }
+            else if (t["choose"] is { } cn)
+            {
+                kind = "choose";
+                step = cn is JsonValue cv && cv.TryGetValue<string>(out var cs) && cs.Length > 0 ? cs : null;
+                if (step is null) { problems.Add($"{where}: choose is a plan step id such as \"N-1\""); return null; }
+            }
+            else
+            {
+                kind = FlowVerbs.First(v => t[v] is not null);
+                if (t[kind] is not JsonValue bv || !bv.TryGetValue<bool>(out var on) || !on) { problems.Add($"{where}: {kind} is true"); return null; }
+            }
+            return new TrainingAction { Kind = kind, FlowStation = station, MilitaryId = mid ?? "", Pin = pin, StepId = step };
+        }
+
+        /// <summary>⭐ CE-4767 (§18 ED-2) — <c>episode: {start: {name, course | scenario, at, args}}</c> or <c>{stop: {name, keep}}</c>; null (with the problems named) when malformed.</summary>
+        private static EpisodeAction? EpisodeActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject e || e.Count != 1 || (e["start"] is null) == (e["stop"] is null))
+            { problems.Add($"{where}: episode is {{start: {{name, course | scenario, at, args}}}} or {{stop: {{name, keep}}}}"); return null; }
+            bool start = e["start"] is not null;
+            if ((start ? e["start"] : e["stop"]) is not JsonObject o) { problems.Add($"{where}: episode.{(start ? "start" : "stop")} is an object"); return null; }
+            foreach (var (k, _) in o)
+                if (start ? k is not ("name" or "course" or "scenario" or "at" or "args") : k is not ("name" or "keep")) problems.Add($"{where}: episode.{(start ? "start" : "stop")}: unknown key '{k}'");
+            string? name = o["name"] is JsonValue nv && nv.TryGetValue<string>(out var ns) && ns.Length > 0 ? ns : null;
+            if (name is null) { problems.Add($"{where}: an episode row needs a name"); return null; }
+            if (!start)
+            {
+                if (o["keep"] is { } kn && !(kn is JsonValue kv && kv.TryGetValue<bool>(out _))) { problems.Add($"{where}: episode.stop: keep is true or false"); return null; }
+                return new EpisodeAction { Kind = "stop", EpisodeName = name, Keep = o["keep"]?.GetValue<bool>() ?? false };
+            }
+            string? course = o["course"]?.ToString(), scenario = o["scenario"]?.ToString(), at = o["at"]?.ToString();
+            if (string.IsNullOrWhiteSpace(course) == string.IsNullOrWhiteSpace(scenario)) { problems.Add($"{where}: an episode start is a course OR a scenario"); return null; }
+            if (course is { Length: > 0 } && string.IsNullOrWhiteSpace(at)) { problems.Add($"{where}: a course episode needs at (the RefKey of the place)"); return null; }
+            if (scenario is { Length: > 0 } && (at != null || o["args"] != null)) { problems.Add($"{where}: at and args belong to a course episode"); return null; }
+            if (o["args"] is { } args && args is not JsonObject) { problems.Add($"{where}: episode.start: args is an object"); return null; }
+            return new EpisodeAction { Kind = "start", EpisodeName = name, Course = course, ScenarioId = scenario, At = at, ArgsJson = o["args"]?.ToJsonString() ?? "{}" };
+        }
+
+        /// <summary>⭐ CE-4723 part 1 (TG-2) — <c>clock: {advance: "P1D"}</c> (an ISO-8601 duration) or <c>{set: "…Z"}</c>.</summary>
+        private static ClockAction? ClockActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject c) { problems.Add($"{where}: clock is {{advance: \"P1D\"}} or {{set: \"2026-01-02T00:00:00Z\"}}"); return null; }
+            foreach (var (k, _) in c) if (k is not ("advance" or "set")) problems.Add($"{where}: clock: unknown key '{k}'");
+            if ((c["advance"] is null) == (c["set"] is null)) { problems.Add($"{where}: clock takes exactly one of advance and set"); return null; }
+            if (c["advance"] is { } adv)
+            {
+                string? text = adv is JsonValue av && av.TryGetValue<string>(out var at) ? at : null;
+                try { if (text is not null) return new ClockAction { Advance = System.Xml.XmlConvert.ToTimeSpan(text) }; }
+                catch (Exception e) when (e is FormatException or OverflowException) { }
+                problems.Add($"{where}: clock.advance '{adv}' is not an ISO-8601 duration (P1D, PT36H, P1DT2H)");
+                return null;
+            }
+            string? set = c["set"] is JsonValue sv && sv.TryGetValue<string>(out var st) ? st : null;
+            if (set is null || !DateTime.TryParse(set, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var utc))
+            { problems.Add($"{where}: clock.set '{c["set"]}' is not an ISO-8601 UTC time such as 2026-01-02T00:00:00Z"); return null; }
+            return new ClockAction { SetUtc = DateTime.SpecifyKind(utc, DateTimeKind.Utc) };
+        }
+
+        /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — <c>possess</c> · <c>control</c> · <c>view</c> · <c>pause</c>; null (with the problems named) when malformed.</summary>
+        private static StationAction? StationActionOf(JsonObject a, string where, List<string> problems)
+        {
+            static int StationOf(JsonObject o, string where, List<string> problems)
+            {
+                if (o["station"] is null) return 1;
+                if (o["station"] is JsonValue sv && sv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) return n;
+                // ⭐ CE-4724 (DESIGN_Scenario_Regression §12 ST2-1) — 1 is this node's own station, 2…8 further scripted stations of the SAME node (the cluster tier's one-per-node is unchanged)
+                problems.Add($"{where}: station is 1…{ScenarioChecks.MaxScriptedStations} — 1 is this node's own station, 2…{ScenarioChecks.MaxScriptedStations} further scripted stations of the editor tier");
+                return 1;
+            }
+            if (a["pause"] is { } pn)
+            {
+                if (pn is not JsonObject po || po["frames"] is not JsonValue fv || !fv.TryGetValue<int>(out int frames) || frames < 1)
+                { problems.Add($"{where}: pause is {{\"frames\": n}} (n >= 1)"); return null; }
+                foreach (var (k, _) in po) if (k != "frames") problems.Add($"{where}: pause: unknown key '{k}'");
+                return new StationAction { Kind = "pause", Frames = frames };
+            }
+            if (a["possess"] is { } psn)
+            {
+                if (psn is not JsonObject po || po["who"]?.ToString() is not { Length: > 0 } who) { problems.Add($"{where}: possess is {{who, station}}"); return null; }
+                foreach (var (k, _) in po) if (k is not ("who" or "station")) problems.Add($"{where}: possess: unknown key '{k}'");
+                return new StationAction { Kind = "possess", Station = StationOf(po, where, problems), Who = who };
+            }
+            if (a["click"] is { } cn)
+            {
+                // ⭐ SD-S5v (DESIGN_Simulated_Devices §3.13e) — click the bound device's HUD button by its element NAME, through the station's panel (the HUD is the path)
+                if (cn is not JsonObject clo || clo["button"]?.ToString() is not { Length: > 0 } button) { problems.Add($"{where}: click is {{station, button}} (a HUD button's element name)"); return null; }
+                foreach (var (k, _) in clo) if (k is not ("button" or "station")) problems.Add($"{where}: click: unknown key '{k}'");
+                return new StationAction { Kind = "click", Station = StationOf(clo, where, problems), Button = button };
+            }
+            if (a["body"] is { } bn)
+            {
+                // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-180) — the possessed BODY, through the body's control frames (the station's own): walk to a unit or a
+                //   point, and / or press USE once on a unit — the one use rule (OperatorUseActions) decides what it does (Take a lying device, Board a vehicle …)
+                if (bn is not JsonObject bo) { problems.Add($"{where}: body is {{station, walk, use}} (walk: a unit's name or [x, y]; use: a unit's name)"); return null; }
+                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station" or "gait")) problems.Add($"{where}: body: unknown key '{k}'");
+                string? walkTo = null; System.Numerics.Vector3? walkPoint = null;
+                switch (bo["walk"])
+                {
+                    case null: break;
+                    case JsonValue wv when wv.TryGetValue<string>(out var unit) && unit.Length > 0: walkTo = unit; break;
+                    case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
+                        walkPoint = new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f); break;
+                    default: problems.Add($"{where}: body.walk is a unit's name or a point [x, y]"); break;
+                }
+                string? useOn = bo["use"] is JsonValue uv && uv.TryGetValue<string>(out var u) && u.Length > 0 ? u : null;
+                if (bo["use"] is not null && useOn is null) problems.Add($"{where}: body.use is a unit's name");
+                if (walkTo is null && walkPoint is null && useOn is null) problems.Add($"{where}: body needs walk or use");
+                bool? run = null;
+                if (bo["gait"] is { } gv)
+                {
+                    string? g = gv is JsonValue gj && gj.TryGetValue<string>(out var gs) ? gs : null;
+                    if (g is "run") run = true; else if (g is "walk") run = false; else problems.Add($"{where}: body.gait is \"run\" or \"walk\"");
+                }
+                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn, Run = run };
+            }
+            if (a["view"] is { } vn)
+            {
+                if (vn is not JsonObject vo || vo["source"]?.ToString() is not { Length: > 0 } source) { problems.Add($"{where}: view is {{station, source}} (a device's name, or \"none\")"); return null; }
+                foreach (var (k, _) in vo) if (k is not ("source" or "station")) problems.Add($"{where}: view: unknown key '{k}'");
+                return new StationAction { Kind = "view", Station = StationOf(vo, where, problems), Who = source == "none" ? null : source };
+            }
+            if (a["control"] is not JsonObject co) { problems.Add($"{where}: control is {{station, press | axis | aim, for}}"); return null; }
+            foreach (var (k, _) in co) if (k is not ("station" or "press" or "axis" or "aim" or "for" or "hold" or "release" or "handles" or "sway")) problems.Add($"{where}: control: unknown key '{k}'");
+            var hold = Names(co["hold"], $"{where}: control.hold", problems);
+            var release = Names(co["release"], $"{where}: control.release", problems);
+            var press = new List<string>();
+            switch (co["press"])
+            {
+                case null: break;
+                case JsonValue one when one.TryGetValue<string>(out var b) && b.Length > 0: press.Add(b); break;
+                case JsonArray many when many.All(x => x is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0): press.AddRange(many.Select(x => x!.GetValue<string>())); break;
+                default: problems.Add($"{where}: control.press is a button name (the device type's channel) or a list of them"); break;
+            }
+            var axes = new List<(int, float)>();
+            if (co["axis"] is { } an)
+            {
+                if (an is not JsonObject ao) problems.Add($"{where}: control.axis is {{\"0\": v, …}} (axis 0–3, v in -1…1)");
+                else
+                    foreach (var (k, v) in ao)
+                        if (int.TryParse(k, NumberStyles.None, CultureInfo.InvariantCulture, out int ax) && ax is >= 0 and < 4
+                            && v is JsonValue av && av.TryGetValue<double>(out double val) && val is >= -1d and <= 1d) axes.Add((ax, (float)val));
+                        else problems.Add($"{where}: control.axis '{k}': an axis is 0–3 and its value -1…1");
+            }
+            string? aimAt = null; System.Numerics.Vector3? aimPoint = null; System.Numerics.Vector2? aimOffset = null;
+            var aimNode = co["aim"];
+            if (aimNode is JsonObject aimObj)   // ⭐ B-1 (CE-4801) — {at: <name or point>, offsetMm: [x, y]}
+            {
+                foreach (var (k, _) in aimObj) if (k is not ("at" or "offsetMm")) problems.Add($"{where}: control.aim: unknown key '{k}' (at, offsetMm)");
+                if (aimObj["at"] is null) problems.Add($"{where}: control.aim needs at (a unit's name or a point [x, y, z])");
+                aimNode = aimObj["at"];
+                if (aimObj["offsetMm"] is { } offNode)
+                {
+                    if (offNode is JsonArray oa && oa.Count == 2 && oa.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)))
+                        aimOffset = new System.Numerics.Vector2((float)oa[0]!.GetValue<double>(), (float)oa[1]!.GetValue<double>());
+                    else problems.Add($"{where}: control.aim.offsetMm is [x, y] in millimetres (x to the shooter's right, y up)");
+                }
+            }
+            switch (aimNode)
+            {
+                case null: break;
+                case JsonValue av when av.TryGetValue<string>(out var unit) && unit.Length > 0: aimAt = unit; break;
+                case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
+                    aimPoint = new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f); break;
+                default: problems.Add($"{where}: control.aim is a unit's name, a point [x, y, z] or {{at, offsetMm}}"); break;
+            }
+            bool swaySet = co.ContainsKey("sway"); float swayMil = 0f, swayHz = 0f; int swaySeed = 1;   // ⭐ B-1 — {amplitudeMil, hz, seed} or null (stop)
+            if (co["sway"] is { } swayNode)
+            {
+                if (swayNode is not JsonObject so) problems.Add($"{where}: control.sway is {{amplitudeMil, hz, seed}} or null");
+                else
+                {
+                    foreach (var (k, _) in so) if (k is not ("amplitudeMil" or "hz" or "seed")) problems.Add($"{where}: control.sway: unknown key '{k}' (amplitudeMil, hz, seed)");
+                    if (so["amplitudeMil"] is JsonValue amv && amv.TryGetValue<double>(out double am) && am >= 0d) swayMil = (float)am;
+                    else problems.Add($"{where}: control.sway.amplitudeMil is milliradians (>= 0)");
+                    if (so["hz"] is JsonValue hzv && hzv.TryGetValue<double>(out double hzd) && hzd > 0d) swayHz = (float)hzd;
+                    else if (swayMil > 0f || so["hz"] is not null) problems.Add($"{where}: control.sway.hz is a frequency (> 0)");
+                    if (so["seed"] is { } seedNode)
+                    {
+                        if (seedNode is JsonValue sv && sv.TryGetValue<int>(out int sd)) swaySeed = sd;
+                        else problems.Add($"{where}: control.sway.seed is a whole number");
+                    }
+                }
+            }
+            (float, float)? handles = null; bool handlesSet = co.ContainsKey("handles");
+            if (co["handles"] is { } hn)
+            {
+                if (hn is JsonObject ho && ho.All(kv => kv.Key is "traverse" or "elevation")
+                    && (ho["traverse"] is null || (ho["traverse"] is JsonValue tv && tv.TryGetValue<double>(out double tr) && tr is >= -1d and <= 1d))
+                    && (ho["elevation"] is null || (ho["elevation"] is JsonValue ev && ev.TryGetValue<double>(out double el) && el is >= -1d and <= 1d)))
+                    handles = ((float)(ho["traverse"]?.GetValue<double>() ?? 0d), (float)(ho["elevation"]?.GetValue<double>() ?? 0d));
+                else problems.Add($"{where}: control.handles is {{traverse, elevation}} (each -1…1) or null");
+            }
+            double forS = co["for"] is JsonValue fv2 && fv2.TryGetValue<double>(out double fs) ? fs : 0d;
+            if (co["for"] is not null && !(forS > 0d)) problems.Add($"{where}: control.for is seconds (> 0)");
+            if (press.Count == 0 && axes.Count == 0 && hold.Count == 0 && release.Count == 0 && aimAt == null && aimPoint == null && !handlesSet && !swaySet) problems.Add($"{where}: control needs press, axis or aim (or hold, release, handles, sway)");
+            return new StationAction { Kind = "control", Station = StationOf(co, where, problems), Press = press, Axes = axes, AimAt = aimAt, AimPoint = aimPoint, For = forS, Hold = hold, Release = release, Handles = handles, HandlesSet = handlesSet, AimOffsetMm = aimOffset, SwaySet = swaySet, SwayAmplitudeMil = swayMil, SwayHz = swayHz, SwaySeed = swaySeed };
+        }
+
+        /// <summary>SD-S4c - a button name or a list of them (<c>control.hold</c> / <c>release</c>).</summary>
+        private static List<string> Names(JsonNode? node, string where, List<string> problems)
+        {
+            var names = new List<string>();
+            switch (node)
+            {
+                case null: break;
+                case JsonValue one when one.TryGetValue<string>(out var b) && b.Length > 0: names.Add(b); break;
+                case JsonArray many when many.All(x => x is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0): names.AddRange(many.Select(x => x!.GetValue<string>())); break;
+                default: problems.Add($"{where} is a button name or a list of them"); break;
+            }
+            return names;
+        }
+
+        /// <summary>⭐ CE-2504 — a <c>malfunction</c> do-row: who + the request body; ⛔ an op other than start / end, a start with no kind, an end with neither kind nor row.</summary>
+        private static (string Who, JsonObject Body)? MalfunctionActionOf(JsonNode node, string where, List<string> problems)
+        {
+            if (node is not JsonObject m || m["who"]?.ToString() is not { Length: > 0 } who)
+            { problems.Add($"{where}: malfunction is {{who, op: start | end, kind, severity?, for?, within?, expected?, row?}}"); return null; }
+            foreach (var (k, _) in m)
+                if (k is not ("who" or "op" or "kind" or "severity" or "for" or "within" or "expected" or "row")) { problems.Add($"{where}: malfunction: unknown key '{k}'"); return null; }
+            string op = m["op"]?.ToString() ?? "start";
+            if (op is not ("start" or "end")) { problems.Add($"{where}: malfunction op is start or end"); return null; }
+            bool hasKind = m["kind"]?.ToString() is { Length: > 0 };
+            if (op == "start" && !hasKind) { problems.Add($"{where}: a malfunction start names its kind"); return null; }
+            if (op == "end" && !hasKind && m["row"] is null) { problems.Add($"{where}: a malfunction end names its kind or its row"); return null; }
+            var body = (JsonObject)m.DeepClone();
+            body.Remove("who");
+            body["op"] = op;
+            return (who, body);
         }
 
         private static CheckCue ParseCue(JsonObject o, string where, List<string> problems, IReadOnlyCollection<string> extra)
@@ -269,6 +1306,10 @@ namespace Hrot.Editor.Director
             string? hit = null, path = null, op = "==", quantifier = "any", side = null, from = null, to = null, building = null;
             bool dead = false, upright = false, fighting = false; int men = 2;
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
+            string? frame = null, since = null;   // ⭐ CE-4774 — heading
+            int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
+            string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
+            bool? inReview = null;   // ⭐ U-3 — gizmo
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
             int elements = 1;
@@ -285,6 +1326,37 @@ namespace Hrot.Editor.Director
                     case "at": spec["target"] = v?.DeepClone(); break;          // a shot's target: "at" reads as the sentence says
                     case "hit": hit = v?.ToString(); break;
                     case "path": path = v?.ToString(); break;
+                    case "memory": memory = v?.ToString(); break;                 // ⭐ S1e-2 — a [UnitMemory] struct by name
+                    case "field": path = v?.ToString(); break;                    // ⭐ S1e-2 — its field (the memory row's wording)
+                    case "source": source = v?.ToString(); break;                 // ⭐ S1e-2 — hud
+                    case "element":                                                // ⭐ CE-4754 — hud: a Player-HUD element by its feature id
+                        element = v?.ToString();
+                        if (element is not { } el || !CheckCue.HudElements.Contains(el)) problems.Add($"{where}: element is one of {string.Join(" ", CheckCue.HudElements)}");
+                        break;
+                    case "inReview":                                               // ⭐ U-3 — gizmo: only while a review is (not) shown
+                        if (v is JsonValue irv && irv.TryGetValue<bool>(out var irb)) inReview = irb; else problems.Add($"{where}: inReview is true or false");
+                        break;
+                    case "station":                                               // ⭐ CE-4751 — view: the scripted station number
+                        stationGiven = true;
+                        if (v is JsonValue svv && svv.TryGetValue<int>(out var sn) && sn is >= 1 and <= ScenarioChecks.MaxScriptedStations) viewStation = sn; else problems.Add($"{where}: station is 1…{ScenarioChecks.MaxScriptedStations}");
+                        break;
+                    case "display": display = v?.ToString(); break;               // ⭐ CE-4751 — view: shared | own
+                    case "yawOf": yawOf = v?.ToString(); break;                   // ⭐ CE-4751 — view: the unit whose heading the yaw follows
+                    case "tol":                                                   // ⭐ CE-4751 — view: degrees
+                        tolGiven = true;
+                        if (v is JsonValue tolv && tolv.TryGetValue<double>(out var td) && td >= 0d && td <= 180d) tol = td; else problems.Add($"{where}: tol is degrees, 0..180");
+                        break;
+                    case "frame": frame = v?.ToString(); break;                   // ⭐ CE-4774 — heading: mount | world
+                    case "since": since = v?.ToString(); break;                   // ⭐ CE-4774 — heading: the named time the turn counts from
+                    case "text" or "count":                                       // ⭐ S1e-2 — hud: [op, value]
+                        if (v is JsonArray hp && hp.Count == 2 && hp[0] is JsonValue hop && CheckCue.Ops.Contains(hop.ToString()))
+                        { if (k == "text") text = (hop.ToString(), hp[1]?.DeepClone()); else count = (hop.ToString(), hp[1]?.DeepClone()); }
+                        else problems.Add($"{where}: {k} is [op, value] (op one of {string.Join(" ", CheckCue.Ops)})");
+                        break;
+                    case "reason":                                                 // ⭐ CE-2504 — request: the outcome's reason, [op, text]
+                        if (v is JsonArray rp && rp.Count == 2 && rp[0] is JsonValue rop && CheckCue.Ops.Contains(rop.ToString())) reason = (rop.ToString(), rp[1]?.DeepClone());
+                        else problems.Add($"{where}: reason is [op, text] (op one of {string.Join(" ", CheckCue.Ops)})");
+                        break;
                     case "op": op = v?.ToString() ?? "=="; opGiven = true; break;
                     case "side": side = v?.ToString(); break;
                     case "from": from = v?.ToString(); break;
@@ -328,7 +1400,53 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure" or "request") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
+            {
+                if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
+                    problems.Add($"{where}: a training cue's path is one of {string.Join(" · ", TrainingPath.Forms)} (got '{path}')");
+            }
+            if (on == "face")   // ⭐ U-1c — a target face's picture is uploaded to the GPU: the path is loaded(<TKB type id>), read from the map's TargetFacePictures
+            {
+                if (string.IsNullOrWhiteSpace(path) || !FaceCue.TryParse(path, out _)) problems.Add($"{where}: a face cue's path is loaded(<TKB type id>) (got '{path}')");
+            }
+            if (on == "gizmo")   // ⭐ U-3 — how many primitives a layer (and optionally one shape) has in the PUBLISHED gizmo frame: path "<layer>[.<shape>]", count [op, n]
+            {
+                if (string.IsNullOrWhiteSpace(path) || !GizmoCue.TryParse(path, out _, out _)) problems.Add($"{where}: a gizmo cue's path is {GizmoCue.Form} (got '{path}')");
+                if (count is null) problems.Add($"{where}: a gizmo cue needs count ([op, n])");
+            }
+            else if (inReview != null) problems.Add($"{where}: inReview belongs to a gizmo cue");
+            if (on == "hud")   // ⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the published HUD run a view bound to the source draws
+            {
+                if (string.IsNullOrWhiteSpace(source)) problems.Add($"{where}: a hud cue needs source (the device or unit a view is bound to)");
+                if (text is null && count is null) problems.Add($"{where}: a hud cue needs text or count ([op, value])");
+            }
+            else if (on == "view")   // ⭐ CE-4751 (SV-6) — what a cabin position's display shows: its source label, and (with yawOf) which way it looks
+            {
+                if (display is not ("shared" or "own")) problems.Add($"{where}: a view cue's display is shared or own");
+                if (string.IsNullOrWhiteSpace(source)) problems.Add($"{where}: a view cue needs source (the label the display shows, e.g. vehicleSeat:Commander/hatch or LASER DESIGNATOR)");
+                if (text != null || count != null) problems.Add($"{where}: text and count belong to a hud cue");
+            }
+            else if (source != null || text != null || (count != null && on != "gizmo")) problems.Add($"{where}: source, text and count belong to a hud cue (count also to a gizmo cue); source also to a view cue");
+            if (on == "view" && !opGiven) op = "<=";   // the yaw's difference from yawOf is compared with tol: within it by default, `op: ">"` for a view that must have LEFT the unit's heading
+            if (on != "view" && (stationGiven || display != null || yawOf != null || tolGiven)) problems.Add($"{where}: station, display, yawOf and tol belong to a view cue");
+            if (on == "heading")   // ⭐ CE-4774 (HC-1) — how far a unit / device turned since a named time, 0..180 degrees the short way round
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a heading cue needs who");
+                if (string.IsNullOrWhiteSpace(since)) problems.Add($"{where}: a heading cue needs since (an action, anchor or expectation name)");
+                if (frame != null && frame is not ("mount" or "world")) problems.Add($"{where}: a heading cue's frame is mount or world");
+                if (value is not JsonValue hv || !hv.TryGetValue<double>(out var hd) || hd < 0d || hd > 180d) problems.Add($"{where}: a heading cue's value is a number of degrees, 0..180");
+            }
+            else if (frame != null || since != null) problems.Add($"{where}: frame and since belong to a heading cue");
+            if (memory != null && on != "field") problems.Add($"{where}: memory belongs to a field cue");
+            if (on == "request")   // ⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — the latest outcome of the malfunction requests this run's do-rows sent to who
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a request cue needs who (the unit a malfunction do-row asked)");
+                bool isOk = parsed.Is is JsonValue iv && CheckCue.RequestStates.Contains(iv.ToString())
+                            || parsed.Is is JsonArray ia && ia.Count > 0 && ia.All(x => x is JsonValue xv && CheckCue.RequestStates.Contains(xv.ToString()));
+                if (!isOk) problems.Add($"{where}: a request cue's is is one of {string.Join(", ", CheckCue.RequestStates)} (or a list of them)");
+            }
+            else if (reason != null) problems.Add($"{where}: reason belongs to a request cue");
             if (on == "window")
             {
                 if (string.IsNullOrWhiteSpace(building)) problems.Add($"{where}: a window cue needs building (its terrain key or label)");
@@ -371,7 +1489,13 @@ namespace Hrot.Editor.Director
             }
             else if (truth != null || metric != null || squad || !through) problems.Add($"{where}: truth, metric, squad and through belong to a perceives cue");
             if (forSeconds < 0d) problems.Add($"{where}: for is seconds (>= 0)");
-            if (forSeconds > 0d && on is "shot" or "blast" or "hit") problems.Add($"{where}: for belongs to a state cue (a {on} is an event)");
+            if (forSeconds > 0d && on is "shot" or "blast" or "hit" or "report") problems.Add($"{where}: for belongs to a state cue (a {on} is an event)");
+            if (on == "report")   // ⭐ CE-4676 — a report the inbox saw: by (the sender), target (the addressee), is (its kind or kinds)
+            {
+                foreach (var k in parsed.Is is JsonArray ks ? ks.Select(x => x?.ToString()) : parsed.Is is JsonValue kv ? new[] { kv.ToString() } : Array.Empty<string?>())
+                    if (!Enum.TryParse<Fdp.Toolkit.Squad.Command.ReportKind>(k, ignoreCase: true, out var rk) || rk == Fdp.Toolkit.Squad.Command.ReportKind.NoReport)
+                        problems.Add($"{where}: a report cue's is is a report kind (Contact, Spot, Sitrep, Lace, Progress, Request), not '{k}'");
+            }
             if (fighting && on is not ("cover" or "still" or "field" or "bunched" or "exposed" or "close" or "far")) problems.Add($"{where}: fighting belongs to a cover, still, field, bunched, exposed, close or far cue");
             if (men != 2 && on != "bunched") problems.Add($"{where}: men belongs to a bunched cue");
             if (dead && on != "field") problems.Add($"{where}: dead belongs to a field cue");
@@ -382,6 +1506,11 @@ namespace Hrot.Editor.Director
             {
                 if (string.IsNullOrWhiteSpace(path)) problems.Add($"{where}: a field cue needs path (Component.Field)");
                 if (parsed.Who == null) problems.Add($"{where}: a field cue needs who");
+            }
+            if (on == "figure")   // ⭐ §24 EO-3 (CE-4809) — an engagement ROW: who = the figure's name, path = name · site · noShoot · seenAt · downAt · alive · count
+            {
+                if (string.IsNullOrWhiteSpace(path)) problems.Add($"{where}: a figure cue needs path (name · site · noShoot · seenAt · downAt · alive · count)");
+                if (parsed.Who == null) problems.Add($"{where}: a figure cue needs who (the figure's name, or *part)");
             }
             if (on == "knowledge")
             {
@@ -421,7 +1550,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol };
         }
     }
 }

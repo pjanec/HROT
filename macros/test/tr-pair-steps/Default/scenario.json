@@ -1,0 +1,82 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the pair-verdict test evaluation (CE-4746 B-7, DESIGN_Training_Data_And_Rules \\u00a746): a WeightedMean root 'Course' over ONE required step, a 3 m ReachArea 6 m north of the man it is laid out at (the member macro is inserted at HIS position), deadline 6 s. Judge: a man who walks into his own area (6 m on) inside 6 s reads step-1 Achieved and a GO root; one who stays where he is reads step-1 Failed at the deadline and a NO-GO root.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "step-1",
+          "objective": "@Step1",
+          "skill": "navigation.route",
+          "icon": "flag",
+          "unit": "count",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f1310000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f1310000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Step 1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Step1"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Step 1\", \"subject\": \"^subject\", \"parent\": \"f1310000-0000-4000-8000-000000000001\", \"required\": true, \"deadlineSeconds\": 6}, \"area\": {\"circle\": {\"center\": [0, 6, 0], \"radius\": 3}}}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

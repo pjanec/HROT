@@ -48,6 +48,9 @@ namespace Fdp.Toolkit.Replication
         /// <summary>The same authored form with a new answer (what resolution and remapping produce).</summary>
         public EntityLink WithRef(EntityRef reference) => new(reference, Spec);
 
+        /// <summary>⭐ CE-4769 — the same answer written as another reference form.</summary>
+        public EntityLink WithSpec(RefSpec spec) => new(Ref, spec);
+
         /// <summary>⭐ SR-168 — this <c>"^param"</c> binding takes <paramref name="value"/>'s answer and KEEPS its form (the binder, SR-164).</summary>
         public EntityLink BoundTo(EntityLink value) => new(value.Ref, Spec.WithBound(value.Spec.Effective));
 
@@ -94,6 +97,9 @@ namespace Fdp.Toolkit.Replication
 
         /// <summary>The same authored form with a new answer.</summary>
         public PointLink WithLocal(WorldPoint local) => new(local, Spec);
+
+        /// <summary>⭐ CE-4769 — the same place written as another reference form.</summary>
+        public PointLink WithSpec(RefSpec spec) => new(Local, spec);
 
         /// <summary>⭐ SR-168 — this <c>"^param"</c> binding takes <paramref name="value"/>'s place and KEEPS its form (the binder, SR-164).
         /// ⭐ Not relocated afterwards: a value that came in through a param belongs to the world outside the macro (SR-131).</summary>
@@ -169,6 +175,9 @@ namespace Fdp.Toolkit.Replication
 
         /// <summary>The same authored form with a new area entity answer.</summary>
         public AreaLink WithArea(EntityRef area) => new(area, Spec, Center, Size, Heading);
+
+        /// <summary>⭐ CE-4769 — the same area (answer, placement) written as another reference form (the macro rebase: a local key / GUID → this instance's child GUID).</summary>
+        public AreaLink WithSpec(RefSpec spec) => new(Area, spec, Center, Size, Heading);
 
         /// <summary>The same shape moved / turned (relocation): a new centre and heading, the size kept.</summary>
         public AreaLink WithPlacement(WorldPoint center, Bearing heading) => new(Area, Spec, center, Size, heading);

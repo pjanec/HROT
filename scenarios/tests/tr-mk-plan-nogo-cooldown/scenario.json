@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: a fresh M-3 NO-GO closes the rehearsal for 24 h and owes two training runs (CH-3b, CE-4804; design section 20 CH3-5; the shape of tr-nav-nogo-cooldown). History: M-3 released, then failed 2 h ago. Judge: the start of M-3 is refused with the code rehearsalGated and the sentence 'rehearsal opens in 22 h · 2 more training runs'; no run starts. Check: scripts/scenario-regression.sh tr-mk-plan-nogo-cooldown"
+  },
+  "entities": {}
+}

@@ -33,12 +33,38 @@ public static class Icons
             // ⭐ CE-8611 (DESIGN_Stochastic_Unit_UI UI-13, agg-ui-visuals.svg ⑨) — a MAN by his role, a VEHICLE by its class, a DOWN one; a unit draws its NATO symbol instead
             // ⭐ CE-8615 (UI-9, mockup ⑤) — the Resolution › request rows
             case "resolution/menu": icon = new("\uf522", IconPalette.Violet); return true;     // Dice — the group
+            // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b, mockup devices-equip.svg 27-31) — a device by its KIND (Hrot.Look DeviceLooks.IconKey), the kit list, Equip
+            case "device/binoculars": icon = new("\uf1e5", IconPalette.Teal); return true;     // Binoculars
+            case "device/rangefinder": icon = new("\uf05b", IconPalette.Error); return true;   // Crosshairs — a laser device, red
+            case "device/designator": icon = new("\uf140", IconPalette.Error); return true;    // Bullseye — a laser device, red
+            case "device/dronecontroller": icon = new("\uf03d", IconPalette.Blue); return true;   // Video — the drone's camera
+            case "device/console": icon = new("\uf26c", IconPalette.Grey); return true;       // Tv
+            case "device/box": icon = new("\uf187", IconPalette.Grey); return true;           // BoxArchive
+            case "device/kit": icon = new("\uf1b3", IconPalette.Orange); return true;         // Cubes — the Kit list
+            case "device/equip": icon = new("\uf067", IconPalette.Green); return true;        // Plus — Equip
             case "resolution/split": icon = new("\uf126", IconPalette.Blue); return true;      // CodeBranch — make physical (split)
             case "resolution/fusion": icon = new("\uf247", IconPalette.Teal); return true;     // ObjectGroup — fusion
             case "resolution/merge": icon = new("\uf387", IconPalette.Violet); return true;    // CodeMerge — aggregate
             case "resolution/pin": icon = new("\uf08d", IconPalette.Amber); return true;       // Thumbtack — keep as it is
             case "resolution/unpin": icon = new("\uf00d", IconPalette.Grey); return true;      // Xmark — the policy decides
-            case "tab/slots": icon = new("\uf0ae", IconPalette.Violet); return true;   // ListCheck — ⭐ CE-8612: a stochastic unit's Slots tab
+            case "tab/slots": icon = new("\uf0ae", IconPalette.Violet); return true;
+            // ⭐ CE-2507 (DESIGN_Malfunctions.md MF-5, malfunctions-instructor.svg) — the instructor's Malfunctions tab, a kind by its NAME after the dot, the tab's actions and verdicts
+            case "tab/malfunctions": icon = new("\uf071", IconPalette.Amber); return true;      // TriangleExclamation
+            case "malfunction/power-loss": icon = new("\uf0e7", IconPalette.Orange); return true;   // Bolt
+            case "malfunction/display-fault": icon = new("\uf26c", IconPalette.Violet); return true;  // Tv
+            case "malfunction/input-fault": icon = new("\uf00d", IconPalette.Pink); return true;    // Xmark — presses refused (the subset has no Keyboard)
+            case "malfunction/video-loss": icon = new("\uf03d", IconPalette.Blue); return true;     // Video
+            // ⭐ CE-2509 / CE-2510 (drone §10.2, mockup drone-training.svg D3 / D6) — the drone kinds
+            case "malfunction/link-loss": icon = new("\uf519", IconPalette.Teal); return true;     // TowerBroadcast — the radio
+            case "malfunction/gps-loss": icon = new("\uf7bf", IconPalette.Amber); return true;     // Satellite
+            case "malfunction/fast-drain": icon = new("\uf243", IconPalette.Orange); return true;  // BatteryQuarter
+            case "malfunction/motor-failure": icon = new("\uf863", IconPalette.Error); return true; // Fan
+            case "malfunction/wind-gust": icon = new("\uf72e", IconPalette.Blue); return true;     // Wind
+            case "malfunction/start": icon = new("\uf04b", IconPalette.Blue); return true;          // Play
+            case "malfunction/end": icon = new("\uf013", IconPalette.Violet); return true;          // Gear — Repaired (the subset has no Wrench)
+            case "malfunction/applied": icon = new("\uf058", IconPalette.Green); return true;       // CircleCheck
+            case "malfunction/refused": icon = new("\uf057", IconPalette.Error); return true;       // CircleXmark
+            case "malfunction/pending": icon = new("\uf017", IconPalette.Pending); return true;     // Clock   // ListCheck — ⭐ CE-8612: a stochastic unit's Slots tab
             case "orbat/leader": icon = new("\uf521", IconPalette.Amber); return true;   // Crown — a commander / squad or team leader
             case "orbat/soldier": icon = new("\ue54e", IconPalette.Blue); return true;   // PersonRifle — every other man
             case "orbat/medic": icon = new("\uf479", IconPalette.Green); return true;   // KitMedical — the squad's medic
@@ -210,7 +236,17 @@ public static class Icons
         "orbat/part",
         "orbat/group",
         "tab/slots",
+        "tab/malfunctions", "malfunction/power-loss", "malfunction/display-fault", "malfunction/input-fault", "malfunction/video-loss",
+        "malfunction/start", "malfunction/end", "malfunction/applied", "malfunction/refused", "malfunction/pending",
         "resolution/menu",
+        "device/binoculars",
+        "device/rangefinder",
+        "device/designator",
+        "device/dronecontroller",
+        "device/console",
+        "device/box",
+        "device/kit",
+        "device/equip",
         "resolution/split",
         "resolution/fusion",
         "resolution/merge",

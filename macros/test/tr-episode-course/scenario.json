@@ -1,0 +1,66 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the smallest COURSE for the episode scenarios (CE-4767, DESIGN_Scenario_Regression \u00a718): a WeightedMean root 'Course' over ONE required ReachArea 'Hold' (a 15 m circle, no subject) that nothing reaches, so it stays Active until the episode is stopped. Judge: started as an episode it makes 2 tagged entities and its root is Active; a stop closes it (the instance Ended, the root Closed) and then removes them.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ]
+  },
+  "entities": {
+    "f10c0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "f10c0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hold",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Hold"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": "{\"common\": {\"title\": \"Hold\", \"subject\": \"^subject\", \"parent\": \"f10c0000-0000-4000-8000-000000000001\", \"required\": true}, \"area\": {\"circle\": {\"center\": [0, 0, 0], \"radius\": 15}}}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

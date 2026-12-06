@@ -22,4 +22,5 @@ internal sealed class RecordingMasterControl : IClusterMasterControl
     public void CheckUnsaved(CheckUnsavedIntent intent) => Sent.Add(intent);   // CE-4093 D20
     public void Cancel(CancelOperationIntent intent) { Cancels.Add(intent); Sent.Add(intent); }
     public void Dump(ExecuteDiagnosticDumpIntent intent) => Sent.Add(intent);
+    public void ManageEpisode(ManageEpisodeIntent intent) => Sent.Add(intent);   // CE-4767 ED-1
 }

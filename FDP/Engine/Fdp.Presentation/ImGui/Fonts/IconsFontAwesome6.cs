@@ -76,6 +76,9 @@ public static class IconsFontAwesome6
     public const string CircleXmark         = "\uf057"; // error
     public const string CircleQuestion      = "\uf059"; // condition / query
     public const string TriangleExclamation = "\uf071"; // warning
+    public const string BatteryFull         = "\uf240"; // ⭐ CE-2512 — a drone's battery margin (indicator)
+    public const string Signal              = "\uf012"; // ⭐ CE-2512 — a drone's link losses (indicator)
+    public const string PlaneArrival        = "\uf5af"; // ⭐ CE-2512 — a drone's landing accuracy (indicator)
     public const string CircleInfo          = "\uf05a";
     public const string Eye                 = "\uf06e";
     public const string Bolt                = "\uf0e7"; // action / event
@@ -139,6 +142,21 @@ public static class IconsFontAwesome6
     public const string BoxOpen             = "\uf49e"; // unpack
     public const string Star                = "\uf005"; // recent and favourites
     public const string PersonRifle         = "\ue54e"; // soldiers
+    // ⭐ trainee station pages (docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19): the ONE glyph table
+    public const string IdCard              = "\uf2c2"; // a military id
+    public const string Key                 = "\uf084"; // a PIN
+    public const string ArrowRight          = "\uf061"; // go on
+    public const string Binoculars          = "\uf1e5"; // observation
+    public const string Gun                 = "\ue19b"; // a pistol replica (trainee §19a.3 RP-6)
+    public const string RulerHorizontal     = "\uf547"; // a rangefinder replica
+    public const string GraduationCap       = "\uf19d"; // a training step
+    public const string ClipboardCheck      = "\uf46c"; // a rehearsal step
+    public const string LockOpen            = "\uf3c1"; // an unlocked level
+    public const string BookOpen            = "\uf518"; // a briefing
+    public const string ChartLine           = "\uf201"; // my progress
+    public const string Video               = "\uf03d"; // drone operation
+    public const string CircleMinus         = "\uf056"; // an aborted run
+    public const string Medal               = "\uf5a2"; // a level proven
     public const string GroundVehicle       = "\uf5e4"; // ground vehicles
     public const string Plane               = "\uf072"; // aircraft
     public const string PenToSquare         = "\uf044"; // edit terrain
@@ -163,4 +181,12 @@ public static class IconsFontAwesome6
     public const string Bridge              = "\ue4c8"; // a bridge
     public const string ChevronLeft         = "\uf053"; // back
     public const string ChevronRight        = "\uf054"; // next
+    public const string HeartPulse          = "\uf21e"; // revive (CE-11061)
+    // ⭐ CE-4754 (trainee design §19 T-23) — the training indicators' default icons, one per measure kind
+    public const string Bullseye            = "\uf140"; // Score
+    public const string CircleDot           = "\uf192"; // Hits
+    public const string Stopwatch           = "\uf2f2"; // Reaction time, course time
+    public const string Compass             = "\uf14e"; // Miss bias
+    public const string Hand                = "\uf256"; // Steadiness
+    public const string ArrowsToDot         = "\ue4be"; // Group size
 }

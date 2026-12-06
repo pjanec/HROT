@@ -1,0 +1,640 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1460' height='1200' viewBox='0 0 1460 1200'>
+<rect x='0' y='0' width='1460' height='1200' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Simulated devices — the SENSOR switch: day · night vision · thermal on the device HUDs  (D-71, DESIGN_Simulated_Devices §3.10b)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED by this mockup · the other chips and readouts = CONTEXT, unchanged (their own sheets) · the scene is illustrative.</text>
+<defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#5B87B8'/><stop offset='1' stop-color='#BFD3E3'/></linearGradient><linearGradient id='grass' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#6B7E4A'/><stop offset='1' stop-color='#4A5A33'/></linearGradient></defs>
+<defs><filter id='nv'><feColorMatrix type='matrix' values='0.25 0.55 0.1 0 0  0.45 0.85 0.2 0 0.05  0.1 0.25 0.05 0 0  0 0 0 1 0'/></filter><filter id='th'><feColorMatrix type='matrix' values='0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 1 0'/></filter></defs>
+<rect x='30' y='56' width='12' height='12' fill='#3369AD' rx='2' opacity='1'/>
+<text x='48' y='66' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>specified: the SENSOR chip (lit = the optic is not in DAY) and the mode word in the VIEW label</text>
+<rect x='640' y='56' width='12' height='12' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='658' y='66' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>context — the HUD's own chips and readouts, unchanged</text>
+<text x='30' y='88' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>One button, one meaning on every device: SENSOR (key O) steps the optic's modes in the type's order — binoculars DAY ⇄ THERMAL · designator DAY ⇄ NV · RWS console and the missile sights DAY → NV → THERMAL.</text>
+<text x='30' y='104' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>The view follows the device (D-71): while you look through it, the device's mode is the view's mode; looking away returns the map's own setting (F4).</text>
+<text x='30' y='130' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>33 · BINOCULARS, THERMAL — one binoculars with a thermal channel (the thermal binoculars merged in)</text>
+<text x='30' y='146' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: ① the lone SENSOR chip bottom-right (lit), ② THERMAL in the VIEW label, ③ the view in thermal (white-hot). The</text>
+<text x='30' y='159' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>eyepieces and the zoom are context.</text>
+<g filter='url(#th)'>
+<clipPath id='k1'><rect x='30' y='168' width='640' height='360'/></clipPath><g clip-path='url(#k1)'>
+<g transform='translate(350.0,348.0) scale(2.2) translate(-350.0,-348.0)'>
+<rect x='-470' y='-232' width='1640' height='598.0' fill='url(#sky)'/>
+<polygon points='-470,366.0 150,352.0 330,362.0 500,348.0 1170,361.0 1170,366.0' fill='#4C5E49'/>
+<rect x='-470' y='366.0' width='1640' height='500' fill='url(#grass)'/>
+<circle cx='-230' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-217' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-204' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-191' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-178' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-165' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-152' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-139' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-126' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-113' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-100' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-87' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-74' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-61' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-48' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-35' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-22' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='-9' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='4' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='17' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='30' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='43' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='56' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='69' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='82' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='95' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='108' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='121' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='134' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='147' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='160' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='173' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='186' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='199' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='212' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='225' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='238' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='251' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='264' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='277' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='290' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='303' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='316' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='329' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='342' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='355' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='368' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='381' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='394' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='407' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='420' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='433' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='446' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='459' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='472' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='485' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='498' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='511' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='524' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='537' cy='363.0' r='7' fill='#2F4A2E'/>
+<rect x='440' y='353.0' width='26' height='14' fill='#A59A86' rx='0' opacity='1'/>
+<polygon points='436,353.0 453,343.0 470,353.0' fill='#7A3B30'/>
+<rect x='333.0' y='340.0' width='22' height='13' fill='#6A6E58' rx='1' opacity='1'/>
+<rect x='355.0' y='343.0' width='11' height='10' fill='#56604A' rx='1.5' opacity='1'/>
+<rect x='361.0' y='344.5' width='4' height='3.5' fill='#9FB4C4' rx='0' opacity='1'/>
+<circle cx='340.0' cy='353.0' r='2.8' fill='#23262A'/><circle cx='360.0' cy='353.0' r='2.8' fill='#23262A'/>
+</g></g>
+<rect x='30' y='168' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+</g>
+<ellipse cx='356.0' cy='350.0' rx='11' ry='6' fill='#FFFFFF' opacity='0.85'/>
+<mask id='eye2'><rect x='30' y='168' width='640' height='360' fill='white'/><circle cx='286.0' cy='348.0' r='118' fill='black'/><circle cx='414.0' cy='348.0' r='118' fill='black'/></mask>
+<rect x='30' y='168' width='640' height='360' fill='#000' opacity='0.92' mask='url(#eye2)'/>
+<rect x='451.0' y='262' width='204.99999999999997' height='20' fill='#000' rx='3' opacity='0.7'/>
+<path d='M192 384Q110 382 56 328Q2 274 0 192Q2 110 56 56Q110 2 192 0H448Q530 2 584 56Q638 110 640 192Q638 274 584 328Q530 382 448 384H192ZM496 280Q519 279 531 260Q541 240 531 220Q519 201 496 200Q473 201 461 220Q451 240 461 260Q473 279 496 280ZM392 144Q393 167 412 179Q432 189 452 179Q471 167 472 144Q471 121 452 109Q432 99 412 109Q393 121 392 144ZM168 248Q170 270 192 272Q214 270 216 248V216H248Q270 214 272 192Q270 170 248 168H216V136Q214 114 192 112Q170 114 168 136V168H136Q114 170 112 192Q114 214 136 216H168V248Z' fill='#B07CF0' fill-opacity='1' transform='translate(457.0,276.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='475.0' y='276.5' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<text x='507.0' y='276.5' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>BINOCULARS</text>
+<text x='587.7692307692307' y='276.5' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>·</text>
+<text x='595.7692307692307' y='276.5' fill='#FFE8C8' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>THERMAL</text>
+<rect x='585.3384615384615' y='478' width='70.66153846153847' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='592.3384615384615' y='495' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SENSOR</text>
+<rect x='640.0' y='484' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='645.5' y='494' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>O</text>
+<text x='350.0' y='506' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>7×</text>
+<text x='30' y='544' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='96' y='544' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the SENSOR chip alone at the bottom right — the binoculars have no other chip (their zoom is the wheel) —</text>
+<text x='96' y='557.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>lit: the optic is in THERMAL · the VIEW label's mode word THERMAL · the view white-hot (the warm engine</text>
+<text x='96' y='571.0' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>end white)</text>
+<text x='30' y='586.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='96' y='586.5' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the eyepieces · the zoom step · the scene</text>
+<text x='30' y='604.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR steps DAY ⇄ THERMAL (`Sensors = Day, Thermal` on type 641; the thermal binoculars, 651, are gone — one device). A</text>
+<text x='30' y='617.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>press while paused still steps it: the mode is the device's own state.</text>
+<text x='750' y='130' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>34 · LASER DESIGNATOR, NIGHT VISION — SENSOR after POWER · LASE · CODE · RANGE</text>
+<text x='750' y='146' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: ① SENSOR appended at the end of the chip row (lit), ② NV in the VIEW label, ③ the view in night vision. The other</text>
+<text x='750' y='159' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>chips and the readouts are context.</text>
+<g filter='url(#nv)'>
+<clipPath id='k3'><rect x='750' y='168' width='640' height='360'/></clipPath><g clip-path='url(#k3)'>
+<g transform='translate(1070.0,348.0) scale(2.6) translate(-1070.0,-348.0)'>
+<rect x='250' y='-232' width='1640' height='598.0' fill='url(#sky)'/>
+<polygon points='250,366.0 870,352.0 1050,362.0 1220,348.0 1890,361.0 1890,366.0' fill='#4C5E49'/>
+<rect x='250' y='366.0' width='1640' height='500' fill='url(#grass)'/>
+<circle cx='490' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='503' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='516' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='529' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='542' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='555' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='568' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='581' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='594' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='607' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='620' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='633' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='646' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='659' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='672' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='685' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='698' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='711' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='724' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='737' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='750' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='763' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='776' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='789' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='802' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='815' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='828' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='841' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='854' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='867' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='880' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='893' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='906' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='919' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='932' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='945' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='958' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='971' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='984' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='997' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1010' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1023' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1036' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1049' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1062' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1075' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1088' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1101' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1114' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1127' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1140' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1153' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1166' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1179' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1192' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1205' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1218' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1231' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1244' cy='363.0' r='7' fill='#2F4A2E'/>
+<circle cx='1257' cy='363.0' r='7' fill='#2F4A2E'/>
+<rect x='1160' y='353.0' width='26' height='14' fill='#A59A86' rx='0' opacity='1'/>
+<polygon points='1156,353.0 1173,343.0 1190,353.0' fill='#7A3B30'/>
+<rect x='1053.0' y='340.0' width='22' height='13' fill='#6A6E58' rx='1' opacity='1'/>
+<rect x='1075.0' y='343.0' width='11' height='10' fill='#56604A' rx='1.5' opacity='1'/>
+<rect x='1081.0' y='344.5' width='4' height='3.5' fill='#9FB4C4' rx='0' opacity='1'/>
+<circle cx='1060.0' cy='353.0' r='2.8' fill='#23262A'/><circle cx='1080.0' cy='353.0' r='2.8' fill='#23262A'/>
+</g></g>
+<rect x='750' y='168' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+</g>
+<line x1='764' y1='182' x2='784' y2='182' stroke='#000' stroke-width='3.6'/>
+<line x1='764' y1='182' x2='784' y2='182' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='764' y1='182' x2='764' y2='202' stroke='#000' stroke-width='3.6'/>
+<line x1='764' y1='182' x2='764' y2='202' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1376' y1='182' x2='1356' y2='182' stroke='#000' stroke-width='3.6'/>
+<line x1='1376' y1='182' x2='1356' y2='182' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1376' y1='182' x2='1376' y2='202' stroke='#000' stroke-width='3.6'/>
+<line x1='1376' y1='182' x2='1376' y2='202' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='764' y1='514' x2='784' y2='514' stroke='#000' stroke-width='3.6'/>
+<line x1='764' y1='514' x2='784' y2='514' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='764' y1='514' x2='764' y2='494' stroke='#000' stroke-width='3.6'/>
+<line x1='764' y1='514' x2='764' y2='494' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1376' y1='514' x2='1356' y2='514' stroke='#000' stroke-width='3.6'/>
+<line x1='1376' y1='514' x2='1356' y2='514' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1376' y1='514' x2='1376' y2='494' stroke='#000' stroke-width='3.6'/>
+<line x1='1376' y1='514' x2='1376' y2='494' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='1062.0' y1='348.0' x2='960.0' y2='348.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1062.0' y1='348.0' x2='960.0' y2='348.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1070.0' y1='340.0' x2='1070.0' y2='238.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1070.0' y1='340.0' x2='1070.0' y2='238.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1078.0' y1='348.0' x2='1180.0' y2='348.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1078.0' y1='348.0' x2='1180.0' y2='348.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1070.0' y1='356.0' x2='1070.0' y2='410.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1070.0' y1='356.0' x2='1070.0' y2='410.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1050.0' y1='345.0' x2='1050.0' y2='351.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1050.0' y1='345.0' x2='1050.0' y2='351.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='328.0' x2='1073.0' y2='328.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='328.0' x2='1073.0' y2='328.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1090.0' y1='345.0' x2='1090.0' y2='351.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1090.0' y1='345.0' x2='1090.0' y2='351.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='368.0' x2='1073.0' y2='368.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='368.0' x2='1073.0' y2='368.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1030.0' y1='343.0' x2='1030.0' y2='353.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1030.0' y1='343.0' x2='1030.0' y2='353.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1065.0' y1='308.0' x2='1075.0' y2='308.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1065.0' y1='308.0' x2='1075.0' y2='308.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1110.0' y1='343.0' x2='1110.0' y2='353.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1110.0' y1='343.0' x2='1110.0' y2='353.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1065.0' y1='388.0' x2='1075.0' y2='388.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1065.0' y1='388.0' x2='1075.0' y2='388.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1010.0' y1='345.0' x2='1010.0' y2='351.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1010.0' y1='345.0' x2='1010.0' y2='351.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='288.0' x2='1073.0' y2='288.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='288.0' x2='1073.0' y2='288.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1130.0' y1='345.0' x2='1130.0' y2='351.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1130.0' y1='345.0' x2='1130.0' y2='351.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='408.0' x2='1073.0' y2='408.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='408.0' x2='1073.0' y2='408.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='990.0' y1='343.0' x2='990.0' y2='353.0' stroke='#000' stroke-width='3.2'/>
+<line x1='990.0' y1='343.0' x2='990.0' y2='353.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1065.0' y1='268.0' x2='1075.0' y2='268.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1065.0' y1='268.0' x2='1075.0' y2='268.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1150.0' y1='343.0' x2='1150.0' y2='353.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1150.0' y1='343.0' x2='1150.0' y2='353.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='970.0' y1='345.0' x2='970.0' y2='351.0' stroke='#000' stroke-width='3.2'/>
+<line x1='970.0' y1='345.0' x2='970.0' y2='351.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='248.0' x2='1073.0' y2='248.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='248.0' x2='1073.0' y2='248.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1170.0' y1='345.0' x2='1170.0' y2='351.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1170.0' y1='345.0' x2='1170.0' y2='351.0' stroke='#FFFFFF' stroke-width='1'/>
+<circle cx='1070.0' cy='348.0' r='1.8' fill='#FFFFFF' stroke='#000' stroke-width='0.8'/>
+<rect x='960.0' y='172' width='220' height='18' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1180.0' y='169' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — compass</text>
+<rect x='1167.9538461538461' y='262' width='208.0461538461538' height='20' fill='#000' rx='3' opacity='0.7'/>
+<path d='M192 384Q110 382 56 328Q2 274 0 192Q2 110 56 56Q110 2 192 0H448Q530 2 584 56Q638 110 640 192Q638 274 584 328Q530 382 448 384H192ZM496 280Q519 279 531 260Q541 240 531 220Q519 201 496 200Q473 201 461 220Q451 240 461 260Q473 279 496 280ZM392 144Q393 167 412 179Q432 189 452 179Q471 167 472 144Q471 121 452 109Q432 99 412 109Q393 121 392 144ZM168 248Q170 270 192 272Q214 270 216 248V216H248Q270 214 272 192Q270 170 248 168H216V136Q214 114 192 112Q170 114 168 136V168H136Q114 170 112 192Q114 214 136 216H168V248Z' fill='#B07CF0' fill-opacity='1' transform='translate(1173.9538461538461,276.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='1191.9538461538461' y='276.5' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<text x='1223.9538461538461' y='276.5' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>LASER DESIGNATOR</text>
+<text x='1344.1538461538462' y='276.5' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>·</text>
+<text x='1352.1538461538462' y='276.5' fill='#9CFF6A' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>NV</text>
+<rect x='1305.3384615384616' y='478' width='70.66153846153847' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='1312.3384615384616' y='495' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SENSOR</text>
+<rect x='1360.0' y='484' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='1365.5' y='494' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>O</text>
+<rect x='1238.9538461538461' y='478' width='63.38461538461539' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1245.9538461538461' y='495' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>RANGE</text>
+<rect x='1286.3384615384616' y='484' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1291.8384615384616' y='494' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>R</text>
+<rect x='1179.8461538461538' y='478' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1186.8461538461538' y='495' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>CODE</text>
+<rect x='1219.9538461538461' y='484' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1225.4538461538461' y='494' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>C</text>
+<rect x='1120.7384615384615' y='478' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1127.7384615384615' y='495' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>LASE</text>
+<rect x='1160.8461538461538' y='484' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1166.3461538461538' y='494' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>L</text>
+<rect x='1054.353846153846' y='478' width='63.38461538461539' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1061.353846153846' y='495' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>POWER</text>
+<rect x='1101.7384615384615' y='484' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1107.2384615384615' y='494' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>P</text>
+<text x='750' y='544' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='816' y='544' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR the fifth chip, after RANGE, lit: the optic is in NV · the VIEW label's mode word NV (green) · the</text>
+<text x='816' y='557.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>view in night vision (the tube's green)</text>
+<text x='750' y='573.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='816' y='573.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>POWER · LASE · CODE · RANGE and every readout of panels 16–19 · the scene</text>
+<text x='750' y='590.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR steps DAY ⇄ NV (`Sensors = Day, NightVision` on 643). Its own 1 064 nm spot shows faintly under NV (D-159) — the</text>
+<text x='750' y='603.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>laser rule is unchanged.</text>
+<text x='30' y='680' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>35 · RWS CONSOLE, THERMAL — SENSOR after the six command chips</text>
+<text x='30' y='696' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: ① SENSOR appended at the end of the command row (lit), ② THERMAL in the VIEW label, ③ the view in thermal. The</text>
+<text x='30' y='709' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>status, the switches and the aim row are context.</text>
+<g filter='url(#th)'>
+<clipPath id='k4'><rect x='30' y='718' width='640' height='360'/></clipPath><g clip-path='url(#k4)'>
+<g transform='translate(350.0,898.0) scale(2.4) translate(-350.0,-898.0)'>
+<rect x='-470' y='318' width='1640' height='598.0' fill='url(#sky)'/>
+<polygon points='-470,916.0 150,902.0 330,912.0 500,898.0 1170,911.0 1170,916.0' fill='#4C5E49'/>
+<rect x='-470' y='916.0' width='1640' height='500' fill='url(#grass)'/>
+<circle cx='-230' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-217' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-204' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-191' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-178' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-165' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-152' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-139' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-126' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-113' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-100' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-87' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-74' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-61' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-48' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-35' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-22' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='-9' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='4' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='17' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='30' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='43' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='56' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='69' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='82' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='95' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='108' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='121' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='134' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='147' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='160' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='173' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='186' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='199' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='212' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='225' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='238' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='251' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='264' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='277' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='290' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='303' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='316' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='329' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='342' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='355' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='368' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='381' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='394' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='407' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='420' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='433' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='446' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='459' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='472' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='485' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='498' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='511' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='524' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='537' cy='913.0' r='7' fill='#2F4A2E'/>
+<rect x='440' y='903.0' width='26' height='14' fill='#A59A86' rx='0' opacity='1'/>
+<polygon points='436,903.0 453,893.0 470,903.0' fill='#7A3B30'/>
+<rect x='333.0' y='890.0' width='22' height='13' fill='#6A6E58' rx='1' opacity='1'/>
+<rect x='355.0' y='893.0' width='11' height='10' fill='#56604A' rx='1.5' opacity='1'/>
+<rect x='361.0' y='894.5' width='4' height='3.5' fill='#9FB4C4' rx='0' opacity='1'/>
+<circle cx='340.0' cy='903.0' r='2.8' fill='#23262A'/><circle cx='360.0' cy='903.0' r='2.8' fill='#23262A'/>
+</g></g>
+<rect x='30' y='718' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+</g>
+<ellipse cx='356.0' cy='900.0' rx='11' ry='6' fill='#FFFFFF' opacity='0.85'/>
+<line x1='44' y1='732' x2='64' y2='732' stroke='#000' stroke-width='3.6'/>
+<line x1='44' y1='732' x2='64' y2='732' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='44' y1='732' x2='44' y2='752' stroke='#000' stroke-width='3.6'/>
+<line x1='44' y1='732' x2='44' y2='752' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='656' y1='732' x2='636' y2='732' stroke='#000' stroke-width='3.6'/>
+<line x1='656' y1='732' x2='636' y2='732' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='656' y1='732' x2='656' y2='752' stroke='#000' stroke-width='3.6'/>
+<line x1='656' y1='732' x2='656' y2='752' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='44' y1='1064' x2='64' y2='1064' stroke='#000' stroke-width='3.6'/>
+<line x1='44' y1='1064' x2='64' y2='1064' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='44' y1='1064' x2='44' y2='1044' stroke='#000' stroke-width='3.6'/>
+<line x1='44' y1='1064' x2='44' y2='1044' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='656' y1='1064' x2='636' y2='1064' stroke='#000' stroke-width='3.6'/>
+<line x1='656' y1='1064' x2='636' y2='1064' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='656' y1='1064' x2='656' y2='1044' stroke='#000' stroke-width='3.6'/>
+<line x1='656' y1='1064' x2='656' y2='1044' stroke='#FFFFFF' stroke-width='1.4'/>
+<line x1='342.0' y1='898.0' x2='240.0' y2='898.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='342.0' y1='898.0' x2='240.0' y2='898.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='350.0' y1='890.0' x2='350.0' y2='788.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='350.0' y1='890.0' x2='350.0' y2='788.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='358.0' y1='898.0' x2='460.0' y2='898.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='358.0' y1='898.0' x2='460.0' y2='898.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='350.0' y1='906.0' x2='350.0' y2='960.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='350.0' y1='906.0' x2='350.0' y2='960.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='330.0' y1='895.0' x2='330.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='330.0' y1='895.0' x2='330.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='347.0' y1='878.0' x2='353.0' y2='878.0' stroke='#000' stroke-width='3.2'/>
+<line x1='347.0' y1='878.0' x2='353.0' y2='878.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='370.0' y1='895.0' x2='370.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='370.0' y1='895.0' x2='370.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='347.0' y1='918.0' x2='353.0' y2='918.0' stroke='#000' stroke-width='3.2'/>
+<line x1='347.0' y1='918.0' x2='353.0' y2='918.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='310.0' y1='893.0' x2='310.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='310.0' y1='893.0' x2='310.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='345.0' y1='858.0' x2='355.0' y2='858.0' stroke='#000' stroke-width='3.2'/>
+<line x1='345.0' y1='858.0' x2='355.0' y2='858.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='390.0' y1='893.0' x2='390.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='390.0' y1='893.0' x2='390.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='345.0' y1='938.0' x2='355.0' y2='938.0' stroke='#000' stroke-width='3.2'/>
+<line x1='345.0' y1='938.0' x2='355.0' y2='938.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='290.0' y1='895.0' x2='290.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='290.0' y1='895.0' x2='290.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='347.0' y1='838.0' x2='353.0' y2='838.0' stroke='#000' stroke-width='3.2'/>
+<line x1='347.0' y1='838.0' x2='353.0' y2='838.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='410.0' y1='895.0' x2='410.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='410.0' y1='895.0' x2='410.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='347.0' y1='958.0' x2='353.0' y2='958.0' stroke='#000' stroke-width='3.2'/>
+<line x1='347.0' y1='958.0' x2='353.0' y2='958.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='270.0' y1='893.0' x2='270.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='270.0' y1='893.0' x2='270.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='345.0' y1='818.0' x2='355.0' y2='818.0' stroke='#000' stroke-width='3.2'/>
+<line x1='345.0' y1='818.0' x2='355.0' y2='818.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='430.0' y1='893.0' x2='430.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='430.0' y1='893.0' x2='430.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='250.0' y1='895.0' x2='250.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='250.0' y1='895.0' x2='250.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='347.0' y1='798.0' x2='353.0' y2='798.0' stroke='#000' stroke-width='3.2'/>
+<line x1='347.0' y1='798.0' x2='353.0' y2='798.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='450.0' y1='895.0' x2='450.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='450.0' y1='895.0' x2='450.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<circle cx='350.0' cy='898.0' r='1.8' fill='#FFFFFF' stroke='#000' stroke-width='0.8'/>
+<rect x='240.0' y='722' width='220' height='18' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='460.0' y='719' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — compass</text>
+<rect x='40' y='1020' width='132' height='48' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='172' y='1017' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — unit lines</text>
+<rect x='48' y='1030' width='100' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='48' y='1042' width='82' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='48' y='1054' width='64' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<text x='70' y='768' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>RWS CONSOLE</text>
+<rect x='70' y='776' width='59.69230769230769' height='22' fill='#000' rx='4' stroke='#5BD06A' stroke-width='1.4' opacity='0.7'/>
+<text x='99.84615384615384' y='792' fill='#5BD06A' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ARMED</text>
+<rect x='447.9538461538462' y='812' width='208.0461538461538' height='20' fill='#000' rx='3' opacity='0.7'/>
+<path d='M192 384Q110 382 56 328Q2 274 0 192Q2 110 56 56Q110 2 192 0H448Q530 2 584 56Q638 110 640 192Q638 274 584 328Q530 382 448 384H192ZM496 280Q519 279 531 260Q541 240 531 220Q519 201 496 200Q473 201 461 220Q451 240 461 260Q473 279 496 280ZM392 144Q393 167 412 179Q432 189 452 179Q471 167 472 144Q471 121 452 109Q432 99 412 109Q393 121 392 144ZM168 248Q170 270 192 272Q214 270 216 248V216H248Q270 214 272 192Q270 170 248 168H216V136Q214 114 192 112Q170 114 168 136V168H136Q114 170 112 192Q114 214 136 216H168V248Z' fill='#B07CF0' fill-opacity='1' transform='translate(453.9538461538462,826.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='471.9538461538462' y='826.5' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<text x='503.9538461538462' y='826.5' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>RWS CONSOLE</text>
+<text x='587.7692307692308' y='826.5' fill='#A0A0AA' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>·</text>
+<text x='595.7692307692308' y='826.5' fill='#FFE8C8' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>THERMAL</text>
+<rect x='585.3384615384615' y='1028' width='70.66153846153847' height='24' fill='#3369AD' rx='3' opacity='0.95'/>
+<text x='592.3384615384615' y='1045' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SENSOR</text>
+<rect x='640.0' y='1034' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='645.5' y='1044' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>O</text>
+<rect x='526.2307692307692' y='1028' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='533.2307692307692' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<rect x='566.3384615384615' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='571.8384615384615' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>V</text>
+<rect x='467.12307692307684' y='1028' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='474.12307692307684' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ZOOM</text>
+<rect x='507.23076923076917' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='512.7307692307692' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>Z</text>
+<rect x='408.0153846153845' y='1028' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='415.0153846153845' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>FIRE</text>
+<rect x='448.12307692307684' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='453.62307692307684' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>F</text>
+<rect x='356.18461538461526' y='1028' width='48.83076923076923' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='363.18461538461526' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ARM</text>
+<rect x='389.0153846153845' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='394.5153846153845' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>A</text>
+<rect x='282.5230769230768' y='1028' width='70.66153846153847' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='289.5230769230768' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SELECT</text>
+<rect x='337.1846153846153' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='342.6846153846153' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>S</text>
+<rect x='216.13846153846143' y='1028' width='63.38461538461539' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='223.13846153846143' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>POWER</text>
+<rect x='263.5230769230768' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='269.0230769230768' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>P</text>
+<text x='30' y='1094' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='96' y='1094' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR the seventh chip of the command row, lit: the camera is in THERMAL · the VIEW label's mode word</text>
+<text x='96' y='1107.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>THERMAL · the view white-hot</text>
+<text x='30' y='1123.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='96' y='1123.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the status, the switches, the aim row (TRACK · RANGE) and every readout of panels 20–23 · the scene</text>
+<text x='30' y='1140.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR steps DAY → NV → THERMAL → DAY (`Sensors = Day, NightVision, Thermal` on 645, and on the lock-on missile units 647</text>
+<text x='30' y='1153.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>/ 648 that share this HUD). The 9K11 box (646) has none — a 1960s manual-guidance box has no night channel.</text>
+<text x='750' y='680' fill='#E8E8EE' font-size='13.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>36 · ATGM SIGHT, DAY — SENSOR pressable, no mode word</text>
+<text x='750' y='696' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: ① SENSOR appended after VIEW, NOT lit (DAY), ② no mode word in the VIEW label, ③ the day view. The status and</text>
+<text x='750' y='709' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the other chips are context.</text>
+<clipPath id='k5'><rect x='750' y='718' width='640' height='360'/></clipPath><g clip-path='url(#k5)'>
+<g transform='translate(1070.0,898.0) scale(3.0) translate(-1070.0,-898.0)'>
+<rect x='250' y='318' width='1640' height='598.0' fill='url(#sky)'/>
+<polygon points='250,916.0 870,902.0 1050,912.0 1220,898.0 1890,911.0 1890,916.0' fill='#4C5E49'/>
+<rect x='250' y='916.0' width='1640' height='500' fill='url(#grass)'/>
+<circle cx='490' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='503' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='516' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='529' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='542' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='555' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='568' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='581' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='594' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='607' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='620' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='633' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='646' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='659' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='672' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='685' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='698' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='711' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='724' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='737' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='750' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='763' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='776' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='789' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='802' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='815' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='828' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='841' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='854' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='867' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='880' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='893' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='906' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='919' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='932' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='945' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='958' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='971' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='984' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='997' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1010' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1023' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1036' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1049' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1062' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1075' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1088' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1101' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1114' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1127' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1140' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1153' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1166' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1179' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1192' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1205' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1218' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1231' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1244' cy='913.0' r='7' fill='#2F4A2E'/>
+<circle cx='1257' cy='913.0' r='7' fill='#2F4A2E'/>
+<rect x='1160' y='903.0' width='26' height='14' fill='#A59A86' rx='0' opacity='1'/>
+<polygon points='1156,903.0 1173,893.0 1190,903.0' fill='#7A3B30'/>
+<rect x='1056.0' y='896.0' width='28' height='8' fill='#5B6350' rx='1.5' opacity='1'/>
+<rect x='1063.0' y='892.0' width='14' height='5' fill='#4B5342' rx='1.5' opacity='1'/>
+<line x1='1076.0' y1='894.0' x2='1092.0' y2='893.0' stroke='#4B5342' stroke-width='1.6'/>
+</g></g>
+<rect x='750' y='718' width='640' height='360' fill='none' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<mask id='km6'><rect x='750' y='718' width='640' height='360' fill='#fff'/><circle cx='1070.0' cy='898.0' r='169.2' fill='#000'/></mask><rect x='750' y='718' width='640' height='360' fill='#000' opacity='0.93' mask='url(#km6)'/>
+<line x1='1062.0' y1='898.0' x2='960.0' y2='898.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1062.0' y1='898.0' x2='960.0' y2='898.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1070.0' y1='890.0' x2='1070.0' y2='788.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1070.0' y1='890.0' x2='1070.0' y2='788.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1078.0' y1='898.0' x2='1180.0' y2='898.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1078.0' y1='898.0' x2='1180.0' y2='898.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1070.0' y1='906.0' x2='1070.0' y2='960.0' stroke='#000' stroke-width='3.4000000000000004'/>
+<line x1='1070.0' y1='906.0' x2='1070.0' y2='960.0' stroke='#FFFFFF' stroke-width='1.2'/>
+<line x1='1050.0' y1='895.0' x2='1050.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1050.0' y1='895.0' x2='1050.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='878.0' x2='1073.0' y2='878.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='878.0' x2='1073.0' y2='878.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1090.0' y1='895.0' x2='1090.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1090.0' y1='895.0' x2='1090.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='918.0' x2='1073.0' y2='918.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='918.0' x2='1073.0' y2='918.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1030.0' y1='893.0' x2='1030.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1030.0' y1='893.0' x2='1030.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1065.0' y1='858.0' x2='1075.0' y2='858.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1065.0' y1='858.0' x2='1075.0' y2='858.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1110.0' y1='893.0' x2='1110.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1110.0' y1='893.0' x2='1110.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1065.0' y1='938.0' x2='1075.0' y2='938.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1065.0' y1='938.0' x2='1075.0' y2='938.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1010.0' y1='895.0' x2='1010.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1010.0' y1='895.0' x2='1010.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='838.0' x2='1073.0' y2='838.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='838.0' x2='1073.0' y2='838.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1130.0' y1='895.0' x2='1130.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1130.0' y1='895.0' x2='1130.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='958.0' x2='1073.0' y2='958.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='958.0' x2='1073.0' y2='958.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='990.0' y1='893.0' x2='990.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='990.0' y1='893.0' x2='990.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1065.0' y1='818.0' x2='1075.0' y2='818.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1065.0' y1='818.0' x2='1075.0' y2='818.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1150.0' y1='893.0' x2='1150.0' y2='903.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1150.0' y1='893.0' x2='1150.0' y2='903.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='970.0' y1='895.0' x2='970.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='970.0' y1='895.0' x2='970.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1067.0' y1='798.0' x2='1073.0' y2='798.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1067.0' y1='798.0' x2='1073.0' y2='798.0' stroke='#FFFFFF' stroke-width='1'/>
+<line x1='1170.0' y1='895.0' x2='1170.0' y2='901.0' stroke='#000' stroke-width='3.2'/>
+<line x1='1170.0' y1='895.0' x2='1170.0' y2='901.0' stroke='#FFFFFF' stroke-width='1'/>
+<circle cx='1070.0' cy='898.0' r='1.8' fill='#FFFFFF' stroke='#000' stroke-width='0.8'/>
+<rect x='960.0' y='722' width='220' height='18' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='1180.0' y='719' fill='#8A8A96' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — compass</text>
+<rect x='760' y='1020' width='132' height='48' fill='none' rx='0' stroke='#8A8A96' stroke-width='1' stroke-dasharray='4 3' opacity='1'/>
+<text x='892' y='1017' fill='#8A8A96' font-size='9.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>unchanged — unit lines</text>
+<rect x='768' y='1030' width='100' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='768' y='1042' width='82' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<rect x='768' y='1054' width='64' height='4' fill='#8A8A96' rx='0' opacity='0.7'/>
+<text x='790' y='768' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>ATGM SIGHT</text>
+<rect x='790' y='776' width='75.56923076923078' height='22' fill='#000' rx='4' stroke='#5AA9FF' stroke-width='1.4' opacity='0.7'/>
+<text x='827.7846153846153' y='792' fill='#5AA9FF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' stroke='#000' stroke-width='2.2' stroke-opacity='0.6' paint-order='stroke' opacity='1' xml:space='preserve'>STANDBY</text>
+<rect x='1238.2615384615385' y='812' width='137.7384615384615' height='20' fill='#000' rx='3' opacity='0.7'/>
+<path d='M192 384Q110 382 56 328Q2 274 0 192Q2 110 56 56Q110 2 192 0H448Q530 2 584 56Q638 110 640 192Q638 274 584 328Q530 382 448 384H192ZM496 280Q519 279 531 260Q541 240 531 220Q519 201 496 200Q473 201 461 220Q451 240 461 260Q473 279 496 280ZM392 144Q393 167 412 179Q432 189 452 179Q471 167 472 144Q471 121 452 109Q432 99 412 109Q393 121 392 144ZM168 248Q170 270 192 272Q214 270 216 248V216H248Q270 214 272 192Q270 170 248 168H216V136Q214 114 192 112Q170 114 168 136V168H136Q114 170 112 192Q114 214 136 216H168V248Z' fill='#B07CF0' fill-opacity='1' transform='translate(1244.2615384615385,826.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='1262.2615384615385' y='826.5' fill='#A0A0AA' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<text x='1294.2615384615385' y='826.5' fill='#FFFFFF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>ATGM SIGHT</text>
+<rect x='1305.3384615384616' y='1028' width='70.66153846153847' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='1' opacity='0.6'/>
+<text x='1312.3384615384616' y='1045' fill='#E0E0E8' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR</text>
+<rect x='1360.0' y='1034' width='11' height='13' fill='none' rx='2' stroke='#C8C8D0' stroke-width='0.9' opacity='1'/>
+<text x='1365.5' y='1044' fill='#C8C8D0' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>O</text>
+<rect x='1246.2307692307693' y='1028' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1253.2307692307693' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>VIEW</text>
+<rect x='1286.3384615384616' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1291.8384615384616' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>V</text>
+<rect x='1187.123076923077' y='1028' width='56.107692307692304' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1194.123076923077' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>FIRE</text>
+<rect x='1227.2307692307693' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1232.7307692307693' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>F</text>
+<rect x='1135.2923076923078' y='1028' width='48.83076923076923' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1142.2923076923078' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ARM</text>
+<rect x='1168.123076923077' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1173.623076923077' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>A</text>
+<rect x='1068.9076923076923' y='1028' width='63.38461538461539' height='24' fill='#000' rx='3' stroke='#8A8A96' stroke-width='0.8' stroke-dasharray='3 2' opacity='0.45'/>
+<text x='1075.9076923076923' y='1045' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>POWER</text>
+<rect x='1116.2923076923078' y='1034' width='11' height='13' fill='none' rx='2' stroke='#6A6A74' stroke-width='0.9' opacity='1'/>
+<text x='1121.7923076923078' y='1044' fill='#6A6A74' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>P</text>
+<text x='750' y='1094' fill='#5BD06A' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>SPECIFIES</text>
+<text x='816' y='1094' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR the fifth chip, after VIEW, pressable and not lit: the optic is in DAY · the VIEW label with NO</text>
+<text x='816' y='1107.5' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>mode word · the day view</text>
+<text x='750' y='1123.0' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>CONTEXT</text>
+<text x='816' y='1123.0' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>POWER · ARM · FIRE · VIEW and every readout of panels 7–11 · the scene</text>
+<text x='750' y='1140.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SENSOR steps DAY → NV → THERMAL (`Sensors = Day, NightVision, Thermal` on 644). DAY is every device's first mode: a</text>
+<text x='750' y='1153.5' fill='#8A8A96' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>device nobody switches records nothing new.</text>
+</svg>

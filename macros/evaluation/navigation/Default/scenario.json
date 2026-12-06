@@ -1,0 +1,174 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: the checkpoint-navigation evaluation of the training navigation steps (CE-4725 part 2, T-108): a WeightedMean root 'Course' of the trainee over 'Checkpoints' (three required ReachArea circles, radius 6 m, laid out in the trainee's frame (the macro goes in at his position and heading; +y is ahead, +x to the right): 25 m ahead, then 30 m to the left, then back level with the start) and 'Course time' (TimeTo the checkpoints' completion, target 420 s; shown, not scored — the verdict is the checkpoints). A trigger ends the exercise once 'Course time' has scored (it has seen the checkpoints complete — ending in the same tick would close it unscored). Judge: Go iff all three checkpoints are reached before the exercise ends; the indicators are cp-reached (the share of checkpoints reached) and course-time (the time the last one was reached). The forbidden-area indicator of N-3 / N-4 waits for an objective kind that says 'never enter' (Q-41, a finding).",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 0
+  },
+  "Params": [
+   {
+    "Name": "subject",
+    "TypeId": "EntityLink"
+   },
+   {
+    "Name": "parent",
+    "TypeId": "EntityLink"
+   }
+  ],
+  "Training": {
+   "schemaVersion": 1,
+   "root": "@Course",
+   "indicators": [
+    {
+     "id": "cp-reached",
+     "objective": "@Checkpoints",
+     "skill": "navigation.route",
+     "icon": "location-dot",
+     "unit": "ratio",
+     "good": 1,
+     "bad": 0,
+     "hud": true
+    },
+    {
+     "id": "course-time",
+     "objective": "@CourseTime",
+     "skill": "navigation.pace",
+     "icon": "stopwatch",
+     "unit": "s",
+     "good": 420,
+     "bad": 900,
+     "hud": true
+    }
+   ]
+  }
+ },
+ "entities": {
+  "f2000000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Course",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Course"
+   },
+   "Behavior": {
+    "Name": "WeightedMean",
+    "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+    "Origin": "Superior"
+   }
+  },
+  "f2000000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Checkpoints",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Checkpoints"
+   },
+   "Behavior": {
+    "Name": "WeightedMean",
+    "Params": "{\"common\": {\"title\": \"Checkpoints\", \"subject\": \"^subject\", \"parent\": \"f2000000-0000-4000-8000-000000000001\", \"required\": true}}",
+    "Origin": "Superior"
+   }
+  },
+  "f2000000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Checkpoint 1",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Checkpoint1"
+   },
+   "Behavior": {
+    "Name": "ReachArea",
+    "Params": "{\"common\": {\"title\": \"Checkpoint 1\", \"subject\": \"^subject\", \"parent\": \"f2000000-0000-4000-8000-000000000002\", \"required\": true}, \"area\": {\"circle\": {\"center\": [0, 25, 0], \"radius\": 6}}}",
+    "Origin": "Superior"
+   }
+  },
+  "f2000000-0000-4000-8000-000000000004": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Checkpoint 2",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Checkpoint2"
+   },
+   "Behavior": {
+    "Name": "ReachArea",
+    "Params": "{\"common\": {\"title\": \"Checkpoint 2\", \"subject\": \"^subject\", \"parent\": \"f2000000-0000-4000-8000-000000000002\", \"required\": true}, \"area\": {\"circle\": {\"center\": [-30, 25, 0], \"radius\": 6}}}",
+    "Origin": "Superior"
+   }
+  },
+  "f2000000-0000-4000-8000-000000000005": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Checkpoint 3",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Checkpoint3"
+   },
+   "Behavior": {
+    "Name": "ReachArea",
+    "Params": "{\"common\": {\"title\": \"Checkpoint 3\", \"subject\": \"^subject\", \"parent\": \"f2000000-0000-4000-8000-000000000002\", \"required\": true}, \"area\": {\"circle\": {\"center\": [-30, 0, 0], \"radius\": 6}}}",
+    "Origin": "Superior"
+   }
+  },
+  "f2000000-0000-4000-8000-000000000006": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Course time",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "CourseTime"
+   },
+   "Behavior": {
+    "Name": "TimeTo",
+    "Params": "{\"common\": {\"title\": \"Course time\", \"subject\": \"^subject\", \"parent\": \"f2000000-0000-4000-8000-000000000001\", \"scored\": false}, \"objective\": \"f2000000-0000-4000-8000-000000000002\", \"target\": 420}",
+    "Origin": "Superior"
+   }
+  },
+  "f2000000-0000-4000-8000-000000000007": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "All checkpoints reached",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": "{\"common\": {\"title\": \"All checkpoints reached\", \"subject\": \"^subject\"}, \"when\": {\"$type\": \"OnEntity\", \"ref\": \"f2000000-0000-4000-8000-000000000006\", \"predicate\": {\"$type\": \"PropertyMatch\", \"componentType\": \"ObjectiveStatus\", \"propertyPath\": \"Score\", \"operator\": \"Equals\", \"predicate\": {\"$type\": \"Numeric\", \"minValue\": 0.01, \"maxValue\": 1}}}, \"do\": [{\"act\": \"EndExercise\", \"args\": {\"reason\": \"all checkpoints reached\"}}]}",
+    "Origin": "Superior"
+   }
+  }
+ }
+}

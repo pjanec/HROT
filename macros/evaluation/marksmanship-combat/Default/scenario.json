@@ -1,0 +1,190 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of M-11 Combat check (G-4b, CE-4810 part b): hits per enemy (scored, target 1), no-shoot hits and MUZZLE SAFETY (each scored AND required: target 0, a civilian hit or a friend swept is NO-GO); shown: the heart rate (highest value) and the time to first hit. Judge: GO iff nothing required failed and the scored mean reaches 0.5.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "hitsPerEnemy",
+          "objective": "@HitsPerEnemy",
+          "skill": "marksmanship.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "noShootHits",
+          "objective": "@NoShootHits",
+          "skill": "marksmanship.accuracy",
+          "icon": "ban",
+          "unit": "hits",
+          "good": 0,
+          "bad": 1,
+          "hud": true
+        },
+        {
+          "id": "muzzleSafety",
+          "objective": "@MuzzleSafety",
+          "skill": "marksmanship.safety",
+          "icon": "ban",
+          "unit": "s",
+          "good": 0,
+          "bad": 1,
+          "hud": true
+        },
+        {
+          "id": "heartRate",
+          "objective": "@HeartRate",
+          "skill": "marksmanship.composure",
+          "icon": "stopwatch",
+          "unit": "bpm",
+          "good": 90,
+          "bad": 160,
+          "hud": true
+        },
+        {
+          "id": "timeToFirstHit",
+          "objective": "@TimeToFirstHit",
+          "skill": "marksmanship.speed",
+          "icon": "stopwatch",
+          "unit": "s",
+          "good": 3,
+          "bad": 12,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "f4ae0000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}, \"passScore\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits per enemy",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HitsPerEnemy"
+      },
+      "Behavior": {
+        "Name": "HitsPerEnemy",
+        "Params": "{\"common\": {\"title\": \"Hits per enemy\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": true}, \"target\": 1}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "No-shoot hits",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "NoShootHits"
+      },
+      "Behavior": {
+        "Name": "NoShootHits",
+        "Params": "{\"common\": {\"title\": \"No-shoot hits\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": true, \"required\": true}, \"target\": 0}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Muzzle safety",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "MuzzleSafety"
+      },
+      "Behavior": {
+        "Name": "MuzzleSafety",
+        "Params": "{\"common\": {\"title\": \"Muzzle safety\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": true, \"required\": true}, \"target\": 0}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Heart rate (max)",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HeartRate"
+      },
+      "Behavior": {
+        "Name": "HeartRate",
+        "Params": "{\"common\": {\"title\": \"Heart rate (max)\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 120, \"aspect\": \"max\"}",
+        "Origin": "Superior"
+      }
+    },
+    "f4ae0000-0000-4000-8000-000000000006": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Time to first hit",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TimeToFirstHit"
+      },
+      "Behavior": {
+        "Name": "TimeToFirstHit",
+        "Params": "{\"common\": {\"title\": \"Time to first hit\", \"subject\": \"^subject\", \"parent\": \"f4ae0000-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 3}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

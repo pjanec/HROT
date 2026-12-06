@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -49,8 +50,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             public int Unmatched;
             /// <summary>⭐ S4 ① — the means already inserted: role keys and standard titles (FNV-1a hashes, ≤ <see cref="MeansCap"/> of each; a full set inserts no more and says so).</summary>
             public Ids16 RoleMeans, StandardMeans; public int RoleMeanCount, StandardMeanCount;
-            /// <summary>⭐ S7 P-5 — <c>members</c> (0 roster · 1 side) and <c>aggregate</c> (0 mean · 1 points).</summary>
+            /// <summary>⭐ S7 P-5 — <c>members</c> (0 roster · 1 side · ⭐ CE-4743 2 trainees) and <c>aggregate</c> (0 mean · 1 points).</summary>
             public byte Members, Aggregate;
+            /// <summary>⭐ CE-4743 MT-3 — <c>at: "self"</c>: the macro goes in at the member's position AND heading. ⭐ CE-2519 (drone training §9.2c DC-8) — 2 = <c>at: "site"</c>:
+            /// at the COURSE's own anchor and heading (the instance this evaluation belongs to, where <c>StartEpisode</c> placed it) — every attempt flies the same geometry.</summary>
+            public byte AtSelf;
+            /// <summary>⭐ CE-4745 (§45) — <c>onDeath</c> (trainee modes): 0 fail (a dead man's instance closes "died"; his next man is not served in this course) · 1 continue (his life stays open; his next man gets a new life).</summary>
+            public byte OnDeath;
+            /// <summary>⭐ CE-4745 (§45) — trainee modes: the CHECK-IN each <see cref="Served"/> slot belongs to (FNV-1a of its bytes; the man's net id when it is empty), and one bit per slot: that slot's man was seen dead. A respawned man is a NEW man of the SAME check-in.</summary>
+            public Ids16 Keys; public ushort DeadSeen;
         }
 
         /// <summary>The cap of role means, and of standard means, one evaluation keeps.</summary>
@@ -69,10 +77,12 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             bb.Block = new Block
             {
                 Common = ObjectiveCommonBlock.From(in authored.Common), Library = new FixedString64(Folder(authored.Library)),
-                Members = (byte)(Is(authored.Members, "side") ? 1 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
+                Members = (byte)(Is(authored.Members, "side") ? 1 : Is(authored.Members, "trainees") ? 2 : Is(authored.Members, "site") ? 3 : 0), Aggregate = (byte)(Is(authored.Aggregate, "points") ? 1 : 0),
+                AtSelf = (byte)(Is(authored.At, "self") ? 1 : Is(authored.At, "site") ? 2 : 0), OnDeath = (byte)(Is(authored.OnDeath, "continue") ? 1 : 0),
             };
             string overrides = authored.Overrides is { Count: > 0 } ? JsonSerializer.Serialize(authored.Overrides, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed) : "{}";
-            if (world != null && world.IsAlive(self)) world.SetManagedComponent(self, new ActionArgs(new[] { overrides }));
+            string args = authored.Args is { Count: > 0 } ? authored.Args.ToJsonString() : "{}";
+            if (world != null && world.IsAlive(self)) world.SetManagedComponent(self, new ActionArgs(new[] { overrides, args }));   // item 0 overrides, item 1 the authored macro args (CE-4743)
         }
 
         [BehaviorValidator(BehaviorNames.MemberEvaluation)]
@@ -90,7 +100,17 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             string lib = Folder(a.Library);
             if (lib.Length == 0) problems.Add("'library' is required (a folder under macros/, e.g. macros/evaluation/infantry).");
             else if (lib.Length > 63) problems.Add($"'library' is {lib.Length} characters; at most 63.");
-            if (!string.IsNullOrWhiteSpace(a.Members) && !Is(a.Members, "roster") && !Is(a.Members, "side")) problems.Add($"members '{a.Members}': must be 'roster' or 'side'.");
+            if (!string.IsNullOrWhiteSpace(a.Members) && !Is(a.Members, "roster") && !Is(a.Members, "side") && !Is(a.Members, "trainees") && !Is(a.Members, "site")) problems.Add($"members '{a.Members}': must be 'roster', 'side', 'trainees' or 'site'.");
+            if (!string.IsNullOrWhiteSpace(a.OnDeath))
+            {
+                if (!Is(a.OnDeath, "fail") && !Is(a.OnDeath, "continue")) problems.Add($"onDeath '{a.OnDeath}': must be 'fail' or 'continue'.");
+                else if (!Is(a.Members, "trainees") && !Is(a.Members, "site")) problems.Add($"onDeath: only with members 'trainees' or 'site' (a roster / side keeps its casualties' instances, SR-72).");
+            }
+            if (!string.IsNullOrWhiteSpace(a.At) && !Is(a.At, "self") && !Is(a.At, "site")) problems.Add($"at '{a.At}': must be 'self' or 'site' (or absent).");
+            if (a.Args != null)
+                foreach (var kv in a.Args)
+                    if (string.Equals(kv.Key, "subject", StringComparison.OrdinalIgnoreCase) || string.Equals(kv.Key, "parent", StringComparison.OrdinalIgnoreCase))
+                        problems.Add($"args '{kv.Key}': is reserved — the member is the macro's subject and this evaluation its parent.");
             if (!string.IsNullOrWhiteSpace(a.Aggregate) && !Is(a.Aggregate, "mean") && !Is(a.Aggregate, "points")) problems.Add($"aggregate '{a.Aggregate}': must be 'mean' or 'points'.");
             if (a.Overrides != null)
                 foreach (var (k, v) in a.Overrides)
@@ -112,7 +132,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             var f = ObjectiveHost.Enter(world, self, Kind, ObjectiveRole.Objective, in b.Common, ref b.Run, ObjectiveHost.CloseMode.Composite);
             if (!f.Ready) return NodeStatus.Running;   // ⭐ CE-4568 — its components land at the merge; it begins next tick
-            if (f.Reset) { b.Served = default; b.ServedCount = 0; b.Unmatched = 0; b.RoleMeans = default; b.StandardMeans = default; b.RoleMeanCount = 0; b.StandardMeanCount = 0; }   // SR-114: a reset clears the working state
+            if (f.Reset) { b.Served = default; b.ServedCount = 0; b.Unmatched = 0; b.RoleMeans = default; b.StandardMeans = default; b.RoleMeanCount = 0; b.StandardMeanCount = 0; b.Keys = default; b.DeadSeen = 0; }   // SR-114: a reset clears the working state
             ref var s = ref world.GetComponentRW<ObjectiveStatus>(self);
             if (ObjectiveChildren.Evaluates(in s))
             {
@@ -120,7 +140,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 string meansNote = b.Aggregate == 0 ? ServeMeans(ref b, self, world) : "";   // ⭐ S7 P-5: a game score (aggregate points) has no role / standard MEANS — those are the training debrief's (S4 ①)
                 if (note.Length == 0) note = meansNote;
                 if (note.Length == 0 && b.Unmatched > 0) note = $"{b.Unmatched} member(s) without a macro";
-                if (b.Aggregate == 0) WeightedMeanBehavior.Aggregate(world, self, ref s, s.Pass, f.Now, Kind, note);
+                if (b.Aggregate == 0) WeightedMeanBehavior.Aggregate(world, self, ref s, s.Pass, f.Now, Kind, note, holdOpen: b.Members >= 2 && ExerciseResult.PhaseOf(world, self) == ExercisePhase.Running);   // ⭐ CE-4745: a site course keeps serving (a death's next man, a re-check-in, a late joiner) until it is stopped; ⭐ CE-4795: the trainees mode (the scenario path) too — a trainee may check in after the first one finished
                 else AggregatePoints(world, self, ref s, f.Now, note);
             }
             ObjectiveHost.CloseComposite(world, self, ref s, f.Now);
@@ -137,7 +157,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             s.Target = 0f; s.Score = 0f;
             var t = ObjectiveChildren.Of(world, self);
             s.ProgressCur = t.Closed; s.ProgressNeed = t.Count;
-            bool done = ExerciseResult.PhaseOf(world) != ExercisePhase.Running && t.Closed >= t.Count;
+            bool done = ExerciseResult.PhaseOf(world, self) != ExercisePhase.Running && t.Closed >= t.Count;
             string reason = $"{s.Value:0.##} points from {n} member(s)";
             ObjectiveHost.Settle(ref s, Kind, done ? ObjectiveState.Achieved : ObjectiveState.Active, note.Length == 0 ? reason : reason + "; " + note, now);
         }
@@ -153,14 +173,28 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// </summary>
         private static string Serve(ref Block b, Entity self, EntityRepository world)
         {
+            bool site = b.Members == 3;       // ⭐ CE-4776 (§43 OS-2) — the trainees AT THE SITE this episode runs at: self's own EpisodeTag.SiteNetworkId; no subject
+            bool trainees = b.Members == 2 || site;   // ⭐ CE-4743 MT-1 — every man carrying TraineeOf (mode 2: all of them); no subject
             var subject = b.Common.Subject.Resolve(world);
-            if (subject.IsNull || !world.IsAlive(subject)) return "";
-            bool bySide = b.Members != 0;
+            if (!trainees && (subject.IsNull || !world.IsAlive(subject))) return "";
+            bool bySide = b.Members != 0;   // side and trainees: a list of men gathered by a census, not a roster
             if (!bySide && !world.HasComponent<UnitRoster>(subject)) return "";
             UnitRoster roster = default;
             s_side.Clear(); s_current.Clear();
             int count;
-            if (bySide)
+            if (trainees)
+            {
+                if (site)
+                {
+                    // self is the evaluation entity, a child of the course: it carries the course's tag (the expander copies the whole struct, CE-4740). No tag, or site 0 ⇒ NO members (never all of them).
+                    int siteId = world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(self) ? world.GetComponentRO<EpisodeTag>(self).SiteNetworkId : 0;
+                    ObjectiveCensus.TraineesAtSite(world, siteId, s_side);
+                }
+                else ObjectiveCensus.Trainees(world, s_side);
+                count = s_side.Count;
+                foreach (var m in s_side) s_current.Add(EntityRef.Of(world, m).NetworkId);
+            }
+            else if (bySide)
             {
                 var side = ObjectiveCensus.SideOf(world, subject);
                 if (side == ForceId.Neutral) return "";
@@ -177,31 +211,64 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             string library = b.Library.ToString();
             IMacroLibrary? macros = world.HasSingletonManaged<IMacroLibrary>() ? world.GetSingletonManaged<IMacroLibrary>() : null;
             Dictionary<string, string>? overrides = null;
+            JsonObject? authoredArgs = null;
             string? refused = null;
             for (int i = 0; i < count; i++)
             {
                 var member = bySide ? s_side[i] : roster.SubordinateEntities[i];
                 if (member.IsNull || !world.IsAlive(member)) continue;
                 int nid = EntityRef.Of(world, member).NetworkId;
-                if (nid == 0 || IsServed(in b, nid)) continue;
-                if (!MakeRoom(ref b)) { refused = "more than 16 members to remember at once"; break; }   // never serve a man we could not remember (he would be served every tick)
+                if (nid == 0) continue;
+                // ⭐ CE-4745 (§45) — trainee modes are keyed by the CHECK-IN, not the man: a respawned man is a new man of a served check-in
+                long key = 0; int slot = -1;
+                if (trainees)
+                {
+                    key = KeyOf(world, member, nid);
+                    slot = SlotOf(in b, key);
+                    bool alive = Fdp.Toolkit.Behavior.Possession.PossessionSystem.Alive(world, member);
+                    if (slot >= 0 && b.Served[slot] == nid)
+                    {
+                        if (!alive && (b.DeadSeen & (1 << slot)) == 0)
+                        {
+                            b.DeadSeen |= (ushort)(1 << slot);
+                            if (b.OnDeath == 0) CloseLife(world, self, nid, TraineeEvaluation.Died);   // fail: his life ends now; continue: it stays open
+                        }
+                        continue;
+                    }
+                    if (!alive) continue;                                  // a corpse is never a new member (and a corpse of a served check-in is not a new life)
+                    if (slot >= 0)
+                    {
+                        if (b.OnDeath == 0) continue;                      // fail: his next man is not served in this course
+                        CloseLife(world, self, (int)b.Served[slot], TraineeEvaluation.Respawned);   // continue: the old life ends, the new man gets his own
+                    }
+                }
+                else if (IsServed(in b, nid)) continue;
+                if (slot < 0 && !MakeRoom(ref b)) { refused = "more than 16 members to remember at once"; break; }   // never serve a man we could not remember (he would be served every tick)
                 if (macros is null) { refused = "this node has no macro library"; break; }
                 overrides ??= ReadOverrides(world, self);
                 var role = world.HasComponent<UnitSubordinate>(member) && world.GetComponentRO<UnitSubordinate>(member).Designation != TacticalDesignation.Undefined
                     ? world.GetComponentRO<UnitSubordinate>(member).Designation : bySide ? TacticalDesignation.Undefined : (TacticalDesignation)roster.TacticalDesignations[i];
                 string? macro = Pick(world, macros, library, overrides, member, role);
-                if (macro is null) { Mark(ref b, nid); b.Unmatched++; continue; }   // asked once: a missing macro is a Reason, not an error
+                if (macro is null) { Remember(ref b, nid, key, slot); b.Unmatched++; continue; }   // asked once: a missing macro is a Reason, not an error
                 if (!world.IsComponentTypeRegistered<EntityGuid>() || !world.HasComponent<EntityGuid>(member) || !world.HasComponent<EntityGuid>(self))
-                { Mark(ref b, nid); b.Unmatched++; continue; }   // SR-45: a macro takes its subject / parent by their stable ids
-                var args = new JsonObject
-                {
-                    ["subject"] = world.GetComponentRO<EntityGuid>(member).Value.ToString("D"),
-                    ["parent"] = world.GetComponentRO<EntityGuid>(self).Value.ToString("D"),
-                };
+                { Remember(ref b, nid, key, slot); b.Unmatched++; continue; }   // SR-45: a macro takes its subject / parent by their stable ids
+                authoredArgs ??= ReadArgs(world, self);
+                var args = (JsonObject)authoredArgs.DeepClone();   // ⭐ CE-4743 MT-2 — the authored args, then the member's and the evaluation's (reserved keys were refused at parse)
+                args["subject"] = world.GetComponentRO<EntityGuid>(member).Value.ToString("D");
+                args["parent"] = world.GetComponentRO<EntityGuid>(self).Value.ToString("D");
                 var at = world.HasComponent<SimTransform>(member) ? world.GetComponentRO<SimTransform>(member).Position : default;
-                string? why = MacroInsertion.Request(world, self, macro, at, default, args.ToJsonString(), out _, salt: nid.ToString());
+                Bearing heading = default;   // ⭐ CE-4743 MT-3 — at: self faces the macro the way the member faces; absent = heading 0, as before
+                if (b.AtSelf == 1 && world.HasComponent<SimTransform>(member)) heading = new Bearing(SimTransformHeading(world.GetComponentRO<SimTransform>(member).Rotation));
+                if (b.AtSelf == 2)   // ⭐ CE-2519 — at: site: the course instance's own anchor (no instance = refused, never a silent fallback to the man)
+                {
+                    var course = CourseOf(world, self);
+                    if (course.IsNull || !world.HasComponent<SimTransform>(course)) { refused = "at 'site': this evaluation is not inside a placed course"; break; }
+                    ref readonly var ct = ref world.GetComponentRO<SimTransform>(course);
+                    at = ct.Position; heading = new Bearing(SimTransformHeading(ct.Rotation));
+                }
+                string? why = MacroInsertion.Request(world, self, macro, at, heading, args.ToJsonString(), out _, salt: nid.ToString());
                 if (why != null) { refused = why; break; }   // asked again next tick
-                Mark(ref b, nid);
+                Remember(ref b, nid, key, slot);
             }
             s_side.Clear(); s_current.Clear();
             return refused ?? "";
@@ -279,6 +346,42 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             return ClassOf(world, member) ?? "";
         }
 
+        /// <summary>⭐ CE-4745 — the key of a trainee's CHECK-IN: FNV-1a over its bytes (no string); the man's net id when the check-in is empty.</summary>
+        private static long KeyOf(EntityRepository world, Entity member, int nid)
+        {
+            if (!world.IsComponentTypeRegistered<Hrot.Common.TraineeOf>() || !world.HasComponent<Hrot.Common.TraineeOf>(member)) return nid;
+            ref readonly var ci = ref world.GetComponentRO<Hrot.Common.TraineeOf>(member).CheckIn;
+            ReadOnlySpan<byte> bytes = MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<FixedString32, byte>(ref Unsafe.AsRef(in ci)), FixedString32.MaxLength);
+            ulong h = 14695981039346656037UL; int n = 0;
+            for (; n < bytes.Length && bytes[n] != 0; n++) { h ^= bytes[n]; h *= 1099511628211UL; }
+            return n == 0 ? nid : (long)h;
+        }
+
+        private static int SlotOf(in Block b, long key)
+        {
+            for (int i = 0; i < b.ServedCount; i++) if (b.Keys[i] == key) return i;
+            return -1;
+        }
+
+        /// <summary>⭐ CE-2519 — the macro instance this evaluation belongs to (its own <c>MacroOrigin</c>), or null.</summary>
+        private static Entity CourseOf(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.MacroOrigin>() || !world.HasComponent<Fdp.Toolkit.Scenario.MacroOrigin>(self)) return Entity.Null;
+            var instance = world.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(self).Instance.Resolve(world);
+            return !instance.IsNull && world.IsAlive(instance) ? instance : Entity.Null;
+        }
+
+        /// <summary>⭐ CE-4745 — ends one life: his instance is closed (a serial follow-up: it is another entity's component). <c>CloseFor</c> leaves an instance already closing as it is.</summary>
+        private static void CloseLife(EntityRepository world, Entity self, int manNet, string reason)
+            => RuleAfterPhase.Run(world, self, w => TraineeEvaluation.CloseFor(w, new EntityRef(manNet).Resolve(w), reason));
+
+        /// <summary>Remembers a served man: in his check-in's slot (a new life), else in a new one.</summary>
+        private static void Remember(ref Block b, int nid, long key, int slot)
+        {
+            if (slot >= 0) { b.Served[slot] = nid; b.DeadSeen &= (ushort)~(1 << slot); return; }
+            b.Served[b.ServedCount] = nid; b.Keys[b.ServedCount] = key; b.DeadSeen &= (ushort)~(1 << b.ServedCount); b.ServedCount++;   // MakeRoom ran before this member was handled
+        }
+
         private static bool IsServed(in Block b, int nid)
         {
             for (int i = 0; i < b.ServedCount; i++) if (b.Served[i] == nid) return true;
@@ -289,16 +392,33 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         private static bool MakeRoom(ref Block b)
         {
             if (b.ServedCount < Ids16Length) return true;
-            int kept = 0;
+            int kept = 0; ushort dead = 0;
             for (int i = 0; i < b.ServedCount; i++)
-                if (s_current.Contains(b.Served[i])) b.Served[kept++] = b.Served[i];
-            b.ServedCount = kept;
+                if (s_current.Contains(b.Served[i]))
+                {
+                    if ((b.DeadSeen & (1 << i)) != 0) dead |= (ushort)(1 << kept);
+                    b.Keys[kept] = b.Keys[i]; b.Served[kept++] = b.Served[i];
+                }
+            b.ServedCount = kept; b.DeadSeen = dead;
             return b.ServedCount < Ids16Length;
         }
 
-        private static void Mark(ref Block b, int nid) => b.Served[b.ServedCount++] = nid;   // MakeRoom ran before this member was handled
-
         private const int Ids16Length = 16;
+
+        private static float SimTransformHeading(System.Numerics.Quaternion rotation) => Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(rotation);
+
+        /// <summary>⭐ CE-4743 MT-2 — the authored macro args (<see cref="ActionArgs"/> item 1); an empty object when none.</summary>
+        private static JsonObject ReadArgs(EntityRepository world, Entity self)
+        {
+            if (!world.HasManagedComponent<ActionArgs>(self)) return new JsonObject();
+            var items = ((ISimulationView)world).GetManagedComponentRO<ActionArgs>(self).Items;
+            if (items.Count <= ArgsItem || string.IsNullOrWhiteSpace(items[ArgsItem])) return new JsonObject();
+            try { return JsonNode.Parse(items[ArgsItem]) as JsonObject ?? new JsonObject(); }
+            catch (JsonException) { return new JsonObject(); }
+        }
+
+        /// <summary>⭐ CE-4743 — the authored macro args live in <see cref="ActionArgs"/> item 1.</summary>
+        public const int ArgsItem = 1;
 
         private static Dictionary<string, string> ReadOverrides(EntityRepository world, Entity self)
         {

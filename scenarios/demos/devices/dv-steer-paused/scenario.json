@@ -1,0 +1,172 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-83, 3.13b). Mid-turn on a stick-steered Malyutka flight (Steer0 = +0.5 toward the tank at (400, -79)), the run PAUSES for 60 frames and the trainee swings the stick hard the other way (X = -1.0, Y = +0.8) and swings his look sideways, before returning the stick prior to resume. Judge: (1) inside the pause the HUD observes the swung stick ('turn  X -1.00 - Y +0.80'), while FireControl.Steer0 stays frozen at +0.5 and GuideDir stays frozen on +x (D-83); (2) nothing hits or moves in the pause; (3) on resume there is no step toward the swung decoy and the missile continues its pre-pause turn into the tank. Fail: FireControl changes in pause, or the missile misses. Check: scripts/scenario-regression.sh dv-steer-paused"
+  },
+  "entities": {
+    "d5e10020-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 621
+      },
+      "EntityInfo": {
+        "Name": "Malyutka",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "RemoteOperated",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10020-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          400,
+          -79,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e10020-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          220,
+          80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Swung decoy",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e10084-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -10,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10084-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e10084-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -10,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 646
+      },
+      "EntityInfo": {
+        "Name": "9S415 control box",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10084-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "ControlledEntities": {
+        "Entity0": "d5e10020-0000-4000-8000-000000000001"
+      }
+    }
+  }
+}

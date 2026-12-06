@@ -359,6 +359,8 @@ namespace Hrot.Map.Definitions.Behavior
         // ⭐ rules S1 (DESIGN_Scenario_Rules §10.2) — the objective kinds and aggregators (the brain of an Objective entity, TKB 8860)
         /// <summary>at least MinMen of the subject's men inside an area.</summary>
         public const string ReachArea = "ReachArea";
+        /// <summary>⭐ CE-4763 — a constraint: no man of the subject ever inside an area (Failed at once, judged at the end).</summary>
+        public const string AvoidArea = "AvoidArea";
         /// <summary>hold an area against enemy for a time (or capture it).</summary>
         public const string HoldArea = "HoldArea";
         /// <summary>no enemy inside for a time. ⚠ Named <c>ClearAreaObjective</c>: <c>ClearArea</c> is the building-clearing task.</summary>
@@ -388,6 +390,42 @@ namespace Hrot.Map.Definitions.Behavior
         public const string Count = "Count";
         /// <summary>⭐ <c>CE-4649</c> (bows BW-11, R-3103) — a MEASURE: the rings the subject's arrows scored on archery targets (<c>ArcheryScoring</c>).</summary>
         public const string ArcheryScore = "ArcheryScore";
+        /// <summary>⭐ CH-1 (CE-4800; Marksmanship §18) — MEASURES over the shot records (<c>AimedShot</c>): the points, the group's extreme spread, the mean point of impact on one axis, the mean pop-up reaction time.</summary>
+        public const string TargetScore = "TargetScore";
+        public const string Dispersion = "Dispersion";
+        public const string MissBias = "MissBias";
+        public const string ReactionTime = "ReactionTime";
+        /// <summary>⭐ CH-3a (CE-4804) — a MEASURE: how many rounds the subject's men fired at a scoring face (their shot records, hit or miss).</summary>
+        public const string RoundsFired = "RoundsFired";
+        /// <summary>⭐ CE-2510 (drone §13, MF-4) — the share of a trainee's malfunctions he reacted to within the standard (his drone's <c>MalfunctionReactions</c>).</summary>
+        public const string MalfunctionReaction = "MalfunctionReaction";
+        /// <summary>⭐ CE-2512 (drone DR-8) — the NATURAL link losses of the trainee's drone in flight (an injected <c>drone.link-loss</c> never counts).</summary>
+        public const string LinkLosses = "LinkLosses";
+        /// <summary>⭐ CE-2512 (drone DR-8) — how far from the landing pad the trainee's drone last touched down (m).</summary>
+        public const string LandingAccuracy = "LandingAccuracy";
+        /// <summary>⭐ CE-2519 (drone §9.2c DC-7) — how far the trainee's drone flew from its route (a <c>RoutePlan</c> entity), on average (m).</summary>
+        public const string RouteAdherence = "RouteAdherence";
+        /// <summary>⭐ CH-2 (CE-4803) — a MEASURE: how many of the subject's men's rounds STRUCK a scoring face (the shot records that are on the face), the records-based count (not the event-based <c>HitRatio</c>).</summary>
+        public const string Hits = "Hits";
+        /// <summary>⭐ P-6 (CE-4813, marksmanship §21) — a MEASURE: the mean steadiness (mil, the rifle device's aim spread over the last second at each shot) of the subject's men's CLOSED shot records, optionally on one face and in one stance. LOWER is better.</summary>
+        public const string Steadiness = "Steadiness";
+        /// <summary>⭐ E-2 (CE-4809, marksmanship §23 EE-3) — the ENGAGEMENT indicators: MEASURES over the shot records at FIGURES (<c>AimedShot</c> with a man as <c>Target</c>), the lane's figures (<c>Engagement.Figures</c>) and when each was first seen (<c>FigureExposure</c>).
+        /// <c>HitsPerEnemy</c> (mean), <c>FirstRoundHitRatio</c>, <c>TimeToFirstHit</c> (mean over the enemies hit), <c>RoundsPerDown</c> (mean over the enemies that fell), <c>TorsoHeadShare</c>, <c>NoShootHits</c> (a count; required, target 0), <c>ExposureTime</c> (mean).</summary>
+        public const string HitsPerEnemy = "HitsPerEnemy";
+        public const string FirstRoundHitRatio = "FirstRoundHitRatio";
+        public const string TimeToFirstHit = "TimeToFirstHit";
+        public const string RoundsPerDown = "RoundsPerDown";
+        public const string TorsoHeadShare = "TorsoHeadShare";
+        public const string NoShootHits = "NoShootHits";
+        public const string ExposureTime = "ExposureTime";
+        /// <summary>⭐ FC-S1 (CE-4824, fire-control training FC-8 / FC-7 / FC-10) — two more ENGAGEMENT-family MEASURES read by the same one evidence pass: <c>TrackingError</c> (the mean angle, mrad, between a fire-control device's laid direction and the figure it tracked while its trigger was held — the rows' <c>Track</c> rings) and
+        /// <c>BurstDiscipline</c> (the mean rounds per burst: consecutive rounds of one weapon at one figure less than <c>FireControlEvidence.BurstGapSeconds</c> apart). Both: lower is better.</summary>
+        public const string TrackingError = "TrackingError";
+        public const string BurstDiscipline = "BurstDiscipline";
+        /// <summary>⭐ FC-6 / FC-S1 (CE-4824) — <c>ExposureUsed</c>: how much of each CLOSED exposure window of an enemy the trainee used before hitting it (the time from the window's start to the first hit in it ÷ the window's length; a window with no hit counts 1), averaged. Lower is better.</summary>
+        public const string ExposureUsed = "ExposureUsed";
+        /// <summary>⭐ FC-9 / FC-S1 — <c>ProcedureOrder</c>: the fire-control device's procedure steps (POWER, ARM, FIRE) the trainee took in the authored order ÷ the steps he took, read from the console's recorded press counters against the sim clock. Higher is better.</summary>
+        public const string ProcedureOrder = "ProcedureOrder";
         public const string ReportLatency = "ReportLatency";
         public const string TimeTo = "TimeTo";
         public const string Sample = "Sample";
@@ -400,5 +438,34 @@ namespace Hrot.Map.Definitions.Behavior
         // ⭐ rules S2-c (DESIGN_Scenario_Rules §10.11) — the trigger: the one behaviour of a Trigger entity (TKB 8861)
         /// <summary>when a condition rises: hold, wait, run a list of actions, cool down (§10.11).</summary>
         public const string Trigger = "Trigger";
+
+        // ⭐ Simulated devices S1c (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 D-57) — a DEVICE's logic: the one behaviour its type
+        //   names (DeviceInfo.Behavior), started and kept running by the device tick; offered to nothing else (Requires = DeviceInfo).
+        /// <summary>The laser rangefinder: RANGE measures (laser on until the spot answers), MODE / MENU step its modes (§3.8).</summary>
+        public const string DeviceRangefinder = "DeviceRangefinder";
+        /// <summary>⭐ S1d-3 — the binoculars: ZOOM IN / OUT step its magnification (5× / 7× / 10×); its view's field follows the step (§3.10).</summary>
+        public const string DeviceBinoculars = "DeviceBinoculars";
+        /// <summary>⭐ SD-S2c (§3.13c D-110) — the drone GROUND STATION's logic (TKB 642).</summary>
+        public const string DeviceDroneStation = "DeviceDroneStation";
+        /// <summary>⭐ SD-S5c (§3.13d D-113) — the LASER TARGET DESIGNATOR's logic (TKB 643): OFF · STANDBY · LASING · COOLING, the PRF code, one RANGE pulse.</summary>
+        public const string DeviceDesignator = "DeviceDesignator";
+        /// <summary>⭐ SD-S2c (§3.13c D-104 / D-107) — a drone flown THROUGH a ground station: its own brain reads the station's command (never possessed).</summary>
+        public const string RemotePilot = "RemotePilot";
+        /// <summary>SD-S4 (sec 3.13g D-172) - the ONE fire-control unit's logic: the launcher sight unit (mounted, one weapon) today; the control unit and the lock follow in S4c / S4d (TKB 644).</summary>
+        public const string DeviceFireControlUnit = "DeviceFireControlUnit";
+        /// <summary>SD-S4e (sec 3.13f D-149) - an UNCREWED weapon commanded by a control unit: lays and fires as its console says while selected, holds otherwise.</summary>
+        public const string RemoteOperated = "RemoteOperated";
+        /// <summary>⭐ CE-4748 (training stations §21) — the DRIVER DEVICE's logic (TKB 650): its axes, GEAR switch and dashboard → <c>DriveControl</c> on itself.</summary>
+        public const string DeviceDriverControls = "DeviceDriverControls";
+        /// <summary>⭐ SD-S7 R-1 (devices §3.13g D-185) — the RIFLE device's logic.</summary>
+        public const string DeviceRifle = "DeviceRifle";
+        /// <summary>⭐ CE-4748 (training stations §21) — a CABIN vehicle's brain: it drives from its driver-station device's <c>DriveControl</c> while that device is operated (never possessed).</summary>
+        public const string CabinVehicle = "CabinVehicle";
+        /// <summary>⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT device's logic: <c>Real</c> passes an adapter's axis through, <c>Fake</c> derives the rate from his speed and his <c>Stress</c> (first-order lag).</summary>
+        public const string DeviceHeartRate = "DeviceHeartRate";
+        /// <summary>⭐ CE-4810 G-4b (§28 G4b-3) — the <c>HeartRate</c> MEASURE: the trainee's belt output (<c>DeviceOutputs</c>, "HeartRate") as mean · max · secondsAbove(zone) over the run.</summary>
+        public const string HeartRate = "HeartRate";
+        /// <summary>⭐ CE-4810 G-4b (§28 G4b-4) — the <c>MuzzleSafety</c> MEASURE: the seconds his bore line swept a friendly (<c>MuzzleSweep.Seconds</c>); lower is better, target 0.</summary>
+        public const string MuzzleSafety = "MuzzleSafety";
     }
 }

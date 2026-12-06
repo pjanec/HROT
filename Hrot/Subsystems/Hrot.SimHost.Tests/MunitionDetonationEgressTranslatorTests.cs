@@ -197,5 +197,20 @@ namespace Hrot.SimHost.Tests
             Assert.Null(ex);
             Assert.Empty(writer.Written);
         }
+
+        /// <summary>⭐ CE-3533 (marksmanship §26 D-2) — the strike carries the SHOT (request id, burst index), the part it met and its travel, so the brain — which has no copy of the round — joins
+        /// it to its record and scores it. 🔴 Red-proof (compiles): the egress not copying <c>RequestId</c> ⇒ 0 ⇒ red.</summary>
+        [Fact]
+        public void CE3533_TheStrike_CarriesTheShot_ThePart_AndTheTravel()
+        {
+            var (translator, writer) = BuildTranslator();
+            var shooter = RegisterEntity(1); var hit = RegisterEntity(3);
+            _world.Bus.Publish(new DetonationNotification { Shooter = shooter, Target = hit, RequestId = 41, BurstIndex = 2, HasBodyPart = 1, BodyPart = 4, Face = 3, TravelX = 0.6f, TravelY = 0.8f, TravelZ = -0.1f });
+            _world.Bus.SwapBuffers();
+            translator.ScanAndPublish(_world);
+            var m = Assert.Single(writer.Written);
+            Assert.Equal((41u, (byte)2, (byte)1, (byte)4, (byte)3), (m.RequestId, m.BurstIndex, m.HasBodyPart, m.BodyPart, m.Face));
+            Assert.Equal((0.6f, 0.8f, -0.1f), (m.TravelX, m.TravelY, m.TravelZ));
+        }
     }
 }

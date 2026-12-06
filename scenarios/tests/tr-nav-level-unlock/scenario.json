@@ -1,0 +1,13 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: a rehearsal go earns the level, end to end (CE-4727). History: N-2 released by an instructor (no level granted). The trainee walks N-2 through all three checkpoints before the limit. Judge: the attempt is a go for N-2, level 1 (Basic) of navigation is held afterwards and was not before, and N-4 (a level 2 rehearsal) stays locked. N-3 has no scenario yet (decision D-3), so its state is not asserted."
+ },
+ "entities": {}
+}

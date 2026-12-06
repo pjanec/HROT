@@ -186,6 +186,9 @@ namespace Fdp.Toolkit.Replay
         /// <summary>⭐ <c>D18</c> — the exercise the replayed recording belongs to (from its <c>.meta.json</c>; empty when none).</summary>
         public ExerciseId RecordedExerciseId => _playback?.Metadata.ExerciseId ?? ExerciseId.Empty;
 
+        /// <summary>⭐ <c>CE-11090</c> — the scenario the replayed recording was made of (its metadata's name; null when none): the editor's director names the scenario of the open recording by it.</summary>
+        public string? RecordedScenarioName => _playback?.Metadata.ScenarioName;
+
         /// <summary>
         /// Wall-clock duration of the recording, as stored in
         /// <see cref="Fdp.Core.FlightRecorder.Metadata.RecordingMetadata.Duration"/>.
@@ -210,6 +213,9 @@ namespace Fdp.Toolkit.Replay
 
         /// <summary>⭐ AQ107 C — the terrain that was resident while recording (its metadata); empty when none / pre-dates the field.</summary>
         public string TerrainName => _playback?.Metadata.TerrainName ?? string.Empty;
+
+        /// <summary>⭐ CE-11025 — the terrain additions' content hash the recording was made with (its metadata); null for a listener or none.</summary>
+        public string? OverlayHash => string.IsNullOrEmpty(_playback?.Metadata.OverlayHash) ? null : _playback!.Metadata.OverlayHash;
 
         /// <summary>
         /// The maximum network entity ID present in the recording, as reported by

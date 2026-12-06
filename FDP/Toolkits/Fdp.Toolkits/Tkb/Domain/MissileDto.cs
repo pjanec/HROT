@@ -19,6 +19,18 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-2188</c> (§3c, AD6) — a RADAR seeker: chaff can seduce it. ⚠ No munition uses it yet (the radar SAM is a
         /// later design question); it exists so chaff has something to decoy.</summary>
         Radar = 4,
+        /// <summary>SD-S4b (DESIGN_Simulated_Devices sec 3.13a D-81 / sec 3.13b D-97) - MCLOS (9M14 Malyutka): the operator's stick turns the round itself at Steer * its turn rate; it never looks at the target.</summary>
+        Manual = 5,
+        /// <summary>SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-117 / D-118) - semi-active laser homing (GBU-12 Paveway II): steers onto the strongest live Band-2 spot matching its LaserCode inside its cone.</summary>
+        Laser = 6,
+    }
+
+    /// <summary>SD-S4d (DESIGN_Simulated_Devices sec 3.13g D-176) - the post-launch command link a guided round carries: only a linked round accepts Guide switches or retargeting in flight.</summary>
+    public enum GuidanceLink : byte
+    {
+        None = 0,
+        Wire = 1,
+        Radio = 2,
     }
 
     /// <summary>⭐ <c>CE-2187</c> (§3c, AD1) — what a guided munition may be fired at: the weapon choice values it at 0 against the
@@ -145,5 +157,13 @@ namespace Fdp.Toolkit.Tkb.Domain
         [EditUnit("s")]
         [Description("Steering lag: how slowly the round follows its lead (0 = instant).")]
         public float SteerLagS { get; init; }
+
+        /// <summary>SD-S6b (sec 3.13d D-117 / D-118) - the 4-digit PRF laser code (e.g. 1688) a GuidanceKind.Laser seeker homes on. Appended.</summary>
+        [Description("Laser seeker PRF code (1111..1788, default 1688 for NATO laser-guided munitions).")]
+        public ushort LaserCode { get; init; }
+
+        /// <summary>SD-S4d (sec 3.13g D-176) - post-launch command link (None, Wire, Radio): with a link the round reads FireControl.Guide and TargetSeq in flight. Appended.</summary>
+        [Description("Post-launch command link (None = pure fire-and-forget, Wire / Radio = in-flight Guide and retargeting).")]
+        public GuidanceLink Link { get; init; }
     }
 }

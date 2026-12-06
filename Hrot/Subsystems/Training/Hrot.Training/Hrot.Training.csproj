@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- CE-4716 / DESIGN_Training_Data_And_Rules §19 ST-1: the store (later the rules and the service). References Contracts only. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Hrot.Training</RootNamespace>
+    <AssemblyName>Hrot.Training</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hrot.Training.Contracts\Hrot.Training.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ⭐ CE-4756 — the ONE atomic write (docs/DESIGN_Atomic_File_Write.md): linked source, Hrot.Training references Contracts only -->
+    <Compile Include="..\..\..\..\FDP\Engine\Fdp.Core\IO\AtomicFile.cs" Link="Shared\AtomicFile.cs" />
+  </ItemGroup>
+</Project>

@@ -80,6 +80,9 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ <c>CE-2260</c> BC-4 (CB-71) — an ASSAULT RIFLEMAN: the InfantrySoldier plus stun grenades (mount 1) and M67 (mount 2) — what
         /// the clearing demos field, so the room drill can bang a room out. 📄 docs/designs/group-maneuvers/DESIGN_Building_Clearing.md §7.3.</summary>
         public const int TkbAssaultRifleman    = 2009;
+        /// <summary>⭐ CE-3510 (training §22 RW-1 / RW-5, R-3122) — a TRAINEE BODY: the InfantrySoldier's body, senses, injury and brain tier with NO weapon of his
+        /// own — the replica's weapon is a separate weapon entity carried in his HANDS (seat 1), made in his deploy batch. 2017 measured free on every lane 2026-12-01.</summary>
+        public const int TkbTraineeBody        = 2017;
         /// <summary>⭐ <c>CE-4648</c> (OF-10, docs/designs/person-looks/DESIGN_Person_Outfits.md) — a Middle-East FIGHTER with a rifle: the Insurgent's body,
         /// senses, temperament and brain in the local dress of <see cref="OutfitCatalog.MiddleEastFighter"/>.</summary>
         public const int TkbMiddleEastFighter  = 2010;
@@ -98,6 +101,8 @@ namespace Hrot.Core.Tkb
         public const int FlameShotsPerMinute = 600, FlameFuelShots = 90;
         /// <summary>⭐ <c>CE-4649</c> (BW-11) — the ARCHERY TARGET prop: a straw boss on a stand (a thin box with an <see cref="ArcheryTargetDto"/> scoring face).</summary>
         public const int TkbArcheryTarget = 2015;
+        /// <summary>⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the SCORING-FACE targets, beside 2015 (2023…2027 measured free on every lane's catalogue, repo-wide, <c>2026-12-02</c>; ⛔ permanent wire values): a round 10-ring face, a full and a half silhouette, a head target, a no-shoot silhouette.</summary>
+        public const int TkbRoundTenRing = 2023, TkbFullSilhouette = 2024, TkbHalfSilhouette = 2025, TkbHeadTarget = 2026, TkbNoShootSilhouette = 2027;
 
         // ── Tuning constants — moved verbatim with the templates; used only here. ────────────────
         internal const float CivilianVisionRange  = 30f;
@@ -213,7 +218,7 @@ namespace Hrot.Core.Tkb
             // CivilianCar (1002)
             {
                 var t = new TkbTemplate("CivilianCar", TkbCivilianCar);
-                Master(t, "CivilianCar", new DISEntityType { Kind = 1, Domain = 1, Category = 81 });
+                Master(t, "CivilianCar", new DISEntityType { Kind = 1, Domain = 1, Category = 81, Subcategory = 10 });   // ⭐ CE-11042 — SISO-REF-010 Car › Generic
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = 1.5f });
                 var car = CarrierDefDto.PassengerSeats(4);   // ⭐ CE-2151 (R-2009) — a car seats four beside its (abstract) driver
                 // ⭐ CE-3233 (civilians B-11b, AW-12, §7.13 ST-9) — and its BOOT: one cargo station, stowed and concealed (a car bomb's load
@@ -234,13 +239,16 @@ namespace Hrot.Core.Tkb
             // ⭐ AQ93 §12 T1 (R-4056) — the rest of the traffic: each its own type (its own model and size), SUMO's share by weight.
             // ⭐ CE-1457 (§6ad-3 TC3) — every traffic type names its BODY STYLE (a kit of its own in the 3-D map); the passenger mix is Sedan 3 · Estate 2 ·
             //   Hatchback 3 · Suv 2 · CivilianCar (a Sedan, above) 6
-            TrafficCar(tkb, "Sedan", TkbTrafficSedan, 4.6f, 1.8f, 1.45f, 24f, "passenger", 3f, "Sedan");
-            TrafficCar(tkb, "Estate", TkbTrafficEstate, 4.7f, 1.82f, 1.5f, 24f, "passenger", 2f, "Estate");
-            TrafficCar(tkb, "Hatchback", TkbTrafficHatchback, 3.7f, 1.66f, 1.5f, 22f, "passenger", 3f, "SmallHatch");
-            TrafficCar(tkb, "Suv", TkbTrafficSuv, 4.6f, 1.9f, 1.75f, 23f, "passenger", 2f, "Suv");
-            TrafficCar(tkb, "DeliveryVan", TkbTrafficVan, 5.3f, 2.0f, 2.3f, 20f, "delivery", 1.5f, "Van");
-            TrafficCar(tkb, "CityBus", TkbTrafficBus, 12.0f, 2.55f, 3.0f, 15f, "bus", 0.4f, "Bus");
-            TrafficCar(tkb, "BoxTruck", TkbTrafficTruck, 8.0f, 2.5f, 3.4f, 18f, "truck", 0.6f, "BoxTruck");
+            // ⭐ CE-11042 (R-11020) — each kind its own SISO-REF-010 DIS type, so a DIS-only image generator tells a bus from a sedan:
+            //   Car 81 › 43 sedan / 63 wagon / 52 5-door hatchback (compact) / 113 SUV; Single Unit Cargo Truck 83 › 74 delivery van / 101 box
+            //   delivery truck; Bus 82 › 1 commuter (flat nose). Values from open-dis7's enumerations (generated from SISO-REF-010).
+            TrafficCar(tkb, "Sedan", TkbTrafficSedan, 4.6f, 1.8f, 1.45f, 24f, "passenger", 3f, "Sedan", 81, 43);
+            TrafficCar(tkb, "Estate", TkbTrafficEstate, 4.7f, 1.82f, 1.5f, 24f, "passenger", 2f, "Estate", 81, 63);
+            TrafficCar(tkb, "Hatchback", TkbTrafficHatchback, 3.7f, 1.66f, 1.5f, 22f, "passenger", 3f, "SmallHatch", 81, 52);
+            TrafficCar(tkb, "Suv", TkbTrafficSuv, 4.6f, 1.9f, 1.75f, 23f, "passenger", 2f, "Suv", 81, 113);
+            TrafficCar(tkb, "DeliveryVan", TkbTrafficVan, 5.3f, 2.0f, 2.3f, 20f, "delivery", 1.5f, "Van", 83, 74);
+            TrafficCar(tkb, "CityBus", TkbTrafficBus, 12.0f, 2.55f, 3.0f, 15f, "bus", 0.4f, "Bus", 82, 1);
+            TrafficCar(tkb, "BoxTruck", TkbTrafficTruck, 8.0f, 2.5f, 3.4f, 18f, "truck", 0.6f, "BoxTruck", 83, 101);
 
             // MilitaryAPC (2001)
             {
@@ -282,6 +290,24 @@ namespace Hrot.Core.Tkb
                 t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
                 t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, RifleShotRange, SoundSourceClass.SmallArms));
                 t.AddDescriptor(BuildMannequinAnimationDef());  // ST-011
+                tkb.Register(t);
+            }
+
+            // ⭐ CE-3510 (training §22 RW-1 / RW-5) — TraineeBody (2017): the InfantrySoldier with NO WeaponSuiteDto. His weapon channel comes from his brain
+            //   tier (BehaviorTkbTranslator), so he fires the weapon in his hands (WeaponSystems.PrimaryMount: no own mount 0 ⇒ his first controlled,
+            //   un-stowed weapon). ⛔ never armed here: an armed body would hold TWO rifles and PrimaryMount prefers his own (§22.6 R-4).
+            {
+                var t = new TkbTemplate("TraineeBody", TkbTraineeBody);
+                Master(t, "TraineeBody", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
+                t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });
+                t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });
+                t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = SoldierMaxHealth });
+                t.AddDescriptor(new InjuryDefDto());
+                t.AddDescriptor(CarrierDefDto.PersonCarrier());   // seat 1 the HANDS (his weapon), 4–7 the device kit (his replica's device)
+                t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
+                t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps));   // his shots sound from the weapon (its own report)
+                t.AddDescriptor(BuildMannequinAnimationDef());
                 tkb.Register(t);
             }
 
@@ -408,6 +434,7 @@ namespace Hrot.Core.Tkb
             Insurgent(tkb, "Archer", TkbArcher, OutfitCatalog.Archer, Bow());
             Insurgent(tkb, "Crossbowman", TkbCrossbowman, OutfitCatalog.Archer, Crossbow());
             ArcheryTarget(tkb);
+            ScoringTargets(tkb);   // ⭐ B-2 (CE-4798) — the five scoring-face props
         }
 
         /// <summary>
@@ -461,16 +488,83 @@ namespace Hrot.Core.Tkb
         private static void ArcheryTarget(ITkbDatabase tkb)
         {
             var t = new TkbTemplate("ArcheryTarget", TkbArcheryTarget);
-            // a culture feature (a prop). ⚠ Hidden from the Add Entity palette until ui gives it a 3-D look (an unknown box otherwise — rail
+            // a culture feature (a prop). ✅ In the palette since CE-4806 (ui gave it its stand and face picture; the rail
             //   S1_EveryPlaceableBuiltInType_HasAFamily): a scenario still places it by its id (2015).
             var dis = new DISEntityType { Kind = 5 };
             t.DisType = dis;
-            t.AddDescriptor(new TkbMasterDto { CustomName = "ArcheryTarget", DisType = dis.ToString(), HideFromPalette = true });
+            t.AddDescriptor(new TkbMasterDto { CustomName = "ArcheryTarget", DisType = dis.ToString() });
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = 1.4f });
             t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = 1.2f, Height = 1.4f });
             t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = 1.2f, MaxSpeedFwd = 0f, MaxAccel = 0f });
             t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 100000f });
             t.AddDescriptor(new ArcheryTargetDto());
+            tkb.Register(t);
+        }
+
+        /// <summary>
+        /// ⭐⭐ B-2 (CE-4798; docs/designs/training/DESIGN_Marksmanship_Training.md §15 B2-5) — the five SCORING-FACE targets: the archery prop's shape (a 0.3 m thin oriented box, a plenty of health) with a
+        /// <see cref="ScoringFaceDto"/> each, hidden from the palette until ui gives them looks. ⚠ Starter numbers (tuning is data): zone positions are metres from the face centre, x to the shooter's right, y up.
+        /// </summary>
+        private static void ScoringTargets(ITkbDatabase tkb)
+        {
+            var rings = new List<ScoringZoneDto>();
+            for (int k = 1; k <= 10; k++) rings.Add(new ScoringZoneDto { Name = (11 - k).ToString(System.Globalization.CultureInfo.InvariantCulture), Shape = ZoneShape.Circle, SizeX = k * 0.05f, Score = 11 - k });
+            ScoringProp(tkb, "RoundTenRing", TkbRoundTenRing, propWidth: 1.2f, propHeight: 1.6f, new ScoringFaceDto { FaceCentreZ = 1.0f, Width = 1.0f, Height = 1.0f, Zones = rings });
+            ScoringProp(tkb, "FullSilhouette", TkbFullSilhouette, propWidth: 0.7f, propHeight: 1.7f, new ScoringFaceDto
+            {
+                FaceCentreZ = 0.85f, Width = 0.5f, Height = 1.5f,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "centre chest", Shape = ZoneShape.Circle, CentreY = 0.25f, SizeX = 0.08f, Score = 10 },
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, CentreY = 0.58f, SizeX = 0.08f, SizeY = 0.11f, Score = 8 },
+                    new ScoringZoneDto { Name = "torso", Shape = ZoneShape.Rect, CentreY = 0.12f, SizeX = 0.17f, SizeY = 0.38f, Score = 6 },
+                    new ScoringZoneDto { Name = "outer", Shape = ZoneShape.Rect, SizeX = 0.22f, SizeY = 0.72f, Score = 3 },
+                },
+            });
+            ScoringProp(tkb, "HalfSilhouette", TkbHalfSilhouette, propWidth: 0.7f, propHeight: 1.45f, new ScoringFaceDto
+            {
+                FaceCentreZ = 1.0f, Width = 0.5f, Height = 0.65f,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "centre chest", Shape = ZoneShape.Circle, CentreY = -0.02f, SizeX = 0.08f, Score = 10 },
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, CentreY = 0.2f, SizeX = 0.08f, SizeY = 0.1f, Score = 8 },
+                    new ScoringZoneDto { Name = "torso", Shape = ZoneShape.Rect, CentreY = -0.05f, SizeX = 0.17f, SizeY = 0.2f, Score = 6 },
+                    new ScoringZoneDto { Name = "outer", Shape = ZoneShape.Rect, SizeX = 0.22f, SizeY = 0.3f, Score = 3 },
+                },
+            });
+            ScoringProp(tkb, "HeadTarget", TkbHeadTarget, propWidth: 0.45f, propHeight: 1.7f, new ScoringFaceDto
+            {
+                FaceCentreZ = 1.5f, Width = 0.25f, Height = 0.30f,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "centre", Shape = ZoneShape.Circle, SizeX = 0.04f, Score = 10 },
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, SizeX = 0.10f, SizeY = 0.13f, Score = 8 },
+                    new ScoringZoneDto { Name = "outer", Shape = ZoneShape.Rect, SizeX = 0.115f, SizeY = 0.14f, Score = 3 },
+                },
+            });
+            ScoringProp(tkb, "NoShootSilhouette", TkbNoShootSilhouette, propWidth: 0.7f, propHeight: 1.7f, new ScoringFaceDto
+            {
+                FaceCentreZ = 0.85f, Width = 0.5f, Height = 1.5f, NoShoot = true,
+                Zones =
+                {
+                    new ScoringZoneDto { Name = "head", Shape = ZoneShape.Ellipse, CentreY = 0.58f, SizeX = 0.08f, SizeY = 0.11f, Score = -1, Required = true },
+                    new ScoringZoneDto { Name = "torso", Shape = ZoneShape.Rect, CentreY = 0.12f, SizeX = 0.17f, SizeY = 0.38f, Score = -1, Required = true },
+                },
+            });
+        }
+
+        /// <summary>A scoring-face prop: <see cref="ArcheryTarget"/>'s shape (0.3 m deep, <paramref name="propWidth"/> × <paramref name="propHeight"/>), hidden from the palette, carrying <paramref name="face"/>.</summary>
+        private static void ScoringProp(ITkbDatabase tkb, string name, int id, float propWidth, float propHeight, ScoringFaceDto face)
+        {
+            var t = new TkbTemplate(name, id);
+            var dis = new DISEntityType { Kind = 5 };
+            t.DisType = dis;
+            t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString() });
+            t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = propHeight });
+            t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = propWidth, Height = propHeight });
+            t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = propWidth, MaxSpeedFwd = 0f, MaxAccel = 0f });
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 100000f });
+            t.AddDescriptor(face);
             tkb.Register(t);
         }
 
@@ -510,6 +604,7 @@ namespace Hrot.Core.Tkb
             InitialAmmunition = RifleAmmo, MagazineSize = RifleMagazine, ReloadSeconds = RifleReloadSeconds, MuzzleVelocity = RifleMuzzleVelocity,
             Range = RifleRange, Penetration = RiflePenetration, AmmoGuid = MunitionTkbCatalog.Tkb556Ball, TracerAmmoGuid = MunitionTkbCatalog.Tkb556Tracer,
             TracerEvery = 5, DamagePerHit = RifleDamage, DispersionMils = RifleDispersionMils, Category = WeaponCategory.SmallArms,
+            RateOfFire = 700f,   // ⭐ CE-11033 (§5l) — the M4 class's cyclic rate (as NedTkbCatalog.M4Carbine): the gap inside an AI burst; it had none, so an asked 0 meant 'every frame'
         };
 
         /// <summary>⭐ <c>CE-3231</c> (civilians B-9, AW-4; docs/DESIGN_Civilians_And_Crowd_Control.md §7.12) — the soldier's PISTOL, a built-in
@@ -551,10 +646,10 @@ namespace Hrot.Core.Tkb
         /// </summary>
         /// <summary>⭐ AQ93 T1 — a civilian road vehicle SUMO may drive: a car's descriptors at its own size, plus its SUMO class and weight.</summary>
         private static void TrafficCar(ITkbDatabase tkb, string name, int type, float length, float width, float height, float maxSpeed,
-                                       string vClass, float weight, string bodyStyle)
+                                       string vClass, float weight, string bodyStyle, byte disCategory, byte disSubcategory)
         {
             var t = new TkbTemplate(name, type);
-            Master(t, name, new DISEntityType { Kind = 1, Domain = 1, Category = 81 });
+            Master(t, name, new DISEntityType { Kind = 1, Domain = 1, Category = disCategory, Subcategory = disSubcategory });
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = height });
             t.AddDescriptor(new VehicleParametersDto { Length = length, Width = width, MaxSpeedFwd = maxSpeed, MaxAccel = 2.0f });
             t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierCivilian, BrainTier = 0, CanMove = true });

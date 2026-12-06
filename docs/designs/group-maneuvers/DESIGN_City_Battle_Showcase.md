@@ -7,6 +7,8 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../devices/DESIGN_Simulated_Devices.md — §3.13h OWNS the battery and armour scales (CE-6016, the knob §4b asked for): `LethalitySettings` on the World Environment
+  - DESIGN_Open_Field_Suite.md — the §12 "stalemate probe" at squad / platoon scale: OF1–OF5 measure the open-field stalls before the town
   - DESIGN_Urban_Fight_Suite.md — the squad-scale realism set (tier ③ of §12, at squad scale): six squad v squad situations in a town
   - ../vehicle-tactics/DESIGN_Road_Convoy.md — OWNS the road convoy; its contact hand-off (C-10) leads into §11's convoy-under-contact plays
   - DESIGN_Assault_Under_Fire.md — the modern assault: support by fire, the shift, vehicles at covered stand-off, drones in the attack (revises §6a's tempo smoke and base-of-fire stand-off)
@@ -262,7 +264,7 @@ content; the other two have NO path from a scenario file today — the dashed ed
 |---|---|---|
 | **accuracy** | ✅ a 0 s trigger with `SetSkillAmplifier` per side — no code. Feature `features/lethality-accuracy`: two identical lanes, Friend +2 vs Hostile −2 | ⭐ the existing mechanism (SR-100); it moves a man's proficiency by preset steps, so the spread goes ×0.65 … ×2.5 and every other proficiency effect (exposure, delay) follows |
 | **drone count** | ✅ content — the number of drone entities a scenario / macro / variant places | nothing to expose |
-| **battery, armour** | ⛔ NOT exposed — filed `CE-6016` | both live only in the TKB (`FlightParams` is `NoScenario`; `CombatTkb.PlatformOf`); a scenario-level scale needs a NEW recorded-unmanaged World Environment component (lean: `LethalitySettings { DroneEnduranceScale, ArmourScale }`) — a new id in `GlobalComponentIds.cs`, which the parallel programme is editing ⇒ held for CE-6012's merge |
+| **battery, armour** | ✅ `CE-6016` BUILT `2026-12-05` (backend) — ONE recorded World Environment component `LethalitySettings { DroneEnduranceScale, ArmourScale }` (≤ 0 = the TKB), authored `header.world.LethalitySettings`, replicated; read at the battery's one writer and at the damage / estimate / fragment armour sites. 📄 [devices §3.13h](../devices/DESIGN_Simulated_Devices.md); features `dt-battery-scale`, `lethality-armour-scale` | both lived only in the TKB (`FlightParams` is `NoScenario`; `CombatTkb.PlatformOf`); a scenario names no TKB (R-4018) ⇒ a SCALE of what the TKB says. ⚠ no verb yet; blast is not scaled |
 
 Rail: `Hrot.ClusterRunner.Integration.Tests.LethalityAccuracyScenarioTests`.
 

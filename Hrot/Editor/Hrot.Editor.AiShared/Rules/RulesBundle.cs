@@ -2,6 +2,7 @@ using System;
 using Fdp.Toolkit.Runner;
 using Hrot.Common.Infrastructure;
 using Hrot.Presentation.Windows;
+using Hrot.UI.Common.Panels;
 
 namespace Hrot.Editor.AiShared.Rules;
 
@@ -41,7 +42,7 @@ public sealed class RulesBundle : IUiBundle
     {
         if (_host.Recording || _host.EntityCreation?.Invoke() is not { } creation) return false;
         creation.RequestEntityCreation(Hrot.UI.Common.Rules.RuleAdd.TkbOf(Hrot.UI.Common.Rules.RuleAdd.TriggerKind), isTransient: true,
-            initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.InitialBrainIntent { Behavior = new Fdp.Toolkit.Behavior.Components.SavedBrainSlot { Name = Hrot.UI.Common.Rules.RuleAdd.TriggerKind, Params = json } } });
+            initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.UnitIntent { Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = Hrot.UI.Common.Rules.RuleAdd.TriggerKind, Params = json } } });
         return true;
     }
 
@@ -110,8 +111,18 @@ public sealed class RulesBundle : IUiBundle
     private Fdp.Core.EntityRepository? _resultWorld;
     private Fdp.Core.EntityQuery? _results;
 
-    /// <summary>How many times the watcher opened Mission summary (a rail reads it).</summary>
-    public int SummaryOpenings { get; private set; }
+    private int _startOpenings;
+    private EndOfRunSummaries? _summaries;
+    private EndOfRunSummaries Summaries => _summaries ??= new EndOfRunSummaries(() => _windows, MissionSummary, TraineeDebrief, GameSummary, _host.TraineeOnly, _host.FeatureOn);
+
+    /// <summary>How many times the watcher opened a summary (Mission summary on Live start, the end's summaries — a rail reads it). ⭐ CE-4755: an end owned by a station flow opens none.</summary>
+    public int SummaryOpenings => _startOpenings + Summaries.Openings;
+
+    /// <summary>⭐ CE-4815 C-2b (RV-3) — whether the host PASSED its station flow (a forwarding rail on the constructed bundle: a host that has a station must hand it over, the silent-default rule).</summary>
+    public bool PassesStationFlow => _host.StationFlow is not null;
+
+    /// <summary>⭐ CE-4755 (§19a.2) — who owns the end: the host's station flow when it composed one, else today's summaries.</summary>
+    private IStationFlow EndOwner => _host.StationFlow?.Invoke() ?? Summaries;
 
     /// <summary>The per-frame watch (a frame overlay that draws nothing): the station entering Live, the exercise going Running → Ended.</summary>
     public void WatchTheRun()
@@ -121,16 +132,15 @@ public sealed class RulesBundle : IUiBundle
         var phase = PhaseOf(w);
         bool started = _lastMode is { } was && was != Hrot.Common.Editing.EditingMode.Live && mode == Hrot.Common.Editing.EditingMode.Live;
         bool ended = phase == Fdp.Toolkit.ScenarioRules.ExercisePhase.Ended && _lastPhase != Fdp.Toolkit.ScenarioRules.ExercisePhase.Ended;
-        if (_host.TraineeOnly) { OpenPlayersSummary(w); return; }   // the Player: its own summary, at the end only (R-6)
-        else if (started || ended) { _windows?.FocusWindow(MissionSummary.Id); SummaryOpenings++; }
+        if (_host.TraineeOnly) { if (RisingPlayersEnd(w)) EndOwner.OnEnded(); return; }   // the Player: its own summary, at the end only (R-6)
+        if (started && !ended) { _windows?.FocusWindow(MissionSummary.Id); _startOpenings++; }   // Live STARTING is not an end: it stays here
+        if (ended) EndOwner.OnEnded();
         _lastMode = mode;
         _lastPhase = phase;
     }
 
-    // ── ⭐ R-6 / CE-3418 (AQ108 §0 D32, story ⑩) — the PLAYER's own summary opens the moment the exercise ENDS: the transition into <c>LiveEnded</c> (the run choice's derived fact — Live + the replicated result's
-    //    phase Ended — read through the observer ender, no second query; a host with no run controls falls back to the result's phase). Which windows: the scenario's PROFILE (PH-8: a profile is a feature set,
-    //    <see cref="HudFeatures.TrainingProfile"/> / <see cref="HudFeatures.GameProfile"/> — the HUD's own answer) → the trainee debrief under training, the game summary under game; a window with nothing to say is not
-    //    opened beside one that has, and when NEITHER has content the first profile-on window opens so its why-not shows (never an exercise ending in silence). Once per end; the user may close it. ──
+    // ── ⭐ R-6 / CE-3418 (AQ108 §0 D32, story ⑩) — the PLAYER's end: the transition into <c>LiveEnded</c> (the run choice's derived fact — Live + the replicated result's phase Ended — read through the observer ender, no
+    //    second query; a host with no run controls falls back to the result's phase). Once per end; the WINDOWS it opens are <see cref="EndOfRunSummaries"/>'s (CE-4755). ──
     private bool _lastEnded;
 
     private void AttachObserver()
@@ -138,19 +148,13 @@ public sealed class RulesBundle : IUiBundle
         if (_host.TimeTransport?.Invoke() is { } transport && transport.Ender == null) transport.Ender = new Hrot.UI.Common.RunMode.ExerciseObserver(_host.World);
     }
 
-    private void OpenPlayersSummary(Fdp.Core.EntityRepository w)
+    private bool RisingPlayersEnd(Fdp.Core.EntityRepository w)
     {
         AttachObserver();
         bool ended = _host.TimeTransport?.Invoke()?.RunChoice is { } choice ? choice.LiveEnded : PhaseOf(w) == Fdp.Toolkit.ScenarioRules.ExercisePhase.Ended;
         bool rising = ended && !_lastEnded;
         _lastEnded = ended;
-        if (!rising) return;
-        Func<string, bool> on = _host.FeatureOn ?? (_ => true);
-        bool training = HudFeatures.TrainingProfile(on), game = HudFeatures.GameProfile(on);
-        bool t = training && TraineeDebrief.HasContent(), g = game && GameSummary.HasContent();
-        if (!t && !g) { if (training) t = true; else if (game) g = true; }
-        if (t) { _windows?.FocusWindow(TraineeDebrief.Id); SummaryOpenings++; }
-        if (g) { _windows?.FocusWindow(GameSummary.Id); SummaryOpenings++; }
+        return rising;
     }
 
     private Fdp.Toolkit.ScenarioRules.ExercisePhase PhaseOf(Fdp.Core.EntityRepository w)

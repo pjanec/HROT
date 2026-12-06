@@ -95,60 +95,34 @@ namespace Hrot.Editor.DebugApi
 
         /// <summary>⭐ N-15 ② (CE-4477) — <c>GET /world/hash</c>: <see cref="EntityRepository.ContentHash()"/> of this service's world (the
         /// simulation's, S, in a threaded node — the route runs on the sim thread), with the clock and the entity count it was taken at.</summary>
-        /// <summary>⭐ M-7 (CE-4486) — one row's raw bytes in hex (its managed size, padding included): two runs' rows compared byte by byte say
-        /// whether a FIELD differs or only padding (history, not state).</summary>
-        private static unsafe string RowHex(EntityRepository world, Entity e, int typeId)
-        {
-            var type = ComponentTypeRegistry.GetType(typeId);
-            if (type == null || !type.IsValueType) return "";
-            int size = (int)typeof(System.Runtime.CompilerServices.Unsafe).GetMethod(nameof(System.Runtime.CompilerServices.Unsafe.SizeOf))!
-                .MakeGenericMethod(type).Invoke(null, null)!;
-            byte* p = (byte*)world.GetComponentPointer(e, typeId);
-            return Convert.ToHexString(new ReadOnlySpan<byte>(p, size));
-        }
-
         public JsonObject GetWorldHash(bool byType = false, string? rowsOf = null, bool rowBytes = false)
-        {
-            var o = new JsonObject
-            {
-                ["hash"] = _world.ContentHash().ToString("X16"),
-                ["simTime"] = (double)((Fdp.ModuleHost.Abstractions.ISimulationView)_world).Time,
-                ["tick"] = (long)((Fdp.ModuleHost.Abstractions.ISimulationView)_world).Tick,
-                ["entities"] = _world.EntityCount,
-            };
-            if (rowsOf != null)
-            {
-                // ⭐ N-15 ② — WHICH entities differ in one type: entity index → row hash (+ its network id, to look it up)
-                var rows = new JsonObject();
-                var world = _world;
-                _world.ContentHash((entity, typeId, h) =>
-                {
-                    if (typeId < 0 || ComponentTypeRegistry.GetType(typeId)?.Name != rowsOf) return;
-                    var e = new Entity(entity, world.GetMetadata(entity).Generation);
-                    int net = world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e) ? (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value : 0;
-                    string row = h.ToString("X16") + "@" + net.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    if (rowBytes) row += "@" + RowHex(world, e, typeId);   // ⭐ M-7 — which bytes differ between two runs: a field, or padding
-                    rows[entity.ToString(System.Globalization.CultureInfo.InvariantCulture)] = row;
-                });
-                o["rows"] = rows;
-            }
-            if (!byType) return o;
-            // ⭐ N-15 ② — which TYPE differs between two runs: every row's hash folded per component type (order-free), plus the entity rows
-            var perType = new System.Collections.Generic.SortedDictionary<string, ulong>(StringComparer.Ordinal);
-            _world.ContentHash((entity, typeId, h) =>
-            {
-                string name = typeId < 0 ? "(entity)" : ComponentTypeRegistry.GetType(typeId)?.Name ?? typeId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                perType[name] = unchecked((perType.TryGetValue(name, out var acc) ? acc : 0UL) + h * 0x9E3779B97F4A7C15UL);
-            });
-            var types = new JsonObject();
-            foreach (var kv in perType) types[kv.Key] = kv.Value.ToString("X16");
-            o["types"] = types;
-            return o;
-        }
+            => WorldHashReport.Of(_world, byType, rowsOf, rowBytes);   // ⭐ CE-4746 B-4 — the ONE function (the verifier records the same report)
 
         private EntityRepository _world
-            => _editorWorld ?? _dispatcher?.World
+            => (ReadsShown ? PresentationWorld : null) ?? _editorWorld ?? _dispatcher?.World
                ?? throw NotSupportedHere(Hrot.Presentation.DebugApi.DebugCapabilities.WorldRead);
+
+        /// <summary>⭐ CE-3517 (user, `2026-12-02`: approved) — true inside <see cref="ReadShown{T}"/> on THIS thread, while the threaded node is
+        /// engaged (the sim ticks S on its worker): <see cref="_world"/> and <see cref="_entityMap"/> then resolve to the shown world A.
+        /// ⛔ [ThreadStatic]: a sim-side route on the worker never sees a UI read's scope.</summary>
+        [ThreadStatic] private static int t_readShown;
+        private bool ReadsShown => t_readShown > 0 && PresentationWorld != null && PresentationExtraction != null && Fdp.ModuleHost.ThreadedKernelGate.Engaged;
+
+        /// <summary>⭐ CE-3517 — the extraction service over the shown world A (serializer-backed, as the S one): what a <see cref="ReadShown{T}"/> entity dump reads.
+        /// Null ⇒ the scope does not engage (a world and its extractor never mismatch).</summary>
+        internal IEntityStateExtractionService? PresentationExtraction { get; set; }
+
+        /// <summary>⭐ CE-3517 — a READ made on the UI thread (the verify run's): it reads A, the published copy, not S, which the sim worker writes
+        /// (📌 a UI-thread query rebuilt S's shared candidate index mid-tick — <c>QueryCandidateIndex.Build</c> overflowed, and the sim's own queries
+        /// could get the half-built index). ⛔ Reads only — a write inside it would land on A. Single-threaded hosts read their one world, unchanged.</summary>
+        private NetworkEntityMap? MapOrNull => (ReadsShown ? PresentationMap : null) ?? _editorEntityMap ?? _dispatcher?.EntityMap;
+
+        internal T ReadShown<T>(Func<T> read)
+        {
+            t_readShown++;
+            try { return read(); }
+            finally { t_readShown--; }
+        }
 
         private Hrot.UI.Common.Map3D.Director.WorldUnits? _filmUnits;
 
@@ -161,7 +135,7 @@ namespace Hrot.Editor.DebugApi
             => Hrot.UI.Common.Map3D.Director.ShotEvaluator.Evaluate(spec, t, _filmUnits ??= new Hrot.UI.Common.Map3D.Director.WorldUnits(() => _world));
 
         private NetworkEntityMap _entityMap
-            => _editorEntityMap ?? _dispatcher?.EntityMap
+            => (ReadsShown ? PresentationMap : null) ?? _editorEntityMap ?? _dispatcher?.EntityMap
                ?? throw NotSupportedHere(Hrot.Presentation.DebugApi.DebugCapabilities.EntityMap);
 
         private ITimeTransportFacade _time
@@ -360,6 +334,7 @@ namespace Hrot.Editor.DebugApi
         {
             get
             {
+                if (ReadsShown) return PresentationExtraction!;   // ⭐ CE-3517
                 if (_editorExtraction is not null) return _editorExtraction;
 
                 // ⭐⭐⭐ CE-171 — the ACTIVE subsystem's OWN service first. ⛔⛔ The fallback below builds one
@@ -642,8 +617,14 @@ namespace Hrot.Editor.DebugApi
             Func<Guid, Fdp.Toolkit.Orchestration.UnsavedCheckOutcome?>? unsavedCheck = null,
             Func<bool?>? scenarioDirty = null,
             // ⭐⭐ CE-3344 (R-3069) — the editor's node's ONE cluster read model; CanOperate gates the HTTP cluster routes. ⛔ The editor HOLDS it (silent-default rule).
-            Func<Fdp.Toolkit.Orchestration.ClusterView?>? clusterView = null)
+            Func<Fdp.Toolkit.Orchestration.ClusterView?>? clusterView = null,
+            // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host (/training/*). ⛔ The editor HOLDS it; ⛔ a player node has none (it answers "not hosted here").
+            Func<Hrot.Training.Hosting.TrainingHost?>? training = null,
+            // ⭐ CE-4726c (§34 FC-1) — the editor's training seats (the station flows /training/login … drive). ⛔ The editor HOLDS them.
+            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null)
         {
+            _training = training;
+            _trainingSeats = trainingSeats;
             _editorClusterView = clusterView;
             _editorRecordLiveRunsOff = recordLiveRunsOff;
             _editorAskToKeepRecordings = askToKeepRecordings;
@@ -733,8 +714,13 @@ namespace Hrot.Editor.DebugApi
             Func<EntityRepository, Hrot.Common.EntityCreation.EntityCreation?>? entityCreation = null,
             // ⭐⭐⭐ CE-476 — the node's AI debug surface, resolved against the ACTIVE perspective's world. A Func for
             //   the same boot-order reason as behaviorRegistry (CGF composes it during Initialize, after this ctor).
-            Func<EntityRepository, Hrot.Editor.AiComposition.AiDebugSurface?>? aiDebugSurface = null)
+            Func<EntityRepository, Hrot.Editor.AiComposition.AiDebugSurface?>? aiDebugSurface = null,
+            // ⭐ CE-4815 C-2b (CF-3) — the brain node's trainee station (/training/*): its training host and seats, as the editor's constructor takes them. A Func (the node boots later); null ⇒ "not hosted here", as before.
+            Func<Hrot.Training.Hosting.TrainingHost?>? training = null,
+            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null)
         {
+            _training = training;
+            _trainingSeats = trainingSeats;
             _dispatcher         = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _aiDebugSurfaceGetter = aiDebugSurface;
             _clusterStateGetter = clusterState;
@@ -1168,6 +1154,18 @@ namespace Hrot.Editor.DebugApi
         internal EntityRepository? PresentationWorld { get; set; }
         internal Fdp.Toolkit.Replication.Services.NetworkEntityMap? PresentationMap { get; set; }
         private EntityRepository ShownWorld => PresentationWorld ?? _world;
+        /// <summary>⭐ CE-4778 (TI-1, docs/DESIGN_Simulated_User_Input.md §8; R-4305) — the world TEST input (the scripted stations, the fake replicas) enters: the PRESENTATION world A when one exists (the composed /
+        /// threaded editor), exactly where a person's station publishes; the A→S hop then carries it to the sim's bus. Otherwise the node's own world (single-world hosts). ⛔ Not S on a threaded node: that skipped the
+        /// A bus and the hop, which is where CE-1993 (a HUD click dropped because A's bus did not know <c>DeviceInputEvent</c>) hid from every scenario. Null when none.</summary>
+        internal EntityRepository? InputWorld => PresentationWorld ?? _editorWorld ?? _dispatcher?.World;
+        /// <summary>⭐ CE-4746 B-4 — the world the sim-side routes read (S on a threaded node): the one <c>GET /world/hash</c> hashes.</summary>
+        internal EntityRepository? SimWorld => _editorWorld ?? _dispatcher?.World;
+
+
+        private EntityRepository? ScriptedWorld() => PresentationWorld ?? _world;
+        /// <summary>⭐ CE-3525 — the world a scripted station / live verify run drives on a host that composes its service elsewhere (the runner's brain node): the presentation world, else the node's.</summary>
+        public EntityRepository? ScriptedWorldNow => ScriptedWorld();
+        internal EntityRepository? ScriptedWorldForTest => ScriptedWorld();
         private Fdp.Toolkit.Replication.Services.NetworkEntityMap ShownMap => PresentationMap ?? _entityMap;
 
         /// <summary>
@@ -2613,19 +2611,19 @@ namespace Hrot.Editor.DebugApi
 
         /// <summary>GET /combat/shots — ⭐ tuning T-4: the last rounds fired on this node, as the combat systems recorded them.</summary>
         public JsonNode GetShots(int last, int? shooter, int? target)
-            => CombatReport.Shots(_world, _editorEntityMap ?? _dispatcher?.EntityMap, last, shooter, target);
+            => CombatReport.Shots(_world, MapOrNull, last, shooter, target);
 
         /// <summary>GET /combat/detonations — ⭐ CE-1032 (W-10): the last warhead bursts on this node, as the area effect decided them.</summary>
         public JsonNode GetDetonations(int last)
-            => CombatReport.Detonations(_world, _editorEntityMap ?? _dispatcher?.EntityMap, last);
+            => CombatReport.Detonations(_world, MapOrNull, last);
 
         /// <summary>GET /perception/los — ⭐ tuning T-4: why one unit does (not) see another, as this node's perception decides it.</summary>
         public JsonNode ExplainLos(int observer, int target)
-            => CombatReport.Los(_world, _editorEntityMap ?? _dispatcher?.EntityMap, observer, target);
+            => CombatReport.Los(_world, MapOrNull, observer, target);
 
         /// <summary>GET /perception/hearing — ⭐ AQ106 L: what a unit could hear in the last seconds and why not, as this node's hearing decides it.</summary>
         public JsonNode ExplainHearing(int listener, double seconds)
-            => CombatReport.Hearing(_world, _editorEntityMap ?? _dispatcher?.EntityMap, listener, seconds);
+            => CombatReport.Hearing(_world, MapOrNull, listener, seconds);
 
         /// <summary>GET /doors — ⭐ buildings Stage 1: the doors the terrain defines.</summary>
         public JsonNode GetDoors() => TerrainReport.Doors(_world);
@@ -3190,6 +3188,27 @@ namespace Hrot.Editor.DebugApi
         /// descriptor covers has no remote owner to ask (a networkless host, or a node-local component), and an
         /// entity with no network identity cannot be addressed — both answer an error, never <c>ok</c>.</para>
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-11061 (docs/DESIGN_Injury_States.md §9) — <c>POST /entities/{networkId}/revive</c>: the Unit form's Revive as a route — ONE edit-framework
+        /// <c>Revive</c> op (the same <see cref="Fdp.Toolkit.Replication.Edits.Edits.Submit"/> the button uses): revived here where this node applies his Health,
+        /// else asked of the owner. Returns the route and the request id (<c>GET /edits/{requestId}</c> reads the owner's answer); an error when refused.
+        /// </summary>
+        public (JsonNode? result, string? error) ReviveEntity(int networkId)
+        {
+            if (!_entityMap.TryGetEntity(networkId, out var entity))
+                return (null, $"Entity {networkId} not found. List entities with GET /entities.");
+            if (SessionRefusal() is { } refused) return (null, refused);
+            var ticket = Fdp.Toolkit.Replication.Edits.Edits.Submit(_world, Fdp.Toolkit.Replication.Edits.EditOp.Revive(entity));
+            if (ticket.Route == Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Refused)
+                return (null, Fdp.Toolkit.Replication.Edits.EditOutcomeLog.Of(_world).TryGet(ticket.RequestId, out var o) && o.Reason.Length > 0 ? o.Reason : "refused");
+            return (new JsonObject
+            {
+                ["networkId"] = networkId,
+                ["route"] = ticket.Route == Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Direct ? "direct" : "requested",
+                ["requestId"] = ticket.RequestId.ToString(),
+            }, null);
+        }
+
         public (JsonNode? result, string? error) PatchEntityAttribute(int networkId, string? patchJson)
         {
             if (!_entityMap.TryGetEntity(networkId, out var entity))

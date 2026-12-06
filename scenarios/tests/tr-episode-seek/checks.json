@@ -1,0 +1,104 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md \u00a746 (CE-4746): a review does not touch the attempt. Runs LIVE and is reviewed from 0 (H5, the review key); a live run records no golden.",
+  "runFor": 34,
+  "live": true,
+  "review": {
+    "at": 20
+  },
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "ep-site-run",
+            "from": "ep-site"
+          }
+        }
+      }
+    },
+    {
+      "name": "bound",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-site-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 26,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "no attempt is recorded while the course runs",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 0,
+      "after": "c1 begin",
+      "before": "c1 halt"
+    },
+    {
+      "name": "one attempt, no duplicate",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    },
+    {
+      "name": "it ended by the stop",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).endReason",
+      "op": "contains",
+      "value": "stopped",
+      "after": "c1 halt"
+    },
+    {
+      "name": "the flow saw one episode",
+      "on": "training",
+      "path": "flow(1).episodes",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt",
+      "atEnd": true
+    }
+  ]
+}

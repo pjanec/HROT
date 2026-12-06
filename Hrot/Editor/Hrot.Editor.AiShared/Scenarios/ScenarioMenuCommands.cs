@@ -86,6 +86,8 @@ public static class ScenarioMenuCommands
 
     /// <summary>⭐ CE-4098 (AQ108 D16/D19) — Id for the Open Recording command: <c>"scenario.openRecording"</c>.</summary>
     public const string OpenRecordingId = "scenario.openRecording";
+    /// <summary>⭐ CE-4814 S-1 — Run › Self-training…: starts a self-training at this editor's desk.</summary>
+    public const string SelfTrainingId = "training.self", SelfTrainingMenuPath = FileMenuLayout.SelfTraining;
 
     /// <summary>⭐ CE-1443 — the menu path of Open Exercise Recording… (a recording is not a scenario, and the verb names no mode — it always opens into AAR).</summary>
     public const string OpenRecordingMenuPath = FileMenuLayout.OpenExerciseRecording;
@@ -178,7 +180,10 @@ public static class ScenarioMenuCommands
         Action?                                                   openEditTerrain      = null,
         Func<string?>?                                            editTerrainDisabledReason = null,
         Action?                                                   openRandomTerrain    = null,
-        Func<string?>?                                            randomTerrainDisabledReason = null)
+        Func<string?>?                                            randomTerrainDisabledReason = null,
+        Action?                                                   startSelfTraining    = null,
+        Func<string?>?                                            selfTrainingDisabledReason = null,
+        Func<string?>?                                            selfTrainingDeskLabel = null)
     {
         if (registerCommand is null) throw new ArgumentNullException(nameof(registerCommand));
         if (menu            is null) throw new ArgumentNullException(nameof(menu));
@@ -290,6 +295,19 @@ public static class ScenarioMenuCommands
             dynamicDisplayName: Unavailable("Open Exercise Recording…", openRecordingPicker != null, NoRecordingsReason),
             allowedInIdle: true);
 
+        // ⭐ CE-4814 S-1 (DESIGN_Trainee_Training_And_Assessment §19a.5, ST-1..ST-4) — the Self-training… button on the idle Start surface: ONE command in the shared registration (RV-7), so a host that composes no
+        //   training start shows it greyed with its reason instead of lacking it. The host's delegate binds the desk to seat 1 (the debug route's two calls); the tooltip names the desk.
+        RegisterCommand(
+            registerCommand, menu, commands, closedReason,
+            SelfTrainingId, "Self-training…", SelfTrainingMenuPath,
+            "Start a self-training at this editor's training desk",
+            isEnabled: () => startSelfTraining != null && selfTrainingDisabledReason?.Invoke() == null,
+            handler: _ => startSelfTraining?.Invoke(),
+            dynamicDisplayName: () => (startSelfTraining == null ? NoSelfTrainingReason : selfTrainingDisabledReason?.Invoke()) is { } why
+                ? $"Self-training… (unavailable — {why})" : "Self-training…",
+            allowedInIdle: true,
+            tooltip: () => selfTrainingDeskLabel?.Invoke() is { Length: > 0 } desk ? $"Start a self-training at {desk}" : null);   // the desk's id and name, read when drawn (the host may not exist at registration)
+
         // ══ during a live run ═══════════════════════════════════════════════════
 
         // ⭐⭐ SAVE CHECKPOINT — drawn ONLY in a live run (FileMenuLayout). The host's run choice takes it (the session's TakeCheckpoint + the toast, and ITS reason when it cannot — an unrecorded run); a host with no choice takes the session's.
@@ -388,6 +406,7 @@ public static class ScenarioMenuCommands
     private const string NoPickerReason = "no scenario picker on this host";
     private const string NoNewScenarioReason = "this host has no scenario recipes to start from";
     private const string NoSaveAsReason = "no Save-As dialog on this host";
+    private const string NoSelfTrainingReason = "no training host (no NAS training store)";
     private const string NoRecordingsReason = "no recording inventory on this host";
     private const string NoCheckpointListReason = "this host cannot list the checkpoints of the run";
 
@@ -421,7 +440,8 @@ public static class ScenarioMenuCommands
         Func<bool> isEnabled,
         Action<EditorCommandContext> handler,
         Func<string>? dynamicDisplayName = null,
-        bool allowedInIdle = false)
+        bool allowedInIdle = false,
+        Func<string?>? tooltip = null)
     {
         // ⭐⭐ CE-1442 — the ONE place the run gate becomes IsEnabled + a label saying why (EditorCommandDescriptor's own mechanism, VC-3): no per-control check
         if (closedReason is not null)
@@ -446,6 +466,6 @@ public static class ScenarioMenuCommands
 
         registerCommand(descriptor, handler);
 
-        MenuCommandAdapter.Register(menu, commands, commandId, menuPath, allowedInIdle: allowedInIdle);
+        MenuCommandAdapter.Register(menu, commands, commandId, menuPath, allowedInIdle: allowedInIdle, tooltip: tooltip);
     }
 }

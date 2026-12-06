@@ -128,6 +128,42 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐ CE-2517 (drone training §9.2c item ①, DC-1) — a macro's ROUTE moves with it: every <c>RoutePlan</c> waypoint is moved AND turned from the
+        /// authored anchor to the instance's, exactly as the entity beside it (the one walk, <c>ScenarioEntityWalk.Apply</c>, on the one slice expansion).
+        /// ✅ Red-proof: the walk's <c>RoutePlan</c> arm skipped ⇒ the waypoints stay where they were authored ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2517_ARoute_MovesAndTurnsWithTheMacro_AsTheEntityBesideIt()
+        {
+            var drone = Guid.NewGuid();
+            var route = Guid.NewGuid();
+            var kit = Wrap("macro", $$$"""
+                "{{{drone:D}}}": { "SimTransform": {"Position": [10, 0, 0], "Rotation": {{{NorthFacing()}}}}, "TkbIdentity": {"TkbType": 8813} },
+                "{{{route:D}}}": { "TkbIdentity": {"TkbType": 8813},
+                                   "RoutePlan": { "Waypoints": [ {"X": 10, "Y": 0, "Z": 5, "TargetSpeed": 0}, {"X": 10, "Y": 50, "Z": 5, "TargetSpeed": 0},
+                                                                 {"X": 60, "Y": 50, "Z": 5, "TargetSpeed": 0} ], "IsLoop": false } }
+                """);
+            var r = Expand(Expander(Library(("test/kit", kit))), "test/kit", Guid.NewGuid(), At(1100, 100, 90));
+
+            Assert.True(r.Ok, r.Failure);
+            var placedDrone = One<SimTransform>(r.Children.Single(c => c.InitialComponents!.OfType<SimTransform>().Any())).Position;
+            var plan = One<Hrot.Map.Common.Components.RoutePlan>(r.Children.Single(c => c.InitialComponents!.OfType<Hrot.Map.Common.Components.RoutePlan>().Any()));
+            // +90° (clockwise) about the anchor (0,0) → (1100,100): x' = 1100 + dy, y' = 100 − dx
+            Assert.Equal(new WorldPoint(1100, 90, 0), placedDrone);
+            var expected = new[] { (1100f, 90f), (1150f, 90f), (1150f, 40f) };
+            Assert.Equal(expected.Length, plan.Waypoints.Count);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i].Item1, plan.Waypoints[i].Position.X, 3);
+                Assert.Equal(expected[i].Item2, plan.Waypoints[i].Position.Y, 3);
+                Assert.Equal(5f, plan.Waypoints[i].Position.Z, 3);
+            }
+            // the first waypoint sits on the drone, as authored
+            Assert.Equal(placedDrone.X, plan.Waypoints[0].Position.X, 3);
+            Assert.Equal(placedDrone.Y, plan.Waypoints[0].Position.Y, 3);
+        }
+
         [Fact]
         public void AnArg_OverridesTheDefault_ThroughTheFilesBindings()
         {
@@ -323,6 +359,332 @@ namespace Hrot.SimHost.Tests
             sys.Execute(repo, 0f);   // every child exists ⇒ Done + the reconcile baseline
             Assert.Equal(MacroExpansionState.Done, repo.GetComponentRO<MacroExpansionStatus>(inst).State);
             return (repo, sys, inst, men);
+        }
+
+        // ════════ ⭐ CE-4740 (DESIGN_Training_Data_And_Rules §26, TDR-2) — an inserted macro carries its inserter's EPISODE, two hops ════════
+
+        /// <summary>The ONE insertion request from an inserter (with or without an episode), the instance the creation path makes from it, and the children its expansion publishes.</summary>
+        private static (EntityRepository Repo, NetworkEntityMap Map, MacroExpansionSystem Sys) CourseWorld()
+        {
+            var repo = new EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(repo);
+            Hrot.CGF.CgfComponentRegistry.RegisterAll(repo);
+            if (!repo.IsComponentTypeRegistered<EpisodeTag>()) repo.RegisterComponent<EpisodeTag>();
+            Ensure<EntityCreationRequest>(repo);
+            Ensure<Fdp.Toolkit.Navigation.PlacementRequestBatch>(repo);
+            Ensure<Fdp.Toolkit.Navigation.PlacementResponseBatch>(repo);
+            var map = new NetworkEntityMap();
+            var sys = new MacroExpansionSystem(Expander(Library()), map, new SequentialIdAllocator(), Owner);
+            return (repo, map, sys);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4794 ③ (DESIGN_Time_Architecture.md §17.y; Scenario Entity Keys G2) — an inserted macro's instance GUID is keyed on the sim STEP, so it is the same when the run had 0 or 9 PAUSED frames before step 1
+        /// (<c>SimulationTick</c> counts them; a verify run's count was wall-chosen). 🔴 Red-proof (compiles): the key back on <c>world.SimulationTick</c> ⇒ the two GUIDs differ ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4794_AnInsertedMacrosGuid_IsTheSame_WhateverTheNumberOfPausedFramesBeforeStep1()
+        {
+            Guid Insert(int pausedFrames)
+            {
+                var (repo, _, _) = CourseWorld();
+                for (int i = 0; i < pausedFrames; i++) repo.Tick();                                       // paused kernel frames: SimulationTick moves, the sim step does not
+                repo.SetSingleton(new Fdp.Core.GlobalTime { TotalTime = 3.0, DeltaTime = 1f / 60f, TimeScale = 1f, FrameNumber = 180 });
+                var inserter = repo.CreateEntity();
+                repo.AddComponent(inserter, new EntityGuid(new Guid("11111111-2222-3333-4444-555555555555")));
+                Assert.Null(Hrot.AI.Behaviors.Brains.Objectives.Verbs.MacroInsertion.Request(repo, inserter, FireTeam, new WorldPoint(100, 100, 0), new Bearing(0f), "{}", out var guid));
+                return guid;
+            }
+            Assert.Equal(Insert(0), Insert(9));
+        }
+
+        private static (EntityRepository Repo, Entity Instance, EntityCreationRequest Request, EntityCreationRequest[] Children) InsertAndExpand(EpisodeTag? episode)
+        {
+            var (repo, map, sys) = CourseWorld();
+            var inserter = repo.CreateEntity();
+            repo.AddComponent(inserter, new EntityGuid(Guid.NewGuid()));
+            if (episode is { } ep) repo.AddComponent(inserter, ep);
+            Assert.Null(Hrot.AI.Behaviors.Brains.Objectives.Verbs.MacroInsertion.Request(repo, inserter, FireTeam, new WorldPoint(100, 100, 0), new Bearing(0f), "{}", out _));
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+            var (inst, children) = ExpandRequest(repo, map, sys, request);
+            return (repo, inst, request, children);
+        }
+
+        /// <summary>The creation path in miniature: the instance entity is made FROM the request's creation components, then the expansion runs.</summary>
+        private static (Entity Instance, EntityCreationRequest[] Children) ExpandRequest(EntityRepository repo, NetworkEntityMap map, MacroExpansionSystem sys, EntityCreationRequest request)
+        {
+            var inst = repo.CreateEntity();
+            foreach (var c in request.InitialComponents!)
+                switch (c)
+                {
+                    case EntityGuid g: repo.AddComponent(inst, g); break;
+                    case SimTransform t: repo.AddComponent(inst, t); break;
+                    case EntityInfo i: repo.AddComponent(inst, i); break;
+                    case EpisodeTag t: repo.AddComponent(inst, t); break;
+                    case MacroInstance mi: repo.SetManagedComponent(inst, mi); break;
+                }
+            repo.AddComponent(inst, new MacroExpansionStatus { State = MacroExpansionState.Expanding });
+            repo.SetManagedComponent(inst, new MacroExpansionIntent());
+            map.Register(500, inst);
+
+            var ask = Assert.Single(Frame<Fdp.Toolkit.Navigation.PlacementRequestBatch>(repo, sys));
+            repo.Bus.PublishManaged(AnswerAll(ask, System.Numerics.Vector3.Zero));
+            repo.Bus.SwapBuffers();
+            sys.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var children = ((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray();
+            return (inst, children);
+        }
+
+        // ═══ ⭐ CE-4764 / CE-4765 (§40) — a COURSE episode: the handler's request IS the brain's request shape, at a RefKey place, tagged ═══
+
+        private sealed class NoScenarios : Fdp.Toolkit.Orchestration.IScenarioLoader { public string? TryLoadScenarioJson(string scenarioId) => null; }
+
+        private static (Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler Handler, Fdp.Toolkit.Orchestration.ExecuteNodeOpIntent Intent) CourseHandler(
+            EntityRepository repo, Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec spec)
+        {
+            var handler = Hrot.CGF.Orchestration.Handlers.EpisodeHandlers.For(
+                new Fdp.Toolkit.Scenario.ScenarioSerializerBuilder("Test.Scenario").Build(), new NoScenarios(), new StagingEntityExtractor(), new StubIdAllocator(900), repo, null)
+                .OfType<Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler>().Single();
+            var intent = new Fdp.Toolkit.Orchestration.ExecuteNodeOpIntent
+            {
+                TransactionId = Guid.NewGuid(), TargetNodeId = (NodeId)0, Operation = Fdp.Toolkit.Orchestration.NodeOpType.StartEpisode, DomainPayload = spec,
+            };
+            return (handler, intent);
+        }
+
+        private static Entity PlaceAt(EntityRepository repo, string key, float x, float y, float headingDeg)
+        {
+            var place = repo.CreateEntity();
+            repo.AddComponent(place, new RefKey { Value = key });
+            repo.AddComponent(place, At(x, y, headingDeg));
+            return place;
+        }
+
+        /// <summary>
+        /// ⭐ EP-12 / EP-13 — StartEpisode of a COURSE at <c>Lane3</c>: the handler publishes ONE macro-instance request built by <c>MacroInstanceRequest.Build</c> (transient, the place's position, the macro and its args,
+        /// a GUID derived from the episode id, the episode's tag in its creation components), and the expansion tags EVERY child with the episode.
+        /// 🔴 Red-proofs: the tag dropped from the course request ⇒ red; the place's position not used (origin) ⇒ red.
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task CourseEpisode_SpawnsTheMacroAtThePlace_Tagged()
+        {
+            var (repo, map, sys) = CourseWorld();
+            PlaceAt(repo, "Lane3", 120f, 80f, 90f);
+            var episode = EpisodeId.NewId();
+            var spec = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(episode, null, FireTeam, "@Lane3", "{}", IsStart: true);
+            Assert.Null(spec.Validate());
+            var (handler, intent) = CourseHandler(repo, spec);
+
+            await handler.PrepareAsync(intent, default);
+            Assert.Empty(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());   // nothing before the commit
+            handler.Commit(intent, repo);
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+
+            Assert.True(request.IsTransient);
+            Assert.Equal(FireTeam, One<MacroInstance>(request).Macro);
+            Assert.Equal(new WorldPoint(120f, 80f, 0), One<SimTransform>(request).Position);                      // the PLACE's position …
+            Assert.Equal(90f, Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.RotationToHeadingDeg(One<SimTransform>(request).Rotation), 1);   // … and heading
+            Assert.Equal(episode, One<EpisodeTag>(request).EpisodeId);
+            Assert.Equal(Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive((Guid)episode, "episode-course:" + FireTeam), One<EntityGuid>(request).Value);   // derived from the episode id
+
+            var (inst, children) = ExpandRequest(repo, map, sys, request);
+            Assert.Equal(episode, repo.GetComponentRO<EpisodeTag>(inst).EpisodeId);
+            Assert.NotEmpty(children);
+            foreach (var child in children) Assert.Equal(episode, Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).EpisodeId);   // every expanded child
+        }
+
+        /// <summary>
+        /// ⭐ CE-4776 (§43 OS-1) — the SITE travels on the tag: the course path sets <c>EpisodeTag.SiteNetworkId</c> from the resolved <c>At</c> entity's network id, and the expansion copies the WHOLE struct onto every
+        /// child (a child's tag has the site too, so a <c>site</c> evaluation reads its own). A place with no network id ⇒ site 0. 🔴 Red-proof: the handler leaves the site out ⇒ red.
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task EpisodeTag_CarriesTheSite()
+        {
+            var (repo, map, sys) = CourseWorld();
+            var place = PlaceAt(repo, "Lane3", 120f, 80f, 90f);
+            repo.AddComponent(place, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4242 });
+            var episode = EpisodeId.NewId();
+            var (handler, intent) = CourseHandler(repo, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(episode, null, FireTeam, "@Lane3", "{}", IsStart: true));
+            await handler.PrepareAsync(intent, default);
+            handler.Commit(intent, repo);
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+            Assert.Equal((episode, 4242), (One<EpisodeTag>(request).EpisodeId, One<EpisodeTag>(request).SiteNetworkId));
+            var (inst, children) = ExpandRequest(repo, map, sys, request);
+            Assert.Equal(4242, repo.GetComponentRO<EpisodeTag>(inst).SiteNetworkId);
+            Assert.NotEmpty(children);
+            foreach (var child in children) Assert.Equal((episode, 4242), (Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).EpisodeId, Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).SiteNetworkId));
+
+            // a place with no network id: site 0 (no site)
+            var (repo2, _, _) = CourseWorld();
+            PlaceAt(repo2, "Lane3", 1f, 1f, 0f);
+            var (h2, i2) = CourseHandler(repo2, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(EpisodeId.NewId(), null, FireTeam, "@Lane3", "{}", IsStart: true));
+            await h2.PrepareAsync(i2, default);
+            h2.Commit(i2, repo2);
+            repo2.Bus.SwapBuffers();
+            Assert.Equal(0, One<EpisodeTag>(Assert.Single(((ISimulationView)repo2).ReadManagedEvents<EntityCreationRequest>().ToArray())).SiteNetworkId);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4744 (§44 L-2) — the COURSE START travels on the tag: the course path stamps <c>EpisodeTag.StartedAt</c> with the node's sim time, and the expansion copies the whole struct onto every child (a member instance made later still
+        /// reads the course's own start). 🔴 Red-proof: the handler leaves <c>StartedAt</c> out ⇒ 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task EpisodeTag_CarriesTheCourseStart()
+        {
+            var (repo, map, sys) = CourseWorld();
+            PlaceAt(repo, "Lane3", 120f, 80f, 90f);
+            repo.SetSingleton(new GlobalTime { TotalTime = 7.5 });
+            var episode = EpisodeId.NewId();
+            var (handler, intent) = CourseHandler(repo, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(episode, null, FireTeam, "@Lane3", "{}", IsStart: true));
+            await handler.PrepareAsync(intent, default);
+            handler.Commit(intent, repo);
+            repo.Bus.SwapBuffers();
+            var request = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+            Assert.Equal(7.5, One<EpisodeTag>(request).StartedAt, 3);
+            var (inst, children) = ExpandRequest(repo, map, sys, request);
+            Assert.Equal(7.5, repo.GetComponentRO<EpisodeTag>(inst).StartedAt, 3);
+            Assert.NotEmpty(children);
+            foreach (var child in children) Assert.Equal(7.5, Assert.Single(child.InitialComponents!.OfType<EpisodeTag>()).StartedAt, 3);
+        }
+
+        /// <summary>⭐ EP-12 — a place this node does not hold ⇒ NOT participating: nothing is published (and the reason is in the log).</summary>
+        [Fact]
+        public async System.Threading.Tasks.Task CourseEpisode_UnknownPlace_NotParticipating()
+        {
+            var (repo, _, _) = CourseWorld();
+            PlaceAt(repo, "Lane3", 120f, 80f, 0f);
+            var (handler, intent) = CourseHandler(repo, new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(EpisodeId.NewId(), null, FireTeam, "@Nowhere", "{}", IsStart: true));
+
+            await handler.PrepareAsync(intent, default);
+            handler.Commit(intent, repo);
+            repo.Bus.SwapBuffers();
+            Assert.Empty(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+        }
+
+        /// <summary>⭐ EP-13 — the brain path's request is BYTE-IDENTICAL to what <c>MacroInsertion.Request</c> built before the builder was extracted: the same components in the same order with the same values
+        /// (the transient ScenarioMacro request; the GUID from the inserter + the tick; the inserter's tag appended last). The expected request is the OLD inline body, written out.</summary>
+        [Fact]
+        public void MacroInsertion_SameRequestAsBefore()
+        {
+            foreach (bool tagged in new[] { false, true })
+            {
+                var (repo, _, _) = CourseWorld();
+                var inserter = repo.CreateEntity();
+                var inserterGuid = Guid.Parse("aaaaaaaa-0000-4000-8000-000000000001");
+                repo.AddComponent(inserter, new EntityGuid(inserterGuid));
+                var tag = new EpisodeTag { EpisodeId = EpisodeId.NewId() };
+                if (tagged) repo.AddComponent(inserter, tag);
+                var at = new WorldPoint(33f, 44f, 5f);
+                Assert.Null(Hrot.AI.Behaviors.Brains.Objectives.Verbs.MacroInsertion.Request(repo, inserter, FireTeam, at, new Bearing(30f), "{\"k\":1}", out var guid, salt: "m7"));
+                repo.Bus.SwapBuffers();
+                var actual = Assert.Single(((ISimulationView)repo).ReadManagedEvents<EntityCreationRequest>().ToArray());
+
+                // the old body, verbatim
+                var rotation = Fdp.Modules.Geographic.Systems.SimTransformBridgeSystem.WithHeadingDeg(System.Numerics.Quaternion.Identity, 30f);
+                var expected = new List<object>
+                {
+                    new SimTransform { Position = at, Rotation = rotation },
+                    new EntityInfo { Name = FireTeam },
+                    new EntityGuid(EntityGuidDerivation.Derive(inserterGuid, $"insert:{inserter.Index}:{repo.SimulationTick}:m7")),
+                    new MacroInstance { Macro = FireTeam, ArgsJson = "{\"k\":1}" },
+                };
+                if (tagged) expected.Add(tag);
+
+                Assert.Equal(guid, ((EntityGuid)expected[2]).Value);
+                Assert.Equal(expected.Select(c => c.GetType()).ToArray(), actual.InitialComponents!.Select(c => c.GetType()).ToArray());
+                for (int i = 0; i < expected.Count; i++) Assert.Equal(expected[i], actual.InitialComponents![i]);
+                Assert.True(actual.IsTransient);
+                Assert.Equal((TkbTypeId)Hrot.Map.Common.TkbEntityTypes.ScenarioMacro, actual.TkbType);
+                Assert.Equal(Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor, actual.OwnerAppInstanceId);
+                Assert.Equal(ReliableInitType.None, actual.InitType);
+            }
+        }
+
+        /// <summary>⭐ EP-14 — the validation: a scenario OR a course at a place, never both, never neither; a stop needs only the id.
+        /// 🔴 Red-proof: the course arm dropping its <c>At</c> requirement ⇒ red.</summary>
+        [Fact]
+        public void EpisodeSpec_Validate()
+        {
+            var id = EpisodeId.NewId();
+            Assert.Null(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, "s1", null, null, null, true).Validate());                                  // a scenario episode
+            Assert.Null(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, null, FireTeam, "Lane3", "{}", true).Validate());                          // a course episode
+            Assert.NotNull(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, null, FireTeam, null, null, true).Validate());                          // a course with no place
+            Assert.NotNull(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, "s1", FireTeam, "Lane3", null, true).Validate());                       // both
+            Assert.NotNull(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, null, null, null, null, true).Validate());                              // neither
+            Assert.NotNull(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(default, "s1", null, null, null, true).Validate());                         // no id
+            Assert.Null(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, null, null, null, null, false).Validate());                                // a stop: only the id
+            Assert.True(new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec(id, null, FireTeam, "Lane3", null, true).IsCourse);
+        }
+
+        /// <summary>⭐ EP-11 — the DTOs keep their JSON names and add Course / At / Args as optional: an OLD scenario-episode message still reads (and one is written byte-identical),
+        /// and a course spec survives the wire both ways.</summary>
+        [Fact]
+        public void EpisodeSpec_JsonRoundTrip_OldMessageReads()
+        {
+            var opts = Hrot.Network.Orchestration.OrchestrationJsonOptions.Default;
+            var id = Guid.Parse("11111111-2222-3333-4444-555555555555");
+            const string old = "{\"IsStart\":true,\"EpisodeId\":\"11111111-2222-3333-4444-555555555555\",\"ScenarioId\":\"scn1\"}";
+            var dto = System.Text.Json.JsonSerializer.Deserialize<Hrot.Network.Orchestration.ManageEpisodePayloadDto>(old, opts)!;
+            var spec = dto.ToSpec();
+            Assert.Equal((EpisodeId)id, spec.EpisodeId); Assert.Equal("scn1", spec.ScenarioId); Assert.True(spec.IsStart);
+            Assert.Null(spec.Course); Assert.Null(spec.At); Assert.Null(spec.ArgsJson);
+            Assert.Equal(old, System.Text.Json.JsonSerializer.Serialize(Hrot.Network.Orchestration.ManageEpisodePayloadDto.From(spec), opts));   // written as before: no new keys
+
+            var course = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec((EpisodeId)id, null, FireTeam, "Lane3", "{\"n\":2}", true);
+            var json = System.Text.Json.JsonSerializer.Serialize(Hrot.Network.Orchestration.NodeEpisodePayloadDto.From(course), opts);
+            Assert.Equal(course, System.Text.Json.JsonSerializer.Deserialize<Hrot.Network.Orchestration.NodeEpisodePayloadDto>(json, opts)!.ToSpec());
+            // ⭐ CE-4766 — Keep rides the same way: absent ⇒ false (and not written), present ⇒ read back
+            var keep = new Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec((EpisodeId)id, null, null, null, null, IsStart: false, Keep: true);
+            string keepJson = System.Text.Json.JsonSerializer.Serialize(Hrot.Network.Orchestration.ManageEpisodePayloadDto.From(keep), opts);
+            Assert.Contains("\"Keep\":true", keepJson);
+            Assert.Equal(keep, System.Text.Json.JsonSerializer.Deserialize<Hrot.Network.Orchestration.ManageEpisodePayloadDto>(keepJson, opts)!.ToSpec());
+            Assert.DoesNotContain("Keep", System.Text.Json.JsonSerializer.Serialize(Hrot.Network.Orchestration.ManageEpisodePayloadDto.From(keep with { Keep = false }), opts));
+        }
+
+        /// <summary>
+        /// ⭐ EP-1 / EP-2 — an inserter carrying <see cref="EpisodeTag"/> <c>e</c> inserts a macro: the INSTANCE's creation components carry <c>e</c> (EP-1), and every entity the
+        /// instance expands into is created WITH <c>e</c> in its creation components (EP-2) — never Added afterwards — so the episode recorder and <c>PhaseOf</c> see them from tick
+        /// one. The expansion runs in <c>MacroExpansionSystem</c> (<c>SystemPhase.Input</c>, serial); the tag is read from the instance's own entity and travels in the requests.
+        /// 🔴 Red-proofs: EP-1 dropped (the instance untagged) ⇒ red; EP-2 dropped (the children untagged) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void InsertedMacro_CarriesTheEpisode()
+        {
+            var e = new EpisodeTag { EpisodeId = EpisodeId.NewId() };
+            var (repo, inst, request, children) = InsertAndExpand(e);
+
+            Assert.Equal(e.EpisodeId, One<EpisodeTag>(request).EpisodeId);                 // EP-1: in the instance's creation components
+            Assert.True(repo.HasComponent<EpisodeTag>(inst));
+            Assert.Equal(e.EpisodeId, repo.GetComponentRO<EpisodeTag>(inst).EpisodeId);
+
+            Assert.NotEmpty(children);
+            foreach (var child in children)                                                 // EP-2: every expanded entity, with its final value from creation
+            {
+                var tags = child.InitialComponents!.OfType<EpisodeTag>().ToArray();
+                Assert.Equal(e.EpisodeId, Assert.Single(tags).EpisodeId);
+            }
+        }
+
+        /// <summary>⭐ EP-3 — an inserter WITHOUT an episode inserts exactly as before: no tag on the instance, none on any child, the same component types as a plain expansion.</summary>
+        [Fact]
+        public void InsertedMacro_WithoutAnEpisode_Unchanged()
+        {
+            var (repo, inst, request, children) = InsertAndExpand(null);
+
+            Assert.DoesNotContain(request.InitialComponents!, c => c is EpisodeTag);
+            Assert.Equal(new[] { "SimTransform", "EntityInfo", "EntityGuid", "MacroInstance" }, request.InitialComponents!.Select(c => c.GetType().Name).ToArray());
+            Assert.False(repo.HasComponent<EpisodeTag>(inst));
+            Assert.NotEmpty(children);
+            Assert.All(children, child => Assert.DoesNotContain(child.InitialComponents!, c => c is EpisodeTag));
+
+            // the children's component types are exactly a plain expansion's
+            var plain = Expand(Expander(Library()), FireTeam, Guid.NewGuid(), At(100, 100, 0));
+            Assert.Equal(plain.Children.Select(c => string.Join(",", c.InitialComponents!.Select(x => x.GetType().Name).OrderBy(x => x, StringComparer.Ordinal))).OrderBy(x => x, StringComparer.Ordinal),
+                         children.Select(c => string.Join(",", c.InitialComponents!.Select(x => x.GetType().Name).OrderBy(x => x, StringComparer.Ordinal))).OrderBy(x => x, StringComparer.Ordinal));
         }
 
         /// <summary>⭐ N-9 (CE-4471) — the placement answer moves the children by building NEW requests: the published children stand where the
@@ -637,9 +999,85 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(78, typed.Common.Parent.Ref.NetworkId);
         }
 
+        // ═══════════ ⭐ CE-4769 (DESIGN_Scenario_Macros §18) — a macro's trigger STEP args are rebased per instance ═══════════
+
+        private static (MacroExpander Expander, Fdp.Toolkit.Behavior.BehaviorRegistry Registry, Fdp.Toolkit.Behavior.ScenarioBehaviorRemapper Remapper, Fdp.Toolkit.Scenario.ScenarioSerializer Serializer) RealParts()
+        {
+            var registry = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            Hrot.CGF.Configuration.CgfBehaviorSetup.LoadFromAiAssembly(registry);
+            var serializer = Hrot.SimHost.Serializers.HrotScenarioSerializerFactory.Build(registry, null, UnknownComponentPolicy.WarnAndSkip);
+            var remapper = Hrot.CGF.Configuration.CgfBehaviorSetup.CreateBehaviorRemapper(registry);
+            return (new MacroExpander(new FileMacroLibrary(TestRepo.Root), new StagingEntityExtractor(), serializer, remapper), registry, remapper, serializer);
+        }
+
+        /// <summary>The first step's <c>args</c> of the trigger titled <paramref name="title"/> among <paramref name="children"/> (its params blob).</summary>
+        private static JsonObject StepArgs(IEnumerable<EntityCreationRequest> children, string title, int step = 0)
+        {
+            foreach (var c in children)
+            {
+                var slot = c.InitialComponents!.OfType<Fdp.Toolkit.Behavior.Components.UnitIntent>().FirstOrDefault()?.Behavior;
+                if (slot?.Name != "Trigger") continue;
+                var p = JsonNode.Parse(slot.Params)!;
+                if (p["common"]?["title"]?.GetValue<string>() == title) return (JsonObject)p["do"]![step]!["args"]!;
+            }
+            throw new Xunit.Sdk.XunitException($"no trigger titled '{title}'");
+        }
+
+        private static Guid Local(int n) => Guid.Parse($"f2100000-0000-4000-8000-{n:000000000000}");
+
+        /// <summary>
+        /// ⭐ CE-4769 ① — TWO instances of the shipped <c>evaluation/navigation-level2</c>: each instance's <c>Checkpoint 2 opens</c> step names ITS OWN checkpoint 2 (the child GUID derived from ITS instance, SR-167), never the first
+        /// instance's; the two differ. 🔴 Red-proof: <c>EntersRunTimeArgs = false</c> on <c>SliceRefRebase</c> ⇒ the step keeps the authored <c>@Checkpoint2</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4769_TwoInstancesOfNavigationLevel2_EachStepNamesItsOwnCheckpoint()
+        {
+            var x = RealParts().Expander;
+            Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+            var ra = x.Expand(new MacroInstance { Macro = "evaluation/navigation-level2/Default", ArgsJson = "{}" }, 500, a, Owner, At(200, 300, 0), null, new SequentialIdAllocator());
+            var rb = x.Expand(new MacroInstance { Macro = "evaluation/navigation-level2/Default", ArgsJson = "{}" }, 501, b, Owner, At(300, 300, 0), null, new SequentialIdAllocator());
+            Assert.True(ra.Ok, ra.Failure); Assert.True(rb.Ok, rb.Failure);
+            string ta = StepArgs(ra.Children, "Checkpoint 2 opens")["target"]!.GetValue<string>();
+            string tb = StepArgs(rb.Children, "Checkpoint 2 opens")["target"]!.GetValue<string>();
+            Assert.Equal(SliceExpander.ChildGuid(a, "macro:", Local(4)), Guid.Parse(ta));
+            Assert.Equal(SliceExpander.ChildGuid(b, "macro:", Local(4)), Guid.Parse(tb));
+            Assert.NotEqual(ta, tb);
+            // and it IS a child of its own instance (the entity the step will find at run time)
+            Assert.Contains(ra.Children, c => One<EntityGuid>(c).Value == Guid.Parse(ta));
+        }
+
+        /// <summary>⭐ CE-4769 ② — an OUTSIDE key stays a key (the world resolves it at run time): <c>control/counter-attack</c>'s <c>InsertMacro.at</c> is still <c>@CounterAttackFrom</c>.</summary>
+        [Fact]
+        public void CE4769_AnOutsideKey_StaysAKey()
+        {
+            var r = RealParts().Expander.Expand(new MacroInstance { Macro = "control/counter-attack", ArgsJson = "{}" }, 502, Guid.NewGuid(), Owner, At(0, 0, 0), null, new SequentialIdAllocator());
+            Assert.True(r.Ok, r.Failure);
+            Assert.Equal("@CounterAttackFrom", StepArgs(r.Children, "Counter-attack")["at"]!.GetValue<string>());
+        }
+
+        /// <summary>⭐ CE-4769 ③ — a PASTE slice (<c>LocalKeys: false</c>) rebases a slice-local GUID to its own copy and keeps a key (K-2). The same slice as the macro's, its <c>@Checkpoint2</c> written once as a key, once as the file GUID.</summary>
+        [Fact]
+        public void CE4769_APasteSlice_RebasesAGuid_AndKeepsAKey()
+        {
+            var parts = RealParts();
+            string file = File.ReadAllText(Path.Combine(TestRepo.Root, "macros", "evaluation", "navigation-level2", "Default", "scenario.json"));
+            var slice = new SliceExpander(new StagingEntityExtractor(), parts.Serializer, parts.Remapper);
+            Guid root = Guid.NewGuid();
+            List<EntityCreationRequest> Run(string json)
+            {
+                var into = new List<EntityCreationRequest>();
+                slice.Expand(json, null, new SequentialIdAllocator(), new SliceExpander.Options(root, "copy:", (int)Owner, Transient: false, BeforeResolve: null, LocalKeys: false), into);
+                return into;
+            }
+            Assert.Equal("@Checkpoint2", StepArgs(Run(file), "Checkpoint 2 opens")["target"]!.GetValue<string>());   // a key is kept
+            string asGuid = file.Replace("@Checkpoint2", Local(4).ToString("D"));
+            Assert.NotEqual(file, asGuid);
+            Assert.Equal(SliceExpander.ChildGuid(root, "copy:", Local(4)), Guid.Parse(StepArgs(Run(asGuid), "Checkpoint 2 opens")["target"]!.GetValue<string>()));
+        }
+
         private static JsonNode ParamsOf(EntityCreationRequest child)
         {
-            var slot = One<Fdp.Toolkit.Behavior.Components.InitialBrainIntent>(child).Behavior;
+            var slot = One<Fdp.Toolkit.Behavior.Components.UnitIntent>(child).Behavior;
             Assert.Equal("SelectionMean", slot?.Name);
             return JsonNode.Parse(slot!.Params)!;
         }

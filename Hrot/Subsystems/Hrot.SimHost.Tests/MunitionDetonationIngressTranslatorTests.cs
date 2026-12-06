@@ -170,5 +170,21 @@ namespace Hrot.SimHost.Tests
             // Shooter not in map → Entity.Null (default struct).
             Assert.Equal(default(Entity), events[0].Shooter);
         }
+
+        /// <summary>⭐ CE-3533 (marksmanship §26 D-2) — another node's strike lands on the bus with the SHOT, the part and the travel (and no round: it is not here), so the brain's shot record
+        /// can join and score it. 🔴 Red-proof (compiles): the ingress not copying <c>BurstIndex</c> ⇒ 0 ⇒ red.</summary>
+        [Fact]
+        public void CE3533_AnotherNodesStrike_ArrivesWithTheShot_ThePart_AndTheTravel()
+        {
+            var shooter = _world.CreateEntity(); var target = _world.CreateEntity();
+            _entityMap.Register(1, shooter); _entityMap.Register(5, target);
+            var e = Assert.Single(ProcessAndFlush(BuildTranslator(), new MunitionDetonation
+            {
+                ShooterEntityId = 1, HitEntityId = 5, SourceNodeId = 7, RequestId = 41, BurstIndex = 2, HasBodyPart = 1, BodyPart = 4, Face = 3, TravelX = 0.6f, TravelY = 0.8f, TravelZ = -0.1f,
+            }).ToArray());
+            Assert.True(e.Round.IsNull);
+            Assert.Equal((41u, (byte)2, (byte)1, (byte)4, (byte)3), (e.RequestId, e.BurstIndex, e.HasBodyPart, e.BodyPart, e.Face));
+            Assert.Equal((0.6f, 0.8f, -0.1f), (e.TravelX, e.TravelY, e.TravelZ));
+        }
     }
 }

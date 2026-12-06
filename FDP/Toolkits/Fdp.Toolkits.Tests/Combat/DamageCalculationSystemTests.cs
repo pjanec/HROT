@@ -245,6 +245,29 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-6016</c> (devices §3.13h LS-4) — the scenario's ARMOUR SCALE on the World Environment: a round of 400 mm against the front's 500 mm is r = 0.8 ⇒ P 0 ⇒ NO damage; at scale 0.5 the
+        /// armour is 250 mm ⇒ r = 1.6 ⇒ P 1 ⇒ the whole 1100; at scale 2 even a 600 mm round (1.2 against 500) meets 1000 mm ⇒ 0.6 ⇒ P 0 ⇒ none; a field ≤ 0, or no component, is the TKB unchanged.
+        /// 🔴 Red-proof (compiles): the scale not applied in <c>DamageCalculationSystem</c> ⇒ the 0.5 row does nothing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6016_TheArmourScale_MakesTheSameRoundKillOrNot()
+        {
+            var tank = SpawnArmouredTank();
+            var front = ShooterAt(100, 0);
+            Assert.Equal(0f, DamageOf(front, tank, 400, 1100), precision: 3);         // no settings: the TKB's 500 mm stops it
+            _world.RegisterComponent<LethalitySettings>();
+            var env = _world.CreateEntity();
+            _world.AddComponent(env, new LethalitySettings { ArmourScale = 0f });     // ≤ 0 ⇒ 1
+            Assert.Equal(0f, DamageOf(front, tank, 400, 1100), precision: 3);
+            _world.SetComponent(env, new LethalitySettings { ArmourScale = 0.5f });
+            Assert.Equal(1100f, DamageOf(front, tank, 400, 1100), precision: 3);      // 250 mm: the same round now defeats it
+            _world.SetComponent(env, new LethalitySettings { ArmourScale = 2f });
+            Assert.Equal(0f, DamageOf(front, tank, 600, 1100), precision: 3);         // 1000 mm: a round that killed at 1 does not
+            _world.SetComponent(env, new LethalitySettings { DroneEnduranceScale = 0.1f });   // the OTHER knob leaves armour alone
+            Assert.Equal(1100f, DamageOf(front, tank, 600, 1100), precision: 3);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3071</c> — the damage depends on the round and the FACE it strikes: a 125 mm (600 mm, 1100) defeats a
         /// T-72's side (250) and rear but at the front (500, r = 1.2) is just certain; a 25 mm (60 mm) does nothing to it from
         /// any side. ⛔ Was a flat 25 for every hit.

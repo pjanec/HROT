@@ -148,6 +148,8 @@ public sealed class WeatherSkyLayer : IMapLayer
             if (at is { } p && _world() is { } gw && gw.HasSingletonManaged<Fdp.Modules.Geographic.IGeographicTransform>()
                 && gw.GetSingletonManaged<Fdp.Modules.Geographic.IGeographicTransform>() is { HasFrame: true } geo)
                 (lat, lon, _) = geo.ToGeodetic(p);
+            var tw = _world() is { } mw && mw.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? mw.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
+            Sensor.Materials = tw?.Materials ?? Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared;   // ⭐ CE-11082 ② — what the AI's background reads (ThermalBackground)
             var lit = Sensor.Apply(_sample, _hasSample, camera.Atmosphere ?? SceneAtmosphere.Default, lat, lon);
             if (Sensor.Mode != Fdp.Toolkit.Vis2D.Abstractions.SceneSensor.None) camera.Atmosphere = lit;
         }

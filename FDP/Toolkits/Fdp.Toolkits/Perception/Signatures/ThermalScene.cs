@@ -65,6 +65,46 @@ namespace Fdp.Toolkit.Perception.Signatures
             }
         }
 
+        // ---- ⭐ CE-11082 (handoff HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md; DESIGN_Sensor_View §5) — ONE rule per fact, out of the raylib layer ----------
+
+        /// <summary>⭐ CE-11082 ① — THE air °C of the thermal scene: the air at the GROUND below the sample (<see cref="Weather.WeatherSample.GroundTemperatureC"/>), where the
+        /// scene's things are — never the sample's own height (a camera 300 m up would read 2 K colder). The 3-D view, the AI's background and the IG gateway call this.</summary>
+        public static float AirC(in Weather.WeatherSample s) => s.GroundTemperatureC;
+
+        /// <summary>⭐ CE-11082 ② — the default class of a ground SURFACE (a <c>surfaceThermalClasses</c> key: <c>ground</c> bare ground with no surface · <c>open</c> a field ·
+        /// <c>scrub</c> · <c>forest</c> · <c>water</c>) when the terrain's library names none.</summary>
+        public static string DefaultSurfaceClass(string surface) => surface switch
+        {
+            "open" or "scrub" => "grass",
+            "forest" => "dense-vegetation",
+            "water" => "water",
+            _ => "soil-dry",   // "ground": bare ground
+        };
+
+        /// <summary>⭐ CE-11082 ② — THE class of a ground surface: the terrain's own <c>materials.json</c> <c>surfaceThermalClasses</c> (R-5065), else
+        /// <see cref="DefaultSurfaceClass"/>. ONE table for the AI's background grid and the 3-D map's terrain codes (the shader's codes are mapped through it).</summary>
+        public static ThermalClassId SurfaceClass(Terrain.TerrainMaterialLibrary? materials, string surface)
+            => FromName(materials?.SurfaceThermalClass(surface) ?? DefaultSurfaceClass(surface));
+
+        /// <summary>⭐ CE-11082 ③ (DESIGN_Sensor_View §5b, TH-5) — K above the ground a fully warm heat mark reads: a vehicle's stand, a burned area, a body's imprint.</summary>
+        public const float StandMarkK = 15f, BurnedMarkK = 30f, ImprintMarkK = 6f;
+
+        /// <summary>⭐ CE-11082 ③ — the share of a stand's rise its cool part carries; its hot third (the engine's end) carries all of it.</summary>
+        public const float StandCoolShare = 0.6f;
+
+        /// <summary>⭐ CE-11082 ③ — the K of a heat mark of <paramref name="kind"/> when fully warm (× <see cref="ThermalDriversOps.MarkWarmth"/> = its rise).</summary>
+        public static float MarkRiseK(Terrain.HeatMarkKind kind) => kind switch
+        {
+            Terrain.HeatMarkKind.VehicleStand => StandMarkK,
+            Terrain.HeatMarkKind.BurnedArea => BurnedMarkK,
+            Terrain.HeatMarkKind.BodyImprint => ImprintMarkK,
+            _ => 0f,
+        };
+
+        /// <summary>⭐ CE-11082 ③ (DESIGN_Sensor_View §5b) — what an effect reads above the air in the heat picture (K): a cloud's puff, a decal or a mark, smoke,
+        /// an explosion's dust, a flare's trail, a fire's soot (hot gas), and a body no unit owns (a far crowd body, a rope, a load — about body-warm).</summary>
+        public const float CloudRiseK = 1f, DecalRiseK = 3f, SmokeRiseK = 5f, DustRiseK = 20f, FlareTrailRiseK = 40f, SootRiseK = 80f, UnownedBodyRiseK = 6f;
+
         // ---- the day's forcing ---------------------------------------------------------------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -187,48 +227,61 @@ namespace Fdp.Toolkit.Perception.Signatures
 
         // ---- units ---------------------------------------------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>The temperatures of a unit's body, its hot end and its barrel (°C).</summary>
+        /// <summary>The temperatures of a unit's body, its hot end, its barrel, its running gear and its exposed skin (°C).</summary>
         public readonly struct UnitHeat
         {
             public readonly float BodyC, HotEndC, BarrelC;
-            public UnitHeat(float body, float hotEnd, float barrel) { BodyC = body; HotEndC = hotEnd; BarrelC = barrel; }
+            /// <summary>⭐ CE-11086 (R-11023) — an engine's wheels / tracks / road wheels (<see cref="GearRiseK"/> above the hull at full <see cref="ThermalDriversOps.GearHeat"/>);
+            /// a body's = <see cref="BodyC"/>.</summary>
+            public readonly float GearC;
+            /// <summary>⭐ CE-11086 (R-11023) — a living body's face and bare skin (<see cref="ExposedSkinC"/> + <c>SourceHeat·</c><see cref="BodyRiseK"/>); a dead one's and an
+            /// engine's = <see cref="BodyC"/>.</summary>
+            public readonly float SkinC;
+            public UnitHeat(float body, float hotEnd, float barrel, float gear, float skin) { BodyC = body; HotEndC = hotEnd; BarrelC = barrel; GearC = gear; SkinC = skin; }
         }
 
         /// <summary>A person's clothing temperature at rest (°C), the rise at full source heat (K), the engine's hot-end rise (K), the barrel's rise (K), the temperature of a fire (°C), a body's temperature at death (°C).</summary>
         public const float ClothingC = 28f, BodyRiseK = 6f, EngineRiseK = 60f, BarrelRiseK = 120f, FireC = 600f, CoreC = 34f;
 
+        /// <summary>⭐ CE-11086 (R-11023) — the running gear's rise over the hull at full <see cref="ThermalDriversOps.GearHeat"/> (K), and a living body's exposed skin at rest (°C).</summary>
+        public const float GearRiseK = 20f, ExposedSkinC = 33f;
+
         /// <summary>
         /// A unit's temperatures (§5b). An ENGINE (<c>type.HasPowerPlant</c>): the body is the painted hull at <paramref name="surfaceC"/>, the hot end <c>surfaceC + SourceHeat·60 K</c>; a BODY (a person, an animal): clothing
         /// 28 °C + <c>SourceHeat·6 K</c>, a dead one cooling from 34 °C toward <paramref name="surfaceC"/> (the air) at <see cref="ThermalDriversOps.CorpseCoolPerSecond"/> since <paramref name="diedAt"/> (NaN = alive); the barrel
-        /// is the body + <c>barrelHeat01·120 K</c>; <paramref name="fire01"/> &gt; 0 ⇒ every value at least <c>600·fire01</c>. 0 B.
+        /// is the body + <c>barrelHeat01·120 K</c>; ⭐ CE-11086 an engine's running gear the hull + <c>GearHeat·20 K</c>, a living body's exposed skin 33 °C + <c>SourceHeat·6 K</c>;
+        /// <paramref name="fire01"/> &gt; 0 ⇒ every value at least <c>600·fire01</c>. 0 B.
         /// </summary>
         public static UnitHeat Unit(in ThermalState type, in HeatSource src, float speed, double now, float barrelHeat01, float fire01, double diedAt, float surfaceC)
         {
             float heat = ThermalDriversOps.SourceHeat(in type, in src, speed, now, diedAt);
-            float body, hot;
+            float body, hot, gear, skin;
             if (type.HasPowerPlant)
             {
                 body = surfaceC;
                 hot = surfaceC + heat * EngineRiseK;
+                gear = surfaceC + ThermalDriversOps.GearHeat(in type, in src, speed, now) * GearRiseK;   // ⭐ CE-11086 — warmed by driving, cooling after the stop
+                skin = body;
             }
             else if (!double.IsNaN(diedAt))
             {
                 float k = (float)Math.Exp(-(now - diedAt) * ThermalDriversOps.CorpseCoolPerSecond);   // the corpse's warmth fades (SourceHeat's own factor covers the rest)
                 body = surfaceC + (CoreC - surfaceC) * k;
-                hot = body;
+                hot = gear = skin = body;   // ⭐ CE-11086 — a dead face cools as the corpse does
             }
             else
             {
                 body = ClothingC + heat * BodyRiseK;
-                hot = body;
+                hot = gear = body;
+                skin = ExposedSkinC + heat * BodyRiseK;   // ⭐ CE-11086 — the face and bare skin warmer than the clothing
             }
             float barrel = body + Math.Clamp(barrelHeat01, 0f, 1f) * BarrelRiseK;
             if (fire01 > 0f)
             {
                 float fire = FireC * Math.Min(fire01, 1f);
-                body = MathF.Max(body, fire); hot = MathF.Max(hot, fire); barrel = MathF.Max(barrel, fire);
+                body = MathF.Max(body, fire); hot = MathF.Max(hot, fire); barrel = MathF.Max(barrel, fire); gear = MathF.Max(gear, fire); skin = MathF.Max(skin, fire);
             }
-            return new UnitHeat(body, hot, barrel);
+            return new UnitHeat(body, hot, barrel, gear, skin);
         }
     }
 }

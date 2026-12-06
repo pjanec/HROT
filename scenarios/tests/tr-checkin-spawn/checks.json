@@ -1,0 +1,81 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Feature_Scenarios.md \u00a74.2 tr-checkin-spawn (CE-4732 TST-4 / TST-8, CE-4734 TST-3) \u2014 a check-in at a bound station spawns his man at the role's point, stamped, with his replica's device. Runs LIVE (checks.live, CE-4759): a scripted check-in spawns its man only on an OperatingLive world; a live run records no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "his man stands on @Start",
+      "on": "near",
+      "who": "trainee:ci",
+      "point": [
+        100,
+        100
+      ],
+      "within": 1,
+      "after": "ci"
+    },
+    {
+      "name": "his man is stamped with the dev trainee",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "ci"
+    },
+    {
+      "name": "his binoculars are made bound to B-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "B-V01",
+      "after": "ci"
+    },
+    {
+      "name": "the flow runs him",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "ci",
+      "atEnd": true
+    }
+  ]
+}

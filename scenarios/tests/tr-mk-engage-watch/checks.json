@@ -1,0 +1,353 @@
+{
+  "windowed": true,
+  "runFor": 121.0,
+  "later": [
+    "Enemy 1",
+    "Enemy 2",
+    "Enemy 3",
+    "Civilian Novak"
+  ],
+  "do": [
+    {
+      "name": "history 1",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "mk-basic-run-1",
+            "from": "mk-basic"
+          },
+          "attempts": [
+            {
+              "step": "M-3",
+              "outcome": "go",
+              "ago": "PT30M"
+            },
+            {
+              "step": "M-6",
+              "outcome": "go",
+              "ago": "PT10M"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick the rifle",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_R-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "train marksmanship",
+      "at": 4.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Train##ts_train1"
+      }
+    },
+    {
+      "name": "choose M-7",
+      "at": 7.0,
+      "training": {
+        "choose": "M-7"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/  Start##ts_start"
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 23.0,
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": 24.0,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": 40.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": "Enemy 2",
+          "offsetMm": [
+            0,
+            600
+          ]
+        }
+      }
+    },
+    {
+      "name": "press 1",
+      "at": 41.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": 43.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": "Enemy 1",
+          "offsetMm": [
+            -110,
+            -320
+          ]
+        }
+      }
+    },
+    {
+      "name": "press 2",
+      "at": 44.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": 46.0,
+      "control": {
+        "station": 1,
+        "aim": {
+          "at": "Enemy 3",
+          "offsetMm": [
+            1200,
+            180
+          ]
+        }
+      }
+    },
+    {
+      "name": "press 3",
+      "at": 47.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "finish the course",
+      "at": 50.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "watch Enemy 2",
+      "at": 56.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##eng_watch1"
+      }
+    },
+    {
+      "name": "back to the debrief",
+      "ui": {
+        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
+      },
+      "after": "watch Enemy 2",
+      "frames": 1200
+    },
+    {
+      "name": "open Enemy 2's card",
+      "at": 86.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##eng_card1"
+      }
+    },
+    {
+      "name": "seek round 1",
+      "at": 89.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_debrief_body/##eng_row1_0"
+      }
+    },
+    {
+      "name": "back to the debrief again",
+      "ui": {
+        "imgui": "##mt_training_station_review/  Back to the debrief##ts_backdebrief"
+      },
+      "after": "seek round 1",
+      "frames": 2400
+    },
+    {
+      "name": "close",
+      "at": 116.0,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the debrief is the ENGAGEMENT controller's overview",
+      "on": "training",
+      "path": "flow(1).debrief.kind",
+      "op": "==",
+      "value": "engagement",
+      "after": "finish the course+3",
+      "before": "watch Enemy 2"
+    },
+    {
+      "name": "a card's Watch opens a review of the run",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": true,
+      "after": "watch Enemy 2",
+      "before": "back to the debrief"
+    },
+    {
+      "name": "the flow waits at its debrief while the review is up",
+      "on": "training",
+      "path": "flow(1).review.state",
+      "op": "==",
+      "value": "debriefing",
+      "after": "watch Enemy 2",
+      "before": "back to the debrief"
+    },
+    {
+      "name": "the card's review opens 2 s before his FIRST round (lower)",
+      "on": "training",
+      "path": "flow(1).review.lead",
+      "op": ">=",
+      "value": 1.98,
+      "after": "watch Enemy 2",
+      "before": "back to the debrief"
+    },
+    {
+      "name": "the card's review opens 2 s before his FIRST round (upper)",
+      "on": "training",
+      "path": "flow(1).review.lead",
+      "op": "<=",
+      "value": 2.02,
+      "after": "watch Enemy 2",
+      "before": "back to the debrief"
+    },
+    {
+      "name": "Back returns to the overview",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "overview",
+      "after": "back to the debrief+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "... with no figure open",
+      "on": "training",
+      "path": "flow(1).debrief.openFigure",
+      "op": "==",
+      "value": null,
+      "after": "back to the debrief+3",
+      "before": "open Enemy 2's card"
+    },
+    {
+      "name": "the card opens Enemy 2's figure view",
+      "on": "training",
+      "path": "flow(1).debrief.openFigure",
+      "op": "==",
+      "value": 2,
+      "after": "open Enemy 2's card+3",
+      "before": "seek round 1"
+    },
+    {
+      "name": "a row's Seek opens a review of the run",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": true,
+      "after": "seek round 1",
+      "before": "back to the debrief again"
+    },
+    {
+      "name": "the row's review opens 2 s before THAT round (lower)",
+      "on": "training",
+      "path": "flow(1).review.lead",
+      "op": ">=",
+      "value": 1.98,
+      "after": "seek round 1",
+      "before": "back to the debrief again"
+    },
+    {
+      "name": "the row's review opens 2 s before THAT round (upper)",
+      "on": "training",
+      "path": "flow(1).review.lead",
+      "op": "<=",
+      "value": 2.02,
+      "after": "seek round 1",
+      "before": "back to the debrief again"
+    },
+    {
+      "name": "Back returns to the SAME figure view",
+      "on": "training",
+      "path": "flow(1).debrief.openFigure",
+      "op": "==",
+      "value": 2,
+      "after": "back to the debrief again+3",
+      "before": "close"
+    },
+    {
+      "name": "... in the figure state",
+      "on": "training",
+      "path": "flow(1).debrief.state",
+      "op": "==",
+      "value": "figure",
+      "after": "back to the debrief again+3",
+      "before": "close"
+    },
+    {
+      "name": "the review is over at the end",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": false,
+      "atEnd": true
+    }
+  ],
+  "$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md §9a (CE-4817 D-2) - tr-mk-engage-watch. Windowed: the SELF path, M-7 as in tr-mk-engage-debrief; in the engagement debrief a card's Watch opens the review at his first round - 2 s and Back returns to the overview; in Enemy 2's figure view a row's Seek opens it at that round's FiredAt - 2 s and Back returns to the SAME figure view. Judged by flow(1).review / .review.lead / .debrief.*. (T-98)"
+}

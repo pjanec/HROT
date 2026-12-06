@@ -32,8 +32,9 @@ namespace Hrot.Common.Macros
         /// <param name="BeforeResolve">A pass before references resolve (a macro's parameter binding).</param>
         /// <param name="Outside">Where a reference the slice does not hold resolves (null = nowhere).</param>
         /// <param name="PerChild">The caller's step on each child, or null.</param>
+        /// <param name="LocalKeys">⭐ CE-4769 — a slice-local unqualified <c>@Key</c> is rebased to this expansion's child too (SR-65, a macro); a paste keeps its keys (K-2).</param>
         public sealed record Options(Guid GuidRoot, string GuidPrefix, int Owner, bool Transient,
-                                     LeafApplier? BeforeResolve = null, IRefScope? Outside = null, PerChildHook? PerChild = null);
+                                     LeafApplier? BeforeResolve = null, IRefScope? Outside = null, PerChildHook? PerChild = null, bool LocalKeys = false);
 
         /// <summary>An entity of the slice carries no key (<see cref="EntityGuid"/>): nothing is created.</summary>
         public sealed class NoKey : InvalidOperationException { public NoKey() : base("an entity of the slice has no key (EntityGuid)") { } }
@@ -84,6 +85,19 @@ namespace Hrot.Common.Macros
 
             var requests = _extractor.Extract(_serializer, sliceJson, ids, _behaviorRemapper,
                                               new ExtractionPasses(BeforeResolve: options.BeforeResolve, AfterResolve: relocate, Outside: options.Outside));
+            // ⭐ CE-4769 — the rebase's maps, from the slice's own entities BEFORE the loop drops their GUIDs: every local GUID, and the first local GUID per RefKey (SR-188)
+            var locals = new HashSet<Guid>();
+            var keys = options.LocalKeys ? new Dictionary<string, Guid>(StringComparer.Ordinal) : null;
+            for (int n = 0; n < requests.Count; n++)
+            {
+                Guid g0 = Guid.Empty; string? k0 = null;
+                if (requests[n].InitialComponents is { } cs)
+                    foreach (var c in cs) { if (c is EntityGuid eg) g0 = eg.Value; else if (c is RefKey rk) k0 = rk.Value.ToString(); }
+                if (g0 == Guid.Empty) continue;
+                locals.Add(g0);
+                if (keys is not null && !string.IsNullOrEmpty(k0)) keys.TryAdd(k0, g0);
+            }
+            var rebase = new SliceRefRebase(options.GuidRoot, options.GuidPrefix, locals, keys);
             for (int n = 0; n < requests.Count; n++)
             {
                 var r = requests[n];
@@ -92,6 +106,7 @@ namespace Hrot.Common.Macros
                 for (int i = comps.Count - 1; i >= 0; i--)
                     if (comps[i] is EntityGuid g) { local = g.Value; comps.RemoveAt(i); }
                 if (local == Guid.Empty) throw new NoKey();
+                Hrot.Map.Common.Scenario.ScenarioEntityWalk.Apply(comps, _behaviorRemapper, rebase);   // ⭐ CE-4769 — one rebase pass per child (the ONE walk, W-M6)
                 var childGuid = ChildGuid(options.GuidRoot, options.GuidPrefix, local);
                 comps.Add(new EntityGuid(childGuid));
                 options.PerChild?.Invoke(r, comps, local, childGuid);

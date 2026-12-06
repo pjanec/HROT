@@ -1,0 +1,111 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S8 (CE-4786; §3v-B S8-3). A scripted trainee possesses a rifleman (the unarmed trainee body, TKB 2017) who carries an M4A1 (625) in his hands and a rifle device in his kit. The weapon-sight projector publishes, for the possessed man, the HUD run of the weapon he aims with: an IRON reticle, the rounds in the magazine (RDS), the magazines left and the fire MODE. Judge: (1) the M4A1's run exists (several primitives) once he is possessed; (2) it says SIGHT with IRON (no scope on this rifle); (3) it carries the RDS and MODE labels; (4) the run is the WEAPON's, not the station's: with no view bound, the station view (station:1) shows no sight text. Fail: no run, a SCOPE label on an iron rifle, or no rounds / mode. Check: scripts/scenario-regression.sh dv-rifle-sight-view"
+  },
+  "entities": {
+    "d5e10047-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "d5e10047-0000-4000-8000-000000000010",
+          "d5e10047-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          1
+        ]
+      }
+    },
+    "d5e10047-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10047-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "d5e10047-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -450,
+          -80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 625
+      },
+      "EntityInfo": {
+        "Name": "M4A1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10047-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    }
+  }
+}

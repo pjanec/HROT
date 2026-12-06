@@ -1,0 +1,77 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4d (DESIGN_Simulated_Devices 3.13g D-173 / D-174 / D-175 / D-180). The HMMWV (RWS) console armed on AUTO, the cross laid a little down. A hostile T-72 drives across the gun's line 150 m away. The trainee presses TRACK as it passes under the cross, then HOLDS FIRE for 2 s, then presses TRACK again. Judge: (1) nothing is locked before TRACK; the muscle's own sight line names the tank under the cross; (2) TRACK locks it (TRACKING, its network id, its range) - the sight head follows it and the weapon's controller orders the MUSCLE to LEAD it: the lead is reported, the gun gets onto it and the unit is ready; (3) AUTO fires while FIRE is held - more than 10 rounds, and the rounds HIT the moving tank (the lead); never a round before FIRE; (4) the HUD draws TRACKING, the lock's TGT label and the LEAD pipper; (5) TRACK again lets the lock go. Fail: a lock that never forms, no lead, no hit on the moving tank, or a lock that holds. Check: scripts/scenario-regression.sh dv-rws-lock"
+  },
+  "entities": {
+    "d5e1000e-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 121
+      },
+      "EntityInfo": {
+        "Name": "RWS vehicle",
+        "ForceId": "Friend"
+      }
+    },
+    "d5e1000e-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          150,
+          -60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            150,
+            400,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

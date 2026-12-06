@@ -84,6 +84,8 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     private readonly Func<double> _wallSeconds;
     [Fdp.Core.WorldDerived("prism scratch cleared and refilled every frame from obstacle entities")]
     private readonly List<TerrainPrism> _prisms = new();
+    [Fdp.Core.WorldDerived("deck scratch cleared and refilled when a bake starts (CE-4692)")]
+    private readonly List<TerrainWalkable> _decks = new();
     [Fdp.Core.WorldDerived("pending-entity scratch cleared and refilled every frame")]
     private readonly List<Entity> _pending = new();
     private readonly ObstacleSignatureProbe _probe = new();   // ⭐ CE-3436 — the cached query the per-frame signature walks
@@ -95,6 +97,10 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     private List<Entity> _runningBatch = new();
     [Fdp.Core.ProtocolCache("signature of the in-flight bake; just handshake bookkeeping")]
     private ulong _runningSignature;
+    [Fdp.Core.ProtocolCache("frame the in-flight bake was started on (CE-4794: it lands by the next step, StepLanding)")]
+    private long _runningFrame = -1;
+    [Fdp.Core.WorldDerived("which clock the debounce timestamps are in (CE-4794); a flip restarts them")]
+    private bool _simClock;
     [Fdp.Core.WorldDerived("live-overlay signature of the in-flight bake (CE-5039); re-derived by the next bake")]
     private ulong _runningOverlay = LiveOverlay.EmptySignature;
     [Fdp.Core.FrameScratch("the live overlay's signature this frame, set by SignatureNow before every use")]
@@ -193,11 +199,13 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
 
         if (_running != null)
         {
-            if (!_running.IsCompleted)
+            // ⭐ CE-4794 (Time Architecture §17.y.1) — in Deterministic mode the commit lands by the first step after the bake started, waited for there:
+            //   which step the navmesh / sight / cover change at is the sim's, never the wall clock's (StepLanding, the one rule)
+            if (!Fdp.Core.Jobs.StepLanding.MayLand(_running, _runningFrame, world))
             {
                 // ⭐ CE-4600 (Breaching §7.5 item 16, MEASURED on city-battle: a change waited 7.5 s) — a change made WHILE a bake runs starts its latency clock NOW;
                 //   ⛔ was: the clock started only after the commit, so it waited the rest of the running bake + the whole cap + its own bake
-                if (double.IsNaN(_changedSince) && SignatureNow(world, bakery, obstacleSig, out _, out _, out _, out _) != _runningSignature) _changedSince = _wallSeconds();
+                if (double.IsNaN(_changedSince) && SignatureNow(world, bakery, obstacleSig, out _, out _, out _, out _) != _runningSignature) _changedSince = Now(world);
                 return;
             }
             Finish(world);
@@ -214,7 +222,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
             return;
         }
 
-        double now = _wallSeconds();
+        double now = Now(world);
         if (double.IsNaN(_changedSince)) _changedSince = now;
         // ⭐ CE-4596 (P-0, V-1) — a change never waits past MaxLatencySeconds: under a barrage the quiet period never comes
         bool overdue = now - _changedSince >= MaxLatencySeconds;
@@ -223,6 +231,25 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
 
         _changedSince = double.NaN;
         StartBake(world, bakery.Residency, damage, signature, hasOverlay, craters, trees, bakery.Residency.BakesDamage ? MinefieldSet.Of(world) : null);
+    }
+
+    /// <summary>
+    /// ⭐ CE-4794 (Time Architecture §17.y.1) — the clock the debounce and the latency cap count: SIM time on an advancing frame in Deterministic mode
+    /// (the start step is then the sim's, as the landing is), the wall clock otherwise (live play, R-244; and a paused frame, where a load before step 1
+    /// must still bake). A flip between the two restarts the timers, in the new clock — in a verify run that flip is at step 1, every run alike.
+    /// </summary>
+    private double Now(EntityRepository world)
+    {
+        bool sim = Fdp.Core.Jobs.ParallelEntities.Mode == Fdp.Core.Jobs.SimulationMode.Deterministic && world.HasSingletonUnmanaged<GlobalTime>()
+                   && world.GetSingletonUnmanagedRO<GlobalTime>().IsAdvancing;
+        double now = sim ? world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : _wallSeconds();
+        if (sim != _simClock)
+        {
+            _simClock = sim;
+            _seenAt = now;
+            if (!double.IsNaN(_changedSince)) _changedSince = now;
+        }
+        return now;
     }
 
     /// <summary>
@@ -259,11 +286,13 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// </summary>
     private void StartBake(EntityRepository world, TerrainResidency residency, BuildingDamageTable? damage, ulong signature, bool hasOverlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields)
     {
-        CollectPrisms(world, _prisms);   // ⭐ CE-3436 — only now (a bake is starting), never per frame
+        CollectPrisms(world, _prisms, _decks);   // ⭐ CE-3436 — only now (a bake is starting), never per frame; ⭐ CE-4692 — and the laid bridges' decks
         var prisms = new List<TerrainPrism>(_prisms);
+        var decks = new List<TerrainWalkable>(_decks);
         _runningOn = residency;
         _runningBatch = new List<Entity>(_pending);
         _runningSignature = signature;
+        _runningFrame = Fdp.Core.Jobs.StepLanding.FrameOf(world);
         _runningOverlay = hasOverlay ? _overlayNow : LiveOverlay.EmptySignature;   // ⭐ CE-5039 — what this bake will have committed of the overlay
         // ⭐ O-7 B — the blocks are read here, on the frame thread; their EXPANSION runs on the bake's task (B-2: only a changed entity re-expands)
         var overlay = _liveOverlay;
@@ -276,7 +305,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
                 var (@base, version, folder) = residency.ExpansionBase();
                 expanded = overlay.Expand(sources, @base, version, folder);
             }
-            return residency.BakeObstacles(prisms, damage, expanded, craters, trees, minefields);
+            return residency.BakeObstacles(prisms, damage, expanded, craters, trees, minefields, decks);
         });
     }
 
@@ -367,8 +396,16 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// bake system and the Replay Browser (which bakes the recording's obstacles into its displayed terrain once per seek) both read the world through it.
     /// </summary>
     public static void CollectPrisms(EntityRepository world, List<TerrainPrism> prisms, List<Entity>? pending = null)
+        => CollectPrisms(world, prisms, null, pending);
+
+    /// <summary>
+    /// ⭐ <c>CE-4692</c> BL-5 — as above, and every WALKABLE-DECK obstacle (a laid bridge, <see cref="ObstacleKind.WalkableDeck"/>) into <paramref name="decks"/> as its deck walkables
+    /// (<see cref="TerrainObstacles.DeckOf"/>, laid on the world's ground) instead of a prism. <paramref name="decks"/> null ⇒ a deck is skipped (a caller that bakes no walkables).
+    /// </summary>
+    public static void CollectPrisms(EntityRepository world, List<TerrainPrism> prisms, List<TerrainWalkable>? decks, List<Entity>? pending = null)
     {
         prisms.Clear();
+        decks?.Clear();
         pending?.Clear();
         if (!world.IsComponentTypeRegistered<StaticObstacle>() || !world.IsComponentTypeRegistered<ObstacleShape>()) return;
         var library = (world.HasSingletonManaged<TerrainWorld>() ? world.GetSingletonManaged<TerrainWorld>()?.Materials : null) ?? TerrainMaterialLibrary.Shared;
@@ -383,7 +420,19 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
 
             ref readonly var t = ref world.GetComponentRO<SimTransform>(e);
             ref readonly var shape = ref world.GetComponentRO<ObstacleShape>(e);
-            string materialName = world.GetComponentRO<StaticObstacle>(e).Material.ToString() ?? "concrete";
+            ref readonly var obstacle = ref world.GetComponentRO<StaticObstacle>(e);
+            if (obstacle.Kind == ObstacleKind.WalkableDeck)   // ⭐ CE-4692 BL-1 — a deck you stand on, never a box
+            {
+                if (decks != null)
+                {
+                    var ground = world.HasSingletonManaged<TerrainWorld>() ? world.GetSingletonManaged<TerrainWorld>() : null;
+                    float flat = t.Position.Z;
+                    Func<float, float, float> groundAt = ground != null ? (x, y) => ground.GroundHeightAt(x, y) : (_, _) => flat;
+                    TerrainObstacles.DeckOf(t.Position, TerrainObstacles.Yaw(t.Rotation), shape, groundAt, e.Index, DrawsItsOwnBody(world, e, tkb, tkbKnown), decks);
+                }
+                continue;
+            }
+            string materialName = obstacle.Material.ToString() ?? "concrete";
             var material = TerrainObstacles.MaterialOf(library, materialName, out bool known);
             if (!known)
                 FdpLog<StaticObstacleBakeSystem>.Warn($"[Obstacles] {e}: unknown material '{materialName}' — baked as concrete.");
@@ -428,7 +477,9 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
             MixF(t.Position.X); MixF(t.Position.Y); MixF(t.Position.Z);
             Mix((long)MathF.Round(TerrainObstacles.Yaw(t.Rotation) * 1000f));
             MixF(shape.Length); MixF(shape.Width); MixF(shape.Height);
-            Mix(world.GetComponentRO<StaticObstacle>(e).Material.GetHashCode());
+            ref readonly var o = ref world.GetComponentRO<StaticObstacle>(e);
+            Mix(o.Material.GetHashCode());
+            Mix((long)o.Kind);   // ⭐ CE-4692 — a deck and a box of the same size are different terrain
         }
         return h;
     }

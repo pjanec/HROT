@@ -125,13 +125,8 @@ public static class AiEmitCoreBase
             if (existing == content) return false;
         }
 
-        string tmpPath = filePath + ".tmp";
-        File.WriteAllText(tmpPath, content);
-        // File.Move(src, dest, overwrite) requires .NET Standard 2.1+.
-        // Delete the destination first, then move (same semantics on all TFMs).
-        if (File.Exists(filePath))
-            File.Delete(filePath);
-        File.Move(tmpPath, filePath);
+        // ⭐ CE-4756 — the ONE atomic write (the old delete-then-move could leave no file); the encoding stays File.WriteAllText's default (UTF-8 without a BOM)
+        global::Fdp.Core.IO.AtomicFile.WriteAllText(filePath, content);
         return true;
     }
 }

@@ -234,13 +234,14 @@ namespace Hrot.Map.Common.Systems
                         var ids = new List<string>();
                         foreach (var rec in req.AttributeRecords!) ids.Add(rec.AttributeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         ReportOutcome(repo, entity, req, EditStatus.Refused,
-                            $"not applied: attribute(s) {string.Join(", ", ids)} — no handler accepted them on the owner");
+                            binaryCtx.Refusal ?? $"not applied: attribute(s) {string.Join(", ", ids)} — no handler accepted them on the owner");   // ⭐ CE-2518: the handler's own reason when it gave one
                     }
                     return;
                 }
                 if (req.WantOutcome)   // ⭐ CE-2380 part 2: a deferred handler (a rule's edit / control) → Pending, its judge answers the verdict
                 {
-                    if (binaryCtx.Deferred) ReportOutcome(repo, entity, req, EditStatus.Pending, "taken by the owner; its verdict follows");
+                    if (binaryCtx.Refusal is { } refusal) ReportOutcome(repo, entity, req, EditStatus.Refused, refusal);   // ⭐ CE-2503 — a handler refused it on the owner
+                    else if (binaryCtx.Deferred) ReportOutcome(repo, entity, req, EditStatus.Pending, "taken by the owner; its verdict follows");
                     else ReportOutcome(repo, entity, req, EditStatus.Applied, "applied");
                 }
                 return;
@@ -266,6 +267,16 @@ namespace Hrot.Map.Common.Systems
                 }
                 catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { why = "a malformed component edit: " + ex.Message; }
                 if (req.WantOutcome) ReportOutcome(repo, entity, req, why is null ? EditStatus.Applied : EditStatus.Refused, why ?? "applied");
+                return;
+            }
+
+            // 3-. ⭐ CE-11061 (Injury States §9, RV-4) — {"$revive":true}: the node that APPLIES his Health (HealthOwnership — the Brain group's claim, not the
+            //     entity's primary owner) revives him through the ONE body (CombatLife.Revive, as Edits.Submit does where it applies Health); a bystander is silent.
+            if (!string.IsNullOrEmpty(req.AttributePatchJson) && req.AttributePatchJson.Contains(Fdp.Toolkit.Replication.Edits.ReviveEdits.PatchKey, StringComparison.Ordinal))
+            {
+                if (!Fdp.Toolkit.Combat.HealthOwnership.AppliesHere(repo, entity)) return;
+                string? why = Fdp.Toolkit.Combat.CombatLife.Revive(repo, entity);
+                if (req.WantOutcome) ReportOutcome(repo, entity, req, why is null ? EditStatus.Applied : EditStatus.Refused, why ?? "revived");
                 return;
             }
 

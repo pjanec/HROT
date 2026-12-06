@@ -7,6 +7,8 @@ stale-below: §5's D-7 and D-10, the "TWO call sites" line under §5's module gr
 known-rot: §0's inventory table describes the layout BEFORE CE-4089 (it is the "from" state)
 known-conflict: designs/main-toolbar-1/DESIGN.md §16 placed Assets/ and Recipes/ INSIDE the Hrot.AI.Behaviors project; this design keeps its rule (final assets and recipes in disjoint roots, AssetRoots the one authority) and moves both roots to the repository root
 related-designs:
+  - designs/training/DESIGN_Training_Data_And_Rules.md — §2 the NAS `training/` tree; §8 `data/shared/training/` seeded by ContentSeed.SeedIntoNas
+  - designs/training/DESIGN_Trainee_Training_And_Assessment.md — trainee training and assessment (initial ideas): ACROSS runs — a trainee's identity (military id), skill areas and levels, training / rehearsal scenarios in plans, attempts recorded behind a storage API on the NAS, recommendation, a self-training station; it CONSUMES a training/ folder on the NAS, reached only through its API
   - UX/DESIGN_Mission_Plan_Editor.md — §5.13 the task picker (R-4184), the sibling of §6's scenario categories
   - docs/DESIGN_Scenario_Macros.md — OWNS scenario macros (the expander, macro files, params + bindings, RefKey scoping); the macros/ content folder (SR-38)
   - docs/DESIGN_Scenario_Rules.md — §9 SR-38: a macros/ folder of scenario-like macro assets (parameterised, inserted by reference)

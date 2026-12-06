@@ -34,6 +34,7 @@
   <ItemGroup>
     <!-- Hrot.Core provides: NodeRole, HrotNodeConfig, HrotNodeContext, all moved types -->
     <ProjectReference Include="..\Hrot.Core\Hrot.Core.csproj" />
+    <ProjectReference Include="..\Hrot.Look\Hrot.Look.csproj" />   <!-- SD-S5e: the Equip menu keys its rows by the one device-look rule (DeviceLooks) -->
     <!-- Hrot.Network.Orchestration provides: NodeOpSlaveTranslator, DdsIdAllocatorHelper (used by HrotNodeBuilder) -->
     <ProjectReference Include="..\..\Network\Hrot.Network.Orchestration\Hrot.Network.Orchestration.csproj" />
     <!-- Fdp.Core for EntityRepository, ModuleHost.* (used by HrotNodeBuilder) -->

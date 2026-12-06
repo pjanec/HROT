@@ -139,9 +139,13 @@ namespace Hrot.Common.Macros
                     repo.SetManagedComponent(e, new MacroExpandedWith { Instance = done, Anchor = AnchorOf(repo, e) });
                 return;
             }
-            if (unchecked(repo.SimulationTick - intent.PublishedAtTick) > ChildWaitLimitTicks)
+            if (unchecked(Fdp.Toolkit.Perception.PerceptionClock.Now(repo) - intent.PublishedAtTick) > ChildWaitLimitTicks)   // ⭐ CE-4794 ③ — sim STEPS (GlobalTime.FrameNumber), not kernel frames: paused frames never count against a verify run
                 Finish(repo, e, MacroExpansionState.Failed, $"{left} of {intent.Awaited.Count} macro entities never appeared");
         }
+
+        /// <summary>⭐ CE-4740 (§26 EP-2) — the instance's own <see cref="EpisodeTag"/>, or null: what every entity it expands into is created with.</summary>
+        private static EpisodeTag? EpisodeOf(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<EpisodeTag>() && repo.HasComponent<EpisodeTag>(e) ? repo.GetComponentRO<EpisodeTag>(e) : null;
 
         private void Begin(EntityRepository repo, Entity e)
         {
@@ -163,7 +167,7 @@ namespace Hrot.Common.Macros
                 : EntityGuidDerivation.Derive(Guid.Empty, "instance:" + instanceId);   // a transient instance (SR-167's runtime case is S3b)
             var anchor = repo.HasComponent<SimTransform>(e) ? repo.GetComponentRO<SimTransform>(e) : default;
 
-            var result = _expander.Expand(mi, instanceId, guid, _localNode, anchor, Fdp.Toolkit.Scenario.LiveRefScope.Of(repo), _idAllocator, VariantOf(repo));
+            var result = _expander.Expand(mi, instanceId, guid, _localNode, anchor, Fdp.Toolkit.Scenario.LiveRefScope.Of(repo), _idAllocator, VariantOf(repo), EpisodeOf(repo, e));
             if (!result.Ok)
             {
                 FdpLog<MacroExpansionSystem>.Error($"[Macros] instance #{instanceId} '{mi.Macro}' failed: {result.Failure}");
@@ -195,7 +199,7 @@ namespace Hrot.Common.Macros
                 repo.Bus.PublishManaged(child);
                 if (child.PreAllocatedNetworkId != 0) awaited.Add(child.PreAllocatedNetworkId);
             }
-            repo.SetManagedComponent(e, new MacroExpansionIntent { Published = true, Awaited = awaited, PublishedAtTick = repo.SimulationTick });
+            repo.SetManagedComponent(e, new MacroExpansionIntent { Published = true, Awaited = awaited, PublishedAtTick = Fdp.Toolkit.Perception.PerceptionClock.Now(repo) });
             FdpLog<MacroExpansionSystem>.Info($"[Macros] {who}: {children.Count} entities requested");
         }
 
@@ -363,7 +367,7 @@ namespace Hrot.Common.Macros
             Guid guid = repo.IsComponentTypeRegistered<EntityGuid>() && repo.HasComponent<EntityGuid>(e) ? repo.GetComponentRO<EntityGuid>(e).Value
                       : EntityGuidDerivation.Derive(Guid.Empty, "instance:" + instanceId);
             var scope = Fdp.Toolkit.Scenario.LiveRefScope.Of(repo);
-            var now = _expander!.Expand(mi, instanceId, guid, _localNode, anchor, scope, _idAllocator, VariantOf(repo));
+            var now = _expander!.Expand(mi, instanceId, guid, _localNode, anchor, scope, _idAllocator, VariantOf(repo), EpisodeOf(repo, e));
             if (!now.Ok)
             {
                 FdpLog<MacroExpansionSystem>.Error($"[Macros] instance #{instanceId} re-expansion of '{mi.Macro}' failed: {now.Failure} — its entities are left as they were");
@@ -443,7 +447,7 @@ namespace Hrot.Common.Macros
             var anchor = target.Anchor;
             var mi = target.Instance;
             var now = new MacroExpander.Result(children, null);
-            var before = _expander!.Expand(with.Instance, instanceId, guid, _localNode, with.Anchor, scope, new Hrot.Core.Network.SequentialIdAllocator(), VariantOf(repo));
+            var before = _expander!.Expand(with.Instance, instanceId, guid, _localNode, with.Anchor, scope, new Hrot.Core.Network.SequentialIdAllocator(), VariantOf(repo), EpisodeOf(repo, e));
             var madeBefore = new HashSet<Guid>();
             var beforeByGuid = new Dictionary<Guid, EntityCreationRequest>();
             foreach (var c in before.Children) { madeBefore.Add(GuidOf(c)); beforeByGuid[GuidOf(c)] = c; }
@@ -566,6 +570,7 @@ namespace Hrot.Common.Macros
 
         private static void Finish(EntityRepository repo, Entity e, MacroExpansionState state, string reason)
         {
+            if (state == MacroExpansionState.Failed) FdpLog<MacroExpansionSystem>.Error($"[Macros] an expansion failed: {reason}");   // ⭐ CH-2 (CE-4803): a placement / wait failure was SILENT (only the entity's status said it)
             var status = new MacroExpansionStatus { State = state };
             if (!string.IsNullOrEmpty(reason)) status.Reason = new FixedString128(reason.Length > 127 ? reason.Substring(0, 127) : reason);
             if (repo.HasComponent<MacroExpansionStatus>(e)) repo.SetComponent(e, status); else repo.AddComponent(e, status);

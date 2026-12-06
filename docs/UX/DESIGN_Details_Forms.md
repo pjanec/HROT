@@ -8,6 +8,7 @@ known-rot: none
 as-built-note: 2026-11-09 (R-2) — the forms now READ through AttributeReaders (FormField.TryReadNumber / TryReadText; Unit defaults to the vocabulary's); only DERIVED rows keep a delegate, each marked `// derived:` in HrotForms.cs — DESIGN_Review_Perspective.md §6.13a "AS-BUILT — R-2"
 known-conflict: none
 related-designs:
+  - ../designs/devices/DESIGN_Simulated_Devices.md — §3.10b (SD-S5e Equip): the Unit form gains a Kit list (Take away · Equip…), `FormList` gains a TYPE add (the picker instead of a map pick), and a new Device form (Sends to · Controls)
   - DESIGN_Review_Perspective.md §6.13a — BUILDS the attribute vocabulary's READ side this design's §2.4 names (AttributeReaders); the forms' 27 per-field readers route through it (AR-4)
   - docs/DESIGN_Struct_Editor.md — the one value library; a form row's value is its leaf (S10 keeps forms as FormDecl)
   - DESIGN_Replay_Browser_UX.md — the Replay Browser's layout docks Details right

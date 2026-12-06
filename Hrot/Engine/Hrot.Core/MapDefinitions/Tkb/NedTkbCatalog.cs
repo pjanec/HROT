@@ -214,7 +214,7 @@ namespace Hrot.Map.Definitions.Tkb
                     FiringAudibleRange = 1000f, FiringClass = SoundSourceClass.HeavyWeapon,
                 } })
                 .WithFaction(type, 2)
-                .WithBehavior(type)
+                .WithBehavior(type, weapon != 0 ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired) — a bare pickup stays inert
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Category = 6 });   // 1.1.*.6 small wheeled utility vehicle
         }
 
@@ -224,7 +224,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// stay enclosed, and the roof-ring STATION (4) it operates — a pintle, all round (the weapon's own limits), NeedsGunner — that
         /// starts with an M2. The ring's pivot is 2.3 m up (the station 2.0 m + the weapon's 0.3 m pivot), over the rear seats.
         /// </summary>
-        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto HmmwvSeats(bool crewed)
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto HmmwvSeats(bool crewed, long ringWeapon = TkbEntityTypes.WeaponSystem_M2Hmg)
         {
             var dto = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(3);
             dto.Seats.Add(new SeatDto
@@ -238,7 +238,7 @@ namespace Hrot.Map.Definitions.Tkb
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Pintle, OperatedBy = 3, NeedsGunner = true,
                 // ⭐ 2026-10-31 — 0.45 m FORWARD of the gunner (he stands behind his gun at the ring's front edge): at the same X as him the M2's
                 //   receiver sat on his head (seen on the CE-1459 render)
-                X = 0.05f, Z = HmmwvRingPivotZ - WeaponPivotZ, StartWith = TkbEntityTypes.WeaponSystem_M2Hmg,
+                X = 0.05f, Z = HmmwvRingPivotZ - WeaponPivotZ, StartWith = ringWeapon,
                 // ⭐ 2026-10-31 — EXPOSED: the ring is on the roof. Without it the station inherited the ENCLOSED carrier, the M2 counted as a hidden
                 //   passenger (PhysicalPresence.IsEnclosedPassenger) and the 3-D map never drew it — the user saw only the gunner standing there
                 Exposed = true,
@@ -253,6 +253,343 @@ namespace Hrot.Map.Definitions.Tkb
             });
             return dto;
         }
+
+        /// <summary>
+        /// ⭐⭐ Simulated devices S1e-1 (DESIGN_Simulated_Devices §3.2 D-1″, §3.3 R4-2) — the observer variant's seats: the HMMWV's (0–5, their indices
+        /// kept), then a COMMANDER seat (6, front right, seated) and the DEVICE STATION (7) he operates (<c>OperatedBy = 6</c>, accepts only a device), at
+        /// his eye through the windscreen, starting with a laser rangefinder. ⭐ A station, not a crew seat: the device is a full entity mounted there
+        /// (the HMMWV roof-M2 shape), its operator is whoever sits in seat 6 (<c>DeviceOperators</c> ③).
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto ObserverSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Commander,
+                X = 0.35f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+            });
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 6,
+                X = 0.6f, Y = -0.45f, Z = 1.45f, StartWith = TkbEntityTypes.Device_LaserRangefinder,
+            });
+            return dto;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4748 / CE-4749 (training stations §21 E-65, §20 E-59) — the CABIN variant's seats: the HMMWV's (0–5, indices kept; the roof ring (4) left empty), then the
+        /// DRIVER DEVICE station (6) the Driver seat (5) operates, starting with the driver controls, and the LASER DESIGNATOR's station (7) the Gunner seat (3) operates —
+        /// the observer HMMWV's station shape (<see cref="ObserverSeats"/>), one per crew position, both created with the vehicle (E-49).
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto CabinSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 5,
+                X = 0.75f, Y = 0.45f, Z = 0.9f, StartWith = TkbEntityTypes.Device_DriverControls,   // at the driver's wheel
+            });
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3,
+                X = -0.3f, Z = 2.0f, StartWith = TkbEntityTypes.Device_LaserDesignator,              // in the roof ring, at the gunner's eye
+                Exposed = true,
+            });
+            // ⭐ CE-4751 (devices §3v-C SV-2) — the COMMANDER seat (8; the saved indices stay), front right, seated, EMPTY: the eyepoint of the cabin's SHARED view
+            //   (stations.json `display.source` = vehicleSeat Commander, eye hatch). No man is made for it; it only has a PLACE the view is taken from
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Commander,
+                X = 0.35f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+            });
+            return dto;
+        }
+
+        /// <summary>
+        /// SD-S4c (DESIGN_Simulated_Devices sec 3.13f D-155) - the REMOTE WEAPON STATION variant's seats: the HMMWV's (0-5, their indices kept; the roof ring (4) holds the uncrewed RWS MG), then the
+        /// console's device STATION (6) the Gunner seat (3) operates, starting with the RWS console that COMMANDS the weapon in seat 4 (<c>ControlsSeat</c>; the preset fills both, the console is
+        /// created with <c>ControlledEntities</c> naming the weapon). The console sits low in the gunner's well, where he stands.
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto RwsSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3, ControlsSeat = 4,
+                X = -0.2f, Z = 1.1f, StartWith = TkbEntityTypes.Device_RwsConsole,
+            });
+            return dto;
+        }
+
+        /// <summary>
+        /// ⭐⭐ Simulated devices S1e-1 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.1 R7-4 / D-26) — the DEVICE types: a hand-held laser
+        /// rangefinder and binoculars (<c>Gen.Device</c>). Each names the behaviour the device tick runs and its input ELEMENTS by NAME (D-142 — the wire is the
+        /// index — <c>RangefinderChannels</c> / <c>BinocularsChannels</c>, pinned to these names by <c>DeviceTkbTypesTests</c>) and its optic.
+        /// ⭐ SD-S5e (D-179) — each in the <see cref="DevicesFolder"/> folder (its <c>CategoryPath</c>: the picker's folder for a type with no DIS). ⚠ Still
+        /// <c>HiddenFromPalette</c> — measured: listing them reds three ui-lane rails that ARE the missing ui pieces — the gallery groups a type ONLY by its DIS
+        /// mask, so a device lands in Other (<c>EntityTypeCatalogTests.CE4142_GL1_…</c>), it has no 3-D family until D-181's lying form
+        /// (<c>Map3DTests.S1_EveryPlaceableBuiltInType_HasAFamily_…</c>), and the picker snapshot (<c>CE2138_…</c>). ⇒ the ui slice drops the four
+        /// <c>HiddenFromPalette</c> calls with those (design §3.10b S5e backend AS BUILT). Given to a unit meanwhile with <c>DeviceEquip.Equip</c>; taken from
+        /// the ground (D-180) wherever a scenario lays one.
+        /// </summary>
+        private static void RegisterDevices(NedTkbBuilder builder)
+        {
+            builder.DefineVehicle(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_LaserRangefinder, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder,
+                    Look = "Rangefinder",   // ⭐ SD-S5d (D-163) — drawn as a rangefinder (ui, the one field the handoff lets ui add)
+                    // ⭐ SD-S5v (D-142 / D-124) — the descriptor: four buttons, each with its virtual-panel hotkey (keys the operator does not need
+                    //   while he looks through a device: R next round, O the shoulder view; P and Enter are free)
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("RANGE", "R"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("MODE", "O"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("MENU", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SELECT", "Enter"),
+                        // ⭐ SD-S5b (D-119) — SEND the last range to the link; Y: no body key (the embodied keymap leaves Y and P unbound), so it shadows nothing
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SEND", "Y"),
+                    },
+                    Magnifications = { 7f },
+                    Messages = { "TargetLocation" },
+                })
+                // ⭐⭐ SD-S5b (D-120 / D-61) — the STACKING STATION: one Gen.Carrier seat accepting only a DEVICE, on top of the rangefinder (x forward, z up — a
+                //   device stacked here sits 8 cm above it and points as the rangefinder does, DevicePoses). The kit stations' one mechanism: boarding, the carry,
+                //   the operator walk (a stacked device is operated by the rangefinder's operator). Open (it is seen), and it never dies with its host.
+                .WithCarrier(TkbEntityTypes.Device_LaserRangefinder, new Fdp.Toolkit.Tkb.Domain.CarrierDefDto
+                {
+                    Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, Z = StackStationZ } },
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
+                    DiesWithCarrier = false,
+                })
+                // ⭐ CE-2504 (DESIGN_Malfunctions.md §5) — the generic device malfunctions the rangefinder HAS: power loss lasts until something ends it (the trainee's
+                //   power cycle CLEARS it — MF-2, within 30 s — or the instructor repairs it); the faults last what the scenario asks, 1 s … 10 min.
+                .WithMalfunctions(TkbEntityTypes.Device_LaserRangefinder, new Fdp.Toolkit.Tkb.Domain.MalfunctionsDto
+                {
+                    Kinds =
+                    {
+                        new() { Kind = "device.power-loss", Expected = "Cleared", WithinSeconds = 30f, Label = "Power loss" },
+                        new() { Kind = "device.video-loss", DurationMin = 1f, DurationMax = 600f, Label = "Video loss" },
+                        new() { Kind = "device.display-fault", DurationMin = 1f, DurationMax = 600f, Label = "Display fault" },
+                        new() { Kind = "device.input-fault", DurationMin = 1f, DurationMax = 600f, Label = "Input fault" },
+                    },
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
+            builder.DefineVehicle(TkbEntityTypes.Device_Binoculars, "Binoculars", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_Binoculars, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceBinoculars,
+                    Look = "Binoculars",    // ⭐ SD-S5d (D-163)
+                    // ⭐ SD-S5v (D-124 / D-125) — the WHEEL zooms (a notch up = ZOOM IN, down = ZOOM OUT; ⛔ S1d-3's wheel-by-index retired); + / − too
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM IN", "Equals", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Up),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM OUT", "Minus", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Down),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: one binoculars, with a thermal channel (the thermal binoculars merged in) — SENSOR steps DAY ⇄ THERMAL
+                    },
+                    Sensors = { "Day", "Thermal" },
+                    Magnifications = { 5f, 7f, 10f },
+                    DefaultStep = 1,
+                    Messages = { "TargetLocation" },
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
+            // ⭐⭐ SD-S2c (§3.13c D-110) — the drone GROUND STATION: seven buttons (the pad's A … RB are buttons 0–5) and the four stick axes in Mode 2 —
+            //   axis 0 / 1 the left stick X / up (YAW / THROTTLE), 2 / 3 the right stick X / up (ROLL / PITCH), the pad's own order (EmbodiedKeys.DeviceAxis).
+            //   ⛔ M / B / J / Esc are never shadowed; the wheel tilts the gimbal. It flies the drone its ControlledEntities slot 0 names (DroneStationChannels)
+            builder.DefineVehicle(TkbEntityTypes.Device_DroneStation, "Drone station", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_DroneStation, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation,
+                    Look = "DroneController",   // ⭐ SD-S5d (D-163) — drawn as a ground-station tablet
+                    RemoteStation = true,   // its RemoteControl from creation (the drone's brain reads it)
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "Enter"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TAKEOFF", "T"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LAND", "L"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("RTH", "H"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM UP", "Equals", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Up),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM DOWN", "Minus", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Down),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ATTI", "G"),   // ⭐ CE-2508 (drone §9.2 DR-0) — the flight mode switch: POS ⇄ ATTI (button 7, appended)
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                    },
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
+            // ⭐⭐ SD-S5c (§3.13d D-113 / D-114) — the LASER TARGET DESIGNATOR: POWER · LASE · CODE · RANGE (the mockup's chips P · L · C · R — keys the operator does
+            //   not need while he looks through a device; the type's own keymap place shadows them only then), 10× (a SOFLAM-class optic), a 60 s lase / 30 s cool
+            //   duty cycle and the default PRF code 1688. It receives a TargetLocation (the rangefinder's SEND, D-119) — the received-target cue.
+            builder.DefineVehicle(TkbEntityTypes.Device_LaserDesignator, "Laser designator", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDesignator,
+                    Look = "Designator",        // ⭐ SD-S5d (D-163)
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LASE", "L"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CODE", "C"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("RANGE", "R"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: a night-vision channel — SENSOR steps DAY ⇄ NV
+                    },
+                    Sensors = { "Day", "NightVision" },
+                    Magnifications = { 10f },
+                    Messages = { "TargetLocation" },
+                })
+                .WithLaserDesignator(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.LaserDesignatorDto { LaseSeconds = 60f, CoolSeconds = 30f, DefaultCode = 1688 })
+                // ⭐ CE-2506 (DESIGN_Malfunctions.md §5a, MF-2 ①) — the four generic device malfunctions (the second type beside the rangefinder): it HAS a POWER button, so its
+                //   power cycle (POWER off, on) clears a power loss.
+                .WithMalfunctions(TkbEntityTypes.Device_LaserDesignator, new Fdp.Toolkit.Tkb.Domain.MalfunctionsDto
+                {
+                    Kinds =
+                    {
+                        new() { Kind = "device.power-loss", Expected = "Cleared", WithinSeconds = 30f, Label = "Power loss" },
+                        new() { Kind = "device.video-loss", DurationMin = 1f, DurationMax = 600f, Label = "Video loss" },
+                        new() { Kind = "device.display-fault", DurationMin = 1f, DurationMax = 600f, Label = "Display fault" },
+                        new() { Kind = "device.input-fault", DurationMin = 1f, DurationMax = 600f, Label = "Input fault" },
+                    },
+                });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
+            // ⭐⭐ CE-4748 (training stations §21 E-63 / E-64) — the DRIVER DEVICE: four axes (STEER · THROTTLE · BRAKE · CLUTCH — a wheel and pedals, the pad order), the GEAR
+            //   switch (D · R · N · 1 · 2 · 3; position 0 = D so a fresh device drives forward) and the dashboard (ENGINE · LIGHTS toggle, HORN held). Its logic writes DriveControl
+            //   on itself; the cabin vehicle's own brain drives from it (CabinVehicle). Hotkeys are proposals for the virtual panel (a cabin has no body keys to shadow)
+            builder.DefineVehicle(TkbEntityTypes.Device_DriverControls, "Driver controls", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_DriverControls, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDriverControls,
+                    Look = "Console",        // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a control set mounted at its station, as the fire-control units: never the generic box
+                    DriverControls = true,   // its DriveControl exists from creation (the vehicle reads it across entities)
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ENGINE", "I"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("LIGHTS", "L"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("HORN", "H"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("GEAR", Fdp.Toolkit.Behavior.Devices.DriveGears.Positions, "G"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("STEER"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("BRAKE"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("CLUTCH"),
+                    },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_DriverControls);   // a vehicle's part (the cabin HMMWV's driver station), never placed alone
+            // ⭐⭐ SD-S7 R-1 (CE-4783; devices §3.13g D-185 / D-196) — the RIFLE DEVICE: a trainee's personal weapon fired by his own hands. TRIGGER (a button: LMB in the station's WEAPON
+            //   mode — no hotkey) and the MODE lever (a switch: SAFE · SINGLE · AUTO, position 0 = SAFE so a fresh device fires nothing; hotkey Y — a proposal, free in the Embodied keymap,
+            //   mockup panels 33–36). No optic of its own (the eye's view along the bore). Its WeaponDeviceAim exists from creation (the man's brain reads it). ⚠ Look Box until a rifle
+            //   look kind exists (the man's own weapon is what is drawn — a ui follow-up)
+            builder.DefineVehicle(TkbEntityTypes.Device_Rifle, "Rifle device", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_Rifle, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRifle,
+                    Look = "Box",
+                    WeaponDevice = true,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRIGGER"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", Fdp.Toolkit.Behavior.Devices.RifleModes.Positions, "Y"),
+                        // ⭐ SD-S7 R-3 (CE-4785; D-200) — the MAGAZINE: 0 = in, 1 = out (a replica senses it; R steps it from the crosshair, as the designator's R is its RANGE)
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MAG", 2, "R"),
+                    },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_Rifle);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
+            // ⭐⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT: a wearable SENSOR device, the first with a NAMED output (training design T-10 / T-17). One Axis BPM (a replica's belt sends it, 40…220 bpm mapped from -1…1) and the output
+            //   HeartRate (bpm, panel value 0). Its behaviour reads the axis (Real) or derives the rate from his speed and Stress (Fake) — params on the device / replica row. Worn in a kit station like any hand-held device.
+            builder.DefineVehicle(TkbEntityTypes.Device_HeartRateBelt, "Heart-rate belt", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_HeartRateBelt, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceHeartRate,
+                    Look = "Box",
+                    Elements = { Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("BPM", 40f, 220f) },
+                    Outputs = { new Fdp.Toolkit.Tkb.Domain.DeviceOutputDto { Name = "HeartRate", Unit = "bpm", Index = 0 } },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_HeartRateBelt);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
+            // SD-S4 (sec 3.13b D-92 / D-93 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the ONE fire-control unit in its mounted one-weapon profile. Four buttons (the sight
+            //   sheet's chips, mockup panels 7-10; the hotkeys are proposals): POWER, ARM, FIRE, VIEW (FireControlUnitChannels); a 10x optic; a 3 s power-up self-test. Its FireControl
+            //   and GuidedFlight exist from creation (the weapon's controller and the muscle read / write them across entities)
+            builder.DefineVehicle(TkbEntityTypes.Device_AtgmSight, "Launcher sight unit", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_AtgmSight, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
+                    FireControl = true,
+                    TestSeconds = 3f,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: the sight's night and thermal channels — SENSOR steps DAY → NV → THERMAL
+                    },
+                    Sensors = { "Day", "NightVision", "Thermal" },
+                    Magnifications = { 10f },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_AtgmSight);
+            // SD-S4c (sec 3.13f D-154 / D-155 / D-157, sec 3.13g D-172) - the RWS CONSOLE: the ONE fire-control unit in its CONTROL-UNIT profile (it commands the weapon its ControlledEntities name).
+            //   Buttons POWER, ARM, FIRE, VIEW (the same four indices as the sight unit), SELECT, ZOOM; the MODE switch (3 positions SINGLE / BURST / AUTO) and the RNG switch (AUTO / HOLD); the stick's two
+            //   axes (YAW, PITCH: a lay RATE). Hotkeys are proposals (M / B / J / Esc are never shadowed). 4x / 8x / 16x camera, a 2 s self-test (ControlUnitChannels, pinned by FireControlUnitTests)
+            builder.DefineVehicle(TkbEntityTypes.Device_RwsConsole, "RWS console", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_RwsConsole, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
+                    FireControl = true,
+                    ControlUnit = true,
+                    TestSeconds = 2f,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SELECT", "S"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM", "Z"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRACK", "T"),   // SD-S4d (D-174): lock the target under the cross
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", 3, "G"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("RNG", 2, "R"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: the RWS's night and thermal cameras — SENSOR steps DAY → NV → THERMAL
+                    },
+                    Sensors = { "Day", "NightVision", "Thermal" },
+                    Magnifications = { 4f, 8f, 16f },
+                    LockLossSeconds = 3f,
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_RwsConsole);
+            // SD-S4b (sec 3.13b D-97, sec 3.13f D-155) - the 9S415 MCLOS control box: POWER, ARM, FIRE, VIEW and the stick's two axes (YAW, PITCH: direct missile turn rate), 8x sight, no self-test (TestSeconds 0).
+            builder.DefineVehicle(TkbEntityTypes.Device_MalyutkaBox, "9S415 control box", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_MalyutkaBox, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
+                    FireControl = true,
+                    TestSeconds = 0f,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                    },
+                    Magnifications = { 8f },
+                })
+                .HiddenFromPalette(TkbEntityTypes.Device_MalyutkaBox);
+            // SD-S4d (sec 3.13g D-172 - D-180, mockups 28 - 30) - the LOCK-ON MISSILE UNIT: ControlUnit profile with GUIDE switch (SEEKER / STICK), TRACK, RequiresLock, 4x / 8x sight (default 8x).
+            DefineLockMissileUnit(builder, TkbEntityTypes.Device_LockMissileUnit, "Lock-on missile unit", autoView: false);
+            DefineLockMissileUnit(builder, TkbEntityTypes.Device_LockMissileUnitAutoView, "Lock-on missile unit (auto-view)", autoView: true);
+        }
+
+        private static void DefineLockMissileUnit(NedTkbBuilder builder, long type, string name, bool autoView)
+        {
+            builder.DefineVehicle(type, name, DevicesFolder)
+                .WithDevice(type, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto
+                {
+                    Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceFireControlUnit,
+                    Look = "Console",          // ⭐ SD-S5d (D-163; ui, 2026-11-30) — a fire-control unit is drawn as a control console, never the generic box
+                    FireControl = true,
+                    ControlUnit = true,
+                    RequiresLock = true,
+                    AutoView = autoView,
+                    TestSeconds = 2f,
+                    LockLossSeconds = 3f,
+                    DefaultStep = 1,
+                    Elements =
+                    {
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("POWER", "P"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ARM", "A"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("FIRE", "F"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("VIEW", "V"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SELECT", "S"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ZOOM", "Z"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("TRACK", "T"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("GUIDE", 2, "G"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("SENSOR", "O"),   // ⭐ user 2026-11-30: the CLU's day / night / thermal channels (it shares the control-unit HUD) — SENSOR steps DAY → NV → THERMAL
+                    },
+                    Sensors = { "Day", "NightVision", "Thermal" },
+                    Magnifications = { 4f, 8f },
+                })
+                .HiddenFromPalette(type);
+        }
+
+        /// <summary>⭐ SD-S5e (D-179) — the Add Entity folder every device type is listed under (its <c>CategoryPath</c>: devices have no DIS type).</summary>
+        public const string DevicesFolder = "Devices";
+
+        /// <summary>⭐ SD-S5b (D-120) — the rangefinder's stacking station: a device stacked on it sits this high above it (m).</summary>
+        public const float StackStationZ = 0.08f;
 
         /// <summary>⭐ ui handoff P1 — the HMMWV roof ring's weapon pivot height (m): the roof at 1.83 m + the ring.</summary>
         private const float HmmwvRingPivotZ = 2.3f;
@@ -276,7 +613,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         private static void WeaponSystemType(NedTkbBuilder builder, long type, string name, byte sub, WeaponSystemDto ws, WeaponMount weapon,
                                              TurretDto? turret, WeaponBreaks breaks, float sensorRange = 0f, byte category = 50,
-                                             Report report = default)
+                                             Report report = default, SeatDto? deviceStation = null)
         {
             builder
                 .DefineVehicle(type, name)
@@ -306,6 +643,7 @@ namespace Hrot.Map.Definitions.Tkb
                 var crew = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
                 crew.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Gunner });
                 if (ws.Portable == WeaponPortability.TwoMan) crew.Seats.Add(new SeatDto());   // the loader
+                if (deviceStation != null) crew.Seats.Add(deviceStation);   // SD-S4 (D-98) - a device station the Gunner seat (0) operates: the launcher's sight unit
                 builder.WithCarrier(type, crew);
             }
             else builder.WithFaction(type, 1);   // W-E — it fights on its own
@@ -491,12 +829,59 @@ namespace Hrot.Map.Definitions.Tkb
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
                     MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-10f, 20f, 30f, 15f, 0.3f), new(0.4f, 0f, 25f), report: AtgmReport);
+            // SD-S4 (devices sec 3.13b D-98) - the trainee's TOW: the same tripod and missile (the AI TOW 607 is untouched, no golden moves) with a DEVICE STATION its Gunner seat
+            //   (0) operates, starting with the sight unit. The tripod's seats: Gunner 0, loader 1, the station 2.
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_TowTripodSight, "TOW (tripod, sight unit)", 3, heavy with { DeploySeconds = 30f },
+                new WeaponMount { WeaponType = "TOW_ATGM", Ammunition = 4, Range = 3750, RateOfFire = 2, DamagePerHit = 1800,
+                    AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 15f, FireOnMove = false,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                Pintle(-10f, 20f, 30f, 15f, 0.3f), new(0.4f, 0f, 25f), report: AtgmReport,
+                deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
+                                             X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_AtgmSight });
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_SentryGun, "Sentry gun", 5,
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Ground | MountKinds.Pintle },
                 new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 1000, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 120f, 60f, 0.2f), new(0.3f, 1f, 30f), sensorRange: 1200f, report: MgReport);
+            // SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: the sentry's gun with NO sensor (it never fights by itself) and an all-round pintle ring, for a vehicle's station; its controller is
+            //   the host / the possessed gunner (ControllerOf), who fires it from the console (D-150). 200-round belt of 600 rpm, the sentry's own ammunition.
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_RwsMg, "RWS 7.62 mm MG", 5,
+                new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Pintle },
+                new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 400, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
+                    DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
+                Pintle(-20f, 60f, 90f, 60f, 0.2f), new(0.3f, 1f, 30f), report: MgReport);
+            // SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 Malyutka suitcase launcher: uncrewed (NeedsOperator = false, no sensor), commanded by a 9S415 box via RemoteOperated.
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Malyutka, "Malyutka (suitcase)", 3,
+                new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground, DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.7f },
+                new WeaponMount { WeaponType = "9M14_Malyutka", Ammunition = 1, Range = 3000, RateOfFire = 2, DamagePerHit = 1000,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 25f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMalyutkaMissile), MuzzleOffset = new System.Numerics.Vector3(0.4f, 0f, 0.25f) },
+                Pintle(-5f, 15f, 30f, 15f, 0.15f), new(0.25f, 0f, 20f), report: AtgmReport);
+            // SD-S4d (devices sec 3.13g D-176 / D-179) - tripod lock-on ATGM launchers (622 linked Spike-LR, 623 unlinked Javelin) with Device_LockMissileUnit in their device station.
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncher, "Spike-LR (tripod, lock unit)", 3, heavy with { DeploySeconds = 20f },
+                new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
+                deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
+                                             X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_NoLinkLauncher, "Javelin (tripod, lock unit)", 3, heavy with { DeploySeconds = 20f },
+                new WeaponMount { WeaponType = "Javelin_ATGM", Ammunition = 4, Range = 2500, RateOfFire = 10, DamagePerHit = 1500,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
+                deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
+                                             X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncherAuto, "Spike-LR (tripod, auto-view)", 3, heavy with { DeploySeconds = 20f },
+                new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
+                    AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
+                deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
+                                             X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnitAutoView });
 
             // ⭐⭐ Indirect fire IF-1 (I8, IF-G; docs/designs/indirect-fire/DESIGN_Indirect_Fire.md §4) — the tubes and the towed gun: weapon
             //   systems crewed through their Gunner seat (+ a loader's for a two-man tube), class Mortar 1.1.*.10 / TowedArtillery 1.1.*.5.
@@ -545,6 +930,24 @@ namespace Hrot.Map.Definitions.Tkb
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
+            // ⭐ CE-3510 (training §22 RW-1, R-3122) — the replica's REAL weapon: the M4A1 a trainee carries in his hands. One weapon type per real
+            //   weapon; the replica row names it ("weapon": 625) and the deploy server makes it in his batch. The 616 pattern and numbers (a 30-round
+            //   magazine, 5.56 ball / tracer every 5th, 800 m/s near the M4's 14.5" barrel's ~880 — kept at 616's until a range rail asks otherwise).
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M4A1, "M4A1", 8 /* a rifle, as 616 */, pickUp,
+                new WeaponMount { WeaponType = "M4A1_5.56mm", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
+                    RateOfFire = 700,   // ⭐ CE-3511 — the M4 class's cyclic rate (the soldier's Rifle(), CE-11033); 616 states none ⇒ an AUTO replica fired 3 rounds/s (dv-rifle-crosshair, measured)
+                    MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
+                    FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSafe | Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi | Fdp.Toolkit.Tkb.Domain.FireModes.FireAuto,   // ⭐ CE-3512 (RW-8) — safe / semi / auto
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
+                turret: null, new(0.1f, 0f, 10f), report: RifleReport);
+            // ⭐ CE-3512 (training §22 RW-8, R-7) — the PISTOL replica's real weapon: 617's mount (9 mm ball, 360 m/s) as a Glock 17: 17 rounds, semi only (no manual safety).
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Glock17, "Glock 17", 9, pickUp,
+                new WeaponMount { WeaponType = "Glock17_9mm", Ammunition = 51, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
+                    DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 17, ReloadSeconds = 2f,
+                    MuzzleVelocity = 360f, FireOnMove = true, Category = WeaponCategory.SmallArms, Look = ItemLook.Pistol,
+                    FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi,   // ⭐ CE-3512 (RW-8) — no manual safety, no auto
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm) },
+                turret: null, new(0.02f, 0f, 5f), report: PistolReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpPistol, "Pistol (pick-up)", 9, pickUp,
                 new WeaponMount { WeaponType = "9mm_pistol", Ammunition = 45, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 15, ReloadSeconds = 2f,
@@ -715,7 +1118,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithTurrets(type, new TurretDto { PivotX = -1.5f, PivotZ = 2.6f, TrunnionX = 0.4f,
                     ElevationMinDeg = 0f, ElevationMaxDeg = 85f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f })
                 .WithFaction(type, 2)
-                .WithBehavior(type)
+                .WithBehavior(type, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — the radar SAM engages aircraft by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine, LauncherReport))
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = Russia, Category = 28, Subcategory = 1 });
         }
@@ -723,7 +1126,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// <summary>⭐ <c>CE-4617</c> (RV-17) — the radar SAM's mast: its radar's (and so its sight's) height above the ground, m.</summary>
         public const float RadarSamMastM = 6f;
 
-        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed)
+        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false, bool cabin = false)
         {
             builder
                 .DefineVehicle(type, name)
@@ -758,8 +1161,8 @@ namespace Hrot.Map.Definitions.Tkb
                     c.SensorRange = 2000;
                 })
                 .WithFaction(type, 1)
-                .WithCarrier(type, HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
-                .WithBehavior(type)
+                .WithCarrier(type, cabin ? CabinSeats(HmmwvSeats(crewed, ringWeapon: 0L)) : rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
+                .WithBehavior(type, cabin ? Hrot.Map.Definitions.Behavior.BehaviorNames.CabinVehicle : crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-4748 — a cabin vehicle drives from its driver device   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))   // ⭐ CE-3281 — its M2 reports as its own weapon system
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6 });   // CE-1017 S0: 6 = small wheeled utility vehicle (SISO-REF-010); 3 read "armored utility vehicle"
         }
@@ -926,6 +1329,64 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 1, Subcategory = 20 });
         }
 
+        /// <summary>⭐ <c>CE-4693</c> (Bridge Laying §12d, Q-6) — the assault bridge's figures (the M104 Wolverine): a 26 m bridge over a 24 m gap, 4 m wide, MLC 70
+        /// (man.fas.org/dod-101/sys/land/wolverine.htm; en.wikipedia.org/wiki/M104_Wolverine); launched in ≤ 5 min, recovered in ≤ 10 min (slashgear.com — ONE source).</summary>
+        public const string AssaultBridgeSource = "M104 Wolverine: 26 m bridge for a 24 m gap, 4 m wide, MLC 70 (man.fas.org/dod-101/sys/land/wolverine.htm; en.wikipedia.org/wiki/M104_Wolverine); launch <= 5 min, recovery <= 10 min (slashgear.com/1600839/army-m104-wolverine-bridgelayer, one source)";
+        /// <summary>⭐ <c>CE-4693</c> — the floating bridge: an Improved Ribbon Bridge bay is 6.9 m (22 ft 8.5 in) and unfolds to 8.1 m (militarymachine.com/improved-ribbon-bridge, an
+        /// enthusiast source); ⚠ the 4.5 m roadway, the 100 m longest gap and the 20-minute build / recover are ESTIMATES — no open source was found.</summary>
+        public const string FloatingBridgeSource = "Improved Ribbon Bridge: bay 6.9 m, unfolded 8.1 m (militarymachine.com/improved-ribbon-bridge); ESTIMATE: roadway 4.5 m, longest gap 100 m, build / recover 20 min (no open source found)";
+
+        private static void DefineBridgeLayers(NedTkbBuilder builder)
+        {
+            // the assault bridge layer: an M1-chassis launcher carrying ONE 26 m span (the Wolverine)
+            const long assault = TkbEntityTypes.Engineer_AssaultBridgeLayer;
+            builder
+                .DefineVehicle(assault, "Assault Bridge Layer")
+                .WithVisual(assault, v => { v.SymbolCode = "SFGPEVEB-------"; v.ColorHex = "#6B6B3A"; v.Scale = 1.2f; v.ShowLabel = true; })   // 2525B ground equipment · vehicle · engineer · bridge
+                .WithPhysics(assault, p =>
+                {
+                    p.Mass = 68_700;   // with the bridge (deagel.com)
+                    p.Length = 13.4f;  // the folded span on the hull
+                    p.Width = 4.0f;
+                    p.Height = 4.0f;
+                    p.MaxSpeed = 18.0f; p.MaxSpeedRev = 6.0f; p.Acceleration = 1.5f; p.TurnRate = 25f;
+                    p.Mobility = TerrainMobility.Tracked;
+                })
+                .WithCombat(assault, c => { c.ArmorFront = 400; c.ArmorSide = 60; c.ArmorRear = 40; c.ArmorTop = 30; c.MaxHealth = 2500; c.BlastSusceptibility = 0.1f; c.EyeHeight = 3.0f; c.SensorRange = 500; })
+                .WithFaction(assault, 1)
+                .WithBehavior(assault)
+                .WithSignatures(assault, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine))
+                .WithBridgeLayer(assault, new Fdp.Toolkit.Tkb.Domain.BridgeLayerDto
+                {
+                    BridgeType = TkbEntityTypes.Obstacle_AssaultBridge, Carried = 1, SpanMaxM = 24f, BuildSeconds = 300f, RecoverSeconds = 600f, Source = AssaultBridgeSource,
+                })
+                // Large Tracked Utility Vehicle (1.1.*.9) · subcategory 3 = the assault bridge layer (HROT, EntityClassTable "AssaultBridgeLayer")
+                .WithDisType(assault, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 9, Subcategory = 3 });
+
+            // the floating-bridge engineer: a wheeled transporter laying a floating span as long as its river (BL-S4)
+            const long floating = TkbEntityTypes.Engineer_FloatingBridge;
+            builder
+                .DefineVehicle(floating, "Floating Bridge Engineer")
+                .WithVisual(floating, v => { v.SymbolCode = "SFGPEVEB-------"; v.ColorHex = "#5E6B3A"; v.Scale = 1.1f; v.ShowLabel = true; })
+                .WithPhysics(floating, p =>
+                {
+                    p.Mass = 30_000;
+                    p.Length = 11.0f; p.Width = 2.6f; p.Height = 3.5f;
+                    p.MaxSpeed = 22.0f; p.MaxSpeedRev = 4.0f; p.Acceleration = 1.2f; p.TurnRate = 30f;
+                    p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(floating, c => { c.ArmorFront = 10; c.ArmorSide = 8; c.ArmorRear = 8; c.ArmorTop = 5; c.MaxHealth = 600; c.BlastSusceptibility = 0.4f; c.EyeHeight = 2.6f; c.SensorRange = 400; })
+                .WithFaction(floating, 1)
+                .WithBehavior(floating)
+                .WithSignatures(floating, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine))
+                .WithBridgeLayer(floating, new Fdp.Toolkit.Tkb.Domain.BridgeLayerDto
+                {
+                    BridgeType = TkbEntityTypes.Obstacle_FloatingBridge, Carried = 1, SpanMaxM = 100f, BuildSeconds = 1200f, RecoverSeconds = 1200f, Source = FloatingBridgeSource,
+                })
+                // Large Wheeled Utility Vehicle (1.1.*.7) · subcategory 1 = the floating-bridge engineer (HROT, EntityClassTable "FloatingBridgeEngineer")
+                .WithDisType(floating, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 7, Subcategory = 1 });
+        }
+
         private static void DefineMineClearer(NedTkbBuilder builder)
         {
             const long type = TkbEntityTypes.Engineer_MineClearer;
@@ -1029,7 +1490,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithTurrets(TkbEntityTypes.Tank_M1Abrams, new TurretDto { PivotX = -0.55f, PivotZ = 1.9f, TrunnionX = 1.65f,
                     ElevationMinDeg = -10f, ElevationMaxDeg = 20f, TraverseRateDegPerSec = 40f, ElevationRateDegPerSec = 10f })
                 .WithFaction(TkbEntityTypes.Tank_M1Abrams, 1)
-                .WithBehavior(TkbEntityTypes.Tank_M1Abrams)
+                .WithBehavior(TkbEntityTypes.Tank_M1Abrams, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired)
                 .WithSignatures(TkbEntityTypes.Tank_M1Abrams, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, TankGunReport))   // ⭐ CE-3281
                 .WithDisType(TkbEntityTypes.Tank_M1Abrams, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 1 });
             
@@ -1086,13 +1547,18 @@ namespace Hrot.Map.Definitions.Tkb
                     ElevationMinDeg = -10f, ElevationMaxDeg = 60f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 30f })
                 .WithFaction(TkbEntityTypes.IFV_Bradley, 1)
                 .WithCarrier(TkbEntityTypes.IFV_Bradley, Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(6))   // ⭐ CE-2151 — six dismounts; the crew stay abstract (R-2009 B5)
-                .WithBehavior(TkbEntityTypes.IFV_Bradley)
+                .WithBehavior(TkbEntityTypes.IFV_Bradley, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired)
                 .WithSignatures(TkbEntityTypes.IFV_Bradley, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, CannonReport))   // ⭐ CE-3281 — the 25 mm as the catalogue's autocannon
                 .WithDisType(TkbEntityTypes.IFV_Bradley, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 2 });
             
             // HMMWV — ⭐ 2026-10-31 two variants of ONE definition (Hmmwv): 102 crewed (as before), 111 with no crew
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV, "HMMWV (M2, crewed)", crewed: true);
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_NoCrew, "HMMWV (M2, no crew)", crewed: false);
+            // ⭐ Simulated devices S1e-1 (DESIGN_Simulated_Devices §3.2 D-1″) — the OBSERVER HMMWV: the no-crew HMMWV + a commander seat and the device station he operates
+            Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Observer, "HMMWV (observer, rangefinder)", crewed: false, observer: true);
+            // SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the console that commands it
+            Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Rws, "HMMWV (RWS)", crewed: true, rws: true);
+            Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Cabin, "HMMWV (cabin)", crewed: false, cabin: true);   // ⭐ CE-4748 / CE-4749 — the training cabin's vehicle (§21 E-65)
             // ⭐ CE-7014 (City Battle R-2) — the HMMWV with a DRONE JAMMER: the crewed HMMWV plus the jammer's bubble; DIS subcategory 9 (HROT-local) tells it apart
             Hmmwv(builder, TkbEntityTypes.Ew_DroneJammer, "HMMWV (drone jammer)", crewed: true);
             builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6, Subcategory = 9 });
@@ -1151,7 +1617,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithTurrets(TkbEntityTypes.Tank_T72, new TurretDto { PivotX = -0.3f, PivotZ = 1.75f, TrunnionX = 1.2f,
                     ElevationMinDeg = -6f, ElevationMaxDeg = 14f, TraverseRateDegPerSec = 24f, ElevationRateDegPerSec = 6f })
                 .WithFaction(TkbEntityTypes.Tank_T72, 2)
-                .WithBehavior(TkbEntityTypes.Tank_T72)
+                .WithBehavior(TkbEntityTypes.Tank_T72, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired)
                 .WithSignatures(TkbEntityTypes.Tank_T72, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, TankGunReport))   // ⭐ CE-3281
                 .WithDisType(TkbEntityTypes.Tank_T72, new DISEntityType { Kind = 1, Domain = 1, Country = Russia, Category = 1 });
 
@@ -1162,6 +1628,7 @@ namespace Hrot.Map.Definitions.Tkb
             //   presets of it — 104 = + an M2 in the bed station + a rifleman in the gunner seat, 105 = + a Kornet (the old ±120° / −10…+20° arc,
             //   now the station's) + a rifleman. Orders go to the pickup; its weapon brain fires the station weapon (WS-3).
             RegisterWeaponSystems(builder);
+            RegisterDevices(builder);   // ⭐ Simulated devices S1e-1 — before the observer HMMWV, whose station starts with one
             Pickup(builder, TkbEntityTypes.Pickup_Toyota, "Pickup (Toyota)", "hmmwv");
             Pickup(builder, TkbEntityTypes.Technical_Hmg, "Technical (HMG)", "hmmwv",
                 weapon: TkbEntityTypes.WeaponSystem_M2Hmg, gunner: TkbEntityTypes.Infantry_Rifleman);
@@ -1487,26 +1954,31 @@ namespace Hrot.Map.Definitions.Tkb
             DefineBomberDrone(builder);  // ⭐ CE-7027
             DefineAttackPlane(builder);   // ⭐ Air Ops slice 4
             DefineAttackHelicopter(builder);   // ⭐ Air Ops slice 6a
+            DefineAttackHelicopter(builder, TkbEntityTypes.Heli_AH64Flame, "AH-64 (flame)", FlameChin(), specific: 1);   // ⭐ CE-3490 BA-9 — the same airframe
             // ⭐⭐ CE-3281 (Sensing §8.6) — the aircraft are HEARD: rotors 3 km, jets 15 km (⚠ a fixed-wing engine is class Rotor — "an aircraft
             //   overhead", the 3-bit class is full); the AH-64's Hydra-70 as the ATGM's report; the A-10's GAU-8 as the catalogue's autocannon,
             //   its burst a Mk-82's (the larger of its two).
             builder.WithSignatures(TkbEntityTypes.Heli_UH60, Heard(RotorRange, SoundSourceClass.Rotor))
                    .WithSignatures(TkbEntityTypes.Heli_UH60_DoorsOff, Heard(RotorRange, SoundSourceClass.Rotor))
                    .WithSignatures(TkbEntityTypes.Heli_AH64, Heard(RotorRange, SoundSourceClass.Rotor, AtgmReport))
+                   .WithSignatures(TkbEntityTypes.Heli_AH64Flame, Heard(RotorRange, SoundSourceClass.Rotor, AtgmReport))   // ⭐ CE-3490 BA-9 — the same airframe and pod
                    .WithSignatures(TkbEntityTypes.Jet_F16, Heard(JetRange, SoundSourceClass.Rotor))
                    .WithSignatures(TkbEntityTypes.Jet_MiG29, Heard(JetRange, SoundSourceClass.Rotor))   // ⭐ CE-10000 (AC-7)
                    .WithSignatures(TkbEntityTypes.Cargo_C130, Heard(JetRange, SoundSourceClass.Rotor))
                    .WithSignatures(TkbEntityTypes.Jet_AttackA10, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }))
-                   .WithSignatures(TkbEntityTypes.Jet_AttackA10Napalm, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }));   // ⭐ CE-3487 — the same airframe
+                   .WithSignatures(TkbEntityTypes.Jet_AttackA10Napalm, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }))   // ⭐ CE-3487 — the same airframe
+                   .WithSignatures(TkbEntityTypes.Jet_AttackA10Gbu12, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }));   // SD-S6b - GBU-12 variant
             // ⭐ CE-4617 (RS-2; DESIGN_Radar_SAM, a lane decision) — what a radar sees of each aircraft (m²; a radar's range is stated against
             //   10 m² and scales as RCS^¼): open-source orders of magnitude, frontal. ⇒ an 8 km radar sees a UH-60 at ~6.4 km, an FPV at ~1.4 km.
             builder.WithRadarCrossSection(TkbEntityTypes.Heli_UH60, 4f)
                    .WithRadarCrossSection(TkbEntityTypes.Heli_UH60_DoorsOff, 4f)
                    .WithRadarCrossSection(TkbEntityTypes.Heli_AH64, 3f)
+                   .WithRadarCrossSection(TkbEntityTypes.Heli_AH64Flame, 3f)   // ⭐ CE-3490 BA-9
                    .WithRadarCrossSection(TkbEntityTypes.Jet_F16, 3f)
                    .WithRadarCrossSection(TkbEntityTypes.Jet_MiG29, 4f)   // ⭐ CE-10000 (AC-7, §5a)
                    .WithRadarCrossSection(TkbEntityTypes.Jet_AttackA10, 10f)
                    .WithRadarCrossSection(TkbEntityTypes.Jet_AttackA10Napalm, 10f)   // ⭐ CE-3487
+                   .WithRadarCrossSection(TkbEntityTypes.Jet_AttackA10Gbu12, 10f)    // SD-S6b
                    .WithRadarCrossSection(TkbEntityTypes.Cargo_C130, 40f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Fpv, 0.01f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Recon, 0.05f)
@@ -1517,6 +1989,7 @@ namespace Hrot.Map.Definitions.Tkb
             DefineSelfPropelledHowitzer(builder);   // ⭐ Indirect fire IF-1 (I8)
             DefineBulldozer(builder);               // ⭐ CE-6006 — the engineering dozer
             DefineMineClearer(builder);             // ⭐ CE-4624 (MS-T4, MF-9) — the mine-clearing vehicle: plough / flail / line charge
+            DefineBridgeLayers(builder);            // ⭐ CE-4693 (BL-S3 / BL-S4) — the assault bridge layer and the floating-bridge engineer
             DefineFlameTank(builder);               // ⭐ CE-3486 (flame FL-2) — the M67 flame tank
 
             // ⭐ IF-1 (I8, FM-1) — the ARTILLERY BATTERY: a body-less commander unit (class ArtilleryUnit 11.1.*.4) whose roster is its guns;
@@ -1626,11 +2099,19 @@ namespace Hrot.Map.Definitions.Tkb
             var airArena = new TkbTemplate("Air Arena", TkbEntityTypes.AirArena);
             airArena.AddDescriptor(new MapGraphicDef());
             tkbDb.Register(airArena);
+            // ⭐ CE-11034 (R-11014, AM-2) — an Ambience Layer: a bare template like the World Environment's — its Ambience arrives with the creation request on the creator and through
+            //   dtAmbience everywhere else; a positioned layer also gets a SimTransform with the request. Positionless = heard everywhere. Never in the palette until slice 2's picker row.
+            tkbDb.Register(new TkbTemplate("Ambience Layer", TkbEntityTypes.AmbienceLayer));
             // ⭐ AQ93 R-4021 — the scenario's traffic settings: a bare template like the World Environment's; its TrafficDemand arrives with
             //   the creation request. No SimTransform: it is nowhere.
             var traffic = new TkbTemplate("Traffic", TkbEntityTypes.TrafficDemand);
             traffic.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficDemandDto());   // ⭐ AQ93 S2 — makes the Traffic ownership group apply
             tkbDb.Register(traffic);
+            // ⭐ CE-3530 (marksmanship §25.1 BR-9b) — a course controller: a bare template like Traffic's; its CourseDefinition arrives with the
+            //   creation request (the course macro). No SimTransform: it is nowhere. CourseDto makes the Muscle group apply (CourseProgress).
+            var course = new TkbTemplate("Course", TkbEntityTypes.Course);
+            course.AddDescriptor(new Fdp.Toolkit.Combat.CourseDto());
+            tkbDb.Register(course);
             // ⭐ AQ93 R-4038 — a SUMO car's replica: the TYPE only (like an obstacle — ⛔ no TkbMasterDto, so it is not in the Add Entity
             //   picker, and ⛔ no VehicleParametersDto, so no car kinematics fights the mirror that poses it). Its collider comes with it.
             tkbDb.Register(new TkbTemplate("SUMO car", TkbEntityTypes.TrafficCar) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } });
@@ -1669,9 +2150,35 @@ namespace Hrot.Map.Definitions.Tkb
             //   the hulk, as tough as a concrete block (the 8 kg charge or a blade clears it); and the heavy types that leave one (tanks, the IFV —
             //   a light car stays as it is). A host whose smaller catalogue lacks a type skips it.
             RegisterObstacle(tkbDb, "Wreck", TkbEntityTypes.Obstacle_Wreck, 6.5f, 3.4f, 2.4f, "car-body", feature, maxHealth: 600f);
+            RegisterBridges(tkbDb, feature);   // ⭐ CE-4692 BL-1
             foreach (long heavy in new[] { TkbEntityTypes.Tank_M1Abrams, TkbEntityTypes.Tank_T72, TkbEntityTypes.IFV_Bradley })
                 if (tkbDb.TryGetByType(heavy, out var vehicle) && vehicle.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WreckObstacleDto>() == null)
                     vehicle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WreckObstacleDto { ObstacleType = TkbEntityTypes.Obstacle_Wreck });
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4692</c> BL-1 (📄 docs/designs/engineering/DESIGN_Bridge_Laying.md §0, §9 Q-6) — the LAID BRIDGES: walkable-deck static obstacles (Length = the span between the deck
+        /// ends, Width = the deck, Height = the deck above the bank; a ramp at each end at the authored 1 : 4). ⚠ PLACEHOLDER figures, said: an assault span of 18 m × 4 m, 1.2 m
+        /// above the bank; a floating span of 60 m × 4.5 m, 0.6 m above the bank. Destructible by the obstacle blast law (100 hp per kg at contact): 600 hp, a concrete block's ⇒ the 8 kg demolition charge
+        /// at the deck. Q-6 replaces them with sourced values in BL-S3. Cultural-feature DIS kind: the terrain mesh draws the deck (no entity kit for a bridge).
+        /// </summary>
+        private static void RegisterBridges(TkbDatabase tkbDb, DISEntityType feature)
+        {
+            // ⭐ CE-4693 (Q-6) — the SOURCED spans (the placeholders were 18 m and 60 m): the Wolverine's 26 m deck; the floating span as long as its longest gap (an
+            //   ESTIMATE, said — a laid floating span's ObstacleShape is its river's width, BL-20). The deck heights stay terrain's.
+            RegisterBridge(tkbDb, "Assault bridge",  TkbEntityTypes.Obstacle_AssaultBridge,  26f,  4f,   1.2f, feature, maxHealth: 600f);
+            RegisterBridge(tkbDb, "Floating bridge", TkbEntityTypes.Obstacle_FloatingBridge, 100f, 4.5f, 0.6f, feature, maxHealth: 600f);
+        }
+
+        private static void RegisterBridge(TkbDatabase tkbDb, string name, long type, float span, float width, float deckHeight, DISEntityType dis, float maxHealth)
+        {
+            var t = new TkbTemplate(name, type);
+            t.DisType = dis;
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StaticObstacleDto
+            {
+                Length = span, Width = width, Height = deckHeight, Material = "steel-plate", MaxHealth = maxHealth, Kind = Fdp.Toolkit.Terrain.ObstacleKind.WalkableDeck,
+            });
+            tkbDb.Register(t);
         }
 
         private static void RegisterObstacle(TkbDatabase tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Type type, long tkbType, DISEntityType dis, float maxHealth)
@@ -1718,6 +2225,8 @@ namespace Hrot.Map.Definitions.Tkb
                     { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
                 .WithFaction(type, 2)
                 .WithBehavior(type)
+                .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
+                .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50 });   // air, 50 = unmanned (generic country)
         }
 
@@ -1726,6 +2235,22 @@ namespace Hrot.Map.Definitions.Tkb
         /// (it does not burst on impact), a 30-minute battery and a camera that sees 1 500 m. It orbits an area (<c>DroneRecon</c>); as a member of
         /// its drone team's squad its sightings merge into the squad's pool, which the staff SPOTs up (the observer chain, unchanged).
         /// </summary>
+        /// <summary>⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.2, MF-3) — the malfunctions a drone flown from a ground station HAS
+        /// (<c>DroneMalfunctions</c> implements them). Severity: fast drain × 2 … 40; motor failure 0.3 … 0.6 of its thrust lost; wind gust 5 … 15 m/s. A motor failure
+        /// lasts until something ends it; the others last what the scenario asks (link / GPS / drain up to 10 min, a gust up to 30 s). Judged by the trainee's
+        /// REACTION (MF-4, CE-2510), so no Expected exit.</summary>
+        private static Fdp.Toolkit.Tkb.Domain.MalfunctionsDto DroneMalfunctionKinds() => new()
+        {
+            Kinds =
+            {
+                new() { Kind = "drone.link-loss", DurationMin = 1f, DurationMax = 600f, Label = "Link loss" },
+                new() { Kind = "drone.gps-loss", DurationMin = 1f, DurationMax = 600f, Label = "GPS loss" },
+                new() { Kind = "drone.fast-drain", SeverityMin = 2f, SeverityMax = 40f, DurationMin = 1f, DurationMax = 600f, Label = "Fast battery drain" },
+                new() { Kind = "drone.motor-failure", SeverityMin = 0.3f, SeverityMax = 0.6f, Label = "Motor failure" },
+                new() { Kind = "drone.wind-gust", SeverityMin = 5f, SeverityMax = 15f, DurationMin = 1f, DurationMax = 30f, Label = "Wind gust" },
+            },
+        };
+
         private static void DefineReconDrone(NedTkbBuilder builder)
         {
             const long type = TkbEntityTypes.Drone_Recon;
@@ -1745,6 +2270,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor } })
                 .WithFaction(type, 1)
                 .WithBehavior(type)
+                .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 5000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
+                .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 2 });   // unmanned, 2 = recon (HROT-local)
         }
 
@@ -1790,6 +2317,8 @@ namespace Hrot.Map.Definitions.Tkb
                     { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
                 .WithFaction(type, 2)
                 .WithBehavior(type)
+                .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
+                .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 3 });   // unmanned, 3 = bomber (HROT-local)
         }
 
@@ -1804,6 +2333,8 @@ namespace Hrot.Map.Definitions.Tkb
             DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10, "A-10C Thunderbolt II", "Mk-82 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb, 1200f, 0);
             // ⭐ CE-3487 (flame FL-3, N-8) — the same aircraft with a Mk 77 FIREBOMB rack (napalm): one definition, the rack its only difference
             DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Napalm, "A-10C (napalm)", "Mk-77 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk77Firebomb, 0f, 1);
+            // SD-S6b (devices sec 3.13d D-118) - the same aircraft with a GBU-12 Paveway II laser-guided bomb rack
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Gbu12, "A-10C (GBU-12)", "GBU-12 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbGbu12Bomb, 1200f, 2);
         }
 
         /// <summary>The A-10 with its bomb rack of <paramref name="bomb"/> (<paramref name="disSpecific"/> tells the variants apart).</summary>
@@ -1870,10 +2401,32 @@ namespace Hrot.Map.Definitions.Tkb
         /// the crew is the type itself (no seats). A brain (its behaviours are the behaviour lane's, slice 6). Friendly.
         /// </summary>
         private static void DefineAttackHelicopter(NedTkbBuilder builder)
+            => DefineAttackHelicopter(builder, TkbEntityTypes.Heli_AH64, "AH-64 Apache (attack helicopter)", new WeaponMount
+            {
+                WeaponType = "7.62mm_M134_chin", Ammunition = 4000, Range = 1000, RateOfFire = 3000, Penetration = 8, DamagePerHit = 30,
+                DispersionMils = 6f, MagazineSize = 4000, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
+                AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Tracer), TracerEvery = 5,
+                MuzzleOffset = new System.Numerics.Vector3(0.8f, 0f, 0f),
+            }, specific: 0);
+
+        /// <summary>⭐⭐ <c>CE-3490</c> BA-9 — the flame helicopter's chin weapon: a flame projector on the chin turret throwing the flame TANK's fuel
+        /// (<see cref="Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankFlameFuel"/>, 60 m, 5°) — a pump-fed projector like the tank's, not a man's backpack; 600 shots
+        /// at 10 a second (a minute of flame), from the nozzle 0.8 m past the turret.</summary>
+        private static WeaponMount FlameChin() => new()
         {
-            const long type = TkbEntityTypes.Heli_AH64;
-            DefineAircraft(builder, type, "AH-64 Apache (attack helicopter)", "SFAPMHA-------", "#56604F",
-                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 20 },
+            WeaponType = "chin flame projector", Category = WeaponCategory.Flamethrower, TurretIndex = 0,
+            Ammunition = 600, MagazineSize = 600, RateOfFire = 600, Range = Hrot.Core.Tkb.MunitionTkbCatalog.TankFlameReachM, MuzzleVelocity = 40f,
+            FireOnMove = true,
+            MuzzleOffset = new System.Numerics.Vector3(0.8f, 0f, 0f),
+            AmmoTkb = (Fdp.Core.TkbTypeId)Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankFlameFuel,
+        };
+
+        /// <summary>The AH-64 airframe with <paramref name="chin"/> on its chin turret (mount 0) — ⭐ CE-3490 BA-9: shared by the gun ship (406) and the
+        /// flame helicopter (412, DIS specific 1), so the two cannot differ in anything but the chin weapon.</summary>
+        private static void DefineAttackHelicopter(NedTkbBuilder builder, long type, string name, WeaponMount chin, byte specific)
+        {
+            DefineAircraft(builder, type, name, "SFAPMHA-------", "#56604F",
+                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 20, Specific = specific },
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
@@ -1907,13 +2460,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.ArmorFront = 20; c.ArmorSide = 15; c.ArmorRear = 8; c.ArmorTop = 8;
                     c.EyeHeight = 1f;
                     c.SensorRange = 6000;
-                    c.Weapons.Add(new WeaponMount
-                    {
-                        WeaponType = "7.62mm_M134_chin", Ammunition = 4000, Range = 1000, RateOfFire = 3000, Penetration = 8, DamagePerHit = 30,
-                        DispersionMils = 6f, MagazineSize = 4000, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Tracer), TracerEvery = 5,
-                        MuzzleOffset = new System.Numerics.Vector3(0.8f, 0f, 0f),
-                    });
+                    c.Weapons.Add(chin);
                     c.Weapons.Add(new WeaponMount
                     {
                         WeaponType = "Hydra-70 pod", Ammunition = 38, Range = 4000f, RateOfFire = 300, DispersionMils = 10f,

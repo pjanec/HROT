@@ -279,7 +279,7 @@ namespace Fdp.Toolkit.Civilians
         {
             if (!repo.IsAlive(unit)) return false;
             if (repo.HasComponent<CivilianState>(unit) && repo.HasComponent<Fear>(unit)) return true;
-            return (repo.HasComponent<CivilianState>(unit) || Fdp.Toolkit.Combat.Armament.IsCivilianClass(repo.GetDisType(unit))) && CivilianMind.Ensure(repo, unit);
+            return Fdp.Toolkit.Combat.Engagement.IsNoShoot(repo, unit) && CivilianMind.Ensure(repo, unit);   // ⭐ E-1 (marksmanship §22 EF-7) — the ONE no-shoot predicate (was two spellings)
         }
 
         private static void Frighten(EntityRepository repo, Entity unit, float impulse, double now)

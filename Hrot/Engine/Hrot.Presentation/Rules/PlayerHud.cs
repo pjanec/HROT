@@ -43,13 +43,19 @@ public readonly record struct PlayerView(Entity Unit, int UnitNetId, ForceId Sid
 }
 
 /// <summary>A mark on an objective line: the draw turns it into a shape (the HUD font has no ✓ ● ○ glyphs).</summary>
-public enum HudMark { Done, Active, Waiting, Failed }
+public enum HudMark { Done, Active, Waiting, Failed,
+    /// <summary>⭐ CE-4744 (L-1) — the step ended before he joined: a grey dash, never a fail.</summary>
+    NotObserved }
 
 /// <summary>One objective on the training HUD. <see cref="Fraction"/> −1 = no bar; <see cref="Detail"/> the words beside the bar.</summary>
 public sealed record ObjectiveLine(int NetworkId, string Title, HudMark Mark, ObjectiveState State, bool Required, int Depth, float Fraction, string Detail);
 
 /// <summary>One of "my standards": a measure with its value against target, coloured (0xRRGGBB) by its score against the pass mark.</summary>
-public sealed record StandardLine(int NetworkId, string Title, string Text, float Score, float Pass, uint Rgb);
+public sealed record StandardLine(int NetworkId, string Title, string Text, float Score, float Pass, uint Rgb)
+{
+    /// <summary>⭐ CE-4754 (§19 T5) — the indicator BAR when the measure is an indicator of a training macro with <c>hud: true</c> (its icon, fill, ramp colour, value); null ⇒ the text row.</summary>
+    public IndicatorBar? Bar { get; init; }
+}
 
 /// <summary>
 /// ⭐ CE-4246 (⑨b, PH-3 <c>hud.coaching</c>) — the coaching hint, PURE: the first LEAF that does not hold yet of a live rule ABOUT ME (a trigger whose <c>Subject</c> is my unit, lowest network id first), as
@@ -96,7 +102,9 @@ public static class TrainingHud
     public static readonly IReadOnlySet<string> ConductKinds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "NoHarm" };
 
     /// <param name="sideOf">The side a rule is about (<c>MissionSummaryModel.SideOfRule</c>: its subject's <c>EntityInfo.ForceId</c>, else its Owner). Null ⇒ the status's Owner. ⚠ A running scenario's statuses often carry Owner <i>Neutral</i> (measured on <c>showcase-bridgehead</c>), so the live caller MUST pass the real one.</param>
-    public static TrainingHudModel Build(IReadOnlyList<RulesReader.Entry> entries, PlayerView view, double now, Func<RulesReader.Entry, ForceId>? sideOf = null)
+    /// <param name="markOf">⭐ CE-4754 — a measure's indicator mark (<see cref="IndicatorMarks"/>); null ⇒ every standard is a text row. A mark with <c>hud: false</c> keeps the measure OFF the HUD.</param>
+    public static TrainingHudModel Build(IReadOnlyList<RulesReader.Entry> entries, PlayerView view, double now, Func<RulesReader.Entry, ForceId>? sideOf = null,
+                                         Func<RulesReader.Entry, IndicatorMark?>? markOf = null)
     {
         sideOf ??= e => e.Status.Owner;
         if (view.IsNone) return new TrainingHudModel(Array.Empty<ObjectiveLine>(), Array.Empty<StandardLine>(), false);
@@ -128,7 +136,16 @@ public static class TrainingHud
         var mine = Measures().Where(e => e.SubjectNetworkId == view.UnitNetId).ToList();
         bool team = false;
         if (mine.Count == 0) { mine = Measures().Where(e => e.SubjectNetworkId != 0 && view.Team.Contains(e.SubjectNetworkId)).ToList(); team = mine.Count > 0; }
-        var standards = mine.OrderBy(e => e.Status.Group.ToString(), StringComparer.OrdinalIgnoreCase).ThenBy(e => order[e.NetworkId]).Select(StandardOf).ToList();
+        // ⭐ CE-4754 (§19 T5) — HIS indicators first, as BARS: every objective about him that a training macro names as a hud indicator, whatever its role (a checkpoint
+        //   composite, an unscored time are indicators too); then the other measures as text rows. A hud: false indicator stays off the HUD.
+        var bars = markOf is null ? new List<StandardLine>()
+            : entries.Where(e => !e.Authored && e.SubjectNetworkId != 0 && e.SubjectNetworkId == view.UnitNetId && e.Status.Title.Length > 0)
+                     .Select(e => (e, mark: markOf(e))).Where(x => x.mark is { Hud: true }).OrderBy(x => order[x.e.NetworkId])
+                     .Select(x => StandardOf(x.e) with { Title = x.mark!.Name.Length > 0 && x.mark.Name != x.mark.Id ? x.mark.Name : x.e.Status.Title.ToString(), Bar = IndicatorBars.Of(x.mark, x.e.Status.Value) })
+                     .ToList();
+        var standards = bars.Concat(mine.Where(e => markOf?.Invoke(e) is null)
+                                        .OrderBy(e => e.Status.Group.ToString(), StringComparer.OrdinalIgnoreCase).ThenBy(e => order[e.NetworkId]).Select(StandardOf))
+                            .ToList();
         return new TrainingHudModel(objectives, standards, team);
     }
 
@@ -148,7 +165,7 @@ public static class TrainingHud
     private static ObjectiveLine LineOf(RulesReader.Entry e, int depth, double now)
     {
         var s = e.Status;
-        var mark = s.State switch { ObjectiveState.Achieved => HudMark.Done, ObjectiveState.Failed => HudMark.Failed, ObjectiveState.Active => HudMark.Active, _ => HudMark.Waiting };
+        var mark = s.State switch { ObjectiveState.Achieved => HudMark.Done, ObjectiveState.Failed => HudMark.Failed, ObjectiveState.Active => HudMark.Active, ObjectiveState.NotObserved => HudMark.NotObserved, _ => HudMark.Waiting };
         float fraction = -1f; string detail = "";
         if (s.State == ObjectiveState.Active)
         {

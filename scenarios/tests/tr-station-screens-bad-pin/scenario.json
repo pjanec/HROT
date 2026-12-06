@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: the trainee station's log-in page refuses a wrong PIN: station 1 is bound, the military id DEV-001 and a WRONG PIN are typed into the T1 fields and Enter pressed. Judge: the flow STAYS idle (never logged in) and its last refusal is the service's WrongPin, naming the PIN. (The red-proof of typing through the screens: tr-station-screens types the right PIN and must log in.)"
+  },
+  "entities": {}
+}

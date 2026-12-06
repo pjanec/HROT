@@ -1,0 +1,247 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Drone training DT-1 (DESIGN_Scenario_Macros §17.2). Four fault triggers on the laser rangefinder, one per generic device malfunction, form a Pick group 'faults' with count 2; each fires at a time drawn between 2 and 5 s. The run is LIVE at run variant 7 (its checks name it — a verify run is otherwise as authored). Judge: (1) exactly TWO malfunctions start — the variant kept two of the four triggers; (2) each starts between 2 and 5 s. Fail: four (the group was not drawn), none, or one outside its range. Check: scripts/scenario-regression.sh dt-variant-pick"
+  },
+  "entities": {
+    "3a1f0008-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "3a1f0008-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "3a1f0008-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 640
+      },
+      "EntityInfo": {
+        "Name": "Rangefinder",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0008-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "3a1f0008-0000-4000-8000-000000000060": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 1",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 1: device.power-loss"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": {
+              "$between": [
+                2,
+                5
+              ]
+            }
+          },
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "3a1f0008-0000-4000-8000-000000000010",
+                "kind": "device.power-loss",
+                "duration": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 2
+      }
+    },
+    "3a1f0008-0000-4000-8000-000000000061": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 2",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 2: device.video-loss"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": {
+              "$between": [
+                2,
+                5
+              ]
+            }
+          },
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "3a1f0008-0000-4000-8000-000000000010",
+                "kind": "device.video-loss",
+                "duration": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 2
+      }
+    },
+    "3a1f0008-0000-4000-8000-000000000062": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 3",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 3: device.display-fault"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": {
+              "$between": [
+                2,
+                5
+              ]
+            }
+          },
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "3a1f0008-0000-4000-8000-000000000010",
+                "kind": "device.display-fault",
+                "duration": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 2
+      }
+    },
+    "3a1f0008-0000-4000-8000-000000000063": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 4",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 4: device.input-fault"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": {
+              "$between": [
+                2,
+                5
+              ]
+            }
+          },
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "3a1f0008-0000-4000-8000-000000000010",
+                "kind": "device.input-fault",
+                "duration": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 2
+      }
+    }
+  }
+}

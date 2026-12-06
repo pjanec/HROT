@@ -1,0 +1,159 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md §35 (CE-4727): MR-1 history + the real rules. The rehearsal is walked too slowly (two of three checkpoints before the limit) so the machine - not a seed - makes the no-go.  No golden: the step's scenario is loaded Live (wall-paced, Continuous), so snapshot and verdict TIMES jitter between runs and a golden is never 'same' - the machine verdict is the expect rows.",
+  "runFor": 170,
+  "do": [
+    {
+      "name": "history",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "events": [
+            {
+              "kind": "release",
+              "step": "N-2",
+              "ago": "P3D"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "choose",
+      "at": 5.0,
+      "training": {
+        "choose": "N-2"
+      }
+    },
+    {
+      "name": "start",
+      "at": 9.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "to checkpoint 1",
+      "at": 17,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          300
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 2",
+      "at": 37,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          330
+        ]
+      }
+    },
+    {
+      "name": "close",
+      "at": 140.0,
+      "training": {
+        "closeDebrief": true
+      }
+    },
+    {
+      "name": "choose again",
+      "at": 150.0,
+      "training": {
+        "choose": "N-2"
+      }
+    },
+    {
+      "name": "start again",
+      "at": 154.0,
+      "training": {
+        "start": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the rehearsal runs",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "to checkpoint 1"
+    },
+    {
+      "name": "the attempt is a no-go",
+      "on": "training",
+      "path": "lastAttempt.outcome",
+      "op": "==",
+      "value": "noGo",
+      "atEnd": true
+    },
+    {
+      "name": "it is the attempt of N2",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "N-2",
+      "atEnd": true
+    },
+    {
+      "name": "the second start is refused rehearsalGated",
+      "on": "training",
+      "path": "flow(1).refusal.code",
+      "op": "==",
+      "value": "rehearsalGated",
+      "after": "start again",
+      "atEnd": true
+    },
+    {
+      "name": "the reason names the 24 h and the owed runs",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "==",
+      "value": "rehearsal opens in 24 h · 2 more training runs",
+      "after": "start again",
+      "atEnd": true
+    },
+    {
+      "name": "no run starts after the refusal",
+      "never": {
+        "on": "training",
+        "path": "flow(1).state",
+        "op": "in",
+        "value": [
+          "loading",
+          "waitingLive",
+          "spawning",
+          "running"
+        ]
+      },
+      "after": "start again"
+    }
+  ]
+}

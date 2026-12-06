@@ -131,6 +131,9 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtUnderFireKnowledge, GlobalComponentIds.UnderFireKnowledge);   // ⭐ CE-2468 UF-2
         map.RegisterMapping((long)EDescriptorType.dtMinefieldLanes, GlobalComponentIds.MinefieldLanes);        // ⭐ CE-4624 MS-T4 — the runtime lanes record (no group: the clearing node keeps it)
         map.RegisterMapping((long)EDescriptorType.dtRamOrder, GlobalComponentIds.RamOrder);                  // ⭐ CE-4622 K-2 — the hull's ram order: the Brain group's, read by the mover
+        map.RegisterMapping((long)EDescriptorType.dtPlaceRequest, GlobalComponentIds.PlaceRequest);          // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point: the Brain group's, applied by the SimTransform owner
+        map.RegisterMapping((long)EDescriptorType.dtLethalitySettings, GlobalComponentIds.LethalitySettings);   // ⭐ CE-6016 — the scenario's lethality scales: the Brain group's, read by the muscle
+        map.RegisterMapping((long)EDescriptorType.dtBridgeCarried, GlobalComponentIds.BridgeCarried);       // ⭐ CE-4693 (BL-S3) — the engineer's span and order: the Brain group's, read by the mover
         map.RegisterMapping((long)EDescriptorType.dtMineClearing, GlobalComponentIds.MineClearing);          // ⭐ CE-4624 MS-T4 — the clearer's tool marker: the Brain group's, read by the Muscle that clears
         map.RegisterMapping((long)EDescriptorType.dtTreeDamage, GlobalComponentIds.TreeDamage);
         map.RegisterMapping((long)EDescriptorType.dtGroundHeatMarks, GlobalComponentIds.GroundHeatMarks);   // ⭐ CE-4664 (TD-14) — the crater shape: no group, the moving node keeps it   // ⭐ CE-4603 (B-6) — the same shape
@@ -173,13 +176,27 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtAirCombatSteer, GlobalComponentIds.AirCombatSteer);         // ⭐ CE-10000 (AC-2) — a fighter's order (Brain group)
         map.RegisterMapping((long)EDescriptorType.dtFighterPilotState, GlobalComponentIds.FighterPilotState);   // ⭐ CE-10000 (AC-2) — its motion node's report (Muscle group)
         map.RegisterMapping((long)EDescriptorType.dtAirArena, GlobalComponentIds.AirArena);                     // ⭐ CE-10000 (AC-10) — the arena (Brain group)
+        map.RegisterMapping((long)EDescriptorType.dtFireControl, GlobalComponentIds.FireControl);                 // SD-S4b - a fire-control device's state (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtGuidedFlight, GlobalComponentIds.GuidedFlight);               // SD-S4b - the flight of its round, on the weapon (Muscle)
+        map.RegisterMapping((long)EDescriptorType.dtRemoteControl, GlobalComponentIds.RemoteControl);             // ⭐ CE-2502 - a ground station's command (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtDroneLink, GlobalComponentIds.DroneLink);                     // ⭐ CE-2502 - a drone's link + telemetry (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery);               // ⭐ CE-2502 - a drone's battery (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtFlightState, GlobalComponentIds.FlightState);                 // ⭐ CE-2502 - a flyer's Airborne flag (Muscle)
+        map.RegisterMapping((long)EDescriptorType.dtMalfunctions, Fdp.Core.GlobalComponentIds.Malfunctions);       // ⭐ CE-2505 - an entity's malfunction registry (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtAirframeCondition, GlobalComponentIds.AirframeCondition);     // ⭐ CE-2509 - an aircraft's physical condition (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtMalfunctionReactions, Fdp.Core.GlobalComponentIds.MalfunctionReactions);   // ⭐ CE-2510 - the reactions to its malfunctions (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtLaserPointing, GlobalComponentIds.LaserPointing);             // ⭐ CE-3538 - a device's laser as its logic points it (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtDevicePose, GlobalComponentIds.DevicePose);                   // ⭐ CE-3538 - where a device points (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtLaserSpot, GlobalComponentIds.LaserSpot);                     // ⭐ CE-3538 - where its laser lands (Muscle, on the device)
         map.RegisterMapping((long)EDescriptorType.dtUnderFire, GlobalComponentIds.UnderFire);                   // ⭐ CE-1223 — when a man was last under fire
         // ⭐ CE-3219 part 3 — no group: the cloud's creator keeps it (the dtObstacleShape shape); the mapping makes it INGRESSIBLE.
         map.RegisterMapping((long)EDescriptorType.dtAreaEffectCloud, GlobalComponentIds.AreaEffectCloud);
+        map.RegisterMapping((long)EDescriptorType.dtAmbience, GlobalComponentIds.Ambience);   // ⭐ CE-11034 — no group: the layer's creator keeps it; the mapping makes it INGRESSIBLE
         map.RegisterMapping((long)EDescriptorType.dtEffectState, GlobalComponentIds.EffectState);               // ⭐ CE-3219 — non-lethal effects
         map.RegisterMapping((long)EDescriptorType.dtPartDamage, GlobalComponentIds.PartDamage);   // ⭐ CE-3210 — wounds, beside Health
         map.RegisterMapping((long)EDescriptorType.dtLookState, GlobalComponentIds.LookState);     // ⭐ CE-3252 — where a person looks
         map.RegisterMapping((long)EDescriptorType.dtHitMarks, GlobalComponentIds.HitMarks);       // ⭐ CE-3210 — where rounds struck
+        map.RegisterMapping((long)EDescriptorType.dtTargetMechanism, GlobalComponentIds.TargetMechanism);   // ⭐ CE-11088 — a pop-up target's changing state
         map.RegisterMapping((long)EDescriptorType.dtDescent, GlobalComponentIds.Descent);          // ⭐ airborne B-1 — a man coming down
         // ⭐ CE-4153 — no group: the entity's creator keeps its stable scenario key (the dtObstacleShape shape); the mapping makes it INGRESSIBLE.
         map.RegisterMapping((long)EDescriptorType.dtEntityGuid, GlobalComponentIds.EntityGuid);

@@ -26,6 +26,7 @@ namespace Hrot.Editor.DebugApi
         private DirectorStills? _stills;
         private TakePromotion? _promotion;
         private DirectorRenders? _renders;
+        private DirectorCapture? _capture;
         /// <summary>⭐ CE-4042 — verifies run in a FRESH child process (<c>{fresh: true}</c>).</summary>
         private readonly FreshVerifyJobs _freshVerify = new();
 
@@ -34,9 +35,10 @@ namespace Hrot.Editor.DebugApi
         /// stills (<c>/director/stills</c>; null: 503).</summary>
         public void AttachDirector(DirectorRunner director, TakeStore takes, Func<Hrot.Common.Diagnostics.Gizmos.LayerControlGizmo?> layerControl,
                                    DirectorDrafts? drafts = null, DirectorStills? stills = null, TakePromotion? promotion = null,
-                                   DirectorRenders? renders = null)
+                                   DirectorRenders? renders = null, DirectorCapture? capture = null)
         {
             _renders = renders;
+            _capture = capture;   // ⭐ CE-11090 — POST /film/capture through the pack's one sink
             // ⭐ CE-1391 (§11u "as built: CE-1391") — a render's recording opens through the pack's own opener (DirectorPackHost.Recordings: the Replay
             //   Browser's IRecordingOpener — the one POST /replay ends in), so it no longer needs this HTTP host: nothing is handed in here
             _drafts = drafts;
@@ -53,7 +55,7 @@ namespace Hrot.Editor.DebugApi
         {
             if (pack == null) throw new ArgumentNullException(nameof(pack));
             _layerOverride = pack.Layers;
-            AttachDirector(pack.Runner, pack.Takes, pack.LayerControl, pack.Drafts, pack.Stills, pack.Promotion, pack.Renders);   // ⭐ CE-4059 / CE-1304 / CE-1306 — drafter, stills, promote, renders: every host
+            AttachDirector(pack.Runner, pack.Takes, pack.LayerControl, pack.Drafts, pack.Stills, pack.Promotion, pack.Renders, pack.Capture);   // ⭐ CE-4059 / CE-1304 / CE-1306 — drafter, stills, promote, renders: every host
         }
 
         private const string NoDirector = "This host has no film director (the editor and the Replay Browser have one).";
@@ -304,6 +306,9 @@ namespace Hrot.Editor.DebugApi
                     else { fault = Fail(400, $"times: '{t?.ToJsonString()}' is not a film second"); return null; }
             }
             var takeName = body?["take"]?.ToString();
+            string? framesError = null;
+            var stillFrames = FramesOf(body?["frames"], ref framesError);   // ⭐ CE-11090 (ST-5) — auto · map · client
+            if (framesError != null) { fault = Fail(400, framesError); return null; }
             return new StillsRequest(
                 Scenario: body?["scenario"]?.ToString() is { Length: > 0 } sc ? sc : null,
                 Take: string.IsNullOrWhiteSpace(takeName) ? "main" : takeName!,
@@ -312,7 +317,8 @@ namespace Hrot.Editor.DebugApi
                 Width: (int)(TakeJson.Double(body?["width"]) ?? 1280d),
                 Height: (int)(TakeJson.Double(body?["height"]) ?? 720d),
                 Dir: body?["dir"]?.ToString() is { Length: > 0 } dir ? dir : null,
-                Captions: body?["captions"] is not JsonValue cv || !cv.TryGetValue<bool>(out var cap) || cap);
+                Captions: body?["captions"] is not JsonValue cv || !cv.TryGetValue<bool>(out var cap) || cap,
+                Frames: stillFrames);
         }
 
         // ── ⭐ CE-1306 R4 (§11u) — the render queue ────────────────────────────────────────────────────
@@ -368,7 +374,7 @@ namespace Hrot.Editor.DebugApi
                 return new RenderRequest
                 {
                     Kind = kind, Recording = recording, Scenario = s.Scenario, Take = s.Take, Times = s.Times, EveryKey = s.EveryKey,
-                    Width = s.Width, Height = s.Height, Dir = s.Dir, Captions = s.Captions,
+                    Width = s.Width, Height = s.Height, Dir = s.Dir, Captions = s.Captions, Frames = s.Frames,
                 };
             }
             var c = CaptureFieldsOf(o["capture"] as JsonObject, out var bad);
@@ -380,7 +386,7 @@ namespace Hrot.Editor.DebugApi
                 Scenario = o["scenario"]?.ToString() is { Length: > 0 } sc ? sc : null,
                 Take = string.IsNullOrWhiteSpace(takeName) ? "main" : takeName!,
                 ReelName = o["reel"]?.ToString() is { Length: > 0 } reel ? reel : null,
-                Dir = c.Dir, Fps = c.Fps, Width = c.Width, Height = c.Height, Supersample = c.Supersample, Captions = c.Captions, Movie = c.Movie, Encode = c.Encode,
+                Dir = c.Dir, Fps = c.Fps, Width = c.Width, Height = c.Height, Supersample = c.Supersample, Captions = c.Captions, Movie = c.Movie, Encode = c.Encode, Frames = c.Frames, Sound = c.Sound,
             };
         }
 
@@ -395,10 +401,10 @@ namespace Hrot.Editor.DebugApi
         }
 
         /// <summary>
-        /// ⭐ CE-1306 — the capture object (<c>{dir?, fps?, size?, supersample?, captions?, movie?, encode?}</c>) as <c>/director/play</c> and <c>/director/renders</c>
+        /// ⭐ CE-1306 — the capture object (<c>{dir?, fps?, size?, supersample?, captions?, movie?, encode?, frames?}</c>) as <c>/director/play</c> and <c>/director/renders</c>
         /// read it — ONE reading. A null object: the defaults. <paramref name="error"/> names a malformed field.
         /// </summary>
-        private static (string? Dir, int Fps, int Width, int Height, int Supersample, bool Captions, string? Movie, bool Encode) CaptureFieldsOf(JsonObject? c, out string? error)
+        private static (string? Dir, int Fps, int Width, int Height, int Supersample, bool Captions, string? Movie, bool Encode, Hrot.Common.Infrastructure.FilmFrames Frames, Hrot.Common.Infrastructure.FilmSound Sound) CaptureFieldsOf(JsonObject? c, out string? error)
         {
             error = null;
             int w = 1280, h = 720;
@@ -409,10 +415,29 @@ namespace Hrot.Editor.DebugApi
             }
             int fps = (int)(TakeJson.Double(c?["fps"]) ?? 30d);
             if (error == null && fps is < 1 or > 60) error = "fps 1…60";
+            // ⭐ CE-11018 (Q113-B) — "frames": auto (the linked client when one can film, else the map) · map (always the node's own map) · ⭐ CE-11090 client (ALWAYS the linked client)
+            var frames = FramesOf(c?["frames"], ref error);
+            // ⭐ CE-11021 (Q113-E) — "sound": hrot (the map's) · client (the linked client's track)
+            var sound = Hrot.Common.Infrastructure.FilmSound.Hrot;
+            if (c?["sound"]?.ToString() is { } so)
+            {
+                if (so.Equals("client", StringComparison.OrdinalIgnoreCase)) sound = Hrot.Common.Infrastructure.FilmSound.Client;
+                else if (!so.Equals("hrot", StringComparison.OrdinalIgnoreCase) && error == null) error = $"sound '{so}': hrot or client";
+            }
             return (c?["dir"]?.ToString() is { Length: > 0 } d ? d : null, fps, w, h, (int)(TakeJson.Double(c?["supersample"]) ?? 1d),
                     c?["captions"] is not JsonValue cv || !cv.TryGetValue<bool>(out var burn) || burn,
                     c?["movie"]?.ToString(),
-                    c?["encode"] is not JsonValue ev || !ev.TryGetValue<bool>(out var enc) || enc);
+                    c?["encode"] is not JsonValue ev || !ev.TryGetValue<bool>(out var enc) || enc, frames, sound);
+        }
+
+        /// <summary>⭐ CE-11090 — the ONE reading of <c>frames</c>: auto · map · client (a render's capture object, a stills job and <c>POST /film/capture</c> all read it here).</summary>
+        internal static Hrot.Common.Infrastructure.FilmFrames FramesOf(JsonNode? node, ref string? error)
+        {
+            if (node?.ToString() is not { } fr) return Hrot.Common.Infrastructure.FilmFrames.Auto;
+            if (fr.Equals("map", StringComparison.OrdinalIgnoreCase)) return Hrot.Common.Infrastructure.FilmFrames.Map;
+            if (fr.Equals("client", StringComparison.OrdinalIgnoreCase)) return Hrot.Common.Infrastructure.FilmFrames.Client;
+            if (!fr.Equals("auto", StringComparison.OrdinalIgnoreCase) && error == null) error = $"frames '{fr}': auto, map or client";
+            return Hrot.Common.Infrastructure.FilmFrames.Auto;
         }
 
         // ── play / scout / transport ──────────────────────────────────────────────────────────
@@ -460,7 +485,7 @@ namespace Hrot.Editor.DebugApi
                 if (string.IsNullOrWhiteSpace(dir) && !string.IsNullOrWhiteSpace(scenario) && body?["reel"] is null)
                     dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(store.TakePath(scenario!, takeName))!, takeName + ".render");
                 if (string.IsNullOrWhiteSpace(dir)) return Fail(400, "capture needs dir (where the frames and the movie go)");
-                capture = new CaptureOptions(System.IO.Path.GetFullPath(dir!), f.Fps, f.Width, f.Height, f.Supersample, f.Captions, f.Movie, f.Encode);
+                capture = new CaptureOptions(System.IO.Path.GetFullPath(dir!), f.Fps, f.Width, f.Height, f.Supersample, f.Captions, f.Movie, f.Encode, f.Frames, f.Sound);
             }
             double speed = TakeJson.Double(body?["speed"]) ?? 1d;
             bool loop = body?["loop"] is JsonValue lv && lv.TryGetValue<bool>(out var l) && l;

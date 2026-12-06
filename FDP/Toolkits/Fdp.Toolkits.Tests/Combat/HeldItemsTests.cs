@@ -99,6 +99,36 @@ namespace Fdp.Toolkit.Tests.Combat
         }
 
         /// <summary>
+        /// ⭐⭐ Simulated devices S1d-3 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10 R4-3 / R3-5) — a hand-held DEVICE in his kit gives him
+        /// binoculars to hold (a non-leader trainee of a type with none in his pockets — R4-3); a device that lies elsewhere does not; an AI leader's
+        /// pocket pair is untouched (CE-1224 needs no device, and no device of his is viewed). ✅ Red-proof: the <c>CarriedDevices.Any</c> line dropped from
+        /// <c>HeldItems.Has</c> ⇒ the carrier is refused ⇒ red.
+        /// </summary>
+        [Fact]
+        public void S1d3_ACarriedDevice_GivesHimBinocularsToHold_ALyingOneDoesNot_ALeaderKeepsHisPocketPair()
+        {
+            var repo = _world.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>()) repo.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitSubordinate>()) repo.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+            var device = repo.CreateEntity();
+            repo.AddComponent(device, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 78 });
+            var trainee = Man(PhoneCivType, Vector3.Zero, civilian: false);                // a type with no binoculars
+            repo.AddComponent(trainee, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            Assert.False(HeldItems.Has(repo, trainee, HeldItemKind.Binoculars));             // the device lies elsewhere
+            repo.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(trainee).Passengers[4] = device;   // in his first kit station
+            Assert.True(HeldItems.Set(repo, trainee, HeldItemKind.Binoculars));
+            Assert.True(Fdp.Toolkit.Behavior.Devices.CarriedDevices.Any(repo, trainee));
+            Assert.False(Fdp.Toolkit.Behavior.Devices.CarriedDevices.AnyViewed(repo, trainee));   // carried, not viewed
+
+            var leader = Man(PhoneCivType, new Vector3(5f, 0f, 0f), civilian: false);
+            repo.AddComponent(leader, new Fdp.Core.CommandHierarchy.UnitSubordinate { Designation = Fdp.Core.CommandHierarchy.TacticalDesignation.SquadLeader });
+            Assert.True(HeldItems.Set(repo, leader, HeldItemKind.Binoculars));                // his pocket pair: no device needed
+            Assert.False(Fdp.Toolkit.Behavior.Devices.CarriedDevices.AnyViewed(repo, leader));
+            Assert.True(HeldItems.BinocularsUp(repo, leader));
+        }
+
+        /// <summary>
         /// ⭐ HI-4 — binoculars UP: his visual sensor reaches twice as far through a 10° cone; down, his naked eye. And he identifies four times
         /// further: a civilian's pistol at 200 m by day (naked eye 60 m) is identified lethal through them. ✅ Red-proofs: <c>Optics</c>
         /// without the binoculars branch ⇒ 300 m ⇒ red; <c>SeeingConditions.Of</c> with optics 1 ⇒ Unidentified ⇒ red.
@@ -150,6 +180,41 @@ namespace Fdp.Toolkit.Tests.Combat
             var rifleman = Man(PistolCivType, new Vector3(5f, 0f, 0f), civilian: false);   // a mount with no scope
             _world.Repo.GetComponentRW<WeaponPosture>(rifleman).Kind = WeaponPostureKind.Aimed;
             Assert.False(HeldItems.ScopeUp(_world.Repo, rifleman, out _, out _));
+        }
+
+        /// <summary>
+        /// ⭐ B-5 (CE-4786; DESIGN_Simulated_Devices §3v-B S8-7) — <see cref="HeldItems.ScopeUp"/> also answers for a CARRIED weapon: an Aimed man whose active mount is a controlled index (32 + k) is "scoped" when THAT weapon's mount 0 carries a scope —
+        /// a §22 trainee's scoped replica rifle in his hands, which his own (empty) mount list never showed.
+        /// 🔴 Red-proof (compiles): the controlled-index branch dropped (back to <c>ActiveMount &gt;= 32 ⇒ false</c>) ⇒ the first assertion goes red.
+        /// </summary>
+        [Fact]
+        public void B5_AScopedCarriedWeapon_IsScopedWhenItsControllerAimsIt()
+        {
+            var repo = _world.Repo;
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            repo.RegisterComponent<WeaponSystemParams>();
+            var man = Man(PhoneCivType, Vector3.Zero, civilian: false);                    // a man with no mount of his own
+            repo.AddComponent(man, Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator.Seats(CarrierDefDto.PersonCarrier()));
+            repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.CarrierStations { StationMask = 1 << 1, FiringMask = 1 << 1 });   // seat 1: the carry station, a firing seat
+            repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PersonCarrier());
+            repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            var rifle = Man(SniperType, Vector3.Zero, civilian: false, weapon: true);      // a scoped x4 mount 0
+            repo.AddComponent(rifle, new WeaponSystemParams { FireWhileCarried = 1 });
+            Fdp.Toolkit.Behavior.Embarkation.Board(repo, rifle, man, seat: 1);             // carried in his hands
+            { ref var buf = ref repo.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(man); buf.Passengers[1] = rifle; buf.Count = 2; }
+
+            Assert.Equal(rifle, WeaponSystems.ControlledAt(repo, man, WeaponSystems.ControlledMountBase));
+            repo.GetComponentRW<WeaponPosture>(man).Kind = WeaponPostureKind.Aimed;
+            repo.GetComponentRW<WeaponPosture>(man).ActiveMount = (byte)WeaponSystems.ControlledMountBase;
+            Assert.True(HeldItems.ScopeUp(repo, man, out float magnification, out _));
+            Assert.Equal(4f, magnification);
+
+            repo.GetComponentRW<WeaponPosture>(man).Kind = WeaponPostureKind.Ready;       // not aimed: not scoped
+            Assert.False(HeldItems.ScopeUp(repo, man, out _, out _));
         }
 
         /// <summary>

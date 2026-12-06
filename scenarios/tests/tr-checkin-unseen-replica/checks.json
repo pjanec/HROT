@@ -1,0 +1,103 @@
+{
+  "$doc": "tr-checkin-unseen-replica: live (the station flow needs Live); no golden. CE-4730 / E-28: a hardware replica must be HEARD by its station before a check-in holds it.",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci-unfed",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "RF-H01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "heard",
+      "at": 3,
+      "replica": {
+        "id": "RF-H01",
+        "heartbeat": true
+      }
+    },
+    {
+      "name": "ci-fed",
+      "at": 5,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "RF-H01"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "unfed: refused ReplicaNotSeen",
+      "on": "training",
+      "path": "refusal(ci-unfed).code",
+      "op": "==",
+      "value": "replicaNotSeen",
+      "after": "ci-unfed",
+      "atEnd": true
+    },
+    {
+      "name": "unfed: no man is spawned for him",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci-unfed",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1"
+      }
+    },
+    {
+      "name": "fed: the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci-fed).code",
+      "op": "==",
+      "value": null,
+      "after": "ci-fed",
+      "atEnd": true
+    },
+    {
+      "name": "fed: the flow runs him",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "ci-fed",
+      "atEnd": true
+    },
+    {
+      "name": "fed: device 1 is bound to RF-H01",
+      "on": "field",
+      "who": "trainee:ci-fed/device:1",
+      "path": "ReplicaOf.ReplicaId",
+      "op": "==",
+      "value": "RF-H01",
+      "after": "ci-fed"
+    }
+  ]
+}

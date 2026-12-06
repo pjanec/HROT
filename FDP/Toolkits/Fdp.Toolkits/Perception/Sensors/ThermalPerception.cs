@@ -160,7 +160,7 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// (a view without the components registered).</summary>
         public static UnitThermalDrivers Of(ISimulationView view, Entity target, in ThermalState ts, double now, bool sources = true, bool fires = true)
         {
-            float barrel = ts.BarrelHeat;   // a station weapon carried (ThermalHeatSystem)
+            float barrel = Signatures.ThermalDriversOps.StationBarrelHeat(view, target, now);   // ⭐ CE-11083 — a station weapon carried, in closed form (was ThermalState.BarrelHeat, copied every frame)
             // ⭐ CE-4659 — the unit's own barrels, computed from each mount's last shot (WeaponAmmo, replicated to every node)
             if ((view is not EntityRepository ar || ar.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponAmmo>())
                 && view.HasComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>(target))

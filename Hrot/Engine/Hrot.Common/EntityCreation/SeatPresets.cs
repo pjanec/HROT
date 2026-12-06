@@ -40,6 +40,13 @@ namespace Hrot.Common.EntityCreation
             return Of(template);
         }
 
+        /// <summary>SD-S4c (devices sec 3.13f D-147 / D-155) - the seat of the host whose preset weapon the preset DEVICE of seat <paramref name="seat"/> commands (<c>SeatDto.ControlsSeat</c>), or -1.</summary>
+        public static int ControlsOf(TkbTemplate? template, int seat)
+        {
+            var carrier = template?.GetDescriptor<CarrierDefDto>();
+            return carrier != null && seat >= 0 && seat < carrier.Seats.Count ? carrier.Seats[seat].ControlsSeat : -1;
+        }
+
         /// <summary>The force a host's preset crew takes: the request's <see cref="EntityInfo"/>, else its type's faction.</summary>
         public static ForceId ForceOf(TkbTemplate? template, IReadOnlyList<object>? components)
         {

@@ -1,0 +1,67 @@
+@page "/units/{Unit}"
+@inherits InstructorPage
+
+<div class="page-head">
+    <MudText Typo="Typo.h6" Class="page-title">@Title()</MudText>
+    <MudSpacer />
+    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.PersonAdd" Class="new-trainee" OnClick="NewTrainee">New trainee</MudButton>
+</div>
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert>
+}
+@if (_overview is { } o)
+{
+    <LevelsCard Unit="o" />
+    <MudPaper Class="pa-2 mt-4 trainee-grid" Elevation="1">
+        <MudDataGrid T="TraineeRow" Items="o.Trainees" Hover="true" Dense="true" SortMode="SortMode.Multiple" Filterable="false" RowClick="OnRow" RowsPerPage="10" ColumnResizeMode="ResizeMode.None">
+            <Columns>
+                <PropertyColumn Property="r => r.Name" Title="Trainee" />
+                <TemplateColumn Title="Level" SortBy="r => r.Level">
+                    <CellTemplate><span class="cell-level">@Fmt.Level(context.Item.Level, o.Label?.Levels)</span></CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="Proficiency" SortBy="r => r.Proficiency">
+                    <CellTemplate>
+                        @if (context.Item.LastUtc is null) { <div class="prof-bar prof-none"></div> }
+                        else { <ProficiencyBar Value="context.Item.Proficiency" Width="56" /> }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="Trend" Sortable="false"><CellTemplate><Sparkline Values="context.Item.Weekly" Width="56" /></CellTemplate></TemplateColumn>
+                <TemplateColumn Title="Last" SortBy="r => r.LastUtc">
+                    <CellTemplate>
+                        <span class="cell-last">@Fmt.Ago(context.Item.LastUtc, Now)</span>
+                        @if (context.Item.Flag == TraineeFlag.Falling) { <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="chip-flag chip-falling ml-2">falling</MudChip> }
+                        else if (context.Item.Flag == TraineeFlag.Stalled) { <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="chip-flag chip-stalled ml-2">stalled</MudChip> }
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <PagerContent><MudDataGridPager T="TraineeRow" /></PagerContent>
+        </MudDataGrid>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public string Unit { get; set; } = "";
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+
+    private UnitOverview? _overview;
+
+    private string Title() => _overview is null ? Unit : $"{Unit} · {_overview.Label?.Name ?? _overview.Area}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Session is not { } s) return;
+        _overview = Take(await Service.GetUnitAsync(s, Unit, ""));
+    }
+
+    private void OnRow(DataGridRowClickEventArgs<TraineeRow> e) => Nav.NavigateTo("/trainees/" + Uri.EscapeDataString(e.Item.Key));
+
+    private async Task NewTrainee()
+    {
+        var p = new DialogParameters<NewTraineeDialog> { { x => x.Unit, Unit } };
+        var d = await Dialogs.ShowAsync<NewTraineeDialog>("New trainee", p);
+        var r = await d.Result;
+        if (r is { Canceled: false, Data: TraineeInfo t }) Nav.NavigateTo("/trainees/" + Uri.EscapeDataString(t.Key));
+    }
+}

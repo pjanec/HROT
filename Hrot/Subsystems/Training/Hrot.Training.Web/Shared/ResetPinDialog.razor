@@ -1,0 +1,48 @@
+@* W3 — reset PIN: the new PIN is shown ONCE (the service never returns it again). *@
+@inject IInstructorService Service
+@inject InstructorState State
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="pin-who">@Name</MudText>
+        @if (_pin is null)
+        {
+            <MudText Typo="Typo.caption" Class="pin-hint">a new 6-digit PIN is shown once, for you to hand over</MudText>
+            @if (_error is not null) { <MudAlert Severity="Severity.Error" Class="dialog-error">@_error</MudAlert> }
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Class="pin-hint">shown once — it is not stored readable</MudText>
+            <div class="pin-value">@_pin</div>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_pin is null)
+        {
+            <MudButton OnClick="@(() => Dialog.Cancel())" Class="dialog-cancel">Cancel</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="dialog-reset" Disabled="_busy" OnClick="Reset">Reset PIN</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="dialog-done" OnClick="@(() => Dialog.Close())">Done</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private MudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public string Key { get; set; } = "";
+    [Parameter] public string Name { get; set; } = "";
+
+    private string? _pin, _error;
+    private bool _busy;
+
+    private async Task Reset()
+    {
+        if (State.Session is not { } s) return;
+        _busy = true;
+        var r = await Service.ResetPinAsync(s, Key);
+        _busy = false;
+        if (r.Ok) _pin = r.Value; else _error = r.Refusal!.Message;
+    }
+}

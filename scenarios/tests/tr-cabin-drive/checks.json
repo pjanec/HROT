@@ -1,0 +1,114 @@
+{
+  "$doc": "tr-cabin-drive: live; no golden.",
+  "runFor": 24,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-1"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-1",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 3,
+      "view": {
+        "station": 2,
+        "source": "trainee:drv/seat"
+      }
+    },
+    {
+      "name": "thr",
+      "at": 5,
+      "control": {
+        "station": 2,
+        "axis": {
+          "1": 0.6
+        },
+        "for": 5
+      }
+    },
+    {
+      "name": "steer",
+      "at": 10,
+      "control": {
+        "station": 2,
+        "axis": {
+          "0": 0.5,
+          "1": 0.3
+        },
+        "for": 3
+      }
+    },
+    {
+      "name": "brk",
+      "at": 13,
+      "control": {
+        "station": 2,
+        "axis": {
+          "2": 1.0
+        },
+        "for": 10
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the driver's check-in is accepted",
+      "on": "training",
+      "path": "refusal(drv).code",
+      "op": "==",
+      "value": null,
+      "after": "drv",
+      "atEnd": true
+    },
+    {
+      "name": "the vehicle drives more than 10 m from @Start",
+      "on": "far",
+      "who": "cabin:cabin-1",
+      "point": [
+        100,
+        100
+      ],
+      "m": 10,
+      "after": "thr",
+      "before": "brk"
+    },
+    {
+      "name": "its heading changes by more than 20 degrees while steered",
+      "on": "heading",
+      "who": "cabin:cabin-1",
+      "frame": "world",
+      "since": "steer",
+      "op": ">",
+      "value": 20,
+      "after": "steer",
+      "before": "brk"
+    },
+    {
+      "name": "after the brake it stands still",
+      "on": "still",
+      "who": "cabin:cabin-1",
+      "m": 0.5,
+      "for": 2,
+      "after": "brk"
+    }
+  ]
+}

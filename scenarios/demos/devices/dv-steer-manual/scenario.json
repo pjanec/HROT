@@ -1,0 +1,172 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Simulated devices SD-S4b (DESIGN_Simulated_Devices 3.13a D-81, 3.13b D-97, panel 11). The Operator carries the 9S415 control box (TKB 646, TestSeconds 0, 8x, stick axes YAW / PITCH) commanding an uncrewed Malyutka (suitcase) launcher (TKB 621, 9M14 Malyutka GuidanceKind.Manual, 115 m/s) loaded with 2 rounds. A decoy truck sits dead ahead on the +x boresight at (420, 0); a hostile T-72 stands 79 m right of the boresight at (400, -79). Shot 1 is fired with the stick neutral; Shot 2 is steered right (axis 0 = +0.5 for 1.0 s -> 15 deg clockwise turn) onto the tank. Judge: (1) POWER goes straight to STANDBY (no self-test on the 9S415 box); (2) Shot 1 flies straight with GuidedFlight.State == Stick, hits the boresight decoy and NEVER hurts the off-axis tank (Manual never looks at a target); (3) Shot 2 turns at Steer * TurnRate while the HUD shows STICK and 'turn  X +0.50 - Y +0.00' (panel 11), hits the off-axis tank, and leaves the emptied launcher in STANDBY (NO MISSILE). Fail: a self-test, Shot 1 turning toward the tank, or Shot 2 missing. Check: scripts/scenario-regression.sh dv-steer-manual"
+  },
+  "entities": {
+    "d5e1001f-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 621
+      },
+      "EntityInfo": {
+        "Name": "Malyutka",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "RemoteOperated",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1001f-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          400,
+          -79,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 103
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5e1001f-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          420,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "EntityInfo": {
+        "Name": "Boresight decoy",
+        "ForceId": "Hostile"
+      }
+    },
+    "d5e10083-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -10,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "d5e10083-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          4
+        ]
+      }
+    },
+    "d5e10083-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -10,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 646
+      },
+      "EntityInfo": {
+        "Name": "9S415 control box",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "d5e10083-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "ControlledEntities": {
+        "Entity0": "d5e1001f-0000-4000-8000-000000000001"
+      }
+    }
+  }
+}

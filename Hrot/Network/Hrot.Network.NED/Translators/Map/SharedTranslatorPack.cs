@@ -101,8 +101,14 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityMinefieldLanesIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             yield return new EntityMineClearingEgressTranslator(participant);                    // ⭐ CE-4624 MS-T4 — the clearer's tool marker (Brain group, the BladeCut pair)
             yield return new EntityMineClearingIngressTranslator(participant, entityMap);
+            yield return new EntityBridgeCarriedEgressTranslator(participant);                    // ⭐ CE-4693 (BL-S3) — the bridge engineer's span and order (Brain group, the MineClearing pair)
+            yield return new EntityBridgeCarriedIngressTranslator(participant, entityMap);
             yield return new EntityRamOrderEgressTranslator(participant);                        // ⭐ CE-4622 K-2 — the hull's ram order (Brain group, the MineClearing pair)
             yield return new EntityRamOrderIngressTranslator(participant, entityMap);
+            yield return new EntityPlaceRequestEgressTranslator(participant);                    // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point (Brain group → the SimTransform owner, the ManualDrive pair)
+            yield return new EntityPlaceRequestIngressTranslator(participant, entityMap);
+            yield return new EntityLethalitySettingsEgressTranslator(participant);                // ⭐ CE-6016 — the scenario's lethality scales (Brain group, the TrafficDemand pair)
+            yield return new EntityLethalitySettingsIngressTranslator(participant, entityMap);
             // ⭐ CE-4601 (B-4) — a bulldozer's blade-cut marker, its brain → the Muscle that cuts.
             yield return new EntityBladeCutEgressTranslator(participant);
             yield return new EntityBladeCutIngressTranslator(participant, entityMap);
@@ -216,6 +222,36 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-1223 (Entity Control §8k S-2) — when a man was last under fire: the Muscle's stamp out, every other node's hit model reads it.
             yield return new Hrot.Map.Common.Replication.Egress.EntityUnderFireEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityUnderFireIngressTranslator(participant, entityMap);
+            // SD-S4b - a fire-control device's FireControl (its brain's state out, the muscle that flies the round in) and the flight of the round it launched, written on the WEAPON (the muscle out, the device's brain in).
+            yield return new Hrot.Map.Common.Replication.Egress.EntityFireControlEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityFireControlIngressTranslator(participant, entityMap);
+            // ⭐ CE-2502 (drone §13.5, DT-0b) - the drone <-> station state and a flyer's Airborne flag (256 … 259)
+            yield return new Hrot.Map.Common.Replication.Egress.EntityRemoteControlEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityRemoteControlIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityDroneLinkEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityDroneLinkIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityDroneBatteryEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityDroneBatteryIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityFlightStateEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityFlightStateIngressTranslator(participant, entityMap);
+            // ⭐ CE-2505 (malfunctions §3c) - the malfunction registry (260), its brain -> every node
+            yield return new Hrot.Map.Common.Replication.Egress.EntityMalfunctionsEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityMalfunctionsIngressTranslator(participant, entityMap);
+            // ⭐ CE-2509 (drone §13.10) - an aircraft's physical condition (261), its brain -> the muscle
+            yield return new Hrot.Map.Common.Replication.Egress.EntityAirframeConditionEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityAirframeConditionIngressTranslator(participant, entityMap);
+            // ⭐ CE-2510 (drone §13.4) - the reactions to an entity's malfunctions (262), its brain -> every node
+            yield return new Hrot.Map.Common.Replication.Egress.EntityMalfunctionReactionsEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityMalfunctionReactionsIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityGuidedFlightEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityGuidedFlightIngressTranslator(participant, entityMap);
+            // ⭐ CE-3538 (devices §3.8 LS-14, R7-8) - a device's laser: where its brain points it and where it looks (264 / 265, Brain -> the muscle that traces it), and where it lands (266, the muscle -> its brain)
+            yield return new Hrot.Map.Common.Replication.Egress.EntityLaserPointingEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityLaserPointingIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityDevicePoseEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityDevicePoseIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityLaserSpotEgressTranslator(participant);
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityLaserSpotIngressTranslator(participant, entityMap);
             // ⭐ CE-4623 AB-3 — an animal's state and a flock's: its brain node out, every other node (the presentation's pose, gait, birds) in.
             yield return new Hrot.Map.Common.Replication.Egress.EntityAnimalStateEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityAnimalStateIngressTranslator(participant, entityMap);
@@ -244,12 +280,26 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-3219 part 3 (civilians B-1) — a gas / smoke cloud's description (creator → every node).
             yield return new EntityAreaEffectCloudEgressTranslator(participant);
             yield return new EntityAreaEffectCloudIngressTranslator(participant, entityMap);
+            // ⭐ CE-11034 (R-11014) — an ambience layer (kind, intensity, radius, end time): its creator → every node; the gateway's DPS row reads it.
+            yield return new EntityAmbienceEgressTranslator(participant);
+            yield return new EntityAmbienceIngressTranslator(participant, entityMap);
             // ⭐ CE-3210 (hit location HL-6, HL-8) — the damage per body part (the Health owner → every node) and where rounds struck
             //   (the Muscle → every node).
             yield return new EntityPartDamageEgressTranslator(participant);
             yield return new EntityPartDamageIngressTranslator(participant, entityMap);
             yield return new EntityHitMarksEgressTranslator(participant);
             yield return new EntityHitMarksIngressTranslator(participant, entityMap);
+            // ⭐ CE-11088 (marksmanship §25 BR-6) — a pop-up target's changing state (the Muscle → every node: the brain's evaluation and gateway read it).
+            yield return new EntityTargetMechanismEgressTranslator(participant);
+            yield return new EntityTargetMechanismIngressTranslator(participant, entityMap);
+            yield return new EntityTargetScheduleEgressTranslator(participant);   // ⭐ CE-3525 — the authored schedule, brain → muscle, once
+            yield return new EntityTargetScheduleIngressTranslator(participant, entityMap);
+            // ⛔ CE-3533 (§26 D-5) — no course translators: the course runs on the brain (254 / 255 retired).
+            // ⭐ CE-3519 (marksmanship §25 BR-1) — the CLOSED shot records and the engagement ROWS as keyed state (origin node + sequence): the Muscle → the brain's local copies.
+            yield return new AimedShotRecordEgressTranslator(participant, localNodeId);
+            yield return new AimedShotRecordIngressTranslator(participant, entityMap, localNodeId);
+            yield return new EngagementFigureRowEgressTranslator(participant, localNodeId);
+            yield return new EngagementFigureRowIngressTranslator(participant, entityMap, localNodeId);
             yield return new EntityDescentEgressTranslator(participant);                  // ⭐ airborne B-1 — a man coming down
             yield return new EntityDescentIngressTranslator(participant, entityMap);
             // ⭐ CE-3110 I-2b (R-224) — a vehicle's passenger list (its owner → every node; each derives the passenger's side).

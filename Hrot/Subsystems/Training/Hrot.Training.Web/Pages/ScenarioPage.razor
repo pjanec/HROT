@@ -1,0 +1,75 @@
+@page "/scenarios/{Plan}/{Step}"
+@inherits InstructorPage
+
+<MudText Typo="Typo.h6" Class="page-title">@(_stats is { Title.Length: > 0 } ? _stats.Title : $"{Plan} · {Step}")</MudText>
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert>
+}
+@if (_stats is { } st)
+{
+    <div class="stat-row mt-3">
+        <MudPaper Class="pa-4 passrate-card" Elevation="1">
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Pass rate</MudText>
+            <div class="passrate-line"><span class="passrate-value">@Fmt.Percent(st.PassRate)</span><span class="passrate-of">of @Fmt.Number(st.Attempts)</span></div>
+        </MudPaper>
+        <MudPaper Class="pa-4 histogram-card" Elevation="1">
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Score distribution</MudText>
+            <div class="histogram">
+                @{ int max = Math.Max(1, st.ScoreHistogram.DefaultIfEmpty(0).Max()); }
+                @for (int i = 0; i < st.ScoreHistogram.Length; i++)
+                {
+                    bool pass = i >= PassBucket(st.ScoreHistogram.Length);
+                    <div class="hist-bar @(pass ? "hist-pass" : "hist-fail")" data-bucket="@i" data-count="@Fmt.Number(st.ScoreHistogram[i])"
+                         style="height:@Fmt.Number(Math.Max(3, 46 * st.ScoreHistogram[i] / max))px"></div>
+                }
+                <span class="hist-passline" style="left:@Fmt.Number(100 * PassBucket(st.ScoreHistogram.Length) / Math.Max(1, st.ScoreHistogram.Length))%">pass</span>
+            </div>
+        </MudPaper>
+    </div>
+
+    <MudPaper Class="pa-4 mt-4 failed-card" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Most often failed</MudText>
+        @foreach (var f in st.MostFailed)
+        {
+            <div class="failed-row" data-indicator="@f.Indicator">
+                <MudIcon Icon="@IconOf(f.Icon)" Size="Size.Small" Class="failed-icon" Style="@("color:" + ColourOf(f.Icon))" />
+                <span class="failed-name">@(f.Name.Length > 0 ? f.Name : f.Indicator)</span>
+                <div class="failed-bar"><div class="failed-fill" style="width:@Fmt.Number((int)Math.Round(100.0 * f.Failed / Math.Max(1, f.Of)))%"></div></div>
+                <span class="failed-pct">@Fmt.Percent(f.Of == 0 ? 0 : (double)f.Failed / f.Of)</span>
+            </div>
+        }
+        @if (st.MostFailed.Length == 0) { <MudText Typo="Typo.caption" Class="failed-none">nothing failed in this period</MudText> }
+    </MudPaper>
+
+    <MudPaper Class="pa-4 mt-4 trend-card" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Trend</MudText>
+        <MudText Typo="Typo.caption">pass rate by week</MudText>
+        <Sparkline Values="@st.WeeklyPassRate.Select(p => p.Value).ToArray()" Width="440" Height="40" Fluid="true" />
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public string Plan { get; set; } = "";
+    [Parameter] public string Step { get; set; } = "";
+
+    /// <summary>The pass line is drawn where the score reaches 0.6 — the first bucket counted as a pass (a presentation line; the pass/fail verdict itself is the recorded outcome).</summary>
+    private static int PassBucket(int buckets) => (int)Math.Round(buckets * 0.6);
+
+    private ScenarioStats? _stats;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Session is not { } s) return;
+        _stats = Take(await Service.GetScenarioStatsAsync(s, Plan, Step, Now.AddDays(-7 * 26), Now));
+    }
+
+    // the station's indicator icons are coloured by meaning (R-4139): a coloured glyph, never monochrome
+    private static string ColourOf(string name) => name switch { "target" => "#4CAF50", "timer" or "clock" or "reaction" => "#F5A623", "route" => "#2196F3", "hand" or "steady" => "#26A69A", "bias" => "#AB47BC", _ => "#9E9E9E" };
+
+    private static string IconOf(string name) => name switch
+    {
+        "target" => Icons.Material.Filled.GpsFixed, "timer" or "clock" or "reaction" => Icons.Material.Filled.Timer, "route" => Icons.Material.Filled.Route,
+        "hand" or "steady" => Icons.Material.Filled.PanTool, "bias" => Icons.Material.Filled.Explore, _ => Icons.Material.Filled.RadioButtonUnchecked,
+    };
+}

@@ -16,11 +16,13 @@ namespace Hrot.UI.Common.Map3D.Director
     /// the take, the plan and the folder). <see cref="Scenario"/> null = the one the open recording names; <see cref="Dir"/> null = beside the take.
     /// </summary>
     public sealed record StillsRequest(string? Scenario, string Take = "main", IReadOnlyList<double>? Times = null, bool EveryKey = false,
-                                       int Width = 1280, int Height = 720, string? Dir = null, bool Captions = true);
+                                       int Width = 1280, int Height = 720, string? Dir = null, bool Captions = true,
+                                       Hrot.Common.Infrastructure.FilmFrames Frames = Hrot.Common.Infrastructure.FilmFrames.Auto);   // ⭐ CE-11090 (ST-5) — auto · map · client, as a movie's
 
     /// <summary>A <see cref="StillsRequest"/> resolved against the host: what to play, the plan, the folder, the planning problems (not fatal).</summary>
     public sealed record StillsPrepared(string Scenario, string Take, PlayRequest Play, IReadOnlyList<StillPlan> Plan, string Dir, int Width, int Height,
-                                        bool Captions, IReadOnlyList<string> Problems);
+                                        bool Captions, IReadOnlyList<string> Problems,
+                                        Hrot.Common.Infrastructure.FilmFrames Frames = Hrot.Common.Infrastructure.FilmFrames.Auto);
 
     /// <summary>
     /// ⭐ <c>CE-4059</c> P3 (docs/DESIGN_Director_Timeline_Editor.md §11r, CR-10, CR-12; Film Production §4a) — the STILLS of a take: for each film second a
@@ -58,6 +60,12 @@ namespace Hrot.UI.Common.Map3D.Director
         private PlayRequest? _play;
         private IReadOnlyList<StillPlan> _plan = Array.Empty<StillPlan>();
         private string _dir = "";
+        // ⭐ CE-11018 (§2c) — the stills as ONE job for the sink: its record and its Begin's task (the first still waits for it)
+        private Hrot.Common.Infrastructure.FilmJob? _job;
+        private Task? _jobBegin;
+
+        /// <summary>⭐ CE-11018 — the frame sink these stills are taken through (rails: the pack's one sink).</summary>
+        public IFrameSink? Sink => _sink;
         private int _width, _height;
         private bool _captions;
         private int _i, _frames;
@@ -164,12 +172,12 @@ namespace Hrot.UI.Common.Map3D.Director
             var dir = string.IsNullOrWhiteSpace(request.Dir)
                 ? Path.Combine(Path.GetDirectoryName(store.TakePath(scenario!, takeName))!, takeName + ".stills")
                 : request.Dir!;
-            return (new StillsPrepared(scenario!, takeName, play, plan, Path.GetFullPath(dir), request.Width, request.Height, request.Captions, problems), 200, null);
+            return (new StillsPrepared(scenario!, takeName, play, plan, Path.GetFullPath(dir), request.Width, request.Height, request.Captions, problems, request.Frames), 200, null);
         }
 
         /// <summary>Starts a prepared job (<see cref="Start(PlayRequest, IReadOnlyList{StillPlan}, string, int, int, bool)"/>).</summary>
         public IReadOnlyList<string> Start(StillsPrepared p)
-            => Start((p ?? throw new ArgumentNullException(nameof(p))).Play, p.Plan, p.Dir, p.Width, p.Height, p.Captions);
+            => Start((p ?? throw new ArgumentNullException(nameof(p))).Play, p.Plan, p.Dir, p.Width, p.Height, p.Captions, p.Frames);
 
         /// <summary>⭐ <c>CE-1306</c> (§11u D6) — stops a running job (the render queue's cancel): the runner stopped, the job <c>failed</c> with "cancelled".
         /// False when none runs.</summary>
@@ -208,7 +216,8 @@ namespace Hrot.UI.Common.Map3D.Director
         /// Starts the job: the stills of <paramref name="play"/>'s first take at <paramref name="plan"/>, written into <paramref name="dir"/> at
         /// <paramref name="width"/>×<paramref name="height"/>, then <c>contact-sheet.png</c> beside them. Returns why it did not start (empty: started).
         /// </summary>
-        public IReadOnlyList<string> Start(PlayRequest play, IReadOnlyList<StillPlan> plan, string dir, int width, int height, bool captions = true)
+        public IReadOnlyList<string> Start(PlayRequest play, IReadOnlyList<StillPlan> plan, string dir, int width, int height, bool captions = true,
+                                           Hrot.Common.Infrastructure.FilmFrames frames = Hrot.Common.Infrastructure.FilmFrames.Auto)
         {
             if (play == null) throw new ArgumentNullException(nameof(play));
             if (Refusal is { } why) return new[] { why };
@@ -221,6 +230,10 @@ namespace Hrot.UI.Common.Map3D.Director
             _dir = Path.GetFullPath(dir);
             _width = width; _height = height; _captions = captions;
             _i = 0; _frames = 0; _capture = null; _path = null; _sheet = null;
+            var first = play.Reel.Items.Count > 0 ? play.Reel.Items[0] : null;
+            _job = new Hrot.Common.Infrastructure.FilmJob(Guid.NewGuid(), Hrot.Common.Infrastructure.FilmJobKind.Still, first == null ? "stills" : first.Scenario + "/" + first.Take, 0, width, height, 1, _dir,
+                                                       Frames: frames);
+            _jobBegin = _sink!.Begin(_job);   // ⭐ CE-11018 — the sink picks the stills' source now (the linked client, or the map)
             _done.Clear(); _problems.Clear();
             Directory.CreateDirectory(_dir);
             _step = Step.Begin;
@@ -261,10 +274,12 @@ namespace Hrot.UI.Common.Map3D.Director
                     return;
                 case Step.Settle:
                     if (++_frames < SettleFrames) return;
+                    if (_jobBegin is { IsCompleted: false }) return;   // ⭐ CE-11018 — the frame source is warming up for the job
+                    if (_jobBegin is { IsFaulted: true } notTaken) { Fail("the frame source refused the stills: " + notTaken.Exception!.GetBaseException().Message); return; }
                     if (SceneReady is { } ready && !ready() && _frames < SettleFrames + SceneFrames) return;   // ⭐ CE-4130 — the 3-D scene after the jump is not built yet
                     _path = Path.Combine(_dir, _plan[_i].Name + ".png");
                     _shownSim = _runner.Status()["simTime"]?.GetValue<double>() ?? double.NaN;
-                    _capture = _sink!.Frame(_path, _width, _height, 1, _runner.OverlayNow(_captions));   // ⭐ CE-1305 — and the film graphics, as a movie frame
+                    _capture = _sink!.Frame(_path, _width, _height, 1, _runner.OverlayNow(_captions), _runner.ContextFor(_job!.JobId, _i) with { Step = 0 });   // ⭐ CE-11090 (ST-3) — a still owns NO step: the world is held, a client must not wait for clock steps that never come   // ⭐ CE-1305 — and the film graphics, as a movie frame; ⭐ CE-11018 — with its context
                     _frames = 0;
                     _step = Step.Capture;
                     return;
@@ -301,6 +316,15 @@ namespace Hrot.UI.Common.Map3D.Director
                 catch (Exception ex) { _problems.Add("the contact sheet failed: " + ex.Message); }
             }
             _step = _done.Count == _plan.Count ? Step.Done : Step.Failed;
+            EndJob(_step == Step.Done ? Hrot.Common.Infrastructure.FilmJobOutcome.Ok : new Hrot.Common.Infrastructure.FilmJobOutcome(Hrot.Common.Infrastructure.FilmJobEnd.Failed, string.Join("; ", _problems)));
+        }
+
+        /// <summary>⭐ CE-11018 — ends the stills' job once (a later call does nothing).</summary>
+        private void EndJob(Hrot.Common.Infrastructure.FilmJobOutcome outcome)
+        {
+            if (_job is not { } job || _sink == null) return;
+            _job = null; _jobBegin = null;
+            _ = _sink.End(job, outcome);
         }
 
         private void Fail(string why)
@@ -308,6 +332,7 @@ namespace Hrot.UI.Common.Map3D.Director
             _problems.Add(why);
             if (_runner.Busy) _runner.Stop();
             _step = Step.Failed;
+            EndJob(new Hrot.Common.Infrastructure.FilmJobOutcome(why == CancelledProblem ? Hrot.Common.Infrastructure.FilmJobEnd.Stopped : Hrot.Common.Infrastructure.FilmJobEnd.Failed, why));
         }
 
         /// <summary>The job: <c>{state, scenario, take, dir, planned, stills[], sheet, problems[]}</c> (state idle · running · done · failed).</summary>
@@ -320,6 +345,7 @@ namespace Hrot.UI.Common.Map3D.Director
             ["planned"] = PlanJson(_plan),
             ["stills"] = new JsonArray(_done.Select(d => (JsonNode?)d.DeepClone()).ToArray()),
             ["sheet"] = _sheet,
+            ["framesTo"] = _step == Step.Idle ? null : _sink?.Route,   // ⭐ CE-11067 — the linked client or HROT's map (and why)
             ["sheetGrid"] = _sheet == null ? null : ContactSheet.Layout(_done.Count, _width, _height).ToJson(),
             ["problems"] = new JsonArray(_problems.Select(p => (JsonNode?)p).ToArray()),
         };

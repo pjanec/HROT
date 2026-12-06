@@ -165,8 +165,34 @@ public record ManageEpisodePayloadDto(
     Guid?          EpisodeId,
 
     [property: JsonPropertyName("ScenarioId")]
-    string?        ScenarioId
-);
+    string?        ScenarioId,
+
+    // ⭐ CE-4764 (§40 EP-11) — a COURSE episode: optional and absent from an older sender (so an old scenario-episode message reads, and one is written byte-identical)
+    [property: JsonPropertyName("Course")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string?        Course = null,
+
+    [property: JsonPropertyName("At")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string?        At = null,
+
+    [property: JsonPropertyName("Args")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string?        Args = null,
+
+    // ⭐ CE-4766 (§42 EP-21) — a STOP that closes and judges but removes nothing; absent from an older sender ⇒ false
+    [property: JsonPropertyName("Keep")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool           Keep = false
+)
+{
+    public static ManageEpisodePayloadDto From(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec s) =>
+        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep);
+
+    /// <summary>The ONE conversion to <c>EpisodeSpec</c>.</summary>
+    public Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec ToSpec() =>
+        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep);
+};
 
 /// <summary>Payload DTO for <c>ClusterOpType.ExportArchive</c> / <c>ImportArchive</c> DDS requests.</summary>
 public record ArchivePayloadDto(
@@ -472,8 +498,34 @@ public record NodeEpisodePayloadDto(
     Guid?          EpisodeId,
 
     [property: JsonPropertyName("ScenarioId")]
-    string?        ScenarioId
-);
+    string?        ScenarioId,
+
+    // ⭐ CE-4764 (§40 EP-11) — a COURSE episode: optional and absent from an older sender (so an old scenario-episode message reads, and one is written byte-identical)
+    [property: JsonPropertyName("Course")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string?        Course = null,
+
+    [property: JsonPropertyName("At")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string?        At = null,
+
+    [property: JsonPropertyName("Args")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string?        Args = null,
+
+    // ⭐ CE-4766 (§42 EP-21) — a STOP that closes and judges but removes nothing; absent from an older sender ⇒ false
+    [property: JsonPropertyName("Keep")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool           Keep = false
+)
+{
+    public static NodeEpisodePayloadDto From(Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec s) =>
+        new(s.IsStart, s.EpisodeId == Guid.Empty ? null : (Guid)s.EpisodeId, s.ScenarioId, s.Course, s.At, s.ArgsJson, s.Keep);
+
+    /// <summary>The ONE conversion to <c>EpisodeSpec</c>.</summary>
+    public Fdp.Toolkit.Orchestration.Handlers.EpisodeSpec ToSpec() =>
+        new((Fdp.Core.EpisodeId)(EpisodeId ?? Guid.Empty), ScenarioId, Course, At, Args, IsStart, Keep);
+};
 
 /// <summary>Node-level prefetch payload DTO for <c>PrefetchFiles</c>.</summary>
 public record NodePrefetchPayloadDto(

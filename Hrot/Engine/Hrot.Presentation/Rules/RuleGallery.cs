@@ -43,6 +43,7 @@ public static class RuleGallery
     {
         new("Objectives", "Take and hold an area", BehaviorNames.HoldArea, c => Rule("Take and hold", c, ("area", AreaOf(c)), ("holdSeconds", 300))),
         new("Objectives", "Reach an area", BehaviorNames.ReachArea, c => Rule("Reach", c, ("area", AreaOf(c)))),
+        new("Objectives", "Avoid an area", BehaviorNames.AvoidArea, c => Rule("Avoid", c, ("area", AreaOf(c)))),
         new("Objectives", "Destroy", BehaviorNames.DestroyTargets, c => Rule("Destroy", c, ("targets", TargetsOf(c)))),
         new("Objectives", "Protect", BehaviorNames.Protect, c => Rule("Protect", c, ("targets", TargetsOf(c)))),
         new("Objectives", "Survive", BehaviorNames.Protect, c => Rule("Survive", c, ("targets", TargetsOf(c)))),   // ⭐ Survive = protect the unit itself (its own men)

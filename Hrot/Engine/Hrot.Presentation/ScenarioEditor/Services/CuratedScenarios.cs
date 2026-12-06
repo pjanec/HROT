@@ -63,6 +63,8 @@ public static class CuratedScenarios
         var written = new List<string>();
         foreach (var top in ContentLayout.SeededDirectories)
         {
+            // ⛔ CE-4719: never copy the NAS training tree into git — it holds real trainees, credentials, attempts and events (the seed is one-way)
+            if (top == ContentLayout.TrainingDirectoryName) continue;
             var git = Path.Combine(sourceTree, top);
             var nas = Path.Combine(nasRoot, top);
             if (!Directory.Exists(nas)) continue;

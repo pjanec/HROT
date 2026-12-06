@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- CE-4753 B / DESIGN_Training_Data_And_Rules §37 WA-1: the ONE HTTP client of ITrainingService + IInstructorService and the Wire bodies/routes both halves share.
+       BCL + Contracts only — NO HttpListener, so the Blazor WebAssembly app can reference it. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Hrot.Training.Http</RootNamespace>
+    <AssemblyName>Hrot.Training.Http.Client</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hrot.Training.Contracts\Hrot.Training.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

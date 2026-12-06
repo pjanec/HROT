@@ -32,6 +32,7 @@ namespace Fdp.Toolkit.Tests.Motion
             _w.RegisterComponent<NavigationIntent>();
             _w.RegisterComponent<NavigationStatus>();
             _w.RegisterComponent<ManualDrive>();
+            _w.RegisterComponent<AirframeCondition>();   // ⭐ CE-2509
             _w.RegisterComponent<Health>();
             _w.RegisterComponent<VehicleState>();
         }
@@ -616,5 +617,172 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.InRange(rest.X, 0.9f * 100f * freeFall, 1.1f * 100f * freeFall);
             Assert.InRange(rest.Y, -0.5f, 0.5f);
         }
-}
+
+        // ── ⭐ CE-2508 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2 DR-0) — POS / ATTI and the wind ────────────────────────────
+
+        /// <summary>The World Environment with ONE steady wind blowing toward <paramref name="toward"/> at every height (the scenario's global weather).</summary>
+        private void Wind(Vector2 toward)
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>();
+            _w.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();
+            var env = _w.CreateEntity();
+            _w.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = Fdp.Toolkit.Weather.ScenarioClock.DefaultStartUtc.Ticks });
+            _w.AddComponent(env, Fdp.Toolkit.Weather.WeatherConditions.SteadyWind(toward));
+        }
+
+        private Entity Hovering(Vector3 at, byte flags)
+        {
+            var d = Drone(at, accel: 15f);
+            _w.SetComponent(d, new NavigationIntent { Mode = NavigationMode.Manual });
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f, Flags = flags });   // sticks centred, nose east
+            return d;
+        }
+
+        /// <summary>⭐ CE-2508 ① — POS in a 6 m/s wind: the sticks centred, the hover hold cancels the wind — after 30 s it is within 1 m of where it
+        /// was, and it LEANS INTO the wind to hold (nose up, facing downwind). 🔴 Red-proof (compiles): the POS ground speed taken as the airspeed
+        /// (<c>ground = airspeed + wind</c> with the hold's airspeed 0) ⇒ it rides the wind 180 m ⇒ red.</summary>
+        [Fact]
+        public void CE2508_Pos_HoldsItsPoint_InA6MpsWind_LeaningIntoIt()
+        {
+            Wind(new Vector2(6f, 0f));   // toward the east: from behind a drone facing east
+            var d = Hovering(new Vector3(0, 0, 20), 0);
+            var start = _w.GetComponent<SimTransform>(d).Position;
+            Run(60 * 30);
+            var end = _w.GetComponent<SimTransform>(d);
+            Assert.True(Vector3.Distance(start, end.Position) <= 1f, $"drifted {Vector3.Distance(start, end.Position):F2} m");
+            Assert.True(RotorcraftModel.TiltOf(end.Rotation).Pitch > 0.03f, $"pitch {RotorcraftModel.TiltOf(end.Rotation).Pitch:F3}: it must lean back against a tail wind");
+        }
+
+        /// <summary>⭐ CE-2508 ② — ATTI in the same wind: the sticks centred level it and NOTHING holds its point — the wind carries it more than 20 m in 30 s
+        /// (downwind), at its height. 🔴 Red-proof (compiles): the ATTI flag ignored (the POS branch for every drive) ⇒
+        /// it holds ⇒ red.</summary>
+        [Fact]
+        public void CE2508_Atti_DriftsWithA6MpsWind_MoreThan20mIn30s()
+        {
+            Wind(new Vector2(6f, 0f));
+            var d = Hovering(new Vector3(0, 0, 20), ManualDrive.FlagAtti);
+            var start = _w.GetComponent<SimTransform>(d).Position;
+            Run(60 * 30);
+            var end = _w.GetComponent<SimTransform>(d).Position;
+            Assert.True(end.X - start.X > 20f, $"drifted only {end.X - start.X:F1} m downwind");
+            Assert.Equal(0f, end.Y - start.Y, 1);           // straight downwind
+            Assert.Equal(20f, end.Z, 1);                      // ATTI still holds its height (the collective)
+        }
+
+        /// <summary>⭐ CE-2508 — ATTI in still air: full stick forward tilts it to the top pitch, and the drag makes that tilt fly the type's top speed
+        /// (± 5 %) along its nose; centred again it levels and slows to a stop by drag alone (no brake), so it overshoots the POS stop.</summary>
+        [Fact]
+        public void CE2508_Atti_FullStick_FliesTheTopSpeed_AndCoastsToAStop()
+        {
+            var d = Hovering(new Vector3(0, 0, 20), ManualDrive.FlagAtti);
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f, Forward = 1f, Flags = ManualDrive.FlagAtti });
+            Run(60 * 45);   // the drag's time constant is top speed / (g tan 20°) ≈ 8.4 s: 45 s is > 5 of them
+            var v = _w.GetComponent<SimVelocity>(d).Linear;
+            Assert.InRange(v.X, 30f * 0.95f, 30f * 1.05f);
+            Assert.Equal(0f, v.Y, 1);
+            Assert.True(RotorcraftModel.TiltOf(_w.GetComponent<SimTransform>(d).Rotation).Pitch < -0.3f);   // nose down ≈ 20°
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f, Flags = ManualDrive.FlagAtti });
+            Run(60 * 2);
+            Assert.True(_w.GetComponent<SimVelocity>(d).Linear.X > 5f, "ATTI has no brake: two seconds after release it still coasts");
+            Run(60 * 60);
+            Assert.True(_w.GetComponent<SimVelocity>(d).Linear.Length() < 0.5f);
+        }
+
+        /// <summary>⭐ CE-2508 ③ — a wind STRONGER than its top speed beats the POS hold: it is carried at the difference (8 m/s wind, a 5 m/s drone ⇒
+        /// 3 m/s downwind).</summary>
+        [Fact]
+        public void CE2508_Pos_AWindAboveItsTopSpeed_CarriesItAtTheDifference()
+        {
+            Wind(new Vector2(0f, 8f));
+            var d = Drone(new Vector3(0, 0, 20), accel: 15f);
+            _w.SetComponent(d, FlightParams.From(new FlightParamsDto { AccelMps2 = 15f, MaxSpeedMps = 5f }));
+            _w.SetComponent(d, new NavigationIntent { Mode = NavigationMode.Manual });
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f });
+            Run(60 * 5);
+            Assert.Equal(3f, _w.GetComponent<SimVelocity>(d).Linear.Y, 2);
+        }
+
+        /// <summary>⭐ CE-2508 ④ (R-2084) — a steady frame in a wind, POS and ATTI drones together, allocates NOTHING (the wind read, the airframe seam).</summary>
+        [Fact]
+        public void CE2508_ASteadyWindyFrame_AllocatesNothing()
+        {
+            Wind(new Vector2(6f, 2f));
+            Hovering(new Vector3(0, 0, 20), 0);
+            Hovering(new Vector3(50, 0, 20), ManualDrive.FlagAtti);
+            Run(120);   // warm: every path jitted, the weather's entities found
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Run(60);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        // ── ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §13.10, MF-3) — the airframe's condition the muscle applies ─────────────
+
+        /// <summary>⭐ CE-2509 ① — a MOTOR FAILURE as the brain hands it over (<see cref="AirframeCondition"/>: half its thrust, 20 °/s yaw): with the sticks centred it
+        /// SINKS at (1 − 0.5) × <see cref="RotorcraftModel.SinkShare"/> × its climb rate (2 m/s for 8 m/s), it yaws by itself, and full collective barely climbs.
+        /// 🔴 Red-proof (compiles): <c>AirframeOf</c> returning Healthy ⇒ it holds 20 m ⇒ red.</summary>
+        [Fact]
+        public void CE2509_AMotorFailure_Sinks_AndYaws_TheCollectiveCannotHoldIt()
+        {
+            var d = Hovering(new Vector3(0, 0, 20), 0);
+            _w.AddComponent(d, new AirframeCondition { ThrustFactor = 0.5f, YawDriftDegS = 20f });
+            for (int i = 0; i < 60 * 3; i++)
+            {
+                // the brain holds no heading while a motor is out: its drive's heading follows where the nose is (RemotePilot)
+                _w.SetComponent(d, new ManualDrive { Yaw = RotorcraftModel.YawOf(_w.GetComponent<SimTransform>(d).Rotation) });
+                Run(1);
+            }
+            var v = _w.GetComponent<SimVelocity>(d).Linear;
+            Assert.Equal(-0.5f * RotorcraftModel.SinkShare * 8f, v.Z, 1);
+            float yaw = RotorcraftModel.YawOf(_w.GetComponent<SimTransform>(d).Rotation) * 180f / MathF.PI;
+            Assert.InRange(yaw, 20f * 3f - 3f, 20f * 3f + 3f);   // the drift's rate
+            _w.SetComponent(d, new ManualDrive { Yaw = 0f, Vertical = 1f });
+            Run(60 * 2);
+            Assert.InRange(_w.GetComponent<SimVelocity>(d).Linear.Z, 0f, 0.5f * 8f - 0.5f * RotorcraftModel.SinkShare * 8f + 0.01f);   // what thrust is left climbs
+        }
+
+        /// <summary>⭐ CE-2509 ② — a GUST in POS pushes it at <see cref="RotorcraftModel.PosGustSlip"/> of the gust (10 m/s east ⇒ 3.5 m/s) while it blows; once it ends the
+        /// hold stops it WHERE IT IS (it does not fly back — that is the trainee's reaction). 🔴 Red-proof (compiles): the slip removed ⇒ it holds its point ⇒ red.</summary>
+        [Fact]
+        public void CE2509_AGustInPos_PushesItOffItsPoint_AndItStaysThere()
+        {
+            var d = Hovering(new Vector3(0, 0, 20), 0);
+            _w.AddComponent(d, new AirframeCondition { ThrustFactor = 1f, GustMps = new Vector2(10f, 0f) });
+            Run(60 * 4);
+            float pushed = _w.GetComponent<SimTransform>(d).Position.X;
+            Assert.InRange(pushed, 4f * 3.5f - 0.5f, 4f * 3.5f + 0.5f);
+            _w.SetComponent(d, AirframeCondition.Healthy);
+            Run(60 * 5);
+            Assert.Equal(pushed, _w.GetComponent<SimTransform>(d).Position.X, 1);
+            Assert.Equal(20f, _w.GetComponent<SimTransform>(d).Position.Z, 1);
+        }
+
+        /// <summary>⭐ CE-2509 ③ — the same gust in ATTI is wind: it carries it, faster and faster (past the POS slip's speed). And a healthy airframe component changes nothing.</summary>
+        [Fact]
+        public void CE2509_AGustInAtti_CarriesIt_AHealthyConditionChangesNothing()
+        {
+            var atti = Hovering(new Vector3(0, 0, 20), ManualDrive.FlagAtti);
+            _w.AddComponent(atti, new AirframeCondition { ThrustFactor = 1f, GustMps = new Vector2(10f, 0f) });
+            var healthy = Hovering(new Vector3(100, 0, 20), 0);
+            _w.AddComponent(healthy, AirframeCondition.Healthy);
+            Run(60 * 4);
+            // ATTI: the gust is wind — the airspeed relaxes toward it at the drag's time constant (≈ 8 s), so it is carried ever faster (not a steady slip)
+            Assert.True(_w.GetComponent<SimTransform>(atti).Position.X > 5f, $"ATTI carried only {_w.GetComponent<SimTransform>(atti).Position.X:F1} m");
+            Assert.True(_w.GetComponent<SimVelocity>(atti).Linear.X > 3.5f, "ATTI is still gathering speed downwind");
+            var hp = _w.GetComponent<SimTransform>(healthy).Position;
+            Assert.Equal(100f, hp.X, 3); Assert.Equal(0f, hp.Y, 3); Assert.Equal(20f, hp.Z, 3);
+        }
+
+        /// <summary>⭐ CE-2509 ④ (R-2084) — a steady frame with a failed motor and a gust allocates NOTHING.</summary>
+        [Fact]
+        public void CE2509_ASteadyFaultyFrame_AllocatesNothing()
+        {
+            var a = Hovering(new Vector3(0, 0, 200), 0);
+            _w.AddComponent(a, new AirframeCondition { ThrustFactor = 0.7f, YawDriftDegS = 10f, GustMps = new Vector2(3f, 1f) });
+            var b = Hovering(new Vector3(50, 0, 200), ManualDrive.FlagAtti);
+            _w.AddComponent(b, new AirframeCondition { ThrustFactor = 0.7f, GustMps = new Vector2(3f, 1f) });
+            Run(120);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Run(60);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+    }
 }

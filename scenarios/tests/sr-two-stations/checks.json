@@ -1,0 +1,19 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §12 (CE-4724, ST2-1..ST2-5) — two scripted trainees: station 1 possesses Alpha, station 2 possesses Bravo, each walks to his own point. The two possessions carry different stations (the editor's node 1 → 1, its second seat → 1 | 1 << 16 = 65537) and station 1 keeps its man.",
+  "runFor": 12,
+  "golden": { "every": 3 },
+  "do": [
+    { "name": "alpha possessed", "at": 0.5, "possess": { "who": "Alpha", "station": 1 } },
+    { "name": "bravo possessed", "at": 1.0, "possess": { "who": "Bravo", "station": 2 } },
+    { "name": "alpha walks", "at": 1.5, "body": { "station": 1, "walk": [8, 0] } },
+    { "name": "bravo walks", "at": 1.5, "body": { "station": 2, "walk": [8, 20] } }
+  ],
+  "expect": [
+    { "name": "alpha reaches his point", "on": "near", "who": "Alpha", "point": [8, 0], "within": 1.5, "atEnd": true },
+    { "name": "bravo reaches his point", "on": "near", "who": "Bravo", "point": [8, 20], "within": 1.5, "atEnd": true },
+    { "name": "alpha is held by the node's own station", "on": "field", "who": "Alpha", "path": "PossessedBy.StationNodeId", "op": "==", "value": 1, "after": "alpha possessed" },
+    { "name": "bravo is held by the node's second seat", "on": "field", "who": "Bravo", "path": "PossessedBy.StationNodeId", "op": "==", "value": 65537, "after": "bravo possessed" },
+    { "name": "alpha is still station 1's after station 2 possesses", "on": "field", "who": "Alpha", "path": "PossessedBy.StationNodeId", "op": "==", "value": 1, "after": "bravo possessed", "atEnd": true },
+    { "name": "bravo is never station 1's", "never": { "on": "field", "who": "Bravo", "path": "PossessedBy.StationNodeId", "op": "==", "value": 1 }, "after": "bravo possessed" }
+  ]
+}

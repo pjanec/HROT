@@ -191,6 +191,11 @@ namespace Hrot.SimHost.Tests.Gizmos
             Assert.False(all.IsSet(DebugTraceLayers.DetectionLevels), "the detection overlay defaults off");
             Assert.True(new LayerControlDto { Ai = { DetectionLevels = true } }.ToMask().IsSet(DebugTraceLayers.DetectionLevels));
             Assert.True(DebugTraceLayers.DetectionLevels < LayerControlDto.FirstUntoggledLayer, "a toggled layer lies below the always-on range");
+            // ⭐ CE-6504 — the road nodes: a Map row, OFF by default, its own bit
+            Assert.False(all.IsSet(DebugTraceLayers.RoadNodes), "the road nodes default off");
+            Assert.True(all.IsSet(DebugTraceLayers.Roads), "the roads themselves stay on");
+            Assert.True(new LayerControlDto { Map = { RoadNodes = true } }.ToMask().IsSet(DebugTraceLayers.RoadNodes));
+            Assert.True(DebugTraceLayers.RoadNodes < LayerControlDto.FirstUntoggledLayer, "a toggled layer lies below the always-on range");
             // ⭐ CE-1065 — the heading arrows / stance labels and the spatial grid have their own toggles, OFF by default
             foreach (var bit in new[] { DebugTraceLayers.UnitDetails, DebugTraceLayers.SpatialGrid, DebugTraceLayers.Concealed })   // ⭐ CE-1169 — the ExCon layer too
             {
@@ -574,6 +579,33 @@ namespace Hrot.SimHost.Tests.Gizmos
             Assert.False(emitted.IsSet(DebugTraceLayers.FireTraces), "FireTraces was unchecked and applied, yet its layer is still on");
             Assert.False(emitted.IsSet(DebugTraceLayers.Doors));
             Assert.True(emitted.IsSet(DebugTraceLayers.Paths));
+        }
+
+        // ⭐ U-3 (T-38) — the Training aim bit is the user's toggle AND NOT the trainee gate, applied where the mask is built: ON by default; the gate hook clears it from the mask the buffer and the renderers are handed, the user's own set is untouched.
+        [Fact]
+        public void U3_TheTrainingAimBit_IsOnByDefault_AndTheGateHookHidesItOverTheUsersToggle()
+        {
+            Assert.True(new LayerControlDto().ToMask().IsSet(DebugTraceLayers.TrainingAim));
+            Assert.False(new LayerControlDto { Fire = { TrainingAim = false } }.ToMask().IsSet(DebugTraceLayers.TrainingAim));
+            Assert.True(DebugTraceLayers.TrainingAim < LayerControlDto.FirstUntoggledLayer, "a toggled layer lies below the always-on range");
+            Assert.Contains(LayerControlSets.RowNames, r => r.Name == "Fire.TrainingAim" && r.Display == "Training aim");   // listed in the layer panel with a name
+
+            var bus = new FdpEventBus();
+            var buffer = new DebugPrimitiveBuffer();
+            var gizmo = new LayerControlGizmo(1, bus, MakeEditService());
+            var repo = new EntityRepository();
+            bool hide = false;
+            gizmo.HideTrainingAim = _ => hide;
+            gizmo.UpdateAndDraw(repo, 0f, buffer);
+            Assert.True(buffer.IsLayerActive(DebugTraceLayers.TrainingAim), "no gate: the user's toggle (on) decides");
+            hide = true;
+            buffer.Clear(); gizmo.UpdateAndDraw(repo, 0f, buffer);
+            Assert.False(buffer.IsLayerActive(DebugTraceLayers.TrainingAim), "the gate hides the layer over the toggle");
+            Assert.True(buffer.IsLayerActive(DebugTraceLayers.Paths), "and only that layer");
+            Assert.True(gizmo.ActiveLayers.IsSet(DebugTraceLayers.TrainingAim), "the user's own set is untouched");
+            hide = false;
+            buffer.Clear(); gizmo.UpdateAndDraw(repo, 0f, buffer);
+            Assert.True(buffer.IsLayerActive(DebugTraceLayers.TrainingAim), "the gate lifts (a review): the layer is back");
         }
 
         // ⭐ CE-4581 — the PANEL'S OWN ID round-trips: a checkbox's edit goes back to the id stamped on the panel primitive the gizmo emitted, and must

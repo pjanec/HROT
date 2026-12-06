@@ -87,7 +87,7 @@ namespace Fdp.Toolkit.Scenario.Tests
     /// in the scenario DOM.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
-    [ComponentId(293)] // was 214; 214 = GlobalComponentIds.EqsSolverGlobalState (production conflict)
+    [ComponentId(8)] // ⭐ 8 (2026-11-30): 293 became DriveControl (CE-4748) — "Component ID collision" by test order; 8 is production-FREE (ComponentIdCatalogueTests) and its only other user is a Fdp.Core.Tests fixture this assembly never loads. Was 293; was 214 (EqsSolverGlobalState)
     [DataPolicy(DataPolicy.NoScenario)]
     public struct NoSaveVelocity
     {

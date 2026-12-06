@@ -91,8 +91,10 @@ namespace CarKinem.Controllers
         /// [−1, 1] of <see cref="VehicleParams.MaxSteerAngle"/>, the wheel turned toward it at <see cref="VehicleParams.MaxSteerRate"/>
         /// (instant when the TKB sets none). The bicycle model's geometry, with reverse. Returns the yaw rate.
         /// </summary>
+        /// <param name="brake">⭐ CE-4747 — the brake pedal ∈ [0, 1] of <see cref="VehicleParams.MaxDecel"/>, added to the drive's own acceleration toward a stop (never through it); 0 = as before.</param>
+        /// <param name="gear">⭐ CE-4747 — <c>ManualDrive.Gear</c>: 0 = automatic (as before), −1 = reverse, −2 = neutral, 1…n = forward.</param>
         public static float Vehicle(ref Vector2 pos, ref Vector2 fwd, ref VehicleState state, in VehicleParams p,
-            float throttle, float steer, float dt)
+            float throttle, float steer, float dt, float brake = 0f, sbyte gear = 0)
         {
             if (dt <= 0f) return 0f;
             throttle = Math.Clamp(throttle, -1f, 1f);
@@ -103,12 +105,35 @@ namespace CarKinem.Controllers
             state.SteerAngle = (Fdp.Core.Angle)(state.SteerAngle + Math.Clamp(wantedSteer - state.SteerAngle, -slew, slew));
 
             float accel;
-            if (throttle > 0f)
-                accel = state.Speed < 0f ? p.MaxDecel : Toward(state.Speed, throttle * p.MaxSpeedFwd, p.MaxAccel, dt);
-            else if (throttle < 0f)
-                accel = state.Speed > 0.05f ? -p.MaxDecel : Toward(state.Speed, throttle * p.MaxSpeedRev, p.MaxAccel, dt);
+            float coast = Toward(state.Speed, 0f, p.MaxDecel * 0.25f, dt);   // coasting rolls to a stop
+            if (gear == 0)
+            {
+                if (throttle > 0f)
+                    accel = state.Speed < 0f ? p.MaxDecel : Toward(state.Speed, throttle * p.MaxSpeedFwd, p.MaxAccel, dt);
+                else if (throttle < 0f)
+                    accel = state.Speed > 0.05f ? -p.MaxDecel : Toward(state.Speed, throttle * p.MaxSpeedRev, p.MaxAccel, dt);
+                else
+                    accel = coast;
+            }
             else
-                accel = Toward(state.Speed, 0f, p.MaxDecel * 0.25f, dt);   // coasting rolls to a stop
+            {
+                // ⭐ CE-4747 (TST-10) — a GEAR picks the direction; the throttle (its positive half) only says how much. Against the gear's direction it pulls back
+                //   to a stop at the drive's acceleration first (no gearbox model: a clutch and ratios are later)
+                float t = MathF.Max(throttle, 0f);
+                if (gear == -2 || t <= 0f) accel = coast;
+                else if (gear < 0) accel = Toward(state.Speed, -t * p.MaxSpeedRev, p.MaxAccel, dt);
+                else accel = Toward(state.Speed, t * p.MaxSpeedFwd, p.MaxAccel, dt);
+            }
+            brake = Math.Clamp(brake, 0f, 1f);
+            if (brake > 0f && MathF.Abs(state.Speed) > 0f)
+            {
+                // ⭐ CE-4747 — the brake opposes the motion on top of the drive, and stops at zero (never reverses the car)
+                float total = accel - MathF.Sign(state.Speed) * brake * p.MaxDecel;
+                float stop = -state.Speed / dt;   // the acceleration that ends exactly at zero this step
+                accel = state.Speed > 0f ? MathF.Max(total, MathF.Min(stop, accel)) : MathF.Min(total, MathF.Max(stop, accel));
+            }
+            else if (brake > 0f)
+                accel = state.Speed == 0f ? MathF.Abs(accel) <= brake * p.MaxDecel ? 0f : accel - MathF.Sign(accel) * brake * p.MaxDecel : accel;   // standing: the brake holds against the drive
 
             // ⚠ held back, braking runs on through zero into reverse — that IS "brake, then reverse" (M-3); coasting cannot
             //   cross zero (Toward never overshoots)

@@ -564,7 +564,7 @@ namespace Hrot.SimHost
             {
                 var roadNetwork = _bootstrapper!.RoadNetwork ?? new CarKinem.Road.RoadNetworkBlob();
                 var configuredFactory = _networkFactory?.ConfigureForNode(_context, _role, _behaviorRegistry);
-                _vis = new SimHostVisualization { FeatureGate = () => _context?.Features };   // ⭐ CE-4148
+                _vis = new SimHostVisualization { FeatureGate = () => _context?.Features, OwnStation = () => _context?.OwnStation };   // ⭐ CE-4771   // ⭐ CE-4148
                 _vis.Initialize(
                     _world,
                     _kernel,

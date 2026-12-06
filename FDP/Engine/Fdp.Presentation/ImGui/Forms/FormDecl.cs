@@ -6,8 +6,14 @@ using Fdp.Toolkit.Replication.Patching;
 
 namespace Fdp.Presentation.Forms;
 
+/// <summary>⭐ SD-S5e — the candidates of an <see cref="FieldKind.EntityChoice"/> row for <paramref name="entity"/>, into <paramref name="into"/>; returns how many (0 B).</summary>
+public delegate int EntityCandidates(EntityRepository world, Entity entity, Span<Entity> into);
+
 /// <summary>How a field's value is read, shown and edited.</summary>
-public enum FieldKind : byte { Number, Text, Choice, Toggle, Pick, Gauge }
+public enum FieldKind : byte { Number, Text, Choice, Toggle, Pick, Gauge,
+    /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175 / D-182) — a combo of ENTITIES computed for the entity (<see cref="FormField.EntityChoices"/>): the candidates a
+    /// map pick cannot reach (a device in a man's kit is not on the map) — <i>Sends to</i>, <i>Stacked on</i>.</summary>
+    EntityChoice }
 
 /// <summary>
 /// ⭐ <c>CE-8606</c> (docs/designs/aggregate-units/DESIGN_Stochastic_Unit_UI.md §4 UI-10) — what a <see cref="FieldKind.Gauge"/> row draws (read-only): a BAR
@@ -86,6 +92,15 @@ public sealed class FormField
     public bool Inline { get; init; }
     /// <summary>⭐ U-24 / S5 — a <see cref="FieldKind.Pick"/> field's picked entity (map pick or the entity list, through the form's one pick context): returns the refusal, or null. The field shows <see cref="ReadText"/> (the picked one's name; empty = none, the button reads <i>Pick on map…</i>) and clears through <see cref="Apply"/>.</summary>
     public Func<EntityRepository, Entity, Entity, string?>? PickApply { get; init; }
+    /// <summary>⭐ SD-S5e — an <see cref="FieldKind.EntityChoice"/> row's candidates for the entity, into the caller's span; returns how many. 0 B (called only while the combo is open).</summary>
+    public EntityCandidates? EntityChoices { get; init; }
+    /// <summary>⭐ SD-S5e — the chosen candidate (<see cref="Entity.Null"/> = the <see cref="NoneWord"/> row) applied through the domain's one path; the refusal, or null when sent.</summary>
+    public Func<EntityRepository, Entity, Entity, string?>? EntityChoiceApply { get; init; }
+    /// <summary>⭐ SD-S5e — how a candidate is named in the open combo (allocates: only while open); null = its <c>EntityInfo</c> name.</summary>
+    public Func<EntityRepository, Entity, string>? EntityChoiceName { get; init; }
+    /// <summary>⭐ SD-S5e — the first row of an <see cref="FieldKind.EntityChoice"/> combo, choosing none (<i>— none —</i>, <i>— not stacked —</i>); null = no such row.</summary>
+    public string? NoneWord { get; init; }
+
     /// <summary>The small caption drawn before an <see cref="Inline"/> field (<i>at</i>, <i>slot</i>).</summary>
     public string? InlineCaption { get; init; }
 
@@ -95,7 +110,7 @@ public sealed class FormField
     /// <summary>The vocabulary row this field writes (resolved once), or null for a read-only field.</summary>
     public AttributeDefinition? Definition => _definition ??= Attribute == null ? null : FormCatalogue.AttributeOf(Attribute);
     private AttributeDefinition? _definition;
-    public bool ReadOnly => Definition == null && Apply == null;
+    public bool ReadOnly => Definition == null && Apply == null && EntityChoiceApply == null && PickApply == null;   // ⭐ SD-S5e — a row that applies through its own path is editable
 
     // ── ⭐ R-2 (AR-4, docs/UX/DESIGN_Review_Perspective.md §6.13a) — the ONE default read: a field with an Attribute and no explicit delegate reads through the vocabulary's reader ──
 
@@ -166,6 +181,11 @@ public sealed class FormField
     /// ⛔ Only for a value no attribute can carry — an attribute field writes through <see cref="ChangeFor"/>.</summary>
     public Func<EntityRepository, Entity, double, string?, string?>? Apply { get; init; }
 
+    /// <summary>⭐ CE-11061 (docs/DESIGN_Injury_States.md §9; mockup UX/revive-visual.svg) — an ACTION button trailing the row's control (the Strength row's
+    /// Revive): drawn while the form is editable and <see cref="FieldAction.Offered"/> holds for a selected entity; a click submits its op for each such entity
+    /// through the ONE write seam, and the row's mark follows the outcome like any write. ⛔ It never changes what the field's own control writes (R-11021).</summary>
+    public FieldAction? Action { get; init; }
+
     /// <summary>The change this field writes for <paramref name="number"/> / <paramref name="text"/> — by the attribute's declared kind (§2.1: "the attribute already knows").</summary>
     public EntityAttributeChange? ChangeFor(double number, string? text)
     {
@@ -216,6 +236,17 @@ public sealed class FormList
     public string? AddLabel { get; init; }
     /// <summary>The add action for a picked entity; returns the refusal reason, or null when sent.</summary>
     public Func<EntityRepository, Entity, Entity, string?>? Add { get; init; }
+    /// <summary>⭐ SD-S5e (D-174) — a TYPE add: <see cref="AddLabel"/> opens the ONE type picker (the Add Entity gallery, on <see cref="TypeGroup"/>) instead of a map pick,
+    /// and the chosen type goes here; returns the refusal reason, or null when sent. ⛔ Its own write path is still the domain's (<c>DeviceEquip.Equip</c>).</summary>
+    public Func<EntityRepository, Entity, long, string?>? AddType { get; init; }
+    /// <summary>The gallery group the type picker opens on (e.g. <i>Devices</i>); null ⇒ All.</summary>
+    public string? TypeGroup { get; init; }
+    /// <summary>The type picker's title (e.g. <i>Equip a device</i>).</summary>
+    public string? TypeTitle { get; init; }
+    /// <summary>The type picker's footer action (e.g. <i>Equip</i>).</summary>
+    public string? TypeAction { get; init; }
+    /// <summary>⭐ SD-S5e — whether the list is shown for this entity at all (a man with no kit station has no Kit list); null ⇒ always.</summary>
+    public Func<EntityRepository, Entity, bool>? Has { get; init; }
 }
 
 /// <summary>⭐ U-12 / D1 — one form: a title, what an entity must carry to be offered it, and its fields (common first, experts last). A declaration, like an ActionDecl.</summary>
@@ -298,4 +329,20 @@ public static class FormCatalogue
         return _attributes.TryGetValue(jsonPath, out var def) ? def
              : throw new ArgumentException($"A form field writes '{jsonPath}', which is no attribute of the vocabulary — add the vocabulary row, its setter and its handler first.");
     }
+}
+
+/// <summary>
+/// ⭐ CE-11061 — a row's trailing action (<see cref="FormField.Action"/>): a coloured glyph button (Colour Icons §2) with a tooltip, offered per entity, whose
+/// click is one edit-framework op per offered entity. Built once per form declaration; drawing it allocates nothing.
+/// </summary>
+public sealed class FieldAction
+{
+    /// <summary>The glyph and its colour (a font glyph — the caller's icon constant).</summary>
+    public required NodeEditor.Core.Widgets.IconGlyph Icon { get; init; }
+    /// <summary>What the click does, in the user's words (the tooltip).</summary>
+    public required string Tip { get; init; }
+    /// <summary>Is the action offered for this entity now?</summary>
+    public required Func<EntityRepository, Entity, bool> Offered { get; init; }
+    /// <summary>The op one click submits for one offered entity.</summary>
+    public required Func<Entity, Fdp.Toolkit.Replication.Edits.EditOp> Op { get; init; }
 }

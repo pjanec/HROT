@@ -869,7 +869,8 @@ public class PlayerApplication : IDisposable
             var mapLayers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
                 _canvas, _gizmoBuffer!, _interactionBus, () => _world, map3DBuildPolicy: Hrot.Common.Infrastructure.Map3dInLoadFeature.OnAtBoot(NodeRole.Map2D, onByDefault: true)   // ⭐ R-1046 / F-17 — Eager when map3d.in-load is on
                     ? Fdp.Toolkit.Vis3D.Map3DBuildPolicy.Eager : Fdp.Toolkit.Vis3D.Map3DBuildPolicy.OnFirst3DRequest,
-                featureGate: () => _context?.Features);   // ⭐ CE-4148 — the hud.* features
+                featureGate: () => _context?.Features,   // ⭐ CE-4148 — the hud.* features
+                ownStation: () => _context?.OwnStation);   // ⭐ CE-4771 — the station its deploy flow plays as (GameplayClientPack: the node id): a cabin seat is operated here
             var gizmoLayer = mapLayers.GizmoLayer;
             _map3D = mapLayers.Map3D;
             _gizmoLayer = gizmoLayer;
@@ -1261,6 +1262,7 @@ public class PlayerApplication : IDisposable
 
         {
 
+            Fdp.Presentation.Raylib.WindowInput.BeginFrame();   // ⭐ CE-1994 — THE input frame: hardware + injected, read once, before anything reads input
             float dt = Raylib.GetFrameTime();
 
             Update(dt);
@@ -1275,7 +1277,7 @@ public class PlayerApplication : IDisposable
 
 
 
-            rlImGui.Begin();
+            Fdp.Presentation.Raylib.ImGuiInput.Begin();   // ⭐ CE-1994 R-3
 
             DrawUI();
 
@@ -1364,7 +1366,7 @@ public class PlayerApplication : IDisposable
 
 
 
-        Vector2 mousePos = Raylib.GetMousePosition();
+        Vector2 mousePos = global::Fdp.Presentation.Raylib.WindowInput.GetMousePosition();
 
         if (zoomIn)  _camera.ProcessInput(1.0f,  mousePos, false, false);
 
@@ -1377,14 +1379,14 @@ public class PlayerApplication : IDisposable
         if (_gizmoUndoStack == null) return;
         if (ImGui.GetIO().WantCaptureKeyboard) return;
 
-        bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl)
-                 || Raylib.IsKeyDown(KeyboardKey.RightControl);
+        bool ctrl = global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(KeyboardKey.LeftControl)
+                 || global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(KeyboardKey.RightControl);
         if (!ctrl) return;
 
-        bool shift = Raylib.IsKeyDown(KeyboardKey.LeftShift)
-                  || Raylib.IsKeyDown(KeyboardKey.RightShift);
+        bool shift = global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(KeyboardKey.LeftShift)
+                  || global::Fdp.Presentation.Raylib.WindowInput.IsKeyDown(KeyboardKey.RightShift);
 
-        if (Raylib.IsKeyPressed(KeyboardKey.Z) && !shift)
+        if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(KeyboardKey.Z) && !shift)
         {
             if (_gizmoUndoStack.CanUndo)
             {
@@ -1395,7 +1397,7 @@ public class PlayerApplication : IDisposable
             return;
         }
 
-        if (Raylib.IsKeyPressed(KeyboardKey.Y) || (Raylib.IsKeyPressed(KeyboardKey.Z) && shift))
+        if (global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(KeyboardKey.Y) || (global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(KeyboardKey.Z) && shift))
         {
             if (_gizmoUndoStack.CanRedo)
             {
@@ -1423,7 +1425,7 @@ public class PlayerApplication : IDisposable
 
     {
 
-        Vector2 worldMousePos = _camera.ScreenToWorld(Raylib.GetMousePosition());
+        Vector2 worldMousePos = _camera.ScreenToWorld(global::Fdp.Presentation.Raylib.WindowInput.GetMousePosition());
 
 
 

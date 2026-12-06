@@ -62,6 +62,12 @@ class Program
         Console.WriteLine(Fdp.Core.Threading.WindowsScheduling.Describe(optedOut, quickEditOff, OperatingSystem.IsWindows()));   // ⭐ F-5 — what it did, once
         FdpConfig.EnforceExplicitComponentIds = true;
         FdpConfig.EnforceExplicitEventRegistration = true;
+        // ⭐ CE-11037 (Terrain Import UTM §13 F-1) — every node of this process (editor, player, orchestrator, replay browser) resolves terrains through
+        //   TerrainCatalog, which imports a terrain from its committed input set on first use; registered ONCE here so no host can forget it
+        Fdp.Toolkit.Terrain.TerrainSources.Import = new Hrot.Terrain.Import.SourceImport();
+        // ⭐ CE-11039 (§13 F-2) — a dev checkout imports into the source tree's assets/terrain (once per machine, whatever staging root / private NAS a run has); an install with no source tree: the NAS
+        if (Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree() is { } sourceTree)
+            Fdp.Toolkit.Terrain.TerrainSources.SharedImportRoot = Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(sourceTree);
         // ⭐ CE-3427 C-1 — live play paces slow modules by wall clock (FdpConfig.SlowModulesByWallClock); FDP_SLOW_WALLCLOCK=0 bisects
         FdpConfig.SlowModulesByWallClock = EnvVars.Read(EnvVars.FdpSlowWallclock) != "0";
 
@@ -162,7 +168,10 @@ class Program
                 return Hrot.ClusterRunner.VerifyCommand.RunReviewChecks(args, verify, config.VerifyReviewAt, config.VerifyReport, config.VerifyOut, config.VerifyTimeout);
             if (config.VerifyRestoreAt > 0 && Hrot.Editor.Director.CommandLineVerify.RestoreCheckFromEnvironment() == null)
                 return Hrot.ClusterRunner.VerifyCommand.RunRestoreChecks(args, verify, config.VerifyRestoreAt, config.VerifyReport, config.VerifyOut, config.VerifyRestoreEvery, config.VerifyTimeout);
-            if (verify.Count > 1 || !string.IsNullOrWhiteSpace(config.VerifyOut))
+            // ⭐ CE-4746 B-6 — a scenario that asks for a review ("review": {"at": s}) is judged by the review check, which runs its halves as children: so it goes through RunChildren even alone (a child carries its half in the environment and is never re-routed)
+            bool asksForReview = Hrot.Editor.Director.CommandLineVerify.ReviewCheckFromEnvironment() == null && Hrot.Editor.Director.CommandLineVerify.RestoreCheckFromEnvironment() == null
+                                 && verify.Any(sc => Hrot.ClusterRunner.VerifyCommand.ReviewAtOf(sc) is not null);
+            if (verify.Count > 1 || !string.IsNullOrWhiteSpace(config.VerifyOut) || asksForReview)
                 return Hrot.ClusterRunner.VerifyCommand.RunChildren(args, verify, config.VerifyCapture, config.VerifyReport, config.VerifyOut, config.VerifyTimeout);
             Hrot.ClusterRunner.VerifyCommand.PrepareThisProcess(verify[0], config.VerifyCapture, config.VerifyReport, config.VerifyReplay, config.VerifyBranchAt);
         }
@@ -400,6 +409,7 @@ class Program
         Hrot.Editor.DebugApi.MainThreadJobQueue? clusterApiQueue = null;
         Hrot.Editor.DebugApi.DebugApiHost?       clusterApiHost  = null;
         Hrot.Editor.DebugApi.DebugApiService?    clusterApiService = null;
+        Hrot.Editor.Director.LiveVerifyDriver?   liveVerify = null;   // ⭐ CE-3525 — /verify/live on the brain node; ticked where the API's jobs drain
         Hrot.ClusterRunner.StartupScenarioLoad?  startupLoad = null;   // ⭐ CE-3354 ⑥
         try
         {
@@ -541,6 +551,7 @@ class Program
                 //   subsystem that OWNS that world answers). 📄 docs/blueprints/DESIGN_Cluster_Ai_Debug_Surface.md §2 D1.
                 var aiDebugSurfaceGetter = ClusterDebugApiComposition.AiDebugSurface(subsystems);
 
+                var trainingStationGetter = ClusterDebugApiComposition.TrainingStation(subsystems);
                 clusterApiService = new Hrot.Editor.DebugApi.DebugApiService(
                     dispatcher,
                     logSinks: () => Fdp.Core.Logging.MessageLogSinks.ForDiagnostics(
@@ -551,8 +562,23 @@ class Program
                     geoTransform: null,
                     // ⭐⭐ CE-515 — the ACTIVE perspective's pack, on every node (was IG only).
                     entityCreation: ClusterDebugApiComposition.EntityCreation(subsystems),
-                    aiDebugSurface: aiDebugSurfaceGetter);
+                    aiDebugSurface: aiDebugSurfaceGetter,
+                    // ⭐ CE-4815 C-2b (CF-3) — /training/* on the brain node: its station's host and seats (null on a node with none ⇒ "not hosted here", as before)
+                    training: () => trainingStationGetter()?.Host,
+                    trainingSeats: () => trainingStationGetter()?.Seats);
                 clusterApiHost.AttachService(clusterApiService);
+                // ⭐ CE-3525 (DESIGN_Scenario_Regression §11.6) — the live verify driver, from the ONE entry point the editor uses too: a CGF brain judges a scenario's checks.json over its live world
+                //   while the muscle runs in another process. ⛔ The service is HELD here, so the driver is passed (the silent-default rule). Ticked below, where the API's jobs drain.
+                Hrot.UI.Common.RunMode.IProvidesRunControls? runControls = null;   // ⭐ CE-3545 — found once (0 B per frame after)
+                liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(clusterApiService, () => clusterApiService.ScriptedWorldNow,
+                    hash => behaviorRegistryGetter() is { } reg && reg.TryGetName(hash, out var behaviourName) ? behaviourName : null,
+                    resetSeats: () => trainingStationGetter()?.Seats?.Reset(),
+                    master: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.ClusterMasterControl,   // the episode do-row's issuer (the station core's own)
+                    trainingHost: () => trainingStationGetter()?.Host,
+                    // ⭐ CE-3545 — the brain's ONE time transport (the CGF's cluster adapter): a review is up ⇒ the gizmo cue's inReview and the driver's return-from-review resume (the editor passes its own facade)
+                    inReview: () => (runControls ??= subsystems.OfType<Hrot.UI.Common.RunMode.IProvidesRunControls>().FirstOrDefault(r => r.Transport is not null))?.Transport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
+                    combatSourceOf: musclePort => new Hrot.ClusterRunner.ClusterVerifyWorld(musclePort) { Incremental = true, PollEvery = 4 },
+                    features: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.NodeFeatures);   // pause-on-end held off for the run, as the editor tier steps past it   // the muscle's combat log, read by the cluster tier's own world (one router)   // the brain's one training host (no per-run slot on a CGF)
                 // ⭐ CE-1303 P3 — /director/* on the host that has a director (the Replay Browser's; the editor attaches its own host)
                 if (ClusterDebugApiComposition.Director(subsystems) is { } directorPack) clusterApiHost.AttachDirector(directorPack);
                 clusterApiHost.Start();
@@ -693,7 +719,7 @@ class Program
                 if (simWorker)
                 {
                     if (clusterApiQueue is not null) clusterApiQueue.UiQueue = clusterUiQueue = new Hrot.Editor.DebugApi.MainThreadJobQueue();
-                    orchestrator.StartSimWorker(() => { startupLoad?.Tick(); clusterApiQueue?.DrainAll(); });
+                    orchestrator.StartSimWorker(() => { startupLoad?.Tick(); clusterApiQueue?.DrainAll(); liveVerify?.Tick(); });
                 }
 
                 while (true)
@@ -705,7 +731,7 @@ class Program
                     if (clusterApiQueue is not null)
                     {
                         if (clusterUiQueue is not null) clusterUiQueue.DrainAll();   // N-13 — the sim-side routes drain on the sim worker
-                        else clusterApiQueue.DrainAll();
+                        else { clusterApiQueue.DrainAll(); liveVerify?.Tick(); }   // ⭐ CE-3525 — a live verify run's frame, on the thread the API's routes ran on
                         Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
                     }
 
@@ -714,6 +740,7 @@ class Program
                         Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Left),
                         Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Right),
                         Raylib_cs.Raylib.IsMouseButtonDown(Raylib_cs.MouseButton.Middle));
+                    Fdp.Presentation.Raylib.WindowInput.BeginFrame();   // ⭐ CE-1994 — THE input frame: hardware + injected, read once, before anything reads input
 
                     orchestrator.DrainConsoleActions();
 
@@ -759,7 +786,7 @@ class Program
 
                     frameStats?.Begin();
                     if (haveWorld) {   // ⭐ X-4 — the panels read the world: only on a frame that holds it (map-only frames draw no ImGui)
-                    rlImGui_cs.rlImGui.Begin();
+                    Fdp.Presentation.Raylib.ImGuiInput.Begin();   // ⭐ CE-1994 R-3 — ImGui reads the one input frame
 
                     // --- DOCKSPACE SETUP (§4.1.2: inset bottom by status bar) ---
                     // BATCH-25: Toolbar now lives inside the main menu bar (which ImGui already
@@ -828,6 +855,7 @@ class Program
                     startupLoad?.Tick();   // ⭐ CE-3354 ⑥
                     if (clusterApiQueue is null) return;
                     clusterApiQueue.DrainAll();
+                    liveVerify?.Tick();   // ⭐ CE-3525
                     Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
                 });
             }

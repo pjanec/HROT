@@ -821,7 +821,9 @@ public sealed partial class ClusterMaster : IDisposable
         // Broadcast AbortTransaction + PrepareState(Standby) to surviving nodes only.
         var survivingIds = new List<int>(_roster.ActiveNodes.Keys);
         FanOutNodeOp(NodeOpType.AbortTransaction, Guid.NewGuid(), null, survivingIds);
-        FanOutNodeOp(NodeOpType.PrepareState,     Guid.NewGuid(), (int)ClusterState.Idle, survivingIds);
+        // ⭐ CE-4773 — the payload of a PrepareState is an EditLoadHandlerPayload (as at every other fan-out): the bare `(int)ClusterState.Idle` that stood here crossed the wire as `0`, and every
+        //   surviving node's slave translator threw a JsonException deserialising it into NodeTransitionPayloadDto, out of its Tick, the moment any node was lost.
+        FanOutNodeOp(NodeOpType.PrepareState,     Guid.NewGuid(), new EditLoadHandlerPayload(null, false, FdpClusterState.Idle), survivingIds);
 
         // The bootstrap latch stays engaged (set above) until the mandatory node / role returns (CheckBootstrapLatch).
     }
@@ -1951,17 +1953,17 @@ public sealed partial class ClusterMaster : IDisposable
             }
             else if (step is OperationStep { Operation: ClusterOpType.ManageEpisode })
             {
-                var nodeOp  = intent.IsStart ? NodeOpType.StartEpisode : NodeOpType.StopEpisode;
+                var nodeOp  = intent.Spec.IsStart ? NodeOpType.StartEpisode : NodeOpType.StopEpisode;
                 var txId    = Guid.NewGuid();
                 var nodeIds = Participants();   // ⭐ C3 — operator rounds: in-sync nodes only
 
-                var episodePayload = new EpisodeHandlerPayload(intent.EpisodeId, intent.ScenarioId, intent.IsStart);
+                var episodePayload = intent.Spec;
                 FanOutNodeOp(nodeOp, txId, episodePayload, nodeIds);
 
                 if (nodeIds.Count > 0)
                 {
                     var syntheticJson = System.Text.Json.JsonSerializer.Serialize(
-                        new EpisodeConsensusPayload { EpisodeId = intent.EpisodeId, IsStart = intent.IsStart }, FdpJsonOptionsRegistry.DefaultRelaxed);
+                        new EpisodeConsensusPayload { EpisodeId = intent.Spec.EpisodeId, IsStart = intent.Spec.IsStart }, FdpJsonOptionsRegistry.DefaultRelaxed);
                     _pendingTransactions[txId] = new GenericTransactionTracker
                     {
                         RequestId             = requestId,
@@ -1974,12 +1976,12 @@ public sealed partial class ClusterMaster : IDisposable
                 {
                     // Zero-node roster: publish event directly so EpisodeProcessManager still fires.
                     PublishOpStatus(requestId, OrchestrationStatusCode.Success,
-                        new EpisodeConsensusPayload { EpisodeId = intent.EpisodeId, IsStart = intent.IsStart });
+                        new EpisodeConsensusPayload { EpisodeId = intent.Spec.EpisodeId, IsStart = intent.Spec.IsStart });
                 }
 
                 FdpLog<ClusterMaster>.Info(
                     "[Orchestrator] ManageEpisode {0}: episode {1} → {2} to {3} node(s).",
-                    intent.IsStart ? "Start" : "Stop", intent.EpisodeId, nodeOp, nodeIds.Count);
+                    intent.Spec.IsStart ? "Start" : "Stop", intent.Spec.EpisodeId, nodeOp, nodeIds.Count);
             }
         }
     }

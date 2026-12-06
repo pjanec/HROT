@@ -6,6 +6,7 @@ using Fbt.Kernel;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Behavior.Devices;
 using Fdp.Toolkit.Behavior.Possession;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Executors;
@@ -54,6 +55,12 @@ namespace Hrot.AI.Behaviors.Brains
             public uint UseStarted;
             /// <summary>⭐ <c>CE-1298</c> (§8s) — when an empty-handed operator may strike again (<see cref="Melee.CooldownSeconds"/>). Appended.</summary>
             public Fdp.Core.SimInstant NextStrikeAt;
+            /// <summary>SD-S4 (devices sec 3.13b D-94) - the fire-control device's <c>LaunchSeq</c> already acted on, and the device it belongs to (a different device re-bases it: no launch). Appended.</summary>
+            public uint DeviceSeq;
+            /// <inheritdoc cref="DeviceSeq"/>
+            public Entity DeviceSeen;
+            /// <summary>⭐ SD-S7 R-3 (CE-4785; D-200) — the rifle device's <c>WeaponDeviceAim.ReloadSeq</c> last seen: a step is a magazine inserted ⇒ HIS weapon reloads.</summary>
+            public uint DeviceReloadSeq;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -87,11 +94,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.IsComponentTypeRegistered<OperatorInput>() && world.HasComponent<OperatorInput>(self))
             {
                 var input = world.GetComponentRO<OperatorInput>(self);
-                drive = new ManualDrive
-                {
-                    Forward = input.Forward, Lateral = input.Lateral, Steer = input.Steer, Yaw = input.Yaw, Vertical = input.Vertical, Gait = input.Gait,
-                    Seq = input.Seq,
-                };
+                // ⭐ SD-S2c (devices §3.13c, ruling 9) — the ONE axes → drive mapping, shared with the remote pilot (a drone flown through a ground station)
+                drive = ManualFlight.FromAxes(input.Forward, input.Lateral, input.Yaw, input.Vertical, input.Steer, input.Gait, input.Seq);
                 // ⭐ CE-1074 (DESIGN_Entity_Control.md §13.5) — the operator's stance, through the brain's one way to ask for it
                 //   (StanceRequest: a version bump only on a change, so a frame per tick is harmless). 🔒 User, 2026-10-14: "I will
                 //   need to be able to switch the possessed character to crouched as well as lying pose (cycling using a key press)".
@@ -101,14 +105,16 @@ namespace Hrot.AI.Behaviors.Brains
                 //   change, so a frame per tick does not re-send dtLean. A prone man does not lean (the sim's rule, Leans.SignOf).
                 if (input.Lean <= (byte)LeanSide.LeanRight && Leans.Of(world, self) != (LeanSide)input.Lean)
                     Leans.Set(world, self, (LeanSide)input.Lean);
-                // ⭐ CE-1219 (§8k B-1) — binoculars up while B is held, through the one writer (it refuses a man who carries none); down again
-                //   when let go — only his OWN binoculars, never another held item
-                bool up = HeldItems.BinocularsUp(world, self);
-                if (input.Binoculars != 0 && !up) HeldItems.Set(world, self, Fdp.Toolkit.Combat.Components.HeldItemKind.Binoculars);
-                else if (input.Binoculars == 0 && up) HeldItems.Set(world, self, Fdp.Toolkit.Combat.Components.HeldItemKind.None);
             }
             else if (world.HasComponent<ManualDrive>(self))
                 drive.Yaw = world.GetComponentRO<ManualDrive>(self).Yaw;   // no frame: stop, keep facing
+            // ⭐⭐ Devices S1d-3 (DESIGN_Simulated_Devices §3.10 D-63 / D-75 — replaces CE-1219's B level) — he RAISES the optic while a view of his
+            //   station shows a hand-held device he carries (its frame's Viewed, CarriedDevices — a declared tick-start read), and lowers it after;
+            //   through the one writer (HeldItems.Set refuses a man who carries none) — only the binoculars pose, never another held item
+            bool viewed = Fdp.Toolkit.Behavior.Devices.CarriedDevices.AnyViewed(world, self);
+            bool up = HeldItems.BinocularsUp(world, self);
+            if (viewed && !up) HeldItems.Set(world, self, Fdp.Toolkit.Combat.Components.HeldItemKind.Binoculars);
+            else if (!viewed && up) HeldItems.Set(world, self, Fdp.Toolkit.Combat.Components.HeldItemKind.None);
             // ⭐ CE-1157 — no frame (a RIDER: the possession takes his frames while the station drives his vehicle) keeps the last frame
             //   number, so a station that restarts its frames after the ride (Seq 1 again, counters from 0) still reads as a NEW station and
             //   resets the press counters; zeroing it swallowed the first press after the ride (its counter equal to the last one acted on)
@@ -227,9 +233,28 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         private static unsafe void OperateWeapon(EntityRepository world, Entity self, ref ManualControlState ws, uint lastSeq)
         {
-            if (!world.HasComponent<WeaponChannel>(self) || !world.IsComponentTypeRegistered<OperatorInput>()
-                || !world.HasComponent<OperatorInput>(self)) return;
-            var input = world.GetComponentRO<OperatorInput>(self);
+            if (!world.HasComponent<WeaponChannel>(self) || !world.IsComponentTypeRegistered<OperatorInput>()) return;
+            OperatorInput input;
+            if (world.HasComponent<OperatorInput>(self)) input = world.GetComponentRO<OperatorInput>(self);
+            else
+            {
+                // SD-S4 (devices sec 3.13b D-94) - a station that sends NO body frame (the scripted trainee, which drives only its devices) still fires the weapon whose fire-control
+                //   device he operates: the first weapon he controls that has one; nothing else of the operator's weapon runs without a frame
+                int deviceMount = DeviceFiredMountOf(world, self);
+                if (deviceMount < 0 && !RifleDevices.Of(world, self).IsNull) deviceMount = 0;   // ⭐ SD-S7 R-1 — his RIFLE device fires his selected weapon
+                if (deviceMount < 0) return;
+                input = new OperatorInput { Mount = (byte)deviceMount };
+            }
+            OperateWeaponWith(world, self, ref ws, lastSeq, in input);
+        }
+
+        /// <summary>
+        /// SD-S4e (devices sec 3.13f D-149) - <see cref="OperateWeapon"/> for a given input: the one weapon-order path, shared by the possessed gunner (his frame) and by an UNCREWED weapon that is its own
+        /// controller (<c>RemoteOperated</c>: <paramref name="self"/> is the weapon, the input only names its mount 0 - everything else comes from its console's <see cref="FireControl"/>).
+        /// </summary>
+        public static unsafe void OperateWeaponWith(EntityRepository world, Entity self, ref ManualControlState ws, uint lastSeq, in OperatorInput input)
+        {
+            if (!world.HasComponent<WeaponChannel>(self)) return;
             ref var channel = ref world.GetComponentRW<WeaponChannel>(self);
             ref var p = ref System.Runtime.CompilerServices.Unsafe.As<byte, AimAndFireParams>(ref channel.Params[0]);
             bool restarted = false;
@@ -264,7 +289,76 @@ namespace Hrot.AI.Behaviors.Brains
                 && Fdp.Toolkit.Combat.WeaponBrainProfiles.For(mountDto?.Category ?? Fdp.Toolkit.Tkb.Domain.WeaponCategory.Unknown)
                        .UsesTurretTask(world, platform, mountDto);
             var lookPoint = OperatorFireModes.SightPoint(input.LookFrom, input.LookDir, input.AimPoint);   // ⭐ CE-1299 — zero at the crosshair's own distance
-            if (input.ShotSeq != ws.ShotSeq)
+            // SD-S4 (devices sec 3.13b D-94) - a weapon with a FIRE-CONTROL DEVICE (FireControls.Of: a sight unit in its station, or the console commanding it) is fired by the
+            //   device ALONE: its LaunchSeq passing the last this man saw, with Ready, is the shot; his own trigger does nothing on that mount. The turret follows the device's sight line.
+            var fireControl = FireControls.Of(world, platform);
+            bool deviceFires = !fireControl.IsNull;
+            // SD-S4c (devices sec 3.13f D-150, sec 3.13g D-175 / D-181) - a CONTROL UNIT's weapon is aimed along the unit's sight LINE (FireControl.Aim = Line): the brain sends the ORDER only (the line, its held range or 0,
+            //   the mode); the weapon MUSCLE ranges it, lays the gun on it and fires - the unit's own guide line (the missile sight) is not involved
+            bool lineAim = deviceFires && world.GetComponentRO<FireControl>(fireControl).Aim == Hrot.AI.Behaviors.Devices.FireControlUnit.FireControlAims.Line;
+            // SD-S4d (D-173 / D-175) - a LOCK: the unit holds a target (FireControl.Aim = Lock) and the MUSCLE leads it (AimMode LED); a target this node cannot resolve (or one that fell) is aimed along the line as before
+            var lockTarget = Entity.Null;
+            if (deviceFires && world.GetComponentRO<FireControl>(fireControl).Aim == Hrot.AI.Behaviors.Devices.FireControlUnit.FireControlAims.Lock)
+            {
+                var wanted = world.GetComponentRO<FireControl>(fireControl).Target.Resolve(world);
+                if (!wanted.IsNull && wanted != self && Standing(world, wanted)) lockTarget = wanted;
+                else lineAim = true;
+            }
+            bool ledAim = !lockTarget.IsNull;
+            bool consoleAim = lineAim || ledAim;   // a control unit's weapon: its trigger, its burst and its lay are the console's whichever way it aims
+            if (deviceFires)
+            {
+                ref readonly var fc = ref world.GetComponentRO<FireControl>(fireControl);
+                if (ws.DeviceSeen != fireControl) { ws.DeviceSeen = fireControl; ws.DeviceSeq = fc.LaunchSeq; }   // a new device: the standing seq is not a press
+                else if (fc.LaunchSeq != ws.DeviceSeq)
+                {
+                    bool launch = (int)(fc.LaunchSeq - ws.DeviceSeq) > 0 && fc.Ready != 0 && CanFireNow(world, platform, platformMount) && (consoleAim ? fc.LayDir.LengthSquared() > 0.5f : fc.GuideDir.LengthSquared() > 0.5f);
+                    ws.DeviceSeq = fc.LaunchSeq;
+                    if (launch)
+                    {
+                        ws.Pending = 1;
+                        ws.PendingTarget = Entity.Null;
+                        ws.PendingPoint = DeviceAimPoint(in fc);
+                        ws.Cap = fired + (consoleAim && fc.FireMode == 1 ? Hrot.AI.Behaviors.Devices.FireControlUnit.FireControlUnitConsole.BurstRounds : 1);   // SD-S4c (D-157) - BURST: one press, a console burst
+                    }
+                }
+            }
+            // ⭐⭐ SD-S7 R-1 (devices sec 3.13g D-186 / D-193 / D-196) - a RIFLE DEVICE fires his OWN weapon: its press count passing the last he saw is the shot, along the device's
+            //   BORE LINE (its world pose), as a HUMAN shot (no spread, no lock, no SightPoint); held on AUTO it fires at the weapon's rate. His station's own trigger does nothing on it
+            //   ⭐ CE-3511 (training §22.6 R-2 ②) — or the weapon that IS his PRIMARY (an unarmed trainee body: the weapon in his hands — WeaponSystems.PrimaryMount, the
+            //   executor's own rule), whichever index named it: mount 0 (the scripted station) or its controlled index 32 + k (a real FPS station's selected mount —
+            //   📌 dv-rifle-window: excluding controlled indices fired nothing there)
+            bool firesPrimary = platform == self
+                || (platformMount == 0 && WeaponSystems.IsControlledIndex(WeaponSystems.PrimaryMount(world, self, out var primaryWeapon)) && platform == primaryWeapon);
+            var rifle = firesPrimary && !deviceFires ? RifleDevices.Of(world, self) : Entity.Null;
+            bool rifleFires = !rifle.IsNull && world.HasComponent<WeaponDeviceAim>(rifle);
+            System.Numerics.Vector3 borePoint = default;
+            // ⭐ SD-S7 R-2 (§3.13g-B2 B2-4 / B2-5) — the bore line raised by the ZERO (the same integrator the round flies), about the device's own pitch axis
+            bool hasBore = rifleFires && RifleDevices.BorePoint(world, rifle, out borePoint, RifleDevices.ZeroAngle(world, platform, platformMount, rifle));   // ⭐ CE-3511 (R-2 ③, M-4) — the FIRED weapon's mount + the replica's sight height
+            if (rifleFires)
+            {
+                ref readonly var aim = ref world.GetComponentRO<WeaponDeviceAim>(rifle);
+                if (ws.DeviceSeen != rifle) { ws.DeviceSeen = rifle; ws.DeviceSeq = aim.Seq; ws.DeviceReloadSeq = aim.ReloadSeq; }   // a new device: the standing count is not a press
+                else if (aim.Seq != ws.DeviceSeq)
+                {
+                    // ⭐ CE-3512 (RW-8, R-7) — the weapon's own action clamps AGAIN (authority): a weapon with no SEMI fires nothing on a press (the device already refuses it)
+                    bool semiOk = mountDto is null || mountDto.FireModes == Fdp.Toolkit.Tkb.Domain.FireModes.Unstated || (mountDto.FireModes & Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi) != 0;
+                    bool shot = (int)(aim.Seq - ws.DeviceSeq) > 0 && hasBore && semiOk && CanFireNow(world, platform, platformMount);   // CE-4344's rule: a press while it cannot fire is dropped
+                    ws.DeviceSeq = aim.Seq;
+                    if (shot) { ws.Pending = 3; ws.PendingTarget = Entity.Null; ws.PendingPoint = borePoint; ws.Cap = fired + 1; }
+                }
+                // ⭐⭐ SD-S7 R-3 (§3.13g-B3, D-200 / TST-13) — a MAGAZINE INSERTED on the device: HIS weapon reloads through the one Magazine rule; the device never writes the weapon.
+                //   ⭐ CE-3511 (training §22 RW-7, §22.6 R-3) — the brain ORDERS it (a count on himself); his weapon task applies it to the weapon it fires — his own or the one in
+                //   his hands (⛔ the brain writing the carried weapon would be a cross-entity write)
+                if (ws.DeviceSeen == rifle && aim.ReloadSeq != ws.DeviceReloadSeq)
+                {
+                    bool inserted = (int)(aim.ReloadSeq - ws.DeviceReloadSeq) > 0;
+                    ws.DeviceReloadSeq = aim.ReloadSeq;
+                    if (inserted) OrderWeapon(world, self, reloads: 1, ammoSteps: 0);
+                }
+            }
+            if (input.ShotSeq != ws.ShotSeq && (deviceFires || rifleFires)) ws.ShotSeq = input.ShotSeq;   // his trigger is not the weapon's
+            else if (input.ShotSeq != ws.ShotSeq)
             {
                 ws.ShotSeq = input.ShotSeq;
                 if (PersonHands.EmptyHanded(world, platform, mountDto))
@@ -292,30 +386,55 @@ namespace Hrot.AI.Behaviors.Brains
             if (ammoSteps > 0)
             {
                 ws.AmmoSeq = input.AmmoSeq;
-                var mountEntity = WeaponMountQuery.MountEntity(world, platform, platformMount);
-                if (world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponState>(mountEntity))
-                    AmmoChoice.Cycle(world, mountEntity, ammoSteps, world.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponState>(mountEntity).ReloadSeconds);
+                // ⭐ CE-3511 (§22.6 R-3) — ORDERED, applied by his weapon task to the weapon it fires (⛔ was AmmoChoice.Cycle on the controlled weapon from the brain: a
+                //   cross-entity write, latent on the gunner path since CE-1155)
+                OrderWeapon(world, self, reloads: 0, ammoSteps: (uint)ammoSteps);
             }
             if (ws.Pending != 0 && (fired >= ws.Cap || !ws.PendingTarget.IsNull && !Standing(world, ws.PendingTarget)))
                 ws.Pending = 0;   // the round left — or the unit it was locked on is gone
 
             var category = mountDto?.Category ?? Fdp.Toolkit.Tkb.Domain.WeaponCategory.Unknown;
-            bool held = input.Trigger != 0 && !WeaponBrainProfiles.FiresPerPress(category);
+            bool held = input.Trigger != 0 && !WeaponBrainProfiles.FiresPerPress(category) && !deviceFires && !rifleFires;
+            if (rifleFires) held = hasBore && world.GetComponentRO<WeaponDeviceAim>(rifle).Held != 0   // ⭐ SD-S7 R-1 (D-196) - AUTO: the device's held trigger
+                && (mountDto is null || mountDto.FireModes == Fdp.Toolkit.Tkb.Domain.FireModes.Unstated || (mountDto.FireModes & Fdp.Toolkit.Tkb.Domain.FireModes.FireAuto) != 0);   // ⭐ CE-3512 (R-7) — no AUTO in the weapon ⇒ never held
+            if (consoleAim) held = world.GetComponentRO<FireControl>(fireControl) is { Trigger: not 0, Ready: not 0 } && !WeaponBrainProfiles.FiresPerPress(category);   // SD-S4c (D-157) - AUTO: the console's held trigger
+            // SD-S4 (D-94) - a device-fired mount's turret follows the device's sight line (the weapon bears where the operator looks), else the crosshair as ever
+            var restPoint = hasBore ? borePoint   // ⭐ SD-S7 R-1 - the rifle: its bore line
+                : deviceFires && world.GetComponentRO<FireControl>(fireControl).GuideDir.LengthSquared() > 0.5f
+                ? DeviceAimPoint(in world.GetComponentRO<FireControl>(fireControl))
+                : alongBarrel ? lookPoint : input.AimPoint;
             p = ws.Pending != 0
                 ? new AimAndFireParams
                 {
-                    Operator = ws.Pending == 2 && alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143
+                    Operator = rifleFires ? AimAndFireParams.OperatorHuman   // ⭐ SD-S7 R-1 (D-193) - a human-aimed shot
+                             : ws.Pending == 2 && alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143
                     Trigger = 1, Mount = input.Mount, Target = ws.PendingTarget, Rounds = ws.Cap,
-                    Point = ws.Pending == 2 ? (alongBarrel ? lookPoint : input.AimPoint)   // ⭐ CE-1127 — SIGHT: this tick's crosshair (CE-4143: a turret's look ray)
+                    Point = ws.Pending == 3 ? (hasBore ? borePoint : ws.PendingPoint)   // ⭐ SD-S7 R-1 - the rifle's shot: this tick's bore line
+                          : ws.Pending == 2 ? (alongBarrel ? lookPoint : input.AimPoint)   // ⭐ CE-1127 — SIGHT: this tick's crosshair (CE-4143: a turret's look ray)
                           : ws.PendingTarget.IsNull ? ws.PendingPoint : AimPoint.FromUnitFrame(world, ws.PendingTarget, ws.PendingPoint),
                     CooldownSeconds = OperatorCooldownFor(mountDto),
                 }
                 : new AimAndFireParams
                 {
-                    Operator = alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143
-                    Trigger = held ? (byte)1 : (byte)0, Mount = input.Mount, Point = alongBarrel ? lookPoint : input.AimPoint,
+                    Operator = rifleFires ? AimAndFireParams.OperatorHuman : alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143; SD-S7 R-1
+                    Trigger = held ? (byte)1 : (byte)0, Mount = input.Mount, Point = restPoint,
                     CooldownSeconds = OperatorCooldownFor(mountDto),
                 };
+            if (lineAim)
+            {
+                // SD-S4c (D-175 / D-181) - the order: a sight LINE (the unit's lay and its held range, or 0 = the muscle measures it); a locked shot's target or point is not the console's
+                ref readonly var line = ref world.GetComponentRO<FireControl>(fireControl);
+                p.Operator = AimAndFireParams.OperatorLine;
+                p.Target = Entity.Null;
+                p.Point = AimAndFireParams.LineOrder(line.LayDir, line.RangeM);
+            }
+            else if (ledAim)
+            {
+                // SD-S4d (D-175) - the order: this target, LED - the muscle leads it (the pose and the round, one function); the console's trigger and burst as for the line
+                p.Operator = AimAndFireParams.OperatorLed;
+                p.Target = lockTarget;
+                p.Point = default;
+            }
         }
 
         /// <summary>
@@ -336,12 +455,64 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-1155</c> — the entity and mount index a frame's <c>Mount</c> names: the man's own mount, or — for a controlled
         /// index (<see cref="WeaponSystems.IsControlledIndex"/>) — the weapon system he controls and ITS mount 0, as
-        /// <c>AimAndFireExecutor</c> resolves it when it fires. A controlled index with no weapon behind it stays on the man.</summary>
+        /// <c>AimAndFireExecutor</c> resolves it when it fires. A controlled index with no weapon behind it stays on the man.
+        /// ⭐ CE-3511 (training §22.6 R-2 ①) — mount 0 (or auto) names his PRIMARY by the executor's own rule (<see cref="WeaponSystems.PrimaryMount"/>): a man with no mount of
+        /// his own fires the weapon in his hands, so the brain's mode, cooldown, <c>CanFireNow</c> and zero read THAT weapon, as the executor fires it.</summary>
         private static (Entity Platform, int Mount) OperatedMount(EntityRepository world, Entity self, int mount)
         {
-            if (!WeaponSystems.IsControlledIndex(mount)) return (self, mount);
+            if (!WeaponSystems.IsControlledIndex(mount))
+            {
+                if ((mount == 0 || mount == AimAndFireParams.MountAuto) && WeaponSystems.IsControlledIndex(WeaponSystems.PrimaryMount(world, self, out var primary))) return (primary, 0);
+                return (self, mount);
+            }
             var weapon = WeaponSystems.ControlledAt(world, self, mount);
             return weapon.IsNull ? (self, mount) : (weapon, 0);
+        }
+
+        /// <summary>⭐ CE-3511 (training §22 RW-7) — raises the operator's monotonic reload / ammo-switch ORDERS on HIMSELF (<see cref="Fdp.Toolkit.Combat.Components.OperatorWeaponOrders"/>);
+        /// his weapon task applies them to the weapon it fires. Added WITH its value the first time (the parallel rule). 0 B.</summary>
+        private static void OrderWeapon(EntityRepository world, Entity self, uint reloads, uint ammoSteps)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>()) return;
+            if (world.HasComponent<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>(self))
+            {
+                ref var o = ref world.GetComponentRW<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>(self);
+                unchecked { o.ReloadSeq += reloads; o.AmmoSteps += ammoSteps; }
+            }
+            else world.AddComponent(self, new Fdp.Toolkit.Combat.Components.OperatorWeaponOrders { ReloadSeq = reloads, AmmoSteps = ammoSteps });
+        }
+
+        /// <summary>SD-S4 (D-94) - how far along the device's sight line the weapon is laid (m): the shot is a pending point on the line (the round flies the line itself, D-96).
+        /// Near enough that the muzzle line is not masked by a distant ridge (<c>LineOfFire.MuzzleMasked</c> judges a point shot).</summary>
+        public const float DeviceAimRangeM = 400f;
+
+        private static System.Numerics.Vector3 DeviceAimPoint(in FireControl fc) => fc.GuideOrigin + fc.GuideDir * DeviceAimRangeM;
+
+        /// <summary>SD-S4e (D-149) - an uncrewed weapon its console is NOT commanding now (unpaired, another weapon selected): its turret goes back to holding its pose and its operator action ends, so a
+        /// press made while it was not selected is never carried to it (the next selection re-bases the seq).</summary>
+        public static void HoldWeapon(EntityRepository world, Entity self, ref ManualControlState ws)
+        {
+            if (world.HasComponent<WeaponChannel>(self))
+            {
+                ref var channel = ref world.GetComponentRW<WeaponChannel>(self);
+                if (channel.ActiveAction == CombatConstants.ActionIdAimAndFire)
+                {
+                    AimAndFireExecutor.ReleaseTurrets(world, self);
+                    channel.ActiveAction = 0;
+                }
+            }
+            ws.Pending = 0; ws.PendingTarget = Entity.Null; ws.DeviceSeen = Entity.Null;
+        }
+
+        /// <summary>SD-S4 (D-94) - the controlled-weapon mount index (<see cref="WeaponSystems.ControlledMountBase"/> + k) of the first weapon <paramref name="man"/> controls that
+        /// has a fire-control device (<see cref="FireControls.Of"/>), or -1. 0 B.</summary>
+        private static int DeviceFiredMountOf(EntityRepository world, Entity man)
+        {
+            Span<Entity> weapons = stackalloc Entity[WeaponSystems.MaxControlled];
+            int n = WeaponSystems.Controlled(world, man, weapons);
+            for (int k = 0; k < n; k++)
+                if (!FireControls.Of(world, weapons[k]).IsNull) return WeaponSystems.ControlledMountBase + k;
+            return -1;
         }
 
         /// <summary>⭐ CE-1078 — the unit a press locked on (its network id; never the operator's own unit), or null for the point.</summary>
