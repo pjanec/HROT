@@ -2075,6 +2075,12 @@ public sealed class DirectorRunnerTests : IDisposable
         public bool NeverLands;
         public double Source = 30d;
         public readonly List<double> Seeks = new();
+        /// <summary>⭐ CE-11094 — counts the seeks that landed (as <c>EditorDirectorHost.LandedSeeks</c>); off: a host that reports none (null).</summary>
+        public bool CountLanded;
+        private long _landed;
+        /// <summary>Seeks the host landed before the test's job (its history).</summary>
+        public long History { set => _landed = value; }
+        long? IDirectorHost.LandedSeeks => CountLanded ? _landed : null;
         public LandingEditor(TakeStore takes) : base(takes) { }
         bool IDirectorHost.CanSeek => true;
         bool IDirectorHost.SeekPending => _target != null;
@@ -2085,7 +2091,7 @@ public sealed class DirectorRunnerTests : IDisposable
         {
             Wall += 1d / 60d;
             if (_target is not { } t || NeverLands) return;
-            if (--_wait <= 0) { _sim = t; _target = null; }
+            if (--_wait <= 0) { _sim = t; _target = null; _landed++; }
         }
     }
 
@@ -2188,6 +2194,62 @@ public sealed class DirectorRunnerTests : IDisposable
         Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Ok, Assert.Single(client.Ends).End);
     }
 
+    /// <summary>One second of film on a review-like host through a fake linked client; returns the frames' steps. <paramref name="preSeeks"/> seeks land before the job begins.</summary>
+    private List<long> FilmSteps(bool countLanded, int preSeeks, string dir)
+    {
+        var store = OneSecondFilmStore();
+        var host = new LandingEditor(store) { LandDelay = 2, CountLanded = countLanded };
+        host.History = preSeeks;
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
+        using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);
+        view.Set(true, animate: false);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new FakeClient();
+        clients.Offer(client);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), new RoutingFrameSink(new Sink(), () => clients));
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "one"), Capture: new CaptureOptions(dir, Fps: 30, Encode: false, Frames: Hrot.Common.Infrastructure.FilmFrames.Client))));
+        for (int f = 0; f < 40000 && runner.Busy; f++) { runner.Tick(); film.Draw3D(default); film.Update(1f / 60f); host.EndFrame(); host.Land(); }
+        for (int i = 0; i < 200 && client.Ends.Count == 0; i++) System.Threading.Thread.Sleep(5);
+        Assert.Equal(DirectorPhase.Done, runner.Phase);
+        Assert.True(runner.Reports.All(r => r.Problems.Count == 0), string.Join("; ", runner.Reports.SelectMany(r => r.Problems)));
+        lock (client.Frames) return client.Frames.Where(x => x.Kind == Hrot.Common.Infrastructure.FilmFrameKind.Scene).Select(x => x.Step).ToList();
+    }
+
+    /// <summary>
+    /// ⭐ CE-11094 (DESIGN_Linked_Client_Director 5a-5, correction A) — a film on a host that counts its landed seeks: each frame's Step is the seeks landed SINCE THE JOB BEGAN (the gateway counts jumps only while its job
+    /// is active, from 0): increasing 1.. by the seeks, identical whether 0 or 7 seeks landed before the job, and never the rebased 'round(Rel/step)'. A host that reports none keeps <c>_issued</c> (the host-less rails of the live runner).
+    /// 🔴 Mutations: Step = the host's total (the 7 pre-job seeks show); Step ignoring LandedSeeks (the live series).
+    /// </summary>
+    [Fact]
+    public void CE11094_AFilmOnAHostThatCountsItsLandedSeeks_CarriesTheSeeksSinceTheJobBegan_NotTheHostsTotal()
+    {
+        var fresh = FilmSteps(true, 0, Path.Combine(_root, "ls-0"));
+        var seasoned = FilmSteps(true, 7, Path.Combine(_root, "ls-7"));
+        Assert.InRange(fresh.Count, 25, 40);
+        Assert.Equal(fresh, seasoned);                                              // the 7 seeks before Begin are not this job's
+        Assert.True(fresh[0] >= 0 && fresh[0] <= 3, $"the first frame owns the seeks of its start, not the host's history: {fresh[0]}");
+        for (int i = 1; i < fresh.Count; i++) Assert.True(fresh[i] >= fresh[i - 1], $"frame {i}: {fresh[i]} after {fresh[i - 1]}");
+        Assert.True(fresh[^1] - fresh[0] <= 2 * fresh.Count + 2 && fresh[^1] > fresh[0], $"the steps ({fresh[0]}..{fresh[^1]}) follow the seeks landed (two 1/60 steps per 30 fps frame)");
+    }
+
+    /// <summary>
+    /// ⭐ CE-11094 — stills on such a host carry the seeks landed since the job began (their own PlayFrom seeks): strictly increasing from 1, the same with seeks landed before the job; a host with no count keeps Step 0 (CE-11090 ST-3).
+    /// 🔴 Mutations: baseline 0 (the pre-job seeks show); a still's Step forced to 0 (no jump owned, the measured defect).
+    /// </summary>
+    [Fact]
+    public void CE11094_StillsOnAHostThatCountsItsLandedSeeks_CarryTheSeeksSinceTheJobBegan_AndALiveHostKeepsZero()
+    {
+        var fresh = RunThreeStills(false, Path.Combine(_root, "ls-st-0"), countLanded: true).Frames.Select(f => f.Step).ToList();
+        var seasoned = RunThreeStills(false, Path.Combine(_root, "ls-st-7"), countLanded: true, preSeeks: 7).Frames.Select(f => f.Step).ToList();
+        var live = RunThreeStills(false, Path.Combine(_root, "ls-st-live")).Frames.Select(f => f.Step).ToList();
+        Assert.Equal(2, fresh.Count);                                                // (the 0.5 s still's camera is unplaceable in this take: CE-11093 fails it, the other two are taken)
+        Assert.Equal(fresh, seasoned);
+        Assert.True(fresh[0] >= 1 && fresh[0] < 10, $"a still owns its own seek, not the host's history: {fresh[0]}");
+        Assert.True(fresh[0] < fresh[1], string.Join(",", fresh));
+        Assert.All(live, st => Assert.Equal(0L, st));
+    }
+
     /// <summary>A take whose camera keys are: 0 s follows Runner · 0.4 s over 'Tank' toward 'Enemy Tank' · 0.7 s (when <paramref name="lastIsBad"/>: the same unplaceable pair, else follows Runner).</summary>
     private TakeStore ThreeKeyStore(bool lastIsBad)
     {
@@ -2208,10 +2270,11 @@ public sealed class DirectorRunnerTests : IDisposable
     }
 
     /// <summary>Runs the three stills 0.2 s · 0.5 s · 0.8 s of <see cref="ThreeKeyStore"/> through the client sink; "Tank" is in the world (re-made each frame, a load clears it), "Enemy Tank" never is.</summary>
-    private (DirectorStills Stills, FakeClient Client, List<Hrot.Common.Infrastructure.FilmFrame> Frames) RunThreeStills(bool lastIsBad, string dir)
+    private (DirectorStills Stills, FakeClient Client, List<Hrot.Common.Infrastructure.FilmFrame> Frames) RunThreeStills(bool lastIsBad, string dir, bool countLanded = false, int preSeeks = 0)
     {
         var store = ThreeKeyStore(lastIsBad);
-        var host = new LandingEditor(store) { LandDelay = 2 };
+        var host = new LandingEditor(store) { LandDelay = 2, CountLanded = countLanded };
+        host.History = preSeeks;   // seeks that landed BEFORE the job began
         var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
         var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
         using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);

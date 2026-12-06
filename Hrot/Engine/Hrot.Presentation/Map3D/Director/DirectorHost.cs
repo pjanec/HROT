@@ -86,6 +86,10 @@ namespace Hrot.UI.Common.Map3D.Director
         /// <summary>⭐ <c>CE-11090</c> (ST-4) — a seek asked is not yet on screen: a source that seeks THROUGH THE CLUSTER (the editor's review, via the master) lands a few
         /// frames later, where the Replay Browser's lands at once. A still waits for it (<c>DirectorPack</c> folds it into the stills' scene-ready wait). Default: never pending.</summary>
         bool SeekPending => false;
+
+        /// <summary>⭐ <c>CE-11094</c> (DESIGN_Linked_Client_Director 5a-5) — how many seeks this host has LANDED with success since it began counting (monotonic; the gateway turns each landed seek into one jump step). The film / stills frame's
+        /// <c>Step</c> is the growth of this count since the job began. <see langword="null"/>: the host's seeks are no epochs the gateway sees (a live run, the Replay Browser) — frames keep their own steps.</summary>
+        long? LandedSeeks => null;
     }
 
     /// <summary>

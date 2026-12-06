@@ -205,6 +205,7 @@ namespace Hrot.UI.Common.Map3D.Director
         // ⭐ CE-11018 (§2c) — the capture as ONE job for the sink (Begin … End): its record, its Begin's task (the first frame waits for it), whether it was ended
         private Hrot.Common.Infrastructure.FilmJob? _job;
         private Task? _jobBegin;
+        private long _landedBase;   // ⭐ CE-11094 — the host's LandedSeeks when this job was begun on the sink
         private readonly List<(int Frame, int Item, int Shot, double SimTime)> _manifest = new();
         private readonly List<(int FirstFrame, string Title)> _chapters = new();
         private Task<string?>? _encoding;
@@ -388,12 +389,13 @@ namespace Hrot.UI.Common.Map3D.Director
             if (request.Mode == DirectorMode.Capture) _sound?.BeginLog();
             // ⭐ CE-11018 (§2c) — the capture is ONE job: the sink chooses its frames' source now (the linked client, or the map) and the first frame waits for it
             ClientTrack = null;
-            _job = null; _jobBegin = null;
+            _job = null; _jobBegin = null; _landedBase = 0;
             if (request.Mode == DirectorMode.Capture)
             {
                 var c = request.Capture!;
                 _job = new Hrot.Common.Infrastructure.FilmJob(Guid.NewGuid(), Hrot.Common.Infrastructure.FilmJobKind.Reel, request.Reel.Name, c.Fps, c.Width, c.Height, c.Supersample, FramesDir, Sound: c.Sound, Frames: c.Frames);
                 _jobBegin = _sink!.Begin(_job);
+                _landedBase = _host.LandedSeeks ?? 0;   // ⭐ CE-11094 — the job begins HERE, before the first seek (BeginItem below): the gateway counts a job's landed seeks from its Begin
             }
             // ⭐ an extension's run (verify) leaves the editor as it is: no camera, no cinema; ⭐ CE-1303 D7 — nor does an iteration pass
             if (request.Mode != DirectorMode.Plan && request.Cinema) _cinema.Enter();
@@ -1428,14 +1430,20 @@ namespace Hrot.UI.Common.Map3D.Director
         internal static double ItemOffset(int item) => item * 100_000d;
 
         /// <summary>⭐ CE-11018 — the context of film frame <see cref="_frameNo"/>: the job, its index, the film rate, the steps so far, the take's layers.</summary>
-        private FilmFrameContext FrameContext() => ContextFor(_job?.JobId ?? Guid.Empty, _frameNo);
+        private FilmFrameContext FrameContext() => ContextFor(_job?.JobId ?? Guid.Empty, _frameNo, _landedBase);
 
         /// <summary>⭐ CE-11018 — a frame context of THIS moment of the run for job <paramref name="jobId"/>'s frame <paramref name="index"/> (the stills' frames too).</summary>
-        internal FilmFrameContext ContextFor(Guid jobId, int index)
+        internal FilmFrameContext ContextFor(Guid jobId, int index, long landedBase = 0, bool still = false)
         {
             var layers = _viewNow?.Layers ?? LayerChange.None;
-            return new FilmFrameContext(jobId, index, SourcePerFilmSecond, _issued, layers.On, layers.Off);
+            // ⭐ CE-11094 — a host whose seeks the gateway sees as epochs: the frame owns the seeks LANDED since the job began (the gateway counts jumps only while its job is active, from 0);
+            //   every other host keeps today's values: a film its issued steps, a still none (CE-11090 ST-3 — a live still owns no step)
+            long step = _host.LandedSeeks is { } landed ? landed - landedBase : still ? 0 : _issued;
+            return new FilmFrameContext(jobId, index, SourcePerFilmSecond, step, layers.On, layers.Off);
         }
+
+        /// <summary>⭐ CE-11094 — the host's landed-seek count now (0 for a host that has none): a job's baseline.</summary>
+        internal long LandedNow => _host.LandedSeeks ?? 0;
 
         /// <summary>⭐ CE-11018 — ends the job ONCE (later calls do nothing); the task completes with the frame source's track, kept in <see cref="ClientTrack"/>.</summary>
         private Task EndJob(Hrot.Common.Infrastructure.FilmJobOutcome outcome)

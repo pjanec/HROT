@@ -313,6 +313,37 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         Assert.Equal(r.WorldTime, d2.SimTime);                                             // refused: the runner sees an unmoved source
     }
 
+    /// <summary>
+    /// ⭐ CE-11094 — <c>LandedSeeks</c> counts a seek round ONCE when it completes with Success (each round = one epoch the gateway turns into a jump), also when <c>SeekPending</c> is never polled
+    /// after it, and a seek superseding a completed one still counts that one; a refused round is not counted; not in review it is null. 🔴 Mutations: count at ask time (the refused one shows);
+    /// count only inside SeekPending (the unpolled rounds are lost); count a round twice (a second read adds).
+    /// </summary>
+    [Fact]
+    public void CE11094_LandedSeeks_CountsEachSuccessfulRoundExactlyOnce_NeverARefusedOne()
+    {
+        bool review = true;
+        var m = new GridMaster { Delay = 1 };
+        Hrot.UI.Common.Map3D.Director.IDirectorHost d = GridHost(m, () => review);
+        Assert.Equal(0L, d.LandedSeeks);
+        d.Seek(1d);
+        Assert.Equal(0L, d.LandedSeeks);                                                  // asked, not completed
+        for (int f = 0; f < 10; f++) m.Tick();                                            // completed; SeekPending was never polled
+        Assert.Equal(1L, d.LandedSeeks);
+        Assert.Equal(1L, d.LandedSeeks);                                                  // read twice: still one
+        Assert.False(d.SeekPending);
+        d.Seek(2d);
+        for (int f = 0; f < 10; f++) m.Tick();
+        d.Seek(3d);                                                                       // supersedes a completed, unpolled round: that one is counted
+        Land(m, d);
+        Assert.Equal(3L, d.LandedSeeks);
+        m.Reject = true;
+        d.Seek(4d);
+        Land(m, d);
+        Assert.Equal(3L, d.LandedSeeks);                                                  // refused: no epoch moved
+        review = false;
+        Assert.Null(d.LandedSeeks);
+    }
+
     /// <summary>⭐ CE-11092 — not in review: the step is the editor's own, SimTime the world's, no seek is sent, and a playhead left from an earlier review is dropped.</summary>
     [Fact]
     public void CE11092_NotInReview_TheOldBehaviourStands()

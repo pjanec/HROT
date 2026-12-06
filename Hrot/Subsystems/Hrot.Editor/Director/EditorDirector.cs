@@ -111,6 +111,7 @@ namespace Hrot.Editor.Director
         public void Seek(double sourceSim)
         {
             if (!CanSeek) throw new NotSupportedException("this host's source cannot seek (a live run)");
+            ResolveSeek();   // ⭐ CE-11094 — a seek still in flight that already completed is counted before this one supersedes it
             var intent = Hrot.UI.Common.Facades.ReplaySessionIntents.Seek(0, sourceSim);
             _playhead = sourceSim; _seekTarget = sourceSim; _seekAskedAt = WallNow; _seekRejected = false;
             _seekRequest = intent.RequestId;
@@ -126,20 +127,44 @@ namespace Hrot.Editor.Director
             get
             {
                 if (_seekRequest == Guid.Empty) return false;
-                if (_seekOutcome is { } read)
-                {
-                    if (read(_seekRequest) is { } done)
-                    {
-                        _seekRejected = done.Status != Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Success;
-                        if (_seekRejected) _playhead = null;   // refused: the world did not move, the runner sees it
-                        _seekRequest = Guid.Empty;
-                        return false;
-                    }
-                }
-                else if (Math.Abs(WorldTime - _seekTarget) <= 0.05) { _seekRequest = Guid.Empty; return false; }
+                ResolveSeek();
+                if (_seekRequest == Guid.Empty) return false;
                 if (WallNow - _seekAskedAt > SeekLandSeconds) { _seekRequest = Guid.Empty; return false; }
                 return true;
             }
+        }
+
+        private long _landedSeeks;
+
+        /// <summary>
+        /// ⭐ <c>CE-11094</c> — the seek rounds that COMPLETED WITH SUCCESS (each moves the timeline epoch the gateway turns into one jump step); a refused seek moves none and is not counted. Counted exactly once per request,
+        /// whoever asks first (this, <see cref="SeekPending"/>, or the next <see cref="Seek"/> that supersedes it). Null when the source cannot seek (a live run).
+        /// </summary>
+        public long? LandedSeeks
+        {
+            get
+            {
+                if (!CanSeek) return null;
+                ResolveSeek();
+                return _landedSeeks;
+            }
+        }
+
+        /// <summary>Reads the in-flight seek's outcome once: a completed round clears the request (counted when Success), the no-reader fallback counts the world reaching the target.</summary>
+        private void ResolveSeek()
+        {
+            if (_seekRequest == Guid.Empty) return;
+            if (_seekOutcome is { } read)
+            {
+                if (read(_seekRequest) is { } done)
+                {
+                    _seekRejected = done.Status != Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Success;
+                    if (_seekRejected) _playhead = null;   // refused: the world did not move, the runner sees it
+                    else _landedSeeks++;
+                    _seekRequest = Guid.Empty;
+                }
+            }
+            else if (Math.Abs(WorldTime - _seekTarget) <= 0.05) { _seekRequest = Guid.Empty; _landedSeeks++; }
         }
 
         /// <summary>How long a seek through the cluster may take to show before the director stops waiting for it.</summary>
