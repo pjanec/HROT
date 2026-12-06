@@ -1175,19 +1175,41 @@ namespace Hrot.UI.Common.Map3D.Director
         /// </summary>
         private CameraKey? _cutKey;   // ⭐ Seats H4 — the key on screen, to tell a cut
 
-        private void DirectUpcoming(double rel)
+        /// <summary>The program frame of this moment (in a gap, of the next shot's start) and the moment it was taken at; null when nothing is to be shown.</summary>
+        private ProgramFrame? FrameAt(double rel, out double at, out IReadOnlyList<CameraKey> keys)
         {
+            at = rel; keys = Array.Empty<CameraKey>();
             var inShot = _timeline!.At(rel);
             var target = inShot ?? _timeline.Next(rel);
-            if (target == null) return;
+            if (target == null) return null;
             Func<string, double?> anchors = a => _book!.TimeOf(a);
-            double at = inShot != null ? rel : target.Start;
+            at = inShot != null ? rel : target.Start;
             // ⭐ CE-4059 / CR-7 (§11q K1) — the keys of the segment on screen: the unscoped ones, and its own from its first on (none playing: unscoped only)
-            var keys = CameraKeys.OnScreenIn(_keys, Segment?.Id, anchors);
-            var frame = TakeTimeline.ProgramAt(keys, anchors, at);
+            keys = CameraKeys.OnScreenIn(_keys, Segment?.Id, anchors);
+            return TakeTimeline.ProgramAt(keys, anchors, at);
+        }
+
+        private void DirectUpcoming(double rel)
+        {
+            if (_timeline!.At(rel) == null && _timeline.Next(rel) == null) return;
+            var frame = FrameAt(rel, out var at, out var keys);
+            Func<string, double?> anchors = a => _book!.TimeOf(a);
             if (frame != null && !ReferenceEquals(frame.Key, _cutKey)) { _cutKey = frame.Key; FilmStudio.NextCut(); }   // ⭐ Seats H4 — a new key on screen is the director's next shot
             if (frame != null && ShotEvaluator.Evaluate(frame, _units) is { } fs) { FilmStudio.Direct(fs); FilmStudio.ShotName = Segment?.Id; }   // ⭐ CE-11006 (RR-6) — its name
             FilmStudio.Fade = (at == rel ? frame : TakeTimeline.ProgramAt(keys, anchors, rel))?.Fade ?? 0f;   // the black is of NOW, the camera may be the next shot's
+        }
+
+        /// <summary>
+        /// ⭐ CE-11093 — why the camera of THIS moment cannot be placed: the key is there (<c>ProgramAt</c> has a frame) but the shown world cannot give
+        /// it a position (a unit absent / without a position). Null when it can, or there is no key. Built on failure only; a still asks it at Settle.
+        /// </summary>
+        public string? WhyCameraUnplaced()
+        {
+            if (_timeline == null || _book == null || Phase != DirectorPhase.Playing) return null;
+            var frame = FrameAt(Rel, out _, out _);
+            if (frame == null) return null;
+            ShotEvaluator.Evaluate(frame, _units, out var why);
+            return why;
         }
 
         private void Capture(TimelineShot shot, double rel)

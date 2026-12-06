@@ -277,6 +277,15 @@ namespace Hrot.UI.Common.Map3D.Director
                     if (_jobBegin is { IsCompleted: false }) return;   // ⭐ CE-11018 — the frame source is warming up for the job
                     if (_jobBegin is { IsFaulted: true } notTaken) { Fail("the frame source refused the stills: " + notTaken.Exception!.GetBaseException().Message); return; }
                     if (SceneReady is { } ready && !ready() && _frames < SettleFrames + SceneFrames) return;   // ⭐ CE-4130 — the 3-D scene after the jump is not built yet
+                    // ⭐ CE-11093 — a still takes ITS OWN shot or none: when its key's camera cannot be placed the director never holds it (FilmStudio.Shot stays
+                    // whatever was there — nothing, or a leftover — and the map may even leave 3-D), so it FAILS with the unit that did not resolve; the others go on
+                    if (_runner.WhyCameraUnplaced() is { } unplaced)
+                    {
+                        var u = _plan[_i];
+                        _problems.Add($"still {u.Number} ({u.Name}, {u.FilmTime:0.###} s): its camera {unplaced}");
+                        Next();
+                        return;
+                    }
                     _path = Path.Combine(_dir, _plan[_i].Name + ".png");
                     _shownSim = _runner.Status()["simTime"]?.GetValue<double>() ?? double.NaN;
                     _capture = _sink!.Frame(_path, _width, _height, 1, _runner.OverlayNow(_captions), _runner.ContextFor(_job!.JobId, _i) with { Step = 0 });   // ⭐ CE-11090 (ST-3) — a still owns NO step: the world is held, a client must not wait for clock steps that never come   // ⭐ CE-1305 — and the film graphics, as a movie frame; ⭐ CE-11018 — with its context

@@ -2188,6 +2188,99 @@ public sealed class DirectorRunnerTests : IDisposable
         Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Ok, Assert.Single(client.Ends).End);
     }
 
+    /// <summary>A take whose camera keys are: 0 s follows Runner · 0.4 s over 'Tank' toward 'Enemy Tank' · 0.7 s (when <paramref name="lastIsBad"/>: the same unplaceable pair, else follows Runner).</summary>
+    private TakeStore ThreeKeyStore(bool lastIsBad)
+    {
+        var store = Store();
+        var bad = new CameraSpec { Over = "Tank", Toward = "Enemy Tank", Back = 10, Height = 3 };
+        store.Save(new Take
+        {
+            Scenario = "s-a", Name = "three", TickHz = 60, EndAt = new AtExpr(1.0),
+            Shots = new[] { new ShotSpec { At = new AtExpr(0), Seconds = 1.0, Camera = new CameraSpec { Follow = "Runner", Distance = 10 } } },
+            Keys = new[]
+            {
+                new CameraKey { At = new AtExpr(0), Camera = new CameraSpec { Follow = "Runner", Distance = 10 } },
+                new CameraKey { At = new AtExpr(0.4), Camera = bad },
+                new CameraKey { At = new AtExpr(0.7), Camera = lastIsBad ? bad : new CameraSpec { Follow = "Runner", Distance = 12 } },
+            },
+        });
+        return store;
+    }
+
+    /// <summary>Runs the three stills 0.2 s · 0.5 s · 0.8 s of <see cref="ThreeKeyStore"/> through the client sink; "Tank" is in the world (re-made each frame, a load clears it), "Enemy Tank" never is.</summary>
+    private (DirectorStills Stills, FakeClient Client, List<Hrot.Common.Infrastructure.FilmFrame> Frames) RunThreeStills(bool lastIsBad, string dir)
+    {
+        var store = ThreeKeyStore(lastIsBad);
+        var host = new LandingEditor(store) { LandDelay = 2 };
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
+        using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);
+        view.Set(true, animate: false);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new FakeClient();
+        clients.Offer(client);
+        var sink = new RoutingFrameSink(new Sink(), () => clients);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), sink);
+        var stills = new DirectorStills(runner, sink, () => true);
+        stills.SceneReady = () => !((IDirectorHost)host).SeekPending;
+        var renders = new DirectorRenders(runner, stills, sink, () => true, () => store, () => "s-a");
+        var (job, why) = renders.Enqueue(new RenderRequest { Kind = RenderKind.Stills, Scenario = "s-a", Take = "three", Times = new[] { 0.2d, 0.5d, 0.8d }, Width = 320, Height = 180,
+                                                             Frames = Hrot.Common.Infrastructure.FilmFrames.Client, Dir = dir });
+        Assert.True(job != null, why);
+        for (int f = 0; f < 8000 && (renders.Busy || renders.Queued > 0); f++)
+        {
+            bool tank = false;
+            foreach (var e in host.Repo.Query().With<EntityInfo>().Build()) if (host.Repo.GetComponentRO<EntityInfo>(e).Name.ToString() == "Tank") tank = true;
+            if (!tank && host.Repo.EntityCount > 0)
+            {
+                var e = host.Repo.CreateEntity();
+                host.Repo.AddComponent(e, new SimTransform { Position = new Vector3(5, 5, 0), Rotation = Quaternion.Identity });
+                host.Repo.AddComponent(e, new NetworkIdentity { Value = 77 });
+                host.Repo.AddComponent(e, new EntityInfo { Name = "Tank" });
+            }
+            runner.Tick(); stills.Tick(); renders.Tick();
+            film.Draw3D(default); film.Update(1f / 60f); host.EndFrame(); host.Land();
+        }
+        for (int i = 0; i < 200 && client.Ends.Count == 0; i++) System.Threading.Thread.Sleep(5);
+        List<Hrot.Common.Infrastructure.FilmFrame> frames;
+        lock (client.Frames) frames = client.Frames.ToList();
+        return (stills, client, frames);
+    }
+
+    /// <summary>
+    /// ⭐ CE-11093 (DESIGN_Linked_Client_Director.md §5a-4) — a still whose camera names a unit that is not in the shown world FAILS, saying WHICH unit and WHAT of it did not resolve; the other stills are taken.
+    /// 🔴 Mutation: <c>DirectorStills</c> Settle not asking <c>WhyCameraUnplaced</c> ⇒ the still is "taken" on whatever the film held (no problem, three frames).
+    /// </summary>
+    [Fact]
+    public void CE11093_AStillWhoseCameraUnitIsAbsent_FailsWithTheUnitNamed_AndTheOtherStillsAreTaken()
+    {
+        var (stills, client, frames) = RunThreeStills(lastIsBad: false, Path.Combine(_root, "unplaced-a"));
+        var problems = stills.Status()["problems"]!.AsArray().Select(n => n!.GetValue<string>()).Where(x => x.Contains("its camera")).ToList();   // (the fake client writes no file: a contact-sheet problem is not this rail's)
+        var p = Assert.Single(problems);
+        Assert.Contains("still 2", p);
+        Assert.Contains("'Enemy Tank'", p);
+        Assert.Contains("no such unit", p);
+        Assert.DoesNotContain("'Tank' has", p);                                           // the unit that IS there is not blamed
+        Assert.Equal(2, frames.Count);                                                    // anti-vacuity: stills 1 and 3 were taken
+        Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Failed, Assert.Single(client.Ends).End);
+    }
+
+    /// <summary>
+    /// ⭐ CE-11093 — a still takes ITS OWN shot or none: the stills after the first take-less one (here two unplaceable in a row, after one that WAS placed) never capture the previous still's leftover shot.
+    /// 🔴 Mutation: as above ⇒ three frames, the last two of the first still's shot.
+    /// </summary>
+    [Fact]
+    public void CE11093_TheStillAfterAnUnplaceableOne_DoesNotReuseThePreviousStillsShot()
+    {
+        var (stills, _, frames) = RunThreeStills(lastIsBad: true, Path.Combine(_root, "unplaced-b"));
+        var problems = stills.Status()["problems"]!.AsArray().Select(n => n!.GetValue<string>()).Where(x => x.Contains("its camera")).ToList();
+        Assert.Equal(2, problems.Count);
+        Assert.Contains("still 2", problems[0]);
+        Assert.Contains("still 3", problems[1]);
+        Assert.Single(frames);                                                            // only still 1 had a camera of its own
+        Assert.Null(FilmStudio.Shot);                                                     // and nothing is left held for the next job
+    }
+
     /// <summary>
     /// ⭐⭐ CE-11090 (ST-1, ST-3, ST-5; DESIGN_Linked_Client_Director.md §5) — the STILLS of a take through the pack's ONE sink: with <c>frames: client</c> and a linked client that films, ONE
     /// <c>Still</c> job (Begin once, <c>Frames</c> Client, End Ok), one scene frame per planned still carrying the film layer's pose, every frame owning NO step (a still is taken on a held

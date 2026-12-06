@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (§5 stills through the linked client, BUILT — CE-11090; §5a-2 the film path waits on SeekPending — CE-11091; §5a-3 the editor host's playhead — CE-11092)
+updated: 2026-12-06 (§5a-4 a still whose camera cannot be placed fails with the reason — CE-11093; §5 stills through the linked client, BUILT — CE-11090; §5a-2 the film path waits on SeekPending — CE-11091; §5a-3 the editor host's playhead — CE-11092)
 build-state: BUILDING — CE-11018 BUILT (§3a); CE-11019, CE-11022, CE-11023, CE-11024, CE-11025 in backend's batch (STATUS_Backend_Linked_Client.md)
 current-answer: §2 the diagrams, §3 the items H-1 … H-8 with their CE ids, §4 the decisions (leans; the questions are Q113)
 stale-below: nothing
@@ -461,3 +461,16 @@ Rails: `TheDirectorsStopIsTheOneIdleIntentTests.CE11092_…` (3: 60 steps each e
 Not changed: `TickResolving`'s own seek-and-wait (a fixed frame wait, not a `Rel` read). Rails: `DirectorRunnerTests.CE11091_…` (3: a take on a source landing 0/1/3/7 frames late films every frame to its end at its planned second; a seek that never lands fails with its reason; the stills of a take carry each its own moment); the CE-11090 rails and every existing fake are the non-pending control.
 
 **Rails (R-4277):** `DirectorDraftRoutesTests.CE11090_FilmCapture_…` (route: map / auto / client / refusals / bad value) · `DirectorRunnerTests.CE11090_…` (stills through the sink to a client owning no step; `client` with none ⇒ faulted job) · `TheDirectorsStopIsTheOneIdleIntentTests.CE11090_…` (host seeks in review, not live; Seek lands the intent) · `DirectorPackTests.CE11018_ThePack_…` (the capture shares the pack's sink) · gateway `DpsRenderHostTests.A_still_of_one_frame_…`. Live with Unreal: not run here (needs the editor under Xvfb and Unreal) — still to do.
+
+#### 5a-4. ✅ As built — CE-11093 (unreal-ig, `2026-12-06`) — a still whose camera cannot be placed FAILS, naming what did not resolve
+
+Unreal saw stills 3/4/6 as flat 2-D maps (or `TwoDRefused`). Headless, the one proven way to that picture: the key of a still's moment is there (`ProgramAt` has a frame) but `ShotEvaluator.Evaluate` returns null (a unit of an `over`/`toward`/`follow` camera is not in the shown world) ⇒ `FilmStudio.Direct` is never called ⇒ the film leaves the person's 2-D map and no 3-D shot is held ⇒ `SceneReady` expires (180 frames) ⇒ a 2-D capture or a refusal. ⚠ **The cause of Unreal's case is NOT proven** (the real editor under xvfb gave all six stills in 3-D); this makes it report itself.
+
+| what | as built |
+|---|---|
+| the reason | `ShotEvaluator.Evaluate(frame, world, out why)` — the same result as `Evaluate(frame, world)` (one `CameraOf(frame)` decides the camera), and on null only, `Explain` asks `world.Resolve` / `PositionOf` again to name it: `(over 'Tank' toward 'Enemy Tank') could not be placed — 'Enemy Tank' has no such unit in the shown world` (or `has no position`). Normal path: no extra allocation |
+| the runner | `DirectorRunner.WhyCameraUnplaced()` — `FrameAt(Rel)` (extracted from `DirectUpcoming`, so the two cannot disagree on which key is on screen) then the above; null when not Playing, no key, or placed |
+| the still | at Settle, after the scene wait and before the capture: reason ⇒ `still N (name, film s): its camera …` added to the job's problems, the still is skipped, the others go on, the job ends Failed (with `frames: client` the client's job ends Failed as before) |
+| leftover shot | ⭐ checked **at capture**, not cleared at Begin: a still captures only when ITS OWN key at ITS OWN moment evaluates, which also covers a stale shot from `FinishEntering`'s pre-seek `DirectUpcoming` (a Begin-time clear would not). `Stop()` → `FilmStudio.Release()` already nulls the shot between stills |
+
+Not done (ruled): the `SceneReady` 180-frame expiry stays. Rails: `DirectorRunnerTests.CE11093_…` (2: an absent unit fails with it named and the other stills are taken; two unplaceable stills after a placed one capture nothing of the first's shot).

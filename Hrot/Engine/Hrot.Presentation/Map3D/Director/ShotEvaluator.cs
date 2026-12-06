@@ -145,12 +145,51 @@ public static class ShotEvaluator
     /// ⚠ Between cameras of DIFFERENT kinds there is nothing to blend: the leaving camera stays until the fly ends, then the arriving one cuts in.
     /// </summary>
     public static FilmShot? Evaluate(ProgramFrame frame, IShotWorld world)
+        => Evaluate(new ShotSpec { Camera = CameraOf(frame) }, frame.Since, world);
+
+    /// <summary>
+    /// ⭐ CE-11093 — <see cref="Evaluate(ProgramFrame, IShotWorld)"/>, and when it is null the reason WHY: the camera and WHAT did not resolve
+    /// ("(over 'Tank' toward 'Enemy Tank') could not be placed — 'Enemy Tank' has no position in the shown world"). The reason string is built
+    /// only on failure, so the normal path allocates nothing more than <see cref="Evaluate(ProgramFrame, IShotWorld)"/> does.
+    /// </summary>
+    public static FilmShot? Evaluate(ProgramFrame frame, IShotWorld world, out string? why)
     {
-        CameraSpec camera;
-        if (frame.From is null) camera = frame.Key.Camera;
-        else if (!SameKind(frame.From.Camera, frame.Key.Camera)) camera = frame.Blend >= 1f ? frame.Key.Camera : frame.From.Camera;
-        else camera = Blend(frame.From.Camera, frame.Key.Camera, frame.Blend);
-        return Evaluate(new ShotSpec { Camera = camera }, frame.Since, world);
+        var camera = CameraOf(frame);
+        var shot = Evaluate(new ShotSpec { Camera = camera }, frame.Since, world);
+        why = shot is null ? Explain(camera, world) : null;
+        return shot;
+    }
+
+    /// <summary>The camera a program frame holds (the leaving one, the arriving one, or the blend of the two) — the ONE place that is decided.</summary>
+    private static CameraSpec CameraOf(ProgramFrame frame)
+    {
+        if (frame.From is null) return frame.Key.Camera;
+        if (!SameKind(frame.From.Camera, frame.Key.Camera)) return frame.Blend >= 1f ? frame.Key.Camera : frame.From.Camera;
+        return Blend(frame.From.Camera, frame.Key.Camera, frame.Blend);
+    }
+
+    /// <summary>Failure path only: names the camera and what of it did not resolve, asking <paramref name="world"/> the same two questions <see cref="Evaluate(ShotSpec, double, IShotWorld)"/> asks.</summary>
+    private static string Explain(CameraSpec c, IShotWorld world)
+    {
+        string Unit(string who, out bool placed, bool needPosition)
+        {
+            placed = false;
+            if (world.Resolve(who) is not { } id) return $"'{who}' has no such unit in the shown world";
+            if (needPosition && world.PositionOf(id) is null) return $"'{who}' has no position in the shown world";
+            placed = true;
+            return string.Empty;
+        }
+        if (c.Follow != null)
+            return $"(follow '{c.Follow}') could not be placed — {Unit(c.Follow, out _, false)}";
+        if (c.Over != null)
+        {
+            string head = $"(over '{c.Over}'" + (c.Toward != null ? $" toward '{c.Toward}')" : ")") + " could not be placed";
+            if (c.Toward == null) return head + " — it names no 'toward' unit";
+            var a = Unit(c.Over, out var okA, true);
+            var b = Unit(c.Toward, out var okB, true);
+            return head + " — " + (!okA ? a : b) + (!okA && !okB ? "; " + b : string.Empty);
+        }
+        return "(look-at / eye-target) could not be placed — its numbers do not form a camera";
     }
 
     private static bool SameKind(CameraSpec a, CameraSpec b)
