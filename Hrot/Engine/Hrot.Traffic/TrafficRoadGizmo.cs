@@ -46,7 +46,7 @@ public sealed class TrafficRoadGizmo : IGlobalStatelessGizmo
 
     /// <summary>⭐ CE-6515 S-2 (docs/DESIGN_Map2D_Relief_Background.md RB-8) — the map scale (m per pixel) up to which the roads are drawn at their REAL width (<c>RoadFill2D</c>: 0.5 screen px per
     /// metre and closer): there the centrelines (lanes or edges) stop — one road look at a time. The light dots, the pedestrians and the cars stay.</summary>
-    public const float RoadFillMaxMetresPerPixel = 2f;
+    public const float RoadFillMaxMetresPerPixel = 2.5f;
 
     /// <summary>⭐ CE-4388 — the edge centrelines' simplification, in screen pixels (converted at the map's scale).</summary>
     public const float TolerancePixels = 2f;

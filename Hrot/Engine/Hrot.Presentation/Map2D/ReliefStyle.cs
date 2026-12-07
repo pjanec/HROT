@@ -24,6 +24,10 @@ public static class ReliefStyle
     /// <summary>The contour interval (m) at a zoom (screen pixels per metre): 50 · 20 · 10.</summary>
     public static float IntervalFor(float zoom) => zoom < FarBelowZoom ? FarInterval : zoom < MidBelowZoom ? MidInterval : NearInterval;
 
+    /// <summary>⭐ S-3 — the tier (0 far / 1 middle / 2 near) of a zoom, and the contour interval of a tier: the same cut-offs as <see cref="IntervalFor"/>.</summary>
+    public static int TierOf(float zoom) => zoom < FarBelowZoom ? 0 : zoom < MidBelowZoom ? 1 : 2;
+    public static float IntervalOfTier(int tier) => tier == 0 ? FarInterval : tier == 1 ? MidInterval : NearInterval;
+
     /// <summary>The colour a FLAT terrain is tinted: the sand at the flat shade.</summary>
     public static Vector3 FlatColour => Sand * ShadeFlat;
 }

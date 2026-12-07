@@ -50,7 +50,7 @@ public sealed class ReliefLayer2DFrameRail
     }
 
     /// <summary>Renders the map at <paramref name="zoom"/>, centred on the origin: only the relief layer (or none when <paramref name="layer"/> is false).</summary>
-    private static Image Render(EntityRepository world, float zoom, bool relief = true, bool contours = true, bool layer = true, string? png = null, Action<ReliefLayer2D>? seen = null)
+    private static Image Render(EntityRepository world, float zoom, bool relief = true, bool contours = true, bool layer = true, string? png = null, Action<ReliefLayer2D>? seen = null, bool labels = false)
     {
         using var frame = UiFrameHarness.Begin(W, H);
         var canvas = new MapCanvas(input: null);
@@ -59,7 +59,9 @@ public sealed class ReliefLayer2DFrameRail
         var target = new Vector2(-W / 2f / zoom, H / 2f / zoom);
         cam.ApplyCameraView(new MapCameraView { Target = target, Zoom = zoom, SmoothTarget = target, SmoothZoom = zoom });
         var l = new ReliefLayer2D(() => world, () => relief, () => contours, () => canvas.Camera);
+        l.DrawLabels = labels;
         if (layer) canvas.AddLayer(l);
+        for (int i = 0; i < 300 && (i < 3 || (layer && relief && contours && l.LabelsVersion == 0)); i++) { frame.StepN(1, () => canvas.Draw()); System.Threading.Thread.Sleep(5); }
         frame.StepN(3, () => canvas.Draw());
         seen?.Invoke(l);
         if (png != null) frame.Screenshot(png);
@@ -185,7 +187,7 @@ public sealed class ReliefLayer2DFrameRail
         using var frame = UiFrameHarness.Begin(W, H);
         var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
         cam.ApplyCameraView(new MapCameraView { Target = new Vector2(-640f, 400f), Zoom = 1f, SmoothTarget = new Vector2(-640f, 400f), SmoothZoom = 1f });
-        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera) { DrawLabels = false };
         canvas.AddLayer(layer);
         frame.StepN(5, () => canvas.Draw());
         Assert.True(layer.ShaderWorks);
@@ -209,7 +211,7 @@ public sealed class ReliefLayer2DFrameRail
         using var frame = UiFrameHarness.Begin(W, H);
         var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
         cam.ApplyCameraView(new MapCameraView { Target = new Vector2(-640f, 400f), Zoom = 1f, SmoothTarget = new Vector2(-640f, 400f), SmoothZoom = 1f });
-        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera) { DrawLabels = false };
         var ctx = new RenderContext { Zoom = 1f, ViewSize = new Vector2(W, H) };
         long bytes = 0; int n = 0;
         frame.StepN(40, () =>
@@ -247,7 +249,7 @@ public sealed class ReliefLayer2DFrameRail
             var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
             float zoom = 1f / mpp; var target = new Vector2(cx - w / 2f / zoom, cy + h / 2f / zoom);
             cam.ApplyCameraView(new MapCameraView { Target = target, Zoom = zoom, SmoothTarget = target, SmoothZoom = zoom });
-            var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+            var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera) { DrawLabels = false };
             canvas.AddLayer(layer);
             frame.StepN(3, () => canvas.Draw());
             frame.Screenshot(Path.Combine(Shots(), $"stechovice-{name}.png"));
@@ -276,7 +278,7 @@ public sealed class ReliefLayer2DFrameRail
         var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
         void View(Vector2 centre, float zoom) { var tg = centre + new Vector2(-W / 2f / zoom, H / 2f / zoom); cam.ApplyCameraView(new MapCameraView { Target = tg, Zoom = zoom, SmoothTarget = tg, SmoothZoom = zoom }); }
         bool contours = true;
-        var layer = new ReliefLayer2D(() => world, () => true, () => contours, () => canvas.Camera);
+        var layer = new ReliefLayer2D(() => world, () => true, () => contours, () => canvas.Camera) { DrawLabels = false };
         canvas.AddLayer(layer);
         View(Vector2.Zero, 1f);
         frame.StepN(30, () => canvas.Draw());
@@ -320,7 +322,7 @@ public sealed class ReliefLayer2DFrameRail
         using var frame = UiFrameHarness.Begin(W, H);
         var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
         void View(Vector2 centre) { var tg = centre + new Vector2(-W / 2f, H / 2f); cam.ApplyCameraView(new MapCameraView { Target = tg, Zoom = 1f, SmoothTarget = tg, SmoothZoom = 1f }); }
-        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera) { DrawLabels = false };
         canvas.AddLayer(layer); View(Vector2.Zero);
         frame.StepN(5, () => canvas.Draw());
         double Time(Action step) { var sw = System.Diagnostics.Stopwatch.StartNew(); frame.StepN(60, step); return sw.Elapsed.TotalMilliseconds / 60.0; }
@@ -331,6 +333,53 @@ public sealed class ReliefLayer2DFrameRail
         string line = $"{W}x{H} relief, xvfb/llvmpipe: still camera {still:0.00} ms, panning {pan:0.00} ms, direct (no cache) {direct:0.00} ms, empty map {none:0.00} ms";
         Console.WriteLine(line); File.AppendAllText(Path.Combine(Shots(), "frame-time-cache.txt"), line + "\n");
         Assert.True(still < pan, $"a still frame is cheaper than a panning one: {line}");
+    }
+
+    /// <summary>⭐ CE-6515 S-3 — THE rail RB-5 names: the line the GPU draws passes under EVERY label anchor (the frame is rendered with the labels off; a contour-coloured pixel lies within 2 px of each
+    /// anchor). 🔴 Red-proof: the CPU twin shifted half a post ⇒ the anchors leave the lines ⇒ red.</summary>
+    [SkippableTheory]
+    [InlineData(0.25f, 0, 1)]
+    [InlineData(1.0f, 1, 3)]
+    [InlineData(2.0f, 2, 3)]
+    public void TheGpuLine_PassesUnderEveryLabelAnchor(float zoom, int tier, int atLeast)
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var g = Hill(); var world = WorldOf(g);
+        ContourLabel[] labels = Array.Empty<ContourLabel>();
+        using var im = new ImageHolder(Render(world, zoom, png: Path.Combine(Shots(), $"relief-anchors-tier{tier}.png"), seen: l => labels = l.LabelsOf(tier)));
+        Assert.NotEmpty(labels);
+        int inView = 0, missed = 0;
+        foreach (var l in labels)
+        {
+            var p = Screen(zoom, l.Position.X, l.Position.Y);
+            if (p.X < 12 || p.Y < 12 || p.X > W - 12 || p.Y > H - 12) continue;
+            inView++;
+            bool line = false;
+            for (int dy = -2; dy <= 2 && !line; dy++) for (int dx = -2; dx <= 2 && !line; dx++) line = IsLine(Raylib.GetImageColor(im.Image, (int)p.X + dx, (int)p.Y + dy));
+            if (!line) missed++;
+        }
+        Assert.True(inView >= atLeast, $"anti-vacuity: {inView} anchors in view at tier {tier}");
+        Assert.Equal(0, missed);
+    }
+
+    [SkippableFact]
+    public void TheLabels_AreDrawnOnTheIndexLines_OnlyUnderTheContoursSwitch_AndTheTierDecidesTheSet()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var g = Hill(); var world = WorldOf(g);
+        static bool Ink(Color c) => Math.Abs(c.R - 95) <= 14 && Math.Abs(c.G - 65) <= 14 && Math.Abs(c.B - 35) <= 14;
+        static int InkIn(Image im) { int n = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Ink(Raylib.GetImageColor(im, x, y))) n++; return n; }
+        int drawnMid = 0, drawnFar = 0, drawnOff = -1;
+        using var on = new ImageHolder(Render(world, 1f, labels: true, png: Path.Combine(Shots(), "relief-labels-mid.png"), seen: l => drawnMid = l.LabelsDrawn));
+        using var off = new ImageHolder(Render(world, 1f, contours: false, labels: true, seen: l => drawnOff = l.LabelsDrawn));
+        using var far = new ImageHolder(Render(world, 0.25f, labels: true, png: Path.Combine(Shots(), "relief-labels-far.png"), seen: l => drawnFar = l.LabelsDrawn));
+        using var near = new ImageHolder(Render(world, 2f, labels: true, png: Path.Combine(Shots(), "relief-labels-near.png")));
+        using var plain = new ImageHolder(Render(world, 1f, labels: false));
+        Assert.True(drawnMid >= 3, $"the middle tier labels its index lines in view ({drawnMid})");
+        Assert.True(InkIn(on.Image) > 100, $"the digits are drawn ({InkIn(on.Image)} ink pixels)");
+        Assert.Equal(0, InkIn(plain.Image));                       // labels off: none
+        Assert.Equal(0, drawnOff); Assert.Equal(0, InkIn(off.Image));   // Contours off ⇒ no labels
+        Assert.True(drawnFar >= 1 && drawnFar < drawnMid, $"the far tier shows its own, fewer: far {drawnFar}, middle {drawnMid}");
     }
 
     [Fact]

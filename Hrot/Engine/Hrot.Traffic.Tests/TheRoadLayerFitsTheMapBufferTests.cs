@@ -100,10 +100,10 @@ public sealed class TheRoadLayerFitsTheMapBufferTests
         using var world = LoadedWorld();
         var plan = TrafficNetCache.Of(world)!.Roads.Plan;
         Assert.True(plan.HasPolylines, "the scene's plan carries the polylines");
-        var all = new FakeView { MetresPerPixel = 2.5f, Min = new(-1e6f), Max = new(1e6f) };
+        var all = new FakeView { MetresPerPixel = 3f, Min = new(-1e6f), Max = new(1e6f) };
 
         var (_, far) = DrawWith(world, all);
-        Assert.Equal(Math.Min(TrafficRoadPlan.Budget, plan.EdgeLevelFor(TrafficRoadGizmo.TolerancePixels * 2.5f).Segments), far);
+        Assert.Equal(Math.Min(TrafficRoadPlan.Budget, plan.EdgeLevelFor(TrafficRoadGizmo.TolerancePixels * 3f).Segments), far);
         Assert.True(far > 0 && far < plan.LanePolylines.Segments, $"far out: {far} simplified edge segments (lanes {plan.LanePolylines.Segments})");
 
         var first = plan.LanePolylines.Lines[0];

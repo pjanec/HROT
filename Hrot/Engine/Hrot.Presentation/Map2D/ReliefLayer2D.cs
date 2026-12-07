@@ -4,6 +4,7 @@ using Fdp.Core;
 using Fdp.Toolkit.Terrain;
 using Fdp.Toolkit.Vis2D.Abstractions;
 using Fdp.Toolkit.Vis2D.Components;
+using Fdp.Toolkit.Vis3D;
 using Raylib_cs;
 
 namespace Hrot.UI.Common.Map2D;
@@ -37,6 +38,14 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
     private bool _hasTexture;
     private readonly FrameCache<CacheKey> _cache = new();
     private readonly Action<RenderContext, MapCamera> _drawQuad;
+    private readonly BackgroundMeshBuild<LabelSets> _labelBuild = new();
+    private readonly Action<LabelSets> _takeLabels;
+    private ContourLabel[][] _labels = Array.Empty<ContourLabel[]>();
+    private object? _labelsFor;
+    private Vector2 _viewSize;
+
+    /// <summary>The three tiers' labels, built on a worker per grid instance.</summary>
+    private sealed record LabelSets(ContourLabel[][] Tiers);
     private Vector2 _rectMin, _rectMax;
     private float _interval;
     private bool _lines;
@@ -52,7 +61,8 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         _relief = relief ?? throw new ArgumentNullException(nameof(relief));
         _contours = contours ?? throw new ArgumentNullException(nameof(contours));
         _camera = camera ?? (() => null);
-        _drawQuad = (c, cam) => DrawQuad();
+        _drawQuad = (c, cam) => DrawQuadAndLabels(c, cam);
+        _takeLabels = sets => { _labels = sets.Tiers; LabelsVersion++; };
     }
 
     public string Name => "Relief (2-D)";
@@ -87,6 +97,8 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         nint window = (nint)Raylib.GetWindowHandle();
         if (window != _glWindow) { _hasShader = false; _hasTexture = false; _shaderFailed = false; _glWindow = window; }   // a closed window's objects died with it
         if (!_built || !ReferenceEquals(terrain.Height, _gridBuilt)) { _source = ReliefSource.From(terrain.Height); _gridBuilt = terrain.Height; _built = true; _hasTexture = false; Builds++; }
+        if (!ReferenceEquals(_labelsFor, _source)) { _labelsFor = _source; _labels = Array.Empty<ContourLabel[]>(); var src = _source; _labelBuild.Request(src, () => { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var sets = new LabelSets(ContourLabels.TraceTiers(src)); LabelBuildMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; return sets; }); }
+        _labelBuild.Pump(_takeLabels);
         if (!EnsureShader()) return;
         if (!_source.IsFlat && !_hasTexture) UploadTexture();
 
@@ -95,23 +107,76 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         _lines = _contours() && !_source.IsFlat;
         _interval = ReliefStyle.IntervalFor(zoom);
         LastInterval = _lines ? _interval : 0f;
-        _rectMin = min; _rectMax = max;
+        _rectMin = min; _rectMax = max; _viewSize = ctx.TargetSize;
 
         // ⭐ CE-6515 follow-up A (the CE-4559 cache, shared): the relief is rendered into a screen-size texture only when what it depends on changed — the camera, the target, the
         //   terrain and its grid instance, the two switches (the interval follows the zoom) — else one quad. A film's pass draws into its own target, directly.
         if (UseCache && !ctx.Film && camera != null
-            && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, terrain, terrain.Height, _lines, _source.IsFlat, _glWindow), _drawQuad))
+            && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, terrain, terrain.Height, _lines, _source.IsFlat, _glWindow, DrawLabels ? LabelsVersion : -1), _drawQuad))
             return;
-        DrawQuad();
+        DrawQuadAndLabels(ctx, camera);
     }
 
-    private readonly record struct CacheKey(Vector2 Offset, Vector2 Target, float Zoom, Vector2 TargetSize, TerrainWorld Terrain, TerrainHeightGrid? Grid, bool Lines, bool Flat, nint Window);
+    private readonly record struct CacheKey(Vector2 Offset, Vector2 Target, float Zoom, Vector2 TargetSize, TerrainWorld Terrain, TerrainHeightGrid? Grid, bool Lines, bool Flat, nint Window, int Labels);
 
     /// <summary>Draw through the cache (the rail turns it off to compare the two pictures).</summary>
     public bool UseCache { get; set; } = true;
 
     /// <summary>How many times the relief was rendered into its cache (a still view: once).</summary>
     public int CacheRenders => _cache.Renders;
+
+    /// <summary>How many times the label sets were taken from the worker (a rail: once per grid instance).</summary>
+    public int LabelsVersion { get; private set; }
+    /// <summary>The worker's build time of the three tiers' labels (ms), 0 before it finished.</summary>
+    public double LabelBuildMs { get; private set; }
+    /// <summary>The labels of a tier (a rail's read; empty until the worker is done).</summary>
+    public ContourLabel[] LabelsOf(int tier) => tier >= 0 && tier < _labels.Length ? _labels[tier] : Array.Empty<ContourLabel>();
+    /// <summary>Draw the labels (default on; a rail turns them off to look at the lines under them).</summary>
+    public bool DrawLabels { get; set; } = true;
+    /// <summary>The labels the last render drew.</summary>
+    public int LabelsDrawn { get; private set; }
+
+    /// <summary>The labels' size on screen (pixels) and their colours: the ground's sand for the halo, the contour's dark brown for the digits (mockup panels 2-3).</summary>
+    public const float LabelPx = 11f;
+    public static readonly Color LabelInk = new(95, 65, 35, 255), LabelHalo = new(235, 228, 205, 255);
+    /// <summary>A label closer to the view's edge than this (pixels) is left out.</summary>
+    private const float LabelMarginPx = 18f;
+
+    private void DrawQuadAndLabels(RenderContext ctx, MapCamera? camera)
+    {
+        DrawQuad();
+        LabelsDrawn = 0;
+        if (!_lines || !DrawLabels || camera == null) return;
+        int tier = ReliefStyle.TierOf(camera.Zoom);
+        if (tier >= _labels.Length) return;
+        var labels = _labels[tier];
+        if (labels.Length == 0) return;
+        // the world rectangle in view (north-up flips y, so both corners of each axis are taken)
+        var a = camera.ScreenToWorld(Vector2.Zero); var b = camera.ScreenToWorld(_viewSize);
+        float pad = LabelMarginPx / camera.Zoom;
+        float minX = MathF.Min(a.X, b.X) + pad, maxX = MathF.Max(a.X, b.X) - pad, minY = MathF.Min(a.Y, b.Y) + pad, maxY = MathF.Max(a.Y, b.Y) - pad;
+        Rlgl.DrawRenderBatchActive();
+        var font = GizmoMap.Presentation.GizmoTextDraw.Font;
+        float inv = 1f / camera.Zoom, px = LabelPx * inv, spacing = inv;
+        for (int i = 0; i < labels.Length; i++)
+        {
+            ref readonly var l = ref labels[i];
+            if (l.Position.X < minX || l.Position.X > maxX || l.Position.Y < minY || l.Position.Y > maxY) continue;
+            Rlgl.PushMatrix();
+            Rlgl.Translatef(l.Position.X, l.Position.Y, 0f);
+            Rlgl.Rotatef(l.AngleDeg, 0f, 0f, 1f);
+            Rlgl.Scalef(1f, -1f, 1f);                       // the north-up map mirrors y: un-flip, so the digits read upright (as the gizmo renderer does)
+            var size = Raylib.MeasureTextEx(font, l.Text, px, spacing);
+            var at = new Vector2(-size.X * 0.5f, -size.Y * 0.5f);
+            float r = MathF.Max(1f, 1.2f) * inv;            // a 1.2 px halo in the sand
+            for (int k = 0; k < 8; k++) Raylib.DrawTextEx(font, l.Text, at + new Vector2(HaloX[k], HaloY[k]) * r, px, spacing, LabelHalo);
+            Raylib.DrawTextEx(font, l.Text, at, px, spacing, LabelInk);
+            Rlgl.PopMatrix();
+            LabelsDrawn++;
+        }
+    }
+    private static readonly float[] HaloX = { 1f, -1f, 0f, 0f, 0.707f, -0.707f, 0.707f, -0.707f };
+    private static readonly float[] HaloY = { 0f, 0f, 1f, -1f, 0.707f, 0.707f, -0.707f, -0.707f };
 
     /// <summary>The quad itself — the shader over the terrain's rectangle, with the frame's uniforms (0 B).</summary>
     private unsafe void DrawQuad()

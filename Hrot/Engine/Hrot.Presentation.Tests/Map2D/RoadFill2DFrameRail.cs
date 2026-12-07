@@ -14,8 +14,8 @@ namespace Hrot.Presentation.Tests.Map2D;
 
 /// <summary>
 /// ⭐ CE-6515 S-2 (docs/DESIGN_Map2D_Relief_Background.md RB-7, RB-8; mockup <c>map2d-relief.svg</c> panels 2-3) in REAL frames (Xvfb; a skip is not a pass), on the hand-made crossroads
-/// (<see cref="CrossroadsScene"/>: 8 m arms, a junction square, 0.8 m centre paint): ① from 0.5 px/m the carriageway is its real width in pixels (8 m × zoom), the casing is a thin dark line on
-/// the OUTER edge only, the junction centre is cream with no line through it; ② below 0.5 px/m nothing is drawn; ③ paint only from 1 px/m; ④ at most three mesh draws a render; ⑤ a still view
+/// (<see cref="CrossroadsScene"/>: 8 m arms, a junction square, 0.8 m centre paint): ① from 0.4 px/m the carriageway is its real width in pixels (8 m × zoom), the casing is a thin dark line on
+/// the OUTER edge only, the junction centre is cream with no line through it; ② below 0.4 px/m nothing is drawn; ③ paint only from 1 px/m; ④ at most three mesh draws a render; ⑤ a still view
 /// renders once, one upload per net; ⑥ 0 B over 30 steady draws.
 /// 🔴 Red-proofs (compile): <c>RoadFillMinZoom</c> → 0.25 (via <c>RoadFillMaxMetresPerPixel</c> 4) ⇒ ② goes red; the seam rule (see <see cref="RoadMeshBuildTests"/>) ⇒ ① red (a casing line through the junction mouth).
 /// </summary>
@@ -62,10 +62,10 @@ public sealed class RoadFill2DFrameRail
     }
 
     [SkippableTheory]
-    [InlineData(0.6f)]
+    [InlineData(0.42f)]
     [InlineData(2f)]
     [InlineData(5f)]
-    public void FromHalfAPixelPerMetre_TheCarriagewayIsItsRealWidth_TheCasingOnlyOutside_TheJunctionIsOneFill(float zoom)
+    public void FromTwoFifthsOfAPixelPerMetre_TheCarriagewayIsItsRealWidth_TheCasingOnlyOutside_TheJunctionIsOneFill(float zoom)
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         var (layer, im, dispose) = Render(zoom, png: Path.Combine(Shots(), $"roads-zoom-{zoom:0.0}.png"));
@@ -103,9 +103,9 @@ public sealed class RoadFill2DFrameRail
     }
 
     [SkippableTheory]
-    [InlineData(0.4f)]
-    [InlineData(0.49f)]
-    public void BelowHalfAPixelPerMetre_NothingIsDrawn(float zoom)
+    [InlineData(0.3f)]
+    [InlineData(0.39f)]
+    public void BelowTwoFifthsOfAPixelPerMetre_NothingIsDrawn(float zoom)
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         var (layer, im, dispose) = Render(zoom);
@@ -220,25 +220,26 @@ public sealed class RoadFill2DFrameRail
         world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Name = "stechovice", BoundsMin = o, BoundsMax = o + new Vector2((cols - 1) * 30f, (rows - 1) * 30f),
                                                                          Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(o, 30f, cols, rows, z) });
         world.SetSingletonManaged(new TrafficNetCache("roads.net.xml", "roads.net.xml", model, "0", place, scene));
-        foreach (var (name, cx, cy, w, h, mpp) in new[] { ("middle", -450f, -200f, 625, 417, 2.4f), ("middle-2m", -450f, -200f, 750, 500, 2.0f), ("close", -400f, 100f, 667, 500, 0.6f) })
+        foreach (var (name, cx, cy, w, h, mpp) in new[] { ("middle", -450f, -200f, 625, 417, 2.4f), ("close", -400f, 100f, 667, 500, 0.6f) })
         {
             using var frame = UiFrameHarness.Begin(w, h);
             var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
             float zoom = 1f / mpp; var target = new Vector2(cx - w / 2f / zoom, cy + h / 2f / zoom);
             cam.ApplyCameraView(new MapCameraView { Target = target, Zoom = zoom, SmoothTarget = target, SmoothZoom = zoom });
-            canvas.AddLayer(new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera));
-            var roads = new RoadFill2D(() => world, () => true, () => canvas.Camera) { MinZoom = Math.Min(RoadFill2D.RoadFillMinZoom, zoom * 0.99f) };
+            var relief = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);   // ⭐ S-3: with its contour labels
+            canvas.AddLayer(relief);
+            var roads = new RoadFill2D(() => world, () => true, () => canvas.Camera);
             canvas.AddLayer(roads);
             for (int i = 0; i < 3000 && (i < 3 || roads.Uploads == 0); i++) { frame.StepN(1, () => canvas.Draw()); System.Threading.Thread.Sleep(20); }
             frame.StepN(3, () => canvas.Draw());
             Assert.True(roads.BuildFailure == null, "the build failed: " + roads.BuildFailure);
             Assert.True(roads.Uploads == 1, $"{name}: uploads {roads.Uploads}, camera zoom {cam.Zoom}, layer min {roads.MinZoom}, net {(TrafficNetCache.Of(world) != null)}");
-            frame.Screenshot(Path.Combine(Shots(), $"stechovice-roads-{name}.png"));
+            frame.Screenshot(Path.Combine(Shots(), $"stechovice-roads-labels-{name}.png"));
             Assert.Equal(1, roads.Uploads); Assert.True(roads.FillTriangles > 50_000, $"fills {roads.FillTriangles}"); Assert.True(roads.MeshDraws <= 3);
             var t = System.Diagnostics.Stopwatch.StartNew(); frame.StepN(30, () => canvas.Draw()); double still = t.Elapsed.TotalMilliseconds / 30.0;
             float x = 0f; t.Restart(); frame.StepN(30, () => { var tg = target + new Vector2(x += 0.7f, 0f); cam.ApplyCameraView(new MapCameraView { Target = tg, Zoom = zoom, SmoothTarget = tg, SmoothZoom = zoom }); canvas.Draw(); });
             double pan = t.Elapsed.TotalMilliseconds / 30.0;
-            lines.Add($"{name} {w}x{h} ({mpp} m/px, xvfb/llvmpipe): still {still:0.0} ms, panning {pan:0.0} ms, mesh draws {roads.MeshDraws}, fill triangles {roads.FillTriangles}, casing edges {roads.CasingEdges}, paint triangles {roads.MarkingTriangles}");
+            lines.Add($"{name} {w}x{h} ({mpp} m/px, xvfb/llvmpipe): still {still:0.0} ms, panning {pan:0.0} ms, labels drawn {relief.LabelsDrawn} of {relief.LabelsOf(0).Length}/{relief.LabelsOf(1).Length}/{relief.LabelsOf(2).Length} (far/mid/near; worker build {relief.LabelBuildMs:0} ms), mesh draws {roads.MeshDraws}, fill triangles {roads.FillTriangles}, casing edges {roads.CasingEdges}, paint triangles {roads.MarkingTriangles}");
         }
         File.WriteAllLines(Path.Combine(Shots(), "roads-s2.txt"), lines);
         foreach (var l in lines) Console.WriteLine(l);

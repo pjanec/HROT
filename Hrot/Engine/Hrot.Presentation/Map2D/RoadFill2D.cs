@@ -23,7 +23,7 @@ namespace Hrot.UI.Common.Map2D;
 /// </summary>
 public sealed class RoadFill2D : ISceneLayer, IDisposable
 {
-    /// <summary>Screen px per metre from which the fills draw (0.5 = 2 m/px = <see cref="TrafficRoadGizmo.RoadFillMaxMetresPerPixel"/>).</summary>
+    /// <summary>Screen px per metre from which the fills draw (0.4 = 2.5 m/px = <see cref="TrafficRoadGizmo.RoadFillMaxMetresPerPixel"/> — the ONE constant; the mockup's middle panel is at 2.4 m/px).</summary>
     public const float RoadFillMinZoom = 1f / TrafficRoadGizmo.RoadFillMaxMetresPerPixel;
     /// <summary>Screen px per metre from which lane markings and crosswalks draw.</summary>
     public const float MarkingsMinZoom = 1f;
@@ -31,8 +31,8 @@ public sealed class RoadFill2D : ISceneLayer, IDisposable
     /// <summary>The zoom from which THIS layer draws (default <see cref="RoadFillMinZoom"/>; a rail lowers it to compare with a mockup panel drawn at 2.4 m/px).</summary>
     public float MinZoom { get; set; } = RoadFillMinZoom;
 
-    /// <summary>The casing outline's VISIBLE width on screen (pixels, beside the fill): 1.5 px far out, 2 px from <see cref="MarkingsMinZoom"/>.</summary>
-    public static float CasingPx(float zoom) => zoom >= MarkingsMinZoom ? 2f : 1.5f;
+    /// <summary>The casing outline's VISIBLE width on screen (pixels, beside the fill): 1 px far out (below 1 px/m: the mockup's 1.6 m is under a pixel there), 1.5 px, 2 px from 2 px/m.</summary>
+    public static float CasingPx(float zoom) => zoom < MarkingsMinZoom ? 1f : zoom < 2f ? 1.5f : 2f;
 
     public static readonly Color Casing = new(70, 60, 50, 255);
     public static readonly Color Fill = new(236, 226, 196, 255);
