@@ -44,6 +44,10 @@ public sealed class TrafficRoadGizmo : IGlobalStatelessGizmo
     /// <summary>⭐ CE-4388 — the map scale up to which the LANES are drawn (and the light dots); coarser, the edge centrelines (m per pixel).</summary>
     public const float LanesMaxMetresPerPixel = 0.5f;
 
+    /// <summary>⭐ CE-6515 S-2 (docs/DESIGN_Map2D_Relief_Background.md RB-8) — the map scale (m per pixel) up to which the roads are drawn at their REAL width (<c>RoadFill2D</c>: 0.5 screen px per
+    /// metre and closer): there the centrelines (lanes or edges) stop — one road look at a time. The light dots, the pedestrians and the cars stay.</summary>
+    public const float RoadFillMaxMetresPerPixel = 2f;
+
     /// <summary>⭐ CE-4388 — the edge centrelines' simplification, in screen pixels (converted at the map's scale).</summary>
     public const float TolerancePixels = 2f;
 
@@ -70,6 +74,7 @@ public sealed class TrafficRoadGizmo : IGlobalStatelessGizmo
         {
             float mpp = mapView!.MetresPerPixel;
             bool close = mpp > 0f && mpp <= LanesMaxMetresPerPixel;
+            bool filled = mpp > 0f && mpp <= RoadFillMaxMetresPerPixel;   // ⭐ CE-6515 — the real-width fills take over: no centrelines
             var set = close ? plan.LanePolylines : plan.EdgeLevelFor(TolerancePixels * mpp);
             if (!close)
             {
@@ -81,6 +86,7 @@ public sealed class TrafficRoadGizmo : IGlobalStatelessGizmo
             }
             int used = 0;
             var pts = set.Points;
+            if (!filled)
             foreach (var pl in set.Lines)
             {
                 if (!mapView.Overlaps(pl.Min, pl.Max)) continue;

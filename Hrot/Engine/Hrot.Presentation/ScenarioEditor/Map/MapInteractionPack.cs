@@ -57,7 +57,8 @@ namespace Hrot.ScenarioEditor.Map
         MapCursorReadout? Cursor = null,
         Fdp.Toolkit.Vis3D.Map3DBuild? Map3D = null,
         Hrot.UI.Common.Effects.LaserLayer3D? Lasers = null,
-        Hrot.UI.Common.Map2D.ReliefLayer2D? Relief = null);
+        Hrot.UI.Common.Map2D.ReliefLayer2D? Relief = null,
+        Hrot.UI.Common.Map2D.RoadFill2D? RoadFill = null);
 
     public static class MapInteractionPack
     {
@@ -561,6 +562,9 @@ namespace Hrot.ScenarioEditor.Map
             var relief2D = new Hrot.UI.Common.Map2D.ReliefLayer2D(worldProvider,
                 () => buffer.IsLayerActive(DebugTraceLayers.Relief), () => buffer.IsLayerActive(DebugTraceLayers.Contours), () => canvas.Camera);
             canvas.AddLayer(relief2D);
+            // ⭐ CE-6515 S-2 (RB-7…RB-9) — the roads at their real width: after the relief, before the plan; the existing Traffic switch gates the symbol AND the fills (one road look at a time, RB-8)
+            var roadFill2D = new Hrot.UI.Common.Map2D.RoadFill2D(worldProvider, () => buffer.IsLayerActive(DebugTraceLayers.Traffic), () => canvas.Camera);
+            canvas.AddLayer(roadFill2D);
             var terrain2D = new Hrot.UI.Common.Map2D.TerrainLayer2D(worldProvider,
                 () => buffer.IsLayerActive(DebugTraceLayers.Terrain2D), () => canvas.Camera);
             canvas.AddLayer(terrain2D);
@@ -731,7 +735,7 @@ namespace Hrot.ScenarioEditor.Map
             // ⭐ CE-3289 (§6ab, R-3032) — the film: a director camera and a clean capture of the scene, on every map host; LAST, so its
             //   update runs after every other layer's (the frame it captures is complete) and its director wins the camera.
             canvas.AddLayer(new Hrot.UI.Common.Map3D.FilmCaptureLayer(canvas, viewSwitch, worldProvider));
-            return new MapLayers(gizmoLayer, viewSwitch, terrain, bodies, effects, projectiles, possession, audio, terrain2D, grid, cursor, map3D, lasers, relief2D);
+            return new MapLayers(gizmoLayer, viewSwitch, terrain, bodies, effects, projectiles, possession, audio, terrain2D, grid, cursor, map3D, lasers, relief2D, roadFill2D);
         }
 
         public static void RegisterGizmoSchemas(GizmoMap.Presentation.GizmoSchemaRegistry registry)

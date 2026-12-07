@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: BUILDING — mockup approved 2026-12-07 (🔒 user: "Mockup looks great"); S-1 BUILT 2026-12-07 (relief + contours + the two switches, §10a as-built); S-2 roads, S-3 labels, S-4 restyle open (§10)
+build-state: BUILDING — mockup approved 2026-12-07 (🔒 user: "Mockup looks great"); S-1 BUILT 2026-12-07 (relief + contours + the two switches, §10a as-built); S-2 BUILT 2026-12-07 (real-width roads, §10b); S-3 labels, S-4 restyle open (§10)
 updated: 2026-12-07
 current-answer: §3 the classes, §4 the sequences, §5 the module diagram, §6 the decisions (RB-1…RB-12), §8 the mockup, §9 the open measurements
 stale-below: none
@@ -195,7 +195,7 @@ damage-look question, not part of this design.
 | slice | builds | done when |
 |---|---|---|
 | **S-1** ✅ BUILT `2026-12-07` — see §10a | `ReliefSource` (R32 pack, flat, decimation), `ReliefLayer2D` (shader quad, base tint, shading, contours by zoom tier), the *Relief* / *Contours* bits + rows, registered in `MapInteractionPack` before `TerrainLayer2D` | frame rails vs mockup §8 panels 1–3 (relief + contours only), 0 B steady frame, a ground edit refreshes, a flat terrain draws the tint only |
-| **S-2** | `RoadMeshBuild` split out of `TrafficLayer3D` (3-D unchanged), `RoadFill2D` (casing edges, fills, markings by zoom), `TrafficRoadGizmo` stops centrelines from `RoadFillMinZoom` | frame rails vs mockup panels 2–3 roads; one draw per kind; 3-D road rails unchanged |
+| **S-2** ✅ BUILT `2026-12-07` — see §10b | `RoadMeshBuild` split out of `TrafficLayer3D` (3-D unchanged), `RoadFill2D` (casing edges, fills, markings by zoom), `TrafficRoadGizmo` stops centrelines from `RoadFillMinZoom` | frame rails vs mockup panels 2–3 roads; one draw per kind; 3-D road rails unchanged |
 | **S-3** | `ReliefBicubic` (C# twin), `ContourLabels`, labels drawn culled | rail: the GPU line under every label anchor; labels vs mockup |
 | **S-4** | `TerrainPlan2D` colours → §8 / RB-6 | frame rails vs mockup; existing plan rails updated to the new colours, nothing else |
 
@@ -217,3 +217,21 @@ damage-look question, not part of this design.
 | 0 B steady frame | ✅ cached uniform locations, `SetShaderValue` through stack pointers, immediate-mode quad; rail: 0 B over 30 steady `Draw` calls |
 
 **Fidelity (R-4146), measured `2026-12-07`:** `ReliefLayer2DFrameRail.TheStechoviceHeights_DrawAtTheMockupsThreeWindows_WithTheirIntervals` draws the input set's own 30 m grid at the mockup's three windows (far 705 × 745 px at 6 m/px, middle 625 × 417 at 2.4, close 667 × 500 at 0.6) with intervals 50 / 20 / 10 m; same ground, same lit side, same lines, side by side with `map2d-relief.svg`'s panels. Differences, all expected for S-1: no plan (woods, water, buildings: S-4), no roads (S-2), no labels (S-3); the real shading is crisper at cliffs (the mockup's green wood fill covers them); contour lines are the shader's ≈ 1 px (index 1.6 px), the mockup's polylines are thinner. **Frame time** under Xvfb (llvmpipe, a CPU rasteriser — an upper bound, no GPU measured), 1280 × 800 over the whole 1.2 km hill: **still camera 4.6 ms vs 2.0 ms for an empty map (the cache's blit ≈ 2.6 ms); panning 53.8 ms (a render every frame, ≈ 11 ms more than the direct 42.5 ms: the texture pass); direct, no cache, 42.5 ms.** The Štěchovice windows (≈ 0.6 MPx) cost ≈ 1 ms over an empty map while still (they were 21 / 12 / 13 ms before the cache). 📌 A GPU is orders of magnitude faster at 80 fetches a pixel; ⏳ real-window measurement (`HROT_FRAME_STATS`) still open.
+
+## 10b. S-2 as built *(`2026-12-07`)*
+
+| as designed | as built (⚠ = a deviation) |
+|---|---|
+| `RoadMeshBuild` split out of `TrafficLayer3D` (3-D unchanged) | ✅ `Hrot.Presentation/Roads/RoadMeshBuild.cs` (namespace `Hrot.UI.Common.Roads`): `Unindexed` (the un-indexed, lifted, coloured stream — `TrafficLayer3D.BuildVertexData` now calls it and only flips the axes; a rail compares its streams with a reference copy of the old loop, byte for byte) and `BoundaryEdges` (the casing). |
+| the casing = the boundary edges of Asphalt + Junction | ✅ edges used by exactly ONE triangle of the union of the surface kinds (asphalt, sidewalks, junction fills), vertices welded by position on a 5 cm grid (the asphalt and junction meshes have their own vertices); a seam edge is used by two ⇒ not casing. ⚠ keys are `(int, int)` tuples: a packed `long` key hashed to `lo ^ hi` and took **112 s** for Štěchovice; now 0.11 s |
+| `RoadFill2D`: casing line mesh + fill mesh + marking mesh, one draw each | ✅ `Map2D/RoadFill2D.cs`, built per net instance on a worker (`BackgroundMeshBuild`, as the 3-D layer), uploaded on the frame thread (a new GL window re-uploads the kept streams). Three raylib `Mesh`es, three `DrawMesh` calls (casing → fill → markings). The casing is a quad per edge whose corners the VERTEX shader pushes out by `CasingPx / zoom` metres (square caps): a screen-constant line, one mesh whatever the zoom. ⚠ `CasingPx` is the VISIBLE width beside the fill (1.5 px; 2 px from 1 px/m): the line is centred on the edge and its inner half is under the fill |
+| drawn under the map camera's transform: a Camera3D, or rlgl? | ✅ **the matrices `BeginMode2D` already set in rlgl**: `DrawMesh` multiplies them in as `TerrainLayer2D`'s fill mesh does — no second camera, nothing to keep in step. Measured: pixel rails below (8 m arm = 8 × zoom px at 0.6 / 2 / 5 px/m) |
+| fills from `RoadFillMinZoom` 0.5, markings from 1 px/m | ✅ `RoadFill2D.RoadFillMinZoom` = 1 / `TrafficRoadGizmo.RoadFillMaxMetresPerPixel` (2 m/px: ONE constant for the layer and the symbol), `MarkingsMinZoom` 1. ⚠⚠ **the approved MIDDLE mockup panel is drawn at 2.4 m/px, i.e. 0.417 px/m — BELOW 0.5**, so by RB-8's threshold the symbol, not the fills, draws there. Rendered with `RoadFill2D.MinZoom` lowered (a rail does it) it matches the panel; at 2.0 m/px the fills are on. ⏳ **user decision: lower RB-8 to 0.4 (2.5 m/px; a 6 m road is 2.4 px)?** One constant in `TrafficRoadGizmo` |
+| through `FrameCache<TKey>`, key = camera + net + switch + zoom tier | ✅ key: camera Offset / Target / Zoom, target size, the net instance, the tier (fills / fills+markings), the window; a hidden switch or no net draws nothing and builds nothing; a film pass draws directly |
+| gate: the Traffic switch | ✅ `DebugTraceLayers.Traffic` — one switch for the symbol and the fills |
+| registered between the relief and the plan | ✅ `MapInteractionPack.AttachMapLayers` (`MapLayers.RoadFill`), `EditorSubsystem.MapOnlyLayer` lists `RoadFill2D` (it reads the retained road scene, built once off the main thread, like the plan); `EveryMapHostAttachesTheSharedLayersTests` forbids `new RoadFill2D(` elsewhere |
+| `TrafficRoadGizmo` stops its centrelines at ≤ 2 m/px | ✅ in the viewed branch (lanes AND edges); the light dots (≤ 0.5 m/px), pedestrians and cars stay. ⚠ the lanes-vs-edges switch at 0.5 m/px is now reached only without fills (a host with no `RoadFill2D`) |
+| markings from `LaneMarking` + `Crosswalk` | ✅ drawn as meshes of those kinds. ⚠ **Štěchovice's scene has none** (paint triangles 0: its net carries no lane markings, and its only crossings are rail crossings), so the mockup's white dashes were my invention from the lanes; the rails prove the paint path on a hand-made crossroads |
+
+📐 **Štěchovice counts:** 140 884 surface triangles (the design estimated ≈ 140 000), 152 322 casing edges, 0 paint; parse 1.9 s, scene 0.7 s, boundary edges 0.11 s (on the worker).
+

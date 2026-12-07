@@ -108,9 +108,13 @@ public sealed class TheRoadLayerFitsTheMapBufferTests
 
         var first = plan.LanePolylines.Lines[0];
         var close = new FakeView { MetresPerPixel = 0.1f, Min = first.Min - new System.Numerics.Vector2(5f), Max = first.Min + new System.Numerics.Vector2(5f) };
+        // ⭐ CE-6515 S-2 (RB-8) — close in, the roads are drawn at their real width by RoadFill2D: the symbol's centrelines stop at ≤ 2 m / px (the lights, pedestrians, cars stay)
         var (_, near) = DrawWith(world, close);
-        Assert.True(near > 0, "close in, the lanes in view are drawn");
-        Assert.True(near < plan.LanePolylines.Segments, $"close in only the lanes in view: {near} of {plan.LanePolylines.Segments}");
+        Assert.Equal(0, near);
+        var edgeOfFills = new FakeView { MetresPerPixel = TrafficRoadGizmo.RoadFillMaxMetresPerPixel, Min = new(-1e6f), Max = new(1e6f) };
+        var justOut = new FakeView { MetresPerPixel = TrafficRoadGizmo.RoadFillMaxMetresPerPixel + 0.01f, Min = new(-1e6f), Max = new(1e6f) };
+        Assert.Equal(0, DrawWith(world, edgeOfFills).Lines);        // exactly the threshold: the fills take over — no centrelines
+        Assert.True(DrawWith(world, justOut).Lines > 0, "just below the fills' zoom the symbol still draws its centrelines");
 
         var (buffer3D, in3D) = DrawWith(world, new FakeView { Is3D = true, MetresPerPixel = 0.3f });
         Assert.Equal(0, in3D);

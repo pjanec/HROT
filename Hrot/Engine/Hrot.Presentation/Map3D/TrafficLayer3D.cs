@@ -184,25 +184,15 @@ public sealed class TrafficLayer3D : ISceneLayer, IMeshLayer3D, IDisposable   //
     public static void BuildVertexData(TrafficRoadScene roads, Func<SceneKind, bool> include,
         out Vector3[] positions, out Vector3[] normals, out Color[] colors)
     {
-        int tris = 0;
-        foreach (var m in roads.Meshes)
-            if (include(m.Kind)) tris += m.TriangleCount;
-        positions = new Vector3[tris * 3];
-        normals = new Vector3[tris * 3];
-        colors = new Color[tris * 3];
-        int o = 0;
+        // ⭐ CE-6515 S-2 — the geometry is the shared RoadMeshBuild's (the 2-D roads build from it too); this layer flips the axes to Raylib's
+        Hrot.UI.Common.Roads.RoadMeshBuild.Unindexed(roads, include, Style, out var terrain, out colors);
+        positions = new Vector3[terrain.Length];
+        normals = new Vector3[terrain.Length];
         var up = HrotToRaylib.Position(Vector3.UnitZ);
-        foreach (var m in roads.Meshes)
+        for (int i = 0; i < terrain.Length; i++)
         {
-            if (!include(m.Kind)) continue;
-            var (colour, lift) = Style(m);
-            var lifted = new Vector3(0f, 0f, lift);
-            for (int i = 0; i < m.Indices.Length; i++, o++)
-            {
-                positions[o] = HrotToRaylib.Position(m.Vertices[m.Indices[i]] + lifted);
-                normals[o] = up;
-                colors[o] = colour;
-            }
+            positions[i] = HrotToRaylib.Position(terrain[i]);
+            normals[i] = up;
         }
     }
 

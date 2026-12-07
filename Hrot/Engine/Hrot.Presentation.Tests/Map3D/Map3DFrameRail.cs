@@ -1652,7 +1652,7 @@ public sealed class Map3DFrameRail
         var buffer = new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer(Hrot.ScenarioEditor.Map.MapInteractionContext.DefaultBufferCapacity);
         // ⭐ CE-1453 — the production map now carries its 2-D GRID (CE-1380/1420: a layer of its own, ON by default through the buffer's Grid bit). The reference is the TERRAIN's old path alone, so the
         //   comparison turns the grid off — every other layer stays on (≈ 10 k grid-line samples were the "only the layer" difference)
-        var noGrid = new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Grid = false, Relief = false, Contours = false } }.ToMask();   // ⭐ CE-6515 — the relief is the ground UNDER the plan; this rail compares the PLAN with the old path
+        var noGrid = new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Grid = false, Relief = false, Contours = false, Traffic = false } }.ToMask();   // ⭐ CE-6515 — the relief and the real-width roads (a SUMO net) are drawn UNDER the plan; this rail compares the PLAN with the old path
         buffer.SetActiveLayers(noGrid);
         var layers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(canvas, buffer, new FdpEventBus(), () => world);
         var terrain = layers.Terrain2D!;
@@ -1757,7 +1757,7 @@ public sealed class Map3DFrameRail
         finally { Raylib.UnloadImage(a); Raylib.UnloadImage(b); }
 
         // ② "Terrain (2-D)" unticked: the city goes, the gizmo stays
-        buffer.SetActiveLayers(new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Terrain2D = false, Grid = false, Relief = false, Contours = false } }.ToMask());
+        buffer.SetActiveLayers(new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Terrain2D = false, Grid = false, Relief = false, Contours = false, Traffic = false } }.ToMask());
         frame.StepN(2, canvas.Draw);
         string off = Path.Combine(shots, "terrain2d-2-off.png");
         frame.Screenshot(off);

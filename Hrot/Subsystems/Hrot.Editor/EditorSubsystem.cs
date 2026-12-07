@@ -2945,7 +2945,7 @@ namespace Hrot.Editor
         private long _kernelWorkerFaults;
 
         private static bool MapOnlyLayer(Fdp.Toolkit.Vis2D.Abstractions.IMapLayer l)
-            => l is Fdp.Toolkit.Vis2D.Layers.DebugGizmoLayer || l.GetType().Name is "GridMapLayer" or "TerrainLayer2D" or "ReliefLayer2D";   // ⭐ CE-6515 — the relief reads the retained height grid, like the plan
+            => l is Fdp.Toolkit.Vis2D.Layers.DebugGizmoLayer || l.GetType().Name is "GridMapLayer" or "TerrainLayer2D" or "ReliefLayer2D" or "RoadFill2D";   // ⭐ CE-6515 — the relief reads the retained height grid, the road fills the retained road scene (TrafficNetCache.Roads, built once off the main thread), like the plan
 
         // ⭐⭐ EXPERIMENT — POC 2 (CE-4439, exp/threaded-poc-2, HROT_THREADED_KERNEL=2; 📄 DESIGN_Threaded_Simulation_Presentation.md §14): TWO worlds.
         //   While a preview runs (playing or paused), the kernel ticks World S on the worker and the presentation keeps World A (= _world, the object
