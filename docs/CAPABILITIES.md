@@ -787,6 +787,9 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
 - 📐 **Guided missile firing training** — from manually steered (MCLOS) through wire-guided (SACLOS) to fire-and-forget and man-in-the-loop missiles,
   from a vehicle mount or a dismounted tripod, with missile-specific measures and debrief; designed, build starting
   ([DESIGN_Fire_Control_Missile_Training](designs/training/DESIGN_Fire_Control_Missile_Training.md)).
+- 📐 **Forward observer and JTAC training** — the trainee works from a terminal linked to his observation optics to request and adjust indirect fire
+  and to control close air support; measures, courses and a debrief; designed, build starting
+  ([DESIGN_Forward_Observer_And_Jtac_Training](designs/training/DESIGN_Forward_Observer_And_Jtac_Training.md)).
 
 ## 12c. Marksmanship *(added `2026-12-03` — [DESIGN_Marksmanship_Training](designs/training/DESIGN_Marksmanship_Training.md))*
 

@@ -202,6 +202,7 @@ the same objectives and standards as an exercise, and every attempt is recorded.
 | 🚧 **Drone flying course** | a graded course for drone operators: route flying, landing accuracy, battery management, flying in wind, with its own debrief |
 | 🚧 **Remote weapon station** | gunnery training from a vehicle's remote weapon station: stationary and moving vehicle targets and fleeting targets, tracking and burst discipline measured, a debrief per target |
 | 🚧 **Guided missile firing** | from manually steered to fire-and-forget missiles, from a vehicle mount or a ground tripod, with missile-specific measures and debrief (designed, build starting) |
+| 🚧 **Forward observer and JTAC** | observers request and adjust indirect fire and control close air support from a trainee terminal, with measures and a debrief (designed, build starting) |
 
 **Off duty, on the same system.** The [Fun Pack](docs/FUN_PACK.md) — a dragon, a western war party, an archery contest, a hunt — runs on the same stations,
 controls and engine as the training, so soldiers spend time on the system because they want to.
