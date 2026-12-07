@@ -89,6 +89,26 @@ public sealed class EntityClipboard
         return true;
     }
 
+    /// <summary>⭐ Port (docs/UX/DESIGN_Entity_Copy_Paste.md §5) — takes a whole saved scenario (its file text, the save's own format) as the copy, anchored at
+    /// <paramref name="anchor"/> facing <paramref name="heading"/> in ITS coordinates: a paste then places every entity of it relocated and turned, exactly
+    /// as a copied selection. False when the text holds no entity.</summary>
+    public bool CopyScenario(string scenarioJson, WorldPoint anchor, Bearing heading)
+    {
+        ArgumentNullException.ThrowIfNull(scenarioJson);
+        var doc = System.Text.Json.Nodes.JsonNode.Parse(scenarioJson) as System.Text.Json.Nodes.JsonObject;
+        var entities = (doc?["entities"] ?? doc?["Entities"]) as System.Text.Json.Nodes.JsonObject;
+        if (entities is null || entities.Count == 0) return false;
+        _slice = scenarioJson;
+        _anchor = anchor;
+        _anchorHeading = heading;
+        _offsets.Clear();
+        foreach (var (_, e) in entities)
+            if ((e?["SimTransform"]?["Position"] ?? e?["SimTransform"]?["position"]) is System.Text.Json.Nodes.JsonArray p && p.Count >= 2)
+                _offsets.Add(new Vector3((float)p[0]!.GetValue<double>() - anchor.X, (float)p[1]!.GetValue<double>() - anchor.Y,
+                    (p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f) - anchor.Z));
+        return true;
+    }
+
     /// <summary>The requests a paste at <paramref name="at"/> facing <paramref name="heading"/> sends (pure: nothing is created). Null when nothing is copied
     /// or this host cannot expand; throws <see cref="SliceExpander.NoKey"/> for a slice entity with no key.</summary>
     public IReadOnlyList<EntityCreationRequest>? Requests(EntityRepository world, WorldPoint at, Bearing heading, Guid pasteId)

@@ -1689,6 +1689,21 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{\"name\":\"Berlin/Checkpoint\",\"terrain\":\"basic-desert\"}",
             ExampleGist: "a blank scenario on basic-desert"),
 
+        [("POST", "/scenario/paste")] = new RouteDoc(
+            Tool:    "paste_scenario",
+            Group:   "E — Scenario",
+            Summary: "⭐ Port (docs/UX/DESIGN_Entity_Copy_Paste.md §5) — paste EVERY entity of a saved scenario into the open one, moved so its point 'anchor' lands on 'at' and turned by the headings' difference: the Paste a copy makes (references kept, fresh GUIDs, new task ids, every position, waypoint, area and heading relocated). Port a demo to another terrain: new_scenario on that terrain, paste, save.",
+            Returns: "{pasted, scenario, turnDeg, note}",
+            Hint:    "Req: scenario, anchor{position[x,y,z?],heading?} (in the source's coordinates), at{position[x,y,z?],heading?} (in the open scenario's). z moves every height by at.z - anchor.z (give the ground height at 'at' when the source is a flat demo with z 0). Example: paste_scenario({scenario:\"ua-hill-attack\", anchor:{position:[275,210,0],heading:0}, at:{position:[2600,1500,330],heading:90}})",
+            Params: new RouteParam[]
+            {
+                new("scenario", "string", true, "The saved scenario to paste (a name under the scenarios root)"),
+                new("anchor", "object", true, "{position:[x,y,z?], heading?} — the point and facing in the SOURCE scenario that is placed"),
+                new("at", "object", true, "{position:[x,y,z?], heading?} — where it lands in the open scenario, and the facing it gets"),
+            },
+            ExampleArgsJson: "{\"scenario\":\"ua-hill-attack\",\"anchor\":{\"position\":[275,210,0],\"heading\":0},\"at\":{\"position\":[2600,1500,330],\"heading\":90}}",
+            ExampleGist: "ua-hill-attack's crest placed at (2600, 1500), turned to face east"),
+
         [("POST", "/scenario/save")] = new RouteDoc(
             Tool:    "save_scenario",
             Group:   "E — Scenario",
