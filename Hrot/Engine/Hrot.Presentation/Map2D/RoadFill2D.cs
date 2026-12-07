@@ -77,6 +77,9 @@ public sealed class RoadFill2D : ISceneLayer, IDisposable
     public bool HandleInput(Vector2 worldPos, MapMouseButton button, bool isPressed) => false;
     public Entity? PickEntity(Vector2 worldPos) => null;
 
+    /// <summary>Draw through the cache (the rail turns it off to compare the two pictures).</summary>
+    public bool UseCache { get; set; } = true;
+
     /// <summary>How many times the roads were rendered into the cache (a still view: once).</summary>
     public int CacheRenders => _cache.Renders;
     /// <summary>The mesh draw calls of the last render (casing, fill, markings: ≤ 3).</summary>
@@ -112,7 +115,7 @@ public sealed class RoadFill2D : ISceneLayer, IDisposable
         if (!EnsureShader()) return;
         _tier = zoom >= MarkingsMinZoom ? 2 : 1; _zoom = zoom;
 
-        if (!ctx.Film && camera != null
+        if (UseCache && !ctx.Film && camera != null
             && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, net, _tier, _glWindow), _drawMeshes))
             return;
         DrawMeshes();

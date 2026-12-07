@@ -15,15 +15,21 @@ namespace Hrot.UI.Common.Map2D;
 /// </summary>
 public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatable<TKey>
 {
-    /// <summary>⭐ The cache's size over the screen's. ⚠ 1, measured (CE-4559): at 2 the plan's 1-px outlines — GL lines, one texel wide whatever the scale — came out at half strength.</summary>
-    public const int Supersample = 1;
+    /// <summary>
+    /// ⭐ The cache's size over the screen's: <b>2</b> (CE-6515 S-5). The window has 4× MSAA but a plain render texture has none, so the cached layers' fills lost their edge smoothing ("pixelized
+    /// edges"); rendered at 2× and blitted with the bilinear filter at exactly 2 : 1 — every screen pixel lands on the corner between four texels, a correct 2 × 2 box average — every edge gets
+    /// graded pixels. It is done with the VIEWPORT (the logical projection stays; the texture has twice the texels), so no drawer changes. ⚠ CE-4559 measured the cost of 1 → 2: a GL LINE is one texel wide whatever the scale, so after the average it is half strength. Nothing here draws one: strokes are
+    /// <c>DrawLineEx</c> quads (logical-pixel widths, rasterised at twice the texels), the casing a shader quad, the labels text; the relief's contour lines are measured in TEXELS by the shader and
+    /// told the factor (<c>ReliefLayer2D</c>'s <c>ss</c> uniform). A rail measures a 1-px outline's darkness, cached against direct.
+    /// </summary>
+    public const int Supersample = 2;
 
     private const int GlSrcAlpha = 0x0302, GlOneMinusSrcAlpha = 0x0303, GlOne = 1, GlFuncAdd = 0x8006;
 
     private TKey _key;
     private RenderTexture2D _texture;
     private bool _has;
-    private int _w, _h;
+    private int _w, _h, _fw, _fh;
     private nint _window;
 
     /// <summary>How many times the cache was rendered (a rail: a still view renders it once).</summary>
@@ -33,8 +39,10 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
     /// False when there is no framebuffer to cache for — the caller draws directly. <paramref name="content"/> is a delegate the layer made ONCE (0 B per frame).</summary>
     public unsafe bool Draw(RenderContext ctx, MapCamera camera, in TKey key, Action<RenderContext, MapCamera> content)
     {
-        int fw = Rlgl.GetFramebufferWidth(), fh = Rlgl.GetFramebufferHeight();
+        // ⚠ the window's own render size, never rlgl's framebuffer state: BeginTextureMode sets THAT to the (2×) texture's, and a size read from it would double every re-render
+        int fw = Raylib.GetRenderWidth(), fh = Raylib.GetRenderHeight();
         if (fw <= 0 || fh <= 0) return false;
+        _fw = fw; _fh = fh;
         nint window = (nint)Raylib.GetWindowHandle();
         int w = fw * Supersample, h = fh * Supersample;
         bool remade = false;
@@ -61,8 +69,11 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
         var projection = Rlgl.GetMatrixProjection();
         Raylib.BeginTextureMode(_texture);
         Raylib.ClearBackground(new Color(0, 0, 0, 0));
-        // the camera's own transform (MapCamera.BeginMode, north-up mirror included), then scaled to the supersampled texture
-        SetModelview(Raymath.MatrixMultiply(view, Raymath.MatrixScale(Supersample, Supersample, 1f)));
+        // ⭐ CE-6515 S-5 — SUPERSAMPLE BY VIEWPORT, not by matrix: BeginTextureMode set the viewport to the (2×) texture and a projection of the texture's size; the SCREEN's own projection is put back, so
+        //   the viewport stretches the same logical picture over twice the texels. Every drawer keeps working in screen pixels — and a drawer that begins its own camera mode (the gizmo renderer calls
+        //   BeginMode2D, which loads the camera's matrix over the whole modelview) lands in the same place: a scale put into the modelview would be wiped by it, and the plan would draw in one quarter.
+        Rlgl.SetMatrixProjection(projection);
+        SetModelview(view);
         Rlgl.DisableBackfaceCulling();
         // colour blended as on screen, alpha accumulated as coverage: the texture holds premultiplied colour, so a translucent fill is blended ONCE when composited
         Rlgl.SetBlendFactorsSeparate(GlSrcAlpha, GlOneMinusSrcAlpha, GlOne, GlOneMinusSrcAlpha, GlFuncAdd, GlFuncAdd);

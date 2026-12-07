@@ -30,7 +30,7 @@ public sealed class TerrainLayer2D : ISceneLayer, IDisposable   // ⭐ CE-1380 �
 
     /// <summary>
     /// ⭐ Terrain authoring U-4 (docs/DESIGN_Terrain_Authoring.md §15a; backend's visuals note) — a TEMPLATE house (a building you can enter: floors, doors, walls) is drawn as its FLOOR PLAN only from this zoom up (screen pixels per metre;
-    /// a 10 m house is then 60 px across); below it as ONE filled tan footprint — the way a solid building is — and its interior strokes and labels (<i>"deck 3m"</i>, <i>"ramp 0-3m"</i>, its wall pieces) are not drawn, so a town at
+    /// a 10 m house is then 60 px across); below it as ONE filled tan footprint — the way a solid building is — and its interior strokes and labels (its name; ⭐ CE-6515 S-5 — the plan carries no height text any more: the deck's / ramp's metres are gone, R-1062) and its wall pieces are not drawn, so a town at
     /// overview zoom is a map of roofs, not a pile of text. Applies to EVERY template house (demo-city's too).
     /// </summary>
     public const float InteriorMinZoom = 6f;

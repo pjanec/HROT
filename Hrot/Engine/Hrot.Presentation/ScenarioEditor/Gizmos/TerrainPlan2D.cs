@@ -152,10 +152,7 @@ public sealed class TerrainPlan2D
             for (int i = 0; i < plan.Length; i++) plan[i] = new Vector2(w.Vertices[i].X, w.Vertices[i].Y);
             FillPolygon(draw, plan, w.Triangles, w.Kind == TerrainWalkableKind.Ramp ? RampFill : SlabFill);
             Outline2(draw, plan, SlabOutline, w.Kind == TerrainWalkableKind.Ramp ? LineStyle.Dashed : LineStyle.Solid);
-            var c = Centroid(plan);
-            draw.DrawText(c.X, c.Y, new Fdp.Core.FixedString32(
-                w.Kind == TerrainWalkableKind.Ramp ? $"ramp {w.MinZ:0.#}-{w.MaxZ:0.#}m" : $"deck {w.MaxZ:0.#}m"),
-                LabelColor, layer: TerrainLayer);
+            // ⭐ CE-6515 S-5 — NO height text on the plan any more (the deck's / ramp's metres): 🔒 user, 2026-12-07 — "the height labels are not needed, they belong to contour lines only"
         }
 
         foreach (var p in world.Prisms)
@@ -248,12 +245,7 @@ public sealed class TerrainPlan2D
         bool wall = p.Kind == TerrainPrismKind.Wall;
         Outline2(draw, p.Footprint, wall ? WallEdge(fill) : p.Kind == TerrainPrismKind.Building ? BuildingEdge : Outline, fence ? LineStyle.Dashed : LineStyle.Solid,
                  wall ? WallEdgePixels : 1.5f);
-        if (p.Kind == TerrainPrismKind.Building)
-        {
-            var c = Centroid(p.Footprint);
-            string label = p.Floors > 0 ? $"{p.Height:0.#}m {p.Floors}F" : $"{p.Height:0.#}m";
-            draw.DrawText(c.X, c.Y, new Fdp.Core.FixedString32(label), LabelColor, layer: TerrainLayer);
-        }
+        // ⭐ CE-6515 S-5 — and none on a building (its height / storeys: "{h}m {n}F"): the contour lines carry the map's only height text. A building's NAME label (rubble, storeys of a named house) stays.
     }
 
     /// <summary>⭐ Stage 1 — wall/fence fill by material (unknown or none = the old wall grey).</summary>

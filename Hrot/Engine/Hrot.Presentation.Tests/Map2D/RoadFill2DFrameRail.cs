@@ -41,7 +41,8 @@ public sealed class RoadFill2DFrameRail
 
     private static bool Near(Color c, Color k, int tol = 8) => Math.Abs(c.R - k.R) <= tol && Math.Abs(c.G - k.G) <= tol && Math.Abs(c.B - k.B) <= tol;
     private static bool IsCream(Color c) => Near(c, RoadFill2D.Fill);
-    private static bool IsCasing(Color c) => Near(c, RoadFill2D.Casing, 14);
+    // the casing line is antialiased (and 1 px wide far out): any pixel clearly darker than the clear colour (G 80) and not cream — a half-covered casing pixel is G ≈ 70
+    private static bool IsCasing(Color c) => c.G <= 74 && c.R < 120 && c.B < 90;
     private static bool Ink(Image im, int x, int y) => !Near(Raylib.GetImageColor(im, x, y), Raylib.GetImageColor(im, 2, 2), 4);   // anything but the frame's own clear colour
     private static Vector2 Screen(float zoom, float wx, float wy) => new(W / 2f + wx * zoom, H / 2f - wy * zoom);
 

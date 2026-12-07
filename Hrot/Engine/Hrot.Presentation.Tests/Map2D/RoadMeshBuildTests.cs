@@ -24,7 +24,7 @@ public static class CrossroadsScene
         i.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });   // counter-clockwise from above
     }
 
-    public static TrafficRoadScene Build(float junctionJitter = 0.004f)
+    public static TrafficRoadScene Build(float junctionJitter = 0.004f, float rotationDeg = 0f)
     {
         var av = new List<Vector3>(); var ai = new List<int>();
         Quad(av, ai, Half, -Half, Length, Half); Quad(av, ai, -Length, -Half, -Half, Half);   // east, west
@@ -33,11 +33,16 @@ public static class CrossroadsScene
         Quad(jv, ji, -Half, -Half, Half, Half, junctionJitter);
         var mv = new List<Vector3>(); var mi = new List<int>();
         Quad(mv, mi, Half, -0.4f, Length, 0.4f); Quad(mv, mi, -Length, -0.4f, -Half, 0.4f); Quad(mv, mi, -0.4f, Half, 0.4f, Length); Quad(mv, mi, -0.4f, -Length, 0.4f, -Half);
+        Vector3[] Turn(List<Vector3> v)
+        {
+            float c = MathF.Cos(rotationDeg * MathF.PI / 180f), s = MathF.Sin(rotationDeg * MathF.PI / 180f);
+            return v.Select(p => new Vector3(p.X * c - p.Y * s, p.X * s + p.Y * c, p.Z)).ToArray();   // a slanted net: its edges are diagonal on the screen
+        }
         return new TrafficRoadScene(new[]
         {
-            new TrafficRoadMesh(SceneKind.Asphalt, av.ToArray(), ai.ToArray()),
-            new TrafficRoadMesh(SceneKind.Junction, jv.ToArray(), ji.ToArray()),
-            new TrafficRoadMesh(SceneKind.LaneMarking, mv.ToArray(), mi.ToArray()),
+            new TrafficRoadMesh(SceneKind.Asphalt, Turn(av), ai.ToArray()),
+            new TrafficRoadMesh(SceneKind.Junction, Turn(jv), ji.ToArray()),
+            new TrafficRoadMesh(SceneKind.LaneMarking, Turn(mv), mi.ToArray()),
         }, Array.Empty<TrafficSignal>());
     }
 }

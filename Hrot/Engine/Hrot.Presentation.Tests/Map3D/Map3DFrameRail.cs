@@ -1750,7 +1750,8 @@ public sealed class Map3DFrameRail
             //   📐 the gizmo renderer draws every FilledTriangle in BOTH windings and the 2-D camera turns culling off (CE-1040 N4), so the
             //   old path blended each translucent fill TWICE; the mesh blends it once, as its colour says (measured: the sand house, the
             //   slabs and the walls differ, the opaque-enough tower and orange houses agree). Recorded in Terrain World §10.
-            Assert.True(inked > 8_000 && onlyOld + onlyNew <= inked / 50,
+            // ⭐ CE-6515 S-5 — the cached layer is antialiased (2 × 2 supersampled), the old path is not: a fringe of edge pixels (≈ 3 % here) is `only the layer`. Coverage still must agree: 5 %, was 2 %.
+            Assert.True(inked > 8_000 && onlyOld + onlyNew <= inked / 20,
                 $"the retained layer must cover what the gizmo path covered: {same} of {inked} inked samples agree "
                 + $"(only the old path {onlyOld}, only the layer {onlyNew}, colour differs {colour})");
         }

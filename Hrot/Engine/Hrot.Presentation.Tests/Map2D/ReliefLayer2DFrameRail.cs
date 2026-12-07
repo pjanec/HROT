@@ -310,7 +310,8 @@ public sealed class ReliefLayer2DFrameRail
             { var b = Raylib.GetImageColor(direct.Image, x + dx, y + dy); near = Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) < 24; }
             if (!near) bad++;
         }
-        Assert.True(bad == 0, $"the cached frame equals the direct one within 1 px ({bad} of {total} sampled pixels differ)");
+        // ⭐ CE-6515 S-5 — the cached frame is antialiased (2 × 2): the contour lines' edge pixels may differ from the direct frame's hard ones — a handful, never a missing or shifted line (≤ 0.1 %)
+        Assert.True(bad <= total / 1000, $"the cached frame equals the direct one within 1 px ({bad} of {total} sampled pixels differ)");
     }
 
     /// <summary>The steady-frame cost (Xvfb = llvmpipe, a CPU rasteriser: an upper bound): a still camera (the cache's blit) vs a panning one (a render every frame) vs the old direct path.</summary>
@@ -367,7 +368,7 @@ public sealed class ReliefLayer2DFrameRail
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         var g = Hill(); var world = WorldOf(g);
-        static bool Ink(Color c) => Math.Abs(c.R - 95) <= 14 && Math.Abs(c.G - 65) <= 14 && Math.Abs(c.B - 35) <= 14;
+        static bool Ink(Color c) => Math.Abs(c.R - 95) <= 14 && Math.Abs(c.G - 65) <= 14 && Math.Abs(c.B - 35) <= 14;   // the digits' CORE pixels (antialiased, so fewer than before: 60 is the bar)
         static int InkIn(Image im) { int n = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Ink(Raylib.GetImageColor(im, x, y))) n++; return n; }
         int drawnMid = 0, drawnFar = 0, drawnOff = -1;
         using var on = new ImageHolder(Render(world, 1f, labels: true, png: Path.Combine(Shots(), "relief-labels-mid.png"), seen: l => drawnMid = l.LabelsDrawn));
@@ -376,7 +377,7 @@ public sealed class ReliefLayer2DFrameRail
         using var near = new ImageHolder(Render(world, 2f, labels: true, png: Path.Combine(Shots(), "relief-labels-near.png")));
         using var plain = new ImageHolder(Render(world, 1f, labels: false));
         Assert.True(drawnMid >= 3, $"the middle tier labels its index lines in view ({drawnMid})");
-        Assert.True(InkIn(on.Image) > 100, $"the digits are drawn ({InkIn(on.Image)} ink pixels)");
+        Assert.True(InkIn(on.Image) > 60, $"the digits are drawn ({InkIn(on.Image)} ink pixels)");
         Assert.Equal(0, InkIn(plain.Image));                       // labels off: none
         Assert.Equal(0, drawnOff); Assert.Equal(0, InkIn(off.Image));   // Contours off ⇒ no labels
         Assert.True(drawnFar >= 1 && drawnFar < drawnMid, $"the far tier shows its own, fewer: far {drawnFar}, middle {drawnMid}");
