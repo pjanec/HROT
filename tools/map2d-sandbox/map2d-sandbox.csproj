@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CE-6515 — the 2-D map's look, iterated in seconds: loads an already-imported terrain folder and draws ONLY the shared 2-D map layers
+       (MapInteractionPack.AttachMapLayers) to PNGs. No editor, no re-import. Dev tool: not in HROT.sln, never in a test run. README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>map2d-sandbox</AssemblyName><RootNamespace>Map2DSandbox</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Hrot/Engine/Hrot.Presentation/Hrot.Presentation.csproj" />
+    <ProjectReference Include="../../Hrot/Engine/Hrot.Terrain.Import/Hrot.Terrain.Import.csproj" />
+    <ProjectReference Include="../../Hrot/Editor/Hrot.Editor.UiFrameRail/Hrot.Editor.UiFrameRail.csproj" />
+  </ItemGroup>
+</Project>
