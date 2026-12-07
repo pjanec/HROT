@@ -1,0 +1,178 @@
+<!--STATUS
+state: LIVE
+build-state: DESIGN — the user approved the direction 2026-12-07; buildable once §8's mockup is approved
+updated: 2026-12-07
+current-answer: §3 the classes, §4 the sequences, §5 the module diagram, §6 the decisions (RB-1…RB-12), §8 the mockup, §9 the open measurements
+stale-below: none
+related-designs:
+  - docs/DESIGN_Terrain_From_OSM.md §8 — owns the BACKGROUND OPTIONS (M1 / M2 / M4); the user approved M2 (a background rendered by HROT). This design is HOW: live from the loaded terrain, not a JPEG stored at import (RB-2)
+  - docs/DESIGN_Terrain_Height.md TH-H — deferred "a 2-D hillshade or contour layer"; this is that layer. Owns the height grid itself (TerrainHeightGrid, the large store §9)
+  - docs/DESIGN_Terrain_World.md §10 — owns TerrainLayer2D / TerrainPlan2D (the retained 2-D terrain layer and its cache); RB-6 restyles its colours, nothing else in it changes
+  - docs/DESIGN_Map_3D_Mode.md — owns the SUMO road scene (TrafficRoadScene meshes) the 3-D map draws; RB-7 draws the same meshes flat in 2-D
+  - docs/DESIGN_Map_Rendering_And_Interaction.md — the map's render frame (reference of the as-is); the new layers sit in its layer order
+-->
+# DESIGN — the 2-D map's relief background (shading, contours, real-width roads)
+
+🔒 **User, `2026-12-07`** (from the unreal-ig prototype, [NOTE](blueprints/batches/NOTE_UnrealIg_To_Ui_Map2D_Relief_Background.md)): *"The 2D maps you are
+showing … look amazing. I would like to have those in the HROT 2D map … For different zooms without rendering always the full size and so on, similar
+optimizations. … how the houses are rendered, the forest areas, the water, the roads, this is good. What is missing is the intersections of the roads."* ·
+then, on this design's leans: *"for any terrain from the vector data."* · *"yes to both"* (real-width roads from the 3-D geometry; restyle to the sample's
+colours) · and asked for the contour lines (§6 RB-4, RB-5).
+
+## 1. INVENTORY *(`2026-12-07`)*
+
+| query | result |
+|---|---|
+| `search_graph name_pattern ".*(Tile\|Pyramid\|Hillshade\|Contour\|Relief\|Basemap\|Background).*" label Class` | total 44, `has_more:false`. ⛔ **no hillshade, contour or relief class**. Reusable: `OsmTileTextures` + the shared LRU `ImageCache<TKey>` (`NodeEditor.UI/Picker/ImageCache.cs`), `TerrainHeightTiles` (the height store) |
+| `search_graph ".*Road.*(Layer\|2D\|Plan\|Draw).*"` + `(RoadNetwork\|RoadGraph\|...)` | `TrafficRoadGizmo` (2-D: roads as SYMBOL centrelines, constant pixel width), `TrafficRoadScene` / `TrafficRoadMesh` (3-D: asphalt, junction, marking, crosswalk triangle lists in terrain-local metres), `RoadNetworkGizmo` |
+| grep `LoadShaderFromMemory` | shaders exist in 3-D only: `LitShader`, `CardOcclusion`, `SensorPostProcess` (all `#version 330`); they compile in the 2-D frame rails' windows (`MinefieldFrameRail` calls `LitShader.Reset()`) |
+| grep `ShowSatelliteLayer` | a stored map setting (`MapViewConfig.cs:12`, default true) **that nothing draws** — imagery (M3) was dropped. ⛔ Not removed here (CLAUDE.md "no rush removals"); RB-11 |
+| terrains with heights | 5 of 13 (`air-range`, `basic-desert`, `city-battle`, `highway-rest`, Štěchovice at 30 m, 137 × 145 posts); 8 flat |
+
+⚠ Coverage could not be checked (`check_index_coverage` is not in the CLI).
+
+## 2. The idea in one picture
+
+```mermaid
+graph TD
+  TW[TerrainWorld as LOADED<br/>Height grid, Surfaces, Buildings] --> RS[ReliefSource<br/>pack heights once per grid]
+  RS --> TEX[(height texture<br/>~80 KB for Štěchovice)]
+  TEX --> SH[relief shader<br/>per pixel: bicubic z, shade, contours]
+  RS --> LBL[contour label anchors<br/>CPU, same bicubic twin]
+  NET[SUMO net as LOADED<br/>TrafficRoadScene meshes] --> RF[RoadFill2D<br/>flat asphalt + junctions]
+  TW --> PLAN[TerrainPlan2D — unchanged<br/>woods, water, buildings, damage]
+  SH --> SCREEN[2-D map frame]
+  LBL --> SCREEN
+  RF --> SCREEN
+  PLAN --> SCREEN
+```
+
+*What the picture shows that prose hid: nothing is baked into an image. Each source the map already holds is drawn live by the cheapest means for its
+kind. Low-frequency relief goes through the GPU per pixel from a tiny texture. Fine vector detail stays vector, already culled per view. So no zoom
+level ever renders "the full size".*
+
+## 3. Classes
+
+```mermaid
+classDiagram
+  direction LR
+  class TerrainHeightGrid { <<EXISTS>> Origin · CellSize · Cols · Rows · MinZ · MaxZ · Sample() }
+  class TerrainWorld { <<EXISTS>> Height : TerrainHeightGrid? · Rect }
+  class ReliefSource { <<NEW, pure>> From(TerrainHeightGrid?) · Heights : float[] (R32) · Cols · Rows · Decimation · IsFlat · Labels(tier) }
+  class ReliefBicubic { <<NEW, pure>> Z(grid, x, y) · Gradient() — the CPU twin of the shader's sampler }
+  class ContourLabels { <<NEW, pure>> Trace(ReliefSource, interval) : ContourLabel[] — position, angle, text }
+  class ReliefLayer2D { <<NEW>> ISceneLayer · height texture · shader · Draw(ctx) — the quad, then the labels }
+  class ReliefStyle { <<NEW>> base sand · light dir · contour colour · interval tiers }
+  class TerrainLayer2D { <<EXISTS>> the vector plan + its cache · restyled colours only }
+  class TerrainPlan2D { <<EXISTS>> Emit — ForestFill, ScrubFill, WaterFill, building fills }
+  class TrafficRoadScene { <<EXISTS>> Meshes : TrafficRoadMesh[] (Asphalt, Junction, LaneMarking, Crosswalk) }
+  class RoadMeshBuild { <<NEW, shared>> FlatVertices(meshes, kinds) — split out of TrafficLayer3D.BuildVertexData }
+  class RoadFill2D { <<NEW>> ISceneLayer · casing edges + fills · from zoom RoadFillMinZoom }
+  class TrafficRoadGizmo { <<EXISTS>> the symbol — drawn only BELOW RoadFillMinZoom }
+  class TrafficLayer3D { <<EXISTS>> calls RoadMeshBuild (one implementation) }
+  TerrainWorld --> TerrainHeightGrid
+  ReliefSource ..> TerrainHeightGrid : reads once per grid instance
+  ReliefSource ..> ReliefBicubic
+  ContourLabels ..> ReliefBicubic
+  ReliefLayer2D --> ReliefSource
+  ReliefLayer2D --> ReliefStyle
+  ReliefLayer2D --> ContourLabels
+  TerrainLayer2D ..> TerrainPlan2D
+  RoadFill2D ..> RoadMeshBuild
+  TrafficLayer3D ..> RoadMeshBuild
+  RoadMeshBuild ..> TrafficRoadScene
+```
+
+*What the picture shows that prose hid: three new layers sit around two that exist and stay. `TerrainLayer2D` changes only colours. The one shared
+road-geometry builder is split out of the 3-D layer, so the 2-D and 3-D roads cannot drift. The CPU sampler exists only because labels must sit on the
+GPU's lines (RB-5).*
+
+## 4. Sequences
+
+```mermaid
+sequenceDiagram
+  participant Map as 2-D map frame
+  participant R as ReliefLayer2D
+  participant S as ReliefSource
+  participant GPU
+  participant RF as RoadFill2D
+  participant T as TerrainLayer2D
+  Note over R,S: once per TerrainHeightGrid INSTANCE (load, or a ground edit's Patched grid)
+  R->>S: From(world.Height)
+  S-->>R: R32 heights + Cols/Rows (or IsFlat)
+  R->>GPU: upload texture (one call)
+  R->>S: Labels(tier) for the 3 tiers
+  Note over Map,T: every frame — 0 B
+  Map->>R: Draw(ctx)
+  R->>GPU: SetShaderValue(view transform, zoom tier) · one full-screen quad
+  R->>R: draw the culled contour labels of the current tier
+  Map->>RF: Draw(ctx) — only zoom ≥ RoadFillMinZoom
+  RF->>GPU: casing edges, then fills (uploaded once per net)
+  Map->>T: Draw(ctx) — its cached vector plan, unchanged
+```
+
+*What the picture shows that prose hid: the per-frame cost is a fixed handful of GPU calls, whatever the zoom or the terrain size. Work happens only
+when the grid instance changes, which is also how a ground-shaping edit (`TerrainHeightGrid.Patched`) refreshes the relief.*
+
+## 5. Modules — who registers each layer, who calls it each frame
+
+```mermaid
+graph TD
+  PACK[Hrot.Presentation map layer list<br/>where TerrainLayer2D is registered] -->|registers, order 1| R[ReliefLayer2D]
+  PACK -->|order 2| RF[RoadFill2D]
+  PACK -->|order 3 — exists| T[TerrainLayer2D]
+  PACK -->|exists| G[TrafficRoadGizmo<br/>global gizmo seam]
+  FRAME[the 2-D map's render frame<br/>window AND film pass] -->|each frame| R
+  FRAME -->|each frame| RF
+  FRAME -->|each frame| T
+  FRAME -->|each frame, gated by zoom| G
+  M3[3-D map] -.->|never — FlatOnly| R
+  M3 -.->|never| RF
+  style M3 stroke-dasharray: 5 5
+```
+
+*What the picture shows that prose hid: the new layers must be registered exactly where `TerrainLayer2D` is, so every host that draws the 2-D terrain
+also draws its relief. That's the editor, the player, the station and a film pass. A layer registered elsewhere would be missing on some host. The
+dashed edges are deliberate: the 3-D map draws its own ground and roads.* ⚠ The registration site is named in §9, row 3, to be measured before building.
+
+## 6. Decisions
+
+| # | decision | why — what it rules out |
+|---|---|---|
+| **RB-1** | ⭐⭐ **the relief is drawn LIVE on the GPU**: a full-screen quad, one fragment shader, the height grid as one texture | the relief's detail is bounded by the grid (30 m at Štěchovice). A baked pixel at 0.5 m/px holds only interpolation, which the GPU computes exactly per pixel. ⛔ rejected: a zoom **pyramid** of tiles (thousands of tiles of data that does not exist; an LRU, a worker and an upload budget for nothing); ⛔ one baked image (squares or blur up close, the prototype's defect) |
+| **RB-2** | ⭐⭐ **every terrain, from what is LOADED** — `TerrainWorld.Height` (a grid, or none ⇒ flat), the plan's surfaces, the loaded SUMO net | 🔒 user: *"for any terrain from the vector data."* ⛔ rejected: M2's *"JPEG stored with the terrain at import"* — only input-set terrains would get one, and it is a second copy to keep in sync (a ground edit would leave it stale) |
+| **RB-3** | ⭐ **the texture: R32 float heights (`PixelFormat.UncompressedR32`), one per grid instance**; larger than 2048 posts a side ⇒ box-decimated to fit | measured (§9 row 1): R32 uploads and samples straight from `.r`; a packed RGBA8 also worked but made `fwidth` coarse (ragged contours). Štěchovice: 137 × 145 × 4 B ≈ 80 KB; the cap is 16 MB |
+| **RB-4** | ⭐ **contours IN THE SHADER**: `fract(z / interval)` against `fwidth` for a ~1 px line at any zoom; every 5th an INDEX contour (thicker); brown; intervals by zoom 50 / 20 / 10 m (index 250 / 100 / 50 m); **never finer than 10 m** | the lines are exactly on the shading (same z), crisp at every zoom, free. A 5 m contour on a 30 m grid would draw the smoothing, not the ground. ⛔ rejected: vector contours traced at load (tens of thousands of strokes for the plan cache to redraw on every pan, and they can sit off the shading) |
+| **RB-5** | ⭐ **elevation labels on INDEX contours only**, from a CPU trace (`ContourLabels`, marching squares on `ReliefBicubic`) at load: a few anchors per line, rotated along it, culled per view, shown from `LabelMinZoom` | a shader cannot place text. ⚠ the bicubic exists twice (GLSL and C#) — necessary, two processors. A rail renders the frame and checks the GPU's line passes under each label anchor |
+| **RB-6** | ⭐ **woods, scrub, water, open strips, buildings, walls, ditches, craters stay `TerrainPlan2D`'s live vector plan** — only their COLOURS move to the sample's (🔒 *"yes"*) | they are already drawn for every terrain, with damage. ⛔ rejected: baking them (a second implementation, wrong after a house is destroyed — CLAUDE.md "shared and unified") |
+| **RB-7** | ⭐ **roads at REAL WIDTH from the 3-D road meshes**: Asphalt + Junction triangles drawn flat; a 1 px dark casing from their boundary edges drawn FIRST, fills on top (so the asphalt–junction seams vanish and the intersections join); LaneMarking + Crosswalk from a closer zoom | 🔒 user: *"yes"* — and the intersections the user missed come with the junction fills. The geometry builder is SPLIT OUT of `TrafficLayer3D` and called by both (RoadMeshBuild): one implementation |
+| **RB-8** | ⭐ **`RoadFillMinZoom` = where a 6 m carriageway is ≥ 3 px (0.5 px/m)**; below it the existing symbol (`TrafficRoadGizmo`) draws, above it the symbol's centrelines stop (its signal dots and cars stay) | one road look at a time, and the far view stays the light symbol (§12.4's budget unchanged) |
+| **RB-9** | ⭐ **draw order**: relief (base tint + shading + contours) → road fills → the terrain plan (woods, water, buildings) → contour labels with the plan's labels → everything else as today | buildings and woods sit on the ground; roads under woods (a lane through a forest shows as a gap in the green) — the mockup confirms |
+| **RB-10** | ⭐ **a flat terrain** draws the base tint over its rectangle only: no shading, no contours. **Outside the terrain rectangle**: no relief (the outside ground stays as today) | a flat terrain then looks like the same map family; the beyond-ground hills (CE-4122) are a 3-D horizon device, not map data |
+| **RB-11** | ⭐ **two layer switches**: *Relief* and *Contours* (new trace-layer ids, next free after `TrainingAim = 34`), both on by default. `ShowSatelliteLayer` is left as it is and FILED, not reused | ⛔ reusing a dead setting under a new meaning would silently flip every saved config's value |
+| **RB-12** | ⭐ **hot path**: the frame sets cached uniform locations and draws one quad + the culled labels; **0 B per steady frame**, proved in the rail | CLAUDE.md HOT PATH. All allocation is per grid instance (load / edit) |
+
+## 7. What it costs
+
+| | |
+|---|---|
+| GPU per frame | one full-screen quad. Bicubic with its analytic gradient is 16 texel reads per pixel ≈ 33 M reads at 1920 × 1080: trivial for a GPU, measured in the rail under Xvfb's software renderer |
+| memory | Štěchovice ≈ 80 KB texture + label anchors (a few hundred); the largest allowed grid 2048² × 4 B = 16 MB |
+| at load / on a ground edit | pack + one upload + three label traces: milliseconds for Štěchovice (measured in the rail) |
+| roads | uploaded once per net, as the 3-D map already does; drawn only from `RoadFillMinZoom` |
+
+## 8. Mockup *(R-4143 — before building; R-4146 — the build is checked against it)*
+
+⏳ **To come:** `docs/designs/map/mockups/map2d-relief.svg`, generated by `scripts/gen-map2d-relief-mockup.py` from the Štěchovice input set and drawn
+the way this design draws it. It shows three panels: **far** (the whole terrain; 50 m contours; road symbols), **middle** (20 m contours, labels, real-width
+roads with junctions) and **close** (10 m contours, lane markings, a damaged building). Scope: the map's ground only; the entity layers, cards, toolbar
+and panels are context, *unchanged* (R-4151).
+
+## 9. Open measurements — ⛔ assumed until measured, each settles before building
+
+| # | claim the design rests on | status |
+|---|---|---|
+| 1 | a `#version 330` fragment shader draws in the **2-D** map path, in a window AND under Xvfb, at 0 B per steady frame; which height format uploads | ✅ **measured `2026-12-07`** (throwaway spike, worker task 36): GL 4.5 core / GLSL 4.50 on llvmpipe under Xvfb; the program compiled (not the default); `UncompressedR32` uploads and samples; shade follows height; contours ~1 px via `fwidth`; **0 B over 20 steady frames** with cached uniform locations. ⚠ not yet tried inside `TerrainLayer2D`'s own `BeginTextureMode` (the relief draws to the frame, not that cache — RB-9) |
+| 2 | the road meshes can be drawn flat in the 2-D map's transform; their triangle count for Štěchovice | ⛔ data shape confirmed (`TrafficRoadMesh(Kind, Vector3[] Vertices, int[] Indices)`, terrain-local metres); the count and the 2-D draw call not yet measured |
+| 3 | where `TerrainLayer2D` is registered, so the new layers sit beside it on every host (§5) | ⛔ not measured |
+| 4 | `TrafficRoadGizmo` can tell the zoom, to stop its centrelines above `RoadFillMinZoom` (RB-8) | ⛔ not measured; it is a stateless projector on the gizmo seam |
