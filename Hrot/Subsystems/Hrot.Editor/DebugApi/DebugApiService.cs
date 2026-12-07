@@ -2166,6 +2166,35 @@ namespace Hrot.Editor.DebugApi
             }, null);
         }
 
+        /// <summary>
+        /// ⭐ Port (docs/UX/DESIGN_Entity_Copy_Paste.md §5) — <c>POST /scenario/paste {scenario, anchor, at}</c>: every entity of the saved scenario
+        /// <paramref name="scenario"/> pasted into the open one, moved so its point <paramref name="anchor"/> lands on <paramref name="at"/> and turned by
+        /// the headings' difference — the Paste every copy makes (<see cref="Hrot.Common.Macros.EntityClipboard"/>: references between them kept, fresh
+        /// GUIDs, new task ids, one undo step). Used to port a demo onto another terrain: open a scenario there, paste, save.
+        /// </summary>
+        public (JsonNode? Node, string? Error) PasteScenario(string scenario, WorldPoint anchor, Bearing anchorHeading, WorldPoint at, Bearing heading)
+        {
+            var (creation, noPack) = ResolveEntityCreation();
+            if (creation == null) return (null, noPack);
+            var world = _editorWorld ?? _dispatcher?.World;
+            if (world is null) return (null, "no editable world here");
+            string file;
+            try { file = ScenarioJsonPath(scenario); }
+            catch (ArgumentException ex) { return (null, $"scenario '{scenario}': {ex.Message}"); }
+            if (!System.IO.File.Exists(file)) return (null, $"scenario '{scenario}' not found ({file})");
+            var clip = new Hrot.Common.Macros.EntityClipboard(() => creation.MacroExpansionSystem.Expander, () => creation.MacroExpansionSystem.IdAllocator);
+            if (!clip.CopyScenario(System.IO.File.ReadAllText(file), anchor, anchorHeading)) return (null, $"scenario '{scenario}' holds no entity");
+            int n = clip.Paste(world, at, heading);
+            if (n == 0) return (null, $"scenario '{scenario}' could not be pasted here (no expander, or an entity with no key)");
+            return (new JsonObject
+            {
+                ["pasted"] = n,
+                ["scenario"] = scenario,
+                ["turnDeg"] = Math.Round(new Fdp.Toolkit.Replication.Relocation(anchor, anchorHeading, at, heading).TurnDeg, 3),
+                ["note"] = "created through the edit path (one undo step); advance a frame, then POST /scenario/save",
+            }, null);
+        }
+
         // ── Group M — Focus + Annotations (ADA-BATCH-14) ────────────────────────
 
         /// <summary>

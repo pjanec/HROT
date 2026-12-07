@@ -1652,7 +1652,7 @@ public sealed class Map3DFrameRail
         var buffer = new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer(Hrot.ScenarioEditor.Map.MapInteractionContext.DefaultBufferCapacity);
         // ⭐ CE-1453 — the production map now carries its 2-D GRID (CE-1380/1420: a layer of its own, ON by default through the buffer's Grid bit). The reference is the TERRAIN's old path alone, so the
         //   comparison turns the grid off — every other layer stays on (≈ 10 k grid-line samples were the "only the layer" difference)
-        var noGrid = new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Grid = false } }.ToMask();
+        var noGrid = new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Grid = false, Relief = false, Contours = false, Traffic = false } }.ToMask();   // ⭐ CE-6515 — the relief and the real-width roads (a SUMO net) are drawn UNDER the plan; this rail compares the PLAN with the old path
         buffer.SetActiveLayers(noGrid);
         var layers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(canvas, buffer, new FdpEventBus(), () => world);
         var terrain = layers.Terrain2D!;
@@ -1750,14 +1750,15 @@ public sealed class Map3DFrameRail
             //   📐 the gizmo renderer draws every FilledTriangle in BOTH windings and the 2-D camera turns culling off (CE-1040 N4), so the
             //   old path blended each translucent fill TWICE; the mesh blends it once, as its colour says (measured: the sand house, the
             //   slabs and the walls differ, the opaque-enough tower and orange houses agree). Recorded in Terrain World §10.
-            Assert.True(inked > 8_000 && onlyOld + onlyNew <= inked / 50,
+            // ⭐ CE-6515 S-5 — the cached layer is antialiased (2 × 2 supersampled), the old path is not: a fringe of edge pixels (≈ 3 % here) is `only the layer`. Coverage still must agree: 5 %, was 2 %.
+            Assert.True(inked > 8_000 && onlyOld + onlyNew <= inked / 20,
                 $"the retained layer must cover what the gizmo path covered: {same} of {inked} inked samples agree "
                 + $"(only the old path {onlyOld}, only the layer {onlyNew}, colour differs {colour})");
         }
         finally { Raylib.UnloadImage(a); Raylib.UnloadImage(b); }
 
         // ② "Terrain (2-D)" unticked: the city goes, the gizmo stays
-        buffer.SetActiveLayers(new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Terrain2D = false, Grid = false } }.ToMask());
+        buffer.SetActiveLayers(new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Terrain2D = false, Grid = false, Relief = false, Contours = false, Traffic = false } }.ToMask());
         frame.StepN(2, canvas.Draw);
         string off = Path.Combine(shots, "terrain2d-2-off.png");
         frame.Screenshot(off);
