@@ -35,8 +35,8 @@ public sealed class TerrainLayer2D : ISceneLayer, IDisposable   // ⭐ CE-1380 �
     /// </summary>
     public const float InteriorMinZoom = 6f;
 
-    /// <summary>The tan of a template house seen from far (the mockup's roof) and its edge.</summary>
-    public static readonly Rgba32 HouseTopFill = new(228, 196, 144, 255), HouseTopEdge = new(150, 112, 78, 255);
+    /// <summary>The fill of a template house seen from far and its edge — the relief mockup's building red (CE-6515 S-4; it was a tan).</summary>
+    public static readonly Rgba32 HouseTopFill = new(150, 40, 40, 255), HouseTopEdge = new(112, 28, 28, 255);   // ⭐ CE-6515 S-4 — the mockup's building red (was tan 228·196·144 / 150·112·78); opaque, it covers the floor plan under it
 
     /// <summary>An outline shorter than this on screen (pixels) is not drawn — a wall piece's end seen from far away.</summary>
     public const float MinStrokePixels = 0.75f;

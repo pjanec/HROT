@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: BUILDING — mockup approved 2026-12-07 (🔒 user: "Mockup looks great"); S-1 BUILT 2026-12-07 (relief + contours + the two switches, §10a as-built); S-2 BUILT 2026-12-07 (real-width roads, §10b); S-3 BUILT 2026-12-07 (contour labels, §10c); S-4 restyle open (§10)
+build-state: BUILT — all four slices built 2026-12-07 (S-1 relief + contours + switches §10a · S-2 real-width roads §10b · S-3 contour labels §10c · S-4 the plan's restyle + the whole-feature check §10d). ⏳ open: a destroyed house's rubble colour reads weakly on the sand (§8, a damage-look question); the GPU numbers (all frame costs here are Xvfb/llvmpipe)
 updated: 2026-12-07
 current-answer: §3 the classes, §4 the sequences, §5 the module diagram, §6 the decisions (RB-1…RB-12), §8 the mockup, §9 the open measurements
 stale-below: none
@@ -197,7 +197,7 @@ damage-look question, not part of this design.
 | **S-1** ✅ BUILT `2026-12-07` — see §10a | `ReliefSource` (R32 pack, flat, decimation), `ReliefLayer2D` (shader quad, base tint, shading, contours by zoom tier), the *Relief* / *Contours* bits + rows, registered in `MapInteractionPack` before `TerrainLayer2D` | frame rails vs mockup §8 panels 1–3 (relief + contours only), 0 B steady frame, a ground edit refreshes, a flat terrain draws the tint only |
 | **S-2** ✅ BUILT `2026-12-07` — see §10b | `RoadMeshBuild` split out of `TrafficLayer3D` (3-D unchanged), `RoadFill2D` (casing edges, fills, markings by zoom), `TrafficRoadGizmo` stops centrelines from `RoadFillMinZoom` | frame rails vs mockup panels 2–3 roads; one draw per kind; 3-D road rails unchanged |
 | **S-3** ✅ BUILT `2026-12-07` — see §10c | `ReliefBicubic` (C# twin), `ContourLabels`, labels drawn culled | rail: the GPU line under every label anchor; labels vs mockup |
-| **S-4** | `TerrainPlan2D` colours → §8 / RB-6 | frame rails vs mockup; existing plan rails updated to the new colours, nothing else |
+| **S-4** ✅ BUILT `2026-12-07` — see §10d | `TerrainPlan2D` colours → §8 / RB-6 | frame rails vs mockup; existing plan rails updated to the new colours, nothing else |
 
 ## 10a. S-1 as built *(`2026-12-07`)*
 
@@ -247,4 +247,26 @@ damage-look question, not part of this design.
 | (not in the design) | `DrawLabels` property for rails; `ReliefStyle.TierOf` / `IntervalOfTier` (the tier cut-offs once) |
 
 **Fidelity (R-4146):** Štěchovice middle and close windows with relief + roads + labels beside the mockup panels (`compare-middle.png`, `compare-close.png`): same index lines, the digits ON the lines, rotated along them, a sand halo; 3 labels in the 1.5 × 1 km window (the mockup's panel shows 2), 1 in the close window (as the mockup). Differences: no plan yet (S-4); the real font at 11 px is a raster font, the mockup's a vector one (digits are coarser, esp. rotated).
+
+## 10d. S-4 as built, and the whole feature checked *(`2026-12-07`)*
+
+| as designed (RB-6) | as built (⚠ = a deviation) |
+|---|---|
+| woods, scrub, water, buildings take the mockup's colours — colours ONLY | ✅ `TerrainPlan2D`: `ForestFill` 60·130·60 α110 · `WaterFill` 70·120·210 α230 · `ScrubFill` 120·160·80 α80 · new `BuildingFill` 150·40·40 α230 (+ `BuildingEdge` 112·28·28, the building outline: the near-black one read as black specks on small houses). Geometry, order, labels, damage handling untouched; `RubbleFill` stays (the open point of §8) |
+| (found while reading the readers) | ⚠ **`TerrainLayer2D.HouseTopFill` / `HouseTopEdge`** — a template house seen from far is drawn as ONE footprint, and most imported buildings are template houses: they were tan (228·196·144) and would have stayed tan beside the red buildings. Now 150·40·40 / 112·28·28 (opaque: it covers the floor plan under it) |
+| every reader of the constants | `ForestFill` / `WaterFill` are read by **`OsmWizardStyle`** (the OSM wizard's map preview, with its own alpha): SHARED — the wizard's preview is this map's look by construction, so it follows. `HeightColor` (the wizard's by-storeys ramp) is read only by the wizard and by non-building prisms: **left as it is** — the plan's buildings moved to `BuildingFill`, the wizard keeps its ramp. `PresentationGizmoTests` reads the constants, not literals. `LaneFill` (a synthetic block's open strip, grey 112·112·120) does not clash with the road cream (236·226·196): left |
+| plan rails that assert old colours | ✅ one: `TerrainBlockFrameRail` counted the old TAN house tops (228·196·144) — it now counts the new red (150·40·40): the colour is what that rail asserts; its geometry asserts are unchanged. ✅ `Map3DFrameRail.CE1227_V` needed Relief / Contours / Traffic off in its layer masks (S-1, S-2: it compares the PLAN with the old path) |
+| shading | ⚠ the five taps sit **max(0.4 post, 2 screen px)** from the pixel (was 0.4 post): a terrain IMPORTED from a 30 m DEM is a 1 m grid whose taps would smooth nothing, and the 30 m facets of its resampling showed as blocks |
+
+**The whole feature, checked (R-4146).** `ReliefWholeFeatureFrameRail` imports Štěchovice with the real `TerrainImporter` (≈ 18 s), loads it with `TerrainResidency` + `SumoNetTerrainLoader` and draws it through the shared pack (`MapInteractionPack.AttachMapLayers`, so the layers are the ones every host gets) at the mockup's three windows; side by side with `map2d-relief.svg`: `compare-far.png`, `compare-middle.png`, `compare-close.png`. Matching: the ground, the index lines and their labels, the roads (real width, casing, joined junctions), woods / scrub / water / buildings in the mockup's colours. **Remaining differences:**
+
+- the editor's *"Empty scenario → right-click the map → Add Entity"* hint (`EmptyScenarioHintLayer`) — a scenario with entities does not show it;
+- the plan's own LABELS are drawn at ≥ 1.5 px/m (a building's height *"2.1m"*, a ramp's *"ramp 312.5-313.2m"*): the mockup's close panel omits them (scope: "labels unchanged"); they cover little at 0.6 m/px, and clutter the close window — a question for the plan's `LabelMinZoom`, not for this feature;
+- lone-tree trunks (331 000 prisms in the imported terrain, mostly trees and walls) draw as small dark dots at the middle window; the mockup has no trees;
+- a soft dark halo round each house at the close window: the imported 1 m height grid carries the buildings' footprints (the DEM's own), so the relief shades them;
+- the labels' raster font (the mockup's vector one), the dashes on the roads (the net has no paint).
+
+**"Any terrain" (R-1061):** `AnyTerrain_DrawsItsRelief_FlatOrWithHeights` — `demo-city` (flat: the sand tint over the rectangle, its road net filled), `city-battle` (a 1 501 × 1 501 grid at 1 m, 2–40 m), `basic-desert` (61 × 61 at 10 m, −3…10 m): `any-demo-city.png`, `any-city-battle.png`, `any-basic-desert.png`.
+
+**Frame cost with everything on (Xvfb/llvmpipe, a CPU rasteriser — upper bounds):** still 4.1 / 3.4 / 4.1 ms at the far / middle / close windows (705 × 745, 625 × 417, 667 × 500); panning 286 / 170 / 71 ms — ≈ 30–50 ms of it the relief + roads (§10a, §10b), the rest the PLAN's own cache re-render (18 442 / 9 592 / 1 735 strokes in view; the plan's cost, unchanged by this feature).
 

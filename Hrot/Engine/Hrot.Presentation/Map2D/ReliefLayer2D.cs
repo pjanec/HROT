@@ -49,6 +49,8 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
     private Vector2 _rectMin, _rectMax;
     private float _interval;
     private bool _lines;
+    private int _locTap;
+    private float _zoomNow = 1f;
     private int _locHeights, _locOrigin, _locCell, _locSize, _locInterval, _locContours, _locFlat;
 
     /// <param name="world">The world whose <see cref="TerrainWorld"/> singleton's ground is drawn.</param>
@@ -104,6 +106,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
 
         var camera = _camera();
         float zoom = camera?.Zoom ?? ReliefStyle.MidBelowZoom;
+        _zoomNow = MathF.Max(zoom, 1e-3f);
         _lines = _contours() && !_source.IsFlat;
         _interval = ReliefStyle.IntervalFor(zoom);
         LastInterval = _lines ? _interval : 0f;
@@ -188,6 +191,9 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         Raylib.SetShaderValue(_shader, _locContours, &on, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(_shader, _locInterval, &interval, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(_shader, _locCell, &cell, ShaderUniformDataType.Float);
+        // ⭐ S-4 — the shading's five taps sit this far from the pixel (m): 0.4 of a post, but never under 2 screen pixels — an imported terrain's grid is 1–2 m, whose taps would smooth nothing
+        float tap = MathF.Max(0.4f * cell, 2f / _zoomNow);
+        Raylib.SetShaderValue(_shader, _locTap, &tap, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(_shader, _locOrigin, &origin, ShaderUniformDataType.Vec2);
         Raylib.SetShaderValue(_shader, _locSize, &size, ShaderUniformDataType.Vec2);
         if (!_source.IsFlat) Raylib.SetShaderValueTexture(_shader, _locHeights, _texture);
@@ -220,7 +226,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         _locHeights = Raylib.GetShaderLocation(_shader, "heights"); _locOrigin = Raylib.GetShaderLocation(_shader, "gridOrigin");
         _locCell = Raylib.GetShaderLocation(_shader, "cell"); _locSize = Raylib.GetShaderLocation(_shader, "gridSize");
         _locInterval = Raylib.GetShaderLocation(_shader, "interval"); _locContours = Raylib.GetShaderLocation(_shader, "contours");
-        _locFlat = Raylib.GetShaderLocation(_shader, "flatGround");
+        _locFlat = Raylib.GetShaderLocation(_shader, "flatGround"); _locTap = Raylib.GetShaderLocation(_shader, "tapRadius");
         return true;
     }
 
@@ -270,6 +276,7 @@ uniform vec2 gridSize;
 uniform float interval;
 uniform float contours;
 uniform float flatGround;
+uniform float tapRadius;
 const vec3 sand = vec3(235.0, 228.0, 205.0) / 255.0;
 const vec3 brown = vec3(120.0, 90.0, 55.0) / 255.0;
 
@@ -307,7 +314,7 @@ void main()
         vec3 s = surface(world);
         z = s.x;
         // the lit side is the mean over the centre and four taps 0.4 of a post away: a 30 m DEM's cell-scale speckle is smoothed to what the mockup shows (map2d-relief.svg)
-        float o = 0.4 * cell;
+        float o = tapRadius;
         float lit = 0.2 * (litOf(s.yz) + litOf(surface(world + vec2(o, o)).yz) + litOf(surface(world + vec2(-o, o)).yz)
                          + litOf(surface(world + vec2(o, -o)).yz) + litOf(surface(world + vec2(-o, -o)).yz));
         shade = clamp(0.74 + 1.25 * lit, 0.34, 1.0);
