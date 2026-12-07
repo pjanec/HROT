@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: DESIGN — direction approved 2026-12-07 (R-1061); mockup drawn (§8), waiting for its approval; then buildable
+build-state: BUILDING — mockup approved 2026-12-07 (🔒 user: "Mockup looks great"); slices S-1 relief+contours+switches, S-2 roads, S-3 labels, S-4 restyle (§10)
 updated: 2026-12-07
 current-answer: §3 the classes, §4 the sequences, §5 the module diagram, §6 the decisions (RB-1…RB-12), §8 the mockup, §9 the open measurements
 stale-below: none
@@ -189,3 +189,12 @@ damage-look question, not part of this design.
 | 2 | the road meshes can be drawn flat in the 2-D map's transform; their triangle count for Štěchovice | ✅ data shape: `TrafficRoadMesh(Kind, Vector3[] Vertices, int[] Indices)`, terrain-local metres. 📐 **count, estimated from `roads.net.xml` (`2026-12-07`)**: 10 676 vehicle lanes, 64 677 lane segments ⇒ ~129 000 asphalt triangles + 993 junctions ⇒ ~11 000 fill triangles ≈ **140 000** before markings. ⇒ RB-7 draws each kind as ONE uploaded GPU mesh in one call (as `TrafficLayer3D` does). ⛔ Never through the gizmo buffer (16 384 primitives a frame) or a per-triangle draw. ⏳ The 2-D draw call itself (the mesh under the map camera's transform) is the build's first rail |
 | 3 | where `TerrainLayer2D` is registered, so the new layers sit beside it on every host (§5) | ✅ **measured**: the shared `MapInteractionPack` (`MapInteractionPack.cs:558`) adds it FIRST, under every gizmo, for every map host; its checkbox is the map buffer's `DebugTraceLayers.Terrain2D` bit (the layer panel, `LayerControlGizmo`). ⇒ `ReliefLayer2D` is added there BEFORE it, `RoadFill2D` after it (RB-9), each gated by its own buffer bit |
 | 4 | `TrafficRoadGizmo` can tell the zoom, to stop its centrelines above `RoadFillMinZoom` (RB-8) | ✅ **measured**: it already reads the map's scale (`mapView.MetresPerPixel`, `TrafficRoadGizmo.cs:36`) and switches lanes ↔ edge centrelines at `LanesMaxMetresPerPixel = 0.5`. ⇒ one more condition: no centrelines at ≤ 2 m/px when `RoadFill2D`'s bit is on |
+
+## 10. Slices *(`2026-12-07`, build order)*
+
+| slice | builds | done when |
+|---|---|---|
+| **S-1** | `ReliefSource` (R32 pack, flat, decimation), `ReliefLayer2D` (shader quad, base tint, shading, contours by zoom tier), the *Relief* / *Contours* bits + rows, registered in `MapInteractionPack` before `TerrainLayer2D` | frame rails vs mockup §8 panels 1–3 (relief + contours only), 0 B steady frame, a ground edit refreshes, a flat terrain draws the tint only |
+| **S-2** | `RoadMeshBuild` split out of `TrafficLayer3D` (3-D unchanged), `RoadFill2D` (casing edges, fills, markings by zoom), `TrafficRoadGizmo` stops centrelines from `RoadFillMinZoom` | frame rails vs mockup panels 2–3 roads; one draw per kind; 3-D road rails unchanged |
+| **S-3** | `ReliefBicubic` (C# twin), `ContourLabels`, labels drawn culled | rail: the GPU line under every label anchor; labels vs mockup |
+| **S-4** | `TerrainPlan2D` colours → §8 / RB-6 | frame rails vs mockup; existing plan rails updated to the new colours, nothing else |
