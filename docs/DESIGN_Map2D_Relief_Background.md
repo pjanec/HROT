@@ -118,7 +118,7 @@ when the grid instance changes, which is also how a ground-shaping edit (`Terrai
 
 ```mermaid
 graph TD
-  PACK[Hrot.Presentation map layer list<br/>where TerrainLayer2D is registered] -->|registers, order 1| R[ReliefLayer2D]
+  PACK[MapInteractionPack :558<br/>every map host] -->|registers, order 1| R[ReliefLayer2D]
   PACK -->|order 2| RF[RoadFill2D]
   PACK -->|order 3 — exists| T[TerrainLayer2D]
   PACK -->|exists| G[TrafficRoadGizmo<br/>global gizmo seam]
@@ -133,7 +133,7 @@ graph TD
 
 *What the picture shows that prose hid: the new layers must be registered exactly where `TerrainLayer2D` is, so every host that draws the 2-D terrain
 also draws its relief. That's the editor, the player, the station and a film pass. A layer registered elsewhere would be missing on some host. The
-dashed edges are deliberate: the 3-D map draws its own ground and roads.* ⚠ The registration site is named in §9, row 3, to be measured before building.
+dashed edges are deliberate: the 3-D map draws its own ground and roads.* (Registration site measured: §9 row 3.)
 
 ## 6. Decisions
 
@@ -145,7 +145,7 @@ dashed edges are deliberate: the 3-D map draws its own ground and roads.* ⚠ Th
 | **RB-4** | ⭐ **contours IN THE SHADER**: `fract(z / interval)` against `fwidth` for a ~1 px line at any zoom; every 5th an INDEX contour (thicker); brown; intervals by zoom 50 / 20 / 10 m (index 250 / 100 / 50 m); **never finer than 10 m** | the lines are exactly on the shading (same z), crisp at every zoom, free. A 5 m contour on a 30 m grid would draw the smoothing, not the ground. ⛔ rejected: vector contours traced at load (tens of thousands of strokes for the plan cache to redraw on every pan, and they can sit off the shading) |
 | **RB-5** | ⭐ **elevation labels on INDEX contours only**, from a CPU trace (`ContourLabels`, marching squares on `ReliefBicubic`) at load: a few anchors per line, rotated along it, culled per view, shown from `LabelMinZoom` | a shader cannot place text. ⚠ the bicubic exists twice (GLSL and C#) — necessary, two processors. A rail renders the frame and checks the GPU's line passes under each label anchor |
 | **RB-6** | ⭐ **woods, scrub, water, open strips, buildings, walls, ditches, craters stay `TerrainPlan2D`'s live vector plan** — only their COLOURS move to the sample's (🔒 *"yes"*) | they are already drawn for every terrain, with damage. ⛔ rejected: baking them (a second implementation, wrong after a house is destroyed — CLAUDE.md "shared and unified") |
-| **RB-7** | ⭐ **roads at REAL WIDTH from the 3-D road meshes**: Asphalt + Junction triangles drawn flat; a 1 px dark casing from their boundary edges drawn FIRST, fills on top (so the asphalt–junction seams vanish and the intersections join); LaneMarking + Crosswalk from a closer zoom | 🔒 user: *"yes"* — and the intersections the user missed come with the junction fills. The geometry builder is SPLIT OUT of `TrafficLayer3D` and called by both (RoadMeshBuild): one implementation |
+| **RB-7** | ⭐ **roads at REAL WIDTH from the 3-D road meshes**: Asphalt + Junction triangles drawn flat, **each kind ONE uploaded GPU mesh, one draw call** (~140 000 triangles at Štěchovice, §9 row 2); a 1 px dark casing from their boundary edges drawn FIRST, fills on top (so the asphalt–junction seams vanish and the intersections join); LaneMarking + Crosswalk from a closer zoom | 🔒 user: *"yes"* — and the intersections the user missed come with the junction fills. The geometry builder is SPLIT OUT of `TrafficLayer3D` and called by both (RoadMeshBuild): one implementation |
 | **RB-8** | ⭐ **`RoadFillMinZoom` = where a 6 m carriageway is ≥ 3 px (0.5 px/m)**; below it the existing symbol (`TrafficRoadGizmo`) draws, above it the symbol's centrelines stop (its signal dots and cars stay) | one road look at a time, and the far view stays the light symbol (§12.4's budget unchanged) |
 | **RB-9** | ⭐ **draw order**: relief (base tint + shading + contours) → road fills → the terrain plan (woods, water, buildings) → contour labels with the plan's labels → everything else as today | buildings and woods sit on the ground; roads under woods (a lane through a forest shows as a gap in the green) — the mockup confirms |
 | **RB-10** | ⭐ **a flat terrain** draws the base tint over its rectangle only: no shading, no contours. **Outside the terrain rectangle**: no relief (the outside ground stays as today) | a flat terrain then looks like the same map family; the beyond-ground hills (CE-4122) are a 3-D horizon device, not map data |
@@ -173,6 +173,6 @@ and panels are context, *unchanged* (R-4151).
 | # | claim the design rests on | status |
 |---|---|---|
 | 1 | a `#version 330` fragment shader draws in the **2-D** map path, in a window AND under Xvfb, at 0 B per steady frame; which height format uploads | ✅ **measured `2026-12-07`** (throwaway spike, worker task 36): GL 4.5 core / GLSL 4.50 on llvmpipe under Xvfb; the program compiled (not the default); `UncompressedR32` uploads and samples; shade follows height; contours ~1 px via `fwidth`; **0 B over 20 steady frames** with cached uniform locations. ⚠ not yet tried inside `TerrainLayer2D`'s own `BeginTextureMode` (the relief draws to the frame, not that cache — RB-9) |
-| 2 | the road meshes can be drawn flat in the 2-D map's transform; their triangle count for Štěchovice | ⛔ data shape confirmed (`TrafficRoadMesh(Kind, Vector3[] Vertices, int[] Indices)`, terrain-local metres); the count and the 2-D draw call not yet measured |
-| 3 | where `TerrainLayer2D` is registered, so the new layers sit beside it on every host (§5) | ⛔ not measured |
-| 4 | `TrafficRoadGizmo` can tell the zoom, to stop its centrelines above `RoadFillMinZoom` (RB-8) | ⛔ not measured; it is a stateless projector on the gizmo seam |
+| 2 | the road meshes can be drawn flat in the 2-D map's transform; their triangle count for Štěchovice | ✅ data shape: `TrafficRoadMesh(Kind, Vector3[] Vertices, int[] Indices)`, terrain-local metres. 📐 **count, estimated from `roads.net.xml` (`2026-12-07`)**: 10 676 vehicle lanes, 64 677 lane segments ⇒ ~129 000 asphalt triangles + 993 junctions ⇒ ~11 000 fill triangles ≈ **140 000** before markings. ⇒ RB-7 draws each kind as ONE uploaded GPU mesh in one call (as `TrafficLayer3D` does). ⛔ Never through the gizmo buffer (16 384 primitives a frame) or a per-triangle draw. ⏳ The 2-D draw call itself (the mesh under the map camera's transform) is the build's first rail |
+| 3 | where `TerrainLayer2D` is registered, so the new layers sit beside it on every host (§5) | ✅ **measured**: the shared `MapInteractionPack` (`MapInteractionPack.cs:558`) adds it FIRST, under every gizmo, for every map host; its checkbox is the map buffer's `DebugTraceLayers.Terrain2D` bit (the layer panel, `LayerControlGizmo`). ⇒ `ReliefLayer2D` is added there BEFORE it, `RoadFill2D` after it (RB-9), each gated by its own buffer bit |
+| 4 | `TrafficRoadGizmo` can tell the zoom, to stop its centrelines above `RoadFillMinZoom` (RB-8) | ✅ **measured**: it already reads the map's scale (`mapView.MetresPerPixel`, `TrafficRoadGizmo.cs:36`) and switches lanes ↔ edge centrelines at `LanesMaxMetresPerPixel = 0.5`. ⇒ one more condition: no centrelines at ≤ 2 m/px when `RoadFill2D`'s bit is on |
