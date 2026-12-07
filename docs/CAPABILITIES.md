@@ -656,6 +656,9 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
 - **Linked devices:** a rangefinder SENDs its target to the device it is linked to, which shows an arrow toward it. ▶ ✅ `dv-linked-target` ·
   `dv-ltd-linked` (into the designator)
 - **Stacked devices:** a device mounted on another turns with it — one look drives both. ▶ ✅ `dv-stacked-devices`
+- **A laser-guided bomb on the trainee's designation** *(SD-S6b)*: an A-10's GBU-12 homes on the spot he lases when its code matches the bomb's;
+  on a wrong code, or with no lase, it falls ballistically on the strike point. ▶ ✅ `dv-ltd-guided-bomb` · ✅ `dv-ltd-wrong-code` · ✅ `dv-ltd-no-lase`
+  (re-run `2026-12-07`)
 
 **The trainee station screens** *(trainee design §19 / §19a, ui — CE-4754 / CE-4755)*
 - **Self-training through the real screens:** log in with military id + PIN (T1, a wrong PIN refused with the service's reason), the skill areas
@@ -709,7 +712,7 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   link / stack / pair from a Device form (backend building on `coordinator`; the ui half handed to the ui lane).
 - 🚧 **Devices drawn as themselves** *(SD-S5d, ui)* — in his hands, at a vehicle station, stacked, lying on the ground.
 - 📐 designed: the launcher sight unit and steering a missile in flight by crosshair or by hand, with the view from the missile *(SD-S4, SD-S4b)*;
-  a 9K11 box *(SD-S4c — the remote weapon station's console is ✅ built: `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`)*; the laser-guided bomb homing on the designator's code *(SD-S6b)*; the
+  a 9K11 box *(SD-S4c — the remote weapon station's console is ✅ built: `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`)*; the
   cluster tier *(SD-C)*.
 
 ## 12b. Training management and self-training *(added `2026-12-03` — [DESIGN_Trainee_Training_And_Assessment](designs/training/DESIGN_Trainee_Training_And_Assessment.md), [DESIGN_Training_Data_And_Rules](designs/training/DESIGN_Training_Data_And_Rules.md), [DESIGN_Training_Stations_And_Equipment](designs/training/DESIGN_Training_Stations_And_Equipment.md); the plan: [PLAN_Training_Build](designs/training/PLAN_Training_Build.md))*
