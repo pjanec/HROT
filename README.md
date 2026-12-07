@@ -81,7 +81,7 @@ HROT publishes everything a renderer needs to show the battle convincingly, and 
 | | |
 |---|---|
 | ✅ **House clearing** | a squad clears a house room by room from its front door, the fire teams taking turns, the civilians inside spared |
-| 🚧 **Room entry** | the team stacks beside the door out of the window's view, breaches it and enters one man at a time to his point of domination (being hardened: the entry team is still lost in some runs) |
+| 🚧 **Room entry** | the team stacks beside the door out of the window's view, breaches it and enters one man at a time to his point of domination (being hardened) |
 | ✅ **Doors** | doors open, close, lock and are breached; a mover routes round a locked door and opens a closed one on his way; a locksmith unlocks one |
 | ✅ **Fighting from a building** | window duels storey by storey; defenders take window and roof posts and open fire as the enemy enters their sector (🚧 being hardened) |
 | ✅ **Windows** | a glass pane cracks and then breaks under fire; a man firing out through a closed window shatters it; blast and fragments break panes |
