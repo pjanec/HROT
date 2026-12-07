@@ -22,7 +22,7 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
     /// <c>DrawLineEx</c> quads (logical-pixel widths, rasterised at twice the texels), the casing a shader quad, the labels text; the relief's contour lines are measured in TEXELS by the shader and
     /// told the factor (<c>ReliefLayer2D</c>'s <c>ss</c> uniform). A rail measures a 1-px outline's darkness, cached against direct.
     /// </summary>
-    public const int Supersample = 2;
+    public static readonly int Supersample = Math.Clamp(int.TryParse(Environment.GetEnvironmentVariable("HROT_MAP_SUPERSAMPLE"), out int ss) ? ss : 2, 1, 4);   // ⏳ CE-6515 — the factor is being chosen against the mockup (map2d-sandbox)
 
     private const int GlSrcAlpha = 0x0302, GlOneMinusSrcAlpha = 0x0303, GlOne = 1, GlFuncAdd = 0x8006;
 
@@ -54,7 +54,7 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
         if (!_has)
         {
             _texture = Raylib.LoadRenderTexture(w, h);
-            Raylib.SetTextureFilter(_texture.Texture, TextureFilter.Bilinear);
+            Raylib.SetTextureFilter(_texture.Texture, Supersample > 2 ? TextureFilter.Trilinear : TextureFilter.Bilinear);
             _w = w; _h = h; _window = window; _has = true; remade = true;
         }
         if (remade || !_key.Equals(key)) { Render(ctx, camera, content); _key = key; Renders++; }
@@ -81,6 +81,8 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
         content(ctx, camera);
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
+        // ⭐ above 2× a bilinear tap cannot average the texels under a screen pixel: build the mip chain once per re-render, so the blit samples level log2(Supersample) — an exact box average
+        if (Supersample > 2) Raylib.GenTextureMipmaps(ref _texture.Texture);
         Rlgl.SetMatrixProjection(projection);
         SetModelview(view);
         Rlgl.DisableBackfaceCulling();

@@ -39,7 +39,6 @@ static class Program
         world.RegisterManagedComponent<TrafficNetCache>();
         residency.Commit(world, residency.Prepare(name));
         var terrain = world.GetSingletonManaged<TerrainWorld>()!;
-        world.CreateEntity();   // one placeholder entity: the editor's "Empty scenario" hint draws only over an empty world
         Console.WriteLine($"loaded {name} in {sw.ElapsedMilliseconds} ms; buildings {terrain.Buildings.Count}, net {TrafficNetCache.Of(world) != null}");
 
         // windows: the mockup's three (Štěchovice scenario coordinates, shifted to the imported frame) unless given
@@ -80,6 +79,7 @@ static class Program
         var buffer = new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer(Hrot.ScenarioEditor.Map.MapInteractionContext.DefaultBufferCapacity);
         buffer.SetActiveLayers(new Hrot.Common.Diagnostics.Gizmos.LayerControlDto { Map = { Grid = false } }.ToMask());
         var layers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(canvas, buffer, new FdpEventBus(), () => world);
+        foreach (var l in canvas.Layers.Where(l => l.GetType().Name == "EmptyScenarioHintLayer").ToList()) canvas.RemoveLayer(l);   // the editor's prompt, not the map
         var relief = layers.Relief!; var roads = layers.RoadFill!;
         bool hasNet = TrafficNetCache.Of(world) != null;
         for (int i = 0; i < 1500 && (i < 4 || relief.LabelsVersion == 0 || (hasNet && roads.Uploads == 0)); i++) { frame.StepN(1, () => { buffer.Clear(); canvas.Draw(); }); Thread.Sleep(5); }
