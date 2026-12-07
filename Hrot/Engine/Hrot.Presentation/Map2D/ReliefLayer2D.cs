@@ -35,6 +35,11 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
     private bool _hasShader, _shaderFailed;
     private Texture2D _texture;
     private bool _hasTexture;
+    private readonly FrameCache<CacheKey> _cache = new();
+    private readonly Action<RenderContext, MapCamera> _drawQuad;
+    private Vector2 _rectMin, _rectMax;
+    private float _interval;
+    private bool _lines;
     private int _locHeights, _locOrigin, _locCell, _locSize, _locInterval, _locContours, _locFlat;
 
     /// <param name="world">The world whose <see cref="TerrainWorld"/> singleton's ground is drawn.</param>
@@ -47,6 +52,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         _relief = relief ?? throw new ArgumentNullException(nameof(relief));
         _contours = contours ?? throw new ArgumentNullException(nameof(contours));
         _camera = camera ?? (() => null);
+        _drawQuad = (c, cam) => DrawQuad();
     }
 
     public string Name => "Relief (2-D)";
@@ -62,7 +68,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
     public int Uploads { get; private set; }
     /// <summary>The contour interval (m) of the last frame drawn; 0 before one, or when the contours were off.</summary>
     public float LastInterval { get; private set; }
-    /// <summary>The frames in which the quad was drawn.</summary>
+    /// <summary>How many times the quad was drawn (into the cache, or straight to the frame).</summary>
     public int Draws { get; private set; }
     /// <summary>The source last built (a rail's read).</summary>
     public ReliefSource Source => _source;
@@ -86,12 +92,32 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
 
         var camera = _camera();
         float zoom = camera?.Zoom ?? ReliefStyle.MidBelowZoom;
-        bool lines = _contours() && !_source.IsFlat;
-        float interval = ReliefStyle.IntervalFor(zoom);
-        LastInterval = lines ? interval : 0f;
+        _lines = _contours() && !_source.IsFlat;
+        _interval = ReliefStyle.IntervalFor(zoom);
+        LastInterval = _lines ? _interval : 0f;
+        _rectMin = min; _rectMax = max;
 
+        // ⭐ CE-6515 follow-up A (the CE-4559 cache, shared): the relief is rendered into a screen-size texture only when what it depends on changed — the camera, the target, the
+        //   terrain and its grid instance, the two switches (the interval follows the zoom) — else one quad. A film's pass draws into its own target, directly.
+        if (UseCache && !ctx.Film && camera != null
+            && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, terrain, terrain.Height, _lines, _source.IsFlat, _glWindow), _drawQuad))
+            return;
+        DrawQuad();
+    }
+
+    private readonly record struct CacheKey(Vector2 Offset, Vector2 Target, float Zoom, Vector2 TargetSize, TerrainWorld Terrain, TerrainHeightGrid? Grid, bool Lines, bool Flat, nint Window);
+
+    /// <summary>Draw through the cache (the rail turns it off to compare the two pictures).</summary>
+    public bool UseCache { get; set; } = true;
+
+    /// <summary>How many times the relief was rendered into its cache (a still view: once).</summary>
+    public int CacheRenders => _cache.Renders;
+
+    /// <summary>The quad itself — the shader over the terrain's rectangle, with the frame's uniforms (0 B).</summary>
+    private unsafe void DrawQuad()
+    {
         Raylib.BeginShaderMode(_shader);
-        float flat = _source.IsFlat ? 1f : 0f, on = lines ? 1f : 0f, cell = _source.CellSize;
+        float flat = _source.IsFlat ? 1f : 0f, on = _lines ? 1f : 0f, cell = _source.CellSize, interval = _interval;
         Vector2 origin = _source.Origin, size = new(_source.Cols, _source.Rows);
         Raylib.SetShaderValue(_shader, _locFlat, &flat, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(_shader, _locContours, &on, ShaderUniformDataType.Float);
@@ -103,7 +129,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         Rlgl.DisableBackfaceCulling();
         Rlgl.Begin(DrawMode.Quads);
         Rlgl.Color4ub(255, 255, 255, 255);
-        Quad(min.X, min.Y); Quad(max.X, min.Y); Quad(max.X, max.Y); Quad(min.X, max.Y);
+        Quad(_rectMin.X, _rectMin.Y); Quad(_rectMax.X, _rectMin.Y); Quad(_rectMax.X, _rectMax.Y); Quad(_rectMin.X, _rectMax.Y);
         Rlgl.End();
         Raylib.EndShaderMode();
         Draws++;
@@ -148,6 +174,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
 
     public unsafe void Dispose()
     {
+        _cache.Dispose();
         if (Raylib.IsWindowReady() && (nint)Raylib.GetWindowHandle() == _glWindow)
         {
             if (_hasTexture) Raylib.UnloadTexture(_texture);

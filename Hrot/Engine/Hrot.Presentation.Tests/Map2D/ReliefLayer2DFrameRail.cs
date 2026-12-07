@@ -221,7 +221,7 @@ public sealed class ReliefLayer2DFrameRail
             cam.EndMode();
             if (n++ >= 10) bytes += used;   // the first frames build and upload
         });
-        Assert.True(layer.Draws >= 30);
+        Assert.Equal(1, layer.CacheRenders);   // a still view rendered the relief once; the 30 steady draws were a blit
         Assert.Equal(0L, bytes);   // ⭐ HOT PATH — 0 B over 30 steady draws (RB-12)
     }
 
@@ -263,6 +263,74 @@ public sealed class ReliefLayer2DFrameRail
             string line = $"{name} {w}x{h} (xvfb/llvmpipe): relief frame {withMs:0.00} ms, empty frame {emptyMs:0.00} ms, relief draw ≈ {withMs - emptyMs:0.00} ms";
             Console.WriteLine(line); File.AppendAllText(Path.Combine(Shots(), "frame-time.txt"), line + "\n");
         }
+    }
+
+    /// <summary>⭐ Follow-up A (CE-4559, shared <see cref="FrameCache{TKey}"/>): a still view renders the relief ONCE over many frames; a pan, a zoom, a switch or a new grid re-renders;
+    /// and the cached frame is the direct frame (within 1 px). 🔴 Red-proof: a key that leaves the camera's Target out ⇒ the pan assert goes red.</summary>
+    [SkippableFact]
+    public void TheCachedRelief_RendersOnceWhileStill_RerendersOnAPanAZoomASwitch_AndEqualsTheDirectFrame()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var g = Hill(); var world = WorldOf(g);
+        using var frame = UiFrameHarness.Begin(W, H);
+        var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
+        void View(Vector2 centre, float zoom) { var tg = centre + new Vector2(-W / 2f / zoom, H / 2f / zoom); cam.ApplyCameraView(new MapCameraView { Target = tg, Zoom = zoom, SmoothTarget = tg, SmoothZoom = zoom }); }
+        bool contours = true;
+        var layer = new ReliefLayer2D(() => world, () => true, () => contours, () => canvas.Camera);
+        canvas.AddLayer(layer);
+        View(Vector2.Zero, 1f);
+        frame.StepN(30, () => canvas.Draw());
+        Assert.Equal(1, layer.CacheRenders);                                   // 30 still frames, one render
+        frame.Screenshot(Path.Combine(Shots(), "relief-cached.png"));
+        using var cached = new ImageHolder(Raylib.LoadImageFromScreen());
+        View(new Vector2(40f, 0f), 1f); frame.StepN(3, () => canvas.Draw());
+        Assert.Equal(2, layer.CacheRenders);                                   // a pan: once more (then still again)
+        View(new Vector2(40f, 0f), 1.2f); frame.StepN(3, () => canvas.Draw());
+        Assert.Equal(3, layer.CacheRenders);                                   // a zoom
+        contours = false; frame.StepN(3, () => canvas.Draw());
+        Assert.Equal(4, layer.CacheRenders);                                   // a switch
+        contours = true; View(Vector2.Zero, 1f); frame.StepN(3, () => canvas.Draw());
+        Assert.Equal(5, layer.CacheRenders);
+        world.SetSingletonManaged(new TerrainWorld { Name = "hill", BoundsMin = Origin, BoundsMax = Origin + new Vector2((N - 1) * Cell), Height = g.Patched(5, 5, 8, 8, (c, r, z) => z + 1f) });
+        frame.StepN(3, () => canvas.Draw());
+        Assert.Equal(6, layer.CacheRenders);                                   // a new grid instance
+        // the direct frame (cache off) — the same view — against the cached one
+        layer.UseCache = false; world.SetSingletonManaged(new TerrainWorld { Name = "hill", BoundsMin = Origin, BoundsMax = Origin + new Vector2((N - 1) * Cell), Height = g });
+        frame.StepN(3, () => canvas.Draw());
+        frame.Screenshot(Path.Combine(Shots(), "relief-direct.png"));
+        using var direct = new ImageHolder(Raylib.LoadImageFromScreen());
+        Assert.Equal(6, layer.CacheRenders);                                   // the direct path touches no cache
+        int bad = 0, total = 0;
+        for (int y = 2; y < H - 2; y += 3) for (int x = 2; x < W - 2; x += 3)
+        {
+            total++; var a = Raylib.GetImageColor(cached.Image, x, y); bool near = false;
+            for (int dy = -1; dy <= 1 && !near; dy++) for (int dx = -1; dx <= 1 && !near; dx++)
+            { var b = Raylib.GetImageColor(direct.Image, x + dx, y + dy); near = Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) < 24; }
+            if (!near) bad++;
+        }
+        Assert.True(bad == 0, $"the cached frame equals the direct one within 1 px ({bad} of {total} sampled pixels differ)");
+    }
+
+    /// <summary>The steady-frame cost (Xvfb = llvmpipe, a CPU rasteriser: an upper bound): a still camera (the cache's blit) vs a panning one (a render every frame) vs the old direct path.</summary>
+    [SkippableFact]
+    public void TheCache_MakesAStillFrameCheap_Measured()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var world = WorldOf(Hill());
+        using var frame = UiFrameHarness.Begin(W, H);
+        var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
+        void View(Vector2 centre) { var tg = centre + new Vector2(-W / 2f, H / 2f); cam.ApplyCameraView(new MapCameraView { Target = tg, Zoom = 1f, SmoothTarget = tg, SmoothZoom = 1f }); }
+        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+        canvas.AddLayer(layer); View(Vector2.Zero);
+        frame.StepN(5, () => canvas.Draw());
+        double Time(Action step) { var sw = System.Diagnostics.Stopwatch.StartNew(); frame.StepN(60, step); return sw.Elapsed.TotalMilliseconds / 60.0; }
+        double still = Time(() => canvas.Draw());
+        float x = 0f; double pan = Time(() => { View(new Vector2(x += 1f, 0f)); canvas.Draw(); });
+        layer.UseCache = false; View(Vector2.Zero); double direct = Time(() => canvas.Draw());
+        var empty = new MapCanvas(input: null) { Camera = cam }; double none = Time(() => empty.Draw());
+        string line = $"{W}x{H} relief, xvfb/llvmpipe: still camera {still:0.00} ms, panning {pan:0.00} ms, direct (no cache) {direct:0.00} ms, empty map {none:0.00} ms";
+        Console.WriteLine(line); File.AppendAllText(Path.Combine(Shots(), "frame-time-cache.txt"), line + "\n");
+        Assert.True(still < pan, $"a still frame is cheaper than a panning one: {line}");
     }
 
     [Fact]
