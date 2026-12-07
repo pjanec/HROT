@@ -22,7 +22,13 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
     /// <c>DrawLineEx</c> quads (logical-pixel widths, rasterised at twice the texels), the casing a shader quad, the labels text; the relief's contour lines are measured in TEXELS by the shader and
     /// told the factor (<c>ReliefLayer2D</c>'s <c>ss</c> uniform). A rail measures a 1-px outline's darkness, cached against direct.
     /// </summary>
-    public static readonly int Supersample = Math.Clamp(int.TryParse(Environment.GetEnvironmentVariable("HROT_MAP_SUPERSAMPLE"), out int ss) ? ss : 2, 1, 4);   // ⏳ CE-6515 — the factor is being chosen against the mockup (map2d-sandbox)
+    public static readonly int Supersample = Math.Clamp(int.TryParse(Environment.GetEnvironmentVariable("HROT_MAP_SUPERSAMPLE"), out int ss) ? ss : 4, 1, 4);   // ⭐ CE-6515 — 4, chosen against the mockup in map2d-sandbox (user: "the first one acceptable")
+    /// <summary>⭐ CE-6515 — one cache texture's budget: the factor steps down (4 → 3 → 2 → 1) until the texture fits — full HD keeps 4×, a 4K screen 2× (about as sharp physically).</summary>
+    public const long MaxTextureBytes = 160L * 1024 * 1024;
+    /// <summary>The factor used for a framebuffer of <paramref name="fw"/> × <paramref name="fh"/>: <see cref="Supersample"/>, lowered to fit <see cref="MaxTextureBytes"/>.</summary>
+    public static int FactorFor(int fw, int fh) { int f = Supersample; while (f > 1 && (long)fw * fh * f * f * 4 > MaxTextureBytes) f--; return f; }
+    /// <summary>The factor the last render used (a drawer that measures in texels reads it).</summary>
+    public int Factor { get; private set; } = 1;
 
     private const int GlSrcAlpha = 0x0302, GlOneMinusSrcAlpha = 0x0303, GlOne = 1, GlFuncAdd = 0x8006;
 
@@ -44,7 +50,8 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
         if (fw <= 0 || fh <= 0) return false;
         _fw = fw; _fh = fh;
         nint window = (nint)Raylib.GetWindowHandle();
-        int w = fw * Supersample, h = fh * Supersample;
+        int f = FactorFor(fw, fh); Factor = f;
+        int w = fw * f, h = fh * f;
         bool remade = false;
         if (_has && (w != _w || h != _h || window != _window))
         {
@@ -54,7 +61,7 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
         if (!_has)
         {
             _texture = Raylib.LoadRenderTexture(w, h);
-            Raylib.SetTextureFilter(_texture.Texture, Supersample > 2 ? TextureFilter.Trilinear : TextureFilter.Bilinear);
+            Raylib.SetTextureFilter(_texture.Texture, f > 2 ? TextureFilter.Trilinear : TextureFilter.Bilinear);
             _w = w; _h = h; _window = window; _has = true; remade = true;
         }
         if (remade || !_key.Equals(key)) { Render(ctx, camera, content); _key = key; Renders++; }
@@ -82,7 +89,7 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
         // ⭐ above 2× a bilinear tap cannot average the texels under a screen pixel: build the mip chain once per re-render, so the blit samples level log2(Supersample) — an exact box average
-        if (Supersample > 2) Raylib.GenTextureMipmaps(ref _texture.Texture);
+        if (Factor > 2) { Raylib.GenTextureMipmaps(ref _texture.Texture); Raylib.SetTextureFilter(_texture.Texture, TextureFilter.Trilinear); }   // ⚠ raylib applies the mipmap filter only to a texture that HAS mipmaps: set it after they exist
         Rlgl.SetMatrixProjection(projection);
         SetModelview(view);
         Rlgl.DisableBackfaceCulling();

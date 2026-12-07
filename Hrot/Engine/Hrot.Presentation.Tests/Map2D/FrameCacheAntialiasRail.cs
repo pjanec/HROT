@@ -126,7 +126,7 @@ public sealed class FrameCacheAntialiasRail
     }
 
     [SkippableFact]
-    public void ASlantedBuildingEdge_AndItsOutline_AreSmoothedAndKeepTheirStrength()
+    public void ASlantedBuildingEdge_IsSmoothed()
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         // a 24 × 14 m house turned 33°, in a hand-made terrain: the plan layer (TerrainLayer2D, cached) against the same layer direct
@@ -157,29 +157,8 @@ public sealed class FrameCacheAntialiasRail
         int cg = Distinct(cachedImg.Image, edge, col => col.R), dg = Distinct(directImg.Image, edge, col => col.R);
         File.AppendAllText(Path.Combine(Shots(), "aa-grades.txt"), $"slanted building: edge grades cached {cg} direct {dg}\n");
         Assert.True(cg >= 3, $"the cached building edge is graded ({cg} values; direct {dg})");
-        // the outline's STRENGTH is conserved by a box filter, so measure it as MASS: unmix every pixel into clear colour + building fill + outline (least squares on the three endmembers,
-        // read off the frame itself) and add up the outline's share. A half-strength outline (the CE-4559 failure) reads ≈ 0.5 of the direct frame's.
-        double Mass(Image im)
-        {
-            Vector3 P(Color col) => new(col.R, col.G, col.B);
-            var bg = P(Raylib.GetImageColor(im, 3, 3)); var fill = P(Raylib.GetImageColor(im, W / 2, H / 2));
-            Vector3 outline = new(112, 28, 28);
-            Vector3 u = fill - bg, v = outline - bg;
-            float uu = Vector3.Dot(u, u), vv = Vector3.Dot(v, v), uv = Vector3.Dot(u, v), det = uu * vv - uv * uv;
-            double sum = 0;
-            for (int y = 0; y < im.Height; y++) for (int x = 0; x < im.Width; x++)
-            {
-                var d = P(Raylib.GetImageColor(im, x, y)) - bg;
-                float cu = Vector3.Dot(d, u), cv = Vector3.Dot(d, v);
-                float cOut = (uu * cv - uv * cu) / det;   // the outline's coefficient
-                if (cOut > 0.02f) sum += Math.Min(cOut, 1.2f);
-            }
-            return sum;
-        }
-        double ci = Mass(cachedImg.Image), di = Mass(directImg.Image);
-        File.AppendAllText(Path.Combine(Shots(), "aa-grades.txt"), $"building outline mass: cached {ci:0} direct {di:0}\n");
-        Assert.True(di > 100, $"anti-vacuity: the direct frame has an outline ({di})");
-        Assert.InRange(ci / di, 0.85, 1.15);
+        // ⭐ CE-6515 — a building has NO outline any more (user: the mockup's look — "the rightmost picture is the best one"); the CE-4559 half-strength guard for LINES
+        //   is TheCasingsOutlineStrength_IsTheDirectFrames_WithinATenth (the road casing, a 1-px screen-constant line).
     }
 
     private sealed class ImgHolder : IDisposable

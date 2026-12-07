@@ -243,7 +243,7 @@ public sealed class TerrainPlan2D
         // ⭐ CE-1021 — a wall is thinner than a pixel at most zooms, so its FILL vanishes and only the outline shows: the outline
         //   is drawn in the wall's own (slightly darker) colour and thicker, so a thin wall reads as a coloured line, never black.
         bool wall = p.Kind == TerrainPrismKind.Wall;
-        Outline2(draw, p.Footprint, wall ? WallEdge(fill) : p.Kind == TerrainPrismKind.Building ? BuildingEdge : Outline, fence ? LineStyle.Dashed : LineStyle.Solid,
+        Outline2(draw, p.Footprint, wall ? WallEdge(fill) : p.Kind == TerrainPrismKind.Building ? BuildingFill : Outline, fence ? LineStyle.Dashed : LineStyle.Solid,
                  wall ? WallEdgePixels : 1.5f);
         // ⭐ CE-6515 S-5 — and none on a building (its height / storeys: "{h}m {n}F"): the contour lines carry the map's only height text. A building's NAME label (rubble, storeys of a named house) stays.
     }

@@ -46,17 +46,17 @@ public sealed class ReliefSourceTests
     [Fact]
     public void ASideOver2048Posts_IsBoxDecimatedByAWholeFactor_EachPostTheMeanOfItsBlock()
     {
-        var g = Ramp(4100, 6, 1f, new Vector2(10f, 20f));   // 4100 posts a side ⇒ factor 3 (4100 / 2048 → 3)
+        var g = Ramp(4100, 6, 10f, new Vector2(10f, 20f));   // 4100 posts a side ⇒ factor 3 (4100 / 2048 → 3); 10 m posts, at the map's MinCellMetres
         var s = ReliefSource.From(g);
         Assert.Equal(3, s.Decimation);
         Assert.Equal((4100 + 2) / 3, s.Cols);               // a partial last block still gets a post
         Assert.True(s.Cols <= ReliefSource.MaxSide);
         Assert.Equal(2, s.Rows);
-        Assert.Equal(3f, s.CellSize);
+        Assert.Equal(30f, s.CellSize);
         // block (0,0) = posts c 0..2, r 0..2: mean of c (0,1,2) = 1, mean of 1000 r (0,1,2) = 1000
         Assert.Equal(1001f, s.Heights[0], 3);
         // the post stands at its block's centre: origin + (f-1)/2 cells
-        Assert.Equal(new Vector2(11f, 21f), s.Origin);
+        Assert.Equal(new Vector2(20f, 30f), s.Origin);
         // the partial last block (cols 4098..4099, two posts): mean 4098.5
         Assert.Equal(4098.5f + 1000f, s.Heights[s.Cols - 1], 2);
     }
@@ -64,8 +64,17 @@ public sealed class ReliefSourceTests
     [Fact]
     public void ASideOfExactly2048_IsNotDecimated()
     {
-        var s = ReliefSource.From(Ramp(2048, 3, 1f));
+        var s = ReliefSource.From(Ramp(2048, 3, 10f));
         Assert.Equal(1, s.Decimation); Assert.Equal(2048, s.Cols);
+    }
+
+    [Fact]
+    public void AGridFinerThanTheMapsCell_IsAveragedUpToIt_SoHousePadsDoNotShade()
+    {
+        // ⭐ CE-6515 — a 1 m imported grid carries every house pad; the map shades posts at least MinCellMetres (10 m) apart
+        var s = ReliefSource.From(Ramp(100, 100, 1f));
+        Assert.Equal((int)MathF.Ceiling(ReliefSource.MinCellMetres), s.Decimation);
+        Assert.True(s.CellSize >= ReliefSource.MinCellMetres - 1e-3f);
     }
 
     [Theory]

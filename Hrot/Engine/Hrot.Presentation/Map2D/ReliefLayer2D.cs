@@ -64,7 +64,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         _relief = relief ?? throw new ArgumentNullException(nameof(relief));
         _contours = contours ?? throw new ArgumentNullException(nameof(contours));
         _camera = camera ?? (() => null);
-        _drawQuad = (c, cam) => { _ss = FrameCache<CacheKey>.Supersample; DrawQuadAndLabels(c, cam); _ss = 1f; };
+        _drawQuad = (c, cam) => { _ss = _cache.Factor; DrawQuadAndLabels(c, cam); _ss = 1f; };   // the factor THIS cache chose (FrameCache.FactorFor: capped by its memory budget)
         _takeLabels = sets => { _labels = sets.Tiers; LabelsVersion++; };
     }
 

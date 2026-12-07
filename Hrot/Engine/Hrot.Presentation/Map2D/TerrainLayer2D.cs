@@ -153,7 +153,7 @@ public sealed class TerrainLayer2D : ISceneLayer, IDisposable   // ⭐ CE-1380 �
     public int CacheRenders => _cache.Renders;
 
     /// <summary>⭐ CE-4559 — the cache's size over the screen's (see <see cref="FrameCache{TKey}.Supersample"/>).</summary>
-    public static int CacheSupersample => FrameCache<CacheKey>.Supersample;
+    public static int CacheSupersample => FrameCache<CacheKey>.Supersample;   // the REQUESTED factor; a large screen may use less (FrameCache.FactorFor)
 
     private readonly record struct CacheKey(Vector2 Offset, Vector2 Target, float Zoom, Vector2 TargetSize, Plan Plan, Plan Overlay,
                                             DebugPrimitive[] OverlayStrokes, object? Damage, bool AnyHidden, object? Craters);

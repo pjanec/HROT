@@ -32,7 +32,7 @@ public sealed class RoadFill2D : ISceneLayer, IDisposable
     public float MinZoom { get; set; } = RoadFillMinZoom;
 
     /// <summary>The casing outline's VISIBLE width on screen (pixels, beside the fill): 1 px far out (below 1 px/m: the mockup's 1.6 m is under a pixel there), 1.5 px, 2 px from 2 px/m.</summary>
-    public static float CasingPx(float zoom) => zoom < MarkingsMinZoom ? 1f : zoom < 2f ? 1.5f : 2f;
+    public static float CasingPx(float zoom) => 1f;   // ⭐ CE-6515 — one thin line at every zoom, as the mockup (user: its look is the target)
 
     public static readonly Color Casing = new(70, 60, 50, 255);
     public static readonly Color Fill = new(236, 226, 196, 255);

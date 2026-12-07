@@ -368,7 +368,7 @@ public sealed class ReliefLayer2DFrameRail
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         var g = Hill(); var world = WorldOf(g);
-        static bool Ink(Color c) => Math.Abs(c.R - 95) <= 14 && Math.Abs(c.G - 65) <= 14 && Math.Abs(c.B - 35) <= 14;   // the digits' CORE pixels (antialiased, so fewer than before: 60 is the bar)
+        static bool Ink(Color c) => Math.Abs(c.R - 95) <= 14 && Math.Abs(c.G - 65) <= 14 && Math.Abs(c.B - 35) <= 14;   // the digits' CORE pixels (antialiased, so fewer than before: 40 is the bar at 4×)
         static int InkIn(Image im) { int n = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Ink(Raylib.GetImageColor(im, x, y))) n++; return n; }
         int drawnMid = 0, drawnFar = 0, drawnOff = -1;
         using var on = new ImageHolder(Render(world, 1f, labels: true, png: Path.Combine(Shots(), "relief-labels-mid.png"), seen: l => drawnMid = l.LabelsDrawn));
@@ -377,7 +377,7 @@ public sealed class ReliefLayer2DFrameRail
         using var near = new ImageHolder(Render(world, 2f, labels: true, png: Path.Combine(Shots(), "relief-labels-near.png")));
         using var plain = new ImageHolder(Render(world, 1f, labels: false));
         Assert.True(drawnMid >= 3, $"the middle tier labels its index lines in view ({drawnMid})");
-        Assert.True(InkIn(on.Image) > 60, $"the digits are drawn ({InkIn(on.Image)} ink pixels)");
+        Assert.True(InkIn(on.Image) > 40, $"the digits are drawn ({InkIn(on.Image)} ink pixels)");   // ⭐ CE-6515 — at 4× the ink spreads into the edges: fewer exact-colour core pixels (52 measured)
         Assert.Equal(0, InkIn(plain.Image));                       // labels off: none
         Assert.Equal(0, drawnOff); Assert.Equal(0, InkIn(off.Image));   // Contours off ⇒ no labels
         Assert.True(drawnFar >= 1 && drawnFar < drawnMid, $"the far tier shows its own, fewer: far {drawnFar}, middle {drawnMid}");

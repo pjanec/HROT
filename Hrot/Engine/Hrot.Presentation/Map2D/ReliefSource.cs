@@ -14,6 +14,9 @@ public sealed class ReliefSource
 {
     /// <summary>The longest texture side drawn without decimation (RB-3: larger than 2048 posts a side ⇒ decimated).</summary>
     public const int MaxSide = 2048;
+    /// <summary>⭐ CE-6515 — the finest post spacing the MAP shades (metres): a finer grid is box-averaged up to it. A 1 m imported grid carries every house pad and road cut, which shade
+    /// as dark smudges around each house (user: "the rightmost picture is the best one" — the mockup shaded the 30 m ground). Overridable while it is chosen (HROT_RELIEF_CELL).</summary>
+    public static readonly float MinCellMetres = float.TryParse(Environment.GetEnvironmentVariable("HROT_RELIEF_CELL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float mc) ? mc : 10f;
 
     /// <summary>The source of a terrain with no height grid.</summary>
     public static readonly ReliefSource Flat = new(Array.Empty<float>(), 0, 0, Vector2.Zero, 0f, 0f, 0f, 1, isFlat: true);
@@ -42,7 +45,7 @@ public sealed class ReliefSource
     public static ReliefSource From(TerrainHeightGrid? grid)
     {
         if (grid == null) return Flat;
-        int f = Math.Max(1, (Math.Max(grid.Cols, grid.Rows) + MaxSide - 1) / MaxSide);
+        int f = Math.Max(Math.Max(1, (Math.Max(grid.Cols, grid.Rows) + MaxSide - 1) / MaxSide), (int)MathF.Ceiling(MinCellMetres / grid.CellSize - 1e-3f));
         int cols = (grid.Cols + f - 1) / f, rows = (grid.Rows + f - 1) / f;
         var z = new float[cols * rows];
         float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
