@@ -178,6 +178,21 @@ Stage 9 can start as soon as the service exists.*
 | **CE-4838** | behaviors | `RW-M` | Level 5 courses `FM-C4`..`FM-C7` (`Javelin` LOBL, `Spike` MITL + abort, Combined Cabin RWS+ATGM) & `fc-missiles.json` plan (FCM-S8) | CE-4834..CE-4837 | Validator + plan rails green; `tr-fm-c4-go`, `tr-fm-c5-abort`, `tr-fm-c6-combined`, `tr-fm-c7-qual` pass |
 | **CE-4839** | behaviors / coordinator | `RW-S` | End-to-end progression, 24 h NO-GO cooldown & retraining gate on `fc-missiles.json` (FCM-S9) | CE-4837, CE-4838 | Scenario `tr-fc-msl-plan-progression` passes |
 
+### Stage 12 — Forward observer and JTAC training *(user, `2026-12-07`, `CE-4840`; design [DESIGN_Forward_Observer_And_Jtac_Training.md](DESIGN_Forward_Observer_And_Jtac_Training.md), mockup `mockups/forward-observer-jtac-training.svg`)*
+
+| id | lane | size | item | needs | success conditions |
+|---|---|---|---|---|---|
+| **CE-4841** | coordinator | `RW-H` | Programme umbrella: `observer` skill area (Levels 1-3 FO indirect `fo-basic.json`, Levels 4-5 JTAC & Joint Fires `fo-jtac.json`, dismounted OP + `cabin-fo`) | CE-4840 | Closes when `CE-4842`..`CE-4850` pass |
+| **CE-4842** | backend / behaviors | `RW-M` | JTAC `StrikeOrder` extensions (`RunInBearingDeg`, `LaserCode`, `HoldUntilCleared`), `LTD` (`643`) `SEND` button, `FireSupportCall` (`501`, `dt 275`) + `FireSupportDispatchSystem` (FOJ-S1) | -- | `StrikeOrderCasExtensionsTests`, `FireSupportDispatchTests`; scenarios `fo-cas-heading-code`, `fo-strike-abort` pass |
+| **CE-4843** | behaviors / ui | `RW-M` | `Fires Terminal` (`653`), `FiresTerminalHudGizmo` (`O3`/`O4`), `cabin-fo` (`124`), `replicas.json` (`LD-V01`, `FT-V01`), `PK-1` multi-agency pairing (FOJ-S2) | CE-4842 | `FiresTerminalBehaviorTests`, `FiresTerminalHudGizmoTests` (0 B, `cs-CZ`); scenarios `fo-terminal-lrf-cff`, `fo-cabin-checkin` pass |
+| **CE-4844** | backend / behaviors | `RW-M` | Mission & per-round impact recording (`FireMissionCallRecord` `502`, `StrikeImpactRecord` `503`, wire `276`/`277`) joining `FromBattery` + aircraft detonations + `LaserPointing` windows (FOJ-S3) | CE-4842 | `FireMissionRecordSystemTests`, `FireMissionWireTranslatorTests` (0 B, survives despawn); scenario `fo-impact-records` passes (editor + split) |
+| **CE-4845** | behaviors | `RW-M` | FO indirect measures (`TargetLocationError`, `BracketingDiscipline`, `AdjustRoundsUsed`, `SheafCompliance`, `CallToEffectTime`, `DangerCloseCompliance`) (FOJ-S4) | CE-4843, CE-4844 | `ObserverIndirectMeasuresTests` (red-proved, 0 B); scenarios `fo-bracket-good-vs-creep`, `fo-danger-close-gate` pass |
+| **CE-4846** | behaviors | `RW-M` | JTAC CAS & laser measures (`AttackConeSafety`, `LaserWindowDiscipline`, `AbortReactionTime`) (FOJ-S5) | CE-4843, CE-4844 | `ObserverJtacMeasuresTests` (red-proved, 0 B); scenarios `jtac-cone-and-lase`, `jtac-abort-incursion` pass |
+| **CE-4847** | ui | `RW-M` | Self-training live HUD bars & `ObserverCoaching` (OT-bracket hints, Danger Close, cone conflict, `T-12 s` lase-on cue, abort warning) (FOJ-S6, mockup `O3`/`O4`) | CE-4845, CE-4846 | `ObserverCoachingTests`, `PlayerHudFrameRail` (0 B); scenario `fo-jtac-hud-coaching` passes |
+| **CE-4848** | ui | `RW-H` | `ObserverDebriefController` (`O1` tactical fires map, mission cards, lase/TOF timeline; `O2-A` OT crosshair plot & `O2-B` CAS cone/laser inspector; OP/impact replay) (FOJ-S7) | CE-4844, CE-4845, CE-4846 | `ObserverDebriefTests`, `ObserverDebriefFrameRail` vs `forward-observer-jtac-training.svg` (R-4146, 0 B); scenario `tr-fo-jtac-debrief` passes |
+| **CE-4849** | behaviors | `RW-M` | Level 1-3 FO courses `FO-C1`..`FO-C5` & `fo-basic.json` plan (`observer` area, evaluation macros) (FOJ-S8) | CE-4843, CE-4845, CE-4848 | Validator + plan unlock rails green; `tr-fo-c1-go`, `tr-fo-c2-bracket-go`, `tr-fo-c4-smoke-abort`, `tr-fo-c5-qual` pass |
+| **CE-4850** | behaviors | `RW-M` | Level 4-5 JTAC & Joint Fires courses `JT-C1`..`JT-C4`, `fo-jtac.json` plan, SEAD+CAS capstone, & 24 h NO-GO retraining gate (FOJ-S9) | CE-4846..CE-4849 | Validator green; `tr-jt-c1-go`, `tr-jt-c2-cone-go`, `tr-jt-c3-abort-fault`, `tr-jt-c4-joint-qual`, `tr-observer-plan-progression` pass |
+
 ## 3. How an item closes
 
 1. Its success conditions hold, and the report quotes each named rail's counts and each scenario's verdict (gate report contract, rule 8).
