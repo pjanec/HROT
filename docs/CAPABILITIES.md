@@ -3,7 +3,7 @@ state: LIVE
 updated: 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
 current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with the ONE scenario that shows it best
 stale-below: none
-known-rot: the ✅/⚠ marks are a 2026-10-21 snapshot of the live checks; the owning design's demo table wins
+known-rot: marks not dated otherwise come from a 2026-10-21 snapshot of the live checks; the marks of `ts-fire-discipline`, `ts-house-defenders`, `ia-area-defend`, `rf-pinned-in-open`, `rf-wall-hugger`, `bc-room-clear`, `uc-urban-battle` and `pc-corridor-fight` were re-run 2026-12-07; the owning design's demo table wins
 related-designs:
   - OVERVIEW_Rules_And_Demos.md — OWNS the rule-level index (every rule id → code → design §); this file is the reader's summary above it
   - OVERVIEW_Behaviour_Building_Blocks.md — OWNS the AI machinery (decision slots, sensors, EQS, library, groups, vehicles)
@@ -52,7 +52,7 @@ a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
 - **Run modes, one armed mode for the whole cluster:** Preview (a dry run, nothing kept), Live (recorded), and the reviews AAR and DAR. The
   armed mode shows on every host the same. ([AQ108](blueprints/Architect_Question_108_Run_Mode_Picker.md)) ✅
 - **Every Live run is recorded** (a setting, on by default), and the recording keeps its own copy of the scenario, so it opens years later
-  as it ran. (CE-4090, CE-4091) ✅ — ⚠ the combat events are missing from a Live recording today (CE-4118)
+  as it ran. (CE-4090, CE-4091) ✅ — every shot and hit is in it (the gap CE-4118 was fixed `2026-10-30`)
 - **Review during the run (DAR):** pause a live exercise, go back to show what happened, and resume live where it paused — one continuous
   recording. ([Replay Time Axis](DESIGN_Replay_Time_Axis_And_Review.md); CE-4104) ✅
 - **Review after the run (AAR) and branch from any moment:** a new exercise starts live from the chosen moment; the original recording
@@ -402,7 +402,8 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   ▶ `ua-revive` ✅
 - **Under fire:** a soldier moving under fire runs crouched, drops prone at a near miss, stays down while pinned, and rushes on when the
   fire stops. ▶ `uf-alone-under-fire` ✅ · `rf-pinned-in-open` ⚠ he goes prone, but never fires and walks toward the house instead of crawling to the wreck (CE-3464)
-- ⚠ **Found by the new scenario checks (`2026-11-16`, regression suite item 7):** militia never break under fire (`ts-fire-discipline`, CE-3461) · the Waverer never breaks (`ts-house-defenders`, CE-3462) · an area's guard is outgunned before he fires first (`ia-area-defend`, CE-3463) · defenders never grenade a man hugging their wall (`rf-wall-hugger`, CE-3465). The regulars, the Coward and the Fanatic, the Shooter behave as designed ✅
+- **Who breaks and who holds:** militia break under fire, regulars hold (▶ ✅ `ts-fire-discipline`); the Coward breaks, the Waverer gives up, the Fanatic never does (▶ ✅ `ts-house-defenders`) — both re-run `2026-12-07`.
+- ⚠ **Still open (re-run `2026-12-07`):** an area's guard is outgunned before he fires first (`ia-area-defend`, CE-3463) · defenders never grenade a man hugging their wall (`rf-wall-hugger`, CE-3465) · a pinned man does not crawl to cover (`rf-pinned-in-open`, CE-3464)
 - **Reflexes without orders:** a soldier with no task still reacts to fire by his type's standing orders (SOP); one stamped inert does
   not. A civilian ordered to stand still is frightened all the same. ▶ `df-lone-soldier-reflex` · `df-civilian-ordered`
 - **Grenade or rifle:** against a man behind sandbags, the grenadier closes in and lobs a grenade while the rifleman fires.
@@ -457,8 +458,8 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   otherwise the battery fires. A reinforcement request sends a free unit, never the one asking. ▶ `uc-request-chain-dry` ✅ ·
   `uc-reinforce-dry` ✅ · `uc-a10-zu23-dry` ✅
 - **The flagship:** a convoy, an IED, an ambush round a corner, a spotter and a mortar, a ZU-23, an HQ with air and a reserve, and
-  civilians, all in one battle on demo-city. ▶ `uc-urban-battle` ✅ — the IED, the dismount and the mortar now happen on screen; the air
-  strike does not yet (CE-4032)
+  civilians, all in one battle on demo-city. ▶ `uc-urban-battle` ✅ (every check passes, re-run `2026-12-07`) — the IED, the dismount, the mortar,
+  the remount; ⚠ the air strike is not yet one of its checks (CE-4032)
 
 - *(added `2026-11-16`)* **A company assault under fire,** suppression first: the base of fire takes a covered building on the line of
   fire and opens up; mortars fire a sustained mission and a smoke screen; the assault crosses under smoke and is ordered forward again if its
@@ -488,7 +489,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - **Throws and mortar rounds fly a real arc.** A door inside the lethal radius is breached.
 - **Window duel:** each side fights from windows and cover points on each storey. ▶ `bt-window-duel` ✅
 - **Room entry:** the squad stacks beside the door out of the window's view, breaches, and enters one man at a time to its points of
-  domination. ▶ `bc-room-clear` ⚠ CE-2341 (about 1 run in 4 the entry team is lost)
+  domination. ▶ `bc-room-clear` ⚠ CE-2341 (about 1 run in 4 the entry team is lost; passed on its `2026-12-07` re-run, but one pass does not close an intermittent loss)
 - **House clearing:** a squad clears a house room by room from its front door, the fire teams taking turns, the civilians inside spared.
   ▶ `bc-house-clear` ✅
 - **Defending a house:** defenders take window and roof posts and open fire as the enemy crosses their sector. ▶ `sq-defend-house` ⚠ CE-2304
@@ -963,7 +964,7 @@ AI station (CGF) show the same editing, and what is offered for a unit depends o
   under the strict read check (CE-3470) — it passes in the ordinary run ([DESIGN_Bows_And_Crossbows](designs/weapons/DESIGN_Bows_And_Crossbows.md) §10, CE-4650)
 - ✅ *(2026-11-18)* **The threaded editor's scoring** — an archery contest's team total and best archer are right with the parallel brains on
   (CE-3468; `bw-archery-contest` gains the two rows)
-- 🚧 *(2026-11-18, top priority — behaviors)* **Infantry stop moving after a scenario reload** (the crowd's slots were never released, CE-4665) and
+- 🚧 *(2026-11-18; re-run `2026-12-07`: `pc-corridor-fight` 17 / 20 — every Blue squad keeps out of the open and never bunches; still failing: Red's two squads are not all in cover within their first minute, and Red's reserve bunches)* **Infantry stop moving after a scenario reload** (the crowd's slots were never released, CE-4665) and
   **the street fight fought in the open** — squads bunched and standing in the street, suppressing with no ammo, dead men still acting
   (CE-4666…CE-4669); decided: a sound heard through your own window is where to LOOK, not an enemy there (D-8), the base of fire's two exits (D-7)
 - ✅ *(2026-11-19)* **The civilian's mood is seen on every node** — fear and anger travel as one mood shared with animals (the face, the mood
