@@ -183,7 +183,7 @@ HROT is a serious-gaming engine as well as a CGF: the same simulation that runs 
 ## Individual training and self-training
 
 A trainee trains on his own at a station: he logs in, ticks the replicas he holds, and the station takes him through his plan. Every step is judged by
-the same objectives and standards as an exercise, and every attempt is recorded. ([Capabilities §12b–§12c](docs/CAPABILITIES.md))
+the same objectives and standards as an exercise, and every attempt is recorded. ([Capabilities §12a–§12d](docs/CAPABILITIES.md))
 
 | | |
 |---|---|
@@ -193,8 +193,14 @@ the same objectives and standards as an exercise, and every attempt is recorded.
 | ✅ **Check-in with real equipment** | a trainee checks in with his physical replicas: he is spawned on his lane with the matching device and his weapon in hand, the replica's input drives the simulated device, and a busy, unseen or unsuitable replica is refused with the reason |
 | ✅ **Courses as episodes** | a course starts and stops on a training site while the exercise runs; each trainee is judged on his own — a late joiner over his own time, a fallen trainee by the course's rule |
 | ✅ **Marksmanship** | paper targets with real scoring faces, pop-up targets, every shot recorded with its aim trace; score, group size, bias and reaction time; courses from grouping to qualification, and a debrief that shows the holes on the target's face |
+| ✅ **Land navigation** | checkpoints in order, forbidden areas, generous or tight time limits |
+| ✅ **Drone operator** | flies a drone from a ground station — sticks, hover, landing, return home — with a radio link that fades and can be jammed, a failsafe and a battery |
+| ✅ **Emergency procedures** | the instructor or the scenario breaks the trainee's equipment (power, display, video, a drone's link, GPS or motor); his reaction is judged against its standard and shown in the debrief |
 | ✅ **Crew cabins** | a driver and a gunner each work their own station device in one vehicle, sharing the view from it |
 | ✅ **The instructor's web app** | trainees, plans and progress in a browser; put a trainee on a plan, release a step |
+| 🚧 **Drone flying course** | a graded course for drone operators: route flying, landing accuracy, battery management, flying in wind, with its own debrief |
+| 🚧 **Remote weapon station** | gunnery training from a vehicle's remote weapon station: stationary and moving vehicle targets and fleeting targets, tracking and burst discipline measured, a debrief per target |
+| 🚧 **Guided missile firing** | from manually steered to fire-and-forget missiles, from a vehicle mount or a ground tripod, with missile-specific measures and debrief (designed, build starting) |
 
 **Off duty, on the same system.** The [Fun Pack](docs/FUN_PACK.md) — a dragon, a western war party, an archery contest, a hunt — runs on the same stations,
 controls and engine as the training, so soldiers spend time on the system because they want to.

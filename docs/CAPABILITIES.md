@@ -772,6 +772,19 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
   ✅ `tr-cabin-own-monitor` · ✅ `tr-cabin-replay`
 - **The last one out takes the vehicle with him.** ▶ ✅ `tr-cabin-checkout-one` · ✅ `tr-cabin-last-out`
 
+**In progress — further training types**
+- 🚧 **The drone flying course** — a graded course for drone operators on the drone ground station (§12a): route flying, landing accuracy, battery
+  management, flying in wind, its course kit and run variants; still to come: the station's route overlay, gamepad / RC-transmitter controls, its debrief
+  page and the full scenario set ([DESIGN_Drone_Operator_Training](designs/training/DESIGN_Drone_Operator_Training.md)). ▶ `dt-course-kit` · `dt-landing-accuracy` ·
+  `dt-battery-margin-na` · `dt-atti-wind` · `dt-pos-wind`
+- 🚧 **Remote weapon station (fire-control) training** — a vehicle is a scored target like a paper figure; every shot from the console is recorded with
+  its trace; tracking, burst discipline, use of the exposure window and procedure order are measured; the debrief shows each target with its hits
+  ([DESIGN_Fire_Control_Training](designs/training/DESIGN_Fire_Control_Training.md)); still to come: the RWS training cabin, the courses from
+  stationary to fleeting targets, moving-target paths in the debrief. ▶ `fc-vehicle-record` · `fc-nofire-record` · `fc-exposure-record` · `fc-sight-record`
+- 📐 **Guided missile firing training** — from manually steered (MCLOS) through wire-guided (SACLOS) to fire-and-forget and man-in-the-loop missiles,
+  from a vehicle mount or a dismounted tripod, with missile-specific measures and debrief; designed, build starting
+  ([DESIGN_Fire_Control_Missile_Training](designs/training/DESIGN_Fire_Control_Missile_Training.md)).
+
 ## 12c. Marksmanship *(added `2026-12-03` — [DESIGN_Marksmanship_Training](designs/training/DESIGN_Marksmanship_Training.md))*
 
 - **Scoring faces:** one model for every paper target — ringed and zoned faces, five target types, archery routed onto it; a point on the face
