@@ -285,3 +285,18 @@ damage-look question, not part of this design.
 | frame cost (Xvfb/llvmpipe, a CPU rasteriser — an upper bound) | still 4.8 / 4.0 / 3.5 ms at the far / middle / close windows (S-4: 4.1 / 3.4 / 4.1); panning 213 / 180 / 109 ms (S-4: 286 / 170 / 71) — the cache re-renders at 4× the pixels, mostly the plan's; no "1× while moving" flag was needed |
 | **height labels off the plan** | ✅ `TerrainPlan2D`: the deck's / ramp's metres (*"ramp 312.5-313.2m"*, *"deck 3m"*) and a building's height / storeys (*"2.1m"*, *"6m 2F"*) are no longer drawn. **Kept:** a building's NAME (*"{Name} rubble"*, *"{Name} {Storeys}F"* — a name, not a height). The contour labels are the map's only height text. Rails: `PresentationGizmoTests.TerrainWorldGizmo_…` asserted one building label — now none (renamed `…AndLabelsNoHeights`). Superseded in prose: `DESIGN_Terrain_Authoring.md` §U-4 (*deck 3m*, *ramp 0-3m*), §10d above (the plan's labels), the `TerrainLayer2D.InteriorMinZoom` comment |
 
+## 11. ⏳ The scale target — 100 × 100 km (R-1063, CE-6516) *(`2026-12-07`)*
+
+🔒 User: *"we can not select technology based on existing terrain, we need something that survives 100x100km terrain"*. What is built (§10) is sized to
+Štěchovice (4 × 4 km). Measured against 100 × 100 km:
+
+| piece | today | at 100 × 100 km |
+|---|---|---|
+| relief | one R32 texture, ≤ 2048 posts a side | ⛔ 49 m posts (a 10 m grid is 10 000² = 400 MB): needs a HEIGHT-TILE PYRAMID, the tiles in view at the zoom's resolution |
+| plan + roads | whole-terrain, culled per re-render | ⛔ ≈ 2.6 M buildings, ≈ 88 M road triangles at Štěchovice's density; far out every one is drawn below a pixel: needs LEVEL OF DETAIL (built-up areas, main roads) and TILES streamed with the terrain's residency |
+| the cached picture | screen-sized, 4× capped at 160 MB | ✅ independent of terrain size |
+
+⭐ Lean, to be designed under CE-6516 — not decided: GPU-drawn vector tiles with a level of detail per zoom (the technique of current web maps),
+generalised at import or lazily per tile, beside `TerrainResidency` / `AnnouncingZoneTileLoader`. Proof: a synthetic 100 × 100 km terrain in
+`tools/map2d-sandbox` at every zoom, frame cost and memory measured.
+
