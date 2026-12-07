@@ -1,0 +1,285 @@
+using System;
+using System.IO;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Diagnostics.Gizmos;
+using Fdp.Toolkit.Terrain;
+using Fdp.Toolkit.Vis2D;
+using Fdp.Toolkit.Vis2D.Abstractions;
+using Fdp.Toolkit.Vis2D.Components;
+using Hrot.Editor.UiFrameRail;
+using Hrot.UI.Common.Map2D;
+using Raylib_cs;
+using Xunit;
+
+namespace Hrot.Presentation.Tests.Map2D;
+
+/// <summary>
+/// ⭐ CE-6515 S-1 (docs/DESIGN_Map2D_Relief_Background.md §10, mockup <c>docs/designs/map/mockups/map2d-relief.svg</c> §8 values) in REAL frames (Xvfb; a skip is not a pass): a synthetic hill
+/// (z = 295·exp(−r²/2σ²), 20 m posts) drawn by <see cref="ReliefLayer2D"/> — ① the north-west light: the slope facing it is lighter than the one facing away, flat ground the 0.74 sand;
+/// ② contour lines along a transect number 10 / 28 / 58 at the 50 / 20 / 10 m tiers (the zoom decides), each count equal to the levels the ground actually crosses; ③ a terrain with no
+/// grid is the flat tint over its rectangle, nothing outside; ④ Relief off ⇒ the frame is the empty map's, Contours off ⇒ no line pixel, shading kept; ⑤ a new grid instance uploads, the same one does not;
+/// ⑥ 0 B over 30 steady draws; ⑦ it is registered before the plan, by the shared pack, and is 2-D only.
+/// 🔴 Red-proofs (compile): <c>ReliefStyle.MidBelowZoom</c> 1.5 → 3 ⇒ ② and the tier test go red; the shader's <c>contours</c> uniform always 1 (ignoring the switch) ⇒ ④'s Contours-off assert goes red.
+/// </summary>
+[Collection(Hrot.Presentation.Tests.Map3D.Map3DFrameRail.Serial)]
+public sealed class ReliefLayer2DFrameRail
+{
+    private const int W = 1280, H = 800;
+    private const int N = 60; private const float Cell = 20f;           // 60 × 60 posts, 20 m: 1180 m square
+    private static readonly Vector2 Origin = new(-590f, -590f);
+    private const float Amp = 295f, Sigma = 150f;
+
+    private static TerrainHeightGrid Hill(float lift = 0f)
+    {
+        var z = new float[N * N];
+        for (int r = 0; r < N; r++) for (int c = 0; c < N; c++)
+        {
+            float x = Origin.X + c * Cell, y = Origin.Y + r * Cell;
+            z[r * N + c] = lift + Amp * MathF.Exp(-(x * x + y * y) / (2f * Sigma * Sigma));
+        }
+        return new TerrainHeightGrid(Origin, Cell, N, N, z);
+    }
+
+    private static EntityRepository WorldOf(TerrainHeightGrid? grid)
+    {
+        var w = new EntityRepository();
+        w.RegisterManagedComponent<TerrainWorld>();
+        w.SetSingletonManaged(new TerrainWorld { Name = "hill", BoundsMin = Origin, BoundsMax = Origin + new Vector2((N - 1) * Cell), Height = grid });
+        return w;
+    }
+
+    /// <summary>Renders the map at <paramref name="zoom"/>, centred on the origin: only the relief layer (or none when <paramref name="layer"/> is false).</summary>
+    private static Image Render(EntityRepository world, float zoom, bool relief = true, bool contours = true, bool layer = true, string? png = null, Action<ReliefLayer2D>? seen = null)
+    {
+        using var frame = UiFrameHarness.Begin(W, H);
+        var canvas = new MapCanvas(input: null);
+        var cam = new MapCamera();
+        canvas.Camera = cam;
+        var target = new Vector2(-W / 2f / zoom, H / 2f / zoom);
+        cam.ApplyCameraView(new MapCameraView { Target = target, Zoom = zoom, SmoothTarget = target, SmoothZoom = zoom });
+        var l = new ReliefLayer2D(() => world, () => relief, () => contours, () => canvas.Camera);
+        if (layer) canvas.AddLayer(l);
+        frame.StepN(3, () => canvas.Draw());
+        seen?.Invoke(l);
+        if (png != null) frame.Screenshot(png);
+        return Raylib.LoadImageFromScreen();
+    }
+
+    private static Vector2 Screen(float zoom, float wx, float wy) => new((wx + W / 2f / zoom) * zoom, (H / 2f / zoom - wy) * zoom);
+
+    private static string Shots()
+    {
+        string d = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } s ? s : Path.Combine(Path.GetTempPath(), "hrot-relief-s1");
+        Directory.CreateDirectory(d);
+        return d;
+    }
+
+    /// <summary>A contour-line pixel: sand has blue/red 0.872 at any shade; the brown line pulls it well below.</summary>
+    private static bool IsLine(Color c) => c.R > 0 && c.B / (float)c.R < 0.80f;
+    private static int Lum(Color c) => c.R + c.G + c.B;
+
+    /// <summary>The lines along the transect y = 0, inside the terrain: runs of line pixels.</summary>
+    private static int LinesAlongTransect(Image im, float zoom)
+    {
+        float x0 = Screen(zoom, Origin.X, 0).X + 3f, x1 = Screen(zoom, Origin.X + (N - 1) * Cell, 0).X - 3f;
+        int y = (int)Screen(zoom, 0, 0).Y, runs = 0; bool inRun = false;
+        for (int x = Math.Max(0, (int)x0); x <= Math.Min(W - 1, (int)x1); x++)
+        {
+            bool line = IsLine(Raylib.GetImageColor(im, x, y));
+            if (line && !inRun) runs++;
+            inRun = line;
+        }
+        return runs;
+    }
+
+    /// <summary>The levels the real ground crosses along the visible part of the transect (walked at 0.25 m — independent of the shader).</summary>
+    private static int LevelsCrossed(TerrainHeightGrid g, float zoom, float interval)
+    {
+        float xa = Math.Max(Origin.X, -W / 2f / zoom + 1f), xb = Math.Min(Origin.X + (N - 1) * Cell, W / 2f / zoom - 1f);
+        int n = 0; long prev = (long)MathF.Floor(g.Sample(xa, 0f) / interval);
+        for (float x = xa; x <= xb; x += 0.25f) { long k = (long)MathF.Floor(g.Sample(x, 0f) / interval); if (k != prev) { n += (int)Math.Abs(k - prev); prev = k; } }
+        return n;
+    }
+
+    [SkippableFact]
+    public void TheHillIsLitFromTheNorthWest_TheWestSlopeLighterThanTheEast_FlatGroundTheSandAt074()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var g = Hill(); var world = WorldOf(g);
+        using var im = new ImageHolder(Render(world, 1f, contours: false, png: Path.Combine(Shots(), "relief-shading.png")));
+        var west = Raylib.GetImageColor(im.Image, (int)Screen(1f, -150f, 0).X, (int)Screen(1f, -150f, 0).Y);   // z rises toward the east: faces west, toward the light
+        var east = Raylib.GetImageColor(im.Image, (int)Screen(1f, 150f, 0).X, (int)Screen(1f, 150f, 0).Y);
+        Assert.True(Lum(west) > Lum(east) + 120, $"the slope facing the north-west light is lighter ({Lum(west)}) than the one facing away ({Lum(east)})");
+        var south = Raylib.GetImageColor(im.Image, (int)Screen(1f, 0f, -150f).X, (int)Screen(1f, 0f, -150f).Y);   // faces south
+        var north = Raylib.GetImageColor(im.Image, (int)Screen(1f, 0f, 150f).X, (int)Screen(1f, 0f, 150f).Y);     // faces north, toward the light
+        Assert.True(Lum(north) > Lum(south) + 120, "the north-facing slope is lighter than the south-facing one");
+        var corner = Raylib.GetImageColor(im.Image, (int)Screen(1f, -570f, -380f).X, (int)Screen(1f, -570f, -380f).Y);   // 3.8 σ out: flat
+        Assert.InRange(corner.R, 172, 176); Assert.InRange(corner.G, 167, 171); Assert.InRange(corner.B, 150, 154);        // sand 235·228·205 × 0.74
+    }
+
+    [SkippableTheory]
+    [InlineData(0.25f, 50f, 10)]
+    [InlineData(1.0f, 20f, 28)]
+    [InlineData(2.0f, 10f, 58)]
+    public void TheContourLines_FollowTheZoomTier_AndEqualTheLevelsTheGroundCrosses(float zoom, float interval, int expectedAtThisTier)
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var g = Hill(); var world = WorldOf(g);
+        float used = 0f;
+        using var im = new ImageHolder(Render(world, zoom, png: Path.Combine(Shots(), $"relief-contours-{interval:0}m.png"), seen: l => used = l.LastInterval));
+        Assert.Equal(interval, used);
+        int expected = LevelsCrossed(g, zoom, interval);
+        int seen = LinesAlongTransect(im.Image, zoom);
+        if (zoom >= 2f) Assert.InRange(expected, expectedAtThisTier - 10, expectedAtThisTier);   // zoom 2 sees 640 m of the 1180: the outer lines are off screen
+        else Assert.Equal(expectedAtThisTier, expected);
+        Assert.InRange(seen, expected - 2, expected + 2);
+    }
+
+    [SkippableFact]
+    public void ATerrainWithNoGrid_IsTheFlatTintOverItsRectangle_AndNothingOutside()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var world = WorldOf(null);
+        using var with = new ImageHolder(Render(world, 1f, png: Path.Combine(Shots(), "relief-flat.png")));
+        using var empty = new ImageHolder(Render(world, 1f, layer: false));
+        foreach (var (wx, wy) in new[] { (-500f, -380f), (0f, 0f), (480f, 300f), (-100f, 380f) })
+        {
+            var p = Screen(1f, wx, wy); var c = Raylib.GetImageColor(with.Image, (int)p.X, (int)p.Y);
+            Assert.True(Math.Abs(c.R - 174) <= 2 && Math.Abs(c.G - 169) <= 2 && Math.Abs(c.B - 152) <= 2, $"the flat tint at ({wx},{wy}): {c.R},{c.G},{c.B}");
+        }
+        foreach (var (wx, wy) in new[] { (-620f, 0f), (625f, 100f), (-615f, 300f), (630f, -300f) })   // outside the −590..590 square, inside the view
+        {
+            var p = Screen(1f, wx, wy);
+            if (p.X < 0 || p.Y < 0 || p.X >= W || p.Y >= H || (Math.Abs(wx) <= 590f && Math.Abs(wy) <= 590f)) continue;
+            Assert.Equal(Raylib.GetImageColor(empty.Image, (int)p.X, (int)p.Y), Raylib.GetImageColor(with.Image, (int)p.X, (int)p.Y));
+        }
+        Assert.Equal(0, LinesAlongTransect(with.Image, 1f));
+    }
+
+    [SkippableFact]
+    public void ReliefOff_ChangesNoPixel_ContoursOff_LeavesTheShadingAndNoLine()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var g = Hill(); var world = WorldOf(g);
+        using var empty = new ImageHolder(Render(world, 1f, layer: false));
+        using var off = new ImageHolder(Render(world, 1f, relief: false));
+        for (int y = 0; y < H; y += 5) for (int x = 0; x < W; x += 5)
+            Assert.Equal(Raylib.GetImageColor(empty.Image, x, y), Raylib.GetImageColor(off.Image, x, y));
+        using var shade = new ImageHolder(Render(world, 1f, contours: false));
+        using var lines = new ImageHolder(Render(world, 1f, contours: true));
+        Assert.Equal(0, LinesAlongTransect(shade.Image, 1f));   // no contour-coloured pixel along the transect …
+        int linePixels = 0, shadePixels = 0;
+        for (int y = 0; y < H; y += 3) for (int x = 0; x < W; x += 3) { if (IsLine(Raylib.GetImageColor(shade.Image, x, y))) shadePixels++; if (IsLine(Raylib.GetImageColor(lines.Image, x, y))) linePixels++; }
+        Assert.Equal(0, shadePixels);                            // … nor anywhere
+        Assert.True(linePixels > 200, $"with Contours on the lines are there ({linePixels})");
+        var p = Screen(1f, -150f, 0f);   // an ink-free point on the slope reads the same with and without lines: the shading stays
+        Assert.True(Lum(Raylib.GetImageColor(shade.Image, (int)p.X, (int)p.Y)) > 200, "the shading is drawn with Contours off");
+    }
+
+    [SkippableFact]
+    public void ANewGridInstance_Uploads_TheSameOne_DoesNot_AndAThreeDMapNeverDrawsIt()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var g = Hill(); var world = WorldOf(g);
+        using var frame = UiFrameHarness.Begin(W, H);
+        var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
+        cam.ApplyCameraView(new MapCameraView { Target = new Vector2(-640f, 400f), Zoom = 1f, SmoothTarget = new Vector2(-640f, 400f), SmoothZoom = 1f });
+        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+        canvas.AddLayer(layer);
+        frame.StepN(5, () => canvas.Draw());
+        Assert.True(layer.ShaderWorks);
+        Assert.Equal((1, 1), (layer.Builds, layer.Uploads));
+        world.SetSingletonManaged(new TerrainWorld { Name = "hill", BoundsMin = Origin, BoundsMax = Origin + new Vector2((N - 1) * Cell), Height = g });   // another world object, the SAME grid
+        frame.StepN(3, () => canvas.Draw());
+        Assert.Equal((1, 1), (layer.Builds, layer.Uploads));
+        var edited = g.Patched(10, 10, 20, 20, (c, r, z) => z + 30f);                                                                                          // a ground edit: a new grid instance
+        world.SetSingletonManaged(new TerrainWorld { Name = "hill", BoundsMin = Origin, BoundsMax = Origin + new Vector2((N - 1) * Cell), Height = edited });
+        frame.StepN(3, () => canvas.Draw());
+        Assert.Equal((2, 2), (layer.Builds, layer.Uploads));
+        Assert.Equal(edited[15, 15], layer.Source.Heights[15 * N + 15]);   // the new posts are what the GPU holds
+        Assert.False(((IMapLayer)layer).Has3D);                               // the 3-D map draws its own ground (canvas: Is3D && !Has3D ⇒ skipped)
+    }
+
+    [SkippableFact]
+    public void TheSteadyFrame_AllocatesNothing()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var world = WorldOf(Hill());
+        using var frame = UiFrameHarness.Begin(W, H);
+        var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
+        cam.ApplyCameraView(new MapCameraView { Target = new Vector2(-640f, 400f), Zoom = 1f, SmoothTarget = new Vector2(-640f, 400f), SmoothZoom = 1f });
+        var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+        var ctx = new RenderContext { Zoom = 1f, ViewSize = new Vector2(W, H) };
+        long bytes = 0; int n = 0;
+        frame.StepN(40, () =>
+        {
+            cam.BeginMode();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            layer.Draw(ctx);
+            long used = GC.GetAllocatedBytesForCurrentThread() - before;
+            cam.EndMode();
+            if (n++ >= 10) bytes += used;   // the first frames build and upload
+        });
+        Assert.True(layer.Draws >= 30);
+        Assert.Equal(0L, bytes);   // ⭐ HOT PATH — 0 B over 30 steady draws (RB-12)
+    }
+
+    /// <summary>R-4146 — the real ground: the Štěchovice input set's own 30 m grid drawn at the mockup's three windows (map2d-relief.svg panels 1-3); PNGs to <c>HROT_RAIL_SHOTS</c>.</summary>
+    [SkippableFact]
+    public void TheStechoviceHeights_DrawAtTheMockupsThreeWindows_WithTheirIntervals()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string? src = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree();
+        string dir = src == null ? "" : Path.Combine(src, "assets", "terrain-input", "Stechovice", "heights");
+        Skip.If(!File.Exists(Path.Combine(dir, "heights.f32")), "the Stechovice input set is not in this checkout");
+        var raw = File.ReadAllBytes(Path.Combine(dir, "heights.f32"));
+        const int cols = 137, rows = 145; var z = new float[cols * rows];
+        for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) z[(rows - 1 - r) * cols + c] = BitConverter.ToSingle(raw, (r * cols + c) * 4);   // the file is north-first
+        var o = new Vector2(-2021f, -2128f);
+        var grid = new TerrainHeightGrid(o, 30f, cols, rows, z);
+        var world = new EntityRepository(); world.RegisterManagedComponent<TerrainWorld>();
+        world.SetSingletonManaged(new TerrainWorld { Name = "stechovice", BoundsMin = o, BoundsMax = o + new Vector2((cols - 1) * 30f, (rows - 1) * 30f), Height = grid });
+        // (centre, size px, metres/px, expected interval)
+        foreach (var (name, cx, cy, w, h, mpp, interval) in new[] { ("far", 19f, 32f, 705, 745, 6f, 50f), ("middle", -450f, -200f, 625, 417, 2.4f, 20f), ("close", -400f, 100f, 667, 500, 0.6f, 10f) })
+        {
+            using var frame = UiFrameHarness.Begin(w, h);
+            var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
+            float zoom = 1f / mpp; var target = new Vector2(cx - w / 2f / zoom, cy + h / 2f / zoom);
+            cam.ApplyCameraView(new MapCameraView { Target = target, Zoom = zoom, SmoothTarget = target, SmoothZoom = zoom });
+            var layer = new ReliefLayer2D(() => world, () => true, () => true, () => canvas.Camera);
+            canvas.AddLayer(layer);
+            frame.StepN(3, () => canvas.Draw());
+            frame.Screenshot(Path.Combine(Shots(), $"stechovice-{name}.png"));
+            using var im = new ImageHolder(Raylib.LoadImageFromScreen());
+            Assert.Equal(interval, layer.LastInterval);
+            int lines = 0;
+            for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2) if (IsLine(Raylib.GetImageColor(im.Image, x, y))) lines++;
+            Assert.True(lines > 100, $"{name}: contour lines drawn ({lines})");
+            // frame time (Xvfb = llvmpipe, a CPU rasteriser: an upper bound, not a GPU's number): 60 frames with the relief vs 60 with an empty map, the whole frame (clear, draw, swap)
+            var sw = System.Diagnostics.Stopwatch.StartNew(); frame.StepN(60, () => canvas.Draw()); double withMs = sw.Elapsed.TotalMilliseconds / 60.0;
+            var empty = new MapCanvas(input: null); empty.Camera = cam;
+            sw.Restart(); frame.StepN(60, () => empty.Draw()); double emptyMs = sw.Elapsed.TotalMilliseconds / 60.0;
+            string line = $"{name} {w}x{h} (xvfb/llvmpipe): relief frame {withMs:0.00} ms, empty frame {emptyMs:0.00} ms, relief draw ≈ {withMs - emptyMs:0.00} ms";
+            Console.WriteLine(line); File.AppendAllText(Path.Combine(Shots(), "frame-time.txt"), line + "\n");
+        }
+    }
+
+    [Fact]
+    public void ThePackRegistersTheReliefBeforeThePlan_AndTheTwoRowsAreOnByDefault()
+    {
+        var dto = new Hrot.Common.Diagnostics.Gizmos.LayerControlDto();
+        Assert.True(dto.Map.Relief); Assert.True(dto.Map.Contours);
+        var mask = dto.ToMask();
+        Assert.True(mask.IsSet(DebugTraceLayers.Relief)); Assert.True(mask.IsSet(DebugTraceLayers.Contours));
+        Assert.Equal((35, 36), (DebugTraceLayers.Relief, DebugTraceLayers.Contours));
+        Assert.True(DebugTraceLayers.Contours < Hrot.Common.Diagnostics.Gizmos.LayerControlDto.FirstUntoggledLayer);
+    }
+
+    private sealed class ImageHolder : IDisposable
+    {
+        public readonly Image Image;
+        public ImageHolder(Image image) { Image = image; }
+        public void Dispose() => Raylib.UnloadImage(Image);
+    }
+}

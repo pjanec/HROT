@@ -92,6 +92,12 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
         /// <summary>⭐ <c>U-3</c> (docs/designs/training/DESIGN_Marksmanship_Training.md §5d, U3-1) — Tactical Map Layers ▸ Fire ▸ <i>Training aim</i>: <c>AimedShotGizmo</c>'s trace, hole and bore line on a target's face. ON by default;
         /// hidden from a live trainee by <c>AimGate</c> over the user's toggle (T-38). (<c>LayerControlDto.FirstUntoggledLayer</c> 34 → 35.)</summary>
         public const byte TrainingAim = 34;
+        /// <summary>⭐ <c>CE-6515</c> S-1 (docs/DESIGN_Map2D_Relief_Background.md RB-11) — Tactical Map Layers ▸ Map ▸ <i>Relief</i>: the 2-D map's ground tint and shading
+        /// (<c>ReliefLayer2D</c>). On by default. (<c>LayerControlDto.FirstUntoggledLayer</c> 35 → 36.)</summary>
+        public const byte Relief = 35;
+        /// <summary>⭐ <c>CE-6515</c> S-1 (RB-11) — Tactical Map Layers ▸ Map ▸ <i>Contours</i>: the relief's contour lines (and, from S-3, their labels); off leaves the shading.
+        /// On by default. (<c>LayerControlDto.FirstUntoggledLayer</c> 36 → 37.)</summary>
+        public const byte Contours = 36;
         /// <summary>⭐ CE-1160 — the SELECTION ring (<c>SelectionHighlightGizmo</c>): above every bit a layer toggle owns
         /// (<c>LayerControlDto.FirstUntoggledLayer</c>), so it is always drawn. ⭐ <c>CE-1225</c> (§8 S-4): moved from 14 to the TOP bit, so the
         /// toggles stay one range from 0 and a new toggle never lands on it. 🔒 User, 2026-10-16: <i>"I need the entity selection and right

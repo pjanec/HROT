@@ -1,0 +1,238 @@
+using System;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Terrain;
+using Fdp.Toolkit.Vis2D.Abstractions;
+using Fdp.Toolkit.Vis2D.Components;
+using Raylib_cs;
+
+namespace Hrot.UI.Common.Map2D;
+
+/// <summary>
+/// ⭐⭐ <c>CE-6515</c> S-1 (docs/DESIGN_Map2D_Relief_Background.md §3–§5, RB-1…RB-4, RB-9…RB-12) — <b>the 2-D map's relief background</b>: the ground's shading and contour
+/// lines, drawn by ONE fragment shader over ONE quad covering the terrain's rectangle. The heights are an R32 texture uploaded once per <see cref="TerrainHeightGrid"/>
+/// INSTANCE (<see cref="ReliefSource"/>); the shader reads the 4 × 4 posts around each pixel, takes the bicubic (Catmull-Rom) height and its exact gradient, shades by a
+/// north-west light (<see cref="ReliefStyle"/>) and lays brown contour lines ≈ 1 px wide wherever <c>fract(z / interval)</c> crosses (every 5th an index line, 1.6×),
+/// the interval chosen by the zoom (<see cref="ReliefStyle.IntervalFor"/>). A terrain with no grid draws the sand tint only (RB-10).
+/// <para>Drawn to the FRAME (never into <see cref="TerrainLayer2D"/>'s cache), registered by <c>MapInteractionPack</c> BEFORE it, so the plan's woods, water and
+/// buildings sit on the ground (RB-9). Two switches: <see cref="DebugTraceLayers.Relief"/> (everything) and <see cref="DebugTraceLayers.Contours"/> (the lines; off leaves the
+/// shading). 2-D only (<see cref="Has3D"/> false — the 3-D map draws its own ground).</para>
+/// <para>⛔ Hot path (CLAUDE.md, RB-12): the frame sets cached uniform locations and draws one quad — 0 B steady; allocation only per grid instance.</para>
+/// </summary>
+public sealed class ReliefLayer2D : ISceneLayer, IDisposable
+{
+    private readonly Func<EntityRepository?> _world;
+    private readonly Func<bool> _relief, _contours;
+    private readonly Func<MapCamera?> _camera;
+
+    private TerrainHeightGrid? _gridBuilt;
+    private bool _built;
+    private ReliefSource _source = ReliefSource.Flat;
+
+    // GL objects (die with their window — as TerrainLayer2D's cache)
+    private nint _glWindow;
+    private Shader _shader;
+    private bool _hasShader, _shaderFailed;
+    private Texture2D _texture;
+    private bool _hasTexture;
+    private int _locHeights, _locOrigin, _locCell, _locSize, _locInterval, _locContours, _locFlat;
+
+    /// <param name="world">The world whose <see cref="TerrainWorld"/> singleton's ground is drawn.</param>
+    /// <param name="relief">The "Relief" row — the map buffer's <see cref="DebugTraceLayers.Relief"/> bit.</param>
+    /// <param name="contours">The "Contours" row — the buffer's <see cref="DebugTraceLayers.Contours"/> bit.</param>
+    /// <param name="camera">The map camera (its zoom picks the contour interval); null ⇒ the nearest tier.</param>
+    public ReliefLayer2D(Func<EntityRepository?> world, Func<bool> relief, Func<bool> contours, Func<MapCamera?>? camera = null)
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _relief = relief ?? throw new ArgumentNullException(nameof(relief));
+        _contours = contours ?? throw new ArgumentNullException(nameof(contours));
+        _camera = camera ?? (() => null);
+    }
+
+    public string Name => "Relief (2-D)";
+    /// <summary>Always drawn by the canvas; the layer gates itself by the two map-buffer bits.</summary>
+    public int LayerBitIndex => -1;
+    public void Update(float dt) { }
+    public bool HandleInput(Vector2 worldPos, MapMouseButton button, bool isPressed) => false;
+    public Entity? PickEntity(Vector2 worldPos) => null;
+
+    /// <summary>How many times a grid was packed (once per grid instance).</summary>
+    public int Builds { get; private set; }
+    /// <summary>How many times the height texture was uploaded to the GPU (a rail: a new grid instance uploads, the same one does not).</summary>
+    public int Uploads { get; private set; }
+    /// <summary>The contour interval (m) of the last frame drawn; 0 before one, or when the contours were off.</summary>
+    public float LastInterval { get; private set; }
+    /// <summary>The frames in which the quad was drawn.</summary>
+    public int Draws { get; private set; }
+    /// <summary>The source last built (a rail's read).</summary>
+    public ReliefSource Source => _source;
+    /// <summary>False when the program did not compile on this machine (the layer then draws nothing).</summary>
+    public bool ShaderWorks => _hasShader && !_shaderFailed;
+
+    public unsafe void Draw(RenderContext ctx)
+    {
+        if (!_relief()) return;
+        var repo = _world();
+        var terrain = repo != null && repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>() : null;
+        if (terrain == null) return;
+        var (min, max, valid) = terrain.GroundRect;
+        if (!valid) return;
+        if (!Raylib.IsWindowReady()) return;
+        nint window = (nint)Raylib.GetWindowHandle();
+        if (window != _glWindow) { _hasShader = false; _hasTexture = false; _shaderFailed = false; _glWindow = window; }   // a closed window's objects died with it
+        if (!_built || !ReferenceEquals(terrain.Height, _gridBuilt)) { _source = ReliefSource.From(terrain.Height); _gridBuilt = terrain.Height; _built = true; _hasTexture = false; Builds++; }
+        if (!EnsureShader()) return;
+        if (!_source.IsFlat && !_hasTexture) UploadTexture();
+
+        var camera = _camera();
+        float zoom = camera?.Zoom ?? ReliefStyle.MidBelowZoom;
+        bool lines = _contours() && !_source.IsFlat;
+        float interval = ReliefStyle.IntervalFor(zoom);
+        LastInterval = lines ? interval : 0f;
+
+        Raylib.BeginShaderMode(_shader);
+        float flat = _source.IsFlat ? 1f : 0f, on = lines ? 1f : 0f, cell = _source.CellSize;
+        Vector2 origin = _source.Origin, size = new(_source.Cols, _source.Rows);
+        Raylib.SetShaderValue(_shader, _locFlat, &flat, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(_shader, _locContours, &on, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(_shader, _locInterval, &interval, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(_shader, _locCell, &cell, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(_shader, _locOrigin, &origin, ShaderUniformDataType.Vec2);
+        Raylib.SetShaderValue(_shader, _locSize, &size, ShaderUniformDataType.Vec2);
+        if (!_source.IsFlat) Raylib.SetShaderValueTexture(_shader, _locHeights, _texture);
+        Rlgl.DisableBackfaceCulling();
+        Rlgl.Begin(DrawMode.Quads);
+        Rlgl.Color4ub(255, 255, 255, 255);
+        Quad(min.X, min.Y); Quad(max.X, min.Y); Quad(max.X, max.Y); Quad(min.X, max.Y);
+        Rlgl.End();
+        Raylib.EndShaderMode();
+        Draws++;
+    }
+
+    /// <summary>One vertex: the world position goes through the texture coordinate so the fragment shader knows where on the ground it is.</summary>
+    private static void Quad(float x, float y)
+    {
+        Rlgl.TexCoord2f(x, y);
+        Rlgl.Vertex3f(x, y, FillZ);
+    }
+
+    /// <summary>The quad's depth: inside the 2-D projection's clip range (as <c>TerrainLayer2D</c>'s fills).</summary>
+    private const float FillZ = -0.6f;
+
+    private bool EnsureShader()
+    {
+        if (_hasShader) return !_shaderFailed;
+        _shader = Raylib.LoadShaderFromMemory(Vertex, Fragment);
+        _hasShader = true;
+        _shaderFailed = _shader.Id == 0 || _shader.Id == Rlgl.GetShaderIdDefault();
+        if (_shaderFailed) { Console.Error.WriteLine("[ReliefLayer2D] the relief program did not compile — the 2-D map draws no relief"); return false; }
+        _locHeights = Raylib.GetShaderLocation(_shader, "heights"); _locOrigin = Raylib.GetShaderLocation(_shader, "gridOrigin");
+        _locCell = Raylib.GetShaderLocation(_shader, "cell"); _locSize = Raylib.GetShaderLocation(_shader, "gridSize");
+        _locInterval = Raylib.GetShaderLocation(_shader, "interval"); _locContours = Raylib.GetShaderLocation(_shader, "contours");
+        _locFlat = Raylib.GetShaderLocation(_shader, "flatGround");
+        return true;
+    }
+
+    private unsafe void UploadTexture()
+    {
+        fixed (float* p = _source.Heights)
+        {
+            var image = new Image { Data = p, Width = _source.Cols, Height = _source.Rows, Mipmaps = 1, Format = PixelFormat.UncompressedR32 };
+            _texture = Raylib.LoadTextureFromImage(image);
+        }
+        Raylib.SetTextureFilter(_texture, TextureFilter.Point);   // texelFetch reads the posts exactly; the bicubic is the shader's
+        Raylib.SetTextureWrap(_texture, TextureWrap.Clamp);
+        _hasTexture = true;
+        Uploads++;
+    }
+
+    public unsafe void Dispose()
+    {
+        if (Raylib.IsWindowReady() && (nint)Raylib.GetWindowHandle() == _glWindow)
+        {
+            if (_hasTexture) Raylib.UnloadTexture(_texture);
+            if (_hasShader && !_shaderFailed) Raylib.UnloadShader(_shader);
+        }
+        _hasTexture = false; _hasShader = false;
+    }
+
+    private const string Vertex = @"#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+uniform mat4 mvp;
+out vec2 world;
+void main()
+{
+    world = vertexTexCoord;
+    gl_Position = mvp * vec4(vertexPosition, 1.0);
+}";
+
+    // Catmull-Rom bicubic on the R32 posts (the CPU twin comes with S-3's ReliefBicubic): z and its exact gradient from the same 16 posts.
+    private const string Fragment = @"#version 330
+in vec2 world;
+out vec4 finalColor;
+uniform sampler2D heights;
+uniform vec2 gridOrigin;
+uniform float cell;
+uniform vec2 gridSize;
+uniform float interval;
+uniform float contours;
+uniform float flatGround;
+const vec3 sand = vec3(235.0, 228.0, 205.0) / 255.0;
+const vec3 brown = vec3(120.0, 90.0, 55.0) / 255.0;
+
+vec4 wts(float t)  { float t2 = t * t, t3 = t2 * t; return vec4(-0.5 * t3 + t2 - 0.5 * t, 1.5 * t3 - 2.5 * t2 + 1.0, -1.5 * t3 + 2.0 * t2 + 0.5 * t, 0.5 * t3 - 0.5 * t2); }
+vec4 dwts(float t) { float t2 = t * t; return vec4(-1.5 * t2 + 2.0 * t - 0.5, 4.5 * t2 - 5.0 * t, -4.5 * t2 + 4.0 * t + 0.5, 1.5 * t2 - t); }
+float post(ivec2 p) { return texelFetch(heights, clamp(p, ivec2(0), ivec2(gridSize) - 1), 0).r; }
+
+// z and its exact gradient (world metres per metre) of the bicubic at a world position, from the 16 posts around it
+vec3 surface(vec2 w)
+{
+    vec2 g = (w - gridOrigin) / cell;
+    ivec2 i0 = ivec2(floor(g));
+    vec2 t = g - floor(g);
+    vec4 wx = wts(t.x), dwx = dwts(t.x), wy = wts(t.y), dwy = dwts(t.y);
+    float z = 0.0, dzx = 0.0, dzy = 0.0;
+    for (int j = 0; j < 4; j++)
+        for (int i = 0; i < 4; i++)
+        {
+            float h = post(i0 + ivec2(i - 1, j - 1));
+            z += h * wx[i] * wy[j];
+            dzx += h * dwx[i] * wy[j];
+            dzy += h * wx[i] * dwy[j];
+        }
+    return vec3(z, dzx / cell, dzy / cell);
+}
+
+float litOf(vec2 d) { return (0.7 * d.x - 0.7 * d.y) / sqrt(1.0 + dot(d, d)); }   // light from the north-west
+
+void main()
+{
+    float shade = 0.74;
+    float z = 0.0;
+    if (flatGround < 0.5)
+    {
+        vec3 s = surface(world);
+        z = s.x;
+        // the lit side is the mean over the centre and four taps 0.4 of a post away: a 30 m DEM's cell-scale speckle is smoothed to what the mockup shows (map2d-relief.svg)
+        float o = 0.4 * cell;
+        float lit = 0.2 * (litOf(s.yz) + litOf(surface(world + vec2(o, o)).yz) + litOf(surface(world + vec2(-o, o)).yz)
+                         + litOf(surface(world + vec2(o, -o)).yz) + litOf(surface(world + vec2(-o, -o)).yz));
+        shade = clamp(0.74 + 1.25 * lit, 0.34, 1.0);
+    }
+    vec3 col = sand * shade;
+    if (contours > 0.5 && flatGround < 0.5)
+    {
+        float f = z / interval;
+        float fw = max(fwidth(f), 1e-6);                 // contour numbers per screen pixel
+        float k = floor(f + 0.5);
+        float d = abs(f - k) / fw;                       // pixels to the nearest line
+        bool index = mod(k, 5.0) == 0.0;
+        float halfWidth = index ? 0.8 : 0.5;             // 1 px; the index line 1.6 px
+        float cover = clamp(halfWidth + 0.5 - d, 0.0, 1.0);
+        cover *= 1.0 - smoothstep(0.2, 0.4, fw);         // lines closer than ~3 px fade out instead of smearing
+        col = mix(col, brown, cover * (index ? 0.8 : 0.55));
+    }
+    finalColor = vec4(col, 1.0);
+}";
+}

@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: BUILDING — mockup approved 2026-12-07 (🔒 user: "Mockup looks great"); slices S-1 relief+contours+switches, S-2 roads, S-3 labels, S-4 restyle (§10)
+build-state: BUILDING — mockup approved 2026-12-07 (🔒 user: "Mockup looks great"); S-1 BUILT 2026-12-07 (relief + contours + the two switches, §10a as-built); S-2 roads, S-3 labels, S-4 restyle open (§10)
 updated: 2026-12-07
 current-answer: §3 the classes, §4 the sequences, §5 the module diagram, §6 the decisions (RB-1…RB-12), §8 the mockup, §9 the open measurements
 stale-below: none
@@ -194,7 +194,26 @@ damage-look question, not part of this design.
 
 | slice | builds | done when |
 |---|---|---|
-| **S-1** | `ReliefSource` (R32 pack, flat, decimation), `ReliefLayer2D` (shader quad, base tint, shading, contours by zoom tier), the *Relief* / *Contours* bits + rows, registered in `MapInteractionPack` before `TerrainLayer2D` | frame rails vs mockup §8 panels 1–3 (relief + contours only), 0 B steady frame, a ground edit refreshes, a flat terrain draws the tint only |
+| **S-1** ✅ BUILT `2026-12-07` — see §10a | `ReliefSource` (R32 pack, flat, decimation), `ReliefLayer2D` (shader quad, base tint, shading, contours by zoom tier), the *Relief* / *Contours* bits + rows, registered in `MapInteractionPack` before `TerrainLayer2D` | frame rails vs mockup §8 panels 1–3 (relief + contours only), 0 B steady frame, a ground edit refreshes, a flat terrain draws the tint only |
 | **S-2** | `RoadMeshBuild` split out of `TrafficLayer3D` (3-D unchanged), `RoadFill2D` (casing edges, fills, markings by zoom), `TrafficRoadGizmo` stops centrelines from `RoadFillMinZoom` | frame rails vs mockup panels 2–3 roads; one draw per kind; 3-D road rails unchanged |
 | **S-3** | `ReliefBicubic` (C# twin), `ContourLabels`, labels drawn culled | rail: the GPU line under every label anchor; labels vs mockup |
 | **S-4** | `TerrainPlan2D` colours → §8 / RB-6 | frame rails vs mockup; existing plan rails updated to the new colours, nothing else |
+
+## 10a. S-1 as built *(`2026-12-07`)*
+
+| as designed | as built (⚠ = a deviation) |
+|---|---|
+| `ReliefSource.From(grid)`: R32 + Cols/Rows, flat, decimation | ✅ `Map2D/ReliefSource.cs` — row 0 = south, box-decimated by a whole factor when a side > 2048 posts (each post the block's mean, placed at the block's centre), `Flat` singleton for a terrain with no grid. `Labels(tier)` is NOT here: it is S-3 |
+| `ReliefStyle` (sand, light, brown, tiers) | ✅ `Map2D/ReliefStyle.cs` — the §8 numbers once: sand 235·228·205, brown 120·90·55, `0.74 + 1.25·lit` clamped 0.34..1, opacity 0.55 / index 0.8, index 1.6× wide, `IntervalFor(zoom)` = 50 / 20 / 10 below 0.3 / 1.5 px per metre. The shader repeats these as literals (GLSL cannot read C# constants); `ReliefSourceTests` pins the tiers |
+| `ReliefLayer2D`: quad + shader | ✅ `Map2D/ReliefLayer2D.cs` — one quad over `TerrainWorld.GroundRect` (RB-10: nothing outside), `#version 330`, 4 × 4 Catmull-Rom posts per pixel via `texelFetch` (no filtering), **z and its exact gradient from the same 16 posts** (⚠ not finite differences of the bicubic — one fetch set instead of five, same surface), contour lines by `fwidth` ≈ 1 px, ⚠ **fading out where lines come closer than ≈ 3 px** (`fw` 0.2..0.4) so a steep slope never smears into a brown wash |
+| shading = the exact bicubic slope | ⚠ **the lit side is the MEAN of five taps** (the pixel and four diagonals 0.4 of a post away). The exact per-pixel slope of a 30 m DEM showed cell-scale speckle the approved mockup (15 m cells + a half-cell blur) does not have; five taps give the mockup's softness at 5 × the posts fetched. Contours use the centre sample's z, unsmoothed. Measured: the GPU shade of the CENTRE tap correlates 0.97 with the mockup generator's CPU twin (300 random Štěchovice pixels) |
+| rebuild on a new grid instance | ✅ `terrain.Height` compared by reference each frame ⇒ `Builds` / `Uploads` count once per instance (a `Patched` grid refreshes it; a re-published `TerrainWorld` with the same grid does not). A new GL window (a closed one's objects died with it) re-uploads from the kept `ReliefSource` |
+| the relief draws to the frame, not into `TerrainLayer2D`'s cache | ✅ it ignores `ctx.Film`: a film pass draws the same quad into its own target |
+| bits `Relief`, `Contours` after `TrainingAim = 34` | ✅ `DebugTraceLayers.Relief = 35`, `Contours = 36`; ⚠ **`LayerControlDto.FirstUntoggledLayer` 35 → 37** (the always-on range starts above the last toggle) |
+| rows under "Terrain (2-D)" | ✅ `MapLayerGroup.Relief` / `.Contours` declared right after `Terrain2D` (rows are reflection-built, so order = declaration), default on. ⚠ they are in `LayerControlSets.SceneRows` too, so a film that "starts clean" keeps the ground's relief with its plan. ⚠ the 3-D view's set carries the two rows as well (one DTO for both views, as `Grid (2-D)`); the 3-D map ignores them |
+| registered in `MapInteractionPack` before `TerrainLayer2D` | ✅ `MapInteractionPack.AttachMapLayers` (and `MapLayers.Relief`); `EveryMapHostAttachesTheSharedLayersTests` now also forbids `new ReliefLayer2D(` anywhere else. ⚠ **`EditorSubsystem.MapOnlyLayer` lists it** (`"ReliefLayer2D"`) — in the threaded kernel's frames WITHOUT the world only the gizmo layer, the grid and the 2-D terrain draw; the relief reads the same retained height grid as the plan, so leaving it out would blink the ground off on those frames |
+| 3-D map never calls it | ✅ `Has3D` is false (the interface default) and `MapCanvas` skips `Camera.Is3D && !layer.Has3D` layers in both passes; rail asserts it |
+| 0 B steady frame | ✅ cached uniform locations, `SetShaderValue` through stack pointers, immediate-mode quad; rail: 0 B over 30 steady `Draw` calls |
+
+**Fidelity (R-4146), measured `2026-12-07`:** `ReliefLayer2DFrameRail.TheStechoviceHeights_DrawAtTheMockupsThreeWindows_WithTheirIntervals` draws the input set's own 30 m grid at the mockup's three windows (far 705 × 745 px at 6 m/px, middle 625 × 417 at 2.4, close 667 × 500 at 0.6) with intervals 50 / 20 / 10 m; same ground, same lit side, same lines, side by side with `map2d-relief.svg`'s panels. Differences, all expected for S-1: no plan (woods, water, buildings: S-4), no roads (S-2), no labels (S-3); the real shading is crisper at cliffs (the mockup's green wood fill covers them); contour lines are the shader's ≈ 1 px (index 1.6 px), the mockup's polylines are thinner. **Frame time** under Xvfb (llvmpipe, a CPU rasteriser — an upper bound, no GPU measured): the relief adds ≈ 21 / 12 / 13 ms per frame at the far / middle / close windows (705 × 745, 625 × 417, 667 × 500 px). 📌 A GPU is orders of magnitude faster at 80 fetches a pixel; ⏳ to be measured in a real window (the editor, `HROT_FRAME_STATS`).
+
