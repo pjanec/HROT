@@ -31,7 +31,7 @@ around it — image generators, instructor stations, player stations, other simu
 authoring and demonstration, or distributed across many machines for a full exercise, with the same scenario and the same results.
 
 HROT's own 2-D and 3-D maps are **engineering and instructor views**. The pictures your trainees see come from your **image generator**:
-HROT publishes everything a renderer needs to show the battle convincingly (§ Integration).
+HROT publishes everything a renderer needs to show the battle convincingly, and the **SimNetGateway** connects your image generator to it (§ Integration).
 
 ---
 
@@ -50,7 +50,7 @@ HROT publishes everything a renderer needs to show the battle convincingly (§ I
 | **Deterministic and verifiable** | The same scenario gives the same result at 1, 4 or 8 threads, and every scenario states its expectations as machine-checked conditions. |
 | **A thinking opposing force** 🧪 | A language model — local, on the exercise's own hardware — commands a platoon: it reads the situation as its radio reports it, decides, and HROT's soldiers execute with their own drills. The OPFOR adapts to what the trainees actually do and explains every decision for the debrief. |
 | **A brain you can take with you** | The AI "brain" is separate from the world it acts in: perception, motion and navigation sit behind interfaces. HROT's own implementations are strong, but they are **reference implementations** — plug in your environment's sensors, vehicle dynamics or pathfinding and the same tactics run on top of them. |
-| **Open to your systems** | A documented publish/subscribe wire, a written DIS mapping, and renderer-facing state including physics-based thermal drivers. |
+| **Open to your systems** | Your image generator connects through the SimNetGateway (DDS, with a client guide and a reference client); DIS 7 and HLA RPR from the same gateway; renderer-facing state including physics-based thermal drivers. |
 
 ---
 
@@ -271,8 +271,9 @@ scenarios.
 | ✅ **A separable brain** | decision (the brain) and execution (the muscle) are split: the brain issues intents and reads back status, and perception, motion and navigation are reached through interfaces — so the behaviours can run against another simulation's sensors, physics and pathfinding, with HROT's own as the reference |
 | ✅ **Distributed by design** | simulation, AI, instructor, image generator and player stations as separate nodes over a publish/subscribe network (DDS), or all in one process; ownership hand-over and dead reckoning |
 | ✅ **Image-generator ready** | everything a renderer needs is simulation state: poses, turret angles, damage per part and kill kind, hatches and lights, rotors and engines, effects with their causes, fire and thermal drivers — read alike by every renderer through one shared rule library |
-| ✅ **External presentation clients** | an outside renderer links to a HROT node through a gateway and presents the simulation; the built-in director's prepared clips are rendered by it, pictures and sound |
-| ✅ **DIS** | a written mapping of appearance, damage, fire, lights and detonation results for a DIS/HLA gateway |
+| ✅ **Your image generator, connected** | the **SimNetGateway** — a node extension of HROT — publishes the world over DDS to an outside image generator (a game engine such as Unreal is the first) and takes the trainee's controls back: each client a seat that joins, deploys, possesses, drives, aims and works its devices; HROT's thermal model as data; marksmanship targets and holes. A [client guide](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md), the IDL and a reference client make another engine a client ([CAPABILITIES §1e](docs/CAPABILITIES.md)) |
+| ✅ **Films rendered by your image generator** | the built-in director's films and stills are rendered by the linked image generator, pictures and sound, frame-exact — from a live run or from a recording |
+| ✅ **DIS and HLA** | the same gateway speaks DIS 7 and HLA RPR: entities, appearance, damage, fire, lights and detonation results ([the gateway's designs](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design)) |
 | ✅ **A clean wire** | network messages carry only their own types, checked by an automated test — the simulation's internals can evolve without breaking the interface |
 | ✅ **Automation** | every node answers an HTTP API — load, run, step, inspect any entity — so test harnesses and AI agents can drive the real product |
 
