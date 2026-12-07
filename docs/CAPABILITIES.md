@@ -5,6 +5,7 @@ current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with
 stale-below: none
 known-rot: marks not dated otherwise come from a 2026-10-21 snapshot of the live checks; the marks of `ts-fire-discipline`, `ts-house-defenders`, `ia-area-defend`, `rf-pinned-in-open`, `rf-wall-hugger`, `bc-room-clear`, `uc-urban-battle` and `pc-corridor-fight` were re-run 2026-12-07; the owning design's demo table wins
 related-designs:
+  - FUN_PACK.md — OWNS the off-duty scenarios (dragon, western, archery, hunting), split out of this file 2026-12-07
   - OVERVIEW_Rules_And_Demos.md — OWNS the rule-level index (every rule id → code → design §); this file is the reader's summary above it
   - OVERVIEW_Behaviour_Building_Blocks.md — OWNS the AI machinery (decision slots, sensors, EQS, library, groups, vehicles)
   - PLAN_Feature_Films.md — OWNS the clip list that films each chapter
@@ -26,6 +27,7 @@ a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
 
 - **Marks:** ✅ the live check passes · ⚠ shown, but its demo or a part of it is still pending · ⏸ parked, varies run to run · ⏳ not built · 🚧 **being built now** on a lane (the design is ruled and dispatched) · 🧪 **experimental** — built on a separate branch, not part of the product until the user takes it in · 📐 **designed and planned** — the
   design is ruled and its tasks are filed, the build has not started (it will come soon).
+- **Off duty:** the dragon, the western war party, archery contests and hunting are in [the Fun Pack](FUN_PACK.md).
 - **Deeper:** the rules behind each bullet, with code and design links, are in [OVERVIEW_Rules_And_Demos.md](OVERVIEW_Rules_And_Demos.md).
   The machinery is in [OVERVIEW_Behaviour_Building_Blocks.md](OVERVIEW_Behaviour_Building_Blocks.md). The engine architecture is in the
   [Technical overview](TECHNICAL_OVERVIEW.md).
@@ -207,8 +209,7 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
 - **A flame tank burns men in a building through its opening, within the rules of engagement** ✅ (CE-3486 FL-2): the M67 (TKB 117) throws its flame INTO a window and lights who is inside on its line, never one behind the wall; no flame is released with a civilian anywhere in it (Protocol III, AW-20's rule run over the flame) nor where the ROE forbids incendiaries (`Roe.Incendiary`, down the chain; a police force's non-lethal cap holds it already). ▶ ✅ `fl-clear-the-bunker` (4 / 4) · ✅ `fl-roe-holds` (9 / 9, each hold beside a control)
 - **A napalm strike burns men and leaves the ground burning** ✅ (CE-3487 FL-3): an A-10 with Mk 77 firebombs (TKB 410) lays an 80 × 25 m ellipse of fire along its run — every man inside is set alight at once, the ground burns 300 s (it burns whoever walks into it later) under a smoke cloud, and a burned patch is left; never released with a civilian inside the ellipse. ▶ ✅ `fl-napalm-strike` (7 / 7)
 - **A timber house burns, and the men inside it** ✅ (CE-3488 FL-4): a flame jet held 2 s on a timber wall, or a napalm ellipse reaching the house, sets it alight — one fire over its footprint held on the building's damage record, burning its walls' time (600 s), and it burns whoever is inside even where the jet could not reach; brick, concrete and stone never burn. ▶ ✅ `fl-timber-house` (6 / 6, under the parallel checks too)
-- **A dragon flies, lands and breathes fire** ⚠ (CE-4634 D-1, R-3112, fun pack): a rotorcraft on four legs (TKB 411) — takes off, flies a route, lands on its legs and takes off again; its breath (a flamethrower on its neck turret, from the mouth, 50 m) burns the men in front of it, never its own pillion; it is fireproof and an aircraft to radar. A player can fly it (*Drive*) or ride its firing pillion (the existing mechanisms). ▶ ✅ `dr-dragon-flight` (4 / 4) · ✅ `dr-dragon-breath` (8 / 8) · ⏳ its autonomous attack (CE-3490 design), its look and roar (ui)
-- **A dragon (or any rotorcraft with a flamethrower) attacks on its own** ✅ (CE-3490, R-8012; [DESIGN_Breath_Attack.md](designs/air-attack/DESIGN_Breath_Attack.md) §7): ordered to attack a man it STRAFES — in at 60 m, down to 12 m and 10 m/s, breathing only inside its 50 m reach, over him, out and up, and back on a line 120° round, the line laid along the row of men it sees; ordered to strike a timber building it HOVERS 25 m off the nearest burnable wall and breathes on it 3 s; it never breathes on what cannot burn (brick, an armoured hull, an aircraft), nor under an ROE forbidding incendiaries, nor while a civilian is inside the flame it would throw. Scenarios ✅ `dr-dragon-attack` · `dr-dragon-village` · `dr-dragon-holds` (also under the parallel checks). ⭐ **The FLAME HELICOPTER** (TKB 412 "AH-64 (flame)", BA-9, R-8013): the AH-64 with a chin flame projector (60 m) and its Hydra pod — it breathes on men and rockets armour; scenario ✅ `ah-flame-attack`
+- **A rotorcraft with a flamethrower attacks on its own** ✅ (CE-3490, R-8012; [DESIGN_Breath_Attack.md](designs/air-attack/DESIGN_Breath_Attack.md) §7): ordered to attack a man it STRAFES — in at 60 m, down to 12 m and 10 m/s, breathing only inside its 50 m reach, over him, out and up, and back on a line 120° round, the line laid along the row of men it sees; ordered to strike a timber building it HOVERS 25 m off the nearest burnable wall and breathes on it 3 s; it never breathes on what cannot burn (brick, an armoured hull, an aircraft), nor under an ROE forbidding incendiaries, nor while a civilian is inside the flame it would throw. The same attack flies the dragon of the [Fun Pack](FUN_PACK.md). ⭐ **The FLAME HELICOPTER** (TKB 412 "AH-64 (flame)", BA-9, R-8013): the AH-64 with a chin flame projector (60 m) and its Hydra pod — it breathes on men and rockets armour; scenario ✅ `ah-flame-attack`
 - **Vehicles show their hatches, doors, ramps and lights to every renderer** ✅ (CE-4670 VA-S2 / VA-S3): a carrier's ramp opens as its squad dismounts and closes after (`uc-convoy-hit`); a crew's light discipline at night — head and tail lights when dark, the convoy marker, or blacked out (`va-lights-night`); an aircraft's beacon while its engine runs; each type's openings and light groups come from its class, overridable per type; replicated to every node and a late joiner. ⭐ A crewman can put his head out of his hatch (it stays open, he rides exposed) and a station can switch the light discipline — both as requests carried to the vehicle's owner; brake lights are derived by each renderer from deceleration (`VehicleLook.Lights`). ⚠ no scenario yet for head out / the switch: nothing ASKS for them until behaviors' SOP / orders do (rails only); ⏳ our 3D map drawing openings and lights (ui), the searchlight's aim, interior and landing lights (CE-3475). 📄 [DESIGN_Vehicle_Appearance_State.md §6a–§6b](designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md)
 - **A vehicle's partial damage and how it was destroyed are simulation state every renderer reads alike** ✅ (CE-4670 VA-S1): a destroyed track, engine or gun is a part state by its zone's threshold, and a kill is KnockedOut / BurntOut / Catastrophic from the part the killing hit landed on and the type's stowage (a T-72's hull carousel throws its turret) — replicated, the same for a late joiner, drawn on our 3D map (`va-tank-kill-kinds`; `Hrot.Look.Vehicles.VehicleLook`)
 - **Weather changes what units sense:** night and fog shorten sight, thermal ignores night but not fog, wind and rain cover sound,
@@ -338,8 +339,8 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   ▶ `ua-civ-provocation` ✅
 - **Small things people do:** take out a phone on a pause, hold a stone ready to throw. (Shown inside the riot demos.)
 - **Neutral people are never targets:** no unit aims at them, and they are not counted as threats. ▶ `ua-civ-neutral-gate` ✅
-- **What a person wears comes from the TKB** (a type's wardrobe: garments, headwear, hair, colours; seeded variety inside its lists), with Middle-East dress — thobe, abaya, shemagh and agal, skullcap, hijab, niqab, chest rig, face wrap — and the Native American garments (buckskin, breechcloth, headband with feathers, braids, face paint). Drawn on the block figure; verified by frame rails (`PersonOutfitsRail`), not yet by a scenario. ▶ `civ-middle-east-market` ⏳ not yet built
-- **Afghan people and the Native American warrior's look** — Afghan civilians (man, woman, boy, girl, elderly man, elderly woman) and fighters (rifle, RPG, machine gunner) in perahan tunban, waistcoat, pakol, lungee turban, patu and the chadari; the warrior with black hair and a braid each side, headband and feathers, beaded yoke, bone breastplate, armbands, necklace. Seeded inside each type's own lists. ▶ `civ-afghan-village` ✅ (the look itself is held by the frame rails `PersonOutfitsRail`)
+- **What a person wears comes from the TKB** (a type's wardrobe: garments, headwear, hair, colours; seeded variety inside its lists), with Middle-East dress — thobe, abaya, shemagh and agal, skullcap, hijab, niqab, chest rig, face wrap. Drawn on the block figure; verified by frame rails (`PersonOutfitsRail`), not yet by a scenario. ▶ `civ-middle-east-market` ⏳ not yet built
+- **Afghan people** — Afghan civilians (man, woman, boy, girl, elderly man, elderly woman) and fighters (rifle, RPG, machine gunner) in perahan tunban, waistcoat, pakol, lungee turban, patu and the chadari. Seeded inside each type's own lists. ▶ `civ-afghan-village` ✅ (the look itself is held by the frame rails `PersonOutfitsRail`)
 
 ## 3a. Animals *(added `2026-11-16` — [DESIGN_Animals](designs/animals/DESIGN_Animals.md), CE-4623)*
 
@@ -947,21 +948,9 @@ AI station (CGF) show the same editing, and what is offered for a unit depends o
 ## 16. Being built now *(added `2026-11-17` — every item judged by its scenarios when it lands)*
 
 - ✅ / 🚧 **What a person wears comes from the catalogue** — BUILT and merged `2026-11-17` (the data by backend, the drawing by ui): see §3 —
-  Middle-East dress, the Native American warrior's look (worn by backend's warrior 2016 — ONE wardrobe, `OutfitCatalog.NativeWarrior`) and ⭐ the **Afghan people** (civilians 1111–1116, fighters 2019–2021 in perahan tunban,
+  Middle-East dress and ⭐ the **Afghan people** (civilians 1111–1116, fighters 2019–2021 in perahan tunban,
   waistcoat, pakol, lungee, patu, chadari) ▶ `civ-afghan-village` ✅. ⏳ still to land: `civ-middle-east-market`, `me-fighters-ambush`
   ([DESIGN_Person_Outfits](designs/person-looks/DESIGN_Person_Outfits.md) §10, CE-4648)
-- ✅ **Bows and crossbows** — fired on a low arc, SILENT to every AI ear (the same man's rifle stays loud), stuck where they land and in a body,
-  shot from horseback; an archery target scores by ring. ▶ ✅ `bw-arrow-arc` · `bw-unheard` · `bw-crossbow` · `bw-stuck-wall` · `bw-stuck-body` ·
-  `bw-archery-contest` · `bw-mounted-archers` (7 / 7); the stuck
-  arrow's look is ui's ([DESIGN_Bows_And_Crossbows](designs/weapons/DESIGN_Bows_And_Crossbows.md) §10, CE-4649)
-- ✅ **Birds you can shoot** — a lone bird falls; a round through a flock brings one down and the rest flee; **ducks**, hunted with the shotgun.
-  An explicit order may now fire at an animal (R-3101). ▶ ✅ `an-duck-hunt` ([DESIGN_Animals](designs/animals/DESIGN_Animals.md) §9b)
-- ✅ **The rabbit and the hunt** — a rabbit freezes, then bolts in zigzags for the wood; hunting dogs flush it, hunters shoot game only (never a
-  person or a dog). ▶ ✅ `an-rabbit-bolts` · ✅ `scenarios/fun/hunting/rabbit-hunt` ([DESIGN_Animals](designs/animals/DESIGN_Animals.md) §9b)
-- ✅ *(the fun pack)* **The Native American warrior** — a bow and a thrown tomahawk, on foot or on horseback; a mounted war party CIRCLES its
-  target at a gallop, shooting. ▶ ✅ `scenarios/fun/western/war-party` (6 / 6) · ✅ `archer-ambush` (4 / 4) ([DESIGN_Bows_And_Crossbows](designs/weapons/DESIGN_Bows_And_Crossbows.md) §10, CE-4650)
-- ✅ *(2026-11-18)* **The threaded editor's scoring** — an archery contest's team total and best archer are right with the parallel brains on
-  (CE-3468; `bw-archery-contest` gains the two rows)
 - 🚧 *(2026-11-18)* **Street fighting from cover** — squads keep out of the open, spread rather than bunch, the base of fire stops when
   its rounds are gone, and a sound heard through a window is a place to look, not an enemy (D-7, D-8). ▶ `pc-corridor-fight`: the attackers
   hold every realism check ✅; the defenders' first-minute move into cover is being hardened
@@ -974,6 +963,4 @@ AI station (CGF) show the same editing, and what is offered for a unit depends o
 - 🚧 *(2026-11-19)* **Minefields: the engineers answer** — an HQ sends engineers to a squad halted by a minefield; they trace and mark it and the
   clearer cuts a lane (▶ ✅ `mf-engineers-answer`; ⏳ `mf-clear-lane-and-cross` — the whole chain — and `mf-knowledge-survives`, waiting on the
   replay seek fix CE-5041)
-- 🎉 *(2026-11-19, the fun pack)* **The dragon** — it flies, lands, roars and breathes fire (the flame weapons' jet on a neck turret); its look is
-  built; it attacks on its own — strafing passes at men and soft vehicles, a hover at a burnable building (CE-3490); the same pattern flies the flame helicopter, TKB 412 "AH-64 (flame)" ([DESIGN_Dragon](designs/fun/DESIGN_Dragon.md), CE-4634; [DESIGN_Breath_Attack](designs/air-attack/DESIGN_Breath_Attack.md))
 

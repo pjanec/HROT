@@ -196,6 +196,9 @@ the same objectives and standards as an exercise, and every attempt is recorded.
 | ✅ **Crew cabins** | a driver and a gunner each work their own station device in one vehicle, sharing the view from it |
 | ✅ **The instructor's web app** | trainees, plans and progress in a browser; put a trainee on a plan, release a step |
 
+**Off duty, on the same system.** The [Fun Pack](docs/FUN_PACK.md) — a dragon, a western war party, an archery contest, a hunt — runs on the same stations,
+controls and engine as the training, so soldiers spend time on the system because they want to.
+
 ---
 
 ## A thinking opposing force — LLM commanders 🧪
@@ -309,4 +312,5 @@ publish/subscribe · deterministic parallel simulation.
 ## Learn more
 
 - [**Capabilities**](docs/CAPABILITIES.md) — every capability, its status and the scenario that proves it
+- [**The Fun Pack**](docs/FUN_PACK.md) — off-duty scenarios that make soldiers want to come back to the simulator
 - [**Technical overview**](docs/TECHNICAL_OVERVIEW.md) — the engine's architecture for integrators and developers
