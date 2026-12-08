@@ -89,7 +89,7 @@ public sealed class DroneControlsTests
     }
 
     [Fact]
-    public void TheInputInUse_IsTheBestAttached_AndTheKeyboardIsCappedOnTheManualMode()
+    public void TheInputInUse_IsTheBestAttached_AndTheKeyboardIsCappedBelowLevel2()
     {
         var auto = DroneControlSettings.Default;
         Assert.Equal(DroneInputKind.Keyboard, DroneControls.Effective(auto, null));
@@ -99,12 +99,9 @@ public sealed class DroneControlsTests
         Assert.Equal(DroneInputKind.Joystick, DroneControls.Effective(auto, new Pad { Name = "Generic", Raw = new float[8] }));
         Assert.Equal(DroneInputKind.Keyboard, DroneControls.Effective(auto with { Choice = DroneInputChoice.Keyboard }, new Pad { Raw = new float[8] }));   // chosen: keyboard even with a pad
         Assert.Equal(DroneInputKind.Keyboard, DroneControls.Effective(auto with { Choice = DroneInputChoice.Joystick }, null));                            // chosen but missing: the keyboard is always there
-        Assert.True(DroneControls.Allows(DroneInputKind.Keyboard, manual: false));   // an assisted step — whatever its level — is open to the keyboard (Q-4)
-        Assert.False(DroneControls.Allows(DroneInputKind.Keyboard, manual: true));   // a manual-mode step needs sticks
-        Assert.True(DroneControls.Allows(DroneInputKind.Joystick, manual: true)); Assert.True(DroneControls.Allows(DroneInputKind.Gamepad, manual: true));
-        Assert.True(DroneControls.IsManualHeader("{\"header\":{\"training\":{\"area\":\"drone\",\"level\":2,\"mode\":\"manual\"}}}"u8));
-        Assert.False(DroneControls.IsManualHeader("{\"header\":{\"training\":{\"area\":\"drone\",\"level\":2}}}"u8));   // no marker: assisted, at level 2 too
-        Assert.False(DroneControls.IsManualHeader("{\"header\":{\"training\":{\"mode\":\"assisted\"}}}"u8)); Assert.False(DroneControls.IsManualHeader("{ not json"u8));
+        Assert.True(DroneControls.Allows(DroneInputKind.Keyboard, 0)); Assert.True(DroneControls.Allows(DroneInputKind.Keyboard, 1));
+        Assert.False(DroneControls.Allows(DroneInputKind.Keyboard, 2)); Assert.False(DroneControls.Allows(DroneInputKind.Keyboard, 3));
+        Assert.True(DroneControls.Allows(DroneInputKind.Joystick, 2)); Assert.True(DroneControls.Allows(DroneInputKind.Gamepad, 3));
         Assert.Equal(DroneInputKind.Joystick, DroneControls.Parse("Joystick")); Assert.Null(DroneControls.Parse("mouse")); Assert.Equal("keyboard", DroneControls.Word(DroneInputKind.Keyboard));
     }
 

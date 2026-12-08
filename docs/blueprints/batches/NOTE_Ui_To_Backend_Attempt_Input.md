@@ -23,5 +23,3 @@ run, code `stepLocked`, the D4 notice's words). **The attempt record has no fiel
    construction. Until then the station's own refusal (above) is the whole rule — *lean: keep it at the station for now; the offer asks for a station's input only once there is a second consumer.*
 
 ⚠ Until 1–2 land, **a keyboard run's attempt is indistinguishable from a transmitter run's in the store** — the cap protects the offer, not the history.
-
-ℹ ui also updated `SeedRails`' counts for the new dev trainee `dev-trainee-4` (DEV-004, plan `dt-controls`): trainees 3→4 and credentials 5→6 — backend's test, edited by ui and named here.

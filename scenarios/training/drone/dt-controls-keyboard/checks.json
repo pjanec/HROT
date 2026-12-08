@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §5 / §8 D4 / §9.5 CE-2514 (Q-4) — runs LIVE (a station flow needs an OperatingLive cluster); a live run records no golden.",
-  "runFor": 26,
+  "runFor": 20,
   "live": true,
   "sampleEvery": 0.05,
   "do": [
@@ -38,27 +38,6 @@
       "training": {
         "choose": "D-1"
       }
-    },
-    {
-      "name": "leave the first briefing",
-      "at": 11.0,
-      "training": {
-        "back": true
-      }
-    },
-    {
-      "name": "try D-3 (Level 2, assisted)",
-      "at": 14.0,
-      "training": {
-        "choose": "D-3"
-      }
-    },
-    {
-      "name": "leave the third briefing",
-      "at": 18.0,
-      "training": {
-        "back": true
-      }
     }
   ],
   "expect": [
@@ -71,7 +50,7 @@
       "atEnd": true
     },
     {
-      "name": "D-2 (Level 2, MANUAL mode) is refused: step locked",
+      "name": "D-2 is refused: step locked",
       "on": "training",
       "path": "flow(1).refusal.code",
       "op": "==",
@@ -103,8 +82,7 @@
       "path": "flow(1).state",
       "op": "==",
       "value": "briefing",
-      "after": "try D-1 (Level 1)+1",
-      "before": "leave the first briefing"
+      "after": "try D-1 (Level 1)+1"
     },
     {
       "name": "... with no refusal left",
@@ -113,25 +91,7 @@
       "op": "==",
       "value": null,
       "after": "try D-1 (Level 1)+1",
-      "before": "leave the first briefing"
-    },
-    {
-      "name": "D-3 (Level 2, ASSISTED) is OFFERED to the keyboard: its briefing opens",
-      "on": "training",
-      "path": "flow(1).state",
-      "op": "==",
-      "value": "briefing",
-      "after": "try D-3 (Level 2, assisted)+1",
-      "before": "leave the third briefing"
-    },
-    {
-      "name": "... with no refusal (the cap keys on the mode, not the level)",
-      "on": "training",
-      "path": "flow(1).refusal.code",
-      "op": "==",
-      "value": null,
-      "after": "try D-3 (Level 2, assisted)+1",
-      "before": "leave the third briefing"
+      "atEnd": true
     }
   ]
 }

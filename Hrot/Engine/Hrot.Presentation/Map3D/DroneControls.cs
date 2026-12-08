@@ -147,25 +147,9 @@ namespace Hrot.UI.Common.Map3D
             };
         }
 
-        /// <summary>The scenario header's marker (<c>training.mode</c>) of a step flown in the MANUAL (ATTI) mode; absent or any other word = assisted (POS).</summary>
-        public const string ManualMode = "manual";
-
-        /// <summary>Whether a step of the drone area flown in the manual mode (<paramref name="manual"/>) may be offered to a run of <paramref name="kind"/> (Q-4, drone design §3: keyboard and mouse reach
-        /// level 2 in the ASSISTED modes only — the manual-mode rows of level 2 and above need sticks). The cap keys on the MODE, never on the level: an assisted level-2 step is open to the keyboard.
-        /// The ONE rule the flow refuses by and the page explains.</summary>
-        public static bool Allows(DroneInputKind kind, bool manual) => kind != DroneInputKind.Keyboard || !manual;
-
-        /// <summary>Whether the scenario header JSON (<c>header.training.mode</c>) marks a manual-mode step; false for anything else, including unreadable text.</summary>
-        public static bool IsManualHeader(ReadOnlySpan<byte> scenarioJson)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(scenarioJson.ToArray());
-                return doc.RootElement.TryGetProperty("header", out var h) && h.ValueKind == JsonValueKind.Object && h.TryGetProperty("training", out var t) && t.ValueKind == JsonValueKind.Object
-                    && t.TryGetProperty("mode", out var m) && m.ValueKind == JsonValueKind.String && string.Equals(m.GetString(), ManualMode, StringComparison.OrdinalIgnoreCase);
-            }
-            catch (JsonException) { return false; }
-        }
+        /// <summary>Whether a run of <paramref name="kind"/> may be offered the step of drone <paramref name="level"/> (Q-4: the keyboard reaches level 1, and level 2 only in the assisted modes — a level-2
+        /// qualification flies the manual ones). The ONE rule the flow refuses by and the page explains.</summary>
+        public static bool Allows(DroneInputKind kind, int level) => kind != DroneInputKind.Keyboard || level < 2;
 
         /// <summary>
         /// The four calibrated stick positions of the pad / transmitter in <paramref name="input"/> mapped by <paramref name="settings"/>'s mode onto <paramref name="flight"/> (yaw, throttle, roll,

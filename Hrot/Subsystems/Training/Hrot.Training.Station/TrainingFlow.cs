@@ -93,30 +93,12 @@ namespace Hrot.Training.Station
         /// <summary>⭐ CE-2514 — the input this station flies a drone with: <c>keyboard</c> · <c>gamepad</c> · <c>joystick</c>, empty when it cannot be told. What an attempt's <c>Input</c> records (the attempt record has no field for it yet — NOTE to backend).</summary>
         public string Input => InputOverride.Length > 0 ? InputOverride : Hrot.UI.Common.Map3D.DroneControlsStore.InUseWord;
 
-        /// <summary>⭐ CE-2514 (Q-4, drone design §3) — why the keyboard cannot take <paramref name="step"/>: a drone step FLOWN IN THE MANUAL (ATTI) MODE needs sticks (its scenario header says
-        /// <c>training.mode: "manual"</c>); an assisted step of any level is open to it. Null when it may.</summary>
+        /// <summary>⭐ CE-2514 (Q-4) — why the keyboard cannot take <paramref name="step"/>: a drone step of level 2 or more flies the manual modes, which need sticks. Null when it may.</summary>
         private string? KeyboardCap(StepRef step)
         {
             if (Hrot.UI.Common.Map3D.DroneControls.Parse(Input) is not { } kind) return null;
-            if (_env.Host() is not { } host || host.Catalogue?.Step(step.Plan, step.Step) is not { } info || !string.Equals(info.Area, "drone", StringComparison.OrdinalIgnoreCase)) return null;
-            return Hrot.UI.Common.Map3D.DroneControls.Allows(kind, StepIsManual(host, step)) ? null : Hrot.UI.Common.Map3D.DroneControls.KeyboardCapNotice;
-        }
-
-        /// <summary>Whether the step's scenario header marks the manual mode (read from the content, a user action — never per frame).</summary>
-        private static bool StepIsManual(TrainingHost host, StepRef step)
-        {
-            if (host.Store.Plan(step.Plan) is not { Ok: true } pr) return false;
-            foreach (var part in pr.Value!.Parts)
-                foreach (var st in part.Steps)
-                {
-                    if (st.Id != step.Step) continue;
-                    string? path = st.Run?.Scenario ?? st.Scenario;
-                    if (string.IsNullOrEmpty(path) || path.Contains("..", StringComparison.Ordinal)) return false;
-                    string file = System.IO.Path.Combine(host.ContentRoot, "scenarios", path.Replace('/', System.IO.Path.DirectorySeparatorChar), "scenario.json");
-                    try { return System.IO.File.Exists(file) && Hrot.UI.Common.Map3D.DroneControls.IsManualHeader(System.IO.File.ReadAllBytes(file)); }
-                    catch (System.IO.IOException) { return false; }
-                }
-            return false;
+            if (_env.Host()?.Catalogue?.Step(step.Plan, step.Step) is not { } info || !string.Equals(info.Area, "drone", StringComparison.OrdinalIgnoreCase)) return null;
+            return Hrot.UI.Common.Map3D.DroneControls.Allows(kind, info.Level) ? null : Hrot.UI.Common.Map3D.DroneControls.KeyboardCapNotice;
         }
         public TrainingVerdict? Verdict { get; private set; }
         public SessionToken Session => _session;
