@@ -64,13 +64,13 @@ public static class PlayerHudLayer
     public const int Top = 62;
 
     /// <summary>Paints the HUD: the game bar top-centre, the kill feed, the mission list and my standards in the top-right column, the streak under the crosshair, bounty marks over men.</summary>
-    public static void Draw(EntityRepository w, Entity unit, MapCamera3D camera, Vector2 size, Font? font, Func<string, bool> on, bool scoreboardHeld = false)
+    public static void Draw(EntityRepository w, Entity unit, MapCamera3D camera, Vector2 size, Font? font, Func<string, bool> on, bool scoreboardHeld = false, Vector2? barsAt = null)
     {
         var f = Compose(w, unit, Fdp.Toolkit.Time.SimClock.Of(w).TotalTime, on, scoreboardHeld);
         if (f.View.IsNone) return;
         if (f.Game is { } g) DrawBar(g, f.View, size, font, on);
         DrawRightColumn(f, size, font, on);
-        if (f.Training is { } tb && on(HudFeatures.OwnEvaluation)) DrawIndicatorBars(tb, font);   // ⭐ CE-4754
+        if (f.Training is { } tb && on(HudFeatures.OwnEvaluation)) DrawIndicatorBars(tb, font, barsAt);   // ⭐ CE-4754 · CE-2513 (DT-3): a view with its own top-left furniture (the drone OSD) says where the column starts
         if (f.Game is { Streak: >= GameHud.StreakShownFrom } s && on(HudFeatures.ScorePopups)) DrawStreak(s.Streak, camera, font);
         DrawPopups(f, camera, font);
         if (f.Board is { IsGame: true } board) DrawBoard(board, size, font);
@@ -238,15 +238,15 @@ public static class PlayerHudLayer
     public const float BarsLeft = 14f, BarRowW = 300f, BarRowH = 26f, BarGap = 4f, BarStart = 150f, BarValueW = 62f, BarIcon = 16f;
 
     /// <summary>Paints the rows of <paramref name="t"/> that carry a <see cref="StandardLine.Bar"/>, from <see cref="Top"/> down; returns how many. Index loops, no LINQ (hot path).</summary>
-    public static int DrawIndicatorBars(TrainingHudModel t, Font? font)
+    public static int DrawIndicatorBars(TrainingHudModel t, Font? font, Vector2? at = null)
     {
-        float y = Top;
+        float y = at?.Y ?? Top, left = at?.X ?? BarsLeft;
         int n = 0;
         var lines = t.Standards;
         for (int i = 0; i < lines.Count; i++)
         {
             if (lines[i].Bar is not { } b) continue;
-            float x = BarsLeft;
+            float x = left;
             Raylib.DrawRectangleRounded(new Rectangle(x, y, BarRowW, BarRowH), 0.15f, 4, new Color(11, 11, 14, 200));
             HudText.DrawIcon(b.Glyph, x + 6, y + (BarRowH - BarIcon) / 2f, BarIcon, Rgb(b.IconRgb));
             HudText.Draw(font, lines[i].Title, x + 28, y + 4, Small, new Color(235, 238, 242, 255));

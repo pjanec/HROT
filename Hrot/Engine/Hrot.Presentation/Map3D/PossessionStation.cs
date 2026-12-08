@@ -658,7 +658,7 @@ namespace Hrot.UI.Common.Map3D
             //   ⭐ B-5 (S8-6, D-69) — the HUD is the COCKPIT projector's scoped run, drawn through the gizmo screen pass (the layer keeps it while the source is Cockpit); the station keeps the model it built (FighterHudNow, the rails)
             FighterHudNow = _driver.Scheme == ControlScheme.FixedWing ? CockpitHudProjector.ModelOf(w, _driver.Unit) : default;
             long hudT = Fdp.Presentation.WindowManager.WindowTimings.Start();   // ⭐ W-P1
-            PlayerHudLayer.Draw(w, _driver.Unit, camera, size, font, HudOn, ScoreboardHeld);
+            PlayerHudLayer.Draw(w, _driver.Unit, camera, size, font, HudOn, ScoreboardHeld, IndicatorBarsAt(w, BoundDevice, size));
             Fdp.Presentation.WindowManager.WindowTimings.Record("(HUD layer)", hudT);   // ⭐ H1 / H2 (CE-4226..4228) — the training and game HUD, the kill feed, the streak, the bounty
             DrawMessages(w, _driver.Unit, size, font);   // ⭐ CE-1461 W-M7 (SR-106) — last, so nothing draws over a subtitle or the log
         }
@@ -736,6 +736,22 @@ namespace Hrot.UI.Common.Map3D
         public static float ViewLabelTop(EntityRepository w, Entity device)
             => !device.IsNull && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() && w.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)
                && w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).Behavior.Equals(DroneStationName) ? 48f * MockupWidth / 640f : 94f;
+
+        /// <summary>
+        /// ⭐ CE-2513 (DT-3, drone design §8 D1) — where the indicator-bar column starts on a view whose device OSD owns the top-left corner: under the drone OSD's mode chip (mockup y 14…38) and
+        /// above its gimbal scale (y 92), at the chip's left edge (14), through the same canvas fit the OSD is drawn by — so the bars never cover the chip, ARMED or the gimbal. Null (the column's own
+        /// top-left) for any other view. Three rows (the mockup's: battery, route, link) end at y 85; a fourth would reach the gimbal's top.
+        /// </summary>
+        public static Vector2? IndicatorBarsAt(EntityRepository w, Entity device, Vector2 viewSize)
+        {
+            if (device.IsNull || !w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() || !w.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device)
+                || !w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(device).Behavior.Equals(DroneStationName)) return null;
+            Fdp.Toolkit.Diagnostics.Gizmos.ViewCanvas.Fit(viewSize, out var origin, out float scale);
+            return origin + new Vector2(DroneBarsX, DroneBarsY) * (scale * Fdp.Toolkit.Diagnostics.Gizmos.ViewCanvas.Width / 640f);
+        }
+
+        /// <summary>The bar column's top-left in the drone OSD's 640 × 360 frame (mockup px): the mode chip's left edge, 4 px under its bottom.</summary>
+        public const float DroneBarsX = 14f, DroneBarsY = 42f;
 
         private static readonly FixedString64 DroneStationName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation);
         /// <summary>The mockup kit's colours (C.BLUE, C.TEAL, C.RED).</summary>

@@ -1,0 +1,121 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: Drone training OSD DT-3 (CE-2513, docs/designs/training/DESIGN_Drone_Operator_Training.md §8 D1, §9.5). The dt-course-kit run (DEV-001 checks in at desk-01, the course training/drone/basic-route-course inserts his kit at '@Lane1': a drone on its pad, a route 200 m north then 140 m east, the link rule and the measures); he powers, arms, takes off and hovers over the route's start, then flies EAST 4 s - out of the 10 m corridor - and lands. The station's OSD carries the ROUTE chip and the next-waypoint marker from the drone's KIT SIBLING route. Judge: (1) hovering on the route the OSD text holds ON ROUTE and the marker WP 2 and never OFF ROUTE; (2) once he has flown out of the corridor it holds OFF ROUTE; (3) the OSD never names the exercise; (4) the measure agrees (mean off-route over 3 m). Fail: no chip, the wrong word, or an exercise tell. Check: scripts/scenario-regression.sh dt-osd-route",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "drone",
+      "level": 1,
+      "kind": "training",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 300
+    }
+  },
+  "entities": {
+    "d5c00003-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 1
+      }
+    },
+    "d5c00003-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          32,
+          32,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "d5c00003-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      }
+    },
+    "d5c00003-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

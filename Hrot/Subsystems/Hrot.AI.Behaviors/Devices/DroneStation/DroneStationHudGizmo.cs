@@ -204,8 +204,98 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
 
             Gimbal(draw, st.CameraPitch * (180f / MathF.PI));
             Centre(draw);
+            Route(draw, view, in st, frame);   // ⭐ CE-2513 (DT-3) — the ROUTE chip and the next-waypoint marker
             Warning(draw, in t);
             Commands(draw, view, entity, in st);
+        }
+
+        // ── ⭐ CE-2513 (DT-3, drone §8 D1, mockup drone-training.svg panel D1) — the ROUTE chip and the next-waypoint marker ──────────────────────────────────────────────────
+        //   The route is the drone's KIT SIBLING (DroneRouteLookup: found once per drone); the geometry is RouteGeometry's, the judge's own — what the chip says is what the measure scores.
+        //   ⛔ No exercise tell and no countdown (drone §8): only where the drone is against a route the trainee can see on the map.
+
+        private readonly DroneRouteLookup _routeLookup = new();
+        private Cached _offRoute, _wpName, _wpDist;
+        private static readonly HudText OnRoute = new("ON ROUTE");
+
+        /// <summary>The route chip's centre top (mockup px) and height: under the heading tape's heading text, over the banner slot (y 86).</summary>
+        public const float RouteChipY = 64f, RouteChipH = 20f;
+
+        /// <summary>The chip's colours: ON ROUTE green (<see cref="Good"/>), OFF ROUTE amber (<see cref="Warn"/>).</summary>
+        private static readonly Rgba32 RouteOnFill = new(11, 42, 20, 217);
+
+        /// <summary>The pinhole the station's camera looks through (the 3-D view's vertical field, <c>MapCamera3D.FovyDegrees</c>).</summary>
+        public const float CameraFovYDegrees = 45f;
+
+        /// <summary>OFF ROUTE when the drone is farther than the corridor's half-width from the route; ON ROUTE at or inside it.</summary>
+        public static bool IsOffRoute(float distanceM, float corridorM) => distanceM > corridorM;
+
+        /// <summary>The whole metres an OFF ROUTE chip shows: rounded UP, so a drone just past the corridor never reads as exactly the corridor.</summary>
+        public static int OffRouteMetres(float distanceM) => (int)MathF.Ceiling(MathF.Max(0f, distanceM));
+
+        /// <summary>Where <paramref name="world"/> falls on the 1280 × 720 canvas of the station camera at <paramref name="eye"/> looking along <paramref name="yawRad"/> (the drone's heading, +X = 0)
+        /// and <paramref name="pitchRad"/> (the gimbal, negative = down); false behind the eye. The same pinhole as the cockpit's (<c>CockpitHudProjector.Project</c>), on the camera the view driver builds.</summary>
+        public static bool Project(Vector3 eye, float yawRad, float pitchRad, Vector3 world, out Vector2 canvas)
+        {
+            canvas = default;
+            float cp = MathF.Cos(pitchRad), sp = MathF.Sin(pitchRad), cy = MathF.Cos(yawRad), sy = MathF.Sin(yawRad);
+            var f = new Vector3(cp * cy, cp * sy, sp);
+            var u = new Vector3(-sp * cy, -sp * sy, cp);
+            var r = Vector3.Cross(f, u);
+            var d = world - eye;
+            float z = Vector3.Dot(d, f);
+            if (z <= 0.1f) return false;
+            float t = 1f / MathF.Tan(CameraFovYDegrees * MathF.PI / 360f);
+            canvas = new Vector2(ViewCanvas.Width / 2f + Vector3.Dot(d, r) / z * t * ViewCanvas.Height / 2f, ViewCanvas.Height / 2f - Vector3.Dot(d, u) / z * t * ViewCanvas.Height / 2f);
+            return float.IsFinite(canvas.X) && float.IsFinite(canvas.Y);
+        }
+
+        private void Route(IDebugDrawBuilder draw, ISimulationView view, in DroneStationState st, long frame)
+        {
+            if (view is not EntityRepository w || st.Drone.IsNull || !w.IsAlive(st.Drone) || !w.HasComponent<SimTransform>(st.Drone)) return;
+            if (!_routeLookup.TryGet(w, st.Drone, frame, out var plan, out float corridor)) return;   // no route ⇒ no chip, no marker
+            ref readonly var tf = ref w.GetComponentRO<SimTransform>(st.Drone);
+            var at = new Vector2(tf.Position.X, tf.Position.Y);
+            float dist = Hrot.Map.Common.Components.RouteGeometry.DistanceTo(plan, at);
+            bool off = IsOffRoute(dist, corridor);
+            RouteChip(draw, off, off ? Prefixed(ref _offRoute, "OFF ROUTE ", OffRouteMetres(dist), " m") : OnRoute);
+            int next = Hrot.Map.Common.Components.RouteGeometry.NextWaypoint(plan, at);
+            if (next < 0) return;
+            var wp = plan.Waypoints[next].Position;
+            var fwd = System.Numerics.Vector3.Transform(Vector3.UnitX, tf.Rotation);
+            if (!Project(tf.Position, MathF.Atan2(fwd.Y, fwd.X), st.CameraPitch, wp, out var c)) return;
+            if (c.X < 0f || c.Y < 0f || c.X > ViewCanvas.Width || c.Y > ViewCanvas.Height) return;   // D1 shows no edge arrow: off the picture, the marker is not drawn
+            WaypointMarker(draw, c / K, Prefixed(ref _wpName, "WP ", next + 1, ""), Text(ref _wpDist, (int)MathF.Round(Vector2.Distance(at, new Vector2(wp.X, wp.Y))), " m"));
+        }
+
+        /// <summary>The chip (mockup D1): centred under the heading tape at y 64, 104 × 20 at least — the route glyph, the words bold 10.5 — green ON ROUTE, amber OFF ROUTE n m.</summary>
+        private static void RouteChip(IDebugDrawBuilder draw, bool off, in HudText text)
+        {
+            const float cx = MockupWidth / 2f;
+            var c = off ? Warn : Good;
+            float w = MathF.Max(104f, TextWidth(off ? "OFF ROUTE 888 m" : "ON ROUTE", 10.5f) + 46f), left = cx - w / 2f;
+            draw.EmitRaw(ViewCanvas.Rect(P(left, RouteChipY), new Vector2(w, RouteChipH) * K, off ? AmberFill : RouteOnFill, c, 1.2f * K, L));
+            RouteGlyph(draw, left + 8f, RouteChipY + 4f, c);
+            draw.EmitRaw(ViewCanvas.Text((left + 8f + 11f + (w - 27f) / 2f) * K, (RouteChipY + 14.5f) * K, text, c, 10.5f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+        }
+
+        /// <summary>FA route as shapes in an 11-px box: a start dot, an end dot and the path between them.</summary>
+        private static void RouteGlyph(IDebugDrawBuilder draw, float x, float y, Rgba32 c)
+        {
+            draw.EmitRaw(ViewCanvas.Line(P(x + 2.5f, y + 8.5f), P(x + 5.5f, y + 5.5f), c, 1.4f * K, L));
+            draw.EmitRaw(ViewCanvas.Line(P(x + 5.5f, y + 5.5f), P(x + 8.5f, y + 2.5f), c, 1.4f * K, L));
+            draw.EmitRaw(ViewCanvas.Disc(P(x + 2f, y + 9f), 2.1f * K, c, default, 0f, L));
+            draw.EmitRaw(ViewCanvas.Disc(P(x + 9f, y + 2f), 2.1f * K, c, default, 0f, L));
+        }
+
+        /// <summary>The next waypoint where it is in the picture (mockup D1): a gold diamond outline, 11 px, its name bold 12 and its distance 11 to the right.</summary>
+        private static void WaypointMarker(IDebugDrawBuilder draw, Vector2 at, in HudText name, in HudText distance)
+        {
+            const float r = 11f;
+            float x = at.X, y = at.Y;
+            HLine(draw, x, y - r, x + r, y, Gold, 2f); HLine(draw, x + r, y, x, y + r, Gold, 2f);
+            HLine(draw, x, y + r, x - r, y, Gold, 2f); HLine(draw, x - r, y, x, y - r, Gold, 2f);
+            draw.EmitRaw(ViewCanvas.Text((x + 16f) * K, (y - 2f) * K, name, Gold, 12f * K, L, ViewCanvasAlign.Left, GizmoTextStyle.HaloBold));
+            draw.EmitRaw(ViewCanvas.Text((x + 16f) * K, (y + 13f) * K, distance, Gold, 11f * K, L, ViewCanvasAlign.Left, GizmoTextStyle.Halo));
         }
 
         /// <summary>⭐ CE-2509 (MD-6) — the ONE banner slot's warnings, by priority (LINK LOST has its own screen).</summary>

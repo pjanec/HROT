@@ -80,6 +80,17 @@ def bar(x, y, w, key, value_txt, t_bad, fill_good):
     s.text(x + w - 5, y + hh - 2, value_txt, C.TXT, 10.5, "end")
 
 
+def bar_built(x, y, w, key, value_txt, t_bad, fill_good):
+    """⭐ CE-2513 — one indicator row as the BUILT column draws it (PlayerHudLayer.DrawIndicatorBars: 300 × 26 px = 150 × 13 mockup px; icon · name · bar toward GOOD · value)."""
+    name, g, gc = IND[key]; hh = 13
+    s.rect(x, y, w, hh, "#0B0B0E", rx=2, op=0.78)
+    s.glyph(g, x + 3, y + 2.5, gc, 8)
+    s.text(x + 14, y + hh - 3.5, name, C.TXT, 7.5)
+    bx = x + 75; bw = w - 75 - 31
+    s.rect(bx, y + 3, bw, hh - 6, "#26262E", rx=1); s.rect(bx, y + 3, bw * fill_good, hh - 6, ramp(t_bad), rx=1)
+    s.text(x + w - 3, y + hh - 3.5, value_txt, C.TXT, 7.5, "end")
+
+
 def gps(x, y, sats, c):
     """OSD ADDITION (D2): the GPS status beside the link bars."""
     t = f"GPS {sats}" if sats else "NO GPS"
@@ -121,23 +132,23 @@ s.text(30, 80, "The OSD under D1 / D2 is the ground station's as built — only 
 # ── D1 · the run ───────────────────────────────────────────────────────────────────────────────────────────
 x, y = COL[0], 110
 y = head(x, y, "D1 · THE RUN — the training additions over the ground station's OSD",
-         "Scope: the indicator bars (right column), the next waypoint marked in the picture, the route chip. Everything else is the OSD as built.")
+         "Scope: the indicator bars (top-left), the next waypoint marked in the picture, the route chip. Everything else is the OSD as built.")
 osd(x, y)
-bx = x + PW - 252
+# ⭐ CE-2513 (DT-3) AS BUILT — the bars are PlayerHudLayer's own column, top-left UNDER the OSD's mode chip (x 14, y 42; 300 × 26 px rows = 150 × 13 here, 3 rows end at y 85,
+#   above the gimbal scale's 0° at y 92), placed by PossessionStation.IndicatorBarsAt through the OSD's canvas fit
 for i, (k, v, tb, fg) in enumerate((("batt", "71 %", 0.15, 0.80), ("route", "97 %", 0.1, 0.92), ("link", "0", 0.0, 1.0))):
-    bar(bx, y + 96 + i * 24, 238, k, v, tb, fg)
+    bar_built(x + 14, y + 42 + i * 15, 150, k, v, tb, fg)
 wx, wy = x + 300, y + 196                                                     # the next waypoint, drawn where it is in the picture
 s.raw(f"<polygon points='{wx},{wy - 11} {wx + 11},{wy} {wx},{wy + 11} {wx - 11},{wy}' fill='none' stroke='{GOLD}' stroke-width='2'/>")
 ht(wx + 16, wy - 2, "WP 3", GOLD, 12, weight="bold"); ht(wx + 16, wy + 13, "240 m", GOLD, 11)
 s.rect(x + PW / 2 - 52, y + 64, 104, 20, "#0B2A14", rx=10, op=0.85, stroke=C.GREEN, sw=1.2)
 s.glyph(ROUTE, x + PW / 2 - 44, y + 68, C.GREEN, 11); ht(x + PW / 2 + 6, y + 78.5, "ON ROUTE", C.GREEN, 10.5, "middle", "bold")
-s.callout(bx + 120, y + 168, x + 470, y + 222, ["the scenario's hudIndicators,", "as the marksmanship bars (T5)"])
-y = legend(x, y + PH + 14, "the indicator bars top-right under the GPS status (icon · name · bar toward GOOD in the ramp colour · value) · the next waypoint as a gold diamond "
-           "where it is in the picture, its name and distance · the ROUTE chip under the heading tape: ON ROUTE (green) / OFF ROUTE 18 m (amber, beyond the corridor) / "
-           "next WP (grey, no route) · the GPS status under the VIEW label (D2)",
+s.callout(x + 100, y + 76, x + 470, y + 222, ["the scenario's hudIndicators,", "as the marksmanship bars (T5)", "top-left, under the mode chip"])
+y = legend(x, y + PH + 14, "the indicator bars top-left under the mode chip, above the gimbal scale (icon · name · bar toward GOOD in the ramp colour · value) · the next waypoint as a gold diamond "
+           "where it is in the picture, its name and distance · the ROUTE chip under the heading tape: ON ROUTE (green) / OFF ROUTE 18 m (amber, beyond the corridor); no route found ⇒ no chip, no marker · the GPS status under the VIEW label (D2)",
            ["⭐ Only the scenario's hudIndicators show, and only while the instructor has them on; a qualification run shows none (as marksmanship).",
             "⭐ No indicator ever hints that a malfunction is coming or how long the trainee has to react — the reaction time is shown in the debrief only.",
-            "PROPOSAL: the right column (the left edge belongs to the gimbal scale); the ROUTE chip under the heading tape."])
+            "⭐ AS BUILT (CE-2513): the bars top-left under the mode chip (a frame rail measures them clear of the chip, ARMED and the gimbal scale); the ROUTE chip under the heading tape; the marker hides off the picture (no edge arrow)."])
 
 # ── D2 · a malfunction ─────────────────────────────────────────────────────────────────────────────────────
 x, y = COL[1], 110

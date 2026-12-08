@@ -48,6 +48,8 @@ namespace Hrot.Player.Tests.Gizmos
             _w.RegisterComponent<SimVelocity>();
             _w.RegisterComponent<DroneLink>();
             _w.RegisterComponent<DroneBattery>();
+            _w.RegisterComponent<Fdp.Toolkit.Scenario.MacroOrigin>();   // ⭐ CE-2513 — the kit sibling lookup
+            _w.RegisterManagedComponent<Hrot.Map.Common.Components.RoutePlan>();
             BlueprintTierTable.RegisterAll(_w);
             _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, TotalTime = 100 });
             var registry = new StatelessGizmoRegistry();
@@ -377,6 +379,106 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.Contains("NO SIGNAL", texts);
             Assert.DoesNotContain("OUT OF RANGE", texts);
             Assert.DoesNotContain("GPS 12", texts);   // the GPS status rides the link: unknown while it is lost
+        }
+
+        // ── ⭐ CE-2513 (DT-3, drone §8 D1) — the ROUTE chip and the next-waypoint marker ─────────────────────────────────────────────────────────────────────────────────
+
+        private Entity Route(int instance, params (float x, float y)[] points)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new Fdp.Toolkit.Scenario.MacroOrigin { Instance = new Fdp.Toolkit.Replication.EntityRef(instance) });
+            var list = new List<Hrot.Map.Common.Components.RouteWaypoint>();
+            foreach (var (x, y) in points) list.Add(new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(x, y, 0f) });
+            _w.SetManagedComponent(e, new Hrot.Map.Common.Components.RoutePlan { Waypoints = list });
+            return e;
+        }
+
+        private void InKit(int instance) => Set(new Fdp.Toolkit.Scenario.MacroOrigin { Instance = new Fdp.Toolkit.Replication.EntityRef(instance) });
+
+        private void FlyAt(float x, float y = 180f) => Drone(new Vector3(x, y, 42f), 0f, new Vector3(0, 8.4f, 0), 1f, 0.78f, PilotPhase.Manual);
+
+        /// <summary>⭐ CE-2513 ① — the chip by distance: inside the corridor ON ROUTE (green), the boundary still ON, past it OFF ROUTE n m (amber, n rounded UP) — the judge's own geometry,
+        /// the default corridor 10 m. 🔴 Red-proof (compiles): <c>IsOffRoute</c> with <c>&gt;=</c> ⇒ the boundary row goes red; the chip not drawn ⇒ every row.</summary>
+        [Theory]
+        [InlineData(0f, "ON ROUTE")]
+        [InlineData(9.9f, "ON ROUTE")]
+        [InlineData(10f, "ON ROUTE")]
+        [InlineData(10.2f, "OFF ROUTE 11 m")]
+        [InlineData(25f, "OFF ROUTE 25 m")]
+        public void CE2513_TheRouteChip_SaysOnOrOffRoute_ByTheCorridor(float offset, string expected)
+        {
+            InKit(7); Route(7, (0, 100), (0, 400));
+            FlyAt(offset); Station(DroneStationMode.Flying, RemoteMode.Fly);
+            var run = Frame();
+            var chip = TextOf(run, expected);
+            Assert.Equal(expected.StartsWith("ON", StringComparison.Ordinal) ? DroneStationHudGizmo.Good : DroneStationHudGizmo.Warn, chip.Color);
+            Assert.Equal((DroneStationHudGizmo.RouteChipY + 14.5f) * K, chip.TextY, 1);
+            Assert.DoesNotContain(Texts(run), t => t.StartsWith(expected.StartsWith("ON", StringComparison.Ordinal) ? "OFF" : "ON R", StringComparison.Ordinal));
+        }
+
+        /// <summary>⭐ CE-2513 ② — the lookup: the drone's OWN kit's route (two kits at one site), none for a drone outside a kit or a kit without a route; the corridor is the sibling
+        /// <c>RouteAdherence</c>'s authored one. 🔴 Red-proof (compiles): the lookup taking the first route ⇒ the two-kit row reads the other kit's ⇒ red.</summary>
+        [Fact]
+        public void CE2513_TheLookup_PicksTheDronesOwnKitsRoute_AndNoRouteMeansNoChipAndNoMarker()
+        {
+            Station(DroneStationMode.Flying, RemoteMode.Fly);
+            FlyAt(0f);
+            Route(9, (500, 100), (500, 400));   // another kit's route, 500 m east
+            Assert.DoesNotContain(Texts(Frame()), t => t.Contains("ROUTE", StringComparison.Ordinal));   // the drone is in no kit
+            InKit(7); Route(7, (0, 100), (0, 400));
+            for (int i = 0; i < 40; i++) _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 100 + i });   // past the retry window
+            var texts = Texts(Frame());
+            Assert.Contains("ON ROUTE", texts); Assert.Contains("WP 2", texts);   // its OWN kit's route (the other is 500 m away: it would read OFF ROUTE)
+            InKit(11);   // a kit with no route
+            _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 300 });
+            Assert.DoesNotContain(Texts(Frame()), t => t.Contains("ROUTE", StringComparison.Ordinal) || t.StartsWith("WP ", StringComparison.Ordinal));
+        }
+
+        /// <summary>⭐ CE-2513 ③ — the marker: the next waypoint (the end of the nearest segment) at its projection through the station camera (heading, gimbal, 45° pinhole), named and
+        /// measured; behind the camera or off the picture it is hidden (D1 draws no edge arrow). 🔴 Red-proof (compiles): the marker projected with the pitch's sign flipped ⇒ it moves ⇒ red.</summary>
+        [Fact]
+        public void CE2513_TheNextWaypointMarker_IsWhereTheWaypointIsInThePicture_AndHiddenOffIt()
+        {
+            InKit(7); Route(7, (0, 100), (0, 400), (0, 700));
+            FlyAt(0f, 180f); Station(DroneStationMode.Flying, RemoteMode.Fly, pitchDeg: -10f);
+            var run = Frame();
+            Assert.True(DroneStationHudGizmo.Project(new Vector3(0, 180, 42), 90f * MathF.PI / 180f, -10f * MathF.PI / 180f, new Vector3(0, 400, 0), out var c));
+            var name = TextOf(run, "WP 2");
+            Assert.Equal(c.X + 16f * K, name.TextX, 1); Assert.Equal(c.Y - 2f * K, name.TextY, 1);
+            Assert.Equal(DroneStationHudGizmo.Gold, name.Color);
+            Assert.Equal(c.Y + 13f * K, TextOf(run, "220 m").TextY, 1);
+            // the camera turned away (the drone yawed 180°): the waypoint is behind it ⇒ no marker, the chip stays
+            Drone(new Vector3(0, 180, 42), 180f, Vector3.Zero, 1f, 0.78f, PilotPhase.Manual);
+            var texts = Texts(Frame());
+            Assert.DoesNotContain(texts, t => t.StartsWith("WP ", StringComparison.Ordinal));
+            Assert.Contains("ON ROUTE", texts);
+        }
+
+        /// <summary>⭐ CE-2513 ④ — every number is invariant under cs-CZ and a steady frame with a route allocates nothing.</summary>
+        [Fact]
+        public void CE2513_TheRouteTexts_AreInvariant_AndASteadyFrameAllocatesNothing()
+        {
+            InKit(7); Route(7, (0, 100), (0, 400));
+            FlyAt(25.5f); Station(DroneStationMode.Flying, RemoteMode.Fly, pitchDeg: -10f);
+            var keep = CultureInfo.CurrentCulture; var keepUi = CultureInfo.CurrentUICulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("cs-CZ");
+                var texts = Texts(Frame());
+                Assert.Contains("OFF ROUTE 26 m", texts);
+                Assert.DoesNotContain(texts, t => t.Contains(',', StringComparison.Ordinal));
+            }
+            finally { CultureInfo.CurrentCulture = keep; CultureInfo.CurrentUICulture = keepUi; }
+            for (int i = 0; i < 300; i++) { _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = i }); Frame(); }
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 30; i++) { _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 300 + i }); _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            // and a drone with NO route (the retry window, no search every frame)
+            InKit(99);
+            for (int i = 0; i < 300; i++) { _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 400 + i }); Frame(); }
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10; i++) { _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 700 + i }); _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+            Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 4096, "a route-less drone is searched on the retry window only");
         }
     }
 }
