@@ -43,6 +43,19 @@
           "unlock": {
             "always": true
           }
+        },
+        {
+          "id": "D-3",
+          "scenario": null,
+          "run": {
+            "scenario": "training/drone/dt-controls-assisted",
+            "episode": null,
+            "host": null,
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
         }
       ]
     }

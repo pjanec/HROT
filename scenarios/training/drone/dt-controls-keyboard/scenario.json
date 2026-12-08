@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "berlin",
-    "description": "What: Drone controls DT-4 (CE-2514, docs/designs/training/DESIGN_Drone_Operator_Training.md §5, §8 D4, Q-4). A trainee at a station that flies with the KEYBOARD AND MOUSE (the scripted station names its input) logs in and is offered a drone step of Level 1 and one of Level 2 (a manual-mode row). The level cap: keyboard and mouse fly the assisted modes only, so the Level 2 step is refused in the station's own words and the Level 1 step opens its briefing. Judge: (1) the station's input reads keyboard; (2) choosing D-2 is refused with the step-locked code and the keyboard-cap sentence, the flow stays on the choosing page; (3) choosing D-1 opens its briefing and clears the refusal. Fail: the Level 2 step opens, the sentence is missing, or the Level 1 step is refused too. Check: scripts/scenario-regression.sh dt-controls-keyboard",
+    "description": "What: Drone controls DT-4 (CE-2514, docs/designs/training/DESIGN_Drone_Operator_Training.md §5, §8 D4, Q-4). A trainee at a station that flies with the KEYBOARD AND MOUSE (the scripted station names its input) logs in and is offered three drone steps: D-1 Level 1 (assisted), D-2 Level 2 flown in the MANUAL (ATTI) mode (its header says training.mode manual) and D-3 Level 2 in the ASSISTED mode. The cap (drone design 3, Q-4): keyboard and mouse fly the assisted modes only, up to Level 2 - so the manual-mode step is refused in the station's own words while both assisted steps, Level 1 and Level 2, open their briefings. Judge: (1) the station's input reads keyboard; (2) choosing D-2 is refused with the step-locked code and the keyboard-cap sentence, the flow stays on the choosing page; (3) D-1 and D-3 open their briefings and clear the refusal. Fail: the manual step opens, the sentence is missing, or an assisted step is refused (the cap keyed on the level) Check: scripts/scenario-regression.sh dt-controls-keyboard",
     "training": {
       "schemaVersion": 1,
       "version": 1,
@@ -18,7 +18,8 @@
       "role": "Trainee",
       "start": "@Start",
       "evaluation": "@TraineeEvaluation",
-      "timeLimitSeconds": 300
+      "timeLimitSeconds": 300,
+      "mode": "manual"
     }
   },
   "entities": {
