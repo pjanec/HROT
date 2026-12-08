@@ -102,9 +102,6 @@ public sealed class DroneControlsTests
         Assert.True(DroneControls.Allows(DroneInputKind.Keyboard, manual: false));   // an assisted step — whatever its level — is open to the keyboard (Q-4)
         Assert.False(DroneControls.Allows(DroneInputKind.Keyboard, manual: true));   // a manual-mode step needs sticks
         Assert.True(DroneControls.Allows(DroneInputKind.Joystick, manual: true)); Assert.True(DroneControls.Allows(DroneInputKind.Gamepad, manual: true));
-        Assert.True(DroneControls.IsManualHeader("{\"header\":{\"training\":{\"area\":\"drone\",\"level\":2,\"mode\":\"manual\"}}}"u8));
-        Assert.False(DroneControls.IsManualHeader("{\"header\":{\"training\":{\"area\":\"drone\",\"level\":2}}}"u8));   // no marker: assisted, at level 2 too
-        Assert.False(DroneControls.IsManualHeader("{\"header\":{\"training\":{\"mode\":\"assisted\"}}}"u8)); Assert.False(DroneControls.IsManualHeader("{ not json"u8));
         Assert.Equal(DroneInputKind.Joystick, DroneControls.Parse("Joystick")); Assert.Null(DroneControls.Parse("mouse")); Assert.Equal("keyboard", DroneControls.Word(DroneInputKind.Keyboard));
     }
 

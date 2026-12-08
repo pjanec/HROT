@@ -42,7 +42,7 @@ public sealed class HeaderStepCatalog : IStepCatalog
         var r = Resolve(path);
         if (!r.Ok) return null;
         var skills = r.Value!.Macro.Indicators.Select(i => i.Skill).Distinct(StringComparer.Ordinal).ToArray();
-        return new StepInfo(plan, step, r.Value.Block.Area, r.Value.Block.Level, r.Value.Block.Kind, skills);
+        return new StepInfo(plan, step, r.Value.Block.Area, r.Value.Block.Level, r.Value.Block.Kind, skills) { Mode = r.Value.Block.Mode };
     }
 
     public ScenarioInfo? Scenario(string path)

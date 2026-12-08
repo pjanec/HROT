@@ -155,18 +155,6 @@ namespace Hrot.UI.Common.Map3D
         /// The ONE rule the flow refuses by and the page explains.</summary>
         public static bool Allows(DroneInputKind kind, bool manual) => kind != DroneInputKind.Keyboard || !manual;
 
-        /// <summary>Whether the scenario header JSON (<c>header.training.mode</c>) marks a manual-mode step; false for anything else, including unreadable text.</summary>
-        public static bool IsManualHeader(ReadOnlySpan<byte> scenarioJson)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(scenarioJson.ToArray());
-                return doc.RootElement.TryGetProperty("header", out var h) && h.ValueKind == JsonValueKind.Object && h.TryGetProperty("training", out var t) && t.ValueKind == JsonValueKind.Object
-                    && t.TryGetProperty("mode", out var m) && m.ValueKind == JsonValueKind.String && string.Equals(m.GetString(), ManualMode, StringComparison.OrdinalIgnoreCase);
-            }
-            catch (JsonException) { return false; }
-        }
-
         /// <summary>
         /// The four calibrated stick positions of the pad / transmitter in <paramref name="input"/> mapped by <paramref name="settings"/>'s mode onto <paramref name="flight"/> (yaw, throttle, roll,
         /// pitch — <see cref="Yaw"/> …; at least 4 long): Mode 2 left X yaw / left up throttle / right X roll / right up pitch; Mode 1 left up pitch / right up throttle. Zeros when no pad.

@@ -9,4 +9,6 @@ public enum Readiness { NotYet, Nearly, Ready }
 public sealed record StepInfo(string Plan, string Step, string Area, int Level, string Kind, string[] Skills)
 {
     public bool IsRehearsal => string.Equals(Kind, "rehearsal", StringComparison.OrdinalIgnoreCase);
+    /// <summary>⭐ CE-2514 — the scenario header's <c>training.mode</c> (lower-cased; <c>""</c> when absent or unknown, e.g. a course step): <c>"manual"</c> = flown in the manual (ATTI) mode.</summary>
+    public string Mode { get; init; } = "";
 }
