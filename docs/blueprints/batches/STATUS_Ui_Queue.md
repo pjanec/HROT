@@ -90,6 +90,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ✅ `2026-12-07` **CE-6515 BUILT** — relief + contours (cached), real-width roads with joined junctions, contour labels, the restyle; S-1…S-4 pushed. Open for the user: the plan's height labels at close zoom. **Queue: idle — waiting for a handoff.**
 
 ✅ `2026-12-07` — the look reworked with the user: 4× antialiasing, relief from ≥ 10 m posts, no building outline, 1 px road casing, no height text on the plan (R-1062); accepted (*"the images shown are good"*); `tools/map2d-sandbox` for the look; CE-6516 (100 × 100 km) filed, design deferred by the user. NOTE to coordinator: merge `ui`. **Queue: idle — waiting for a handoff.**
+
+▶ **STARTED `2026-12-08` — drone screens + debrief** ([handoff](HANDOFF_Coordinator_To_UI_Drone_Screens_And_Debrief.md), dispatched `b318baa08b`, merged at `bac6c96d24`; scope FROZEN). Order: CE-2513 (route chip + waypoint marker) → CE-2514 (pad / joystick, calibration D4) → CE-4851 (drone debrief D3; map + curves wait on behaviors' `FlightSegment`).
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 
