@@ -1,0 +1,97 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §5 / §8 D4 / §9.5 CE-2514 (Q-4) — runs LIVE (a station flow needs an OperatingLive cluster); a live run records no golden.",
+  "runFor": 20,
+  "live": true,
+  "sampleEvery": 0.05,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01",
+          "input": "keyboard"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.0,
+      "training": {
+        "login": {
+          "militaryId": "DEV-004",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "try D-2 (Level 2, manual rows)",
+      "at": 4.0,
+      "training": {
+        "choose": "D-2"
+      }
+    },
+    {
+      "name": "try D-1 (Level 1)",
+      "at": 8.0,
+      "training": {
+        "choose": "D-1"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the station flies with the keyboard and mouse",
+      "on": "training",
+      "path": "flow(1).input",
+      "op": "==",
+      "value": "keyboard",
+      "atEnd": true
+    },
+    {
+      "name": "D-2 is refused: step locked",
+      "on": "training",
+      "path": "flow(1).refusal.code",
+      "op": "==",
+      "value": "stepLocked",
+      "after": "try D-2 (Level 2, manual rows)",
+      "before": "try D-1 (Level 1)"
+    },
+    {
+      "name": "... in the keyboard cap's own words",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "==",
+      "value": "Keyboard and mouse fly the ASSISTED modes only — up to Level 2 (assisted); the manual rows need sticks.",
+      "after": "try D-2 (Level 2, manual rows)",
+      "before": "try D-1 (Level 1)"
+    },
+    {
+      "name": "... and the flow stays on the choosing page",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "try D-2 (Level 2, manual rows)",
+      "before": "try D-1 (Level 1)"
+    },
+    {
+      "name": "D-1 (Level 1, assisted) opens its briefing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "briefing",
+      "after": "try D-1 (Level 1)+1"
+    },
+    {
+      "name": "... with no refusal left",
+      "on": "training",
+      "path": "flow(1).refusal.code",
+      "op": "==",
+      "value": null,
+      "after": "try D-1 (Level 1)+1",
+      "atEnd": true
+    }
+  ]
+}

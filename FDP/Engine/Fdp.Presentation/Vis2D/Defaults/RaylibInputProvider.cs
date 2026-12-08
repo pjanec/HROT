@@ -47,6 +47,10 @@ namespace Fdp.Toolkit.Vis2D.Defaults
         public float GamepadAxis(MapGamepadAxis axis) => Raylib.GetGamepadAxisMovement(Pad, (Raylib_cs.GamepadAxis)(int)axis);
         public bool GamepadButtonDown(MapGamepadButton button) => Raylib.IsGamepadButtonDown(Pad, (Raylib_cs.GamepadButton)(int)button);
         public bool GamepadButtonPressed(MapGamepadButton button) => Raylib.IsGamepadButtonPressed(Pad, (Raylib_cs.GamepadButton)(int)button);
+        // ⭐ CE-2514 (DT-4) — the joystick / transmitter's axes by index
+        public int GamepadAxisCount => Raylib.IsGamepadAvailable(Pad) ? Raylib.GetGamepadAxisCount(Pad) : 0;
+        public float GamepadAxisRaw(int index) => index >= 0 && Raylib.IsGamepadAvailable(Pad) ? Raylib.GetGamepadAxisMovement(Pad, (Raylib_cs.GamepadAxis)index) : 0f;
+        public string GamepadName => Raylib.IsGamepadAvailable(Pad) ? Raylib.GetGamepadName_(Pad) ?? "" : "";
 
         /// <summary>⭐ CE-3174 — the first-person view's cursor lock (Raylib keeps reporting <see cref="MouseDelta"/>).</summary>
         public void SetCursorLocked(bool locked)

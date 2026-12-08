@@ -48,6 +48,142 @@ public sealed class TrainingStationScreensFrameRail
         return Path.Combine(dir, name);
     }
 
+    // ── ⭐ CE-2514 (DT-4, drone design §8 D4, mockup drone-training.svg D4) — the controls page ─────────────────────────────────────────────────────────────────────────────
+
+    private sealed class FakePad : Fdp.Toolkit.Vis2D.Abstractions.IInputProvider
+    {
+        public Vector2 MousePosition => default; public Vector2 MouseDelta => default; public float MouseWheelMove => 0f;
+        public bool IsMouseButtonPressed(Fdp.Toolkit.Vis2D.Abstractions.MapMouseButton b) => false; public bool IsMouseButtonDown(Fdp.Toolkit.Vis2D.Abstractions.MapMouseButton b) => false; public bool IsMouseButtonReleased(Fdp.Toolkit.Vis2D.Abstractions.MapMouseButton b) => false;
+        public bool IsKeyPressed(Fdp.Toolkit.Vis2D.Abstractions.MapKeyboardKey k) => false; public bool IsKeyDown(Fdp.Toolkit.Vis2D.Abstractions.MapKeyboardKey k) => false; public bool IsKeyReleased(Fdp.Toolkit.Vis2D.Abstractions.MapKeyboardKey k) => false;
+        public int GetKeyPressed() => 0; public bool IsMouseCaptured => false; public bool IsKeyboardCaptured => false;
+        public bool Connected = true; public string Name = "RadioMaster Pocket"; public float[] Raw = new float[8];
+        public bool GamepadAvailable => Connected; public int GamepadAxisCount => Connected ? Raw.Length : 0; public string GamepadName => Name;
+        public float GamepadAxisRaw(int index) => Connected && index >= 0 && index < Raw.Length ? Raw[index] : 0f;
+    }
+
+    /// <summary>
+    /// ⭐ CE-2514 (DT-4, drone design §5, §8 D4; mockup <c>drone-training.svg</c> D4) — the drone CONTROLS PAGE in a REAL ImGui frame: the input chip and its state, the stick mode, BOTH STICKS LIVE (the dot is where the
+    /// calibrated stick is), the switch assignments, Calibrate (a first press takes the centres, the sweep takes the ends, the second stores them with a stamp), the keyboard-and-mouse map in its 4 × 2 grid, and the
+    /// level-cap notice ONLY while keyboard and mouse is the input in use (Q-4). Measured where the mockup puts each element (the two stick boxes 150 × 150, 230 apart; Done bottom-right); the mode chip's click swaps
+    /// the stick labels (Mode 1); a steady frame allocates nothing. PNGs to <c>HROT_RAIL_SHOTS</c> as <c>training-d4-*.png</c>.
+    /// 🔴 Red-proof (compile): the notice drawn unconditionally ⇒ the transmitter step goes red; <c>Calibrate</c> storing no stamp ⇒ the calibration step goes red.
+    /// </summary>
+    [SkippableFact]
+    public void D4_TheControlsPage_ShowsBothSticksLive_Calibrates_AndTheKeyboardCapOnlyForTheKeyboard()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string path = Path.Combine(Path.GetTempPath(), "hrot-d4-" + Guid.NewGuid().ToString("N") + ".json");
+        Hrot.UI.Common.Map3D.DroneControlsStore.Path = path; Hrot.UI.Common.Map3D.DroneControlsStore.Reset();
+        try
+        {
+            var st = new FakeStation { State = StationScreenState.Briefing, Trainee = "Pvt. Eva Horáková", OfferAreaValue = "drone",
+                BriefingValue = new Briefing(new StepRef("dt-controls", 1, "D-1"), new ScenarioRunStamp("r-1", new ContentRef("training/drone/dt-course-kit", 1, "h")), "Basic flight", "Fly the route.", Array.Empty<IndicatorInfo>(), "Stay in the corridor.", null) };
+            var pad = new FakePad();
+            using var screens = new TrainingStationScreens(() => st) { ControlsInput = () => pad, ControlsNow = () => "2026-12-08T10:00:00Z" };
+            using var frame = UiFrameHarness.Begin(1280, 760);
+            void Draw(int n = 3) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+            void Click(Vector2 at)
+            {
+                void Pos() { ImGui.GetIO().AddMousePosEvent(at.X, at.Y); Raylib_cs.Raylib.SetMousePosition((int)at.X, (int)at.Y); }
+                frame.Step(() => { Pos(); screens.Render(); });
+                frame.Step(() => { Pos(); ImGui.GetIO().AddMouseButtonEvent(0, true); screens.Render(); });
+                frame.Step(() => { Pos(); ImGui.GetIO().AddMouseButtonEvent(0, false); screens.Render(); });
+                Draw(1);
+            }
+            Vector2 Mid((Vector2 Min, Vector2 Max) r) => (r.Min + r.Max) / 2f;
+            var p = screens.Probe;
+
+            // the briefing of a drone step carries the Controls link; a transmitter never calibrated opens the page by itself, once
+            Draw(1);
+            Assert.Equal("T4", p.Screen);
+            Draw(2);
+            Assert.True(screens.ControlsOpen, "a transmitter with no calibration: the page opens by itself");
+            screens.CloseControls(); Draw();
+            Assert.False(screens.ControlsOpen);
+            Draw();
+            Assert.False(screens.ControlsOpen, "…and only once");
+            Click(Mid(p.CtlControlsLink));
+            Assert.True(screens.ControlsOpen, "the Controls link opens it");
+            Draw();
+
+            // the page, as the mockup lays it out
+            Assert.Equal("D4", p.Screen);
+            foreach (var t in new[] { "Input", "Stick mode", "Radio transmitter (USB)", "Mode 2 — throttle left", "LEFT · throttle / yaw", "RIGHT · pitch / roll", "Calibrate",
+                                      "Keyboard and mouse — the simplified adapter", "W / S", "A / D", "Q / E", "R / F", "1 2 3", "H", "mouse", "click", "Done" }) Assert.Contains(t, p.Texts);
+            Assert.Contains("connected · not calibrated", p.Texts);
+            var (l, r) = (p.CtlStick[0], p.CtlStick[1]);
+            Assert.InRange(l.Max.X - l.Min.X, 149f, 151f); Assert.InRange(l.Max.Y - l.Min.Y, 149f, 151f);
+            Assert.InRange(r.Min.X - l.Min.X, 229f, 231f); Assert.InRange(MathF.Abs(r.Min.Y - l.Min.Y), 0f, 1f);   // two boxes, 230 apart, one row
+            Assert.InRange(p.CtlCalibrate.Max.X - p.CtlCalibrate.Min.X, 139f, 141f);
+            Assert.True(p.CtlCalibrate.Min.X > r.Max.X, "the switches column is right of the sticks");
+            Assert.Equal(4, p.CtlKeyRows);
+            Assert.False(p.CtlNoticeShown, "a transmitter flies the manual modes: no level-cap notice");
+            Assert.True(p.CtlDone.Min.Y > p.CtlKeyRows * 26f + l.Max.Y, "Done sits under the keyboard map");
+            frame.Screenshot(ShotPath("training-d4-transmitter.png"));
+
+            // both sticks LIVE: raw left X 0.5, left up 1 (raw −1), right X −0.5, right up 1 — the dots move by the calibrated amount (the deadzone, then the range)
+            Array.Clear(pad.Raw); Draw();
+            var rest = (p.CtlDot[0], p.CtlDot[1]);
+            Assert.InRange(MathF.Abs(rest.Item1.X - (l.Min.X + 75f)), 0f, 0.5f); Assert.InRange(MathF.Abs(rest.Item1.Y - (l.Min.Y + 75f)), 0f, 0.5f);
+            pad.Raw[0] = 0.5f; pad.Raw[1] = -1f; pad.Raw[2] = -0.5f; pad.Raw[3] = 1f; Draw();
+            float half = (0.5f - Hrot.UI.Common.Map3D.DroneAxisCalibration.DefaultDeadzone) / (1f - Hrot.UI.Common.Map3D.DroneAxisCalibration.DefaultDeadzone);
+            Assert.InRange(p.CtlDot[0].X - (l.Min.X + 75f), half * 65f - 0.6f, half * 65f + 0.6f);   // yaw right
+            Assert.InRange((l.Min.Y + 75f) - p.CtlDot[0].Y, 64.4f, 65.6f);                              // throttle full up (the dot's y is up-negative)
+            Assert.InRange(p.CtlDot[1].X - (r.Min.X + 75f), -half * 65f - 0.6f, -half * 65f + 0.6f);   // roll left
+            Assert.InRange(p.CtlDot[1].Y - (r.Min.Y + 75f), 64.4f, 65.6f);                              // pitch: raw +1 is DOWN (reversed): the dot is under the centre
+            Assert.Contains("yaw +0.41 · throttle +1.00", p.Texts);
+            frame.Screenshot(ShotPath("training-d4-sticks-live.png"));
+
+            // Mode 1: a click on the mode chip swaps throttle and pitch on the labels and in the readout
+            Click(Mid(p.CtlModeChip));
+            Draw();
+            Assert.Contains("Mode 1 — throttle right", p.Texts); Assert.Contains("LEFT · pitch / yaw", p.Texts); Assert.Contains("RIGHT · throttle / roll", p.Texts);
+            Assert.Equal(Hrot.UI.Common.Map3D.DroneStickMode.Mode1, Hrot.UI.Common.Map3D.DroneControlsStore.Current.Mode);
+            Assert.Equal(Hrot.UI.Common.Map3D.DroneStickMode.Mode1, Hrot.UI.Common.Map3D.DroneControlSettings.Load(path).Mode);   // saved at once
+            frame.Screenshot(ShotPath("training-d4-mode1.png"));
+            Click(Mid(p.CtlModeChip)); Draw();
+            Assert.Equal(Hrot.UI.Common.Map3D.DroneStickMode.Mode2, Hrot.UI.Common.Map3D.DroneControlsStore.Current.Mode);
+
+            // calibrate: centres at rest, sweep every end, finish ⇒ stored with the stamp; the state line says so
+            Array.Clear(pad.Raw); pad.Raw[0] = 0.04f; Draw();
+            Click(Mid(p.CtlCalibrate)); Draw(1);
+            Assert.True(screens.CalibrationActive);
+            Assert.True(p.Texts.Contains(TrainingStationScreens.FinishLabel), string.Join(" | ", p.Texts));
+            for (int a = 0; a < 4; a++) foreach (float v in new[] { -0.95f, 0.9f }) { Array.Clear(pad.Raw); pad.Raw[a] = v; Draw(1); }
+            Array.Clear(pad.Raw);
+            Click(Mid(p.CtlCalibrate));
+            Assert.False(screens.CalibrationActive);
+            var stored = Hrot.UI.Common.Map3D.DroneControlsStore.Current;
+            Assert.Equal("2026-12-08T10:00:00Z", stored.CalibratedUtc);
+            Assert.Equal(0.04f, stored.Axes[0].Centre, 3); Assert.Equal(-0.95f, stored.Axes[0].Min, 3); Assert.Equal(0.9f, stored.Axes[3].Max, 3);
+            Draw();
+            Assert.Contains("Calibrated.", p.Texts);
+
+            // keyboard and mouse as the input in use: the level-cap notice appears (Q-4), with its words
+            pad.Connected = false; Draw();
+            Assert.True(p.CtlNoticeShown);
+            Assert.Contains(Hrot.UI.Common.Map3D.DroneControls.KeyboardCapNotice, p.Texts);
+            Assert.Contains("Keyboard and mouse", p.Texts);
+            frame.Screenshot(ShotPath("training-d4-keyboard.png"));
+
+            // a steady frame allocates nothing (keyboard, then a transmitter held still)
+            Draw(3);
+            long delta = -1;
+            frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); delta = GC.GetAllocatedBytesForCurrentThread() - a; });
+            Assert.Equal(0L, delta);
+            pad.Connected = true; Draw(4);
+            frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); delta = GC.GetAllocatedBytesForCurrentThread() - a; });
+            Assert.Equal(0L, delta);
+
+            // Done closes it
+            Click(Mid(p.CtlDone));
+            Assert.False(screens.ControlsOpen);
+            Draw();
+            Assert.Equal("T4", p.Screen);
+        }
+        finally { Hrot.UI.Common.Map3D.DroneControlsStore.Path = Hrot.UI.Common.Map3D.DroneControlSettings.DefaultPath(); Hrot.UI.Common.Map3D.DroneControlsStore.Reset(); try { File.Delete(path); } catch (IOException) { } }
+    }
+
     [SkippableFact]
     public void T1_LogIn_DrawsTheMockupAndTheErrorOnlyAfterAFailedTry()
     {

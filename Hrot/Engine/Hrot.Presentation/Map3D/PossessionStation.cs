@@ -2194,6 +2194,7 @@ namespace Hrot.UI.Common.Map3D
 
         public bool HandleInput(MapCamera3D camera, IInputProvider input)
         {
+            DroneControlsStore.Provider = input;   // ⭐ CE-2514 (DT-4) — the training flow reads the input in use (the drone station's keyboard cap) from the same provider
             if (_locked == null) { input.SetCursorLocked(true); _locked = input; }
             Bind(input);
             if (OperateOnly) return OperateInput(camera, input);   // ⭐ CE-4771 — a cabin seat: the device half of this method only

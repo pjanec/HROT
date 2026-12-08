@@ -86,6 +86,20 @@ namespace Hrot.Training.Station
         public string LastRefusal { get; private set; } = "";
         /// <summary>⭐ CE-4726c (FC-3) — the <see cref="RefusalCode"/> of the last SERVICE refusal (empty = none; a flow-own failure has no code).</summary>
         public string LastRefusalCode { get; private set; } = "";
+
+        /// <summary>⭐ CE-2514 (DT-4, drone design §5, Q-4) — a scripted station names the input it flies a drone with (<c>training.station.input</c>); empty = read it from the controls.</summary>
+        public string InputOverride { get; set; } = "";
+
+        /// <summary>⭐ CE-2514 — the input this station flies a drone with: <c>keyboard</c> · <c>gamepad</c> · <c>joystick</c>, empty when it cannot be told. What an attempt's <c>Input</c> records (the attempt record has no field for it yet — NOTE to backend).</summary>
+        public string Input => InputOverride.Length > 0 ? InputOverride : Hrot.UI.Common.Map3D.DroneControlsStore.InUseWord;
+
+        /// <summary>⭐ CE-2514 (Q-4) — why the keyboard cannot take <paramref name="step"/>: a drone step of level 2 or more flies the manual modes, which need sticks. Null when it may.</summary>
+        private string? KeyboardCap(StepRef step)
+        {
+            if (Hrot.UI.Common.Map3D.DroneControls.Parse(Input) is not { } kind) return null;
+            if (_env.Host()?.Catalogue?.Step(step.Plan, step.Step) is not { } info || !string.Equals(info.Area, "drone", StringComparison.OrdinalIgnoreCase)) return null;
+            return Hrot.UI.Common.Map3D.DroneControls.Allows(kind, info.Level) ? null : Hrot.UI.Common.Map3D.DroneControls.KeyboardCapNotice;
+        }
         public TrainingVerdict? Verdict { get; private set; }
         public SessionToken Session => _session;
         public string? RunId => _runId.Length == 0 ? null : _runId;
@@ -322,6 +336,8 @@ namespace Hrot.Training.Station
         {
             if (State != TrainingFlowState.Choosing) return $"the station is {State}";
             if (_call is not null || _env.Service() is not { } service) return "a call is pending";
+            // ⭐ CE-2514 (DT-4, Q-4) — a keyboard run is not offered the manual rows: refused here, in the station's own words (the D4 page's notice), before the service is asked
+            if (KeyboardCap(step) is { } cap) { LastRefusal = cap; LastRefusalCode = nameof(RefusalCode.StepLocked); return null; }
             if (_env.Host()?.Store.Plan(step.Plan) is { Ok: true, Value.Guided: true })
                 return Call(service.GetOfferAsync(_session, null!), r =>
                 {

@@ -50,5 +50,17 @@ namespace Fdp.Toolkit.Vis2D.Abstractions
 
         /// <summary>Whether the pad's <paramref name="button"/> went down this frame. Default: false.</summary>
         bool GamepadButtonPressed(MapGamepadButton button) => false;
+
+        // ── ⭐ CE-2514 (DT-4, drone training design §5) — a USB joystick / RC transmitter in joystick mode is a pad to the OS: ONE seam, the axes by INDEX
+        //    (a transmitter has more than a pad's six, in its own order — the calibration page assigns them). Default bodies: none.
+
+        /// <summary>How many axes pad 0 reports (a pad 6, a transmitter in joystick mode 4–8+). Default: 0.</summary>
+        int GamepadAxisCount => 0;
+
+        /// <summary>Axis <paramref name="index"/> of pad 0, raw (−1 … +1), whatever the controller's own order is. Default: 0.</summary>
+        float GamepadAxisRaw(int index) => 0f;
+
+        /// <summary>The pad's name as the driver gives it (the calibration page tells a transmitter from a pad by it). Default: empty.</summary>
+        string GamepadName => "";
     }
 }

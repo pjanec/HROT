@@ -239,6 +239,8 @@ namespace Hrot.Editor.Director
         public string? Reason { get; init; }
         /// <summary>⭐ CE-4726c (§34 FC-2) — the station flow's rows: login · logOut · choose · start · back · giveUp · closeDebrief · bind. The station (1-based) the row acts on.</summary>
         public int FlowStation { get; init; } = 1;
+        /// <summary>⭐ CE-2514 (DT-4) — <c>station.input</c>: the input the scripted station flies a drone with (<c>keyboard</c> · <c>gamepad</c> · <c>joystick</c>), as a real station's is read from its controls.</summary>
+        public string? InputKind { get; init; }
         /// <summary><c>login</c>: his PIN.</summary>
         public string? Pin { get; init; }
         /// <summary><c>choose</c>: the plan step id (<c>N-1</c>).</summary>
@@ -1035,22 +1037,27 @@ namespace Hrot.Editor.Director
         private static TrainingAction? FlowActionOf(JsonObject t, string where, List<string> problems)
         {
             int station = 1;
-            string? bindId = null; bool bind = false;
+            string? bindId = null, inputKind = null; bool bind = false;
             if (t["station"] is { } sn)
             {
                 if (sn is JsonObject so)
                 {
-                    foreach (var (k, _) in so) if (k is not ("n" or "id")) problems.Add($"{where}: training.station: unknown key '{k}'");
+                    foreach (var (k, _) in so) if (k is not ("n" or "id" or "input")) problems.Add($"{where}: training.station: unknown key '{k}'");
                     if (t.Count != 1) problems.Add($"{where}: a station bind row ({{station: {{n, id}}}}) stands alone");
                     if (so["n"] is JsonValue nv && nv.TryGetValue<int>(out int n) && n is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = n;
                     else problems.Add($"{where}: training.station.n is 1…{ScenarioChecks.MaxScriptedStations}");
                     if (so["id"] is JsonValue iv && iv.TryGetValue<string>(out var id) && id.Length > 0) bindId = id; else problems.Add($"{where}: training.station.id is a stations.json id");
+                    if (so["input"] is { } inp)
+                    {
+                        if (inp is JsonValue iv2 && iv2.TryGetValue<string>(out var word) && Hrot.UI.Common.Map3D.DroneControls.Parse(word) is not null) inputKind = word.ToLowerInvariant();
+                        else problems.Add($"{where}: training.station.input is keyboard, gamepad or joystick");
+                    }
                     bind = true;
                 }
                 else if (sn is JsonValue sv && sv.TryGetValue<int>(out int sNum) && sNum is >= 1 and <= ScenarioChecks.MaxScriptedStations) station = sNum;
                 else problems.Add($"{where}: training.station is a number 1…{ScenarioChecks.MaxScriptedStations} (or {{n, id}} to bind)");
             }
-            if (bind) return bindId is null ? null : new TrainingAction { Kind = "bind", FlowStation = station, BindId = bindId };
+            if (bind) return bindId is null ? null : new TrainingAction { Kind = "bind", FlowStation = station, BindId = bindId, InputKind = inputKind };
 
             string? kind = null; string? mid = null, pin = null, step = null;
             int verbs = (t["login"] is null ? 0 : 1) + (t["choose"] is null ? 0 : 1) + FlowVerbs.Count(v => t[v] is not null);
