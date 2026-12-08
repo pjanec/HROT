@@ -1,0 +1,158 @@
+{
+  "title": "TOW or 25 mm",
+  "caption": "The weapon picks itself: a 25 mm burst for the man, a TOW for the tank",
+  "clip": "F-40",
+  "chapter": 9,
+  "state": "ready",
+  "endAt": "kill+3",
+  "anchors": {
+    "burst": {
+      "on": "shot",
+      "by": "Bradley",
+      "n": 1
+    },
+    "tow": {
+      "on": "shot",
+      "by": "Bradley",
+      "n": 3
+    },
+    "kill": {
+      "on": "hit",
+      "target": "T-72"
+    }
+  },
+  "keys": [
+    {
+      "at": 0.2,
+      "eye": [
+        1730.0,
+        1295.0,
+        293.73
+      ],
+      "target": [
+        1760.0,
+        1010.0,
+        270.35
+      ],
+      "fov": 40,
+      "segment": "man"
+    },
+    {
+      "at": "burst-0.7",
+      "over": "Bradley",
+      "toward": "Insurgent",
+      "back": 14,
+      "height": 4.5,
+      "lift": 2,
+      "fov": 45,
+      "segment": "man"
+    },
+    {
+      "at": "burst+0.3",
+      "eye": [
+        1778.0,
+        968.0,
+        273.19
+      ],
+      "target": [
+        1760.0,
+        930.0,
+        273.75
+      ],
+      "fov": 24,
+      "segment": "man"
+    },
+    {
+      "at": "burst+1.5",
+      "over": "Bradley",
+      "toward": "T-72",
+      "back": 14,
+      "height": 4.5,
+      "lift": 2,
+      "fov": 45,
+      "segment": "swing"
+    },
+    {
+      "at": "kill-1.2",
+      "eye": [
+        2075.0,
+        945.0,
+        277.2
+      ],
+      "target": [
+        2138.0,
+        872.0,
+        276.05
+      ],
+      "fov": 24,
+      "segment": "tank"
+    },
+    {
+      "at": "kill+1.4",
+      "eye": [
+        2100.0,
+        825.0,
+        318.4
+      ],
+      "target": [
+        2138.0,
+        872.0,
+        274.05
+      ],
+      "fov": 40,
+      "segment": "tank"
+    },
+    {
+      "at": "kill-0.8",
+      "eye": [
+        2195.0,
+        825.0,
+        278.65
+      ],
+      "target": [
+        2138.0,
+        872.0,
+        276.05
+      ],
+      "fov": 28,
+      "segment": "replay"
+    }
+  ],
+  "segments": [
+    {
+      "id": "man",
+      "from": 0.2,
+      "to": "burst+1.5"
+    },
+    {
+      "id": "swing",
+      "from": "burst+1.5",
+      "to": "tow-0.8",
+      "speed": 2
+    },
+    {
+      "id": "tank",
+      "from": "tow-0.8",
+      "to": "kill+3"
+    },
+    {
+      "id": "replay",
+      "from": "kill-0.8",
+      "to": "kill+1.2",
+      "speed": 0.5
+    }
+  ],
+  "subtitles": [
+    {
+      "at": 0.2,
+      "until": "burst+1.5",
+      "text": "A man with a rifle: a 25 mm burst"
+    },
+    {
+      "at": "tow-0.8",
+      "until": "kill+3",
+      "text": "A tank: the TOW"
+    }
+  ],
+  "needs": "cut from a Live recording (PLAN_Feature_Films §1c, 2026-10-30); every key anchored on its event"
+}
