@@ -1,0 +1,178 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: FC-C7 Fleeting: a hostile truck crossing 200 m ahead (50 m left to 60 m right, 3 m/s) behind two tall inert walls at 120 and 100 m: it shows in short windows (fc-exposure-record's geometry, scaled by two). The site MemberEvaluation inserts macros/evaluation/firecontrol-engagement. Judge: The movers six plus the exposure used and no-fire hits (0).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "firecontrol",
+      "level": 3,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "fc5c0107-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -50.0,
+          200.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "Truck 1",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "fc5c0107-0000-4000-8000-000000000064",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 3.0,
+                "arrivalRadius": 1.0,
+                "target": [
+                  60.0,
+                  200.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "fc5c0107-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          120.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 107
+      },
+      "EntityInfo": {
+        "Name": "Wall 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1000,
+        "Max": 1000
+      }
+    },
+    "fc5c0107-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          30.0,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 107
+      },
+      "EntityInfo": {
+        "Name": "Wall 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1000,
+        "Max": 1000
+      }
+    },
+    "fc5c0107-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/firecontrol-engagement",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

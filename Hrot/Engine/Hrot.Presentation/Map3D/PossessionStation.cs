@@ -35,6 +35,20 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>⭐ B-10 K4 (§6g) — the keymap the FPS rows are read from: the process's one; a rail may hand in its own (a rebind that must not leak).</summary>
         public Fdp.Toolkit.Input.Keymap Keymap { get; init; } = Fdp.Toolkit.Input.Keymap.Process;
 
+        /// <summary>⭐ CE-2514 (drone §9.8 DT4-4) — the operator's control settings (the stick mode and the pad calibration): ONE per process by default, handed to every reader of the pad this station owns; a rail may hand in its own.</summary>
+        public Hrot.UI.Common.Controls.ControlSettings Controls { get; init; } = Hrot.UI.Common.Controls.ControlPreferences.Shared;
+
+        private bool _padUsed;
+
+        /// <summary>⭐ CE-2514 (DT4-5) — how the run was flown: <c>gamepad</c> once a PAD stick moved the bound device since <see cref="ResetInputKind"/>, else <c>keyboard</c>.</summary>
+        public string InputKind => _padUsed || _driver is { } d && d.Panel.PadMoved ? "gamepad" : "keyboard";
+
+        /// <summary>⭐ CE-2514 DT4-6 — the possession's input provider says a pad is connected; null while he is not possessing (no provider).</summary>
+        public bool? PadConnected => _driver?.Input?.GamepadAvailable;
+
+        /// <summary>⭐ CE-2514 (DT4-5) — a run begins: nothing has moved the device yet.</summary>
+        public void ResetInputKind() { _padUsed = false; _driver?.Panel.ResetInputKind(); }
+
         /// <param name="bodies">⭐ CE-1073 — the drawn figures: the eyes come from the drawn head, and the held unit's head is not
         /// drawn. Null (a host or rail without 3-D bodies) keeps the perception eye height above the unit's position.</param>
         /// <param name="featureGate">⭐ CE-4148 (Node Features S2) — this node's feature gate, read lazily (the map is built before the node exists):
@@ -376,6 +390,7 @@ namespace Hrot.UI.Common.Map3D
             if (_driver is { OperateOnly: false }) HttpControlledUnits.Clear(_driver.NetId);   // ⭐ CE-1464 — a unit left is no longer HTTP's: the operator's own possess drives it again
             MapPeek = false;                // ⭐ CE-1218 — a peek ends with the possession
             _view.Camera3D.Driver = null;   // Detached unlocks the cursor
+            _padUsed |= _driver is { } left && left.Panel.PadMoved;   // ⭐ CE-2514 — how the run was flown survives the possession's end (the attempt is drafted after it)
             _driver = null;
             if (Hrot.ScenarioEditor.Map.HatArbiter.Of(_world()) is { } hats) hats.Embodied = false;   // ⭐ Seats H3 — back to the hat it came from
             if (Bodies != null) Bodies.FirstPerson = Entity.Null;
@@ -1610,6 +1625,8 @@ namespace Hrot.UI.Common.Map3D
             _keys = new Fdp.Toolkit.Input.KeymapReader(station.Keymap, Fdp.Toolkit.Input.InputScope.Hat, EmbodiedKeys.Hat);
             _deviceKeys = new Fdp.Toolkit.Input.KeymapReader(station.Keymap, Fdp.Toolkit.Input.InputScope.Hat, EmbodiedKeys.DeviceHat);
             _panel = new VirtualPanelAdapter(station.Keymap, _keys, _deviceKeys, PossessionStation.MaxViewSources);
+            _keys.PadCalibration = _deviceKeys.PadCalibration = station.Controls;   // ⭐ CE-2514 (DT4-4) — every reader of the pad applies the operator's calibration before the one deadzone
+            _panel.Controls = station.Controls;                                       // … and the panel's type places (and Mode 1 / 2)
         }
 
         public Entity Unit { get; }

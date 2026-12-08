@@ -285,6 +285,70 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-8333</c> (devices D-149; stations §20a) — the fire-control cabin's roof RWS gun OPERATES ITSELF: its preset is created with the task
+        /// <c>RemoteOperated</c> (a pending <c>UnitIntent</c>, origin Superior), and once boarded into the ring it is its OWN controller and keeps
+        /// <c>CanShoot</c> (nobody in the cabin is possessed, and the cabin's brain is an SOP that must never fire — CE-2084). ⛔ Type 121's ring is
+        /// unchanged: no task, the vehicle its controller, CanShoot stripped aboard (its possessed gunner works it).
+        /// 🔴 Mutation: <c>ControllerOf</c> without the OperatesItself branch ⇒ the cabin's controller is the vehicle ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_CabinRws, true)]
+        [InlineData(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_Rws, false)]
+        public void CE8333_TheCabinsRwsGun_StartsRemoteOperated_AndIsItsOwnController_TheRwsHmmwvsIsNot(long hostType, bool operatesItself)
+        {
+            var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            long weaponType = Hrot.Map.Common.TkbEntityTypes.WeaponSystem_RwsMg;
+            var repo = CreateWorld();
+            var source = new StubRequestSource();
+            source.Enqueue(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)hostType, DisType = ValidDisType, PreAllocatedNetworkId = 900,
+                InitialComponents = new List<object> { new EntityInfo { Name = "V1", ForceId = ForceId.Friend } },
+            });
+            var (system, _, _) = BuildSystem(tkb, source);
+            system.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var gunCommand = ((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>().ToArray().Single(c => (long)c.TkbType == weaponType);
+            var task = gunCommand.InitialComponents!.OfType<Fdp.Toolkit.Behavior.Components.UnitIntent>().ToArray();
+            if (operatesItself)
+            {
+                var intent = Assert.Single(task);
+                Assert.Equal(Hrot.Map.Definitions.Behavior.BehaviorNames.RemoteOperated, intent.Behavior.Name);
+                Assert.Equal(Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior, intent.Behavior.Origin);
+            }
+            else Assert.Empty(task);
+            byte ring = ((Fdp.Toolkit.Behavior.Components.PresetSeatIntent)gunCommand.InitialComponents!.Single(i => i is Fdp.Toolkit.Behavior.Components.PresetSeatIntent)).Seat;
+            Assert.Equal(4, ring);
+
+            using var w = new EntityRepository();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.OpenPassengerCabin>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.ActorCapabilityState>();
+            w.RegisterComponent<Fdp.Toolkit.Combat.WeaponSystemParams>(); w.RegisterComponent<Fdp.Toolkit.Combat.Mountable>();
+            w.RegisterComponent<Fdp.Toolkit.Combat.WeaponSystemState>();
+            var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+            var gun = w.CreateEntity();
+            new Fdp.Toolkit.Combat.WeaponSystemTkbTranslator().Inject(w, gun, tkb.GetByType(weaponType));
+            w.AddComponent(gun, new Fdp.Toolkit.Behavior.Components.ActorCapabilityState { Capabilities = Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanShoot });
+            w.AddComponent(gun, new Fdp.Toolkit.Behavior.Components.PresetSeatIntent { HostNetworkId = 900, Seat = ring });
+            var vehicle = w.CreateEntity();
+            new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(w, vehicle, tkb.GetByType(hostType));
+            map.Register(900, vehicle);
+            new Hrot.Common.EntityCreation.SeatPresetSystem(map).Execute(w, 0f);
+
+            Assert.Equal(gun, w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(vehicle).Passengers[ring]);
+            Assert.Equal(operatesItself, Fdp.Toolkit.Behavior.Embarkation.OperatesItself(w, vehicle, ring));
+            Assert.Equal(operatesItself ? gun : vehicle, Fdp.Toolkit.Combat.WeaponSystems.ControllerOf(w, gun));
+            Assert.Equal(operatesItself, (w.GetComponentRO<Fdp.Toolkit.Behavior.Components.ActorCapabilityState>(gun).Capabilities
+                                          & Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanShoot) != 0);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2187</c> (DESIGN_Weapon_Systems §5c) — a placed MANPADS gunner (202) comes with his Stinger (613): ONE more spawn command
         /// (the launcher, for his carry station — seat 1), and once the preset fills it the launcher rides on his back, HE controls it
         /// (it fires carried) and it can fire. The first soldier preset with a weapon on his back.

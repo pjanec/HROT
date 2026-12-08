@@ -168,7 +168,7 @@ public sealed class ClusterTimeTransportAdapter : ITimeTransportFacade, IRunTran
         if (IsPaused)
             _bus.PublishManaged(new ResumeTimeIntent());
         else
-            _bus.PublishManaged(new PauseTimeIntent());
+            _bus.PublishManaged(new PauseTimeIntent { ByOperator = true });   // ⭐ CE-3547 — the operator's ⏸
     }
 
     /// <inheritdoc/>
@@ -184,7 +184,7 @@ public sealed class ClusterTimeTransportAdapter : ITimeTransportFacade, IRunTran
         }
         else if (!IsPaused)
         {
-            _bus.PublishManaged(new PauseTimeIntent());
+            _bus.PublishManaged(new PauseTimeIntent { ByOperator = true });   // ⭐ CE-3547 — the operator's step from running pauses first
         }
         else
         {

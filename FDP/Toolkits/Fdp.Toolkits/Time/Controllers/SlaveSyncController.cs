@@ -31,6 +31,7 @@ namespace Fdp.Toolkit.Time.Controllers
 
         private long _pendingBarrierWallTicks = -1;
         private SwitchTimeModeEvent _pendingBarrierEvent; // to retain the payload tied to the barrier for application on barrier hit
+        private long _lateBarrierArrivals;   // ⭐ CE-3547 — Future Barrier pauses that arrived after their barrier (this node snapped back)
 
 		// ── Identity ─────────────────────────────────────────────────────────
 		private readonly NodeId _localNodeId;
@@ -177,6 +178,13 @@ namespace Fdp.Toolkit.Time.Controllers
 
         public void Dispose() { /* no unmanaged resources */ }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3547</c> — how many Future Barrier pauses reached this node AFTER their barrier. Only these make a node go
+        /// back in sim time (it snaps to the instant the cluster stopped at, having run past it); every other pause runs on to the
+        /// barrier and stops there. A non-zero count is the barrier's lookahead being shorter than this node's event latency.
+        /// </summary>
+        public long LateBarrierArrivals => _lateBarrierArrivals;
+
         // ── Private: mode-switch drain ───────────────────────────────────────
 
         private void DrainModeSwitchEvents()
@@ -191,6 +199,13 @@ namespace Fdp.Toolkit.Time.Controllers
                     if (SyncedWallTicks >= evt.BarrierWallTicks)
                     {
                         // Barrier has already elapsed (or is 'now') -- snap immediately.
+                        if (evt.RunToBarrier && _mode != SlaveMode.Stepping)
+                        {
+                            _lateBarrierArrivals++;   // ⭐ CE-3547 — the one case a node can go back (when it ran past the instant; behind it, it jumps forward)
+                            Fdp.Core.Logging.FdpLog<SlaveSyncController>.Info(
+                                "[TimeSync][Slave#{0}] the pause arrived AFTER its barrier ({1:F1} ms late): snaps {2:F3}s → {3:F3}s.",
+                                _localNodeId, (SyncedWallTicks - evt.BarrierWallTicks) / 10_000.0, _totalTime, evt.SimTimeSnapshot);
+                        }
                         ApplyTimeSnap(evt);
                         _mode = SlaveMode.Stepping;
                         _pendingIntents.Clear();
@@ -200,6 +215,10 @@ namespace Fdp.Toolkit.Time.Controllers
                     {
                         // Barrier is in the future. Cleanly defer the state application.
                         // (This perfectly absorbs minor NTP jitter during SnapAndPause!)
+                        if (evt.RunToBarrier)
+                            Fdp.Core.Logging.FdpLog<SlaveSyncController>.Info(
+                                "[TimeSync][Slave#{0}] PAUSE: running on to the barrier ({1:F1} ms ahead) at SimTime {2:F3}s → {3:F3}s.",
+                                _localNodeId, (evt.BarrierWallTicks - SyncedWallTicks) / 10_000.0, _totalTime, evt.SimTimeSnapshot);
                         _pendingBarrierWallTicks = evt.BarrierWallTicks;
                         _pendingBarrierEvent = evt; // Uses the state-retention fix we added earlier
                         _mode = SlaveMode.BarrierPending;
@@ -347,6 +366,11 @@ namespace Fdp.Toolkit.Time.Controllers
             // Drain stray step intents so they don't pile up.
             _eventBus.ReadManaged<AdvanceFrameIntent>();
 
+            // ⭐⭐ CE-3547 (mgmt-1 §5.6.5: "continue simulating normally until … the barrier") — a CLUSTER pause runs on to the
+            //   announced instant and stops there, so this node never goes back. ⛔ A snap / seek still freezes (below).
+            if (_pendingBarrierEvent.RunToBarrier)
+                return RunToBarrier();
+
             // Do NOT advance simulation time: the slave freezes sim-time immediately on entering
             // BarrierPending. The cached _totalTime from the last Continuous frame is returned.
 
@@ -364,6 +388,33 @@ namespace Fdp.Toolkit.Time.Controllers
             }
 
             return GetCurrentState(); // frozen
+        }
+
+        private GlobalTime RunToBarrier()
+        {
+            if (_pendingBarrierWallTicks >= 0 && SyncedWallTicks >= _pendingBarrierWallTicks)
+            {
+                _frameNumber++;
+                double before = _totalTime;
+                ApplyTimeSnap(_pendingBarrierEvent);   // lands on the cluster's instant (forward by at most this frame's remainder)
+                _mode = SlaveMode.Stepping;
+                _pendingIntents.Clear();
+                _lastAcceptedStepFrameId = -1L;
+                Fdp.Core.Logging.FdpLog<SlaveSyncController>.Info(
+                    "[TimeSync][Slave#{0}] PAUSED at the barrier. SimTime {1:F3}s → {2:F3}s.", _localNodeId, before, _totalTime);
+                float d = (float)(_totalTime - before);
+                return BuildGlobalTime(d, d > 0f && _timeScale > 0f ? d / _timeScale : 0f);
+            }
+
+            double prev = _totalTime;
+            var g = AdvanceContinuousTime();
+            if (_totalTime > _pendingBarrierEvent.SimTimeSnapshot)
+            {
+                _totalTime = Math.Max(prev, _pendingBarrierEvent.SimTimeSnapshot);   // never past the instant, never back
+                float d = (float)(_totalTime - prev);
+                return BuildGlobalTime(d, d > 0f && _timeScale > 0f ? d / _timeScale : 0f);
+            }
+            return g;
         }
 
         // ── Private: stepping-mode update ───────────────────────────────────

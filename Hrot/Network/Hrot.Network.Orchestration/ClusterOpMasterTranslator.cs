@@ -346,7 +346,7 @@ public sealed class ClusterOpMasterTranslator
             // Time control ops (HEXAG2-S010): publish typed intents to bus.
             // MasterSyncController.Update() drains them in Phase 3 after SwapBuffers.
             case NedClusterOpType.PauseTime:
-                _bus.PublishManaged(new PauseTimeIntent());
+                _bus.PublishManaged(new PauseTimeIntent { ByOperator = true });   // ⭐ CE-3547 — an operator's pause (a node's ⏸, the API, do: pause)
                 break;
 
             case NedClusterOpType.ResumeTime:

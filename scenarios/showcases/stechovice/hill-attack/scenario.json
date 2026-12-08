@@ -1,0 +1,1469 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 3
+ },
+ "Entities": {
+  "7fff29e9-bb1b-41b9-96df-0c6782a16c56": {
+   "SimTransform": {
+    "Position": [
+     2033,
+     2141.73413,
+     6029.61816
+    ],
+    "Rotation": [
+     -0.49955073,
+     0.4995507,
+     0.500448883,
+     0.500448883
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 7201
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   }
+  },
+  "9abe5a03-1153-5842-9a42-3b028f659117": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "c8c102af-7172-4a71-a9a5-e064866aded8",
+       "executingEngine": "",
+       "behaviorName": "PlatoonHillAttack",
+       "behaviorParams": {
+        "firingLineStart": [
+         3107,
+         3800,
+         344.399994
+        ],
+        "firingLineEnd": [
+         3193,
+         3800,
+         344.399994
+        ],
+        "baselineStart": [
+         3107,
+         3760,
+         344.399994
+        ],
+        "baselineEnd": [
+         3193,
+         3760,
+         344.399994
+        ],
+        "tankSpacing": 20,
+        "targetAreaNetworkId": {
+         "NetworkId": 5440,
+         "Ref": "21755238-b846-5371-b8eb-092dc8fe66c1"
+        }
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "DisEntityType": [
+    11,
+    1,
+    225,
+    2,
+    4,
+    2,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     3150,
+     3740,
+     339.674652
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106829,
+     0.707106829
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 303
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCIZ--H----",
+    "ModelPath": "models/default.obj",
+    "ColorHex": "#0000FF",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Hill Platoon",
+    "ForceId": "Friend"
+   },
+   "EntityAppearance": {
+    "ColorRgba": 65535
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   }
+  },
+  "3684ad14-5845-5ff7-998e-068a439c1615": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
+    "Designation": "Wingman"
+   },
+   "DisEntityType": [
+    1,
+    1,
+    225,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     3120,
+     3740,
+     340.470703
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106829,
+     0.707106829
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 3.965,
+    "CollisionLayer": 3,
+    "Height": 2.44
+   },
+   "WeaponState": {
+    "Ammo": 42,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 1500,
+    "MaxAmmo": 42,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.15,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCIZ-------",
+    "ModelPath": "models/m1_abrams.obj",
+    "ColorHex": "#2E4057",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Tank 1",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 12000,
+    "VisionRange": 8000,
+    "FieldOfViewCos": -1
+   },
+   "SensorMount": {
+    "Standing": 2.5,
+    "Crouched": 2.5,
+    "Prone": 2.5
+   },
+   "EntityAppearance": {
+    "ColorRgba": 775968767
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "AmmoLoadout": {
+    "Count": 3,
+    "Loaded": 0,
+    "SwitchRemaining": 0,
+    "ChosenFor": "00000000-0000-0000-0000-000000000000",
+    "Ammo0": 6006,
+    "Ammo1": 6017,
+    "Ammo2": 6018,
+    "Ammo3": 0,
+    "Rounds0": 20,
+    "Rounds1": 10,
+    "Rounds2": 12,
+    "Rounds3": 0
+   }
+  },
+  "92fb8dcf-34c0-5564-b3f9-4865379541ab": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
+    "Designation": "Wingman"
+   },
+   "DisEntityType": [
+    1,
+    1,
+    225,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     3140,
+     3740,
+     340.050598
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106829,
+     0.707106829
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 3.965,
+    "CollisionLayer": 3,
+    "Height": 2.44
+   },
+   "WeaponState": {
+    "Ammo": 42,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 1500,
+    "MaxAmmo": 42,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.15,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCIZ-------",
+    "ModelPath": "models/m1_abrams.obj",
+    "ColorHex": "#2E4057",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Tank 2",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 12000,
+    "VisionRange": 8000,
+    "FieldOfViewCos": -1
+   },
+   "SensorMount": {
+    "Standing": 2.5,
+    "Crouched": 2.5,
+    "Prone": 2.5
+   },
+   "EntityAppearance": {
+    "ColorRgba": 775968767
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "AmmoLoadout": {
+    "Count": 3,
+    "Loaded": 0,
+    "SwitchRemaining": 0,
+    "ChosenFor": "00000000-0000-0000-0000-000000000000",
+    "Ammo0": 6006,
+    "Ammo1": 6017,
+    "Ammo2": 6018,
+    "Ammo3": 0,
+    "Rounds0": 20,
+    "Rounds1": 10,
+    "Rounds2": 12,
+    "Rounds3": 0
+   }
+  },
+  "3c0ea6e7-a45c-579d-a9e5-86cd5f95833e": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
+    "Designation": "Wingman"
+   },
+   "DisEntityType": [
+    1,
+    1,
+    225,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     3160,
+     3740,
+     339.4646
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106829,
+     0.707106829
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 3.965,
+    "CollisionLayer": 3,
+    "Height": 2.44
+   },
+   "WeaponState": {
+    "Ammo": 42,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 1500,
+    "MaxAmmo": 42,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.15,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCIZ-------",
+    "ModelPath": "models/m1_abrams.obj",
+    "ColorHex": "#2E4057",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Tank 3",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 12000,
+    "VisionRange": 8000,
+    "FieldOfViewCos": -1
+   },
+   "SensorMount": {
+    "Standing": 2.5,
+    "Crouched": 2.5,
+    "Prone": 2.5
+   },
+   "EntityAppearance": {
+    "ColorRgba": 775968767
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "AmmoLoadout": {
+    "Count": 3,
+    "Loaded": 0,
+    "SwitchRemaining": 0,
+    "ChosenFor": "00000000-0000-0000-0000-000000000000",
+    "Ammo0": 6006,
+    "Ammo1": 6017,
+    "Ammo2": 6018,
+    "Ammo3": 0,
+    "Rounds0": 20,
+    "Rounds1": 10,
+    "Rounds2": 12,
+    "Rounds3": 0
+   }
+  },
+  "68171457-c17a-5818-b595-852e08d938ae": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
+    "Designation": "Wingman"
+   },
+   "DisEntityType": [
+    1,
+    1,
+    225,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     3180,
+     3740,
+     338.712708
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106829,
+     0.707106829
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 3.965,
+    "CollisionLayer": 3,
+    "Height": 2.44
+   },
+   "WeaponState": {
+    "Ammo": 42,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 1500,
+    "MaxAmmo": 42,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.15,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCIZ-------",
+    "ModelPath": "models/m1_abrams.obj",
+    "ColorHex": "#2E4057",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Tank 4",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 12000,
+    "VisionRange": 8000,
+    "FieldOfViewCos": -1
+   },
+   "SensorMount": {
+    "Standing": 2.5,
+    "Crouched": 2.5,
+    "Prone": 2.5
+   },
+   "EntityAppearance": {
+    "ColorRgba": 775968767
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "AmmoLoadout": {
+    "Count": 3,
+    "Loaded": 0,
+    "SwitchRemaining": 0,
+    "ChosenFor": "00000000-0000-0000-0000-000000000000",
+    "Ammo0": 6006,
+    "Ammo1": 6017,
+    "Ammo2": 6018,
+    "Ammo3": 0,
+    "Rounds0": 20,
+    "Rounds1": 10,
+    "Rounds2": 12,
+    "Rounds3": 0
+   }
+  },
+  "2f74db9c-8ced-5865-b86d-5220de480d6f": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "DisEntityType": [
+    1,
+    1,
+    222,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     3130,
+     4000,
+     330.956787
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106829,
+     0.707106829
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 3.475,
+    "CollisionLayer": 3,
+    "Height": 2.23
+   },
+   "WeaponState": {
+    "Ammo": 39,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 1400,
+    "MaxAmmo": 39,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.15,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 2500,
+    "Max": 2500,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 103
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "VisualData": {
+    "SymbolCode": "SHGPUCIZ-------",
+    "ModelPath": "models/t72.obj",
+    "ColorHex": "#8B0000",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Enemy Tank 1",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 9000,
+    "VisionRange": 6000,
+    "FieldOfViewCos": -1
+   },
+   "SensorMount": {
+    "Standing": 2.2,
+    "Crouched": 2.2,
+    "Prone": 2.2
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2332033279
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "AmmoLoadout": {
+    "Count": 3,
+    "Loaded": 0,
+    "SwitchRemaining": 0,
+    "ChosenFor": "00000000-0000-0000-0000-000000000000",
+    "Ammo0": 6007,
+    "Ammo1": 6017,
+    "Ammo2": 6018,
+    "Ammo3": 0,
+    "Rounds0": 18,
+    "Rounds1": 9,
+    "Rounds2": 12,
+    "Rounds3": 0
+   }
+  },
+  "118b14f6-dfa5-58f4-940f-4cb2d7b68de6": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "DisEntityType": [
+    1,
+    1,
+    222,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     3175,
+     4015,
+     327.99762
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106829,
+     0.707106829
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 3.475,
+    "CollisionLayer": 3,
+    "Height": 2.23
+   },
+   "WeaponState": {
+    "Ammo": 39,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 1400,
+    "MaxAmmo": 39,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.15,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 2500,
+    "Max": 2500,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 103
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "VisualData": {
+    "SymbolCode": "SHGPUCIZ-------",
+    "ModelPath": "models/t72.obj",
+    "ColorHex": "#8B0000",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Enemy Tank 2",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 9000,
+    "VisionRange": 6000,
+    "FieldOfViewCos": -1
+   },
+   "SensorMount": {
+    "Standing": 2.2,
+    "Crouched": 2.2,
+    "Prone": 2.2
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2332033279
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "AmmoLoadout": {
+    "Count": 3,
+    "Loaded": 0,
+    "SwitchRemaining": 0,
+    "ChosenFor": "00000000-0000-0000-0000-000000000000",
+    "Ammo0": 6007,
+    "Ammo1": 6017,
+    "Ammo2": 6018,
+    "Ammo3": 0,
+    "Rounds0": 18,
+    "Rounds1": 9,
+    "Rounds2": 12,
+    "Rounds3": 0
+   }
+  },
+  "21755238-b846-5371-b8eb-092dc8fe66c1": {
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": -70,
+      "Y": -50
+     },
+     {
+      "X": -70,
+      "Y": 50
+     },
+     {
+      "X": 70,
+      "Y": 50
+     },
+     {
+      "X": 70,
+      "Y": -50
+     }
+    ],
+    "Version": 0
+   },
+   "SimTransform": {
+    "Position": [
+     3152,
+     4008,
+     344.399994
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "NetworkTransform": {
+    "LastPosition": [
+     2875,
+     3620,
+     344.399994
+    ],
+    "LastRotation": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "SimStamp": 0,
+    "LastVelocity": [
+     0,
+     0,
+     0
+    ],
+    "LastSentTick": 0
+   },
+   "TkbIdentity": {
+    "TkbType": 8803
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 8
+   },
+   "MapOverlayStyle": {
+    "FillColor": [
+     255,
+     0,
+     0,
+     80
+    ],
+    "BorderColor": [
+     255,
+     255,
+     255,
+     255
+    ],
+    "LineThickness": 2,
+    "IsClosed": true
+   }
+  }
+ },
+ "Header": {
+  "TerrainName": "Stechovice",
+  "Description": "What: ua-hill-attack ported to the real terrain Stechovice (POST /scenario/paste, 2026-12-07; anchor (275, 210) heading 0 -> (3150, 3830) heading 0). On the open fields of the north-east spur, a crest at (3150, 3830), z 344: a platoon of four M1s (\"Tank 1\"-\"Tank 4\", commander \"Hill Platoon\" on PlatoonHillAttack) starts south of it at y 3740 against two idle T-72s (\"Enemy Tank 1\"/\"2\", y 4000-4015, about 15 m lower) beyond the crest. Shows the hull-down attack on real relief: alternating pairs, one round each, reverse back. Judge (checks.json): the platoon runs PlatoonHillAttack, a tank fires, and both T-72s die by the end (300 s). Measured 2026-12-07: first round 21.6 s (24.2 s on basic-desert), both T-72s dead. Fail: a T-72 survives.",
+  "World": {
+   "ScenarioClock": {
+    "Start": "2025-06-21T08:00:00+02:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 20000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "Since": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     2,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ }
+}

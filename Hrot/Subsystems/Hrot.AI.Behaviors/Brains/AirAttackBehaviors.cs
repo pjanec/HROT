@@ -552,6 +552,17 @@ namespace Hrot.AI.Behaviors.Brains
                 }
             }
 
+            // ⭐ CE-4619 (RS-6b) — a drone answers a tracking radar / a missile through the ONE transit defence, before its own stages: NOT once a dive is
+            //   committed (MC-4a — the line into the ground is never re-aimed), not once its battery is out / jammed (it is coming down), and a hover-drop
+            //   only on its way to the target. The stages re-aim on their own steer clock, so the escape ending needs only that clock cleared.
+            if ((ws.Profile == AirAttackProfile.Dive || ws.Profile == AirAttackProfile.HoverDrop) && ws.Committed == 0 && ws.BatteryOut == 0
+                && (ws.Profile == AirAttackProfile.Dive || ws.Stage == StageHover)
+                && AirOrderNodes.Defend(self, world, new Vector3(p.Point.X, p.Point.Y, p.Point.Z + DefaultDiveHeightAgl),
+                                        DefaultDiveHeightAgl, p.Speed > 0f ? p.Speed : (world.HasComponent<FlightParams>(self) ? world.GetComponentRO<FlightParams>(self).MaxSpeedMps : 20f)))
+            {
+                ws.NextSteer = 0;
+                return NodeStatus.Running;
+            }
             if (ws.Profile == AirAttackProfile.Dive) return Dive(ref p, ref ws, self, world, at, now);
             if (ws.Profile == AirAttackProfile.HoverDrop) return HoverDrop(ref p, ref ws, self, world, at, target, now);
 

@@ -16,7 +16,13 @@ namespace Fdp.Toolkit.Time.Domain
     }
 
     // Bus-driven time control intents (HEXAG2-S010/S011).
-    public struct PauseTimeIntent    { }
+    /// <summary>
+    /// A pause request. ⭐⭐ <c>CE-3547</c> — <see cref="ByOperator"/> is set ONLY by an operator's pause (the UI's ⏸, a remote node's
+    /// <c>PauseTime</c> op — the API, a scenario's <c>do: pause</c>): such a pause of a LIVE cluster runs every node on to the Future Barrier
+    /// (<c>MasterSyncController.FutureBarrierNow</c>). ⛔ Every other pause — a seek, a review, a checkpoint restore, a stop, a replay's end —
+    /// leaves it false and freezes at once, as before: the world is about to be replaced and nothing may run under it.
+    /// </summary>
+    public struct PauseTimeIntent    { public bool ByOperator; }
     public struct ResumeTimeIntent   { }
     public struct StepTimeIntent     { public float DeltaSeconds; }
     public struct SetTimeScaleIntent { public float TimeScale; }

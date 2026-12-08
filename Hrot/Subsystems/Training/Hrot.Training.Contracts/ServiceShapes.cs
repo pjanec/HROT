@@ -23,7 +23,7 @@ public sealed record AreaOverview(string Area, string Name, string Icon, int Lev
                                   OfferRecommendation? Next);
 
 /// <summary>SC-3: §12's <c>StepState</c> (the built rules own that name).</summary>
-public sealed record OfferStep(StepRef Step, string Title, string Kind, int Level, StepOpen Open, string? Why, string? Best, int Attempts);
+public sealed record OfferStep(StepRef Step, string Title, string Kind, int Level, StepOpen Open, string? Why, string? Best, int Attempts, bool NeedsSticks = false);   // ⭐ CE-2514 DT4-6: the step needs a pad (additive)
 
 /// <summary>SC-3: §12's <c>Recommendation</c> (the built rules own that name).</summary>
 public sealed record OfferRecommendation(StepRef Step, string Reason);
@@ -38,7 +38,9 @@ public sealed record Briefing(StepRef Step, RunStamp Run, string Title, string W
 public sealed record AttemptDraft(AttemptId Id, RunStamp Run, VerdictSource VerdictSource, Outcome Outcome, string EndReason,
                                   DateTime StartedUtc, DateTime EndedUtc, double SimStart, double SimEnd,
                                   IndicatorValue[] Indicators, JsonElement? Summary, RecordingRef? Recording,
-                                  double? JoinedAtSimTime = null);   // ⭐ CE-4744 (§44 Q4, TDR-10): the sim time he joined a RUNNING course (null = from its start); the service copies it into the record
+                                  double? JoinedAtSimTime = null,   // ⭐ CE-4744 (§44 Q4, TDR-10): the sim time he joined a RUNNING course (null = from its start); the service copies it into the record
+                                  string Input = "",
+                                  string[]? Malfunctions = null);   // ⭐ CE-2515 C (drone §9.10 DC-5): the malfunction kinds that started on his drone in the run; the service copies it onto the record               // ⭐ CE-2514 (drone §9.8 DT4-5): how the run was flown — "gamepad" | "keyboard" | "" (unknown); the service copies it onto the record
 
 public sealed record AreaProgress(string Area, int Level, Dictionary<string, double> Skills, double Proficiency, Readiness Readiness,
                                   DateTime? RehearsalOpensUtc, int RetrainingOwed);

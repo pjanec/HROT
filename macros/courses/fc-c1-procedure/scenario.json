@@ -1,0 +1,91 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: FC-C1 Procedure: one parked hostile truck 200 m ahead. The trainee works the console's procedure (POWER, the self-test, ARM) and fires at it. The site MemberEvaluation inserts macros/evaluation/firecontrol-basic. Judge: ProcedureOrder 1 for a clean sequence; the truck's hits and first-round hit are measured.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "firecontrol",
+      "level": 1,
+      "kind": "training"
+    }
+  },
+  "entities": {
+    "fc5c0101-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0.0,
+          200.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "Truck 1",
+        "ForceId": "Hostile"
+      }
+    },
+    "fc5c0101-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/firecontrol-basic",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

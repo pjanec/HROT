@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "fc-courses",
+  "version": 1,
+  "name": "Fire control - courses (FC-S3)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "FC-C1",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c1-procedure",
+            "host": "training/firecontrol/fc-cabin",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "FC-C2",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c2-static",
+            "host": "training/firecontrol/fc-cabin",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "FC-C3",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c3-static-check",
+            "host": "rehearsal/firecontrol/fc-cabin-check",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "Level 2",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "FC-C4",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c4-movers",
+            "host": "training/firecontrol/fc-cabin",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "FC-C5",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c5-windows",
+            "host": "training/firecontrol/fc-cabin",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "FC-C6",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c6-movers-check",
+            "host": "rehearsal/firecontrol/fc-cabin-check-l2",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "name": "Level 3",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "FC-C7",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c7-fleeting",
+            "host": "training/firecontrol/fc-cabin",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "FC-C8",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c8-mixed",
+            "host": "training/firecontrol/fc-cabin",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "FC-C9",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "courses/fc-c9-qualification",
+            "host": "rehearsal/firecontrol/fc-cabin-check-l3",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        }
+      ]
+    }
+  ]
+}

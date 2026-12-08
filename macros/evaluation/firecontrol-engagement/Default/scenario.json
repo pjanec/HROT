@@ -1,0 +1,271 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the evaluation of the fire-control level-3 courses (FC-S3, CE-4826; fire-control design section 6): Procedure order, Hits per enemy, First round hit, Time to first hit, Tracking error, Burst discipline, Exposure used, No-fire hits. Scored: hits per enemy and no-fire hits (REQUIRED: any no-fire hit is NO-GO, target 0); the others are shown. Judge: GO iff the scored mean reaches 0.5 and no no-fire vehicle is hit.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "procedureOrder",
+          "objective": "@ProcedureOrder",
+          "skill": "firecontrol.procedure",
+          "icon": "list-ol",
+          "unit": "ratio",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "hitsPerEnemy",
+          "objective": "@HitsPerEnemy",
+          "skill": "firecontrol.accuracy",
+          "icon": "bullseye",
+          "unit": "hits",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "firstRoundHitRatio",
+          "objective": "@FirstRoundHitRatio",
+          "skill": "firecontrol.accuracy",
+          "icon": "bullseye",
+          "unit": "ratio",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "timeToFirstHit",
+          "objective": "@TimeToFirstHit",
+          "skill": "firecontrol.speed",
+          "icon": "stopwatch",
+          "unit": "s",
+          "good": 5,
+          "bad": 20,
+          "hud": true
+        },
+        {
+          "id": "trackingError",
+          "objective": "@TrackingError",
+          "skill": "firecontrol.tracking",
+          "icon": "crosshairs",
+          "unit": "mrad",
+          "good": 3,
+          "bad": 15,
+          "hud": true
+        },
+        {
+          "id": "burstDiscipline",
+          "objective": "@BurstDiscipline",
+          "skill": "firecontrol.accuracy",
+          "icon": "layer-group",
+          "unit": "rounds",
+          "good": 5,
+          "bad": 15,
+          "hud": true
+        },
+        {
+          "id": "exposureUsed",
+          "objective": "@ExposureUsed",
+          "skill": "firecontrol.exposure",
+          "icon": "stopwatch",
+          "unit": "ratio",
+          "good": 0,
+          "bad": 1,
+          "hud": true
+        },
+        {
+          "id": "noShootHits",
+          "objective": "@NoShootHits",
+          "skill": "firecontrol.accuracy",
+          "icon": "ban",
+          "unit": "hits",
+          "good": 0,
+          "bad": 1,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "fc5c00e3-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}, \"passScore\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Procedure order",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "ProcedureOrder"
+      },
+      "Behavior": {
+        "Name": "ProcedureOrder",
+        "Params": "{\"common\": {\"title\": \"Procedure order\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 1}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Hits per enemy",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "HitsPerEnemy"
+      },
+      "Behavior": {
+        "Name": "HitsPerEnemy",
+        "Params": "{\"common\": {\"title\": \"Hits per enemy\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": true}, \"target\": 1}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "First round hit",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "FirstRoundHitRatio"
+      },
+      "Behavior": {
+        "Name": "FirstRoundHitRatio",
+        "Params": "{\"common\": {\"title\": \"First round hit\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Time to first hit",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TimeToFirstHit"
+      },
+      "Behavior": {
+        "Name": "TimeToFirstHit",
+        "Params": "{\"common\": {\"title\": \"Time to first hit\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 5}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000006": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Tracking error",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TrackingError"
+      },
+      "Behavior": {
+        "Name": "TrackingError",
+        "Params": "{\"common\": {\"title\": \"Tracking error\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 15}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000007": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Burst discipline",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "BurstDiscipline"
+      },
+      "Behavior": {
+        "Name": "BurstDiscipline",
+        "Params": "{\"common\": {\"title\": \"Burst discipline\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 5}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000008": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Exposure used",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "ExposureUsed"
+      },
+      "Behavior": {
+        "Name": "ExposureUsed",
+        "Params": "{\"common\": {\"title\": \"Exposure used\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": false}, \"target\": 0.5}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5c00e3-0000-4000-8000-000000000009": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "No-fire hits",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "NoShootHits"
+      },
+      "Behavior": {
+        "Name": "NoShootHits",
+        "Params": "{\"common\": {\"title\": \"No-fire hits\", \"subject\": \"^subject\", \"parent\": \"fc5c00e3-0000-4000-8000-000000000001\", \"scored\": true, \"required\": true}, \"target\": 0}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

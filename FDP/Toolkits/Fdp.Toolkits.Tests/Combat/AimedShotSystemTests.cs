@@ -749,6 +749,31 @@ namespace Fdp.Toolkits.Tests.Combat
         }
 
         /// <summary>
+        /// ⭐ CE-4828 — a record at a FIGURE carries the plane's size in mm, stamped where <c>PlaneFor</c> succeeds: a person 0.8 × 2.0 m = 800 × 2000; a 6 × 2.5 × 2.4 m hull seen head-on (the same view as FC-3's) = 2500 × 2400 (±1 mm of <c>PlaneFor</c>'s width / height × 1000, here
+        /// <c>FigurePlane.Extent</c> on the record's own start). 🔴 Red-proof (compiles): the stamp's width written into <c>PlaneH</c> ⇒ the vehicle's 2500 ≠ 2400 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4828_ARecordAtAFigure_CarriesThePlanesSizeInMillimetres()
+        {
+            _w.DestroyEntity(_face);
+            var man = Man(new Vector3(25f, 0f, 0f));
+            var shot = FireAt(man); Step();
+            var m = RecordOf(shot);
+            Assert.Equal(man, m.Target);
+            Assert.Equal((800, 2000), ((int)m.PlaneW, (int)m.PlaneH));
+            var v = Vehicle(new Vector3(30f, 0f, 0f), site: 7);
+            Assert.True(FigurePlane.TorsoCentre(_w, v, out var centre));
+            var round = Fire(centre - new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 1f)); Step();
+            var rec = RecordOf(round);
+            Assert.Equal(v, rec.Target);
+            Assert.True(FigurePlane.Of(_w, v, rec.Start, out _, out var n, out _));
+            FigurePlane.Extent(_w, v, n, out float pw, out float ph);
+            Assert.InRange(rec.PlaneW, pw * 1000f - 1f, pw * 1000f + 1f);
+            Assert.InRange(rec.PlaneH, ph * 1000f - 1f, ph * 1000f + 1f);
+            Assert.Equal((2500, 2400), ((int)rec.PlaneW, (int)rec.PlaneH));
+        }
+
+        /// <summary>
         /// ⭐ FC-5 — the ONE no-shoot predicate has a vehicle arm: a lane vehicle on the NEUTRAL side (the flag every unit has) or of the civilian DIS class is a no-fire figure; a hostile lane vehicle is not; a neutral vehicle with no lane tag is no figure at all
         /// (and so no no-shoot). 🔴 Red-proof (compiles): <c>IsNeutralVehicle</c> returning false ⇒ the neutral lane vehicle reads as a target ⇒ red.
         /// </summary>

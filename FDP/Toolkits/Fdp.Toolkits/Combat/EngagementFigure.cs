@@ -18,6 +18,20 @@ namespace Fdp.Toolkit.Combat
         public short Reserved;
     }
 
+    /// <summary>⭐ CE-4828 (DESIGN_Fire_Control_Training §11.5) — one PATH sample: the sim time (s) it was taken and the figure's ground position (X, Y, metres, world frame).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PathSample
+    {
+        public float At, X, Y;
+    }
+
+    /// <summary>⭐ CE-4828 — the row's fixed ring of <see cref="EngagementFigure.PathCapacity"/> path samples (unmanaged).</summary>
+    [InlineArray(EngagementFigure.PathCapacity)]
+    public struct PathSamples
+    {
+        private PathSample _element;
+    }
+
     /// <summary>⭐ FC-6 (CE-4824) — one EXPOSURE window: the sim time the figure became visible from the firing point and when it stopped (<see cref="EngagementFigure.None"/> while it is still open).</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct ExposureWindow
@@ -95,6 +109,24 @@ namespace Fdp.Toolkit.Combat
         /// <summary>⭐ FC-6 (APPENDED) — the windows the figure was VISIBLE FROM THE FIRING POINT in, oldest first (<see cref="ExposureWindow"/>). For a trainee who operates a fire-control device "visible" is the line from its optic (<see cref="Engagement.SeenFromOptic"/>); otherwise his own eye (<c>SightNow</c>). <see cref="FirstSeenAt"/> is the first window's <c>From</c>.</summary>
         public ExposureWindows Exposure;
 
+        /// <summary>⭐ CE-4828 — <see cref="Kind"/>: a man.</summary>
+        public const byte KindMan = 0;
+        /// <summary>⭐ CE-4828 — <see cref="Kind"/>: a vehicle.</summary>
+        public const byte KindVehicle = 1;
+        /// <summary>⭐ CE-4828 (APPENDED) — what the figure IS, decided once when the row was made (<see cref="Engagement.IsVehicleFigure"/>): <see cref="KindMan"/> / <see cref="KindVehicle"/>. The debrief draws the right outline after the figure is gone.</summary>
+        public byte Kind;
+
+        /// <summary>⭐ CE-4828 — the capacity of the path ring: 64 samples; a longer run keeps the LAST 64.</summary>
+        public const int PathCapacity = 64;
+        /// <summary>⭐ CE-4828 — at most this many path samples per second (an authored constant).</summary>
+        public const double PathHz = 1d;
+        /// <summary>⭐ CE-4828 — a new path sample needs the figure's ground position to have moved at least this far (m) from the last one.</summary>
+        public const float PathStepMetres = 2f;
+        /// <summary>⭐ CE-4828 (APPENDED) — how many path samples were EVER written (the ring holds the last <see cref="PathCapacity"/>).</summary>
+        public uint PathTotal;
+        /// <summary>⭐ CE-4828 (APPENDED) — where the figure went: ground XY (m) while it lived, one sample when first met, then one per <see cref="PathStepMetres"/> moved, at most <see cref="PathHz"/>. Read through <see cref="PathCount"/> / <see cref="PathAt"/>.</summary>
+        public PathSamples Path;
+
         public readonly bool Seen => FirstSeenAt.Seconds >= 0d;
         public readonly bool Down => DownAt.Seconds >= 0d;
 
@@ -154,6 +186,48 @@ namespace Fdp.Toolkit.Combat
             int first = (int)((TrackTotal - (uint)n) % TrackCapacity);   // the slot the oldest retained sample sits in
             ref var ring = ref Unsafe.As<TrackSamples, TrackSample>(ref Track);
             for (int i = 0; i < n; i++) Unsafe.Add(ref ring, (first + i) % TrackCapacity) = new TrackSample { At = at[i], Mrad10 = mrad10[i] };
+        }
+
+        /// <summary>⭐ CE-4828 — the path samples the ring holds now (0…<see cref="PathCapacity"/>).</summary>
+        public readonly int PathCount => Math.Min((int)PathTotal, PathCapacity);
+
+        /// <summary>⭐ CE-4828 — the <paramref name="i"/>-th OLDEST retained path sample (0 = oldest).</summary>
+        public readonly PathSample PathAt(int i)
+        {
+            int first = PathTotal > PathCapacity ? (int)(PathTotal % PathCapacity) : 0;
+            return Unsafe.Add(ref Unsafe.As<PathSamples, PathSample>(ref Unsafe.AsRef(in Path)), (first + i) % PathCapacity);
+        }
+
+        /// <summary>⭐ CE-4828 — appends a path sample; the oldest is overwritten when the ring is full.</summary>
+        public void AddPath(double at, float x, float y)
+        {
+            int slot = (int)(PathTotal % PathCapacity);
+            Unsafe.Add(ref Unsafe.As<PathSamples, PathSample>(ref Path), slot) = new PathSample { At = (float)at, X = x, Y = y };
+            PathTotal++;
+        }
+
+        /// <summary>⭐ CE-4828 — appends a path sample when the figure has none yet, or when it moved <see cref="PathStepMetres"/> from the newest one and the newest is at least 1 / <see cref="PathHz"/> s old. Returns whether one was written. 0 B.</summary>
+        public bool TryAddPath(double now, float x, float y)
+        {
+            if (PathTotal > 0)
+            {
+                var last = PathAt(PathCount - 1);
+                if (now - last.At < 1d / PathHz) return false;
+                float dx = x - last.X, dy = y - last.Y;
+                if (dx * dx + dy * dy < PathStepMetres * PathStepMetres) return false;
+            }
+            AddPath(now, x, y);
+            return true;
+        }
+
+        /// <summary>⭐ CE-4828 — rebuilds the ring from what the wire carried: <paramref name="total"/> samples ever taken, the retained ones oldest first (as <see cref="SetTrack"/>).</summary>
+        public void SetPath(uint total, ReadOnlySpan<float> at, ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+        {
+            int n = Math.Min(Math.Min(at.Length, x.Length), Math.Min(y.Length, PathCapacity));
+            PathTotal = Math.Max(total, (uint)n);
+            int first = (int)((PathTotal - (uint)n) % PathCapacity);
+            ref var ring = ref Unsafe.As<PathSamples, PathSample>(ref Path);
+            for (int i = 0; i < n; i++) Unsafe.Add(ref ring, (first + i) % PathCapacity) = new PathSample { At = at[i], X = x[i], Y = y[i] };
         }
 
         /// <summary>⭐ FC-8 — the mean of the retained samples in mrad (0 when none).</summary>
@@ -250,6 +324,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 var row = new EngagementFigure
                 {
                     Figure = f, Site = SiteOf(repo, trainee), NoShoot = Engagement.IsNoShoot(repo, f) ? (byte)1 : (byte)0,
+                    Kind = Engagement.IsVehicleFigure(repo, f) ? EngagementFigure.KindVehicle : EngagementFigure.KindMan,   // ⭐ CE-4828 — decided once, like NoShoot
                     FirstSeenAt = (SimInstant)(SightNow.Sees(repo, trainee, f) ? now : EngagementFigure.None), DownAt = (SimInstant)EngagementFigure.None,
                 };
                 if (repo.IsComponentTypeRegistered<EpisodeTag>() && repo.HasComponent<EpisodeTag>(f)) row.Episode = repo.GetComponentRO<EpisodeTag>(f).EpisodeId;   // §25 BR-7: the run he was met in
@@ -274,6 +349,11 @@ namespace Fdp.Toolkit.Combat.Systems
                     r.DownAt = (SimInstant)(since > 0d && since <= now ? since : now);   // the time of the change (Health.StateSince), not of its being noticed — E-2's rule
                 }
                 if (r.OriginNode == 0) r.UpdateExposure(seen && !r.Down, now);   // ⭐ FC-6 — the windows: a figure that is down is no longer exposed
+                if (r.OriginNode == 0 && repo.HasComponent<SimTransform>(r.Figure))   // ⭐ CE-4828 — the path: ground XY, a sample when first met and then per PathStepMetres moved, at most PathHz (0 B)
+                {
+                    var pos = repo.GetComponentRO<SimTransform>(r.Figure).Position;
+                    r.TryAddPath(now, pos.X, pos.Y);
+                }
             }
 
             // ── 4) ⭐ FC-8 — the tracking ring: a held trigger on a fire-control device, sampled at 4 Hz ─────────────────────────────────────────

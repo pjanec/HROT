@@ -266,8 +266,164 @@ def exposure_record():
 
 
 
+# ── ⭐ CE-4824's console scenarios on the FIRE-CONTROL CABIN (CE-4827 / R-4313; DESIGN_Fire_Control_Training §11.4) ────────────────────────────────────────
+#    A trainee checked in at cabin-fc's GUNNER position operates the RWS console (645) of the cabin's HMMWV (cabin, RWS), TKB 123 — no body, no possession:
+#    the cabin check-in seats him and his station drives the console (stations §20a). The cabin vehicle is made at the host's Start, whose SpawnArea
+#    belongs to Lane1's SITE, so the lane course's figures are HIS (EngagementFigureSystem keys rows on the trainee's site).
+CABIN = "cabin-fc"
+CONSOLE = "RWS console"
+
+
+def console_eval():
+    """macros/test/fc-console-eval/Default: the three console measures over the trainee — ProcedureOrder (FC-9), TrackingError (FC-8), ExposureUsed (FC-6)."""
+    ents = {FV(30): {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": "Eval course", "ForceId": "Friend"}, "RefKey": {"Value": "Course"},
+                     "Behavior": {"Name": "WeightedMean", "Params": json.dumps({"common": {"title": "Course", "subject": "^subject", "parent": "^parent"}}), "Origin": "Superior"}}}
+    for i, (nm, beh, target) in enumerate([("Procedure order", "ProcedureOrder", 1.0), ("Tracking error", "TrackingError", 15.0), ("Exposure used", "ExposureUsed", 0.5)]):
+        ents[FV(31 + i)] = {"TkbIdentity": {"TkbType": 8860}, "EntityInfo": {"Name": nm, "ForceId": "Friend"}, "RefKey": {"Value": beh},
+                            "Behavior": {"Name": beh, "Params": json.dumps({"common": {"title": nm, "subject": "^subject", "parent": FV(30), "scored": False}, "target": target}), "Origin": "Superior"}}
+    ev = {"$meta": {"docType": "Hrot.Scenario", "schemaVersion": 1},
+          "header": {"subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "Kind": "macro", "description": "What: the test evaluation of the console scenarios on cabin-fc: ProcedureOrder, TrackingError, ExposureUsed (FC-6 / FC-8 / FC-9).",
+                     "Anchor": {"Position": [0, 0, 0], "Heading": 0}, "Params": [{"Name": "subject", "TypeId": "EntityLink"}, {"Name": "parent", "TypeId": "EntityLink"}],
+                     # ⭐ a TRAINEE evaluation library must carry a Training block (its indicators) — measured: without it the check-in is refused
+                     #   ("the macro header has no training block") and the cabin never seats the man
+                     "Training": {"schemaVersion": 1, "root": "@Course", "indicators": [
+                         {"id": "procedureOrder", "objective": "@ProcedureOrder", "skill": "firecontrol.procedure", "icon": "list-ol", "unit": "ratio", "good": 1, "bad": 0, "hud": True},
+                         {"id": "trackingError", "objective": "@TrackingError", "skill": "firecontrol.tracking", "icon": "crosshairs", "unit": "mrad", "good": 3, "bad": 15, "hud": True},
+                         {"id": "exposureUsed", "objective": "@ExposureUsed", "skill": "firecontrol.exposure", "icon": "stopwatch", "unit": "ratio", "good": 0, "bad": 1, "hud": True}]}},
+          "entities": ents}
+    out = os.path.join(os.path.dirname(ROOT), "..", "macros", "test", "fc-console-eval", "Default"); os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "scenario.json"), "w", encoding="utf-8") as f:
+        json.dump(ev, f, indent=2, ensure_ascii=False); f.write("\n")
+
+
+def mover_course(name, what, ahead, lat_from, lat_to, speed, walls=()):
+    """A lane course (macros/test/<name>): one hostile HMMWV (no crew, InertSop) crossing `ahead` m ahead from `lat_from` to `lat_to` (m, right +) at `speed` m/s, behind optional tall inert FRIEND walls (lat, ahead)."""
+    lane_vehicle_course(name, [], what)
+    pth = os.path.join(os.path.dirname(ROOT), "..", "macros", "test", name, "scenario.json")
+    d = json.load(open(pth, encoding="utf-8"))
+    d["entities"][FV(10)] = {"SimTransform": {"Position": [lat_from, ahead, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": HMMWV_NOCREW}, "EntityInfo": {"Name": "Truck 1", "ForceId": "Hostile"},
+                             "Health": {"Current": 350, "Max": 350}, "TargetMemory": {"Entries": []},
+                             "MissionPlan": {"PlanData": {"activeTaskId": "00000000-0000-4000-8000-000000000000", "tasks": [
+                                 {"taskId": FV(40), "executingEngine": "", "behaviorName": "MoveToLocation", "behaviorParams": {"speed": speed, "arrivalRadius": 1.0, "target": [lat_to, ahead, 0]}, "triggers": [{"type": "BehaviorFinished", "params": ""}]}]}},
+                             "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"}}
+    for i, (lat, a) in enumerate(walls):
+        d["entities"][FV(11 + i)] = {"SimTransform": {"Position": [lat, a, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 107}, "EntityInfo": {"Name": f"Wall {i + 1}", "ForceId": "Friend"}, "Health": {"Current": 1000, "Max": 1000}}
+    d["entities"][FV(3)]["Behavior"]["Params"]["library"] = "macros/test/fc-console-eval"
+    with open(pth, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False); f.write("\n")
+
+
+def cabin_host(name, what, judge, do, expect, later, course=None, run_for=40.0, terrain=None, origin=None):
+    """The cabin host: cabin-fc's two positions bound to stations 2 / 3, the Driver and the Gunner checked in (the Gunner's scripted station is 3, so 'onsite' = flow(3): a flow is numbered by its station),
+    the Gunner's station viewing its seat's device (the RWS console); `do` rows are given relative to 'onsite' (seconds) and anchored here."""
+    M = _mk()
+    O = origin or (M["EYE"][0], 40.0)   # ⭐ CE-4826 — a course longer than basic-desert (600 m) passes its own terrain and lane origin
+    rows = [{"name": "bound2", "at": 0, "training": {"station": {"n": 2, "id": CABIN}}},
+            {"name": "bound3", "at": 0, "training": {"station": {"n": 3, "id": CABIN}}},
+            {"name": "drv", "at": 1, "training": {"checkIn": {"station": CABIN, "trainee": {"militaryId": "DEV-001"}, "position": "Driver"}}},
+            {"name": "gun", "at": 2, "training": {"checkIn": {"station": CABIN, "trainee": {"militaryId": "DEV-002"}, "position": "Gunner"}}},
+            {"name": "gview", "at": "onsite+1", "view": {"station": 3, "source": "trainee:gun/seat"}}]
+    for r in do:
+        r = copy.deepcopy(r)
+        if isinstance(r.get("at"), (int, float)): r["at"] = at_from_onsite(r["at"])
+        rows.append(r)
+    ch = {"$doc": f"docs/designs/training/DESIGN_Fire_Control_Training.md - {name} (CE-4824 on the fire-control cabin, CE-4827). Generated by scripts/gen-fire-control-scenarios.py; live; no golden. "
+                  "Every row after the check-ins runs from the anchor 'onsite' (the Gunner's flow live) or, after a course starts, 'attempt' (its entities exist).",
+          "runFor": run_for, "live": True, "do": rows, "expect": expect,
+          "later": later + [CONSOLE], "anchors": {"onsite": {"on": "training", "path": "flow(3).state", "op": "in", "value": ["running", "onSite"]}}}
+    if course: ch["anchors"]["attempt"] = {"on": "training", "path": "episode(c1).entities", "op": ">", "value": 0}
+    sc = M["host_scenario"](f"What: {what} Judge: {judge} Check: scripts/scenario-regression.sh {name}", [("Lane1", "Start", O)])
+    if terrain: sc["header"]["terrainName"] = terrain
+    sc["header"]["training"]["area"] = "firecontrol"   # ⭐ FC-1 (CE-4826) — the fire-control skill area in training/areas.json
+    for e in sc["entities"].values():
+        if e.get("RefKey", {}).get("Value") == "TraineeEvaluation": e["Behavior"]["Params"]["library"] = "macros/test/fc-console-eval"
+    d = os.path.join(ROOT, name); os.makedirs(d, exist_ok=True)
+    for fn, obj in (("scenario.json", sc), ("checks.json", ch)):
+        with open(os.path.join(d, fn), "w", encoding="utf-8") as f:
+            json.dump(obj, f, indent=2, ensure_ascii=False); f.write("\n")
+    print("wrote", d)
+
+
+def at_from_onsite(t):
+    return f"onsite+{round(t, 2):g}"
+
+
+def cpress(name, at, button, **kw):
+    return {"name": name, "at": at, "control": {"station": 3, "press": button}, **kw}
+
+
+def cmem(name, field, op, value, **extra):
+    row = {"name": name, "on": "field", "who": CONSOLE, "memory": RWSC, "field": field, "op": op, "value": value}
+    row.update(extra)
+    return row
+
+
+def procedure_record():
+    """fc-procedure-record: POWER, then ARM pressed INSIDE the self-test (an order error), ARM again after it, FIRE — ProcedureOrder < 1 (FC-9)."""
+    name = "fc-procedure-record"
+    console_eval()
+    do = [cpress("power", 2.0, "POWER"), cpress("arm early", 2.5, "ARM"), cpress("armed", 7.0, "ARM"),
+          {"name": "fire", "at": 8.0, "control": {"station": 3, "hold": "FIRE", "for": 0.3}}]
+    ex = [cmem("POWER starts the self-test", "Phase", "==", "Test", after="power+0.5", before="power+1.8"),
+          cmem("ARM inside the self-test is refused (the console stays in Test)", "Phase", "==", "Test", after="arm early+0.2", before="arm early+1.0"),
+          cmem("the second ARM, after the test, arms it", "Phase", "==", "Armed", after="armed+0.3"),
+          {"name": "ProcedureOrder is set and BELOW 1: the first ARM came before POWER + the self-test (an order error; a later good press does not undo it)",
+           "on": "field", "who": "Procedure order", "path": "ObjectiveStatus.Value", "op": "<", "value": 1.0, "after": "fire+2"},
+          {"name": "and it is not 0: POWER (and FIRE after an ARM) were in order — steps in order / steps taken is at least 1/3",
+           "on": "field", "who": "Procedure order", "path": "ObjectiveStatus.Value", "op": ">=", "value": 0.33, "after": "fire+2"}]
+    cabin_host(name, "FC-9 (CE-4824) on the fire-control cabin (CE-4827): the Gunner trainee at cabin-fc's RWS console presses POWER, then ARM while the self-test still runs, then ARM again after it, then FIRE.",
+               "(1) the early ARM is refused (the console stays in Test) and the later one arms it; (2) ProcedureOrder is set below 1 and at least 1/3. Fail: no ProcedureOrder, 1 (the error not seen), or the console never arms.",
+               do, ex, ["Procedure order"], run_for=16.0)
+
+
+TRACK_AHEAD, TRACK_SPEED = 150.0, 3.0
+
+
+def tracking_record():
+    """fc-tracking-record: the console laid ONCE on a vehicle crossing 150 m ahead at 3 m/s, the trigger held 3 s — the row's Track ring fills at 4 Hz (FC-8)."""
+    name = "fc-tracking-record"
+    console_eval()
+    mover_course(name, f"What: a hostile HMMWV crosses the lane {TRACK_AHEAD:g} m ahead (lateral -40 to +40 m) at {TRACK_SPEED:g} m/s (FC-8, CE-4824).", TRACK_AHEAD, -40.0, 40.0, TRACK_SPEED)
+    drift = TRACK_SPEED / TRACK_AHEAD * 1000.0   # mrad/s the line to the truck turns while the lay stands
+    # ⭐ the tracking ring samples while FireControl.Trigger = 1, which the console sets only in AUTO (FireControlUnitConsole: FireMode == 2 and FIRE held)
+    #   — MODE twice in standby (SINGLE → BURST → AUTO), as dv-rws-point does
+    do = [cpress("power", 2.0, "POWER"), cpress("mode burst", 4.5, "MODE"), cpress("mode auto", 4.8, "MODE"), cpress("armed", 6.0, "ARM"),
+          {"name": "c1 begin", "at": 7.0, "episode": {"start": {"name": "c1", "course": f"test/{name}", "at": "@Lane1"}}},
+          # ⭐ CE-8333 — laid 3 m ABOVE the truck: the rail measures the lay's error, not hits — since the cabin's gun fires (it operates itself) a burst on the truck
+          #   would knock it out mid-hold and end its samples; 3 m at 150 m adds 20 mrad, inside the bound below
+          {"name": "laid", "at": "attempt+4", "control": {"station": 3, "aim": {"at": "Truck 1", "offsetMm": [0, 3000]}}},
+          {"name": "track", "at": "attempt+4.5", "control": {"station": 3, "hold": "FIRE", "for": 3.0}},
+          {"name": "c1 halt", "at": "attempt+12", "episode": {"stop": {"name": "c1"}}}]
+    ex = [{"name": "the truck's row holds TRACKING samples: 4 Hz while the trigger is held 3 s = 12, at least 8 (the first slot and the hold's edges)", "on": "figure", "who": "Truck 1", "path": "trackSamples", "op": ">=", "value": 8, "after": "c1 halt"},
+          {"name": f"the lay stood still while the truck moved: the line turns {drift:.0f} mrad/s, so the mean error is above 0", "on": "figure", "who": "Truck 1", "path": "trackMeanMrad", "op": ">", "value": 0, "after": "c1 halt"},
+          {"name": f"and bounded: at most the drift over the hold plus the laying error, {drift:.0f} x 3.5 s + 30 = {drift * 3.5 + 30:.0f} mrad", "on": "figure", "who": "Truck 1", "path": "trackMeanMrad", "op": "<", "value": round(drift * 3.5 + 30), "after": "c1 halt"},
+          cmem("AUTO is selected before the hold (the trigger is a held level only in AUTO)", "FireMode", "==", 2, after="mode auto+0.2", before="track"),
+          {"name": "TrackingError is SET over the held trigger (its value is the row's mean)", "on": "field", "who": "Tracking error", "path": "ObjectiveStatus.Value", "op": ">", "value": 0, "after": "track+4", "before": "c1 halt"}]
+    cabin_host(name, f"FC-8 (CE-4824) on the fire-control cabin (CE-4827): the Gunner trainee at cabin-fc's RWS console powers and arms it, a hostile HMMWV crosses {TRACK_AHEAD:g} m ahead at {TRACK_SPEED:g} m/s, he lays the console on it ONCE and holds the trigger 3 s.",
+               "(1) the truck's row holds at least 8 tracking samples; (2) their mean error is above 0 (the lay did not follow) and below the drift bound; (3) TrackingError is set. Fail: no samples (the console's trigger not seen), a 0 mean, no TrackingError.",
+               do, ex, ["Truck 1", "Tracking error"], course=True, run_for=45.0)
+
+
+def console_exposure_record():
+    """fc-console-exposure-record: fc-exposure-record's crossing behind two walls, seen through the cabin's RWS console OPTIC (FC-6 §11.3: SeenFromOptic)."""
+    name = "fc-console-exposure-record"
+    console_eval()
+    mover_course(name, "What: a hostile HMMWV drives across the lane 100 m ahead (lateral -25 to +30 m) at 3 m/s behind two tall inert friendly bodies, seen from the cabin's console (FC-6, CE-4824).",
+                 100.0, -25.0, 30.0, 3.0, walls=[(0.0, 60.0), (15.0, 50.0)])
+    do = [cpress("power", 2.0, "POWER"),
+          {"name": "c1 begin", "at": 7.0, "episode": {"start": {"name": "c1", "course": f"test/{name}", "at": "@Lane1"}}},
+          {"name": "c1 halt", "at": "attempt+30", "episode": {"stop": {"name": "c1"}}}]
+    ex = [{"name": "seen through the console's optic twice: visible, hidden behind Wall 1 (3.25 m tall: above the line from a ~2 m roof optic to the truck), visible, hidden behind Wall 2 — TWO windows", "on": "figure", "who": "Truck 1", "path": "windows", "op": "==", "value": 2, "after": "c1 halt"},
+          {"name": "window 2 opens after window 1 closed (a positive gap)", "on": "figure", "who": "Truck 1", "path": "windowGap", "op": ">", "value": 0, "after": "c1 halt"},
+          {"name": "both windows are CLOSED at the end (the second ended behind Wall 2)", "on": "figure", "who": "Truck 1", "path": "windowOpen", "op": "==", "value": False, "after": "c1 halt"}]
+    cabin_host(name, "FC-6 (CE-4824) through the console: the Gunner trainee at cabin-fc's RWS console (powered, never laid: the optic's line, not the lay, decides) watches a hostile HMMWV cross 100 m ahead behind two tall friendly bodies.",
+               "(1) the truck's row holds TWO exposure windows; (2) a positive gap between them; (3) both closed at the end. Fail: one window (the optic saw through a wall, or used the eye), a window left open.",
+               do, ex, ["Truck 1", "Wall 1", "Wall 2"], course=True, run_for=48.0)
+
+
 if __name__ == "__main__":
     only = set(sys.argv[1:])
-    for name, fn in [("fc-sight-record", sight), ("fc-vehicle-record", vehicle_record), ("fc-nofire-record", nofire_record), ("fc-exposure-record", exposure_record)]:
+    for name, fn in [("fc-sight-record", sight), ("fc-vehicle-record", vehicle_record), ("fc-nofire-record", nofire_record), ("fc-exposure-record", exposure_record),
+                     ("fc-procedure-record", procedure_record), ("fc-tracking-record", tracking_record), ("fc-console-exposure-record", console_exposure_record)]:
         if not only or name in only:
             fn()

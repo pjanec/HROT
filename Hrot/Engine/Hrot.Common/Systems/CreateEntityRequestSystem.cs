@@ -451,6 +451,12 @@ namespace Hrot.Common.Systems
                             int commanded = Hrot.Common.EntityCreation.SeatPresets.ControlsOf(parentTemplate, seat);
                             if (commanded >= 0 && presetIds.TryGetValue(commanded, out int commandedId))
                                 presetComponents.Add(Fdp.Toolkit.Behavior.Devices.ControlledEntities.Of(commandedId));
+                            // ⭐ CE-8333 (devices D-149) — a preset that starts with a TASK (SeatDto.StartTask) carries it as a pending intent, as a scenario-authored Behavior
+                            if (Hrot.Common.EntityCreation.SeatPresets.TaskOf(parentTemplate, seat) is { } startTask)
+                                presetComponents.Add(new Fdp.Toolkit.Behavior.Components.UnitIntent
+                                {
+                                    Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = startTask, Params = "{}", Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior },
+                                });
                             repo.Bus.PublishManaged(new SpawnEntityCommand
                             {
                                 NetworkId           = presetId,

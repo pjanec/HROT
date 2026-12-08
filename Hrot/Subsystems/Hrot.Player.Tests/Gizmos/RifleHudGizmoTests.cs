@@ -12,6 +12,7 @@ using Fdp.Toolkit.Behavior.Possession;
 using Fdp.Toolkit.Blueprints.Partitioning;
 using Fdp.Toolkit.Diagnostics.Gizmos;
 using Fdp.Toolkit.Diagnostics.Gizmos.Systems;
+using Fdp.Toolkit.Malfunctions;
 using Fdp.Toolkit.Replication;
 using Fdp.Toolkit.Replication.Components;
 using Hrot.AI.Behaviors.Devices.Rifle;
@@ -174,6 +175,57 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.Equal(RifleHudGizmo.Red, TextOf(run, "2.6 mil").Color);
             Assert.Equal(PanelButtonState.Lit, Buttons(run).Single(b => b.PanelElement == RifleChannels.Trigger && b.PanelKind == (byte)Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button).PanelState);
             Assert.Equal(RifleHudGizmo.Warn, RifleHudGizmo.SteadyColour(1.5f));   // the amber band
+        }
+
+        private void Stoppage(bool active = true)
+        {
+            if (!_w.IsComponentTypeRegistered<Malfunctions>()) _w.RegisterComponent<Malfunctions>();
+            var m = new Malfunctions { NextRowId = 1 };
+            Assert.Equal(MalfunctionStep.Applied, MalfunctionOps.StartRow(ref m, WeaponMalfunctions.Stoppage, 1u, MalfunctionSource.Instructor, MalfunctionExit.Cleared, 1f, 5f, 10d, 0d, out _));
+            if (!active) Assert.True(MalfunctionOps.End(ref m, WeaponMalfunctions.Stoppage, MalfunctionExit.Cleared, 12d));
+            if (_w.HasComponent<Malfunctions>(_d)) _w.SetComponent(_d, m); else _w.AddComponent(_d, m);
+        }
+
+        private void Bind(DeviceInputSource source, bool heard = true, bool signal = false)
+        {
+            if (!_w.IsComponentTypeRegistered<DeviceInputBinding>()) _w.RegisterComponent<DeviceInputBinding>();
+            var b = new DeviceInputBinding { ReplicaId = new Fdp.Core.FixedString32("R-V01"), Source = source, Heard = heard ? (byte)1 : (byte)0, Signal = signal ? (byte)1 : (byte)0 };
+            if (_w.HasComponent<DeviceInputBinding>(_d)) _w.SetComponent(_d, b); else _w.AddComponent(_d, b);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4644 (weapons malfunctions WS-8, R-2152: "trainee can see STOPPAGE banner in purely virtual training; not when physical replica is used") — the STOPPAGE banner, the NO SIGNAL banner's box
+        /// (240 × 46 mockup px at top centre, amber rim, <c>STOPPAGE</c> bold 17 amber): shown while a <c>weapon.stoppage</c> is Active and the device is NOT driven by a physical replica — no binding at all, a
+        /// Virtual / Script / Instructor source, or a replica nobody hears (then BELOW the NO SIGNAL box); never for a heard Replica or Tracker; gone once the row ends.
+        /// 🔴 Red-proof (compile): the Source test dropped ⇒ the replica-driven device shows it ⇒ red.
+        /// </summary>
+        [Fact]
+        public void WS8_TheStoppageBanner_ShowsInVirtualAndScriptedTraining_NeverForAPhysicalReplica()
+        {
+            State(RifleModes.Single);
+            Assert.DoesNotContain("STOPPAGE", Texts(Frame()));                          // nothing wrong with the weapon
+            Stoppage();
+            var run = Frame();
+            var title = TextOf(run, "STOPPAGE");                                        // no replica at all ⇒ shown
+            Assert.Equal(RifleHudGizmo.StoppageTitle.ToString(), title.TextContent.ToString());
+            Assert.Equal(Hrot.AI.Behaviors.Devices.NoSignalHudGizmo.Amber, title.Color);
+            Assert.Equal(320 * K, title.TextX, 1);
+            Assert.Equal((22 + 29) * K, title.TextY, 1);                                // the NO SIGNAL box's place
+            Assert.Contains(run, p => p.Shape == DebugPrimitiveShape.Box2D && Math.Abs(p.BoxExtentX * 2 - 240 * K) < 0.5f && Math.Abs(p.BoxExtentY * 2 - 46 * K) < 0.5f);
+            foreach (var src in new[] { DeviceInputSource.Virtual, DeviceInputSource.Script, DeviceInputSource.Instructor })
+            {
+                Bind(src, signal: false);
+                Assert.Contains("STOPPAGE", Texts(Frame()));                            // a click / a script / an instructor: virtual training
+            }
+            Bind(DeviceInputSource.Replica, signal: true);
+            Assert.DoesNotContain("STOPPAGE", Texts(Frame()));                          // ⛔ a physical replica: he deduces it from his weapon not firing
+            Bind(DeviceInputSource.Tracker, signal: true);
+            Assert.DoesNotContain("STOPPAGE", Texts(Frame()));
+            Bind(DeviceInputSource.Virtual, heard: false, signal: false);              // the replica is not heard (NO SIGNAL shows): the banner stands below it
+            Assert.Equal((22 + 46 + 6 + 29) * K, TextOf(Frame(), "STOPPAGE").TextY, 1);
+            Bind(DeviceInputSource.Script);
+            Stoppage(active: false);                                                    // CHARGE ended it
+            Assert.DoesNotContain("STOPPAGE", Texts(Frame()));
         }
 
         [Fact]

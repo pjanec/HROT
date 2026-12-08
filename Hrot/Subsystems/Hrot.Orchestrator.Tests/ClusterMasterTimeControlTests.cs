@@ -61,7 +61,9 @@ public sealed class ClusterMasterTimeControlTests
         bus.SwapBuffers();
         master.Tick();
         bus.SwapBuffers();
-        return bus.ReadManaged<Fdp.Toolkit.Time.Domain.PauseTimeIntent>().Count;
+        var pauses = bus.ReadManaged<Fdp.Toolkit.Time.Domain.PauseTimeIntent>();
+        for (int i = 0; i < pauses.Count; i++) Assert.False(pauses[i].ByOperator);   // ⭐ CE-3547 — a start-paused load's pause FREEZES
+        return pauses.Count;
     }
 
     /// <summary>

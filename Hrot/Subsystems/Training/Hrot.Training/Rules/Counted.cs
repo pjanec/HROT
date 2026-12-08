@@ -8,7 +8,7 @@ public static class Counted
     /// <summary>The <c>IndicatorValue.State</c> of a step that ended before the trainee joined (<c>ObjectiveState.NotObserved</c>).</summary>
     public const string NotObserved = "NotObserved";
 
-    public static bool IsCounted(AttemptRecord a) => a.Outcome is Outcome.Go or Outcome.NoGo;
+    public static bool IsCounted(AttemptRecord a) => a.Outcome is Outcome.Go or Outcome.NoGo && a.Uncounted.Length == 0;   // ⭐ CE-2514 DT4-6 (drone §9.10 DC-6): a Go that does not count (a keyboard run of a stick step) raises nothing
 
     /// <summary>The mean score of the attempt's indicators that name <paramref name="skill"/>, or null when none does.</summary>
     public static double? SkillScore(AttemptRecord a, string skill)

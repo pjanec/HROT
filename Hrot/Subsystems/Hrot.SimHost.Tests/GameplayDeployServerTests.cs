@@ -1381,30 +1381,44 @@ namespace Hrot.SimHost.Tests
         /// 🔴 Mutations: the answer not waiting for the seat device ⇒ red; the second position making a second vehicle ⇒ red; the first leave removing the vehicle ⇒ red.
         /// </summary>
         [Fact]
-        public void ACabin_FirstPositionMakesTheVehicle_TheSecondBoardsIt_TheLastOutRemovesIt()
+        public void ACabin_FirstPositionMakesTheVehicle_TheSecondBoardsIt_TheLastOutRemovesIt() => CabinFlow(TkbEntityTypes.Truck_HMMWV_Cabin, gunnerDeviceType: 650, rwsMgInRing: false);
+
+        /// <summary>
+        /// ⭐ CE-4827 (training stations §20a E-4798, R-4313) — the FIRE-CONTROL cabin (type 123, <c>cabin-fc</c>): the same check-in flow, the Gunner trainee seated in seat 3 with the
+        /// RWS CONSOLE (645) at station 7 operated by him as his seat device — although the roof ring (4) beside it holds the uncrewed RWS MG (a weapon aboard, alive, NOT his seat's
+        /// device). 🔴 Mutation: the seat device read from the first alive occupant (the MG), not the first DEVICE ⇒ the console assert red. (The type's uncrewed gunner seat is pinned by <c>CabinDriverControlsTests</c>.)
+        /// </summary>
+        [Fact]
+        public void AFireControlCabin_SeatsTheGunnerTraineeAtTheRwsConsole_NotAtTheRingsWeapon() => CabinFlow(TkbEntityTypes.Truck_HMMWV_CabinRws, gunnerDeviceType: TkbEntityTypes.Device_RwsConsole, rwsMgInRing: true);
+
+        private void CabinFlow(long vehicleType, long gunnerDeviceType, bool rwsMgInRing)
         {
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
             foreach (var reg in new Action[] { () => _w.RegisterComponent<PassengerBuffer>(), () => _w.RegisterComponent<IsEmbarkedTag>(), () => _w.RegisterComponent<CarrierStations>(),
                                                () => _w.RegisterComponent<Hrot.Common.CabinOf>(), () => _w.RegisterComponent<Hrot.Common.CabinPosition>(), () => _w.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>() })
                 reg();
             RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Crew", 0);
-            Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            var cabinSpawn = Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
+            // ⭐ CE-8335 — the cabin's spawn point names its lane's SITE: both cabin men carry it in TraineeOf (a course's members "site" evaluation counts them)
+            Unit(990, ForceId.Friend, "Range 1");
+            var csp = _w.GetComponentRO<SpawnArea>(cabinSpawn); csp.Site = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(990)); _w.SetComponent(cabinSpawn, csp);
             string ciA = CheckIn("CZ-1", "lane-1"), ciB = CheckIn("CZ-2", "lane-2");
             string Cab(int station, string trainee, string ci, string seat)
             {
                 string id = Guid.NewGuid().ToString("N");
                 _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = trainee, CheckIn = ci,
-                    Cabin = "cabin-1", VehicleType = TkbEntityTypes.Truck_HMMWV_Cabin, VehicleSpawnNetId = 400, VehicleSeat = seat });
+                    Cabin = "cabin-1", VehicleType = vehicleType, VehicleSpawnNetId = 400, VehicleSeat = seat });
                 return id;
             }
 
             string a = Cab(StationA, "7f3c", ciA, "Driver");
             PumpUntil(() => _spawnCalls.Count == 2, "the cabin's vehicle and the driver");
-            Assert.Equal(TkbEntityTypes.Truck_HMMWV_Cabin, _spawnCalls[0].Tkb);
+            Assert.Equal(vehicleType, _spawnCalls[0].Tkb);
             Assert.Equal("cabin-1", ((Hrot.Common.CabinOf)_spawnCalls[0].Components.First(c => c is Hrot.Common.CabinOf)).Cabin.ToString());
             int vehicleId = _spawnCalls[0].NetId;
             var intent = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
-            Assert.Equal((vehicleId, (byte)5), (intent.HostNetworkId, intent.Seat));   // the Driver seat of type 122
+            Assert.Equal((vehicleId, (byte)5), (intent.HostNetworkId, intent.Seat));   // the Driver seat of the cabin type
+            Assert.Equal(990, ((TraineeOf)_spawnCalls[1].Components.First(c => c is TraineeOf)).Site.NetworkId);   // ⭐ CE-8335 — the cabin spawn point's site
             Assert.Equal((Fdp.Core.StationId)StationA, ((Hrot.Common.CabinPosition)_spawnCalls[1].Components.First(c => c is Hrot.Common.CabinPosition)).Station);
 
             // what creation + SeatPresetSystem would do: the vehicle with its two device stations (6 ← Driver 5, 7 ← Gunner 3), the driver aboard
@@ -1418,12 +1432,16 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(vehicle, st);
             _w.AddComponent(vehicle, new PassengerBuffer());
             Entity Aboard(Entity e, int seat) { _w.GetComponentRW<PassengerBuffer>(vehicle).Passengers[seat] = e; _w.AddComponent(e, new IsEmbarkedTag { VehicleEntity = vehicle, Seat = (byte)seat }); return e; }
-            Entity Device(int netId, int seat) { var d = _w.CreateEntity(); _w.AddComponent(d, new NetworkIdentity { Value = netId }); _w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = 650 }); _map.Register(netId, d); return Aboard(d, seat); }
+            Entity Device(int netId, int seat) { var d = _w.CreateEntity(); _w.AddComponent(d, new NetworkIdentity { Value = netId }); _w.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = netId == 901 ? gunnerDeviceType : 650 }); _map.Register(netId, d); return Aboard(d, seat); }
             var driverMan = Aboard(Materialise(1), 5);
             _w.AddComponent(driverMan, (Hrot.Common.CabinPosition)_spawnCalls[1].Components.First(c => c is Hrot.Common.CabinPosition));   // as creation applies it
             for (int i = 0; i < 5; i++) Tick();
             Assert.DoesNotContain(_statuses, s => s.RequestId == a);   // his seat's device is not there yet (E-49)
             var driverDevice = Device(900, 6); var gunnerDevice = Device(901, 7);
+            if (rwsMgInRing)   // ⭐ CE-4827 — the roof ring's RWS MG (4 ← Gunner 3): a networked WEAPON aboard, not a device — it must not be taken for the gunner's seat device
+            {
+                var mg = _w.CreateEntity(); _w.AddComponent(mg, new NetworkIdentity { Value = 902 }); _map.Register(902, mg); Aboard(mg, 4);
+            }
             var ansA = Answer(a);
             Assert.True(ansA.Accepted, ansA.Reason);
             Assert.Equal((vehicleId, true, 900), (ansA.VehicleNetId, ansA.VehicleCreated, ansA.SeatDeviceNetId));
@@ -1436,6 +1454,7 @@ namespace Hrot.SimHost.Tests
             PumpUntil(() => _spawnCalls.Count == 3, "the gunner");
             var intentB = (PresetSeatIntent)_spawnCalls[2].Components.First(c => c is PresetSeatIntent);
             Assert.Equal((vehicleId, (byte)3), (intentB.HostNetworkId, intentB.Seat));   // the SAME vehicle, nothing new made
+            Assert.Equal(990, ((TraineeOf)_spawnCalls[2].Components.First(c => c is TraineeOf)).Site.NetworkId);   // ⭐ CE-8335 — a FOUND vehicle's man too
             Aboard(Materialise(2), 3);
             var ansB = Answer(b);
             Assert.True(ansB.Accepted, ansB.Reason);

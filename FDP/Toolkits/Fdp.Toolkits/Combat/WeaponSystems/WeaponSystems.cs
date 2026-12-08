@@ -48,6 +48,8 @@ namespace Fdp.Toolkit.Combat
                 var host = tag.VehicleEntity;
                 if (!world.IsAlive(host) || !IsStation(world, host, tag.Seat, out var station)) return Entity.Null;   // cargo: nobody fires it
                 if (Has<PersonCarrier>(world, host)) return p.FireWhileCarried != 0 ? host : Entity.Null;   // carried
+                // ⭐ CE-8333 (devices D-149) — a station whose weapon OPERATES ITSELF (the fire-control cabin's roof RWS gun): its own brain works it from the console
+                if (station.OperatesItself != 0) return weapon;
                 // ⭐ CE-1210 (DESIGN_Entity_Control §8n MS-2, R-1018; amends W-H for POSSESSED gunners only) — the man in the station's
                 //   operating seat controls it while a station possesses HIM (seat switching: the vehicle is released and flies its order)
                 if (station.OperatedBy >= 0 && Occupant(world, host, station.OperatedBy) is var seated && !seated.IsNull

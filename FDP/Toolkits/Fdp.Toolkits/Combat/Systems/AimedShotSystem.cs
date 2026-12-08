@@ -325,6 +325,11 @@ namespace Fdp.Toolkit.Combat.Systems
                     s.PlaneOrigin = torsoNow;   // ⭐ §24 EO-2 — the figure plane's centre each tick the record is open: the last write is the closing tick's
                 if (!s.Device.IsNull && repo.IsAlive(s.Device) && repo.HasComponent<AimHistory>(s.Device) && s.Points < AimedShot.TraceCapacity && PlaneFor(repo, in s, out var c, out var n, out var rt, out float pw, out float ph))
                 {
+                    if (!repo.HasComponent<ScoringTarget>(s.Target))   // ⭐ CE-4828 — a FIGURE: the plane's size in mm (the last write is the closing tick's)
+                    {
+                        s.PlaneW = (short)Math.Clamp(MathF.Round(pw * 1000f), 0f, short.MaxValue);
+                        s.PlaneH = (short)Math.Clamp(MathF.Round(ph * 1000f), 0f, short.MaxValue);
+                    }
                     ref readonly var h = ref repo.GetComponentRO<AimHistory>(s.Device);
                     for (int k = Math.Min((int)h.Count, 8) - 1; k >= 0 && s.Points < AimedShot.TraceCapacity; k--)
                     {

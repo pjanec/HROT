@@ -36,6 +36,31 @@ namespace Fdp.Toolkit.Behavior.Tests
             return (world, new BehaviorIngressSystem(registry), e);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3559</c> — a CIVILIAN-class man is born with his <c>Demeanour</c> (calm, no gesture), so no serial system adds it mid-tick (where the
+        /// brain phase read it outside its last-tick view and threw); a soldier is not. 🔴 Mutation: the translator's <c>CivilianMind.Born</c> call removed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3559_ACivilianClassMan_IsBornWithHisDemeanour_ASoldierIsNot()
+        {
+            var world = TestWorldFactory.Create();
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>()) world.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+            Entity Make(DISEntityType dis)
+            {
+                var t = new TkbTemplate("Man", 1) { DisType = dis };
+                t.AddDescriptor(new BehaviorProfileDto { BrainTier = BehaviorConstants.BrainTierBTree });
+                var e = world.CreateEntity();
+                new BehaviorTkbTranslator().Inject(world, e, t);
+                return e;
+            }
+            var civilian = Make(new DISEntityType { Kind = Fdp.Toolkit.Combat.Armament.CivilianKind, Domain = Fdp.Toolkit.Combat.Armament.CivilianDomain, Category = Fdp.Toolkit.Combat.Armament.CivilianCategory });
+            var soldier = Make(new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            Assert.True(world.HasComponent<Fdp.Toolkit.Creatures.Demeanour>(civilian));
+            Assert.Equal(Fdp.Toolkit.Combat.GestureKind.None, world.GetComponentRO<Fdp.Toolkit.Creatures.Demeanour>(civilian).Kind);
+            Assert.False(world.HasComponent<Fdp.Toolkit.Creatures.Demeanour>(soldier));
+            world.Dispose();
+        }
+
         [Fact]
         public void CE3047_TheDefault_IsNotStamped_ItStartsThroughTheIngress_AtTheLowestRank()
         {

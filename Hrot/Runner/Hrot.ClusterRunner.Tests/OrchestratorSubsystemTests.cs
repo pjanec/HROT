@@ -55,6 +55,9 @@ public sealed class OrchestratorSubsystemTests
         {
             subsystem.Initialize(new SubsystemConfig { DomainId = TestDomain });
             Assert.NotNull(subsystem.TestHook_ClusterMaster);
+            // ⭐ CE-3547 — the orchestrator (and only it) gives its clock the Future Barrier gate; ⛔ not live ⇒ every pause freezes
+            Assert.NotNull(subsystem.TestHook_FutureBarrierNow);
+            Assert.False(subsystem.TestHook_FutureBarrierNow!());
         }
         finally
         {

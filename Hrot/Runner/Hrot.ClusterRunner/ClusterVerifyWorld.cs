@@ -124,6 +124,8 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
 
     public JsonArray Figures() => CombatRows("/combat/shots?last=1", "figures");   // ⭐ §24 EO-3 — the engagement rows ride the /combat/shots reply
 
+    public JsonArray Flights() => CombatRows("/combat/shots?last=1", "flights");   // ⭐ CE-2515 — the drones' sealed flight segments ride the /combat/shots reply
+
     public JsonArray Blasts() => Incremental ? Incr(_blastLog, "/combat/detonations", "detonations") : CombatRows("/combat/detonations?last=100000", "detonations");
 
     /// <summary>

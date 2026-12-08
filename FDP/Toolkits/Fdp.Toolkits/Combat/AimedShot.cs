@@ -81,6 +81,8 @@ namespace Fdp.Toolkit.Combat
         public byte HitFace;
         /// <summary>⭐ §24 EO-2 (CE-4809; ui's gizmo NOTE) — a record at a figure: the figure plane's CENTRE (his torso centre) on the last tick the record was open (the tick it closes); each trace point was projected on its own tick's plane, so the gizmo draws the trace on this plane (the stated approximation, T-99). Zero for a face. APPENDED.</summary>
         public Vector3 PlaneOrigin;
+        /// <summary>⭐ CE-4828 (DESIGN_Fire_Control_Training §11.5) — a record at a FIGURE: the figure plane's width and height in MILLIMETRES (clamped to the int16 range, so up to 32.7 m), as seen from the shooter (<c>FigurePlane</c>; it changes with the view angle), stamped each tick the record is open — the last write is the closing tick's, like <see cref="PlaneOrigin"/>. 0 for a face or when never computed. APPENDED. The debrief places a hit at <c>FaceX/Y</c> on an outline of this size after the figure is gone.</summary>
+        public short PlaneW, PlaneH;
         /// <summary>⭐ §25 BR-7 (CE-4809) — the RUN this record belongs to: the <c>EpisodeId</c> of its target's <c>EpisodeTag</c> (a face or a figure of a course run), stamped while the record is open. A measure of that run filters on it — NOT on the live target, which a course stop removes
         /// (<see cref="EpisodeId.Empty"/> = a target of a plain scenario). APPENDED.</summary>
         public EpisodeId Episode;

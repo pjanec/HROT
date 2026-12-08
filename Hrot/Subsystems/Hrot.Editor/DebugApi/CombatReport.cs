@@ -63,11 +63,69 @@ namespace Hrot.Editor.DebugApi
             return rows;
         }
 
+        /// <summary>
+        /// ⭐ CE-2515 (drone design §9.6) — the drones' SEALED flight segments this node holds, one row per drone (by network id): its name, how many segments, whether their indices are contiguous 0 … n − 1, the points they hold,
+        /// and the sim time (s) of the FIRST point carrying each event bit (<c>takeOffAt</c> … <c>gpsBackAt</c>; null = none) — what <c>on: flight</c> reads. A local segment and a copy built from the wire read alike.
+        /// </summary>
+        public static JsonArray FlightRows(EntityRepository world, NetworkEntityMap? map)
+        {
+            var rows = new JsonArray();
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightSegment>()) return rows;
+            var byDrone = new SortedDictionary<int, List<Fdp.Toolkit.Motion.FlightSegment>>();
+            foreach (var e in world.Query().With<Fdp.Toolkit.Motion.FlightSegment>().Build())
+            {
+                var seg = world.GetComponentRO<Fdp.Toolkit.Motion.FlightSegment>(e);
+                if (!byDrone.TryGetValue(seg.DroneNetId, out var l)) byDrone[seg.DroneNetId] = l = new List<Fdp.Toolkit.Motion.FlightSegment>();
+                l.Add(seg);
+            }
+            string[] names = { "takeOffAt", "touchdownAt", "linkLostAt", "linkBackAt", "malfunctionStartAt", "malfunctionEndAt", "gpsLostAt", "gpsBackAt" };
+            foreach (var (net, segs) in byDrone)
+            {
+                segs.Sort((a, b) => a.Index.CompareTo(b.Index));
+                string name = map != null && map.TryGetEntity(net, out var de) && world.IsAlive(de) && world.HasComponent<EntityInfo>(de) ? world.GetComponentRO<EntityInfo>(de).Name.ToString() : "";
+                bool contiguous = true; int points = 0;
+                for (int i = 0; i < segs.Count; i++) { if (segs[i].Index != i) contiguous = false; points += segs[i].Count; }
+                var row = new JsonObject { ["drone"] = net, ["name"] = name, ["segments"] = segs.Count, ["contiguous"] = contiguous, ["points"] = points,
+                                           ["lastIndex"] = segs[^1].Index, ["firstPointTakeOff"] = segs[0].Count > 0 && (segs[0].At(0).Events & Fdp.Toolkit.Motion.FlightLogs.EvTakeOff) != 0 };
+                for (int b = 0; b < names.Length; b++)
+                {
+                    double? at = null;
+                    foreach (var sg in segs)
+                    {
+                        for (int i = 0; i < sg.Count && at == null; i++) if ((sg.At(i).Events & (1 << b)) != 0) at = System.Math.Round(sg.Origin + sg.At(i).T, 4);
+                        if (at != null) break;
+                    }
+                    row[names[b]] = at;
+                }
+                // the drone's own link-loss malfunction: when its row started, and how far (ms) the first link-lost POINT is after it — "within one frame of the loss"
+                double? started = null;
+                if (map != null && map.TryGetEntity(net, out var le) && world.IsAlive(le) && world.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>() && world.HasComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(le))
+                {
+                    ref readonly var mf = ref world.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(le);
+                    for (int i = 0; i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity && started == null; i++)
+                        if (mf.Rows[i].Kind == Fdp.Toolkit.Malfunctions.DroneMalfunctions.LinkLoss) started = System.Math.Round(mf.Rows[i].StartedAt, 4);
+                }
+                row["linkLossStartedAt"] = started;
+                // the first link-lost point from (a few frames before) the malfunction row's start on — an earlier one is the radio not being up yet at take-off
+                double? lostAfter = null;
+                if (started is { } t0)
+                    foreach (var sg in segs)
+                    {
+                        for (int i = 0; i < sg.Count && lostAfter == null; i++)
+                            if ((sg.At(i).Events & Fdp.Toolkit.Motion.FlightLogs.EvLinkLost) != 0 && sg.Origin + sg.At(i).T >= t0 - 0.1) lostAfter = sg.Origin + sg.At(i).T;
+                        if (lostAfter != null) break;
+                    }
+                row["linkLostLagMs"] = started is { } st && lostAfter is { } la ? System.Math.Round((la - st) * 1000d, 1) : null;
+                rows.Add(row);
+            }
+            return rows;
+        }
+
         public static JsonNode Shots(EntityRepository world, NetworkEntityMap? map, int last, int? shooter, int? target)
         {
             var log = ShotLog.Peek(world);
             if (log == null)
-                return new JsonObject { ["count"] = 0, ["shots"] = new JsonArray(), ["figures"] = FigureRows(world, map), ["records"] = RecordRows(world, map), ["note"] = "no round has been fired on this node (the fire chain runs where combat is composed — SimHost / Editor)" };
+                return new JsonObject { ["count"] = 0, ["shots"] = new JsonArray(), ["figures"] = FigureRows(world, map), ["flights"] = FlightRows(world, map), ["records"] = RecordRows(world, map), ["note"] = "no round has been fired on this node (the fire chain runs where combat is composed — SimHost / Editor)" };
             long? Id(Entity e) => map != null && map.TryGetNetworkId(e, out var id) ? id : null;
             var arr = new JsonArray();
             var records = AimedShots(world);   // ⭐ B-3 (CE-4799) — the per-shot records by round (null = none on this node)
@@ -141,7 +199,7 @@ namespace Hrot.Editor.DebugApi
                     ["crossings"] = crossings,
                 });
             }
-            return new JsonObject { ["count"] = log.Count, ["returned"] = arr.Count, ["shots"] = arr, ["figures"] = FigureRows(world, map), ["records"] = RecordRows(world, map) };
+            return new JsonObject { ["count"] = log.Count, ["returned"] = arr.Count, ["shots"] = arr, ["figures"] = FigureRows(world, map), ["flights"] = FlightRows(world, map), ["records"] = RecordRows(world, map) };
         }
 
         /// <summary>

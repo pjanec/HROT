@@ -370,6 +370,12 @@ public sealed class EquipmentRails
         Assert.NotEmpty(c.Stations.Stations);
         Assert.NotEmpty(c.Replicas.Replicas);
         // ⭐ CE-3510 (training §22 RW-3) — the virtual rifle replica stands for an M4A1 (625) carried in his hands; a replica with no weapon has none
+        // ⭐ CE-4827 (stations §20a) — the fire-control cabin: a cabin station whose vehicle is the RWS cabin type (123), the designator cabin's positions
+        var fc = c.Stations.Stations.Single(x => x.Id == "cabin-fc");
+        Assert.True(fc.IsCabin);
+        Assert.Equal(123L, fc.Vehicle!.Type);
+        Assert.Equal(new[] { "Driver", "Gunner" }, fc.Positions!.Select(x => x.VehicleSeat).ToArray());
+        Assert.Equal(122L, c.Stations.Stations.Single(x => x.Id == "cabin-1").Vehicle!.Type);
         Assert.Equal(625L, c.Replica("R-V01")!.Weapon);
         Assert.Equal(625L, c.ToReplicaDef("R-V01")!.Weapon);
         Assert.Equal(626L, c.Replica("R-V02")!.Weapon);   // ⭐ CE-3512 (RW-8) — the pistol replica stands for a Glock 17
@@ -405,6 +411,12 @@ public sealed class EquipmentRails
                 null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
                 // ⭐ CE-4750 — the cabin's vehicle spawn point per cabin scenario (a point area is never drawn at random, CE-4728)
                 new CabinVehicleRow(122, new Dictionary<string, string> { ["tests/tr-cabin-checkin"] = "@Start", ["tests/tr-cabin-checkout-one"] = "@Start", ["tests/tr-cabin-last-out"] = "@Start", ["tests/tr-cabin-second-finds-vehicle"] = "@Start", ["tests/tr-cabin-drive"] = "@Start", ["tests/tr-cabin-reverse"] = "@Start", ["tests/tr-cabin-only-driver-drives"] = "@Start", ["tests/tr-cabin-only-gunner-lases"] = "@Start", ["tests/tr-cabin-driver-alone"] = "@Start", ["tests/tr-cabin-ltd-marks"] = "@Start", ["tests/tr-cabin-ltd-slew"] = "@Start" }, null),
+                new[] { new CabinPositionRow(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionRow(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
+            // ⭐ CE-4827 — the fire-control cabin: the RWS console on the Gunner seat (type 123); its scenarios come later
+            new StationRow("cabin-fc", "Fire-control cabin", "cabin-fc", true, new[] { CheckInMode.SelfTraining, CheckInMode.InstructorLed },
+                null, null, null, null, new StationCheckInRow(true, Array.Empty<string>(), 2), 1, "cabin",
+                new CabinVehicleRow(123, new Dictionary<string, string> { ["tests/fc-procedure-record"] = "@Start", ["tests/fc-tracking-record"] = "@Start", ["tests/fc-console-exposure-record"] = "@Start",
+                    ["training/firecontrol/fc-cabin"] = "@Start", ["rehearsal/firecontrol/fc-cabin-check"] = "@Start", ["rehearsal/firecontrol/fc-cabin-check-l2"] = "@Start", ["rehearsal/firecontrol/fc-cabin-check-l3"] = "@Start", ["tests/fc-course-smoke-l1"] = "@Start", ["tests/fc-course-smoke-l2"] = "@Start", ["tests/fc-course-smoke-l3"] = "@Start", ["tests/fc-static"] = "@Start", ["tests/fc-movers"] = "@Start", ["tests/fc-windows"] = "@Start", ["tests/fc-fleeting"] = "@Start", ["tests/fc-nofire"] = "@Start", ["tests/fc-procedure"] = "@Start", ["tests/fc-debrief-c6"] = "@Start" }, null),
                 new[] { new CabinPositionRow(1, "Driver", Samples.Json("{\"type\": \"virtual\"}")), new CabinPositionRow(2, "Gunner", Samples.Json("{\"type\": \"virtual\"}")) }),
         });
         var replicas = new ReplicasFile(1, new[]

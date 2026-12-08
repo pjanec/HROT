@@ -516,6 +516,7 @@ internal sealed class LocalWindowController
             () => Hrot.UI.Common.Audio.AudioPreferences.CameraSound,
             v => Hrot.UI.Common.Audio.AudioPreferences.CameraSound = v);
 
+        ControlsMenu.Register(wm);   // ⭐ CE-2514 (drone §9.8 DT4-7) — View ▸ Settings ▸ Controls…: the stick mode, both sticks live, Calibrate, the key map
         PerformanceMenu.Register(wm);   // ⭐⭐ U-2 (CE-4531, R-4224) — View ▸ Settings ▸ Performance: the threaded editor, the parallel simulation, the threads
 
         Fdp.Presentation.WindowManager.MenuCommandAdapter.RegisterAction(wm.GlobalMenu, wm.ShellCommands, "settings.layout.save-default", GlobalMenuRegistry.SettingsMenuPath + "/Layout/Save current as default", () =>

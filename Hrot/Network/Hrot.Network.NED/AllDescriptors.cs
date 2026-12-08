@@ -280,6 +280,7 @@ namespace Hrot.NED.Descriptors
         dtMalfunctions                = 260,   // ⭐ CE-2505 (malfunctions §3c, MF-1c) — an entity's malfunction registry, its brain → every node (never read by the muscle, §26)
         dtAirframeCondition           = 261,   // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (thrust, yaw drift, gust), its brain → the muscle
         dtMalfunctionReactions        = 262,   // ⭐ CE-2510 (drone §13.4, MF-4) — the trainee's reactions to an entity's malfunctions, its brain → every node (the measure, the debrief)
+        dtFlightSegment               = 263,   // ⭐ CE-2515 (drone §9.6) — a SEALED segment of a drone's flight (FlightSegment), keyed node + sequence, published ONCE by the node that sealed it → every node (the debrief); the reservation's spare
         // ⭐ CE-3538 (devices §3.8 LS-14, R7-8; backend's ordinals from 264, NOTE_Coordinator_To_Backend_Descriptor_Ordinals_Reserved) — a device's LASER on a split cluster:
         //   where its logic points it (LaserPointing) and where it looks (DevicePose), its brain (the Brain group) → every node — the muscle traces the beam from them;
         //   and where the beam lands (LaserSpot), the muscle (the Muscle group, applied to a device by its descriptor) → every node — the device's brain reads its range.

@@ -113,7 +113,7 @@ namespace Hrot.UI.Common.Map3D
             => Id("fps.device." + typeId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "." + kind.ToString().ToLowerInvariant() + "." + index.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         /// <summary>⭐ SD-S5v (D-124) — declares a device type's hotkey rows into its own place (idempotent; a rebind is kept): one Press row per element that names
-        /// a key (<see cref="Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Hotkey"/>, an <see cref="EditorKey"/> name). Returns the place's qualifier.</summary>
+        /// a key (<see cref="Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Hotkey"/>, an <see cref="EditorKey"/> name) and — ⭐ CE-2514 — a +1 and a −1 Axis row per axis that names its keys. Returns the place's qualifier.</summary>
         public static string DeclareDeviceType(Keymap keymap, int typeId, string typeName, Fdp.Toolkit.Tkb.Domain.DeviceDefDto type)
         {
             string hat = DeviceTypeHat(typeName);
@@ -122,7 +122,14 @@ namespace Hrot.UI.Common.Map3D
             foreach (var e in type.Elements)
             {
                 int index = counts[(int)e.Kind]++;
-                if (e.Kind == Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Axis || string.IsNullOrEmpty(e.Hotkey)) continue;
+                if (e.Kind == Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Axis)
+                {
+                    // ⭐ CE-2514 (drone §9.8 DT4-1) — an axis with keys: ONE Axis action, a +1 row and a −1 row (the pad's stick is the device place's; the adapter adds the two)
+                    if (System.Enum.TryParse<EditorKey>(e.PlusKey, true, out var plus) && plus != EditorKey.Unknown) rows.Axis(plus, DeviceElement(typeId, e.Kind, index), typeName + ": " + e.Name, 1f);
+                    if (System.Enum.TryParse<EditorKey>(e.MinusKey, true, out var minus) && minus != EditorKey.Unknown) rows.Axis(minus, DeviceElement(typeId, e.Kind, index), typeName + ": " + e.Name, -1f);
+                    continue;
+                }
+                if (string.IsNullOrEmpty(e.Hotkey)) continue;
                 if (!System.Enum.TryParse<EditorKey>(e.Hotkey, true, out var key)) continue;
                 rows.Press(key, DeviceElement(typeId, e.Kind, index), typeName + ": " + e.Name);
             }

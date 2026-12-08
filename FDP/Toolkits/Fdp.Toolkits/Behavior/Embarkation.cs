@@ -560,8 +560,16 @@ namespace Fdp.Toolkit.Behavior
             => (IsWeaponSystem(repo, vehicle) && Has<CarrierSeats>(repo, vehicle) && seat >= 0 && seat < PassengerBuffer.Capacity
                 && repo.GetComponentRO<CarrierSeats>(vehicle).Roles[seat] == SeatRole.Gunner)
                || IsFiringSeat(repo, vehicle, seat)
+               || OperatesItself(repo, vehicle, seat)
                 ? ActorCapabilities.CanMove
                 : StrippedAboard;
+
+        /// <summary>⭐ <c>CE-8333</c> (devices D-149) — is seat <paramref name="seat"/> of <paramref name="vehicle"/> a station whose weapon operates itself (a remote
+        /// weapon station's gun, its own controller — <c>WeaponSystems.ControllerOf</c>)? Its weapon keeps <c>CanShoot</c> aboard.</summary>
+        public static bool OperatesItself(EntityRepository repo, Entity vehicle, int seat)
+            => Has<CarrierStations>(repo, vehicle) && seat >= 0 && seat < PassengerBuffer.Capacity
+               && (repo.GetComponentRO<CarrierStations>(vehicle).StationMask & (1 << seat)) != 0
+               && repo.GetComponentRO<CarrierStations>(vehicle).Seats[seat].OperatesItself != 0;
 
         /// <summary>⭐ <c>CE-4621</c> PF-1 — is seat <paramref name="seat"/> of <paramref name="vehicle"/> a firing seat?</summary>
         public static bool IsFiringSeat(EntityRepository repo, Entity vehicle, int seat)

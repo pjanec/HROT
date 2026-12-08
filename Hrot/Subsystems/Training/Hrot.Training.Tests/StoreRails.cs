@@ -168,6 +168,14 @@ public class StoreRails
             Assert.Equal(J(Samples.ScenarioAttempt("a1", tr.Key, started: started)), J(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a1")));
             Assert.Equal(J(Samples.EpisodeAttempt("a2", tr.Key)), J(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2")));
             Assert.IsType<EpisodeRunStamp>(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2").Run);
+            var stamp = Assert.IsType<EpisodeRunStamp>(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2").Run);
+            Assert.Equal(7, stamp.Variant); Assert.Equal(Guid.Parse("5a170000-0000-4000-8000-000000000042"), stamp.DrawSeed);   // ⭐ CE-2515 B — the draw round-trips the store's JSON
+            Assert.Equal("gamepad", t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2").Input);   // ⭐ CE-2514 (DT4-5) — the input kind round-trips the store
+            Assert.Equal(new[] { "drone.link-loss", "drone.wind-gust" }, t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2").Malfunctions);   // ⭐ CE-2515 C — the kinds met round-trip the store
+            Assert.Equal("keyboard on a stick step", t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a2").Uncounted);                      // ⭐ CE-2514 DT4-6 — and why it does not count
+            Assert.Empty(t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a1").Malfunctions);                                                // an attempt without them (an old record) reads empty
+            Assert.Equal("", t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a1").Uncounted);
+            Assert.Equal("", t.Store.Attempts(tr.Key).Value!.Single(a => a.Id == "a1").Input);          // ... and an attempt that never had one reads ""
             Assert.Equal(J(Samples.Event("e1", tr.Key, started)), J(t.Store.Events(tr.Key).Value![0]));
             Assert.Equal(J(Samples.Trainee() with { Version = 1 }), J(t.Store.Trainee(tr.Key).Value!));
             Assert.Equal(J(Samples.Instructor() with { Version = 1 }), J(t.Store.Instructor("novak.p").Value!));

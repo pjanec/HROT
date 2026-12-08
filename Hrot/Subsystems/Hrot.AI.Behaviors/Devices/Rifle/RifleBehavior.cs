@@ -13,11 +13,13 @@ using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Devices.Rifle
 {
-    /// <summary>⭐ SD-S7 R-1 — the rifle device's channels, pinned to the TKB 649 element names (<c>DeviceTkbTypesTests</c>): button TRIGGER, switch MODE.</summary>
+    /// <summary>⭐ SD-S7 R-1 — the rifle device's channels, pinned to the TKB 649 element names (<c>DeviceTkbTypesTests</c>): buttons TRIGGER, CHARGE, switches MODE, MAG.</summary>
     public static class RifleChannels
     {
         public const int Trigger = 0;
-        public const int Count = 1;
+        /// <summary>⭐ CE-4644 (weapons malfunctions WS-4) — the CHARGE button (the replica's charging handle): its press clears a <c>weapon.stoppage</c>.</summary>
+        public const int Charge = 1;
+        public const int Count = 2;
         public const int SwitchMode = 0;
         /// <summary>⭐ R-3 (D-200) — the MAG switch: position 0 = a magazine IN (a fresh device is loaded), 1 = OUT; out → in is a magazine inserted.</summary>
         public const int SwitchMag = 1;
@@ -79,6 +81,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             public float SightHeightM;
             /// <summary>⭐ CE-3512 (RW-8, R-7) — the weapon's <c>FireModes</c> flags (0 = every mode), from its params: a lever position the weapon lacks reads SAFE.</summary>
             public int FireModes;
+            /// <summary>⭐ CE-4644 (WS-3 / WS-7) — the chance per let-through round that the device starts a stoppage on itself (0 = never), from its params.</summary>
+            public float StoppageChance;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -101,6 +105,7 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             block = default;
             block.Params.SightHeightM = authored.SightHeightM;   // ⭐ CE-3511 — its params (DeviceParams), validated before it was made
             block.Params.FireModes = authored.FireModes;         // ⭐ CE-3512 — the weapon's modes, written by the deploy server
+            block.Params.StoppageChance = authored.StoppageChance;   // ⭐ CE-4644 — the natural stoppage chance per round (0 = never)
         }
 
         /// <summary>⭐ CE-3511 (training §22 RW-S2) — the weapon device's params check: <c>sightHeightM</c> within 0…<see cref="RifleParamsJsonDto.MaxSightHeightM"/> m.</summary>
@@ -114,6 +119,8 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             if (dto.SightHeightM is not (>= 0f and <= RifleParamsJsonDto.MaxSightHeightM))
                 problems.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"sightHeightM {dto.SightHeightM} is outside 0…{RifleParamsJsonDto.MaxSightHeightM} m"));
             if (dto.FireModes is < 0 or > RifleParamsJsonDto.MaxFireModes) problems.Add($"fireModes {dto.FireModes} is outside 0…{RifleParamsJsonDto.MaxFireModes}");
+            if (dto.StoppageChance is not (>= 0f and <= RifleParamsJsonDto.MaxStoppageChance))
+                problems.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"stoppageChance {dto.StoppageChance} is outside 0…{RifleParamsJsonDto.MaxStoppageChance}"));
             return problems;
         }
 
@@ -157,20 +164,70 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             if (live) SampleAim(world, self);   // ⭐ B-3 (CE-4799) — the device's own ring of aim samples, 7 a second of SIM time
 
             // ③ the TRIGGER — SAFE fires nothing; a press in a pause is refused (DCP-3), never fired at resume
+            // ⭐ CE-4644 (weapons malfunctions WS-2) — a STOPPAGE on this device: ONE read of its own registry; a CHARGE press ends it Cleared (before the trigger is read, so the same frame's
+            //   press is let through), a TRIGGER press while it stands is REFUSED (never stepped ⇒ no round is asked of the man's brain); a natural draw may start one after a let-through round.
+            bool stopped = StoppageActive(world, self);
             int presses = moved[RifleChannels.Trigger];
+            if (stopped && moved[RifleChannels.Charge] > 0) stopped = !ClearStoppage(world, self);
             if (presses > 0)
             {
-                if (effective == RifleModes.Safe || !live || st.MagOut != 0) st.Refused += (uint)presses;   // ⭐ R-3 — no magazine, no round; ⭐ CE-3512 — a position the weapon lacks reads SAFE
-                else { st.Shots += (uint)presses; st.ShotSteadiness = st.Steadiness; }
+                if (effective == RifleModes.Safe || !live || st.MagOut != 0 || stopped) st.Refused += (uint)presses;   // ⭐ R-3 — no magazine, no round; ⭐ CE-3512 — a position the weapon lacks reads SAFE; ⭐ CE-4644 — a stoppage
+                else
+                {
+                    st.Shots += (uint)presses; st.ShotSteadiness = st.Steadiness;
+                    if (p.StoppageChance > 0f && DrawsStoppage(p.StoppageChance, self, st.Shots, presses)) stopped = StartNaturalStoppage(world, self);
+                }
             }
 
             // ⑥ what it asks of the weapon, on ITSELF, on change
             Write(world, self, new WeaponDeviceAim
             {
-                Seq = st.Shots, Mode = effective, Held = held && live && effective == RifleModes.Auto && st.MagOut == 0 ? (byte)1 : (byte)0,
+                Seq = st.Shots, Mode = effective, Held = held && live && effective == RifleModes.Auto && st.MagOut == 0 && !stopped ? (byte)1 : (byte)0,
                 Steadiness = st.Steadiness, ShotSteadiness = st.ShotSteadiness, ReloadSeq = st.Reloads, SightHeightM = p.SightHeightM,
             });
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ CE-4644 — the salt of the natural stoppage's per-round draw (a call site's own: two sites on one entity never share a number).</summary>
+        private const int StoppageSalt = 0x57_0991;
+
+        /// <summary>⭐ CE-4644 — is a <c>weapon.stoppage</c> Active on this device's OWN registry? (own entity only — the parallel rule; 0 B)</summary>
+        private static bool StoppageActive(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>() && world.HasComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(self)
+               && Fdp.Toolkit.Malfunctions.MalfunctionOps.IsActive(in world.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(self), Fdp.Toolkit.Malfunctions.WeaponMalfunctions.Stoppage);
+
+        /// <summary>⭐ CE-4644 (WS-4) — the CHARGE drill: ends the newest stoppage row <see cref="Fdp.Toolkit.Malfunctions.MalfunctionExit.Cleared"/> on the device's own registry; true when one ended.</summary>
+        private static bool ClearStoppage(EntityRepository world, Entity self)
+        {
+            ref var m = ref world.GetComponentRW<Fdp.Toolkit.Malfunctions.Malfunctions>(self);
+            return Fdp.Toolkit.Malfunctions.MalfunctionOps.End(ref m, Fdp.Toolkit.Malfunctions.WeaponMalfunctions.Stoppage, Fdp.Toolkit.Malfunctions.MalfunctionExit.Cleared, NowOf(world));
+        }
+
+        private static double NowOf(EntityRepository world) => world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+
+        /// <summary>⭐ CE-4644 (WS-3) — the natural draw for the rounds just let through: one draw per round from a per-DEVICE, per-round seed (<see cref="Fdp.Toolkit.Determinism.SimRng"/> with the run
+        /// seed — never a shared <c>Random</c>), so the same run jams on the same round. A chance of 1 always hits, 0 never.</summary>
+        public static bool DrawsStoppage(float chance, Entity self, uint shots, int rounds)
+        {
+            for (int i = 0; i < rounds; i++)
+            {
+                var rng = Fdp.Toolkit.Determinism.SimRng.FromSim(self.Index, StoppageSalt ^ unchecked((int)((shots - (uint)(rounds - 1 - i)) * 7919u)), 0f);
+                if (rng.NextSingle() < chance) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-4644 (WS-3) — the device starts a stoppage on ITSELF (<c>Source</c> Natural) when its TKB type lists the kind and none stands; the row is made by the one shared
+        /// <see cref="Fdp.Toolkit.Malfunctions.MalfunctionOps.StartRow"/>, with the type's own expected outcome and standard. True when a stoppage now stands.</summary>
+        private static bool StartNaturalStoppage(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>() || !world.HasComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(self)
+                || !world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() || !world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(self)) return false;
+            long type = world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(self).TkbType.Value;
+            if (!Fdp.Toolkit.Malfunctions.MalfunctionCatalog.Of(world).TryGet(type, Fdp.Toolkit.Malfunctions.WeaponMalfunctions.Stoppage, out var s)) return false;   // not in this type's list: no natural row either
+            ref var m = ref world.GetComponentRW<Fdp.Toolkit.Malfunctions.Malfunctions>(self);
+            return Fdp.Toolkit.Malfunctions.MalfunctionOps.StartRow(ref m, Fdp.Toolkit.Malfunctions.WeaponMalfunctions.Stoppage, 0u, Fdp.Toolkit.Malfunctions.MalfunctionSource.Natural,
+                       s.Expected, s.SeverityMax, s.WithinSeconds, NowOf(world), 0d, out _) == Fdp.Toolkit.Malfunctions.MalfunctionStep.Applied;
         }
 
         /// <summary>⭐ CE-3512 (RW-8) — the lever position as the WEAPON takes it: SINGLE needs <c>Semi</c>, AUTO needs <c>Auto</c> (<paramref name="fireModes"/> 0 = every mode); else SAFE.</summary>

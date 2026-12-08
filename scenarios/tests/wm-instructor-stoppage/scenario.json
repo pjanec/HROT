@@ -1,0 +1,140 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: weapons malfunctions WS-S1 (CE-4644; docs/designs/weapons/DESIGN_Weapon_Malfunctions.md, R-2152): a STOPPAGE is a malfunction kind of the weapon DEVICE (TKB 649 lists weapon.stoppage); the device's own logic handles it. A scripted trainee (an unarmed trainee body with the RIFLE DEVICE and an M4A1 in his hands) possesses the Observer, binds his view to the rifle, aims at a face 100 m out, steps the MODE lever to SINGLE and fires one round. The instructor then starts a weapon.stoppage on the rifle device (standard: cleared within 5 s). He presses the TRIGGER twice, then CHARGE, then the TRIGGER again. Judge: (1) the instructor's request is Applied; (2) the first round is fired and counted by the device; (3) while the stoppage stands the two trigger presses are REFUSED by the device (RifleState.Refused 2, Shots stays 1) and not one round leaves the weapon; (4) the HUD shows STOPPAGE while it stands (the Script source is no physical replica); (5) CHARGE ends the row CLEARED, within its 5 s standard, with 0 mistakes, and the HUD banner goes; (6) the next trigger press fires a round again (Shots 2). Fail: a round fired while jammed, no STOPPAGE banner, a row that does not clear, or a press after CHARGE that is still refused. Check: scripts/scenario-regression.sh wm-instructor-stoppage"
+  },
+  "entities": {
+    "3a1f0644-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "3a1f0644-0000-4000-8000-000000000010",
+          "3a1f0644-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          1
+        ]
+      }
+    },
+    "3a1f0644-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0644-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "3a1f0644-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 625
+      },
+      "EntityInfo": {
+        "Name": "M4A1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0644-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "3a1f0644-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          100,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2015
+      },
+      "EntityInfo": {
+        "Name": "Target 100",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    }
+  }
+}

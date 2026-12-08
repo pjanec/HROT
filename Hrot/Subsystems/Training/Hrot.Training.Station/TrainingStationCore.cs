@@ -30,6 +30,7 @@ namespace Hrot.Training.Station
     /// <param name="Staged">Whether the node runs on its own sim thread: then a verb and the seats' tick are POSTED to it.</param>
     /// <param name="PostToSim">Posts an action to the sim thread (used only when <paramref name="Staged"/>).</param>
     /// <param name="ManageEpisode">⭐ CE-6510 (§47 SE-1) — the host's master's episode op; a host that holds a master passes it (null ⇒ an episode step is refused with the reason).</param>
+    /// <param name="InputKind">⭐ CE-2514 (drone §9.8 DT4-5) — how the run was flown (<c>gamepad</c> / <c>keyboard</c>): the host's station input (null ⇒ the attempt records ""). <c>ResetInput</c> starts a run fresh. A host that has a station input must pass both.</param>
     /// <param name="CourseInstanceGone">The host's finder of an episode's course instance (null ⇒ never gone, see <see cref="TrainingFlowEnv"/>).</param>
     public sealed record TrainingStationServices(
         Func<EntityRepository?> World, Func<Fdp.Toolkit.Replication.Services.NetworkEntityMap?> EntityMap, Func<Fdp.Modules.Geographic.IGeographicTransform?> Geo, Func<NodeId> NodeId, Func<string> NodeName,
@@ -38,7 +39,9 @@ namespace Hrot.Training.Station
         Func<ITimeTransportFacade?> TimeTransport, Func<string?> RecordingFile, Func<EntityRepository?> UiWorld, Func<Hrot.Presentation.Windows.TraineeDebriefWindow?> DebriefBody,
         Func<bool> Staged, Action<string, Action> PostToSim,
         Func<EntityRepository, Guid, bool>? CourseInstanceGone = null,
-        Action<ManageEpisodeIntent>? ManageEpisode = null);
+        Action<ManageEpisodeIntent>? ManageEpisode = null,
+        Func<string>? InputKind = null, Action? ResetInput = null,
+        Func<bool>? PadConnected = null);   // ⭐ CE-2514 DT4-6 (drone §9.10 DC-7): whether the station has a pad — a stick step is locked while it has none
 
     /// <summary>What the debug routes need of a host's training station (CF-3): the host and the seats.</summary>
     public interface ITrainingStationHost
@@ -88,11 +91,16 @@ namespace Hrot.Training.Station
                 Host: _s.Host, Service: _s.Service,
                 RecordingFile: _s.RecordingFile,   // ⭐ CE-4776 (§43 OS-5) — the host run's recording an episode attempt's window points into
                 CourseInstanceGone: _s.CourseInstanceGone,
-                ManageEpisode: _s.ManageEpisode);
+                ManageEpisode: _s.ManageEpisode,
+                InputKind: _s.InputKind, ResetInput: _s.ResetInput,   // ⭐ CE-2514 (DT4-5)
+                PadConnected: _s.PadConnected);   // ⭐ CE-2514 DT4-6
         }
 
         /// <summary>⭐ CE-6510 (§47 SE-1) — a forwarding rail: the CONSTRUCTED flow environment carries the host's master's episode op (a host that holds a master must pass it).</summary>
         public bool PassesManageEpisode => FlowEnvironment()?.ManageEpisode is not null;
+
+        /// <summary>⭐ CE-2514 (DT4-5) — a forwarding rail: the CONSTRUCTED flow environment carries the host's station input (how the run was flown) and its reset (a host that has a station input must pass both).</summary>
+        public bool PassesInputKind => FlowEnvironment() is { InputKind: not null, ResetInput: not null, PadConnected: not null };
 
         /// <summary>⭐ U-2 (§5e) — the debrief controllers by kind, built once.</summary>
         private DebriefControllers Debriefs => _debriefControllers ??= DebriefControllers.Standard(_s.DebriefBody);

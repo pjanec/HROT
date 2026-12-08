@@ -77,7 +77,7 @@ public sealed partial class PossessionStationTests
         public static Vector2 Power => new(1100f, 425f);
     }
 
-    private static PanelRig BoundToADevice(bool rifle = false)
+    private static PanelRig BoundToADevice(bool rifle = false, DeviceDefDto? custom = null, string typeName = "Test rangefinder", Hrot.UI.Common.Controls.ControlSettings? controls = null)
     {
         var r = new PanelRig();
         var (w, unit, map) = World();
@@ -89,8 +89,8 @@ public sealed partial class PossessionStationTests
         w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
         w.Bus.Register<DeviceInputEvent>();
         var db = new Fdp.Toolkit.Tkb.TkbDatabase();
-        var type = new Fdp.Interfaces.TkbTemplate("Test rangefinder", PanelType);
-        type.AddDescriptor(new DeviceDefDto
+        var type = new Fdp.Interfaces.TkbTemplate(typeName, PanelType);
+        type.AddDescriptor(custom ?? new DeviceDefDto
         {
             Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder,
             Elements = { DeviceElementDto.Button("RANGE", "R"), DeviceElementDto.Switch("POWER", 2, "K"), DeviceElementDto.Button("ZOOM", "", DeviceWheelRole.Up) },
@@ -118,7 +118,7 @@ public sealed partial class PossessionStationTests
         var (_, sw, _) = Map();
         r.View = sw;
         r.Layer = new Fdp.Toolkit.Vis2D.Layers.DebugGizmoLayer(31, r.Buffer, new FdpEventBus());
-        r.Station = new PossessionStation(sw, () => w) { ViewLayer = r.Layer, Keymap = new Keymap(), OverShoulder = false };
+        r.Station = new PossessionStation(sw, () => w) { ViewLayer = r.Layer, Keymap = new Keymap(), OverShoulder = false, Controls = controls ?? new Hrot.UI.Common.Controls.ControlSettings() };
         r.Station.Update(0.016f);
         sw.Camera3D.Update(0.016f);
         r.DrawHud();

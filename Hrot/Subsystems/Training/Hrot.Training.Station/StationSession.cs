@@ -126,7 +126,23 @@ namespace Hrot.Training.Station
         }
 
         public AreaOverview[]? Areas { get { _ = Snapshot; return _areas; } }
-        public Offer? Offer { get { _ = Snapshot; return _offer; } }
+        public Offer? Offer { get { _ = Snapshot; return WithPadLock(_offer); } }
+
+        /// <summary>⭐ CE-2514 DT4-6 (drone §9.10 DC-7) — the offer as THIS station may take it: a step that needs sticks reads <c>Locked</c> with "needs stick input" while the station has no pad (the service cannot know).</summary>
+        private Offer? WithPadLock(Offer? offer)
+        {
+            if (offer is null || Flow is not { NoPad: true }) return offer;
+            if (ReferenceEquals(offer, _lockedFrom)) return _locked;   // ⭐ R-2084: the getter is read every frame — build the locked copy once per offer
+            bool any = false;
+            for (int i = 0; i < offer.Steps.Length && !any; i++) any = offer.Steps[i] is { NeedsSticks: true, Open: StepOpen.Open };
+            _lockedFrom = offer;
+            if (!any) return _locked = offer;
+            var steps = new OfferStep[offer.Steps.Length];
+            for (int i = 0; i < steps.Length; i++) steps[i] = offer.Steps[i] is { NeedsSticks: true, Open: StepOpen.Open } s ? s with { Open = StepOpen.Locked, Why = TrainingFlow.NeedsSticksText } : offer.Steps[i];
+            return _locked = offer with { Steps = steps };
+        }
+
+        private Offer? _lockedFrom, _locked;
         public ProgressHistory? History { get { _ = Snapshot; return _history; } }
         public string? HistoryArea { get { _ = Snapshot; return _historyArea; } }
         public string? OfferArea { get { _ = Snapshot; return _offerArea; } }
@@ -281,6 +297,16 @@ namespace Hrot.Training.Station
         {
             _queuedChoice = stepId;
             var why = CloseDebrief();
+            if (why is not null) _queuedChoice = null;
+            return why;
+        }
+
+        /// <summary>⭐ CE-2515 B (drone §9.9 DB-4) — "Repeat — same": close the debrief, arm the attempt's draw, choose the SAME step again (the debrief's other button, <see cref="CloseAndChoose"/>, draws afresh).</summary>
+        public string? RepeatSame()
+        {
+            if (Flow?.Step is not { } step) return "the station is not ready";
+            _queuedChoice = step.Step;
+            var why = Verb("training station: repeat same", f => f.RepeatSame());
             if (why is not null) _queuedChoice = null;
             return why;
         }

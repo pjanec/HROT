@@ -282,25 +282,58 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto CabinSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
         {
-            dto.Seats.Add(new SeatDto
-            {
-                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 5,
-                X = 0.75f, Y = 0.45f, Z = 0.9f, StartWith = TkbEntityTypes.Device_DriverControls,   // at the driver's wheel
-            });
+            CabinDriverStation(dto);
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3,
                 X = -0.3f, Z = 2.0f, StartWith = TkbEntityTypes.Device_LaserDesignator,              // in the roof ring, at the gunner's eye
                 Exposed = true,
             });
-            // ⭐ CE-4751 (devices §3v-C SV-2) — the COMMANDER seat (8; the saved indices stay), front right, seated, EMPTY: the eyepoint of the cabin's SHARED view
-            //   (stations.json `display.source` = vehicleSeat Commander, eye hatch). No man is made for it; it only has a PLACE the view is taken from
+            CabinCommanderSeat(dto);
+            return dto;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4827 (training stations §20a E-4798, R-4313) — the FIRE-CONTROL cabin's seats: the same indices as <see cref="CabinSeats"/> (stations.json positions and the shared view work unchanged) — the HMMWV's (0–5, the roof ring
+        /// (4) holding the uncrewed RWS MG), the DRIVER DEVICE station (6), the RWS CONSOLE's station (7, the Gunner seat (3) operates it, <c>ControlsSeat = 4</c> — as in <see cref="RwsSeats"/>), the Commander seat (8). No laser designator.
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto CabinRwsSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            // ⭐⭐ CE-8333 (devices D-149) — the roof ring's RWS gun (seat 4) is worked by its OWN brain, RemoteOperated, from the console that names it: in the cabin no
+            //   gunner is possessed, so the ring's controller is the host, and the host's brain (CabinVehicle) is an SOP, which must never fire (CE-2084). ⛔ Type 121 keeps
+            //   its possessed gunner's path (no task on its ring).
+            dto.Seats[4] = dto.Seats[4] with { StartTask = Hrot.Map.Definitions.Behavior.BehaviorNames.RemoteOperated, OperatesItself = true };
+            CabinDriverStation(dto);
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3, ControlsSeat = 4,
+                X = -0.2f, Z = 1.1f, StartWith = TkbEntityTypes.Device_RwsConsole,                   // low in the gunner's well, as RwsSeats
+            });
+            CabinCommanderSeat(dto);
+            return dto;
+        }
+
+        /// <summary>The cabins' DRIVER DEVICE station (6) the Driver seat (5) operates — ONE definition for both cabin types.</summary>
+        private static void CabinDriverStation(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
+            dto.Seats.Add(new SeatDto
+            {
+                Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 5,
+                X = 0.75f, Y = 0.45f, Z = 0.9f, StartWith = TkbEntityTypes.Device_DriverControls,   // at the driver's wheel
+            });
+        }
+
+        /// <summary>
+        /// ⭐ CE-4751 (devices §3v-C SV-2) — the COMMANDER seat (8; the saved indices stay), front right, seated, EMPTY: the eyepoint of the cabin's SHARED view
+        /// (stations.json `display.source` = vehicleSeat Commander, eye hatch). No man is made for it; it only has a PLACE the view is taken from. ONE definition for both cabin types.
+        /// </summary>
+        private static void CabinCommanderSeat(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
+        {
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Commander,
                 X = 0.35f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
             });
-            return dto;
         }
 
         /// <summary>
@@ -403,9 +436,12 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM UP", "Equals", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Up),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CAM DOWN", "Minus", Fdp.Toolkit.Tkb.Domain.DeviceWheelRole.Down),
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("ATTI", "G"),   // ⭐ CE-2508 (drone §9.2 DR-0) — the flight mode switch: POS ⇄ ATTI (button 7, appended)
-                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE"),
-                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH"),
+                        // ⭐ CE-2514 (drone §9.8 DT4-1 / DT4-2) — the sticks' KEYS: the SIGNS are the station's (DroneStationBehavior: Forward = pitch, Lateral = −roll ⇒ roll + is RIGHT, Yaw = −yaw ⇒ yaw + is clockwise,
+                        //   Vertical = throttle ⇒ + climbs): W / S pitch, A / D roll, Q / E yaw (Q turns left), R / F climb
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("YAW", "E", "Q"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("THROTTLE", "R", "F"),
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("ROLL", "D", "A"), Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Axis("PITCH", "W", "S"),
                     },
+                    RcSticks = true,   // ⭐ CE-2514 (DT4-3) — an RC transmitter's sticks: the operator's Mode 1 / 2 applies at the pad
                 });   // ⭐ SD-S5e (D-179) — listed: the gallery's Devices group, drawn lying when loose (ui)
             // ⭐⭐ SD-S5c (§3.13d D-113 / D-114) — the LASER TARGET DESIGNATOR: POWER · LASE · CODE · RANGE (the mockup's chips P · L · C · R — keys the operator does
             //   not need while he looks through a device; the type's own keymap place shadows them only then), 10× (a SOFLAM-class optic), a 60 s lase / 30 s cool
@@ -473,7 +509,16 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", Fdp.Toolkit.Behavior.Devices.RifleModes.Positions, "Y"),
                         // ⭐ SD-S7 R-3 (CE-4785; D-200) — the MAGAZINE: 0 = in, 1 = out (a replica senses it; R steps it from the crosshair, as the designator's R is its RANGE)
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MAG", 2, "R"),
+                        // ⭐ CE-4644 (weapons malfunctions WS-4) — the CHARGING HANDLE: a press clears a weapon.stoppage (the immediate-action drill). Hotkey X — a proposal: every other letter is a body
+                        //   key or this type's own (Y MODE, R MAG); X is "drop the locked shot", a fire-control act no rifle in WEAPON mode uses, and the type's key shadows it only while the rifle is in view
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CHARGE", "X"),
                     },
+                })
+                // ⭐ CE-4644 (docs/designs/weapons/DESIGN_Weapon_Malfunctions.md WS-1) — the weapon device's malfunction kind: a STOPPAGE (the rifle's own logic refuses the trigger while it stands; the
+                //   CHARGE press ends it Cleared — within 5 s is the standard). It lasts until cleared (no duration): the trainee's drill ends it, or the instructor repairs it.
+                .WithMalfunctions(TkbEntityTypes.Device_Rifle, new Fdp.Toolkit.Tkb.Domain.MalfunctionsDto
+                {
+                    Kinds = { new() { Kind = "weapon.stoppage", Expected = "Cleared", WithinSeconds = 5f, Label = "Stoppage" } },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_Rifle);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
             // ⭐⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT: a wearable SENSOR device, the first with a NAMED output (training design T-10 / T-17). One Axis BPM (a replica's belt sends it, 40…220 bpm mapped from -1…1) and the output
@@ -1126,7 +1171,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// <summary>⭐ <c>CE-4617</c> (RV-17) — the radar SAM's mast: its radar's (and so its sight's) height above the ground, m.</summary>
         public const float RadarSamMastM = 6f;
 
-        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false, bool cabin = false)
+        private static void Hmmwv(NedTkbBuilder builder, long type, string name, bool crewed, bool observer = false, bool rws = false, bool cabin = false, bool cabinRws = false)
         {
             builder
                 .DefineVehicle(type, name)
@@ -1161,8 +1206,8 @@ namespace Hrot.Map.Definitions.Tkb
                     c.SensorRange = 2000;
                 })
                 .WithFaction(type, 1)
-                .WithCarrier(type, cabin ? CabinSeats(HmmwvSeats(crewed, ringWeapon: 0L)) : rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
-                .WithBehavior(type, cabin ? Hrot.Map.Definitions.Behavior.BehaviorNames.CabinVehicle : crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-4748 — a cabin vehicle drives from its driver device   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
+                .WithCarrier(type, cabinRws ? CabinRwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : cabin ? CabinSeats(HmmwvSeats(crewed, ringWeapon: 0L)) : rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
+                .WithBehavior(type, cabin || cabinRws ? Hrot.Map.Definitions.Behavior.BehaviorNames.CabinVehicle : crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-4748 — a cabin vehicle drives from its driver device   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))   // ⭐ CE-3281 — its M2 reports as its own weapon system
                 .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6 });   // CE-1017 S0: 6 = small wheeled utility vehicle (SISO-REF-010); 3 read "armored utility vehicle"
         }
@@ -1559,6 +1604,7 @@ namespace Hrot.Map.Definitions.Tkb
             // SD-S4c (devices sec 3.13f D-155) - the HMMWV with a REMOTE WEAPON STATION: its roof ring holds the uncrewed RWS 7.62 mm MG, its gunner's device station the console that commands it
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Rws, "HMMWV (RWS)", crewed: true, rws: true);
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_Cabin, "HMMWV (cabin)", crewed: false, cabin: true);   // ⭐ CE-4748 / CE-4749 — the training cabin's vehicle (§21 E-65)
+            Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_CabinRws, "HMMWV (cabin, RWS)", crewed: false, cabinRws: true);   // ⭐ CE-4827 — the fire-control cabin's vehicle: the RWS console on the Gunner seat (§20a E-4798)
             // ⭐ CE-7014 (City Battle R-2) — the HMMWV with a DRONE JAMMER: the crewed HMMWV plus the jammer's bubble; DIS subcategory 9 (HROT-local) tells it apart
             Hmmwv(builder, TkbEntityTypes.Ew_DroneJammer, "HMMWV (drone jammer)", crewed: true);
             builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6, Subcategory = 9 });

@@ -11,7 +11,7 @@ public sealed record RuleContext(PlanRecord Plan, StepInfo[] Steps, AreasRecord 
 
     public AttemptRecord[] AttemptsOf(string area) => Attempts.Where(a => a.Area == area).ToArray();
 
-    public bool Passed(string step) => Attempts.Any(a => a.Plan.Id == Plan.Id && a.Plan.Step == step && a.Outcome == Outcome.Go);
+    public bool Passed(string step) => Attempts.Any(a => a.Plan.Id == Plan.Id && a.Plan.Step == step && Counted.IsCounted(a) && a.Outcome == Outcome.Go);   // ⭐ CE-2515 C DC-6: the one rule that read Go directly — an uncounted Go does not pass a step
 }
 
 /// <summary>A clause's answer, with the sentence that says why not (empty when met).</summary>

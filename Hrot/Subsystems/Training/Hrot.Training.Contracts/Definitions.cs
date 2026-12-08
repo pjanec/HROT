@@ -66,6 +66,9 @@ public sealed record PlanStep
     /// <summary>The §15.1 form: a scenario or an episode (course + host + args).</summary>
     public PlanRun? Run { get; init; }
     public JsonElement? Unlock { get; init; }
+    /// <summary>⭐ CE-2514 DT4-6 / CE-2515 C (drone §9.10 DC-8) — the step needs STICK input (a pad): the station locks it while it has none, and an attempt flown with the keyboard does not count. Default false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]   // absent = false: no existing plan file changes
+    public bool NeedsSticks { get; init; }
 }
 
 public sealed record PlanRun

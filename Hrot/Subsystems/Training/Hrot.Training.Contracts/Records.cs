@@ -18,7 +18,8 @@ public abstract record RunStamp(string RunId);
 public sealed record ScenarioRunStamp(string RunId, ContentRef Scenario) : RunStamp(RunId);
 
 public sealed record EpisodeRunStamp(string RunId, ContentRef Course, JsonElement? Args, string ArgsHash,
-                                     ContentRef Host, string Lane, Guid EpisodeId) : RunStamp(RunId);
+                                     ContentRef Host, string Lane, Guid EpisodeId,
+                                     int? Variant = null, Guid? DrawSeed = null) : RunStamp(RunId);   // ⭐ CE-2515 B (drone §9.9 DB-1) — the random DRAW this run RAN: (variant, seed — the SALT of the draw; named seed because the store's secret-shape rail forbids a public "salt"); null on a record from before it ⇒ "Repeat — same" refuses (DB-6). Variant -1 = the host's own
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(RunRecordingRef), "run")]
@@ -76,6 +77,12 @@ public sealed record AttemptRecord
     public RecordingRef? Recording { get; init; }
     /// <summary>§18 TDR-10: set when the trainee joined a running course.</summary>
     public double? JoinedAtSimTime { get; init; }
+    /// <summary>⭐ CE-2514 (drone design §9.8 DT4-5) — how the run was flown: <c>gamepad</c> when a pad stick moved the station's device during it, <c>keyboard</c> otherwise, <c>""</c> for a run with no station input (an older record, a headless host). Additive: the schema stays 2.</summary>
+    public string Input { get; init; } = "";
+    /// <summary>⭐ CE-2515 C (drone §9.10 DC-5) — the malfunction KINDS that started on the trainee's drone during the run (<c>drone.link-loss</c>, …); empty = none / not a drone run / a record from before.</summary>
+    public string[] Malfunctions { get; init; } = Array.Empty<string>();
+    /// <summary>⭐ CE-2514 DT4-6 (drone §9.10 DC-6) — why this attempt does not COUNT (empty = it counts): the one gate <c>Counted.IsCounted</c> reads, so no rule learns about keyboards.</summary>
+    public string Uncounted { get; init; } = "";
 }
 
 // §4.6 events/<trainee>/<yyyy>/<id>.json — APPEND-ONLY.

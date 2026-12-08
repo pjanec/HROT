@@ -2131,5 +2131,106 @@ namespace Hrot.SimHost.Tests
             var end = _w.GetComponentRO<SimTransform>(dragon).Position;
             Assert.True(new Vector2(end.X - home.X, end.Y - home.Y).Length() <= AirOrderNodes.DefaultArrivalRadius + 1f, $"ended at {end}");
         }
+
+        // ── ⭐⭐ CE-4619 (RS-6b; docs/designs/air-attack/DESIGN_Radar_SAM.md §8) — a transit and a drone escape a tracking radar ────────────
+
+        private void Track(Entity aircraft, Vector3 radar, bool on)
+        {
+            Reg<RadarWarning>();
+            var at = _w.GetComponentRO<SimTransform>(aircraft).Position;
+            float b = MathF.Atan2(radar.X - at.X, radar.Y - at.Y) * (180f / MathF.PI);
+            var w = new RadarWarning { Level = on ? RadarWarningLevel.Tracked : RadarWarningLevel.None, From = radar, BearingDeg = b < 0f ? b + 360f : b };
+            if (_w.HasComponent<RadarWarning>(aircraft)) _w.GetComponentRW<RadarWarning>(aircraft) = w; else _w.AddComponent(aircraft, w);
+        }
+
+        private bool TransitDefend(Entity e, double now)
+        {
+            _w.SetSingleton(new GlobalTime { TotalTime = now });
+            return AirOrderNodes.Defend(e, _w, new Vector3(4000f, 0f, 120f), 120f, 60f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-4619</c> RS-6b ①③ — a transit helicopter (no <c>MissileDefenceState</c> yet) TRACKED by a radar east of it: the state is ADDED WITH its
+        /// value (the parallel rule), the issued point is ON to its goal (it flies on, low — under the clutter floor the radar cannot see it) at <see cref="AirAttackNodes.RadarEvadeAglM"/> above the ground; it
+        /// keeps escaping for <see cref="AirAttackNodes.RadarClearS"/> after the track ends, then <c>Defend</c> is false (the leg resumes). A missile
+        /// warning beats the radar (the missile's evade height, not the radar's).
+        /// ✅ Red-proofs (mutants): <c>Transit</c> not called by <c>Defend</c> ⇒ no escape ⇒ red; <c>RadarUntil</c> not renewed ⇒ false at once ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4619_ATrackedTransit_FliesOnLowAt10mAgl_HoldsEightSeconds_AMissileBeatsTheRadar()
+        {
+            Reg<Fdp.Toolkit.Motion.MissileDefenceState>(); Reg<MissileWarning>();
+            var heli = SpawnCmHeli(new Vector3(-1000f, 0f, 120f), out _, out _);
+            var radar = new Vector3(2000f, 0f, 0f);   // east, dead ahead of an eastbound transit
+            _w.GetComponentRW<SimVelocity>(heli).Linear = new Vector3(60f, 0f, 0f);
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Motion.MissileDefenceState>(heli));
+            Assert.False(TransitDefend(heli, 0d));   // not tracked: the transit's own leg
+            Track(heli, radar, true);
+            Assert.True(TransitDefend(heli, 1d));
+            Assert.True(_w.HasComponent<Fdp.Toolkit.Motion.MissileDefenceState>(heli));   // added WITH its value
+            Assert.Equal(1d + AirAttackNodes.RadarClearS, (double)_w.GetComponentRO<Fdp.Toolkit.Motion.MissileDefenceState>(heli).RadarUntil, 3);
+            var move = MoveOf(heli);
+            var at = _w.GetComponentRO<SimTransform>(heli).Position;
+            Assert.Equal(AirAttackNodes.RadarEvadeAglM, move.Destination.Z, 2);   // 10 m above the (flat) ground
+            // ⭐ a transit flies ON to its goal, low — under the clutter floor the radar cannot see it (rs-transit-react: turning away, it never arrived)
+            Assert.Equal(4000f, move.Destination.X, 1); Assert.Equal(0f, move.Destination.Y, 1);
+            // the track ends: it keeps escaping 8 s, then the leg resumes
+            Track(heli, radar, false);
+            // ⭐ still above the clutter floor: the escape COMPLETES its descent (the hold stays 8 s ahead) — a brief track never sends it back up
+            Assert.True(TransitDefend(heli, 5d));   // a brain asks every tick: each ask above the floor renews the hold
+            Assert.True(TransitDefend(heli, 1d + AirAttackNodes.RadarClearS + 0.1d));
+            // down at 10 m: the hold ends 8 s after it last moved the clock, then the leg resumes
+            _w.GetComponentRW<SimTransform>(heli).Position = new Vector3(-1000f, 0f, AirAttackNodes.RadarEvadeAglM);
+            double held = (double)_w.GetComponentRO<Fdp.Toolkit.Motion.MissileDefenceState>(heli).RadarUntil;
+            Assert.True(TransitDefend(heli, held - 0.1d));
+            Assert.False(TransitDefend(heli, held + 0.1d));
+
+            // a missile beats the radar: tracked AND warned ⇒ the missile defence (its evade height), not the radar's 10 m
+            var heli2 = SpawnCmHeli(new Vector3(-4000f, 300f, 120f), out _, out _);
+            Track(heli2, radar, true);
+            Warn(heli2, new Vector3(-2500f, 1800f, 0f), Fdp.Toolkit.Tkb.Domain.GuidanceKind.InfraRed, 5f, 1d);
+            Assert.True(TransitDefend(heli2, 1.1d));   // tracked: the radar leg until the pilot has reacted to the launch
+            Assert.True(TransitDefend(heli2, 3d));
+            Assert.NotEqual(0, (int)_w.GetComponentRO<Fdp.Toolkit.Motion.MissileDefenceState>(heli2).Phase);
+            Assert.Equal(AirAttackNodes.EvadeHeightAglRotor, MoveOf(heli2).Destination.Z, 1);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-4619</c> RS-6b ② — a DIVE drone (an FPV) TRACKED before its commit escapes (on to its target, 10 m above the ground) and
+        /// re-aims when the track is gone; past the commit (<c>ws.Committed</c>) a track changes nothing (MC-4a: the line into the ground is never re-aimed).
+        /// ✅ Red-proof (mutant): the <c>Committed == 0</c> guard removed ⇒ the committed drone escapes ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4619_ADiveDroneTrackedBeforeItsCommit_Escapes_PastTheCommit_DoesNot()
+        {
+            Reg<Fdp.Toolkit.Motion.MissileDefenceState>(); Reg<MissileWarning>();
+            var radar = new Vector3(0f, 3000f, 0f);   // north
+            var drone = SpawnDrone(new Vector3(-300f, 0f, 60f));
+            var tank = SpawnGround(Vector3.Zero, 1000f, vehicle: true, ForceId.Friend);
+            var p = new AirAttackParams { Target = tank, Point = Vector3.Zero };
+            var ws = default(AirAttackState);
+            int frame = 0;
+            for (; frame < 60 * 3; frame++) DroneStep(ref p, ref ws, drone, frame);   // pursuing, not tracked
+            Assert.Equal(0, ws.Committed);
+            Assert.True(MoveOf(drone).Destination.Z > 20f, "it pursues at height");
+            Track(drone, radar, true);
+            DroneStep(ref p, ref ws, drone, frame++);
+            Assert.Equal(AirAttackNodes.RadarEvadeAglM, MoveOf(drone).Destination.Z, 2);   // escaping, 10 m AGL
+            Assert.Equal(0f, MoveOf(drone).Destination.X, 1); Assert.Equal(0f, MoveOf(drone).Destination.Y, 1);   // on to its target, low
+            Track(drone, radar, false);
+            for (int i = 0; i < 60 * 30; i++, frame++) DroneStep(ref p, ref ws, drone, frame);   // down below the floor, the 8 s hold, then it re-aims at the tank
+            Assert.True(MoveOf(drone).Destination.Z > 20f || ws.Committed != 0, "back on the pursuit");
+
+            // past the commit: tracked ⇒ unchanged
+            var drone2 = SpawnDrone(new Vector3(-300f, 0f, 60f));
+            var p2 = new AirAttackParams { Target = tank, Point = Vector3.Zero };
+            var ws2 = default(AirAttackState);
+            for (int f = 0; f < 60 * 40 && ws2.Committed == 0; f++) DroneStep(ref p2, ref ws2, drone2, f);
+            Assert.NotEqual(0, ws2.Committed);
+            var committed = MoveOf(drone2).Destination;
+            Track(drone2, radar, true);
+            DroneStep(ref p2, ref ws2, drone2, 60 * 41);
+            Assert.Equal(committed, MoveOf(drone2).Destination);
+        }
     }
 }

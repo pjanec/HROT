@@ -17,7 +17,7 @@ namespace Fdp.Toolkit.Behavior.Tests
     /// </summary>
     public class DeviceTickSystemTests
     {
-        private const int DeviceRunId = 9701, UnitRunId = 9702, OnceId = 9703;
+        private const int DeviceRunId = 9701, UnitRunId = 9702, OnceId = 9703, PartsReaderId = 9704;
 
         private sealed class Rig : IDisposable
         {
@@ -27,6 +27,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             public readonly BrainTickSystem Brains;
             public readonly DeviceTickSystem Devices;
             public int DeviceTicks, UnitTicks, OnceTicks;
+            public Entity PartsHost = Entity.Null; public int PartsSeen, IndexWorkInPhase;
 
             public Rig()
             {
@@ -34,6 +35,15 @@ namespace Fdp.Toolkit.Behavior.Tests
                 Register(DeviceRunId, "DeviceRun", () => { DeviceTicks++; return NodeStatus.Running; });
                 Register(UnitRunId, "UnitRun", () => { UnitTicks++; return NodeStatus.Running; });
                 Register(OnceId, "Once", () => { OnceTicks++; return NodeStatus.Success; });   // a logic that ends after one tick
+                Register(PartsReaderId, "PartsReader", () =>   // ⭐ CE-8331 — a device logic that reads another entity's parts (the console's turret lookup)
+                {
+                    if (PartsHost.IsNull) return NodeStatus.Running;
+                    var index = Fdp.Toolkit.Replication.Utilities.PartIndex.Of(W);
+                    int work = index.Builds + index.LateAdds;
+                    PartsSeen = Fdp.Toolkit.Replication.Utilities.PartIndex.PartsOf(W, PartsHost, stackalloc Entity[4]);
+                    IndexWorkInPhase += index.Builds + index.LateAdds - work;
+                    return NodeStatus.Running;
+                });
                 Ingress = new BehaviorIngressSystem(Registry);
                 Brains = new BrainTickSystem(Registry);
                 Devices = new DeviceTickSystem(Registry, Ingress);
@@ -92,6 +102,37 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(DeviceRunId, r.W.GetComponentRO<BehaviorState>(d).ActiveBehaviorHash);
             Assert.Equal(1, r.Devices.Starts);
             Assert.True(r.DeviceTicks >= 2, $"the device's logic runs in pause (ticks {r.DeviceTicks})");
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-8331 — a part added THIS frame (a course spawning vehicles) is in the part index BEFORE the device tick's per-entity phase: the device's own
+        /// read does no index work (no build, no late add) — that work, inside the parallel phase, is what HROT_READ_CHECK=1 threw on (the RWS console's
+        /// turret lookup, fc-console-exposure-record). ⛔ The device tick skips the brain pre-pass (R6-3); BrainPhase.PrepareDeviceFrame is its own.
+        /// </summary>
+        [Fact]
+        public void CE8331_APartAddedThisFrame_IsIndexedBeforeTheDevicePhase_NotInsideIt()
+        {
+            using var r = new Rig();
+            if (!r.W.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.PartMetadata>()) r.W.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
+            r.Device("PartsReader");
+            var hull = r.W.CreateEntity();
+            var own = r.W.CreateEntity();
+            r.W.AddComponent(own, new Fdp.Toolkit.Replication.Components.PartMetadata { ParentEntity = hull, InstanceId = 1 });   // the device's host's part, long there
+            r.PartsHost = hull;
+            for (int i = 0; i < 3; i++) r.Frame(1f / 60f);   // started; a running session (the brain tick runs too, as in the scenario)
+            r.IndexWorkInPhase = 0;
+
+            // the scenario's frame: the brain tick ran, THEN something (a course) added an unrelated vehicle's part, THEN the device tick
+            float dt = 1f / 60f;
+            r.W.Bus.SwapBuffers();
+            r.Ingress.Execute(r.W, dt); r.Brains.Execute(r.W, dt);
+            var other = r.W.CreateEntity();
+            var late = r.W.CreateEntity();
+            r.W.AddComponent(late, new Fdp.Toolkit.Replication.Components.PartMetadata { ParentEntity = other, InstanceId = 1 });
+            r.Devices.Execute(r.W, dt);
+
+            Assert.Equal(1, r.PartsSeen);             // the device reads its host's part
+            Assert.Equal(0, r.IndexWorkInPhase);      // and its read folded nothing in — the device pre-pass took the late part, serially
         }
 
         [Fact]

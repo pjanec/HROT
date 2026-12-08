@@ -37,6 +37,10 @@ public static class UnlockParser
                 return Str(v) is { } s ? new StepPassed(s) : Bad(err, at, "a step id (string) is expected");
             case "partComplete":
                 return Str(v) is { } p ? new PartComplete(p) : Bad(err, at, "a part id (string) is expected");
+            case "metMalfunctions":
+                if (v.ValueKind != JsonValueKind.Array || v.GetArrayLength() == 0 || v.EnumerateArray().Any(x => Str(x) is null))
+                    return Bad(err, at, "a non-empty array of malfunction kind names (strings) is expected");
+                return new MetMalfunctions(v.EnumerateArray().Select(x => x.GetString()!).ToArray());
             case "levelHeld":
                 if (v.ValueKind != JsonValueKind.Object || !v.TryGetProperty("area", out var a) || Str(a) is not { } area
                     || !v.TryGetProperty("level", out var l) || l.ValueKind != JsonValueKind.Number || !l.TryGetInt32(out int level))

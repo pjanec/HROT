@@ -789,6 +789,40 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-8341</c> (T-a, R-2017 T3) — a person carrying a WEAPON is slowed by the weapon's own <c>Mountable.CarrySpeedFactor</c> (the 6 m/s sprint × 0.6 ⇒ 3.6), and the move phase
+        /// reads that factor on ANOTHER entity (the load) — declared as a stable read, so under <c>HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1</c> it does not throw.
+        /// 🔴 Red before (split <c>dt-flight-log</c>, read check on): <c>ParallelReadCheck: a read of Mountable on entity 6 while processing 5</c> from <c>CarryLoad.Factor</c>.
+        /// </summary>
+        [Fact]
+        public void CE8341_APersonCarryingAWeapon_IsSlowedByItsFactor_AndTheReadIsDeclared()
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 5f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Mountable>();
+            repo.AddComponent(e, new Fdp.Toolkit.Behavior.Components.PersonCarrier { CarrySpeedFactor = 0.5f, DragSpeedFactor = 0.3f, DragBehindMetres = 1f });
+            var weapon = repo.CreateEntity();
+            repo.AddComponent(weapon, new Fdp.Toolkit.Combat.Mountable { CarrySpeedFactor = 0.6f });
+            var buffer = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            buffer.Passengers[0] = weapon;
+            buffer.SetMode(0, Fdp.Toolkit.Behavior.Components.CarryMode.Carried);
+            buffer.Count = 1;
+            repo.AddComponent(e, buffer);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            float top = 0f;
+            for (int i = 0; i < 8 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                top = MathF.Max(top, repo.GetComponent<VehicleState>(e).Speed);
+            }
+            Assert.InRange(top, 3.6f - 0.25f, 3.6f + 0.05f);
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2059</c> — a vehicle on a one-shot path brakes on the approach and comes to rest within the arrival radius of
         /// the path's end — the same standard as Direct mode's rail above (the speed controller's lag is the residue).
         /// 🔴 Red before: it commanded 0 only at the end and rolled on (measured live 11 m past the end node).

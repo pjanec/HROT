@@ -450,9 +450,16 @@ namespace Fdp.Toolkit.Behavior.Systems
             if (BehaviorFault.IsPending(repo, entity, due.Behavior.InstanceId)) Finish(repo, entity, due.Behavior, NodeStatus.Failure);
         }
 
-        private struct BrainJob : IEntityBatchJob
+        private struct BrainJob : IEntityBatchJob, Fdp.Core.Jobs.IStableReads
         {
             public BrainTickSystem System;
+            // ⭐ CE-8337 — the training records serial systems write in the brain's Simulation BEFORE this phase (AimedShotSystem, EngagementFigureSystem,
+            //   CourseSystem — CgfLogicPack) and nothing writes inside it: STABLE reads (live). As last-tick reads a record made this frame — after the kernel's
+            //   capture — was missing from the view and threw (📐 fc-static: a measure's Collect read a fresh AimedShot under HROT_READ_CHECK=1)
+            public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
+                .Unmanaged<Fdp.Toolkit.Combat.AimedShot>()
+                .Unmanaged<Fdp.Toolkit.Combat.EngagementFigure>()
+                .Unmanaged<Fdp.Toolkit.Combat.CourseProgress>();
             public void Execute(Entity e, int index, BatchContext ctx)
                 => ctx.Defer(e, (index << StatusShift) | System.TickInPhase(index, ctx));
             public void ApplyDeferred(EntityRepository repo, in Deferred d) => System.AfterPhase(repo, in d);

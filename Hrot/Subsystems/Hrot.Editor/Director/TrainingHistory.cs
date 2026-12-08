@@ -66,6 +66,7 @@ namespace Hrot.Editor.Director
                     Run = new ScenarioRunStamp(id, new ContentRef(path, catalogued?.TrainingVersion ?? 0, catalogued?.ContentHash ?? "")), RunKey = id,
                     Area = info.Area, Level = info.Level, Kind = info.Kind, StartedUtc = ended.AddMinutes(-2), EndedUtc = ended, Outcome = a.Outcome, EndReason = "history",
                     RootScore = indicators.Count == 0 ? (a.Outcome == Outcome.Go ? 1.0 : 0.3) : indicators.Average(i => i.Score), Indicators = indicators.ToArray(),
+                    Malfunctions = a.Malfunctions?.ToArray() ?? Array.Empty<string>(),   // ⭐ CE-2515 C
                 };
                 var appended = store.AppendAttempt(rec);
                 if (!appended.Ok) problems.Add($"attempt {a.Step}: {appended.Refusal!.Message}");
