@@ -1,169 +1,146 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-06
-build-state: DESIGN — ⛔ waits for the user's approval of WM-1 … WM-7 (behaviors queue H-1: "STOP after the design")
-current-answer: the whole file
-stale-below: nothing
+updated: 2026-12-08 (round 2 — the user's ruling R-2152: the stoppage lives on the weapon DEVICE and its brain decides everything; the round-1 WM table is HISTORY)
+build-state: DESIGN — ⏳ two questions left (WS-6, WS-7), then READY-TO-BUILD
+current-answer: §1 – §5 (round 2)
+stale-below: ⛔ HISTORY — round 1's WM-1 … WM-7 (the row on the man, a WeaponState flag, kinds on the weapon type): SUPERSEDED by R-2152, do not quote
 known-rot: none
-known-conflict: DESIGN_Malfunctions.md M-5 says the entity that carries the registry lists every kind in ITS type; WM-2 proposes that weapon kinds are listed on the WEAPON type instead (the draft's "a catalogue per weapon type") — to be ruled with WM-2
+known-conflict: none (round 1's widening of Malfunctions M-5 is withdrawn — the device's own TKB type lists its kinds, exactly M-5)
 related-designs:
-  - ../malfunctions/DESIGN_Malfunctions.md — OWNS the registry (Malfunctions, MalfunctionControl, MalfunctionStep, MalfunctionCommands, the verbs, the tab, the debrief cards); this design adds weapon KINDS on it and NO second mechanism
+  - ../malfunctions/DESIGN_Malfunctions.md — OWNS the registry (Malfunctions, MalfunctionControl, MalfunctionStep, MalfunctionCommands, the verbs, the tab, the debrief cards) and the generic device kinds (§5a, DeviceMalfunctions); a stoppage is one more DEVICE kind on it
   - DRAFT_Weapon_Malfunctions_And_Physical_Devices.md — the draft this design turns into a design (§1); its §2 (physical devices) stays a draft
-  - ../training/DESIGN_Training_Stations_And_Equipment.md — OWNS the replica weapon carried in HANDS and the one weapon device 649 (§22, RW-1 / RW-6 / RW-7 / RW-9); the drill's CHARGE element joins RW-9's list
-  - ../devices/DESIGN_Simulated_Devices.md — OWNS the rifle device's logic (RifleBehavior, §3.13g SD-S7) and its HUD; the STOPPAGE banner is drawn there
-  - DESIGN_Weapon_Systems.md — OWNS weapon systems (a carried / manned / station weapon fires as itself, controlled by one man); the stoppage acts on the weapon the controller fires
-  - ../../DESIGN_Weapon_Layers.md — OWNS the barrel heat (§5k) — the precedent: a temporary hold on WeaponState read by Magazine.Ready
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS the weapon device 649 and its logic (RifleBehavior, §3.13g SD-S7), its HUD; the stoppage acts in that logic
+  - ../training/DESIGN_Training_Stations_And_Equipment.md — OWNS the replica (§22, RW-1 … RW-9: one weapon device for every replica, its elements); the drill's CHARGE element joins RW-9's list
   - ../training/DESIGN_Fire_Control_Training.md — its debrief timeline already draws a stoppage band (MalfunctionCards)
   - ../fun/BACKLOG_Fun_Ideas.md — F-25 / S-5: the WWI gun's jam is the same kind
 -->
 
-# DESIGN — weapon stoppages and the immediate-action drill *(CE-4644, behaviors, `2026-12-06`)*
+# DESIGN — weapon stoppages and the immediate-action drill *(CE-4644, behaviors; round 2, `2026-12-08`)*
 
-🔒 User, `2026-11-16`: *"Weapon malfunction is a very important concept … the scenario for instructor can trigger one of those. While sometimes the
-trainee can fix those by applying a correct procedure."* · Handoff lean (queue H-1): *"a stoppage is a malfunction kind on the existing registry
-(`rifle.stoppage`), never a second mechanism; the drill is the trainee's action that clears it."*
+🔒 User, `2026-12-08` (R-2152), verbatim:
+- *"it is a device brain that should detect the proper procedure to unjam the weapon (deactivate the malfunction). Jam is just one of malfunction types, nothing special — and declared as such in the TKB. device brain decides how to handle malfunctions if one is activated. it could be also device brain which activates some malfunction based on the device parameters from the scenario."*
+- *"Nothing stops gun firing. It is just the device brain logic that block sensing the fire request when trigger press is detected in the device inputs and jam malfunction is active."*
+- *"scoring jam — as you suggest"*
+- *"trainee can see STOPPAGE banner in purely virtual training; not when physical replica is used (no one tells him in reality, he has to deduce from his weapon not firing what it should)"*
 
-## 0. The proven solution, and what is adopted
+## 1. INVENTORY *(measured `2026-12-08`; round 1's graph queries stand: no stoppage / jam type exists)*
 
-| | |
-|---|---|
-| **the problem class** | a weapon stops firing until the firer performs the right immediate action; caused by chance (per round, worse when hot or dirty) or injected by the instructor; scored by time to clear and by procedure |
-| **how trainers do it** | the failure is a STATE of the weapon; firing is refused while it stands; the firer's actions (tap, rack, magazine out / in) are matched against the kind's procedure; the AI simply loses a drill time; the instructor injects "a stoppage at the next shot" |
-| **adopted** | the stoppage refuses every round at the ONE place every fire path asks (`Magazine.Ready`, the player's `CanFireNow`) · the instructor's inject = the existing `MalfunctionCommands` · time-to-clear scoring = the registry's existing `Expected` Cleared + `WithinSeconds` standard (`MalfunctionReaction`) |
-| **adapted** | the registry row lives on the CONTROLLING MAN, not on the weapon (WM-1) — a carried weapon has no brain and no device, and the registry is only allowed on one of those (Malfunctions M-3) |
-| **rejected** | a `Stoppage` component of its own (a second registry — handoff lean, ruling 9) · a stoppage on the weapon entity with its own step (a weapon system has no tick to carry it) · writing the weapon from the brain (the parallel rule — `OperatorWeaponOrders` exists exactly to avoid it) |
-
-## 1. INVENTORY *(measured `2026-12-06`)*
-
-Graph: `scripts/cbm.sh search_graph` `.*(Stoppage|Jam|Misfire|Malfunction|WeaponState|WeaponSystem|Reload|Magazine|Ammo).*` Class (158, two pages; no
-stoppage / jam type exists — the `Jam` hits are `DroneJamming` / `JammerDto`, link jamming) · `(Weapon|Rifle|Gun).*(System|State|Device|Fire|Firing|Trigger|Behavior|Phase)`
-Class (52) · grep `IsBroken`, `Magazine.Ready|Spend|Reload`, `IsOverheated`, `stoppage|unjam|immediate action` over `docs/` and `.dev/`. ⚠ Coverage cannot be
-checked (no `check_index_coverage` in the CLI).
-
-| seam | as it is | where | used here |
+| seam | as it is | where | used |
 |---|---|---|---|
-| ⭐⭐ **the registry** | `Malfunctions` (8 rows: Kind hash · RowId · State · EndedBy · Source · Expected · Mistakes · Progress · Severity · WithinSeconds · StartedAt / EndsAt / EndedAt), written only by the entity; requests through `MalfunctionCommands` → `MalfunctionControl` ring → `MalfunctionStep` in the device / brain tick; verdicts in `EditOutcomeLog`; replicated `dtMalfunctions` 260 | `Fdp.Toolkits/Malfunctions/*`, Malfunctions design §3 | ⭐⭐ the stoppage IS a row |
-| ⭐⭐ **the ONE "may a round be asked" gate** | `Magazine.Ready(in WeaponState)`: ammo, magazine, reload, ⭐ `BarrelHeat.IsOverheated` | `Combat/Magazine.cs:27-35`; callers: `AimAndFireExecutor` ×3, `FireAtPointExecutor`, `AirCombatNodes:461`, `HiddenTargetThrow`, `Countermeasures`, `StandardInputs:125` | ⭐⭐ + the stoppage |
-| ⭐ **the player's gate** | `OperatorControlBehavior.CanFireNow` — ammo, reloading, overheated (not `Ready`: a second quick press must count) | `OperatorControlBehavior.cs:519-528` | ⭐ + the stoppage |
-| ⭐⭐ **the precedent hold** | barrel heat: `WeaponState.Overheated` / `Heat`, set at `Magazine.Spend`, cooled each frame, read by `Ready`; `ActionReason.Overheated` says why | `BarrelHeat.cs`, `CombatComponents.cs:84-96` | ⭐⭐ the stoppage copies its SHAPE |
-| ⭐⭐ **who writes a weapon** | the weapon TASK (`AimAndFireExecutor`, weapon phase, the job that claims the weapons a man controls) is the one writer of the fired weapon's `WeaponState`; the brain marks orders as monotonic counts on HIMSELF (`OperatorWeaponOrders.ReloadSeq` / `AmmoSteps`), the task applies them | `CombatComponents.cs:7-28`, `AimAndFireExecutor.cs:436-441` (RW-7) | ⭐⭐ the stoppage flag rides the same split |
-| where `WeaponState` lives | mount 0 on the owner, other mounts on mount children; a weapon SYSTEM (M2, RWS gun, the trainee's carried M4A1) on itself, fired by its controller | `WeaponMountQuery.MountEntity:86-96`, `WeaponSystems.cs`, stations §22 RW-1 / RW-6 | the hold is on the fired weapon's `WeaponState` |
-| the permanent break | `WeaponSystems.IsBroken` (health 0 or a Firepower wound) → `WeaponHold.Destroyed` | `WeaponSystems.cs:285-288` | ⛔ not this — a stoppage is temporary (M-7) |
-| ⭐ **the replica's input** | ONE weapon device 649: TRIGGER, MODE, MAG (the reload's only source, RW-7); the device never writes the weapon — the man's brain reads `WeaponDeviceAim` (`Seq`, `ReloadSeq`) and fires | `RifleBehavior.cs`, `WeaponDeviceAim.cs:20-44`, stations §22 RW-9 | ⭐ + a CHARGE element and `WeaponDeviceAim.ChargeSeq` |
-| the debrief | `MalfunctionCards` (stoppage cards, the fire-control timeline's stoppage band) | `Panels/Training/Debrief/MalfunctionCards.cs` | reads the rows — unchanged |
-| a per-entity seeded random | `SimRng` mixed with `RunSeed` | `GlobalComponentIds.cs:1636` | the natural draw |
+| ⭐⭐ **the registry on a DEVICE** | `Malfunctions` rows, the request ring, `MalfunctionStep` in the device tick (every frame, paused or not); a device TYPE lists its kinds in `Gen.Malfunctions` | Malfunctions design §3, §4; `NedTkbCatalog.cs:395` (rangefinder), `:467` (designator) | ⭐⭐ the stoppage is a row on the WEAPON DEVICE |
+| ⭐⭐ **the weapon device's logic** | `RifleBehavior.Tick` on device 649: reads the presses (`DevicePressReader`), the MODE lever, the MAG switch; a TRIGGER press on SAFE / magazine out is **refused** (`st.Refused += presses`) and steps nothing | `RifleBehavior.cs:134-171` | ⭐⭐ a jam is one more refusal reason, the clearing drill one more reading of its inputs |
+| ⭐ **what the man's brain fires** | `WeaponDeviceAim.Seq` (one round per step) and `ReloadSeq`, written by the device; the man's brain fires on a change (RW-6 / RW-7) — ⛔ the device never writes the weapon | `WeaponDeviceAim.cs:20-44` | untouched — a refused press never steps `Seq`, so no round is asked |
+| the generic device kinds | `DeviceMalfunctions` acts in the ONE press reader and the ONE HUD rule (`device.power-loss` cleared by a power cycle, the precedent of a drill) | Malfunctions §5a | the precedent: a kind acted on in the device's own code |
+| ⭐ **who drives the device** | `DeviceInputBinding.Source`: `Virtual` (keys / mouse / pad, the HUD's chips) · `Script` · `Instructor` · a physical `Replica` / `Tracker` | `DeviceInput.cs:63-75`, `DeviceInputBinding.cs:19-28` | ⭐ the STOPPAGE banner shows only when NOT a physical replica |
+| the debrief | `MalfunctionCards`, the fire-control timeline's stoppage band | `Panels/Training/Debrief/MalfunctionCards.cs` | reads the rows — unchanged |
 
 ## 2. The model
 
 ```mermaid
 classDiagram
-  class Malfunctions { <<EXISTING registry, on the CONTROLLING MAN>> rows; a weapon.* row = a stoppage of the weapon he fires }
-  class MalfunctionStep { <<EXISTING, grows a weapon arm>> accepts weapon.* when the weapon he fires lists it · makes the Natural row · the AI's drill }
-  class MalfunctionCommands { <<EXISTING>> Start(man, weapon.stoppage, …) — the instructor / trigger inject }
-  class WeaponStoppages { <<NEW static, 0 B>> Live(world, man) · KindsOf(weaponType) · Draw(rng, chance, heat) · Clear(world, man, step) }
-  class WeaponStoppageDto { <<NEW, on WeaponMountDto — the WEAPON type>> Kinds[]: Kind · ChancePerRound · DrillSeconds · Steps · WithinSeconds }
-  class WeaponState { <<EXISTING, grows>> + byte Stoppage (0 none · 1 drawn, waiting for its row · 2 held by a row) }
-  class Magazine { <<EXISTING gate>> Ready: … && Stoppage == 0 }
-  class CanFireNow { <<EXISTING player gate>> … && Stoppage == 0 }
-  class AimAndFireExecutor { <<EXISTING weapon task — the one writer of the weapon>> derives Stoppage from the man's rows; draws a natural one at Spend }
-  class OperatorWeaponOrders { <<EXISTING>> + uint ChargeSeq (the drill's rack, marked by the brain) }
-  class RifleBehavior { <<EXISTING device logic>> + the CHARGE element ⇒ WeaponDeviceAim.ChargeSeq }
-  class OperatorControlBehavior { <<EXISTING man's brain, station-driven>> CHARGE / the clear key ⇒ WeaponStoppages.Clear }
+  class WeaponDevice649 { <<EXISTING device entity, TKB 649>> Gen.Malfunctions lists weapon.stoppage (+ later kinds) · params: the scenario's natural chance }
+  class Malfunctions { <<EXISTING registry, on the DEVICE>> a weapon.stoppage row: Active → Ended Cleared by the drill }
+  class MalfunctionStep { <<EXISTING, in the device tick>> accepts / refuses the instructor's or a trigger's request by the device type's list }
+  class RifleBehavior { <<EXISTING device logic, grows>> ① stoppage Active ⇒ a TRIGGER press is REFUSED (Seq not stepped) ② the drill: CHARGE (+ the kind's steps) ⇒ row Ended Cleared, Mistakes ③ the natural draw: a let-through round may start a row (Source Natural) }
+  class RifleState { <<EXISTING memory, grows>> + DrillStep · + ChargeSeen (the drill's progress) }
+  class WeaponDeviceAim { <<EXISTING>> Seq — unchanged; a refused press never steps it }
+  class ManBrain { <<EXISTING OperatorControlBehavior>> fires on a Seq change — UNCHANGED }
+  class StoppageBanner { <<NEW HUD rule>> STOPPAGE while a stoppage row is Active AND the device's input is not a physical replica }
   class MalfunctionCards { <<EXISTING debrief>> }
-  MalfunctionCommands ..> MalfunctionStep : request (EditRequests)
   MalfunctionStep --> Malfunctions : writes (own entity)
-  MalfunctionStep ..> WeaponStoppageDto : is the kind listed? drill seconds
-  MalfunctionStep ..> WeaponState : reads Stoppage 1 (a declared read) ⇒ a Natural row
-  AimAndFireExecutor ..> Malfunctions : reads the man's live weapon.* rows (own entity)
-  AimAndFireExecutor --> WeaponState : writes Stoppage (the one writer)
-  AimAndFireExecutor ..> WeaponStoppageDto : ChancePerRound at Spend
-  Magazine ..> WeaponState
-  CanFireNow ..> WeaponState
-  RifleBehavior ..> OperatorControlBehavior : WeaponDeviceAim.ChargeSeq
-  OperatorControlBehavior ..> WeaponStoppages : Clear (own registry)
-  WeaponStoppages --> Malfunctions : ends the row Cleared / counts Mistakes
+  RifleBehavior ..> Malfunctions : reads Active · ends it Cleared · starts a Natural row
+  RifleBehavior --> RifleState
+  RifleBehavior --> WeaponDeviceAim : Seq only for a let-through press
+  ManBrain ..> WeaponDeviceAim : fires on a change
+  StoppageBanner ..> Malfunctions
+  StoppageBanner ..> DeviceInputBinding : Source
   MalfunctionCards ..> Malfunctions
 ```
-*What the picture shows that prose hid: the registry gains no field and no second writer. The man's brain owns the ROW (start, natural, clear); the weapon task
-owns the weapon's one byte — and the two meet only by READING each other's output, exactly as `OperatorWeaponOrders` already splits a reload.*
+*What the picture shows that prose hid: nothing outside the device changes — the man's brain, the weapon, `WeaponState` and every fire path are untouched,
+because a jammed device simply never reports the trigger press. Everything about the jam lives where the user put it: in the device's own logic.*
 
 ```mermaid
 graph TD
-  TRIG["a trigger's Malfunction verb · the instructor's tab · the API"] --> MC["MalfunctionCommands.Start(man, weapon.stoppage)"]
-  MC --> CTRL["MalfunctionControl on the man's owner node"]
-  BT["BrainTickSystem — the man's brain, when due"] --> STEP["MalfunctionStep (weapon arm)"]
-  CTRL --> STEP
-  STEP --> REG["Malfunctions on the MAN"]
-  WP["the weapon phase — AimAndFireExecutor, per man"] --> TASK["derive Stoppage · draw at Spend"]
-  REG -.->|read, own entity| TASK
-  TASK --> WS["WeaponState.Stoppage on the fired weapon"]
-  WS --> READY["Magazine.Ready — every AI fire path"]
-  WS --> CFN["CanFireNow — the possessed / station man"]
-  DEV["DeviceTickSystem — the rifle device 649"] -->|CHARGE ⇒ WeaponDeviceAim.ChargeSeq| BT
-  REG -->|dtMalfunctions 260| INSTR["instructor tab · measures · debrief"]
-  MUSCLE["the muscle node"] -.->|⛔ never reads it: the brain simply asks for no round| WS
-  NOPHASE["a man with no running brain"] -.->|"handles no request: Pending in the tab, Malfunctions §3b"| STEP
+  TKB["TKB 649: Gen.Malfunctions weapon.stoppage"] -->|at creation| REG["Malfunctions + MalfunctionControl on the device"]
+  INSTR["instructor tab · a scenario trigger's Malfunction verb · the API"] -->|MalfunctionCommands| REG
+  DT["DeviceTickSystem — every device, every frame"] --> STEP["MalfunctionStep"]
+  DT --> RB["RifleBehavior.Tick"]
+  STEP --> REG
+  RB -->|refuse TRIGGER · read the drill · natural draw| REG
+  RB --> AIM["WeaponDeviceAim.Seq — stepped only by a let-through press"]
+  BT["BrainTickSystem — the man"] -->|fires on a Seq change| FIRE["the one fire path (RW-6)"]
+  AIM --> BT
+  REG -->|dtMalfunctions 260| TAB["instructor tab · measures · debrief"]
+  REG --> HUD["STOPPAGE banner — virtual input only"]
+  AI["an AI soldier: no device"] -.->|no weapon device ⇒ no stoppage in this design — WS-6| REG
   classDef dead stroke:#E65555,stroke-dasharray:4 3
-  class MUSCLE,NOPHASE dead
+  class AI dead
 ```
-*What the picture shows that prose hid: the stoppage needs NO new tick and NO wire — the brain tick carries the row, the weapon phase carries the hold, and the
-registry already replicates; the muscle is untouched because a held weapon never asks for a round.*
+*What the picture shows that prose hid: the device tick already carries both the request step and the device's logic, so the jam needs no new tick,
+no new wire and no change to the man or the weapon. The red edge is the open question: an AI soldier has no device.*
 
 ```mermaid
 sequenceDiagram
-  participant I as instructor / trigger
-  participant S as man's MalfunctionStep (brain)
-  participant T as weapon task (weapon phase)
-  participant D as rifle device 649
-  participant B as man's brain (OperatorControl / the AI)
-  I->>S: Start(trainee, weapon.stoppage, within 5 s)
-  S->>S: the weapon he fires lists weapon.stoppage ⇒ row #3 Active, Expected Cleared
-  T->>T: a live weapon.* row ⇒ WeaponState.Stoppage = 2
-  B->>B: TRIGGER press ⇒ CanFireNow false ⇒ refused (the HUD: STOPPAGE)
-  D->>B: CHARGE pressed ⇒ ChargeSeq + 1
-  B->>S: WeaponStoppages.Clear ⇒ the kind's steps done ⇒ row #3 Ended, Cleared (Mistakes 0)
-  T->>T: no live row ⇒ Stoppage = 0 ⇒ fires again
-  Note over T,S: NATURAL: at Spend the task draws ChancePerRound ⇒ Stoppage = 1 ⇒ next brain tick the step makes a Natural row (then 2)
-  Note over B,S: the AI: the step ends its row Cleared after the kind's DrillSeconds (seeded jitter) — no input
+  participant I as instructor / trigger / the device's own draw
+  participant S as MalfunctionStep (device tick)
+  participant R as RifleBehavior (device tick)
+  participant M as the man's brain
+  I->>S: Start(device, weapon.stoppage, within 5 s)
+  S->>S: 649 lists weapon.stoppage ⇒ row #2 Active, Expected Cleared
+  R->>R: TRIGGER pressed ⇒ stoppage Active ⇒ Refused + 1, Seq unchanged
+  Note over M: no Seq change ⇒ no round — nothing else in the engine knows
+  R->>R: CHARGE pressed (the kind's step) ⇒ row #2 Ended, Cleared (Mistakes 0)
+  R->>R: TRIGGER pressed ⇒ let through ⇒ Seq + 1
+  M->>M: Seq changed ⇒ fires
+  Note over I,R: NATURAL — a let-through round: the device draws the scenario's chance (per-device seeded) ⇒ starts the row itself (Source Natural)
 ```
 
-## 3. Decisions — the questions for the user, each with a lean
+## 3. Decisions
 
-| # | question | ⭐ lean | why — and what would change it |
+| # | decision | why |
+|---|---|---|
+| **WS-1** | ⭐⭐ **a stoppage is a malfunction KIND of the weapon DEVICE** (`weapon.stoppage`), listed in the device type's TKB `Gen.Malfunctions` — nothing special, exactly as the rangefinder's and the designator's kinds | 🔒 R-2152; Malfunctions M-5 as written (round 1's widening withdrawn) |
+| **WS-2** | ⭐⭐ **the device's brain decides everything about it**: while a stoppage row is Active, a TRIGGER press is REFUSED (counted in `Refused`, `Seq` not stepped); the drill read from the device's inputs ends the row **Cleared**; a wrong step counts `Mistakes` | 🔒 R-2152 — *"Nothing stops gun firing"*: the man's brain, the weapon and every fire path stay untouched |
+| **WS-3** | ⭐ **the device may START a stoppage itself** from its parameters set by the scenario (a chance per let-through round, the device's own seeded random; `Source` Natural); ⭐ off unless the scenario gives a chance | 🔒 R-2152; off by default keeps every scenario and golden unchanged; seeded ⇒ the same run jams on the same round |
+| **WS-4** | ⭐ the first kind, `weapon.stoppage`, is cleared by ONE step — **CHARGE** (the replica's charging handle; RW-9 gains the element; the virtual panel a key / chip); the kind's steps are a list, so `weapon.double-feed` (MAG out → CHARGE ×3 → MAG in) follows as data | the draft's first user is one step; a list costs nothing now |
+| **WS-5** | ⭐ **scoring as proposed**: `Expected` Cleared + `WithinSeconds` ⇒ `MalfunctionReaction` met / not met; `Mistakes` and the refused presses (shots lost) on the debrief card | 🔒 R-2152 *"as you suggest"* |
+| **WS-8** | ⭐⭐ **the STOPPAGE banner only when the device is NOT driven by a physical replica** (`DeviceInputBinding.Source` ≠ `Replica` / `Tracker`) — in purely virtual training it says so; with a replica he must deduce it from the weapon not firing | 🔒 R-2152 |
+
+### ⏳ Two questions left — each with a lean
+
+| # | question | ⭐ lean | what would change it |
 |---|---|---|---|
-| **WM-1** | where does a stoppage ROW live? | ⭐⭐ **on the man who FIRES the weapon** (its controller — the trainee, the AI rifleman, the gunner); a `weapon.*` row means *the weapon he fires* (his primary, `WeaponSystems.PrimaryMount` / the operated mount) | the registry is allowed only on a brain or device entity (Malfunctions M-3) and a carried / station weapon has neither; the man has the brain that must deal with it. ⚠ Limit: one weapon per man is stopped at a time (his primary); a vehicle with two guns and one gunner jams the one he fires. Changes if a weapon must jam while NOBODY controls it (a lone sentry gun with its own brain is fine — it is its own controller) |
-| **WM-2** | where are the kinds DECLARED? | ⭐⭐ **on the WEAPON type**: `WeaponMountDto.Stoppages` — kinds, `ChancePerRound`, `DrillSeconds`, `Steps`, `WithinSeconds`; the step accepts a `weapon.*` request when the weapon the man fires lists the kind | the draft: *"a catalogue per weapon type"*; an M4 and an M2 jam differently, the man does not. ⚠ **This widens M-5** (*"the carrying type lists every kind"*) for the `weapon.*` layer only — the man's type lists nothing; the registry is ensured on every brain-hosted type that has a weapon mount or can control one. Changes if the user prefers M-5 kept literally ⇒ every soldier / trainee type lists `weapon.stoppage` (many TKB edits, drift) |
-| **WM-3** | what stops the weapon? | ⭐⭐ **one byte `WeaponState.Stoppage`**, written only by the weapon task from the man's live rows, read by `Magazine.Ready` and `CanFireNow` (the barrel-heat shape); `ActionReason.Stoppage` says why in the status line | every fire path already asks one of the two gates ⇒ a new path cannot forget it; the brain never writes the weapon (RW-7). Rejected: each executor reading the registry — 8 call sites remembering |
-| **WM-4** | the first slice's kinds and drill | ⭐ **one kind `weapon.stoppage`, one step RACK** (the immediate action "tap-rack" as one press); the replica's new CHARGE element (RW-9), the keyboard player's clear key, ⚠ the AI after `DrillSeconds` ± 20 % (seeded). `Steps` is a list from the start so `weapon.double-feed` (MAG out → RACK ×3 → MAG in) and `weapon.misfire` follow as data + their step names, never a new mechanism; a wrong step counts `Mistakes` | the draft's first user (the WWI jam, F-25) is one step; a list from day one costs nothing and keeps the next kinds data-only |
-| **WM-5** | natural stoppages (by chance) | ⭐ **the weapon type's `ChancePerRound`, drawn at `Magazine.Spend` from the man's `SimRng`, × (1 + 2·Heat); OFF unless the scenario turns it on** (`ScenarioSettings.NaturalStoppages`, default false) | ⭐ default off keeps every existing scenario and golden byte-identical, and a training run stays what the instructor scripted; a fun pack turns it on. Seeded ⇒ the same seed jams on the same round (replay, `stepped-hash`) |
-| **WM-6** | how is it scored? | ⭐ **the existing standard**: `Expected` Cleared + `WithinSeconds` from the kind ⇒ `MalfunctionReaction` met / not met, `Mistakes` shown; shots lost = trigger presses refused while it stood (the rifle device already counts `Refused`) | no new measure; the debrief's stoppage band already reads the rows |
-| **WM-7** | the HUD | ⭐ the rifle device HUD (and the keyboard player's weapon readout) shows **STOPPAGE** while `Stoppage != 0` — the NO SIGNAL banner style | the trainee must see why the trigger is dead; ⛔ no "exercise" marker (Malfunctions M-6: only real behaviour) |
-
-Rejected, one line each: a `Stoppage` component · the row on the weapon entity (no tick) · each fire path reading the registry (N sites) · natural stoppages
-ON by default (moves every golden) · the device judging the drill (the engine judges every input the same way — draft §3).
+| **WS-6** | **AI soldiers carry no device — do they jam?** | ⭐ **not in this design.** A stoppage is a device's malfunction; an AI soldier has no device, so nothing hosts it. If AI jams are wanted later (realism, the WWI fun pack F-25), that is a separate design — e.g. the AI's weapon gets the same kind through its own brain | you want AI riflemen to lose a few seconds to jams now |
+| **WS-7** | **does the natural chance rise with barrel heat?** | ⭐ **no — the scenario's flat chance per round.** The heat lives on the WEAPON's `WeaponState`, another entity; the device reading it would be a cross-entity read for a small effect | you want hot barrels to jam more — then the device reads the weapon's heat as a declared read |
 
 ## 4. The feature-test scenarios *(R-4277 — the `checks.json` expect rows, up front)*
 
 | scenario | what happens | expect rows (the machine) |
 |---|---|---|
-| `wm-instructor-stoppage` | a trainee at a lane with a replica M4 fires at a face; a trigger injects `weapon.stoppage` (within 5 s) at t = 10 s; the scripted trainee presses TRIGGER twice, then CHARGE, then fires again | ① the request Applied · ② the two presses refused (`memory.Refused` +2, no round in the ledger) · ③ the row Ended **Cleared**, `Mistakes` 0 · ④ a round after CHARGE · ⑤ `MalfunctionReaction` met (cleared within 5 s) |
-| `wm-ai-drill` | an AI rifleman engages a target; a trigger injects `weapon.stoppage` at t = 8 s | ① no round for at least `DrillSeconds` × 0.8 · ② the row Ended **Cleared** by the drill · ③ he fires again within `DrillSeconds` × 1.2 + 1 s · ④ the status line said `Stoppage` |
-| `wm-natural-seeded` | a test weapon with `ChancePerRound` 1.0 (a test TKB type), `NaturalStoppages` on; an AI fires | ① a **Natural** row after the first round · ② exactly one round before it · ③ cleared by the drill; ⭐ the same in run B (`stepped-hash.py --threads 1,4,8` same world) |
-| `wm-natural-off` | the same weapon, `NaturalStoppages` off | ① no row in 60 s of fire |
-| `wm-not-listed` | a request for `weapon.double-feed` on a man whose weapon lists only `weapon.stoppage` | ① Refused *"not in this weapon's list"* · ② no row |
-| `wm-split` | `wm-instructor-stoppage` on the split cluster (brain and muscle apart, the instructor's Start from a third node) | ① the verdict reaches the sender · ② the row on the instructor's node · ③ no round leaves the muscle while it stands |
+| `wm-instructor-stoppage` | a scripted trainee with a rifle at a lane fires at a face; a trigger starts `weapon.stoppage` on his device (within 5 s) at 10 s; he presses TRIGGER twice, then CHARGE, then fires again | ① the request Applied · ② the two presses refused (`memory.Refused` + 2, no round) · ③ the row Ended **Cleared**, `Mistakes` 0 · ④ a round after CHARGE · ⑤ the reaction met (cleared within 5 s) · ⑥ the HUD shows STOPPAGE while it stands (`Source` Script) |
+| `wm-replica-no-banner` | the same, the device driven as a physical replica | ① the presses refused · ② ⛔ **no** STOPPAGE on the HUD · ③ CHARGE clears it |
+| `wm-natural-seeded` | the scenario gives the device a chance 1.0 | ① a **Natural** row after the first round · ② exactly one round before it · ③ the same in run B |
+| `wm-natural-off` | no chance given | ① no row in 60 s of fire |
+| `wm-not-listed` | a request for `weapon.double-feed` on a 649 that lists only `weapon.stoppage` | ① Refused *"not in this type's list"* · ② no row |
+| `wm-split` | `wm-instructor-stoppage` on the split cluster, the instructor's Start from a third node | ① the verdict reaches the sender · ② the row on the instructor's node · ③ no round while it stands |
 
-Each passes `scripts/scenario-regression.sh <name>` (editor) and `python3 scripts/cluster-verify-split.py <name>`; the behaviour runs under
+Each passes `scripts/scenario-regression.sh <name>` and `python3 scripts/cluster-verify-split.py <name>`, the device logic under
 `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`.
 
-## 5. Slices *(after approval)*
+## 5. Slices *(after WS-6 / WS-7)*
 
 | slice | builds | scenarios |
 |---|---|---|
-| **WM-S1** | `WeaponStoppageDto` on the mount · `MalfunctionKinds` `weapon.stoppage` · the step's weapon arm (accept by the fired weapon's list) · `WeaponState.Stoppage` + the two gates + `ActionReason.Stoppage` · the AI drill · the M4A1 and the rifleman types' M4 list it | `wm-instructor-stoppage` (keyboard: the clear key), `wm-ai-drill`, `wm-not-listed` |
-| **WM-S2** | the CHARGE element on 649 + `WeaponDeviceAim.ChargeSeq` + `OperatorWeaponOrders.ChargeSeq` · the STOPPAGE HUD | `wm-instructor-stoppage` on the replica, `wm-split` |
-| **WM-S3** | natural stoppages (`ChancePerRound`, heat, `ScenarioSettings.NaturalStoppages`) | `wm-natural-seeded`, `wm-natural-off` |
-| later | `weapon.double-feed` / `weapon.misfire` (data + step names) · the WWI gun (F-25) · a physical replica's raw steps (draft §2) | — |
+| **WS-S1** | `weapon.stoppage` registered + listed on 649 · `RifleBehavior`: refuse while Active, the CHARGE element and the drill, `Mistakes` · the banner rule | `wm-instructor-stoppage`, `wm-replica-no-banner`, `wm-not-listed`, `wm-split` |
+| **WS-S2** | the natural draw from the device's scenario parameter | `wm-natural-seeded`, `wm-natural-off` |
+| later | `weapon.double-feed`, `weapon.misfire` (data + step names) · the WWI gun (F-25) · AI jams (WS-6) | — |
 
-⭐ Rails, per slice, in the existing suites (T-1): the step's accept / refuse (`MalfunctionStepTests`), `Magazine.Ready` with a stoppage, the weapon task's
-derivation (0 B per steady frame, R-2084), the drill clear and `Mistakes`.
+⭐ Rails in the existing suites (T-1): the rifle device's tests (refuse while Active, the drill clears, a wrong step counts) — 0 B per steady frame (R-2084).
+
+## ⛔ HISTORY — round 1 (`2026-12-06`), SUPERSEDED by R-2152 — do not quote
+
+Round 1 proposed WM-1 … WM-7: the row on the CONTROLLING MAN (a carried weapon has no brain), the kinds on the WEAPON type (a widening of
+Malfunctions M-5), the hold as a `WeaponState.Stoppage` byte read by `Magazine.Ready` and `CanFireNow`, the AI's drill time, a natural chance
+raised by heat, scoring by the existing standard, a STOPPAGE banner always. 🔒 The user ruled instead that the stoppage is the DEVICE's malfunction,
+handled wholly by the device's brain, nothing outside it changing; scoring as proposed; the banner only without a physical replica. Full text in git:
+`8f93c2d9c8`.

@@ -8,7 +8,7 @@ known-rot: round 3's MalfunctionEvent / MalfunctionIntake / MalfunctionRequests 
 related-designs:
   - ../training/DESIGN_Drone_Operator_Training.md — the FIRST domain (drone kinds, their effects), the drone's reaction judge, the training use (variant draw, debrief)
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the device entity and its tick (the default step rides it), its press reader, HUD scope and view (the device.* kinds act there), DeviceDefDto
-  - ../weapons/DESIGN_Weapon_Malfunctions.md — OWNS the weapon kinds (CE-4644): the row on the controlling man, WeaponState.Stoppage, the drill; it builds ON this registry (WM-2 proposes widening M-5 for weapon.* kinds)
+  - ../weapons/DESIGN_Weapon_Malfunctions.md — OWNS the weapon kinds (CE-4644): `weapon.stoppage` is a DEVICE kind of the weapon device 649, handled wholly in its logic (R-2152); M-5 as written
   - ../weapons/DRAFT_Weapon_Malfunctions_And_Physical_Devices.md — OWNS weapon malfunctions (CE-4644): kinds, drills, the AI clearing them, natural occurrence; it builds ON this registry
   - ../../DESIGN_Scenario_Rules.md — OWNS triggers, verbs and RuleCommands (the EditRequests precedent this design reuses); Malfunction / EndMalfunction are verbs
   - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS PartDamage (damage from hits); a malfunction is the no-damage system fault beside it
