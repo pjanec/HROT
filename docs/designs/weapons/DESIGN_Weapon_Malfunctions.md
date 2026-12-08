@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-08 (round 2 — the user's ruling R-2152: the stoppage lives on the weapon DEVICE and its brain decides everything; the round-1 WM table is HISTORY)
-build-state: DESIGN — ⏳ two questions left (WS-6, WS-7), then READY-TO-BUILD
+updated: 2026-12-08 (WS-6 / WS-7 ruled, R-2153) · 2026-12-08 (round 2 — the user's ruling R-2152: the stoppage lives on the weapon DEVICE and its brain decides everything; the round-1 WM table is HISTORY)
+build-state: READY-TO-BUILD — 🔒 WS-6 / WS-7 ruled by the user `2026-12-08` (R-2153)
 current-answer: §1 – §5 (round 2)
 stale-below: ⛔ HISTORY — round 1's WM-1 … WM-7 (the row on the man, a WeaponState flag, kinds on the weapon type): SUPERSEDED by R-2152, do not quote
 known-rot: none
@@ -72,12 +72,12 @@ graph TD
   AIM --> BT
   REG -->|dtMalfunctions 260| TAB["instructor tab · measures · debrief"]
   REG --> HUD["STOPPAGE banner — virtual input only"]
-  AI["an AI soldier: no device"] -.->|no weapon device ⇒ no stoppage in this design — WS-6| REG
+  AI["an AI soldier: no device"] -.->|never jams — live players only, WS-6| REG
   classDef dead stroke:#E65555,stroke-dasharray:4 3
   class AI dead
 ```
 *What the picture shows that prose hid: the device tick already carries both the request step and the device's logic, so the jam needs no new tick,
-no new wire and no change to the man or the weapon. The red edge is the open question: an AI soldier has no device.*
+no new wire and no change to the man or the weapon. The red edge is by design: an AI soldier has no device, so he never jams (WS-6).*
 
 ```mermaid
 sequenceDiagram
@@ -106,12 +106,14 @@ sequenceDiagram
 | **WS-5** | ⭐ **scoring as proposed**: `Expected` Cleared + `WithinSeconds` ⇒ `MalfunctionReaction` met / not met; `Mistakes` and the refused presses (shots lost) on the debrief card | 🔒 R-2152 *"as you suggest"* |
 | **WS-8** | ⭐⭐ **the STOPPAGE banner only when the device is NOT driven by a physical replica** (`DeviceInputBinding.Source` ≠ `Replica` / `Tracker`) — in purely virtual training it says so; with a replica he must deduce it from the weapon not firing | 🔒 R-2152 |
 
-### ⏳ Two questions left — each with a lean
+### ✅ Ruled `2026-12-08` (R-2153)
 
-| # | question | ⭐ lean | what would change it |
-|---|---|---|---|
-| **WS-6** | **AI soldiers carry no device — do they jam?** | ⭐ **not in this design.** A stoppage is a device's malfunction; an AI soldier has no device, so nothing hosts it. If AI jams are wanted later (realism, the WWI fun pack F-25), that is a separate design — e.g. the AI's weapon gets the same kind through its own brain | you want AI riflemen to lose a few seconds to jams now |
-| **WS-7** | **does the natural chance rise with barrel heat?** | ⭐ **no — the scenario's flat chance per round.** The heat lives on the WEAPON's `WeaponState`, another entity; the device reading it would be a cross-entity read for a small effect | you want hot barrels to jam more — then the device reads the weapon's heat as a declared read |
+🔒 User, verbatim: *"Ai soldiers do not jam; jamming is for live players only"* · *"no relation to barrel heat, just optional chance per round as device parameter"*
+
+| # | decision |
+|---|---|
+| **WS-6** | ⭐⭐ **AI soldiers do NOT jam — jamming is for live players only.** It follows from WS-1 by construction: only a weapon DEVICE hosts a stoppage, and only a live player's station drives one |
+| **WS-7** | ⭐⭐ **no relation to barrel heat** — the natural stoppage is an OPTIONAL chance per round, a parameter of the device (absent or 0 ⇒ never) |
 
 ## 4. The feature-test scenarios *(R-4277 — the `checks.json` expect rows, up front)*
 
@@ -127,13 +129,13 @@ sequenceDiagram
 Each passes `scripts/scenario-regression.sh <name>` and `python3 scripts/cluster-verify-split.py <name>`, the device logic under
 `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`.
 
-## 5. Slices *(after WS-6 / WS-7)*
+## 5. Slices
 
 | slice | builds | scenarios |
 |---|---|---|
 | **WS-S1** | `weapon.stoppage` registered + listed on 649 · `RifleBehavior`: refuse while Active, the CHARGE element and the drill, `Mistakes` · the banner rule | `wm-instructor-stoppage`, `wm-replica-no-banner`, `wm-not-listed`, `wm-split` |
 | **WS-S2** | the natural draw from the device's scenario parameter | `wm-natural-seeded`, `wm-natural-off` |
-| later | `weapon.double-feed`, `weapon.misfire` (data + step names) · the WWI gun (F-25) · AI jams (WS-6) | — |
+| later | `weapon.double-feed`, `weapon.misfire` (data + step names) · the WWI gun (F-25), when a player flies it | — |
 
 ⭐ Rails in the existing suites (T-1): the rifle device's tests (refuse while Active, the drill clears, a wrong step counts) — 0 B per steady frame (R-2084).
 
