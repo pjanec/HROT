@@ -64,6 +64,7 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
     private readonly Func<string>            _scenariosRoot;
 
     private string?      _loadedScenarioName;
+    private Guid         _heardLoadRequest;   // ⭐ CE-4857 — the last cluster-wide load this session took its name from
     private readonly Func<Fdp.Toolkit.Orchestration.ClusterView?> _clusterView;   // ⭐ CE-1436 — the node's ONE cluster read model; this session folds no state of its own
 
     // ⭐ CE-295 — every load goes through the ONE shared sequence (Idle first, then the load); this session's own
@@ -141,7 +142,7 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
                 // An authoring load starts the editor's world on a blank slate (WorldResetEvent + SoftClear); a live
                 // load is cleared on every node by the world boundary (CE-2101), as before.
                 if (load.TargetState == ClusterState.OperatingEdit) ClearWorld();
-                _loadedScenarioName = load.ScenarioId;
+                _loadedScenarioName = load.ScenarioId;   // ⭐ CE-4857 — names the PENDING load at once (the menu, the title, Save read it before the master answers); the cluster's broadcast (Update) confirms it and covers every OTHER sender
                 Opened?.Invoke();   // ⭐ B-14 — a load (to edit, or Live) starts a new history
             });
         Door = new ScenarioDoor(this, () => ClusterReplayControls.ModeOf(CurrentClusterState), RawLeave)
@@ -185,6 +186,23 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
     {
         // ⭐ CE-295 — a load waiting for the unload goes out once the cluster reports Idle.
         _loads.Pump();
+        HearTheClustersLoad();
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4857 — this session's scenario NAME follows the cluster's load, whoever sent it: the master's broadcast of EVERY load (<c>ClusterView.LastLoadRequestId</c> / <c>LastLoadScenario</c>: HTTP, the command line's startup load,
+    /// the training flow, another node's panel) — not only this session's own sequence (<c>beforeLoad</c>). A NEW request id sets the name; the same id again changes nothing (a Save-As rename or a clear stands).
+    /// A different name than the session held is a new scenario opened: <see cref="Opened"/> restarts the history.
+    /// </summary>
+    private void HearTheClustersLoad()
+    {
+        var view = _clusterView();
+        if (view is null || view.LastLoadRequestId == _heardLoadRequest) return;
+        _heardLoadRequest = view.LastLoadRequestId;
+        if (view.LastLoadScenario is not { Length: > 0 } name) return;
+        bool changed = !string.Equals(_loadedScenarioName, name, StringComparison.Ordinal);
+        _loadedScenarioName = name;
+        if (changed) Opened?.Invoke();
     }
 
     /// <inheritdoc/>

@@ -2543,6 +2543,8 @@ was right, the bodies were models.
 
 ### 11q. P3 wiring + keys per segment *(ui, `2026-10-27`, CE-4059 P3 (ui half) + CE-1303 CR-7 input; build-state: ✅ BUILT `2026-10-27` — as built at the end)*
 
+> ⭐ **CE-4857 (`2026-12-08`, as-built):** the drafter's *"no scenario is shown"* read `LoadedScenarioName`, which after `POST /scenario/load/live` (a second load sequence with no `beforeLoad`) stayed null while `/status.load.scenario` named it. The editor session's name now ALSO follows the master's broadcast of every load (`ClusterView.LastLoadRequestId` / `LastLoadScenario`, taken in `EditorScenarioSession.Update`) — so a live load from HTTP, the command line, the training flow or another node names the scenario the drafter shows; `/scenario/load/edit` first is no longer a workaround.
+
 ⭐ Frame: NOTE_Coordinator_To_Ui_Drafter_Core_Ready — two items: **A.** a key belongs
 to a SEGMENT (the CR-7 input: §11n's replay key had to be parked at ④'s end because a key placed by source time alone would cut the main pass) and
 **B.** the drafter wired (P3, the non-RB-HTTP part): *"Draft a shot sequence here"* on an event, the draft opened in the take session, `DraftOptions.Kind`

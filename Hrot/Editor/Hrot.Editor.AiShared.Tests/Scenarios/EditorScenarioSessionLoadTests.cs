@@ -663,4 +663,42 @@ public sealed class EditorScenarioSessionLoadTests
                                              () => Path.Combine(Path.GetTempPath(), "hrot-scnroot-should-not-be-written"));
         Assert.Equal(ClusterState.Idle, none.CurrentClusterState);
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-4857</c> — the session's scenario NAME follows the master's broadcast of ANY load (HTTP <c>/scenario/load/live</c> has its own sequence with no <c>beforeLoad</c>; so do the command line, the training flow, another node):
+    /// a new request id ⇒ <c>LoadedScenarioName</c> = that scenario (and the history restarts); the SAME request id again ⇒ no change (a Save-As rename stands); a clear ⇒ null and stays null; a later request ⇒ its scenario.
+    /// 🔴 Red-proof: drop <c>HearTheClustersLoad()</c> from <c>Update</c> ⇒ the first assert reads null.
+    /// </summary>
+    [Fact]
+    public void CE4857_TheSessionsName_FollowsTheClustersLoadBroadcast_WhoeverSentIt()
+    {
+        var bus = new FdpEventBus();
+        var session = NewSession(bus);
+        int opened = 0; session.Opened += () => opened++;
+        void Broadcast(Guid id, string? scenario)
+        {
+            bus.PublishManaged(new ClusterStateUpdateEvent { CurrentState = ClusterState.LoadingLive, LastLoadRequestId = id, LastLoadScenario = scenario });
+            bus.SwapBuffers(); ViewOf(bus).Update(); session.Update();
+        }
+        Assert.Null(session.LoadedScenarioName);
+
+        var first = Guid.NewGuid();
+        Broadcast(first, "harbour");
+        Assert.Equal("harbour", session.LoadedScenarioName);
+        Assert.Equal(1, opened);
+
+        session.SaveAs("harbour-copy");                                            // a rename is the session's own act …
+        Broadcast(first, "harbour");                                               // … and the SAME request id again does not undo it
+        Assert.Equal("harbour-copy", session.LoadedScenarioName);
+
+        session.ClearWorld();
+        Assert.Null(session.LoadedScenarioName);
+        Broadcast(first, "harbour");
+        Assert.Null(session.LoadedScenarioName);                                   // the cleared world stays cleared until a NEW load
+
+        Broadcast(Guid.NewGuid(), "hill-attack");
+        Assert.Equal("hill-attack", session.LoadedScenarioName);
+        Broadcast(Guid.NewGuid(), null);                                           // a broadcast naming nothing leaves the name
+        Assert.Equal("hill-attack", session.LoadedScenarioName);
+    }
 }
