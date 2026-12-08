@@ -77,7 +77,7 @@ public sealed partial class PossessionStationTests
         public static Vector2 Power => new(1100f, 425f);
     }
 
-    private static PanelRig BoundToADevice(bool rifle = false, bool drone = false)
+    private static PanelRig BoundToADevice(bool rifle = false)
     {
         var r = new PanelRig();
         var (w, unit, map) = World();
@@ -103,27 +103,12 @@ public sealed partial class PossessionStationTests
             db.Register(rifleType);
             w.RegisterComponent<WeaponDeviceAim>();
         }
-        if (drone)   // ⭐ CE-2514 (DT-4) — the drone ground station's wire: 8 buttons (POWER ARM TAKEOFF LAND RTH CAM UP CAM DOWN ATTI), 4 axes (yaw throttle roll pitch), the TKB's hotkeys
-        {
-            var droneType = new Fdp.Interfaces.TkbTemplate("Test drone station", PanelType + 2);
-            droneType.AddDescriptor(new DeviceDefDto
-            {
-                Behavior = Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation,
-                Elements =
-                {
-                    DeviceElementDto.Button("POWER", "P"), DeviceElementDto.Button("ARM", "M"), DeviceElementDto.Button("TAKEOFF", "T"), DeviceElementDto.Button("LAND", "L"),
-                    DeviceElementDto.Button("RTH", "H"), DeviceElementDto.Button("CAM UP", ""), DeviceElementDto.Button("CAM DOWN", ""), DeviceElementDto.Button("ATTI", "X"),
-                    DeviceElementDto.Axis("YAW"), DeviceElementDto.Axis("THROTTLE"), DeviceElementDto.Axis("ROLL"), DeviceElementDto.Axis("PITCH"),
-                },
-            });
-            db.Register(droneType);
-        }
         db.Register(type);
         w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
         var d = w.CreateEntity();
         w.AddComponent(d, new SimTransform { Position = new Vector3(100f, 50f, 1.5f), Rotation = Quaternion.Identity });
-        w.AddComponent(d, new DeviceInfo { DeviceType = drone ? PanelType + 2 : rifle ? PanelType + 1 : PanelType,
-            Behavior = new FixedString64(drone ? Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation : rifle ? Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRifle : Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder) });
+        w.AddComponent(d, new DeviceInfo { DeviceType = rifle ? PanelType + 1 : PanelType,
+            Behavior = new FixedString64(rifle ? Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRifle : Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceRangefinder) });
         if (rifle) w.AddComponent(d, new WeaponDeviceAim());
         w.AddComponent(d, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = PanelNetId });
         w.AddComponent(d, new PossessedBy { StationNodeId = (StationId)0, Mode = PossessionMode.Operated, Epoch = 1 });

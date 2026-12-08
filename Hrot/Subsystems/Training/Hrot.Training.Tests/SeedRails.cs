@@ -9,7 +9,7 @@ namespace Hrot.Training.Tests;
 public class SeedRails
 {
     private const string Pin = "000000";
-    private static readonly string[] Trainees = { "dev-trainee-1", "dev-trainee-2", "dev-trainee-3", "dev-trainee-4" };   // ⭐ CE-2514: dev-trainee-4 (DEV-004) carries the drone controls plan only — the dt-controls-keyboard scenario's trainee
+    private static readonly string[] Trainees = { "dev-trainee-1", "dev-trainee-2", "dev-trainee-3" };
     private static readonly string[] Instructors = { "dev-instructor", "dev-admin" };
 
     private static string RepoRoot()
@@ -115,7 +115,7 @@ public class SeedRails
             Assert.Equal(1, store.PutTrainee(new TraineeRecord
             {
                 Key = Trainees[i], MilitaryId = "DEV-00" + (i + 1), FirstName = "Dev", LastName = "Trainee " + (i + 1), Unit = "dev",
-                Plans = i == 3 ? new[] { "dt-controls" } : new[] { "nav-basic" }, Active = true, Dev = true,
+                Plans = new[] { "nav-basic" }, Active = true, Dev = true,
             }, 0).Value);
             Assert.Equal(1, store.SetSecret("trainee:" + Trainees[i], Pin, 0).Value);
         }
@@ -291,7 +291,7 @@ public class SeedRails
         Assert.True(files >= 10);
 
         // credentials: the store's shape (PBKDF2, 600 000 iterations, salt + hash), named for a DEV subject that exists
-        Assert.Equal(6, credentials.Count);
+        Assert.Equal(5, credentials.Count);
         foreach (var (kind, key, bytes) in credentials)
         {
             using var doc = JsonDocument.Parse(bytes);

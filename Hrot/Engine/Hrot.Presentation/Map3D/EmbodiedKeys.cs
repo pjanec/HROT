@@ -108,21 +108,13 @@ namespace Hrot.UI.Common.Map3D
         /// key: R is RANGE, not the next round, through a rangefinder).</summary>
         public static string DeviceTypeHat(string typeName) => DeviceHat + " · " + typeName;
 
-        // ⭐ CE-2514 (DT-4, drone design §5) — the drone station's KEYBOARD adapter: the flight's four axes as rows of the drone type's own place (rebindable, listed in the shortcuts window)
-        /// <summary>The drone's flight axes from the keyboard: yaw (E clockwise / Q), climb (R / F), roll (D right / A), pitch (W forward / S) — before the stick mode: they ARE the flight's axes.</summary>
-        public static readonly ActionRef DroneYaw = Id("fps.drone.yaw"), DroneClimb = Id("fps.drone.climb"), DroneRoll = Id("fps.drone.roll"), DronePitch = Id("fps.drone.pitch");
-
-        /// <summary>The drone type's place also reads these (declared by <see cref="DeclareDeviceType"/> for the ground station): WASD pitch / roll, Q E yaw, R F climb, 1 2 3 = ARM / TAKEOFF / LAND (the
-        /// station's mode buttons 1 2 3 — the same press as a click on the chip), the arrows already turn the gimbal's look. H (return home) and T / L stay the TKB elements' own hotkeys.</summary>
-        public static readonly (EditorKey Key, int Button)[] DroneModeKeys = { (EditorKey.D1, 1), (EditorKey.D2, 2), (EditorKey.D3, 3) };
-
         /// <summary>The hotkey action of element (<paramref name="kind"/>, <paramref name="index"/>) of device type <paramref name="typeId"/>.</summary>
         public static ActionRef DeviceElement(int typeId, Fdp.Toolkit.Tkb.Domain.DeviceElementKind kind, int index)
             => Id("fps.device." + typeId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "." + kind.ToString().ToLowerInvariant() + "." + index.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         /// <summary>⭐ SD-S5v (D-124) — declares a device type's hotkey rows into its own place (idempotent; a rebind is kept): one Press row per element that names
         /// a key (<see cref="Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Hotkey"/>, an <see cref="EditorKey"/> name). Returns the place's qualifier.</summary>
-        public static string DeclareDeviceType(Keymap keymap, int typeId, string typeName, Fdp.Toolkit.Tkb.Domain.DeviceDefDto type, bool drone = false)
+        public static string DeclareDeviceType(Keymap keymap, int typeId, string typeName, Fdp.Toolkit.Tkb.Domain.DeviceDefDto type)
         {
             string hat = DeviceTypeHat(typeName);
             var rows = new RowDeclarer(keymap, InputScope.Hat, hat);
@@ -133,14 +125,6 @@ namespace Hrot.UI.Common.Map3D
                 if (e.Kind == Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Axis || string.IsNullOrEmpty(e.Hotkey)) continue;
                 if (!System.Enum.TryParse<EditorKey>(e.Hotkey, true, out var key)) continue;
                 rows.Press(key, DeviceElement(typeId, e.Kind, index), typeName + ": " + e.Name);
-            }
-            if (drone)
-            {
-                rows.Axis(EditorKey.W, DronePitch, typeName + ": pitch forward / back", +1f); rows.Axis(EditorKey.S, DronePitch, typeName + ": pitch forward / back", -1f);
-                rows.Axis(EditorKey.D, DroneRoll, typeName + ": roll right / left", +1f); rows.Axis(EditorKey.A, DroneRoll, typeName + ": roll right / left", -1f);
-                rows.Axis(EditorKey.E, DroneYaw, typeName + ": turn right / left", +1f); rows.Axis(EditorKey.Q, DroneYaw, typeName + ": turn right / left", -1f);
-                rows.Axis(EditorKey.R, DroneClimb, typeName + ": climb / descend", +1f); rows.Axis(EditorKey.F, DroneClimb, typeName + ": climb / descend", -1f);
-                foreach (var (key, button) in DroneModeKeys) rows.Press(key, DeviceElement(typeId, Fdp.Toolkit.Tkb.Domain.DeviceElementKind.Button, button), typeName + ": mode " + button);
             }
             return hat;
         }

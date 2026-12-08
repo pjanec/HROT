@@ -29,9 +29,6 @@ public sealed class TrainingStationProbe
     // T7
     public readonly List<TrendRowProbe> Trends = new(8); public int TrendCount, ChartPoints, MedalCount; public readonly List<int> MedalWeeks = new(4); public bool ReadyLine, EmptyShown; public float ReadyY;
     public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink, ListRect;
-    // ⭐ CE-2514 (DT-4) — D4, the drone controls page
-    public (Vector2 Min, Vector2 Max) CtlInputChip, CtlModeChip, CtlCalibrate, CtlDone, CtlNotice, CtlControlsLink; public readonly (Vector2 Min, Vector2 Max)[] CtlStick = new (Vector2, Vector2)[2];
-    public readonly Vector2[] CtlDot = new Vector2[2]; public int CtlKeyRows; public bool CtlNoticeShown; public string CtlStatus = "";
     // T4
     public readonly List<JudgedRowProbe> Judged = new(8); public int JudgedCount; public bool StartDisabled, GateShown; public (Vector2 Min, Vector2 Max) StartButton;
     // T6
@@ -163,8 +160,7 @@ public sealed partial class TrainingStationScreens : IDisposable
         SyncRack(st);
         if (view.State != StationScreenState.Idle) { _tried = false; _verbRefusal = null; _focusId = true; if (_rackTick.Length > 0) Array.Clear(_rackTick); }   // ⭐ RP-2 — the ticks are the SESSION's: a fresh log-in starts with none
         else { _area = null; _progress = false; }   // logged out: the next trainee starts at the areas
-        if (_controlsOpen && view.State != StationScreenState.Idle) DrawControls(st!, view);   // ⭐ CE-2514 (DT-4, D4)
-        else if (view.State == StationScreenState.Idle && view.Mode != TrainingStationMode.InstructorLed) DrawLogIn(view);
+        if (view.State == StationScreenState.Idle && view.Mode != TrainingStationMode.InstructorLed) DrawLogIn(view);
         else if (view.State == StationScreenState.Choosing) { if (_progress) DrawProgress(st!, view); else DrawChoosing(st!, view); }
         else if (view.State == StationScreenState.Briefing) DrawBriefing(st!, view);
         else if (view.State is StationScreenState.Debriefing or StationScreenState.Saving) { if (st!.InReview) DrawReviewBar(st); else DrawDebrief(st, view); }

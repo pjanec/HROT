@@ -266,39 +266,29 @@ for i, (lab, axes, (dx, dy)) in enumerate((("LEFT · throttle / yaw", ("yaw", "t
     s.raw(f"<circle cx='{gx + 75 + dx * 65}' cy='{gy + 75 - dy * 65}' r='9' fill='{C.BLUE}' stroke='#FFF' stroke-width='1.4'/>")
     s.text(gx + 75, gy + 166, lab, C.TXT, 11.5, "middle")
     s.text(gx + 75, gy + 182, f"{axes[0]} {dx:+.2f} · {axes[1]} {dy:+.2f}", C.NOTE, 10.5, "middle")
-# AS BUILT (CE-2514 DT-4) - under each stick: the hardware axis each direction reads (click = next axis) and its reversal
-for i in range(2):
-    gx = x + 60 + i * 230; gy = top + 84
-    for a_, (lab, idx, rev) in enumerate((("X", 2 * i, False), ("Y", 2 * i + 1, True))):
-        bx_ = gx + 8 + a_ * 72; by_ = gy + 190
-        s.text(bx_, by_ + 12, f"{lab} #{idx}", C.SUB, 10)
-        s.rect(bx_ + 36, by_ + 2, 12, 12, "#16161B", stroke=C.SUB, rx=2)
-        if rev: s.glyph(FA.CHECK, bx_ + 38, by_ + 3, C.GREEN, 9)
-        s.text(bx_ + 50, by_ + 12, "rev", C.NOTE, 9.5)
 sx0 = x + 520
 s.separator_text(sx0 - 4, top + 84, "Switches", x + SW - 16)
-for i, (sw, pos) in enumerate((("ARM", "B · 1"), ("TAKEOFF", "X · 2 · T"), ("LAND", "Y · 3 · L"), ("RTH", "LB · H"))):
-    ry = top + 98 + i * 22
-    s.text(sx0, ry + 12, sw, C.SUB, 11); s.text(x + SW - 20, ry + 12, pos, C.TXT, 11, "end")
-btn(sx0, top + 190, 140, "Calibrate", SLIDERS, C.AMBER)
-s.rect(sx0, top + 256, 80, 16, "#26262E", rx=2); s.text(sx0 + 40, top + 268, "dz 0.15", C.TXT, 10, "middle"); s.text(sx0 + 88, top + 268, "deadzone", C.NOTE, 10)
-s.separator_text(x + 16, top + 300, "Keyboard and mouse — the simplified adapter", x + SW - 16)
+for i, (sw, fn, pos) in enumerate((("SA", "flight mode", "POS ▸"), ("SB", "return home", "off"), ("SF", "arm", "safe"), ("S1", "camera tilt", "−30°"))):
+    ry = top + 98 + i * 26
+    s.text(sx0, ry + 12, sw, C.INFO, 11.5, weight="bold"); s.text(sx0 + 28, ry + 12, fn, C.SUB, 11); s.text(x + SW - 20, ry + 12, pos, C.TXT, 11, "end")
+btn(sx0, top + 210, 140, "Calibrate", SLIDERS, C.AMBER)
+s.separator_text(x + 16, top + 290, "Keyboard and mouse — the simplified adapter", x + SW - 16)
 keys = (("W / S", "forward / back"), ("A / D", "left / right"), ("Q / E", "turn"), ("R / F", "climb / descend"), ("1 2 3", "modes"), ("H", "return home"),
         ("mouse", "camera tilt / pan"), ("click", "OSD buttons"))
 for i, (k, d) in enumerate(keys):
-    kx = x + 26 + (i % 2) * 320; ky = top + 320 + (i // 2) * 26
+    kx = x + 26 + (i % 2) * 320; ky = top + 308 + (i // 2) * 26
     w_ = text_width(k, 11.5) + 14
     s.rect(kx, ky, w_, 20, "#2A2A33", rx=3, stroke="#55555F"); s.text(kx + w_ / 2, ky + 14, k, C.TXT, 11.5, "middle")
     s.text(kx + w_ + 10, ky + 14, d, C.SUB, 11)
-s.rect(x + 16, top + 432, SW - 32, 30, C.PENDROW, rx=3, stroke=C.PEND)
-s.glyph(FA.INFO, x + 26, top + 440, C.PEND, 13)
-s.text(x + 46, top + 452, "Keyboard and mouse fly the ASSISTED modes only — up to Level 2 (assisted); the manual rows need sticks.", C.PEND, 11)
-btn(x + SW - 136, top + 476, 120, "Done", FA.CHECK, C.GREEN, primary=True)
+s.rect(x + 16, top + 420, SW - 32, 30, C.PENDROW, rx=3, stroke=C.PEND)
+s.glyph(FA.INFO, x + 26, top + 428, C.PEND, 13)
+s.text(x + 46, top + 440, "Keyboard and mouse fly the ASSISTED modes only — up to Level 2 (assisted); the manual rows need sticks.", C.PEND, 11)
+btn(x + SW - 136, top + SH3 - 62, 120, "Done", FA.CHECK, C.GREEN, primary=True)
 y = legend(x, y + SH3 + 14, "the input chosen (radio transmitter / gamepad / keyboard and mouse) with its state · the stick mode (Mode 2 default, Mode 1) · both sticks LIVE with their axis "
            "values · the switch assignments and their current positions · Calibrate (centre, the ends, the switches) · the keyboard-and-mouse map · the level cap notice",
            ["⭐ The station opens this page by itself when the transmitter is new or not calibrated; otherwise it is one click from the briefing.",
             "⭐ The input used is recorded on the attempt: a qualification for the manual rows is refused for a keyboard run (§3).",
-            "AS BUILT (CE-2514): the switches list the station buttons with their pad / key; the level-cap notice shows only while keyboard and mouse is the input in use; under each stick the axis it reads and its reversal; one deadzone slider."])
+            "PROPOSAL: the switch names follow the common transmitter labels (SA, SB …); the mapping is per station and editable here."])
 
 # ── D5 · the scenario's malfunction pool ───────────────────────────────────────────────────────────────────
 x, y = COL[0], 1580

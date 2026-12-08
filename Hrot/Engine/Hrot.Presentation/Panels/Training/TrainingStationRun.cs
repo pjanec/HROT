@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Hrot.Training.Contracts;
-using Hrot.UI.Common.Map3D;
 using Hrot.UI.Common.Rules;
 using ImGuiNET;
 using Fa = Fdp.Presentation.Fonts.IconsFontAwesome6;
@@ -163,16 +162,6 @@ public sealed partial class TrainingStationScreens
         ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, by));
         if (ImGui.Button(BackId, new Vector2(120f, 28f))) GoBack();
         Probe.BackButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Back");
-        // ⭐ CE-2514 (DT-4, drone design §8 D4) — a drone step has its CONTROLS page one click away; a transmitter never calibrated opens it by itself, once
-        Probe.CtlControlsLink = default;
-        if (string.Equals(st.OfferArea, "drone", StringComparison.OrdinalIgnoreCase))
-        {
-            ImGui.SetCursorScreenPos(new Vector2(x0 + 16f + 132f, by));
-            if (ImGui.Button(Fa.Gear + "  " + ControlsLinkLabel + "##ts_ctl_open", new Vector2(120f, 28f))) OpenControls();
-            Probe.CtlControlsLink = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say(ControlsLinkLabel);
-            if (!_ctlAutoShown && Pad() is { GamepadAvailable: true } radio && DroneControls.IsTransmitter(radio.GamepadName, radio.GamepadAxisCount) && DroneControlsStore.Current.CalibratedUtc is null)
-            { _ctlAutoShown = true; OpenControls(); }
-        }
         bool gated = m.Gate.Length > 0;
         if (gated) ImGui.BeginDisabled();
         if (PrimaryButton(StartId, new Vector2(x0 + w - 196f, by), 180f, 28f)) StartRun();

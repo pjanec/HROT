@@ -44,28 +44,7 @@ namespace Hrot.UI.Common.Map3D
             public DeviceElementKind[] Kinds = Array.Empty<DeviceElementKind>();
             public int[] Indexes = Array.Empty<int>();
             public int WheelUp = -1, WheelDown = -1;
-            /// <summary>⭐ CE-2514 — the drone ground station's type: its sticks go through <see cref="DroneControls"/>, its keys fly the keyboard adapter.</summary>
-            public bool Drone;
         }
-
-        /// <summary>⭐ CE-2514 (DT-4) — the station's drone controls (the D4 page's result; the station loads it from the user file and replaces it when the page stores one).</summary>
-        public DroneControlSettings DroneSettings
-        {
-            get => _droneSettings;
-            set { _droneSettings = value; _pinned = true; }   // an explicit set (a rail, a host with its own) is kept: the shared store no longer replaces it
-        }
-        private DroneControlSettings _droneSettings = DroneControlsStore.Current;
-
-        /// <summary>⭐ CE-2514 — the input the bound drone station is flown with now (<see cref="DroneControls.Effective"/>); null while no drone station is bound. What the attempt records.</summary>
-        public DroneInputKind? DroneInput { get; private set; }
-
-        private static readonly Fdp.Core.FixedString64 DroneStationName = new(Hrot.Map.Definitions.Behavior.BehaviorNames.DeviceDroneStation);
-        private float _gimbalAcc;
-        private int _storeSeen = DroneControlsStore.Version;
-        private bool _pinned;
-
-        /// <summary>Mouse pixels (looking, right button held) per gimbal step of the keyboard-and-mouse adapter.</summary>
-        public const float GimbalPixelsPerStep = 24f;
 
         /// <param name="keymap">the station's keymap (the type's hotkey rows are declared into it).</param>
         /// <param name="keys">the Embodied hat's reader (LMB = Fire, RMB = Zoom, the mouse look, the wheel).</param>
@@ -126,7 +105,7 @@ namespace Hrot.UI.Common.Map3D
             {
                 if (Looking || _wasBound) { Looking = false; input?.SetCursorLocked(true); }   // the plain eye: the first-person lock again
                 _wasBound = false;
-                IsWeaponDevice = false; WeaponMode = false; _weaponFor = Entity.Null; DroneInput = null;   // a rifle view opens in WEAPON again
+                IsWeaponDevice = false; WeaponMode = false; _weaponFor = Entity.Null;   // a rifle view opens in WEAPON again
                 _deviceKeys.Inner = null;
                 return Vector2.Zero;
             }
@@ -207,46 +186,9 @@ namespace Hrot.UI.Common.Map3D
             // ⭐ SD-S2a (§3.13c D-103) — the pad, through the device place's rows: A B X Y LB RB = buttons 0–5; the sticks = axes 0–3 (the primary's only)
             for (int b = 0; b < EmbodiedKeys.PadDeviceChannels; b++) if (_deviceKeys.Pressed(EmbodiedKeys.DeviceChannel(b))) Encoder.Press(bound, b);
             if (primary)
-            {
-                if (_type is { Drone: true } dk) DroneFlight(input, bound, dk, look);
-                else for (int a = 0; a < DeviceAxes.Count; a++) Encoder.SetAxis(bound, a, _deviceKeys.Axis(EmbodiedKeys.DeviceAxis(a)));
-            }
-            if (_type is not { Drone: true }) DroneInput = null;
+                for (int a = 0; a < DeviceAxes.Count; a++) Encoder.SetAxis(bound, a, _deviceKeys.Axis(EmbodiedKeys.DeviceAxis(a)));
             return look;
         }
-
-        /// <summary>
-        /// ⭐ CE-2514 (DT-4, drone design §5) — the drone station's four flight axes (yaw, throttle, roll, pitch → device axes 0–3, the wire's order): from the keyboard rows when the
-        /// input in use is keyboard and mouse, else the pad / transmitter's four stick axes through the calibration and the stick mode — ONE input seam (<c>IInputProvider</c>), no second
-        /// path. The mouse (right button held) tilts the gimbal in steps through the station's CAM buttons. 0 B.
-        /// </summary>
-        private void DroneFlight(IInputProvider? input, Entity bound, TypeKeys tk, Vector2 look)
-        {
-            if (!_pinned && DroneControlsStore.Version != _storeSeen) { _storeSeen = DroneControlsStore.Version; _droneSettings = DroneControlsStore.Current; }
-            var kind = DroneControls.Effective(DroneSettings, input);
-            DroneInput = kind;
-            Span<float> f = stackalloc float[4];
-            if (kind == DroneInputKind.Keyboard)
-            {
-                f[DroneControls.Yaw] = Math.Clamp(tk.Reader.Axis(EmbodiedKeys.DroneYaw), -1f, 1f);
-                f[DroneControls.Throttle] = Math.Clamp(tk.Reader.Axis(EmbodiedKeys.DroneClimb), -1f, 1f);
-                f[DroneControls.Roll] = Math.Clamp(tk.Reader.Axis(EmbodiedKeys.DroneRoll), -1f, 1f);
-                f[DroneControls.Pitch] = Math.Clamp(tk.Reader.Axis(EmbodiedKeys.DronePitch), -1f, 1f);
-            }
-            else DroneControls.Sticks(DroneSettings, input, f);
-            for (int a = 0; a < 4; a++) Encoder.SetAxis(bound, a, f[a]);
-            // the mouse = the gimbal (keyboard and mouse only): a drag up / down tilts the camera one step per GimbalPixelsPerStep
-            if (kind == DroneInputKind.Keyboard && Looking)
-            {
-                _gimbalAcc -= look.Y;   // mouse down (+y) tilts down
-                while (_gimbalAcc >= GimbalPixelsPerStep) { Encoder.Press(bound, DroneGimbalUp); _gimbalAcc -= GimbalPixelsPerStep; }
-                while (_gimbalAcc <= -GimbalPixelsPerStep) { Encoder.Press(bound, DroneGimbalDown); _gimbalAcc += GimbalPixelsPerStep; }
-            }
-            else _gimbalAcc = 0f;
-        }
-
-        /// <summary>The station's CAM UP / CAM DOWN buttons (<c>DroneStationChannels</c>, the wire's numbers).</summary>
-        private const int DroneGimbalUp = 5, DroneGimbalDown = 6;
 
         /// <summary>The bound type's hotkey place, actions and wheel roles — declared and built on the FIRST sight of the type (a user action), then reused.</summary>
         private TypeKeys? TypeKeysOf(EntityRepository w, Entity device, DeviceDefDto? type)
@@ -255,8 +197,7 @@ namespace Hrot.UI.Common.Map3D
             int typeId = (int)w.GetComponentRO<DeviceInfo>(device).DeviceType;
             if (_types.TryGetValue(typeId, out var known)) return known;
             string name = DeviceTypes.TemplateOf(w, device)?.Name is { Length: > 0 } n ? n : "device " + typeId;
-            bool drone = w.GetComponentRO<DeviceInfo>(device).Behavior.Equals(DroneStationName);
-            string hat = EmbodiedKeys.DeclareDeviceType(_keymap, typeId, name, type, drone);
+            string hat = EmbodiedKeys.DeclareDeviceType(_keymap, typeId, name, type);
             var actions = new List<ActionRef>();
             var kinds = new List<DeviceElementKind>();
             var indexes = new List<int>();
@@ -271,17 +212,6 @@ namespace Hrot.UI.Common.Map3D
                 actions.Add(EmbodiedKeys.DeviceElement(typeId, e.Kind, index));
                 kinds.Add(e.Kind);
                 indexes.Add(index);
-            }
-            if (drone)
-            {
-                // ⭐ CE-2514 — the number keys 1 2 3 are rows of the mode buttons' own actions: listed once so a press fires once (a button with no hotkey of its own is listed here)
-                foreach (var (_, button) in EmbodiedKeys.DroneModeKeys)
-                {
-                    var action = EmbodiedKeys.DeviceElement(typeId, DeviceElementKind.Button, button);
-                    if (actions.Contains(action)) continue;
-                    actions.Add(action); kinds.Add(DeviceElementKind.Button); indexes.Add(button);
-                }
-                tk.Drone = true;
             }
             tk.Actions = actions.ToArray();
             tk.Kinds = kinds.ToArray();

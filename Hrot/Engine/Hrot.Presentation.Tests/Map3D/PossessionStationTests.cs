@@ -58,12 +58,6 @@ public sealed partial class PossessionStationTests
         public float GamepadAxis(MapGamepadAxis axis) => PadAxes[(int)axis];
         public bool GamepadButtonDown(MapGamepadButton button) => PadDown.Contains(button) || PadPressed.Contains(button);
         public bool GamepadButtonPressed(MapGamepadButton button) => PadPressed.Contains(button);
-        // ⭐ CE-2514 (DT-4) — the joystick's axes by index
-        public float[] PadRaw { get; set; } = new float[6];
-        public string PadName { get; set; } = "";
-        public int GamepadAxisCount => PadConnected ? PadRaw.Length : 0;
-        public float GamepadAxisRaw(int index) => PadConnected && index >= 0 && index < PadRaw.Length ? PadRaw[index] : 0f;
-        public string GamepadName => PadName;
     }
 
     private sealed class CountingDriver : ICameraDriver

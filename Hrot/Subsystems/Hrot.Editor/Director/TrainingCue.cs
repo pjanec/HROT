@@ -81,7 +81,7 @@ namespace Hrot.Editor.Director
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
             "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).pairing", "flow(<n>).episode(<i>).phase",
-            "flow(<n>).runId", "flow(<n>).input", "flow(<n>).episode(<i>).entities",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
+            "flow(<n>).runId", "flow(<n>).episode(<i>).entities",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -106,7 +106,6 @@ namespace Hrot.Editor.Director
             ("flowDebriefIndicator", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.indicator\((?<b>[^()]+)\)\.(?<c>value|text)$", RegexOptions.Compiled)),   // ⭐ U2-7: an indicator of the overview's table — its value / its text as shown   // ⭐ U-2 / U2-8: one target's points, holes (rounds), hits, group (mm) — 1-based
             ("flowAttempt", new Regex(@"^flow\((?<a>\d+)\)\.attempt$", RegexOptions.Compiled)),
             ("flowRefusal", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.code$", RegexOptions.Compiled)),
-            ("flowInput", new Regex(@"^flow\((?<a>\d+)\)\.input$", RegexOptions.Compiled)),   // ⭐ CE-2514 (DT-4): the input the station flies a drone with — keyboard · gamepad · joystick
             ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
             ("lastAttemptStep", new Regex(@"^lastAttempt\.step$", RegexOptions.Compiled)),
             ("lastAttemptEndReason", new Regex(@"^lastAttempt\.endReason$", RegexOptions.Compiled)),
@@ -274,7 +273,7 @@ namespace Hrot.Editor.Director
                     var last = LastAttemptOf(host, p.Arg1);
                     return last?.Indicators.FirstOrDefault(i => i.Id == p.Arg2) is { } iv ? JsonValue.Create(Math.Round(iv.Score, 4)) : null;
                 }
-                case "flowState": case "flowVerdict": case "flowAttempt": case "flowRefusal": case "flowRun": case "flowInput":
+                case "flowState": case "flowVerdict": case "flowAttempt": case "flowRefusal": case "flowRun":
                 {
                     if (seats is null || !int.TryParse(p.Arg1, out int n) || seats.ExistingFlow(n) is not { } flow) return null;
                     return p.Kind switch
@@ -283,7 +282,6 @@ namespace Hrot.Editor.Director
                         "flowVerdict" => flow.Verdict is { } v ? JsonValue.Create(Camel(v.Outcome)) : null,
                         "flowAttempt" => flow.AttemptId is { } id ? JsonValue.Create(id) : null,
                         "flowRun" => flow.RunId is { } run ? JsonValue.Create(run) : null,
-                        "flowInput" => flow.Input.Length > 0 ? JsonValue.Create(flow.Input) : null,
                         _ => flow.LastRefusalCode.Length > 0 ? JsonValue.Create(Camel(flow.LastRefusalCode)) : null,
                     };
                 }
