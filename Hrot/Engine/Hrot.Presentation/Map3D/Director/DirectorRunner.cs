@@ -205,6 +205,7 @@ namespace Hrot.UI.Common.Map3D.Director
         // ⭐ CE-11018 (§2c) — the capture as ONE job for the sink (Begin … End): its record, its Begin's task (the first frame waits for it), whether it was ended
         private Hrot.Common.Infrastructure.FilmJob? _job;
         private Task? _jobBegin;
+        private long _landedBase;   // ⭐ CE-11094 — the host's LandedSeeks when this job was begun on the sink
         private readonly List<(int Frame, int Item, int Shot, double SimTime)> _manifest = new();
         private readonly List<(int FirstFrame, string Title)> _chapters = new();
         private Task<string?>? _encoding;
@@ -321,7 +322,8 @@ namespace Hrot.UI.Common.Map3D.Director
             if (t0 is { } start && _clock != null)   // ⭐ CE-4045 H3 — the steps "retired" are counted from the new clock, as SeekSource does
             {
                 _t0 = start;
-                _issued = _retiredSeen = (long)Math.Round(Rel / _clock.StepSeconds);
+                if (_host.SeekPending) BeginSeekWait(rebaseNextFrame: false);   // ⭐ CE-11091 — the seek has not landed: Rel is not the source's yet
+                else _issued = _retiredSeen = (long)Math.Round(Rel / _clock.StepSeconds);
             }
             Phase = DirectorPhase.Playing;
             _clock?.Start(_host.WallNow);
@@ -387,12 +389,13 @@ namespace Hrot.UI.Common.Map3D.Director
             if (request.Mode == DirectorMode.Capture) _sound?.BeginLog();
             // ⭐ CE-11018 (§2c) — the capture is ONE job: the sink chooses its frames' source now (the linked client, or the map) and the first frame waits for it
             ClientTrack = null;
-            _job = null; _jobBegin = null;
+            _job = null; _jobBegin = null; _landedBase = 0;
             if (request.Mode == DirectorMode.Capture)
             {
                 var c = request.Capture!;
                 _job = new Hrot.Common.Infrastructure.FilmJob(Guid.NewGuid(), Hrot.Common.Infrastructure.FilmJobKind.Reel, request.Reel.Name, c.Fps, c.Width, c.Height, c.Supersample, FramesDir, Sound: c.Sound, Frames: c.Frames);
                 _jobBegin = _sink!.Begin(_job);
+                _landedBase = _host.LandedSeeks ?? 0;   // ⭐ CE-11094 — the job begins HERE, before the first seek (BeginItem below): the gateway counts a job's landed seeks from its Begin
             }
             // ⭐ an extension's run (verify) leaves the editor as it is: no camera, no cinema; ⭐ CE-1303 D7 — nor does an iteration pass
             if (request.Mode != DirectorMode.Plan && request.Cinema) _cinema.Enter();
@@ -559,6 +562,7 @@ namespace Hrot.UI.Common.Map3D.Director
             _loopRefused = false;
             _film = FilmTimeMap.Identity; _seg = -1; _filmOver = false; _fastForwarding = false; _gapCard = false; _skippedBack.Clear();
             _seekStepDue = false;   // ⭐ CE-4127 — a step owed by the last item is not this one's
+            _seekWait = _seekRebase = _seekJudge = false;   // ⭐ CE-11091
             _subs = Array.Empty<Subtitle>(); _subNow = null;
             _views = Array.Empty<ViewChange>(); _viewNow = null; _graphics = Array.Empty<FilmGraphic>(); _graphicsNow = Array.Empty<GraphicFrame>();
             _ext?.Reset();
@@ -854,9 +858,62 @@ namespace Hrot.UI.Common.Map3D.Director
         private void SeekSource(double rel)
         {
             _host.Seek(_t0 + rel);
+            // ⭐ CE-11091 — a source that seeks THROUGH THE CLUSTER (the editor's review) lands a few frames later: until then Rel is the OLD position, so the
+            //   rebase waits (TickPlaying completes it). ⭐ A host whose seek lands at once (SeekPending false) rebases here, byte-identical to before.
+            if (_host.SeekPending) { BeginSeekWait(rebaseNextFrame: true); return; }
+            RebaseOnSource(true);
+        }
+
+        private void RebaseOnSource(bool nextFrame)
+        {
             _issued = _retiredSeen = (long)Math.Round(Rel / _clock!.StepSeconds);
             _clock.Start(_host.WallNow);
-            _nextFrameAt = Rel;   // ⭐ P2b — a capture's next frame is due HERE (a replay seeks back past it)
+            if (nextFrame) _nextFrameAt = Rel;   // ⭐ P2b — a capture's next frame is due HERE (a replay seeks back past it)
+        }
+
+        // ⭐ CE-11091 — a seek asked and not landed (IDirectorHost.SeekPending): the runner neither steps, frames nor judges the source until it has
+        private bool _seekWait, _seekRebase, _seekRebaseNextFrame, _seekJudge;
+        private double _seekWaitSince;
+        private int _seekWaitFrames;
+
+        /// <summary>How long (wall seconds) / how many frames a seek may stay pending before the item fails (the stills' wait budget).</summary>
+        public const double SeekLandSeconds = 5d;
+        public const int SeekLandFrames = DirectorStills.WaitFrames;
+
+        private void BeginSeekWait(bool rebaseNextFrame)
+        {
+            _seekWait = true; _seekRebase = true; _seekRebaseNextFrame = rebaseNextFrame;
+            _seekWaitSince = _host.WallNow; _seekWaitFrames = 0;
+        }
+
+        /// <summary>⭐ CE-11091 — true while this tick must do nothing for a seek in flight; on landing, completes the owed rebase / "did it move" judgement.</summary>
+        private bool AwaitingSeek()
+        {
+            if (!_seekWait && !_seekJudge) return false;
+            if (_host.SeekPending)
+            {
+                if (++_seekWaitFrames > SeekLandFrames || _host.WallNow - _seekWaitSince > SeekLandSeconds)
+                {
+                    _seekWait = _seekRebase = _seekJudge = false;
+                    _seekStepDue = false;
+                    Fail($"the source's seek did not land in {SeekLandSeconds:0} s / {SeekLandFrames} frames (at {Rel:0.###} s)");
+                }
+                return true;
+            }
+            if (_seekRebase) { _seekRebase = false; RebaseOnSource(_seekRebaseNextFrame); }
+            _seekWait = false;
+            if (_seekJudge)
+            {
+                _seekJudge = false;
+                // ⭐ CE-1303 P2a — a seekable source whose step did not move it has ENDED (judged here once the step's seek has landed)
+                if (Rel <= _seekStepFrom + 1e-9)
+                {
+                    Report.Problems.Add($"the source ends at {_seekStepFrom:0.###} s, before the take does ({_timeline!.End:0.###} s)");
+                    FinishItem();
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void Replan()
@@ -915,13 +972,14 @@ namespace Hrot.UI.Common.Map3D.Director
                 if (next >= _film.Segments.Count) { _filmOver = true; return; }
                 var n = _film.Segments[next];
                 _seg = next;
-                if (_host.CanSeek && Math.Abs(n.From - rel) > step + 1e-9) { SeekSource(n.From); rel = Rel; }   // a cut: forward over a gap, or back (a replay)
+                if (_host.CanSeek && Math.Abs(n.From - rel) > step + 1e-9) { SeekSource(n.From); if (_seekWait) return; rel = Rel; }   // a cut: forward over a gap, or back (a replay)
                 ApplyRate();
             }
         }
 
         private void TickPlaying()
         {
+            if (AwaitingSeek()) return;   // ⭐ CE-11091 — no step, no frame, no judgement while a seek is in flight
             // ⭐ CE-4127 — on a SEEKING host the step of the last frame is taken HERE, at the start of the next one: a recording moves at once
             //   when stepped, and the map draws AFTER this tick — stepped at the end, every picture showed the world one step past the moment its
             //   camera, subtitle and graphics were framed for (the body jumped against an over-the-shoulder camera whenever the step crossed one of
@@ -930,6 +988,7 @@ namespace Hrot.UI.Common.Map3D.Director
             {
                 _seekStepDue = false;
                 StepOnce(_seekStepPaced);
+                if (_host.SeekPending) { _seekWait = _seekJudge = true; _seekWaitSince = _host.WallNow; _seekWaitFrames = 0; return; }   // ⭐ CE-11091 — judged on landing
                 // ⭐ CE-1303 P2a — a seekable source that did not move has ENDED (a take longer than its recording): the item ends there, said in
                 //   the report — ⛔ not a run that waits forever on a clock that cannot advance
                 if (Rel <= _seekStepFrom + 1e-9)
@@ -946,6 +1005,7 @@ namespace Hrot.UI.Common.Map3D.Director
             if (!_film.IsIdentity)
             {
                 AdvanceSegments(ref rel);
+                if (_seekWait) return;   // ⭐ CE-11091 — the cut's seek has not landed
                 if (_filmOver) { FinishItem(); return; }
             }
 
@@ -959,6 +1019,7 @@ namespace Hrot.UI.Common.Map3D.Director
                     RefreshOpenTake();
                     var again = _timeline!.Shots.FirstOrDefault(s => s.Number == number) ?? _timeline.At(_shot.Start) ?? _shot;
                     SeekSource(Math.Max(again.Start, Segment?.From ?? double.NegativeInfinity));
+                    if (_seekWait) return;   // ⭐ CE-11091
                     rel = Rel;
                 }
                 else if (!_loopRefused)
@@ -1116,19 +1177,41 @@ namespace Hrot.UI.Common.Map3D.Director
         /// </summary>
         private CameraKey? _cutKey;   // ⭐ Seats H4 — the key on screen, to tell a cut
 
-        private void DirectUpcoming(double rel)
+        /// <summary>The program frame of this moment (in a gap, of the next shot's start) and the moment it was taken at; null when nothing is to be shown.</summary>
+        private ProgramFrame? FrameAt(double rel, out double at, out IReadOnlyList<CameraKey> keys)
         {
+            at = rel; keys = Array.Empty<CameraKey>();
             var inShot = _timeline!.At(rel);
             var target = inShot ?? _timeline.Next(rel);
-            if (target == null) return;
+            if (target == null) return null;
             Func<string, double?> anchors = a => _book!.TimeOf(a);
-            double at = inShot != null ? rel : target.Start;
+            at = inShot != null ? rel : target.Start;
             // ⭐ CE-4059 / CR-7 (§11q K1) — the keys of the segment on screen: the unscoped ones, and its own from its first on (none playing: unscoped only)
-            var keys = CameraKeys.OnScreenIn(_keys, Segment?.Id, anchors);
-            var frame = TakeTimeline.ProgramAt(keys, anchors, at);
+            keys = CameraKeys.OnScreenIn(_keys, Segment?.Id, anchors);
+            return TakeTimeline.ProgramAt(keys, anchors, at);
+        }
+
+        private void DirectUpcoming(double rel)
+        {
+            if (_timeline!.At(rel) == null && _timeline.Next(rel) == null) return;
+            var frame = FrameAt(rel, out var at, out var keys);
+            Func<string, double?> anchors = a => _book!.TimeOf(a);
             if (frame != null && !ReferenceEquals(frame.Key, _cutKey)) { _cutKey = frame.Key; FilmStudio.NextCut(); }   // ⭐ Seats H4 — a new key on screen is the director's next shot
             if (frame != null && ShotEvaluator.Evaluate(frame, _units) is { } fs) { FilmStudio.Direct(fs); FilmStudio.ShotName = Segment?.Id; }   // ⭐ CE-11006 (RR-6) — its name
             FilmStudio.Fade = (at == rel ? frame : TakeTimeline.ProgramAt(keys, anchors, rel))?.Fade ?? 0f;   // the black is of NOW, the camera may be the next shot's
+        }
+
+        /// <summary>
+        /// ⭐ CE-11093 — why the camera of THIS moment cannot be placed: the key is there (<c>ProgramAt</c> has a frame) but the shown world cannot give
+        /// it a position (a unit absent / without a position). Null when it can, or there is no key. Built on failure only; a still asks it at Settle.
+        /// </summary>
+        public string? WhyCameraUnplaced()
+        {
+            if (_timeline == null || _book == null || Phase != DirectorPhase.Playing) return null;
+            var frame = FrameAt(Rel, out _, out _);
+            if (frame == null) return null;
+            ShotEvaluator.Evaluate(frame, _units, out var why);
+            return why;
         }
 
         private void Capture(TimelineShot shot, double rel)
@@ -1347,14 +1430,20 @@ namespace Hrot.UI.Common.Map3D.Director
         internal static double ItemOffset(int item) => item * 100_000d;
 
         /// <summary>⭐ CE-11018 — the context of film frame <see cref="_frameNo"/>: the job, its index, the film rate, the steps so far, the take's layers.</summary>
-        private FilmFrameContext FrameContext() => ContextFor(_job?.JobId ?? Guid.Empty, _frameNo);
+        private FilmFrameContext FrameContext() => ContextFor(_job?.JobId ?? Guid.Empty, _frameNo, _landedBase);
 
         /// <summary>⭐ CE-11018 — a frame context of THIS moment of the run for job <paramref name="jobId"/>'s frame <paramref name="index"/> (the stills' frames too).</summary>
-        internal FilmFrameContext ContextFor(Guid jobId, int index)
+        internal FilmFrameContext ContextFor(Guid jobId, int index, long landedBase = 0, bool still = false)
         {
             var layers = _viewNow?.Layers ?? LayerChange.None;
-            return new FilmFrameContext(jobId, index, SourcePerFilmSecond, _issued, layers.On, layers.Off);
+            // ⭐ CE-11094 — a host whose seeks the gateway sees as epochs: the frame owns the seeks LANDED since the job began (the gateway counts jumps only while its job is active, from 0);
+            //   every other host keeps today's values: a film its issued steps, a still none (CE-11090 ST-3 — a live still owns no step)
+            long step = _host.LandedSeeks is { } landed ? landed - landedBase : still ? 0 : _issued;
+            return new FilmFrameContext(jobId, index, SourcePerFilmSecond, step, layers.On, layers.Off);
         }
+
+        /// <summary>⭐ CE-11094 — the host's landed-seek count now (0 for a host that has none): a job's baseline.</summary>
+        internal long LandedNow => _host.LandedSeeks ?? 0;
 
         /// <summary>⭐ CE-11018 — ends the job ONCE (later calls do nothing); the task completes with the frame source's track, kept in <see cref="ClientTrack"/>.</summary>
         private Task EndJob(Hrot.Common.Infrastructure.FilmJobOutcome outcome)

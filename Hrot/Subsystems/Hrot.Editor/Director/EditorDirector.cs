@@ -49,8 +49,10 @@ namespace Hrot.Editor.Director
                                   Func<Fdp.Toolkit.Vis3D.Map3DBuild?>? mapBuild = null,
                                   Func<Hrot.UI.Common.RunMode.ScenarioDoor?>? door = null, Func<string?>? loadedScenario = null,
                                   Func<Hrot.UI.Common.RunMode.RunGate?>? gate = null, Func<Guid>? replayExercise = null,
-                                  Func<bool>? canSeek = null, Func<bool>? verifyRunning = null)
+                                  Func<bool>? canSeek = null, Func<bool>? verifyRunning = null,
+                                  Func<Guid, (Fdp.Toolkit.Orchestration.OrchestrationStatusCode Status, string? Reason)?>? seekOutcome = null)
         {
+            _seekOutcome = seekOutcome;
             _canSeek = canSeek;
             _verifyRunning = verifyRunning;
             _door = door;
@@ -82,31 +84,90 @@ namespace Hrot.Editor.Director
         //    In review the recording IS the world (as the Replay Browser's host): nothing loads, "the preview" is the review, there is no entity count to watch.
         private readonly Func<bool>? _canSeek;
         private readonly Func<bool>? _verifyRunning;
-        private double? _seekTarget;
-        private double _seekAskedAt;
+        // ⭐ CE-11092 — the review's PLAYHEAD. The world in review shows only RECORDED frames (~1/18 s apart; the master lands a seek ON a frame), so the world's clock cannot be stepped by
+        //   1/60: from the landed time a 1/60 step lands on the same frame and nothing moves (every film "ended" after one step, Unreal's rerun). As the Replay Browser's host, SimTime
+        //   here IS a continuous playhead once a seek was asked, and a step moves it from ITSELF; the world only has to catch up (the seek round's completion says it has).
+        private double? _playhead;
+        private Guid _seekRequest;                 // the seek round in flight (Guid.Empty: none)
+        private double _seekTarget, _seekAskedAt;
+        private bool _seekRejected;
+        private readonly Func<Guid, (Fdp.Toolkit.Orchestration.OrchestrationStatusCode Status, string? Reason)?>? _seekOutcome;
+
+        /// <summary>⭐ CE-11092 — the world is more than this behind a LANDED seek's playhead ⇒ the recording has ended: the master clamps a target past the last frame to that frame. Recorded frames are
+        /// ~1/18 s (0.056 s) apart and a landing is on or before the target, so a live gap is under one frame; 0.2 s is ~3.5 frames of margin and still ends the film within 0.2 s of the real end.</summary>
+        public const double EndGapSeconds = 0.2;
 
         /// <summary>The source seeks: this editor shows a review or a replay (the cursor's <c>CanSeek</c>) and no verify run holds the director.</summary>
         public bool CanSeek => _canSeek?.Invoke() == true && _verifyRunning?.Invoke() != true;
 
+        /// <summary>CanSeek, and the playhead is dropped when it is false (a live run is unchanged, and a later review starts from the world).</summary>
+        private bool InReview()
+        {
+            if (CanSeek) return true;
+            _playhead = null; _seekRequest = Guid.Empty;
+            return false;
+        }
+
         public void Seek(double sourceSim)
         {
             if (!CanSeek) throw new NotSupportedException("this host's source cannot seek (a live run)");
-            _seekTarget = sourceSim; _seekAskedAt = WallNow;
-            SeekReview(sourceSim);
+            ResolveSeek();   // ⭐ CE-11094 — a seek still in flight that already completed is counted before this one supersedes it
+            var intent = Hrot.UI.Common.Facades.ReplaySessionIntents.Seek(0, sourceSim);
+            _playhead = sourceSim; _seekTarget = sourceSim; _seekAskedAt = WallNow; _seekRejected = false;
+            _seekRequest = intent.RequestId;
+            _master.SeekReplay(intent);
         }
 
-        /// <summary>A seek was asked and the world has not reached it yet (half a step of the review's own 1/20 s, at most <see cref="SeekLandSeconds"/> of wall time).</summary>
+        /// <summary>
+        /// A seek was asked and the master has not COMPLETED its round (<c>ClusterOpCompletedEvent</c> for this request id, read off the cluster view's outcome ring — not a time tolerance, which
+        /// a 1/60 step is always inside). At most <see cref="SeekLandSeconds"/> of wall time. A host with no outcome reader falls back to the world reaching the target within 0.05 s.
+        /// </summary>
         public bool SeekPending
         {
             get
             {
-                if (_seekTarget is not { } target) return false;
-                if (Math.Abs(SimTime - target) <= 0.05 || WallNow - _seekAskedAt > SeekLandSeconds) { _seekTarget = null; return false; }
+                if (_seekRequest == Guid.Empty) return false;
+                ResolveSeek();
+                if (_seekRequest == Guid.Empty) return false;
+                if (WallNow - _seekAskedAt > SeekLandSeconds) { _seekRequest = Guid.Empty; return false; }
                 return true;
             }
         }
 
-        /// <summary>How long a seek through the cluster may take to show before a still stops waiting for it.</summary>
+        private long _landedSeeks;
+
+        /// <summary>
+        /// ⭐ <c>CE-11094</c> — the seek rounds that COMPLETED WITH SUCCESS (each moves the timeline epoch the gateway turns into one jump step); a refused seek moves none and is not counted. Counted exactly once per request,
+        /// whoever asks first (this, <see cref="SeekPending"/>, or the next <see cref="Seek"/> that supersedes it). Null when the source cannot seek (a live run).
+        /// </summary>
+        public long? LandedSeeks
+        {
+            get
+            {
+                if (!CanSeek) return null;
+                ResolveSeek();
+                return _landedSeeks;
+            }
+        }
+
+        /// <summary>Reads the in-flight seek's outcome once: a completed round clears the request (counted when Success), the no-reader fallback counts the world reaching the target.</summary>
+        private void ResolveSeek()
+        {
+            if (_seekRequest == Guid.Empty) return;
+            if (_seekOutcome is { } read)
+            {
+                if (read(_seekRequest) is { } done)
+                {
+                    _seekRejected = done.Status != Fdp.Toolkit.Orchestration.OrchestrationStatusCode.Success;
+                    if (_seekRejected) _playhead = null;   // refused: the world did not move, the runner sees it
+                    else _landedSeeks++;
+                    _seekRequest = Guid.Empty;
+                }
+            }
+            else if (Math.Abs(WorldTime - _seekTarget) <= 0.05) { _seekRequest = Guid.Empty; _landedSeeks++; }
+        }
+
+        /// <summary>How long a seek through the cluster may take to show before the director stops waiting for it.</summary>
         public const double SeekLandSeconds = 5d;
 
         public void LoadScenario(string scenario)
@@ -278,8 +339,20 @@ namespace Hrot.Editor.Director
         public void ExitPreview() { if (CanSeek) Pause(); else _exitPreview(); }
         public bool Paused => _paused();
         public void Pause() => _pause();
-        public void StepBy(float seconds) { if (CanSeek) Seek(SimTime + seconds); else _stepBy(seconds); }   // ⭐ CE-11090 — a review steps by moving the playhead (as the Replay Browser's host)
-        public double SimTime => _world() is { } w ? Fdp.Toolkit.Time.SimClock.Of(w).TotalTime : 0d;
+        public void StepBy(float seconds) { if (InReview()) Seek((_playhead ?? WorldTime) + seconds); else _stepBy(seconds); }   // ⭐ CE-11090/11092 — a review steps by moving the playhead FROM ITSELF (as the Replay Browser's host), never from the world's landed time
+        private double WorldTime => _world() is { } w ? Fdp.Toolkit.Time.SimClock.Of(w).TotalTime : 0d;
+        public double SimTime
+        {
+            get
+            {
+                double world = WorldTime;
+                if (!InReview() || _playhead is not { } head) return world;
+                // ⭐ CE-11092 — a landed seek whose world is more than EndGapSeconds behind the playhead: the recording ended (the master clamped to its last frame) ⇒ the world's time, so the runner's
+                //   "did not move ⇒ the source ends" fires at the real end. Not while the round is in flight (the world is still on its old frame).
+                if (!SeekPending && head - world > EndGapSeconds) return world;
+                return head;
+            }
+        }
         public double WallNow => _wall.Elapsed.TotalSeconds;
         public string? BehaviourName(int hash) => _behaviourName(hash);
         public TakeStore Takes { get; }

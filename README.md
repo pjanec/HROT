@@ -31,7 +31,14 @@ around it — image generators, instructor stations, player stations, other simu
 authoring and demonstration, or distributed across many machines for a full exercise, with the same scenario and the same results.
 
 HROT's own 2-D and 3-D maps are **engineering and instructor views**. The pictures your trainees see come from your **image generator**:
-HROT publishes everything a renderer needs to show the battle convincingly (§ Integration).
+HROT publishes everything a renderer needs to show the battle convincingly, and the **SimNetGateway** connects your image generator to it (§ Integration).
+
+**Bring your own world.** HROT does not set out to be a whole-earth terrain server. Its value is the forces, the exercise and the training that
+run on top of an environment, and the environment is replaceable. The AI reaches the world only through interfaces — perception (line of sight,
+raycasts, environment queries), motion and navigation — answered by a simulation host that runs as its own node. You can answer them from **your own
+virtual environment**: your terrain service, physics, pathfinding and sensor models, at your scale. HROT's own environment — town-sized terrain built
+from real places, navigation meshes, physics, line of sight — is a sophisticated **reference implementation**, not a requirement
+([Technical overview §5](docs/TECHNICAL_OVERVIEW.md)).
 
 ---
 
@@ -50,7 +57,7 @@ HROT publishes everything a renderer needs to show the battle convincingly (§ I
 | **Deterministic and verifiable** | The same scenario gives the same result at 1, 4 or 8 threads, and every scenario states its expectations as machine-checked conditions. |
 | **A thinking opposing force** 🧪 | A language model — local, on the exercise's own hardware — commands a platoon: it reads the situation as its radio reports it, decides, and HROT's soldiers execute with their own drills. The OPFOR adapts to what the trainees actually do and explains every decision for the debrief. |
 | **A brain you can take with you** | The AI "brain" is separate from the world it acts in: perception, motion and navigation sit behind interfaces. HROT's own implementations are strong, but they are **reference implementations** — plug in your environment's sensors, vehicle dynamics or pathfinding and the same tactics run on top of them. |
-| **Open to your systems** | A documented publish/subscribe wire, a written DIS mapping, and renderer-facing state including physics-based thermal drivers. |
+| **Open to your systems** | Your image generator connects through the SimNetGateway (DDS, with a client guide and a reference client); DIS 7 and HLA RPR from the same gateway; renderer-facing state including physics-based thermal drivers. |
 
 ---
 
@@ -81,7 +88,7 @@ HROT publishes everything a renderer needs to show the battle convincingly (§ I
 | | |
 |---|---|
 | ✅ **House clearing** | a squad clears a house room by room from its front door, the fire teams taking turns, the civilians inside spared |
-| 🚧 **Room entry** | the team stacks beside the door out of the window's view, breaches it and enters one man at a time to his point of domination (being hardened: the entry team is still lost in some runs) |
+| 🚧 **Room entry** | the team stacks beside the door out of the window's view, breaches it and enters one man at a time to his point of domination (being hardened) |
 | ✅ **Doors** | doors open, close, lock and are breached; a mover routes round a locked door and opens a closed one on his way; a locksmith unlocks one |
 | ✅ **Fighting from a building** | window duels storey by storey; defenders take window and roof posts and open fire as the enemy enters their sector (🚧 being hardened) |
 | ✅ **Windows** | a glass pane cracks and then breaks under fire; a man firing out through a closed window shatters it; blast and fragments break panes |
@@ -183,7 +190,7 @@ HROT is a serious-gaming engine as well as a CGF: the same simulation that runs 
 ## Individual training and self-training
 
 A trainee trains on his own at a station: he logs in, ticks the replicas he holds, and the station takes him through his plan. Every step is judged by
-the same objectives and standards as an exercise, and every attempt is recorded. ([Capabilities §12b–§12c](docs/CAPABILITIES.md))
+the same objectives and standards as an exercise, and every attempt is recorded. ([Capabilities §12a–§12d](docs/CAPABILITIES.md))
 
 | | |
 |---|---|
@@ -193,8 +200,19 @@ the same objectives and standards as an exercise, and every attempt is recorded.
 | ✅ **Check-in with real equipment** | a trainee checks in with his physical replicas: he is spawned on his lane with the matching device and his weapon in hand, the replica's input drives the simulated device, and a busy, unseen or unsuitable replica is refused with the reason |
 | ✅ **Courses as episodes** | a course starts and stops on a training site while the exercise runs; each trainee is judged on his own — a late joiner over his own time, a fallen trainee by the course's rule |
 | ✅ **Marksmanship** | paper targets with real scoring faces, pop-up targets, every shot recorded with its aim trace; score, group size, bias and reaction time; courses from grouping to qualification, and a debrief that shows the holes on the target's face |
+| ✅ **Observation and target designation** | find and range targets with binoculars and a laser rangefinder, hand a target to the designator, and lase it on the right code for a laser-guided bomb — a wrong code or a missed lase and the bomb falls wide; also from a vehicle's gunner station |
+| ✅ **Land navigation** | checkpoints in order, forbidden areas, generous or tight time limits |
+| ✅ **Drone operator** | flies a drone from a ground station — sticks, hover, landing, return home — with a radio link that fades and can be jammed, a failsafe and a battery |
+| ✅ **Emergency procedures** | the instructor or the scenario breaks the trainee's equipment (power, display, video, a drone's link, GPS or motor); his reaction is judged against its standard and shown in the debrief |
 | ✅ **Crew cabins** | a driver and a gunner each work their own station device in one vehicle, sharing the view from it |
 | ✅ **The instructor's web app** | trainees, plans and progress in a browser; put a trainee on a plan, release a step |
+| 🚧 **Drone flying course** | a graded course for drone operators: route flying, landing accuracy, battery management, flying in wind, with its own debrief |
+| 🚧 **Remote weapon station** | gunnery training from a vehicle's remote weapon station: stationary and moving vehicle targets and fleeting targets, tracking and burst discipline measured, a debrief per target |
+| 🚧 **Guided missile firing** | from manually steered to fire-and-forget missiles, from a vehicle mount or a ground tripod, with missile-specific measures and debrief (designed, build starting) |
+| 🚧 **Forward observer and JTAC** | observers request and adjust indirect fire and control close air support from a trainee terminal, with measures and a debrief (designed, build starting) |
+
+**Off duty, on the same system.** The [Fun Pack](docs/FUN_PACK.md) — a dragon, a western war party, an archery contest, a hunt — runs on the same stations,
+controls and engine as the training, so soldiers spend time on the system because they want to.
 
 ---
 
@@ -271,8 +289,9 @@ scenarios.
 | ✅ **A separable brain** | decision (the brain) and execution (the muscle) are split: the brain issues intents and reads back status, and perception, motion and navigation are reached through interfaces — so the behaviours can run against another simulation's sensors, physics and pathfinding, with HROT's own as the reference |
 | ✅ **Distributed by design** | simulation, AI, instructor, image generator and player stations as separate nodes over a publish/subscribe network (DDS), or all in one process; ownership hand-over and dead reckoning |
 | ✅ **Image-generator ready** | everything a renderer needs is simulation state: poses, turret angles, damage per part and kill kind, hatches and lights, rotors and engines, effects with their causes, fire and thermal drivers — read alike by every renderer through one shared rule library |
-| ✅ **External presentation clients** | an outside renderer links to a HROT node through a gateway and presents the simulation; the built-in director's prepared clips are rendered by it, pictures and sound |
-| ✅ **DIS** | a written mapping of appearance, damage, fire, lights and detonation results for a DIS/HLA gateway |
+| ✅ **Your image generator, connected** | the **SimNetGateway** — a node extension of HROT — publishes the world over DDS to an outside image generator (a game engine such as Unreal is the first) and takes the trainee's controls back: each client a seat that joins, deploys, possesses, drives, aims and works its devices; HROT's thermal model as data; marksmanship targets and holes. A [client guide](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md), the IDL and a reference client make another engine a client ([CAPABILITIES §1e](docs/CAPABILITIES.md)) |
+| ✅ **Films rendered by your image generator** | the built-in director's films and stills are rendered by the linked image generator, pictures and sound, frame-exact — from a live run or from a recording |
+| ✅ **DIS and HLA** | the same gateway speaks DIS 7 and HLA RPR: entities, appearance, damage, fire, lights and detonation results ([the gateway's designs](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design)) |
 | ✅ **A clean wire** | network messages carry only their own types, checked by an automated test — the simulation's internals can evolve without breaking the interface |
 | ✅ **Automation** | every node answers an HTTP API — load, run, step, inspect any entity — so test harnesses and AI agents can drive the real product |
 
@@ -308,4 +327,5 @@ publish/subscribe · deterministic parallel simulation.
 ## Learn more
 
 - [**Capabilities**](docs/CAPABILITIES.md) — every capability, its status and the scenario that proves it
+- [**The Fun Pack**](docs/FUN_PACK.md) — off-duty scenarios that make soldiers want to come back to the simulator
 - [**Technical overview**](docs/TECHNICAL_OVERVIEW.md) — the engine's architecture for integrators and developers

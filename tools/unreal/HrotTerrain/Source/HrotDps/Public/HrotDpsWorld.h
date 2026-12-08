@@ -127,6 +127,8 @@ public:
 
 	// ── read back (tests, a HUD) ──
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") double SimNow() const;
+	/** T-093: a render job ended - the clock follows SimClock anchors again (a jump step held its epoch at the world's own time) */
+	void EndJumpHold() { Clock.EndJumpHold(); }
 	/** the sim time the poses were last computed for (the last world tick) — what ShownPosition belongs to */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") double PlacedAt() const { return Placed; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") TArray<int32> EntityIds() const;
@@ -351,7 +353,7 @@ private:
 	double NextProbe = 0, NextWorldReport = 0;
 	uint32 WorldSaidEpoch = 0; uint8 WorldSaidState = 0;
 	FString WorldSaid;
-	int32 Anchors = 0, Steps = 0, AckWanted = 0, ViewSamples = 0;
+	int32 Anchors = 0, Steps = 0, JumpSteps = 0, AckWanted = 0, ViewSamples = 0;
 	void OnSimClock(const struct FHrotDpsSample& S);
 	void OnClockEcho(const struct FHrotDpsSample& S);
 	void OnClockStep(const struct FHrotDpsSample& S);

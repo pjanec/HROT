@@ -142,7 +142,7 @@ namespace Hrot.Editor.DebugApi
         /// </summary>
         internal static readonly HashSet<(string Method, string Template)> WorldChangingRoutes = new()
         {
-            ("POST", "/scenario/save"), ("POST", "/entities/command"), ("POST", "/entities/spawn"), ("POST", "/entities/create-request"),
+            ("POST", "/scenario/save"), ("POST", "/scenario/paste"), ("POST", "/entities/command"), ("POST", "/entities/spawn"), ("POST", "/entities/create-request"),
             ("POST", "/missions/{networkId}/task"), ("DELETE", "/missions/{networkId}/tasks"), ("POST", "/missions/{networkId}/run"),
             ("POST", "/entities/{networkId}/order"), ("DELETE", "/entities/{networkId}/order"),
             ("POST", "/entities/{networkId}/possess"), ("DELETE", "/entities/{networkId}/possess"), ("POST", "/entities/{networkId}/control"),
@@ -866,6 +866,25 @@ namespace Hrot.Editor.DebugApi
             // ⭐ New scenario N5 (docs/UX/DESIGN_New_Scenario_And_Recipe.md, R-4135) — both kinds of new scenario: from a recipe (the New-Asset path,
             //   POST /assets {kind: Scenario}) or blank on a terrain (the master writes it, then the ordinary edit load opens it).
             _routes.Add(new("POST", "/scenario/new", HandleScenarioNew));
+
+            // ⭐ Port (docs/UX/DESIGN_Entity_Copy_Paste.md §5) — a whole saved scenario pasted into the open one, moved and turned (anchor → at).
+            _routes.Add(new("POST", "/scenario/paste", async ctx =>
+            {
+                var name = ctx.Body?["scenario"]?.GetValue<string>();
+                if (string.IsNullOrWhiteSpace(name)) return Fail(400, "scenario is required.", DebugApiHints.Scenario);
+                static (Fdp.Core.WorldPoint P, Fdp.Core.Bearing H, string? Error) Place(JsonNode? n, string what)
+                {
+                    if (n?["position"] is not JsonArray p || p.Count < 2) return (default, default, $"{what}.position [x, y(, z)] is required");
+                    float z = p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f;
+                    double h = n["heading"] is JsonValue hv && hv.TryGetValue<double>(out var hd) ? hd : 0d;
+                    return (new Fdp.Core.WorldPoint((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), z), new Fdp.Core.Bearing((float)h), null);
+                }
+                var (from, fromH, e1) = Place(ctx.Body?["anchor"], "anchor");
+                var (to, toH, e2) = Place(ctx.Body?["at"], "at");
+                if ((e1 ?? e2) is { } bad) return Fail(400, bad, DebugApiHints.Scenario);
+                var (node, error) = await _jobQueue.RunOnMainThread(() => Service().PasteScenario(name!, from, fromH, to, toH)).ConfigureAwait(false);
+                return error != null ? Fail(400, error, DebugApiHints.Scenario) : Ok(node);
+            }));
 
             // Group F — commands + discovery + spawn
             _routes.Add(new("GET", "/commands", _ =>

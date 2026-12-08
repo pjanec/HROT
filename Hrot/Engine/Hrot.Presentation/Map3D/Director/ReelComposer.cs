@@ -19,7 +19,7 @@ namespace Hrot.UI.Common.Map3D.Director
 
         /// <param name="store">The host's takes and reels.</param>
         /// <param name="openRecording">⭐ CE-1391 — the recording open now (its <c>RecordingName.Text</c>; null: none), stamped on a take <see cref="Add"/> adds:
-        /// the take lives beside THAT recording, so the item plays over it (TE-16). Null: this host opens no recordings (the editor).</param>
+        /// the take lives beside THAT recording, so the item plays over it (TE-16). Null: this host opens no recordings (a live run; the editor opens them, CE-11023).</param>
         public ReelComposer(Func<TakeStore?> store, Func<string?>? openRecording = null)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));

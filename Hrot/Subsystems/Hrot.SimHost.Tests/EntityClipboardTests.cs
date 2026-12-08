@@ -107,6 +107,24 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(rig.NetOf[Hq], One<Hrot.Common.Serializers.InitialUnitSubordinateIntent>(leader).CommanderNetworkId.Ref.NetworkId);
         }
 
+        /// <summary>⭐ Port (§5) — a whole saved scenario as the copy: its point (100, 100) placed at (2000, 1500, 300) turned a quarter right — the leader
+        /// 10 m east becomes 10 m south, every height rises by 300, and the copy still commands the copy.</summary>
+        [Fact]
+        public void Port_AWholeScenario_PastedMovedTurnedAndLifted_ItsReferencesKept()
+        {
+            using var rig = new Rig();
+            var file = Group.Replace("%TYPE%", rig.Expander.Slices.Serializer.SubsystemType);
+            Assert.True(rig.Clipboard.CopyScenario(file, new WorldPoint(100, 100, 0), new Bearing(0)));
+            Assert.Equal(2, rig.Clipboard.Count);
+            var reqs = rig.Clipboard.Requests(rig.World, new WorldPoint(2000, 1500, 300), new Bearing(90), Guid.NewGuid())!;
+            var hq = Named(reqs, "Blue HQ"); var leader = Named(reqs, "Blue Leader");
+            Assert.Equal(new WorldPoint(2000, 1500, 300), One<SimTransform>(hq).Position);
+            var p = One<SimTransform>(leader).Position;
+            Assert.Equal(2000f, p.X, 3); Assert.Equal(1490f, p.Y, 3); Assert.Equal(300f, p.Z, 3);
+            Assert.Equal(hq.PreAllocatedNetworkId, One<Hrot.Common.Serializers.InitialUnitSubordinateIntent>(leader).CommanderNetworkId.Ref.NetworkId);
+            Assert.False(rig.Clipboard.CopyScenario("{\"Entities\":{}}", default, default));
+        }
+
         [Fact]
         public void A5_ATurnedPaste_TurnsTheGroupAboutTheAnchor()
         {

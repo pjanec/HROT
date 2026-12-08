@@ -170,7 +170,12 @@ void UHrotDpsWorld::OnClockStep(const FHrotDpsSample& S)
 	if (!S.bValid) return;
 	const FClockStep& D = *static_cast<const FClockStep*>(S.Data);
 	const double R = ClockReal();
-	if (Clock.OnStep(D.StepSeq, D.TargetSimTime, D.TimelineEpoch, R)) OnTimelineJump(R);
+	if (D.JumpSeq > 0)   // T-093 (DD-022 3i): a review's landed seek in a render job - the world at its own sim time, never blended from the previous
+	{
+		if (Clock.OnJumpStep(D.TargetSimTime, D.TimelineEpoch, R)) OnTimelineJump(R);
+		if (++JumpSteps <= 3) UE_LOG(LogHrotDpsClock, Display, TEXT("DPS clock: jump step %lld - sim %.3f epoch %lld, %u samples"), D.JumpSeq, D.TargetSimTime, D.TimelineEpoch, D.Samples);
+	}
+	else if (Clock.OnStep(D.StepSeq, D.TargetSimTime, D.TimelineEpoch, R)) OnTimelineJump(R);
 	++Steps;
 	if (D.AckRequired) ++AckWanted;   // ⏳ a render job's step: StepAck after the D-B4 barrier (round 7 §2, with FrameRequest)
 }

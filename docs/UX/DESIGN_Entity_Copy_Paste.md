@@ -162,3 +162,32 @@ graph TD
 | **C1** | `SliceExpander` extracted from `MacroExpander.Flatten`; `ExtractionPasses.Outside`; the macro rails stay green (`MacroExpansion*`, `MacroInsertion*`) |
 | **C2** | `EntityClipboard` Copy / Paste over it; rails: one unit, a commander + subordinates (inside refs to the copies), a subordinate alone (outside ref kept), positions relocated + turned, fresh GUIDs, new task ids, not transient |
 | **C3** | actions Copy / Paste / Duplicate (Edit + Live) + the paste tool (PlacementSession + ghosts) + *Paste here* |
+
+## 5. Port — a whole saved scenario pasted into another *(unreal-ig, `2026-12-07`; build-state: BUILT)*
+
+🔒 User, `2026-12-07`: port the demo scenarios onto Štěchovice — *"it serves both purposes, demonstration and testing"* (the features run in a real
+environment, and what breaks there goes to HROT as a note).
+
+```mermaid
+sequenceDiagram
+  participant A as agent
+  participant R as POST /scenario/paste (DebugApiService.PasteScenario)
+  participant C as EntityClipboard (exists)
+  participant X as SliceExpander + Relocation (exist, §2)
+  A->>A: POST /scenario/new {name, terrain: Stechovice} (opens it in Edit)
+  A->>R: {scenario, anchor{position, heading}, at{position, heading}}
+  R->>C: CopyScenario(file text, anchor, heading) — NEW: the saved file IS the slice
+  R->>C: Paste(world, at, heading) — unchanged: one undo step, Edits.Submit per entity
+  C->>X: Expand(slice, Relocation(anchor→at)) — references kept, fresh GUIDs, new task ids
+  A->>A: POST /scenario/save {name}; copy the source's checks.json; POST /director/verify
+```
+*What the picture shows that prose hid:* the port adds ONE method (`CopyScenario`: the file text becomes the copy) and one route; everything that
+moves, turns and re-keys the entities is the Paste every copy already makes — no second relocation.
+
+| ⚠ known limits | |
+|---|---|
+| heights | every z moves by `at.z − anchor.z` (one offset): a flat demo (z 0) pasted on hilly ground is lifted to the ground at `at`; ground units follow the ground as they move, aircraft keep that offset |
+| what is NOT moved | an untyped number in a behaviour's params (only typed points, areas, rotations and bearings are relocated — §2); the source's header text (its *What/Judge* names old coordinates) |
+| the scenario's takes | camera keys are not entities — a port's takes are drafted anew from its own recording |
+
+Rail: `EntityClipboardTests.Port_AWholeScenario_PastedMovedTurnedAndLifted_ItsReferencesKept`.

@@ -355,7 +355,10 @@ public sealed class DirectorRunnerTests : IDisposable
         public readonly List<SubtitleFrame?> Subtitles = new();
         /// <summary>⭐ CE-1305 — each frame's overlay as the runner handed it (only through the overlay overload — the subtitle-only one records none).</summary>
         public readonly List<FilmOverlay> Overlays = new();
-        public Task Frame(string path, int width, int height, int supersample, SubtitleFrame? subtitle) { Frames.Add(path); Subtitles.Add(subtitle); return Task.CompletedTask; }
+        /// <summary>⭐ CE-11091 — the host's sim time at each frame the map was asked for (when set).</summary>
+        public Func<double>? SimAt;
+        public readonly List<double> Sims = new();
+        public Task Frame(string path, int width, int height, int supersample, SubtitleFrame? subtitle) { Frames.Add(path); Subtitles.Add(subtitle); if (SimAt != null) Sims.Add(SimAt()); return Task.CompletedTask; }
         public Task Frame(string path, int width, int height, int supersample, FilmOverlay overlay)
         {
             Overlays.Add(overlay);
@@ -2056,6 +2059,289 @@ public sealed class DirectorRunnerTests : IDisposable
         bool IDirectorHost.CanSeek => true;
         void IDirectorHost.Seek(double sourceSim) { Seeks.Add(sourceSim); _sim = sourceSim; }
         double IDirectorHost.SimTime => _sim;
+    }
+
+    /// <summary>
+    /// ⭐ CE-11091 — the editor's review as a source: a seek (and a step, which IS a seek to sim + step) goes through the cluster master and LANDS <see cref="LandDelay"/> frames
+    /// later (<see cref="NeverLands"/>: never); until then <c>SimTime</c> is the OLD position and <c>SeekPending</c> is true — exactly what <c>EditorDirectorHost</c> shows.
+    /// The source is <see cref="Source"/> seconds long (a seek past it stops there). ⚠ <see cref="Land"/> is called once a frame, after <c>EndFrame</c>.
+    /// </summary>
+    private sealed class LandingEditor : FakeEditor, IDirectorHost
+    {
+        private double _sim;
+        private double? _target;
+        private int _wait;
+        public int LandDelay = 3;
+        public bool NeverLands;
+        public double Source = 30d;
+        public readonly List<double> Seeks = new();
+        /// <summary>⭐ CE-11094 — counts the seeks that landed (as <c>EditorDirectorHost.LandedSeeks</c>); off: a host that reports none (null).</summary>
+        public bool CountLanded;
+        private long _landed;
+        /// <summary>Seeks the host landed before the test's job (its history).</summary>
+        public long History { set => _landed = value; }
+        long? IDirectorHost.LandedSeeks => CountLanded ? _landed : null;
+        public LandingEditor(TakeStore takes) : base(takes) { }
+        bool IDirectorHost.CanSeek => true;
+        bool IDirectorHost.SeekPending => _target != null;
+        double IDirectorHost.SimTime => _sim;
+        void IDirectorHost.Seek(double sourceSim) { Seeks.Add(sourceSim); _target = Math.Min(Math.Max(sourceSim, 0d), Source); _wait = LandDelay; }
+        void IDirectorHost.StepBy(float seconds) { var at = _sim + seconds; ((IDirectorHost)this).Seek(at); }   // a step in review: the seek to the OLD position + one step
+        public void Land()
+        {
+            Wall += 1d / 60d;
+            if (_target is not { } t || NeverLands) return;
+            if (--_wait <= 0) { _sim = t; _target = null; _landed++; }
+        }
+    }
+
+    private static void RunLanding(DirectorRunner runner, LandingEditor host, int maxFrames = 40000)
+    {
+        for (int f = 0; f < maxFrames && runner.Busy; f++) { runner.Tick(); host.EndFrame(); host.Land(); }
+    }
+
+    private TakeStore OneSecondFilmStore()
+    {
+        var store = Store();
+        store.Save(new Take
+        {
+            Scenario = "s-a", Name = "one", TickHz = 60, EndAt = new AtExpr(1.0),
+            Shots = new[] { new ShotSpec { At = new AtExpr(0), Seconds = 1.0, Camera = new CameraSpec { Follow = "Runner", Distance = 10 } } },
+        });
+        return store;
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-11091 — a take played on a source whose seeks LAND LATER (the editor's review) films EVERY frame to its end: no early "the source ends" (the step's seek has not landed
+    /// when the runner looked at <c>Rel</c>), the stepping rule's bookkeeping rebased only once landed (no <c>WaitFrames</c> hang), and each frame shows the source second it was
+    /// planned for. 🔴 Mutation: <c>TickPlaying</c> not awaiting the seek (<c>AwaitingSeek</c> returns false) ⇒ "the source ends at 0 s" and no frames.
+    /// </summary>
+    [Fact]
+    public void CE11091_ATakeOnASourceWhoseSeeksLandLater_FilmsEveryFrameToItsEnd_EachFrameAtItsPlannedSecond()
+    {
+        foreach (int delay in new[] { 0, 1, 3, 7 })
+        {
+            var host = new LandingEditor(OneSecondFilmStore()) { LandDelay = delay };
+            var map = new Sink { SimAt = () => ((IDirectorHost)host).SimTime };
+            var runner = new DirectorRunner(host, new Cinema(), new Layers(), map);
+            Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "one"), Capture: new CaptureOptions(Path.Combine(_root, "land-" + delay), Fps: 30, Encode: false))));
+            RunLanding(runner, host);
+            Assert.False(runner.Busy, $"delay {delay}: still {runner.Phase}");
+            var r = Assert.Single(runner.Reports);
+            Assert.DoesNotContain(r.Problems, p => p.Contains("source ends"));
+            Assert.Equal("ok", r.Status, ignoreCase: true);
+            Assert.InRange(map.Sims.Count, 30, 31);                                           // anti-vacuity: the whole second was filmed
+            for (int i = 0; i < map.Sims.Count; i++) Assert.True(Math.Abs(map.Sims[i] - i / 30d) <= 1d / 60d + 1e-6, $"delay {delay}: frame {i} shows {map.Sims[i]:0.####} s, planned {i / 30d:0.####}");
+            Assert.True(r.WaitFrames < 10, $"delay {delay}: {r.WaitFrames} wait frames");   // the rebase is not left stale (masterBehind for ever)
+        }
+    }
+
+    /// <summary>⭐ CE-11091 — a seek that never lands fails the item with its reason (the stills' 600-frame / 5 s budget), never waits for ever.</summary>
+    [Fact]
+    public void CE11091_ASeekThatNeverLands_FailsTheItemWithItsReason()
+    {
+        var host = new LandingEditor(OneSecondFilmStore()) { NeverLands = true };
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), new Sink());
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "one"), Capture: new CaptureOptions(Path.Combine(_root, "land-never"), Fps: 30, Encode: false))));
+        RunLanding(runner, host, 5000);
+        Assert.False(runner.Busy, $"waited for ever ({runner.Phase})");
+        var r = Assert.Single(runner.Reports);
+        Assert.Equal("failed", r.Status, ignoreCase: true);
+        Assert.Contains(r.Problems, p => p.Contains("seek did not land"));
+    }
+
+    /// <summary>
+    /// ⭐ CE-11091 — the stills of a take on such a source carry each still's OWN moment: the runner's step asked while the still's seek was in flight used to be a seek to the
+    /// OLD position + a step, overwriting the still's (Unreal's "a still shows another still's moment"). 🔴 Mutation: as above.
+    /// </summary>
+    [Fact]
+    public void CE11091_TheStillsOfATake_OnASourceWhoseSeeksLandLater_CarryEachStillsOwnMoment()
+    {
+        var store = OneSecondFilmStore();
+        var host = new LandingEditor(store) { LandDelay = 4 };
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
+        using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);
+        view.Set(true, animate: false);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new FakeClient();
+        clients.Offer(client);
+        var sink = new RoutingFrameSink(new Sink(), () => clients);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), sink);
+        var stills = new DirectorStills(runner, sink, () => true);
+        stills.SceneReady = () => !((IDirectorHost)host).SeekPending;
+        var renders = new DirectorRenders(runner, stills, sink, () => true, () => store, () => "s-a");
+        var times = new[] { 0.2d, 0.5d, 0.8d };
+        var (job, why) = renders.Enqueue(new RenderRequest { Kind = RenderKind.Stills, Scenario = "s-a", Take = "one", Times = times, Width = 320, Height = 180,
+                                                             Frames = Hrot.Common.Infrastructure.FilmFrames.Client, Dir = Path.Combine(_root, "land-stills") });
+        Assert.True(job != null, why);
+        for (int f = 0; f < 6000 && (renders.Busy || renders.Queued > 0); f++)
+        {
+            runner.Tick(); stills.Tick(); renders.Tick();
+            film.Draw3D(default); film.Update(1f / 60f); host.EndFrame(); host.Land();
+        }
+        for (int i = 0; i < 200 && client.Ends.Count == 0; i++) System.Threading.Thread.Sleep(5);
+        List<Hrot.Common.Infrastructure.FilmFrame> frames;
+        lock (client.Frames) frames = client.Frames.ToList();
+        Assert.Equal(times.Length, frames.Count);
+        var shown = stills.Status()["stills"]!.AsArray();
+        Assert.Equal(times.Length, shown.Count);
+        for (int i = 0; i < times.Length; i++)
+        {
+            double sim = shown[i]!["shownSim"]!.GetValue<double>();                       // the sim time the runner showed when the still was taken
+            Assert.True(Math.Abs(sim - times[i]) <= 1d / 60d + 1e-6, $"still {i} shows {sim:0.###} s, planned {times[i]}");
+        }
+        Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Ok, Assert.Single(client.Ends).End);
+    }
+
+    /// <summary>One second of film on a review-like host through a fake linked client; returns the frames' steps. <paramref name="preSeeks"/> seeks land before the job begins.</summary>
+    private List<long> FilmSteps(bool countLanded, int preSeeks, string dir)
+    {
+        var store = OneSecondFilmStore();
+        var host = new LandingEditor(store) { LandDelay = 2, CountLanded = countLanded };
+        host.History = preSeeks;
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
+        using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);
+        view.Set(true, animate: false);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new FakeClient();
+        clients.Offer(client);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), new RoutingFrameSink(new Sink(), () => clients));
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "one"), Capture: new CaptureOptions(dir, Fps: 30, Encode: false, Frames: Hrot.Common.Infrastructure.FilmFrames.Client))));
+        for (int f = 0; f < 40000 && runner.Busy; f++) { runner.Tick(); film.Draw3D(default); film.Update(1f / 60f); host.EndFrame(); host.Land(); }
+        for (int i = 0; i < 200 && client.Ends.Count == 0; i++) System.Threading.Thread.Sleep(5);
+        Assert.Equal(DirectorPhase.Done, runner.Phase);
+        Assert.True(runner.Reports.All(r => r.Problems.Count == 0), string.Join("; ", runner.Reports.SelectMany(r => r.Problems)));
+        lock (client.Frames) return client.Frames.Where(x => x.Kind == Hrot.Common.Infrastructure.FilmFrameKind.Scene).Select(x => x.Step).ToList();
+    }
+
+    /// <summary>
+    /// ⭐ CE-11094 (DESIGN_Linked_Client_Director 5a-5, correction A) — a film on a host that counts its landed seeks: each frame's Step is the seeks landed SINCE THE JOB BEGAN (the gateway counts jumps only while its job
+    /// is active, from 0): increasing 1.. by the seeks, identical whether 0 or 7 seeks landed before the job, and never the rebased 'round(Rel/step)'. A host that reports none keeps <c>_issued</c> (the host-less rails of the live runner).
+    /// 🔴 Mutations: Step = the host's total (the 7 pre-job seeks show); Step ignoring LandedSeeks (the live series).
+    /// </summary>
+    [Fact]
+    public void CE11094_AFilmOnAHostThatCountsItsLandedSeeks_CarriesTheSeeksSinceTheJobBegan_NotTheHostsTotal()
+    {
+        var fresh = FilmSteps(true, 0, Path.Combine(_root, "ls-0"));
+        var seasoned = FilmSteps(true, 7, Path.Combine(_root, "ls-7"));
+        Assert.InRange(fresh.Count, 25, 40);
+        Assert.Equal(fresh, seasoned);                                              // the 7 seeks before Begin are not this job's
+        Assert.True(fresh[0] >= 0 && fresh[0] <= 3, $"the first frame owns the seeks of its start, not the host's history: {fresh[0]}");
+        for (int i = 1; i < fresh.Count; i++) Assert.True(fresh[i] >= fresh[i - 1], $"frame {i}: {fresh[i]} after {fresh[i - 1]}");
+        Assert.True(fresh[^1] - fresh[0] <= 2 * fresh.Count + 2 && fresh[^1] > fresh[0], $"the steps ({fresh[0]}..{fresh[^1]}) follow the seeks landed (two 1/60 steps per 30 fps frame)");
+    }
+
+    /// <summary>
+    /// ⭐ CE-11094 — stills on such a host carry the seeks landed since the job began (their own PlayFrom seeks): strictly increasing from 1, the same with seeks landed before the job; a host with no count keeps Step 0 (CE-11090 ST-3).
+    /// 🔴 Mutations: baseline 0 (the pre-job seeks show); a still's Step forced to 0 (no jump owned, the measured defect).
+    /// </summary>
+    [Fact]
+    public void CE11094_StillsOnAHostThatCountsItsLandedSeeks_CarryTheSeeksSinceTheJobBegan_AndALiveHostKeepsZero()
+    {
+        var fresh = RunThreeStills(false, Path.Combine(_root, "ls-st-0"), countLanded: true).Frames.Select(f => f.Step).ToList();
+        var seasoned = RunThreeStills(false, Path.Combine(_root, "ls-st-7"), countLanded: true, preSeeks: 7).Frames.Select(f => f.Step).ToList();
+        var live = RunThreeStills(false, Path.Combine(_root, "ls-st-live")).Frames.Select(f => f.Step).ToList();
+        Assert.Equal(2, fresh.Count);                                                // (the 0.5 s still's camera is unplaceable in this take: CE-11093 fails it, the other two are taken)
+        Assert.Equal(fresh, seasoned);
+        Assert.True(fresh[0] >= 1 && fresh[0] < 10, $"a still owns its own seek, not the host's history: {fresh[0]}");
+        Assert.True(fresh[0] < fresh[1], string.Join(",", fresh));
+        Assert.All(live, st => Assert.Equal(0L, st));
+    }
+
+    /// <summary>A take whose camera keys are: 0 s follows Runner · 0.4 s over 'Tank' toward 'Enemy Tank' · 0.7 s (when <paramref name="lastIsBad"/>: the same unplaceable pair, else follows Runner).</summary>
+    private TakeStore ThreeKeyStore(bool lastIsBad)
+    {
+        var store = Store();
+        var bad = new CameraSpec { Over = "Tank", Toward = "Enemy Tank", Back = 10, Height = 3 };
+        store.Save(new Take
+        {
+            Scenario = "s-a", Name = "three", TickHz = 60, EndAt = new AtExpr(1.0),
+            Shots = new[] { new ShotSpec { At = new AtExpr(0), Seconds = 1.0, Camera = new CameraSpec { Follow = "Runner", Distance = 10 } } },
+            Keys = new[]
+            {
+                new CameraKey { At = new AtExpr(0), Camera = new CameraSpec { Follow = "Runner", Distance = 10 } },
+                new CameraKey { At = new AtExpr(0.4), Camera = bad },
+                new CameraKey { At = new AtExpr(0.7), Camera = lastIsBad ? bad : new CameraSpec { Follow = "Runner", Distance = 12 } },
+            },
+        });
+        return store;
+    }
+
+    /// <summary>Runs the three stills 0.2 s · 0.5 s · 0.8 s of <see cref="ThreeKeyStore"/> through the client sink; "Tank" is in the world (re-made each frame, a load clears it), "Enemy Tank" never is.</summary>
+    private (DirectorStills Stills, FakeClient Client, List<Hrot.Common.Infrastructure.FilmFrame> Frames) RunThreeStills(bool lastIsBad, string dir, bool countLanded = false, int preSeeks = 0)
+    {
+        var store = ThreeKeyStore(lastIsBad);
+        var host = new LandingEditor(store) { LandDelay = 2, CountLanded = countLanded };
+        host.History = preSeeks;   // seeks that landed BEFORE the job began
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
+        using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);
+        view.Set(true, animate: false);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new FakeClient();
+        clients.Offer(client);
+        var sink = new RoutingFrameSink(new Sink(), () => clients);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), sink);
+        var stills = new DirectorStills(runner, sink, () => true);
+        stills.SceneReady = () => !((IDirectorHost)host).SeekPending;
+        var renders = new DirectorRenders(runner, stills, sink, () => true, () => store, () => "s-a");
+        var (job, why) = renders.Enqueue(new RenderRequest { Kind = RenderKind.Stills, Scenario = "s-a", Take = "three", Times = new[] { 0.2d, 0.5d, 0.8d }, Width = 320, Height = 180,
+                                                             Frames = Hrot.Common.Infrastructure.FilmFrames.Client, Dir = dir });
+        Assert.True(job != null, why);
+        for (int f = 0; f < 8000 && (renders.Busy || renders.Queued > 0); f++)
+        {
+            bool tank = false;
+            foreach (var e in host.Repo.Query().With<EntityInfo>().Build()) if (host.Repo.GetComponentRO<EntityInfo>(e).Name.ToString() == "Tank") tank = true;
+            if (!tank && host.Repo.EntityCount > 0)
+            {
+                var e = host.Repo.CreateEntity();
+                host.Repo.AddComponent(e, new SimTransform { Position = new Vector3(5, 5, 0), Rotation = Quaternion.Identity });
+                host.Repo.AddComponent(e, new NetworkIdentity { Value = 77 });
+                host.Repo.AddComponent(e, new EntityInfo { Name = "Tank" });
+            }
+            runner.Tick(); stills.Tick(); renders.Tick();
+            film.Draw3D(default); film.Update(1f / 60f); host.EndFrame(); host.Land();
+        }
+        for (int i = 0; i < 200 && client.Ends.Count == 0; i++) System.Threading.Thread.Sleep(5);
+        List<Hrot.Common.Infrastructure.FilmFrame> frames;
+        lock (client.Frames) frames = client.Frames.ToList();
+        return (stills, client, frames);
+    }
+
+    /// <summary>
+    /// ⭐ CE-11093 (DESIGN_Linked_Client_Director.md §5a-4) — a still whose camera names a unit that is not in the shown world FAILS, saying WHICH unit and WHAT of it did not resolve; the other stills are taken.
+    /// 🔴 Mutation: <c>DirectorStills</c> Settle not asking <c>WhyCameraUnplaced</c> ⇒ the still is "taken" on whatever the film held (no problem, three frames).
+    /// </summary>
+    [Fact]
+    public void CE11093_AStillWhoseCameraUnitIsAbsent_FailsWithTheUnitNamed_AndTheOtherStillsAreTaken()
+    {
+        var (stills, client, frames) = RunThreeStills(lastIsBad: false, Path.Combine(_root, "unplaced-a"));
+        var problems = stills.Status()["problems"]!.AsArray().Select(n => n!.GetValue<string>()).Where(x => x.Contains("its camera")).ToList();   // (the fake client writes no file: a contact-sheet problem is not this rail's)
+        var p = Assert.Single(problems);
+        Assert.Contains("still 2", p);
+        Assert.Contains("'Enemy Tank'", p);
+        Assert.Contains("no such unit", p);
+        Assert.DoesNotContain("'Tank' has", p);                                           // the unit that IS there is not blamed
+        Assert.Equal(2, frames.Count);                                                    // anti-vacuity: stills 1 and 3 were taken
+        Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Failed, Assert.Single(client.Ends).End);
+    }
+
+    /// <summary>
+    /// ⭐ CE-11093 — a still takes ITS OWN shot or none: the stills after the first take-less one (here two unplaceable in a row, after one that WAS placed) never capture the previous still's leftover shot.
+    /// 🔴 Mutation: as above ⇒ three frames, the last two of the first still's shot.
+    /// </summary>
+    [Fact]
+    public void CE11093_TheStillAfterAnUnplaceableOne_DoesNotReuseThePreviousStillsShot()
+    {
+        var (stills, _, frames) = RunThreeStills(lastIsBad: true, Path.Combine(_root, "unplaced-b"));
+        var problems = stills.Status()["problems"]!.AsArray().Select(n => n!.GetValue<string>()).Where(x => x.Contains("its camera")).ToList();
+        Assert.Equal(2, problems.Count);
+        Assert.Contains("still 2", problems[0]);
+        Assert.Contains("still 3", problems[1]);
+        Assert.Single(frames);                                                            // only still 1 had a camera of its own
+        Assert.Null(FilmStudio.Shot);                                                     // and nothing is left held for the next job
     }
 
     /// <summary>

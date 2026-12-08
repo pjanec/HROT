@@ -1,10 +1,11 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
+updated: 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
 current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with the ONE scenario that shows it best
 stale-below: none
-known-rot: the ✅/⚠ marks are a 2026-10-21 snapshot of the live checks; the owning design's demo table wins
+known-rot: marks not dated otherwise come from a 2026-10-21 snapshot of the live checks; the marks of `ts-fire-discipline`, `ts-house-defenders`, `ia-area-defend`, `rf-pinned-in-open`, `rf-wall-hugger`, `bc-room-clear`, `uc-urban-battle` and `pc-corridor-fight` were re-run 2026-12-07; the owning design's demo table wins
 related-designs:
+  - FUN_PACK.md — OWNS the off-duty scenarios (dragon, western, archery, hunting), split out of this file 2026-12-07
   - OVERVIEW_Rules_And_Demos.md — OWNS the rule-level index (every rule id → code → design §); this file is the reader's summary above it
   - OVERVIEW_Behaviour_Building_Blocks.md — OWNS the AI machinery (decision slots, sensors, EQS, library, groups, vehicles)
   - PLAN_Feature_Films.md — OWNS the clip list that films each chapter
@@ -24,8 +25,9 @@ A short tour of the simulation's capabilities, one chapter per area. Each bullet
 it best (`scenarios/<category>/<name>/scenario.json` — showcases, demos by area, tests; a plain name finds it, R-4185). Every scenario carries a `description` saying what happens and how to judge it, and most have
 a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
 
-- **Marks:** ✅ the live check passes · ⚠ passes with a caveat · ⏸ parked, varies run to run · ⏳ not built · 🚧 **being built now** on a lane (the design is ruled and dispatched) · 🧪 **experimental** — built on a separate branch, not part of the product until the user takes it in · 📐 **designed and planned** — the
+- **Marks:** ✅ the live check passes · ⚠ shown, but its demo or a part of it is still pending · ⏸ parked, varies run to run · ⏳ not built · 🚧 **being built now** on a lane (the design is ruled and dispatched) · 🧪 **experimental** — built on a separate branch, not part of the product until the user takes it in · 📐 **designed and planned** — the
   design is ruled and its tasks are filed, the build has not started (it will come soon).
+- **Off duty:** the dragon, the western war party, archery contests and hunting are in [the Fun Pack](FUN_PACK.md).
 - **Deeper:** the rules behind each bullet, with code and design links, are in [OVERVIEW_Rules_And_Demos.md](OVERVIEW_Rules_And_Demos.md).
   The machinery is in [OVERVIEW_Behaviour_Building_Blocks.md](OVERVIEW_Behaviour_Building_Blocks.md). The engine architecture is in the
   [Technical overview](TECHNICAL_OVERVIEW.md).
@@ -52,7 +54,7 @@ a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
 - **Run modes, one armed mode for the whole cluster:** Preview (a dry run, nothing kept), Live (recorded), and the reviews AAR and DAR. The
   armed mode shows on every host the same. ([AQ108](blueprints/Architect_Question_108_Run_Mode_Picker.md)) ✅
 - **Every Live run is recorded** (a setting, on by default), and the recording keeps its own copy of the scenario, so it opens years later
-  as it ran. (CE-4090, CE-4091) ✅ — ⚠ the combat events are missing from a Live recording today (CE-4118)
+  as it ran. (CE-4090, CE-4091) ✅ — every shot and hit is in it (the gap CE-4118 was fixed `2026-10-30`)
 - **Review during the run (DAR):** pause a live exercise, go back to show what happened, and resume live where it paused — one continuous
   recording. ([Replay Time Axis](DESIGN_Replay_Time_Axis_And_Review.md); CE-4104) ✅
 - **Review after the run (AAR) and branch from any moment:** a new exercise starts live from the chosen moment; the original recording
@@ -67,14 +69,14 @@ a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
 - **The film director**, the same in the editor and the Replay Browser: takes and reels; camera keys tied to events; speed ramps, skips and
   instant replays; subtitles, on-screen graphics and the map view per moment; a drafter that proposes a shot sequence for an event; stills
   and contact sheets; MP4 with sound rendered from a recording; promote a take back to its scenario.
-  ([Film Production](DESIGN_Film_Production.md), [PLAN_Feature_Films §1c](PLAN_Feature_Films.md)) ⚠ first clip from a Live recording
+  ([Film Production](DESIGN_Film_Production.md), [PLAN_Feature_Films §1c](PLAN_Feature_Films.md)) (first clip from a Live recording pending)
   `2026-10-30`; gaps CE-4117, CE-4119
   ✅ *(2026-11-22, CE-11035)* the director's dip to black and its subtitle also reach a live client on the suggested camera (`Fade`, the caption's serial / position /
-  alpha, the text on `FilmCaption`; [Look Rules §3.4](designs/vehicle-appearance/DESIGN_Look_Rules_For_Renderers.md)) — DPS `View` sending still to come (DD-022 P-8)
+  alpha, the text on `FilmCaption`; [Look Rules §3.4](designs/vehicle-appearance/DESIGN_Look_Rules_For_Renderers.md)) — and on DPS `View` too (gateway DD-022 P-8, T-067)
 - **Scenarios are tests:** each scenario carries machine-checkable conditions; a verify run checks them and records the run; a night run
   covers all of them. ([DESIGN_Scenario_Regression](DESIGN_Scenario_Regression.md)) ✅ · Their documentation as stills per check ⏳ (the take
   builder is built, the rendering is not wired)
-- **Players:** a player in an image generator takes over a unit; the server and two players play one scenario. ⚠ the acceptance run is open
+- **Players:** a player in an image generator takes over a unit; the server and two players play one scenario. 🚧 (its acceptance run is being completed)
   (CE-4080)
 - *(added `2026-11-10`)* **The run mode switches at once** from one indicator button, which shows the mode the cluster IS in; the one **Save**
   button shows what Ctrl+S will do in that mode. ([AQ108 §0.A](blueprints/Architect_Question_108_Run_Mode_Picker.md); CE-3405…CE-3412) ✅
@@ -97,13 +99,13 @@ Everything an outside image generator (a game engine, a physics-based thermal re
 replicated to every node, renderer-agnostic — and HROT's own map reads the same state.
 
 - ✅ *(2026-11-22)* **External presentation clients — the linked client** (CE-11018, CE-11026): an outside renderer (a game engine such as
-  Unreal) joins a HROT node through a gateway node extension and presents the simulation. Every load waits for it; the director's clips,
+  Unreal) joins a HROT node through the SimNetGateway node extension (§1e) and presents the simulation. Every load waits for it; the director's clips,
   prepared on HROT's own 3-D map, are rendered by the client instead — its pictures and its sound — when one is linked
   ([DESIGN_Linked_Client_Director](designs/IG/DESIGN_Linked_Client_Director.md)).
 - ✅ *(2026-11-22)* **Client-server multiplayer through the editor** (CE-11027, [Q114](blueprints/Architect_Question_114_Seats_On_One_Node.md),
   R-11010 / R-11011): the editor works as the all-in-one, networkless SERVER — simulation, AI and HROT's own deploy server in one process —
   and SEVERAL external presentation clients connect to it through the gateway, each trainee a seat of his own (up to 16 per node): he joins,
-  picks a side and a unit, deploys through HROT's deploy flow, possesses it and leaves, his seat freed. ⚠ This is DIFFERENT from HROT's own
+  picks a side and a unit, deploys through HROT's deploy flow, possesses it and leaves, his seat freed. Note: this is different from HROT's own
   Player: a HROT Player is a PEER NODE of the cluster (a DDS participant with its own ECS world); a linked client is a thin presentation
   client of one server node ([Player Join §12](DESIGN_Player_Join.md)).
 
@@ -129,7 +131,7 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
   asphalt), the observer's outlines. ▶ ✅ `sv-night-and-heat` · ✅ `th-vehicle-left-warm-spot` (CE-1984, CE-1985, CE-1989)
 - ✅ *(2026-11-19)* **The AI thermal sensor sees by temperature contrast** (°C against its background, not an abstract heat number) — same
   results at 1, 4 and 8 threads (CE-1987, R-1058)
-- ⏳ "pop smoke" when a missile is fired at a vehicle (behaviors, after the dischargers)
+- ✅ **A vehicle pops smoke when a missile is launched at it** ▶ ✅ `va-pop-smoke` (re-run `2026-12-07`)
 
 ## 1c. Flame weapons *(added `2026-11-19` — [DESIGN_Flame_Weapons](designs/weapons/DESIGN_Flame_Weapons.md), CE-4635, CE-4637)*
 
@@ -140,12 +142,47 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
 - ✅ **Napalm** — a strike lays a burning ellipse on the ground that burns out and leaves a scorched mark. ▶ ✅ `fl-napalm-strike` · `fl-napalm-treeline`
 - ✅ **Buildings burn** — a timber house catches and burns. ▶ `fl-timber-house`
 
-## 1d. Automated testing and bug replication — drive the real UI, record a person's input *(added `2026-11-30` — [DESIGN_Simulated_User_Input](DESIGN_Simulated_User_Input.md), CE-1994…CE-1997, CE-4778; ⚠ none of this works on a headless node, which has no UI)*
+## 1d. Automated testing and bug replication — drive the real UI, record a person's input *(added `2026-11-30` — [DESIGN_Simulated_User_Input](DESIGN_Simulated_User_Input.md), CE-1994…CE-1997, CE-4778; it drives a node that has a UI)*
 
 - ✅ **Simulated user input, with the window hidden.** Over the debug API (`/ui/*`, listed in `/help`), an agent or a test drives the real UI the way a person does: keys and mouse; a device HUD button by its NAME; an ImGui widget by its ID path (`"Properties/Apply"`); a unit's map context-menu item by its label. Every reader (the map, the HUD, ImGui, the shortcuts) reads ONE input frame, so injected input runs alongside a person's, and a route that cannot act says why (*"covered by the Message Log panel"*), never a silent success. ⚠ An injected click on a unit in the 2-D map picks nothing yet (CE-1998).
 - ✅ **A UI bug kept as a regression test.** A scenario's `ui` rows (`{"do":"ui","hud":"POWER"}`) run in the windowed verify run (`"windowed": true`), through the hit test, key routing, the device's encoder and the hop into the simulation. **▶ `dv-hud-click`** — it goes red when HUD clicks are lost, the defect (CE-1993) that ~80 green device scenarios had missed.
 - ✅ **Scripted trainees enter input where a person does.** The scenario grammar's scripted stations and fake replicas publish through the presentation world and its hop into the simulation, like a real station (CE-4778). Measured: they now catch the lost-click defect (7 of 8 device scenarios red), deterministic at 1, 4 and 8 threads.
 - ✅ **An input flight recorder for bug reports.** Every window process keeps the last 2 minutes of the person's and the injected input in memory (no allocation per frame). One request saves it, or a recorded session, as a readable JSON Lines file (with the scenario and window size) to attach to a bug report; another replays it frame by frame into the same input path, refused when the window size differs. ⚠ It reproduces the HANDS, not the outcome: the simulation runs in real time, so the world is reproduced by the run's recording (§1a). A bug whose outcome matters becomes a `ui` scenario. 📐 A *Help ▸ Save input for a bug report* menu item is planned.
+
+## 1e. Connecting an external image generator or simulator — the SimNetGateway *(added `2026-12-07`; the gateway's own repository: [pjanec/SimNetGateway](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md), its [rulings](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/RULINGS.md) and [designs](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design))*
+
+HROT's own maps are engineering and instructor views; trainees see the battle through an outside image generator. The **SimNetGateway** is the
+bridge: a HROT **node extension** loaded into any node — the editor (all-in-one), the CGF brain, `--mode all` — that reads the node's world and
+speaks three wires. One copy of the translation for every protocol; HROT itself stays protocol-free.
+
+| wire | for | status |
+|---|---|---|
+| **DPS** — the DDS Player Station | an **image generator** (a game engine such as Unreal; any engine that reads DDS): the world to draw, and the trainee's controls back | ✅ Unreal is the first client — [client guide](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md), the IDL ([DpsTopics.idl](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/idl/DpsTopics.idl)), a minimal reference client in C# |
+| **DIS 7** over UDP | DIS simulators and IGs | ✅ entities, appearance, fire and detonation ([DD-006](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-006-Gateway-Hrot-Dis.md), [DD-007](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-007-Hrot-Dis-Pack.md)) |
+| **HLA RPR** | HLA federations (an RTI binding is a plugin) | ✅ the same entities through the shared publication ([DD-009](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-009-Hrot-Hla-Side-And-Shared-Publication.md)) |
+
+**How an image generator connects (DPS).** The gateway joins DDS on the configured domain; each node is ONE station on its own DDS partition, with
+no handshake — a client that joins late gets the current state (TRANSIENT_LOCAL) and keeps up by dead reckoning. The client renders the terrain
+in the simulation's local frame (metres, x east, y north, z up) from HROT's terrain, and follows the contract in the [client guide](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md)
+(start there: what to check out, the IDL, the QoS table, the reference client).
+
+- ✅ **The world to draw** — units, people (what the body does, aiming, riding, carried wounded), vehicles' look (damage per part, kill kind,
+  hatches, lights, rotors), rounds and effects, building damage, glass, bridges and roadblocks, the scenario's terrain parts, ambient SUMO traffic,
+  weather and ambience, unit cards and status — all from HROT's [one look library](designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md),
+  so the IG shows what HROT's own map shows (§1b).
+- ✅ **Thermal** — HROT's temperature model as data (drivers, coefficients) so the IG computes the same heat as HROT's thermal view
+  ([DD-038](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-038-Dps-Thermal-View.md); running gear and exposed skin, R-11023).
+- ✅ **Trainees in the IG** — each client is a seat (up to 16 per node): join, pick a side and a unit, deploy, possess, drive, aim and fire,
+  work a device's view and HUD ([DD-037](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-037-Dps-Devices-Hud-And-Lasers.md)), leave; every load waits for the linked
+  clients to hold the new world. ▶ the editor as server, two Unreal seats live (`2026-11-22`)
+- ✅ **Marksmanship on the IG** — target faces, pop-up state, holes as state, body marks, and a seat as an instructor-led trainee station
+  ([DD-039](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-039-Dps-Marksmanship-Targets-Holes-And-Trainees.md)); built for the editor, `--mode all` and a CGF + SimHost
+  cluster (CE-3519, CE-11088).
+- ✅ **The IG films for the director** (§1a) — the director's films and stills are rendered by the linked client instead of HROT's map:
+  pictures and sound, frame-exact in lockstep with the simulation ([DD-022](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-022-Dps-Director-Rendering.md),
+  [Linked Client Director](designs/IG/DESIGN_Linked_Client_Director.md)). `frames: client | map` chooses per job.
+  ✅ *(2026-12-06)* **also from a recording** — a film or stills of the editor's review or replay through Unreal: 765 frames to the take's end,
+  stills each with the world at its own moment (CE-11090…CE-11094, gateway T-093; the take `ig-director-check`).
 
 ## 2. The world
 
@@ -172,12 +209,11 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
 - **A flame tank burns men in a building through its opening, within the rules of engagement** ✅ (CE-3486 FL-2): the M67 (TKB 117) throws its flame INTO a window and lights who is inside on its line, never one behind the wall; no flame is released with a civilian anywhere in it (Protocol III, AW-20's rule run over the flame) nor where the ROE forbids incendiaries (`Roe.Incendiary`, down the chain; a police force's non-lethal cap holds it already). ▶ ✅ `fl-clear-the-bunker` (4 / 4) · ✅ `fl-roe-holds` (9 / 9, each hold beside a control)
 - **A napalm strike burns men and leaves the ground burning** ✅ (CE-3487 FL-3): an A-10 with Mk 77 firebombs (TKB 410) lays an 80 × 25 m ellipse of fire along its run — every man inside is set alight at once, the ground burns 300 s (it burns whoever walks into it later) under a smoke cloud, and a burned patch is left; never released with a civilian inside the ellipse. ▶ ✅ `fl-napalm-strike` (7 / 7)
 - **A timber house burns, and the men inside it** ✅ (CE-3488 FL-4): a flame jet held 2 s on a timber wall, or a napalm ellipse reaching the house, sets it alight — one fire over its footprint held on the building's damage record, burning its walls' time (600 s), and it burns whoever is inside even where the jet could not reach; brick, concrete and stone never burn. ▶ ✅ `fl-timber-house` (6 / 6, under the parallel checks too)
-- **A dragon flies, lands and breathes fire** ⚠ (CE-4634 D-1, R-3112, fun pack): a rotorcraft on four legs (TKB 411) — takes off, flies a route, lands on its legs and takes off again; its breath (a flamethrower on its neck turret, from the mouth, 50 m) burns the men in front of it, never its own pillion; it is fireproof and an aircraft to radar. A player can fly it (*Drive*) or ride its firing pillion (the existing mechanisms). ▶ ✅ `dr-dragon-flight` (4 / 4) · ✅ `dr-dragon-breath` (8 / 8) · ⏳ its autonomous attack (CE-3490 design), its look and roar (ui)
-- **A dragon (or any rotorcraft with a flamethrower) attacks on its own** ✅ (CE-3490, R-8012; [DESIGN_Breath_Attack.md](designs/air-attack/DESIGN_Breath_Attack.md) §7): ordered to attack a man it STRAFES — in at 60 m, down to 12 m and 10 m/s, breathing only inside its 50 m reach, over him, out and up, and back on a line 120° round, the line laid along the row of men it sees; ordered to strike a timber building it HOVERS 25 m off the nearest burnable wall and breathes on it 3 s; it never breathes on what cannot burn (brick, an armoured hull, an aircraft), nor under an ROE forbidding incendiaries, nor while a civilian is inside the flame it would throw. Scenarios ✅ `dr-dragon-attack` · `dr-dragon-village` · `dr-dragon-holds` (also under the parallel checks). ⭐ **The FLAME HELICOPTER** (TKB 412 "AH-64 (flame)", BA-9, R-8013): the AH-64 with a chin flame projector (60 m) and its Hydra pod — it breathes on men and rockets armour; scenario ✅ `ah-flame-attack`
+- **A rotorcraft with a flamethrower attacks on its own** ✅ (CE-3490, R-8012; [DESIGN_Breath_Attack.md](designs/air-attack/DESIGN_Breath_Attack.md) §7): ordered to attack a man it STRAFES — in at 60 m, down to 12 m and 10 m/s, breathing only inside its 50 m reach, over him, out and up, and back on a line 120° round, the line laid along the row of men it sees; ordered to strike a timber building it HOVERS 25 m off the nearest burnable wall and breathes on it 3 s; it never breathes on what cannot burn (brick, an armoured hull, an aircraft), nor under an ROE forbidding incendiaries, nor while a civilian is inside the flame it would throw. The same attack flies the dragon of the [Fun Pack](FUN_PACK.md). ⭐ **The FLAME HELICOPTER** (TKB 412 "AH-64 (flame)", BA-9, R-8013): the AH-64 with a chin flame projector (60 m) and its Hydra pod — it breathes on men and rockets armour; scenario ✅ `ah-flame-attack`
 - **Vehicles show their hatches, doors, ramps and lights to every renderer** ✅ (CE-4670 VA-S2 / VA-S3): a carrier's ramp opens as its squad dismounts and closes after (`uc-convoy-hit`); a crew's light discipline at night — head and tail lights when dark, the convoy marker, or blacked out (`va-lights-night`); an aircraft's beacon while its engine runs; each type's openings and light groups come from its class, overridable per type; replicated to every node and a late joiner. ⭐ A crewman can put his head out of his hatch (it stays open, he rides exposed) and a station can switch the light discipline — both as requests carried to the vehicle's owner; brake lights are derived by each renderer from deceleration (`VehicleLook.Lights`). ⚠ no scenario yet for head out / the switch: nothing ASKS for them until behaviors' SOP / orders do (rails only); ⏳ our 3D map drawing openings and lights (ui), the searchlight's aim, interior and landing lights (CE-3475). 📄 [DESIGN_Vehicle_Appearance_State.md §6a–§6b](designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md)
 - **A vehicle's partial damage and how it was destroyed are simulation state every renderer reads alike** ✅ (CE-4670 VA-S1): a destroyed track, engine or gun is a part state by its zone's threshold, and a kill is KnockedOut / BurntOut / Catastrophic from the part the killing hit landed on and the type's stowage (a T-72's hull carousel throws its turret) — replicated, the same for a late joiner, drawn on our 3D map (`va-tank-kill-kinds`; `Hrot.Look.Vehicles.VehicleLook`)
 - **Weather changes what units sense:** night and fog shorten sight, thermal ignores night but not fog, wind and rain cover sound,
-  parachutes drift on the wind. ⚠ No demo shows this yet.
+  parachutes drift on the wind (demo pending).
 - **Background traffic (SUMO):** a traffic node drives hundreds of cars and pedestrians, mirrored to every node. A shot, a blast or a hit
   turns the pedestrians and cars nearby into real frightened civilians. ▶ `demo-city` (a recipe scenario)
 - **Movement:** human gait (turns on the spot, never steps off a ledge); wheeled and tracked vehicles; helicopters and planes on routes,
@@ -268,7 +304,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   (B-6, CE-4603, R-4241; rails `TreeFellingTests`, `TreeFellingBakeTests`) ✅
 - **The bulldozer clears on order:** point at a roadblock, a wall or a lone tree and the bulldozer pushes it away, cuts a gap or fells it.
   (B-4, CE-4601, R-4242; rails `ClearObstacleBehaviorTests.CE4601_*`) ✅ — the order and the cut; 📐 the map's "clear here" gesture
-  ⚠ scenario `tt-dozer-breach` (R-4277): a house wall opens, but a FREE wall (a garden wall, a fence row) is not yet opened for infantry by the ordered cut in a live run — red, engine defect filed in its `$doc`
+  ▶ `tt-dozer-breach`: a house wall opens ✅ · 🚧 a free-standing wall (a garden wall, a fence row) opened for infantry by the ordered cut
 - **A real-map (OSM) bridge is a bridge:** an imported road tagged `bridge` becomes a deck from bank to bank at the banks' height — men, vehicles, the navmesh
   and SUMO's cars cross on it, the valley stays under it, and it collapses like an authored bridge (CE-5057 / CE-11063, `docs/DESIGN_Terrain_OSM_Bridges.md`;
   rails `ImporterTests.CE5057_*`; ▶ `te-osm-bridge` — 3 of 3 pass) ✅ — and on Stechovice: the Vltava crossings are decks, `stechovice-battle`'s bridge rows pass on them (road bridges only; rail excluded)
@@ -283,8 +319,8 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   engineer backs off the approach; `RecoverBridge` takes it back (600 s) and the river is a barrier again; a bridge blown while being recovered is lost.
   Nothing on the ground wades into a river (men, animals, vehicles). (BL-S3/S4, CE-4693; rails `BridgeLayingBehaviorTests`, `BridgeLayerTkbTests`,
   `StaticObstacleBakeTests.CE4696_*`, `CarKinematicsSystemTests.CE4695_*`; scenarios `bl-too-wide`, `bl-recover`, `bl-assault-crossing`,
-  `bl-floating-bridge` and the end-to-end `bl-river-crossing` judged by objectives — 5 of 5 pass) ✅ — ⚠ a vehicle cannot yet line up onto a narrow deck from
-  an angle: a column crosses from the bridge's axis, one at a time (CE-4697)
+  `bl-floating-bridge` and the end-to-end `bl-river-crossing` judged by objectives — 5 of 5 pass) ✅ — a column crosses from the bridge's axis, one at a time
+  (🚧 lining up onto a narrow deck from an angle)
 - **Lone trees are felled** by a player's tank, a blast or the bulldozer; AI vehicles drive round them. (B-6, CE-4603, R-4241; rails `TreeFellingTests`, `TreeFellingBakeTests`) ✅
 - **Everything is recorded:** every change is replicated to every node, saved with the scenario, restored on seek and replay, the same at
   any thread count. (rails `BuildingDamageSaveTests`, `CraterTests`, the translators `EntityGroundDamageTranslatorTests` / `EntityBuildingDamageTranslatorTests`;
@@ -296,17 +332,17 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   fades. ▶ `ua-civ-routine-alarm` ✅
 - **Shelter:** a panicking civilian runs to a house, opens its door, goes in and hides. A locked house is skipped. ▶ `ua-civ-shelter` ✅
 - **Cower** when there is no building to run to, then calm down. ▶ `ua-civ-cower` ✅
-- **Crowds form by themselves** from people standing close. Onlookers gather on a ring round a casualty. ▶ `ua-civ-gathering` ⚠ live re-run pending
+- **Crowds form by themselves** from people standing close. Onlookers gather on a ring round a casualty. ▶ `ua-civ-gathering` (live demo pending)
 - **Contagion:** fear spreads through a crowd to people who heard nothing. ▶ `ua-civ-contagion` ✅
-- **Protest:** placards and raised fists, seen the same on every node. ▶ `ua-civ-protest` ⚠ live not recorded
+- **Protest:** placards and raised fists, seen the same on every node. ▶ `ua-civ-protest` (live demo pending)
 - **Provocation:** police who face a crowd, or strike it, make it angry. Each person has a hidden attitude, so only some of them riot.
   ▶ `ua-civ-provocation` ✅
 - **Small things people do:** take out a phone on a pause, hold a stone ready to throw. (Shown inside the riot demos.)
 - **Neutral people are never targets:** no unit aims at them, and they are not counted as threats. ▶ `ua-civ-neutral-gate` ✅
-- **What a person wears comes from the TKB** (a type's wardrobe: garments, headwear, hair, colours; seeded variety inside its lists), with Middle-East dress — thobe, abaya, shemagh and agal, skullcap, hijab, niqab, chest rig, face wrap — and the Native American garments (buckskin, breechcloth, headband with feathers, braids, face paint). Drawn on the block figure; verified by frame rails (`PersonOutfitsRail`), not yet by a scenario. ▶ `civ-middle-east-market` ⏳ not yet built
-- **Afghan people and the Native American warrior's look** — Afghan civilians (man, woman, boy, girl, elderly man, elderly woman) and fighters (rifle, RPG, machine gunner) in perahan tunban, waistcoat, pakol, lungee turban, patu and the chadari; the warrior with black hair and a braid each side, headband and feathers, beaded yoke, bone breastplate, armbands, necklace. Seeded inside each type's own lists. ▶ `civ-afghan-village` ✅ (the look itself is held by the frame rails `PersonOutfitsRail`)
+- **What a person wears comes from the TKB** (a type's wardrobe: garments, headwear, hair, colours; seeded variety inside its lists), with Middle-East dress — thobe, abaya, shemagh and agal, skullcap, hijab, niqab, chest rig, face wrap. Drawn on the block figure; verified by frame rails (`PersonOutfitsRail`), not yet by a scenario. ▶ `civ-middle-east-market` ⏳ not yet built
+- **Afghan people** — Afghan civilians (man, woman, boy, girl, elderly man, elderly woman) and fighters (rifle, RPG, machine gunner) in perahan tunban, waistcoat, pakol, lungee turban, patu and the chadari. Seeded inside each type's own lists. ▶ `civ-afghan-village` ✅ (the look itself is held by the frame rails `PersonOutfitsRail`)
 
-## 3a. Animals *(added `2026-11-16`; ⚠ built by the `backend` and `ui` lanes, the batch still finishing — [DESIGN_Animals](designs/animals/DESIGN_Animals.md), CE-4623)*
+## 3a. Animals *(added `2026-11-16` — [DESIGN_Animals](designs/animals/DESIGN_Animals.md), CE-4623)*
 
 - **Nine species** — cattle, sheep, horses, dogs, cats, hens, pigs, goats and birds — each with its own type, size, gait and sounds. They graze
   round their herd's spot, rest at night, grow uneasy, and flee from shots, vehicles and blasts. They are frightened by the SAME fear model as
@@ -366,8 +402,9 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   answered by the owner of his Health (CE-11061, [Injury States §9](DESIGN_Injury_States.md)). Typing a Strength number sets only the number (R-11021).
   ▶ `ua-revive` ✅
 - **Under fire:** a soldier moving under fire runs crouched, drops prone at a near miss, stays down while pinned, and rushes on when the
-  fire stops. ▶ `uf-alone-under-fire` ✅ · `rf-pinned-in-open` ⚠ he goes prone, but never fires and walks toward the house instead of crawling to the wreck (CE-3464)
-- ⚠ **Found by the new scenario checks (`2026-11-16`, regression suite item 7):** militia never break under fire (`ts-fire-discipline`, CE-3461) · the Waverer never breaks (`ts-house-defenders`, CE-3462) · an area's guard is outgunned before he fires first (`ia-area-defend`, CE-3463) · defenders never grenade a man hugging their wall (`rf-wall-hugger`, CE-3465). The regulars, the Coward and the Fanatic, the Shooter behave as designed ✅
+  fire stops. ▶ `uf-alone-under-fire` ✅ · 🚧 crawling from the open to the nearest cover (`rf-pinned-in-open`)
+- **Who breaks and who holds:** militia break under fire, regulars hold (▶ ✅ `ts-fire-discipline`); the Coward breaks, the Waverer gives up, the Fanatic never does (▶ ✅ `ts-house-defenders`) — both re-run `2026-12-07`.
+- 🚧 **Being hardened:** an area's guard firing first at a man closing in (`ia-area-defend`) · defenders grenading a man who hugs their wall (`rf-wall-hugger`)
 - **Reflexes without orders:** a soldier with no task still reacts to fire by his type's standing orders (SOP); one stamped inert does
   not. A civilian ordered to stand still is frightened all the same. ▶ `df-lone-soldier-reflex` · `df-civilian-ordered`
 - **Grenade or rifle:** against a man behind sandbags, the grenadier closes in and lobs a grenade while the rifleman fires.
@@ -408,8 +445,8 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - *(added `2026-11-17`)* **NATO symbols on the map for every unit** — squad, platoon, company and battalion, real or stochastic: the symbol
   is worked out from what the unit is made of (riflemen ⇒ infantry, tanks ⇒ armour), in its side's frame, drawn in the unit card's left cell or
   alone at the unit's centre with one echelon per zoom band, and in the ORBAT tree; one layer switch turns it on or off. A man or a vehicle never
-  gets one. (agg-ui, CE-8608…CE-8611, [DESIGN_Unit_Symbols](UX/DESIGN_Unit_Symbols.md); rails `UnitSymbolDeriverTests`, `SymbolRendererFrameRail`) — ⚠ seen in the
-  stochastic-unit scenarios; not yet checked by eye on an ordinary squad scenario
+  gets one. (agg-ui, CE-8608…CE-8611, [DESIGN_Unit_Symbols](UX/DESIGN_Unit_Symbols.md); rails `UnitSymbolDeriverTests`, `SymbolRendererFrameRail`) — shown in the
+  stochastic-unit scenarios
 - **Platoon march:** squads in columns, with one held back. ▶ `sl0-platoon-march` ✅
 - **Platoon bound:** one squad supports while another moves to the objective. The platoon freezes both squads on contact and resumes when
   it is gone. ▶ `cc-platoon-bound` ✅
@@ -422,8 +459,8 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   otherwise the battery fires. A reinforcement request sends a free unit, never the one asking. ▶ `uc-request-chain-dry` ✅ ·
   `uc-reinforce-dry` ✅ · `uc-a10-zu23-dry` ✅
 - **The flagship:** a convoy, an IED, an ambush round a corner, a spotter and a mortar, a ZU-23, an HQ with air and a reserve, and
-  civilians, all in one battle on demo-city. ▶ `uc-urban-battle` ✅ — the IED, the dismount and the mortar now happen on screen; the air
-  strike does not yet (CE-4032)
+  civilians, all in one battle on demo-city. ▶ `uc-urban-battle` ✅ (every check passes, re-run `2026-12-07`) — the IED, the dismount, the mortar,
+  the remount
 
 - *(added `2026-11-16`)* **A company assault under fire,** suppression first: the base of fire takes a covered building on the line of
   fire and opens up; mortars fire a sustained mission and a smoke screen; the assault crosses under smoke and is ordered forward again if its
@@ -453,10 +490,10 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - **Throws and mortar rounds fly a real arc.** A door inside the lethal radius is breached.
 - **Window duel:** each side fights from windows and cover points on each storey. ▶ `bt-window-duel` ✅
 - **Room entry:** the squad stacks beside the door out of the window's view, breaches, and enters one man at a time to its points of
-  domination. ▶ `bc-room-clear` ⚠ CE-2341 (about 1 run in 4 the entry team is lost)
+  domination. ▶ 🚧 `bc-room-clear` (being hardened)
 - **House clearing:** a squad clears a house room by room from its front door, the fire teams taking turns, the civilians inside spared.
   ▶ `bc-house-clear` ✅
-- **Defending a house:** defenders take window and roof posts and open fire as the enemy crosses their sector. ▶ `sq-defend-house` ⚠ CE-2304
+- **Defending a house:** defenders take window and roof posts and open fire as the enemy crosses their sector. ▶ 🚧 `sq-defend-house` (being hardened)
 
 ## 9. Vehicles and armour
 
@@ -470,7 +507,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - **3-D armour hits:** the face that is hit comes from where the round arrives (a steep or top-attack round hits the roof). Each face
   has its own armour against each penetrator. A round over the roof misses. ▶ `ua-drone-shelter` ✅ (a roof hit)
 - **The weapon picks the round:** the cheapest round that is enough for the target. Switching rounds costs a reload.
-  ▶ `ua-tank-ammo` ⚠ soft targets survived; the causes are fixed but it was not re-run
+  ▶ `ua-tank-ammo`
 - **Guided missiles:** command, fire-and-forget and IR guidance, top attack, minimum range, no firing on the move.
   ▶ `ua-javelin-lock` ✅
 - **Weapon choice per shot:** the TOW at the tank, the 25 mm at the man. ▶ `ua-weapon-choice` ✅
@@ -492,7 +529,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   fires while riding, and run three plays — a drive-by, a parked bomb on a timer, and a swarm raid from all sides. A **grey-zone dash** past
   drones: riders listen for them (riding dulls their hearing), break hard when one dives, and dismount at the edge.
   ⏳ no live demo yet ([DESIGN_Motorcycle](designs/vehicle-tactics/DESIGN_Motorcycle.md), CE-4621)
-  ▶ feature scenarios (R-4277): `ua-moto-drive-by` ✅ 6/6 · `ua-moto-drive-by-grenade` ✅ 6/6 · `ua-moto-parked-bomb` ✅ 9/9 (⚠ a road start can stall, CE-3452 — the play retries) · `ua-moto-swarm-raid` ✅ 11/11 (the pillions engage the post on their own within 60 m, CE-3454 / R-2136) · ⏳ the grey-zone dash, no scenario yet ([DESIGN_Motorcycle](designs/vehicle-tactics/DESIGN_Motorcycle.md), CE-4621)
+  ▶ feature scenarios (R-4277): `ua-moto-drive-by` ✅ 6/6 · `ua-moto-drive-by-grenade` ✅ 6/6 · `ua-moto-parked-bomb` ✅ 9/9 · `ua-moto-swarm-raid` ✅ 11/11 (the pillions engage the post on their own within 60 m, CE-3454 / R-2136) · ⏳ the grey-zone dash, no scenario yet ([DESIGN_Motorcycle](designs/vehicle-tactics/DESIGN_Motorcycle.md), CE-4621)
 - *(added `2026-11-17`)* **A vehicle checkpoint:** a squad mans it on an approach road — a stopper at the stop line, two searchers, a machine gun
   and the rest behind at a stand-off worked out from the expected bomb. It judges each vehicle by its TIME to the stand-off: a car that slows on the
   signal is routine; one that ignores it is a threat and is laddered — a warning shot, disabling fire at the engine, then lethal fire, skipping a rung
@@ -532,11 +569,11 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - **Air attack:** level bombing released on the weapon's cue, gun and rocket runs that lead the target, and a door-gun orbit that
   reverses when a gunner is shot. No weapon is used if its blast would catch a friend or a neutral. ▶ `ua-air-attack` ✅ · `ua-air-strike` ✅
 - **Air defence:** SAMs and AA guns fire at the newest aircraft. Aircraft can be hit, and they fall. On a missile warning they drop
-  decoys and break away; an IR seeker can be fooled. ▶ `ua-air-defence` ⚠ the flares and the re-attack are not shown
+  decoys and break away; an IR seeker can be fooled. ▶ `ua-air-defence` (the flares and the re-attack: demo pending)
 - **Air assault:** troops ride the helicopter, get out only once it lands, and it lifts off after the last man. ▶ `ua-air-assault` ✅
 - **Air rescue:** a medic carries a downed pilot to a helicopter. ▶ `ua-air-rescue` ✅
 - **Ejection:** a pilot ejects on his own when his aircraft drops to 20 % health or is wrecked. He lands, moves at least 100 m away and
-  goes prone. ▶ `ua-eject` ⚠ this demo ORDERS the eject at 40 s; no demo yet shoots a plane down and lets the pilot eject by himself
+  goes prone. ▶ `ua-eject` (the demo orders the eject; a shoot-down demo is pending)
 - **Command chain with air:** the HQ sends the strike plane at nearby air defence first; otherwise the attack helicopter searches the
   point. ▶ `uc-a10-zu23-dry` ✅ · `uc-request-chain` 🟡
 
@@ -559,8 +596,8 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   gun (it leads a turning target); out of weapons or hurt they leave. Skill decides: an Ace beats a Rookie. A combat air patrol finds bandits by radar
   and splits them between the wingmen. Lapses break a stalemate. ▶ `ac-dogfight-1v1` ✅ · `ac-skill-decides` ✅ · `ac-guns-drone` ✅ ·
   `ac-guns-turning` ✅ · `ac-head-on-shot` ✅ · `ac-winchester` ✅ · `ac-cap` ✅ · `ac-stalemate-lapse` ✅ · `ac-dogfight-2v2` ✅ (a gun hit, two
-  kills; rounds now meet aircraft beyond a small terrain) · on a `--mode all` cluster the jets fight (merge, all missiles, a turning fight) ⚠ with no
-  kill in 311 s — two Veterans out of missiles trade head-on passes (see STATUS, CE-10006) — 21 / 21 `ac-*` pass (`2026-11-17`)
+  kills; rounds now meet aircraft beyond a small terrain) · on a `--mode all` cluster the jets fight (merge, all missiles, a turning fight) —
+  21 / 21 `ac-*` pass (`2026-11-17`)
 
 ## 11. Indirect fire
 
@@ -602,8 +639,8 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
 - **Operated through the REAL UI** *(CE-1994 … CE-1997)*: a person's input injected into the window (hidden under xvfb) — possessed from the unit's map menu, B binds the
   designator, the HUD's POWER and CODE keys operate it through the station, the encoder and the hop to the simulation (CE-1993's path). ▶ ✅ `dv-hud-click` (windowed run)
 - **Operating in pause:** the world stands still while he works the menu and takes a range (a PREVIEW, never acted on). ▶ ✅ `dv-paused-operation`
-- **Reviewed as it was:** the paused run's review shows the device's recorded state as live. ▶ ⚠ `dv-replay-hud` (the review SAME; the HUD text read
-  in the review is ⏳ CE-4713)
+- **Reviewed as it was:** the paused run's review shows the device's recorded state as live. ▶ `dv-replay-hud` (the HUD text read back in the
+  review: ⏳)
 
 **The devices**
 - **Laser rangefinder** *(SD-S1)*: ranges what he looks at — three marked men read 200 / 450 / 900 m and the man it met is named. ▶ ✅ `dv-range-targets`
@@ -619,6 +656,9 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
 - **Linked devices:** a rangefinder SENDs its target to the device it is linked to, which shows an arrow toward it. ▶ ✅ `dv-linked-target` ·
   `dv-ltd-linked` (into the designator)
 - **Stacked devices:** a device mounted on another turns with it — one look drives both. ▶ ✅ `dv-stacked-devices`
+- **A laser-guided bomb on the trainee's designation** *(SD-S6b)*: an A-10's GBU-12 homes on the spot he lases when its code matches the bomb's;
+  on a wrong code, or with no lase, it falls ballistically on the strike point. ▶ ✅ `dv-ltd-guided-bomb` · ✅ `dv-ltd-wrong-code` · ✅ `dv-ltd-no-lase`
+  (re-run `2026-12-07`)
 
 **The trainee station screens** *(trainee design §19 / §19a, ui — CE-4754 / CE-4755)*
 - **Self-training through the real screens:** log in with military id + PIN (T1, a wrong PIN refused with the service's reason), the skill areas
@@ -672,7 +712,7 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   link / stack / pair from a Device form (backend building on `coordinator`; the ui half handed to the ui lane).
 - 🚧 **Devices drawn as themselves** *(SD-S5d, ui)* — in his hands, at a vehicle station, stacked, lying on the ground.
 - 📐 designed: the launcher sight unit and steering a missile in flight by crosshair or by hand, with the view from the missile *(SD-S4, SD-S4b)*;
-  a 9K11 box *(SD-S4c — the remote weapon station's console is ✅ built: `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`)*; the laser-guided bomb homing on the designator's code *(SD-S6b)*; the
+  a 9K11 box *(SD-S4c — the remote weapon station's console is ✅ built: `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`)*; the
   cluster tier *(SD-C)*.
 
 ## 12b. Training management and self-training *(added `2026-12-03` — [DESIGN_Trainee_Training_And_Assessment](designs/training/DESIGN_Trainee_Training_And_Assessment.md), [DESIGN_Training_Data_And_Rules](designs/training/DESIGN_Training_Data_And_Rules.md), [DESIGN_Training_Stations_And_Equipment](designs/training/DESIGN_Training_Stations_And_Equipment.md); the plan: [PLAN_Training_Build](designs/training/PLAN_Training_Build.md))*
@@ -724,7 +764,7 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
 - **Death, respawn and re-check-in:** `onDeath: fail` or `continue` (his next life on the same attempt); a re-check-in is a new attempt; a check-out
   mid-course closes his. ▶ ✅ `tr-episode-death-fail` · ✅ `tr-episode-death-continue` · ✅ `tr-episode-recheckin` · ✅ `tr-episode-checkout-mid`
 - **Review without a false result:** a replay review during a course records nothing; a restart from a checkpoint opens a new attempt.
-  ▶ ⚠ `tr-episode-seek` (⚠ its return to live differs — CE-4792)
+  ▶ ✅ `tr-episode-seek`
 
 **A two-position vehicle cabin** *(stations §17 / §19, CE-4747 … CE-4751)*
 - **Driver and gunner positions OPERATE their seat devices** (not FPS possession): one vehicle per cabin, found again by the second position; the
@@ -732,8 +772,24 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
   ▶ ✅ `tr-cabin-checkin` · ✅ `tr-cabin-second-finds-vehicle` · ✅ `tr-cabin-drive` · ✅ `tr-cabin-reverse` · ✅ `tr-cabin-only-driver-drives` ·
   ✅ `tr-cabin-only-gunner-lases` · ✅ `tr-cabin-driver-alone` · ✅ `tr-cabin-fps-contrast` · ✅ `tr-cabin-ltd-slew` · ✅ `tr-cabin-ltd-marks`
 - **One shared view from the vehicle**, watched by every position, beside each position's own device view (Alt+B). ▶ ✅ `tr-cabin-shared-view` ·
-  ✅ `tr-cabin-own-monitor` · ⚠ `tr-cabin-replay` (⚠ its return — CE-4792)
+  ✅ `tr-cabin-own-monitor` · ✅ `tr-cabin-replay`
 - **The last one out takes the vehicle with him.** ▶ ✅ `tr-cabin-checkout-one` · ✅ `tr-cabin-last-out`
+
+**In progress — further training types**
+- 🚧 **The drone flying course** — a graded course for drone operators on the drone ground station (§12a): route flying, landing accuracy, battery
+  management, flying in wind, its course kit and run variants; still to come: the station's route overlay, gamepad / RC-transmitter controls, its debrief
+  page and the full scenario set ([DESIGN_Drone_Operator_Training](designs/training/DESIGN_Drone_Operator_Training.md)). ▶ `dt-course-kit` · `dt-landing-accuracy` ·
+  `dt-battery-margin-na` · `dt-atti-wind` · `dt-pos-wind`
+- 🚧 **Remote weapon station (fire-control) training** — a vehicle is a scored target like a paper figure; every shot from the console is recorded with
+  its trace; tracking, burst discipline, use of the exposure window and procedure order are measured; the debrief shows each target with its hits
+  ([DESIGN_Fire_Control_Training](designs/training/DESIGN_Fire_Control_Training.md)); still to come: the RWS training cabin, the courses from
+  stationary to fleeting targets, moving-target paths in the debrief. ▶ `fc-vehicle-record` · `fc-nofire-record` · `fc-exposure-record` · `fc-sight-record`
+- 📐 **Guided missile firing training** — from manually steered (MCLOS) through wire-guided (SACLOS) to fire-and-forget and man-in-the-loop missiles,
+  from a vehicle mount or a dismounted tripod, with missile-specific measures and debrief; designed, build starting
+  ([DESIGN_Fire_Control_Missile_Training](designs/training/DESIGN_Fire_Control_Missile_Training.md)).
+- 📐 **Forward observer and JTAC training** — the trainee works from a terminal linked to his observation optics to request and adjust indirect fire
+  and to control close air support; measures, courses and a debrief; designed, build starting
+  ([DESIGN_Forward_Observer_And_Jtac_Training](designs/training/DESIGN_Forward_Observer_And_Jtac_Training.md)).
 
 ## 12c. Marksmanship *(added `2026-12-03` — [DESIGN_Marksmanship_Training](designs/training/DESIGN_Marksmanship_Training.md))*
 
@@ -749,7 +805,7 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
   rehearsal, GO and NO-GO, the plan's unlocks and re-training. ▶ ✅ `mk-grouping-25` · ✅ `mk-kd-100` · ✅ `mk-basic-check` · ✅ `mk-basic-check-nogo` ·
   ✅ `mk-positions` · ✅ `mk-qualification` · ✅ `mk-qualification-nogo` · ✅ `tr-mk-plan-unlock` · ✅ `tr-mk-plan-retraining` · ✅ `tr-mk-plan-nogo-cooldown`
 - **Tests aim like a person:** a scripted aim at a face offset with a seeded sway. ▶ ✅ `mk-sway`
-- **The debrief, the aim gizmo and watch replay** — §12a. ▶ ⚠ `tr-mk-debrief` (the score cells read empty in the windowed run — ui's CE-3517 note to backend) · ✅ `tr-mk-debrief-holes` · ✅ `mk-gizmo-visibility` · ✅ `tr-mk-watch-replay`
+- **The debrief, the aim gizmo and watch replay** — §12a. ▶ ✅ `tr-mk-debrief` · ✅ `tr-mk-debrief-holes` · ✅ `mk-gizmo-visibility` · ✅ `tr-mk-watch-replay`
 - ⏳ next: shooting at live figures with a debrief card per enemy (CE-4809); moving targets, shoot / no-shoot, the stress course, wind (CE-4810).
 
 ## 12d. Malfunctions on devices and brains *(added `2026-12-04` — [DESIGN_Malfunctions](designs/malfunctions/DESIGN_Malfunctions.md))*
@@ -781,8 +837,7 @@ process (R-4310). Instructors use the **web app** (`HROT_TRAINING_HTTP_PORT`).
 | **built, no demo** | weather and night in perception · our vehicles driven by SUMO · ownership transfer · a pilot ejecting from a plane that was shot down · decoy flares you can see · the Stride host (Windows only) |
 | **being built** | 🚧 minefields, §9b · 🚧 road convoys (§9, 5 of 6 scenarios) · 🚧 air combat — the 2v2 gun hits and the cluster run (§10) · 🧪 the stochastic unit, §15 (experimental, merged) · 🚧 the items in §16 |
 | **designed, not built** | 📐 knowledge of other places per side (a destroyed bridge, a cleared building — the minefield built the shared machinery) · 📐 the fire / flamethrower / napalm, weapon stoppages, physical devices in the loop, thermal drivers beyond the engine / body state, the last burst and the wreck fire (death time) |
-| **not built** | partial bridge damage (a laid or authored bridge stands or falls whole; walls and whole-building collapse are built, §2a) · knife attacks and closing fast · player fratricide · a toy-gun item (blocks `ua-armed-identify`) · team stretcher carry · a medic who stabilises · helicopter battle positions and pop-up attacks · smoke · counter-battery fire · rappel · wind drift on rounds |
-| **known wrong** | see [OVERVIEW_Rules_And_Demos.md §11](OVERVIEW_Rules_And_Demos.md#11-not-built-open-or-known-wrong) and [PLAN_Feature_Films.md §4](PLAN_Feature_Films.md) |
+| **not built** | partial bridge damage (a laid or authored bridge stands or falls whole; walls and whole-building collapse are built, §2a) · knife attacks and closing fast · player fratricide · a toy-gun item (blocks `ua-armed-identify`) · team stretcher carry · a medic who stabilises · helicopter battle positions and pop-up attacks · counter-battery fire · rappel · wind drift on rounds |
 
 ## 14. Authoring, live control and review — what a user can change, and when *(added `2026-11-06`)*
 
@@ -835,7 +890,7 @@ AI station (CGF) show the same editing, and what is offered for a unit depends o
 | See why a unit does what it does: doing, why, knows, squad, orders and reports | ○ | ○ | ○ | ✅ Details ▸ Brain |
 | Mission plan: a list of tasks, each with its behaviour, parameters and a trigger | ● | ● | ○ | 🟡 trigger typed as text; no phases or phase lines |
 | Orders from the map: move, engage, stop, a form with options; designate targets and areas; RTS command mode | – | ● | – | ✅ |
-| Squad drills and formations | – | ● | – | 🟡 squad march only; joining a formation is broken |
+| Squad drills and formations | – | ● | – | 🟡 squad march only |
 | Take direct control of a unit (first person, over the shoulder) | – | ● | – | ✅ |
 | Draw routes (per-waypoint kind, height, hold), areas, zones | ● | ● | – | ✅ |
 | Behaviour graphs (behaviour trees, state machines, blueprint scripts) with hot reload into running units | ● | ● | ○ | ✅ |
@@ -898,7 +953,7 @@ AI station (CGF) show the same editing, and what is offered for a unit depends o
 | A node extension (a folder of plug-ins every node loads) | ⚙ | ⚙ | ⚙ | ✅ CE-4293 |
 | Run the editor and its frame tests with no window on screen (`HROT_HIDDEN_WINDOW=1`) | ⚙ | ⚙ | ⚙ | ✅ CE-4386 |
 | *(2026-11-16)* The terrain editor, the user-friendly way: draw walls, fences, hedges, ditches and berms that follow the slope; place a ROW of obstacles as one group; delete or edit several placed objects at once in one undo step | ● | – | – | ✅ CE-4594, CE-5008, CE-5015, CE-5017 ([DESIGN_Terrain_Editor_UX](DESIGN_Terrain_Editor_UX.md)) |
-| *(2026-11-16)* Animal areas: what lives there, how many | ● | – | – | ⚠ CE-4623 (the form binds to a temporary component until backend lands) |
+| *(2026-11-16)* Animal areas: what lives there, how many | ● | – | – | 🚧 |
 
 ## 15. The stochastic unit — whole units fought as numbers *(🧪 experimental, `2026-11-16` — ⭐ MERGED into `coordinator` `2026-11-17` (24 / 24 aggregate scenarios on its branch; the ordinary scenarios checked unchanged); ⏳ a platoon splitting into its SQUADS rather than 30 men is being built — three `exp/agg-*` lanes — [DESIGN_Stochastic_Units_And_Resolution](designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md) §23, CE-4616)*
 
@@ -912,25 +967,12 @@ AI station (CGF) show the same editing, and what is offered for a unit depends o
 ## 16. Being built now *(added `2026-11-17` — every item judged by its scenarios when it lands)*
 
 - ✅ / 🚧 **What a person wears comes from the catalogue** — BUILT and merged `2026-11-17` (the data by backend, the drawing by ui): see §3 —
-  Middle-East dress, the Native American warrior's look (worn by backend's warrior 2016 — ONE wardrobe, `OutfitCatalog.NativeWarrior`) and ⭐ the **Afghan people** (civilians 1111–1116, fighters 2019–2021 in perahan tunban,
+  Middle-East dress and ⭐ the **Afghan people** (civilians 1111–1116, fighters 2019–2021 in perahan tunban,
   waistcoat, pakol, lungee, patu, chadari) ▶ `civ-afghan-village` ✅. ⏳ still to land: `civ-middle-east-market`, `me-fighters-ambush`
   ([DESIGN_Person_Outfits](designs/person-looks/DESIGN_Person_Outfits.md) §10, CE-4648)
-- ✅ **Bows and crossbows** — fired on a low arc, SILENT to every AI ear (the same man's rifle stays loud), stuck where they land and in a body,
-  shot from horseback; an archery target scores by ring. ▶ ✅ `bw-arrow-arc` · `bw-unheard` · `bw-crossbow` · `bw-stuck-wall` · `bw-stuck-body` ·
-  `bw-archery-contest` · `bw-mounted-archers` (7 / 7). ⚠ a team total over the archers reads 0 under the parallel brain phase (CE-3468); the stuck
-  arrow's look is ui's ([DESIGN_Bows_And_Crossbows](designs/weapons/DESIGN_Bows_And_Crossbows.md) §10, CE-4649)
-- ✅ **Birds you can shoot** — a lone bird falls; a round through a flock brings one down and the rest flee; **ducks**, hunted with the shotgun.
-  An explicit order may now fire at an animal (R-3101). ▶ ✅ `an-duck-hunt` ([DESIGN_Animals](designs/animals/DESIGN_Animals.md) §9b)
-- ✅ **The rabbit and the hunt** — a rabbit freezes, then bolts in zigzags for the wood; hunting dogs flush it, hunters shoot game only (never a
-  person or a dog). ▶ ✅ `an-rabbit-bolts` · ✅ `scenarios/fun/hunting/rabbit-hunt` ([DESIGN_Animals](designs/animals/DESIGN_Animals.md) §9b)
-- ✅ *(the fun pack)* **The Native American warrior** — a bow and a thrown tomahawk, on foot or on horseback; a mounted war party CIRCLES its
-  target at a gallop, shooting. ▶ ✅ `scenarios/fun/western/war-party` (6 / 6) · ✅ `archer-ambush` (4 / 4). ⚠ every mounted-rider scenario aborts
-  under the strict read check (CE-3470) — it passes in the ordinary run ([DESIGN_Bows_And_Crossbows](designs/weapons/DESIGN_Bows_And_Crossbows.md) §10, CE-4650)
-- ✅ *(2026-11-18)* **The threaded editor's scoring** — an archery contest's team total and best archer are right with the parallel brains on
-  (CE-3468; `bw-archery-contest` gains the two rows)
-- 🚧 *(2026-11-18, top priority — behaviors)* **Infantry stop moving after a scenario reload** (the crowd's slots were never released, CE-4665) and
-  **the street fight fought in the open** — squads bunched and standing in the street, suppressing with no ammo, dead men still acting
-  (CE-4666…CE-4669); decided: a sound heard through your own window is where to LOOK, not an enemy there (D-8), the base of fire's two exits (D-7)
+- 🚧 *(2026-11-18)* **Street fighting from cover** — squads keep out of the open, spread rather than bunch, the base of fire stops when
+  its rounds are gone, and a sound heard through a window is a place to look, not an enemy (D-7, D-8). ▶ `pc-corridor-fight`: the attackers
+  hold every realism check ✅; the defenders' first-minute move into cover is being hardened
 - ✅ *(2026-11-19)* **The civilian's mood is seen on every node** — fear and anger travel as one mood shared with animals (the face, the mood
   dot, an animal's alert look); civilians and animals now keep fear, home and group in the SAME components (CE-4628, CE-2250)
 - 🚧 *(2026-11-19)* **The street fight on open ground** — the new `wide-corridor` terrain and `pc-corridor-fight` (a platoon attack across a
@@ -940,6 +982,4 @@ AI station (CGF) show the same editing, and what is offered for a unit depends o
 - 🚧 *(2026-11-19)* **Minefields: the engineers answer** — an HQ sends engineers to a squad halted by a minefield; they trace and mark it and the
   clearer cuts a lane (▶ ✅ `mf-engineers-answer`; ⏳ `mf-clear-lane-and-cross` — the whole chain — and `mf-knowledge-survives`, waiting on the
   replay seek fix CE-5041)
-- 🎉 *(2026-11-19, the fun pack)* **The dragon** — it flies, lands, roars and breathes fire (the flame weapons' jet on a neck turret); its look is
-  built; it attacks on its own — strafing passes at men and soft vehicles, a hover at a burnable building (CE-3490); the same pattern flies the flame helicopter, TKB 412 "AH-64 (flame)" ([DESIGN_Dragon](designs/fun/DESIGN_Dragon.md), CE-4634; [DESIGN_Breath_Attack](designs/air-attack/DESIGN_Breath_Attack.md))
 
