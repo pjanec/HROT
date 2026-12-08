@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-08 (WS-6 / WS-7 ruled, R-2153) · 2026-12-08 (round 2 — the user's ruling R-2152: the stoppage lives on the weapon DEVICE and its brain decides everything; the round-1 WM table is HISTORY)
-build-state: READY-TO-BUILD — 🔒 WS-6 / WS-7 ruled by the user `2026-12-08` (R-2153)
-current-answer: §1 – §5 (round 2)
+build-state: BUILT — WS-S1 + WS-S2 `2026-12-08` (§2 / §5 AS BUILT below); ⛔ later kinds (double-feed, misfire) and the WWI gun are not built
+current-answer: §1 – §5 (round 2) · ⭐ §6 AS BUILT (read it first — it names what differs from §2's sketch)
 stale-below: ⛔ HISTORY — round 1's WM-1 … WM-7 (the row on the man, a WeaponState flag, kinds on the weapon type): SUPERSEDED by R-2152, do not quote
 known-rot: none
 known-conflict: none (round 1's widening of Malfunctions M-5 is withdrawn — the device's own TKB type lists its kinds, exactly M-5)
@@ -138,6 +138,31 @@ Each passes `scripts/scenario-regression.sh <name>` and `python3 scripts/cluster
 | later | `weapon.double-feed`, `weapon.misfire` (data + step names) · the WWI gun (F-25), when a player flies it | — |
 
 ⭐ Rails in the existing suites (T-1): the rifle device's tests (refuse while Active, the drill clears, a wrong step counts) — 0 B per steady frame (R-2084).
+
+## 6. AS BUILT *(`2026-12-08`, behaviors; WS-S1 + WS-S2)*
+
+*The picture of §2 stands; this section is what the build differs on, and where each box lives.*
+
+| box of §2 | as built | where |
+|---|---|---|
+| the kind | `weapon.stoppage` ("Stoppage") in its OWN list `MalfunctionKinds.WeaponKinds` (not `device.*`: it is no generic device kind, so a non-device type cannot list it only by that rule — a weapon device does) + the hash `WeaponMalfunctions.Stoppage` | `FDP/Toolkits/Fdp.Toolkits/Malfunctions/MalfunctionKinds.cs`, `WeaponMalfunctions.cs` |
+| 649's list | `.WithMalfunctions(Device_Rifle, { weapon.stoppage, Expected Cleared, WithinSeconds 5 })`, no duration (it lasts until cleared) | `NedTkbCatalog.cs` (649) |
+| the CHARGE element | `Button("CHARGE", "X")` after MAG; `RifleChannels.Charge = 1`, `Count = 2`. ⭐ Hotkey **X**: every other letter is a body key of the Embodied hat or this type's own (Y MODE, R MAG); a device type's hotkey shadows a body key only while the rifle is in view (R already shadows the next-round key), and X is "drop the locked shot" — a fire-control act no rifle in WEAPON mode uses. The keymap rails (`PossessionStationTests`, 109) stay green. ⚠ No HUD chip for CHARGE (the MAG switch has none either) — the key and a replica's press are its sources | `RifleBehavior.cs` |
+| ① refuse while Active | the refusal's condition gains `stopped` (the device's OWN `Malfunctions`, `MalfunctionOps.IsActive`); `Held` is 0 while it stands; `WeaponDeviceAim.Seq` is never stepped | `RifleBehavior.Tick` |
+| ② the drill | a CHARGE press while Active ⇒ `MalfunctionOps.End(.., Cleared, now)`, read BEFORE the trigger so a same-frame TRIGGER press after it is let through. ⚠ **No `Mistakes` are counted**: the kind's drill is ONE step, so there is no wrong step to count (a TRIGGER press is the refused press, tallied in `Refused`). `Mistakes` stays in the row for a later multi-step kind (§3 WS-4's list) | same |
+| ③ the natural draw | `StoppageChance` (float 0…1) in `RifleParamsJsonDto` → `RifleParams`; the validator refuses a value outside 0…1. One draw per let-through round from `SimRng.FromSim(deviceIndex, salt, 0)` with the round number mixed into the salt (and the run seed, `RunSeed`): a per-DEVICE, per-ROUND stateless draw — no shared `Random`, no state to keep, so the same run jams on the same round. On a hit the device starts the row on ITSELF (`Source` Natural, the type's `Expected` / `WithinSeconds`) — only when its TKB type lists the kind. The round that jams IS fired (the row starts after it; "exactly one round before the row") | same |
+| the ONE row-creating routine | extracted from the step's private `Start` into `MalfunctionOps.StartRow` (next row id · a free or the oldest ENDED slot · the fields · the count); the step's accepted Start and the device's natural draw BOTH call it — no copy of the row creation | `MalfunctionStep.cs` |
+| the parameter's route | the scenario's check-in row: `replicas: [{"id": "R-V01", "params": {"stoppageChance": 1.0}}]` (E-43 layer ③ — merged onto the device's params by the deploy server; `WithFireModes` adds `fireModes` beside it); a placed device uses its own `DeviceParams` | `scenarios/tests/wm-natural-seeded` |
+| the banner | `RifleHudGizmo.StoppageBannerShown`: a stoppage Active, power not lost, and NOT (a `DeviceInputBinding` that hears a `Replica` / `Tracker`). A device with no binding (no replica), or a Virtual / Script / Instructor source, or a replica nobody hears ⇒ shown. Drawn in the NO SIGNAL banner's box (240 × 46 mockup px, amber rim, bold 17 amber) at top centre — below the NO SIGNAL box when that one is up | `RifleHudGizmo.cs` |
+
+⭐ **Rails** (T-1, in the existing suites): `RifleDeviceTests` — `SDS7_TheRifleType_…` (the CHARGE element, its key, the list) · `WS_AStoppage_RefusesTheTrigger_…` (①, ②, ③ not-listed, `Held` 0) · `WS_TheNaturalDraw_…` (chance 1 / 0 / the same seed, the validator) ·
+`WS_TheStoppageTick_AllocatesNothing_…` (0 B jammed and drawing); `RifleHudGizmoTests.WS8_TheStoppageBanner_…` (Virtual / Script shown, Replica / Tracker not).
+⭐ **Scenarios** (`scenarios/tests/`, generated by `scripts/gen-weapon-malfunction-scenarios.py`): `wm-instructor-stoppage` (the SCRIPT source, banner shown; golden) · `wm-replica-no-banner` (a fake replica feed, banner absent) · `wm-not-listed` (golden) · `wm-natural-seeded` ·
+`wm-natural-off` (60 rounds, no row) · `wm-split`. All six PASS on the editor (`scripts/scenario-regression.sh`) and on the two-process split (`scripts/cluster-verify-split.py`). Deviations from §4's table, argued:
+- ⚠ **`wm-split` is the standard two-process split** (the brain on A, the muscle on B), not "the instructor's Start from a third node": the request is a do-row on the brain, which is the path every `mf-*` request takes; a third node adds a rig no other malfunction scenario has.
+- ⚠ **"the same in run B"** (`wm-natural-seeded` ③): chance 1.0 makes the round certain, so the scenario cannot show the seed; the unit rail `WS_TheNaturalDraw_…` pins a 10 % chance's repeat (two worlds, the same round). The two scenarios with a golden compare run-to-run (`GOLDEN same`).
+- ⭐ **A grammar extension was needed** (the "cue the grammar cannot say ⇒ extend the grammar" rule): a `malfunction` do-row's `who` resolved a `trainee:<row>` ref to the MAN only; it now resolves `trainee:<row>/device:<n>` as the cues do (`ScenarioVerification.Apply` → `ConditionBook.UnitsNamed`), so an instructor's request reaches a replica's device. Judged by `wm-replica-no-banner` / `wm-split` (red before, green after).
+- ⚠ **`weapon.double-feed` in `wm-not-listed` is an unregistered name** — the request is refused as not listed (the type's catalogue is the gate), exactly the point.
 
 ## ⛔ HISTORY — round 1 (`2026-12-06`), SUPERSEDED by R-2152 — do not quote
 

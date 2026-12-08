@@ -1882,7 +1882,7 @@ namespace Hrot.Editor.Director
                     if (a.Name != null) _book.Record(a.Name, rel);
                     return;
                 }
-                var ids = TraineeRef.Is(a.Who) ? (ManOfCheckIn(TraineeRef.CheckInOf(a.Who)) is { } man ? new List<int> { man } : new List<int>())   // ⭐ CE-4723 (TG-4)
+                var ids = TraineeRef.Is(a.Who) ? _book.UnitsNamed(a.Who).ToList()   // ⭐ CE-4723 (TG-4) — the man a check-in brought; ⭐ CE-4644: and his device / seat / weapon (trainee:<row>/device:<n> …) as the cues resolve them — a malfunction row reaches a trainee's DEVICE
                     : _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
                                                                        : string.Equals(x.Name, a.Who, StringComparison.Ordinal))
                                     .Select(x => x.Id).Distinct().ToList();
