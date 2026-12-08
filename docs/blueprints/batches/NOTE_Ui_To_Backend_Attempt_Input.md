@@ -19,11 +19,9 @@ run, code `stepLocked`, the D4 notice's words). **The attempt record has no fiel
    (not an enum) — the value set is the drone area's today and fixed-wing's later.*
 2. **`AttemptDraft.Input`** (`ServiceShapes.cs`), copied into the record by the service as `JoinedAtSimTime` is. The station's flow fills it from `TrainingFlow.Input` when it saves the attempt (one line in
    `TrainingFlow` where the draft is built — ui will make it the moment the field exists).
-3. **The service's offer may use it too** (optional, later): `OfferOf(trainee, input)` could mark a manual-mode drone step (`StepInfo.Mode == "manual"`) `Gated` with the cap's sentence for a keyboard run, so the web app and the station agree by
+3. **The service's offer may use it too** (optional, later): `OfferOf(trainee, input)` could mark a level-2 drone step `Gated` with the cap's sentence for a keyboard run, so the web app and the station agree by
    construction. Until then the station's own refusal (above) is the whole rule — *lean: keep it at the station for now; the offer asks for a station's input only once there is a second consumer.*
 
 ⚠ Until 1–2 land, **a keyboard run's attempt is indistinguishable from a transmitter run's in the store** — the cap protects the offer, not the history.
 
 ℹ ui also updated `SeedRails`' counts for the new dev trainee `dev-trainee-4` (DEV-004, plan `dt-controls`): trainees 3→4 and credentials 5→6 — backend's test, edited by ui and named here.
-
-ℹ **Cross-lane edit, named:** ui added an optional `Mode` (init-only, default `""`) to `StepInfo` (`Hrot.Training.Contracts/Rules.cs`) and to `ScenarioTraining`. `TrainingBlocks.ParseScenario` reads it from the header's `training.mode` (lower-cased), and `HeaderStepCatalog.Step` carries it over. It is the keyboard cap's marker (`"manual"` = a manual / ATTI step), read once by the one header reader. Your `CatalogRails` carries the rail: `HeaderCatalog_ReadsTheFlightMode`. If the offer adopts the cap later (3 above), it keys on `StepInfo.Mode == "manual"`, not on the level.

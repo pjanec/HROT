@@ -7,12 +7,7 @@ namespace Hrot.Training;
 public sealed record MacroIndicator(string Id, string Name, string Objective, string Skill, string Icon, string Unit, double Good, double Bad, string Pass, bool Hud);
 
 /// <summary>§27 HB-2 — a scenario header's <c>Training</c> block, parsed. <see cref="Role"/> / <see cref="Start"/> are kept as written: their checks need the spawn (H-3).</summary>
-public sealed record ScenarioTraining(int Version, string Area, int Level, string Kind, string? Debrief, string? Role, JsonElement? Start, string Evaluation, double? TimeLimitSeconds)
-{
-    /// <summary>⭐ CE-2514 (Q-4, drone design §3) — the flight mode the step is flown in, as written (<c>training.mode</c>, lower-cased): <c>"manual"</c> marks a manual (ATTI) step, which the
-    /// keyboard may not fly; absent = <c>""</c> (assisted).</summary>
-    public string Mode { get; init; } = "";
-}
+public sealed record ScenarioTraining(int Version, string Area, int Level, string Kind, string? Debrief, string? Role, JsonElement? Start, string Evaluation, double? TimeLimitSeconds);
 
 /// <summary>§27 HB-2 — an evaluation macro header's <c>Training</c> block: the composite objective and the indicators.</summary>
 public sealed record MacroTraining(string? Root, MacroIndicator[] Indicators)
@@ -41,8 +36,7 @@ public static class TrainingBlocks
         string? debrief = Prop(b, "debrief") is { ValueKind: JsonValueKind.String } d ? d.GetString() : null;
         string? role = Prop(b, "role") is { ValueKind: JsonValueKind.String } r ? r.GetString() : null;
         JsonElement? start = Prop(b, "start") is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } s ? s.Clone() : null;
-        string mode = Prop(b, "mode") is { ValueKind: JsonValueKind.String } m ? (m.GetString() ?? "").ToLowerInvariant() : "";   // CE-2514 — optional
-        return Result<ScenarioTraining>.Success(new ScenarioTraining(version ?? 1, area!, level!.Value, kind!.ToLowerInvariant(), debrief, role, start, evaluation!, limit) { Mode = mode });
+        return Result<ScenarioTraining>.Success(new ScenarioTraining(version ?? 1, area!, level!.Value, kind!.ToLowerInvariant(), debrief, role, start, evaluation!, limit));
     }
 
     /// <summary>

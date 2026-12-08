@@ -81,21 +81,10 @@ public class CatalogRails
         Assert.False(sc.Indicators[1].Hud);
         string expected = "sha256:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(t.ScenarioFile))).ToLowerInvariant();
         Assert.Equal(expected, sc.ContentHash);
-        Assert.Equal("", step.Mode);                        // CE-2514 — no training.mode: assisted
         Assert.Null(t.Catalog.Step("nav-basic", "N-9"));    // a step the plan does not have
         Assert.Null(t.Catalog.Scenario("training/nowhere"));
         Assert.Null(t.Catalog.Scenario("../escape"));
         Assert.Equal(RefusalCode.InvalidInput, t.Catalog.Resolve("../escape").Refusal?.Code);
-    }
-
-    [Fact]
-    public void HeaderCatalog_ReadsTheFlightMode()   // ⭐ CE-2514 (Q-4) — the keyboard cap keys on it
-    {
-        using var t = new Tree();
-        Tree.Write(t.ScenarioFile, Scenario(ScenarioBlock().Replace("\"level\": 1,", "\"level\": 2, \"mode\": \"Manual\",")));
-        Assert.Equal("manual", t.Catalog.Step("nav-basic", "N-1")!.Mode);
-        Assert.Equal("manual", TrainingBlocks.ParseScenario(System.Text.Json.JsonDocument.Parse("{\"area\":\"drone\",\"level\":2,\"kind\":\"training\",\"evaluation\":\"@E\",\"mode\":\"manual\"}").RootElement, "f").Value!.Mode);
-        Assert.Equal("", TrainingBlocks.ParseScenario(System.Text.Json.JsonDocument.Parse("{\"area\":\"drone\",\"level\":2,\"kind\":\"training\",\"evaluation\":\"@E\"}").RootElement, "f").Value!.Mode);
     }
 
     [Fact]
