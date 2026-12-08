@@ -1296,6 +1296,8 @@ def g4_host(name, base, kind, level, course, step, description, shots, men, doc,
     series_anchors = ch.pop("anchors", {})
     anchored(ch)
     ch["anchors"] = {**ch["anchors"], **series_anchors}
+    for r in ch["do"]:   # ⭐ CE-3558 — a row that waits on STATE (its "_at") replaces the attempt-anchored time
+        if "_at" in r: r["at"] = r.pop("_at")
     later = [m["name"] for m in men]
     write_host(name, sc, ch, base=base, later=later)
 
@@ -1619,13 +1621,21 @@ def g4b_shots(sweep):
     return seq, shots
 
 
+ROUND_AFTER_PRESS = 0.1   # ⭐ CE-3558 — a round's record lands this long after its press (editor: aim 2 = round 1+0.25 is press 1+0.35)
+
+
 def g4b_extra_do(sweep):
-    _, moves = g4b_timeline()
+    presses, moves = g4b_timeline()
     y0 = 40.0
-    do = [{"name": "run 1", "at": moves[0][0], "body": {"station": 1, "walk": [EYE[0], y0 + moves[0][2]], "gait": "run"}},
-          {"name": "mag out", "at": 16.0, "replica": {"id": "R-V01", "press": "MAG"}},      # a reload ON THE MOVE: the magazine out ...
-          {"name": "mag in", "at": 17.5, "replica": {"id": "R-V01", "press": "MAG"}},       # ... and in again, while running
-          {"name": "run 2", "at": moves[1][0], "body": {"station": 1, "walk": [EYE[0], y0 + moves[1][2]], "gait": "run"}}]
+    # ⭐ CE-3558 — each RUN waits on the round before it (the record lands ~ROUND_AFTER_PRESS after its press), never a fixed attempt time: 📌 measured
+    #   5/5 on the split — the round records and the presses arrive ~0.6 s later there, so press 2 / press 4 landed AFTER a fixed-time run had started
+    #   and the rounds flew from a running body (rounds 2 and 4: no hit). The offsets are the editor timeline's own, so the editor run is unchanged.
+    r2, r4 = presses[1] + ROUND_AFTER_PRESS, presses[3] + ROUND_AFTER_PRESS
+    #   "at" stays the editor's attempt time (the rows are sorted by it); "_at" is the anchored time g4_host writes once the series is anchored
+    do = [{"name": "run 1", "at": moves[0][0], "_at": at_from("round 2", moves[0][0] - r2), "body": {"station": 1, "walk": [EYE[0], y0 + moves[0][2]], "gait": "run"}},
+          {"name": "mag out", "at": 16.0, "_at": at_from("run 1", 16.0 - moves[0][0]), "replica": {"id": "R-V01", "press": "MAG"}},      # a reload ON THE MOVE: the magazine out ...
+          {"name": "mag in", "at": 17.5, "_at": at_from("run 1", 17.5 - moves[0][0]), "replica": {"id": "R-V01", "press": "MAG"}},       # ... and in again, while running
+          {"name": "run 2", "at": moves[1][0], "_at": at_from("round 4", moves[1][0] - r4), "body": {"station": 1, "walk": [EYE[0], y0 + moves[1][2]], "gait": "run"}}]
     if sweep:
         do.append({"name": "lay on the friendly", "at": G4B_SWEEP_AIM, "control": {"station": 1, "aim": {"at": "Friendly Medic", "offsetMm": [0, G4_TORSO_MM]}}})
     return do

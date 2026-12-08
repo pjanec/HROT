@@ -2094,6 +2094,8 @@ graph TD
 
 ⚠ **Rounds after a run assert "a hit on him (any zone)"**: MEASURED, round 6 (a head aim at the plane's top edge, 600 mm, after the second run) hit Hostile 6 but not on the head. The first standing pair keeps the head / torso zone rows.
 
+⭐ **CE-3558 (behaviors, `2026-12-08`) — the G-4b scenarios' runs wait on STATE:** `run 1` = `round 2+0.45`, `run 2` = `round 4+0.5`, the reload presses on `run 1` (were fixed attempt times; on the split the ~0.6 s later presses landed after a run had begun — rounds 2 and 4 flew from a running body, 5/5). `mk-stress` split 16/16 ×3.
+
 **NOT BUILT, and why (R-106 — the item stops, the rest goes on).**
 | | |
 |---|---|
