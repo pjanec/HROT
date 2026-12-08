@@ -509,7 +509,16 @@ namespace Hrot.Map.Definitions.Tkb
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MODE", Fdp.Toolkit.Behavior.Devices.RifleModes.Positions, "Y"),
                         // ⭐ SD-S7 R-3 (CE-4785; D-200) — the MAGAZINE: 0 = in, 1 = out (a replica senses it; R steps it from the crosshair, as the designator's R is its RANGE)
                         Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Switch("MAG", 2, "R"),
+                        // ⭐ CE-4644 (weapons malfunctions WS-4) — the CHARGING HANDLE: a press clears a weapon.stoppage (the immediate-action drill). Hotkey X — a proposal: every other letter is a body
+                        //   key or this type's own (Y MODE, R MAG); X is "drop the locked shot", a fire-control act no rifle in WEAPON mode uses, and the type's key shadows it only while the rifle is in view
+                        Fdp.Toolkit.Tkb.Domain.DeviceElementDto.Button("CHARGE", "X"),
                     },
+                })
+                // ⭐ CE-4644 (docs/designs/weapons/DESIGN_Weapon_Malfunctions.md WS-1) — the weapon device's malfunction kind: a STOPPAGE (the rifle's own logic refuses the trigger while it stands; the
+                //   CHARGE press ends it Cleared — within 5 s is the standard). It lasts until cleared (no duration): the trainee's drill ends it, or the instructor repairs it.
+                .WithMalfunctions(TkbEntityTypes.Device_Rifle, new Fdp.Toolkit.Tkb.Domain.MalfunctionsDto
+                {
+                    Kinds = { new() { Kind = "weapon.stoppage", Expected = "Cleared", WithinSeconds = 5f, Label = "Stoppage" } },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_Rifle);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
             // ⭐⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT: a wearable SENSOR device, the first with a NAMED output (training design T-10 / T-17). One Axis BPM (a replica's belt sends it, 40…220 bpm mapped from -1…1) and the output
