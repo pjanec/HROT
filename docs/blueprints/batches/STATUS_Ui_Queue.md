@@ -9,6 +9,8 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+✅ **PASTE + DIRECTOR HANDOFF DONE `2026-12-08`** — CE-4856 `426d50cc01` · CE-4855 `d58c7aafaa` · CE-4857 `dfeda976b9` · CE-4858 `51ecd82a4a`; [REPORT](REPORT_Ui_Paste_And_Director_Defects.md). Filed CE-6518 (camera formula ×3). ⏸ idle — waiting for a handoff.
+
 ✅ **DRONE HANDOFF DONE `2026-12-08`** — CE-4851 the drone debrief (`cb88fcdce6`, `eaec2b8175`; `dt-debrief` editor + split); CE-2513 / CE-2514 WITHDRAWN by the STEER and reverted (behaviors' are the base, merged `914b702b4a`); [REPORT](REPORT_Ui_Drone_Screens_And_Debrief.md). Open from it: CE-6514 (fc-debrief-c6 rounds/hits 0 on the split), CE-6517 (TheTrainingFlowTests leak). 
 ▶ **STARTED `2026-12-08` — [HANDOFF paste + director defects](HANDOFF_Coordinator_To_UI_Paste_And_Director_Defects.md)** (dispatched `ba85bb775b`, merged at `dbb9f8f23c`). Worker task 48 = CE-4856 (route HoldUnit not remapped) then CE-4855 (turned paste leaves HeadingDeg). Measured for the next two: CE-4857 — the debug API keeps its OWN `ScenarioLoadSequence` with no beforeLoad (`DebugApiService.cs:1572`), so the session never hears an HTTP live load; lean: the session takes its name from the master's load broadcast (`ClusterView.LastLoadRequestId` / `LastLoadScenario`, `ClusterView.cs:81-86`), ONE place for every sender. CE-4858 — the drafter knows the ground (`Scene` + `DraftOptions.GroundAt`) but uses it for a blast only; lean: ONE clearance step over every drafted key (raise pitch until above ground + line of sight at sampled times).
 
