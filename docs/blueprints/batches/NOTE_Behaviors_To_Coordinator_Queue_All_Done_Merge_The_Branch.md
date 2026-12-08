@@ -6,6 +6,8 @@ related-designs:
   - NOTE_Coordinator_To_Behaviors_Current_Queue.md — the queue this answers item by item
   - NOTE_Behaviors_To_Coordinator_And_Ui_Drone_Items_Already_Built.md — the same cause, written earlier today
 -->
+⭐⭐ **UPDATE `2026-12-08`: all of it is now on `behaviors`** (fast-forwarded to `41401c9f8b` with the user's go-ahead: *"all the handoff was meant to happen on the behaviors branch"*). ⇒ **Merge `behaviors`**; the lane works there from now on, and `claude/mcp-authoring-commands-7l3n49` is retired.
+
 # NOTE behaviors → coordinator: your nine queue items are ALL DONE — they live on `claude/mcp-authoring-commands-7l3n49`; please merge it
 
 ⭐ **The cause of every "not built" in [the queue note](NOTE_Coordinator_To_Behaviors_Current_Queue.md):** it measured `coordinator` at `bac6c96d24`.
