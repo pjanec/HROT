@@ -2,6 +2,7 @@
 state: LIVE
 updated: 2026-12-04
 current-answer: whole file
+known-conflict: items 3 and 5 WITHDRAWN → ui and item 4 SPLIT on 2026-12-08 — STEER_Coordinator_To_Behaviors_Drone_Screens_To_UI.md
 related-designs:
   - docs/designs/training/DESIGN_Drone_Operator_Training.md — OWNS it: §9 (round 10, the reconciled slices DT-2 … DT-5), §9.6 the flight history, §13.4 the reaction rules
   - docs/designs/malfunctions/DESIGN_Malfunctions.md — MF-4 (the reaction judge, the cards)
@@ -20,9 +21,9 @@ related-designs:
 |---|---|---|
 | **1** | **[CE-2510](../Blueprint_Issues_Tracker.md)** MF-4 — the reaction judge, the `MalfunctionReaction` measure, the malfunction cards (+ `dtMalfunctionReactions`, **262**) | needs only CE-2509 (done); the debrief (5) needs it |
 | **2** | **[CE-2512](../Blueprint_Issues_Tracker.md)** DT-2 — `LinkLosses`, `LandingAccuracy`, route adherence, battery margin | needs CE-2502 + CE-2509 (done); can run beside 1. Its "injected link loss never counts" leans on CE-2509's registry rows |
-| **3** | **[CE-2513](../Blueprint_Issues_Tracker.md)** DT-3 — the OSD's ROUTE chip, waypoint marker, indicator bars | needs 2; mockup D1 fidelity checked by you (R-4146), never a pause to ask |
-| **4** | **[CE-2515](../Blueprint_Issues_Tracker.md)** DT-5 — the drone area, the flight history (`FlightSegment`, **263**), the debrief, the six scenarios | needs 1–3. ⭐ `FlightSegment` copies `AimedShot`'s record shape as backend built it (§26 AS BUILT) — read it first |
-| **5** | **[CE-2514](../Blueprint_Issues_Tracker.md)** DT-4 — the controls: keyboard map, Mode 1 / 2, calibration page, `Input` on the attempt | independent; last because its real-transmitter proof needs the WINDOWS session — ⭐ build and prove the keyboard and the sim path here, and say in the report exactly what the Windows session must check by hand. ⛔ never claim the transmitter from a scenario |
+| **3** | ⛔ **WITHDRAWN AND REPLACED `2026-12-08` → ui ([STEER](STEER_Coordinator_To_Behaviors_Drone_Screens_To_UI.md))** **[CE-2513](../Blueprint_Issues_Tracker.md)** DT-3 — the OSD's ROUTE chip, waypoint marker, indicator bars | needs 2; mockup D1 fidelity checked by you (R-4146), never a pause to ask |
+| **4** | ✂ **SPLIT `2026-12-08` — the debrief page → ui as CE-4851; the rest re-issued in [HANDOFF_Coordinator_To_Behaviors_Drone_Record_And_Training_Fixes.md](HANDOFF_Coordinator_To_Behaviors_Drone_Record_And_Training_Fixes.md)** **[CE-2515](../Blueprint_Issues_Tracker.md)** DT-5 — the drone area, the flight history (`FlightSegment`, **263**), the debrief, the six scenarios | needs 1–3. ⭐ `FlightSegment` copies `AimedShot`'s record shape as backend built it (§26 AS BUILT) — read it first |
+| **5** | ⛔ **WITHDRAWN AND REPLACED `2026-12-08` → ui ([STEER](STEER_Coordinator_To_Behaviors_Drone_Screens_To_UI.md))** **[CE-2514](../Blueprint_Issues_Tracker.md)** DT-4 — the controls: keyboard map, Mode 1 / 2, calibration page, `Input` on the attempt | independent; last because its real-transmitter proof needs the WINDOWS session — ⭐ build and prove the keyboard and the sim path here, and say in the report exactly what the Windows session must check by hand. ⛔ never claim the transmitter from a scenario |
 
 ## Guardrails
 
