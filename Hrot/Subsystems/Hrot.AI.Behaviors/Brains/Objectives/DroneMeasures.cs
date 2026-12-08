@@ -231,8 +231,26 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             return false;
         }
 
-        /// <summary>The horizontal distance from <paramref name="p"/> to the route's polyline — ⭐ CE-2513: the geometry lives in <see cref="Hrot.Map.Common.Components.RouteGeometry"/> (the OSD's ROUTE chip reads the same). 0 B.</summary>
-        public static float DistanceToRoute(Vector2 p, Hrot.Map.Common.Components.RoutePlan plan) => Hrot.Map.Common.Components.RouteGeometry.DistanceTo(plan, p);
+        /// <summary>The horizontal distance from <paramref name="p"/> to the route's polyline (its waypoints in order; closed when it loops). 0 B.</summary>
+        public static float DistanceToRoute(Vector2 p, Hrot.Map.Common.Components.RoutePlan plan)
+        {
+            var w = plan.Waypoints;
+            int n = w.Count;
+            if (n == 1) return Vector2.Distance(p, new Vector2(w[0].Position.X, w[0].Position.Y));
+            float best = float.MaxValue;
+            int segs = plan.IsLoop ? n : n - 1;
+            for (int i = 0; i < segs; i++)
+            {
+                var a = new Vector2(w[i].Position.X, w[i].Position.Y);
+                var c = new Vector2(w[(i + 1) % n].Position.X, w[(i + 1) % n].Position.Y);
+                var ab = c - a;
+                float len2 = ab.LengthSquared();
+                float t = len2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - a, ab) / len2, 0f, 1f) : 0f;
+                float d = Vector2.Distance(p, a + ab * t);
+                if (d < best) best = d;
+            }
+            return best;
+        }
 
         [Behavior(BehaviorNames.RouteAdherence, Params = typeof(RouteAdherenceParamsJsonDto), Categories = BehaviorCategory.Objective)]
         [BTreeDefinition(BehaviorNames.RouteAdherence, Curated = true, Group = "Library/Objectives", ParamsType = typeof(RouteAdherenceBlackboard))]

@@ -1602,8 +1602,6 @@ red-proved: the lost branch drawing the commands ⇒ red) and **`Hrot.Presentati
 (`hud` on `station:1`) — `dv-drone-fly` MANUAL · a battery % · ARMED; `dv-drone-paused` `queued` at paused frame 60; `dv-drone-jammed` LINK LOST + JAMMED;
 `dv-drone-battery-out` BATTERY LOW — RETURN HOME then BATTERY EMPTY. `GizmoSchemaFollowsDeclarationRails.CE3123` names the skipped-assembly projectors: the binoculars' (missing since S1d-3 — red at base) and this one join the list.
 
-
-⭐ **CE-2513 (DT-3) — the OSD's training additions, AS BUILT `2026-12-08`** (owning design: [`../training/DESIGN_Drone_Operator_Training.md`](../training/DESIGN_Drone_Operator_Training.md) §8 D1 / §9.5): `DroneStationHudGizmo` grows the ROUTE chip (ON ROUTE / OFF ROUTE n m, under the heading tape at mockup y 64) and the next-waypoint marker (a gold diamond through the station camera's 45° pinhole, hidden off the picture), fed by `DroneRouteLookup` (the drone's KIT SIBLING `RoutePlan`, one lookup per drone) and `Hrot.Core`'s `RouteGeometry`; the chip's words are OSD texts (the scenario `hud` cue reads them). The player HUD's indicator-bar column starts UNDER the drone OSD's mode chip (`PossessionStation.IndicatorBarsAt`), never over it.
 #### 3.13d SD-S5b + SD-S5c + SD-S6b — READY-TO-BUILD (mockups pending): the laser target designator, the device link, the laser-guided bomb *(user, `2026-11-28`: "can we design the laser target designator device now? including the link?")*
 
 🔒 User, `2026-11-27` (§3r): *"the binocular with a rangefinder … can send the target location to the laser target designator … two devices working more or
