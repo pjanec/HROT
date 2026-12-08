@@ -33,6 +33,7 @@ All test projects were built (after a restore where needed), then run with `--no
 | Editor.AiShared: `EditorScenarioSession*` · the whole suite | 38 / 0 / 0 · 2327 / **2** / 69 — two repo-wide source scans (`TheWalkUpHasOneImplementationTests`, `TheAssetRootsComeFromTheOneResolverTests`), which fail the same with the session file at the base commit (pre-existing) |
 | ClusterRunner: `TheStartGateIsComposedOnceTests` · Orchestrator: `ThePanelAsksTheOneRunSurfacesTests` | 42 / 0 / 0 · 14 / 0 / 0 |
 | Presentation: `DrafterTests`, `DirectorPackTests`, other Director classes | 120 / 0 / 0 |
+| ReplayBrowser: the whole suite (restored first; the worker's CS0012 was a missing restore, not a code defect) | 96 / 0 / 10 |
 
 **Red-proofs.** Each item's key rail was reddened by removing its fix, then restored, touched and rebuilt:
 - the sweep rail;
