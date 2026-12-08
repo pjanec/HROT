@@ -1800,7 +1800,7 @@ public sealed class ScenarioChecksTests
     public void CE4851_TheDroneDebriefCue_ParsesItsPaths_AndReadsTheMalfunctionCards()
     {
         Assert.All(new[] { "flow(1).debrief.malfunctions", "flow(1).debrief.malfunction(1).kind", "flow(2).debrief.malfunction(3).verdict", "flow(1).debrief.malfunction(1).reacted", "flow(1).debrief.malfunction(1).seconds",
-                           "flow(1).debrief.malfunction(1).number", "flow(1).debrief.malfunction(1).title" },
+                           "flow(1).debrief.malfunction(1).number", "flow(1).debrief.malfunction(1).title", "flow(1).debrief.pathPoints", "flow(1).debrief.runLine" },
             path => Assert.True(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
         Assert.All(new[] { "flow(1).debrief.malfunction.kind", "flow(1).debrief.malfunction(1).state", "flow(1).debrief.malfunction(a).kind" }, path => Assert.False(Hrot.Editor.Director.TrainingPath.Parse(path).Ok, path));
         var c = new DroneController();
@@ -1810,6 +1810,8 @@ public sealed class ScenarioChecksTests
         Assert.Equal(19.0, Read("flow(1).debrief.malfunction(1).seconds")); Assert.Equal(2, Read("flow(1).debrief.malfunction(1).number"));
         Assert.Equal("drone.gps-loss", Read("flow(1).debrief.malfunction(2).kind")); Assert.Equal("met", Read("flow(1).debrief.malfunction(2).verdict")); Assert.Equal("#1  GPS LOST \u00b7 2:34", Read("flow(1).debrief.malfunction(2).title"));
         Assert.Null(Read("flow(1).debrief.malfunction(3).kind")); Assert.Null(Read("flow(1).debrief.malfunction(0).kind"));   // 1-based, two cards
+        Assert.Equal(12, Read("flow(1).debrief.pathPoints")); Assert.Equal("run variant 3 \u00b7 input keyboard", Read("flow(1).debrief.runLine"));   // ⭐ CE-4851 part 2: the flight history's point count and the header's run line
+        Assert.Null(Read("flow(1).debrief.pathPoints", new FigureController())); Assert.Null(Read("flow(1).debrief.runLine", new FigureController()));      // another body: not a drone page
         Assert.Null(Read("flow(2).debrief.malfunctions"));                                                                      // another station: no controller
         Assert.Null(Read("flow(1).debrief.malfunctions", new FigureController())); Assert.Null(Read("flow(1).debrief.malfunction(1).kind", new FigureController()));   // another body: no cards
     }
@@ -1818,7 +1820,7 @@ public sealed class ScenarioChecksTests
     {
         public string Kind => "drone"; public bool ShowsHits => true; public void Begin(Hrot.UI.Common.Panels.DebriefRun run) { } public void Draw(System.Numerics.Vector2 size) { } public double? TakeReplay() => null;
         public Hrot.UI.Common.Panels.DebriefSummary Summary() => new Hrot.UI.Common.Panels.DebriefSummary("page", System.Array.Empty<Hrot.UI.Common.Panels.DebriefTargetSummary>(), 0, 0, 0)
-        { Kind = "drone", Malfunctions = new[] { new Hrot.UI.Common.Panels.DebriefMalfunction(2, "drone.link-loss", "missed", true, 19f, "#2  LINK LOST"), new Hrot.UI.Common.Panels.DebriefMalfunction(1, "drone.gps-loss", "met", true, 22f, "#1  GPS LOST \u00b7 2:34") } };
+        { Kind = "drone", PathPoints = 12, RunLine = "run variant 3 \u00b7 input keyboard", Malfunctions = new[] { new Hrot.UI.Common.Panels.DebriefMalfunction(2, "drone.link-loss", "missed", true, 19f, "#2  LINK LOST"), new Hrot.UI.Common.Panels.DebriefMalfunction(1, "drone.gps-loss", "met", true, 22f, "#1  GPS LOST \u00b7 2:34") } };
     }
 
     private sealed class FigureController : Hrot.UI.Common.Panels.IDebriefController

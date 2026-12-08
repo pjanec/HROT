@@ -20,6 +20,9 @@ public sealed partial class TrainingService
     /// <summary>⭐ CE-2514 DT4-6 — the reason a keyboard run of a stick step does not count (the record's <c>Uncounted</c>).</summary>
     public const string UncountedKeyboard = "keyboard on a stick step";
 
+    /// <summary>⭐ CE-4851 — THE rule of <c>Uncounted</c>: a keyboard run of a step that needs sticks does not count (the record's building and the drone debrief's header read it here).</summary>
+    public static string UncountedFor(bool needsSticks, string? input) => needsSticks && input == "keyboard" ? UncountedKeyboard : "";
+
     private sealed class StartedAttempt
     {
         public required string Id; public required string TraineeKey; public required string Session; public required string Station;
@@ -374,7 +377,7 @@ public sealed partial class TrainingService
             JoinedAtSimTime = d.JoinedAtSimTime,   // ⭐ CE-4744 (TDR-10)
             Input = d.Input ?? "",                  // ⭐ CE-2514 (DT4-5) — how the run was flown
             Malfunctions = d.Malfunctions ?? Array.Empty<string>(),   // ⭐ CE-2515 C (DC-5)
-            Uncounted = started.NeedsSticks && d.Input == "keyboard" ? UncountedKeyboard : "",   // ⭐ CE-2514 DT4-6 (DC-6): a keyboard run of a stick step does not count
+            Uncounted = UncountedFor(started.NeedsSticks, d.Input),   // ⭐ CE-2514 DT4-6 (DC-6): a keyboard run of a stick step does not count
         };
         return Result<AttemptRecord>.Success(rec);
     }

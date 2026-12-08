@@ -20,7 +20,7 @@ using Hrot.UI.Common.Rules;
 namespace Hrot.Training.Station
 {
     /// <summary>⭐ CE-4776 (§43 OS-3 / OS-6) — one episode attempt of the man on the site, as the flow shows it: the episode, its run, its attempt, where it stands, how it ended, and (CE-4746) the member instance it is bound to.</summary>
-    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score, int InstanceNet = 0, int Lives = 1, bool Died = false);
+    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score, int InstanceNet = 0, int Lives = 1, bool Died = false, int ManNet = 0, double SimStart = 0d);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4776 (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §43 OS-3, OS-5, OS-6) — the flow's EPISODE path. A check-in whose spawn point has a site spawns his man ONCE and the flow stays
@@ -104,7 +104,7 @@ namespace Hrot.Training.Station
         public int EpisodesSeen { get; private set; }
 
         private static TrainingEpisodeInfo InfoOf(EpisodeAttempt e) =>
-            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score, e.InstanceNet, e.Lives, e.Died);
+            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score, e.InstanceNet, e.Lives, e.Died, e.ManNet, e.SimStart);
 
         private void ResetEpisodes()
         {

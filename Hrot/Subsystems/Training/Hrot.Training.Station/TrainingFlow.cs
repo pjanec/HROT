@@ -442,8 +442,19 @@ namespace Hrot.Training.Station
         public bool NoPad => _env.PadConnected is { } pad && !pad();
 
         /// <summary>True when <paramref name="step"/> is marked <c>needsSticks</c> in its plan and this station has no pad.</summary>
-        public bool NeedsStickInput(StepRef step) =>
-            NoPad && _env.Host()?.Store.Plan(step.Plan) is { Ok: true } p && p.Value!.Parts.SelectMany(x => x.Steps).Any(s => s.Id == step.Step && s.NeedsSticks);
+        public bool NeedsStickInput(StepRef step) => NoPad && StepNeedsSticks(step);
+
+        private bool StepNeedsSticks(StepRef step) =>
+            _env.Host()?.Store.Plan(step.Plan) is { Ok: true } p && p.Value!.Parts.SelectMany(x => x.Steps).Any(s => s.Id == step.Step && s.NeedsSticks);
+
+        /// <summary>⭐ CE-4851 — how the attempt of <paramref name="episode"/> (Guid.Empty = the flow's own draft) was flown, for the drone debrief's header: the drawn variant, the input, and why it does not count (the service's own rule).</summary>
+        public Hrot.UI.Common.Panels.DebriefAttempt? AttemptNote(Guid episode)
+        {
+            var draft = episode != Guid.Empty && AttemptOf(episode) is { } ep ? ep.Draft : _draft;
+            if (draft is null) return null;
+            string input = draft.Input ?? "";
+            return new Hrot.UI.Common.Panels.DebriefAttempt((draft.Run as EpisodeRunStamp)?.Variant, input, _step is { } st ? Hrot.Training.TrainingService.UncountedFor(StepNeedsSticks(st), input) : "");
+        }
 
         /// <summary>RehearsalGated when the offer says the chosen step is gated, else StepLocked.</summary>
         private string StepGateCode()

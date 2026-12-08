@@ -170,11 +170,11 @@
       "before": "burst 2+2.5"
     },
     {
-      "name": "the course over, the gunner's flow is at the debrief",
+      "name": "the course over, the gunner stays on the site and the episode's debrief is open (§43 OS-6: no blocking state)",
       "on": "training",
       "path": "flow(3).state",
       "op": "==",
-      "value": "debriefing",
+      "value": "onSite",
       "after": "c1 halt+3"
     },
     {
@@ -186,11 +186,11 @@
       "after": "c1 halt+3"
     },
     {
-      "name": "it opens on the overview",
+      "name": "it opens on its page (the fire-control overview: the controller reports \"page\")",
       "on": "training",
       "path": "flow(3).debrief.state",
       "op": "==",
-      "value": "overview",
+      "value": "page",
       "after": "c1 halt+3"
     },
     {

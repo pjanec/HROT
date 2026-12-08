@@ -71,31 +71,30 @@ namespace Hrot.Editor.DebugApi
         {
             var rows = new JsonArray();
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightSegment>()) return rows;
-            var byDrone = new SortedDictionary<int, List<Fdp.Toolkit.Motion.FlightSegment>>();
+            // ⭐ CE-4851 — the POINTS come from THE one reader (FlightLogs.History, sealed records only here: this row describes the records); the scan below only counts the records and checks their indices
+            var indices = new SortedDictionary<int, List<int>>();
             foreach (var e in world.Query().With<Fdp.Toolkit.Motion.FlightSegment>().Build())
             {
                 var seg = world.GetComponentRO<Fdp.Toolkit.Motion.FlightSegment>(e);
-                if (!byDrone.TryGetValue(seg.DroneNetId, out var l)) byDrone[seg.DroneNetId] = l = new List<Fdp.Toolkit.Motion.FlightSegment>();
-                l.Add(seg);
+                if (!indices.TryGetValue(seg.DroneNetId, out var l)) indices[seg.DroneNetId] = l = new List<int>();
+                l.Add(seg.Index);
             }
             string[] names = { "takeOffAt", "touchdownAt", "linkLostAt", "linkBackAt", "malfunctionStartAt", "malfunctionEndAt", "gpsLostAt", "gpsBackAt" };
-            foreach (var (net, segs) in byDrone)
+            foreach (var (net, idx) in indices)
             {
-                segs.Sort((a, b) => a.Index.CompareTo(b.Index));
+                idx.Sort();
+                var history = new List<(double t, Fdp.Toolkit.Motion.FlightPoint p)>();
+                Fdp.Toolkit.Motion.FlightLogs.History(world, net, Entity.Null, history);
                 string name = map != null && map.TryGetEntity(net, out var de) && world.IsAlive(de) && world.HasComponent<EntityInfo>(de) ? world.GetComponentRO<EntityInfo>(de).Name.ToString() : "";
-                bool contiguous = true; int points = 0;
-                for (int i = 0; i < segs.Count; i++) { if (segs[i].Index != i) contiguous = false; points += segs[i].Count; }
-                var row = new JsonObject { ["drone"] = net, ["name"] = name, ["segments"] = segs.Count, ["contiguous"] = contiguous, ["points"] = points,
-                                           ["lastIndex"] = segs[^1].Index, ["firstPointTakeOff"] = segs[0].Count > 0 && (segs[0].At(0).Events & Fdp.Toolkit.Motion.FlightLogs.EvTakeOff) != 0 };
-                for (int b = 0; b < names.Length; b++)
+                bool contiguous = true;
+                for (int i = 0; i < idx.Count; i++) if (idx[i] != i) contiguous = false;
+                var row = new JsonObject { ["drone"] = net, ["name"] = name, ["segments"] = idx.Count, ["contiguous"] = contiguous, ["points"] = history.Count,
+                                           ["lastIndex"] = idx[^1], ["firstPointTakeOff"] = history.Count > 0 && (history[0].p.Events & Fdp.Toolkit.Motion.FlightLogs.EvTakeOff) != 0 };
+                for (int b2 = 0; b2 < names.Length; b2++)
                 {
                     double? at = null;
-                    foreach (var sg in segs)
-                    {
-                        for (int i = 0; i < sg.Count && at == null; i++) if ((sg.At(i).Events & (1 << b)) != 0) at = System.Math.Round(sg.Origin + sg.At(i).T, 4);
-                        if (at != null) break;
-                    }
-                    row[names[b]] = at;
+                    for (int i = 0; i < history.Count && at == null; i++) if ((history[i].p.Events & (1 << b2)) != 0) at = System.Math.Round(history[i].t, 4);
+                    row[names[b2]] = at;
                 }
                 // the drone's own link-loss malfunction: when its row started, and how far (ms) the first link-lost POINT is after it — "within one frame of the loss"
                 double? started = null;
@@ -109,12 +108,8 @@ namespace Hrot.Editor.DebugApi
                 // the first link-lost point from (a few frames before) the malfunction row's start on — an earlier one is the radio not being up yet at take-off
                 double? lostAfter = null;
                 if (started is { } t0)
-                    foreach (var sg in segs)
-                    {
-                        for (int i = 0; i < sg.Count && lostAfter == null; i++)
-                            if ((sg.At(i).Events & Fdp.Toolkit.Motion.FlightLogs.EvLinkLost) != 0 && sg.Origin + sg.At(i).T >= t0 - 0.1) lostAfter = sg.Origin + sg.At(i).T;
-                        if (lostAfter != null) break;
-                    }
+                    for (int i = 0; i < history.Count && lostAfter == null; i++)
+                        if ((history[i].p.Events & Fdp.Toolkit.Motion.FlightLogs.EvLinkLost) != 0 && history[i].t >= t0 - 0.1) lostAfter = history[i].t;
                 row["linkLostLagMs"] = started is { } st && lostAfter is { } la ? System.Math.Round((la - st) * 1000d, 1) : null;
                 rows.Add(row);
             }

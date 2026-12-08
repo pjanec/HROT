@@ -9,7 +9,10 @@ namespace Hrot.UI.Common.Panels;
 /// ⭐ U-2 (docs/designs/training/DESIGN_Marksmanship_Training.md §5e) — what a debrief controller is told when the debrief begins: the world the run's records are read from, the trainee's man (<see cref="Entity.Null"/> when the flow cannot
 /// name him: the controller then takes every record of the run — a lane has one shooter, U2-3), the run's start on the sim axis, the training area, and (CE-4817, BR-7) the run's EPISODE id (default = a plain scenario): the engagement card takes only the rows and records of that run.
 /// </summary>
-public sealed record DebriefRun(EntityRepository? World, Entity Man, double RunStartSim, string? Area, Guid Episode = default);
+public sealed record DebriefRun(EntityRepository? World, Entity Man, double RunStartSim, string? Area, Guid Episode = default, DebriefAttempt? Attempt = null);
+
+/// <summary>⭐ CE-4851 — what the attempt record says of HOW the run was flown, for the drone debrief's header (the flow reads it from the attempt's draft): the drawn VARIANT (<c>EpisodeRunStamp.Variant</c>; null = a scenario run / no draw), the input and the reason the run does not count (empty = it counts).</summary>
+public sealed record DebriefAttempt(int? Variant, string Input, string Uncounted);
 
 /// <summary>One target's aggregates of the attempt (T-54; <c>HoleErrorPx</c> = the largest distance, in pixels, between a hole as the target view drew it and where the face's own rectangle puts its FaceX / FaceY — the cue's proof of U2-5, −1 until the view was drawn; <c>Zoomed</c> = the view is the fit on the group): rounds fired at it, hits, points, the group's size (mm), its mean point of impact and its distance from the centre (the miss bias), reaction and steadiness.</summary>
 public sealed record DebriefTargetSummary(string Name, int Type, int Rounds, int Hits, int Points, float GroupMm, Vector2 CentreMm, float BiasMm, float ReactionMin, float ReactionMean, float ReactionMax, float SteadinessMean, float HoleErrorPx = -1f, bool Zoomed = false);
@@ -34,6 +37,9 @@ public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets
     public string? Kind { get; init; }
     /// <summary>⭐ CE-4851 — the drone debrief's malfunction cards (APPENDED; null for every other body). The cues <c>flow(n).debrief.malfunctions</c> / <c>.malfunction(i).*</c> read it.</summary>
     public DebriefMalfunction[]? Malfunctions { get; init; }
+    /// <summary>⭐ CE-4851 — the drone debrief's flight history: how many points of the flown path the map DREW (−1 = not a drone page), and the header's run line (variant · input · uncounted). The cues <c>flow(n).debrief.pathPoints</c> / <c>.runLine</c>.</summary>
+    public int PathPoints { get; init; } = -1;
+    public string? RunLine { get; init; }
     /// <summary>⭐ CE-4817 — the engagement debrief's open figure, 1-based (null in its overview): the cue <c>flow(n).debrief.openFigure</c>.</summary>
     public int? OpenFigure { get; init; }
 }

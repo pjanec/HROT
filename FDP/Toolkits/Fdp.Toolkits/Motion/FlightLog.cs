@@ -120,6 +120,38 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The <see cref="FlightPoint.Link"/> value of a lost link (a live one is 0 … 100 %).</summary>
         public const byte LinkLostByte = 255;
 
+        /// <summary>
+        /// ⭐⭐ CE-4851 — THE ONE reader of a drone's flight history (ruling 9: the debrief page and the editor's report read it here, nowhere else): every point of the drone <paramref name="droneNetId"/>, as
+        /// (absolute sim time = <see cref="FlightLog.Origin"/> + <see cref="FlightPoint.T"/>, point), appended to <paramref name="into"/> — the SEALED <see cref="FlightSegment"/>s ordered by <see cref="FlightSegment.Index"/>
+        /// (a wire copy, <see cref="FlightSegment.OriginNode"/> ≠ 0, counts like a local one; a duplicate index is read ONCE, the local one first), then the live <see cref="FlightLog"/> TAIL of <paramref name="drone"/>
+        /// (the unsealed segment — skipped when its index is already a record, i.e. the seal's follow-up has played but the tick has not cleared it). A GAP in the indices is not filled and not an error. Once per debrief: allocation is fine.
+        /// </summary>
+        /// <param name="drone">The drone entity for the tail; <see cref="Entity.Null"/> = the sealed records only.</param>
+        public static void History(EntityRepository w, int droneNetId, Entity drone, System.Collections.Generic.List<(double t, FlightPoint p)> into)
+        {
+            var segs = new System.Collections.Generic.List<FlightSegment>();
+            if (w.IsComponentTypeRegistered<FlightSegment>())
+                foreach (var e in w.Query().With<FlightSegment>().Build())
+                {
+                    ref readonly var sg = ref w.GetComponentRO<FlightSegment>(e);
+                    if (sg.DroneNetId == droneNetId) segs.Add(sg);
+                }
+            segs.Sort((a, b) => a.Index != b.Index ? a.Index.CompareTo(b.Index) : (a.OriginNode == 0 ? 0 : 1).CompareTo(b.OriginNode == 0 ? 0 : 1));   // by index, the local record before its wire copy
+            int last = -1;
+            for (int i = 0; i < segs.Count; i++)
+            {
+                var sg = segs[i];
+                if (sg.Index == last) continue;   // a duplicate index: once
+                last = sg.Index;
+                for (int k = 0; k < sg.Count && k < FlightLog.Capacity; k++) { var pt = sg.At(k); into.Add((sg.Origin + pt.T, pt)); }
+            }
+            if (drone.IsNull || !w.IsAlive(drone) || !w.IsComponentTypeRegistered<FlightLog>() || !w.HasComponent<FlightLog>(drone)) return;
+            ref readonly var log = ref w.GetComponentRO<FlightLog>(drone);
+            if (log.Count == 0 || log.Sealed != 0) return;   // nothing unsealed (a sealed one is a record by now)
+            for (int i = 0; i < segs.Count; i++) if (segs[i].Index == log.Segment) return;   // already sealed under this index
+            for (int k = 0; k < log.Count; k++) { var pt = log.Points[k]; into.Add((log.Origin + pt.T, pt)); }
+        }
+
         /// <summary>The event bits for the change from state <paramref name="was"/> to <paramref name="now"/>.</summary>
         public static byte EventsFor(byte was, byte now)
         {

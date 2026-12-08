@@ -139,12 +139,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
                 ? world.GetComponentRO<ControlledEntities>(self).Resolve(world, 0) : Entity.Null;
 
         /// <summary>⭐ CE-2513 (drone §9.7 DT3-1) — the station's ROUTE: its <c>ControlledEntities</c> slot 1 when that is a live <c>RoutePlan</c>, else none.</summary>
-        public static Entity RouteOf(EntityRepository world, Entity self)
-        {
-            if (!world.IsComponentTypeRegistered<ControlledEntities>() || !world.HasComponent<ControlledEntities>(self)) return Entity.Null;
-            var r = world.GetComponentRO<ControlledEntities>(self).Resolve(world, 1);
-            return !r.IsNull && world.IsAlive(r) && world.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(r) ? r : Entity.Null;
-        }
+        public static Entity RouteOf(EntityRepository world, Entity self) => Hrot.Map.Common.Components.DroneRoutes.OfDevice(world, self);   // ⭐ CE-4851 — the ONE rule lives in Hrot.Core (the debrief page reads it too)
 
         /// <summary>One accepted mode press (D-110): ARM toggles on the ground, TAKEOFF flies an armed drone, LAND and RTH any time in flight. A new command bumps the seq.</summary>
         private static void Apply(ref DroneStationState st, int button, bool linked, PilotPhase phase)

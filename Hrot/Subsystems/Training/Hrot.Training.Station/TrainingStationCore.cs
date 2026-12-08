@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Fdp.Core;
 using Fdp.Toolkit.Orchestration;
@@ -48,6 +49,8 @@ namespace Hrot.Training.Station
     {
         TrainingHost? Host { get; }
         TrainingSeats Seats { get; }
+        /// <summary>⭐ CE-4851 — the station adapter of seat n (holds its debrief controller); null while the seat has no flow.</summary>
+        StationSession? StationOf(int n);
     }
 
     /// <summary>⭐ CE-4815 C-2b (CF-3) — a subsystem that hosts a trainee station and lets the runner find it, so the cluster debug API serves <c>/training/*</c> from it (<c>ClusterDebugApiComposition</c>).</summary>
@@ -110,6 +113,17 @@ namespace Hrot.Training.Station
         {
             if (_seats.ExistingFlow(1) is null) return null;
             return _session1 ??= new StationSession(_seats, 1, _s.Service, _s.Staged() ? _s.PostToSim : null, _s.TimeTransport, _s.UiWorld, Debriefs);   // ⭐ U-4 the ONE time facade · U-2 the world and the debrief controllers
+        }
+
+        private readonly Dictionary<int, StationSession> _sessions = new();
+
+        /// <summary>⭐ CE-4851 — the port over seat <paramref name="n"/>'s flow (seat 1 is <see cref="StationOf1"/>): a check-in seat's episode debrief is read through the same adapter (the cues' <c>flow(n).debrief.*</c>). ⛔ Never creates a seat or a flow.</summary>
+        public StationSession? StationOf(int n)
+        {
+            if (n == 1) return StationOf1();
+            if (_seats.ExistingFlow(n) is null) return null;
+            if (!_sessions.TryGetValue(n, out var s)) _sessions[n] = s = new StationSession(_seats, n, _s.Service, _s.Staged() ? _s.PostToSim : null, _s.TimeTransport, _s.UiWorld, Debriefs);
+            return s;
         }
 
         /// <summary>⭐ CE-4755 (§19a.2 EP-3) — the station that owns the END of a run: seat 1's session, ONLY while its flow is in SELF mode and past Idle (an instructor-led host keeps its Mission summary); else null.</summary>
