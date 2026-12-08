@@ -1,0 +1,202 @@
+{
+  "title": "A round for each target",
+  "caption": "The tank picks the round: sabot for the tank, high explosive for the truck",
+  "clip": "F-45",
+  "chapter": 9,
+  "state": "ready",
+  "endAt": "he+3",
+  "anchors": {
+    "s1": {
+      "on": "shot",
+      "by": "Tank",
+      "n": 1
+    },
+    "s3": {
+      "on": "shot",
+      "by": "Tank",
+      "n": 3
+    },
+    "he": {
+      "on": "shot",
+      "by": "Tank",
+      "n": 5
+    }
+  },
+  "keys": [
+    {
+      "at": "s1-4",
+      "eye": [
+        1665.0,
+        709.0,
+        307.3
+      ],
+      "target": [
+        1920.0,
+        709.0,
+        271.03
+      ],
+      "fov": 45,
+      "segment": "open"
+    },
+    {
+      "at": "s1-0.7",
+      "over": "Tank",
+      "toward": "Enemy Tank",
+      "lift": 2,
+      "back": 14,
+      "height": 4.5,
+      "ahead": 0.2,
+      "fov": 45,
+      "segment": "open"
+    },
+    {
+      "at": "s1+0.2",
+      "eye": [
+        1940.0,
+        664.0,
+        274.01
+      ],
+      "target": [
+        1990.0,
+        709.0,
+        273.55
+      ],
+      "fov": 22,
+      "segment": "open"
+    },
+    {
+      "at": "s1+1.5",
+      "eye": [
+        1770.0,
+        774.0,
+        274.44
+      ],
+      "target": [
+        1755.0,
+        709.0,
+        272.68
+      ],
+      "fov": 40,
+      "segment": "reload"
+    },
+    {
+      "at": "s3-0.7",
+      "eye": [
+        1965.0,
+        649.0,
+        275.14
+      ],
+      "target": [
+        1990.0,
+        709.0,
+        273.55
+      ],
+      "fov": 25,
+      "segment": "kill"
+    },
+    {
+      "at": "s3-0.5",
+      "eye": [
+        2035.0,
+        754.0,
+        274.49
+      ],
+      "target": [
+        1990.0,
+        709.0,
+        273.55
+      ],
+      "fov": 30,
+      "segment": "replay"
+    },
+    {
+      "at": "s3+2.5",
+      "eye": [
+        1790.0,
+        779.0,
+        329.27
+      ],
+      "target": [
+        1890.0,
+        789.0,
+        269.82
+      ],
+      "fov": 50,
+      "segment": "riflemen"
+    },
+    {
+      "at": "he-0.7",
+      "over": "Tank",
+      "toward": "Technical",
+      "lift": 2,
+      "back": 14,
+      "height": 4.5,
+      "ahead": 0.2,
+      "fov": 45,
+      "segment": "truck"
+    },
+    {
+      "at": "he+0.2",
+      "eye": [
+        1865.0,
+        839.0,
+        270.57
+      ],
+      "target": [
+        1900.0,
+        889.0,
+        271.74
+      ],
+      "fov": 25,
+      "segment": "truck"
+    }
+  ],
+  "segments": [
+    {
+      "id": "open",
+      "from": "s1-4",
+      "to": "s1+1.5"
+    },
+    {
+      "id": "reload",
+      "from": "s1+1.5",
+      "to": "s3-1",
+      "speed": 4
+    },
+    {
+      "id": "kill",
+      "from": "s3-1",
+      "to": "s3+2.5"
+    },
+    {
+      "id": "replay",
+      "from": "s3-0.5",
+      "to": "s3+1.2",
+      "speed": 0.5
+    },
+    {
+      "id": "riflemen",
+      "from": "s3+2.5",
+      "to": "he-1.5",
+      "speed": 6
+    },
+    {
+      "id": "truck",
+      "from": "he-1.5",
+      "to": "he+3"
+    }
+  ],
+  "subtitles": [
+    {
+      "at": "s1-4",
+      "until": "s3+2.5",
+      "text": "A tank: armour-piercing sabot"
+    },
+    {
+      "at": "he-1.5",
+      "until": "he+3",
+      "text": "A truck: high explosive"
+    }
+  ],
+  "needs": "cut from a Live recording (PLAN_Feature_Films §1c, 2026-10-30); every key anchored on its event; the beat differs from the description (CE-4123)"
+}
