@@ -17,6 +17,9 @@ public sealed record DebriefTargetSummary(string Name, int Type, int Rounds, int
 /// <summary>⭐ CE-4817 E9-5 — one FIGURE of an engagement debrief: its name, whether it was a no-shoot figure, its outcome (<c>down</c> · <c>hit</c> · <c>unhurt</c>), rounds, hits, marks, and <c>MarkErrorPx</c> = the largest distance in pixels between a mark as drawn and where <c>StandardFigure.Place</c> puts it through the draw transform (−1 until the figure was drawn).</summary>
 public sealed record DebriefFigureSummary(string Name, bool NoShoot, string Outcome, int Rounds, int Hits, int Marks, float MarkErrorPx = -1f, int Bursts = -1, float TrackMeanMrad = -1f, int Windows = -1, float ExposureUsed = -1f);
 
+/// <summary>⭐ CE-4851 — one malfunction card of the drone debrief as the cues read it: its number, kind (the registered name), verdict (<c>met</c> · <c>missed</c> · <c>pending</c>), whether a reaction was recorded, the reaction's seconds and the card's title.</summary>
+public sealed record DebriefMalfunction(int Number, string Kind, string Verdict, bool Reacted, float Seconds, string Title);
+
 /// <summary>What a controller reports of the attempt (T-54; the <c>flow(n).debrief</c> cue reads it): where it stands (<see cref="State"/>), the per-target rows in the order the targets were first fired at, and the totals.</summary>
 public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets, int Rounds, int Hits, int Points)
 {
@@ -29,6 +32,8 @@ public sealed record DebriefSummary(string State, DebriefTargetSummary[] Targets
     public DebriefFigureSummary[]? Figures { get; init; }
     /// <summary>⭐ CE-4817 — which controller reported (<c>engagement</c>; null for the marksmanship and generic ones): the cue <c>flow(n).debrief.kind</c> proves the RIGHT body was chosen.</summary>
     public string? Kind { get; init; }
+    /// <summary>⭐ CE-4851 — the drone debrief's malfunction cards (APPENDED; null for every other body). The cues <c>flow(n).debrief.malfunctions</c> / <c>.malfunction(i).*</c> read it.</summary>
+    public DebriefMalfunction[]? Malfunctions { get; init; }
     /// <summary>⭐ CE-4817 — the engagement debrief's open figure, 1-based (null in its overview): the cue <c>flow(n).debrief.openFigure</c>.</summary>
     public int? OpenFigure { get; init; }
 }
@@ -81,7 +86,7 @@ public sealed class DebriefControllers
 
     /// <summary>The registry the editor builds: the generic body over <paramref name="trainee"/> (the existing <c>TraineeDebriefWindow</c>) and the marksmanship controller.</summary>
     public static DebriefControllers Standard(Func<Hrot.Presentation.Windows.TraineeDebriefWindow?> trainee)
-        => new DebriefControllers(() => new GenericDebriefController(trainee)).Register(MarksmanshipDebriefController.KindName, () => new MarksmanshipDebriefController()).Register(EngagementDebriefController.KindName, () => new EngagementDebriefController()).Register(FireControlDebriefController.KindName, () => new FireControlDebriefController());
+        => new DebriefControllers(() => new GenericDebriefController(trainee)).Register(MarksmanshipDebriefController.KindName, () => new MarksmanshipDebriefController()).Register(EngagementDebriefController.KindName, () => new EngagementDebriefController()).Register(FireControlDebriefController.KindName, () => new FireControlDebriefController()).Register(DroneDebriefController.KindName, () => new DroneDebriefController());
 }
 
 /// <summary>⭐ U-2 (§5e) — today's T6 body, moved: draws the existing trainee debrief's content, nothing else. Behaviour identical to the screen's old direct call.</summary>
