@@ -100,5 +100,43 @@ namespace Fdp.Toolkit.Tests.Replication
             string? result = EntityRefRemap.CompileJson(typeof(IntentShape))(json, Map);
             Assert.Equal("{\"Many\":[70,9],\"Entries\":[{\"NetworkId\":80,\"Score\":0.50}],\"NotARef\":1006}", result);
         }
+
+        // ── CE-4856: a read-only collection INTERFACE member (an immutable record's IReadOnlyList) is a sequence too ──────────────
+
+        private struct Stop { public float Speed; public EntityLink Hold; }
+
+        private sealed record Route
+        {
+            public IReadOnlyList<Stop> Stops { get; init; } = System.Array.Empty<Stop>();
+            public IReadOnlyList<EntityRef> Escorts { get; init; } = System.Array.Empty<EntityRef>();
+            public IEnumerable<EntityRef> Lazy { get; init; } = System.Array.Empty<EntityRef>();
+        }
+
+        /// <summary>⭐ <c>CE-4856</c> — <c>RoutePlan.Waypoints</c> is an <c>IReadOnlyList&lt;RouteWaypoint&gt;</c>: the plan did not enter it, so a pasted route's <c>HoldUnit</c> kept the SOURCE scenario's id.
+        /// 🔴 Red-proof: <c>ElementType</c> not accepting the read-only interfaces ⇒ the plan is empty ⇒ red. The shared list is never written in place (a copy is stored back).</summary>
+        [Fact]
+        public void CE4856_ReadOnlyCollectionMembers_AreWalked_ObjectAndJson_WithoutWritingTheSharedList()
+        {
+            Assert.True(EntityRefRemap.HoldsRefs(typeof(Route)));
+            var paths = EntityRefRemap.LeafPaths(typeof(Route));
+            Assert.Contains("Stops[].Hold:EntityLink", paths);
+            Assert.Contains("Escorts[]:EntityRef", paths);
+            Assert.Contains("Lazy[]:EntityRef", paths);
+
+            var stops = new List<Stop> { new() { Speed = 3, Hold = new EntityLink(new EntityRef(7)) }, new() { Speed = 4 } };
+            var o = new Route { Stops = stops, Escorts = new List<EntityRef> { new(8), new(9) }, Lazy = new[] { new EntityRef(7) } };
+            Assert.True(EntityRefRemap.RemapObject(o, Map));
+            Assert.Equal(70, o.Stops[0].Hold.Ref.NetworkId);
+            Assert.Equal(3f, o.Stops[0].Speed);
+            Assert.Equal(new[] { 80, 9 }, new[] { o.Escorts[0].NetworkId, o.Escorts[1].NetworkId });
+            Assert.Equal(70, System.Linq.Enumerable.Single(o.Lazy).NetworkId);
+            Assert.Equal(7, stops[0].Hold.Ref.NetworkId);   // the list the record was built from is untouched: a NEW list went back
+
+            const string json = "{\"Stops\":[{\"Speed\":3,\"Hold\":7}],\"Escorts\":[8]}";
+            var outJson = EntityRefRemap.CompileJson(typeof(Route))(json, Map)!;
+            var n = System.Text.Json.Nodes.JsonNode.Parse(outJson)!;
+            Assert.Equal(70, (int)n["Stops"]![0]!["Hold"]!);
+            Assert.Equal(80, (int)n["Escorts"]![0]!);
+        }
     }
 }

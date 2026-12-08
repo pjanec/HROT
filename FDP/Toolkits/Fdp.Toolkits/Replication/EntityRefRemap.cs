@@ -88,6 +88,33 @@ namespace Fdp.Toolkit.Replication
         public static bool HoldsLeaves(Type type)
             => LeafOf(type) != null || (ElementType(type) is { } e && LeafOf(e) != null) || PlanOf(type) != null;
 
+        /// <summary>⭐ CE-4856 — every leaf the plan of <paramref name="type"/> reaches, as <c>"Member.Sub[].Leaf:LeafKind"</c> (a sequence adds <c>[]</c>; a polymorphic member ends in <c>:poly</c>, its runtime types are
+        /// planned on their own). What the sweep rail compares an independent reflection of the type against, so a field shape the plan builder skips fails a test instead of staying silent.</summary>
+        public static IReadOnlyList<string> LeafPaths(Type type)
+        {
+            var into = new List<string>();
+            if (PlanOf(type) is { } plan) CollectPaths(plan, "", into, new HashSet<Plan>());
+            return into;
+        }
+
+        private static void CollectPaths(Plan plan, string prefix, List<string> into, HashSet<Plan> open)
+        {
+            if (!open.Add(plan)) return;
+            foreach (var e in plan.Entries)
+            {
+                string at = prefix + e.JsonKey;
+                switch (e.Kind)
+                {
+                    case Kind.Leaf:           into.Add($"{at}:{e.Leaf}"); break;
+                    case Kind.LeafSequence:   into.Add($"{at}[]:{e.Leaf}"); break;
+                    case Kind.Nested:         CollectPaths(e.Nested!, at + ".", into, open); break;
+                    case Kind.NestedSequence: CollectPaths(e.Nested!, at + "[].", into, open); break;
+                    case Kind.Poly: case Kind.PolySequence: into.Add(at + ":poly"); break;
+                }
+            }
+            open.Remove(plan);
+        }
+
         private static Plan? PlanOf(Type type)
         {
             if (_plans.TryGetValue(type, out var box)) return box.Value;
@@ -219,8 +246,33 @@ namespace Fdp.Toolkit.Replication
         {
             if (t.IsArray) return t.GetElementType();
             if (t.IsGenericType && typeof(IList).IsAssignableFrom(t)) return t.GetGenericArguments()[0];
+            // ⭐ CE-4856 — a member declared as a read-only / generic COLLECTION INTERFACE (RoutePlan.Waypoints is an IReadOnlyList<RouteWaypoint>: an immutable record's list) is a
+            //   sequence too. ⛔ It was skipped (those interfaces are not the non-generic IList), so every reference inside a route's waypoints (HoldUnit) escaped the walk — a paste kept the SOURCE scenario's GUID.
+            if (t.IsInterface && t.IsGenericType)
+            {
+                var def = t.GetGenericTypeDefinition();
+                if (def == typeof(IReadOnlyList<>) || def == typeof(IReadOnlyCollection<>) || def == typeof(IList<>) || def == typeof(ICollection<>) || def == typeof(IEnumerable<>))
+                    return t.GetGenericArguments()[0];
+            }
             return null;
         }
+
+        /// <summary>⭐ CE-4856 — the sequence <paramref name="v"/> to write items into: itself when it is a writable <see cref="IList"/> (an array, a <c>List&lt;T&gt;</c>), else a COPY (a read-only list, an
+        /// <c>IEnumerable&lt;T&gt;</c>) — <paramref name="copied"/> then tells the caller to store the copy back into the member.</summary>
+        private static IList Writable(object v, Type memberType, out bool copied)
+        {
+            copied = false;
+            // a member declared as a read-only interface (an immutable record's list) is never written in place — its holder may share it
+            if (v is IList l && !l.IsReadOnly && (memberType.IsArray || typeof(IList).IsAssignableFrom(memberType))) return l;
+            var copy = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(ElementType(memberType)!))!;
+            foreach (var item in (IEnumerable)v) copy.Add(item);
+            copied = true;
+            return copy;
+        }
+
+        /// <summary>Stores a rewritten COPY (see <see cref="Writable"/>) back into its member; a member the copy cannot be assigned to is left as it was.</summary>
+        private static bool StoreCopy(Entry e, object target, IList copy)
+            => e.MemberType.IsAssignableFrom(copy.GetType()) && TrySet(e.Member, target, copy);
 
         /// <summary>A user class or struct that can carry leaves in its members — not a primitive, a leaf or a framework type.</summary>
         private static bool IsWalkable(Type type)
@@ -497,14 +549,18 @@ namespace Fdp.Toolkit.Replication
                         if (!Equals(nv, v) && TrySet(e.Member, target, nv)) changed = true;
                         break;
                     case Kind.LeafSequence:
-                        var list = (IList)v;
+                    {
+                        var list = Writable(v, e.MemberType, out bool lcopied);
+                        bool lchanged = false;
                         for (int i = 0; i < list.Count; i++)
                         {
                             var item = list[i]!;
                             var ni = ApplyLeaf(item, e.Leaf, applier);
-                            if (!Equals(ni, item)) { list[i] = ni; changed = true; }
+                            if (!Equals(ni, item)) { list[i] = ni; lchanged = true; }
                         }
+                        if (lchanged && (!lcopied || StoreCopy(e, target, list))) changed = true;
                         break;
+                    }
                     case Kind.Nested:
                         // A struct comes back BOXED: rewrite the box, then store it back into the member.
                         if (Apply(v, applier, e.Nested!) && (!e.MemberType.IsValueType || TrySet(e.Member, target, v))) changed = true;
@@ -513,22 +569,28 @@ namespace Fdp.Toolkit.Replication
                         if (PlanOf(v.GetType()) is { } pp && Apply(v, applier, pp)) changed = true;   // a class: mutated in place
                         break;
                     case Kind.PolySequence:
-                        foreach (var item in (IList)v)
+                        foreach (var item in (IEnumerable)v)
                             if (item is not null && PlanOf(item.GetType()) is { } ip && Apply(item, applier, ip)) changed = true;
                         break;
                     case Kind.ArgsTyped when applier.EntersRunTimeArgs && v is JsonObject mem:   // ⭐ CE-4769 — the in-memory twin: the member's value is the JsonObject, typed by its owner object
                         if (e.ArgsType!.Of(target) is { } mt && PlanOf(mt) is { } mp && WalkObject(mem, mp, applier)) changed = true;
                         break;
                     case Kind.NestedSequence:
-                        var seq = (IList)v;
+                    {
+                        // ⭐ CE-4856 — a read-only sequence (an immutable record's IReadOnlyList) is rewritten as a COPY and stored back; a class item is mutated in place (shared), as before
+                        var seq = Writable(v, e.MemberType, out bool scopied);
+                        bool schanged = false;
                         for (int i = 0; i < seq.Count; i++)
                         {
                             var item = seq[i];
-                            if (item is null || !Apply(item, applier, e.Nested!)) continue;
+                            if (item is null) continue;
+                            if (!Apply(item, applier, e.Nested!)) continue;
                             if (item.GetType().IsValueType) seq[i] = item;   // store the rewritten box back
-                            changed = true;
+                            schanged = true;
                         }
+                        if (schanged) { if (scopied) StoreCopy(e, target, seq); changed = true; }
                         break;
+                    }
                 }
             }
             return changed;

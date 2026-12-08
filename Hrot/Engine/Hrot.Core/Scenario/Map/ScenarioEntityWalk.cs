@@ -54,7 +54,7 @@ public static class ScenarioEntityWalk
                             list[i] = w;
                         }
                     });
-                    continue;
+                    break;   // ⭐ CE-4856 — NOT `continue`: the positions are done, and the leaves (a waypoint's HoldUnit) go through the same walker below
             }
             EntityRefRemap.WalkObject(comps[ci], pass);
         }
