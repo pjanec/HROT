@@ -325,7 +325,7 @@ public sealed class LoadPhaseChain : ITickableClusterStateHandler, IIdleResetHan
             var (from, to) = progress.LongestSilenceSites;
             FdpLog<LoadPhaseChain>.Info(
                 $"[LoadPhase] {_hostLabel}: the longest stretch without load progress was {silence.Longest.TotalSeconds:F1} s (in {silence.Step ?? "?"}, "
-              + $"between {from} and {to})"
+              + $"between {from} and {to}; the runtime was paused {progress.LongestSilenceGcPause.TotalSeconds:F1} s of it — GC)"   // ⭐ CE-4852 — GC pause vs a loader that does not report
               + (silence.Longest.TotalSeconds >= 4.0 ? " — ⛔ near the master's 5 s heartbeat timeout: that loader must report more often." : "."));
         }
     }
