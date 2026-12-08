@@ -155,6 +155,25 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(squad.PreAllocatedNetworkId, hold.Ref.NetworkId);
         }
 
+        /// <summary>⭐ CE-4855 — a paste placed with a TURN turns a house's <c>TerrainFeature.HeadingDeg</c> (counted ANTICLOCKWISE) by minus the turn, wrapped into [0, 360): the real <c>fl-timber-house</c> (both houses face 0) pasted turned
+        /// 315° compass faces 45. 🔴 Red-proof (compiles): drop <c>[HeadingDegrees]</c> from the field ⇒ the copy keeps 0 ⇒ red.</summary>
+        [Fact]
+        public void CE4855_ATurnedPaste_TurnsEachHousesHeading_AnticlockwiseByMinusTheTurn()
+        {
+            string? dir = AppContext.BaseDirectory;
+            while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "scenarios", "demos", "weapons-and-fires", "fl-timber-house", "scenario.json"))) dir = System.IO.Path.GetDirectoryName(dir);
+            Assert.NotNull(dir);
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(dir!, "scenarios", "demos", "weapons-and-fires", "fl-timber-house", "scenario.json"));
+            using var rig = new Rig("""{ "Header": { "SubsystemType": "%TYPE%" }, "Entities": {} }""");
+            Assert.True(rig.Clipboard.CopyScenario(text, new WorldPoint(300, 300, 0), new Bearing(0)));
+            Func<float, IReadOnlyList<EntityCreationRequest>> pasteTurned = turn => rig.Clipboard.Requests(rig.World, new WorldPoint(2000, 2000, 0), new Bearing(turn), Guid.NewGuid())!;
+
+            var houses = pasteTurned(315f).Where(r => r.InitialComponents!.OfType<Fdp.Toolkit.Terrain.TerrainFeature>().Any()).ToList();
+            Assert.Equal(2, houses.Count);
+            Assert.All(houses, h => Assert.Equal(45f, One<Fdp.Toolkit.Terrain.TerrainFeature>(h).HeadingDeg, 2));
+            Assert.All(pasteTurned(0f).Where(r => r.InitialComponents!.OfType<Fdp.Toolkit.Terrain.TerrainFeature>().Any()), h => Assert.Equal(0f, One<Fdp.Toolkit.Terrain.TerrainFeature>(h).HeadingDeg, 2));   // no turn, no change
+        }
+
         /// <summary>⭐ CE-4856 — a route pasted WITHOUT its squad still holds for the original squad (outside the copy: unchanged, like any other reference).</summary>
         [Fact]
         public void CE4856_APastedRouteAlone_KeepsHoldingForTheOriginalSquad()

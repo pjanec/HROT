@@ -36,6 +36,7 @@ public sealed record EditablePolyline : Fdp.Toolkit.Terrain.IAreaOutline
     /// 📄 <c>docs/DESIGN_Terrain_Zones_And_Assets.md</c> §2.2.
     /// </para>
     /// </summary>
+    [RelativeOffsets]   // ⭐ CE-4855 — world-axis offsets: a turned paste / macro placement turns them about the entity (they are NOT turned by its rotation when built: LiveOverlay.cs:209, OverlayCompiler.PolylineOf)
     public IReadOnlyList<Vector2> Points { get; init; } = System.Array.Empty<Vector2>();
 
     /// <summary>⭐ CE-3216 S1 — the outline as toolkit code reads it (the weather field's regions).</summary>

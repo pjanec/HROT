@@ -260,5 +260,39 @@ namespace Fdp.Toolkits.Tests.Replication
             const string json = "{\"Do\":[{\"act\":\"NoSuchAct\",\"args\":{\"Target\":\"@K\"}}]}";
             Assert.Equal(json, EntityRefRemap.WalkJson(typeof(StepsParams), json, new RebaseKeys()));
         }
+
+        // ── CE-4855: a plain float marked [HeadingDegrees] and a Vector2 list marked [RelativeOffsets] turn with a relocation ──────────
+
+        public sealed class Facings
+        {
+            [HeadingDegrees(HeadingSense.Anticlockwise)] public float Anti;
+            [HeadingDegrees] public float Compass;
+            public float Unmarked;
+            [RelativeOffsets] public IReadOnlyList<Vector2> Offsets { get; init; } = System.Array.Empty<Vector2>();
+        }
+
+        /// <summary>🔴 Red-proof: <c>Relocation.Heading</c> not subtracting for the anticlockwise sense ⇒ 30 + 90 = 120 ⇒ red.</summary>
+        [Fact]
+        public void CE4855_Relocation_TurnsMarkedHeadings_AnticlockwiseByMinusTheTurn_WrappedAt360_AndOffsetsAboutTheirEntity()
+        {
+            var turn90 = new Relocation(default, new Bearing(0), default, new Bearing(90));
+            var f = new Facings { Anti = 30, Compass = 350, Unmarked = 30, Offsets = new List<Vector2> { new(10, 0), new(0, 5) } };
+            Assert.True(EntityRefRemap.WalkObject(f, turn90));
+            Assert.Equal(300f, f.Anti, 3);          // 30 − 90 = −60 → 300
+            Assert.Equal(80f, f.Compass, 3);        // 350 + 90 → 80
+            Assert.Equal(30f, f.Unmarked, 3);       // an unmarked float is never turned
+            Assert.Equal(0f, f.Offsets[0].X, 3); Assert.Equal(-10f, f.Offsets[0].Y, 3);   // east → south
+            Assert.Equal(5f, f.Offsets[1].X, 3); Assert.Equal(0f, f.Offsets[1].Y, 3);     // north → east
+
+            var json = EntityRefRemap.WalkJson(typeof(Facings), "{\"Anti\":100,\"Compass\":10,\"Unmarked\":7}", new Relocation(default, new Bearing(0), default, new Bearing(270)))!;
+            var n = JsonNode.Parse(json)!;
+            Assert.Equal(190f, (float)n["Anti"]!, 2);   // 100 − 270 = −170 → 190
+            Assert.Equal(280f, (float)n["Compass"]!, 2);
+            Assert.Equal(7f, (float)n["Unmarked"]!, 2);
+
+            var same = new Facings { Anti = 30 };
+            Assert.False(EntityRefRemap.WalkObject(same, new Relocation(default, new Bearing(0), new WorldPoint(5, 5, 0), new Bearing(0))));   // no turn: nothing rewritten
+            Assert.Equal(30f, same.Anti);
+        }
     }
 }

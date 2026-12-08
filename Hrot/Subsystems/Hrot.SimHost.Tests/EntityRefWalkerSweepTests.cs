@@ -63,6 +63,22 @@ namespace Hrot.SimHost.Tests
             Assert.True(EntityRefRemap.HoldsRefs(typeof(Hrot.Map.Common.Components.RoutePlan)));
         }
 
+        /// <summary>⭐ CE-4855 — every member marked <c>[HeadingDegrees]</c> / <c>[RelativeOffsets]</c> on a registered component is reached (a mark on a shape the plan skips would turn nothing), and the known ones are marked.</summary>
+        [Fact]
+        public void EveryMarkedHeadingAndOffsetMember_IsAReachedLeaf_AndTheKnownOnesAreMarked()
+        {
+            var missed = new List<string>(); int marked = 0;
+            foreach (var t in RegisteredComponentTypes())
+            {
+                var reached = new HashSet<string>(EntityRefRemap.LeafPaths(t).Select(p => p.Substring(0, p.IndexOf(':'))), StringComparer.OrdinalIgnoreCase);
+                foreach (var m in t.GetMembers(BindingFlags.Public | BindingFlags.Instance).Where(m => m is FieldInfo or PropertyInfo))
+                    if (m.IsDefined(typeof(HeadingDegreesAttribute), true) || m.IsDefined(typeof(RelativeOffsetsAttribute), true))
+                    { marked++; if (!reached.Contains(m.Name + (m.IsDefined(typeof(RelativeOffsetsAttribute), true) ? "[]" : ""))) missed.Add($"{t.FullName}.{m.Name}"); }
+            }
+            Assert.True(missed.Count == 0, "marked members the plan does not reach:\n  " + string.Join("\n  ", missed));
+            Assert.True(marked >= 4, $"only {marked} marked members (TerrainFeature.HeadingDeg, TerrainBlock.HeadingDeg, SpawnArea.FacingDeg, EditablePolyline.Points expected)");
+        }
+
         private static void Reflect(Type type, string prefix, SortedSet<string> into, HashSet<Type> open)
         {
             if (!IsUserType(type) || !open.Add(type)) return;

@@ -12,6 +12,7 @@ namespace Hrot.Common;
 public struct SpawnArea
 {
     public ForceId Side;
+    [Fdp.Core.HeadingDegrees(Fdp.Core.HeadingSense.Anticlockwise)]   // ⭐ CE-4855 — a math yaw (0 = +X, anticlockwise): a turned paste / macro placement turns it by minus the turn
     public float FacingDeg;
     /// <summary>⭐ CE-4728 — an area (a random free point inside the outline) or a point (exactly here).</summary>
     public SpawnAreaMode Mode;

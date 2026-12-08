@@ -18,6 +18,8 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The recipe id (<c>assets/terrain-recipes/&lt;id&gt;.recipe.json</c>).</summary>
         public FixedString32 Recipe;
         public uint Seed;
+        /// <summary>The block's heading, counted ANTICLOCKWISE (⭐ CE-4855: a paste / macro placement that turns the block turns this by minus the turn).</summary>
+        [HeadingDegrees(HeadingSense.Anticlockwise)]
         public float HeadingDeg;
         /// <summary>Four bits (<see cref="AlignRoad"/>…<see cref="LevelPads"/>); the default is all on (<see cref="FitAll"/>).</summary>
         public byte Fit;
@@ -49,7 +51,8 @@ namespace Fdp.Toolkit.Terrain
         public byte Kind;
         /// <summary>By kind — house: the building template · wall / fence / hedge: the material (empty = the kind's default) · clutter: the type (<see cref="ClutterTypes"/>) · scatter: the recipe id.</summary>
         public FixedString32 Template;
-        /// <summary>The heading of a house, a clutter item or a tree.</summary>
+        /// <summary>The heading of a house, a clutter item or a tree — counted ANTICLOCKWISE (⭐ CE-4855: a paste / macro placement that turns the feature turns this by minus the turn).</summary>
+        [HeadingDegrees(HeadingSense.Anticlockwise)]
         public float HeadingDeg;
         /// <summary>
         /// By kind — house: a level pad's height (written as the feature's <c>pad</c> when non-zero) · wall / fence / hedge: the height in metres (0 = the kind's default) · bridge: the deck's width (0 = 4 m) ·
