@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "basic-desert",
-    "description": "What: the heart-rate belt's FAKE source end to end (G-4b, CE-4810 part b; marksmanship design section 28 G4b-2): the dev trainee is checked in at desk-01 with the rifle R-V01 and the belt HR-V01 (params source Fake); he stands for 12 s, WALKS 45 m north (the scripted body row, 1.5 m/s), RUNS 60 m (the same row with gait run: the soldier's 6 m/s) and walks 10 m to a standing place. DERIVED (scripts/derive-hr-lag.py: target = rest 70 + exertion 80 x min(speed / 5, 1) + stress gain 50 x Stress.Level, Level 0 here; first-order lag tau 15 s on sim time; the speed from the body's own motion - acceleration 4 m/s^2, top speed 6 m/s, scripted arrival 0.9 m - over its uncertainty; an independent Euler integration agrees with the closed form to 0.1 bpm). Judge: the belt's value (the field cue HeartRateState.Bpm of the trainee's second device) is the resting 70 before the walk and within the printed bands at 15 s and 28 s of the walk (the 15 s one is 63.2 % of the step), 8 s into the run and 12 s after it ends. ⚠ NOT BUILT: the 'under fire' phase (a gunner firing over his head to raise Stress) - measured, a gunner that fires 10+ rounds over a possessed trainee never sets his Stress.LastFireAt, so his Stress never rises (CE-3557, open); the stress term of the formula is railed in HeartRateDeviceTests, and the stress model's floor rate is derived in scripts/derive-hr-lag.py for when CE-3557 is fixed. Check: scripts/scenario-regression.sh dv-heartrate-fake",
+    "description": "What: the heart-rate belt's FAKE source end to end (G-4b, CE-4810 part b; marksmanship design section 28 G4b-2): the dev trainee is checked in at desk-01 with the rifle R-V01 and the belt HR-V01 (params source Fake); he stands for 12 s, WALKS 45 m north (the scripted body row, 1.5 m/s), RUNS 60 m (the same row with gait run: the soldier's 6 m/s) and walks 10 m to a standing place. DERIVED (scripts/derive-hr-lag.py: target = rest 70 + exertion 80 x min(speed / 5, 1) + stress gain 50 x Stress.Level, Level 0 here; first-order lag tau 15 s on sim time; the speed from the body's own motion - acceleration 4 m/s^2, top speed 6 m/s, scripted arrival 0.9 m - over its uncertainty; an independent Euler integration agrees with the closed form to 0.1 bpm). Judge: the belt's value (the field cue HeartRateState.Bpm of the trainee's second device) is the resting 70 before the walk and within the printed bands at 15 s and 28 s of the walk (the 15 s one is 63.2 % of the step), 8 s into the run and 12 s after it ends. UNDER FIRE (CE-3557): at 80 s a Hostile gunner 100 m north (InertSop) fires 22 rounds 1.3 s apart whose line passes 2 m beside him, about 1.4 m over his head - inside the 3 m near-miss radius, never a hit; his Stress.LastFireAt is set, Stress.Level rises at least at the derived floor rate (0.005 / s, the most shielded man, alone) and the belt sits at least the derived stress gain over its no-stress value, 10 s and 20 s after the first near miss. Check: scripts/scenario-regression.sh dv-heartrate-fake",
     "training": {
       "schemaVersion": 1,
       "version": 1,
@@ -145,6 +145,40 @@
           0,
           1
         ]
+      }
+    },
+    "f4c20000-0000-4000-8000-000000000060": {
+      "SimTransform": {
+        "Position": [
+          78.0,
+          255.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2009
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
       }
     }
   }

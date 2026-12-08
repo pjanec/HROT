@@ -1701,6 +1701,10 @@ def g4b_eval():
              ("TimeToFirstHit", "Time to first hit", "TimeToFirstHit", 3, False, False, "marksmanship.speed", "stopwatch", "s", 3, 12)])
 
 
+FIRE_AT = 80.0          # ⭐ CE-3557 — the gunner's order: the trainee has stood still since ~69 s
+FIRST_MISS_MAX = 4.0    # the first near miss within this many s of the order (the gunner turns and lays, then the round's ~0.1 s flight)
+
+
 def g4b_belt():
     """dv-heartrate-fake (scenarios/tests): the FAKE belt end to end - a man at rest, then WALKING, then RUNNING (the "under fire" phase of section 28 is NOT built - CE-3557): the value the belt shows (HeartRateState.Bpm, a field cue) follows the DERIVED
     first-order lag through the body's motion trace (derive-hr-lag.py)."""
@@ -1713,6 +1717,18 @@ def g4b_belt():
         if r["name"] == "ci": r["training"]["checkIn"]["replicas"] = ["R-V01", "HR-V01"]
     for k, (t, gait, y) in enumerate(moves, start=1):
         do.append({"name": ("walk " if gait == "walk" else "run ") + str(k), "at": t, "body": {"station": 1, "walk": [O[0], O[1] + y], "gait": gait}})
+    # ⭐ CE-3557 — the UNDER-FIRE phase: a Hostile automatic rifleman (TKB 2009, InertSop: he answers nothing) 100 m north of the standing place and 2 m to
+    #   its west is ordered at FIRE_AT to fire 22 rounds 1.3 s apart (the ts-fire-discipline shooter) at a point 50 m SOUTH of the trainee, 4 m up: every
+    #   round's line passes 2 m beside him (inside NearMissRadius 3 m — a near miss is judged on the ground plane) and about 1.4 m over his head (no hit).
+    #   📌 the first probe aimed 10 m beside him: outside the 3 m radius, so no near miss — that, not a possessed-man defect, kept his Stress at 0.
+    stand = (O[0], O[1] + moves[-1][2])
+    gun_x = stand[0] - 2.0
+    sc["entities"][guid(60)] = {"SimTransform": {"Position": [gun_x, stand[1] + 100.0, 0], "Rotation": [0, 0, -0.7071068, 0.7071068]},
+                                "Health": {"Current": 100000, "Max": 100000}, "TkbIdentity": {"TkbType": 2009},
+                                "EntityInfo": {"Name": "Gunner", "ForceId": "Hostile"}, "TargetMemory": {"Entries": []},
+                                "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"}}
+    do.append({"name": "fire", "at": FIRE_AT, "order": {"who": "Gunner", "kind": "behavior", "behavior": "FireAtPoint",
+               "params": {"x": gun_x, "y": stand[1] - 50.0, "z": 4, "mount": 0, "rounds": 22, "cooldownSeconds": 1.3}}})
     do.sort(key=lambda r: r["at"])
     tgt = H.walk_target()
     tol = 0.05 * 24.0   # the design's tolerance on the first-order step response: 63 % +/- 5 % of the step
@@ -1727,14 +1743,25 @@ def g4b_belt():
     ex += band("walking, 28 s in", 40.0, "walk 1+27.5", "walk 1+28.5", "derived")
     ex += band("running, 8 s in (the target 150 at the soldier's 6 m/s)", 53.0, "run 2+7.5", "run 2+8.5", "derived")
     ex += band("standing again, 12 s after the walk ends (the walk's 12 s)", 74.0, "walk 3+11.5", "walk 3+12.5", "derived")
+    # ⭐ CE-3557 — UNDER FIRE (DERIVED, derive-hr-lag.py): Level rises at least at the floor rate (the most shielded man, alone: 0.005 / s) from the
+    #   first near miss; the belt then sits at least belt_gain_floor(t) over its no-stress value, whose LOW bound falls while he stands (it decays to 70),
+    #   so the low bound at the latest time the row can fall at is a safe floor
+    ex += [{"name": "under fire: the gunner's rounds pass within 3 m - the trainee's Stress.LastFireAt is set (the near miss reached him)", "on": "field", "who": "trainee:ci", "path": "Stress.LastFireAt", "op": ">", "value": 0, "after": "fire"}]
+    for k in (10.0, 20.0):
+        lvl = H.level_floor(k)
+        lo_ns, _ = H.belt_band(moves, FIRE_AT + FIRST_MISS_MAX + k + 1.0, t_end=FIRE_AT + FIRST_MISS_MAX + k + 2.0)
+        gain = H.belt_gain_floor(k)
+        ex += [{"name": f"under fire, {k:g} s after the first near miss: Stress.Level at least {lvl:.3f} (the floor rate 0.005 / s)", "on": "field", "who": "trainee:ci", "path": "Stress.Level", "op": ">=", "value": round(lvl - 0.002, 3), "after": f"under fire+{k:g}", "before": f"under fire+{k + 1:g}"},
+               {"name": f"under fire, {k:g} s in: the belt at least {lo_ns + gain:.1f} bpm (its no-stress low {lo_ns:.1f} + the stress floor's {gain:.2f})", "on": "field", "who": "trainee:ci/device:2", "memory": "HeartRateState", "field": "Bpm", "op": ">=", "value": round(lo_ns + gain - 0.3, 2), "after": f"under fire+{k:g}", "before": f"under fire+{k + 1:g}"}]
     d = ("What: the heart-rate belt's FAKE source end to end (G-4b, CE-4810 part b; marksmanship design section 28 G4b-2): the dev trainee is checked in at desk-01 with the rifle R-V01 and the belt HR-V01 (params source Fake); he stands for 12 s, WALKS 45 m north (the scripted body row, 1.5 m/s), RUNS 60 m (the same row with gait run: the soldier's 6 m/s) and walks 10 m to a standing place. "
          "DERIVED (scripts/derive-hr-lag.py: target = rest 70 + exertion 80 x min(speed / 5, 1) + stress gain 50 x Stress.Level, Level 0 here; first-order lag tau 15 s on sim time; the speed from the body's own motion - acceleration 4 m/s^2, top speed 6 m/s, scripted arrival 0.9 m - over its uncertainty; an independent Euler integration agrees with the closed form to 0.1 bpm). "
          "Judge: the belt's value (the field cue HeartRateState.Bpm of the trainee's second device) is the resting 70 before the walk and within the printed bands at 15 s and 28 s of the walk (the 15 s one is 63.2 % of the step), 8 s into the run and 12 s after it ends. "
-         "⚠ NOT BUILT: the 'under fire' phase (a gunner firing over his head to raise Stress) - measured, a gunner that fires 10+ rounds over a possessed trainee never sets his Stress.LastFireAt, so his Stress never rises (CE-3557, open); the stress term of the formula is railed in HeartRateDeviceTests, and the stress model's floor rate is derived in scripts/derive-hr-lag.py for when CE-3557 is fixed. "
+         "UNDER FIRE (CE-3557): at 80 s a Hostile gunner 100 m north (InertSop) fires 22 rounds 1.3 s apart whose line passes 2 m beside him, about 1.4 m over his head - inside the 3 m near-miss radius, never a hit; his Stress.LastFireAt is set, Stress.Level rises at least at the derived floor rate (0.005 / s, the most shielded man, alone) and the belt sits at least the derived stress gain over its no-stress value, 10 s and 20 s after the first near miss. "
          "Check: scripts/scenario-regression.sh dv-heartrate-fake")
     sc["header"]["description"] = d
     ch = {"$doc": "docs/designs/training/DESIGN_Marksmanship_Training.md section 28 - dv-heartrate-fake (G-4b, CE-4810 part b). The expected curve is DERIVED by scripts/derive-hr-lag.py (printed there, with the Euler cross-check). Generated by scripts/gen-marksmanship-scenarios.py. Live (the station flow needs Live); no golden.",
-          "runFor": 78.0, "live": True, "do": do, "expect": ex, "later": []}
+          "runFor": FIRE_AT + FIRST_MISS_MAX + 24.0, "live": True, "do": do, "expect": ex, "later": [],
+          "anchors": {"under fire": {"on": "field", "who": "trainee:ci", "path": "Stress.LastFireAt", "op": ">", "value": 0}}}
     d_out = os.path.join(ROOT, "dv-heartrate-fake")
     os.makedirs(d_out, exist_ok=True)
     for fn, obj in (("scenario.json", sc), ("checks.json", ch)):
