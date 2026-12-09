@@ -79,12 +79,18 @@ public sealed partial class ClusterMaster
     internal string? ReplayHasNoRecording(Guid exerciseId)
     {
         if (exerciseId == Guid.Empty || exerciseId == _activeExerciseId || exerciseId == _currentExerciseId) return null;
-        bool anyReported = false;
+        bool anyReported = false, held = false;
         foreach (var kv in _holdings)
-            if (kv.Value.Bytes.Count > 0 && _roster.ActiveNodes.ContainsKey(kv.Key)) { anyReported = true; if (kv.Value.Bytes.ContainsKey(exerciseId)) return null; }
-        if (!anyReported || _nasCopies.Contains(exerciseId)) return null;
-        return $"no node holds a recording of exercise {exerciseId} and the NAS has no copy — its files were removed (retention keeps the newest recordings of a scratch folder) or deleted by hand";
+            if (kv.Value.Bytes.Count > 0 && _roster.ActiveNodes.ContainsKey(kv.Key)) { anyReported = true; if (kv.Value.Bytes.ContainsKey(exerciseId)) { held = true; break; } }
+        if (!anyReported) return null;
+        // ⭐ the ONE playability rule + the ONE wording (Fdp.Toolkits): every surface that greys a recording reads the same
+        return Fdp.Toolkit.Orchestration.RecordingPlayability.Reason(exerciseId,
+            _nasCopies.Contains(exerciseId) ? Fdp.Toolkit.Orchestration.ArchiveNasState.Incomplete : Fdp.Toolkit.Orchestration.ArchiveNasState.None, held);
     }
+
+    /// <summary>⭐ CE-3561 ui half — <see cref="ReplayHasNoRecording"/> for a surface on THIS host (the Orchestrator's panel and run choice, which sit beside the master and so know every node's holdings): why a replay of
+    /// <paramref name="exerciseId"/> would be refused, or null.</summary>
+    public string? ReplayRefusalFor(Guid exerciseId) => ReplayHasNoRecording(exerciseId);
 
     /// <summary>The bytes node <paramref name="nodeId"/> reports for exercise <paramref name="exerciseId"/>, or null when it reports none.</summary>
     public long? HeldBytes(int nodeId, Guid exerciseId)

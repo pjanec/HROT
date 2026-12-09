@@ -311,7 +311,9 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
         // ⭐ CE-4098 — the ONE construction of the replay intent (POST /replay {exerciseId} and the orchestrator's Load Replay end in it);
         //   the master plans the unload + the replay from ANY state in one request, so there is no Idle hop here. ⭐ CE-4097 part two (D21): at a moment
         //   of the recording's own sim clock when the timeline's "AAR from here" names one (the sim target wins on either axis); null = its start.
-        _orchestrationBus.PublishManaged(Hrot.UI.Common.Facades.ReplaySessionIntents.EnterReplay(exerciseId, simSeconds: atSimSeconds));
+        var enter = Hrot.UI.Common.Facades.ReplaySessionIntents.EnterReplay(exerciseId, simSeconds: atSimSeconds);
+        _clusterView()?.NoteReplayAsk(enter.TransactionId, exerciseId);   // ⭐ CE-3561 — the master's answer (a refusal) is read as THIS exercise's: the toast where the user clicked, the row unplayable
+        _orchestrationBus.PublishManaged(enter);
         RecordingOpened?.Invoke(exerciseId);   // ⭐ R-5 / V6 — the ONE branch where a recording opens: the host decides what fills its world (this node's part ⇒ today's AAR; a group with no part here ⇒ its ReviewSource)
     }
 

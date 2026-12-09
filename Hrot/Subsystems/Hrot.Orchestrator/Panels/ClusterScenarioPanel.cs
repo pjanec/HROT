@@ -893,6 +893,10 @@ public sealed class ClusterScenarioPanel
         ImGui.EndChild();
     }
 
+    /// <summary>⭐ CE-3561 ui half — why a run cannot be played: the master's own verdict (this panel sits beside it, so it knows every node's holdings), or null. The ONE rule: <see cref="Fdp.Toolkit.Orchestration.RecordingPlayability"/>.</summary>
+    private string? UnplayableReason(Fdp.Toolkit.Orchestration.ExerciseInventoryItem item)
+        => Fdp.Toolkit.Orchestration.RecordingPlayability.KnownPlayable(item.NasState, null) ? null : _master?.ReplayRefusalFor((Guid)item.ExerciseId);
+
     private void RenderReplaySection(bool disableAll)
     {
         if (!SectionHeader.Draw("OrcReplay", "AAR (After Action Review)", "mode/replay")) return;   // ⭐ AQ108 D17 — the user's word is AAR (the code keeps Replay)
@@ -915,18 +919,28 @@ public sealed class ClusterScenarioPanel
                 {
                     bool isSelected = _selectedExerciseIdx == i;
                     string label = FormatExerciseLabel(available[i]);
+                    // ⭐ CE-3561 ui half — MARK, don't hide: a run nothing can show (no node holds it, no NAS copy) is red, greyed and cannot be picked; the master's own reason is its tooltip
+                    string? why = UnplayableReason(available[i]);
+                    if (why is not null) { ImGui.PushStyleColor(ImGuiCol.Text, new System.Numerics.Vector4(0.90f, 0.33f, 0.33f, 1f)); ImGui.BeginDisabled(); label += "  (cannot be played)"; }
                     if (ImGui.Selectable(label, isSelected))
                         _selectedExerciseIdx = i;
+                    if (why is not null)
+                    {
+                        ImGui.EndDisabled(); ImGui.PopStyleColor();
+                        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(why);
+                    }
 
                     if (isSelected) ImGui.SetItemDefaultFocus();
                 }
                 ImGui.EndCombo();
             }
             ImGui.SameLine();
-            if (RunControls is null) ImGui.BeginDisabled();
+            string? selectedWhy = _selectedExerciseIdx >= 0 ? UnplayableReason(available[_selectedExerciseIdx]) : null;   // ⭐ CE-3561 ui half
+            if (RunControls is null || selectedWhy is not null) ImGui.BeginDisabled();
             if (ImGui.Button("Open AAR##OrcReplayBtn") && _selectedExerciseIdx >= 0)
                 RunControls!.OpenAar(available[_selectedExerciseIdx].ExerciseId);   // ⭐ CE-1439 — the run choice's recording open (guard + unsaved check), what File › Open Recording ends in
-            if (RunControls is null) ImGui.EndDisabled();
+            if (RunControls is null || selectedWhy is not null) ImGui.EndDisabled();
+            if (selectedWhy is not null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(selectedWhy);
 
             // Seek slider — only when RunningReplay
             if (EffectiveState == ClusterState.OperatingReplay)

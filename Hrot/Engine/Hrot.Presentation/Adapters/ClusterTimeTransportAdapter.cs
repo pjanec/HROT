@@ -89,6 +89,10 @@ public sealed class ClusterTimeTransportAdapter : ITimeTransportFacade, IRunTran
         //   except for a state that left and returned inside ONE frame (not measured; the master moves between states through barrier rounds).
         _run?.OnClusterState(_currentState);
 
+        // ⭐ CE-3561 ui half — a replay the master REFUSED (or failed) is said on the ONE toast, where the user clicked (it used to be dropped: the intent went out and nothing read its answer)
+        if (View is { } view)
+            foreach (var (_, reason) in view.TakeReplayRefusals()) _run?.Announce(reason);
+
         foreach (var ev in _bus.Read<SwitchTimeModeEvent>())
         {
             _clusterTime.Apply(ev);
@@ -393,6 +397,8 @@ public sealed class ClusterTimeTransportAdapter : ITimeTransportFacade, IRunTran
     bool? IRunTransport.RecordLiveRunsSetting => View is { } v ? !v.RecordLiveRunsOff : null;
     bool? IRunTransport.AskToKeepSetting => View is { } v ? v.AskToKeepRecordings : null;
     string[] IRunTransport.InventoryScenarios => View?.AvailableScenarios ?? System.Array.Empty<string>();   // ⭐ CE-3414 (AQ108 §0 D31)
+    string? IRunTransport.ReplayRefusal(Guid exercise) => View?.ReplayRefusal(exercise);   // ⭐ CE-3561 ui half
+
     (ExerciseInventoryItem[] Local, ExerciseInventoryItem[] Archived, ExerciseInventoryItem[] UnarchivedLocal) IRunTransport.InventoryExercises
         => View is { } v ? (v.AvailableExercises, v.ArchivedExercises, v.UnarchivedLocalExercises) : (NoExercises, NoExercises, NoExercises);
     private static readonly ExerciseInventoryItem[] NoExercises = System.Array.Empty<ExerciseInventoryItem>();

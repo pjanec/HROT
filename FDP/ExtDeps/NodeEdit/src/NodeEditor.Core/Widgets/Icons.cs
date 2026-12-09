@@ -88,6 +88,8 @@ public static class Icons
             // ⭐ CE-4330 (Recording Storage §8 ⑤) — where a recording is: the only copy on the nodes (amber — never removed by itself), the NAS, a disposable copy here
             case "storage/onnodes": icon = new("\uf0a0", IconPalette.Amber); return true;   // HardDrive
             case "storage/nas": icon = new("\uf233", IconPalette.Grey); return true;   // Server
+            // ⭐ CE-3561 ui half — a recording that cannot be played (no node holds it, no NAS copy): a red cross, the row dimmed
+            case "storage/unavailable": icon = new("\uf057", IconPalette.Error); return true;   // CircleXmark
             case "storage/cached": icon = new("\uf0a0", IconPalette.Green); return true;   // HardDrive
             case "storage/keep": icon = new("\uf0a0", IconPalette.Grey); return true;   // HardDrive — ⭐ CE-4330 ③: the close question's "Keep on the nodes"
             case "details/layout-stacked": icon = new("\uf5fd", IconPalette.Violet); return true;   // LayerGroup

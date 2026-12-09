@@ -42,6 +42,7 @@ public sealed class RecordingPickerLauncher
     private readonly Func<IReadOnlyList<string>?>? _localRecordings;
     private readonly Func<ExerciseInventoryItem, IReadOnlyList<PickerRowAction>?>? _actions;
     private readonly Func<ExerciseInventoryItem, bool>? _import;
+    private readonly Func<ExerciseInventoryItem, bool, string?>? _unplayable;
     private IReadOnlyDictionary<Guid, string>? _notes;
 
     /// <param name="openPicker">The picker seam — production: the shell <c>PickerRegistry.OpenPicker</c>.</param>
@@ -55,6 +56,8 @@ public sealed class RecordingPickerLauncher
     /// <param name="actions">⭐ CE-4330 ⑦ — a row's right-click actions (<i>Delete from archive…</i>: the host's <c>StorageTransfers.ActionsFor</c>). Null ⇒ none.</param>
     /// <param name="import">⭐ CE-4330 ④ (§5) — opening a run this station must IMPORT first (<see cref="RecordingLocation.NeedsImport"/>): the host's
     /// <c>StorageTransfers.OpenOrImport</c> asks / joins the import and its dialog opens the run once it is in; false ⇒ the plain open. Null ⇒ always the plain open.</param>
+    /// <param name="unplayable">⭐ CE-3561 ui half — why a run cannot be played (<c>RunModeChoice.RecordingUnplayable</c>: the ONE <see cref="RecordingPlayability"/> rule, the master's own words), given the item and whether this node holds it: such a row is MARKED — dimmed
+    /// (<see cref="PickerEntry.IsEnabled"/> false, so a click never confirms and nothing is sent), a red <i>unavailable</i> chip, the reason as its tooltip. Null ⇒ every row is offered as it was.</param>
     /// <param name="sourceNotes">⭐ R-5 / V6 — what each exercise's row says about what opening it GIVES (<c>"4 participants — opens MERGED"</c>, <c>"this editor's run"</c>), read ONCE when the picker opens (a directory scan, never per frame); null ⇒ no note (a host with no review source).</param>
     public RecordingPickerLauncher(
         Action<PickerRequest, Action<PickerResult>> openPicker,
@@ -65,8 +68,10 @@ public sealed class RecordingPickerLauncher
         Func<IReadOnlyList<StorageJob>>? storageJobs = null,
         Func<IReadOnlyList<string>?>? localRecordings = null,
         Func<ExerciseInventoryItem, IReadOnlyList<PickerRowAction>?>? actions = null,
-        Func<ExerciseInventoryItem, bool>? import = null)
+        Func<ExerciseInventoryItem, bool>? import = null,
+        Func<ExerciseInventoryItem, bool, string?>? unplayable = null)
     {
+        _unplayable      = unplayable;
         _import          = import;
         _actions         = actions;
         _storageJobs     = storageJobs;
@@ -90,7 +95,29 @@ public sealed class RecordingPickerLauncher
             .ToList();
     }
 
+    /// <summary>The chip of a row that cannot be played (a red cross — Colour_Icons: error).</summary>
+    public const string UnavailableChipKey = "storage/unavailable";
+
     private PickerEntry Entry(ExerciseInventoryItem x, StorageJob? job, bool holdsHere)
+        => _unplayable?.Invoke(x, holdsHere) is { } why ? Unavailable(x, why) : Offered(x, job, holdsHere);
+
+    /// <summary>⭐ CE-3561 — a MARKED row: listed (the list tells the truth about what exists), dimmed and never chosen, the reason in its tooltip (the description) and as its hint.</summary>
+    private PickerEntry Unavailable(ExerciseInventoryItem x, string why)
+        => new PickerEntry(
+                Id:            AssetRecents.RecordingKey(x.ExerciseId),
+                Name:          Label(x),
+                Description:   why,
+                Category:      null,
+                Keywords:      x.ScenarioId is { Length: > 0 } s ? new[] { s } : null,
+                IconTextureId: null,
+                Tag:           x,
+                IconKey:       AssetKindIcons.GetIconKey(AssetKind.Recording),
+                IsEnabled:     false,
+                RecentContext: AssetRecents.ContextFor(AssetKind.Recording),
+                Chips:         new[] { new PickerChip(UnavailableChipKey, "unavailable") },
+                Hint:          "cannot be played");
+
+    private PickerEntry Offered(ExerciseInventoryItem x, StorageJob? job, bool holdsHere)
         => new PickerEntry(
                 Id:            AssetRecents.RecordingKey(x.ExerciseId),
                 Name:          _notes is not null && _notes.TryGetValue(x.ExerciseId.Value, out var note) ? Label(x) + " · " + note : Label(x),

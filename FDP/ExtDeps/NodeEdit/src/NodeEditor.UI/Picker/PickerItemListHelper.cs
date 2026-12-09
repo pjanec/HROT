@@ -271,6 +271,10 @@ internal static class PickerItemListHelper
             if (hx > textX + 8f) dl.AddText(new Vector2(hx, textY), ImGui.GetColorU32(ctx.Theme.TextMuted), hint);
         }
 
+        // ⭐ CE-3561 ui half — a disabled entry says why on hover (its Description), as the tree layout does: it is listed but cannot be picked
+        if (!re.Entry.IsEnabled && ImGui.IsItemHovered() && re.Entry.Description is { Length: > 0 } disabledWhy)
+            ImGui.SetTooltip(disabledWhy);
+
         if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
         {
             if (state.SelectionMode == PickerSelectionMode.Single)

@@ -271,6 +271,7 @@ public sealed class OrchestratorSubsystem : ISubsystem, IWindowRegistrar, Hrot.P
             unsavedReads: Hrot.UI.Common.RunMode.UnsavedCheckReads.From(() => _unsavedReadsProvider ??= CreateDebugProvider()),
             gatePolicy: Hrot.UI.Common.RunMode.HostGatePolicies.For(Hrot.UI.Common.RunMode.RunHostKind.Orchestrator),   // ⭐ CE-1442 — from the table, never a literal
             cancelLoad: reason => _clusterSlave?.CancelLoad(reason));
+        choice.RecordingVerdict = id => core.Master.ReplayRefusalFor(id);   // ⭐ CE-3561 ui half — this host sits beside the master: the picker's and the Start rows' marks are ITS verdict, not a guess
         core.ScenarioPanel.RunControls = new Hrot.Orchestrator.Panels.ClusterPanelRunControls(_timeTransport, choice, _scenarioSession);
         core.ScenarioPanel.Transfers = () => _timeTransport?.RunChoice?.Transfers;   // ⭐ CE-4330 ⑥ — the panel's job list is the status bar's (set at composition, read per frame)
     }
@@ -365,7 +366,8 @@ public sealed class OrchestratorSubsystem : ISubsystem, IWindowRegistrar, Hrot.P
                 storageJobs:   () => _timeTransport?.StorageJobs ?? System.Array.Empty<Fdp.Toolkit.Orchestration.StorageJob>(),
                 localRecordings: () => _clusterSlave?.LocalRecordings.Current(),
                 actions: x => _timeTransport?.RunChoice?.Transfers?.ActionsFor(x),
-                import:  x => _timeTransport?.RunChoice?.Transfers?.OpenOrImport(x) ?? false).Open,
+                import:  x => _timeTransport?.RunChoice?.Transfers?.OpenOrImport(x) ?? false,
+                    unplayable: (x, here) => _timeTransport?.RunChoice?.RecordingUnplayable(x, here)).Open,   // ⭐ CE-3561 ui half — the ONE playability rule
             // ⭐ CE-1443 — Save Checkpoint is the run choice's (the session's checkpoint + the toast, and ITS reason when it cannot); the host HAS the choice, so it passes it
             takeCheckpoint:      () => _timeTransport?.RunChoice?.TakeCheckpoint(),
             checkpointDisabledReason: () => _timeTransport?.RunChoice?.CheckpointDisabledReason);

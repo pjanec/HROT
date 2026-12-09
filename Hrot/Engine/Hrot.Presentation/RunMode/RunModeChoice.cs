@@ -122,6 +122,7 @@ public sealed class RunModeChoice
             _door = (control as IHasScenarioDoor)?.Door ?? new ScenarioDoor(control, () => transport.Mode);
             _door.Bind(() => transport.Mode, _unsaved, _asker);
             _door.Notify = text => Notify(text);   // ⭐ CE-4099 A7 — "the autosave was not offered" goes to the ONE toast
+            _door.RecordingRefusal = exercise => RecordingRefusalOf(exercise);   // ⭐ CE-3561 ui half — a recording nothing can show is refused at the door, with the master's words
             _door.RecordingOpening = exercise => { LastExercise = exercise; BeginOpeningRecording(); };   // bookkeeping for EVERY caller · ⭐ CE-4406 — and the loading box shows from here
             // ⭐⭐ CE-1443 (R-1043) — a scenario LOAD goes into the cluster's CURRENT armed mode: the door asks THIS choice (one resolver, below). ⛔ No open sends an armed mode (CE-3341 decision ③ withdrawn); only the indicator's Choose does.
             _door.LoadTarget = () => LoadTarget;
@@ -277,6 +278,35 @@ public sealed class RunModeChoice
 
     /// <summary>⭐ CE-4325 — whether the run on show is recorded (a mark needs a recording: a checkpoint is a keyframe of it).</summary>
     public bool RunIsRecorded => _transport.RecordsLiveRuns;
+
+    // ── ⭐ CE-3561 ui half — which recordings cannot be played (docs/DESIGN_Recording_Storage.md §10) ─────────────────────────────
+
+    /// <summary>
+    /// ⭐ Set by a host that sits beside the master (the Orchestrator: <c>ClusterMaster.ReplayRefusalFor</c>) — the master's OWN verdict for an exercise, since it alone knows every node's holdings. Null on a station: it sees only its own node's holdings
+    /// (the other nodes' heartbeats reach only the master), so it learns a refusal from the master's answer instead (<see cref="IRunTransport.ReplayRefusal"/>).
+    /// </summary>
+    public Func<Guid, string?>? RecordingVerdict { get; set; }
+
+    /// <summary>
+    /// ⭐⭐ CE-3561 — why <paramref name="item"/> cannot be played, or null: <see cref="RecordingPlayability"/>'s ONE rule (some node holds it, or the NAS has any copy) over what THIS host knows. <paramref name="holdsHere"/> is this node's own holding
+    /// (fact ③); a run held here or on the NAS is never judged. Else the master's verdict where this host has it, else the refusal this node learned. Every surface that lists recordings for replay reads this.
+    /// </summary>
+    public string? RecordingUnplayable(ExerciseInventoryItem item, bool holdsHere = false)
+    {
+        if (RecordingPlayability.KnownPlayable(item.NasState, holdsHere ? true : null)) return null;
+        var id = (Guid)item.ExerciseId;
+        return RecordingVerdict is { } verdict ? verdict(id) : _transport.ReplayRefusal(id);
+    }
+
+    /// <summary>The door's refusal: <see cref="RecordingUnplayable"/> of the inventory's item for <paramref name="exercise"/> (an exercise the inventory does not list is not judged here — the master decides).</summary>
+    private string? RecordingRefusalOf(Guid exercise)
+    {
+        var (local, archived, unarchived) = _transport.InventoryExercises;
+        foreach (var list in new[] { local, archived, unarchived })
+            for (int i = 0; i < list.Length; i++)
+                if ((Guid)list[i].ExerciseId == exercise) return RecordingUnplayable(list[i]);
+        return null;
+    }
 
     /// <summary>⭐ CE-4325 — a word on the ONE toast (the mark popup's <i>Marked 12:31.4</i> follows it).</summary>
     public void Announce(string text) => Notify(text);

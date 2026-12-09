@@ -229,6 +229,9 @@ public sealed class ScenarioDoor
     /// <summary>⭐ Set by the run choice: a recording is about to be opened (its <c>LastExercise</c> / AAR-armed bookkeeping) — so EVERY way of opening one, the picker's included, leaves the choice right.</summary>
     public Action<Guid>? RecordingOpening { get; set; }
 
+    /// <summary>⭐ CE-3561 ui half — set by the run choice: why a recording of this exercise cannot be played (the master's words), or null. A refused open sends nothing and says it on <see cref="Notify"/>.</summary>
+    public Func<Guid, string?>? RecordingRefusal { get; set; }
+
     /// <summary>
     /// ⭐⭐ <c>CE-1443</c> (U2a, R-1043) — set by the run choice: what a <see cref="Load"/> goes into NOW — the CLUSTER's armed mode (<see cref="RunModeChoice.LoadTarget"/>). <see langword="null"/> (a door nobody bound: a bare rail,
     /// a host with no choice) ⇒ editing. ⛔ Nothing is SENT with a load any more: the armed mode is the cluster's one fact, changed only by the indicator (CE-3341 decision ③ withdrawn).
@@ -353,6 +356,8 @@ public sealed class ScenarioDoor
     public void OpenRecording(Guid exerciseId, double? atSimSeconds = null, IDoorAsker? asker = null, UnsavedAnswer? answered = null, Action? then = null)
     {
         if (exerciseId == Guid.Empty) return;   // Empty means "the master picks" on the wire; an open names one
+        // ⭐ CE-3561 ui half — a recording nothing can show is refused HERE, before any question and without sending the request: the master's own words on the ONE toast
+        if (RecordingRefusal?.Invoke(exerciseId) is { } why) { Notify?.Invoke(why); return; }
         var raw = Raw;
         Admit(DoorMove.OpeningRecording, asker, answered, () =>
         {

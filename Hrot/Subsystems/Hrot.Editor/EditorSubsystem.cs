@@ -5085,7 +5085,8 @@ namespace Hrot.Editor
                     storageJobs:    () => _timeTransport?.StorageJobs ?? System.Array.Empty<Fdp.Toolkit.Orchestration.StorageJob>(),
                     localRecordings: () => _node?.ClusterSlave.LocalRecordings.Current(),
                     actions: x => _timeTransport?.RunChoice?.Transfers?.ActionsFor(x),
-                    import:  x => _timeTransport?.RunChoice?.Transfers?.OpenOrImport(x) ?? false)
+                    import:  x => _timeTransport?.RunChoice?.Transfers?.OpenOrImport(x) ?? false,
+                    unplayable: (x, here) => _timeTransport?.RunChoice?.RecordingUnplayable(x, here))   // ⭐ CE-3561 ui half — the ONE playability rule
                 : null;
 
             // Guard: a minimally-constructed EditorSubsystem (e.g. window-registration unit tests)
