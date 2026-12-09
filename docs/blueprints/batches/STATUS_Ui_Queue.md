@@ -9,6 +9,8 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+✅ **CE-3561 ui half DONE `2026-12-09`** (backend NOTE_Backend_To_Ui_Unavailable_Recordings) — `ccf37cb995`: one `RecordingPlayability` rule, unplayable recordings marked (picker, Start AAR, Orchestrator panel), a refused replay said on the toast. ⚠ Stations cannot see other nodes' holdings ⇒ [NOTE to backend](NOTE_Ui_To_Backend_Recording_Holders_On_Stations.md) asks for a cluster-wide holder fact. Also `2026-12-09`: the running soldier's posture (hunched crouched run, tilted full run with bent knees) `b8cfc00b63`…`f00a246892`. ⏸ idle — waiting for a handoff.
+
 ✅ **PASTE + DIRECTOR HANDOFF DONE `2026-12-08`** — CE-4856 `426d50cc01` · CE-4855 `d58c7aafaa` · CE-4857 `dfeda976b9` · CE-4858 `51ecd82a4a`; [REPORT](REPORT_Ui_Paste_And_Director_Defects.md). Filed CE-6518 (camera formula ×3). ⏸ idle — waiting for a handoff.
 
 ✅ **DRONE HANDOFF DONE `2026-12-08`** — CE-4851 the drone debrief (`cb88fcdce6`, `eaec2b8175`; `dt-debrief` editor + split); CE-2513 / CE-2514 WITHDRAWN by the STEER and reverted (behaviors' are the base, merged `914b702b4a`); [REPORT](REPORT_Ui_Drone_Screens_And_Debrief.md). Open from it: CE-6514 (fc-debrief-c6 rounds/hits 0 on the split), CE-6517 (TheTrainingFlowTests leak). 
