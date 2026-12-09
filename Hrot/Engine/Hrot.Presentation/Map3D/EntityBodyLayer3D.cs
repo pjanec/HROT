@@ -771,7 +771,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             var model = HrotToRaylib.ModelFromHrot(placed);
             var mesh = part.Shape switch { PartShape.Cylinder => _cylinder, PartShape.Cone => _cone, _ => _cube };
             bool partWrecked = wreck || (_damageMask != 0 && VehicleDamageDraw.Destroyed(_damageMask, part));   // ⭐ CE-4670 — a destroyed part is drawn dark
-            var tint = outfit is { } dress && Outfits.ColourOfPart(dress, pi) is { } worn ? worn.ToColor() : PartColour(part.Colour, colour, partWrecked);   // ⭐ CE-1099
+            int ci = pi > 9 && part.Colour == ColourRole.Body ? BlockFigure.TorsoIndex : pi;   // ⭐ the hunched run's LOWER BACK (appended after the shared parts, a Body part) is dressed, painted and camouflaged as his torso
+            var tint = outfit is { } dress && Outfits.ColourOfPart(dress, ci) is { } worn ? worn.ToColor() : PartColour(part.Colour, colour, partWrecked);   // ⭐ CE-1099
             if (_thermal)   // ⭐ CE-1985 — every part at the unit's °C; the hot end is a slab on the hull (below), not whole parts (a hull is one long box)
             {
                 _submitHeat = look.Family == VisualFamily.Person && BareSkin(outfit, pi, part) ? _unitSkin : _unitBody;   // ⭐ CE-11086 — his face and bare skin
@@ -784,7 +785,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             }
             if (look.Toy && !wreck) tint = part.Colour == ColourRole.Dark ? new Color(200, 90, 15, 255) : BlockFigure.ToyOrange;   // ⭐ CE-1173 (U12)
             // ⭐ CE-1101 (§6r) — the shader paints his camouflage or his face; ⭐ CE-4555 (§6ak D-4, D-5) — as this instance's data, into the batch
-            Submit(mesh, model, tint, Paint(outfit, pi, part.Face, camoSeed));
+            Submit(mesh, model, tint, Paint(outfit, ci, part.Face, camoSeed));
             PartsDrawn++;
             if (part.Face != FaceOn.None && !_thermal) DrawFace(part.Face, placed, look.Soldier, colour, shader, outfit);   // ⭐ CE-1097 (§6o) · CE-1985: no painted face in the heat picture
             for (int k = 0; k < details; k++)   // ⭐ CE-1099 (§6q) — the outfit's details on this part
@@ -847,14 +848,17 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// 0..1, the posture blend) stands in the athletic stance — hips <see cref="BlockFigure.AthleticDrop"/> lower, the upper body leaning
     /// <see cref="AthleticLean"/> forward — and on the move GLIDES: shorter steps, knees always bent.
     /// ⭐ CE-1064 — a crouched figure on the move (<paramref name="crouchRun"/> 0..1, its run weight) carries its hips at the crouched
-    /// run's height and leans forward by <see cref="BlockFigure.CrouchRunLean"/> — less as he aims.
-    /// <summary>⭐ the running soldier's posture — a crouched runner's torso lean (rad) and the counter-pitch (rad) of everything that must stay as it is standing, at full run, for <paramref name="aim"/> 0 (not aimed) or 1 (aimed):
-    /// <see cref="BlockFigure.CrouchRunLean"/> not aimed; while aimed at least <see cref="BlockFigure.CrouchRunAimedLean"/> (it was none). The counter equals the lean: the ARMS and RIFLE (every posture — at ease,
-    /// ready, aimed) pitch back about the shoulders and the HEAD about its neck (<see cref="MotionPose.ArmCounter"/>), so the held rifle keeps the angle it has standing and the eyes stay level while the spine is bent.</summary>
-    public static (float Lean, float ArmCounter) CrouchRunLean(float aim)
+    /// run's height, its lower back leaning <see cref="BlockFigure.CrouchRunLean"/> and its chest bending <see cref="BlockFigure.CrouchRunChestBend"/> about the waist (<see cref="RunPose"/>).
+    /// <summary>
+    /// ⭐ the running soldier's posture, round 3 (docs/DESIGN_Map_3D_Mode.md §6j) — the HUNCHED crouched run, at <paramref name="crouchRun"/> 0..1 (its run weight) over a gait lean of <paramref name="gaitLean"/>: the lower back leans
+    /// <see cref="BlockFigure.CrouchRunLean"/> (it REPLACES the gait's lean as he drops into the crouch), the chest bends <see cref="BlockFigure.CrouchRunChestBend"/> further about the waist, and the head, arms and rifle
+    /// counter-pitch by the TOTAL (lean + bend), so the eyes stay level and each posture's rifle keeps its standing angle.
+    /// </summary>
+    public static (float Lean, float ChestBend, float Counter) RunPose(float gaitLean, float crouchRun)
     {
-        float lean = MathF.Max(BlockFigure.CrouchRunLean * (1f - aim), BlockFigure.CrouchRunAimedLean * aim);
-        return (lean, lean);
+        float lean = gaitLean + (BlockFigure.CrouchRunLean - gaitLean) * crouchRun;
+        float bend = BlockFigure.CrouchRunChestBend * crouchRun;
+        return (lean, bend, lean + bend);
     }
 
     private MotionPose FigureMotion(EntityRepository world, Entity e, MotionPose motion, bool soldier, in SimTransform tf, Vector3 size, double simTime,
@@ -872,16 +876,18 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             motion = motion with { HipZ = BlockFigure.HipFraction(hipFrom) + (BlockFigure.HipFraction(hipTo) - BlockFigure.HipFraction(hipFrom)) * hipT };
         if (stance == StanceId.Crouched && crouchRun > 0f)
         {
-            // ⭐ the running soldier's posture — the lean stays while he AIMS (at least CrouchRunAimedLean); the arms and rifle pitch back about the shoulders by what the aim used to cancel, so the rifle still points where the aim says
-            var (runLean, armCounter) = CrouchRunLean(AimedNow(soldier ? PostureOf(world, e) : WeaponPostureKind.AtEase));
+            var (runLean, chestBend, counter) = RunPose(motion.Lean, crouchRun);
             motion = motion with
             {
                 HipZ = motion.HipZ + (BlockFigure.CrouchRunHipFraction - motion.HipZ) * crouchRun,
-                Lean = motion.Lean + runLean * crouchRun,
-                ArmCounter = armCounter * crouchRun,
+                Lean = runLean,
+                ChestBend = chestBend,
+                ArmCounter = counter,
                 Swing = motion.Swing * (1f - BlockFigure.CrouchRunStepCut * crouchRun),
             };
         }
+        else if (stance == StanceId.Standing)
+            motion = motion with { ArmCounter = motion.Lean * (1f - aimed) };   // ⭐ the upright run leans its whole torso, but the head and the held rifle keep their angle (an aimed glide keeps its own lean as it was)
         if (!soldier) return motion with { HeadTurn = _postures.Head(e, HeadTurnOf(world, e, 0f), simTime) };   // ⭐ CE-1204 (LK-5)
         if (stance == StanceId.Standing && aimed > 0f)
             motion = motion with

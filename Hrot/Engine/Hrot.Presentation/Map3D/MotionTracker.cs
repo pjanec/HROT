@@ -52,8 +52,8 @@ public sealed class MotionTracker
     /// <summary>The swing amplitude (radians) at a full walk and a full run.</summary>
     public const float WalkSwing = 0.45f, RunSwing = 0.75f;
 
-    /// <summary>⭐ WL-6 (W-13e) — how far the upper body leans forward (radians) at a full walk and a full run (about 2° and 18°; the run was 0.21 rad, 12°).</summary>
-    public const float WalkLean = 0.035f, RunLean = 0.31f;
+    /// <summary>⭐ WL-6 (W-13e) — how far the upper body leans forward (radians) at a full walk and a full run (about 2° and 30°; the run was 0.21 rad, 12°, then 0.31). ⭐ The head and the held rifle are counter-pitched by it (<c>MotionPose.ArmCounter</c>).</summary>
+    public const float WalkLean = 0.035f, RunLean = 0.52f;
 
     /// <summary>⭐ WL-6d — one crawl cycle (left and right elbow), in metres crawled.</summary>
     public const float CrawlMetres = 0.7f;

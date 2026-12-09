@@ -4245,7 +4245,7 @@ public sealed class Map3DTests
         {
             var still = BlockFigure.Parts(StanceId.Crouched, soldier, WeaponPostureKind.Ready, WeaponPostureKind.Ready, 1f);
             var run = BlockFigure.CrouchedMoving(still, soldier, WeaponPostureKind.Ready, WeaponPostureKind.Ready, 1f, 1f);
-            Assert.Equal(still.Length, run.Length);
+            Assert.Equal(still.Length + 1, run.Length);   // ⭐ round 3 — the run's LOWER BACK is appended after the shared parts (the hunch)
             Assert.Equal(PartRole.LegLeft, run[0].Role); Assert.Equal(PartRole.LegLeft, run[1].Role);
             Assert.Equal(PartRole.LegRight, run[2].Role); Assert.Equal(PartRole.LegRight, run[3].Role);
             Assert.Equal(0.90f - BlockFigure.CrouchRunDrop, Point(run[0], size, -0.5f).Z, 2);   // the run's hips
@@ -4259,51 +4259,62 @@ public sealed class Map3DTests
             var foot = Vector3.Transform(new Vector3(0.5f, 0, 0), run[1].BodyTransform(size, default, ArticulationPose.Neutral, new MotionPose(0, 0, 0.4f)));
             Assert.True(foot.X > Point(run[1], size, 0.5f).X + 0.1f, $"the left foot swings forward: {foot}");
             // ⭐ the running soldier's posture — the hips are high now (0.80 m); the LOW profile is the lean: his drawn head, leaned by the crouched run's and the gait's lean, is well under a standing man's 1.6 m
-            var leaned = new MotionPose(0, 0, 0, Lean: BlockFigure.CrouchRunLean + MotionTracker.RunLean, HipZ: BlockFigure.CrouchRunHipFraction);
+            var (hl, hb, hc) = EntityBodyLayer3D.RunPose(MotionTracker.RunLean, 1f);
+            var leaned = new MotionPose(0, 0, 0, Lean: hl, HipZ: BlockFigure.CrouchRunHipFraction, ArmCounter: hc, ChestBend: hb);
             var head = Vector3.Transform(Vector3.Zero, run[BlockFigure.TorsoIndex + 1].BodyTransform(size, default, ArticulationPose.Neutral, leaned));
-            Assert.True(head.Z < 1.40f, $"a crouched run stays low: his head is at {head.Z}");
+            Assert.True(head.Z < 1.45f, $"a crouched run stays low: his head is at {head.Z}");
             Assert.Same(still, BlockFigure.CrouchedMoving(still, soldier, WeaponPostureKind.Ready, WeaponPostureKind.Ready, 1f, 0f));
         }
     }
 
     /// <summary>
-    /// ⭐ The running soldier's posture (docs/DESIGN_Map_3D_Mode.md §6j) — a crouched RUN is a low run from the torso lean, not a squat: the hips at 0.80 m, the knee bent no more than 60° (computed from the built thigh and shin),
-    /// and the upper body leaned ≥ 0.44 rad (25°) even while AIMED — with the arms, rifle and HEAD pitched back about the shoulders: the head within ±10° of horizontal and the held rifle within 5° of its standing pitch, in every posture.
-    /// 🔴 Red-proof: <c>CrouchRunDrop</c> back to 0.30 ⇒ the hip and knee cells red; <c>CrouchRunLean</c>'s aimed floor back to none ⇒ the aimed-lean cell reds.
+    /// ⭐ The running soldier's posture, round 3 (docs/DESIGN_Map_3D_Mode.md §6j) — the CROUCHED run is HUNCHED: hips at 0.80 m, the knee bent no more than 60°, the LOWER BACK within 15° of vertical, the CHEST forward 35–45° in total
+    /// (the lean about the hip plus the bend about the waist), the head level (forward axis within ±10° of horizontal) and the held rifle within 5° of its standing pitch — at ease, ready and aimed. The UPRIGHT run at full speed leans its
+    /// whole torso 25–35° (<see cref="MotionTracker.RunLean"/>) while the head and the rifle keep their angle.
+    /// 🔴 Red-proof: <c>CrouchRunChestBend</c> to 0 ⇒ the chest-forward cell reds; the counter-pitch off ⇒ the head and rifle cells red.
     /// </summary>
     [Fact]
-    public void RunPose_TheCrouchedRun_HipsHigh_KneeUnder60Degrees_LeanKeptWhileAimed_RifleStillAimed()
+    public void RunPose_TheCrouchedRunIsHunched_TheUprightRunLeansFullTilt_HeadLevel_RifleAtItsPostureAngle()
     {
         var size = ShapeKits.DefaultSize(VisualFamily.Person);
-        foreach (var posture in new[] { WeaponPostureKind.Ready, WeaponPostureKind.Aimed })
+        const float Rad = 180f / MathF.PI;
+        float TiltOf(KitPart part, MotionPose m) => MathF.Acos(Math.Clamp(Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitZ, part.BodyTransform(size, default, ArticulationPose.Neutral, m))).Z, -1f, 1f)) * Rad;
+        float HeadPitch(KitPart head, MotionPose m) => MathF.Asin(Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitX, head.BodyTransform(size, default, ArticulationPose.Neutral, m))).Z) * Rad;
+        float RiflePitch(KitPart rifle, MotionPose m) => MathF.Asin(EntityBodyLayer3D.WeaponTip(rifle, size, default, ArticulationPose.Neutral, m, Matrix4x4.Identity).Forward.Z) * Rad;
+
+        foreach (var posture in new[] { WeaponPostureKind.AtEase, WeaponPostureKind.Ready, WeaponPostureKind.Aimed })
         {
+            var standing = BlockFigure.Parts(StanceId.Standing, true, posture, posture, 1f);
+            float standingPitch = RiflePitch(standing.Last(p => p.Colour == ColourRole.Metal), MotionPose.Still);
+
+            // ── the crouched run ───────────────────────────────────────────────────────────────────────────────
             var still = BlockFigure.Parts(StanceId.Crouched, true, posture, posture, 1f);
             var run = BlockFigure.CrouchedMoving(still, true, posture, posture, 1f, 1f);
             Assert.Equal(0.80f, Point(run[0], size, -0.5f).Z, 2);   // the hips
             for (int leg = 0; leg < 4; leg += 2)
             {
                 Vector3 hip = Point(run[leg], size, -0.5f), knee = Point(run[leg], size, 0.5f), ankle = Point(run[leg + 1], size, 0.5f);
-                float bend = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(knee - hip), Vector3.Normalize(ankle - knee)), -1f, 1f)) * 180f / MathF.PI;
+                float bend = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(knee - hip), Vector3.Normalize(ankle - knee)), -1f, 1f)) * Rad;
                 Assert.True(bend <= 60f, $"{posture}: the knee bends {bend:0}° (≤ 60°)");
             }
+            var (lean, chestBend, counter) = EntityBodyLayer3D.RunPose(MotionTracker.RunLean, 1f);   // a full gait lean: the crouch REPLACES it
+            var drawn = new MotionPose(0, 0, 0, Lean: lean, HipZ: BlockFigure.CrouchRunHipFraction, ArmCounter: counter, ChestBend: chestBend);
+            float lower = TiltOf(run[^1], drawn), chest = TiltOf(run[BlockFigure.TorsoIndex], drawn);
+            Assert.True(lower <= 15f, $"{posture}: the lower back is {lower:0}° off vertical (≤ 15°)");
+            Assert.InRange(chest, 35f, 45f);
+            float headPitch = HeadPitch(run[BlockFigure.TorsoIndex + 1], drawn);
+            Assert.True(MathF.Abs(headPitch) <= 10f, $"{posture}: the crouched runner's head looks {headPitch:0}° off horizontal");
+            float runPitch = RiflePitch(run.Last(p => p.Colour == ColourRole.Metal), drawn);
+            Assert.True(MathF.Abs(runPitch - standingPitch) <= 5f, $"{posture}: the rifle points {runPitch:0}° crouched-running, {standingPitch:0}° standing");
 
-            var (lean, counter) = EntityBodyLayer3D.CrouchRunLean(posture == WeaponPostureKind.Aimed ? 1f : 0f);
-            Assert.True(lean >= 0.44f - 1e-4f, $"{posture}: the upper body leans {lean:0.00} rad");
-            var drawn = new MotionPose(0, 0, 0, Lean: lean, HipZ: BlockFigure.CrouchRunHipFraction, ArmCounter: counter);
-            var up = Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitZ, run[BlockFigure.TorsoIndex].BodyTransform(size, default, ArticulationPose.Neutral, drawn)));
-            Assert.True(MathF.Acos(up.Z) >= 0.44f - 1e-3f, $"{posture}: the DRAWN torso is tilted {MathF.Acos(up.Z):0.00} rad off vertical");
-
-            // ⭐ the HEAD stays level (its forward axis within ±10° of horizontal) — the eyes do not look at the ground — and the HELD RIFLE keeps the pitch it has standing in this posture (within 5°)
-            var head = run[BlockFigure.TorsoIndex + 1];
-            var headForward = Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitX, head.BodyTransform(size, default, ArticulationPose.Neutral, drawn)));
-            Assert.True(MathF.Abs(MathF.Asin(headForward.Z)) * 180f / MathF.PI <= 10f, $"{posture}: the head looks {MathF.Asin(headForward.Z) * 180f / MathF.PI:0}° off horizontal");
-            var standing = BlockFigure.Parts(StanceId.Standing, true, posture, posture, 1f).Last(p => p.Colour == ColourRole.Metal);
-            var rifle = run.Last(p => p.Colour == ColourRole.Metal);
-            float PitchOf(KitPart part, MotionPose m) => MathF.Asin(EntityBodyLayer3D.WeaponTip(part, size, default, ArticulationPose.Neutral, m, Matrix4x4.Identity).Forward.Z) * 180f / MathF.PI;
-            float standingPitch = PitchOf(standing, MotionPose.Still), runPitch = PitchOf(rifle, drawn);
-            Assert.True(MathF.Abs(runPitch - standingPitch) <= 5f, $"{posture}: the rifle points {runPitch:0}° in the crouched run, {standingPitch:0}° standing");
-            Assert.True(counter > 0f);
-            Assert.True(MathF.Abs(PitchOf(rifle, drawn with { ArmCounter = 0f }) - standingPitch) > 15f, $"{posture}: WITHOUT the counter-pitch the rifle would tip with the spine");
+            // ── the upright run at full speed ──────────────────────────────────────────────────────────────────
+            var full = new MotionPose(0, 0, 0, Lean: MotionTracker.RunLean, HipZ: 0.5f, ArmCounter: MotionTracker.RunLean);
+            float torso = TiltOf(standing[BlockFigure.TorsoIndex], full);
+            Assert.InRange(torso, 25f, 35f);
+            float upHead = HeadPitch(standing[BlockFigure.TorsoIndex + 1], full);
+            Assert.True(MathF.Abs(upHead) <= 10f, $"{posture}: the upright runner's head looks {upHead:0}° off horizontal");
+            float upRifle = RiflePitch(standing.Last(p => p.Colour == ColourRole.Metal), full);
+            Assert.True(MathF.Abs(upRifle - standingPitch) <= 5f, $"{posture}: the rifle points {upRifle:0}° running upright, {standingPitch:0}° standing");
         }
     }
 

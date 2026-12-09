@@ -473,7 +473,7 @@ public sealed class BodyScaleFrameRail
     }
 
     /// <summary>
-    /// ⭐ The RUNNING soldier's posture (docs/DESIGN_Map_3D_Mode.md §6j), SIDE view, 512 px: a rifleman running at 4 m/s — crouched with the rifle at the ready, crouched AIMED, and upright at the ready — drawn by the real body layer
+    /// ⭐ The RUNNING soldier's posture (docs/DESIGN_Map_3D_Mode.md §6j), SIDE view, 512 px: a rifleman running (crouched at 4 m/s, upright at 5 m/s — a full run) — crouched with the rifle at the ready, crouched AIMED, and upright at the ready — drawn by the real body layer
     /// (the gait the motion tracker makes from his movement, the crouched run, the lean). Screenshots <c>run-&lt;tag&gt;-crouched-ready.png</c> / <c>-crouched-aimed.png</c> / <c>-upright-ready.png</c> go to <c>HROT_RAIL_SHOTS</c> (tag from
     /// <c>HROT_RUN_POSE_TAG</c>, default "now") — never to git. It asserts only that the runner is drawn and the picture is not empty.
     /// </summary>
@@ -504,7 +504,8 @@ public sealed class BodyScaleFrameRail
             var bodies = new EntityBodyLayer3D(() => world, () => tkb);
             var (frame, canvas, sw) = Open(world, bodies, G, 512, 512);
             using var _ = frame;
-            const float Speed = 4f, Dt = 1f / 30f;
+            float Speed = stance == StanceId.Standing ? 5f : 4f;   // upright: a FULL run (the gait's run weight is 1 from 4 m/s up; 5 m/s clears it)
+            const float Dt = 1f / 30f;
             float x = start.X, y = start.Y;
             for (int i = 0; i < 75; i++)
             {

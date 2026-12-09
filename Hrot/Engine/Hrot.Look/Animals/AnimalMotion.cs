@@ -26,12 +26,12 @@ namespace Hrot.UI.Common.Map3D;
 /// <para>⭐ CE-4623 (animals, AU-3) — <paramref name="Gait"/> + <paramref name="GaitPhase"/> + <paramref name="Swing"/> (the amplitude) give each quadruped leg its own swing
 /// (<see cref="QuadrupedGaits.LegAngle"/>); <paramref name="Tuck"/> (0..1) draws the legs folded up in a jump; <paramref name="Wing"/> is a bird's wing angle (radians);
 /// <paramref name="Head"/> an animal's head pitch about its withers (+ = down).</para>
-/// <para>⭐ the running soldier's posture — <paramref name="ArmCounter"/> (radians): the ARMS and RIFLE (<see cref="KitPart.Held"/>) and the HEAD pitch back about the shoulders by this much, on top of the upper body's <paramref name="Lean"/>, so a deeply leaned runner still carries his rifle at its posture's angle and keeps his eyes level.</para>
+/// <para>⭐ the running soldier's posture — <paramref name="ArmCounter"/> (radians): the ARMS and RIFLE (<see cref="KitPart.Held"/>) and the HEAD pitch back about the shoulders by this much — the TOTAL forward rotation they receive (<paramref name="Lean"/> + <paramref name="ChestBend"/> + the gait's) — so a leaned runner still carries his rifle at its posture's angle and keeps his eyes level. <paramref name="ChestBend"/> (radians): the chest side of the crouched run's split torso (<see cref="KitPart.Chest"/>) bends further forward about the waist, after <paramref name="Lean"/> about the hip — the hunch.</para>
 /// <para>⭐ CE-4624 — <paramref name="Flail"/>: the mine clearer's flail drum angle (radians) about its lateral axis (+ = the top turning forward, <see cref="PartRole.FlailDrum"/>).</para>
 public readonly record struct MotionPose(float Rotor, float WheelRoll, float Swing, float Lean = 0f, float Twist = 0f, float HipZ = 0.5f,
                                          float Stride = 0f, float GaitPhase = 0f, float KneeFlexL = 0f, float KneeFlexR = 0f,
                                          float Moving = 0f, float CrawlPhase = 0f, float HeadTurn = 0f, float Antenna = 0f, float Bank = 0f,
-                                         float Wing = 0f, float Head = 0f, float Tuck = 0f, QuadGait Gait = QuadGait.Stand, float Flail = 0f, float ArmCounter = 0f)
+                                         float Wing = 0f, float Head = 0f, float Tuck = 0f, QuadGait Gait = QuadGait.Stand, float Flail = 0f, float ArmCounter = 0f, float ChestBend = 0f)
 {
     public static readonly MotionPose Still = default;
 }
