@@ -43,3 +43,14 @@ until the runner measured time relative to the start. It is how `ua-air-attack` 
 The 7 `combat.blast` events (frames 1622–1692) are at y = 9 … 162, x = 461 … 535 — **all past the target**, 238–391 m long, none a hit.
 The scenario's checks only ask that rockets are fired, so it passes. Not investigated (aim point, ballistics or the release range).
 
+
+## 5. More scenario observations from the stills runs (`2026-12-09`, live editor, default SOPs, no check-injected steps unless said)
+
+| scenario | observed | why it may matter |
+|---|---|---|
+| `demos/air/ac-dogfight-2v2` | 'Fulcrum' is knocked out at ≈156.5 s and its `SimTransform.Position` stays at (-7819, 6181, **4018**) until the run ends at 175 s | a wreck hanging 4 km up; expected it to fall |
+| `demos/air/ac-sam-dodge` | after its one Stinger shot, 'Stinger Gunner' (1002) fires ≈47 rifle shots (frames 2755–3035) at the F-16 passing 120 m up at 130 m/s | a rifle at a fast jet looks wrong for a SOP |
+| `demos/air/ua-shootdown-eject` | run 1: ZU-23 and gunner fire 8 s, no hit, the A-10 climbs to 314 m and leaves the racetrack (1669, 1487 at 20 s), so no eject; run 2 (fresh editor, same build): ZU-23 hit at 5 s, eject at 5.5 s, pilot down at ≈42 s | the description already says outcomes vary; run 1 also shows the A-10 leaving its route |
+| `demos/air/ah-flame-attack` | the Flame Helicopter flies over the T-72 (397, 514 at 20 s) toward the squad, the T-72 knocks it out at 29.3 s (blast 1200); the squad men burn to 40 / 40 / 39, none dies; the Armour Hunter's rockets burst ≈30 m from the T-72 (x 430–441), the tank stays at 2500 | the judge (Squad Man 1 dies, the helicopter climbs back, rockets on the tank) is not met in this run |
+| `demos/devices/dv-ltd-guided-bomb` | without the checks.json `do` steps (the possessed Observer's POWER / LASE) the GBU-12 falls unguided on 'Basket Truck' — expected; noted only because the director cannot replay a take of this scenario unless the recording was made by the regression runner | — |
+| `demos/infantry-and-squads/sq-defend-house` | without the operator sector (`POST /entities/{squad}/sector`) Red fires at 1.2 s, Blue 110 m out — as the checks' `$doc` says; with it, fire opens at 9.9 s and a roof man stands at z 6 (upright, not prone behind the parapet) | the roof man's stance |
