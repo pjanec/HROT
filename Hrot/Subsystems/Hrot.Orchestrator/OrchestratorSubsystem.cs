@@ -138,6 +138,8 @@ public sealed class OrchestratorSubsystem : ISubsystem, IWindowRegistrar, Hrot.P
     /// observed sim-time slope.
     /// </summary>
     internal float TestHook_TimeScale => _masterSync?.GetTimeScale() ?? 0.0f;
+    /// <summary>⭐ CE-3547 — the cluster clock's Future Barrier gate (the forwarding rail reads it).</summary>
+    internal Func<bool>? TestHook_FutureBarrierNow => _masterSync?.FutureBarrierNow;
 
     /// <summary>
     /// ⭐⭐ <b>The ONE fact the debug API's ack-gate needs: is the master still awaiting step ACKs?</b>
@@ -221,6 +223,11 @@ public sealed class OrchestratorSubsystem : ISubsystem, IWindowRegistrar, Hrot.P
             FileDialogService = _fileDialogService,
             DdsTransfer       = _networkFactory?.CreateFileTransferProvider(),   // ⭐ P6 part 2 — DDS to nodes with no share
         });
+        // ⭐⭐ CE-3547 (R-4312, mgmt-1 §5.6.5) — an OPERATOR's pause of a LIVE cluster is a Future Barrier: every node, this master included,
+        //    runs on to one announced instant and stops there, so none re-lives sim time. ⛔ Only here (the single-node editor's clock stops at
+        //    once), only while Live (a replay / review / edit pause still freezes), and every internal pause (seek, review, restore, stop) freezes.
+        var master = _core.Master;
+        _masterSync.FutureBarrierNow = () => master.CurrentClusterState == Hrot.NED.Descriptors.Orchestration.ClusterState.OperatingLive;
 
         // The orchestrator is also a cluster NODE (diagnostics dump) — host-only, not part of the core.
         _clusterSlave = new ClusterSlave(orchestratorNodeId, "Orchestrator", _bus, nodeName: config.NodeName);

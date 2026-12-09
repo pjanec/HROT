@@ -185,6 +185,75 @@ public sealed class SimTimeSyncIntegrationTests : IDisposable
         AssertAllInSync("paused state", MaxDriftSec); // 80ms tolerance (tightened from 0.1ms)
     }
 
+    // ── CE-3547: a cluster pause sends no node back in sim time ───────────
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3547</c> (R-4312, mgmt-1 §5.6.5) — the CLUSTER's pause is a Future Barrier: every node, the master included, runs
+    /// on to ONE announced instant and stops there. ⛔ Before, the master froze when it handled the pause and every node, still
+    /// running while the event travelled, snapped BACK to that instant at the barrier — re-living that sim time (−0.17 s measured
+    /// on a two-process split). Sampled EVERY frame from the pause to well past the barrier: no node's sim time may ever drop, and
+    /// all stop at the same instant. A drop is a late arrival (the event reached the node after the barrier) — counted and named.
+    /// </summary>
+    [Fact(Timeout = 60_000)]
+    public async Task CE3547_AClusterPause_SendsNoNodeBackInSimTime()
+    {
+        // ⭐ only an operator's pause of a LIVE cluster runs on (FutureBarrierNow) — so go live first (the CheckpointClusterTests recipe)
+        string scenarioId = "tt_ce3547_" + Guid.NewGuid().ToString("N");
+        var recipe = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.ScenarioRecipes(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "tt-take-cover", "scenario.json");
+        System.IO.Directory.CreateDirectory(NasScenarioStaging.DirectoryOf(scenarioId));
+        System.IO.File.Copy(recipe, System.IO.Path.Combine(NasScenarioStaging.DirectoryOf(scenarioId), "scenario.json"), overwrite: true);
+        try
+        {
+        await _master.HandleClusterOpRequestAsync(new ClusterOpRequest
+        {
+            RequestId = Guid.NewGuid(), OperationType = ClusterOpType.TransitionState,
+            PayloadJson = System.Text.Json.JsonSerializer.Serialize(new { TargetState = ClusterState.OperatingLive.ToString(), ScenarioId = scenarioId, ExerciseId = Guid.NewGuid() }),
+        }).ConfigureAwait(false);
+        Assert.True(_harness.PumpUntil(() => (int)_master.CurrentClusterState == (int)ClusterState.OperatingLive, timeoutFrames: 4000), "the cluster must go live");
+        await SendTimeOpAsync(ClusterOpType.ResumeTime).ConfigureAwait(false);
+        Settle(60);
+
+        string[] names = { "Orchestrator", "SimHost", "Player", "CGF" };
+        double[] last = { double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity };
+        double[] back = new double[4];
+        int[]    drops = new int[4];
+        void Sample()
+        {
+            var (o, sim, player) = AllTimes();
+            double cgf = _harness.Cgf!.NodeForTest!.Kernel.CurrentTime.TotalTime;
+            double[] now = { o, sim, player, cgf };
+            for (int i = 0; i < 4; i++)
+            {
+                if (now[i] < last[i] - 1e-9) { drops[i]++; back[i] = Math.Max(back[i], last[i] - now[i]); }
+                last[i] = now[i];
+            }
+        }
+
+        Sample();
+        await _master.HandleClusterOpRequestAsync(new ClusterOpRequest
+        {
+            RequestId = Guid.NewGuid(), OperationType = ClusterOpType.PauseTime, PayloadJson = "",
+        }).ConfigureAwait(false);
+        for (int f = 0; f < 160; f++)   // ~0.8 s of wall time — four times the 0.2 s lookahead
+        {
+            _harness.PumpFrames(1);
+            Thread.Sleep(PumpSleepMs);
+            Sample();
+        }
+
+        for (int i = 0; i < 4; i++)
+            _out.WriteLine($"  {names[i],-12}: final {last[i]:F4} s · drops {drops[i]} · worst back {back[i] * 1000:F1} ms");
+
+        Assert.True(_orch.UiCacheForTest!.IsPaused, "the cluster must be paused");
+        for (int i = 0; i < 4; i++)
+            Assert.True(drops[i] == 0,
+                $"{names[i]} went BACK in sim time {drops[i]} time(s), worst {back[i] * 1000:F1} ms — a node re-lived sim time " +
+                "after a cluster pause (the pause reached it after its barrier, or a node froze early and was snapped)");
+        AssertAllInSync("paused at the barrier", StepTolerance);
+        }
+        finally { NasScenarioStaging.Remove(scenarioId); }
+    }
+
     // ── TC-SYNC-4: Step advances all slaves identically ───────────────────
 
     /// <summary>

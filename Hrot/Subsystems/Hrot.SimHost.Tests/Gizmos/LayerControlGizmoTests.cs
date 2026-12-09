@@ -581,6 +581,30 @@ namespace Hrot.SimHost.Tests.Gizmos
             Assert.True(emitted.IsSet(DebugTraceLayers.Paths));
         }
 
+        // ⭐ CE-6515 S-1 (docs/DESIGN_Map2D_Relief_Background.md RB-11, mockup panel 4) — two new Map rows, "Relief" and "Contours", directly under "Terrain (2-D)", ON by default, each its own bit
+        // (35, 36, the next free after TrainingAim = 34), and they are in the film's scene set with the ground. 🔴 Red-proof: Contours defaulting off, or FirstUntoggledLayer left at 35 ⇒ red.
+        [Fact]
+        public void CE6515_TheReliefAndContoursRows_AreOnByDefault_DirectlyUnderTerrain2D_EachItsOwnBit()
+        {
+            var names = LayerControlSets.RowNames.Select(r => r.Name).ToList();
+            int terrain = names.IndexOf("Map.Terrain2D");
+            Assert.True(terrain >= 0);
+            Assert.Equal("Map.Relief", names[terrain + 1]); Assert.Equal("Map.Contours", names[terrain + 2]);
+            Assert.Contains(LayerControlSets.RowNames, r => r.Name == "Map.Relief" && r.Display == "Relief");
+            Assert.Contains(LayerControlSets.RowNames, r => r.Name == "Map.Contours" && r.Display == "Contours");
+            Assert.True(new LayerControlDto().Map.Relief); Assert.True(new LayerControlDto().Map.Contours);
+            var all = new LayerControlDto().ToMask();
+            Assert.True(all.IsSet(DebugTraceLayers.Relief)); Assert.True(all.IsSet(DebugTraceLayers.Contours));
+            Assert.Equal((35, 36), ((int)DebugTraceLayers.Relief, (int)DebugTraceLayers.Contours));
+            Assert.True(DebugTraceLayers.Contours < LayerControlDto.FirstUntoggledLayer, "a toggled layer lies below the always-on range");
+            var noRelief = new LayerControlDto { Map = { Relief = false } }.ToMask();
+            Assert.False(noRelief.IsSet(DebugTraceLayers.Relief)); Assert.True(noRelief.IsSet(DebugTraceLayers.Contours), "the two switches are independent");
+            var noLines = new LayerControlDto { Map = { Contours = false } }.ToMask();
+            Assert.False(noLines.IsSet(DebugTraceLayers.Contours)); Assert.True(noLines.IsSet(DebugTraceLayers.Relief));
+            Assert.Contains("Map.Relief", LayerControlSets.SceneRows); Assert.Contains("Map.Contours", LayerControlSets.SceneRows);
+            Assert.True(LayerControlSets.FilmLayers.IsSet(DebugTraceLayers.Relief), "a film may draw the ground's relief");
+        }
+
         // ⭐ U-3 (T-38) — the Training aim bit is the user's toggle AND NOT the trainee gate, applied where the mask is built: ON by default; the gate hook clears it from the mask the buffer and the renderers are handed, the user's own set is untouched.
         [Fact]
         public void U3_TheTrainingAimBit_IsOnByDefault_AndTheGateHookHidesItOverTheUsersToggle()

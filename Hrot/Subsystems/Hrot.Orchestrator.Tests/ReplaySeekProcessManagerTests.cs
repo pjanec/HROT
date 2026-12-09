@@ -98,6 +98,7 @@ public sealed class ReplaySeekProcessManagerTests
 
         Assert.True(slaveUpdates.Count > 0, "ReplaySeekProcessManager must publish SlaveNodeSetUpdatedEvent.");
         Assert.True(pauses.Count > 0, "ReplaySeekProcessManager must publish PauseTimeIntent.");
+        Assert.DoesNotContain(pauses, p => p.ByOperator);   // ⭐ CE-3547 — a seek's pause FREEZES (the nodes restore the world under it)
         Assert.True(fanOuts.Count > 0, "ClusterMaster must fan out NodeReplaySeek.");
     }
 

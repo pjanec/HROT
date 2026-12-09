@@ -23,7 +23,7 @@ public sealed partial class PossessionStationTests
 {
     private static readonly Vector2 Viewport = new(1280, 720);
 
-    private sealed class Input : IInputProvider
+    internal sealed class Input : IInputProvider
     {
         public Vector2 MousePosition { get; set; } = new(640, 360);
         public Vector2 MouseDelta { get; set; }

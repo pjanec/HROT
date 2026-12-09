@@ -493,7 +493,12 @@ namespace Hrot.Editor
                 DebriefBody: () => _rulesBundle?.TraineeDebrief,
                 Staged: () => Staged, PostToSim: PostToSim,
                 CourseInstanceGone: (world, episode) => Hrot.CGF.Orchestration.Handlers.CgfEpisodeLoadHandler.FindCourseInstance(world, episode).IsNull,
-            ManageEpisode: master.ManageEpisode));   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
+            ManageEpisode: master.ManageEpisode,   // ⭐ CE-6510 (§47 SE-1) — the master's ONE episode op
+                // ⭐ CE-2514 (drone §9.8 DT4-5) — how the run is flown: a scripted station that drives a device reports keyboard; else the operator's own station (a pad stick that moved the device ⇒ gamepad); none ⇒ ""
+                InputKind: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } scripted ? scripted.InputKind : Hrot.UI.Common.Map3D.StationInput.KindOf(_world),
+                ResetInput: () => Hrot.UI.Common.Map3D.StationInput.Reset(_world),
+                // ⭐ CE-2514 DT4-6 — a scripted station that drives a device has no pad (the keyboard); else the possession's / the process's gamepad
+                PadConnected: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } ? false : Hrot.UI.Common.Map3D.StationInput.HasPad(_world)));
         }
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
@@ -1886,7 +1891,7 @@ namespace Hrot.Editor
                             () => _trainingCore?.Seats.Reset(),
                             () => ClusterMasterControl,
                             () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
-                            n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
+                            n => TrainingCore.StationOf(n)?.Debrief)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
                             //   ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
@@ -2044,7 +2049,7 @@ namespace Hrot.Editor
                         hash => _behaviorRegistry != null && _behaviorRegistry.TryGetName(hash, out var n) ? n : null,
                         () => _trainingSlot, () => _trainingCore?.Seats.Reset(), () => ClusterMasterControl,
                         () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
-                        n => n == 1 ? TrainingCore.StationOf1()?.Debrief : null,
+                        n => TrainingCore.StationOf(n)?.Debrief,
                         features: () => _node?.Features);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
                     debugService.GizmoLeaseProvider = () => _gizmoLease;   // ⭐ CE-11045 — read lazily: the map pack (and so the lease) is built after the service
                     _debugApiHost.AttachService(debugService);
@@ -2945,7 +2950,7 @@ namespace Hrot.Editor
         private long _kernelWorkerFaults;
 
         private static bool MapOnlyLayer(Fdp.Toolkit.Vis2D.Abstractions.IMapLayer l)
-            => l is Fdp.Toolkit.Vis2D.Layers.DebugGizmoLayer || l.GetType().Name is "GridMapLayer" or "TerrainLayer2D";
+            => l is Fdp.Toolkit.Vis2D.Layers.DebugGizmoLayer || l.GetType().Name is "GridMapLayer" or "TerrainLayer2D" or "ReliefLayer2D" or "RoadFill2D";   // ⭐ CE-6515 — the relief reads the retained height grid, the road fills the retained road scene (TrafficNetCache.Roads, built once off the main thread), like the plan
 
         // ⭐⭐ EXPERIMENT — POC 2 (CE-4439, exp/threaded-poc-2, HROT_THREADED_KERNEL=2; 📄 DESIGN_Threaded_Simulation_Presentation.md §14): TWO worlds.
         //   While a preview runs (playing or paused), the kernel ticks World S on the worker and the presentation keeps World A (= _world, the object

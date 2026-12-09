@@ -61,18 +61,25 @@ namespace Fdp.Toolkit.Behavior
         {
             var all = s_all;
             var done = s_typesDoneFor.GetValue(repo, static _ => new StrongBox<int>(-1));
-            int version = System.Threading.Volatile.Read(ref s_version);
-            if (s_readsDone != version)
-            {
-                for (int i = 0; i < all.Length; i++) all[i].Reads?.Invoke();
-                s_readsDone = version;
-            }
+            int version = DeclareReads(all);
             if (done.Value != version)
             {
                 for (int i = 0; i < all.Length; i++) all[i].Types?.Invoke(repo);
                 done.Value = version;
             }
             for (int i = 0; i < all.Length; i++) all[i].Frame?.Invoke(repo);
+        }
+
+        /// <summary>The cross reads every contribution declares (process-wide, once per contribution set); returns the set's version.</summary>
+        private static int DeclareReads(Entry[] all)
+        {
+            int version = System.Threading.Volatile.Read(ref s_version);
+            if (s_readsDone != version)
+            {
+                for (int i = 0; i < all.Length; i++) all[i].Reads?.Invoke();
+                s_readsDone = version;
+            }
+            return version;
         }
 
         private static void RegisterToolkitTypes(EntityRepository repo)
@@ -86,6 +93,20 @@ namespace Fdp.Toolkit.Behavior
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.SquadDrillState>()) repo.RegisterComponent<Fdp.Toolkit.Squad.SquadDrillState>();
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.ManualDrive>()) repo.RegisterComponent<Fdp.Toolkit.Navigation.ManualDrive>();              // OperatorControlBehavior
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Possession.OperatorUseStatus>()) repo.RegisterComponent<Fdp.Toolkit.Behavior.Possession.OperatorUseStatus>();   // OperatorControlBehavior
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-8331 — the DEVICE tick's serial pre-pass: the per-frame indexes a device's logic READS in its per-entity phase, refreshed before
+        /// it. ⛔ Not <see cref="Prepare"/> (devices R6-3: the brain pre-pass writes world-wide state, the stalemate clock). 📐 Measured: without
+        /// it the RWS console's turret lookup (<c>TurretParts.Find</c> → <c>PartIndex</c>) folded a part added this frame (a course's vehicles)
+        /// into the index INSIDE the parallel device phase — <c>HROT_READ_CHECK=1</c> threw (fc-console-exposure-record).
+        /// </summary>
+        public static void PrepareDeviceFrame(EntityRepository repo)
+        {
+            // ⭐ the declared cross reads too (process-wide, idempotent): a session that boots PAUSED ticks its devices before any brain tick has run,
+            //   so the declarations must not depend on one having run first
+            DeclareReads(s_all);
+            Fdp.Toolkit.Replication.Utilities.PartIndex.PrepareFrame(repo);   // a device's host / its weapon's parts (the console's turret)
         }
 
         private static void PrepareToolkitFrame(EntityRepository repo)

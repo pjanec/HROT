@@ -200,7 +200,7 @@ namespace Hrot.Player.Tests.Gizmos
         // block's lane / street / trench strip, drawn road grey (docs/DESIGN_Terrain_Authoring.md §18i I-3, CE-4430). The rail pinned W2's
         // "open is skipped", which I-3 superseded.
         [Fact]
-        public void TerrainWorldGizmo_FillsTheWorld_OnTheBottomLayer_AndLabelsBuildings()
+        public void TerrainWorldGizmo_FillsTheWorld_OnTheBottomLayer_AndLabelsNoHeights()
         {
             var world = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
                 {"type":"FeatureCollection","features":[
@@ -221,7 +221,7 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.All(draw.TriangleCalls, t => Assert.Equal(TerrainPlan2D.TerrainLayer, t.Layer));
             Assert.Equal(2, draw.TriangleCalls.Count(t => t.Color.Equals(TerrainPlan2D.ForestFill)));
             Assert.Equal(2, draw.TriangleCalls.Count(t => t.Color.Equals(TerrainPlan2D.LaneFill)));   // the open strip, road grey
-            Assert.Single(draw.TextCalls);                         // one building label
+            Assert.Empty(draw.TextCalls);                          // ⭐ CE-6515 S-5 — NO height / storeys label on the plan any more (user, 2026-12-07: "the height label are not needed, they belong to contour lines only"; R-1062)
             Assert.Equal(4, draw.LineCalls.Count);                 // the building outline
         }
 

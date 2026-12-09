@@ -10,6 +10,7 @@ known-rot: §7's rev-1 lean (Jolt; TerrainWorld's methods as the seam; Bepu reje
 known-conflict: none. (Resolved 2026-10-15: CE-3086 built basic-desert's ridge and wadi as TH-G's grid, §5d — the Utility demo · DESIGN_Ground_Patches_And_Road_Blockage.md G-2 (a house with a pad stands ON it, not on the lowest ground — TH-C narrowed, once ruled)
   design's ramp plan is superseded there.)
 related-designs:
+  - docs/DESIGN_Map2D_Relief_Background.md — TH-H's deferred 2-D hillshade / contour layer: a shader over the loaded height grid
   - DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS the house pad and the crater as patches of this grid's tiles (copy-on-write); G-2 overturns TH-C for a house that carries a pad (once ruled)
   - DESIGN_Terrain_Import_UTM.md — importing a 6 × 6 km UTM terrain: this design's TerrainHeightGrid gains a tiled binary store
   - DESIGN_Body_Geometry_And_Ground_Contact.md — the gear height and resting pose (pitch/roll on a slope) of a CG-referenced

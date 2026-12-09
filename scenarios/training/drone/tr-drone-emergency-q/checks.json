@@ -1,0 +1,104 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c §9.10 (CE-2515 C) - self-training screens, windowed, live; no golden.",
+  "windowed": true,
+  "runFor": 30.0,
+  "do": [
+    {
+      "name": "history 1",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "dr-basic-run-1",
+            "from": "dr-basic"
+          },
+          "attempts": [
+            {
+              "step": "DR-BASIC-T",
+              "outcome": "go",
+              "ago": "PT10M"
+            },
+            {
+              "step": "DR-ROUTE-T",
+              "outcome": "go",
+              "ago": "PT10M"
+            },
+            {
+              "step": "DR-EMERG-T",
+              "outcome": "go",
+              "ago": "PT10M",
+              "malfunctions": [
+                "drone.link-loss",
+                "drone.gps-loss",
+                "drone.fast-drain",
+                "drone.motor-failure",
+                "drone.wind-gust"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick his station",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_DS-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "choose",
+      "at": 7.0,
+      "training": {
+        "choose": "DR-EMERG-Q"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "DR-EMERG-Q reads locked",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(DR-EMERG-Q).state",
+      "op": "==",
+      "value": "locked",
+      "atEnd": true
+    },
+    {
+      "name": "choosing it is refused: needs stick input (every fault was met, the pad is missing)",
+      "on": "training",
+      "path": "flow(1).refusal.reason",
+      "op": "==",
+      "value": "needs stick input",
+      "after": "choose",
+      "atEnd": true
+    }
+  ]
+}

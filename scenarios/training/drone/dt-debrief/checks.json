@@ -1,0 +1,241 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §8 D3 / DR-10 / §9.5 CE-4851 — dt-debrief: plan step DR-EMERG-T (an EPISODE course on its host, the rack ticked by a click) flown by keys, the run given up, and the drone DEBRIEF read on the cues. Windowed, live; no golden.",
+  "windowed": true,
+  "runFor": 90.0,
+  "do": [
+    {
+      "name": "history 1",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "dr-basic-run-1",
+            "from": "dr-basic"
+          },
+          "attempts": [
+            {
+              "step": "DR-BASIC-T",
+              "outcome": "go",
+              "ago": "PT10M"
+            },
+            {
+              "step": "DR-ROUTE-T",
+              "outcome": "go",
+              "ago": "PT10M"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick his station",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_DS-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "choose",
+      "at": 7.0,
+      "training": {
+        "choose": "DR-EMERG-T"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "start+14",
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "powered",
+      "at": "viewed+1",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "powered+2",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "takeoff",
+      "at": "armed+2",
+      "control": {
+        "station": 1,
+        "press": "TAKEOFF"
+      }
+    },
+    {
+      "name": "north",
+      "at": "takeoff+4",
+      "control": {
+        "station": 1,
+        "axis": {
+          "3": 0.5
+        },
+        "for": 14
+      }
+    },
+    {
+      "name": "end",
+      "at": "takeoff+34",
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close",
+      "at": "end+8",
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the step is open to him and the flight runs (the episode path: the flow stays on the site)",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "start",
+      "before": "end"
+    },
+    {
+      "name": "the debrief body is the DRONE controller's (kind drone)",
+      "on": "training",
+      "path": "flow(1).debrief.kind",
+      "op": "==",
+      "value": "drone",
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "one card: the course injects ONE fault",
+      "on": "training",
+      "path": "flow(1).debrief.malfunctions",
+      "op": "==",
+      "value": 1,
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "... it is a drone fault",
+      "on": "training",
+      "path": "flow(1).debrief.malfunction(1).kind",
+      "op": "contains",
+      "value": "drone.",
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "... judged: met, missed or pending, never blank",
+      "on": "training",
+      "path": "flow(1).debrief.malfunction(1).verdict",
+      "op": "in",
+      "value": [
+        "met",
+        "missed",
+        "pending"
+      ],
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "the indicator table is the run's measures: the battery margin is shown",
+      "on": "training",
+      "path": "flow(1).debrief.indicator(batt).text",
+      "op": "!=",
+      "value": "",
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "... and the route adherence",
+      "on": "training",
+      "path": "flow(1).debrief.indicator(route).text",
+      "op": "!=",
+      "value": "",
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "the map holds the flown path: more than 5 points of flight history",
+      "on": "training",
+      "path": "flow(1).debrief.pathPoints",
+      "op": ">",
+      "value": 5,
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "the header shows the run variant the attempt drew",
+      "on": "training",
+      "path": "flow(1).debrief.runLine",
+      "op": "contains",
+      "value": "run variant",
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "... and how it was flown (keyboard)",
+      "on": "training",
+      "path": "flow(1).debrief.runLine",
+      "op": "contains",
+      "value": "input keyboard",
+      "after": "end+3",
+      "before": "close"
+    },
+    {
+      "name": "the attempt is recorded for DR-EMERG-T",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "DR-EMERG-T",
+      "atEnd": true
+    }
+  ]
+}

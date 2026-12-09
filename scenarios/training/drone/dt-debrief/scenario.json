@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: the drone DEBRIEF (CE-4851, docs/designs/training/DESIGN_Drone_Operator_Training.md §8 D3, DR-10). DEV-001 logs in at desk-01 ticking the drone station (DS-V01), chooses plan step DR-EMERG-T (the emergency course, one drawn fault, on its host), powers, arms, takes off and flies north by keys; 34 s after take-off he gives the run up and the station shows the drone debrief. Judge: (1) the debrief body is the DRONE controller's (kind drone); (2) ONE malfunction card, of a drone kind, with a verdict; (3) the indicator table carries the run's measures (battery margin, route adherence); (4) the map holds the flown path (the flight history from behaviors' FlightSegment records and the live tail: more than 5 points); (5) the header names the run variant and the input. Fail: another body, no card or a second one, an empty table, an empty map, a header without the variant. Check: scripts/scenario-regression.sh dt-debrief"
+  },
+  "entities": {}
+}

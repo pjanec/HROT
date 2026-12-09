@@ -121,6 +121,57 @@
         "retrainingRuns": 2,
         "validityMonths": null
       }
+    },
+    {
+      "id": "firecontrol",
+      "name": "Fire control (RWS)",
+      "domain": "weapons",
+      "icon": "crosshairs",
+      "levels": [
+        {
+          "level": 1,
+          "name": "Basic"
+        },
+        {
+          "level": 2,
+          "name": "Qualified"
+        },
+        {
+          "level": 3,
+          "name": "Engagement"
+        }
+      ],
+      "skills": [
+        {
+          "id": "firecontrol.procedure",
+          "name": "The console procedure"
+        },
+        {
+          "id": "firecontrol.accuracy",
+          "name": "Putting the bursts on the target"
+        },
+        {
+          "id": "firecontrol.speed",
+          "name": "Speed of engagement"
+        },
+        {
+          "id": "firecontrol.tracking",
+          "name": "Tracking a mover"
+        },
+        {
+          "id": "firecontrol.exposure",
+          "name": "Using the exposure window"
+        }
+      ],
+      "params": {
+        "alpha": 0.3,
+        "fadeHalfLifeDays": 60,
+        "ready": 0.8,
+        "nearly": 0.6,
+        "rehearsalCooldownHours": 24,
+        "retrainingRuns": 2,
+        "validityMonths": null
+      }
     }
   ]
 }

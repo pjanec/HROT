@@ -27,6 +27,22 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
             origin = new Vector2((viewSize.X - Width * scale) * 0.5f, (viewSize.Y - Height * scale) * 0.5f);
         }
 
+        /// <summary>
+        /// ⭐ CE-2513 (drone §9.7 DT3-4) — THE world → canvas pinhole: where <paramref name="world"/> falls on the canvas for an eye at <paramref name="eye"/> looking
+        /// along <paramref name="rotation"/>'s nose (+x forward, +z up) with a vertical field of view of <paramref name="fovYDegrees"/>; false behind the eye. 0 B.
+        /// (The cockpit HUD's projection, its fov made an argument — one implementation for every view that marks a world point.)
+        /// </summary>
+        public static bool Project(Vector3 eye, Quaternion rotation, float fovYDegrees, Vector3 world, out Vector2 canvas)
+        {
+            canvas = default;
+            var f = Vector3.Transform(Vector3.UnitX, rotation); var u = Vector3.Transform(Vector3.UnitZ, rotation); var r = Vector3.Cross(f, u);
+            var d = world - eye; float z = Vector3.Dot(d, f);
+            if (z <= 0.1f) return false;
+            float t = 1f / MathF.Tan(fovYDegrees * MathF.PI / 360f);
+            canvas = new Vector2(Width / 2f + Vector3.Dot(d, r) / z * t * Height / 2f, Height / 2f - Vector3.Dot(d, u) / z * t * Height / 2f);
+            return float.IsFinite(canvas.X) && float.IsFinite(canvas.Y);
+        }
+
         /// <summary>A canvas point in view pixels.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2 ToView(Vector2 canvas, Vector2 origin, float scale) => origin + canvas * scale;

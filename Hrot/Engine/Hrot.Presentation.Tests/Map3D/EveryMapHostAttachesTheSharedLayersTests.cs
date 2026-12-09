@@ -93,6 +93,8 @@ public sealed class EveryMapHostAttachesTheSharedLayersTests
     [InlineData(@"MapInteractionPack\.BuildRenderLayer\(")]
     [InlineData(@"new\s+(Fdp\.Toolkit\.Vis3D\.)?TerrainLayer3D\(")]
     [InlineData(@"new\s+([\w.]+\.)?TerrainLayer2D\(")]   // ⭐ CE-1227
+    [InlineData(@"new\s+([\w.]+\.)?RoadFill2D\(")]      // ⭐ CE-6515 S-2 — the real-width roads, the same
+    [InlineData(@"new\s+([\w.]+\.)?ReliefLayer2D\(")]    // ⭐ CE-6515 — the relief sits beside the plan on every host
     [InlineData(@"new\s+([\w.]+\.)?EntityBodyLayer3D\(")]
     [InlineData(@"new\s+(Fdp\.Toolkit\.Vis3D\.)?MapViewSwitch\(")]
     [InlineData(@"new\s+([\w.]+\.)?MapViewModeLayer\(")]

@@ -1,0 +1,278 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c §9.9 (CE-2515 B) - the self-training screens run the drone course WITH FAULTS twice; the second is a Repeat - same. Windowed, live (a wall-paced run); no golden.",
+  "windowed": true,
+  "runFor": 190.0,
+  "do": [
+    {
+      "name": "history 1",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "dt-courses-run-1",
+            "from": "dt-courses"
+          }
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick his station",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_DS-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "choose D-2",
+      "at": 7.0,
+      "training": {
+        "choose": "D-2"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "viewed 1",
+      "at": "start+14",
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "powered 1",
+      "at": "viewed 1+1",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "armed 1",
+      "at": "powered 1+2",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "takeoff 1",
+      "at": "armed 1+2",
+      "control": {
+        "station": 1,
+        "press": "TAKEOFF"
+      }
+    },
+    {
+      "name": "end the first",
+      "at": "takeoff 1+34",
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "repeat same",
+      "at": "end the first+8",
+      "training": {
+        "repeatSame": true
+      }
+    },
+    {
+      "name": "choose D-2 again",
+      "at": "repeat same+4",
+      "training": {
+        "choose": "D-2"
+      }
+    },
+    {
+      "name": "start again",
+      "at": "choose D-2 again+4",
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "viewed 2",
+      "at": "start again+14",
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "powered 2",
+      "at": "viewed 2+1",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "armed 2",
+      "at": "powered 2+2",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "takeoff 2",
+      "at": "armed 2+2",
+      "control": {
+        "station": 1,
+        "press": "TAKEOFF"
+      }
+    },
+    {
+      "name": "end the second",
+      "at": "takeoff 2+34",
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close the second",
+      "at": "end the second+8",
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the first course runs on the site",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "start",
+      "before": "end the first"
+    },
+    {
+      "name": "the first attempt ends in a debrief",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "debriefing",
+      "after": "end the first+3",
+      "before": "repeat same"
+    },
+    {
+      "name": "Repeat - same closes the debrief: back at the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "repeat same+2",
+      "before": "choose D-2 again"
+    },
+    {
+      "name": "choosing D-2 again briefs it",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "briefing",
+      "after": "choose D-2 again+2",
+      "before": "start again"
+    },
+    {
+      "name": "the second course is on the site",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "start again+3",
+      "before": "end the second"
+    },
+    {
+      "name": "two episodes were started in all",
+      "on": "training",
+      "path": "flow(1).episodes",
+      "op": "==",
+      "value": 2,
+      "atEnd": true
+    },
+    {
+      "name": "the first episode's drone had faults start (the draw picked two of five)",
+      "on": "training",
+      "path": "flow(1).episode(1).faults",
+      "op": "contains",
+      "value": "@",
+      "atEnd": true
+    },
+    {
+      "name": "the second episode's drone had faults start",
+      "on": "training",
+      "path": "flow(1).episode(2).faults",
+      "op": "contains",
+      "value": "@",
+      "atEnd": true
+    },
+    {
+      "name": "the SAME malfunction kinds started at the SAME delays after take-off (+-0.25 s: the sim step is dynamic, measured up to 0.09 and once above 0.15 on the split) in both episodes",
+      "on": "training",
+      "path": "flow(1).episode(1).faultsSameAs(2)",
+      "op": "==",
+      "value": true,
+      "atEnd": true
+    },
+    {
+      "name": "both attempts are recorded",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 2,
+      "after": "close the second+3",
+      "atEnd": true
+    },
+    {
+      "name": "the first record holds the draw it ran",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).drawSeed",
+      "op": "!=",
+      "value": null,
+      "atEnd": true
+    },
+    {
+      "name": "the second record holds a draw too",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(2).drawSeed",
+      "op": "!=",
+      "value": null,
+      "atEnd": true
+    }
+  ]
+}

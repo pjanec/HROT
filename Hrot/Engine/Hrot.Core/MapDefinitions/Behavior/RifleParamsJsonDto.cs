@@ -20,6 +20,13 @@ namespace Hrot.Map.Definitions.Behavior
         /// into the device's params at creation from the weapon it carries; 0 = every mode. A lever position the weapon lacks reads SAFE.</summary>
         public int FireModes;
 
+        /// <summary>⭐ CE-4644 (weapons malfunctions WS-3 / WS-7, R-2153) — the chance (0…1) that a round the lever let through STARTS a <c>weapon.stoppage</c> on this device (its own seeded draw per round,
+        /// <c>Source</c> Natural); 0 / absent = never. ⛔ No relation to barrel heat. Set by a scenario in the check-in's params for that replica (E-43 layer ③).</summary>
+        public float StoppageChance;
+
+        /// <summary>The largest <see cref="StoppageChance"/> the validator accepts.</summary>
+        public const float MaxStoppageChance = 1f;
+
         /// <summary>The largest <see cref="FireModes"/> value (all four flags).</summary>
         public const int MaxFireModes = 15;
 

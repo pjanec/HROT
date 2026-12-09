@@ -133,6 +133,7 @@ namespace Fdp.Toolkit.Behavior.Devices
             // ⭐⭐ SD-S5b (D-119) — the MESSAGE ingest, beside the input merge: last frame's DeviceMessageEvents filed into each target's inbox (newest two), which its
             //   own behaviour reads this frame — one tick late, applied by the receiver only. No operator gate: the address is the authorisation (D-53).
             DeviceMessages.Ingest(repo);
+            BrainPhase.PrepareDeviceFrame(repo);   // ⭐ CE-8331 — the indexes device logic reads, serially, before its (parallel) phase
             return true;
         }
 

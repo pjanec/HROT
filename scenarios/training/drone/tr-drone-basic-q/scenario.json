@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: plan step DR-BASIC-Q of dr-basic (CE-2515 C): a qualification locked until DR-BASIC-T is passed. Judge: locked before; open once DR-BASIC-T is passed (a keyboard run counts for a step that needs no sticks). Check: scripts/scenario-regression.sh tr-drone-basic-q"
+  },
+  "entities": {}
+}

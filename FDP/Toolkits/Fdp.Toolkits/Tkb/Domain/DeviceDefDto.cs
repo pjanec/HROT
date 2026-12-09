@@ -36,6 +36,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// measure reads "HeartRate" through <c>DeviceOutputs.TryRead</c> and never an index. Empty = a device with unnamed outputs (every type before G-4b).</summary>
         public List<DeviceOutputDto> Outputs { get; init; } = new();
 
+        /// <summary>⭐ CE-2514 (drone §9.8 DT4-3; APPENDED) — a RADIO-CONTROL transmitter's sticks: the operator's stick MODE (1 or 2, <c>ControlSettings.StickMode</c>) applies — in Mode 1 the left stick Y and the right stick Y (device axes 1 and 3) are swapped
+        /// for the PAD source only. Mode 2 is the default and what the axes already mean; the sim never knows the mode.</summary>
+        public bool RcSticks { get; init; }
+
         /// <summary>The message kinds the device sends and accepts (SD-S5b — <c>DeviceMessageEvent.Kind</c>); empty in SD-S1.</summary>
         public List<string> Messages { get; init; } = new();
 
@@ -180,11 +184,20 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ D-124 — the wheel notch that presses this button.</summary>
         public DeviceWheelRole Wheel { get; init; }
 
+        /// <summary>⭐ CE-2514 (drone §9.8 DT4-1; APPENDED) — an AXIS's keys: the key that drives it to +1 and the one that drives it to −1 while down (an <c>EditorKey</c> name; empty = none). Declared as two Axis rows on the type's own keymap place, so a
+        /// rebind is kept and the rows show in the Keyboard shortcuts window; the pad's stick is read beside them and the two are added (clamped to −1 … +1).</summary>
+        public string PlusKey { get; init; } = "";
+        /// <inheritdoc cref="PlusKey"/>
+        public string MinusKey { get; init; } = "";
+
         public static DeviceElementDto Button(string name, string hotkey = "", DeviceWheelRole wheel = DeviceWheelRole.None)
             => new() { Name = name, Kind = DeviceElementKind.Button, Hotkey = hotkey, Wheel = wheel };
         public static DeviceElementDto Switch(string name, int positions = 2, string hotkey = "")
             => new() { Name = name, Kind = DeviceElementKind.Switch, Positions = positions, Hotkey = hotkey };
         public static DeviceElementDto Axis(string name, float min = -1f, float max = 1f)
             => new() { Name = name, Kind = DeviceElementKind.Axis, Min = min, Max = max };
+        /// <summary>⭐ CE-2514 (drone design §9.8 DT4-1) — an axis that also has KEYS: <paramref name="plusKey"/> drives it to +1 while down, <paramref name="minusKey"/> to −1 (<c>EditorKey</c> names).</summary>
+        public static DeviceElementDto Axis(string name, string plusKey, string minusKey, float min = -1f, float max = 1f)
+            => new() { Name = name, Kind = DeviceElementKind.Axis, Min = min, Max = max, PlusKey = plusKey, MinusKey = minusKey };
     }
 }

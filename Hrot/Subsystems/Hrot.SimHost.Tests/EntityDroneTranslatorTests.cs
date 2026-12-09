@@ -191,6 +191,70 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < Fdp.Toolkit.Malfunctions.MalfunctionReactions.Capacity; i++) Assert.Equal(m.Rows[i], back.Rows[i]);
         }
 
+        private static FlightSegment SampleSegment()
+        {
+            var seg = new FlightSegment { DroneNetId = DroneId, Index = 3, Count = 40, Origin = 125.5 };
+            for (int i = 0; i < 40; i++)
+                seg.Points[i] = new FlightPoint { T = 2.5f * i, X = 100f + i, Y = -300f + 2 * i, Alt = 30f + i * 0.5f, Battery = (byte)(100 - i), Link = (byte)(i % 3 == 0 ? FlightLogs.LinkLostByte : 90), Phase = (byte)(i % 7), Events = (byte)(i % 2 == 0 ? 1 << (i % 8) : 0) };
+            return seg;
+        }
+
+        private static EntityRepository SegmentWorld() { var w = new EntityRepository(); w.RegisterComponent<FlightSegment>(); return w; }
+
+        /// <summary>
+        /// ⭐ CE-2515 (drone §9.6) — a SEALED flight segment (dtFlightSegment 263) crosses whole: every field of every point arrives EQUAL (the forwarding rail of the wire form — the four small fields are packed, so the high event bit is the
+        /// case); the key is the sender's node + a sequence; a copy ignores a sample of its own node.
+        /// </summary>
+        [Fact]
+        public void CE2515_ASealedFlightSegment_RoundTripsEveryPointFieldForField()
+        {
+            Assert.Equal(263L, (long)EDescriptorType.dtFlightSegment);
+            var seg = SampleSegment();
+            var wire = FlightSegmentEgressTranslator.ToSample(A, 5, in seg);
+            Assert.Equal((A, 5, DroneId, (ushort)3, (byte)40, 125.5), (wire.OriginNode, wire.RecordSeq, wire.DroneNet, wire.Index, wire.Count, wire.Origin));
+            using var w = SegmentWorld();
+            var ing = new FlightSegmentIngressTranslator(null, B);
+            using (var cmd = new EntityCommandBuffer()) { ing.Apply(in wire, cmd, w); ing.Apply(in wire, cmd, w); cmd.Playback(w); }   // twice in one poll: one copy
+            FlightSegment got = default; int n = 0;
+            foreach (var e in w.Query().With<FlightSegment>().Build()) { got = w.GetComponentRO<FlightSegment>(e); n++; }
+            Assert.Equal(1, n);
+            Assert.Equal((DroneId, (ushort)3, (byte)40, A, 5, 125.5), (got.DroneNetId, got.Index, got.Count, got.OriginNode, got.RecordSeq, got.Origin));
+            for (int i = 0; i < 40; i++) Assert.Equal(seg.At(i), got.At(i));
+            using (var cmd = new EntityCommandBuffer()) { ing.Apply(in wire, cmd, w); cmd.Playback(w); }   // a repeat in a later poll: still one
+            n = 0; foreach (var _ in w.Query().With<FlightSegment>().Build()) n++;
+            Assert.Equal(1, n);
+            var own = FlightSegmentEgressTranslator.ToSample(B, 9, in seg);
+            using (var cmd = new EntityCommandBuffer()) { ing.Apply(in own, cmd, w); cmd.Playback(w); }
+            n = 0; foreach (var _ in w.Query().With<FlightSegment>().Build()) n++;
+            Assert.Equal(1, n);                                                                      // this node's own id builds no copy
+        }
+
+        /// <summary>⭐ CE-2515 ③ — over a real DDS participant: A's sealed segment is published ONCE however often the scan runs, B builds ONE copy (the sender's node on it), and B never sends that copy on.</summary>
+        [Fact]
+        public void CE2515_TheSealedSegmentIsSentOnce_TheCopyIsBuiltOnTheOtherNode_AndNeverSentOn()
+        {
+            using var participant = new DdsParticipant(179u);
+            using var a = SegmentWorld(); using var b = SegmentWorld();
+            var seg = SampleSegment();
+            var e = a.CreateEntity(); a.AddComponent(e, seg);
+            var outA = new FlightSegmentEgressTranslator(participant, A);
+            var inB = new FlightSegmentIngressTranslator(participant, B);
+            var outB = new FlightSegmentEgressTranslator(participant, B);
+            Thread.Sleep(200);
+            Hop(() => outA.ScanAndPublish(a), cmd => inB.PollIngress(cmd, b), b);
+            Assert.Equal(1, outA.SentSampleCount);
+            Hop(() => outA.ScanAndPublish(a), cmd => inB.PollIngress(cmd, b), b);
+            outA.ScanAndPublish(a);
+            Assert.Equal(1, outA.SentSampleCount);                                                  // sealed ⇒ sent once, never again
+            FlightSegment got = default; int n = 0;
+            foreach (var x in b.Query().With<FlightSegment>().Build()) { got = b.GetComponentRO<FlightSegment>(x); n++; }
+            Assert.Equal(1, n);
+            Assert.Equal((A, 1, DroneId, (ushort)3), (got.OriginNode, got.RecordSeq, got.DroneNetId, got.Index));
+            for (int i = 0; i < 40; i++) Assert.Equal(seg.At(i), got.At(i));
+            outB.ScanAndPublish(b);
+            Assert.Equal(0, outB.SentSampleCount);                                                  // a copy is never sent on
+        }
+
         /// <summary>A sample for an entity this node has not built is dropped and counted, never invented; the owner never takes its own sample back.</summary>
         [Fact]
         public void CE2502_AnUnknownEntityIsDropped_AndTheOwnerIgnoresItsOwnSample()

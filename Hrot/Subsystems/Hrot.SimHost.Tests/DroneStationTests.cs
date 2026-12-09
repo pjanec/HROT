@@ -520,6 +520,257 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, measured);
         }
 
+        // ── ⭐ CE-2515 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9.6) — the drone's FLIGHT HISTORY: a current segment + sealed segment records ───────────────────
+
+        /// <summary>A bare drone for <see cref="FlightLogs.Step"/> alone: the log, its records, the battery, the malfunction registry, the exercise result and a network id — every input of a point is set by the rail.</summary>
+        private sealed class LogRig : IDisposable
+        {
+            public readonly EntityRepository W = new();
+            public readonly Entity Drone;
+            public double Now;
+            public bool Air = true;
+            public DroneLink Link = new() { Quality = 1f, GpsSats = RemoteLinks.GpsSatsHealthy };
+            public Vector3 At = new(100f, 200f, 30f);
+            public LogRig()
+            {
+                W.RegisterComponent<FlightLog>(); W.RegisterComponent<FlightSegment>(); W.RegisterComponent<DroneBattery>();
+                W.RegisterComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(); W.RegisterComponent<NetworkIdentity>();
+                Drone = W.CreateEntity();
+                W.AddComponent(Drone, new DroneBattery { Remaining01 = 0.8f });
+                W.AddComponent(Drone, new NetworkIdentity { Value = DroneNetId });
+                W.SetSingleton(new GlobalTime { TotalTime = 0d, DeltaTime = 0.1f });
+            }
+            public bool Has => W.HasComponent<FlightLog>(Drone);
+            public FlightLog Log => W.GetComponentRO<FlightLog>(Drone);
+            /// <summary>One tick of <paramref name="dt"/> s (the sim time moves, the drone is where <see cref="At"/> says).</summary>
+            public void Step(double dt = 0.1) { Now += dt; FlightLogs.Step(W, Drone, At, Now, Air, in Link, (byte)PilotPhase.Manual); }
+            public void Run(double seconds, double dt = 0.1) { for (int i = 0, n = (int)Math.Round(seconds / dt); i < n; i++) Step(dt); }
+            public System.Collections.Generic.List<FlightSegment> Segments()
+            {
+                var l = new System.Collections.Generic.List<FlightSegment>();
+                foreach (var e in W.Query().With<FlightSegment>().Build()) l.Add(W.GetComponentRO<FlightSegment>(e));
+                l.Sort((a, b) => a.Index.CompareTo(b.Index));
+                return l;
+            }
+            public void Dispose() => W.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ CE-2515 ① — the point rule: the first point is the TAKE-OFF (the log starts with the flight; nothing before it); then a point every 2 s, or after 20 m, and EXACTLY on an event frame (each event bit, on the
+        /// frame it fell); the 64th point SEALS (<c>Sealed</c> = 1 and the record exists WITH its final value), the next tick clears (<c>Segment</c> + 1, <c>Count</c> 0, <c>Sealed</c> 0); a TOUCHDOWN seals the partial segment.
+        /// 🔴 Red-proof (compiles): the touchdown not sealing (<c>EvTouchdown</c> dropped from <c>Append</c>'s seal test) ⇒ no record at the landing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2515_APointEveryTwoSeconds_Or20Metres_AndOnEveryEventFrame_The64thSeals_ATouchdownSeals_TheNextTickClears()
+        {
+            using var r = new LogRig();
+            r.Air = false; r.Run(1.0);
+            Assert.False(r.Has);                                                                    // nothing is logged before the first take-off
+            r.Air = true; r.Step();
+            Assert.Equal(1, r.Log.Count);
+            Assert.Equal(FlightLogs.EvTakeOff, r.Log.Points[0].Events & FlightLogs.EvTakeOff);     // the first point carries the take-off bit
+            Assert.Equal(0f, r.Log.Points[0].T);
+            Assert.Equal((byte)80, r.Log.Points[0].Battery);
+            r.Run(1.7); Assert.Equal(1, r.Log.Count);                                               // 1.7 s: not yet due
+            r.Run(0.4); Assert.Equal(2, r.Log.Count);                                               // 2.1 s: the 2 s point
+            r.At += new Vector3(25f, 0f, 0f); r.Step(); Assert.Equal(3, r.Log.Count);              // 25 m at once: a distance point
+            r.Step(); Assert.Equal(3, r.Log.Count);                                                 // and not again
+            // each event: exactly the frame it fell on, exactly its bit
+            void EventFrame(string what, Action cause, byte bit)
+            {
+                int n = r.Log.Count; r.Step(); Assert.Equal(n, r.Log.Count);                        // a quiet frame first: no point
+                cause(); r.Step();
+                Assert.True(r.Log.Count == n + 1, what + ": a point on the event frame");
+                var p = r.Log.Points[r.Log.Count - 1];
+                Assert.Equal(bit, (byte)(p.Events & bit));
+                Assert.Equal((float)(r.Now - r.Log.Origin), p.T, 3);
+            }
+            EventFrame("link lost", () => r.Link.Lost = 1, FlightLogs.EvLinkLost);
+            Assert.Equal(FlightLogs.LinkLostByte, r.Log.Points[r.Log.Count - 1].Link);
+            EventFrame("link back", () => { r.Link.Lost = 0; r.Link.Quality = 0.5f; }, FlightLogs.EvLinkBack);
+            Assert.Equal((byte)50, r.Log.Points[r.Log.Count - 1].Link);
+            EventFrame("gps lost", () => r.Link.GpsSats = 0, FlightLogs.EvGpsLost);
+            EventFrame("gps back", () => r.Link.GpsSats = RemoteLinks.GpsSatsHealthy, FlightLogs.EvGpsBack);
+            EventFrame("malfunction start", () => r.W.AddComponent(r.Drone, MalfunctionOn()), FlightLogs.EvMalfunctionStart);
+            EventFrame("malfunction end", () => r.W.SetComponent(r.Drone, new Fdp.Toolkit.Malfunctions.Malfunctions { NextRowId = 2 }), FlightLogs.EvMalfunctionEnd);
+            // fill the segment: the 64th point seals
+            while (r.Log.Count < FlightLog.Capacity - 1) { r.Run(2.1); }
+            Assert.Equal(0, r.Log.Sealed); Assert.Empty(r.Segments());
+            while (r.Log.Sealed == 0) r.Step();                                                     // the 64th point seals on its own frame
+            Assert.Equal((byte)64, r.Log.Count); Assert.Equal((byte)1, r.Log.Sealed);
+            var rec = Assert.Single(r.Segments());
+            Assert.Equal((0, (byte)64, DroneNetId), ((int)rec.Index, rec.Count, rec.DroneNetId));
+            for (int i = 0; i < 64; i++) Assert.Equal(r.Log.Points[i].T, rec.At(i).T);             // the record is the segment, whole
+            r.Step();                                                                               // the next tick clears (and a quiet frame adds no point)
+            Assert.Equal((1, 0, 0), ((int)r.Log.Segment, (int)r.Log.Count, (int)r.Log.Sealed));
+            // a touchdown seals the PARTIAL segment: the touchdown point is the last of segment 1
+            r.Run(2.1); r.Run(2.1);
+            int partial = r.Log.Count;
+            r.Air = false; r.Step();
+            Assert.Equal((byte)(partial + 1), r.Log.Count);
+            Assert.Equal(FlightLogs.EvTouchdown, r.Log.Points[r.Log.Count - 1].Events & FlightLogs.EvTouchdown);
+            var segs = r.Segments();
+            Assert.Equal(2, segs.Count);
+            Assert.Equal((1, (byte)(partial + 1)), ((int)segs[1].Index, segs[1].Count));
+            r.Run(3.0);                                                                             // on the ground: nothing more is logged; the log was cleared once
+            Assert.Equal((2, 0, 0), ((int)r.Log.Segment, (int)r.Log.Count, (int)r.Log.Sealed));
+            Assert.Equal(2, r.Segments().Count);
+        }
+
+        private static Fdp.Toolkit.Malfunctions.Malfunctions MalfunctionOn()
+        {
+            var m = new Fdp.Toolkit.Malfunctions.Malfunctions { NextRowId = 2, Count = 1 };
+            m.Rows[0] = new Fdp.Toolkit.Malfunctions.MalfunctionRow { Kind = 77, RowId = 1, State = Fdp.Toolkit.Malfunctions.MalfunctionState.Active, StartedAt = 1 };
+            return m;
+        }
+
+        /// <summary>⭐ CE-2515 ② — a 30-minute simulated flight keeps EVERY point: the sealed segments are contiguous (Index 0 … n − 1), then the current log; times strictly increase across every boundary and no gap exceeds the cadence.</summary>
+        [Fact]
+        public void CE2515_A30MinuteFlight_KeepsEveryPoint_ContiguousSegmentsThenTheCurrentLog()
+        {
+            using var r = new LogRig();
+            r.Run(1800.0);
+            var segs = r.Segments();
+            Assert.True(segs.Count >= 13, "30 min at 2 s ≈ 900 points ≈ 14 sealed segments: " + segs.Count);
+            for (int i = 0; i < segs.Count; i++) { Assert.Equal(i, segs[i].Index); Assert.Equal((byte)64, segs[i].Count); }   // contiguous, each full
+            Assert.Equal(segs.Count, (int)r.Log.Segment);
+            double total = segs.Count * 64 + r.Log.Count;
+            Assert.InRange(total, 840.0, 905.0);                                                    // one point per 2.0 … 2.1 s over 1800 s (the cadence is checked on 0.1 s ticks)
+            double last = -1d; int points = 0;
+            void Take(float t) { Assert.True(t > last, $"time increases ({t} after {last})"); if (last >= 0d) Assert.True(t - last <= 2.25, $"no gap: {t - last} s before {t}"); last = t; points++; }
+            foreach (var sg in segs) for (int i = 0; i < sg.Count; i++) Take(sg.At(i).T);
+            for (int i = 0; i < r.Log.Count; i++) Take(r.Log.Points[i].T);
+            Assert.Equal((int)total, points);
+        }
+
+        /// <summary>⭐ CE-2515 ③ — a sealed segment NEVER changes: its chunk version and its bytes are the same after hundreds of later ticks (no other record made in between).</summary>
+        [Fact]
+        public void CE2515_ASealedSegment_NeverChanges()
+        {
+            using var r = new LogRig();
+            while (r.Segments().Count == 0) r.Run(2.1);
+            r.Step();                                                                               // the clear
+            Entity rec = default; foreach (var e in r.W.Query().With<FlightSegment>().Build()) rec = e;
+            uint version = r.W.GetComponentTable<FlightSegment>().GetVersionForEntity(rec.Index);
+            var before = r.W.GetComponentRO<FlightSegment>(rec);
+            r.Run(60.0);                                                                            // 30 more points: not another seal (64)
+            Assert.Single(r.Segments());
+            Assert.Equal(version, r.W.GetComponentTable<FlightSegment>().GetVersionForEntity(rec.Index));
+            var after = r.W.GetComponentRO<FlightSegment>(rec);
+            Assert.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(ref before, 1))
+                .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(ref after, 1))));
+        }
+
+        /// <summary>⭐ CE-2515 ④ — 0 B: a steady tick, a point tick and a SEAL (a record created, the log cleared) allocate nothing once warm.</summary>
+        [Fact]
+        public void CE2515_TheStep_AllocatesNothing_SteadyOrAcrossASeal()
+        {
+            using var r = new LogRig();
+            r.Run(400.0);                                                                           // warm: three seals, the entity table has room
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            r.Run(400.0);                                                                           // three more seals
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True(r.Segments().Count >= 6, "seals happened inside the measured window");
+            Assert.Equal(0L, bytes);
+        }
+
+        /// <summary>⭐ CE-2515 — the exercise leaving Running SEALS the partial segment (a debrief opens after the landing: it reads only sealed records).</summary>
+        [Fact]
+        public void CE2515_TheExerciseLeavingRunning_SealsThePartialSegment()
+        {
+            using var r = new LogRig();
+            r.W.RegisterComponent<Fdp.Toolkit.ScenarioRules.ExerciseResult>();
+            var env = r.W.CreateEntity();
+            r.W.AddComponent(env, new Fdp.Toolkit.ScenarioRules.ExerciseResult { Phase = Fdp.Toolkit.ScenarioRules.ExercisePhase.Running });
+            r.Run(30.0);
+            Assert.Empty(r.Segments());                                                             // flying, running: nothing sealed
+            r.W.SetComponent(env, new Fdp.Toolkit.ScenarioRules.ExerciseResult { Phase = Fdp.Toolkit.ScenarioRules.ExercisePhase.Closing });
+            Fdp.Toolkit.ScenarioRules.ClosePhaseIndex.Invalidate(r.W);
+            r.Step();
+            var rec = Assert.Single(r.Segments());
+            Assert.Equal(0, rec.Index); Assert.True(rec.Count >= 15);
+            r.Step();
+            Assert.Equal((1, 0), ((int)r.Log.Segment, (int)r.Log.Count));                           // cleared; nothing more while the exercise is not running and nothing is flying new
+        }
+
+        /// <summary>
+        /// ⭐ CE-2515 ①–③ through the REAL pilot tick (the station, the link, the malfunction registry): the first point is the take-off; a link-loss malfunction writes an event point with the link-lost bit within one frame of the
+        /// loss; the repair writes the link-back point; the failsafe lands it and the touchdown seals the segment into a record (the drone's network id) whose last point carries the touchdown bit.
+        /// </summary>
+        [Fact]
+        public void CE2515_ThePilotsTick_WritesTheHistory_TakeOff_LinkLossWithinAFrame_AndTheTouchdownSeals()
+        {
+            using var r = new Rig();
+            r.Launch_();
+            Assert.True(r.W.HasComponent<FlightLog>(r.Drone));
+            Assert.Equal(FlightLogs.EvTakeOff, r.W.GetComponentRO<FlightLog>(r.Drone).Points[0].Events & FlightLogs.EvTakeOff);
+            double lossAt = r.Time;
+            r.Fault("drone.link-loss");
+            r.Run(0.5f);
+            var log = r.W.GetComponentRO<FlightLog>(r.Drone);
+            int k = -1;
+            for (int i = 0; i < log.Count; i++) if ((log.Points[i].Events & FlightLogs.EvLinkLost) != 0) k = i;   // the LAST one: the first point may carry it too (the radio is not up yet at take-off)
+            Assert.True(k > 0, "an event point carries the link-lost bit");
+            Assert.InRange(log.Origin + log.Points[k].T, lossAt, lossAt + 2d * Dt + 1e-6);          // within a frame of the fault
+            Assert.Equal(FlightLogs.LinkLostByte, log.Points[k].Link);
+            r.Repair(); r.Run(0.2f);
+            log = r.W.GetComponentRO<FlightLog>(r.Drone);
+            bool back = false; for (int i = 0; i < log.Count; i++) back |= (log.Points[i].Events & FlightLogs.EvLinkBack) != 0;
+            Assert.True(back, "the link-back event is a point too");
+            // the failsafe hovers, returns home and lands: the touchdown seals
+            r.Fault("drone.link-loss");
+            r.Run(40f);
+            Assert.Equal(0, r.W.GetComponentRO<FlightState>(r.Drone).Airborne);
+            var segs = new System.Collections.Generic.List<FlightSegment>();
+            foreach (var e in r.W.Query().With<FlightSegment>().Build()) segs.Add(r.W.GetComponentRO<FlightSegment>(e));
+            Assert.NotEmpty(segs);
+            segs.Sort((a, b) => a.Index.CompareTo(b.Index));
+            for (int i = 0; i < segs.Count; i++) { Assert.Equal(i, segs[i].Index); Assert.Equal(DroneNetId, segs[i].DroneNetId); }
+            Assert.Equal(FlightLogs.EvTouchdown, segs[^1].At(segs[^1].Count - 1).Events & FlightLogs.EvTouchdown);
+        }
+
+        /// <summary>⭐ CE-2515 ⑤ (the parallel rule) — the SEAL is a follow-up inside the brain tick's phase: run through <c>BrainTickSystem</c> (the parallel checks on with <c>HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1</c>), the drone writes only its own log, the record is created WITH its value,
+        /// and a steady frame allocates nothing.</summary>
+        [Fact]
+        public void CE2515_UnderTheBrainTick_TheSealIsAFollowUp_AndASteadyFrameAllocatesNothing()
+        {
+            using var r = new Rig();
+            var registry = new BehaviorRegistry();
+            CgfBehaviorSetup.LoadFromAiAssembly(registry);
+            var ingress = new BehaviorIngressSystem(registry);
+            var brains = new BrainTickSystem(registry);
+            var devices = new DeviceTickSystem(registry, ingress);
+            var possession = new Fdp.Toolkit.Behavior.Possession.PossessionSystem(BehaviorNames.OperatorControl);
+            r.W.AddComponent(r.Drone, new BehaviorState());
+            r.W.AddComponent(r.Station, new BehaviorState());
+            r.W.SetAuthority<BehaviorState>(r.Drone, true);
+            Assert.True(ingress.AssignNow(r.W, r.Drone, BehaviorNames.RemotePilot, "{}", BehaviorOrigin.Superior));
+            long measured = 0;
+            void Frame(bool measure)
+            {
+                r.Time += Dt;
+                r.W.SetSingleton(new GlobalTime { TotalTime = r.Time, DeltaTime = Dt });
+                r.W.Tick(); r.W.Bus.SwapBuffers();
+                possession.Execute(r.W, Dt);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                brains.Execute(r.W, Dt);
+                devices.Execute(r.W, Dt);
+                if (measure) measured += GC.GetAllocatedBytesForCurrentThread() - before;
+                r.Air.Execute(r.W, Dt); r.Impact.Execute(r.W, Dt); DroneBatterySystem.Drain(r.W, r.Drone, Dt);
+            }
+            void Run(float s) { for (int i = 0; i < (int)(s / Dt); i++) Frame(false); }
+            Run(0.2f); r.Press(DroneStationChannels.Power); Run(0.3f);
+            r.Press(DroneStationChannels.Arm); Run(0.3f);
+            r.Press(DroneStationChannels.TakeOff); Run(5f);
+            Assert.True(r.W.HasComponent<FlightLog>(r.Drone), "the brain-ticked pilot made the log");
+            r.Fault("drone.link-loss"); Run(40f);                                                   // the failsafe lands it: the touchdown seals
+            Assert.Equal(0, r.W.GetComponentRO<FlightState>(r.Drone).Airborne);
+            int records = 0; foreach (var e in r.W.Query().With<FlightSegment>().Build()) { records++; Assert.Equal(DroneNetId, r.W.GetComponentRO<FlightSegment>(e).DroneNetId); }
+            Assert.True(records >= 1, "the touchdown sealed a record through the follow-up");
+            for (int i = 0; i < 60; i++) Frame(true);
+            Assert.Equal(0, measured);
+        }
+
         // ── ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.2, §13.3, MF-3) — the drone's own malfunctions ─────────────────────
 
         /// <summary>⭐ CE-2509 ① LINK LOSS — the drone's radio down (in range, not jammed): the link is lost and the BUILT failsafe runs (hover, then home); the airframe and its

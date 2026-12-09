@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "dr-basic",
+  "version": 1,
+  "name": "Drone operator - basic (CE-2515 C)",
+  "recommend": {
+    "policy": "in-order",
+    "rehearsalWhen": "ready",
+    "maxSuggestions": 3,
+    "staleDays": 21
+  },
+  "guided": false,
+  "parts": [
+    {
+      "id": "p1",
+      "name": "Level 1 and 2",
+      "unlock": {
+        "always": true
+      },
+      "steps": [
+        {
+          "id": "DR-BASIC-T",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/dr-basic-t-course",
+            "host": "training/drone/dr-basic-t-host",
+            "args": null
+          },
+          "unlock": {
+            "always": true
+          }
+        },
+        {
+          "id": "DR-BASIC-Q",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/dr-basic-q-course",
+            "host": "training/drone/dr-basic-q-host",
+            "args": null
+          },
+          "unlock": {
+            "stepPassed": "DR-BASIC-T"
+          }
+        },
+        {
+          "id": "DR-ROUTE-T",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/dr-route-t-course",
+            "host": "training/drone/dr-route-t-host",
+            "args": null
+          },
+          "unlock": {
+            "stepPassed": "DR-BASIC-T"
+          }
+        },
+        {
+          "id": "DR-ROUTE-Q",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/dr-route-q-course",
+            "host": "training/drone/dr-route-q-host",
+            "args": null
+          },
+          "unlock": {
+            "stepPassed": "DR-ROUTE-T"
+          },
+          "needsSticks": true
+        },
+        {
+          "id": "DR-EMERG-T",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/dr-emerg-t-course",
+            "host": "training/drone/dr-emerg-t-host",
+            "args": null
+          },
+          "unlock": {
+            "stepPassed": "DR-ROUTE-T"
+          }
+        },
+        {
+          "id": "DR-EMERG-Q",
+          "scenario": null,
+          "run": {
+            "scenario": null,
+            "episode": "training/drone/dr-emerg-q-course",
+            "host": "training/drone/dr-emerg-q-host",
+            "args": null
+          },
+          "unlock": {
+            "allOf": [
+              {
+                "stepPassed": "DR-EMERG-T"
+              },
+              {
+                "metMalfunctions": [
+                  "drone.link-loss",
+                  "drone.gps-loss",
+                  "drone.fast-drain",
+                  "drone.motor-failure",
+                  "drone.wind-gust"
+                ]
+              }
+            ]
+          },
+          "needsSticks": true
+        }
+      ]
+    }
+  ]
+}

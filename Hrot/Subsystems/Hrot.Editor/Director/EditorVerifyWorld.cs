@@ -63,6 +63,7 @@ namespace Hrot.Editor.Director
 
         // ⭐ CE-3518 — shots / bursts / reports read A on a threaded node: their logs are forwarded S → A (ForwardedLogs, Threaded Presentation §13.2a)
         public JsonArray Figures() => Service.ReadShown(() => Service.GetShots(1, null, null))["figures"] as JsonArray ?? new JsonArray();   // ⭐ §24 EO-3 — the engagement rows ride the /combat/shots reply
+        public JsonArray Flights() => Service.ReadShown(() => Service.GetShots(1, null, null))["flights"] as JsonArray ?? new JsonArray();   // ⭐ CE-2515 — the drones' sealed flight segments ride the /combat/shots reply
 
         /// <summary>⭐ CE-3525 (§11.6) — where the COMBAT log lives when it is not here: on a split cluster the rounds are resolved (and logged) on the muscle, so a live verify run reads <c>Shots</c> / <c>Blasts</c> from the muscle's HTTP (the cluster tier's own <c>ClusterVerifyWorld</c>); null = this node's own log.</summary>
         public IVerifyWorld? CombatSource { get; set; }

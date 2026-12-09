@@ -74,16 +74,17 @@ namespace Hrot.Common.Macros
         /// <param name="idAllocator">Fresh network ids for the children (SR-151).</param>
         /// <param name="variant">⭐ macros S3b B2 — the run's variant (<see cref="ScenarioVariants"/>): presence and one-of-N inside the files, salted
         /// by each instance's GUID. 0 = as authored.</param>
+        /// <param name="drawSalt">⭐ CE-2515 B (drone §9.9 DB-2 / DB-3) — the salt of every random draw (Pick / $between) in the expansion, SEPARATE from <paramref name="instanceGuid"/> (the identity, SR-167): null ⇒ the instance GUID, as before. A nested macro's draw salt derives from this one as its GUID derives from the instance GUID.</param>
         /// <param name="episode">⭐ CE-4740 (§26 EP-2) — the instance's <see cref="EpisodeTag"/> when it carries one: EVERY child (at every nesting level) is created WITH it in
         /// its creation components, so the episode recorder and <c>PhaseOf</c> see it from the first tick. Null ⇒ the children are exactly as before (EP-3).</param>
         public Result Expand(MacroInstance instance, int instanceNetworkId, Guid instanceGuid, NodeId owner, SimTransform anchor,
-                             IRefScope? outside, INetworkIdAllocator idAllocator, int variant = 0, EpisodeTag? episode = null)
+                             IRefScope? outside, INetworkIdAllocator idAllocator, int variant = 0, EpisodeTag? episode = null, Guid? drawSalt = null)
         {
             var children = new List<EntityCreationRequest>();
             var top = new ScenarioHeader?[1];
             try
             {
-                Flatten(instance, instanceNetworkId, instanceGuid, owner, anchor, outside, idAllocator, new List<string>(), children, top, variant, episode);
+                Flatten(instance, instanceNetworkId, instanceGuid, owner, anchor, outside, idAllocator, new List<string>(), children, top, variant, episode, drawSalt ?? instanceGuid);
                 return new Result(children, null, top[0]?.EffectiveMaxShift ?? ScenarioHeader.DefaultMaxShift, top[0]?.Relocatable ?? true);
             }
             catch (Refused r) { return new Result(Array.Empty<EntityCreationRequest>(), r.Message); }
@@ -92,7 +93,7 @@ namespace Hrot.Common.Macros
         }
 
         private void Flatten(MacroInstance mi, int instanceId, Guid instanceGuid, NodeId owner, SimTransform anchor, IRefScope? outside,
-                             INetworkIdAllocator ids, List<string> path, List<EntityCreationRequest> into, ScenarioHeader?[] top, int variant, EpisodeTag? episode)
+                             INetworkIdAllocator ids, List<string> path, List<EntityCreationRequest> into, ScenarioHeader?[] top, int variant, EpisodeTag? episode, Guid drawSalt)
         {
             string here = path.Count == 0 ? mi.Macro : string.Join(" / ", path) + " / " + mi.Macro;
             if (path.Contains(mi.Macro, StringComparer.Ordinal))
@@ -111,7 +112,7 @@ namespace Hrot.Common.Macros
             // ── params (SR-28 / SR-149 / SR-161): the header's defaults ▸ the instance's args, an undeclared arg refused, the file's
             //    ParamBindings applied — ⭐ the ONE routine a scenario load uses too (ScenarioParams, SR-41)
             ScenarioParams.Prepared bound;
-            try { bound = ScenarioParams.Prepare(dom, header, mi.ArgsJson, outside is null ? null : new RefResolve(outside), $"macro '{here}'", variant, instanceGuid); }
+            try { bound = ScenarioParams.Prepare(dom, header, mi.ArgsJson, outside is null ? null : new RefResolve(outside), $"macro '{here}'", variant, drawSalt); }
             catch (ScenarioParams.ArgsRefused r) { throw new Refused(r.Message); }
             var source = bound.Source;
 
@@ -141,7 +142,7 @@ namespace Hrot.Common.Macros
                     {
                         var nestedAnchor = comps.OfType<SimTransform>().FirstOrDefault();
                         path.Add(mi.Macro);
-                        try { Flatten(nested, r.PreAllocatedNetworkId, childGuid, owner, nestedAnchor, outside, ids, path, into, top, variant, episode); }
+                        try { Flatten(nested, r.PreAllocatedNetworkId, childGuid, owner, nestedAnchor, outside, ids, path, into, top, variant, episode, SliceExpander.ChildGuid(drawSalt, "macro:", local)); }
                         finally { path.RemoveAt(path.Count - 1); }
                         comps.Add(new MacroExpansionStatus { State = MacroExpansionState.Done });   // E-2: never expanded again
                     }

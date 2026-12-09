@@ -59,6 +59,9 @@ public sealed class KeymapReader
     /// <summary>The device being read. A surface sets it each frame (or once) before asking; null reads nothing.</summary>
     public IChordInput? Input { get; set; }
 
+    /// <summary>⭐ CE-2514 (drone §9.8 DT4-4) — the operator's pad calibration: a raw pad stick is mapped through it BEFORE the one deadzone (null = none: the raw value). Set by the host that owns the settings; never read per frame from a file.</summary>
+    public IPadCalibration? PadCalibration { get; set; }
+
     /// <summary>Whether a Press row of <paramref name="action"/> fired this frame (<paramref name="allowRepeat"/>: also on a held key's repeats).</summary>
     public bool Pressed(ActionRef action, bool allowRepeat = false) => Any(action, KeyTrigger.Press, allowRepeat);
 
@@ -82,7 +85,7 @@ public sealed class KeymapReader
             if (IsValueSource(key))
             {
                 float v = input.Value(key);
-                if (IsPadAxis(key)) v = ApplyDeadzone(v);
+                if (IsPadAxis(key)) v = ApplyDeadzone(PadCalibration is { } cal ? cal.Calibrate(key, v) : v);   // ⭐ CE-2514 — calibrate, then the ONE deadzone
                 if (v != 0f && !Shadowed(row, held)) mouse += v * row.Scale;
             }
             else if (key != EditorKey.Unknown && input.IsDown(key) && !Shadowed(row, held))
@@ -258,4 +261,10 @@ public sealed class ManualChordInput : IChordInput
         EditorKey.MouseWheel => Wheel, EditorKey.MouseWheelH => WheelH, EditorKey.MouseDeltaX => DeltaX, EditorKey.MouseDeltaY => DeltaY,
         _ => KeymapReader.IsPadAxis(source) ? _pad[source - EditorKey.PadLeftX] : 0f,
     };
+}
+
+/// <summary>⭐ CE-2514 (drone design §9.8 DT4-4) — maps a RAW pad axis to its calibrated value: <c>Min</c> → −1, <c>Centre</c> → 0, <c>Max</c> → +1, piecewise linear, clamped; identity when the axis has no calibration. A pure function (0 B).</summary>
+public interface IPadCalibration
+{
+    float Calibrate(EditorKey padAxis, float raw);
 }

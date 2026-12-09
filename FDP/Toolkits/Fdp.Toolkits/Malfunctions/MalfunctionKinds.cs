@@ -38,10 +38,20 @@ namespace Fdp.Toolkit.Malfunctions
             ("drone.wind-gust", "Wind gust"),
         };
 
+        /// <summary>
+        /// ⭐ CE-4644 (docs/designs/weapons/DESIGN_Weapon_Malfunctions.md WS-1) — the WEAPON DEVICE kinds: the weapon device's own logic implements them (<see cref="WeaponMalfunctions"/> — the rifle
+        /// refuses the trigger while one stands, the trainee's drill ends it). ⛔ Not <c>device.*</c>: a weapon device lists it in its <c>Gen.Malfunctions</c> like any kind; it is no generic device kind.
+        /// </summary>
+        public static readonly IReadOnlyList<(string Name, string Label)> WeaponKinds = new[]
+        {
+            ("weapon.stoppage", "Stoppage"),
+        };
+
         static MalfunctionKinds()
         {
             foreach (var (name, label) in DeviceKinds) Register(name, label);
             foreach (var (name, label) in DroneKinds) Register(name, label);
+            foreach (var (name, label) in WeaponKinds) Register(name, label);
         }
 
         /// <summary>Registers a kind the calling code implements; returns its hash.</summary>

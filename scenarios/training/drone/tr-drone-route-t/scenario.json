@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: plan step DR-ROUTE-T of dr-basic (CE-2515 C) through the self-training screens, flown by keys. Judge: the attempt is recorded with the step, Input keyboard, counted. Check: scripts/scenario-regression.sh tr-drone-route-t"
+  },
+  "entities": {}
+}

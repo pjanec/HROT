@@ -15,7 +15,7 @@ namespace Hrot.UI.Common.Panels;
 /// trainee did, the verdict, and where a replay of it starts.
 /// </summary>
 public sealed record MalfunctionCard(int Number, int Kind, string KindName, string Title, string Expected, string You, ReactionVerdict Verdict, MalfunctionExit EndedBy,
-                                     double StartedAt, double ReplayAt, float Seconds)
+                                     double StartedAt, double ReplayAt, float Seconds, bool Reacted = false, double ReactedAt = 0d)
 {
     /// <summary>Met ⇒ ✓, else ✗ (missed, or pending when the run ended: not met).</summary>
     public bool Met => Verdict == ReactionVerdict.Met;
@@ -85,7 +85,7 @@ public sealed class MalfunctionCards
         if (r.State == MalfunctionState.Ended && r.EndedAt > r.StartedAt) title += Inv($" · {Math.Round(r.EndedAt - r.StartedAt):0} s");
         var verdict = judged ? x.Verdict : ReactionVerdict.Pending;
         return new MalfunctionCard(number, r.Kind, name, title, "expected: " + Standard(name, within), "you: " + What(name, verdict, r.EndedBy, judged ? x.ReactedAt : 0d, judged ? x.Seconds : 0f, within, judged),
-            verdict, r.EndedBy, r.StartedAt, Math.Max(runStart, r.StartedAt - LeadSeconds), judged ? x.Seconds : 0f);
+            verdict, r.EndedBy, r.StartedAt, Math.Max(runStart, r.StartedAt - LeadSeconds), judged ? x.Seconds : 0f, judged && x.ReactedAt != 0d, judged ? x.ReactedAt : 0d);
     }
 
     /// <summary>"2:34" — minutes and seconds into the run.</summary>

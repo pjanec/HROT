@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: plan step DR-ROUTE-Q of dr-basic (CE-2515 C / DT4-6): an ATTI qualification that needs stick input. Judge: its T step passed, the step is STILL locked on this keyboard station: choosing it is refused with 'needs stick input'. Check: scripts/scenario-regression.sh tr-drone-route-q"
+  },
+  "entities": {}
+}

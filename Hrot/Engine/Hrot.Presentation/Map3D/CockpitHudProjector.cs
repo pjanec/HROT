@@ -53,15 +53,7 @@ public sealed class CockpitHudProjector : IStatelessGizmo, IGizmoVisibilityPolic
 
     /// <summary>Where <paramref name="world"/> falls on the 1280 × 720 canvas for an eye at <paramref name="eye"/> looking along <paramref name="rotation"/>'s nose; false behind the eye.</summary>
     public static bool Project(Vector3 eye, Quaternion rotation, Vector3 world, out Vector2 canvas)
-    {
-        canvas = default;
-        var f = Vector3.Transform(Vector3.UnitX, rotation); var u = Vector3.Transform(Vector3.UnitZ, rotation); var r = Vector3.Cross(f, u);
-        var d = world - eye; float z = Vector3.Dot(d, f);
-        if (z <= 0.1f) return false;
-        float t = 1f / MathF.Tan(FovYDegrees * MathF.PI / 360f);
-        canvas = new Vector2(ViewCanvas.Width / 2f + Vector3.Dot(d, r) / z * t * ViewCanvas.Height / 2f, ViewCanvas.Height / 2f - Vector3.Dot(d, u) / z * t * ViewCanvas.Height / 2f);
-        return float.IsFinite(canvas.X) && float.IsFinite(canvas.Y);
-    }
+        => ViewCanvas.Project(eye, rotation, FovYDegrees, world, out canvas);   // ⭐ CE-2513 — the one pinhole (ViewCanvas), at the cockpit's fov
 
     public void Draw(ISimulationView view, Entity entity, IDebugDrawBuilder draw)
     {

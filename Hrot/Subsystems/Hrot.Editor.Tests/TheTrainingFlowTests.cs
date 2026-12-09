@@ -1378,6 +1378,60 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>⭐ CE-2514 (DT4-5): the editor's CONSTRUCTED flow environment carries the station-input fact AND its run-start reset (the silent-default rule: the editor HAS the possession station, so it must pass it).</summary>
+    [Fact(Timeout = 300_000)]
+    public void DT4_TheEditorPassesTheStationInputKind_ToItsFlowEnvironment()
+    {
+        var editor = NewEditor();
+        try
+        {
+            Assert.True(editor.TrainingCore.PassesInputKind);
+            editor.TrainingSeats.Bind(1, Station);
+            var env = editor.TrainingSeats.FlowOf(1).EnvForTest;
+            Assert.NotNull(env.InputKind);
+            Assert.NotNull(env.ResetInput);
+            Assert.NotNull(env.PadConnected);   // ⭐ CE-2514 DT4-6 — whether the station has a pad (a stick step is locked while it has none)
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐ CE-2514 DT4-6 (drone §9.10 DC-7) — a step that <c>needsSticks</c> is REFUSED at a station with no pad (the headless editor has none): <c>Choose</c> answers "needs stick input" with <c>StepLocked</c>, and a step that needs none is chosen as before.
+    /// 🔴 Red-proof: <c>NeedsStickInput</c> always false ⇒ the stick step reaches the briefing ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void DT4_AStickStep_IsRefusedAtAStationWithNoPad()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var store = editor.TrainingHost!.Store;
+            var always = JsonDocument.Parse("""{"always":true}""").RootElement.Clone();
+            if (!store.Plan("stick-plan").Ok) Assert.True(store.PutPlan(new PlanRecord
+            {
+                Id = "stick-plan", Version = 1, Name = "Stick",
+                Parts = new[] { new PlanPart { Id = "p1", Name = "L1", Unlock = always, Steps = new[]
+                {
+                    new PlanStep { Id = "S-1", Run = new PlanRun { Episode = SiteCourse, Host = SiteHost }, Unlock = always, NeedsSticks = true },
+                    new PlanStep { Id = "S-2", Run = new PlanRun { Episode = SiteCourse, Host = SiteHost }, Unlock = always },
+                } } },
+            }, 0).Ok);
+            var t = store.Trainee("dev-trainee-1").Value!;
+            if (!t.Plans.Contains("stick-plan")) Assert.True(store.PutTrainee(t with { Plans = t.Plans.Append("stick-plan").ToArray() }, t.Version).Ok);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.True(flow.NoPad);
+            Assert.Equal(TrainingFlow.NeedsSticksText, flow.Choose(new StepRef("stick-plan", 1, "S-1")));
+            Assert.Equal(TrainingFlow.NeedsSticksText, flow.LastRefusal); Assert.Equal(nameof(RefusalCode.StepLocked), flow.LastRefusalCode);
+            Assert.Equal(TrainingFlowState.Choosing, flow.State);
+            Assert.Null(flow.Choose(new StepRef("stick-plan", 1, "S-2")));   // a step that needs no sticks is chosen as before
+        }
+        finally { editor.Shutdown(); }
+    }
+
     /// <summary>⭐ SE-2: a host with no master refuses an episode step WITH the reason (never a silent wait).</summary>
     [Fact(Timeout = 300_000)]
     public void SelfEpisode_NoMaster_IsRefusedWithTheReason()
@@ -1469,6 +1523,70 @@ public sealed class TheTrainingFlowTests
             Assert.Equal(1u, live.GetComponentRO<Fdp.Toolkit.Navigation.PlaceRequest>(manEntity).Seq);
             Assert.Equal("", flow.LastRefusal);
             if (carriesStance) Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, live.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(manEntity).TargetStance);
+        }
+        finally { editor.Shutdown(); }
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-2515 B (drone §9.9 DB-1 / DB-4 / DB-6) — "Repeat — same": a course attempt's stamp holds the draw it RAN (the host's variant, the derived instance GUID — the owner's own helper); <c>RepeatSame</c> from its debrief closes the save
+    /// and arms that draw, the next start sends it on the spec, and the second attempt's stamp equals the first. A stamp without a draw (a record from before) is refused with the DB-6 sentence and arms nothing; outside a debrief it is refused.
+    /// 🔴 Red-proof: the flow stamping the override only when none is armed (always the fresh draw) ⇒ the second stamp differs ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public void CE2515B_RepeatSame_PutsTheLastStampsDrawOnTheNextStart_AndTheNewStampEqualsIt_AStampWithoutOneRefuses()
+    {
+        var editor = NewEditor();
+        try
+        {
+            EnsureEpisodePlan(editor);
+            var seats = editor.TrainingSeats; seats.Bind(1, Station);
+            var flow = seats.FlowOf(1);
+            Assert.Null(flow.LogIn("DEV-001", "000000"));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "logged in", () => Where(flow));
+            Assert.Equal("the station is Choosing", flow.RepeatSame());                     // not from a step list
+            var step = new StepRef(EpisodePlan, 1, EpisodeStep);
+            Assert.Null(flow.Choose(step));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite, "on the site", () => Where(flow), timeoutMs: 180_000);
+            Frames(editor, () => flow.Episodes.Count == 1 && flow.Episodes[0].AttemptId.Length > 0 && flow.Episodes[0].Phase == "Running", "his attempt runs", () => Where(flow));
+            var first = flow.Episodes[0].EpisodeId;
+            Assert.Null(flow.StartedDraw);                                                  // a fresh start carries no override
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing", () => Where(flow));
+
+            // DB-6 — a draft whose stamp holds no draw refuses, arms nothing, and the debrief stays open
+            var draftField = typeof(TrainingFlow).GetField("_draft", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            var real = (Hrot.Training.Contracts.AttemptDraft)draftField.GetValue(flow)!;
+            var realStamp = Assert.IsType<EpisodeRunStamp>(real.Run);
+            Assert.NotNull(realStamp.DrawSeed);
+            Assert.Equal(Fdp.Toolkit.Orchestration.Handlers.EpisodeCourseIdentity.InstanceGuid(first, realStamp.Course.Path), realStamp.DrawSeed);   // fresh: the derived instance GUID, the owner's helper
+            draftField.SetValue(flow, real with { Run = realStamp with { Variant = null, DrawSeed = null } });
+            Assert.Equal(TrainingFlow.NoDrawRecorded, flow.RepeatSame());
+            Assert.Null(flow.RepeatDraw);
+            Assert.Equal(TrainingFlowState.Debriefing, flow.State);
+            draftField.SetValue(flow, real);
+
+            Assert.Null(flow.RepeatSame());                                                 // DB-4: the save, and the draw armed
+            var armed = Assert.NotNull(flow.RepeatDraw);
+            Assert.Equal((realStamp.Variant ?? Fdp.Toolkit.Orchestration.Handlers.EpisodeDraw.HostVariant, realStamp.DrawSeed!.Value), (armed.Variant, armed.Salt));
+            Frames(editor, () => flow.State == TrainingFlowState.Choosing, "choosing again", () => Where(flow));
+            var recorded = Assert.IsType<EpisodeRunStamp>(Attempts(editor, first).Single().Run);
+            Assert.Equal((realStamp.Variant, realStamp.DrawSeed), (recorded.Variant, recorded.DrawSeed));   // the record carries what the draft held
+
+            Assert.Null(flow.Choose(step));
+            Frames(editor, () => flow.State == TrainingFlowState.Briefing, "the briefing again", () => Where(flow));
+            Assert.Null(flow.Start());
+            Frames(editor, () => flow.State == TrainingFlowState.OnSite && flow.Episodes.Count == 2 && flow.Episodes[1].AttemptId.Length > 0, "the second course", () => Where(flow), timeoutMs: 60_000);
+            Assert.Equal(armed, flow.StartedDraw);                                          // sent on the spec
+            Assert.Null(flow.RepeatDraw);                                                   // used ONCE
+            var second = flow.Episodes[1].EpisodeId;
+            Assert.NotEqual(first, second);
+            Assert.Null(flow.GiveUp());
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "debriefing the second", () => Where(flow));
+            var secondStamp = Assert.IsType<EpisodeRunStamp>(((Hrot.Training.Contracts.AttemptDraft)draftField.GetValue(flow)!).Run);
+            Assert.Equal((recorded.Variant, recorded.DrawSeed), (secondStamp.Variant, secondStamp.DrawSeed));   // the new stamp EQUALS the first
+            Assert.NotEqual(Fdp.Toolkit.Orchestration.Handlers.EpisodeCourseIdentity.InstanceGuid(second, secondStamp.Course.Path), secondStamp.DrawSeed);   // …and is NOT the second episode's own derived one
         }
         finally { editor.Shutdown(); }
     }

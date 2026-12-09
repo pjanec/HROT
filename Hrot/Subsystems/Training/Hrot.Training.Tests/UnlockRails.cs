@@ -80,6 +80,45 @@ public class UnlockRails
         Assert.True(Eval(j, Ctx(new[] { Passed("N-1", Day0) })).Met);
     }
 
+    /// <summary>
+    /// ⭐ CE-2515 C (drone §9.10 DC-4 / Q-2) — <c>metMalfunctions</c>: met when the union of the kinds of this trainee's COUNTED attempts covers every kind named; one kind missing names it; a kind met only in an UNCOUNTED attempt is not met; a bad clause is refused.
+    /// 🔴 Red-proof: the evaluator not skipping uncounted attempts ⇒ the uncounted row reads met ⇒ red.
+    /// </summary>
+    [Fact]
+    public void UnlockGrammar_MetMalfunctions()
+    {
+        const string j = """{ "metMalfunctions": ["drone.link-loss", "drone.gps-loss"] }""";
+        AttemptRecord Met(string step, params string[] kinds) => Passed(step, Day0) with { Malfunctions = kinds };
+        var none = Eval(j, Ctx());
+        Assert.False(none.Met); Assert.Contains("drone.link-loss", none.Reason); Assert.Contains("drone.gps-loss", none.Reason);
+        var one = Eval(j, Ctx(new[] { Met("N-1", "drone.link-loss") }));
+        Assert.False(one.Met); Assert.DoesNotContain("drone.link-loss", one.Reason); Assert.Contains("drone.gps-loss", one.Reason);   // names ONLY the missing kind
+        Assert.True(Eval(j, Ctx(new[] { Met("N-1", "drone.link-loss"), Met("N-3", "drone.gps-loss") })).Met);                             // the UNION over attempts
+        Assert.True(Eval(j, Ctx(new[] { Met("N-1", "drone.link-loss", "drone.gps-loss", "drone.wind-gust") })).Met);
+        var uncounted = Met("N-3", "drone.gps-loss") with { Uncounted = "keyboard on a stick step" };
+        Assert.False(Eval(j, Ctx(new[] { Met("N-1", "drone.link-loss"), uncounted })).Met);                                               // met only in an uncounted attempt
+        Assert.False(Eval(j, Ctx(new[] { Met("N-1", "drone.link-loss", "drone.gps-loss") with { Outcome = Outcome.Aborted } })).Met);     // an aborted run counts nowhere
+        foreach (string bad in new[] { """{ "metMalfunctions": [] }""", """{ "metMalfunctions": "drone.link-loss" }""", """{ "metMalfunctions": [1] }""" })
+            Assert.False(UnlockParser.Parse(Samples.Json(bad)).Ok, bad);
+    }
+
+    /// <summary>
+    /// ⭐ CE-2514 DT4-6 (drone §9.10 DC-6) — an UNCOUNTED Go does not count anywhere: not <c>IsCounted</c>, does not pass a step (<c>stepPassed</c> — the one rule that read Go directly), does not raise the level (a rehearsal Go).
+    /// 🔴 Red-proof: <c>IsCounted</c> ignoring <c>Uncounted</c> ⇒ the level is 1 ⇒ red.
+    /// </summary>
+    [Fact]
+    public void Counted_AnUncountedGo_PassesNothingAndRaisesNoLevel()
+    {
+        var go = Passed("N-1", Day0);
+        var unc = go with { Uncounted = "keyboard on a stick step" };
+        Assert.True(Counted.IsCounted(go)); Assert.False(Counted.IsCounted(unc));
+        Assert.True(Ctx(new[] { go }).Passed("N-1")); Assert.False(Ctx(new[] { unc }).Passed("N-1"));
+        Assert.False(Eval("""{ "stepPassed": "N-1" }""", Ctx(new[] { unc })).Met);
+        var reh = Att(Day0, Outcome.Go, kind: "rehearsal", level: 1, step: "N-2", ind: ("navigation.route", 0.9));
+        Assert.Equal(1, Levels.Held("navigation", new[] { reh }, Array.Empty<ProgressEventRecord>()).Level);
+        Assert.Equal(0, Levels.Held("navigation", new[] { reh with { Uncounted = "keyboard on a stick step" } }, Array.Empty<ProgressEventRecord>()).Level);
+    }
+
     [Fact]
     public void UnlockGrammar_Proficiency()
     {

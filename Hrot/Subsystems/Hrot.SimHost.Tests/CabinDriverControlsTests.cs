@@ -152,6 +152,33 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorNames.CabinVehicle, cabin.GetDescriptor<BehaviorProfileDto>()?.DefaultSop);
         }
 
+        /// <summary>⭐ CE-4827 (training stations §20a E-4798, R-4313) — the FIRE-CONTROL cabin HMMWV (123): the designator cabin's indices (the driver device at 6 ← Driver 5, the Commander seat 8), the roof ring (4) holding the uncrewed
+        /// RWS MG, the RWS console at 7 ← Gunner 3 commanding seat 4, NO laser designator anywhere, the Gunner seat NOT crewed (a trainee takes it), the same brain; the designator cabin (122) keeps its designator at 7.
+        /// 🔴 Mutation: station 7 starting the laser designator instead of the console ⇒ red.</summary>
+        [Fact]
+        public void CE4827_TheFireControlCabin_HasTheRwsConsoleOnTheGunnerSeat_AndNoDesignator()
+        {
+            var tkb = HrotEnvironment.CreateTkb();
+            var cabin = tkb.GetByType(TkbEntityTypes.Truck_HMMWV_CabinRws)!;
+            var seats = cabin.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(9, seats.Count);
+            Assert.Equal(TkbEntityTypes.WeaponSystem_RwsMg, seats[4].StartWith);                    // the uncrewed RWS MG in the roof ring
+            Assert.Equal((SeatRole.Gunner, 0L), (seats[3].Role, seats[3].StartWith));                // the gunner seat is EMPTY: a trainee takes it
+            Assert.Equal(SeatRole.Driver, seats[5].Role); Assert.Equal(0L, seats[5].StartWith);
+            Assert.Equal((TkbEntityTypes.Device_DriverControls, 5), (seats[6].StartWith, (int)seats[6].OperatedBy));
+            Assert.Equal((TkbEntityTypes.Device_RwsConsole, 3, 4), (seats[7].StartWith, (int)seats[7].OperatedBy, (int)seats[7].ControlsSeat));
+            Assert.Equal(SeatRole.Commander, seats[8].Role);
+            foreach (var seat in seats) Assert.NotEqual(TkbEntityTypes.Device_LaserDesignator, seat.StartWith);
+            Assert.Equal(BehaviorNames.CabinVehicle, cabin.GetDescriptor<BehaviorProfileDto>()?.DefaultSop);
+
+            // the designator cabin is unchanged: its designator at 7, its roof ring empty, its Commander seat the same place
+            var old = tkb.GetByType(TkbEntityTypes.Truck_HMMWV_Cabin)!.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal((TkbEntityTypes.Device_LaserDesignator, 3, -1), (old[7].StartWith, (int)old[7].OperatedBy, (int)old[7].ControlsSeat));
+            Assert.Equal(0L, old[4].StartWith);
+            Assert.Equal((old[8].X, old[8].Y, old[8].Z), (seats[8].X, seats[8].Y, seats[8].Z));
+            Assert.Equal((old[6].X, old[6].Y, old[6].Z), (seats[6].X, seats[6].Y, seats[6].Z));
+        }
+
         /// <summary>The device's logic: the axes become its command (brake clamped 0…1), the GEAR switch's positions map D · R · N · 1 (E-64), ENGINE off zeroes the
         /// throttle, LIGHTS toggles, and <c>Operated</c> follows its operator row. 🔴 Mutation: the gear map shifted (position 0 = R) ⇒ red.</summary>
         [Fact]

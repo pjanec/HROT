@@ -60,6 +60,7 @@ public sealed class TheCgfComposesTheTrainingStationTests
         {
             cgf.Initialize(new SubsystemConfig { DomainId = DomainBase + Interlocked.Increment(ref _domain), Headless = true });
             Assert.True(cgf.TrainingCore!.PassesManageEpisode);
+            Assert.True(cgf.TrainingCore!.PassesInputKind);   // ⭐ CE-2514 (DT4-5 / DT4-6) — the node's station input AND its pad fact (PadConnected) reach the flow too
         }
         finally { cgf.Shutdown(); }
     }

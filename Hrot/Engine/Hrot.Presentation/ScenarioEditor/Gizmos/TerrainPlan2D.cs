@@ -24,8 +24,14 @@ public sealed class TerrainPlan2D
     /// <summary>⭐ CE-1227 — the layer every primitive of the plan carries: the "Terrain (2-D)" checkbox (§5e FL-1).</summary>
     public const byte TerrainLayer = DebugTraceLayers.Terrain2D;
 
-    public static readonly Rgba32 ForestFill  = new(40, 110, 50, 110);
-    public static readonly Rgba32 WaterFill   = new(50, 110, 200, 150);
+    // ⭐ CE-6515 S-4 (docs/DESIGN_Map2D_Relief_Background.md RB-6, §8) — the colours of the approved relief mockup (map2d-relief.svg): woods, water, scrub, buildings. Only the COLOURS moved;
+    //   they lie over the relief now (a soft green on sand, not on the old dark background). OsmWizardStyle reads ForestFill / WaterFill: the wizard's preview is this map's look, so it follows.
+    public static readonly Rgba32 ForestFill  = new(60, 130, 60, 110);
+    public static readonly Rgba32 WaterFill   = new(70, 120, 210, 230);
+    /// <summary>⭐ CE-6515 S-4 — a building's fill on the map (the mockup's brick red). ⚠ <see cref="HeightColor"/> stays: the OSM wizard's preview shades by storeys with it.</summary>
+    public static readonly Rgba32 BuildingFill = new(150, 40, 40, 230);
+    /// <summary>⭐ CE-6515 S-4 — a building's outline: its red, darker (the near-black outline read as black specks on small houses).</summary>
+    public static readonly Rgba32 BuildingEdge = new(112, 28, 28, 255);
     private static readonly Rgba32 SlabFill    = new(90, 150, 220, 90);
     private static readonly Rgba32 RampFill    = new(130, 180, 230, 110);
     // ⭐ CE-1021 — a plain wall is a light concrete grey: the old (70,70,70) under a near-black outline read as black on the map.
@@ -62,7 +68,7 @@ public sealed class TerrainPlan2D
     /// <summary>⭐ T-3 (CE-4430) — a block's open strip (a lane, a street, a trench): a neutral road grey.</summary>
     public static readonly Rgba32 LaneFill = new(112, 112, 120, 235);
     /// <summary>⭐ T-3 — low scrub: a darker olive than the forest.</summary>
-    public static readonly Rgba32 ScrubFill = new(112, 140, 78, 220);
+    public static readonly Rgba32 ScrubFill = new(120, 160, 80, 80);   // ⭐ CE-6515 S-4 — the mockup's light scrub (was a darker olive at α220)
 
     /// <summary>⭐ CE-4593 (mockup D) — a ditch on the plan: its banks dug earth, its floor dark.</summary>
     public static readonly Rgba32 DitchBank = new(74, 60, 38, 235), DitchFloor = new(30, 24, 16, 240);
@@ -146,10 +152,7 @@ public sealed class TerrainPlan2D
             for (int i = 0; i < plan.Length; i++) plan[i] = new Vector2(w.Vertices[i].X, w.Vertices[i].Y);
             FillPolygon(draw, plan, w.Triangles, w.Kind == TerrainWalkableKind.Ramp ? RampFill : SlabFill);
             Outline2(draw, plan, SlabOutline, w.Kind == TerrainWalkableKind.Ramp ? LineStyle.Dashed : LineStyle.Solid);
-            var c = Centroid(plan);
-            draw.DrawText(c.X, c.Y, new Fdp.Core.FixedString32(
-                w.Kind == TerrainWalkableKind.Ramp ? $"ramp {w.MinZ:0.#}-{w.MaxZ:0.#}m" : $"deck {w.MaxZ:0.#}m"),
-                LabelColor, layer: TerrainLayer);
+            // ⭐ CE-6515 S-5 — NO height text on the plan any more (the deck's / ramp's metres): 🔒 user, 2026-12-07 — "the height labels are not needed, they belong to contour lines only"
         }
 
         foreach (var p in world.Prisms)
@@ -234,20 +237,15 @@ public sealed class TerrainPlan2D
         }
         // ⭐ Stage 1 — a wall/fence piece is coloured by its MATERIAL (the "materials" layer of
         //   DESIGN_Terrain_Combat_Tuning.md §5); fences are dashed. Openings are gaps because a panel's pieces leave them.
-        var fill = p.Kind == TerrainPrismKind.Wall ? MaterialColor(p.Material?.Name) : HeightColor(p.Height);
+        var fill = p.Kind == TerrainPrismKind.Wall ? MaterialColor(p.Material?.Name) : p.Kind == TerrainPrismKind.Building ? BuildingFill : HeightColor(p.Height);   // ⭐ CE-6515 S-4 — buildings: the mockup's red
         FillPolygon(draw, p.Footprint, p.Triangles, fill);
         bool fence = p.Material?.Name?.StartsWith("fence", StringComparison.Ordinal) == true || p.Material?.Name == "hedge";
         // ⭐ CE-1021 — a wall is thinner than a pixel at most zooms, so its FILL vanishes and only the outline shows: the outline
         //   is drawn in the wall's own (slightly darker) colour and thicker, so a thin wall reads as a coloured line, never black.
         bool wall = p.Kind == TerrainPrismKind.Wall;
-        Outline2(draw, p.Footprint, wall ? WallEdge(fill) : Outline, fence ? LineStyle.Dashed : LineStyle.Solid,
+        Outline2(draw, p.Footprint, wall ? WallEdge(fill) : p.Kind == TerrainPrismKind.Building ? BuildingFill : Outline, fence ? LineStyle.Dashed : LineStyle.Solid,
                  wall ? WallEdgePixels : 1.5f);
-        if (p.Kind == TerrainPrismKind.Building)
-        {
-            var c = Centroid(p.Footprint);
-            string label = p.Floors > 0 ? $"{p.Height:0.#}m {p.Floors}F" : $"{p.Height:0.#}m";
-            draw.DrawText(c.X, c.Y, new Fdp.Core.FixedString32(label), LabelColor, layer: TerrainLayer);
-        }
+        // ⭐ CE-6515 S-5 — and none on a building (its height / storeys: "{h}m {n}F"): the contour lines carry the map's only height text. A building's NAME label (rubble, storeys of a named house) stays.
     }
 
     /// <summary>⭐ Stage 1 — wall/fence fill by material (unknown or none = the old wall grey).</summary>

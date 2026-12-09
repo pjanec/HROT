@@ -185,6 +185,8 @@ namespace Fdp.Toolkit.Motion
         public ushort Count;
         /// <summary>⭐ R-10011 — decoys released by every defence so far (a scenario reads it: a decoy writes no shot row).</summary>
         public ushort DecoysTotal;
+        /// <summary>⭐ CE-4619 (RS-6b) — a transit / drone keeps escaping a ground radar until this instant (renewed while it is tracked).</summary>
+        public SimInstant RadarUntil;
     }
 
     /// <summary>

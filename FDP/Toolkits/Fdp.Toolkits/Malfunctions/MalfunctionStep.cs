@@ -86,35 +86,12 @@ namespace Fdp.Toolkit.Malfunctions
         {
             rowId = 0;
             if (req.Kind == 0 || !catalog.TryGet(type, req.Kind, out var s)) return RefusedNotListed;
-            int slot = -1, live = 0, oldestEnded = -1;
-            double oldest = double.MaxValue;
-            for (int i = 0; i < Malfunctions.Capacity; i++)
-            {
-                var r = m.Rows[i];
-                if (r.IsLive) { live++; continue; }
-                if (r.Kind == 0) { if (slot < 0) slot = i; continue; }
-                if (r.EndedAt < oldest) { oldest = r.EndedAt; oldestEnded = i; }
-            }
-            if (live >= Malfunctions.Capacity) return RefusedFull;
-            if (slot < 0) slot = oldestEnded;   // full of ended rows: the oldest ended one goes (the measures tallied it when it ended; the recording keeps it)
-            if (slot < 0) return RefusedFull;
-
             float severity = req.Severity > 0 ? Math.Clamp(req.Severity, s.SeverityMin, s.SeverityMax) : s.SeverityMax;
             float duration = req.DurationSeconds < 0 ? s.DurationMax
                            : req.DurationSeconds == 0 ? 0f
                            : s.DurationMax > 0 ? Math.Clamp(req.DurationSeconds, s.DurationMin, s.DurationMax) : req.DurationSeconds;   // a scenario narrows, never widens
-            if (m.NextRowId == 0) m.NextRowId = 1;
-            rowId = m.NextRowId++;
-            if (m.NextRowId == 0) m.NextRowId = 1;
-            m.Rows[slot] = new MalfunctionRow
-            {
-                Kind = req.Kind, RequestSeq = (uint)seq, RowId = rowId, State = MalfunctionState.Active, Source = req.Source,
-                Expected = req.Expected != MalfunctionExit.None ? req.Expected : s.Expected,
-                Severity = severity, WithinSeconds = req.WithinSeconds > 0 ? req.WithinSeconds : s.WithinSeconds,
-                StartedAt = now, EndsAt = duration > 0 ? now + duration : 0d,
-            };
-            m.Count = (byte)CountRows(in m);
-            return Applied;
+            return MalfunctionOps.StartRow(ref m, req.Kind, (uint)seq, req.Source, req.Expected != MalfunctionExit.None ? req.Expected : s.Expected, severity,
+                                           req.WithinSeconds > 0 ? req.WithinSeconds : s.WithinSeconds, now, duration > 0 ? now + duration : 0d, out rowId);
         }
 
         private static int End(ref Malfunctions m, in MalfunctionRequest req, double now, out ushort rowId)
@@ -125,13 +102,6 @@ namespace Fdp.Toolkit.Malfunctions
             rowId = m.Rows[i].RowId;
             MalfunctionOps.EndRow(ref m.Rows[i], MalfunctionExit.Repaired, now, m.Rows[i].Mistakes);   // the instructor / a trigger ends it: ALWAYS honoured (M-4)
             return Applied;
-        }
-
-        private static int CountRows(in Malfunctions m)
-        {
-            int n = 0;
-            for (int i = 0; i < Malfunctions.Capacity; i++) if (m.Rows[i].Kind != 0) n++;
-            return n;
         }
 
         /// <summary>The verdict, played serially: from the phase a follow-up, else at once.</summary>
@@ -220,6 +190,41 @@ namespace Fdp.Toolkit.Malfunctions
         {
             int i = IndexOfNewest(in m, kind);
             if (i >= 0 && m.Rows[i].Mistakes < byte.MaxValue) m.Rows[i].Mistakes++;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4644 — the ONE place a row is created (the step's accepted Start and a device's own natural draw both call it): the next row id, a free slot (else the oldest ENDED row's),
+        /// the fields, the count. Returns <see cref="MalfunctionStep.Applied"/> or <see cref="MalfunctionStep.RefusedFull"/> (every slot live); <paramref name="endsAt"/> 0 = no expiry. 0 B.
+        /// </summary>
+        public static int StartRow(ref Malfunctions m, int kind, uint requestSeq, MalfunctionSource source, MalfunctionExit expected, float severity, float withinSeconds,
+                                   double now, double endsAt, out ushort rowId)
+        {
+            rowId = 0;
+            int slot = -1, live = 0, oldestEnded = -1;
+            double oldest = double.MaxValue;
+            for (int i = 0; i < Malfunctions.Capacity; i++)
+            {
+                var r = m.Rows[i];
+                if (r.IsLive) { live++; continue; }
+                if (r.Kind == 0) { if (slot < 0) slot = i; continue; }
+                if (r.EndedAt < oldest) { oldest = r.EndedAt; oldestEnded = i; }
+            }
+            if (live >= Malfunctions.Capacity) return MalfunctionStep.RefusedFull;
+            if (slot < 0) slot = oldestEnded;   // full of ended rows: the oldest ended one goes (the measures tallied it when it ended; the recording keeps it)
+            if (slot < 0) return MalfunctionStep.RefusedFull;
+
+            if (m.NextRowId == 0) m.NextRowId = 1;
+            rowId = m.NextRowId++;
+            if (m.NextRowId == 0) m.NextRowId = 1;
+            m.Rows[slot] = new MalfunctionRow
+            {
+                Kind = kind, RequestSeq = requestSeq, RowId = rowId, State = MalfunctionState.Active, Source = source, Expected = expected,
+                Severity = severity, WithinSeconds = withinSeconds, StartedAt = now, EndsAt = endsAt,
+            };
+            int n = 0;
+            for (int i = 0; i < Malfunctions.Capacity; i++) if (m.Rows[i].Kind != 0) n++;
+            m.Count = (byte)n;
+            return MalfunctionStep.Applied;
         }
 
         internal static void EndRow(ref MalfunctionRow r, MalfunctionExit how, double now, byte mistakes)

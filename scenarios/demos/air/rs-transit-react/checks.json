@@ -1,0 +1,92 @@
+{
+  "$doc": "docs/designs/air-attack/DESIGN_Radar_SAM.md \u00a78 RS-6b (CE-4619) \u2014 a transit and a recon drone escape a tracking radar. The ground is flat (2 m) along both paths, so 15 m above it is Z < 17. Fixed seeds; a hit or a miss may vary (not checked).",
+  "runFor": 120,
+  "golden": {
+    "every": 10
+  },
+  "anchors": {
+    "uhTracked": {
+      "on": "field",
+      "who": "UH-60",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Tracked",
+        2
+      ]
+    },
+    "droneTracked": {
+      "on": "field",
+      "who": "Recon Drone",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Tracked",
+        2
+      ]
+    }
+  },
+  "expect": [
+    {
+      "name": "the UH-60 is warned TRACKED",
+      "on": "field",
+      "who": "UH-60",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Tracked",
+        2
+      ]
+    },
+    {
+      "name": "the recon drone is warned TRACKED",
+      "on": "field",
+      "who": "Recon Drone",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Tracked",
+        2
+      ]
+    },
+    {
+      "name": "UH-60 is below 15 m above the ground within 30 s of being tracked",
+      "on": "field",
+      "who": "UH-60",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 17,
+      "after": "uhTracked",
+      "before": "uhTracked+30"
+    },
+    {
+      "name": "Recon Drone is below 15 m above the ground within 30 s of being tracked",
+      "on": "field",
+      "who": "Recon Drone",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 17,
+      "after": "droneTracked",
+      "before": "droneTracked+30"
+    },
+    {
+      "name": "the UH-60 reaches its Move point",
+      "on": "close",
+      "who": "UH-60",
+      "point": [
+        1300,
+        300
+      ],
+      "m": 150
+    },
+    {
+      "name": "the recon drone is back at its recon height (over 60 m) after the warning clears",
+      "on": "field",
+      "who": "Recon Drone",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 60,
+      "after": "droneTracked+15"
+    }
+  ]
+}

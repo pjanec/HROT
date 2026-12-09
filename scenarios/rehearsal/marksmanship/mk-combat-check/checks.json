@@ -134,7 +134,7 @@
     },
     {
       "name": "run 1",
-      "at": "attempt+4.75",
+      "at": "round 2+0.45",
       "body": {
         "station": 1,
         "walk": [
@@ -146,7 +146,7 @@
     },
     {
       "name": "mag out",
-      "at": "attempt+7.75",
+      "at": "run 1+3",
       "replica": {
         "id": "R-V01",
         "press": "MAG"
@@ -154,7 +154,7 @@
     },
     {
       "name": "mag in",
-      "at": "attempt+9.25",
+      "at": "run 1+4.5",
       "replica": {
         "id": "R-V01",
         "press": "MAG"
@@ -206,7 +206,7 @@
     },
     {
       "name": "run 2",
-      "at": "attempt+21.89",
+      "at": "round 4+0.5",
       "body": {
         "station": 1,
         "walk": [

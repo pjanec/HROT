@@ -166,7 +166,11 @@ namespace CarKinem.Systems
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
                 .Unmanaged<VehicleParams>()
                 .Unmanaged<Fdp.Toolkit.Combat.Components.Health>()
-                .Unmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>();
+                .Unmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>()
+                // ⭐ CE-8341 — a carried weapon's CarrySpeedFactor (CarryLoad.Factor reads the LOAD's Mountable): written only at spawn (the TKB translators), never in this phase
+                .Unmanaged<Fdp.Toolkit.Combat.Mountable>()
+                // ⭐ CE-8341 — a RAM order's target resolved by its network id (RamOrder.Target.Resolve): set at spawn / by the serial ingress, never in this phase
+                .Unmanaged<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
         }
 
         // THREAD-SAFE: Method operates on unique entity and uses read-only shared data

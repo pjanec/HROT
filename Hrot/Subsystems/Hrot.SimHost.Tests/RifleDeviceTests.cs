@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior;
@@ -8,6 +9,7 @@ using Fdp.Toolkit.Behavior.Possession;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Combat.Executors;
+using Fdp.Toolkit.Malfunctions;
 using Fdp.Toolkit.Tkb.Domain;
 using Hrot.AI.Behaviors.Brains;
 using Hrot.AI.Behaviors.Devices.Rifle;
@@ -82,6 +84,15 @@ namespace Hrot.SimHost.Tests
                 W.AddComponent(Device, new DeviceInfo { DeviceType = TkbEntityTypes.Device_Rifle, Behavior = new FixedString64(BehaviorNames.DeviceRifle) });
                 W.AddComponent(Device, new WeaponDeviceAim());   // as DeviceTkbTranslator creates a rifle device
                 W.AddComponent(Device, new AimHistory());        // ⭐ B-3 — and its own ring of aim samples (DeviceTkbTranslator)
+                // ⭐ CE-4644 — as the TKB creates the weapon device: its registry + request slot (from Gen.Malfunctions) and the type's catalogue (the real 649's list)
+                if (!W.IsComponentTypeRegistered<Malfunctions>()) W.RegisterComponent<Malfunctions>();
+                if (!W.IsComponentTypeRegistered<MalfunctionControl>()) W.RegisterComponent<MalfunctionControl>();
+                if (!W.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) W.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+                W.AddComponent(Device, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Device_Rifle });
+                W.AddComponent(Device, new Malfunctions { NextRowId = 1 });
+                W.AddComponent(Device, default(MalfunctionControl));
+                if (tkb.TryGetByType(TkbEntityTypes.Device_Rifle, out var rifleType) && rifleType!.GetDescriptor<MalfunctionsDto>() is { } listed)
+                    MalfunctionCatalog.Of(W).Set(TkbEntityTypes.Device_Rifle, MalfunctionCatalog.Resolve(listed, true, "Rifle device"));
                 W.AddComponent(Device, new PossessedBy { StationNodeId = (StationId)5, Mode = PossessionMode.Operated, Epoch = 1 });
                 W.AddComponent(Device, new IsEmbarkedTag { VehicleEntity = Man, Seat = (byte)deviceSeat });
                 var seats = W.HasComponent<PassengerBuffer>(Man) ? W.GetComponentRO<PassengerBuffer>(Man) : new PassengerBuffer();
@@ -91,6 +102,24 @@ namespace Hrot.SimHost.Tests
                 if (W.HasComponent<PassengerBuffer>(Man)) W.SetComponent(Man, seats); else W.AddComponent(Man, seats);
                 Input();
             }
+
+            public ref readonly Malfunctions M => ref W.GetComponentRO<Malfunctions>(Device);
+            private int _requests;
+            /// <summary>⭐ CE-4644 — a request for <paramref name="kind"/> committed into the device's ring (the one path's last step), handled by its own step on the next frame.</summary>
+            public void Request(string kind, MalfunctionOp op = MalfunctionOp.Start)
+            {
+                ref var c = ref W.GetComponentRW<MalfunctionControl>(Device);
+                int seq = ++_requests;
+                c.Ring[seq % MalfunctionControl.RingSize] = new MalfunctionRequest { Seq = seq, Kind = MalfunctionKinds.HashOf(kind), Op = op, Source = MalfunctionSource.Instructor, DurationSeconds = 0f, WithinSeconds = 0f };
+                c.Seq = seq;
+            }
+            /// <summary>The device tick as production runs it: the generic step (the registry's requests) first, then the device's own logic.</summary>
+            public void FrameWithStep(float dt = Dt, bool brain = false)
+            {
+                MalfunctionStep.Before(W, Device, Time + dt);
+                Frame(dt, brain);
+            }
+            public int LiveStoppages { get { int n = 0; for (int i = 0; i < Malfunctions.Capacity; i++) if (M.Rows[i].Kind == WeaponMalfunctions.Stoppage && M.Rows[i].IsLive) n++; return n; } }
 
             public RifleState St => UnitMemory.Get<RifleState>(W, Device);
             public WeaponDeviceAim Aim => W.GetComponentRO<WeaponDeviceAim>(Device);
@@ -174,6 +203,106 @@ namespace Hrot.SimHost.Tests
             var mode = Assert.Single(dto.Elements, e => e.Name == "MODE");
             Assert.Equal(RifleModes.Positions, mode.Positions);
             Assert.Equal("Y", mode.Hotkey);
+            // ⭐ CE-4644 (weapons malfunctions WS-4) — the CHARGE button after MAG: the channel the behaviour reads, hotkey X (free in this type: Y MODE, R MAG), and the type's list of kinds
+            Assert.True(DeviceInputEncoder.Encode(dto, "CHARGE", out kind, out index));
+            Assert.Equal((DeviceElementKind.Button, RifleChannels.Charge), (kind, index));
+            Assert.Equal(2, RifleChannels.Count);
+            Assert.Equal("X", Assert.Single(dto.Elements, e => e.Name == "CHARGE").Hotkey);
+            Assert.Equal(new[] { "TRIGGER", "MODE", "MAG", "CHARGE" }, dto.Elements.Select(e => e.Name).ToArray());
+            var keys = dto.Elements.Select(e => e.Hotkey).Where(h => !string.IsNullOrEmpty(h)).ToArray();
+            Assert.Equal(keys.Length, keys.Distinct().Count());                          // no two elements share a key
+            var listed = Assert.Single(t.GetDescriptor<MalfunctionsDto>()!.Kinds);
+            Assert.Equal(("weapon.stoppage", "Cleared", 5f), (listed.Kind, listed.Expected, listed.WithinSeconds));
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4644 (weapons malfunctions WS-1 / WS-2, R-2152) — a STOPPAGE is a kind of the weapon DEVICE: ① while one is Active a TRIGGER press is REFUSED (counted in <c>Refused</c>, <c>Seq</c> not
+        /// stepped, so the man's brain is asked for no round) and an AUTO held trigger marks nothing (<c>Held</c> 0); ② a CHARGE press ends the row <see cref="MalfunctionExit.Cleared"/> and the next TRIGGER
+        /// press steps <c>Seq</c> again; ③ a request for a kind the type does not list (<c>device.power-loss</c> — 649 lists only <c>weapon.stoppage</c>) is refused and makes no row; ⛔ the weapon is untouched.
+        /// 🔴 Red-proof (compile): the <c>|| stopped</c> dropped from the refusal ⇒ the jammed press steps Seq ⇒ red.
+        /// </summary>
+        [Fact]
+        public void WS_AStoppage_RefusesTheTrigger_TheChargeClearsIt_AndATypeRefusesAKindItDoesNotList()
+        {
+            using var r = new Rig(ammo: 90);
+            r.Mode(RifleModes.Single); r.Frame(brain: false);
+            r.Press(RifleChannels.Trigger); r.Frame(brain: false);
+            Assert.Equal((1u, 0u), (r.Aim.Seq, r.St.Refused));                           // a healthy rifle fires
+            Assert.Equal(0, r.LiveStoppages);
+
+            r.Request("device.power-loss"); r.FrameWithStep();                           // ③ not in 649's list ⇒ refused, no row
+            Assert.Equal(0, r.M.Count);
+            r.Request("weapon.stoppage"); r.FrameWithStep();                             // listed ⇒ applied
+            Assert.Equal(1, r.LiveStoppages);
+            var row = r.M.Rows[0];
+            Assert.Equal((MalfunctionState.Active, MalfunctionSource.Instructor, MalfunctionExit.Cleared, 5f), (row.State, row.Source, row.Expected, row.WithinSeconds));   // the type's standard
+
+            r.Press(RifleChannels.Trigger); r.Press(RifleChannels.Trigger); r.Frame(brain: false);
+            Assert.Equal((1u, 2u), (r.Aim.Seq, r.St.Refused));                           // ① two presses refused, Seq stands
+            r.Mode(RifleModes.Auto); r.Hold(true); r.Run(0.2f, brain: false);
+            Assert.Equal(0, r.Aim.Held);                                                 // ① AUTO held fires nothing while jammed
+            Assert.Equal(1u, r.Aim.Seq);
+
+            r.Hold(false); r.Press(RifleChannels.Charge); r.Frame(brain: false);          // ② the drill
+            Assert.Equal(0, r.LiveStoppages);
+            Assert.Equal((MalfunctionState.Ended, MalfunctionExit.Cleared, (byte)0), (r.M.Rows[0].State, r.M.Rows[0].EndedBy, r.M.Rows[0].Mistakes));
+            r.Press(RifleChannels.Trigger); r.Frame(brain: false);
+            Assert.Equal(2u, r.Aim.Seq);                                                 // ② the next press fires again
+            r.Hold(true); r.Frame(brain: false);
+            Assert.Equal(1, r.Aim.Held);
+
+            r.Press(RifleChannels.Charge); r.Frame(brain: false);                         // a CHARGE with nothing stopped does nothing
+            Assert.Equal(2u, r.Aim.Seq);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-4644 (WS-3 / WS-7, R-2153) — the NATURAL draw: with <c>StoppageChance</c> 1 the device starts a stoppage on ITSELF right after the first round it lets through (<c>Source</c> Natural, the type's
+        /// standard); with 0 / absent never (200 rounds); the same seed gives the same round (two worlds, one chance); a chance outside 0…1 is refused by the validator; a type that does not list the kind draws no row.
+        /// 🔴 Red-proof (compile): the draw's comparison flipped (<c>&gt;</c> for <c>&lt;</c>) ⇒ chance 1 never jams ⇒ red.
+        /// </summary>
+        [Fact]
+        public void WS_TheNaturalDraw_AChanceOfOneJamsAfterTheFirstRound_ZeroNever_TheSameSeedTheSameRound()
+        {
+            using (var r = new Rig(ammo: 90))
+            {
+                r.P.StoppageChance = 1f;
+                r.Mode(RifleModes.Single); r.Frame(brain: false);
+                Assert.Equal(0, r.LiveStoppages);
+                r.Press(RifleChannels.Trigger); r.Frame(brain: false);
+                Assert.Equal(1u, r.St.Shots);                                            // exactly one round before it
+                Assert.Equal(1, r.LiveStoppages);
+                Assert.Equal((MalfunctionSource.Natural, MalfunctionExit.Cleared, 5f), (r.M.Rows[0].Source, r.M.Rows[0].Expected, r.M.Rows[0].WithinSeconds));
+                r.Press(RifleChannels.Trigger); r.Frame(brain: false);
+                Assert.Equal((1u, 1u), (r.St.Shots, r.St.Refused));                      // the second press is refused
+                r.Press(RifleChannels.Charge); r.Frame(brain: false);
+                Assert.Equal(0, r.LiveStoppages);
+                Assert.Equal(MalfunctionExit.Cleared, r.M.Rows[0].EndedBy);
+            }
+            using (var r = new Rig(ammo: 900))
+            {
+                r.Mode(RifleModes.Single); r.Frame(brain: false);                        // StoppageChance 0 (absent)
+                for (int i = 0; i < 200; i++) { r.Press(RifleChannels.Trigger); r.Frame(brain: false); }
+                Assert.Equal((200u, 0), (r.St.Shots, (int)r.M.Count));
+            }
+            uint First(float chance)
+            {
+                using var r = new Rig(ammo: 900);
+                r.P.StoppageChance = chance;
+                r.Mode(RifleModes.Single); r.Frame(brain: false);
+                for (int i = 0; i < 400 && r.LiveStoppages == 0; i++) { r.Press(RifleChannels.Trigger); r.Frame(brain: false); }
+                return r.St.Shots;
+            }
+            uint a = First(0.1f), b = First(0.1f);
+            Assert.Equal(a, b);                                                           // the same seed, the same round
+            Assert.InRange(a, 1u, 399u);                                                  // and it does come (a 10 % chance per round)
+
+            Assert.Empty(RifleBehavior.Validate("{\"stoppageChance\": 0.25}"));
+            Assert.Single(RifleBehavior.Validate("{\"stoppageChance\": 1.5}"));
+            Assert.Single(RifleBehavior.Validate("{\"stoppageChance\": -0.1}"));
+            var dto = System.Text.Json.JsonSerializer.Deserialize<RifleParamsJsonDto>("{\"stoppageChance\": 0.25}", BehaviorParams.JsonOptions);
+            var block = default(RifleBehavior.RifleBlackboard);
+            using (var w = new EntityRepository()) RifleBehavior.Resolve(in dto, ref block, w, default);
+            Assert.Equal(0.25f, block.Params.StoppageChance);
         }
 
         /// <summary>
@@ -427,6 +556,28 @@ namespace Hrot.SimHost.Tests
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 60; i++) { r.Look(i % 2 == 0 ? 1f : -1f, 0f); r.Frame(brain: false); }
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>⭐ CE-4644 (R-2084) — a tick with the stoppage machinery live allocates nothing: a stoppage Active with a press refused every frame, and a healthy rifle drawing its natural chance
+        /// (a tiny one, so no row starts) on every let-through round.</summary>
+        [Fact]
+        public void WS_TheStoppageTick_AllocatesNothing_JammedAndDrawing()
+        {
+            using var r = new Rig(ammo: 90000);
+            r.Mode(RifleModes.Single); r.Run(0.5f, brain: false);
+            r.P.StoppageChance = 1e-9f;
+            for (int i = 0; i < 30; i++) { r.Press(RifleChannels.Trigger); r.Frame(brain: false); }   // warm: the draw's first call
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 60; i++) { r.Press(RifleChannels.Trigger); r.Frame(brain: false); }
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);                         // drawing every round
+            r.P.StoppageChance = 0f;
+            r.Request("weapon.stoppage"); r.FrameWithStep();
+            Assert.Equal(1, r.LiveStoppages);
+            for (int i = 0; i < 30; i++) { r.Press(RifleChannels.Trigger); r.Frame(brain: false); }
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 60; i++) { r.Press(RifleChannels.Trigger); r.Press(RifleChannels.Trigger); r.Frame(brain: false); }
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);                         // jammed, refusing every press
+            Assert.Equal(1, r.LiveStoppages);
         }
     }
 }

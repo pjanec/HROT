@@ -39,5 +39,14 @@ namespace Fdp.Core
         /// the course's own start). An objective reads its deadline in COURSE time, <c>now − StartedAt</c> (0 here = a scenario, where it is world time). Recorded, no migration, no wire descriptor.
         /// </summary>
         public double StartedAt;
+
+        /// <summary>
+        /// ⭐ CE-2515 B (drone training §9.9 DB-3) — the salt of the random DRAW this episode's course was started with (<see cref="Guid.Empty"/> = none: a scenario episode). It travels with the tag onto every child, so a macro a child INSERTS at runtime
+        /// (a trainee's kit) draws from it too — read from the inserter's OWN tag (the per-entity parallel rule forbids reading the instance entity). Recorded; no migration.
+        /// </summary>
+        public Guid DrawSalt;
+
+        /// <summary>⭐ CE-2515 B — the variant the draw was made under; −1 = the host scenario's own.</summary>
+        public int DrawVariant;
     }
 }

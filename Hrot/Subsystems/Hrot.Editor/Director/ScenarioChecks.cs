@@ -109,7 +109,7 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "request" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -264,7 +264,7 @@ namespace Hrot.Editor.Director
     public sealed record DeployAction(int Station, string? StationId, string? Role, long Implicit, string? Point, byte Kit, string? Side, string? Trainee, string? CheckInRow, string? CheckInId, bool Twice, bool Leave);
 
     /// <summary>⭐ CE-4727 MR-1 — one attempt of a <c>history</c> row: <c>ago</c> is relative to the run's (frozen) training clock; <c>scores</c> are indicator id ⇒ score (default: 1 for a go, 0.3 otherwise).</summary>
-    public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores);
+    public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores, IReadOnlyList<string>? Malfunctions = null);   // ⭐ CE-2515 C: the malfunction kinds the seeded attempt met
 
     /// <summary>⭐ CE-4727 MR-1 — one progress event of a <c>history</c> row (levelSet · release · levelReset …).</summary>
     public sealed record HistoryEvent(string Kind, string? Area, int? Level, string? Step, TimeSpan Ago);
@@ -794,7 +794,7 @@ namespace Hrot.Editor.Director
             return new ReplicaAction { Id = id, Press = press, Axes = axes, For = forS, Drop = drop, Heartbeat = heartbeat };
         }
 
-        private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "logOut" };
+        private static readonly string[] FlowVerbs = { "start", "back", "giveUp", "closeDebrief", "repeatSame", "logOut" };   // ⭐ CE-2515 B: repeatSame = the debrief's "Repeat — same"
 
         /// <summary>⭐ CE-4723 part 1 (TG-1) — <c>training: {checkIn: {...}}</c> · <c>{checkOut: "&lt;row name&gt;", reason?}</c>; the station-flow rows are a named problem.</summary>
         private static TrainingAction? TrainingActionOf(JsonObject a, string where, List<string> problems)
@@ -992,7 +992,7 @@ namespace Hrot.Editor.Director
                 {
                     string at = $"{where}: history.attempts[{i}]";
                     if (aa[i] is not JsonObject ao) { problems.Add($"{at} is not an object"); continue; }
-                    foreach (var (k, _) in ao) if (k is not ("step" or "outcome" or "ago" or "plan" or "scores")) problems.Add($"{at}: unknown key '{k}'");
+                    foreach (var (k, _) in ao) if (k is not ("step" or "outcome" or "ago" or "plan" or "scores" or "malfunctions")) problems.Add($"{at}: unknown key '{k}'");
                     string? step = ao["step"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
                     if (step is null) problems.Add($"{at}: step is a plan step id");
                     Hrot.Training.Contracts.Outcome outcome = default; bool okOutcome = ao["outcome"] is JsonValue ovv && ovv.TryGetValue<string>(out var os) && Enum.TryParse(os, ignoreCase: true, out outcome);
@@ -1004,7 +1004,13 @@ namespace Hrot.Editor.Director
                         if (sn is JsonObject so) { foreach (var (k, v) in so) if (v is JsonValue vv && vv.TryGetValue<double>(out var d) && d is >= 0 and <= 1) scores[k] = d; else problems.Add($"{at}: scores.{k} is a number 0…1"); }
                         else problems.Add($"{at}: scores is {{indicator id: 0…1}}");
                     }
-                    if (step is not null && okOutcome && ago is { } agoV) attempts.Add(new HistoryAttempt(step, ao["plan"]?.ToString(), outcome, agoV, scores));
+                    var met = new List<string>();
+                    if (ao["malfunctions"] is { } mn)
+                    {
+                        if (mn is JsonArray ma && ma.All(x => x is JsonValue xv && xv.TryGetValue<string>(out var xs) && xs.Length > 0)) met.AddRange(ma.Select(x => x!.GetValue<string>()));
+                        else problems.Add($"{at}: malfunctions is a list of kind names");
+                    }
+                    if (step is not null && okOutcome && ago is { } agoV) attempts.Add(new HistoryAttempt(step, ao["plan"]?.ToString(), outcome, agoV, scores, met));
                 }
             }
             var events = new List<HistoryEvent>();
@@ -1054,7 +1060,7 @@ namespace Hrot.Editor.Director
 
             string? kind = null; string? mid = null, pin = null, step = null;
             int verbs = (t["login"] is null ? 0 : 1) + (t["choose"] is null ? 0 : 1) + FlowVerbs.Count(v => t[v] is not null);
-            if (verbs != 1) { problems.Add($"{where}: a station-flow row has exactly one of login, choose, start, back, giveUp, closeDebrief, logOut"); return null; }
+            if (verbs != 1) { problems.Add($"{where}: a station-flow row has exactly one of login, choose, start, back, giveUp, closeDebrief, repeatSame, logOut"); return null; }
             foreach (var (k, _) in t) if (!(k is "login" or "choose" or "station" || FlowVerbs.Contains(k))) problems.Add($"{where}: training: unknown key '{k}'");
             if (t["login"] is { } ln)
             {
@@ -1400,7 +1406,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure" or "request") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure" or "flight" or "request") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1511,6 +1517,11 @@ namespace Hrot.Editor.Director
             {
                 if (string.IsNullOrWhiteSpace(path)) problems.Add($"{where}: a figure cue needs path (name · site · noShoot · seenAt · downAt · alive · count)");
                 if (parsed.Who == null) problems.Add($"{where}: a figure cue needs who (the figure's name, or *part)");
+            }
+            if (on == "flight")   // ⭐ CE-2515 (drone §9.6) — the drone's sealed flight segments: who = the drone's name, path = segments · contiguous · points · lastIndex · firstPointTakeOff · <event>At
+            {
+                if (string.IsNullOrWhiteSpace(path)) problems.Add($"{where}: a flight cue needs path (segments · contiguous · points · lastIndex · firstPointTakeOff · takeOffAt · touchdownAt · linkLostAt · linkBackAt · malfunctionStartAt · malfunctionEndAt · gpsLostAt · gpsBackAt · linkLossStartedAt · linkLostLagMs)");
+                if (parsed.Who == null) problems.Add($"{where}: a flight cue needs who (the drone's name)");
             }
             if (on == "knowledge")
             {

@@ -33,6 +33,13 @@ authoring and demonstration, or distributed across many machines for a full exer
 HROT's own 2-D and 3-D maps are **engineering and instructor views**. The pictures your trainees see come from your **image generator**:
 HROT publishes everything a renderer needs to show the battle convincingly, and the **SimNetGateway** connects your image generator to it (§ Integration).
 
+**Bring your own world.** HROT does not set out to be a whole-earth terrain server. Its value is the forces, the exercise and the training that
+run on top of an environment, and the environment is replaceable. The AI reaches the world only through interfaces — perception (line of sight,
+raycasts, environment queries), motion and navigation — answered by a simulation host that runs as its own node. You can answer them from **your own
+virtual environment**: your terrain service, physics, pathfinding and sensor models, at your scale. HROT's own environment — town-sized terrain built
+from real places, navigation meshes, physics, line of sight — is a sophisticated **reference implementation**, not a requirement
+([Technical overview §5](docs/TECHNICAL_OVERVIEW.md)).
+
 ---
 
 ## Why HROT stands out

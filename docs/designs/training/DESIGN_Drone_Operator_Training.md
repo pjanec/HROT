@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (round 21: §9.2c ①–④ AS BUILT — the replica at check-in DC-16, ControlEntity clear explicit, the route scaled to the flight, the 6 s link window, macros/evaluation/drone deleted) · 2026-12-04 (round 20: §9.2c independent review folded — verb Running until Applied, holder = the rule's subject, kit at the site, kit destroyed at StopEpisode + dead-slot clear, one-node dependency, onDeath fail, measures name the kit drone) · 2026-12-04 (round 19: §9.2c the drone course — kit macro per trainee (mode B), check-in pick (mode A), the ControlEntity verb, RouteAdherence on a RoutePlan entity; DESIGN, awaiting approval) · 2026-12-04 (round 18: CE-2512 DT-2 as built §9.2b — the measures, OperatedDrones, Sample min + n/a, the drone evaluation macro; route adherence OPEN) · 2026-12-04 (round 17: CE-2510 MF-4 as built §13.12 — the judge in the pilot tick, MalfunctionReactions 40 B rows + dtMalfunctionReactions 262, the measure on the man, MalfunctionCards) · 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
+updated: 2026-12-05 (§9.7 DT-3 the OSD route chip and waypoint marker, BUILT, CE-2513) · 2026-12-05 (round 21: §9.2c ①–④ AS BUILT — the replica at check-in DC-16, ControlEntity clear explicit, the route scaled to the flight, the 6 s link window, macros/evaluation/drone deleted) · 2026-12-04 (round 20: §9.2c independent review folded — verb Running until Applied, holder = the rule's subject, kit at the site, kit destroyed at StopEpisode + dead-slot clear, one-node dependency, onDeath fail, measures name the kit drone) · 2026-12-04 (round 19: §9.2c the drone course — kit macro per trainee (mode B), check-in pick (mode A), the ControlEntity verb, RouteAdherence on a RoutePlan entity; DESIGN, awaiting approval) · 2026-12-04 (round 18: CE-2512 DT-2 as built §9.2b — the measures, OperatedDrones, Sample min + n/a, the drone evaluation macro; route adherence OPEN) · 2026-12-04 (round 17: CE-2510 MF-4 as built §13.12 — the judge in the pilot tick, MalfunctionReactions 40 B rows + dtMalfunctionReactions 262, the measure on the man, MalfunctionCards) · 2026-12-04 (round 16: CE-2509 MF-3 as built §13.11 — the five drone kinds, AirframeCondition dtAirframeCondition 261, the OSD's GPS status and banner slot) · 2026-12-04 (round 15: CE-2508 DR-0 as built §9.2a — ATTI, wind, the AirframeCondition seam; CE-2516 the split under load §13.5a) · 2026-12-04 (round 14: CE-2502 as built — FlightState.Airborne travels instead of a new FlightContact) · 2026-12-04 (round 13: merged coordinator's handoff — the eight topics allocated in its reservation 256…263; the current FlightLog sealed at touchdown / exercise end instead of its own topic) · 2026-12-04 (round 12: §9.6 the flight history as sealed SEGMENT RECORDS — unlimited, full resolution, user) · 2026-12-04 (round 11: measured the two open steps — the bars draw over the device view; the drone keeps its own FlightLog, §9.6) · 2026-12-04 (round 10: the RECONCILIATION — §9 rewritten as one current build design on malfunction round 4 + §13 + marksmanship §26; §4 / §6 / §8 / §10.1 aligned; DT-1…DT-5 tracked CE-2511…CE-2515) · 2026-12-04 (round 9: §13.10 adapted to backend's split rule — AirframeCondition, FlightContact, CE-2502) · 2026-12-04 (round 8: §13 — MF-3 / MF-4, the drone's malfunctions and their judge on malfunction round 4) · 2026-12-04 (round 7: malfunction model round 4 — requests via EditRequests, the reaction judge writes MalfunctionReactions, DroneLink / DroneBattery topics for the cluster) · 2026-12-04 (round 6: malfunction model round 3 — the drone owns its malfunctions; kinds in the TKB) · 2026-12-04 (round 5: the fault model generalised → DESIGN_Malfunctions.md) · 2026-12-04 (round 4: the independent review folded, §9 replaced, §10 the injection path) · 2026-12-04 (round 3: the build design §9) · 2026-12-04 (round 2: leans approved, mockups D1-D6)
 build-state: READY-TO-BUILD — §9 (round 10) the whole slice, tracked: DT-0a CE-2508 · DT-0b CE-2502 · DT-1 CE-2511 · MF-3 CE-2509 · MF-4 CE-2510 · DT-2 CE-2512 · DT-3 CE-2513 · DT-4 CE-2514 · DT-5 CE-2515 (the generic MF-1/2/5: CE-2503…2507)
 current-answer: ⭐ §9 the build design (round 10, reconciled) · §13 the malfunction detail (MF-3 / MF-4, §13.10 the split rule, §13.11 MF-3 as built, §13.12 MF-4 as built) · §10.2 / §10.3 the effects and the reaction rules · §3 levels · §7 decisions · §8 mockups
 stale-below: nothing
@@ -13,6 +13,7 @@ related-designs:
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the drone ground station device (§3.13c SD-S2: modes, link, battery, failsafe, gamepad input) and the pairing (D-147; D-147a = §9.2c's run-time write)
   - ../vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the drone's simulation (rotor model, battery, jamming)
   - ../../DESIGN_Scenario_Rules.md — OWNS triggers, objectives, measures and run variants (SR-101) the malfunctions are built on
+  - DESIGN_Training_Data_And_Rules.md — OWNS the attempt record: EpisodeRunStamp (§17.2) carries this design's draw (Variant, DrawSeed — §9.9)
 -->
 # DESIGN — drone operator training *(round 1, `2026-12-04`)*
 
@@ -106,6 +107,8 @@ exactly what happened, and no instructor is needed. ⛔ SUPERSEDED (round 1's sk
 | gamepad | the same stick layout |
 | keyboard and mouse (simplified adapter) | WASD = pitch / roll, arrows or Q/E + R/F = yaw / climb; number keys = modes; the mouse moves the camera gimbal and clicks HUD buttons; assisted modes only (§3) |
 
+⭐ **CE-4851 AS BUILT** (`2026-12-08`, ui; §8 D3, DR-10, §9.5, §9.6): the drone debrief page, whole. `DroneDebriefController` (kind `drone`, in `DebriefControllers.Standard`; `Hrot.Presentation/Panels/Training/Debrief/`) draws, under the station's shared T6 frame, ① a header (malfunctions handled · the RUN LINE: `run variant N` or `no random variant`, `· input keyboard`, `· does not count: <Uncounted>` — from `DebriefRun.Attempt`, which the flow fills from the attempt's draft, `TrainingFlow.AttemptNote`; the Uncounted rule is `TrainingService.UncountedFor`, one place), ② the INDICATOR TABLE (`DebriefIndicators.Read`, x16, 21 px rows), ③ YOUR FLIGHT — the MAP (288×110 at x344): the route corridor (10 m, the kit's own `RouteAdherence` value) and waypoints, the flown path, home, the landing circle with its error (the `land` indicator's text), a numbered marker at each point carrying `EvMalfunctionStart` in the card's colour; ④ the BATTERY / LINK CURVES (58 high, full width): battery % and link % over the flight, a band per malfunction (its start → end events), a tick where each reaction landed (`MalfunctionCard.ReactedAt`); ⑤ one `MalfunctionCards` card per malfunction (missed first, camera = the one `TakeReplay`). **ONE flight-history reader:** `FlightLogs.History(world, droneNetId, drone, into)` (`Fdp.Toolkits/Motion/FlightLog.cs`): the sealed `FlightSegment`s by `Index` (a wire copy counts, a duplicate index once, a gap left), then the live `FlightLog` tail; the editor's `CombatReport.FlightRows` reads its points through it. **ONE route rule:** `DroneRoutes.OfDevice` / `.Of(man)` (`Hrot.Core/Components/Map/DroneRoutes.cs`) — the device's `ControlledEntities` slot 1 holding a `RoutePlan`; `DroneStationBehavior.RouteOf` calls it (cross-lane edit, behaviors' file). The map and curves are built ONCE in `Begin` and again only when the drone's log moved (`FlightLog.Segment/Count/Sealed`, three fields compared per Draw); 0 B per steady Draw (rail). Without records the slots show "flight history: not recorded yet". **The episode path opens the debrief:** `StationSession` begins the SAME controller when `TrainingFlow.EpisodeDebrief` turns non-null (the flow stays `OnSite`, §43 OS-6: no blocking state) with the episode's man, `SimStart` and id on the HOST's training block, and drops it when the view clears; `TrainingStationCore.StationOf(n)` gives every seat the adapter, so `flow(n).debrief.*` reads any seat. Cues: `flow(n).debrief.malfunctions`, `.malfunction(i).number|kind|verdict|reacted|seconds|title`, `.pathPoints`, `.runLine`. Scenario `dt-debrief` (plan step DR-EMERG-T, the emergency course on its host) passes in the editor and on the split cluster. ⚠ **SUPERSEDED (part 1's findings):** "a flow-run drone does not lift" was a WRONG PATH (a scenario step + a director-started episode), not a product defect — the step's run must name the EPISODE course and its HOST; the rack is ticked by a UI click. The self-episode run KEEPS its kit to the debrief (the flow stops the episode with `Keep`), so DR-10's "reads the LIVE drone" holds.
+
 ## 6. Slice 1 — multirotor, with malfunctions *(proposed)*
 
 1. A drone skill area in `training/areas.json`: levels 0–2 (level 3 in slice 2).
@@ -174,7 +177,7 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 | ⭐ a device's own history (the precedent) | `AimHistory`: the rifle device's OWN ring (8 samples, 7 / s), written by its own tick, `NoScenario` (recorded — a `NoReplay` ring failed the review's return check), 0 B per frame; `AimedShotSystem` copies the interesting part into the shot record, which reaches any node's debrief by its own topic (`dtAimedShotRecord` 251) | `WeaponDeviceAim.cs:66-95`, `AimedShotSystem.cs:88-90`, marksmanship §26 D-6 |
 | ⭐ the player HUD over a device view (measured) | `PossessionStation.DrawOverlay` draws `PlayerHudLayer` for the possessed MAN every frame (`PossessionStation.cs:661`); a device view suppresses only the compass (`:580`) ⇒ ✅ the indicator bars already draw while he flies through the station — top-left (`PlayerHudLayer.cs:238`, x 14, y 62); the OSD's mode chip sits at its canvas (14, 14) (`DroneStationHudGizmo.cs:230`) | `PlayerHudLayer.cs:64, 238` |
 | the wind | `WeatherField.WindAt(world, point, ground)` | `WeatherField.cs:317-322` |
-| hardware input | ⛔ no production gamepad / joystick read; the device axes already map Mode 2 | `KeymapReader.cs:235`, `EmbodiedKeys.cs:248-252` |
+| hardware input | ⛔ SUPERSEDED (§9.8, measured `2026-12-05`): the pad read EXISTS — `IInputProvider.GamepadAxis` (SD-S2a, Raylib); the device axes already map Mode 2 | `IInputProvider.cs:39-55`, `EmbodiedKeys.cs:248-252` |
 
 ### 9.2 Decisions
 
@@ -192,7 +195,7 @@ the ATTI mode with its drift cue, a MOTOR FAILURE warning, a WIND warning. Link 
 | DR-9 | ⭐⭐ **the drone keeps its OWN flight history (§9.6)**: its current segment `FlightLog`, and each full segment sealed into an immutable `FlightSegment` RECORD entity (the `AimedShot` pattern) — unlimited, full resolution, every event exact; the debrief, the cards and the curves read them — ⛔ not the recording | 🔒 user: *"maybe easier is to the drone to keep its flight history (or at least its interesting parts) similarly how marksmanship rifle device remembers their aiming history"* · ⛔ SUPERSEDED: "the recording's `PositionTrack`" — no debrief reads the recording today, and `PositionTrack` carries only the position |
 | DR-10 | ⭐ **the debrief** `DroneDebriefController` (kind `drone`): man → station → slot 0; reads the LIVE drone's `Malfunctions` + `MalfunctionReactions` through `MalfunctionCards` (§13.7 MD-8) and its flight history — the `FlightSegment` records + the current `FlightLog` (the map's path, the curves, the event marks) | `StationSession.cs:52-60` |
 | DR-11 | **route and waypoints = the existing zones in order** (`ReachArea`): the ROUTE chip, the waypoint marker, the corridor, the "past waypoint n" anchor | the review: no route concept existed |
-| DR-12 | ⭐ **"Repeat — same"**: the training flow passes the attempt's variant to the load (`LiveLoadIntent` gains it — today none, `TrainingFlow.cs:399`) and the attempt RECORDS it (`AttemptDraft` / `AttemptRecord` gain `Variant`); **Q-2** is enforced by the training PLAN (a qualification is offered only when his attempts met each kind it enables) | the load cannot see his history · ⛔ the old "episode salt by the course key" is dropped: drone training uses no courses |
+| DR-12 | ⭐⭐ **SUPERSEDED `2026-12-05` (🔒 user: "Both approved, go ahead") — drone training is a course EPISODE (§9.2c), so the attempt records the pair (variant, salt = the kit instance's id) and "Repeat — same" starts the next episode with that pair (`StartEpisode` gains an optional `{variant, salt}`); the malfunction rows live in the kit as `Pick` groups; Q-2 is an unlock rule (`metMalfunctions`: a qualification is offered once his attempts met every kind it can draw).** ⛔ The text after this is the round-10 plan (a scenario load) — do not build it: ⭐ **"Repeat — same"**: the training flow passes the attempt's variant to the load (`LiveLoadIntent` gains it — today none, `TrainingFlow.cs:399`) and the attempt RECORDS it (`AttemptDraft` / `AttemptRecord` gain `Variant`); **Q-2** is enforced by the training PLAN (a qualification is offered only when his attempts met each kind it enables) | the load cannot see his history · ⛔ the old "episode salt by the course key" is dropped: drone training uses no courses |
 | DR-13 | hardware: the gamepad / joystick read (`IInputProvider` grows); a transmitter in USB-joystick mode is proved on real hardware (the Windows session) before it is claimed; the attempt records `Input` | no production pad read exists |
 | DR-14 | ⭐⭐ **the cluster**: `CE-2502` (station ↔ drone topics, `FlightState.Airborne` on the wire — BUILT) + the malfunction topics + `dtAirframeCondition`; every topic ≥ 256 (254 / 255 retired) | §13.5, §13.10 · 🔒 user: brain and muscle separated must work |
 | DR-15 | replay: the simulation group is off — nothing re-fires; the registry, the reactions, `DroneLink` and the positions play back | `TogglableSimulationGroup.Enabled` |
@@ -538,6 +541,318 @@ sequenceDiagram
 segment never changes and is sent once; ④ 0 B per steady frame (the seal allocates nothing either); ⑤ the sealed segments (a touchdown and the exercise's end seal the partial one) reach the debrief's node
 on a split, in order; ⑥ replay restores the same records. Scenario `dt-flight-log` (a long route with a link loss: expect `FlightSegment` records ≥ 2 for the
 drone, contiguous `Index` 0…n, an event point with the link-lost bit at the malfunction's start ± one frame, the first point carrying the take-off bit).
+
+**AS BUILT** *(behaviors, `2026-12-05`, CE-2515 slice A; build-state: BUILT — slices B–D remain)* — built as drawn; deviations named, the old text SUPERSEDED where it differs:
+
+| what | as built |
+|---|---|
+| ids | components `FlightLog` = **92**, `FlightSegment` = **93** (the reserved constants in `GlobalComponentIds.cs`); ordinal `dtFlightSegment` = **263** (the reservation's spare); wire struct `FlightSegmentWire` (`Hrot.Network.NED/FlightSegmentWire.cs`, idl file `hrot-flight`) — the points as parallel lists (time, x, y, altitude, and battery · link · phase · events packed into one int) |
+| files | `FDP/Toolkits/Fdp.Toolkits/Motion/FlightLog.cs` (the structs, `FlightLogs.Step` — the one writer — and the serial seal follow-up); the call sits in `RemotePilotBehavior.Pilot` after the link is finalised; `Replication/Map/FlightSegmentTranslators.cs` (egress once per sealed record of this node, ingress builds a copy by key and never sends it on; registered in `SharedTranslatorPack`); `HrotSharedComponentRegistry` registers both components. ⛔ No ownership-group bit and no `BrainReads` declaration: the log has no topic and the pilot reads only its own entity; a record is not a descriptor of an entity (the `AimedShot` pattern) |
+| ⚠ SUPERSEDES the class box | `FlightLog` also holds `byte Flags` — the drone's state at its last point (airborne · link lost · GPS lost · malfunction live · started): an EVENT is a change of these bits, so no second pass over the registry is needed. `FlightSegment.OriginNode` / `RecordSeq` are 0 on a local record; the egress allocates the sequence when it sends |
+| when it logs | from the FIRST take-off (nothing is written while it has never flown; the first point carries the take-off bit); it is added to the drone WITH its first point (the parallel rule); a grounded drone after a touchdown writes nothing until it takes off again |
+| the seal | the 64th point, a touchdown, and the exercise leaving Running (`ExerciseResult.PhaseOf(world, self)` read in the pilot tick — a segment with points, the phase not Running) set `Sealed` and defer `FlightSegmentSeal` through `BatchContext.Later` (at once outside the parallel phase); the next tick clears |
+| cue for the scenarios | the verification grammar gained `on: "flight"` (a drone's sealed segments: `segments · contiguous · points · lastIndex · firstPointTakeOff · <event>At · linkLossStartedAt · linkLostLagMs`), read from a `flights` array on the `/combat/shots` reply (`CombatReport.FlightRows`; `EditorVerifyWorld`, `ClusterVerifyWorld`) |
+
+📌 Rails (`DroneStationTests` `CE2515_*`, `EntityDroneTranslatorTests` `CE2515_*`): the point rule and every event bit on its own frame, the 64th and the touchdown seals, the next-tick clear; a 30-minute flight keeps every point; a sealed segment's chunk version and bytes never change; 0 B steady and across a seal; the exercise's end seals; the pilot's own tick (take-off, a link loss within a frame, the touchdown seal) and under `BrainTickSystem`; the wire round-trip and "sent once, a copy never sent on" over real DDS. Scenario `dt-flight-log` (editor, parallel checks, and the split). ⏳ SUCCESS ⑥ (replay restores the same records) is not exercised here.
+
+### 9.7 DT-3 — the OSD's ROUTE chip and next-waypoint marker *(behaviors, `2026-12-05`, CE-2513; build-state: BUILT)*
+
+**INVENTORY** (`scripts/cbm.sh search_graph` `.*(Route|Waypoint).*` Class → 60+, paged: `RoutePlan`/`MapRoute` (the entity), `AuthoredRouteGizmo` (the editor's), the
+navigation routes — ⛔ no HUD route element; `.*(Osd|HudGizmo|Project).*` Class → the device HUD gizmos + `CockpitHudProjector` — the ONE world→canvas pinhole
+(`CockpitHudProjector.Project`, its fov a constant, no outside caller); grep `RouteAdherence` → `DroneMeasures.cs:158` (`DistanceToRoute`, the polyline rule);
+grep `ControlledEntities` in `DroneStationBehavior` → `DroneOf` reads slot 0 only.)
+
+```mermaid
+classDiagram
+    class DroneStationHudGizmo { <<EXISTING, grows>> RouteChip · WaypointMarker }
+    class DroneStationBehavior { <<EXISTING, grows>> st.Route = slot 1 when a RoutePlan }
+    class DroneStationState { <<EXISTING, grows>> + Entity Route (appended) }
+    class ControlledEntities { <<EXISTING, D-147>> slot 0 drone · slot 1 its ROUTE }
+    class ControlEntityVerb { <<EXISTING, CE-2518>> slot arg }
+    class RoutePlan { <<EXISTING>> Waypoints · IsLoop }
+    class RouteGeometry { <<NEW, Hrot.Core>> Nearest(p, plan, out next) }
+    class RouteAdherenceBehavior { <<EXISTING>> DistanceToRoute → RouteGeometry }
+    class ViewCanvas { <<EXISTING, grows>> Project(eye, rot, fovY, world) }
+    class CockpitHudProjector { <<EXISTING>> Project → ViewCanvas.Project }
+    ControlEntityVerb ..> ControlledEntities : the kit's link rule, slot 1
+    DroneStationBehavior ..> ControlledEntities : reads
+    DroneStationBehavior --> DroneStationState
+    DroneStationHudGizmo ..> DroneStationState : st.Drone · st.Route
+    DroneStationHudGizmo ..> RouteGeometry
+    RouteAdherenceBehavior ..> RouteGeometry
+    DroneStationHudGizmo ..> ViewCanvas : the marker
+    CockpitHudProjector ..> ViewCanvas
+    RouteGeometry ..> RoutePlan
+```
+
+*What the picture shows that prose hid: the chip and the measure judge the route by ONE geometry, and the station reaches its route by the SAME pairing that reaches its drone — nothing new is authored on the OSD side.*
+
+```mermaid
+sequenceDiagram
+    participant K as the kit's link rule
+    participant S as DroneStationBehavior (brain)
+    participant G as DroneStationHudGizmo
+    K->>S: ControlEntity slot 0 = drone, slot 1 = route
+    S->>S: st.Drone = slot 0, st.Route = slot 1 (a RoutePlan)
+    G->>G: d = RouteGeometry.Nearest(drone xy, plan, out next)
+    G->>G: chip: d <= corridor ON ROUTE (green) else OFF ROUTE d m (amber)
+    G->>G: marker: ViewCanvas.Project(drone eye, yaw + gimbal pitch, device fov, WP next)
+```
+
+| # | decision | why |
+|---|---|---|
+| DT3-1 | ⭐⭐ **the station's ROUTE is slot 1 of its `ControlledEntities`**, set by the kit's link rule (a second `ControlEntity`, `slot: 1`, `@Route`); the station writes `st.Route` beside `st.Drone` | one pairing for every "the device works with an entity" (D-147); the drone already arrives this way; works with no evaluation running |
+| DT3-2 | ⭐⭐ **ONE route geometry** — `RouteGeometry.Nearest` (the polyline distance + the NEXT waypoint = the end of the nearest segment); `RouteAdherence` and the OSD both call it | ruling 9: the chip must never disagree with the judge |
+| DT3-3 | ⭐ **the chip** under the heading tape (D1): ON ROUTE (green) within the corridor, OFF ROUTE n m (amber) beyond; the corridor is `RouteAdherenceBehavior.DefaultCorridor` (10 m) | ⚠ a course that authors another corridor is judged by its own while the chip keeps 10 m — named, not hidden |
+| DT3-4 | ⭐ **the marker**: a gold diamond where the next waypoint is in the picture (`ViewCanvas.Project`, the cockpit's pinhole given the device's fov), "WP n" and its horizontal distance; a waypoint behind the camera draws nothing | the cockpit HUD's projection, generalised (its constant fov now an argument) |
+| DT3-5 | ⭐ **no route ⇒ neither is drawn** (D1's grey "next WP" state has no meaning without a route) | deviation from D1, named |
+| DT3-6 | ⭐ 0 B per steady frame: the texts cached per value (the gizmo's `Cached` pattern) | the hot-path rule |
+
+Rejected: the OSD finds the `RouteAdherence` measure of its operator — couples the OSD to the evaluation, and the measure's params need not exist on the node drawing the OSD · the zones in order (DR-11) — superseded by §9.2c · a new `StationRoute` component — a second pairing beside D-147's.
+
+⭐ **AS BUILT (`2026-12-05`)** — as designed. `RouteGeometry` (`Hrot.Core/Components/Map/RouteGeometry.cs`), `ViewCanvas.Project` (GizmoMap contracts; `CockpitHudProjector.Project` now calls it),
+`DroneStationState.Route` + `DroneStationBehavior.RouteOf`, the gizmo's `RouteChip` / `WaypointMarker` (D1's numbers: the chip 104 × 20 centred at y 64, baseline 78.5; the
+diamond 11 px, "WP n" at +16 / +9, the distance at +16 / +24 — mockup px), the kit's link rule's second act. Fidelity: the layout is MEASURED by the rails against D1's numbers;
+⚠ no rendered side-by-side (no frame rail renders the drone OSD to an image). Measured on the way:
+
+| | |
+|---|---|
+| the bars over the station | `hud.own-evaluation` holds the kit's three HUD indicators **and** the host evaluation's own row (`tr-flow-eval`): 4 rows — `dt-osd-bars` asserts the kit's rows by name |
+| `HROT_WORLD_GUARD=1` and the 0 B rails | ⚠ the guard allocates (192 B per frame) in EVERY device HUD's 0 B rail (binoculars, rifle, designator, rangefinder, control units, the drone station…), with or without this change — the 0 B rails are judged with the parallel + read checks only |
+
+Rails `DroneStationHudGizmoTests.CE2513_*` (red-proved); scenarios `dt-osd-route`, `dt-osd-bars` (editor, strict).
+
+### 9.8 DT-4 — the controls: stick keys, Mode 1 / 2, calibration, `Input` on the attempt *(behaviors, `2026-12-05`, CE-2514; build-state: READY-TO-BUILD — DT4-6 approved)*
+
+**INVENTORY** (`scripts/cbm.sh search_graph`: `.*(Gamepad|Joystick).*` → 34 (the `MapGamepad` enums, `IInputProvider`, `RaylibInputProvider`, the SD-S2 design §3.13c — ⛔ no joystick class); `.*Keymap.*` Class → `Keymap` · `KeymapReader` · `KeymapConflict` · `KeymapEntry` (+ tests); `.*InputProvider.*` Class → `RaylibInputProvider` + three test doubles; `.*(ControlSetting|StickMode|Calibrat).*` Class → none; grep `GamepadAxis` · `DeviceAxis(` · `DeclareDeviceType` · `AttemptRecord` · `AudioSettings`; coverage cannot be checked — no `check_index_coverage` in the CLI):
+
+| seam | as it is | file |
+|---|---|---|
+| ⭐ the pad read — ⛔ §9.1's "no production pad read" is STALE | `IInputProvider.GamepadAvailable / GamepadAxis / GamepadButtonDown` (SD-S2a), Raylib-backed (pad 0) | `IInputProvider.cs:39-55`, `RaylibInputProvider.cs:46-49` |
+| one deadzone for every pad axis | `KeymapReader.PadDeadzone` 0.15, rescaled | `KeymapReader.cs:85, 141-150` |
+| the device's sticks — Mode 2 BY CONSTRUCTION | the device place maps left X / Y → axes 0 / 1, right X / Y → 2 / 3; the drone station's axes are YAW 0 · THROTTLE 1 · ROLL 2 · PITCH 3 | `EmbodiedKeys.cs:248-252`, `DroneStationState.cs:69` |
+| a device TYPE's own key place | `DeclareDeviceType` declares one Press row per element with a `Hotkey`; ⛔ an AXIS element is skipped (no keys) | `EmbodiedKeys.cs:117-131`, `VirtualPanelAdapter.cs:196-215` |
+| the axes reach the device | `VirtualPanelAdapter` → `Encoder.SetAxis(bound, a, DeviceAxis(a))`, the primary device only | `VirtualPanelAdapter.cs:186-189` |
+| a per-user settings file | `AudioSettings` → `audio.json` in `UserFiles`, never in the scenario, a bad file ⇒ defaults | `AudioSettings.cs` |
+| the attempt | `AttemptRecord` (schema 2): no input field | `Records.cs:52-79` |
+
+```mermaid
+classDiagram
+    class DeviceElementDto { <<EXISTING, grows>> + PlusKey · MinusKey (an Axis's keys) }
+    class EmbodiedKeys { <<EXISTING, grows>> DeclareDeviceType: two Axis rows per keyed axis }
+    class VirtualPanelAdapter { <<EXISTING, grows>> axis = pad row + the type's key rows · notes the SOURCE }
+    class DeviceDefDto { <<EXISTING, grows>> + RcSticks (Mode 1 / 2 applies) }
+    class ControlSettings { <<NEW, Hrot.Presentation>> StickMode 1|2 · PadCalibration · controls.json }
+    class PadCalibration { <<NEW>> per axis: Min · Centre · Max }
+    class KeymapReader { <<EXISTING, grows>> pad axis = calibrate → deadzone }
+    class DroneControlsWindow { <<NEW, D4>> input · mode · live sticks · Calibrate · key map · cap }
+    class StationInput { <<NEW>> Keyboard · Gamepad — what moved the sticks this run }
+    class AttemptRecord { <<EXISTING, grows>> + Input "keyboard" | "gamepad" | "" }
+    ControlSettings --> PadCalibration
+    KeymapReader ..> PadCalibration : applies
+    VirtualPanelAdapter ..> ControlSettings : StickMode when RcSticks
+    VirtualPanelAdapter ..> StationInput : writes
+    DroneControlsWindow ..> ControlSettings : edits, saves
+    EmbodiedKeys ..> DeviceElementDto
+    AttemptRecord ..> StationInput : stamped at record
+```
+*What the picture shows that prose hid: nothing new reads a pad — the work is the two MAPPINGS in front of the one existing read (keys onto an axis, Mode 1 onto a stick) and one fact carried to the attempt.*
+
+```mermaid
+sequenceDiagram
+    participant P as IInputProvider (pad / keys)
+    participant K as KeymapReader
+    participant V as VirtualPanelAdapter
+    participant E as DeviceInputEncoder
+    participant S as DroneStationBehavior
+    P->>K: raw axis
+    K->>K: calibrate (ControlSettings) → deadzone
+    V->>K: DeviceAxis(a) (pad) + type key rows (W/S …)
+    V->>V: Mode 1 and RcSticks ⇒ swap axes 1 ⇄ 3 · note source
+    V->>E: SetAxis(station, a, v)
+    E->>S: DeviceInput.Axes (YAW · THROTTLE · ROLL · PITCH)
+```
+
+| # | decision | why |
+|---|---|---|
+| DT4-1 | ⭐⭐ **keys on an axis are DATA on the element** — `DeviceElementDto.Axis(name, plusKey, minusKey)`; `DeclareDeviceType` declares a +1 and a −1 Axis row on the type's place, read beside the pad | ONE mechanism for every device type's keys (D-124); rebindable and listed in the Keyboard shortcuts window like every row; the type's place already shadows the body's WASD while the device is viewed |
+| DT4-2 | ⭐ the drone station's keys: **W/S pitch · A/D roll · Q/E yaw · R/F climb**; the mode buttons keep their letters (P · Enter · T · L · H · G) | §5's map; ⚠ deviation: "number keys = modes" → the existing letters (already in the HUD chips and scenarios) |
+| DT4-3 | ⭐⭐ **Mode 2 is the default and is what the axes already mean**; Mode 1 swaps the two stick Y axes (THROTTLE ⇄ PITCH) for a type marked `RcSticks` — applied where the pad meets the encoder, nowhere in the sim | the sim never knows the mode; the FCU and other devices are untouched by construction |
+| DT4-4 | ⭐ **calibration per pad axis** (min, centre, max — "move both sticks to every corner, let go, Done") in `ControlSettings` (`controls.json`, the `AudioSettings` pattern); `KeymapReader` applies it before the ONE deadzone | a transmitter's sticks rarely span exactly −1…+1 or rest at 0; one place for every pad axis |
+| DT4-5 | ⭐ **`Input` on the attempt**: `gamepad` when a pad stick moved the station during the run, else `keyboard`; `""` for a run with no station | the debrief and the instructor see how it was flown; Q-4's cap keys on it |
+| DT4-6 | ⭐ **APPROVED `2026-12-05` (🔒 user: "Both approved, go ahead") — both halves.** **the keyboard cap (Q-4)**: a plan step that needs stick input (`needsSticks`) is not offered while the station has no pad connected, and a `keyboard` attempt of such a step does not count toward its level | the rule binds to slice C's area / plan (CE-2515 C) — the flag and the check are built here, the steps that carry it there |
+| DT4-7 | ⭐ **D4** — a `Drone controls` window (the mockup's panel): input and its state · stick mode · both sticks live · switch assignments · Calibrate · the key map · the cap notice | the mockup is the acceptance spec (R-4138); a frame rail measures its layout |
+
+Rejected: a joystick API beside Raylib's gamepad — an RC transmitter in USB-joystick mode reaches Raylib as a gamepad only when SDL's mapping knows it; that is proved BY HAND on the Windows session (DR-13), not designed around · Mode 1 in the sim (a `RemoteControl` field) — the sim would carry a presentation preference · a separate keyboard adapter behaviour — a second path to the same axes (ruling 9).
+
+**AS BUILT** *(behaviors, `2026-12-05`, CE-2514; build-state: DT4-1…5 and DT4-7 BUILT — DT4-6 (the keyboard cap) pending with CE-2515 C)* — built as drawn; the deviations and the measured facts:
+
+| decision | as built (files) |
+|---|---|
+| DT4-1 | `DeviceElementDto.PlusKey / MinusKey` + `Axis(name, plusKey, minusKey, min, max)` (`DeviceDefDto.cs`); `EmbodiedKeys.DeclareDeviceType` declares a +1 and a −1 Axis row per keyed axis on the type's place; `VirtualPanelAdapter` sums the type's key value into the pad value of that axis and clamps to −1…+1 before `SetAxis`; the rows show in Keyboard shortcuts like every other row, a rebind is kept |
+| DT4-2 ⭐ **signs, MEASURED from `DroneStationBehavior`** | Forward = pitch, Lateral = **−roll** (roll + is RIGHT), Yaw = **−yaw** (yaw + is clockwise), Vertical = throttle (+ climbs) ⇒ **W, D, E, R are +1; S, A, Q, F are −1** (`NedTkbCatalog.cs`, drone station). Rail: `PossessionStationTests.DroneControls.cs` |
+| DT4-3 | `DeviceDefDto.RcSticks` (the drone station sets it); the adapter reads pad axis 3 for device axis 1 and the reverse when `ControlSettings.StickMode == 1` — the pad only, the keys unchanged, Mode 2 is the identity |
+| DT4-4 | `Hrot.Presentation/Controls/ControlSettings.cs` — `ControlSettings` (`controls.json` in `UserFiles`, the `AudioSettings` pattern, one instance per path via `ControlPreferences`), `PadCalibration`, `AxisCalibration` (Min → −1, Centre → 0, Max → +1, piecewise linear, clamped; a file out of order is the ideal pad). ⚠ **deviation:** `KeymapReader` lives in FDP and cannot see Hrot, so the calibration enters through the new `IPadCalibration` interface (`KeymapReader.PadCalibration`); `ControlSettings` implements it and `FpsCameraDriver` forwards it to both readers. Calibration is applied BEFORE the one deadzone |
+| DT4-5 | `PossessionStation.InputKind` (`gamepad` once a pad stick, after calibration + deadzone, was non-zero on the primary bound device; sticky for the run; kept when the possession ends) + `ResetInputKind()`; `TrainingStationServices` → `TrainingFlowEnv.InputKind / ResetInput` (`PassesInputKind` forwarding rail, as `PassesManageEpisode`); both drafts set `AttemptDraft.Input`; `TrainingService.Build` copies it to `AttemptRecord.Input` (schema stays 2, additive). The editor host prefers a controlling scripted station (`ScriptedStation.InputKind` = "keyboard"), else the possession station; the CGF host passes nothing (headless: `""`). Cue path `lastAttempt.input` (`TrainingCue.cs`) |
+| DT4-7 | `Hrot.Presentation/Windows/DroneControlsWindow.cs` (opened from `ControlsMenu.Register` — Settings ▸ Controls…); frame rail `DroneControlsWindowFrameRail` measures the item rects |
+
+⭐ **D4 as built vs the mockup (side by side, frame rendered under Xvfb, `HROT_RAIL_SHOTS`, never committed):** the layout matches (Input · Stick mode rows, the two 150 × 150 sticks 230 px apart with LEFT / RIGHT captions and live axis values, the Switches column at x + 520, Calibrate under it, the two-column key map, the amber cap line, Done bottom right). ⚠ **deviations, named:** ① the switches column lists the PAD's buttons (A power · B arm · X take off · Y land · LB return home · RB camera tilt up) — the mockup's SA / SB / SF / S1 transmitter labels and their live positions are not built (the adapter reads a gamepad's buttons; a switch-position readout needs a transmitter to measure first); ② Calibrate covers the four STICK axes (corners, centre, Done → saved, Reset), not the switches; ③ the keys are plain text, not keycaps, and the cap notice is an amber line, not a boxed row (ImGui's text-only closest build); ④ the input line names the device and its calibrated state, not "calibrated 3 days ago"; ⑤ the key map's modes row is the station's real letters (P · Enter · T / L · H), not "1 2 3" (DT4-2). The window is opened from Settings ▸ Controls…; the station does not open it by itself (the mockup's "opens by itself when the transmitter is new" is not built).
+
+⚠ **Not proved:** a real RC transmitter in USB-joystick mode reaching Raylib as a gamepad — proved BY HAND on the Windows session (DR-13), never by a rail or a scenario.
+
+### 9.9 DT-5 slice B — the run's DRAW on the attempt, and "Repeat — same" *(behaviors, `2026-12-05`, CE-2515 B; build-state: READY-TO-BUILD — 🔒 user: "Both approved, go ahead", superseding DR-12's scenario-load plan)*
+
+**INVENTORY** (grep + reads; `scripts/cbm.sh search_graph` `.*(Episode|Variant|Draw).*` Class (first page, paged) → `EpisodeSpec`, `EpisodeRunStamp`, `EpisodeTag`, `EpisodeAttempt`, `CgfEpisodeLoadHandler`, `EpisodeRemoval`, … and UI `*Drawer`s — ⛔ no draw/salt type; coverage cannot be checked — no `check_index_coverage` in the CLI):
+
+| seam | as it is | file |
+|---|---|---|
+| ⭐ a macro's random draw | `ScenarioParams.Prepare(…, variant, salt)` → `ScenarioVariants.Apply(dom, variant, salt)`; inside a macro the salt is the INSTANCE GUID | `MacroExpander.cs:114`, `ScenarioParams.cs:30-34` |
+| the variant | ⭐ the HOST scenario's (`ScenarioDescriptionResident` args) — one per run, the same for every episode | `MacroExpansionSystem.cs:425-427` |
+| the instance GUID | DERIVED from the episode id: `EntityGuidDerivation.Derive(episodeId, "episode-course:" + course)` ⇒ every episode draws differently; ⚠ it is also the instance's IDENTITY (child GUIDs derive from it, SR-167) and a kept stop leaves the instance alive (§42 EP-21) ⇒ it cannot be reused | `CgfEpisodeLoadHandler.cs:154`, `MacroExpander.cs:70, 130` |
+| the start | `TrainingFlow.TickStarting` — a fresh `EpisodeId`, `EpisodeSpec(id, null, course, at, args, true)` | `TrainingFlow.Episodes.cs:379-391` |
+| the attempt's run | `EpisodeRunStamp(RunId, Course, Args, ArgsHash, Host, Lane, EpisodeId)` — ⛔ no draw | `Records.cs:20-21`, `TrainingFlow.Episodes.cs:218-219` |
+| Repeat / Next | `StationSession.CloseAndChoose(step)` — the same step again, a NEW draw | `StationSession.cs:280-286` |
+| a scenario drives the flow | `do.training.{choose,start,closeDebrief,…}` — the SAME call a button makes | `ScenarioVerification.cs:1964-1990` |
+
+```mermaid
+classDiagram
+    class EpisodeDraw { <<NEW, Fdp.Toolkits value>> int Variant · Guid Salt }
+    class EpisodeSpec { <<EXISTING, grows>> + EpisodeDraw? Draw }
+    class MacroInstance { <<EXISTING record, grows>> + Guid? DrawSalt · int? DrawVariant (init-only) }
+    class CgfEpisodeLoadHandler { <<EXISTING, grows>> spec.Draw ⇒ onto the MacroInstance }
+    class MacroExpansionSystem { <<EXISTING, grows>> draw = mi.Draw* ?? (host variant, instance guid) }
+    class MacroExpander { <<EXISTING, grows>> Flatten carries drawSalt beside instanceGuid }
+    class EpisodeRunStamp { <<EXISTING, grows>> + int? Variant · Guid? Salt (the draw it RAN) }
+    class TrainingFlow { <<EXISTING, grows>> RepeatSame() · _repeatDraw → TickStarting }
+    class StationSession { <<EXISTING, grows>> RepeatSame() = CloseDebrief + same step + the draw }
+    TrainingFlow ..> EpisodeSpec : builds (Draw when repeating)
+    CgfEpisodeLoadHandler ..> EpisodeSpec : reads
+    CgfEpisodeLoadHandler ..> MacroInstance : creates WITH the draw
+    MacroExpansionSystem ..> MacroInstance : reads
+    MacroExpansionSystem ..> MacroExpander : Expand(…, variant, drawSalt)
+    TrainingFlow ..> EpisodeRunStamp : stamps the draw
+    StationSession ..> TrainingFlow
+    EpisodeSpec --> EpisodeDraw
+```
+*What the picture shows that prose hid: the draw's salt is SEPARATED from the instance's identity — the identity stays fresh per episode (no GUID collision with a kept instance), only the draw repeats.*
+
+```mermaid
+sequenceDiagram
+    participant D as Debrief (Repeat — same)
+    participant S as StationSession
+    participant F as TrainingFlow
+    participant H as CgfEpisodeLoadHandler (owner)
+    participant X as MacroExpansionSystem
+    D->>S: RepeatSame()
+    S->>F: CloseDebrief, then Choose(the same step) with _repeatDraw = last attempt's (Variant, Salt)
+    F->>F: Start → TickStarting: EpisodeSpec(new id, course, at, args, Draw)
+    F->>H: ManageEpisode(spec)
+    H->>X: MacroInstance { DrawSalt, DrawVariant } (a fresh instance GUID)
+    X->>X: Prepare(…, DrawVariant, DrawSalt) ⇒ the same Pick / $between choices
+    F->>F: the attempt's EpisodeRunStamp records (Variant, Salt) — equal to the first
+```
+
+| # | decision | why |
+|---|---|---|
+| DB-1 | ⭐⭐ **the DRAW is (variant, salt)** and the attempt records BOTH on its `EpisodeRunStamp` — the one it RAN: an override when repeating, else (the host's variant, the derived instance GUID) | the variant alone cannot reproduce an episode: the salt differs per episode (measured, `CgfEpisodeLoadHandler.cs:154`) |
+| DB-2 | ⭐⭐ **the salt is not the identity**: `MacroInstance.DrawSalt` / `DrawVariant` (nullable, init-only — the component stays immutable) override ONLY the draw; the instance GUID stays derived from the NEW episode id | a kept instance (EP-21) holds the old GUID — reusing it collides; child identity (SR-167) must stay per episode |
+| DB-3 | ⭐ **every draw in the expansion uses the draw salt** — a nested macro's draw salt derives from the draw salt as its GUID derives from the instance GUID | a kit that nests a `Pick` group in a child macro repeats too |
+| DB-4 | ⭐ **"Repeat — same"** = `StationSession.RepeatSame()`: close the debrief, choose the SAME step, start it with the last attempt's draw; "Repeat — new faults" stays `CloseAndChoose` (a fresh draw) | one start path; the button is the debrief's (slice D) |
+| DB-5 | ⭐ a scenario's `do.training.repeatSame` = the same call (the `closeDebrief` row's shape) | R-4277: the scenario presses what the trainee presses |
+| DB-6 | ⭐ old records read `Variant` / `Salt` null ⇒ "Repeat — same" is refused for them ("this attempt did not record its draw") | additive JSON (schema unchanged); no guessing |
+
+Rejected: reuse the episode id or the instance GUID — collides with a kept instance and with child identity · a per-episode seed input — SR-101: the variant IS the randomness · putting the draw in the args JSON (`$salt`) — args are the AUTHOR's, and the args hash would change between "same" runs.
+
+**SUCCESS** ① a rail: one kit expanded twice with the same draw (two instance GUIDs) ⇒ identical picks and `$between` values; with two derived salts ⇒ they differ (seeded so they do) · ② the flow rail: `RepeatSame` puts the last stamp's draw on the next `EpisodeSpec`; the new stamp equals it · ③ the record round-trips (JSON) and an old record refuses · ④ `dt-repeat-same`: a drone course episode run, debrief closed with `repeatSame`, run again — the same malfunction KINDS start at the same delays after take-off (± one frame), on the editor and the split.
+
+
+**AS BUILT** *(behaviors, `2026-12-06`, CE-2515 slice B; build-state: BUILT — slices C–D remain)* — built as drawn, with these deviations (the earlier text above is superseded where it differs):
+
+| decision | as built (files) |
+|---|---|
+| DB-2 draw ≠ identity | `MacroExpander.Expand(…, drawSalt)` carried beside `instanceGuid` through `Flatten`; a nested macro's draw salt = `SliceExpander.ChildGuid(drawSalt, "macro:", local)` (DB-3). `MacroInstance.DrawSalt` / `DrawVariant` (init-only, never saved: an episode instance is transient and `MacroInstanceTranslator` writes only Macro / Args); the three `Expand` calls in `MacroExpansionSystem` use `mi.DrawVariant ?? VariantOf(repo)` and `mi.DrawSalt`. `EpisodeSpec.Draw` (`EpisodeDraw(Variant, Salt)`, `Variant −1` = the host's) travels the intent → master → node DTOs (`ManageEpisodePayloadDto` / `NodeEpisodePayloadDto` gain `DrawVariant` / `DrawSalt`, absent from an older sender) → `CgfEpisodeLoadHandler.PrepareCourseEpisode` → `MacroInstanceRequest.Build`. ONE helper derives the instance GUID: `EpisodeCourseIdentity.InstanceGuid` (the handler and the flow's stamp both call it) |
+| ⚠ **deviation 1 — the kit is not nested, it is INSERTED** | the drone kit is inserted at run time by the course's `MemberEvaluation` (`MacroInsertion.Request`), a separate instance whose GUID derives from the tick — so the course instance's draw reached the course only. The draw now also travels on the episode's own `EpisodeTag` (`DrawSalt`, `DrawVariant`, copied by the expander onto every child; recorded, no migration), and `MacroInsertion.Request` derives the inserted instance's draw salt / variant from the INSERTER's own tag. ⛔ The first build read the instance entity's `MacroInstance` instead — `HROT_READ_CHECK` refused it (a cross-entity read in the parallel phase), which is why the tag carries it |
+| DB-1 the stamp | `EpisodeRunStamp(…, int? Variant, Guid? **DrawSeed**)` — ⚠ **deviation 2: `DrawSeed`, not `Salt`** — the store's secret-shape rail (`StoreRails.Pin_Never_Readable`) forbids any public member named *salt* in the training assemblies. The flow stamps the draw it RAN: the armed override, else (`HostVariantOf(world)`, the derived instance GUID); `HostVariantOf` is **−1 when the station's world cannot see the variant** (the load stamps it on the brain only) and the owner then draws under its own host variant |
+| DB-4 / DB-6 | `TrainingFlow.RepeatSame()` (Debriefing only; refuses `NoDrawRecorded` = "this attempt did not record its draw" when the stamp holds no seed; arms `_repeatDraw` for the SAME step — `Choose` of another step drops it; `TickStarting` puts it on the spec and uses it ONCE); `StationSession.RepeatSame()` queues the choice as `CloseAndChoose` does |
+| DB-5 | scenario row `training: { repeatSame: true }` (`ScenarioChecks.FlowVerbs`, `ScenarioVerification`) |
+| SUCCESS ④ — the grammar added | `EpisodeFaultLog` (verification only; fed every frame): per episode, the first frame its drone stood above 2 m and each malfunction row's start. Cues: `flow(n).episode(i).faults` (`kind@delay;…`), `flow(n).episode(i).faultsSameAs(j)`, and `trainee(k).attempt(i).drawSeed / drawVariant`. ⚠ **deviation 3: the tolerance is ±0.25 s, not ±0.05 s** — 📐 measured: the same two faults, delays 13.09 / 17.24 s vs 13.08 / 17.15 s on the editor (Δ 0.01, 0.09), 6.08 / 8.22 vs 6.17 / 8.22 on the split (Δ 0.09), and one earlier split run above ±0.15 s: the sim step is dynamic, a trigger's `delay` fires on the first tick at or after its time. The DRAWN delays are exactly equal (the expander rail, `MacroExpanderTests`) |
+| kit | `macros/training/drone/basic-route-faults` (the basic-route kit + five fault triggers, Pick 2 of 5, `when` the drone is above 2 m, `delay` `$between [5, 20]`) and `…-faults-course`; plan step D-2 (`training/plans/dt-courses.json`) with host `training/drone/dt-repeat-same-host`; scenario `dt-repeat-same` (self-training screens: login, choose, start, fly, give up, **repeatSame**, choose, start, fly) — all generated by `scripts/gen-drone-course.py` |
+
+
+### 9.10 DT-5 slice C — the drone area, the plan, Q-2 and the keyboard cap *(behaviors, `2026-12-05`, CE-2515 C + CE-2514 DT4-6; build-state: READY-TO-BUILD — 🔒 user: "Both approved, go ahead")*
+
+**INVENTORY** (reads + grep; `scripts/cbm.sh search_graph` `.*(Unlock|Counted|Plan(Step|Part)).*` Class → `UnlockParser`, `UnlockEvaluator`, `UnlockClause`, `UnlockResult`, `Counted`, `PlanStep`, `PlanPart` (`RuleContext` is a record — read, not listed); coverage cannot be checked — no `check_index_coverage` in the CLI):
+
+| seam | as it is | file |
+|---|---|---|
+| an area | `training/areas.json`: id, levels, skills, params | e.g. `navigation` |
+| a plan | `training/plans/*.json`: parts → steps; a step's `run` = an episode (course + host + args) and its `unlock` | `fc-courses.json`, `Definitions.cs:52-75` |
+| the unlock grammar | `always · released · stepPassed · partComplete · levelHeld · proficiency · allOf · anyOf` — parsed once, evaluated from scratch (R-2) | `UnlockParser.cs:30-58`, `UnlockEvaluator.cs:10-44` |
+| what counts | `Counted.IsCounted(a)` = Go or NoGo (RE-2) — the ONE gate every level / proficiency rule reads | `Counted.cs:11` |
+| a drawn fault | a `Trigger` entity with `Pick {group, count}` and `$between` params (DT-1) | `scenarios/tests/dt-variant-pick` |
+| a trigger's timing | `when` (a property match) then `Delay` | `TriggerBehavior.cs:119, 357` |
+| the drone course kit | `scripts/gen-drone-course.py` — today its malfunctions come from the CHECKS' `do` rows (a verify-only injection) | `gen-drone-course.py:304` |
+
+```mermaid
+classDiagram
+    class Area_drone { <<NEW data, areas.json>> levels 0–2 · skills flight / route / emergencies }
+    class Plan_dr_basic { <<NEW data, plans/dr-basic.json>> 6 steps: basic · route · emergency × training / qualification }
+    class DroneKit { <<EXISTING generator, grows>> fault triggers: Pick "faults" N · when airborne · Delay $between }
+    class PlanStep { <<EXISTING, grows>> + bool NeedsSticks }
+    class MetMalfunctions { <<NEW UnlockClause>> kinds[] — every kind met in a counted attempt }
+    class AttemptRecord { <<EXISTING, grows>> + string[] Malfunctions (kinds met) · + string Uncounted (why it does not count) }
+    class Counted { <<EXISTING, grows>> IsCounted = Go/NoGo AND Uncounted empty }
+    class StationOffer { <<EXISTING offer path, grows>> NeedsSticks and no pad ⇒ locked "needs stick input" }
+    Plan_dr_basic ..> DroneKit : run.episode
+    Plan_dr_basic ..> PlanStep
+    PlanStep ..> MetMalfunctions : a qualification's unlock
+    MetMalfunctions ..> AttemptRecord : reads Malfunctions
+    Counted ..> AttemptRecord : reads Uncounted
+    StationOffer ..> PlanStep : NeedsSticks
+```
+*What the picture shows that prose hid: both rules land on what ALREADY gates everything — an unlock clause and `IsCounted` — so no level, proficiency or recommendation code learns about drones or keyboards.*
+
+```mermaid
+sequenceDiagram
+    participant F as TrainingFlow (station)
+    participant S as TrainingService
+    participant R as Rules (Counted / UnlockEvaluator)
+    F->>S: RecordAttempt(draft: Input, Malfunctions met)
+    S->>S: step.NeedsSticks and Input == keyboard ⇒ Uncounted = "keyboard on a stick step"
+    S->>R: progress, levels, unlocks (from scratch)
+    R->>R: IsCounted skips Uncounted · metMalfunctions over counted attempts
+    F->>S: GetOffer — NeedsSticks and no pad at this station ⇒ locked, "needs stick input"
+```
+
+| # | decision | why |
+|---|---|---|
+| DC-1 | ⭐ **the `drone` area** — levels 0 Familiarisation · 1 Basic · 2 Qualified (§3; level 3 is slice 2); skills `drone.flight` · `drone.route` · `drone.emergencies` (the kit's indicators name them) | §3, §6 |
+| DC-2 | ⭐ **one plan `dr-basic`**, six steps: `DR-BASIC-T/Q` · `DR-ROUTE-T/Q` · `DR-EMERG-T/Q` (training / qualification), each an EPISODE of the drone course kit with args (route, faults on/off, count) | §6 ⑤; the kit is the one course (§9.2c) |
+| DC-3 | ⭐⭐ **malfunctions are KIT content**: one fault trigger per kind (`drone.link-loss · gps-loss · fast-drain · motor-failure · wind-gust`), `Pick {group "faults", count N}`, `when` the drone is airborne, `Delay $between [a, b]`; N = 1–2 in training, 2 in qualification (Q-3) | DB-1's draw then reproduces them; no verify-only injection |
+| DC-4 | ⭐⭐ **Q-2 = `metMalfunctions: [kinds…]`**, a new clause: met when every kind appears in the `Malfunctions` of a COUNTED attempt of this trainee; the qualification's unlock lists the kinds its kit can draw | an unlock clause, evaluated from scratch (R-2) — no stored flag |
+| DC-5 | ⭐ **`AttemptRecord.Malfunctions`** — the kinds that STARTED on his drone in the run (the drone's `Malfunctions` rows, read by the flow at the attempt's end) | the evidence DC-4 reads; also the debrief's list (slice D) |
+| DC-6 | ⭐⭐ **DT4-6 counting half: `AttemptRecord.Uncounted`** (a reason, empty = counts); the service sets it when the step `NeedsSticks` and the draft's `Input` is `keyboard`; `IsCounted` = Go/NoGo AND `Uncounted` empty | ONE gate — every rule already reads `IsCounted` |
+| DC-7 | ⭐ **DT4-6 offer half**: the station's offer shows a `NeedsSticks` step LOCKED with "needs stick input" while the station has no pad (`GamepadAvailable`) | the user's lean: never offer a run that cannot count |
+| DC-8 | ⭐ `NeedsSticks` is on the ATTI steps only: `DR-ROUTE-Q` and `DR-EMERG-Q` (level 2 manual rows, §3) | Q-4: keyboard reaches level 2 assisted |
+
+Rejected: a drone-specific "met" counter in the progress cache — a stored flag (R-2 forbids) · dropping keyboard attempts — the trainee and instructor must still see them · locking by a station setting — the pad's presence is the fact.
+
+**SUCCESS** ① `UnlockParser` / `UnlockEvaluator` rails for `metMalfunctions` (met / one kind missing / only in an uncounted attempt ⇒ not met) · ② `Counted` rail: an `Uncounted` Go does not raise the level · ③ the service rail: `NeedsSticks` + keyboard ⇒ `Uncounted` set; gamepad ⇒ empty · ④ the offer rail: no pad ⇒ locked with the reason · ⑤ the seed rails (`SeedRails.Seed_RepoTreeIsValid`) green with the new area and plan · ⑥ scenarios `tr-drone-basic` / `-route` / `-emergency` × training / qualification (six), each with expect rows; `dt-controls-keyboard` gains "not offered an ATTI qualification" (DT4-6) · ⑦ editor + split for each.
+
+
+**AS BUILT** *(behaviors, `2026-12-06`, CE-2515 C + CE-2514 DT4-6; build-state: BUILT — slice D remains)* — as drawn, with these deviations (the table above is superseded where it differs):
+
+| decision | as built |
+|---|---|
+| DC-1 ⚠ deviation | the `drone` area ALREADY existed in `training/areas.json` (levels Basic / Qualified; skills **`drone.fly` · `drone.manage` · `drone.emergencies`** — the kit's indicators use exactly these): kept, nothing added; the design's `flight` / `route` names are NOT used |
+| DC-2 / DC-3 | `training/plans/dr-basic.json`, six steps; the T steps unlock in order (`stepPassed`), each Q needs its T (`DR-EMERG-Q` also `metMalfunctions` over all five kinds); Q steps are kind `rehearsal` (a counted rehearsal Go is what raises the level). ⚠ **one course macro per step** (`macros/training/drone/dr-<step>-course`, host `scenarios/training/drone/dr-<step>-host`): the flow finds an instructor-led attempt's step BY ITS COURSE, so two steps over one course would be ambiguous. Faults reuse slice B's generator code: kit `basic-route` (no faults) · `basic-route-fault1` (the SAME triggers, `Pick` count 1) · `basic-route-faults` (count 2) — the "args" are the kit chosen by the course, not macro params |
+| DC-4 | `MetMalfunctions(string[] Kinds)` (`UnlockClause`, `UnlockParser` `"metMalfunctions"`, `UnlockEvaluator`): the union over COUNTED attempts |
+| DC-5 | `AttemptDraft.Malfunctions` / `AttemptRecord.Malfunctions`; the flow reads the drone's `Malfunctions` rows (`StartedAt >= the attempt's SimStart`, named by `MalfunctionKinds`) in `BuildEpisodeDraft`, where the draft is built — the course is still standing for a judged stop, so the drone is readable; an attempt whose course is already GONE (aborted) reads empty and counts nowhere. The drone is found by the episode's tag (one kit per trainee). The scenario-path draft (mode A) reads none |
+| DC-6 | `AttemptRecord.Uncounted`; `TrainingService.Build` sets `"keyboard on a stick step"` when the step `NeedsSticks` (carried on `StartedAttempt` from the plan — `StepInfo` needed no change) and `Input == "keyboard"`; `Counted.IsCounted` = Go/NoGo AND `Uncounted` empty; ⭐ `RuleContext.Passed` was the one rule that read `Outcome == Go` directly — it now goes through `IsCounted` |
+| DC-7 | `PlanStep.NeedsSticks` (omitted from JSON when false: no existing plan file changed) → `OfferStep.NeedsSticks`; the station: `TrainingStationServices` / `TrainingFlowEnv.PadConnected`, forwarded (`PassesInputKind` now also requires it — asserted in BOTH forwarding rails), both hosts through `StationInput.HasPad` (the possession's input provider, else the process's first gamepad; a headless host has none); `TrainingFlow.Choose` refuses "needs stick input" (`StepLocked`), `StationSession.Offer` shows such a step `Locked` with that Why. The scripted station reports no pad |
+| cues | `lastAttempt.malfunctions` (`;`-joined), `lastAttempt.uncounted`; `trainee(k).step(id).state` reads `locked` for a stick step while seat 1 has no pad; the `history` row's attempts take `malfunctions` |
+| scenarios | `tr-drone-basic-t` · `-route-t` · `-emergency-t` fly the course by keys on the self-training screens and expect the attempt (step, `Input keyboard`, counted; emergency: a drawn kind on it); `tr-drone-basic-q` (locked until its T passes) · `-route-q` · `-emergency-q` (T / faults seeded by `history`: the unlock holds, only the pad lock refuses "needs stick input") — ⚠ the Q steps are not flown: a stick step cannot be flown without a pad, and the scripted station has none; `dt-controls-keyboard` expects step `D-ATTI-Q` (needsSticks) reads `locked` |
+
 
 ## 10. How a malfunction is injected into the device logic — end to end *(🔒 user, `2026-12-04`: "focus on the technical side of how the malfunctions will be injected into the device logic. And explain how it will work.")*
 

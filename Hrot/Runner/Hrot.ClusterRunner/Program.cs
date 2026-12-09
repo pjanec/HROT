@@ -573,6 +573,7 @@ class Program
                 liveVerify = Hrot.Editor.Director.LiveVerifyDriver.Attach(clusterApiService, () => clusterApiService.ScriptedWorldNow,
                     hash => behaviorRegistryGetter() is { } reg && reg.TryGetName(hash, out var behaviourName) ? behaviourName : null,
                     resetSeats: () => trainingStationGetter()?.Seats?.Reset(),
+                    debriefOf: n => trainingStationGetter()?.StationOf(n)?.Debrief,   // ⭐ CE-4851 — the brain's station adapters hold the debrief controllers: flow(n).debrief.* reads them here too (it was never passed: every debrief cue read null on the cluster tier)
                     master: () => subsystems.OfType<Hrot.CGF.CgfSubsystem>().FirstOrDefault()?.ClusterMasterControl,   // the episode do-row's issuer (the station core's own)
                     trainingHost: () => trainingStationGetter()?.Host,
                     // ⭐ CE-3545 — the brain's ONE time transport (the CGF's cluster adapter): a review is up ⇒ the gizmo cue's inReview and the driver's return-from-review resume (the editor passes its own facade)
