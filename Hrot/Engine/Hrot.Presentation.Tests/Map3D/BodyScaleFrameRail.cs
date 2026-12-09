@@ -520,4 +520,49 @@ public sealed class BodyScaleFrameRail
             frame.Screenshot(Path.Combine(shots, $"run-{tag}-{label}.png"));
         }
     }
+
+    /// <summary>
+    /// ⭐ The upright FULL-SPEED run's LEGS (docs/DESIGN_Map_3D_Mode.md §6j), SIDE view, 512 px, three gait phases of the left leg — <c>passing</c> (the legs cross), <c>landing</c> (the front foot reaches out to land) and <c>kick</c> (the rear heel kicked
+    /// up) — the soldier running at 5 m/s (the gait's run weight is 1 from 4 m/s). Screenshots <c>&lt;tag&gt;-upright-run-&lt;phase&gt;.png</c> to <c>HROT_RAIL_SHOTS</c> (tag from <c>HROT_RUN_POSE_TAG</c>) — never to git.
+    /// </summary>
+    [SkippableFact]
+    public void RunPose_UprightRunLegs_ThreeGaitPhases()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string tag = Environment.GetEnvironmentVariable("HROT_RUN_POSE_TAG") is { Length: > 0 } t ? t : "now";
+        string shots = Shots();
+        var targets = new (string Name, float Phase)[] { ("passing", 0f), ("landing", MathF.PI / 2f), ("kick", -MathF.PI / 4f) };
+        var (world, tkb, spot, G) = Squad(riflemen: 0);
+        var runner = world.CreateEntity();
+        Vector2 start = spot + new Vector2(-30f, 25f);
+        world.AddComponent(runner, new SimTransform { Position = new Vector3(start.X, start.Y, G(start.X, start.Y)), Rotation = Quaternion.Identity });
+        world.AddComponent(runner, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Infantry_Rifleman });
+        world.AddComponent(runner, new StanceIntent { TargetStance = StanceId.Standing });
+        world.AddComponent(runner, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready });
+        world.AddComponent(runner, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+        world.AddComponent(runner, new EntityInfo { ForceId = ForceId.Friend });
+        var bodies = new EntityBodyLayer3D(() => world, () => tkb);
+        var (frame, canvas, sw) = Open(world, bodies, G, 512, 512);
+        using var _ = frame;
+        const float Speed = 5f, Dt = 1f / 120f;
+        float x = start.X, y = start.Y, step = Speed * Dt;
+        var pending = new List<(string Name, float Phase)>(targets);
+        for (int i = 1; i <= 600 && pending.Count > 0; i++)
+        {
+            x += step;
+            world.SetSingletonUnmanaged(new GlobalTime { TotalTime = i * (double)Dt });
+            ref var tf = ref world.GetComponentRW<SimTransform>(runner);
+            tf.Position = new Vector3(x, y, G(x, y));
+            sw.Camera3D.Pose = new CameraPose(new Vector3(x, y, G(x, y) + 0.9f), 4.2f, MathF.PI / 2f, -0.04f);
+            frame.Step(canvas.Draw);
+            if (i < 240) continue;   // the gait has settled (the run weight is 1 by then)
+            float phase = i * step / MotionTracker.StrideMetres * MathF.PI * 2f;
+            for (int k = pending.Count - 1; k >= 0; k--)
+            {
+                float d = MathF.Abs(MathF.IEEERemainder(phase - pending[k].Phase, MathF.PI * 2f));
+                if (d < 0.06f) { frame.Screenshot(Path.Combine(shots, $"{tag}-upright-run-{pending[k].Name}.png")); pending.RemoveAt(k); }
+            }
+        }
+        Assert.Empty(pending);
+    }
 }

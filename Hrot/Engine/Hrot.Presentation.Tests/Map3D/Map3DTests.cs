@@ -4321,6 +4321,49 @@ public sealed class Map3DTests
         }
     }
 
+    /// <summary>
+    /// ⭐ The upright FULL-SPEED run's LEGS (docs/DESIGN_Map_3D_Mode.md §6j), sampled over one gait cycle: the swinging knee folds up to 1.5–1.9 rad, the stance knee never locks (≥ 0.25 rad), the lowest foot meets the ground (within 5 cm of
+    /// where it stands at rest), the thigh swings less and more forward than back; a WALK's knees are exactly as they were. 🔴 Red-proof: the stance knee at 0 (<c>RunKneeSoft</c> 0.35 → 0) ⇒ the stance cell reds.
+    /// </summary>
+    [Fact]
+    public void RunPose_TheUprightFullRunHasBentKnees_FeetOnTheGround_AWalkIsUnchanged()
+    {
+        var size = ShapeKits.DefaultSize(VisualFamily.Person);
+        var legs = BlockFigure.Parts(StanceId.Standing, true, WeaponPostureKind.Ready, WeaponPostureKind.Ready, 1f);
+        float maxSwing = 0f, minStance = float.MaxValue, minFoot = float.MaxValue, maxLowest = 0f, maxFwd = 0f, maxBack = 0f;
+        for (int i = 0; i < 360; i++)
+        {
+            float phase = i * MathF.PI * 2f / 360f;
+            var m = EntityBodyLayer3D.Stepping(new MotionPose(0, 0, MotionTracker.RunSwing * MathF.Sin(phase), Stride: 1f, GaitPhase: phase, Run: 1f), StanceId.Standing);
+            float c = MathF.Cos(phase);   // > 0: the left leg swings forward, < 0: it is on the ground
+            maxSwing = MathF.Max(maxSwing, MathF.Max(m.KneeFlexL, m.KneeFlexR));
+            minStance = MathF.Min(minStance, c < 0f ? m.KneeFlexL : m.KneeFlexR);
+            float lowest = float.MaxValue;
+            for (int leg = 0; leg < 4; leg += 2)
+            {
+                float ankle = Vector3.Transform(new Vector3(0.5f, 0, 0), legs[leg + 1].BodyTransform(size, default, ArticulationPose.Neutral, m)).Z - 0.02f;
+                lowest = MathF.Min(lowest, ankle);
+            }
+            minFoot = MathF.Min(minFoot, lowest); maxLowest = MathF.Max(maxLowest, lowest);
+            float thigh = MathF.Asin(Vector3.Normalize(Vector3.Transform(new Vector3(0.5f, 0, 0), legs[0].BodyTransform(size, default, ArticulationPose.Neutral, m)) - Vector3.Transform(new Vector3(-0.5f, 0, 0), legs[0].BodyTransform(size, default, ArticulationPose.Neutral, m))).X);
+            maxFwd = MathF.Max(maxFwd, thigh); maxBack = MathF.Max(maxBack, -thigh);
+        }
+        Assert.InRange(maxSwing, 1.5f, 1.9f);
+        Assert.True(minStance >= 0.25f, $"the stance knee flexes at least 0.25 rad, never locked: {minStance:0.00}");
+        Assert.InRange(minFoot, -0.05f, 0.05f);   // the lowest foot meets the ground …
+        Assert.True(maxLowest <= 0.25f, $"… and at no moment are both feet far off it: {maxLowest:0.00} m");
+        Assert.True(maxFwd > maxBack + 0.1f, $"the thigh swings more forward ({maxFwd:0.00}) than back ({maxBack:0.00})");
+
+        // a WALK is exactly as it was: the swing leg's knee lifts by Stride · KneeLift, the other leg is straight
+        for (int i = 0; i < 36; i++)
+        {
+            float phase = i * MathF.PI * 2f / 36f;
+            var w = EntityBodyLayer3D.Stepping(new MotionPose(0, 0, MotionTracker.WalkSwing * MathF.Sin(phase), Stride: 1f, GaitPhase: phase), StanceId.Standing);
+            Assert.Equal(EntityBodyLayer3D.KneeLift * MathF.Max(0f, MathF.Cos(phase)), w.KneeFlexL, 5);
+            Assert.Equal(EntityBodyLayer3D.KneeLift * MathF.Max(0f, -MathF.Cos(phase)), w.KneeFlexR, 5);
+        }
+    }
+
     /// <summary>⭐ CE-1064 — a frame in which NO sim time passed and he did not move (a paused sim, a frame drawn between two sim ticks)
     /// keeps his last gait — a pause freezes him mid-stride (R-143) — while one in which time passed and he did not move stops him.</summary>
     [Fact]

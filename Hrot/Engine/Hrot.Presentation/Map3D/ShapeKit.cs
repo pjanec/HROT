@@ -133,6 +133,9 @@ public readonly record struct KitPart(
     /// <summary>The block figure's height and how far its shoulders stand over its hips (m) — where <see cref="MotionPose.ArmCounter"/> pivots.</summary>
     private const float FigureHeight = 1.8f, ShoulderAboveHip = 0.53f, WaistAboveHip = 0.252f;
 
+    /// <summary>⭐ the upright run's legs (§6j): the thigh swings this far forward and back (rad; it was ±0.75 for a run) and the figure sits <see cref="RunBodyDrop"/> m lower at a full run.</summary>
+    public const float RunThighForward = 0.65f, RunThighBack = 0.35f, RunBodyDrop = 0.03f;
+
     /// <summary>The part's transform in BODY space (metres, before the entity's own rotation and position), unarticulated.</summary>
     public Matrix4x4 BodyTransform(Vector3 size) => BodyTransform(size, default, ArticulationPose.Neutral);
 
@@ -241,7 +244,10 @@ public readonly record struct KitPart(
                 // + swing = the left leg forward (its foot toward +x), so the right leg and the left arm go back
                 float sign = Role is PartRole.LegLeft or PartRole.ArmRight ? 1f : -1f;
                 var pivot = SwingPivot is { } sp ? sp * size : centre + new Vector3(0f, 0f, Extent.Z * size.Z / 2f);
-                m *= Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateRotationY(-sign * motion.Swing) * Matrix4x4.CreateTranslation(pivot);
+                float forward = sign * motion.Swing;   // this limb's swing, + = forward
+                if (motion.Run != 0f && Role is PartRole.LegLeft or PartRole.LegRight)
+                    forward *= 1f + ((forward > 0f ? RunThighForward : RunThighBack) / MotionTracker.RunSwing - 1f) * motion.Run;   // ⭐ the upright run: a shorter thigh swing, more forward than back
+                m *= Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateRotationY(-forward) * Matrix4x4.CreateTranslation(pivot);
                 break;
             }
         }
@@ -277,6 +283,9 @@ public readonly record struct KitPart(
             m *= Matrix4x4.CreateTranslation(-hip) * Matrix4x4.CreateRotationY(motion.Lean) * Matrix4x4.CreateRotationZ(motion.Twist)
                * Matrix4x4.CreateTranslation(hip);
         }
+
+        // ⭐ the upright run — the whole figure sits a few cm lower: the soft stance knee would lift both feet off the ground
+        if (motion.Run != 0f) m *= Matrix4x4.CreateTranslation(0f, 0f, -RunBodyDrop * motion.Run * size.Z / FigureHeight);
 
         if (Role == PartRole.Gun && pose.GunElevation != 0f)
         {

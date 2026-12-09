@@ -64,7 +64,7 @@ public sealed class MotionTracker
     private struct State
     {
         public Vector3 Last; public float Roll, Gait, Crawl; public double SimTime; public bool Seen;
-        public float Swing, Lean, Stride, Moving; public bool HasGait;   // ⭐ CE-1064 — the last gait, kept over a frame with no sim time
+        public float Swing, Lean, Stride, Moving, Run; public bool HasGait;   // ⭐ CE-1064 — the last gait, kept over a frame with no sim time
         public float RotorRate, RotorAngle; public double LastMoved; public bool HasMoved;   // ⭐ CE-1093 — the rotor's spool and its angle
         public float Yaw, Bank; public bool HasYaw;   // ⭐ CE-4621 — a motorcycle's heading and how far it leans into a turn
         public float AnimalSpeed; public float LastZ; public bool HasZ;   // ⭐ CE-4623 — an animal's smoothed speed (m/s) and its last height
@@ -148,7 +148,7 @@ public sealed class MotionTracker
         float along = Vector3.Dot(new Vector3(delta.X, delta.Y, 0f), new Vector3(forward.X, forward.Y, 0f));
         float planar = new Vector2(delta.X, delta.Y).Length();
 
-        float swing = 0f, rotor = 0f, lean = 0f, stride = 0f, moving = 0f, antenna = 0f, bank = 0f, wing = 0f, head = 0f, tuck = 0f, flail = 0f;
+        float swing = 0f, rotor = 0f, lean = 0f, stride = 0f, moving = 0f, run = 0f, antenna = 0f, bank = 0f, wing = 0f, head = 0f, tuck = 0f, flail = 0f;
         var gaitKind = QuadGait.Stand;
         switch (family)
         {
@@ -161,7 +161,7 @@ public sealed class MotionTracker
                 // ⭐ CE-1064 — no sim time passed and he did not move: this frame says nothing about his gait (a paused sim, a frame
                 //   drawn between two sim ticks), so the figure keeps the last one — a pause FREEZES him mid-stride (R-143) instead of
                 //   snapping him to his still pose (a crouched runner to a kneel) for a frame.
-                swing = st.Swing; lean = st.Lean; stride = st.Stride; moving = st.Moving;
+                swing = st.Swing; lean = st.Lean; stride = st.Stride; moving = st.Moving; run = st.Run;
                 break;
             case VisualFamily.Person:
             {
@@ -173,7 +173,8 @@ public sealed class MotionTracker
                 stride = Math.Clamp(gait.Walk + gait.Run, 0f, 1f);   // ⭐ WL-6c — how much he is walking (knees, the glide)
                 moving = Math.Clamp((speed - 0.05f) / MovingSpeed, 0f, 1f);   // ⭐ WL-6d — how much he is moving at all (the crawl)
                 st.Crawl = Wrap(st.Crawl + planar / CrawlMetres * MathF.PI * 2f);
-                st.Swing = swing; st.Lean = lean; st.Stride = stride; st.Moving = moving; st.HasGait = true;
+                run = gait.Run;   // ⭐ the upright run's legs
+                st.Swing = swing; st.Lean = lean; st.Stride = stride; st.Moving = moving; st.Run = run; st.HasGait = true;
                 break;
             }
             case VisualFamily.Cattle or VisualFamily.Sheep or VisualFamily.Horse or VisualFamily.Dog or VisualFamily.Cat or VisualFamily.Pig or VisualFamily.Goat or VisualFamily.Rabbit:
@@ -297,7 +298,7 @@ public sealed class MotionTracker
 
         st.Last = position;
         st.SimTime = simTime;
-        return new MotionPose(rotor, st.Roll, swing, lean, Stride: stride, GaitPhase: st.Gait, Moving: moving, CrawlPhase: st.Crawl, Antenna: antenna, Bank: bank, Wing: wing, Head: head, Tuck: tuck, Gait: gaitKind, Flail: flail);
+        return new MotionPose(rotor, st.Roll, swing, lean, Stride: stride, GaitPhase: st.Gait, Moving: moving, CrawlPhase: st.Crawl, Antenna: antenna, Bank: bank, Wing: wing, Head: head, Tuck: tuck, Gait: gaitKind, Flail: flail, Run: run);
     }
 
     /// <summary>Forgets entities not seen for a while — called once per frame with the set drawn this frame.</summary>

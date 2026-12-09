@@ -870,7 +870,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             if (soldier) _postures.Aim(e, 0f, 0f, simTime);
             return motion with { Lean = 0f, Twist = 0f, KneeFlexL = 0f, KneeFlexR = 0f };
         }
-        motion = Stepping(motion, stance);
+        // ⭐ the upright run's legs belong to the UPRIGHT, unaimed run only: a crouched runner, an aimed glide keep the legs they had
+        motion = Stepping(motion with { Run = motion.Run * (1f - crouchRun) * (1f - aimed) }, stance);
         var (hipFrom, hipTo, hipT) = DrawnStance(world, e, stance, simTime);   // ⭐ CE-1348 — the hips go down with the blend, not ahead of it
         if (hipT < 1f && hipFrom != hipTo)
             motion = motion with { HipZ = BlockFigure.HipFraction(hipFrom) + (BlockFigure.HipFraction(hipTo) - BlockFigure.HipFraction(hipFrom)) * hipT };
@@ -914,13 +915,21 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     {
         float swingThrough = MathF.Cos(motion.GaitPhase);   // > 0: the left leg is coming forward, < 0: the right one
         float lift = motion.Stride * KneeLift;
-        return motion with
+        float flexL = lift * MathF.Max(0f, swingThrough), flexR = lift * MathF.Max(0f, -swingThrough);
+        if (motion.Run > 0f)   // ⭐ the upright run's legs, blended in by the gait's run weight (a walk keeps its own)
         {
-            HipZ = BlockFigure.HipFraction(stance),
-            KneeFlexL = lift * MathF.Max(0f, swingThrough),
-            KneeFlexR = lift * MathF.Max(0f, -swingThrough),
-        };
+            flexL += (RunKnee(swingThrough) - flexL) * motion.Run;
+            flexR += (RunKnee(-swingThrough) - flexR) * motion.Run;
+        }
+        return motion with { HipZ = BlockFigure.HipFraction(stance), KneeFlexL = flexL, KneeFlexR = flexR };
     }
+
+    /// <summary>⭐ the knee's flex (rad) of one leg in a full RUN, from the cosine of its gait phase (> 0: the leg swings forward, < 0: it is on the ground going back): a SOFT knee <see cref="RunKneeSoft"/> at the ends, folding up to
+    /// <see cref="RunKneeSwing"/> at the middle of the swing (the heel to the buttock) and opening again as the foot reaches out to land; through the stance it loads to <see cref="RunKneeSoft"/> + <see cref="RunKneeLoad"/> and never locks straight.</summary>
+    public static float RunKnee(float cosPhase)
+        => cosPhase > 0f ? RunKneeSoft + (RunKneeSwing - RunKneeSoft) * cosPhase : RunKneeSoft + RunKneeLoad * -cosPhase;
+
+    public const float RunKneeSwing = 1.75f, RunKneeSoft = 0.35f, RunKneeLoad = 0.20f;
 
     /// <summary>The aim of an AIMED unit relative to its body: turn (counter-clockwise) and pitch (up), both clamped. False when it is
     /// not aimed or aims at nothing it can place.</summary>
