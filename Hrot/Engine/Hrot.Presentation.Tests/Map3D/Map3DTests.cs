@@ -4268,8 +4268,8 @@ public sealed class Map3DTests
     }
 
     /// <summary>
-    /// ⭐ The running soldier's posture, round 3 (docs/DESIGN_Map_3D_Mode.md §6j) — the CROUCHED run is HUNCHED: hips at 0.80 m, the knee bent no more than 60°, the LOWER BACK within 15° of vertical, the CHEST forward 35–45° in total
-    /// (the lean about the hip plus the bend about the waist), the head level (forward axis within ±10° of horizontal) and the held rifle within 5° of its standing pitch — at ease, ready and aimed. The UPRIGHT run at full speed leans its
+    /// ⭐ The running soldier's posture, round 3 (docs/DESIGN_Map_3D_Mode.md §6j) — the CROUCHED run is HUNCHED: hips at 0.80 m, the knee bent no more than 60°, the LOWER BACK within 15° of vertical, the CHEST forward 45–55° in total
+    /// (the lean about the hip plus the bend about the waist), the head level (forward axis within ±10° of horizontal) and carried ≥ 0.30 m forward of the hips and the held rifle within 5° of its standing pitch — at ease, ready and aimed. The UPRIGHT run at full speed leans its
     /// whole torso 25–35° (<see cref="MotionTracker.RunLean"/>) while the head and the rifle keep their angle.
     /// 🔴 Red-proof: <c>CrouchRunChestBend</c> to 0 ⇒ the chest-forward cell reds; the counter-pitch off ⇒ the head and rifle cells red.
     /// </summary>
@@ -4301,9 +4301,12 @@ public sealed class Map3DTests
             var drawn = new MotionPose(0, 0, 0, Lean: lean, HipZ: BlockFigure.CrouchRunHipFraction, ArmCounter: counter, ChestBend: chestBend);
             float lower = TiltOf(run[^1], drawn), chest = TiltOf(run[BlockFigure.TorsoIndex], drawn);
             Assert.True(lower <= 15f, $"{posture}: the lower back is {lower:0}° off vertical (≤ 15°)");
-            Assert.InRange(chest, 35f, 45f);
+            Assert.InRange(chest, 45f, 55f);
             float headPitch = HeadPitch(run[BlockFigure.TorsoIndex + 1], drawn);
             Assert.True(MathF.Abs(headPitch) <= 10f, $"{posture}: the crouched runner's head looks {headPitch:0}° off horizontal");
+            // the bent chest CARRIES the head forward: its centre is ≥ 0.30 m ahead of the hip line (0.31 pivoting about its neck; 0.28 about the shoulders — 0.20 would not tell them apart) (a head swung back over the pelvis fails)
+            float headX = Vector3.Transform(Vector3.Zero, run[BlockFigure.TorsoIndex + 1].BodyTransform(size, default, ArticulationPose.Neutral, drawn)).X;
+            Assert.True(headX >= 0.30f, $"{posture}: the crouched runner's head is only {headX:0.00} m ahead of the hips");
             float runPitch = RiflePitch(run.Last(p => p.Colour == ColourRole.Metal), drawn);
             Assert.True(MathF.Abs(runPitch - standingPitch) <= 5f, $"{posture}: the rifle points {runPitch:0}° crouched-running, {standingPitch:0}° standing");
 

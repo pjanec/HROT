@@ -253,11 +253,14 @@ public readonly record struct KitPart(
             m *= Matrix4x4.CreateTranslation(-neck) * Matrix4x4.CreateRotationZ(motion.HeadTurn) * Matrix4x4.CreateTranslation(neck);
         }
 
-        // ⭐ the running soldier — the arms, rifle AND HEAD pitch BACK about the shoulders (a fixed 0.53 m over the hips) by the TOTAL forward rotation they are about to receive (lean + chest bend + the gait's own), so they keep their posture's angle and the eyes stay level
+        // ⭐ the running soldier — the arms and rifle pitch BACK about the SHOULDERS (a fixed 0.53 m over the hips), the HEAD about its own NECK (its base), by the TOTAL forward rotation they are about to receive (lean + chest bend + the gait's own):
+        //   they keep their posture's angle and the eyes stay level, while the bent chest still carries the head FORWARD (pivoting it about the shoulders swung it back over the pelvis)
         if ((Held || Face == FaceOn.Front) && motion.ArmCounter != 0f)
         {
-            var shoulder = new Vector3(0f, 0f, motion.HipZ * size.Z + ShoulderAboveHip * size.Z / FigureHeight);
-            m *= Matrix4x4.CreateTranslation(-shoulder) * Matrix4x4.CreateRotationY(-motion.ArmCounter) * Matrix4x4.CreateTranslation(shoulder);
+            var pivot = Face == FaceOn.Front
+                ? new Vector3(centre.X, centre.Y, centre.Z - Extent.Z * size.Z / 2f)
+                : new Vector3(0f, 0f, motion.HipZ * size.Z + ShoulderAboveHip * size.Z / FigureHeight);
+            m *= Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateRotationY(-motion.ArmCounter) * Matrix4x4.CreateTranslation(pivot);
         }
 
         // ⭐ the hunched crouched run — the chest group (chest, head, arms, rifle) bends further forward about the WAIST (the top of the lower back, 0.252 m over the hips), then the whole upper body leans about the hip
@@ -1322,9 +1325,9 @@ public static partial class BlockFigure
     }
 
     /// <summary>⭐ CE-1064 — how much lower a crouched RUN carries the hips than standing (m), how far its LOWER BACK leans forward from them (radians, 10°; <c>EntityBodyLayer3D.RunPose</c>) and how far its CHEST bends further
-    /// about the waist (radians, 30°). ⭐ The running soldier's posture, round 3 (§6j): HUNCHED — the back rises from the pelvis nearly upright, then the upper back and shoulders curve forward, a rounded C; the head stays up and the
+    /// about the waist (radians, 40°; round 3 first built 0.52 / 30°, too little to read — the chest is now about 50° forward in total). ⭐ The running soldier's posture, round 3 (§6j): HUNCHED — the back rises from the pelvis nearly upright, then the upper back and shoulders curve forward, a rounded C; the head stays up and the
     /// rifle at its posture's angle (the counter-pitch). Hips 0.80 m, the knee bent about 55°. ⛔ SUPERSEDED: round 1–2's one torso leaning 0.55 rad (with an aimed floor of 0.44) and drop 0.30 / lean 0.45 before it.</summary>
-    public const float CrouchRunDrop = 0.10f, CrouchRunLean = 0.17f, CrouchRunChestBend = 0.52f;
+    public const float CrouchRunDrop = 0.10f, CrouchRunLean = 0.17f, CrouchRunChestBend = 0.70f;
 
     /// <summary>⭐ CE-1064 — how much shorter a crouched run's steps are than an upright one's (a long stride from bent knees swung the
     /// back shin out flat behind him — a lunge, not a run). ⭐ 0.35 → 0.20: the knees now bend about 55°, not 95°, so a longer stride no longer throws the back shin flat.</summary>
