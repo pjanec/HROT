@@ -45,6 +45,32 @@ namespace Fdp.Toolkits.Tests.Orchestration
             Assert.False(Directory.Exists(node[2]) || Directory.Exists(node[3]));
         }
 
+        /// <summary>
+        /// ⭐ CE-3561 — Prune also drops the master's LEDGER entry (<c>nodes/*/recording_ledger/&lt;id&gt;.json</c>, what the inventory lists) of each exercise it removed — and only
+        /// of those no <c>exercises</c> directory still holds. 🔴 Red before: the folders went, the entries stayed (139 listed, 20 on disk).
+        /// </summary>
+        [Fact]
+        public void CE3561_Prune_DropsTheLedgerEntryOfEachExerciseItRemoved_AndNoOther()
+        {
+            var nodeEx = Path.Combine("nodes", "node-1", "exercises");
+            var kept = Exercise(_temp, nodeEx, ageMinutes: 0);
+            var gone = Exercise(_temp, nodeEx, ageMinutes: 10);
+            var stillShared = Guid.NewGuid();   // removed from the node's folder, still in the shared one ⇒ its entry stays
+            Directory.CreateDirectory(Path.Combine(_temp, nodeEx, stillShared.ToString()));
+            Directory.SetLastWriteTimeUtc(Path.Combine(_temp, nodeEx, stillShared.ToString()), DateTime.UtcNow.AddMinutes(-20));
+            Directory.CreateDirectory(Path.Combine(_temp, "exercises", stillShared.ToString()));
+            var ledger = Path.Combine(_temp, "nodes", "node-1", OrchestrationConstants.RecordingLedgerDirectoryName);
+            Directory.CreateDirectory(ledger);
+            foreach (var id in new[] { Path.GetFileName(kept), Path.GetFileName(gone), stillShared.ToString() })
+                File.WriteAllText(Path.Combine(ledger, id + ".json"), "{}");
+
+            ExerciseRetention.Prune(_temp, keepNewest: 1);
+
+            Assert.True(File.Exists(Path.Combine(ledger, Path.GetFileName(kept) + ".json")));
+            Assert.False(File.Exists(Path.Combine(ledger, Path.GetFileName(gone) + ".json")));
+            Assert.True(File.Exists(Path.Combine(ledger, stillShared + ".json")));
+        }
+
         /// <summary>⭐ CE-4090 (AQ108 D15) — discarding ONE recording is the retention code's own delete: that exercise's directory goes from the shared
         /// <c>exercises</c> and from every node's; every other exercise stays; an id nothing holds deletes 0.</summary>
         [Fact]

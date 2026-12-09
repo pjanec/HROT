@@ -60,6 +60,7 @@ namespace Fdp.Toolkit.Orchestration
         {
             if (keepNewest <= 0 || !Directory.Exists(stagingRoot)) return 0;
             int removed = 0;
+            var removedIds = new HashSet<Guid>();
             foreach (var exercises in ExerciseDirectories(stagingRoot))
             {
                 var stale = new DirectoryInfo(exercises).GetDirectories()
@@ -67,14 +68,45 @@ namespace Fdp.Toolkit.Orchestration
                     .Skip(keepNewest);
                 foreach (var dir in stale)
                 {
-                    try { dir.Delete(recursive: true); removed++; }
+                    try { dir.Delete(recursive: true); removed++; if (Guid.TryParse(dir.Name, out var id)) removedIds.Add(id); }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
                 }
             }
+            int ledger = DropLedgerEntries(stagingRoot, removedIds);
             if (removed > 0)
-                log?.Invoke($"[Retention] removed {removed} old exercise recording(s) under {stagingRoot}, keeping the newest {keepNewest} per directory");
+                log?.Invoke($"[Retention] removed {removed} old exercise recording(s) under {stagingRoot}, keeping the newest {keepNewest} per directory"
+                          + (ledger > 0 ? $"; {ledger} ledger entry(ies) of them dropped" : ""));
             return removed;
+        }
+
+        /// <summary>
+        /// ⭐ CE-3561 — the master's recording LEDGER (<c>{root}/nodes/*/recording_ledger/&lt;id&gt;.json</c>, what the inventory lists) loses the entry of every exercise
+        /// <see cref="Prune"/> removed that no <c>exercises</c> directory under the root still holds. ⛔ Before, the folders went and the entries stayed: the Replay Browser
+        /// offered 139 exercises where 20 were on disk, and opening one gave an empty world (unreal-ig, 2026-12-09). A discard already pairs the two (<c>AssetInventoryProcessManager</c>).
+        /// </summary>
+        private static int DropLedgerEntries(string stagingRoot, HashSet<Guid> removedIds)
+        {
+            if (removedIds.Count == 0) return 0;
+            foreach (var exercises in ExerciseDirectories(stagingRoot))
+                foreach (var dir in new DirectoryInfo(exercises).GetDirectories())
+                    if (Guid.TryParse(dir.Name, out var id)) removedIds.Remove(id);   // still held somewhere under the root ⇒ its entry stays
+            int dropped = 0;
+            var nodes = Path.Combine(stagingRoot, "nodes");
+            if (!Directory.Exists(nodes)) return 0;
+            foreach (var node in Directory.GetDirectories(nodes))
+            {
+                var ledgerDir = Path.Combine(node, OrchestrationConstants.RecordingLedgerDirectoryName);
+                if (!Directory.Exists(ledgerDir)) continue;
+                foreach (var id in removedIds)
+                {
+                    var file = Path.Combine(ledgerDir, id + ".json");
+                    try { if (File.Exists(file)) { File.Delete(file); dropped++; } }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+            return dropped;
         }
 
         /// <summary>

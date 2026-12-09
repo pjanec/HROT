@@ -923,6 +923,63 @@ public sealed class ClusterMasterSeekTests
         bus.SwapBuffers(); master.Tick(); bus.SwapBuffers();
     }
 
+    // ── ⭐ CE-3560 — a replay of ANOTHER exercise while a replay is open goes through Idle (unreal-ig, 2026-12-09) ──
+
+    /// <summary>Asks the master for a replay of <paramref name="exercise"/> and returns the node ops it fanned out (CommitState aside).</summary>
+    private static List<ExecuteNodeOpIntent> AskReplay(FdpEventBus bus, ClusterMaster master, Guid exercise)
+    {
+        bus.PublishManaged(new TransitionStateIntent
+        {
+            TransactionId = Guid.NewGuid(),
+            TargetState   = Fdp.Toolkit.Orchestration.ClusterState.OperatingReplay,
+            ExerciseId    = (Fdp.Core.ExerciseId)exercise,
+        });
+        bus.SwapBuffers(); master.Tick(); bus.SwapBuffers();
+        return bus.ReadManaged<ExecuteNodeOpIntent>().Where(i => i.Operation != FdpNodeOpType.CommitState).ToList();
+    }
+
+    /// <summary>
+    /// ⭐ CE-3560 — opening ANOTHER recording while a replay is shown tears the old one down and prepares the new one (FinalizeReplay, then
+    /// PrepareReplay carrying the new exercise). ⛔ Red before: the planner's path from OperatingReplay to OperatingReplay was EMPTY — the intent was
+    /// accepted and completed with no node op, and the node kept showing the old recording while the Replay Browser waited.
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public void CE3560_AReplayOfAnotherExercise_WhileAReplayIsOpen_GoesThroughIdle()
+    {
+        var bus = new FdpEventBus();
+        using var master = new ClusterMaster(bus, NoMandatoryConfig());
+        master.RegisterAggregator(new ReplayConsensusAggregator());
+        RegisterNode(bus, master, nodeId: 1, subsystem: "SimHost");
+        EnterReplay(bus, master, new Fdp.Toolkit.Orchestration.Handlers.ReplayPrepareResult(0, 4f, 4_000_000L, 4_000_000L + 39 * Tk), targetSimSeconds: null);
+        var shown = (Guid)master.ActiveExerciseId;
+        var other = Guid.NewGuid();
+
+        var ops = AskReplay(bus, master, other);
+
+        int finalize = ops.FindIndex(o => o.Operation == FdpNodeOpType.FinalizeReplay);
+        int prepare  = ops.FindIndex(o => o.Operation == FdpNodeOpType.PrepareReplay);
+        Assert.True(finalize >= 0, "the shown recording is torn down");
+        Assert.True(prepare > finalize, "the other recording is prepared after it");
+        var payload = Assert.IsType<Fdp.Toolkit.Orchestration.Handlers.EditLoadHandlerPayload>(ops[prepare].DomainPayload);
+        Assert.Equal(other, (Guid)payload.ExerciseId);
+        Assert.NotEqual(shown, other);
+    }
+
+    /// <summary>⭐ CE-3560 — the SAME recording asked again is not torn down (the path stays empty: nothing to do, answered at once).</summary>
+    [Fact(Timeout = 10_000)]
+    public void CE3560_TheSameExerciseAskedAgain_IsNotReloaded()
+    {
+        var bus = new FdpEventBus();
+        using var master = new ClusterMaster(bus, NoMandatoryConfig());
+        master.RegisterAggregator(new ReplayConsensusAggregator());
+        RegisterNode(bus, master, nodeId: 1, subsystem: "SimHost");
+        EnterReplay(bus, master, new Fdp.Toolkit.Orchestration.Handlers.ReplayPrepareResult(0, 4f, 4_000_000L, 4_000_000L + 39 * Tk), targetSimSeconds: null);
+
+        var ops = AskReplay(bus, master, (Guid)master.ActiveExerciseId);
+
+        Assert.DoesNotContain(ops, o => o.Operation is FdpNodeOpType.FinalizeReplay or FdpNodeOpType.PrepareReplay);
+    }
+
     // ── ⭐ AQ107 C (R-4094) — a replay entry publishes the origin the RECORDING used, not any terrain's ──
 
     /// <summary>⭐ AQ107 C (d) — entering a replay publishes the recording metadata's origin (the anchor node's, carried by the prepare result) under the
