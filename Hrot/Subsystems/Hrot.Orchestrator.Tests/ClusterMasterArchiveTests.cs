@@ -341,6 +341,49 @@ public sealed class ClusterMasterArchiveTests
         Assert.False(master.StorageJobs.Find(job)!.GivingWay);
     }
 
+    /// <summary>Asks for a replay of <paramref name="exercise"/>; returns the status the master answered and its payload (null = no answer yet).</summary>
+    private static (OrchestrationStatusCode? Status, object? Payload) AskReplay(FdpEventBus bus, ClusterMaster master, Guid exercise)
+    {
+        var id = Guid.NewGuid();
+        bus.PublishManaged(new TransitionStateIntent { TransactionId = id, TargetState = Fdp.Toolkit.Orchestration.ClusterState.OperatingReplay, ExerciseId = (Fdp.Core.ExerciseId)exercise });
+        bus.SwapBuffers(); master.Tick(); bus.SwapBuffers();
+        foreach (var ev in bus.ReadManaged<ClusterOpCompletedEvent>()) if (ev.RequestId == id) return (ev.StatusCode, ev.ResultPayload);
+        return (null, null);
+    }
+
+    /// <summary>
+    /// ⭐ CE-3561 — a replay of an exercise NO node holds (fact ③) and the NAS has no copy of is REFUSED with the reason; one a node holds is not.
+    /// ⛔ Before, it was accepted and the node "listened" over nothing — an empty world on a 0 s timeline (unreal-ig, 2026-12-09: 119 of 139 listed were pruned).
+    /// 🔴 Red with the refusal removed (the pruned one is accepted).
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public void CE3561_AReplayNoNodeHolds_IsRefusedWithTheReason_AHeldOneIsNot()
+    {
+        var bus = new FdpEventBus();
+        using var master = new ClusterMaster(bus, NoMandatoryConfig());
+        var held = Guid.NewGuid(); var pruned = Guid.NewGuid();
+        BeatHolding(bus, master, 1, $"{held}:1000");
+
+        var (status, why) = AskReplay(bus, master, pruned);
+        Assert.Equal(OrchestrationStatusCode.Rejected, status);
+        Assert.Contains("no node holds a recording", why as string);
+
+        var (heldStatus, _) = AskReplay(bus, master, held);
+        Assert.NotEqual(OrchestrationStatusCode.Rejected, heldStatus);
+    }
+
+    /// <summary>⭐ CE-3561 — while no node reports holding ANYTHING (the facts are not in yet, or a host that reports none) the master does not judge: the replay goes ahead as before.</summary>
+    [Fact(Timeout = 10_000)]
+    public void CE3561_WithNoHoldingsReported_AReplayIsNotRefused()
+    {
+        var bus = new FdpEventBus();
+        using var master = new ClusterMaster(bus, NoMandatoryConfig());
+        BeatHolding(bus, master, 1);
+
+        var (status, _) = AskReplay(bus, master, Guid.NewGuid());
+        Assert.NotEqual(OrchestrationStatusCode.Rejected, status);
+    }
+
     private static void BeatHolding(FdpEventBus bus, ClusterMaster master, int nodeId, params string[] recordings)
     {
         bus.PublishManaged(new NodeHeartbeatEvent

@@ -232,6 +232,16 @@ public sealed class TransitionPlannerTests
         Assert.Equal(ClusterState.LoadingEdit, step.TargetState);
     }
 
+    /// <summary>⭐ CE-3560 — <c>viaIdle</c> plans OperatingReplay → OperatingReplay through Idle (another exercise); without it the path is empty.</summary>
+    [Fact]
+    public void PlanTrajectory_ViaIdle_FromAReplayToAReplay_PassesThroughIdle()
+    {
+        var intent = new TransitionStateIntent { TransactionId = Guid.NewGuid(), TargetState = (FdpClusterState)(int)ClusterState.OperatingReplay };
+        var steps = _planner.PlanTrajectory(ClusterState.OperatingReplay, intent, viaIdle: true).OfType<TransitionStep>().Select(s => s.TargetState).ToArray();
+        Assert.Equal(new[] { ClusterState.UnloadingReplay, ClusterState.Idle, ClusterState.LoadingReplay, ClusterState.OperatingReplay }, steps);
+        Assert.Empty(_planner.PlanTrajectory(ClusterState.OperatingReplay, intent).OfType<TransitionStep>());
+    }
+
     /// <summary>
     /// A TransitionStateIntent targeting an unreachable state must throw
     /// InvalidOperationException (same guarantee as the old JSON-path fail-fast tests).

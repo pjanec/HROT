@@ -73,7 +73,7 @@ namespace Fdp.Core
         public static readonly EnvVar StrideEditorWindow = new("STRIDE_EDITOR_WINDOW", EnvCategory.Switch, "string", "", "Stride inspector window placement", "");
 
         // ── Diagnostics: counters, traces, probes and checks (the product behaves the same) ──
-        public static readonly EnvVar HrotFrameStats = new("HROT_FRAME_STATS", EnvCategory.Diagnostic, "0|1", "0", "print per-frame statistics", "DESIGN_Map_View_Filter.md");
+        public static readonly EnvVar HrotFrameStats = new("HROT_FRAME_STATS", EnvCategory.Diagnostic, "0|1|slow:<ms>", "0", "print per-frame statistics (1: every two seconds; slow:<ms>: a breakdown of each frame slower than <ms>)", "DESIGN_Map_View_Filter.md");
         public static readonly EnvVar HrotQueryTimings = new("HROT_QUERY_TIMINGS", EnvCategory.Diagnostic, "0|1", "0", "time ECS queries (R-4213)", "STATUS_Pre_Build_Measurements.md");
         public static readonly EnvVar HrotQuerySample = new("HROT_QUERY_SAMPLE", EnvCategory.Diagnostic, "int", "16", "query timings sample one in N", "DESIGN_Parallel_Simulation.md");
         public static readonly EnvVar HrotWriteStats = new("HROT_WRITE_STATS", EnvCategory.Diagnostic, "0|1", "0", "count component-table writes", "Blueprint_Issues_Tracker.md");

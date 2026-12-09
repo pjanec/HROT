@@ -1438,6 +1438,14 @@ public sealed partial class ClusterMaster : IDisposable
             intent.ExerciseId = (Fdp.Core.ExerciseId)(resolved);
         }
 
+        // ⭐ CE-3561 — a replay nobody can show (no node holds the recording, the NAS has none): refused with the reason, ⛔ never an empty world
+        if (intent.TargetState == FdpClusterState.OperatingReplay && ReplayHasNoRecording((Guid)intent.ExerciseId) is { } gone)
+        {
+            FdpLog<ClusterMaster>.Warn("[Orchestrator] CE-3561: replay {0} REJECTED — {1}.", requestId, gone);
+            PublishOpStatus(requestId, OrchestrationStatusCode.Rejected, gone);
+            return;
+        }
+
         // ⭐ CE-3329 R11 — a replay entered at a RECORDED sim time: resolved when the prepare round brings the nodes' maps
         if (intent.TargetState == FdpClusterState.OperatingReplay) _replayEntrySimSeconds = intent.TargetSimSeconds;
 
@@ -1482,7 +1490,13 @@ public sealed partial class ClusterMaster : IDisposable
             return;
         }
 
-        var trajectory = _planner.PlanTrajectory(_currentDsmState, intent);
+        // ⭐ CE-3560 — a replay of ANOTHER exercise while a replay is open: through Idle (tear the old recording down, prepare the new one). ⛔ The same
+        //   state planned an EMPTY path — accepted, completed at once, nothing prepared: the Replay Browser's "opening recording" waited forever (unreal-ig, 2026-12-09).
+        bool anotherRecording = _currentDsmState == ClusterState.OperatingReplay && intent.TargetState == FdpClusterState.OperatingReplay
+                             && intent.ExerciseId != Guid.Empty && (Guid)intent.ExerciseId != _activeExerciseId;
+        if (anotherRecording)
+            FdpLog<ClusterMaster>.Info("[Orchestrator] CE-3560: replay {0} opens exercise {1} while {2} is shown — through Idle.", requestId, (Guid)intent.ExerciseId, _activeExerciseId);
+        var trajectory = _planner.PlanTrajectory(_currentDsmState, intent, viaIdle: anotherRecording);
 
         int totalSteps = trajectory.Count;
 
