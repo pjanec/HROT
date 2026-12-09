@@ -50,9 +50,9 @@ All restored, touched and rebuilt before the final green.
 
 | deviation | why |
 |---|---|
-| no path line on the range map; misses labelled over / short / left / right, never behind / ahead | ⏳ F7-4: no recorded path (NOTE ①) |
-| a target never fired at is not on the map | the row has no position; it comes with the path |
-| the target's kind is inferred and the plane size may be unknown (a default 4.5 × 2 m box, labelled) | ⏳ F7-7: not recorded (NOTE ③) |
+| ~~no path line on the range map; misses labelled over / short / left / right, never behind / ahead~~ | ✅ fixed (CE-4828): paths drawn solid / dotted, misses behind / ahead |
+| ~~a target never fired at is not on the map~~ | ✅ fixed (CE-4828): its position is its path |
+| ~~the target's kind is inferred and the plane size may be unknown~~ | ✅ fixed (CE-4828): the row's `Kind`, the record's `PlaneW/H`; the labelled default box remains only for a 0 × 0 (old) record |
 | no procedure row on the timeline | the procedure's steps are fixed and only their result is recorded, not each step's time (backend §3) |
 | no stoppage band in a render | it is wired to `MalfunctionCards`; the sample world has no stoppage |
 | no buildings on the map; no selected-card highlight; ids are positional (T1…, N1…) | cosmetic: buildings are not in the records, and the course names no ids |

@@ -7,7 +7,7 @@ using Fdp.Toolkit.Combat;
 
 namespace Hrot.UI.Common.Panels;
 
-/// <summary>What a fire-control target is, as far as the records say (F7-7, interim): a vehicle (a hit at it had no body part, or its live figure is a lane vehicle), a man (a hit had a part) or unknown.</summary>
+/// <summary>What a fire-control target is (F7-7, CE-4828): the row's own <c>Kind</c>, decided once while the figure lived; <see cref="Unknown"/> only when the target has no row.</summary>
 public enum FcKind { Unknown, Man, Vehicle }
 
 /// <summary>One exposure window of a target (the row's own): when it began and ended (sim s; an open window ends at the run's now), whether it is still open, and the share of it used before the first hit
@@ -17,6 +17,9 @@ public readonly record struct FcWindow(double From, double To, bool Open, float 
 /// <summary>One BURST at a target (rounds of one weapon less than <see cref="FireControlRules.BurstGapSeconds"/> apart): when it began (sim s), its rounds, how many struck, the range of its first round and the mean tracking error around it (−1 unknown).</summary>
 public readonly record struct FcBurst(double At, double End, int Rounds, int Hits, float RangeM, float AimErrMrad);
 
+/// <summary>One sample of the target's recorded path (CE-4828): the sim second and the ground position in metres, world frame.</summary>
+public readonly record struct FcPoint(double At, float X, float Y);
+
 /// <summary>One tracking sample of the target's ring: the sim second and the angle in mrad.</summary>
 public readonly record struct FcSample(double At, float Mrad);
 
@@ -25,14 +28,14 @@ public sealed record FcShot(double FiredAt, bool Hit, bool Placed, float X, floa
 
 /// <summary>One target of the fire-control debrief: its engagement card (hits, rounds, outcome — the SAME model the engagement debrief shows) and the series the fire-control page adds.</summary>
 public sealed record FireControlTarget(EngagementFigure Card, string Id, FcKind Kind, float PlaneW, float PlaneH, bool SizeKnown, FcWindow[] Windows, FcBurst[] Bursts, FcSample[] Track, float TrackMeanMrad,
-                                       float ExposureUsed, FcShot[] Shots, Vector3 Position, bool HasPosition);
+                                       float ExposureUsed, FcShot[] Shots, Vector3 Position, bool HasPosition, FcPoint[] Path);
 
 /// <summary>
 /// ⭐⭐ CE-4825 FC-S2 (docs/designs/training/DESIGN_Fire_Control_Training.md §7a F7-1…F7-7) — the PURE model of the FIRE-CONTROL debrief: the engagement model (<see cref="EngagementDebrief.FromWorld"/> — the cards, hits, rounds, outcome, run
 /// scope; ruling 9: the card logic once) plus, per target, the series the page needs: the exposure WINDOWS with the share used, the BURSTS (grouped by <see cref="FireControlRules"/>, the ONE copy the measures call too), the tracking ring and its
 /// mean (<c>MeanTrackMrad</c>), and every shot's place on the target's plane. Read from the rows and the decided records only, so it works after the course removed its targets.
-/// ⚠ Interim (F7-4 / F7-7, waiting on backend): no recorded PATH ⇒ the range map has no path line; the target's KIND and PLANE SIZE are not recorded ⇒ a vehicle when a hit had no part or its live figure still resolves, the size from the live
-/// plane else <see cref="SizeKnown"/> false (a default box); the miss labels are over / short and left / right of centre (behind / ahead need the direction of travel).
+/// ⭐ CE-4828 (F7-2 / F7-4 / F7-7 as built): the KIND is the row's <c>Kind</c>, the PLANE SIZE the latest closed record's <c>PlaneW / PlaneH</c> (mm; 0 × 0 = unknown ⇒ a default box, <see cref="FireControlTarget.SizeKnown"/> false), the PATH the row's <c>PathAt</c> samples
+/// (a target never fired at has its position from it), and a miss is labelled behind / ahead against the path's last heading when it has one (else left / right). No live entity is read.
 /// </summary>
 public sealed class FireControlDebrief
 {
@@ -56,7 +59,7 @@ public sealed class FireControlDebrief
 
     private static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The model of the run <paramref name="episode"/> of <paramref name="man"/>, read from <paramref name="world"/> (the rows and decided records only; the live world only for the interim kind / plane size).</summary>
+    /// <summary>The model of the run <paramref name="episode"/> of <paramref name="man"/>, read from <paramref name="world"/> (the rows and decided records only; no live entity).</summary>
     public static FireControlDebrief FromWorld(EntityRepository? world, Entity man, double runStart, Guid episode = default, string title = "")
     {
         var eng = EngagementDebrief.FromWorld(world, man, runStart, episode, title);
@@ -91,7 +94,7 @@ public sealed class FireControlDebrief
             foreach (var r in recs) if (world.GetComponentRO<AimedShot>(r.E).Target == card.Entity) mine.Add(r);
 
             // the row: windows and the tracking ring
-            var windows = Array.Empty<FcWindow>(); var track = Array.Empty<FcSample>(); float trackMean = -1f;
+            var windows = Array.Empty<FcWindow>(); var track = Array.Empty<FcSample>(); var path = Array.Empty<FcPoint>(); float trackMean = -1f; var kind = FcKind.Unknown;
             if (rows.TryGetValue(card.Entity, out var rowEntity))
             {
                 ref readonly var row = ref world.GetComponentRO<Fdp.Toolkit.Combat.EngagementFigure>(rowEntity);
@@ -111,6 +114,9 @@ public sealed class FireControlDebrief
                     windows[w] = new FcWindow(from, to, open, used);
                     last = Math.Max(last, to);
                 }
+                kind = row.Kind == Fdp.Toolkit.Combat.EngagementFigure.KindVehicle ? FcKind.Vehicle : FcKind.Man;
+                int pn = row.PathCount; path = new FcPoint[pn];
+                for (int k = 0; k < pn; k++) { var ps = row.PathAt(k); path[k] = new FcPoint(ps.At, ps.X, ps.Y); }
                 int tn = row.TrackCount; track = new FcSample[tn];
                 for (int k = 0; k < tn; k++) { var t = row.TrackAt(k); track[k] = new FcSample(t.At, t.Mrad10 / 10f); last = Math.Max(last, t.At); }
                 if (tn > 0) trackMean = row.MeanTrackMrad();
@@ -134,36 +140,35 @@ public sealed class FireControlDebrief
             }
             Flush();
 
-            // the kind (interim F7-7) and the plane
-            bool anyVehicleHit = false, anyManHit = false, liveVehicle = false;
-            foreach (var r in mine) { ref readonly var s = ref world.GetComponentRO<AimedShot>(r.E); if (s.Outcome == (byte)AimedShotOutcome.Hit) { if (s.HitPart == AimedShot.NoPart) anyVehicleHit = true; else anyManHit = true; } }
-            if (!card.Entity.IsNull && world.IsAlive(card.Entity)) liveVehicle = Fdp.Toolkit.Combat.Engagement.IsVehicleFigure(world, card.Entity);
-            var kind = anyVehicleHit || liveVehicle ? FcKind.Vehicle : anyManHit ? FcKind.Man : FcKind.Unknown;
-
-            float pw = DefaultPlaneW, ph = DefaultPlaneH; bool sizeKnown = kind == FcKind.Man;
-            if (kind == FcKind.Man) { pw = FigurePlane.Width; ph = FigurePlane.Height; }
+            // the plane: a man's is the standard figure's; otherwise the latest closed record's, in mm (0 × 0 = never computed ⇒ the labelled default box)
+            float pw = DefaultPlaneW, ph = DefaultPlaneH; bool sizeKnown = false;
+            if (kind == FcKind.Man) { pw = FigurePlane.Width; ph = FigurePlane.Height; sizeKnown = true; }
+            else if (mine.Count > 0)
+            {
+                ref readonly var sl = ref world.GetComponentRO<AimedShot>(mine[^1].E);
+                if (sl.PlaneW > 0 && sl.PlaneH > 0) { pw = sl.PlaneW / 1000f; ph = sl.PlaneH / 1000f; sizeKnown = true; }
+            }
+            // the path's last heading, as a unit ground vector (none for a parked figure: one sample)
+            Vector2 heading = default;
+            if (path.Length >= 2) { var d = new Vector2(path[^1].X - path[^2].X, path[^1].Y - path[^2].Y); if (d.LengthSquared() > 1e-6f) heading = Vector2.Normalize(d); }
             Vector3 posSum = default; int posN = 0;
             var shots = new FcShot[mine.Count];
-            if (kind == FcKind.Vehicle && liveVehicle && mine.Count > 0)
-            {
-                ref readonly var s0 = ref world.GetComponentRO<AimedShot>(mine[0].E);
-                FigurePlane.Basis(s0.PlaneOrigin, s0.Start, out var normal, out _);
-                FigurePlane.Extent(world, card.Entity, normal, out pw, out ph); sizeKnown = true;
-            }
             for (int k = 0; k < mine.Count; k++)
             {
                 ref readonly var s = ref world.GetComponentRO<AimedShot>(mine[k].E);
                 bool hit = s.Outcome == (byte)AimedShotOutcome.Hit, placed; float x, y;
                 if (hit) { placed = s.Points > 0; var p = placed ? s.PointAt(Math.Min(s.ShotIndex, s.Points - 1)) : default; x = p.X / 1000f; y = p.Y / 1000f; }
                 else { placed = true; x = s.FaceX / 1000f; y = s.FaceY / 1000f; }
-                shots[k] = new FcShot(mine[k].At, hit, placed, x, y, s.PlaneOrigin, s.Start, s.Range, hit ? "hit" : MissLabel(x, y, pw, ph), shotBurst[k]);
+                shots[k] = new FcShot(mine[k].At, hit, placed, x, y, s.PlaneOrigin, s.Start, s.Range, hit ? "hit" : MissLabel(x, y, pw, ph, TravelRight(heading, s.PlaneOrigin, s.Start)), shotBurst[k]);
                 if (s.PlaneOrigin != default) { posSum += s.PlaneOrigin; posN++; }
                 sumStart += s.Start; nStart++; last = Math.Max(last, mine[k].At);
             }
             if (card.NoShoot) for (int w = 0; w < windows.Length; w++) windows[w] = windows[w] with { Used = -1f };   // a no-shoot target is not judged on exposure
             float usedMean = -1f; { double u = 0; int un = 0; foreach (var w in windows) if (w.Used >= 0f) { u += w.Used; un++; } if (un > 0) usedMean = (float)(u / un); }
 
-            targets.Add(new FireControlTarget(card, id, kind, pw, ph, sizeKnown, windows, burstList.ToArray(), track, trackMean, usedMean, shots, posN > 0 ? posSum / posN : default, posN > 0));
+            Vector3 pos = posN > 0 ? posSum / posN : default; bool hasPos = posN > 0;
+            if (!hasPos && path.Length > 0) { pos = new Vector3(path[^1].X, path[^1].Y, 0f); hasPos = true; }   // never fired at: it stood where its path ends
+            targets.Add(new FireControlTarget(card, id, kind, pw, ph, sizeKnown, windows, burstList.ToArray(), track, trackMean, usedMean, shots, pos, hasPos, path));
 
             if (!card.NoShoot)   // the measures' own set: the enemies
             {
@@ -188,10 +193,19 @@ public sealed class FireControlDebrief
         return n > 0 ? (float)(sum / n) : -1f;
     }
 
-    /// <summary>F7-2 interim: a miss labelled by where its start line met the plane — over / short (above / below the plane's extent) and left / right of it; "behind / ahead" need the direction of travel (F7-4).</summary>
-    public static string MissLabel(float x, float y, float w, float h)
+    /// <summary>The share of the path's last heading along the shooter's right (−1…1; 0 when it has no heading): the plane's x axis is the shooter's right (<see cref="FigurePlane.Basis"/>), so a positive value is a target moving toward x &gt; 0.</summary>
+    public static float TravelRight(Vector2 heading, Vector3 planeOrigin, Vector3 shooterStart)
+    {
+        if (heading == default) return 0f;
+        FigurePlane.Basis(planeOrigin, shooterStart, out _, out var right);
+        return heading.X * right.X + heading.Y * right.Y;
+    }
+
+    /// <summary>F7-2: a miss labelled by where its start line met the plane — over / short (above / below the plane's extent) and, sideways, behind / ahead when the target was travelling across the shooter's view (<paramref name="travelRight"/> at least 0.5 either way: the path's last heading along the plane's x) else left / right.</summary>
+    public static string MissLabel(float x, float y, float w, float h, float travelRight = 0f)
     {
         string v = y > h * 0.5f ? "over" : y < -h * 0.5f ? "short" : "", s = x < -w * 0.5f ? "left" : x > w * 0.5f ? "right" : "";
+        if (s.Length > 0 && MathF.Abs(travelRight) >= 0.5f) s = (x > 0f) == (travelRight > 0f) ? "ahead" : "behind";
         if (v.Length == 0 && s.Length == 0) return "miss — close";
         return v.Length > 0 && s.Length > 0 ? Inv($"miss — {v}, {s}") : Inv($"miss — {v}{s}");
     }
