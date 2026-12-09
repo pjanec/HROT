@@ -848,6 +848,16 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// <see cref="AthleticLean"/> forward — and on the move GLIDES: shorter steps, knees always bent.
     /// ⭐ CE-1064 — a crouched figure on the move (<paramref name="crouchRun"/> 0..1, its run weight) carries its hips at the crouched
     /// run's height and leans forward by <see cref="BlockFigure.CrouchRunLean"/> — less as he aims.
+    /// <summary>⭐ the running soldier's posture — a crouched runner's torso lean (rad) and the arms' counter-pitch about the shoulders, at full run, for <paramref name="aim"/> 0 (not aimed) or 1 (aimed):
+    /// <see cref="BlockFigure.CrouchRunLean"/> not aimed; while aimed at least <see cref="BlockFigure.CrouchRunAimedLean"/> (it was none), the arms and rifle pitched back by the difference so the rifle points
+    /// exactly where it did with no lean.</summary>
+    public static (float Lean, float ArmCounter) CrouchRunLean(float aim)
+    {
+        float held = BlockFigure.CrouchRunLean * (1f - aim);                       // what the lean was (none while aimed)
+        float lean = MathF.Max(held, BlockFigure.CrouchRunAimedLean * aim);        // …and what it is now
+        return (lean, lean - held);
+    }
+
     private MotionPose FigureMotion(EntityRepository world, Entity e, MotionPose motion, bool soldier, in SimTransform tf, Vector3 size, double simTime,
                                     float aimed, float crouchRun = 0f)
     {
@@ -862,12 +872,17 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         if (hipT < 1f && hipFrom != hipTo)
             motion = motion with { HipZ = BlockFigure.HipFraction(hipFrom) + (BlockFigure.HipFraction(hipTo) - BlockFigure.HipFraction(hipFrom)) * hipT };
         if (stance == StanceId.Crouched && crouchRun > 0f)
+        {
+            // ⭐ the running soldier's posture — the lean stays while he AIMS (at least CrouchRunAimedLean); the arms and rifle pitch back about the shoulders by what the aim used to cancel, so the rifle still points where the aim says
+            var (runLean, armCounter) = CrouchRunLean(AimedNow(soldier ? PostureOf(world, e) : WeaponPostureKind.AtEase));
             motion = motion with
             {
                 HipZ = motion.HipZ + (BlockFigure.CrouchRunHipFraction - motion.HipZ) * crouchRun,
-                Lean = motion.Lean + BlockFigure.CrouchRunLean * crouchRun * (1f - AimedNow(soldier ? PostureOf(world, e) : WeaponPostureKind.AtEase)),
+                Lean = motion.Lean + runLean * crouchRun,
+                ArmCounter = armCounter * crouchRun,
                 Swing = motion.Swing * (1f - BlockFigure.CrouchRunStepCut * crouchRun),
             };
+        }
         if (!soldier) return motion with { HeadTurn = _postures.Head(e, HeadTurnOf(world, e, 0f), simTime) };   // ⭐ CE-1204 (LK-5)
         if (stance == StanceId.Standing && aimed > 0f)
             motion = motion with

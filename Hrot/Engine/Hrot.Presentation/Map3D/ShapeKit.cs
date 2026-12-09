@@ -120,14 +120,18 @@ public readonly record struct KitPivots(Vector2 Turret, Vector2 GunTrunnionXZ);
 /// where a limb swings from when it is not its own top — a forearm swings from the shoulder with its upper arm. ⭐ WL-6c —
 /// <paramref name="KneePivot"/> marks a SHIN: it first bends back about its knee by <see cref="MotionPose.KneeFlexL"/> / <c>R</c>, then swings
 /// with its thigh from the hip.</para>
+/// <para>⭐ <paramref name="Held"/> marks a soldier's ARM or RIFLE part (an <paramref name="Upper"/> one): <see cref="MotionPose.ArmCounter"/> pitches it back about the shoulders before the upper body leans.</para>
 /// <para>⭐ CE-1097 (docs/DESIGN_Map_3D_Mode.md §6o) — <paramref name="Face"/> marks a figure's HEAD and which side of it is the face.</para>
 /// <para>⭐ CE-4618 — <paramref name="Round"/> (≥ 0) ties a part to a ROUND the entity carries: it is drawn only while the rounds left (<see cref="LauncherLoad"/>) are MORE than
 /// <c>Round</c> — a SAM canister's front cover, gone once its missile has gone. −1 = always drawn. A plain index test in the part loop: no allocation.</para>
 public readonly record struct KitPart(
     PartShape Shape, Vector3 Centre, Vector3 Extent, ColourRole Colour, PartAxis Axis = PartAxis.Z, float PitchDegrees = 0f,
     float YawDegrees = 0f, PartRole Role = PartRole.Hull, bool Upper = false, Vector3? SwingPivot = null, Vector3? KneePivot = null,
-    FaceOn Face = FaceOn.None, int Round = -1, float RollDegrees = 0f)
+    FaceOn Face = FaceOn.None, int Round = -1, float RollDegrees = 0f, bool Held = false)
 {
+    /// <summary>The block figure's height and how far its shoulders stand over its hips (m) — where <see cref="MotionPose.ArmCounter"/> pivots.</summary>
+    private const float FigureHeight = 1.8f, ShoulderAboveHip = 0.53f;
+
     /// <summary>The part's transform in BODY space (metres, before the entity's own rotation and position), unarticulated.</summary>
     public Matrix4x4 BodyTransform(Vector3 size) => BodyTransform(size, default, ArticulationPose.Neutral);
 
@@ -246,6 +250,13 @@ public readonly record struct KitPart(
         {
             var neck = new Vector3(centre.X, centre.Y, 0f);
             m *= Matrix4x4.CreateTranslation(-neck) * Matrix4x4.CreateRotationZ(motion.HeadTurn) * Matrix4x4.CreateTranslation(neck);
+        }
+
+        // ⭐ the running soldier — the arms and rifle pitch BACK about the shoulders by the extra lean (the shoulders stand a fixed 0.53 m over the hips), so a spine leaned far forward still carries the rifle where the aim says
+        if (Held && motion.ArmCounter != 0f)
+        {
+            var shoulder = new Vector3(0f, 0f, motion.HipZ * size.Z + ShoulderAboveHip * size.Z / FigureHeight);
+            m *= Matrix4x4.CreateTranslation(-shoulder) * Matrix4x4.CreateRotationY(-motion.ArmCounter) * Matrix4x4.CreateTranslation(shoulder);
         }
 
         // ⭐ WL-6 (W-13e) — the upper body leans (a run, an aim pitched down) and twists (an aim to the side) about the hip
@@ -1214,8 +1225,8 @@ public static partial class BlockFigure
 
     /// <summary>A two-segment arm, shoulder → elbow → hand; a swinging arm (a civilian's) swings both from the shoulder.</summary>
     private static KitPart[] Arm(Vector3 shoulder, Vector3 elbow, Vector3 hand, PartRole role)
-        => [Limb(shoulder, elbow, ArmWidth, ArmWidth, ColourRole.Body, role, role == PartRole.Hull ? null : shoulder),
-            Limb(elbow, hand, ArmWidth * 0.9f, ArmWidth * 0.9f, ColourRole.Body, role, role == PartRole.Hull ? null : shoulder)];
+        => [Limb(shoulder, elbow, ArmWidth, ArmWidth, ColourRole.Body, role, role == PartRole.Hull ? null : shoulder) with { Held = true },
+            Limb(elbow, hand, ArmWidth * 0.9f, ArmWidth * 0.9f, ColourRole.Body, role, role == PartRole.Hull ? null : shoulder) with { Held = true }];
 
     // ── ⭐ WL-6c — legs: thigh + shin, the knee solved from hip and ankle ─────────────────────────────────────────────────────────
 
@@ -1303,16 +1314,18 @@ public static partial class BlockFigure
     }
 
     /// <summary>⭐ CE-1064 — how much lower a crouched RUN carries the hips than standing (m), and how far its upper body leans
-    /// forward from them (radians, about 26°; <c>EntityBodyLayer3D</c> adds it on top of the gait's own lean).</summary>
-    public const float CrouchRunDrop = 0.30f, CrouchRunLean = 0.45f;
+    /// forward from them (radians; <c>EntityBodyLayer3D</c> adds it on top of the gait's own lean). ⭐ The running soldier's posture (§6j): the low profile comes from the
+    /// TORSO LEAN, not from squatting — hips 0.80 m (knees bent about 55°), a 0.55 rad (about 32°) lean, and while AIMED at least <see cref="CrouchRunAimedLean"/> (0.44 rad,
+    /// 25°) of it, the arms and rifle pitched back about the shoulders by that much so the aim holds. ⛔ SUPERSEDED: drop 0.30 (hips 0.60 m, a 95° knee) and lean 0.45, none while aimed.</summary>
+    public const float CrouchRunDrop = 0.10f, CrouchRunLean = 0.55f, CrouchRunAimedLean = 0.44f;
 
     /// <summary>⭐ CE-1064 — how much shorter a crouched run's steps are than an upright one's (a long stride from bent knees swung the
-    /// back shin out flat behind him — a lunge, not a run).</summary>
-    public const float CrouchRunStepCut = 0.35f;
+    /// back shin out flat behind him — a lunge, not a run). ⭐ 0.35 → 0.20: the knees now bend about 55°, not 95°, so a longer stride no longer throws the back shin flat.</summary>
+    public const float CrouchRunStepCut = 0.20f;
 
     private static readonly Vector3 RunDrop = new(0.02f, 0f, -CrouchRunDrop);
 
-    /// <summary>⭐ CE-1064 — the CROUCHED RUN (R-265: a threatened or cautious soldier moves in a crouch): hips 0.6 m, both feet under
+    /// <summary>⭐ CE-1064 — the CROUCHED RUN (R-265: a threatened or cautious soldier moves in a crouch): hips 0.8 m, both feet under
     /// them, knees bent forward; the legs SWING (thigh and shin from the hip, the shin bending at the knee) and the upper body is the
     /// standing one lowered by <see cref="CrouchRunDrop"/>, leaning forward by <see cref="CrouchRunLean"/>.</summary>
     private static readonly KitPart[] CrouchRunBody =
@@ -1378,7 +1391,7 @@ public static partial class BlockFigure
         var handguard = stock + dir * (RifleLength * 0.52f) + new Vector3(0f, 0f, -0.04f);
         return [.. Arm(StandShoulderL + drop, elbowL, handguard, PartRole.Hull),
                 .. Arm(StandShoulderR + drop, elbowR, grip, PartRole.Hull),
-                Limb(stock, stock + dir * RifleLength, 0.05f, 0.08f, ColourRole.Metal)];
+                Limb(stock, stock + dir * RifleLength, 0.05f, 0.08f, ColourRole.Metal) with { Held = true }];
     }
 
     private static readonly Vector3 ProneShoulderL = new(0.30f, 0.21f, 0.15f), ProneShoulderR = new(0.30f, -0.21f, 0.15f);
