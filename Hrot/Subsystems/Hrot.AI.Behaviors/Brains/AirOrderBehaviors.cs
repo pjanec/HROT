@@ -81,18 +81,17 @@ namespace Hrot.AI.Behaviors.Brains
             return Defend(self, world, new Vector3(at.X + dir.X * 1000f, at.Y + dir.Y * 1000f, ground + agl), agl, 0f);
         }
 
-        /// <summary>⭐ CE-10005 (AC-9) — a transit's defence (a Move toward <paramref name="to"/>, flown <paramref name="heightAgl"/> above the
+        /// <summary>⭐ CE-10005 (AC-9) — a transit's defence — ⭐ CE-4619 also the radar escape (a Move toward <paramref name="to"/>, flown <paramref name="heightAgl"/> above the
         /// ground): true while it runs (its beam break is on the locomotion channel). Only an aircraft with a defence state type and a missile
         /// warning ever enters it.</summary>
-        private static bool Defend(Entity self, EntityRepository world, Vector3 to, float heightAgl, float speed)
+        public static bool Defend(Entity self, EntityRepository world, Vector3 to, float heightAgl, float speed)
         {
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.MissileWarning>()
                 || !world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.MissileDefenceState>()
-                || (!world.HasComponent<Fdp.Toolkit.Combat.Components.MissileWarning>(self) && !world.HasComponent<Fdp.Toolkit.Motion.MissileDefenceState>(self)))
+                || (!world.HasComponent<Fdp.Toolkit.Combat.Components.MissileWarning>(self) && !world.HasComponent<Fdp.Toolkit.Motion.MissileDefenceState>(self)
+                    && !MissileDefence.RadarTracked(world, self)))   // ⭐ CE-4619 — a radar-only-tracked aircraft gets the state too (Store adds it WITH its value)
                 return false;
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
-            var before = MissileDefence.Load(world, self);
-            var ds = before;
             Vector3 at = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : Vector3.Zero;
             bool rotor = Fdp.Toolkit.Motion.Locomotions.Of(world, self) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft;
             var dir = new Vector2(to.X - at.X, to.Y - at.Y);
@@ -100,11 +99,9 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Fighter = false, MoveZ = rotor ? to.Z - heightAgl + AirAttackNodes.EvadeHeightAglRotor
                     : MathF.Max(at.Z, (Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(at.X, at.Y) ?? 0f) + AirAttackNodes.EvadeHeightAglPlane),
-                Speed = speed, FallbackDir = dir.LengthSquared() > 1f ? Vector2.Normalize(dir) : Vector2.UnitY,
+                Speed = speed, FallbackDir = dir.LengthSquared() > 1f ? Vector2.Normalize(dir) : Vector2.UnitY, Goal = new Vector2(to.X, to.Y), HasGoal = true,
             };
-            bool defending = MissileDefence.Run(world, self, ref ds, now, in flight, out _, out _);
-            if (!AirAttackNodes.Same(in before, in ds)) MissileDefence.Store(world, self, in ds);
-            return defending;
+            return MissileDefence.Transit(world, self, now, in flight);
         }
     }
 

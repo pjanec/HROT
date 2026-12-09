@@ -1,0 +1,121 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: the host of plan step DR-ROUTE-Q (CE-2515 C). Judge: n/a - a host the training flow loads; judged by tr-drone-*. Check: scripts/scenario-regression.sh dr-route-q-host",
+    "training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "drone",
+      "level": 2,
+      "kind": "rehearsal",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 300
+    }
+  },
+  "entities": {
+    "d5c0000e-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "EntityInfo": {
+        "Name": "Role Trainee",
+        "ForceId": "Friend"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2002,
+        "Name": "Trainee",
+        "MaxCount": 1
+      }
+    },
+    "d5c0000e-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SimTransform": {
+        "Position": [
+          32,
+          32,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Site": "@Lane1"
+      }
+    },
+    "d5c0000e-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      },
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      }
+    },
+    "d5c0000e-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Trainee evaluation",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation"
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

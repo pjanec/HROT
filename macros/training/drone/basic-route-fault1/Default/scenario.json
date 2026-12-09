@@ -1,0 +1,700 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the drone course KIT WITH FAULTS (CE-2515 B, docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c §9.9): the basic-route kit plus five fault triggers on its drone — a Pick group 'faults' of 1 over link loss, GPS loss, fast drain, motor failure and wind gust, each starting its kind once the drone is above 2 m, after a delay drawn between 5 and 20 s. Which two, and when, is the run's DRAW (variant + salt): a repeated episode repeats it.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Flight",
+      "indicators": [
+        {
+          "id": "route",
+          "objective": "@RouteAdherence",
+          "skill": "drone.fly",
+          "icon": "route",
+          "unit": "m",
+          "good": 0,
+          "bad": 20,
+          "hud": true
+        },
+        {
+          "id": "batt",
+          "objective": "@BatteryMargin",
+          "skill": "drone.manage",
+          "icon": "battery",
+          "unit": "ratio",
+          "good": 0.3,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "link",
+          "objective": "@LinkLosses",
+          "skill": "drone.fly",
+          "icon": "signal",
+          "unit": "",
+          "good": 0,
+          "bad": 3,
+          "hud": true
+        },
+        {
+          "id": "land",
+          "objective": "@Landing",
+          "skill": "drone.fly",
+          "icon": "plane-arrival",
+          "unit": "m",
+          "good": 0,
+          "bad": 10,
+          "hud": false
+        },
+        {
+          "id": "react",
+          "objective": "@Reaction",
+          "skill": "drone.emergencies",
+          "icon": "stopwatch",
+          "unit": "ratio",
+          "good": 1,
+          "bad": 0,
+          "hud": false
+        }
+      ]
+    }
+  },
+  "entities": {
+    "d5c00001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0.08
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "Health": {
+        "Current": 10,
+        "Max": 10
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Drone",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Drone"
+      },
+      "Behavior": {
+        "Name": "RemotePilot",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "EntityInfo": {
+        "Name": "Landing pad",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Pad"
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": -2,
+            "Y": -2
+          },
+          {
+            "X": -2,
+            "Y": 2
+          },
+          {
+            "X": 2,
+            "Y": 2
+          },
+          {
+            "X": 2,
+            "Y": -2
+          }
+        ],
+        "Version": 0
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 8
+      },
+      "MapOverlayStyle": {
+        "FillColor": [
+          80,
+          200,
+          120,
+          80
+        ],
+        "BorderColor": [
+          80,
+          200,
+          120,
+          255
+        ],
+        "LineThickness": 2,
+        "IsClosed": true
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Drone route",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Route"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 10
+          },
+          {
+            "X": 0,
+            "Y": 200,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 10
+          },
+          {
+            "X": 140,
+            "Y": 200,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 10
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000005": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Link his station",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Link his station to his drone",
+            "subject": "^subject"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 0
+          },
+          "fireIfTrueWhenArmed": true,
+          "maxFires": 1,
+          "do": [
+            {
+              "act": "ControlEntity",
+              "args": {
+                "deviceType": "Drone station",
+                "entity": "@Drone"
+              }
+            },
+            {
+              "act": "ControlEntity",
+              "args": {
+                "deviceType": "Drone station",
+                "entity": "@Route",
+                "slot": 1
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000010": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Flight",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Flight"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": {
+          "common": {
+            "title": "Flight",
+            "subject": "^subject",
+            "parent": "^parent"
+          }
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000011": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Malfunction reaction",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Reaction"
+      },
+      "Behavior": {
+        "Name": "MalfunctionReaction",
+        "Params": {
+          "common": {
+            "title": "Malfunction reaction",
+            "subject": "^subject",
+            "parent": "d5c00001-0000-4000-8000-000000000010"
+          }
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000012": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Link losses",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "LinkLosses"
+      },
+      "Behavior": {
+        "Name": "LinkLosses",
+        "Params": {
+          "common": {
+            "title": "Link losses",
+            "subject": "^subject",
+            "parent": "d5c00001-0000-4000-8000-000000000010",
+            "scored": false
+          },
+          "drone": "d5c00001-0000-4000-8000-000000000002"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000013": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Landing accuracy",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Landing"
+      },
+      "Behavior": {
+        "Name": "LandingAccuracy",
+        "Params": {
+          "common": {
+            "title": "Landing accuracy",
+            "subject": "^subject",
+            "parent": "d5c00001-0000-4000-8000-000000000010"
+          },
+          "pad": "d5c00001-0000-4000-8000-000000000003",
+          "drone": "d5c00001-0000-4000-8000-000000000002",
+          "target": 3
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000014": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Battery margin",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "BatteryMargin"
+      },
+      "Behavior": {
+        "Name": "Sample",
+        "Params": {
+          "common": {
+            "title": "Battery margin",
+            "subject": "^subject",
+            "parent": "d5c00001-0000-4000-8000-000000000010"
+          },
+          "input": "BatteryLeft",
+          "aggregate": "Min",
+          "target": 0.2
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000015": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Route adherence",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "RouteAdherence"
+      },
+      "Behavior": {
+        "Name": "RouteAdherence",
+        "Params": {
+          "common": {
+            "title": "Route adherence",
+            "subject": "^subject",
+            "parent": "d5c00001-0000-4000-8000-000000000010"
+          },
+          "route": "d5c00001-0000-4000-8000-000000000004",
+          "drone": "d5c00001-0000-4000-8000-000000000002",
+          "corridor": 10,
+          "target": 5
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000060": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 1",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 1: drone.link-loss",
+            "subject": "^subject"
+          },
+          "when": {
+            "$type": "OnEntity",
+            "ref": "@Drone",
+            "predicate": {
+              "$type": "PropertyMatch",
+              "componentType": "SimTransform",
+              "propertyPath": "Position.Z",
+              "operator": "Equals",
+              "predicate": {
+                "$type": "Numeric",
+                "minValue": 2
+              }
+            }
+          },
+          "delay": {
+            "$between": [
+              5,
+              20
+            ]
+          },
+          "maxFires": 1,
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "@Drone",
+                "kind": "drone.link-loss",
+                "duration": 3
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 1
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000061": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 2",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 2: drone.gps-loss",
+            "subject": "^subject"
+          },
+          "when": {
+            "$type": "OnEntity",
+            "ref": "@Drone",
+            "predicate": {
+              "$type": "PropertyMatch",
+              "componentType": "SimTransform",
+              "propertyPath": "Position.Z",
+              "operator": "Equals",
+              "predicate": {
+                "$type": "Numeric",
+                "minValue": 2
+              }
+            }
+          },
+          "delay": {
+            "$between": [
+              5,
+              20
+            ]
+          },
+          "maxFires": 1,
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "@Drone",
+                "kind": "drone.gps-loss",
+                "duration": 5
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 1
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000062": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 3",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 3: drone.fast-drain",
+            "subject": "^subject"
+          },
+          "when": {
+            "$type": "OnEntity",
+            "ref": "@Drone",
+            "predicate": {
+              "$type": "PropertyMatch",
+              "componentType": "SimTransform",
+              "propertyPath": "Position.Z",
+              "operator": "Equals",
+              "predicate": {
+                "$type": "Numeric",
+                "minValue": 2
+              }
+            }
+          },
+          "delay": {
+            "$between": [
+              5,
+              20
+            ]
+          },
+          "maxFires": 1,
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "@Drone",
+                "kind": "drone.fast-drain",
+                "duration": 5
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 1
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000063": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 4",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 4: drone.motor-failure",
+            "subject": "^subject"
+          },
+          "when": {
+            "$type": "OnEntity",
+            "ref": "@Drone",
+            "predicate": {
+              "$type": "PropertyMatch",
+              "componentType": "SimTransform",
+              "propertyPath": "Position.Z",
+              "operator": "Equals",
+              "predicate": {
+                "$type": "Numeric",
+                "minValue": 2
+              }
+            }
+          },
+          "delay": {
+            "$between": [
+              5,
+              20
+            ]
+          },
+          "maxFires": 1,
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "@Drone",
+                "kind": "drone.motor-failure",
+                "duration": 4
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 1
+      }
+    },
+    "d5c00001-0000-4000-8000-000000000064": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Fault 5",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Fault 5: drone.wind-gust",
+            "subject": "^subject"
+          },
+          "when": {
+            "$type": "OnEntity",
+            "ref": "@Drone",
+            "predicate": {
+              "$type": "PropertyMatch",
+              "componentType": "SimTransform",
+              "propertyPath": "Position.Z",
+              "operator": "Equals",
+              "predicate": {
+                "$type": "Numeric",
+                "minValue": 2
+              }
+            }
+          },
+          "delay": {
+            "$between": [
+              5,
+              20
+            ]
+          },
+          "maxFires": 1,
+          "do": [
+            {
+              "act": "Malfunction",
+              "args": {
+                "target": "@Drone",
+                "kind": "drone.wind-gust",
+                "duration": 6
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "Pick": {
+        "group": "faults",
+        "count": 1
+      }
+    }
+  }
+}

@@ -30,6 +30,8 @@ namespace Hrot.NED.Descriptors
         /// (the muscle) joins its shot row to the brain's record without a copy of the round.</summary>
         public uint RequestId;
         public byte BurstIndex;
+        /// <summary>⭐ CE-4828 (R-169: APPENDED) — the figure plane's width and height in millimetres (int16-clamped), stamped while the record is open (0 = a face).</summary>
+        public short PlaneW, PlaneH;
     }
 
     /// <summary>
@@ -55,5 +57,11 @@ namespace Hrot.NED.Descriptors
         /// <summary>⭐ FC-6 (CE-4824; R-169: APPENDED) — the exposure windows (at most 4, oldest first): start and end sim time (s); an end of -1 = still open.</summary>
         [DdsManaged] public List<double> ExposureFrom;
         [DdsManaged] public List<double> ExposureTo;
+        /// <summary>⭐ CE-4828 (R-169: APPENDED) — what the figure IS (0 man, 1 vehicle) and its PATH ring: how many samples the row ever took, and the retained ones (at most 64, oldest first): the sim time (s) and the ground X, Y (m).</summary>
+        public byte Kind;
+        public uint PathTotal;
+        [DdsManaged] public List<float> PathAt;
+        [DdsManaged] public List<float> PathX;
+        [DdsManaged] public List<float> PathY;
     }
 }

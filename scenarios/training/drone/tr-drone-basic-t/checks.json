@@ -1,0 +1,161 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Drone_Operator_Training.md §9.2c §9.10 (CE-2515 C) - self-training screens, windowed, live; no golden.",
+  "windowed": true,
+  "runFor": 90.0,
+  "do": [
+    {
+      "name": "history 1",
+      "at": 0.2,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-1",
+          "plan": {
+            "id": "dr-basic-run-1",
+            "from": "dr-basic"
+          },
+          "attempts": []
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick his station",
+      "at": 1.3,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_DS-V01"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "choose",
+      "at": 7.0,
+      "training": {
+        "choose": "DR-BASIC-T"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "training": {
+        "start": true
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "start+14",
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "powered",
+      "at": "viewed+1",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "powered+2",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "takeoff",
+      "at": "armed+2",
+      "control": {
+        "station": 1,
+        "press": "TAKEOFF"
+      }
+    },
+    {
+      "name": "north",
+      "at": "takeoff+4",
+      "control": {
+        "station": 1,
+        "axis": {
+          "3": 0.5
+        },
+        "for": 14
+      }
+    },
+    {
+      "name": "end",
+      "at": "takeoff+34",
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "close",
+      "at": "end+8",
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the step is open to him (its unlock holds)",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "onSite",
+      "after": "start",
+      "before": "end"
+    },
+    {
+      "name": "the attempt is recorded for DR-BASIC-T",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "DR-BASIC-T",
+      "atEnd": true
+    },
+    {
+      "name": "flown with the keyboard (the scripted station has no pad)",
+      "on": "training",
+      "path": "lastAttempt.input",
+      "op": "==",
+      "value": "keyboard",
+      "atEnd": true
+    },
+    {
+      "name": "a keyboard run of a step that needs no sticks COUNTS",
+      "on": "training",
+      "path": "lastAttempt.uncounted",
+      "op": "==",
+      "value": "",
+      "atEnd": true
+    }
+  ]
+}

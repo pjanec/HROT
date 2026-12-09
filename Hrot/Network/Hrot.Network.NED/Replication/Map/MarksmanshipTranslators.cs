@@ -91,6 +91,7 @@ namespace Hrot.Map.Common.Replication.Egress
                 Steadiness = r.Steadiness, ReactionTime = r.ReactionTime, Range = r.Range, PlaneX = r.PlaneOrigin.X, PlaneY = r.PlaneOrigin.Y, PlaneZ = r.PlaneOrigin.Z,
                 Exposure = r.Exposure, EpisodeHi = BitConverter.ToInt64(g, 0), EpisodeLo = BitConverter.ToInt64(g, 8), Trace = trace,
                 RequestId = r.RequestId, BurstIndex = r.BurstIndex,   // ⭐ CE-3533 — the shot
+                PlaneW = r.PlaneW, PlaneH = r.PlaneH,   // ⭐ CE-4828
             };
         }
 
@@ -108,7 +109,7 @@ namespace Hrot.Map.Common.Replication.Egress
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<EngagementFigureRowWire> _instances;
         private readonly int _node;
         private int _next = 1;
-        private readonly Dictionary<Entity, (int Seq, int FigureNet, double Seen, double Down, uint Track, int Expo)> _rows = new();   // what was last SENT: a row is compared to it, no sample is built for an unchanged one
+        private readonly Dictionary<Entity, (int Seq, int FigureNet, double Seen, double Down, uint Track, int Expo, uint Path)> _rows = new();   // what was last SENT: a row is compared to it, no sample is built for an unchanged one
         private EntityRepository? _queryWorld;
         private EntityQuery? _query;
 
@@ -143,14 +144,14 @@ namespace Hrot.Map.Common.Replication.Egress
                 ref readonly var r = ref repo.GetComponentRO<EngagementFigure>(e);
                 if (r.OriginNode != 0) continue;
                 bool fresh = !_rows.TryGetValue(e, out var known);
-                if (fresh) known = (_next++, 0, double.NaN, double.NaN, 0u, -1);
+                if (fresh) known = (_next++, 0, double.NaN, double.NaN, 0u, -1, 0u);
                 int figNet = known.FigureNet != 0 ? known.FigureNet
                     : !r.Figure.IsNull && repo.IsAlive(r.Figure) && repo.HasComponent<NetworkIdentity>(r.Figure) ? repo.GetComponentRO<NetworkIdentity>(r.Figure).Value : 0;
                 double seen = r.FirstSeenAt, down = r.DownAt;
-                if (!fresh && figNet == known.FigureNet && seen == known.Seen && down == known.Down && r.TrackTotal == known.Track && ExposureSignature(in r) == known.Expo) continue;   // unchanged: nothing is built, nothing allocated (the name, site, no-shoot and run never change after the row is made)
+                if (!fresh && figNet == known.FigureNet && seen == known.Seen && down == known.Down && r.TrackTotal == known.Track && ExposureSignature(in r) == known.Expo && r.PathTotal == known.Path) continue;   // unchanged: nothing is built, nothing allocated (the name, site, no-shoot and run never change after the row is made)
                 long key = ((long)_node << 32) | (uint)known.Seq;
                 _instances.Write(key, ToSample(_node, known.Seq, in r, figNet));
-                _rows[e] = (known.Seq, figNet, seen, down, r.TrackTotal, ExposureSignature(in r));
+                _rows[e] = (known.Seq, figNet, seen, down, r.TrackTotal, ExposureSignature(in r), r.PathTotal);
                 SentSampleCount++;
             }
         }
@@ -164,6 +165,7 @@ namespace Hrot.Map.Common.Replication.Egress
                 OriginNode = node, RowSeq = seq, FigureNet = figureNet, Site = r.Site, NoShoot = r.NoShoot, FirstSeenAt = (double)r.FirstSeenAt, DownAt = (double)r.DownAt,
                 EpisodeHi = BitConverter.ToInt64(g, 0), EpisodeLo = BitConverter.ToInt64(g, 8), Name = r.Name.ToString(),
                 TrackTotal = r.TrackTotal, TrackAt = TrackAtOf(in r), TrackMrad10 = TrackMradOf(in r), ExposureFrom = ExposureOf(in r, true), ExposureTo = ExposureOf(in r, false),
+                Kind = r.Kind, PathTotal = r.PathTotal, PathAt = PathOf(in r, 0), PathX = PathOf(in r, 1), PathY = PathOf(in r, 2),   // ⭐ CE-4828
             };
         }
 
@@ -173,6 +175,8 @@ namespace Hrot.Map.Common.Replication.Egress
 
         /// <summary>⭐ FC-8 — the retained tracking samples, oldest first, as the wire carries them (built only when the row changed: a steady row sends nothing).</summary>
         private static List<float> TrackAtOf(in EngagementFigure r) { var l = new List<float>(r.TrackCount); for (int i = 0; i < r.TrackCount; i++) l.Add(r.TrackAt(i).At); return l; }
+        /// <summary>⭐ CE-4828 — the retained path samples, oldest first: <paramref name="field"/> 0 = At, 1 = X, 2 = Y (built only when the row changed, like the track's lists).</summary>
+        private static List<float> PathOf(in EngagementFigure r, int field) { var l = new List<float>(r.PathCount); for (int i = 0; i < r.PathCount; i++) { var p = r.PathAt(i); l.Add(field == 0 ? p.At : field == 1 ? p.X : p.Y); } return l; }
         private static List<short> TrackMradOf(in EngagementFigure r) { var l = new List<short>(r.TrackCount); for (int i = 0; i < r.TrackCount; i++) l.Add(r.TrackAt(i).Mrad10); return l; }
 
         public void Dispose(int networkEntityId) { }
@@ -248,6 +252,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 Exposure = d.Exposure, Episode = BrainEpisode(EpisodeOf(d.EpisodeHi, d.EpisodeLo), target, repo), OriginNode = d.OriginNode, RecordSeq = d.RecordSeq,
                 ShooterNet = d.ShooterNet, ManNet = d.ManNet, DeviceNet = d.DeviceNet, TargetNet = d.TargetNet,
                 RequestId = d.RequestId, BurstIndex = d.BurstIndex,   // ⭐ CE-3533 — the shot: the muscle's shot row finds its record by it
+                PlaneW = d.PlaneW, PlaneH = d.PlaneH,   // ⭐ CE-4828
             };
             int n = d.Trace?.Count ?? 0;
             if (n > 0) { var xy = new short[n]; d.Trace!.CopyTo(xy); s.SetTrace(n / 2, xy, d.OffFace); } else s.OffFace = d.OffFace;
@@ -350,12 +355,13 @@ namespace Hrot.Map.Common.Replication.Ingress
             if (figure.IsNull) UnresolvedFigureCount++;
             var row = new EngagementFigure
             {
-                Figure = figure, Name = new FixedString32(d.Name ?? ""), Site = d.Site, NoShoot = d.NoShoot,
+                Figure = figure, Name = new FixedString32(d.Name ?? ""), Site = d.Site, NoShoot = d.NoShoot, Kind = d.Kind,
                 FirstSeenAt = (SimInstant)d.FirstSeenAt, DownAt = (SimInstant)d.DownAt, Episode = AimedShotRecordIngressTranslator.BrainEpisode(AimedShotRecordIngressTranslator.EpisodeOf(d.EpisodeHi, d.EpisodeLo), figure, repo),
                 OriginNode = d.OriginNode, RowSeq = d.RowSeq, FigureNet = d.FigureNet,
             };
             row.SetExposure(d.ExposureFrom is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.ExposureFrom), d.ExposureTo is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.ExposureTo));   // ⭐ FC-6
             row.SetTrack(d.TrackTotal, d.TrackAt is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.TrackAt), d.TrackMrad10 is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.TrackMrad10));   // ⭐ FC-8 — the copy's ring reads as the original's
+            row.SetPath(d.PathTotal, d.PathAt is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.PathAt), d.PathX is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.PathX), d.PathY is null ? default : System.Runtime.InteropServices.CollectionsMarshal.AsSpan(d.PathY));   // ⭐ CE-4828
             if (Find(repo, d.OriginNode, d.RowSeq) is { } existing && !existing.IsNull)
             {
                 if (figure.IsNull) row.Figure = repo.GetComponentRO<EngagementFigure>(existing).Figure;   // an update after the figure is gone keeps the one it had

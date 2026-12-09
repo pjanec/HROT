@@ -311,6 +311,7 @@ public sealed class ClusterOpMasterTranslatorTests
 
         var intents = bus.ReadManaged<Fdp.Toolkit.Time.Domain.PauseTimeIntent>();
         Assert.Single(intents);
+        Assert.True(intents[0].ByOperator);   // ⭐ CE-3547 — a node's PauseTime op is the operator's: on a live cluster it runs on to the barrier
     }
 
     [Fact(Timeout = 10_000)]

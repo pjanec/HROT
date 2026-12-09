@@ -20,7 +20,7 @@ using Hrot.UI.Common.Rules;
 namespace Hrot.Training.Station
 {
     /// <summary>⭐ CE-4776 (§43 OS-3 / OS-6) — one episode attempt of the man on the site, as the flow shows it: the episode, its run, its attempt, where it stands, how it ended, and (CE-4746) the member instance it is bound to.</summary>
-    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score, int InstanceNet = 0, int Lives = 1, bool Died = false);
+    public sealed record TrainingEpisodeInfo(Guid EpisodeId, string Course, string RunId, string AttemptId, string Phase, bool Recorded, string Outcome, double Score, int InstanceNet = 0, int Lives = 1, bool Died = false, int ManNet = 0, double SimStart = 0d);
 
     /// <summary>
     /// ⭐⭐⭐ CE-4776 (📄 docs/designs/training/DESIGN_Training_Data_And_Rules.md §43 OS-3, OS-5, OS-6) — the flow's EPISODE path. A check-in whose spawn point has a site spawns his man ONCE and the flow stays
@@ -72,6 +72,28 @@ namespace Hrot.Training.Station
             }
         }
 
+        /// <summary>
+        /// ⭐ CE-2515 C (drone §9.10 DC-5) — the malfunction KINDS that STARTED on this episode's drone during the attempt: the drone's own <c>Malfunctions</c> rows (kept after they end, capacity 8) with <c>StartedAt</c> at or after the attempt's
+        /// start, named by <see cref="Fdp.Toolkit.Malfunctions.MalfunctionKinds"/>. Read where the draft is built — the course is still standing then (a stop that judges removes nothing); an attempt whose course is already GONE reads empty
+        /// (it was aborted: it counts nowhere). The drone is found by the episode's tag (a course has one drone per trainee's kit; a shared course would list every drone's kinds).
+        /// </summary>
+        private static string[] MalfunctionsMet(EntityRepository world, EpisodeAttempt ep)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>() || !world.IsComponentTypeRegistered<EpisodeTag>()) return Array.Empty<string>();
+            SortedSet<string>? kinds = null;
+            foreach (var e in world.Query().With<Fdp.Toolkit.Malfunctions.Malfunctions>().With<EpisodeTag>().Build())
+            {
+                if ((Guid)world.GetComponentRO<EpisodeTag>(e).EpisodeId != ep.EpisodeId) continue;
+                ref readonly var reg = ref world.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(e);
+                for (int i = 0; i < reg.Count && i < Fdp.Toolkit.Malfunctions.Malfunctions.Capacity; i++)
+                {
+                    var row = reg.Rows[i];
+                    if (row.Kind != 0 && row.StartedAt >= ep.SimStart) (kinds ??= new SortedSet<string>(StringComparer.Ordinal)).Add(Fdp.Toolkit.Malfunctions.MalfunctionKinds.NameOf(row.Kind));
+                }
+            }
+            return kinds is null ? Array.Empty<string>() : System.Linq.Enumerable.ToArray(kinds);
+        }
+
         /// <summary>The attempt that finished last — the episode debrief (a view, cleared by <see cref="CloseDebrief"/>); null = none shown.</summary>
         public TrainingEpisodeInfo? EpisodeDebrief { get; private set; }
 
@@ -82,7 +104,7 @@ namespace Hrot.Training.Station
         public int EpisodesSeen { get; private set; }
 
         private static TrainingEpisodeInfo InfoOf(EpisodeAttempt e) =>
-            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score, e.InstanceNet, e.Lives, e.Died);
+            new(e.EpisodeId, e.Course, e.RunId, e.AttemptId, e.Phase.ToString(), e.Recorded, e.Outcome, e.Score, e.InstanceNet, e.Lives, e.Died, e.ManNet, e.SimStart);
 
         private void ResetEpisodes()
         {
@@ -215,10 +237,15 @@ namespace Hrot.Training.Station
             if (args != "{}") { try { using var d = JsonDocument.Parse(args); argsElement = d.RootElement.Clone(); } catch (JsonException) { } }
             string hash = "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(args))).ToLowerInvariant();
             int siteNet = _siteNet != 0 ? _siteNet : tag.SiteNetworkId;
+            // ⭐ CE-2515 B (drone §9.9 DB-1) — the draw this run RAN: the override its start carried (a "Repeat — same"), else the host's variant (-1 when this world cannot see it: the owner then draws under its own) and the
+            //   derived instance GUID — the SAME helper the owner's handler calls
+            var ran = episodeId == _episodeId && _startedDraw is { } over ? over
+                    : new EpisodeDraw(HostVariantOf(world), EpisodeCourseIdentity.InstanceGuid(episodeId, course));
             ep.Stamp = new EpisodeRunStamp(ep.RunId, host?.Headers.Course(course) ?? new ContentRef(course, 0, ""), argsElement, hash,
-                                           _content ?? new ContentRef(_scenarioPath, 0, ""), RefKeyOfNet(world, siteNet), episodeId);
+                                           _content ?? new ContentRef(_scenarioPath, 0, ""), RefKeyOfNet(world, siteNet), episodeId, ran.Variant, ran.Salt);
             // ⭐ CE-4744 (§44 Q4, TDR-10) — he joined a course that was ALREADY running: more than LateJoinSeconds after its start (the census tick and the expansion are not "late")
             if (tag.StartedAt > 0d && ep.SimStart - tag.StartedAt > LateJoinSeconds) ep.JoinedAt = ep.SimStart;
+            _env.ResetInput?.Invoke();   // ⭐ CE-2514 (DT4-5) — a run begins: how it is flown is read from here on
             _episodes.Add(ep);
             EpisodeDebrief = null;   // a new attempt starts: the last one's debrief is gone
         }
@@ -358,7 +385,7 @@ namespace Hrot.Training.Station
             double simEnd = SimClockTime(world);
             // ⭐ OS-5 — the recording is the HOST run's file and this attempt's window in it (the scenario path fills none today: the flow asks the node for the file now; EpisodeRecorderModule is NOT wired)
             RecordingRef? recording = _env.RecordingFile?.Invoke() is { Length: > 0 } file ? new EpisodeRecordingRef(file, _hostRunId.Length > 0 ? _hostRunId : _runId, ep.SimStart, simEnd) : null;
-            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt);
+            return new AttemptDraft(new AttemptId(ep.AttemptId), ep.Stamp, VerdictSource.MemberRoot, outcome, reason, ep.StartedUtc, endedUtc, ep.SimStart, simEnd, indicators.ToArray(), null, recording, ep.JoinedAt, Input: _env.InputKind?.Invoke() ?? "", Malfunctions: MalfunctionsMet(world, ep));   // ⭐ CE-2514 — how it was flown
         }
 
         // ═══════════════════════════════════════════ ⭐ CE-6510 (§47) — the SELF episode path ═══════════════════════════════════════════
@@ -375,6 +402,38 @@ namespace Hrot.Training.Station
             return false;
         }
 
+        /// <summary>⭐ CE-2515 B — the variant of the host scenario as THIS world sees it (the load stamps it on the brain only: a split's station world does not hold it ⇒ <see cref="EpisodeDraw.HostVariant"/>).</summary>
+        private static int HostVariantOf(EntityRepository world)
+            => world.HasSingletonManaged<ScenarioDescriptionResident>()
+                ? ScenarioVariants.VariantOf(world.GetSingletonManaged<ScenarioDescriptionResident>()?.Args) : EpisodeDraw.HostVariant;
+
+        /// <summary>The draw the NEXT start repeats (set by <see cref="RepeatSame"/>), and the one the episode in flight was started with (null = a fresh draw).</summary>
+        private EpisodeDraw? _repeatDraw, _startedDraw; private StepRef? _repeatStep;
+
+        /// <summary>The refusal of a "Repeat — same" on an attempt whose stamp holds no draw (a record from before the draw was kept) — DB-6.</summary>
+        public const string NoDrawRecorded = "this attempt did not record its draw";
+
+        /// <summary>
+        /// ⭐ CE-2515 B (drone §9.9 DB-4) — "Repeat — same": from the debrief of an EPISODE attempt, close it (the save) and arm the SAME draw for the next start of the same course. Refused when this attempt's stamp holds no
+        /// draw (DB-6) or is not an episode's. <c>StationSession.RepeatSame</c> then chooses the same step again, as <c>CloseAndChoose</c> does; the next <see cref="Start"/> sends the draw with the spec.
+        /// </summary>
+        public string? RepeatSame()
+        {
+            if (State != TrainingFlowState.Debriefing) return $"the station is {State}";
+            if (_draft?.Run is not EpisodeRunStamp stamp) return "only a course attempt can repeat its draw";
+            if (stamp.DrawSeed is not { } salt) { LastRefusal = NoDrawRecorded; LastRefusalCode = ""; return NoDrawRecorded; }
+            var why = CloseDebrief();
+            if (why is not null) return why;
+            _repeatDraw = new EpisodeDraw(stamp.Variant ?? EpisodeDraw.HostVariant, salt); _repeatStep = _step;
+            return null;
+        }
+
+        /// <summary>The draw armed for the next start (a rail reads it); null = none.</summary>
+        public EpisodeDraw? RepeatDraw => _repeatDraw;
+
+        /// <summary>The draw the episode in flight was STARTED with (null = a fresh one).</summary>
+        public EpisodeDraw? StartedDraw => _startedDraw;
+
         /// <summary>Starting: the ONE start — a fresh episode id, the course at the site's RefKey, the step's args. His member instance is found by the scan (the check-in path's code), never made here.</summary>
         private void TickStarting()
         {
@@ -383,7 +442,8 @@ namespace Hrot.Training.Station
             string at = RefKeyOfNet(world, _siteNet);
             if (at.Length == 0) { FailEpisode("the site of the host's start has no name"); return; }
             var id = Guid.NewGuid();
-            var spec = new EpisodeSpec(new EpisodeId(id), null, _course, at, _courseArgs, true);
+            var spec = new EpisodeSpec(new EpisodeId(id), null, _course, at, _courseArgs, true, Draw: _repeatDraw);
+            _startedDraw = _repeatDraw; _repeatDraw = null;   // ⭐ CE-2515 B — a repeat's draw is used ONCE: the next start is fresh again
             if (spec.Validate() is { } bad) { FailEpisode(bad); return; }
             _episodeId = id; _runId = RunIds.Episode(id); _manSubject = "";
             manage(new ManageEpisodeIntent { TransactionId = Guid.NewGuid(), Spec = spec });

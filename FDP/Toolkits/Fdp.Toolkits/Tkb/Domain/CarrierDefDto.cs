@@ -159,6 +159,16 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>SD-S4c (DESIGN_Simulated_Devices sec 3.13f D-147 / D-155) - a device station whose device COMMANDS the weapon in the host's seat <c>ControlsSeat</c> (a remote weapon station's console:
         /// <c>HMMWV (RWS)</c>): when the preset fills both, the console is created with <c>ControlledEntities</c> naming that weapon in slot 0. -1 = none. Appended.</summary>
         public int ControlsSeat { get; init; } = -1;
+
+        /// <summary>⭐ <c>CE-8333</c> (devices sec 3.13f D-149) - the TASK the PRESET of this seat starts with (a behaviour name, at origin Superior), as a scenario-authored
+        /// <c>Behavior</c> would: the preset is created with a pending <c>UnitIntent</c> the behaviour ingress applies. 📌 The fire-control cabin's roof RWS gun runs
+        /// <c>RemoteOperated</c> — it has no possessed gunner, and its host's brain is an SOP, which must never fire (CE-2084). Null = none. Appended.</summary>
+        public string? StartTask { get; init; }
+
+        /// <summary>⭐ <c>CE-8333</c> (devices sec 3.13f D-149) - a station whose weapon OPERATES ITSELF: a remote weapon station's gun, with its own drives, worked from a
+        /// console by its own brain (<see cref="StartTask"/> <c>RemoteOperated</c>). It is its own controller (<c>WeaponSystems.ControllerOf</c>) and keeps <c>CanShoot</c>
+        /// aboard (<c>Embarkation.StrippedOn</c>). ⛔ Type 121's ring does not: its possessed gunner works it. Appended.</summary>
+        public bool OperatesItself { get; init; }
     }
 
     /// <summary>⭐ CE-1083 — how a rider sits in a seat (the 3-D map's figure).</summary>

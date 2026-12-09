@@ -1,0 +1,140 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "berlin",
+    "description": "What: weapons malfunctions WS-1 (CE-4644; Malfunctions M-5): the weapon device's TKB type lists ONE kind, weapon.stoppage. A trigger asks the rifle device (TKB 649) for weapon.double-feed — a kind its type does not list. Judge: (1) the request is Refused with the reason 'not in this type's list'; (2) it is never Applied; (3) the device carries no malfunction row. Fail: an Applied verdict, or a row. Check: scripts/scenario-regression.sh wm-not-listed"
+  },
+  "entities": {
+    "3a1f0645-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2017
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "3a1f0645-0000-4000-8000-000000000010",
+          "3a1f0645-0000-4000-8000-000000000011"
+        ],
+        "Seats": [
+          4,
+          1
+        ]
+      }
+    },
+    "3a1f0645-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 649
+      },
+      "EntityInfo": {
+        "Name": "Rifle",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0645-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "3a1f0645-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 625
+      },
+      "EntityInfo": {
+        "Name": "M4A1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "3a1f0645-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "3a1f0645-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          100,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2015
+      },
+      "EntityInfo": {
+        "Name": "Target 100",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    }
+  }
+}

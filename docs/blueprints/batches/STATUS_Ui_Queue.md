@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — running HANDOFF_Coordinator_To_UI_Marksmanship_Views.md under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-12-02
+updated: 2026-12-08
 current-answer: §1
 -->
 
@@ -9,6 +9,8 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+✅ **DRONE HANDOFF DONE `2026-12-08`** — CE-4851 the drone debrief (`cb88fcdce6`, `eaec2b8175`; `dt-debrief` editor + split); CE-2513 / CE-2514 WITHDRAWN by the STEER and reverted (behaviors' are the base, merged `914b702b4a`); [REPORT](REPORT_Ui_Drone_Screens_And_Debrief.md). Open from it: CE-6514 (fc-debrief-c6 rounds/hits 0 on the split), CE-6517 (TheTrainingFlowTests leak). ⏸ idle — waiting for a handoff.
+
 ✅ DONE `2026-12-02` — the WIDE set: stopped at the 2 h limit after 164 scenarios, 18 red; ALL 17 re-run at `e4fde490ef` (before task 10) red on the same rows ⇒ none is ui's; NOTE_Ui_To_All_Lanes_Wide_Scenario_Reds_2026_12_02.md. (Was: the WIDE scenario set in the background — task 10's sampling rule (standing / regressing frames are now sampled) touches every scenario (§6a: once per several rows). Partial at 12:16: 27/29 green; reds `ac-attack-evades`, `ac-sam-dodge-route` (green 2026-11-17) — each red will be re-run at the commit before task 10 to tell mine from inherited.
 
 ▶ **RESUMED `2026-12-02` — H-3 LANDED** (backend `a84d98bc0`, NOTE_Backend_To_Ui_Marksmanship_H3.md; merged via coordinator at `50a3d25469`; `AimedShot.ShotIndex` `1d01fc6307` too). Worker task 17: gizmo on ShotIndex · U-2 indicator table · the shot cue's `by` for the trainee (backend's grammar-gap note) · `tr-mk-debrief`, `tr-mk-debrief-holes`, `tr-mk-watch-replay`. The hourly self-wake-up stays DISABLED (user).
@@ -84,6 +86,14 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 ✅ **CE-4825 BUILT `2026-12-05`** — `00979492b8` + `7250e5c7a5` (two fidelity rounds); REPORT_Ui_Fire_Control_Debrief.md. U-2's recorded-run proof waits on FC-S3 (CE-4826, coordinator); paths / kind / plane wait on backend (NOTE ① ③). Filed CE-6514. Open of mine: CE-6514, CE-6512, CE-6511. **Queue: idle — waiting for a handoff.**
 
 ▶ `2026-12-05` 09:15 — NOTE_Coordinator_To_UI_Fire_Control_Gaps_Go_To_Behaviors.md read: the kind / plane / path record gaps are behaviors' V-4 (CE-4828); ui switches the debrief (F7-4 / F7-7) when behaviors' NOTE with the field names arrives. **Queue: idle — waiting for that NOTE or a handoff.**
+
+▶ `2026-12-07` — **CE-6515 the 2-D relief background** (user, from unreal-ig's NOTE): merged unreal-ig `ec7be8fd8b`; design [DESIGN_Map2D_Relief_Background.md](../../DESIGN_Map2D_Relief_Background.md) written (R-1061: live GPU relief from the loaded terrain, any terrain; real-width roads; restyle); shader in the 2-D path measured by a spike (0 B, R32). Next: the mockup, then the three remaining measurements, then the build.
+
+✅ `2026-12-07` **CE-6515 BUILT** — relief + contours (cached), real-width roads with joined junctions, contour labels, the restyle; S-1…S-4 pushed. Open for the user: the plan's height labels at close zoom. **Queue: idle — waiting for a handoff.**
+
+✅ `2026-12-07` — the look reworked with the user: 4× antialiasing, relief from ≥ 10 m posts, no building outline, 1 px road casing, no height text on the plan (R-1062); accepted (*"the images shown are good"*); `tools/map2d-sandbox` for the look; CE-6516 (100 × 100 km) filed, design deferred by the user. NOTE to coordinator: merge `ui`. **Queue: idle — waiting for a handoff.**
+
+▶ **STARTED `2026-12-08` — drone screens + debrief** ([handoff](HANDOFF_Coordinator_To_UI_Drone_Screens_And_Debrief.md), dispatched `b318baa08b`, merged at `bac6c96d24`; scope FROZEN). Order: CE-2513 (route chip + waypoint marker) → CE-2514 (pad / joystick, calibration D4) → CE-4851 (drone debrief D3; map + curves wait on behaviors' `FlightSegment`).
 IN PROGRESS: [HANDOFF_Coordinator_To_UI_Marksmanship_Views.md](HANDOFF_Coordinator_To_UI_Marksmanship_Views.md) (dispatched `85ba2f638e`, taken
 `2026-12-02 08:20`, scope FROZEN at that sha) — U-1 CE-4806 (targets in 3-D) → U-3 CE-4807 + U-2 CE-4805 (need backend H-1, coordinator H-3) → U-4 CE-4808.
 

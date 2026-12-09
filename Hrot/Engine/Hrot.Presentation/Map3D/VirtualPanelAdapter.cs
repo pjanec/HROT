@@ -7,6 +7,7 @@ using Fdp.Toolkit.Diagnostics.Gizmos;
 using Fdp.Toolkit.Input;
 using Fdp.Toolkit.Tkb.Domain;
 using Fdp.Toolkit.Vis2D.Abstractions;
+using Hrot.UI.Common.Controls;
 using NodeEditor.Core.Action;
 
 namespace Hrot.UI.Common.Map3D
@@ -44,7 +45,31 @@ namespace Hrot.UI.Common.Map3D
             public DeviceElementKind[] Kinds = Array.Empty<DeviceElementKind>();
             public int[] Indexes = Array.Empty<int>();
             public int WheelUp = -1, WheelDown = -1;
+            /// <summary>⭐ CE-2514 (DT4-1) — per device axis: the type's own Axis action when the element names keys (<see cref="KeyedAxes"/>), read from <see cref="Reader"/> beside the pad.</summary>
+            public ActionRef[] AxisActions = new ActionRef[DeviceAxes.Count];
+            public bool[] KeyedAxes = new bool[DeviceAxes.Count];
         }
+
+        private ControlSettings? _controls;
+
+        /// <summary>
+        /// ⭐ CE-2514 (drone §9.8 DT4-3 / DT4-4) — the operator's control settings: the stick mode a <see cref="DeviceDefDto.RcSticks"/> type reads at the pad, and the pad calibration every reader of the adapter applies. Set by the host that owns them
+        /// (the station); null = Mode 2 and no calibration.
+        /// </summary>
+        public ControlSettings? Controls
+        {
+            get => _controls;
+            set { _controls = value; foreach (var t in _types.Values) t.Reader.PadCalibration = value; }
+        }
+
+        /// <summary>⭐ CE-2514 (DT4-5) — a PAD stick (after calibration and deadzone, non-zero) has moved the bound device since <see cref="ResetInputKind"/> (the run's start).</summary>
+        public bool PadMoved { get; private set; }
+
+        /// <summary>⭐ CE-2514 (DT4-5) — how the run was flown: <c>gamepad</c> once a pad stick moved the bound device, else <c>keyboard</c>.</summary>
+        public string InputKind => PadMoved ? "gamepad" : "keyboard";
+
+        /// <summary>⭐ CE-2514 (DT4-5) — a new run begins: nothing has moved the device yet.</summary>
+        public void ResetInputKind() => PadMoved = false;
 
         /// <param name="keymap">the station's keymap (the type's hotkey rows are declared into it).</param>
         /// <param name="keys">the Embodied hat's reader (LMB = Fire, RMB = Zoom, the mouse look, the wheel).</param>
@@ -186,7 +211,19 @@ namespace Hrot.UI.Common.Map3D
             // ⭐ SD-S2a (§3.13c D-103) — the pad, through the device place's rows: A B X Y LB RB = buttons 0–5; the sticks = axes 0–3 (the primary's only)
             for (int b = 0; b < EmbodiedKeys.PadDeviceChannels; b++) if (_deviceKeys.Pressed(EmbodiedKeys.DeviceChannel(b))) Encoder.Press(bound, b);
             if (primary)
-                for (int a = 0; a < DeviceAxes.Count; a++) Encoder.SetAxis(bound, a, _deviceKeys.Axis(EmbodiedKeys.DeviceAxis(a)));
+            {
+                // ⭐ CE-2514 (§9.8) — an axis = the PAD's stick + the type's own keys (W / S …), clamped; ⭐ Mode 1 (DT4-3): for a type marked RcSticks the pad's left Y and right Y (axes 1 and 3) swap — the PAD only, the keys unchanged
+                bool mode1 = type is { RcSticks: true } && _controls is { StickMode: 1 };
+                var axisKeys = _type;
+                for (int a = 0; a < DeviceAxes.Count; a++)
+                {
+                    int src = mode1 ? (a == 1 ? 3 : a == 3 ? 1 : a) : a;
+                    float pad = _deviceKeys.Axis(EmbodiedKeys.DeviceAxis(src));
+                    if (pad != 0f) PadMoved = true;
+                    float v = axisKeys is not null && axisKeys.KeyedAxes[a] ? Math.Clamp(pad + axisKeys.Reader.Axis(axisKeys.AxisActions[a]), -1f, 1f) : pad;
+                    Encoder.SetAxis(bound, a, v);
+                }
+            }
             return look;
         }
 
@@ -201,13 +238,18 @@ namespace Hrot.UI.Common.Map3D
             var actions = new List<ActionRef>();
             var kinds = new List<DeviceElementKind>();
             var indexes = new List<int>();
-            var tk = new TypeKeys { Reader = new KeymapReader(_keymap, InputScope.Hat, hat) { Input = _deviceKeys.Input } };
+            var tk = new TypeKeys { Reader = new KeymapReader(_keymap, InputScope.Hat, hat) { Input = _deviceKeys.Input, PadCalibration = _controls } };
             Span<int> counts = stackalloc int[3];
             foreach (var e in type.Elements)
             {
                 int index = counts[(int)e.Kind]++;
                 if (e.Kind == DeviceElementKind.Button && e.Wheel == DeviceWheelRole.Up) tk.WheelUp = index;
                 if (e.Kind == DeviceElementKind.Button && e.Wheel == DeviceWheelRole.Down) tk.WheelDown = index;
+                if (e.Kind == DeviceElementKind.Axis && index < DeviceAxes.Count && (!string.IsNullOrEmpty(e.PlusKey) || !string.IsNullOrEmpty(e.MinusKey)))
+                {
+                    tk.AxisActions[index] = EmbodiedKeys.DeviceElement(typeId, e.Kind, index);   // ⭐ CE-2514 — read beside the pad (a keyed axis)
+                    tk.KeyedAxes[index] = true;
+                }
                 if (e.Kind == DeviceElementKind.Axis || string.IsNullOrEmpty(e.Hotkey)) continue;
                 actions.Add(EmbodiedKeys.DeviceElement(typeId, e.Kind, index));
                 kinds.Add(e.Kind);

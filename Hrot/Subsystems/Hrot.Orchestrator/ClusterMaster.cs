@@ -469,7 +469,7 @@ public sealed partial class ClusterMaster : IDisposable
             switch (req.OperationType)
             {
                 case ClusterOpType.PauseTime:
-                    PublishClusterPause();
+                    PublishClusterPause(byOperator: true);   // ⭐ CE-3547 — the operator's Pause op; every other caller freezes
                     break;
                 case ClusterOpType.ResumeTime:
                     _eventBus.PublishManaged(new ResumeTimeIntent());
@@ -2709,13 +2709,13 @@ public sealed partial class ClusterMaster : IDisposable
     /// pause intent the master's time controller drains. ⭐ ONE implementation for the Pause op and for
     /// Stop (CE-3068).
     /// </summary>
-    private void PublishClusterPause()
+    private void PublishClusterPause(bool byOperator = false)
     {
         // ⭐ P3 — the step roster by ROLE, never by subsystem name (an observer never gates a step, R-4014).
         var slaveIds = StepRoster();
         _lastStepRoster = new HashSet<int>(slaveIds);
         _eventBus.PublishManaged(new SlaveNodeSetUpdatedEvent { SlaveNodeIds = slaveIds });
-        _eventBus.PublishManaged(new PauseTimeIntent());
+        _eventBus.PublishManaged(new PauseTimeIntent { ByOperator = byOperator });
     }
 
     private void AppendToHistory(DistributedTransaction tx)

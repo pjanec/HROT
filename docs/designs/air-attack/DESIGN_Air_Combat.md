@@ -16,7 +16,7 @@ related-designs:
   - ../../DESIGN_Parallel_Simulation.md — OWNS the per-entity rule the brain behaviour obeys (§18.5–§18.8) and the read declarations
   - ../../DESIGN_Orders_Params_Entity_Classes.md — OWNS the entity classes and the `<Class><Order>` lookup the new `TwinEngineFighter` class enters (R-278)
   - DESIGN_Air_Operations.md — OWNS the aircraft route (§5), the flight models (§6), the attack behaviour and its missile evasion (§7e, unified here by AC-9), the air targets (§7c: the lead, the hull hit)
-  - DESIGN_Radar_SAM.md — OWNS the radar sensor (RS-2), the published radar emission and the radar warning (RS-10, RS-6), the salvo fields (RS-4) a fighter's radar and radar missile reuse
+  - DESIGN_Radar_SAM.md — OWNS the radar sensor (RS-2), the published radar emission and the radar warning (RS-10, RS-6), the salvo fields (RS-4) a fighter's radar and radar missile reuse · ⭐ §8 RS-6b (CE-4619): MissileDefence.Transit — a transit and a drone also escape a tracking radar through the ONE defence
   - ../vehicle-tactics/DESIGN_Missiles_And_Ammo.md — OWNS guidance, seekers, the proximity fuze and decoys (§3c); AC-6 adds the motor and the g limit to its round
   - ../weapons/DRAFT_Weapon_Malfunctions_And_Physical_Devices.md — OWNS weapon malfunctions (CE-4644): the gun jam is THEIRS, not a lapse here (AC-12)
   - ../fun/BACKLOG_Fun_Ideas.md — F-25 / CE-4643 (WWI air combat) reuses the pilot and the behaviour of this design with biplane numbers

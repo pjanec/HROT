@@ -1,0 +1,251 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: FC-C6 Movers check (a REHEARSAL): FC-C4's two movers and FC-C5's two window faces, a time limit of 120 s. The site MemberEvaluation inserts macros/evaluation/firecontrol-movers. Judge: As FC-C4; GO iff the scored mean reaches 0.5 inside the limit.",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "training": {
+      "scope": "episode",
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "firecontrol",
+      "level": 2,
+      "kind": "rehearsal"
+    }
+  },
+  "entities": {
+    "fc5c0106-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -60.0,
+          300.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "Truck 1",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "fc5c0106-0000-4000-8000-000000000064",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 5.0,
+                "arrivalRadius": 1.0,
+                "target": [
+                  60.0,
+                  300.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "fc5c0106-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -40.0,
+          300.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "Truck 2",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 350,
+        "Max": 350
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-4000-8000-000000000000",
+          "tasks": [
+            {
+              "taskId": "fc5c0106-0000-4000-8000-000000000068",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 1.0,
+                "target": [
+                  0.0,
+                  350.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "fc5c0106-0000-4000-8000-000000000069",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 4.0,
+                "arrivalRadius": 1.0,
+                "target": [
+                  40.0,
+                  350.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "fc5c0106-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          -3.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Window 1",
+        "ForceId": "Hostile"
+      }
+    },
+    "fc5c0106-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          3.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2023
+      },
+      "EntityInfo": {
+        "Name": "Window 2",
+        "ForceId": "Hostile"
+      }
+    },
+    "fc5c0106-0000-4000-8000-000000000002": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Members",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Members"
+      },
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Site members",
+            "parent": "^parent"
+          },
+          "library": "macros/evaluation/firecontrol-movers",
+          "members": "site",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

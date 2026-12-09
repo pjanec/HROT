@@ -141,6 +141,38 @@ namespace Fdp.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-4852</c> — the longest silence says how much of it the runtime was PAUSED (stop-the-world GC): a loader that sleeps reads ~0,
+        /// a silence filled with blocking full collections reads more than 0 — so a stall on a machine we cannot reach is told apart from a GC pause.
+        /// 🔴 Red-proof: <c>_gcPauseAtMove</c> never refreshed in <c>Poll</c> ⇒ the sleeping load's pause also counts every earlier collection.
+        /// </summary>
+        [Fact]
+        public void TheLongestSilence_NamesTheRuntimePause_InsideIt()
+        {
+            var sleeping = new LoadProgress();
+            using (sleeping.Active("Terrain"))
+            {
+                for (int i = 0; i < 20; i++) GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);   // pauses BEFORE the silence
+                sleeping.Advance(); sleeping.MovedWithin(1.0);   // the load moves: the pauses so far are not the silence's
+                Thread.Sleep(400);                                // the silence: no GC
+                sleeping.Advance();
+            }
+            Assert.True(sleeping.LongestSilence.Longest.TotalMilliseconds >= 350);
+            Assert.True(sleeping.LongestSilenceGcPause.TotalMilliseconds < 5, $"a sleeping loader: {sleeping.LongestSilenceGcPause.TotalMilliseconds} ms paused");
+
+            var collecting = new LoadProgress();
+            using (collecting.Active("Terrain"))
+            {
+                var keep = new object[20000];
+                for (int i = 0; i < keep.Length; i++) keep[i] = new byte[256];   // a heap worth compacting
+                for (int i = 0; i < 20; i++) GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);   // the silence IS collections
+                collecting.Advance();
+                GC.KeepAlive(keep);
+            }
+            Assert.True(collecting.LongestSilenceGcPause > TimeSpan.Zero, "the collections inside the silence are named");
+            Assert.True(collecting.LongestSilenceGcPause <= collecting.LongestSilence.Longest + TimeSpan.FromMilliseconds(50));
+        }
+
+        /// <summary>
         /// ⭐ <see cref="ProgressStream"/> — a large read reports while it reads (one unit per read call), and reads the bytes unchanged.
         /// 🔴 Red-proof: <c>Read</c> not advancing ⇒ 0.
         /// </summary>

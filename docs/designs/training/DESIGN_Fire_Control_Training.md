@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (FC-Q10 ANSWERED by the user — R-4313: the RWS training cabin `cabin-fc`; FC-S3 and the cabin to behaviors, R-4314: CE-4826, CE-4827, CE-4828) · 2026-12-05 (round 3: FC-Q6 / FC-Q9 approved by the lane lead and BUILT — §11.3: exposure windows from the console optic's line, ExposureUsed, ProcedureOrder; FC-Q10 open) · 2026-12-05 (FC-S1 backend AS BUILT in §11 — B-0 answered NO (SightNow is the man's eye, not the console's sight), B-3's exposure windows held on it; B-1, B-2, B-3 DownAt, B-4, B-5 TrackingError / BurstDiscipline, B-6 Track ring built) · 2026-12-05 (round 2: FQ-1…FQ-5 approved by the user, R-4311 — READY-TO-BUILD; dispatched FC-S1 backend CE-4824, FC-S2 ui CE-4825; FC-S3 coordinator CE-4826) · 2026-12-05 (round 1, coordinator — first design)
+updated: 2026-12-05 (§12.1 FC-S3 part B AS BUILT — the §8 feature scenarios, CE-4826) · 2026-12-05 (§12 FC-S3 AS BUILT part A — nine courses, three libraries, the plan, the cabin hosts, CE-4826) · 2026-12-05 (§11.5 AS BUILT CE-4828 — Kind, PlaneW/H, Path — behaviors) · 2026-12-05 (FC-Q10 ANSWERED by the user — R-4313: the RWS training cabin `cabin-fc`; FC-S3 and the cabin to behaviors, R-4314: CE-4826, CE-4827, CE-4828) · 2026-12-05 (round 3: FC-Q6 / FC-Q9 approved by the lane lead and BUILT — §11.3: exposure windows from the console optic's line, ExposureUsed, ProcedureOrder; FC-Q10 open) · 2026-12-05 (FC-S1 backend AS BUILT in §11 — B-0 answered NO (SightNow is the man's eye, not the console's sight), B-3's exposure windows held on it; B-1, B-2, B-3 DownAt, B-4, B-5 TrackingError / BurstDiscipline, B-6 Track ring built) · 2026-12-05 (round 2: FQ-1…FQ-5 approved by the user, R-4311 — READY-TO-BUILD; dispatched FC-S1 backend CE-4824, FC-S2 ui CE-4825; FC-S3 coordinator CE-4826) · 2026-12-05 (round 1, coordinator — first design)
 build-state: BUILDING — FC-S1 BUILT except FC-Q10's three console scenarios (§11, §11.3, §11.4); §9 approved (R-4311); CE-4823 the programme row · CE-4824 FC-S1 backend · CE-4825 FC-S2 ui · CE-4826 FC-S3 coordinator
 current-answer: §3 the decisions (FC-1 … FC-14) · §4 the diagrams · §5 courses · §6 measures · §7 the debrief · §8 scenarios · §9 the open questions with leans
 stale-below: nothing
@@ -284,7 +284,7 @@ console, declared.
 |---|---|---|
 | FC-Q6 | **what "seen" means for an exposure window** | ⭐ **the firing point's LINE OF SIGHT, not the eye**: a window is open while a trace from the console's OPTIC (`DevicePoses.TryWorld`, D-171) to the figure's plane centre meets the figure first (`SightTrace.Trace`, the one trace the weapon's ranging uses) — no cone, no lay: "visible from the firing point" is FC-6's own sentence. Keep `SightNow.Sees` for a man's own `FirstSeenAt`. One seam (`Engagement` reads the operated device first, else the eye) so `FirstSeenAt` and the windows agree |
 | FC-Q9 | `ProcedureOrder` source | ⭐ a measure that watches the console's PRESS counters (`DeviceInput`, the `DevicePressReader` every device uses) and the sim clock: POWER, then ARM no earlier than POWER + the self-test, then FIRE; a refused ARM (pressed inside the self-test) is the order error. No new recorded state |
-| FC-Q10 | ⛔ **a trainee in the console seat** | `EngagementFigureSystem` rows, the measures and FC-S3's courses need a `TraineeOf` man operating the RWS console, and a lane-tagged vehicle; a plain `possess` of the preset gunner (the `dv-rws-*` way) gives neither. The cabin machinery (`DeployProcessor.CabinPlace`) takes a vehicle TYPE from `training/stations.json` and the HMMWV (RWS) 121 has a crewed gunner seat ⇒ `SeatTaken`. ⭐ lean: a new TKB type **HMMWV (cabin, RWS)** (`CabinSeats` + the roof ring's RWS MG + the console on the Gunner seat's station, no laser designator) and a station `cabin-fc` in `stations.json` — then every `fc-*-record` scenario is a check-in + an episode course like `mk-engage-patrol` |
+| FC-Q10 | ⛔ **a trainee in the console seat** | `EngagementFigureSystem` rows, the measures and FC-S3's courses need a `TraineeOf` man operating the RWS console, and a lane-tagged vehicle; a plain `possess` of the preset gunner (the `dv-rws-*` way) gives neither. The cabin machinery (`DeployProcessor.CabinPlace`) takes a vehicle TYPE from `training/stations.json` and the HMMWV (RWS) 121 has a crewed gunner seat ⇒ `SeatTaken`. ⭐ lean: a new TKB type **HMMWV (cabin, RWS)** (`CabinSeats` + the roof ring's RWS MG + the console on the Gunner seat's station, no laser designator) and a station `cabin-fc` in `stations.json` — then every `fc-*-record` scenario is a check-in + an episode course like `mk-engage-patrol`. ⭐ **BUILT (CE-4827, `2026-12-05`)**: TKB 123 + station `cabin-fc` — [stations design](DESIGN_Training_Stations_And_Equipment.md) §20a; the scenarios are still to come |
 
 ### 11.3 Round 3 AS BUILT — the approved FC-Q6 / FC-Q9 (lane lead, `2026-12-05`)
 
@@ -305,8 +305,103 @@ console, declared.
 | ⭐ `fc-vehicle-record` | editor **and the split cluster** (`cluster-verify-split.py`, 14 / 14) | a FOOT trainee (rifle device, a lane as `mk-engage-patrol`'s) fires at a parked HMMWV 80 m ahead (an episode course `macros/test/fc-vehicle-record`): a HIT in the torso zone for 4 points, no part, `figureRange` = start → hull centre (79.004 m ± 0.1), a MISS 3.5 m beside the hull axis recorded with its place on the hull plane (`figureX` 3500 mm ± 200), one row after the stop (alive false, noShoot 0), ONE exposure window, closed with its figure | ✅ plain + parallel + cluster |
 | ⭐ `fc-nofire-record` | editor and cluster (5 / 5) | a Neutral lane HMMWV: its row is no-shoot, a hostile one's is not, one round into it is a recorded hit and the existing `NoShootHits` reads exactly 1 | ✅ plain + parallel + cluster |
 | ⭐ `fc-exposure-record` | editor, parallel and the split cluster (8 / 8) | a foot trainee; a hostile HMMWV (TKB 111 on a mission-plan route + `InertSop`, as `tt-dozer-breach`'s cars — **no preset driver is needed**, an uncrewed vehicle type drives itself) crosses 100 m ahead (lateral −25 → +30 m at 3 m/s) behind two tall inert FRIENDLY M109 bodies (no row). **TWO windows**; the gap `windowGap` (window 2's `From` − window 1's `To`) is positive — all the truck's points are behind Wall 1's collider circle (radius max(L, W)/2 = 3.095 m) while it crosses the wall's shadow — and BOUNDED BY CONSTRUCTION at 2R / (0.6 × half the commanded speed) + 2 s of sight dwell = 8.88 s; both windows closed at the end (the second ends behind Wall 2); one round fired 0.3 s after window 2 OPENS (the state cue `windows == 2` is the anchor, not a time) hits it; `ExposureUsed` is set and in [0.5, 1] (window 1 counts 1, window 2's share u ≥ 0). Exact gap and times are NOT asserted (not derivable to a tight bound: acceleration, dwell, the edge of the hull) |
-| `fc-tracking-record`, `fc-procedure-record` | — | need the console's `Trigger` / presses | ⛔ FC-Q10 |
+| ~~`fc-tracking-record`, `fc-procedure-record` — need the console's `Trigger` / presses — ⛔ FC-Q10~~ | | ⛔ SUPERSEDED by the three rows below (FC-Q10 answered: the fire-control cabin, CE-4827) | |
+| ⭐ `fc-procedure-record` | editor, parallel, split (5/5) | on **`cabin-fc`** (the Gunner trainee at the RWS console, no body — stations §20a): POWER, ARM **inside** the self-test (refused: the console stays in Test), ARM after it (Armed), FIRE ⇒ `ProcedureOrder` set, **< 1** (the first ARM was an order error; a later good press does not undo it) and ≥ 1/3 | ✅ (behaviors, V-3) |
+| ⭐ `fc-tracking-record` | editor, parallel, split (5/5) | on `cabin-fc`: AUTO selected (MODE twice — the trigger is a held level only in AUTO), the console laid ONCE on a HMMWV crossing 150 m ahead at 3 m/s, the trigger held 3 s ⇒ the row's Track ring ≥ 8 samples (4 Hz), a mean error > 0 (the lay stood, the line turned 20 mrad/s) and < the drift bound (100 mrad); `TrackingError` set | ✅ (behaviors, V-3) |
+| ⭐ `fc-console-exposure-record` | editor, parallel — ⛔ **split RED** ([CE-8332](../../blueprints/Blueprint_Issues_Tracker.md): the brain's optic trace meets no body) | on `cabin-fc`: `fc-exposure-record`'s crossing behind two tall friendly bodies, seen through the console OPTIC (`SeenFromOptic`, powered, never laid) ⇒ TWO windows, a positive gap, both closed | ✅ (behaviors, V-3) — ⭐ found **CE-8331** (the device tick's parallel phase built the part index lazily; fixed) |
+
+⭐ **What the cabin scenarios measured** (behaviors, `2026-12-05`): a TRAINEE evaluation library (the scenario's `@TraineeEvaluation`) must carry a header `Training` block — without it the check-in is REFUSED (`the macro header has no training block`) and the cabin seats nobody; the test library is `macros/test/fc-console-eval` (ProcedureOrder · TrackingError · ExposureUsed, skills `firecontrol.*`). The cabin's spawn point carries the LANE's site (`SpawnArea.Site = @Lane1`), so the course's figures are the cabin trainee's. A station flow is numbered by its SCRIPTED STATION (`flow(3)` for the Gunner's station 3). ⚠ A dev NAS seeded before `cabin-fc` existed keeps its old `training/stations.json` (the installer's file is never overwritten — by design); delete the local copy to reseed.
 
 ⭐ **Found by the cluster tier, fixed:** the shot ROW (`CombatReport`) called a record a figure's only when `Engagement.IsMan(target)` — and a lane VEHICLE is a figure by its `EpisodeTag`, which is **brain-only**: the muscle's copy of the record read as no figure (no zone, no range). The row now takes a record that carries a `Range` (only a figure's does) as a figure's, on any node. ⚠ Any other reader that asks `IsVehicleFigure` on a node that is not the brain has the same blind spot — the brain-side systems (`AimedShotSystem`, `EngagementFigureSystem`, the measures) are the only ones in this change, and they run there. A figure's shot row has no `faceX` / `faceY` (by design, §22); a figure MISS's place on the plane is the new row column **`figureX` / `figureY`** (mm, from the plane centre). The `figure` row cue gained `windows` · `windowOpen` · `window1From` · `window1To` · `trackSamples` · `trackMeanMrad` ([DESIGN_Scenario_Regression §3](../../DESIGN_Scenario_Regression.md)).
 
 ⛔ **FC-Q10 — the cheap path REFUSES, measured.** Asked: a FOOT trainee checks in at a lane, BOARDS a scenario-authored RWS vehicle whose gunner seat is empty, and operates the console. (1) There is **no way for a station's man to board** an arbitrary vehicle seat: the grammar has no board do-row; the only paths that put a checked-in man into a seat are the CABIN check-in (`DeployProcessor.CabinPlace`, the vehicle TYPE from `training/stations.json`) and a spawn-time `PresetSeatIntent`. (2) **TKB 121 cannot be authored with an empty gunner seat**: `HmmwvSeats(crewed: true)` presets a rifleman there. (3) Tried the cabin way: with `cabin-1`'s vehicle type temporarily 121, both check-ins were accepted by the training service but **no man was made for either position** (`view: no man for check-in drv/gun yet` at 3 s and 5 s, where type 122 has them) — consistent with the code's `SeatTaken` (`DeployProcessor.cs:431-437`, the preset gunner holds seat 3), ⚠ NOT confirmed: the refusal text is in no run log; `stations.json` restored, nothing committed. ⇒ the lean stands: a cabin type with the console on the Gunner seat (touches R-4302 / stations §20 E-59 — the lane lead's / the user's).
+
+### 11.5 AS BUILT — CE-4828 (behaviors, `2026-12-05`): Kind, PlaneW/H, Path
+
+ui's two record gaps ([NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_FireControl_Debrief_Needs_Kind_Plane_Path.md), [NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_FireControl_Range_Map_Needs_A_Path.md)), built as their leans asked. All APPENDED to the structs and the wire (R-169).
+
+| field | on | writer · when | wire (topic 252 row / record) |
+|---|---|---|---|
+| `Kind` byte (0 man · 1 vehicle) | `EngagementFigure` | `EngagementFigureSystem` step 2, once, beside `NoShoot` (`Engagement.IsVehicleFigure`) | `EngagementFigureRowWire.Kind` |
+| `PathTotal` + `Path[64]` (`At` s, `X`, `Y` m) | `EngagementFigure` | step 3, a LIVE figure on the row's own node: a sample when none yet, then when the ground XY moved ≥ `PathStepMetres` (2 m) from the newest, at most `PathHz` (1 / s); a parked figure writes one | `PathTotal`, `PathAt` / `PathX` / `PathY` lists (the track's pattern; resent when `PathTotal` changes) |
+| `PlaneW`, `PlaneH` short (mm, int16-clamped) | `AimedShot` | `AimedShotSystem.Maintain`, each tick the record is open where `PlaneFor` succeeds on a figure (the last write is the closing tick's) | `AimedShotRecordWire.PlaneW`, `PlaneH` |
+
+⭐ 0 B per tick (an index write into the row's fixed ring); the lists are built only when the row changed, as the track's are. Rails: `EngagementFigureSystemTests` `CE4828_*` (Kind, Path rate / XY / parked / ring / 0 B), `AimedShotSystemTests.CE4828_…`, `MarksmanshipReplicationTests` (the row and record round-trips).
+
+## 12. FC-S3 AS BUILT (behaviors, `2026-12-05`, CE-4826) — the `firecontrol` courses, libraries, plan and cabin hosts
+
+Generated by `scripts/gen-fire-control-courses.py` (it IMPORTS V-3's `gen-fire-control-scenarios.py`: `cabin_host`, the marksmanship host helpers). R-4302: no guided round anywhere (no level 4, no Spike 644).
+
+```mermaid
+graph TD
+    PLAN["training/plans/fc-courses.json<br/>3 parts, FC-C1 ... FC-C9"] --> HT["scenarios/training/firecontrol/fc-cabin"]
+    PLAN --> HR1["rehearsal/.../fc-cabin-check (90 s)"]
+    PLAN --> HR2["rehearsal/.../fc-cabin-check-l2 (120 s)"]
+    PLAN --> HR3["rehearsal/.../fc-cabin-check-l3 (180 s)"]
+    PLAN --> CRS["macros/courses/fc-c1 ... fc-c9"]
+    HT -. "seats the crew at cabin-fc, starts @Lane1" .-> CRS
+    HR1 -.-> CRS
+    HR2 -.-> CRS
+    HR3 -.-> CRS
+    CRS -- "site MemberEvaluation" --> L1["evaluation/firecontrol-basic (L1: 4)"]
+    CRS -- "site MemberEvaluation" --> L2["evaluation/firecontrol-movers (L2: 6)"]
+    CRS -- "site MemberEvaluation" --> L3["evaluation/firecontrol-engagement (L3: 8)"]
+    HT -- "trainee evaluation" --> L1
+    SM["tests/fc-course-smoke-l1 l2 l3"] -. "starts C2 / C4 / C8" .-> CRS
+```
+*What the picture shows that prose hides: a rehearsal course gets its time limit from its HOST (the `timeLimitSeconds` of the host's training block), so the three rehearsals (90 / 120 / 180 s) have three hosts; a course's own evaluation is its site's `MemberEvaluation`, the host's is only the trainee-level `firecontrol-basic`.*
+
+| course | lvl · kind | targets (ahead +y of the Start, lateral + right) | library |
+|---|---|---|---|
+| FC-C1 `fc-c1-procedure` | 1 T | one parked truck, 200 m | basic |
+| FC-C2 `fc-c2-static` | 1 T | parked trucks 200 / 400 / 600 m, lateral -15 / 0 / +15 | basic |
+| FC-C3 `fc-c3-static-check` | 1 R | as C2; host limit 90 s | basic |
+| FC-C4 `fc-c4-movers` | 2 T | truck crossing 300 m, -60 to +60 at 5 m/s; truck on a two-leg route at 4 m/s (300 m out to 350 m, then level) | movers |
+| FC-C5 `fc-c5-windows` | 2 T | two scoring faces (TKB 2023) at 150 m, lateral -3 / +3 | movers |
+| FC-C6 `fc-c6-movers-check` | 2 R | C4's movers + C5's faces; host limit 120 s | movers |
+| FC-C7 `fc-c7-fleeting` | 3 T | truck crossing 200 m (-50 to +60, 3 m/s) behind walls (TKB 107) at 120 m (lat 0) and 100 m (lat 30) — fc-exposure-record x2 | engagement |
+| FC-C8 `fc-c8-mixed` | 3 T | C4's first mover, C7's fleeting truck + walls, one parked Neutral (no-fire) truck at 250 m, lat +20 | engagement |
+| FC-C9 `fc-c9-qualification` | 3 R | C8's three + one window face at 150 m; host limit 180 s | engagement |
+
+| library | measures (target) |
+|---|---|
+| `firecontrol-basic` (L1) | ProcedureOrder (1) · HitsPerEnemy (1, scored) · FirstRoundHitRatio (0.5) · TimeToFirstHit (5 s) |
+| `firecontrol-movers` (L2) | the basic four + TrackingError (15 mrad) + BurstDiscipline (5 rounds) |
+| `firecontrol-engagement` (L3) | the movers six + ExposureUsed (0.5) + NoShootHits (0, scored, REQUIRED) |
+
+Each library is a `WeightedMean` root (pass 0.5) with the header `Training` block (skills `firecontrol.*`). Hosts carry `debrief: "firecontrol"` (`FireControlDebriefController.KindName`) and the `firecontrol-basic` trainee evaluation; `cabin-fc`'s spawn map names every host and smoke ('@Start').
+
+⭐ **Measured on the way.** ① A course's "ahead" runs along the LANE's facing (the Start faces +x), so a 600 m target needs 600 m of terrain on that side: `basic-desert` is 600 x 600 and the expansion failed (*"placement: 'Truck 3' — no walkable ground within 30 m"* — the whole course vanished, no row for any truck). The hosts and smokes use `indirect-fire-range` with the Start at (210, 0). ② A rehearsal's time limit is the HOST's, hence three rehearsal hosts. ③ **Window faces are scoring faces, not figures** (`Engagement.IsFigure` excludes `ScoringTarget`): they get no `EngagementFigure` row, so no tracking / exposure / row measures; their shots are the face records. Whether the RWS console's trace and aim hit a face is part B (§8 scenarios) — not run here, C5 / C6 / C9 are authored but only C2 / C4 / C8 have a smoke. ④ The seeded-plans rail `SeedRails.Seed_EveryPlanStep_ResolvesItsEpisodeHostAndEvaluationLibraries` now checks that every plan step's course, host (same area and kind) and evaluation libraries resolve and are trainee libraries.
+
+Rails: the three `fc-course-smoke-l1|l2|l3` (a course runs on `cabin-fc`: its episode entities exist, each target's row exists — editor tier and `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`, 3 / 3).
+
+### 12.1 FC-S3 part B AS BUILT — the §8 feature scenarios (behaviors, `2026-12-05`, CE-4826)
+
+Each runs a real course on `cabin-fc`, with the console scripted. They are generated by `scripts/gen-fire-control-courses.py <name>`, which imports `gen-fire-control-scenarios.py`'s cabin helpers.
+
+| scenario | course | what is scripted | the machine's verdict | status |
+|---|---|---|---|---|
+| `fc-static` | FC-C2 | one AUTO burst per parked truck (200 / 400 / 600 m) | each truck hit; `Hits per enemy` ≥ 1 | ✅ editor · parallel strict |
+| `fc-movers` | FC-C4 | burst 1 laid 4 m BEHIND the crossing truck; burst 2 laid with its LEAD (1.75 m) | burst 1's misses at `figureX < 0`, none ahead; burst 2 hits; `Tracking error` in (0, 25] mrad | ✅ editor |
+| `fc-windows` | FC-C5 | a burst on Window 1, one laid 2 m above Window 2 | Window 1 hit; Window 2 never hit | ✅ editor — ⭐ a FACE is a console target |
+| `fc-fleeting` | FC-C7 | a burst in each exposure window (the first 3 m high) | 2 windows with a gap; hit in window 2; `Exposure used` set | ✅ editor |
+| `fc-nofire` | FC-C8 | a burst into the parked Neutral truck | `No-fire hits` ≥ 1 and names it; the gunner's attempt is `noGo` | ✅ editor |
+| `fc-procedure` | FC-C1 | ARM inside the self-test, then the right order, then a burst | the early ARM refused; reason "ARM pressed …"; the gunner's attempt keeps `procedureOrder` in [1/3, 1) | ✅ editor |
+| `fc-debrief-c6` | FC-C6 | a hit on Window 1 and on Truck 1 | the gunner's station opens the `firecontrol` debrief | ⛔ RED: an episode's debrief gets no controller. ui's — `NOTE_Behaviors_To_Ui_Episode_Debrief_Has_No_Controller.md` |
+
+⭐ **What the scenarios found** (each fixed or filed):
+
+| finding | where |
+|---|---|
+| nobody operated the cabin's RWS gun | CE-8333, stations §20a.1 |
+| the scripted look came from the console box, 1 m under the gun | CE-8333, regression design §3 |
+| a cabin trainee's `TraineeOf.Site` was 0, so no course evaluation counted him | CE-8335 |
+| a carried console's `StanceIntent` read was undeclared | CE-8336 |
+| a fresh `AimedShot` was read outside the last-tick view | CE-8337 |
+| an episode's debrief has no controller | CE-8338 |
+
+⭐ **Measured facts these rows rest on:**
+- **A MOVER NEEDS LEAD.** Laid on its centre at 300 m and 5 m/s, every round passes behind the HMMWV hull. This is gunnery, not a defect.
+- **A cabin course keeps an attempt only for a trainee ENROLLED in its plan.** `FindEpisodeStep` reads his plans, and otherwise the episode is free and nothing is kept. The gunner, dev-trainee-2, is enrolled in `fc-courses`; `SeedRails` pins it.
+- **A miss's shot-row `outcome` is how the round ended** (`StoppedByTerrain`, …), never `Miss`. A cue filters misses as `outcome != Hit`.
+- **A console's shot names no `target`**, because it fires along a laid line. Cue hits with `hit:`, never `at:`.

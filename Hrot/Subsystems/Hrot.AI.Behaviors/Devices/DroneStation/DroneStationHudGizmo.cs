@@ -126,6 +126,12 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             public byte GpsSats, WindMps;
             public DroneAlerts Alerts;
             public double FailsafeLeft;
+            /// <summary>⭐ CE-2513 (drone §9.7) — the station's ROUTE (its slot 1): how far the drone is off it (horizontal m), the NEXT waypoint's index and where it is
+            /// (its ground + its height above ground), and the drone's own place and forward (the camera's eye and heading).</summary>
+            public bool HasRoute;
+            public float OffRouteM, NextWpM;
+            public int NextWp;
+            public Vector3 NextWpAt, DroneAt, DroneForward;
         }
 
         /// <summary>The telemetry of <paramref name="st"/>'s drone in <paramref name="view"/> (a lost link when it has none).</summary>
@@ -151,6 +157,22 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
                 t.HomeM = pilot.Ready != 0 ? Vector2.Distance(new Vector2(tf.Position.X, tf.Position.Y), new Vector2(pilot.Home.X, pilot.Home.Y)) : 0f;
                 double now = w.HasSingleton<GlobalTime>() ? w.GetSingleton<GlobalTime>().TotalTime : 0d;
                 t.FailsafeLeft = Math.Max(0d, pilot.FailsafeUntil.Seconds - now);
+                t.DroneAt = tf.Position; t.DroneForward = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                // ⭐ CE-2513 (DT3-2) — the route by the ONE geometry the RouteAdherence measure judges with
+                if (!st.Route.IsNull && w.IsAlive(st.Route) && w.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(st.Route))
+                {
+                    var plan = view.GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(st.Route);
+                    var p2 = new Vector2(tf.Position.X, tf.Position.Y);
+                    float off = Hrot.Map.Common.Components.RouteGeometry.Nearest(p2, plan, out int next);
+                    if (next >= 0)
+                    {
+                        var wp = plan.Waypoints[next];
+                        float wpGround = Fdp.Toolkit.World.WorldQuery.Of(w)?.GroundHeightAt(wp.Position.X, wp.Position.Y) ?? 0f;
+                        t.HasRoute = true; t.OffRouteM = off; t.NextWp = next;
+                        t.NextWpAt = new Vector3(wp.Position.X, wp.Position.Y, MathF.Max(wp.Position.Z, wpGround + wp.HeightAgl));
+                        t.NextWpM = Vector2.Distance(p2, new Vector2(wp.Position.X, wp.Position.Y));
+                    }
+                }
             }
             // ⭐ paused: nothing moves (the velocity component keeps the last frame's value; the OSD says what the world does — panel 15's SPD 0)
             if (Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(w) && Fdp.Toolkit.Replication.ReplicatedMotion.Of(w, drone, out _, out var v))
@@ -204,6 +226,12 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
 
             Gimbal(draw, st.CameraPitch * (180f / MathF.PI));
             Centre(draw);
+            if (t.HasRoute)   // ⭐ CE-2513 (drone §9.7, mockup D1) — the ROUTE chip under the tape and the next waypoint in the picture
+            {
+                RouteChip(draw, in t);
+                float fov = view is EntityRepository rw ? Fdp.Toolkit.Behavior.Devices.DeviceOptics.FovOf(rw, entity) : 0f;
+                WaypointMarker(draw, in t, st.CameraPitch, fov > 0f ? fov : DefaultFovDegrees);
+            }
             Warning(draw, in t);
             Commands(draw, view, entity, in st);
         }
@@ -253,6 +281,50 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             draw.EmitRaw(ViewCanvas.Rect(P(x + 176 * u, y + 176 * u), new Vector2(160 * u, 160 * u) * K, c, default, 0f, L));
             draw.EmitRaw(ViewCanvas.Rect(P(x + 16 * u, y + 16 * u), new Vector2(150 * u, 150 * u) * K, c, default, 0f, L));
             draw.EmitRaw(ViewCanvas.Rect(P(x + 346 * u, y + 346 * u), new Vector2(150 * u, 150 * u) * K, c, default, 0f, L));
+        }
+
+        // ── ⭐ CE-2513 (drone §9.7 DT3-3 / DT3-4, mockup D1) — the ROUTE chip and the next-waypoint marker ──────────────────────────────────
+
+        /// <summary>The OSD's corridor (m): the <c>RouteAdherence</c> measure's default — ⚠ a course authoring another corridor is judged by its own (DT3-3).</summary>
+        public const float CorridorM = Hrot.AI.Behaviors.Brains.Objectives.RouteAdherenceBehavior.DefaultCorridor;
+        /// <summary>The camera's vertical field of view when the station's optic states none (degrees).</summary>
+        public const float DefaultFovDegrees = 60f;
+        /// <summary>D1's chip: 104 × 20 centred under the tape, top at 64 (mockup px), the text's baseline 78.5.</summary>
+        public const float RouteChipW = 104f, RouteChipH = 20f, RouteChipTop = 64f, RouteChipBaseline = 78.5f;
+        private static readonly HudText OnRoute = new("ON ROUTE");
+        private static readonly Rgba32 OnRouteFill = new(11, 42, 20, 217);
+        private Cached _offRoute, _wpName, _wpDist;
+
+        /// <summary>Is the drone ON the route (within <see cref="CorridorM"/>)? (public for the rails)</summary>
+        public static bool OnTheRoute(in Telemetry t) => t.OffRouteM <= CorridorM;
+
+        private void RouteChip(IDebugDrawBuilder draw, in Telemetry t)
+        {
+            bool on = OnTheRoute(in t);
+            var c = on ? Good : Warn;
+            draw.EmitRaw(ViewCanvas.Rect(P(MockupWidth / 2f - RouteChipW / 2f, RouteChipTop), new Vector2(RouteChipW, RouteChipH) * K, on ? OnRouteFill : AmberFill, default, 0f, L));
+            var text = on ? OnRoute : Prefixed(ref _offRoute, "OFF ROUTE ", (int)MathF.Round(t.OffRouteM), " m");
+            draw.EmitRaw(ViewCanvas.Text(MockupWidth / 2f * K, RouteChipBaseline * K, text, c, 10.5f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
+        }
+
+        /// <summary>Where the next waypoint is on the canvas: the camera at the drone, looking along its heading pitched by the gimbal (radians, down &lt; 0),
+        /// through <see cref="ViewCanvas.Project"/>; false when it is behind the camera (public for the rails).</summary>
+        public static bool WaypointOnCanvas(in Telemetry t, float cameraPitch, float fovYDegrees, out Vector2 canvas)
+        {
+            float yaw = MathF.Atan2(t.DroneForward.Y, t.DroneForward.X);
+            var look = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, -cameraPitch);
+            return ViewCanvas.Project(t.DroneAt, look, fovYDegrees, t.NextWpAt, out canvas);
+        }
+
+        private void WaypointMarker(IDebugDrawBuilder draw, in Telemetry t, float cameraPitch, float fovYDegrees)
+        {
+            if (!WaypointOnCanvas(in t, cameraPitch, fovYDegrees, out var c)) return;
+            float h = 11f * K;   // D1: the gold diamond, 11 mockup px from its centre to a corner
+            Vector2 a = new(c.X, c.Y - h), b = new(c.X + h, c.Y), d = new(c.X, c.Y + h), e = new(c.X - h, c.Y);
+            draw.EmitRaw(ViewCanvas.Line(a, b, Gold, 1.8f * K, L)); draw.EmitRaw(ViewCanvas.Line(b, d, Gold, 1.8f * K, L));
+            draw.EmitRaw(ViewCanvas.Line(d, e, Gold, 1.8f * K, L)); draw.EmitRaw(ViewCanvas.Line(e, a, Gold, 1.8f * K, L));
+            draw.EmitRaw(ViewCanvas.Text(c.X + 16f * K, c.Y + 9f * K, Prefixed(ref _wpName, "WP ", t.NextWp + 1, ""), Gold, 12f * K, L, style: GizmoTextStyle.HaloBold));
+            draw.EmitRaw(ViewCanvas.Text(c.X + 16f * K, c.Y + 24f * K, Text(ref _wpDist, (int)MathF.Round(t.NextWpM), " m"), Gold, 11f * K, L, style: GizmoTextStyle.HaloBold));
         }
 
         /// <summary>The battery's whole percent (0 … 100).</summary>

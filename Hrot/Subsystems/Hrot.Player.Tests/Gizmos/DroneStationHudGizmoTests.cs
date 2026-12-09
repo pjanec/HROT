@@ -378,5 +378,92 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.DoesNotContain("OUT OF RANGE", texts);
             Assert.DoesNotContain("GPS 12", texts);   // the GPS status rides the link: unknown while it is lost
         }
+    
+        // ── ⭐ CE-2513 (docs/designs/training/DESIGN_Drone_Operator_Training.md §9.7, mockup drone-training.svg D1) — the ROUTE chip and the next-waypoint marker ──
+
+        /// <summary>A route entity (200 m north from the origin, then 140 m east, 10 m above ground) and the station flying with it in slot 1's place (<c>st.Route</c>).</summary>
+        private Entity RouteStation(float pitchDeg = 0f)
+        {
+            if (!_w.TryGetTable(typeof(Hrot.Map.Common.Components.RoutePlan), out _)) _w.RegisterManagedComponent<Hrot.Map.Common.Components.RoutePlan>();
+            var route = _w.CreateEntity();
+            _w.SetManagedComponent(route, new Hrot.Map.Common.Components.RoutePlan
+            {
+                Waypoints = new[]
+                {
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(0, 0, 0), HeightAgl = 10 },
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(0, 200, 0), HeightAgl = 10 },
+                    new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(140, 200, 0), HeightAgl = 10 },
+                },
+            });
+            UnitMemory.Ref<DroneStationState>(_w, _d) = new DroneStationState
+            {
+                Mode = DroneStationMode.Flying, Power = 1, Command = RemoteMode.Fly, CameraPitch = pitchDeg * MathF.PI / 180f, Drone = _drone, Route = route,
+            };
+            return route;
+        }
+
+        /// <summary>
+        /// ⭐ CE-2513 ① (DT3-3) — the ROUTE chip under the heading tape (D1: 104 × 20 centred, the text's baseline 78.5): ON ROUTE (green) on the route, OFF ROUTE n m
+        /// (amber) beyond the 10 m corridor — its distance by the ONE geometry the RouteAdherence measure judges with — and neither with no route (DT3-5).
+        /// 🔴 Red-proof (compiles): <c>RouteChip</c> not drawn ⇒ no "ON ROUTE" ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2513_TheRouteChip_OnInTheCorridor_OffRouteBeyond_NoneWithoutARoute()
+        {
+            RouteStation();
+            Drone(new Vector3(4, 180, 10), 0f, Vector3.Zero, quality: 1f, battery: 0.8f, phase: PilotPhase.Manual);
+            var on = TextOf(Frame(), "ON ROUTE");
+            Assert.Equal(DroneStationHudGizmo.Good, on.Color);
+            Assert.Equal(320f * K, on.TextX, 2);
+            Assert.Equal(DroneStationHudGizmo.RouteChipBaseline * K, on.TextY, 2);
+
+            Drone(new Vector3(30, 120, 10), 0f, Vector3.Zero, quality: 1f, battery: 0.8f, phase: PilotPhase.Manual);   // 30 m east of the north leg
+            var off = TextOf(Frame(), "OFF ROUTE 30 m");
+            Assert.Equal(DroneStationHudGizmo.Warn, off.Color);
+            Assert.Equal(30f, Hrot.AI.Behaviors.Brains.Objectives.RouteAdherenceBehavior.DistanceToRoute(new Vector2(30, 120),
+                ((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(UnitMemory.GetInView<DroneStationState>(_w, _d).Route)), 3);   // the measure's own number
+
+            Station(DroneStationMode.Flying, RemoteMode.Fly);   // no route
+            var texts = Texts(Frame());
+            Assert.DoesNotContain(texts, x => x.Contains("ROUTE") || x.StartsWith("WP "));
+        }
+
+        /// <summary>
+        /// ⭐ CE-2513 ② (DT3-4) — the NEXT waypoint marked where it is in the picture (the gold diamond, "WP n", its distance): dead ahead and level it is at the canvas
+        /// centre; with the gimbal looking down 30° it is ABOVE the centre; behind the camera it is not drawn. The next waypoint is the end of the nearest leg (WP 2 from
+        /// the north leg). 🔴 Red-proof (compiles): the marker's pitch sign flipped ⇒ it is drawn BELOW the centre ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2513_TheNextWaypoint_IsMarkedWhereItIsInThePicture()
+        {
+            RouteStation(pitchDeg: 0f);
+            Drone(new Vector3(0, 100, 10), 0f, Vector3.Zero, quality: 1f, battery: 0.8f, phase: PilotPhase.Manual);   // heading north, at WP 2's height
+            var run = Frame();
+            var name = TextOf(run, "WP 2");
+            Assert.Equal(DroneStationHudGizmo.Gold, name.Color);
+            Assert.Equal(640f + 16f * K, name.TextX, 1);   // the diamond at the canvas centre, the name 16 mockup px right of it
+            Assert.Equal(360f + 9f * K, name.TextY, 1);
+            TextOf(run, "100 m");
+
+            RouteStation(pitchDeg: -30f);
+            Assert.True(TextOf(Frame(), "WP 2").TextY < 360f, "looking down, a level waypoint ahead is above the centre");
+
+            RouteStation(pitchDeg: 0f);
+            Drone(new Vector3(0, 100, 10), 180f, Vector3.Zero, quality: 1f, battery: 0.8f, phase: PilotPhase.Manual);   // facing south: WP 2 behind
+            Assert.DoesNotContain(Texts(Frame()), x => x.StartsWith("WP "));
+        }
+
+        /// <summary>⭐ CE-2513 ③ (DT3-6) — a steady frame with the chip OFF ROUTE and the marker drawn allocates nothing (the texts cached per value).</summary>
+        [Fact]
+        public void CE2513_ASteadyFrameWithARoute_AllocatesNothing()
+        {
+            RouteStation(pitchDeg: -10f);
+            Drone(new Vector3(30, 120, 10), 0f, Vector3.Zero, quality: 1f, battery: 0.8f, phase: PilotPhase.Manual);
+            for (int i = 0; i < 300; i++) { _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = i }); Frame(); }
+            Assert.Contains(Texts(Frame()), x => x == "OFF ROUTE 30 m");
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 30; i++) { _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 300 + i }); _buf.EndFrame(0f); _sys.Execute(_w, 0f); }
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
     }
 }

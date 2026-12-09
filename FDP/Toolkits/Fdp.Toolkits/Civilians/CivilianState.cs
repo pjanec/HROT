@@ -72,6 +72,18 @@ namespace Fdp.Toolkit.Civilians
     /// <summary>⭐ <c>CE-2235</c> — the one writer of <see cref="CivilianState"/>'s presence and mode.</summary>
     public static class CivilianMind
     {
+        /// <summary>
+        /// ⭐ <c>CE-3559</c> — a CIVILIAN-class man is born with his <see cref="Demeanour"/> (calm, no gesture), at CREATION (the TKB translator, serial,
+        /// before any phase): it is the part of his mind OTHER units read in the brain phase (<c>Gestures.Of</c> ← <c>ThreatDanger.ShowsHandsUp</c>).
+        /// 📐 Measured: added later by the serial <c>CivilianFearSystem</c> (<see cref="Ensure"/> when gunfire first frightens him) it landed after the
+        /// kernel's last-tick capture, so a hostile judging him that frame read it outside the view and threw under <c>HROT_READ_CHECK=1</c>.
+        /// The rest of his mind (state, fear, home — where he stands) is still made by <see cref="Ensure"/>; it never re-adds this.
+        /// </summary>
+        public static void Born(EntityRepository repo, Entity unit)
+        {
+            if (repo.IsAlive(unit) && repo.IsComponentTypeRegistered<Demeanour>() && !repo.HasComponent<Demeanour>(unit)) repo.AddComponent(unit, new Demeanour());
+        }
+
         /// <summary>Adds <see cref="CivilianState"/> — and the shared <see cref="Fear"/>, <see cref="Home"/> (where he stands now) and
         /// <see cref="GroupMember"/> (none) — to <paramref name="unit"/> when it has none, and returns true; false when the type is not
         /// registered on this node or the unit is gone.</summary>

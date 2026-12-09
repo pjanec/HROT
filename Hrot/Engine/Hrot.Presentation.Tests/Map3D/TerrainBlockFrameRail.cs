@@ -126,7 +126,8 @@ public sealed class TerrainBlockFrameRail
         Assert.False(new Hrot.UI.Common.Map2D.EmptyScenarioHintLayer(() => world).Shows(), "placed blocks are content: the Empty-scenario hint is not drawn over them");
         using var far = new ImageBox(Render(world, new[] { hamlet, copse }, centre, 3f, Path.Combine(shots, "u3-u4-blocks-overview.png"), out var farLayer));
         Assert.True(farLayer.HouseTopsDrawn > 0, "the layer drew template-house footprint tops at overview zoom");
-        int tan = Count(far.Image, c => Near(c, 228, 196, 144, 6));
+        // ⭐ CE-6515 S-4 — the house top is the mockup's building red now (150·40·40), no longer tan: the colour is what this rail asserts
+        int tan = Count(far.Image, c => Near(c, 150, 40, 40, 6));
         Assert.True(tan > 3000, $"tan footprints on screen at overview zoom ({tan} px)");
         int idle = Count(far.Image, c => Near(c, 185, 193, 201, 14));   // the dashed grey outline (alpha 215 over the ground grey)
         int sel = Count(far.Image, c => Near(c, 86, 166, 250, 12));
@@ -135,7 +136,7 @@ public sealed class TerrainBlockFrameRail
 
         using var near = new ImageBox(Render(world, new[] { hamlet, copse }, HamletAt, 9f, Path.Combine(shots, "u4-house-close.png"), out var nearLayer));
         Assert.Equal(0, nearLayer.HouseTopsDrawn);
-        int tanNear = Count(near.Image, c => Near(c, 228, 196, 144, 6));
+        int tanNear = Count(near.Image, c => Near(c, 150, 40, 40, 6));
         Assert.True(tanNear < tan / 4, $"close in the floor plan replaces the footprint tops ({tanNear} tan px vs {tan} far out)");
     }
 

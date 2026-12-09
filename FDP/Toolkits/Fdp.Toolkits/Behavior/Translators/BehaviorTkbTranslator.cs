@@ -92,6 +92,8 @@ namespace Fdp.Toolkit.Behavior.Translators
 
             if (repo.IsComponentTypeRegistered<PreviousCapabilities>() && !repo.HasComponent<PreviousCapabilities>(entity))
                 repo.AddComponent(entity, new PreviousCapabilities { Capabilities = caps });
+            // ⭐ CE-3559 — a civilian-class man is born with his Demeanour (the part of his mind other units read in the brain phase)
+            if (Fdp.Toolkit.Combat.Armament.IsCivilianClass(template.DisType)) Fdp.Toolkit.Civilians.CivilianMind.Born(repo, entity);
 
             // ── Behavior state ────────────────────────────────────────────────────
             // Always stamped when a BehaviorProfileDto is present so that SpawnEntity

@@ -47,6 +47,13 @@ namespace Hrot.Common.EntityCreation
             return carrier != null && seat >= 0 && seat < carrier.Seats.Count ? carrier.Seats[seat].ControlsSeat : -1;
         }
 
+        /// <summary>⭐ CE-8333 — the task the preset of seat <paramref name="seat"/> starts with (<c>SeatDto.StartTask</c>), or null.</summary>
+        public static string? TaskOf(TkbTemplate? template, int seat)
+        {
+            var carrier = template?.GetDescriptor<CarrierDefDto>();
+            return carrier != null && seat >= 0 && seat < carrier.Seats.Count && !string.IsNullOrEmpty(carrier.Seats[seat].StartTask) ? carrier.Seats[seat].StartTask : null;
+        }
+
         /// <summary>The force a host's preset crew takes: the request's <see cref="EntityInfo"/>, else its type's faction.</summary>
         public static ForceId ForceOf(TkbTemplate? template, IReadOnlyList<object>? components)
         {

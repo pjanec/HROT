@@ -79,6 +79,12 @@ namespace Hrot.AI.Behaviors.Brains
                 p.Down = 1;
                 p.NextSteer = default;
             }
+            // ⭐ CE-4619 (RS-6b) — a tracking radar / a missile: the ONE transit defence (down, it is no longer a target of either)
+            if (p.Down == 0 && AirOrderNodes.Defend(self, world, p.Point + new Vector3(0f, 0f, p.HeightAgl), p.HeightAgl, speed))
+            {
+                p.NextSteer = default;
+                return NodeStatus.Running;
+            }
             if (now < p.NextSteer) return NodeStatus.Running;
             p.NextSteer = (SimInstant)(now + SteerPeriod);
             if (p.Down != 0)

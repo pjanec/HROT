@@ -21,7 +21,7 @@ namespace Hrot.Training.Station
 
         private readonly Func<Fdp.Core.EntityRepository?>? _world;        // ⭐ U-2 — the world the debrief reads the run's records from (the UI's: the one the gizmos draw) — passed, never looked up
         private readonly DebriefControllers? _controllers;                  // ⭐ U-2 — the registry (generic + marksmanship), passed by the editor
-        private IDebriefController? _debrief;
+        private IDebriefController? _debrief; private TrainingEpisodeInfo? _episodeShown;
 
         private TrainingFlowView? _view;
         private TrainingFlowState _vState; private TrainingFlowMode _vMode; private string _vRefusal = ""; private TrainingVerdict? _vVerdict; private string? _vDeferred;
@@ -56,7 +56,27 @@ namespace Hrot.Training.Station
             var block = f.ScenarioTrainingBlock;
             var man = world is not null && f.ManNetId != 0 ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, f.ManNetId) : Fdp.Core.Entity.Null;
             _debrief = _controllers.For(block?.Debrief, block?.Area);
-            _debrief.Begin(new DebriefRun(world, man, f.RunStartSim, block?.Area, f.EpisodeId));
+            _debrief.Begin(new DebriefRun(world, man, f.RunStartSim, block?.Area, f.EpisodeId, f.AttemptNote(f.EpisodeId)));
+        }
+
+        /// <summary>⭐ CE-4851 (NOTE_Behaviors_To_Ui_Episode_Debrief_Has_No_Controller) — the EPISODE path's debrief: <see cref="TrainingFlow.EpisodeDebrief"/> turns non-null (the flow stays OnSite, §43 OS-6: no blocking state) ⇒
+        /// the SAME controller is begun on the HOST's training block with the episode's man, start and id; it is dropped when the view clears. ONE begin path for both runs.</summary>
+        private void BeginEpisodeDebrief(TrainingFlow f, TrainingEpisodeInfo ep)
+        {
+            if (_controllers is null || _world is null) return;
+            var world = _world();
+            var block = f.ScenarioTrainingBlock;
+            var man = world is not null && ep.ManNet != 0 ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, ep.ManNet) : Fdp.Core.Entity.Null;
+            _debrief = _controllers.For(block?.Debrief, block?.Area);
+            _debrief.Begin(new DebriefRun(world, man, ep.SimStart, block?.Area, ep.EpisodeId, f.AttemptNote(ep.EpisodeId)));
+            _episodeShown = ep;
+        }
+
+        private void ObserveEpisodeDebrief(TrainingFlow f, TrainingFlowState state)
+        {
+            var ep = f.EpisodeDebrief;
+            if (ep is not null && !ReferenceEquals(ep, _episodeShown) && state is not (TrainingFlowState.Debriefing or TrainingFlowState.Saving)) BeginEpisodeDebrief(f, ep);
+            else if (ep is null && _episodeShown is not null) { _episodeShown = null; if (state is not (TrainingFlowState.Debriefing or TrainingFlowState.Saving)) _debrief = null; }
         }
 
         /// <summary>The flow of the seat, if it exists.</summary>
@@ -69,6 +89,7 @@ namespace Hrot.Training.Station
                 if (Flow is not { } f) { ResetReads(); _view = null; return null; }
                 var state = f.State; var mode = f.Mode; var refusal = f.LastRefusal; var verdict = f.Verdict; var deferred = _deferred;
                 Observe(f, state);
+                ObserveEpisodeDebrief(f, state);
                 if (_view is null || state != _vState || mode != _vMode || !ReferenceEquals(refusal, _vRefusal) || !ReferenceEquals(verdict, _vVerdict) || !ReferenceEquals(deferred, _vDeferred))
                 {
                     _vState = state; _vMode = mode; _vRefusal = refusal; _vVerdict = verdict; _vDeferred = deferred;
@@ -126,7 +147,23 @@ namespace Hrot.Training.Station
         }
 
         public AreaOverview[]? Areas { get { _ = Snapshot; return _areas; } }
-        public Offer? Offer { get { _ = Snapshot; return _offer; } }
+        public Offer? Offer { get { _ = Snapshot; return WithPadLock(_offer); } }
+
+        /// <summary>⭐ CE-2514 DT4-6 (drone §9.10 DC-7) — the offer as THIS station may take it: a step that needs sticks reads <c>Locked</c> with "needs stick input" while the station has no pad (the service cannot know).</summary>
+        private Offer? WithPadLock(Offer? offer)
+        {
+            if (offer is null || Flow is not { NoPad: true }) return offer;
+            if (ReferenceEquals(offer, _lockedFrom)) return _locked;   // ⭐ R-2084: the getter is read every frame — build the locked copy once per offer
+            bool any = false;
+            for (int i = 0; i < offer.Steps.Length && !any; i++) any = offer.Steps[i] is { NeedsSticks: true, Open: StepOpen.Open };
+            _lockedFrom = offer;
+            if (!any) return _locked = offer;
+            var steps = new OfferStep[offer.Steps.Length];
+            for (int i = 0; i < steps.Length; i++) steps[i] = offer.Steps[i] is { NeedsSticks: true, Open: StepOpen.Open } s ? s with { Open = StepOpen.Locked, Why = TrainingFlow.NeedsSticksText } : offer.Steps[i];
+            return _locked = offer with { Steps = steps };
+        }
+
+        private Offer? _lockedFrom, _locked;
         public ProgressHistory? History { get { _ = Snapshot; return _history; } }
         public string? HistoryArea { get { _ = Snapshot; return _historyArea; } }
         public string? OfferArea { get { _ = Snapshot; return _offerArea; } }
@@ -281,6 +318,16 @@ namespace Hrot.Training.Station
         {
             _queuedChoice = stepId;
             var why = CloseDebrief();
+            if (why is not null) _queuedChoice = null;
+            return why;
+        }
+
+        /// <summary>⭐ CE-2515 B (drone §9.9 DB-4) — "Repeat — same": close the debrief, arm the attempt's draw, choose the SAME step again (the debrief's other button, <see cref="CloseAndChoose"/>, draws afresh).</summary>
+        public string? RepeatSame()
+        {
+            if (Flow?.Step is not { } step) return "the station is not ready";
+            _queuedChoice = step.Step;
+            var why = Verb("training station: repeat same", f => f.RepeatSame());
             if (why is not null) _queuedChoice = null;
             return why;
         }

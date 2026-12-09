@@ -85,7 +85,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         private EntityRepository? _freshWorld;
 
         /// <summary>A rule's params, read only as far as the <c>common</c> block (the kinds' own DTOs all begin with it).</summary>
-        private struct CommonOnly { [JsonPropertyName("common")] public ObjectiveCommon Common; }
+        private struct CommonOnly { [JsonPropertyName("common")] public ObjectiveCommon Common { get; set; } }
 
         private bool LinkNewRules(EntityRepository world)
         {
@@ -148,7 +148,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         {
             block = default;
             if (string.IsNullOrWhiteSpace(json)) return false;
-            try { var dto = JsonSerializer.Deserialize<CommonOnly>(json!, BehaviorParams.JsonOptions); block = ObjectiveCommonBlock.From(in dto.Common); return true; }
+            try { var dto = JsonSerializer.Deserialize<CommonOnly>(json!, BehaviorParams.JsonOptions); block = ObjectiveCommonBlock.From(dto.Common); return true; }
             catch (JsonException) { return false; }
         }
 

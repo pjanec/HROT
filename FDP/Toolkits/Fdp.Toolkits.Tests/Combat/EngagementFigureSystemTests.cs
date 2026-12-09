@@ -269,6 +269,85 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(64, RowOf(truck)!.Value.TrackCount);                                      // and it really ran: the ring is full
         }
 
+        // ═══ ⭐⭐ CE-4828 (DESIGN_Fire_Control_Training §11.5) — the row's Kind and Path ═══
+
+        private void MoveTo(Entity e, float x, float y) => _w.GetComponentRW<SimTransform>(e).Position = new Vector3(x, y, 0f);
+
+        /// <summary>⭐ CE-4828 — <c>Kind</c> is decided once when the row is made: a lane vehicle 1, a man 0 (a civilian man too). 🔴 Red-proof (compiles): <c>Kind</c> always <c>KindMan</c> ⇒ the truck's row reads 0 ⇒ red.</summary>
+        [Fact]
+        public void CE4828_TheRowsKind_IsVehicleForATruck_AndManForAMan()
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true);
+            var man = Man(new Vector3(30f, 0f, 0f), site: 7, name: "Enemy 1");
+            var truck = Vehicle(new Vector3(30f, 8f, 0f), name: "Truck 1");
+            Step(); Step();
+            Assert.Equal((EngagementFigure.KindMan, EngagementFigure.KindVehicle), (RowOf(man)!.Value.Kind, RowOf(truck)!.Value.Kind));
+            Assert.Equal((byte)0, EngagementFigure.KindMan); Assert.Equal((byte)1, EngagementFigure.KindVehicle);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4828 — the PATH: one sample when the row first sees the live figure; then one per ≥ 2 m of ground movement, at most 1 per second. Derived: a man moved 3 m every 1.2 s (ticks of 0.1 s) for 5 s ⇒ the first sample at t 0.1 (x 30), then at each move (t 1.2 / 2.4 / 3.6 / 4.8 ⇒ x 33 / 36 / 39 / 42) —
+        /// 5 samples, each ≥ 1 s after the last; a man who moves 3 m EVERY tick (0.1 s) for 5 s is still held to 1 per second (≤ 6 samples, not 50); a parked man writes exactly 1 over 10 s.
+        /// 🔴 Red-proof (compiles): the 1-per-second test dropped ⇒ the runner writes ~50 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4828_ThePath_SamplesWhenFirstSeenAndPerTwoMetres_AtMostOnePerSecond_AndAParkedFigureWritesOne()
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true);
+            var walker = Man(new Vector3(30f, 0f, 0f), site: 7, name: "Walker");
+            var runner = Man(new Vector3(30f, 20f, 0f), site: 7, name: "Runner");
+            var parked = Man(new Vector3(30f, 40f, 0f), site: 7, name: "Parked");
+            float wx = 30f, rx = 30f;
+            for (int i = 1; i <= 50; i++)
+            {
+                if (i % 12 == 0) { wx += 3f; MoveTo(walker, wx, 0f); }
+                rx += 3f; MoveTo(runner, rx, 20f);
+                Step();
+            }
+            var w = RowOf(walker)!.Value;
+            Assert.Equal(5, w.PathCount);
+            float[] xs = { 30f, 33f, 36f, 39f, 42f };
+            for (int i = 0; i < 5; i++) { Assert.Equal((xs[i], 0f), (w.PathAt(i).X, w.PathAt(i).Y)); if (i > 0) Assert.True(w.PathAt(i).At - w.PathAt(i - 1).At >= 1f - 1e-4f, "at most one sample per second"); }
+            var r = RowOf(runner)!.Value;
+            Assert.InRange(r.PathCount, 2, 6);                                                   // 5 s ⇒ one per second, not one per tick
+            Assert.Equal(20f, r.PathAt(r.PathCount - 1).Y);
+            for (int i = 0; i < 50; i++) Step();
+            Assert.Equal(1, RowOf(parked)!.Value.PathCount);                                     // parked: exactly one
+            Assert.Equal((30f, 40f), (RowOf(parked)!.Value.PathAt(0).X, RowOf(parked)!.Value.PathAt(0).Y));
+        }
+
+        /// <summary>⭐ CE-4828 — the ring keeps the NEWEST 64, oldest first (as the tracking ring); <c>SetPath</c> rebuilds the same ring from what the wire carried (total ever taken + the retained ones).</summary>
+        [Fact]
+        public void CE4828_ThePathRing_KeepsTheNewest64OldestFirst_AndSetPathRebuildsIt()
+        {
+            var row = new EngagementFigure();
+            for (int i = 0; i < 70; i++) row.AddPath(i, i * 10f, -i);
+            Assert.Equal((70u, 64), (row.PathTotal, row.PathCount));
+            Assert.Equal((6f, 60f, -6f), (row.PathAt(0).At, row.PathAt(0).X, row.PathAt(0).Y));      // 0…5 were overwritten
+            Assert.Equal((69f, 690f, -69f), (row.PathAt(63).At, row.PathAt(63).X, row.PathAt(63).Y));
+            var at = new float[64]; var x = new float[64]; var y = new float[64];
+            for (int i = 0; i < 64; i++) { var p = row.PathAt(i); at[i] = p.At; x[i] = p.X; y[i] = p.Y; }
+            var copy = new EngagementFigure(); copy.SetPath(row.PathTotal, at, x, y);
+            Assert.Equal((row.PathTotal, row.PathCount), (copy.PathTotal, copy.PathCount));
+            for (int i = 0; i < 64; i++) Assert.Equal((row.PathAt(i).At, row.PathAt(i).X, row.PathAt(i).Y), (copy.PathAt(i).At, copy.PathAt(i).X, copy.PathAt(i).Y));
+        }
+
+        /// <summary>⭐ CE-4828 — 0 B: with figures MOVING (a path sample written about once a second, the ring wrapping) a steady tick allocates nothing.</summary>
+        [Fact]
+        public void CE4828_APathWriter_AllocatesNothing_WithMovingFigures()
+        {
+            var trainee = Man(Vector3.Zero, site: 7, trainee: true);
+            var a = Man(new Vector3(30f, 0f, 0f), site: 7); var b = Man(new Vector3(30f, 10f, 0f), site: 7);
+            float x = 30f;
+            void Walk(int ticks) { for (int i = 0; i < ticks; i++) { x += 0.5f; MoveTo(a, x, 0f); MoveTo(b, x, 10f); Step(); } }
+            Walk(300);                                                                          // rows made, JIT warm
+            long a0 = GC.GetAllocatedBytesForCurrentThread(); Walk(1000);
+            long a1 = GC.GetAllocatedBytesForCurrentThread(); Walk(1000);
+            long a2 = GC.GetAllocatedBytesForCurrentThread();
+            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            Assert.Equal(64, RowOf(a)!.Value.PathCount);                                        // it really wrote: the ring wrapped
+        }
+
         // ═══ ⭐⭐ FC-6 (CE-4824; DESIGN_Fire_Control_Training §3 / §11.2 FC-Q6) — exposure windows: visible from the firing point = the optic's line, the firing vehicle's own hull ignored ═══
 
         private CarKinem.Spatial.SpatialHashGrid _grid;

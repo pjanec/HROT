@@ -83,6 +83,7 @@ internal static class VerifyCommand
             }
             var childReport = Path.Combine(dir, s + ".json");
             var log = Path.Combine(dir, s + ".log");
+            Directory.CreateDirectory(Path.GetDirectoryName(log)!);   // ⭐ CE-4852 — a scenario named by a path (showcases/stechovice/x) logs into a sub-folder: ⛔ it threw DirectoryNotFoundException before the child started
             var psi = CommandLineVerify.SelfStartInfo(keep.Concat(new[] { "--verify", s, "--verify-report", childReport }));
             var staging = PrivateStaging(psi, dir, s);
             var started = Stopwatch.StartNew();

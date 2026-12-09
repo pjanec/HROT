@@ -1,0 +1,160 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "city-battle",
+    "description": "What: a transit and a recon drone escape a TRACKING radar (CE-4619 RS-6b, docs/designs/air-attack/DESIGN_Radar_SAM.md \u00a78). The radar SAM of sam-site on city-battle's hill at (1404, 736) with its 'Red Truck'; a 'UH-60' flying a plain Move east along y=300 across the radar's coverage, and a 'Recon Drone' circling (1050, 550) at 80 m over the ground, 350 m from the hill. Judge: (1) the SAM's radar tracks each (each is warned TRACKED) (2) each drops to 10 m above the ground - below 17 m here, the ground is 2 m - within 30 s of being tracked, below the radar's clutter floor (3) the UH-60 still reaches its Move point (4) after the warning clears the drone climbs back to its recon height (over 60 m). Fixed seeds; whether a missile hits may vary. Check: --verify rs-transit-react"
+  },
+  "entities": {
+    "c4619b60-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          1404,
+          736,
+          40
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 114
+      },
+      "EntityInfo": {
+        "Name": "Radar SAM",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 400,
+        "Max": 400
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "BasicVehicleSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "c4619b60-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          1300,
+          760,
+          6.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 106
+      },
+      "EntityInfo": {
+        "Name": "Red Truck",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 300,
+        "Max": 300
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "c4619b60-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -600,
+          300,
+          102
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "UH-60",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 800,
+        "Max": 800
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "AirPlatformMove",
+        "Params": {
+          "Location": [
+            1300,
+            300,
+            0
+          ],
+          "Speed": 40
+        },
+        "Origin": "Superior"
+      }
+    },
+    "c4619b60-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          1000,
+          500,
+          82
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Recon Drone",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "DroneRecon",
+        "Params": {
+          "Location": [
+            1050,
+            550,
+            0
+          ],
+          "RadiusM": 150,
+          "HeightAgl": 80
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

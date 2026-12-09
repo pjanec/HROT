@@ -59,6 +59,14 @@ namespace Fdp.Toolkit.Time.Messages
         /// (so the user-requested speed is applied atomically with the resume swap).
         /// </summary>
         public float TimeScale;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3547</c> — a Future Barrier pause (an operator's pause of a live cluster, <c>MasterSyncController.FutureBarrierNow</c>):
+        /// <see cref="SimTimeSnapshot"/> is the sim time AT <see cref="BarrierWallTicks"/>, and a node keeps running until then
+        /// (never past the snapshot) instead of freezing when the event arrives. ⛔ False for a snap / seek / boot anchor — those
+        /// still freeze at once.
+        /// </summary>
+        public bool RunToBarrier;
     }
 
     /// <summary>

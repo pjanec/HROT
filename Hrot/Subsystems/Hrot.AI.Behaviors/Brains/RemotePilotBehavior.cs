@@ -144,6 +144,8 @@ namespace Hrot.AI.Behaviors.Brains
             link.AckSeq = st.LastSeq;
             if (faults.GpsLost) link.GpsSats = 0;
             link.Alerts = faults.Alerts;
+            // ⭐ CE-2515 (drone §9.6) — the flight history: its own FlightLog, a point per event / 2 s / 20 m, sealed into a record at 64 points, a touchdown, the exercise leaving Running (the airborne flag is the muscle's FlightState)
+            Fdp.Toolkit.Motion.FlightLogs.Step(world, self, at, gt.TotalTime, !TouchedDown(world, self), in link, (byte)st.Phase);
             link.WindMps = faults.WindMps;
             RemoteLinks.Write(world, self, in link);
             return NodeStatus.Running;

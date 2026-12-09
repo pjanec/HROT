@@ -2,6 +2,7 @@
 state: LIVE
 updated: 2026-12-05
 current-answer: the whole note
+superseded-by: NOTE_Coordinator_To_Behaviors_Current_Queue.md (2026-12-08 — the queue order and what is done or moved)
 related-designs:
   - docs/designs/mgmt-1/DESIGN.md §5.6.5 — the future barrier (V-1 builds it, cluster only, R-4312)
 -->

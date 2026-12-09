@@ -52,6 +52,9 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         public DevicePressTracker Presses;
         /// <summary>⭐ CE-2508 (drone §9.2 DR-0) — the flight mode switch it sends (<c>RemoteControl.Stabilise</c>): POS or ATTI, toggled by ATTI. APPENDED.</summary>
         public RemoteStabilise Stabilise;
+        /// <summary>⭐ CE-2513 (drone §9.7 DT3-1) — the ROUTE it flies (its <c>ControlledEntities</c> slot 1, when that holds a <c>RoutePlan</c>; set by the
+        /// course kit's link rule) — this node's handle; the OSD's ROUTE chip and waypoint marker read it. APPENDED.</summary>
+        public Fdp.Core.Entity Route;
     }
 
     /// <summary>

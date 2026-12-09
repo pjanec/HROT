@@ -117,7 +117,7 @@ namespace Hrot.Common.Diagnostics.Gizmos
         public MapLayerGroup Map { get; set; } = new();
 
         /// <summary>The first layer bit no toggle owns; every bit from here up is always on.</summary>
-        public const int FirstUntoggledLayer = 35;   // ⭐ U-3 — 34 → 35: Training aim took bit 34 · ⭐ CE-6504 — 33 → 34: Road nodes took bit 33 · ⭐ CE-1288 — 27 → 28: the Grid row took bit 27 · ⭐ CE-1309 — 28 → 29: the Mind state row took bit 28 · ⭐ CE-4582 — 29 → 30: Hide labels behind terrain took bit 29 · ⭐ CE-8605 — 30 → 31: Unit cards took bit 30 · ⭐ CE-8610 — 31 → 32: NATO unit symbols took bit 31 · ⭐ CE-8613 — 32 → 33: Detection levels took bit 32
+        public const int FirstUntoggledLayer = 37;   // ⭐ CE-6515 — 35 → 37: Relief and Contours took bits 35 and 36 · ⭐ U-3 — 34 → 35: Training aim took bit 34 · ⭐ CE-6504 — 33 → 34: Road nodes took bit 33 · ⭐ CE-1288 — 27 → 28: the Grid row took bit 27 · ⭐ CE-1309 — 28 → 29: the Mind state row took bit 28 · ⭐ CE-4582 — 29 → 30: Hide labels behind terrain took bit 29 · ⭐ CE-8605 — 30 → 31: Unit cards took bit 30 · ⭐ CE-8610 — 31 → 32: NATO unit symbols took bit 31 · ⭐ CE-8613 — 32 → 33: Detection levels took bit 32
 
         /// <summary>⭐ <c>CE-3120</c> — reads the families' scopes from <paramref name="settings"/> (and, <c>CE-3133</c>, the navmesh layer choice).</summary>
         public void ReadScopes(GizmoSettingsRegistry settings)
@@ -179,6 +179,8 @@ namespace Hrot.Common.Diagnostics.Gizmos
             if (Fire.Blast) mask.SetBit(DebugTraceLayers.Blast);
             if (Fire.Hearing) mask.SetBit(DebugTraceLayers.Hearing);
             if (Map.Terrain2D) mask.SetBit(DebugTraceLayers.Terrain2D);
+            if (Map.Relief) mask.SetBit(DebugTraceLayers.Relief);   // ⭐ CE-6515
+            if (Map.Contours) mask.SetBit(DebugTraceLayers.Contours);   // ⭐ CE-6515
             if (Map.Grid) mask.SetBit(DebugTraceLayers.Grid);
             if (Map.TerrainZones) mask.SetBit(DebugTraceLayers.TerrainZones);
             if (Map.Roads) mask.SetBit(DebugTraceLayers.Roads);
@@ -280,6 +282,10 @@ namespace Hrot.Common.Diagnostics.Gizmos
     {
         [EditDisplayName("Terrain (2-D)"), EditDoc("The 2-D map's ground cover, buildings, walls and their labels (CE-1227).")]
         public bool Terrain2D { get; set; } = true;
+        [EditDisplayName("Relief"), EditDoc("The 2-D map's ground: the sand tint and the shading of the hills, lit from the north-west (CE-6515).")]
+        public bool Relief { get; set; } = true;
+        [EditDisplayName("Contours"), EditDoc("The 2-D map's contour lines: 50, 20 or 10 m apart by the zoom, every 5th an index line. Off leaves the shading (CE-6515).")]
+        public bool Contours { get; set; } = true;
         [EditDisplayName("Grid (2-D)"), EditDoc("The 2-D map's helper grid: thin grey lines for the fine step, thicker for the coarse one, the step chosen by the zoom (CE-1288).")]
         public bool Grid { get; set; } = true;
         [EditDisplayName("Terrain zones"), EditDoc("The terrain zones and whether each is loaded.")]
@@ -351,7 +357,7 @@ namespace Hrot.Common.Diagnostics.Gizmos
         /// ⭐ <c>CE-1420</c> — and the 2-D map's GRID (the only thing drawn on open ground: a 2-D film frame shows it as the screen does; the person's
         /// own tick decides, a take may still turn it off).</remarks>
         public static readonly System.Collections.Generic.IReadOnlyList<string> SceneRows = new[]
-            { "Units.Entities", "Units.Rounds", "Map.Terrain2D", "Map.Grid", "Map.Roads", "Map.Traffic", "Map.Doors", "Map.TacticalGraphics", "Command.Routes" };
+            { "Units.Entities", "Units.Rounds", "Map.Terrain2D", "Map.Relief", "Map.Contours", "Map.Grid", "Map.Roads", "Map.Traffic", "Map.Doors", "Map.TacticalGraphics", "Command.Routes" };
 
         /// <summary>
         /// ⭐ <c>CE-1379</c> / <c>CE-1380</c> (§11t "as built") — the gizmo layer bits a FILM frame may draw: the bits the Layers panel's rows toggle

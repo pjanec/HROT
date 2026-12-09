@@ -1,0 +1,136 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: the test evaluation of the console scenarios on cabin-fc: ProcedureOrder, TrackingError, ExposureUsed (FC-6 / FC-8 / FC-9).",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 0
+    },
+    "Params": [
+      {
+        "Name": "subject",
+        "TypeId": "EntityLink"
+      },
+      {
+        "Name": "parent",
+        "TypeId": "EntityLink"
+      }
+    ],
+    "Training": {
+      "schemaVersion": 1,
+      "root": "@Course",
+      "indicators": [
+        {
+          "id": "procedureOrder",
+          "objective": "@ProcedureOrder",
+          "skill": "firecontrol.procedure",
+          "icon": "list-ol",
+          "unit": "ratio",
+          "good": 1,
+          "bad": 0,
+          "hud": true
+        },
+        {
+          "id": "trackingError",
+          "objective": "@TrackingError",
+          "skill": "firecontrol.tracking",
+          "icon": "crosshairs",
+          "unit": "mrad",
+          "good": 3,
+          "bad": 15,
+          "hud": true
+        },
+        {
+          "id": "exposureUsed",
+          "objective": "@ExposureUsed",
+          "skill": "firecontrol.exposure",
+          "icon": "stopwatch",
+          "unit": "ratio",
+          "good": 0,
+          "bad": 1,
+          "hud": true
+        }
+      ]
+    }
+  },
+  "entities": {
+    "fc5b0000-0000-4000-8000-000000000030": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Eval course",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "Course"
+      },
+      "Behavior": {
+        "Name": "WeightedMean",
+        "Params": "{\"common\": {\"title\": \"Course\", \"subject\": \"^subject\", \"parent\": \"^parent\"}}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5b0000-0000-4000-8000-000000000031": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Procedure order",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "ProcedureOrder"
+      },
+      "Behavior": {
+        "Name": "ProcedureOrder",
+        "Params": "{\"common\": {\"title\": \"Procedure order\", \"subject\": \"^subject\", \"parent\": \"fc5b0000-0000-4000-8000-000000000030\", \"scored\": false}, \"target\": 1.0}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5b0000-0000-4000-8000-000000000032": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Tracking error",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "TrackingError"
+      },
+      "Behavior": {
+        "Name": "TrackingError",
+        "Params": "{\"common\": {\"title\": \"Tracking error\", \"subject\": \"^subject\", \"parent\": \"fc5b0000-0000-4000-8000-000000000030\", \"scored\": false}, \"target\": 15.0}",
+        "Origin": "Superior"
+      }
+    },
+    "fc5b0000-0000-4000-8000-000000000033": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Exposure used",
+        "ForceId": "Friend"
+      },
+      "RefKey": {
+        "Value": "ExposureUsed"
+      },
+      "Behavior": {
+        "Name": "ExposureUsed",
+        "Params": "{\"common\": {\"title\": \"Exposure used\", \"subject\": \"^subject\", \"parent\": \"fc5b0000-0000-4000-8000-000000000030\", \"scored\": false}, \"target\": 0.5}",
+        "Origin": "Superior"
+      }
+    }
+  }
+}

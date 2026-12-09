@@ -25,6 +25,19 @@ namespace Fdp.Toolkit.Time.Controllers
         private MasterMode _mode = MasterMode.Continuous;
 
         private long _pendingBarrierWallTicks = -1;
+        // ⭐⭐ CE-3547 — a Future Barrier pause in flight (an operator's pause of a live cluster, FutureBarrierNow): the clock runs on to _barrierSimTime, the
+        //   sim time at _pendingBarrierWallTicks, and stops there; _barrierEvent is what was announced (re-sent on a repeat pause).
+        private bool   _runsToBarrier;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3547</c> (R-4312) — when it returns true, an OPERATOR's pause (<see cref="PauseTimeIntent.ByOperator"/>) is a Future
+        /// Barrier: every node, this clock included, runs on to the announced instant and stops there, so none re-lives sim time. Set ONLY
+        /// by the cluster's orchestrator (true while the cluster is live); ⛔ null — the single-node editor — means every pause stops at once.
+        /// ⛔ Any other pause freezes at once, and one that arrives during the run-on cancels it (the old behaviour exactly).
+        /// </summary>
+        public Func<bool>? FutureBarrierNow { get; set; }
+        private double _barrierSimTime;
+        private SwitchTimeModeEvent _barrierEvent;
         private readonly HashSet<int> _expectedSlaves;
         private HashSet<int> _pendingAcks;
 
@@ -187,7 +200,7 @@ namespace Fdp.Toolkit.Time.Controllers
             }
             var pauses = _eventBus.ReadManaged<PauseTimeIntent>();
             for (int i = 0; i < pauses.Count; i++)
-                SwitchToDeterministic(updatedSlaves ?? new HashSet<int>(_expectedSlaves));
+                SwitchToDeterministic(updatedSlaves ?? new HashSet<int>(_expectedSlaves), pauses[i].ByOperator);
             var resumes = _eventBus.ReadManaged<ResumeTimeIntent>();
             for (int i = 0; i < resumes.Count; i++)
                 SwitchToContinuous();
@@ -447,15 +460,37 @@ namespace Fdp.Toolkit.Time.Controllers
                     before - _pendingAcks.Count, string.Join(", ", _pendingAcks));
         }
 
-        public void SwitchToDeterministic(HashSet<int> slaveNodeIds)
+        public void SwitchToDeterministic(HashSet<int> slaveNodeIds, bool byOperator = false)
         {
             _expectedSlaves.Clear();
             if (slaveNodeIds != null)
                 _expectedSlaves.UnionWith(slaveNodeIds);
 
+            // ⭐⭐ CE-3547 — a second pause while the clock runs on to a barrier keeps THAT barrier (a new one would move the
+            //   instant every node is already running to); it is announced again, so a node that missed it follows.
+            //   ⛔ A NON-operator pause (a seek, a review, a restore, a stop) falls through: it freezes NOW, which cancels the run-on.
+            if (_mode == MasterMode.BarrierPending && _runsToBarrier && byOperator)
+            {
+                Fdp.Core.Logging.FdpLog<MasterSyncController>.Info(
+                    "[TimeSync] PAUSE (already running to the barrier at SimTime {0:F3}s) — announced again.", _barrierSimTime);
+                _eventBus.Publish(_barrierEvent);
+                return;
+            }
+
             // Always use the physical clock for the barrier; _totalWallTicks may have drifted
             // synthetically during previous lockstep sessions.
             long barrierWallTicks       = _getTick() + _config.LookaheadWallTicks;
+
+            // ⭐⭐ CE-3547 (R-4312, mgmt-1 §5.6.5) — the CLUSTER stops at a FUTURE instant: the snapshot is the sim time at the
+            //   barrier and this clock runs on to it like every node. ⛔ Before, it froze here, and every node — still running
+            //   while the event travelled — snapped BACK to this instant at the barrier and re-lived that sim time (−0.17 s on a
+            //   two-process split). `_totalTime` belongs to `_lastTickSample` (Update samples the tick after draining the intents).
+            //   ⭐ Only an OPERATOR's pause of a RUNNING, LIVE cluster runs on (FutureBarrierNow); the editor and every internal pause stop at once.
+            _runsToBarrier = byOperator && _mode == MasterMode.Continuous && _timeScale > 0f && (FutureBarrierNow?.Invoke() ?? false);
+            double snapshot = _totalTime;
+            if (_runsToBarrier)
+                snapshot += (double)(barrierWallTicks - _lastTickSample) / TimeSpan.TicksPerSecond * _timeScale;
+            _barrierSimTime             = snapshot;
             _pendingBarrierWallTicks    = barrierWallTicks;
             _mode                       = MasterMode.BarrierPending;
 
@@ -471,14 +506,16 @@ namespace Fdp.Toolkit.Time.Controllers
                 _expectedSlaves.Count,
                 string.Join(", ", _expectedSlaves));
 
-            _eventBus.Publish(new SwitchTimeModeEvent
+            _barrierEvent = new SwitchTimeModeEvent
             {
                 TargetMode       = TimeMode.Deterministic,
                 BarrierWallTicks = barrierWallTicks,
                 FixedDelta       = _config.FixedDeltaSeconds,
                 TimeScale        = _timeScale,
-                SimTimeSnapshot  = _totalTime, // Bug 1 fix: was 0; slave needs this to sync on Pause
-            });
+                SimTimeSnapshot  = snapshot,   // Bug 1 fix: was 0; slave needs this to sync on Pause · CE-3547: the time AT the barrier
+                RunToBarrier     = _runsToBarrier,
+            };
+            _eventBus.Publish(_barrierEvent);
         }
 
         /// <summary>
@@ -536,6 +573,7 @@ namespace Fdp.Toolkit.Time.Controllers
             _queuedStepDeltas.Clear();
 
             _pendingBarrierWallTicks = -1;
+            _runsToBarrier           = false;
             double simTimeSnapshot   = _totalTime;
             _mode                    = MasterMode.Continuous;
 
@@ -586,6 +624,7 @@ namespace Fdp.Toolkit.Time.Controllers
             _pendingAcks       = new HashSet<int>();
             _queuedStepDeltas.Clear();
             _pendingBarrierWallTicks = -1;
+            _runsToBarrier           = false;
 
             if (slaveNodeIds != null)
             {
@@ -651,6 +690,9 @@ namespace Fdp.Toolkit.Time.Controllers
             double elapsedSeconds,
             float  scaledDelta)
         {
+            if (_runsToBarrier)
+                return RunToBarrier(elapsedTicks, elapsedSeconds, scaledDelta);
+
             // Bug fix: do NOT advance _totalTime during BarrierPending.
             // Sim time is logically frozen from the moment SwitchToDeterministic() is called.
             // The SwitchTimeModeEvent already carries SimTimeSnapshot = _totalTime (the paused
@@ -669,6 +711,35 @@ namespace Fdp.Toolkit.Time.Controllers
             }
 
             return BuildGlobalTime(0.0f, 0.0f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3547</c> — the Future Barrier window of a CLUSTER pause: the clock keeps running, never past the announced
+        /// instant, and lands on it exactly on the frame the barrier is reached (the delta of that frame carries the remainder), then
+        /// steps. Every node does the same, so the cluster pauses at one sim instant and no node goes back.
+        /// </summary>
+        private GlobalTime RunToBarrier(long elapsedTicks, double elapsedSeconds, float scaledDelta)
+        {
+            _frameNumber++;
+            _unscaledTotalTime += elapsedSeconds;
+            _totalWallTicks    += elapsedTicks;
+
+            double before = _totalTime;
+            bool   hit    = _getTick() >= _pendingBarrierWallTicks;
+            double next   = before + scaledDelta;
+            if (hit || next > _barrierSimTime) next = _barrierSimTime;
+            if (next < before) next = before;   // ⛔ never back (a clock already past the instant cannot happen — it is clamped)
+            _totalTime = next;
+
+            if (hit)
+            {
+                _mode          = MasterMode.Stepping;
+                _runsToBarrier = false;
+                _pendingAcks   = new HashSet<int>();
+                Fdp.Core.Logging.FdpLog<MasterSyncController>.Info(
+                    "[TimeSync] PAUSED at the barrier. SimTime: {0:F3}s.", _totalTime);
+            }
+            return BuildGlobalTime((float)(next - before), (float)elapsedSeconds);
         }
 
         private GlobalTime UpdateStepping(long elapsedTicks)

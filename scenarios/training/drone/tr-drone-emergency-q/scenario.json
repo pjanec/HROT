@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: plan step DR-EMERG-Q of dr-basic (CE-2515 C / DC-4): needs every fault met in a counted attempt, and sticks. Judge: locked while a fault kind is missing (the unlock names it); with all five met in counted attempts the unlock holds and only the pad lock refuses 'needs stick input'. Check: scripts/scenario-regression.sh tr-drone-emergency-q"
+  },
+  "entities": {}
+}

@@ -14,6 +14,7 @@ known-rot: ⚠ 2026-10-17 — the door row's *"a '2-D only' target (none exists�
 known-conflict: none. It REPLACES DESIGN_Godot_3D_Viewer.md as the current approach; that file is DEFERRED, not
   withdrawn (U13: "put godot aside but keep its design as deferred").
 related-designs:
+  - docs/DESIGN_Map2D_Relief_Background.md — draws this design's SUMO road meshes flat in 2-D (RB-7); the geometry builder is shared with TrafficLayer3D
   - designs/sensor-view/DESIGN_Sensor_View.md — the sensor views: one mode switch in LitShader and one wrap of the canvas' 3-D pass (IScenePostProcess)
   - designs/person-looks/DESIGN_Person_Outfits.md — what a person wears moves into the TKB (`OutfitDto`, seeded within the type's lists); §6q's code palettes become data; Middle-East dress (CE-4648)
   - designs/air-attack/DESIGN_Air_Combat.md — air combat: the MiG body, missiles on rails, afterburner and vortex trails (§4d, ui)

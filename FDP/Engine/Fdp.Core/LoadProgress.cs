@@ -95,6 +95,8 @@ namespace Fdp.Core
         private readonly object _gate = new();
         private long _lastMovedAt;          // Stopwatch ticks
         private long _longestSilence;       // Stopwatch ticks, while active
+        private long _gcPauseAtMove;        // ⭐ CE-4852 — GC.GetTotalPauseDuration() (TimeSpan ticks) when the load last moved
+        private long _longestSilenceGcPause;   // TimeSpan ticks the runtime spent paused (stop-the-world GC) inside the longest silence
         private string? _longestSilenceStep;
         private volatile string? _step;
 
@@ -143,6 +145,7 @@ namespace Fdp.Core
                     long now = Stopwatch.GetTimestamp();
                     Poll(now);            // what moved (or waited) BEFORE the work is not the work's: polled while still inactive, no gap is recorded
                     _lastMovedAt = now;   // a silence is measured from the start of the work, never from before it
+                    _gcPauseAtMove = GC.GetTotalPauseDuration().Ticks;
                     _movedFile = ""; _movedLine = 0;   // ⇒ "(the step's start)"
                 }
                 if (step != null) _step = step;
@@ -182,10 +185,21 @@ namespace Fdp.Core
             get { lock (_gate) return (_longestFrom, _longestTo); }
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-4852</c> — how much of the longest silence the RUNTIME was paused (stop-the-world garbage collection,
+        /// <see cref="GC.GetTotalPauseDuration"/>): a silence that is mostly GC pause is not a loader that forgot to report — every thread,
+        /// the heartbeat's too, was stopped. 📐 Why: a cached 60 000-tile navmesh on Štěchovice went 7.3 s without progress between a tile's
+        /// start and a tile's end (unreal-ig's note) — a blocked cache and a GC pause read the same without this.
+        /// </summary>
+        public TimeSpan LongestSilenceGcPause
+        {
+            get { lock (_gate) return TimeSpan.FromTicks(_longestSilenceGcPause); }
+        }
+
         /// <summary>Forget the longest silence (a new load starts).</summary>
         public void ResetLongestSilence()
         {
-            lock (_gate) { _longestSilence = 0; _longestSilenceStep = null; _longestFrom = _longestTo = ""; }
+            lock (_gate) { _longestSilence = 0; _longestSilenceStep = null; _longestFrom = _longestTo = ""; _longestSilenceGcPause = 0; }
         }
 
         private void Poll(long now)
@@ -195,18 +209,20 @@ namespace Fdp.Core
                 long count = Interlocked.Read(ref _count);
                 long world = _world?.StructuralChanges ?? 0;
                 if (count == _lastCount && world == _lastWorld) return;
+                long gcPause = GC.GetTotalPauseDuration().Ticks;   // ⭐ CE-4852 — a counter read: 0 B
                 // ⭐ When it moved: an advance carries its own time; a world change is only known to have happened by now.
                 long movedAt = world != _lastWorld ? now : Math.Max(Volatile.Read(ref _lastAdvanceAt), _lastMovedAt);
                 // (the sites are formatted only when a NEW longest silence is recorded — rare)
                 if (IsActive)
                 {
                     long gap = movedAt - _lastMovedAt;
-                    if (gap > _longestSilence) { _longestSilence = gap; _longestSilenceStep = _step; _longestFrom = Site(_movedFile, _movedLine); _longestTo = world != _lastWorld ? "(entity creation)" : Site(_siteFile, _siteLine); }
+                    if (gap > _longestSilence) { _longestSilence = gap; _longestSilenceStep = _step; _longestSilenceGcPause = gcPause - _gcPauseAtMove; _longestFrom = Site(_movedFile, _movedLine); _longestTo = world != _lastWorld ? "(entity creation)" : Site(_siteFile, _siteLine); }
                 }
                 if (world == _lastWorld && count != _lastCount) { _movedFile = _siteFile; _movedLine = _siteLine; }   // no formatting here: a poll stays allocation-free
                 _lastCount   = count;
                 _lastWorld   = world;
                 _lastMovedAt = movedAt;
+                _gcPauseAtMove = gcPause;
             }
         }
 

@@ -34,7 +34,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             // ⭐ CE-4740 (§26 EP-1, TDR-2) — the inserter's EPISODE travels to the instance, in its CREATION components. An inserter with no tag ⇒ the request is exactly as before (EP-3).
             //   Reads SELF's own component only (the per-entity parallel rule): a brain behaviour may read its own entity. ⭐ CE-4765 — the request itself is MacroInstanceRequest.Build.
             EpisodeTag? tag = world.IsComponentTypeRegistered<EpisodeTag>() && world.HasComponent<EpisodeTag>(self) ? world.GetComponentRO<EpisodeTag>(self) : null;
-            world.Bus.PublishManaged(MacroInstanceRequest.Build(macro, at, heading, argsJson, instanceGuid, tag));
+            // ⭐ CE-2515 B (drone §9.9 DB-3) — the inserter's episode carries a DRAW (its OWN tag, copied onto every child of the course): the instance it inserts draws from it too (derived, per insertion; the identity stays the tick's) —
+            //   so "Repeat — same" repeats the KIT's picks and delays, not only the course's. ⛔ never a read of the instance entity's MacroInstance: another entity's component is a cross-entity read the parallel phase refuses.
+            Guid? drawSalt = null; int? drawVariant = null;
+            if (tag is { DrawSalt: var episodeSalt } t && episodeSalt != Guid.Empty)
+            {
+                drawSalt = EntityGuidDerivation.Derive(episodeSalt, "insert:" + macro + ":" + salt);
+                drawVariant = t.DrawVariant >= 0 ? t.DrawVariant : null;
+            }
+            world.Bus.PublishManaged(MacroInstanceRequest.Build(macro, at, heading, argsJson, instanceGuid, tag, drawSalt, drawVariant));
             return null;
         }
 

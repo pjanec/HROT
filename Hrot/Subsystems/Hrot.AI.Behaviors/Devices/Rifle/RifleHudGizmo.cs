@@ -35,11 +35,13 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
 
         public static readonly Rgba32 White = new(255, 255, 255), Gold = new(255, 215, 0), Red = new(255, 59, 48), Good = new(91, 208, 106), Warn = new(242, 192, 51);
         public static readonly Rgba32 Title = new(200, 200, 208), Label = new(160, 160, 170), BarRim = new(138, 138, 150);
-        private static readonly Rgba32 Halo = new(0, 0, 0, 153), BarFill = new(0, 0, 0, 153);
+        private static readonly Rgba32 Halo = new(0, 0, 0, 153), BarFill = new(0, 0, 0, 153), BannerFill = new(0, 0, 0, 178);
 
         private static readonly HudText Name = new("RIFLE"), ModeLabel = new("MODE"), ShotsLabel = new("SHOTS"), SteadyLabel = new("STEADY");
         private static readonly HudText[] ModeTexts = { new("SAFE"), new("SINGLE"), new("AUTO") };
         private static readonly FixedString64 Behavior = new(BehaviorNames.DeviceRifle);
+        /// <summary>⭐ CE-4644 (weapons malfunctions WS-8) — the STOPPAGE banner's word; its box is the NO SIGNAL banner's (<see cref="Devices.NoSignalHudGizmo"/>).</summary>
+        public static readonly HudText StoppageTitle = new("STOPPAGE");
 
         private static Vector2 P(float x, float y) => new(x * K, y * K);
 
@@ -72,6 +74,34 @@ namespace Hrot.AI.Behaviors.Devices.Rifle
             draw.EmitRaw(ViewCanvas.Text(92 * K, 85 * K, ShotsText(st.Shots), Gold, 13 * K, L, style: GizmoTextStyle.HaloBold));
             DrawSteady(draw, st.Steadiness);
             DrawChips(draw, view, entity, in st);
+            if (StoppageBannerShown(view, entity)) DrawStoppageBanner(draw, view, entity);
+        }
+
+        /// <summary>
+        /// ⭐ CE-4644 (WS-8, R-2152: "trainee can see STOPPAGE banner in purely virtual training; not when physical replica is used (no one tells him in reality, he has to deduce from his weapon
+        /// not firing)") — a <c>weapon.stoppage</c> is Active on this device AND a physical replica does not drive it: no <see cref="DeviceInputBinding"/> (a device with no replica), or its
+        /// <see cref="DeviceInputBinding.Source"/> is not a heard <see cref="DeviceInputSource.Replica"/> / <see cref="DeviceInputSource.Tracker"/> (Virtual · Script · Instructor, or none heard). 0 B.
+        /// </summary>
+        public static bool StoppageBannerShown(ISimulationView view, Entity entity)
+        {
+            if (view is not EntityRepository w || !w.IsComponentTypeRegistered<Fdp.Toolkit.Malfunctions.Malfunctions>() || !w.HasComponent<Fdp.Toolkit.Malfunctions.Malfunctions>(entity)) return false;
+            ref readonly var m = ref w.GetComponentRO<Fdp.Toolkit.Malfunctions.Malfunctions>(entity);
+            if (m.Count == 0 || !Fdp.Toolkit.Malfunctions.MalfunctionOps.IsActive(in m, Fdp.Toolkit.Malfunctions.WeaponMalfunctions.Stoppage)) return false;
+            if (Fdp.Toolkit.Malfunctions.DeviceMalfunctions.PowerLost(w, entity)) return false;   // a dark device draws nothing
+            if (!w.IsComponentTypeRegistered<DeviceInputBinding>() || !w.HasComponent<DeviceInputBinding>(entity)) return true;
+            ref readonly var b = ref w.GetComponentRO<DeviceInputBinding>(entity);
+            return !(b.Heard != 0 && b.Source is DeviceInputSource.Replica or DeviceInputSource.Tracker);
+        }
+
+        /// <summary>The banner: the NO SIGNAL box (240 × 46 mockup px, black 70 % with an amber rim) at top centre — below the NO SIGNAL banner itself when that one is up — and <c>STOPPAGE</c> bold 17 amber.</summary>
+        private static void DrawStoppageBanner(IDebugDrawBuilder draw, ISimulationView view, Entity entity)
+        {
+            const float cx = MockupWidth / 2f;
+            bool noSignal = view is EntityRepository w && w.IsComponentTypeRegistered<DeviceInputBinding>() && w.HasComponent<DeviceInputBinding>(entity) && w.GetComponentRO<DeviceInputBinding>(entity).NoSignal;
+            float top = Devices.NoSignalHudGizmo.BoxTop + (noSignal ? Devices.NoSignalHudGizmo.BoxHeight + 6f : 0f);
+            draw.EmitRaw(ViewCanvas.Rect(new Vector2((cx - Devices.NoSignalHudGizmo.BoxWidth / 2f) * K, top * K), new Vector2(Devices.NoSignalHudGizmo.BoxWidth * K, Devices.NoSignalHudGizmo.BoxHeight * K),
+                                         BannerFill, Devices.NoSignalHudGizmo.Amber, 2f * K, L));
+            draw.EmitRaw(ViewCanvas.Text(cx * K, (top + 29f) * K, StoppageTitle, Devices.NoSignalHudGizmo.Amber, 17f * K, L, ViewCanvasAlign.Centre, GizmoTextStyle.HaloBold));
         }
 
         // ── the chips: TRIGGER (LMB) · MODE (Y), right-aligned as every device's ─────────────────────────────────────────────────────

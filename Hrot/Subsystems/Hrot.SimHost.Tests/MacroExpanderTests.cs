@@ -164,6 +164,42 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(placedDrone.Y, plan.Waypoints[0].Position.Y, 3);
         }
 
+        /// <summary>
+        /// ⭐ CE-2515 B (drone §9.9 DB-2 / DB-3) — the DRAW is separate from the identity: a macro with a Pick group and <c>$between</c> values, expanded under the same draw salt with two different instance GUIDs, gives the same picks and
+        /// values; under other salts it differs (a seed found that does); a NESTED macro repeats too (its salt derives from the draw salt as its GUID from the instance GUID); no draw salt = the instance GUID, as before.
+        /// 🔴 Red-proof (compiles): the expander ignores the draw salt (<c>Prepare</c> keyed on the instance GUID) ⇒ two instance GUIDs draw differently ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2515B_TheDrawSaltRepeatsThePicksAndTheValues_ApartFromTheInstanceGuid_AlsoThroughANestedMacro()
+        {
+            var ents = string.Join(",\n", Enumerable.Range(1, 8).Select(i => $$"""
+                "{{Guid.NewGuid():D}}": { "EntityInfo": {"Name": "E{{i}}"}, "SimTransform": {"Position": [{"$between": [0, 1000]}, 0, 0], "Rotation": {{NorthFacing()}}},
+                                          "TkbIdentity": {"TkbType": 8813}, "Pick": {"group": "g", "count": 4} }
+                """));
+            var draw = Wrap("macro", ents);
+            var outer = Wrap("macro", InstanceEntity(Guid.NewGuid(), "test/draw", 0, 0));
+            var x = Expander(Library(("test/draw", draw), ("test/outer", outer)));
+            const int Variant = 7;
+            MacroExpander.Result Run(string macro, Guid instance, Guid? salt)
+                => x.Expand(new MacroInstance { Macro = macro }, 500, instance, Owner, At(0, 0, 0), outside: null, new SequentialIdAllocator(), Variant, drawSalt: salt);
+            static string Summary(MacroExpander.Result r) => string.Join("|", r.Children.Where(c => c.InitialComponents!.OfType<EntityInfo>().Any())
+                .Select(c => $"{One<EntityInfo>(c).Name}@{One<SimTransform>(c).Position.X:0.###}").OrderBy(t => t, StringComparer.Ordinal));
+
+            foreach (string macro in new[] { "test/draw", "test/outer" })
+            {
+                var salt = Guid.Parse("11111111-2222-4333-8444-555555555555");
+                var one = Run(macro, Guid.NewGuid(), salt); var two = Run(macro, Guid.NewGuid(), salt);
+                Assert.True(one.Ok, one.Failure); Assert.True(two.Ok, two.Failure);
+                Assert.Equal(Summary(one), Summary(two));                                            // the same draw, two identities
+                Assert.Contains("@", Summary(one));
+                var other = Enumerable.Range(1, 40).Select(i => Run(macro, Guid.NewGuid(), new Guid(i, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))).Select(Summary).Distinct().ToList();
+                Assert.Contains(other, o => o != Summary(one));                                      // another salt draws another
+                var g = Guid.NewGuid();
+                Assert.Equal(Summary(Run(macro, g, null)), Summary(Run(macro, Guid.NewGuid(), g)));   // no draw salt = the instance GUID (the identity IS the draw, as before)
+                Assert.NotEqual(One<Fdp.Toolkit.Scenario.EntityGuid>(one.Children[0]).Value, One<Fdp.Toolkit.Scenario.EntityGuid>(two.Children[0]).Value);   // …and the identities stayed apart
+            }
+        }
+
         [Fact]
         public void AnArg_OverridesTheDefault_ThroughTheFilesBindings()
         {

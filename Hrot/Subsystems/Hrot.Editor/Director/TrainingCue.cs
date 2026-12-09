@@ -74,14 +74,14 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Forms = new[]
         {
             "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
-            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).review.at", "flow(<n>).review.lead", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.kind", "flow(<n>).debrief.openFigure", "flow(<n>).debrief.figure(<i>).name", "flow(<n>).debrief.figure(<i>).noShoot", "flow(<n>).debrief.figure(<i>).outcome", "flow(<n>).debrief.figure(<i>).rounds", "flow(<n>).debrief.figure(<i>).hits", "flow(<n>).debrief.figure(<i>).marks", "flow(<n>).debrief.figure(<i>).markError", "flow(<n>).debrief.figure(<i>).bursts", "flow(<n>).debrief.figure(<i>).trackMeanMrad", "flow(<n>).debrief.figure(<i>).windows", "flow(<n>).debrief.figure(<i>).exposureUsed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason",
+            "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).review.at", "flow(<n>).review.lead", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.kind", "flow(<n>).debrief.malfunctions", "flow(<n>).debrief.pathPoints", "flow(<n>).debrief.runLine", "flow(<n>).debrief.malfunction(<i>).number", "flow(<n>).debrief.malfunction(<i>).kind", "flow(<n>).debrief.malfunction(<i>).verdict", "flow(<n>).debrief.malfunction(<i>).reacted", "flow(<n>).debrief.malfunction(<i>).seconds", "flow(<n>).debrief.malfunction(<i>).title", "flow(<n>).debrief.openFigure", "flow(<n>).debrief.figure(<i>).name", "flow(<n>).debrief.figure(<i>).noShoot", "flow(<n>).debrief.figure(<i>).outcome", "flow(<n>).debrief.figure(<i>).rounds", "flow(<n>).debrief.figure(<i>).hits", "flow(<n>).debrief.figure(<i>).marks", "flow(<n>).debrief.figure(<i>).markError", "flow(<n>).debrief.figure(<i>).bursts", "flow(<n>).debrief.figure(<i>).trackMeanMrad", "flow(<n>).debrief.figure(<i>).windows", "flow(<n>).debrief.figure(<i>).exposureUsed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason", "lastAttempt.input", "lastAttempt.malfunctions", "lastAttempt.uncounted",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "deploy(<n>).state", "deploy(<n>).refusal", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "trainee(<key>).lastAttempt.indicator(<id>).value", "trainee(<key>).lastAttempt.indicator(<id>).state",   // ⭐ CH-1 (CE-4800, CH1-7): the indicator's measured Value (a group of 57 mm cannot be read from a ratio) and its state
             "episode(<name>).phase", "episode(<name>).root.state", "episode(<name>).root.score", "episode(<name>).entities", "rule(<title>).need", "rule(<title>).cur", "rule(<title>).state",   // ⭐ CE-4796 — a rule read by its title, from the world (RuleCue); // ⭐ CE-4767 (§18 ED-3) — read by EpisodeCue, from the world
             // ⭐ CE-4776 (§43 OS-3 / OS-5, the episode path): the n-th attempt of a trainee (oldest first, 1-based) and how the flow stands on the site
             "trainee(<key>).attempt(<n>).runId", "trainee(<key>).attempt(<n>).runKey", "trainee(<key>).attempt(<n>).outcome", "trainee(<key>).attempt(<n>).endReason",
             "trainee(<key>).attempt(<n>).recording", "trainee(<key>).attempt(<n>).recording.windowStart", "trainee(<key>).attempt(<n>).recording.windowEnd", "trainee(<key>).attempt(<n>).joinedAt", "trainee(<key>).attempt(<n>).indicator(<id>).state", "flow(<n>).episodes", "flow(<n>).pairing", "flow(<n>).episode(<i>).phase",
-            "flow(<n>).runId", "flow(<n>).episode(<i>).entities",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
+            "flow(<n>).runId", "flow(<n>).episode(<i>).entities", "flow(<n>).episode(<i>).faults", "flow(<n>).episode(<i>).faultsSameAs(<j>)",   // ⭐ CE-6510 (§47): the run id the flow shows (epi-… for a self episode) and the count of an attempt's course entities still in the world (read from the WORLD)
         };
 
         private static readonly (string Kind, Regex Pattern)[] Patterns =
@@ -99,15 +99,19 @@ namespace Hrot.Editor.Director
             ("flowReviewState", new Regex(@"^flow\((?<a>\d+)\)\.review\.state$", RegexOptions.Compiled)),   // ⭐ U-4: the flow's state WHILE the cluster shows a review (null otherwise) — a time-free proof the flow waits in the review
             ("flowReviewLead", new Regex(@"^flow\((?<a>\d+)\)\.review\.lead$", RegexOptions.Compiled)),   // ⭐ U-4: the seeked shot's FiredAt − the time the review was asked to open at (2 s for a Seek) — in ONE time axis, so independent of when the run began
             ("flowReviewAt", new Regex(@"^flow\((?<a>\d+)\)\.review\.at$", RegexOptions.Compiled)),   // ⭐ U-4: the sim time the review was asked to open at (the shot's FiredAt − 2 s for a Seek)
-            ("flowDebrief", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.(?<c>state|targets|rounds|hits|points|kind|openFigure)$", RegexOptions.Compiled)),   // ⭐ U-2: the debrief controller's summary (the station adapter holds it)
+            ("flowDebrief", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.(?<c>state|targets|rounds|hits|points|kind|openFigure|malfunctions|pathPoints|runLine)$", RegexOptions.Compiled)),   // ⭐ U-2: the debrief controller's summary (the station adapter holds it)
             ("flowDebriefTarget", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.target\((?<b>\d+)\)\.(?<c>points|holes|hits|group|holeError|zoomed)$", RegexOptions.Compiled)),
             ("flowDebriefFigure", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.figure\((?<b>\d+)\)\.(?<c>name|noShoot|outcome|rounds|hits|marks|markError|bursts|trackMeanMrad|windows|exposureUsed)$", RegexOptions.Compiled)),   // ⭐ CE-4817 E9-5: one FIGURE of the engagement debrief (§9a)
+            ("flowDebriefMalfunction", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.malfunction\((?<b>\d+)\)\.(?<c>number|kind|verdict|reacted|seconds|title)$", RegexOptions.Compiled)),   // ⭐ CE-4851: the drone debrief's cards, 1-based
             ("flowDebriefIndicator", new Regex(@"^flow\((?<a>\d+)\)\.debrief\.indicator\((?<b>[^()]+)\)\.(?<c>value|text)$", RegexOptions.Compiled)),   // ⭐ U2-7: an indicator of the overview's table — its value / its text as shown   // ⭐ U-2 / U2-8: one target's points, holes (rounds), hits, group (mm) — 1-based
             ("flowAttempt", new Regex(@"^flow\((?<a>\d+)\)\.attempt$", RegexOptions.Compiled)),
             ("flowRefusal", new Regex(@"^flow\((?<a>\d+)\)\.refusal\.code$", RegexOptions.Compiled)),
             ("lastAttemptOutcome", new Regex(@"^lastAttempt\.outcome$", RegexOptions.Compiled)),
             ("lastAttemptStep", new Regex(@"^lastAttempt\.step$", RegexOptions.Compiled)),
             ("lastAttemptEndReason", new Regex(@"^lastAttempt\.endReason$", RegexOptions.Compiled)),
+            ("lastAttemptInput", new Regex(@"^lastAttempt\.input$", RegexOptions.Compiled)),
+            ("lastAttemptMalfunctions", new Regex(@"^lastAttempt\.malfunctions$", RegexOptions.Compiled)),   // ⭐ CE-2515 C — the kinds met, sorted, ';'-joined
+            ("lastAttemptUncounted", new Regex(@"^lastAttempt\.uncounted$", RegexOptions.Compiled)),   // ⭐ CE-2514 DT4-6 — why it does not count ("" = it counts)   // ⭐ CE-2514 (DT4-5) — how the last attempt was flown: gamepad | keyboard | ""
             ("recommended", new Regex(@"^trainee\((?<a>[^()]+)\)\.recommended$", RegexOptions.Compiled)),
             ("proficiency", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.proficiency$", RegexOptions.Compiled)),
             ("level", new Regex(@"^trainee\((?<a>[^()]+)\)\.level\((?<b>[^()]+)\)$", RegexOptions.Compiled)),
@@ -122,11 +126,14 @@ namespace Hrot.Editor.Director
             ("ruleCur", new Regex(@"^rule\((?<a>[^()]+)\)\.cur$", RegexOptions.Compiled)),
             ("ruleState", new Regex(@"^rule\((?<a>[^()]+)\)\.state$", RegexOptions.Compiled)),
             ("step", new Regex(@"^trainee\((?<a>[^()]+)\)\.step\((?<b>[^()]+)\)\.state$", RegexOptions.Compiled)),
-            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
+            ("attemptField", new Regex(@"^trainee\((?<a>[^()]+)\)\.attempt\((?<b>\d+)\)\.(?<c>runId|runKey|outcome|endReason|recording|recording\.windowStart|recording\.windowEnd|joinedAt|drawSeed|drawVariant|indicator\([^()]+\)\.state)$", RegexOptions.Compiled)),
             ("flowEpisodePhase", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.phase$", RegexOptions.Compiled)),
             ("flowRun", new Regex(@"^flow\((?<a>\d+)\)\.runId$", RegexOptions.Compiled)),
             ("flowEpisodeEntities", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.entities$", RegexOptions.Compiled)),
             ("flowEpisodes", new Regex(@"^flow\((?<a>\d+)\)\.episodes$", RegexOptions.Compiled)),
+            // ⭐ CE-2515 B (drone §9.9, SUCCESS ④) — what the run SAW of an episode's malfunctions (EpisodeFaultLog: the drone dies with its episode): `kind@delay;…` after take-off, and whether two episodes' lists agree (kinds + delays ± 0.05 s)
+            ("flowEpisodeFaults", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.faults$", RegexOptions.Compiled)),
+            ("flowEpisodeFaultsSame", new Regex(@"^flow\((?<a>\d+)\)\.episode\((?<b>\d+)\)\.faultsSameAs\((?<c>\d+)\)$", RegexOptions.Compiled)),
             ("flowPairing", new Regex(@"^flow\((?<a>\d+)\)\.pairing$", RegexOptions.Compiled)),   // ⭐ CE-2522 (stations §24 PK-1e) — his drone station's pairing line, read from the world
             // ⭐ backend (CE-4732 / CE-4733 scenarios) — a SCRIPTED `deploy` row's request, read from the station's seat: where its deploy client stands (choosing · requesting · takingControl · playing …) and the server's refusal sentence (its code first, e.g. "NoCheckIn: …"); null while none
             ("deployState", new Regex(@"^deploy\((?<a>\d+)\)\.state$", RegexOptions.Compiled)),
@@ -161,15 +168,25 @@ namespace Hrot.Editor.Director
         {
             switch (p.Kind)
             {
-                case "flowDebrief": case "flowDebriefTarget": case "flowDebriefIndicator": case "flowDebriefFigure":
+                case "flowDebrief": case "flowDebriefTarget": case "flowDebriefIndicator": case "flowDebriefFigure": case "flowDebriefMalfunction":
                 {
                     // ⭐ U-2 (U2-8) — read from the debrief controller the station adapter holds (the ONE source the screen draws from); null while there is none (outside Debriefing / Saving)
                     if (debriefs?.Invoke(int.TryParse(p.Arg1, out int dn) ? dn : -1) is not { } dc) return null;
                     var sum = dc.Summary();
                     if (p.Kind == "flowDebriefIndicator")
                         return sum.Indicators.FirstOrDefault(i => i.Id == p.Arg2) is { } di ? (p.Arg3 == "text" ? JsonValue.Create(di.ValueText) : JsonValue.Create(Math.Round(di.Value, 1))) : null;
+                    if (p.Kind == "flowDebriefMalfunction")   // ⭐ CE-4851 — malfunction(i).number · kind · verdict (met · missed · pending) · reacted (a reaction was recorded) · seconds · title (null for a body with no cards)
+                    {
+                        if (sum.Malfunctions is not { } ms || !int.TryParse(p.Arg2, out int mi) || mi < 1 || mi > ms.Length) return null;
+                        var mf = ms[mi - 1];
+                        return p.Arg3 switch { "number" => JsonValue.Create(mf.Number), "kind" => JsonValue.Create(mf.Kind), "verdict" => JsonValue.Create(mf.Verdict), "reacted" => JsonValue.Create(mf.Reacted),
+                            "seconds" => JsonValue.Create(Math.Round(mf.Seconds, 2)), _ => JsonValue.Create(mf.Title) };
+                    }
                     if (p.Kind == "flowDebrief")
-                        return p.Arg3 switch { "state" => JsonValue.Create(sum.State), "targets" => JsonValue.Create(sum.Targets.Length), "rounds" => JsonValue.Create(sum.Rounds), "hits" => JsonValue.Create(sum.Hits),
+                        return p.Arg3 switch { "malfunctions" => sum.Malfunctions is { } mc ? JsonValue.Create(mc.Length) : null,
+                            "pathPoints" => sum.PathPoints >= 0 ? JsonValue.Create(sum.PathPoints) : null,   // ⭐ CE-4851 — the points of the flown path the drone map drew (null = not a drone page)
+                            "runLine" => sum.RunLine is { } rl ? JsonValue.Create(rl) : null,                // ⭐ CE-4851 — the header's run line (variant · input · uncounted)
+                            "state" => JsonValue.Create(sum.State), "targets" => JsonValue.Create(sum.Targets.Length), "rounds" => JsonValue.Create(sum.Rounds), "hits" => JsonValue.Create(sum.Hits),
                             "kind" => sum.Kind is { } kd ? JsonValue.Create(kd) : null, "openFigure" => sum.OpenFigure is { } of ? JsonValue.Create(of) : null, _ => JsonValue.Create(sum.Points) };   // ⭐ CE-4817: which body, which figure is open
                     if (p.Kind == "flowDebriefFigure")   // ⭐ CE-4817 E9-5 — figure(i).name · noShoot · outcome · rounds · hits · marks · markError (px; null until the figure was drawn) · bursts · trackMeanMrad · windows · exposureUsed (fire-control)
                     {
@@ -220,6 +237,8 @@ namespace Hrot.Editor.Director
                     }
                     return p.Arg3 switch
                     {
+                        "drawSeed" => at.Run is EpisodeRunStamp { DrawSeed: { } seed } ? JsonValue.Create(seed.ToString("D")) : null,   // ⭐ CE-2515 B — the draw the episode attempt RAN (null on a scenario run / a record from before)
+                        "drawVariant" => at.Run is EpisodeRunStamp { Variant: { } dv } ? JsonValue.Create(dv) : null,
                         "joinedAt" => at.JoinedAtSimTime is { } ja ? JsonValue.Create(Math.Round(ja, 4)) : null,
                         "runId" => JsonValue.Create(at.Run.RunId),
                         "runKey" => JsonValue.Create(at.RunKey),
@@ -277,7 +296,7 @@ namespace Hrot.Editor.Director
                         _ => flow.LastRefusalCode.Length > 0 ? JsonValue.Create(Camel(flow.LastRefusalCode)) : null,
                     };
                 }
-                case "lastAttemptOutcome": case "lastAttemptStep": case "lastAttemptEndReason":
+                case "lastAttemptOutcome": case "lastAttemptStep": case "lastAttemptEndReason": case "lastAttemptInput": case "lastAttemptMalfunctions": case "lastAttemptUncounted":
                 {
                     var last = LastAttempt(host);
                     if (last is null) return null;
@@ -285,6 +304,9 @@ namespace Hrot.Editor.Director
                     {
                         "lastAttemptOutcome" => JsonValue.Create(Camel(last.Outcome)),
                         "lastAttemptStep" => JsonValue.Create(last.Plan.Step),
+                        "lastAttemptInput" => JsonValue.Create(last.Input),
+                        "lastAttemptMalfunctions" => JsonValue.Create(string.Join(";", last.Malfunctions)),
+                        "lastAttemptUncounted" => JsonValue.Create(last.Uncounted),
                         _ => JsonValue.Create(last.EndReason),
                     };
                 }
@@ -311,7 +333,10 @@ namespace Hrot.Editor.Director
                 case "step":
                 {
                     var offer = host.Core.OfferOf(p.Arg1);
-                    return offer.Ok && offer.Value!.Steps.FirstOrDefault(s => s.Step.Step == p.Arg2) is { } step ? JsonValue.Create(Camel(step.Open)) : null;
+                    if (!offer.Ok || offer.Value!.Steps.FirstOrDefault(s => s.Step.Step == p.Arg2) is not { } step) return null;
+                    // ⭐ CE-2514 DT4-6 — what the STATION offers: a step that needs sticks reads locked while seat 1 has no pad (the service cannot know)
+                    if (step.NeedsSticks && seats?.ExistingFlow(1) is { NoPad: true }) return JsonValue.Create("locked");
+                    return JsonValue.Create(Camel(step.Open));
                 }
                 default: return null;
             }

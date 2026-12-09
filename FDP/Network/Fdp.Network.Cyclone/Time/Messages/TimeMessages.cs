@@ -89,6 +89,9 @@ namespace Fdp.Toolkit.Time.Messages
         /// <summary><see cref="SwitchTimeModeEvent.TimeScale"/>.</summary>
         public float TimeScale;
 
+        /// <summary><see cref="SwitchTimeModeEvent.RunToBarrier"/> (1 = true) — ⭐ CE-3547, appended.</summary>
+        public int RunToBarrier;
+
         /// <summary>Converts a <see cref="SwitchTimeModeEvent"/> to its wire representation.</summary>
         public static SwitchTimeModeWireDto ToWire(SwitchTimeModeEvent evt) =>
             new SwitchTimeModeWireDto
@@ -98,6 +101,7 @@ namespace Fdp.Toolkit.Time.Messages
                 FixedDelta       = evt.FixedDelta,
                 SimTimeSnapshot  = evt.SimTimeSnapshot,
                 TimeScale        = evt.TimeScale,
+                RunToBarrier     = evt.RunToBarrier ? 1 : 0,
             };
 
         /// <summary>Converts a wire DTO back to a <see cref="SwitchTimeModeEvent"/>.</summary>
@@ -109,6 +113,7 @@ namespace Fdp.Toolkit.Time.Messages
                 FixedDelta       = FixedDelta,
                 SimTimeSnapshot  = SimTimeSnapshot,
                 TimeScale        = TimeScale,
+                RunToBarrier     = RunToBarrier != 0,
             };
     }
 

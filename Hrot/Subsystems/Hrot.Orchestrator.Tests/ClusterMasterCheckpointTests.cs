@@ -261,6 +261,7 @@ public sealed class ClusterMasterCheckpointTests
         master.Tick();
         bus.SwapBuffers();
         Assert.NotEmpty(bus.ReadManaged<PauseTimeIntent>());
+        Assert.DoesNotContain(bus.ReadManaged<PauseTimeIntent>(), p => p.ByOperator);   // ⭐ CE-3547 — a restore's pause FREEZES (nothing runs under a restore)
         var stage = Assert.Single(bus.ReadManaged<ExecuteNodeOpIntent>().Where(i => i.Operation == FdpNodeOpType.PrepareRestore).ToList());
         var payload = Assert.IsType<RestoreCheckpointPayload>(stage.DomainPayload);
         Assert.Equal("before-assault", payload.Label);

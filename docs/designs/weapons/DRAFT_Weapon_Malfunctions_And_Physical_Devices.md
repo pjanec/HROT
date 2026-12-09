@@ -3,7 +3,9 @@ state: LIVE — a DRAFT (ideas recorded, not a design; no INVENTORY, no UML, not
 updated: 2026-11-16
 current-answer: the whole file
 stale-below: nothing
+superseded-by: DESIGN_Weapon_Malfunctions.md (for §1 only — §2 physical devices stays a draft)
 related-designs:
+  - DESIGN_Weapon_Malfunctions.md — §1 turned into a design (CE-4644, 2026-12-06)
   - ../devices/DESIGN_Simulated_Devices.md — SIMULATED DEVICES: a trainee's equipment as entities (carried in this station / scope / view), a generic I/O model with adapters, the logic as a behaviour on the brain with its state in [UnitMemory], its HUD drawn by one view-HUD mechanism (§3v, §3w)
   - ../malfunctions/DESIGN_Malfunctions.md — OWNS the generic malfunction registry on a device / brain (Malfunctions, the request path, the TKB declaration, the instructor tab); weapon kinds (rifle.stoppage, a gun jam) build on it
   - ../air-attack/DESIGN_Air_Combat.md — the fighter's gun jam is a malfunction (this draft), not a pilot lapse (AC-12)

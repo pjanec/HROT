@@ -1308,7 +1308,7 @@ RWS_LOOK_DO = rws_start() + [
     press("mode burst", 4.6, "MODE"), press("mode auto", 4.9, "MODE"),
     # the look onto the truck's BASE: the operator's look leaves from his seat (~1.1 m) while the line leaves from the roof ring (2.3 m) - aiming at the base drops the
     #   line ~1.2 degrees, onto the truck's body (dv-rws-mg's "nose down"); in the editor the trainee does this by eye, the camera being on the sight head
-    {"name": "looked", "at": 6.5, "control": {"station": 1, "aim": [56.4, 20.5, -0.2]}},
+    {"name": "looked", "at": 6.5, "control": {"station": 1, "aim": [56.4, 20.5, 1.0]}},   # ⭐ CE-8333 — the truck's body: the look leaves from the sight head (2.3 m) as the trainee's camera does (was z -0.2, which made up for the console box's 1.1 m)
     {"name": "paused", "at": 9.0, "pause": {"frames": 60}},
     {"name": "look swung in the pause", "atPausedFrame": 10, "control": {"station": 1, "aim": [0, -60, 1]}},
     hold("hold fire", 11.0, "FIRE", 2.0),
