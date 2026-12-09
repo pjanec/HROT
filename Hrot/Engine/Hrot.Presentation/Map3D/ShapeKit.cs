@@ -120,7 +120,7 @@ public readonly record struct KitPivots(Vector2 Turret, Vector2 GunTrunnionXZ);
 /// where a limb swings from when it is not its own top — a forearm swings from the shoulder with its upper arm. ⭐ WL-6c —
 /// <paramref name="KneePivot"/> marks a SHIN: it first bends back about its knee by <see cref="MotionPose.KneeFlexL"/> / <c>R</c>, then swings
 /// with its thigh from the hip.</para>
-/// <para>⭐ <paramref name="Held"/> marks a soldier's ARM or RIFLE part (an <paramref name="Upper"/> one): <see cref="MotionPose.ArmCounter"/> pitches it back about the shoulders before the upper body leans.</para>
+/// <para>⭐ <paramref name="Held"/> marks a soldier's ARM or RIFLE part (an <paramref name="Upper"/> one): <see cref="MotionPose.ArmCounter"/> pitches it (and the head) back about the shoulders before the upper body leans.</para>
 /// <para>⭐ CE-1097 (docs/DESIGN_Map_3D_Mode.md §6o) — <paramref name="Face"/> marks a figure's HEAD and which side of it is the face.</para>
 /// <para>⭐ CE-4618 — <paramref name="Round"/> (≥ 0) ties a part to a ROUND the entity carries: it is drawn only while the rounds left (<see cref="LauncherLoad"/>) are MORE than
 /// <c>Round</c> — a SAM canister's front cover, gone once its missile has gone. −1 = always drawn. A plain index test in the part loop: no allocation.</para>
@@ -252,8 +252,8 @@ public readonly record struct KitPart(
             m *= Matrix4x4.CreateTranslation(-neck) * Matrix4x4.CreateRotationZ(motion.HeadTurn) * Matrix4x4.CreateTranslation(neck);
         }
 
-        // ⭐ the running soldier — the arms and rifle pitch BACK about the shoulders by the extra lean (the shoulders stand a fixed 0.53 m over the hips), so a spine leaned far forward still carries the rifle where the aim says
-        if (Held && motion.ArmCounter != 0f)
+        // ⭐ the running soldier — the arms, rifle AND HEAD pitch BACK about the shoulders by the extra lean (the shoulders stand a fixed 0.53 m over the hips), so a spine leaned far forward still carries the rifle at its posture's angle and the eyes level
+        if ((Held || Face == FaceOn.Front) && motion.ArmCounter != 0f)
         {
             var shoulder = new Vector3(0f, 0f, motion.HipZ * size.Z + ShoulderAboveHip * size.Z / FigureHeight);
             m *= Matrix4x4.CreateTranslation(-shoulder) * Matrix4x4.CreateRotationY(-motion.ArmCounter) * Matrix4x4.CreateTranslation(shoulder);

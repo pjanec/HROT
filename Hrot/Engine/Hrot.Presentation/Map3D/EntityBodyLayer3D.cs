@@ -848,14 +848,13 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// <see cref="AthleticLean"/> forward — and on the move GLIDES: shorter steps, knees always bent.
     /// ⭐ CE-1064 — a crouched figure on the move (<paramref name="crouchRun"/> 0..1, its run weight) carries its hips at the crouched
     /// run's height and leans forward by <see cref="BlockFigure.CrouchRunLean"/> — less as he aims.
-    /// <summary>⭐ the running soldier's posture — a crouched runner's torso lean (rad) and the arms' counter-pitch about the shoulders, at full run, for <paramref name="aim"/> 0 (not aimed) or 1 (aimed):
-    /// <see cref="BlockFigure.CrouchRunLean"/> not aimed; while aimed at least <see cref="BlockFigure.CrouchRunAimedLean"/> (it was none), the arms and rifle pitched back by the difference so the rifle points
-    /// exactly where it did with no lean.</summary>
+    /// <summary>⭐ the running soldier's posture — a crouched runner's torso lean (rad) and the counter-pitch (rad) of everything that must stay as it is standing, at full run, for <paramref name="aim"/> 0 (not aimed) or 1 (aimed):
+    /// <see cref="BlockFigure.CrouchRunLean"/> not aimed; while aimed at least <see cref="BlockFigure.CrouchRunAimedLean"/> (it was none). The counter equals the lean: the ARMS and RIFLE (every posture — at ease,
+    /// ready, aimed) pitch back about the shoulders and the HEAD about its neck (<see cref="MotionPose.ArmCounter"/>), so the held rifle keeps the angle it has standing and the eyes stay level while the spine is bent.</summary>
     public static (float Lean, float ArmCounter) CrouchRunLean(float aim)
     {
-        float held = BlockFigure.CrouchRunLean * (1f - aim);                       // what the lean was (none while aimed)
-        float lean = MathF.Max(held, BlockFigure.CrouchRunAimedLean * aim);        // …and what it is now
-        return (lean, lean - held);
+        float lean = MathF.Max(BlockFigure.CrouchRunLean * (1f - aim), BlockFigure.CrouchRunAimedLean * aim);
+        return (lean, lean);
     }
 
     private MotionPose FigureMotion(EntityRepository world, Entity e, MotionPose motion, bool soldier, in SimTransform tf, Vector3 size, double simTime,

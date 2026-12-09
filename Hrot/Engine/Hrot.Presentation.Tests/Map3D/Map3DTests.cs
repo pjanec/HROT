@@ -4268,7 +4268,7 @@ public sealed class Map3DTests
 
     /// <summary>
     /// ⭐ The running soldier's posture (docs/DESIGN_Map_3D_Mode.md §6j) — a crouched RUN is a low run from the torso lean, not a squat: the hips at 0.80 m, the knee bent no more than 60° (computed from the built thigh and shin),
-    /// and the upper body leaned ≥ 0.44 rad (25°) even while AIMED — with the arms and rifle pitched back about the shoulders so the rifle points exactly where it does with no lean.
+    /// and the upper body leaned ≥ 0.44 rad (25°) even while AIMED — with the arms, rifle and HEAD pitched back about the shoulders: the head within ±10° of horizontal and the held rifle within 5° of its standing pitch, in every posture.
     /// 🔴 Red-proof: <c>CrouchRunDrop</c> back to 0.30 ⇒ the hip and knee cells red; <c>CrouchRunLean</c>'s aimed floor back to none ⇒ the aimed-lean cell reds.
     /// </summary>
     [Fact]
@@ -4293,15 +4293,17 @@ public sealed class Map3DTests
             var up = Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitZ, run[BlockFigure.TorsoIndex].BodyTransform(size, default, ArticulationPose.Neutral, drawn)));
             Assert.True(MathF.Acos(up.Z) >= 0.44f - 1e-3f, $"{posture}: the DRAWN torso is tilted {MathF.Acos(up.Z):0.00} rad off vertical");
 
-            if (posture != WeaponPostureKind.Aimed) continue;
-            // the rifle points where it did with NO lean: the arms' counter-pitch cancels the extra spine lean
+            // ⭐ the HEAD stays level (its forward axis within ±10° of horizontal) — the eyes do not look at the ground — and the HELD RIFLE keeps the pitch it has standing in this posture (within 5°)
+            var head = run[BlockFigure.TorsoIndex + 1];
+            var headForward = Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitX, head.BodyTransform(size, default, ArticulationPose.Neutral, drawn)));
+            Assert.True(MathF.Abs(MathF.Asin(headForward.Z)) * 180f / MathF.PI <= 10f, $"{posture}: the head looks {MathF.Asin(headForward.Z) * 180f / MathF.PI:0}° off horizontal");
+            var standing = BlockFigure.Parts(StanceId.Standing, true, posture, posture, 1f).Last(p => p.Colour == ColourRole.Metal);
             var rifle = run.Last(p => p.Colour == ColourRole.Metal);
-            Vector3 Dir(MotionPose m) => EntityBodyLayer3D.WeaponTip(rifle, size, default, ArticulationPose.Neutral, m, Matrix4x4.Identity).Forward;
-            var unleaned = Dir(new MotionPose(0, 0, 0, HipZ: BlockFigure.CrouchRunHipFraction));
-            var leaned = Dir(drawn);
-            Assert.True(Vector3.Distance(unleaned, leaned) < 1e-3f, $"the aimed rifle keeps its direction: {unleaned} vs {leaned}");
+            float PitchOf(KitPart part, MotionPose m) => MathF.Asin(EntityBodyLayer3D.WeaponTip(part, size, default, ArticulationPose.Neutral, m, Matrix4x4.Identity).Forward.Z) * 180f / MathF.PI;
+            float standingPitch = PitchOf(standing, MotionPose.Still), runPitch = PitchOf(rifle, drawn);
+            Assert.True(MathF.Abs(runPitch - standingPitch) <= 5f, $"{posture}: the rifle points {runPitch:0}° in the crouched run, {standingPitch:0}° standing");
             Assert.True(counter > 0f);
-            Assert.NotEqual(0f, Dir(drawn with { ArmCounter = 0f }).Z - unleaned.Z);   // …and WITHOUT the counter-pitch it would nose down with the spine
+            Assert.True(MathF.Abs(PitchOf(rifle, drawn with { ArmCounter = 0f }) - standingPitch) > 15f, $"{posture}: WITHOUT the counter-pitch the rifle would tip with the spine");
         }
     }
 
