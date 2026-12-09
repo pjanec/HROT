@@ -715,6 +715,7 @@ strictly an operation, not a DSM state — it is only valid once the system is a
 | `RunningLive` | `RunningReplay` + `TargetWallTicks=T15` | `[TransitionStep(UnloadingLive), TransitionStep(Standby), TransitionStep(LoadingReplay), TransitionStep(RunningReplay), OperationStep(ReplaySeek, T15)]` |
 | `RunningEdit` | `RunningLive` | `[TransitionStep(UnloadingEdit), TransitionStep(Standby), TransitionStep(LoadingLive), TransitionStep(RunningLive)]` |
 | `RunningReplay` | `RunningEdit` | `[TransitionStep(UnloadingReplay), TransitionStep(Standby), TransitionStep(LoadingEdit), TransitionStep(RunningEdit)]` |
+| `RunningReplay` (exercise A) | `RunningReplay` + `ExerciseId=B` | ⭐ **as built, CE-3560 (`2026-12-09`)**: `[UnloadingReplay, Idle, LoadingReplay, OperatingReplay]`. The shortest path is EMPTY (same state), so the master once answered *Success* at once and nothing reloaded ⇒ the asking station waited forever (unreal-ig). `ClusterMaster` now passes `viaIdle` to `TransitionPlanner.PlanTrajectory` when the ask names ANOTHER exercise than the one shown; the same exercise asked again stays an empty path. Rails `TransitionPlannerTests.PlanTrajectory_ViaIdle_*`, `ClusterMasterSeekTests.CE3560_*` |
 
 > **Transition hints:** the `ClusterOpRequest.PayloadJson` may carry optional metadata (e.g.
 > `"ExerciseId"`, `"ScenarioId"`, `"TargetWallTicks"`) that the planner threads through the
