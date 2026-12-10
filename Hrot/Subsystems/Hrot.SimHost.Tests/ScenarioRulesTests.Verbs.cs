@@ -300,14 +300,14 @@ namespace Hrot.SimHost.Tests
             var post = w.Repo.CreateEntity();
             w.Repo.AddComponent(post, new SimTransform { Position = new Vector3(614f, 906f, 2f), Rotation = Quaternion.Identity });
             w.Repo.AddComponent(post, new Fdp.Toolkit.Scenario.RefKey("Post1"));
-            w.Repo.AddComponent(post, new NetworkIdentity { Value = 4242 });
+            w.Repo.AddComponent(post, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4242 });
             var src = Cond(w);
             var good = Fire(w, src, Do(OrderStep(w, unit, "PlatoonDefend", ",\"params\":{\"Position\":\"@Post1\",\"Left\":225,\"Right\":315,\"MaxRange\":300}")));
             var bad = Fire(w, src, Do(OrderStep(w, unit, "PlatoonDefend", ",\"params\":{\"Position\":\"@Nobody\"}")));
             Flip(w, src, true);
             w.Run(1);
             var sent = Assert.Single(w.Orders);
-            var dto = JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.PlatoonDefendParamsJsonDto>(sent.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            var dto = System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.PlatoonDefendParamsJsonDto>(sent.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
             Assert.Equal(new Vector3(614f, 906f, 2f), (Vector3)dto.Position);                 // the entity's position …
             Assert.Equal("@Post1", dto.Position.Spec.ToString());                             // … and the authored form kept
             Assert.Equal(ObjectiveState.Failed, w.S(bad).State);
