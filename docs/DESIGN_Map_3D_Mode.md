@@ -4452,6 +4452,16 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | rail | `Map3DFrameRail.CE4865_*` (xvfb): cloud counter 0 → 1 and the frame differs from the bare frame (noise 0); red-proved by `ResolveCloudsInto` returning nothing. ⚠ the pixel row alone is not discriminating (a cloud entity changes ~100 000 px even with the puffs not drawn — another contributor, not found); the counter carries the proof, and the existing `CE1165_V_GasAndSmokeClouds` covers 3-D and 2-D |
 | open | the report ("never drawn, live or in stills") was not reproduced; the build it was taken on (`d220eb8872`) has the same drawing code. If it recurs, the lead is the host (a linked client draws its own clouds) or a run whose burst made no `AreaEffectCloud` |
 
+### 6al.7 CE-4864 — roads "as plain grass" on test-town / cqb-village: one was an authoring fact, one a stale-road bug *(ui, `2026-12-10`)*
+
+| terrain | road source | what the 3-D map draws |
+|---|---|---|
+| `test-town` (`ua-squad-danger-crossing`, `va-pop-smoke`) | `terrain.json` `roadNetworks: ["roads.json"]` (an `Fdp.RoadNetwork`, 5 nodes: the x 200 / y 200 cross) | ✅ grey strip + centre line, in a fresh editor and in review stills — the report was NOT reproduced; this is the terrain on which `va-pop-smoke`'s road drew |
+| `cqb-village` (`pc-urban-move`) | NONE — `terrain.json` has no `roadNetworks`; its description says *"Main Street … Cross Road … are open ground (no road network: the demos are on foot)"* | ✅ plain grass in a fresh editor — an AUTHORING fact, no roads are invented |
+| the leak | `TerrainResidency.Commit` published a road graph only when the NEW terrain had one | ⛔ **found**: cqb-village loaded AFTER test-town drew test-town's strip across it (the holder and `ZoneEnvironmentData` kept the old graph, which routing read too) |
+
+2-D and 3-D already read ONE source (`RoadMeshBuild` / the road holder) — nothing to unify. ✅ FIX: a terrain with no road network retires the previous graph in `Commit` (the holder's own generation swap, as `Unload` does). Rail: `TerrainRoadResidencyTests` (SimHost.Tests; red-proved by removing the branch). Pictures: scratchpad `roads/` (never committed).
+
 ## 7. NOT VERIFIED — say so before it is built on
 
 | claim | how it is settled |
