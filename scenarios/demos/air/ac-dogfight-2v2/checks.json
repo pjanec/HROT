@@ -36,6 +36,16 @@
       "before": 600
     },
     {
+      "name": "the wrecks come down",
+      "on": "field",
+      "who": "*",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "quantifier": "atLeast:2",
+      "before": 600
+    },
+    {
       "name": "never a shot beyond 6 km",
       "never": {
         "on": "shot",
