@@ -282,8 +282,8 @@ public sealed class RunModeChoice
     // ── ⭐ CE-3561 ui half — which recordings cannot be played (docs/DESIGN_Recording_Storage.md §10) ─────────────────────────────
 
     /// <summary>
-    /// ⭐ Set by a host that sits beside the master (the Orchestrator: <c>ClusterMaster.ReplayRefusalFor</c>) — the master's OWN verdict for an exercise, since it alone knows every node's holdings. Null on a station: it sees only its own node's holdings
-    /// (the other nodes' heartbeats reach only the master), so it learns a refusal from the master's answer instead (<see cref="IRunTransport.ReplayRefusal"/>).
+    /// ⭐ Set by a host that sits beside the master (the Orchestrator: <c>ClusterMaster.ReplayRefusalFor</c>) — the master's OWN verdict for an exercise, since it alone knows every node's holdings. Null on a station: it judges from the inventory's holder count
+    /// (<c>ExerciseInventoryItem.Holders</c>, the master's one count), and only when that is not known (-1) from the refusal the master sent (<see cref="IRunTransport.ReplayRefusal"/>).
     /// </summary>
     public Func<Guid, string?>? RecordingVerdict { get; set; }
 
@@ -293,9 +293,11 @@ public sealed class RunModeChoice
     /// </summary>
     public string? RecordingUnplayable(ExerciseInventoryItem item, bool holdsHere = false)
     {
-        if (RecordingPlayability.KnownPlayable(item.NasState, holdsHere ? true : null)) return null;
+        bool? held = holdsHere ? true : item.HeldOrUnknown;   // ⭐ the master's ONE holder count, carried on the inventory to every station (backend, CE-3561)
+        if (RecordingPlayability.KnownPlayable(item.NasState, held)) return null;
         var id = (Guid)item.ExerciseId;
-        return RecordingVerdict is { } verdict ? verdict(id) : _transport.ReplayRefusal(id);
+        if (held is false) return RecordingPlayability.Reason(id, item.NasState, false);   // known: no node holds it and the NAS has no copy — judged here, before any click
+        return RecordingVerdict is { } verdict ? verdict(id) : _transport.ReplayRefusal(id);   // not known (an old master, the run in progress): the master's verdict / the refusal it sent
     }
 
     /// <summary>The door's refusal: <see cref="RecordingUnplayable"/> of the inventory's item for <paramref name="exercise"/> (an exercise the inventory does not list is not judged here — the master decides).</summary>
