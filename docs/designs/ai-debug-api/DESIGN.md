@@ -678,7 +678,7 @@ autonomous-testing leverage tier) → T5–T9.
 ## Appendix: Architect-Confirmed Decisions (verified against code)
 
 - Scenario-load completion signal = `ClusterStateUpdateEvent.CurrentState == OperatingEdit` on the
-  orchestration bus; `LoadedScenarioName` is set frame 0 and is **not** a completion signal.
+  orchestration bus; `LoadedScenarioName` is set frame 0 and is **not** a completion signal. ⭐ CE-4857: it also follows the master's broadcast of ANY load (a `/scenario/load/live`, the command line, another node — `ClusterView.LastLoadRequestId`), so `GET /status` `scenario` names a live-loaded scenario.
 - Recording is valid only on a monotonically advancing world; `ReferenceLiveLoadHandler` records on
   `OperatingLive`. **Recorded preview** is feasible by finalizing the recorder **before** the exit
   rewind; first recorded frame auto-keyframes (`RecorderTickSystem.cs:38`) → self-contained `.fdp`.

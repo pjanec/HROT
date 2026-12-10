@@ -44,6 +44,9 @@ public static class ScenarioEntityWalk
                     if (!ReferenceEquals(nb, brain.Behavior) || !ReferenceEquals(ns, brain.Sop)) comps[ci] = brain with { Behavior = nb, Sop = ns };
                     break;
                 }
+                case EditablePolyline poly:
+                    comps[ci] = poly with { };   // ⭐ CE-4855 — an immutable record: the walker below rewrites a COPY (its Points list is replaced, never written in place)
+                    break;
                 case RoutePlan route:
                     comps[ci] = route.WithWaypoints(list =>
                     {
@@ -54,7 +57,7 @@ public static class ScenarioEntityWalk
                             list[i] = w;
                         }
                     });
-                    continue;
+                    break;   // ⭐ CE-4856 — NOT `continue`: the positions are done, and the leaves (a waypoint's HoldUnit) go through the same walker below
             }
             EntityRefRemap.WalkObject(comps[ci], pass);
         }

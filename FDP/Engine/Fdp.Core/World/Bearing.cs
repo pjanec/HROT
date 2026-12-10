@@ -45,6 +45,34 @@ namespace Fdp.Core
             => Normalized.Degrees.ToString("000.0", CultureInfo.InvariantCulture) + "°";
     }
 
+    /// <summary>Which way a plain <see cref="float"/> heading field counts degrees.</summary>
+    public enum HeadingSense : byte
+    {
+        /// <summary>A compass bearing: 0 = north, clockwise (the <see cref="Bearing"/> convention).</summary>
+        Clockwise,
+        /// <summary>Counted ANTICLOCKWISE from the recipe as drawn (<c>TerrainFeature.HeadingDeg</c>: the placed yaw − 90°).</summary>
+        Anticlockwise,
+    }
+
+    /// <summary>
+    /// ⭐ CE-4855 — marks a plain <see cref="float"/> member as a WORLD-FRAME heading in degrees, so the one walker (<c>EntityRefRemap</c>) finds it BY CONSTRUCTION and a paste / macro placement
+    /// that turns the content turns it too (<see cref="HeadingSense.Anticlockwise"/>: by minus the turn). ⛔ For a field whose data type cannot change (a recorded component's layout); a new field should be a <see cref="Bearing"/>.
+    /// A RELATIVE angle (steering, an offset) is never marked.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = true)]
+    public sealed class HeadingDegreesAttribute : Attribute
+    {
+        public HeadingSense Sense { get; }
+        public HeadingDegreesAttribute(HeadingSense sense = HeadingSense.Clockwise) => Sense = sense;
+    }
+
+    /// <summary>
+    /// ⭐ CE-4855 — marks a list of <c>Vector2</c> as OFFSETS from the owning entity's position, in WORLD axes (not turned by the entity's rotation: <c>EditablePolyline.Points</c>, the vertices of a line / area).
+    /// The one walker finds it by construction; a placement that turns the content turns each offset about the entity's origin (no translation — the entity's own position moves separately).
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = true)]
+    public sealed class RelativeOffsetsAttribute : Attribute { }
+
     /// <summary><see cref="Bearing"/> as the bare number of degrees, exactly as the <see cref="float"/> field it replaces.</summary>
     public sealed class BearingJsonConverter : JsonConverter<Bearing>
     {

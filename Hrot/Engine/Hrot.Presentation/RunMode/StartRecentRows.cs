@@ -64,13 +64,23 @@ public sealed class StartRecentRows
         var seat = _seat();
         long minute = _now().Ticks / TimeSpan.TicksPerMinute;
         bool hasDoor = _choice.Door is not null;
-        if (!Changed(recent, scenarios, local, archived, unarchived, seat, minute, hasDoor)) return _rows;
+        if (!Changed(recent, scenarios, local, archived, unarchived, seat, minute, hasDoor) && !PlayabilityChanged()) return _rows;
 
         _seenRecent.Clear();
         for (int i = 0; i < recent.Count; i++) _seenRecent.Add(recent[i]);
         _seenScenarios = scenarios; _seenLocal = local; _seenArchived = archived; _seenUnarchived = unarchived; _seenSeat = seat; _seenMinute = minute; _seenDoor = hasDoor;
         _rows = Build(recent, scenarios, local, archived, unarchived, seat);
         return _rows;
+    }
+
+    // ⭐ CE-3561 ui half — each row's AAR target and the reason it cannot be played (the master's refusal arrives between inventories): the rows are rebuilt when one CHANGES
+    private readonly List<(ExerciseInventoryItem Item, string? Why)> _aarOf = new();
+
+    private bool PlayabilityChanged()
+    {
+        for (int i = 0; i < _aarOf.Count; i++)
+            if (!string.Equals(_choice.RecordingUnplayable(_aarOf[i].Item), _aarOf[i].Why, StringComparison.Ordinal)) return true;
+        return false;
     }
 
     private bool Changed(IReadOnlyList<string> recent, string[] scenarios, ExerciseInventoryItem[] local, ExerciseInventoryItem[] archived, ExerciseInventoryItem[] unarchived, Seat seat, long minute, bool hasDoor)
@@ -85,6 +95,7 @@ public sealed class StartRecentRows
     private IReadOnlyList<StartSurfaceWindow.StartRecentRow> Build(IReadOnlyList<string> recent, string[] scenarios, ExerciseInventoryItem[] local, ExerciseInventoryItem[] archived, ExerciseInventoryItem[] unarchived, Seat seat)
     {
         var rows = new List<StartSurfaceWindow.StartRecentRow>();
+        _aarOf.Clear();
         var door = _choice.Door;
         var now = _now();
         int justRunAt = -1; DateTime newestEnd = DateTime.MinValue;   // the row whose latest run ended last, if that was just now (storyboard ⑧)
@@ -106,8 +117,12 @@ public sealed class StartRecentRows
                 noDoor, new IconGlyph(Icons.Get("mode/live").Glyph, IconPalette.Red));
             var edit = new StartSurfaceWindow.StartButton("Edit", door is not null && author, () => door!.Open(scenario),
                 noDoor ?? (author ? null : NeedsAuthorSeat), new IconGlyph(Icons.Get("mode/edit").Glyph, IconPalette.Pending));
-            var aar = new StartSurfaceWindow.StartButton("AAR", door is not null && exercise is not null, () => door!.OpenRecording(exercise!.Value),
-                noDoor ?? (exercise is null ? NeverRun : null), new IconGlyph(Icons.Get("mode/replay").Glyph, IconPalette.Blue));
+            // ⭐ CE-3561 ui half — a run nothing can show (no node holds it, no NAS copy) is greyed with the master's own reason, in its meaning colour; the click sends nothing (the door refuses it too)
+            string? unplayable = latest is { } it ? _choice.RecordingUnplayable(it) : null;
+            if (latest is { } it2) _aarOf.Add((it2, unplayable));
+            var aar = new StartSurfaceWindow.StartButton("AAR", door is not null && exercise is not null && unplayable is null, () => door!.OpenRecording(exercise!.Value),
+                noDoor ?? (exercise is null ? NeverRun : unplayable),
+                unplayable is null ? new IconGlyph(Icons.Get("mode/replay").Glyph, IconPalette.Blue) : new IconGlyph(Icons.Get("storage/unavailable").Glyph, IconPalette.Red));
             if (latest is { } ran)
             {
                 var end = ran.StartTimeUtc + ran.Duration;

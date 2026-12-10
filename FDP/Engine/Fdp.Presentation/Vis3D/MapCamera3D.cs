@@ -10,7 +10,14 @@ namespace Fdp.Toolkit.Vis3D
     /// <summary>A pose of the 3-D map camera: the point looked at (HROT, metres), how far away, and the view direction.</summary>
     /// <param name="Yaw">Heading of the view direction, radians from east (+X) counter-clockwise; +π/2 looks north.</param>
     /// <param name="Pitch">Elevation of the view direction, radians; negative looks down, −π/2 straight down.</param>
-    public readonly record struct CameraPose(Vector3 LookAt, float Distance, float Yaw, float Pitch);
+    public readonly record struct CameraPose(Vector3 LookAt, float Distance, float Yaw, float Pitch)
+    {
+        /// <summary>⭐ CE-4858 — the ONE view-direction formula (the camera's <c>Forward</c>, the director's shot math and the drafter's clearance all read it).</summary>
+        public static Vector3 ForwardOf(float yaw, float pitch) => new(MathF.Cos(pitch) * MathF.Cos(yaw), MathF.Cos(pitch) * MathF.Sin(yaw), MathF.Sin(pitch));
+
+        /// <summary>Where the camera stands for this pose: <c>LookAt − Forward · Distance</c> (what <c>MapCamera3D.Eye</c> is).</summary>
+        public Vector3 Eye => LookAt - ForwardOf(Yaw, Pitch) * Distance;
+    }
 
     /// <summary>
     /// ⭐ CE-1033 S1 — the map's 3-D camera (<c>docs/DESIGN_Map_3D_Mode.md</c> §3.2, M2, M8, M12). A <see cref="MapCamera"/>, so the
@@ -139,7 +146,7 @@ namespace Fdp.Toolkit.Vis3D
 
         // ── the view basis (HROT, Z up) ──
 
-        public Vector3 Forward => new(MathF.Cos(Pitch) * MathF.Cos(Yaw), MathF.Cos(Pitch) * MathF.Sin(Yaw), MathF.Sin(Pitch));
+        public Vector3 Forward => CameraPose.ForwardOf(Yaw, Pitch);
         public Vector3 Up
         {
             get

@@ -3,6 +3,7 @@ using System.Linq;
 using Fdp.Toolkit.Orchestration;
 using Hrot.Common.Infrastructure;
 using Hrot.UI.Common.RunMode;
+using NodeEditor.Core.Widgets;
 using NodeEditor.UI.Picker;
 using Xunit;
 
@@ -118,5 +119,65 @@ public sealed class StartRecentRowsTests
         Assert.False(rows[1].JustRun); Assert.Null(rows[1].Hint);
         f.Now = f.Now.AddMinutes(30);                                                    // 35 min after its start: no longer "just"
         Assert.All(f.Rows.Rows(), r => Assert.False(r.JustRun));
+    }
+
+    // ── ⭐ CE-3561 ui half — a run nothing can show is greyed on the Start surface, with the master's own words ────────────────────
+
+    /// <summary>The master REFUSES a replay of <paramref name="exercise"/> this station asked for (its words), as the fact events carry it.</summary>
+    private static string Refused(Fixture f, Guid exercise)
+    {
+        string why = RecordingPlayability.NoRecordingReason(exercise);
+        var req = Guid.NewGuid();
+        f.Rig.View.NoteReplayAsk(req, exercise);
+        f.Rig.Bus.PublishManaged(new ClusterOpCompletedEvent { RequestId = req, StatusCode = OrchestrationStatusCode.Rejected, ResultPayload = why });
+        f.Rig.Bus.SwapBuffers(); f.Rig.View.Update(); f.Rig.F.Update(); f.Rig.Bus.SwapBuffers();
+        return why;
+    }
+
+    /// <summary>
+    /// ⭐ CE-3561 — after the master refused the latest run of 'alpha' (no node holds it, no NAS copy): its AAR is greyed with the master's words, drawn with the red unavailable icon, and a click sends NOTHING (the door refuses it: the raw
+    /// open is never called) — the reason is said on the ONE toast; 'bravo' (a NAS copy) stays offered. 🔴 Red-proof: <c>StartRecentRows</c> not asking <c>RecordingUnplayable</c> ⇒ the AAR stays enabled ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE3561_ARefusedRun_HasItsAarGreyed_WithTheMastersWords_AndAClickSendsNothing()
+    {
+        var f = new Fixture();
+        var alpha = f.Run(OldRun, "alpha", 10);
+        var bravo = f.Run(NewRun, "bravo", 5) with { NasState = ArchiveNasState.Complete };
+        f.Inventory(new[] { "alpha", "bravo" }, new[] { alpha, bravo });
+        f.Store.Push(Ctx, Key("alpha")); f.Store.Push(Ctx, Key("bravo"));
+        var before = f.Rows.Rows();
+        Assert.All(before, r => Assert.True(r.Aar.Enabled));                    // nothing refused yet: all offered
+
+        string why = Refused(f, OldRun);
+        Assert.Equal(why, f.Rig.Choice.Toast?.Title);                            // a REJECTED replay status surfaces its message, on the ONE toast, as soon as it arrives
+        var rows = f.Rows.Rows();                                               // rebuilt: the refusal arrived between inventories
+        var a = rows.Single(r => r.Name == "alpha").Aar; var b = rows.Single(r => r.Name == "bravo").Aar;
+        Assert.False(a.Enabled);
+        Assert.Equal(why, a.Why);                                               // the master's own words
+        Assert.Equal(Icons.Get("storage/unavailable").Glyph, a.Icon!.Value.Glyph);
+        Assert.True(b.Enabled);                                                 // a NAS copy is playable
+
+        var calls = ((RunChoiceRig.FakeDoorControl)f.Rig.C).Calls;
+        int sent = calls.Count;
+        f.Rig.Choice.Door!.OpenRecording(OldRun);                               // even a click that reaches the door is refused …
+        Assert.Equal(sent, calls.Count);                                        // … and sends nothing
+        Assert.Equal(why, f.Rig.Choice.Toast?.Title);                            // the reason, where the user clicked
+        Assert.DoesNotContain(calls, c => c.StartsWith($"OpenRecording:{OldRun}"));
+    }
+
+    /// <summary>⭐ CE-3561 — the Orchestrator host sits beside the master: its run choice has the master's VERDICT, so a row is marked from the first frame, before any refusal.</summary>
+    [Fact]
+    public void CE3561_AHostBesideTheMaster_MarksFromTheMastersVerdict_WithNoRefusalNeeded()
+    {
+        var f = new Fixture();
+        f.Rig.Choice.RecordingVerdict = id => id == OldRun ? RecordingPlayability.NoRecordingReason(id) : null;
+        f.Inventory(new[] { "alpha" }, new[] { f.Run(OldRun, "alpha", 10) });
+        f.Store.Push(Ctx, Key("alpha"));
+        var aar = Assert.Single(f.Rows.Rows()).Aar;
+        Assert.False(aar.Enabled);
+        Assert.Equal(RecordingPlayability.NoRecordingReason(OldRun), aar.Why);
+        Assert.Null(f.Rig.Choice.RecordingUnplayable(f.Run(NewRun, "x", 1) with { NasState = ArchiveNasState.Complete }));   // a NAS copy is never judged
+        Assert.Null(f.Rig.Choice.RecordingUnplayable(f.Run(OldRun, "alpha", 1), holdsHere: true));                              // nor one held here
     }
 }

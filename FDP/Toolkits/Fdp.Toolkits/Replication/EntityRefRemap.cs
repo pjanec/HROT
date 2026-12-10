@@ -36,7 +36,7 @@ namespace Fdp.Toolkit.Replication
         // ── the plan ──────────────────────────────────────────────────────────────────────────────────────────────
 
         /// <summary>The leaf types the plan finds.</summary>
-        private enum LeafKind : byte { EntityRef, EntityLink, WorldPoint, PointLink, AreaLink, WorldRotation, Bearing }
+        private enum LeafKind : byte { EntityRef, EntityLink, WorldPoint, PointLink, AreaLink, WorldRotation, Bearing, HeadingFloat, OffsetXY }
 
         private enum Kind : byte { Leaf, LeafSequence, Nested, NestedSequence, Poly, PolySequence, ArgsTyped }
 
@@ -44,6 +44,7 @@ namespace Fdp.Toolkit.Replication
         {
             public Kind Kind;
             public LeafKind Leaf;
+            public HeadingSense Sense;       // ⭐ CE-4855 — HeadingFloat: which way the marked float counts
             public string JsonKey = "";
             public bool JsonIgnored;
             public MemberInfo Member = null!;
@@ -87,6 +88,33 @@ namespace Fdp.Toolkit.Replication
         /// <summary><c>true</c> when values of <paramref name="type"/> hold ANY leaf (a reference, a place, an orientation, a bearing).</summary>
         public static bool HoldsLeaves(Type type)
             => LeafOf(type) != null || (ElementType(type) is { } e && LeafOf(e) != null) || PlanOf(type) != null;
+
+        /// <summary>⭐ CE-4856 — every leaf the plan of <paramref name="type"/> reaches, as <c>"Member.Sub[].Leaf:LeafKind"</c> (a sequence adds <c>[]</c>; a polymorphic member ends in <c>:poly</c>, its runtime types are
+        /// planned on their own). What the sweep rail compares an independent reflection of the type against, so a field shape the plan builder skips fails a test instead of staying silent.</summary>
+        public static IReadOnlyList<string> LeafPaths(Type type)
+        {
+            var into = new List<string>();
+            if (PlanOf(type) is { } plan) CollectPaths(plan, "", into, new HashSet<Plan>());
+            return into;
+        }
+
+        private static void CollectPaths(Plan plan, string prefix, List<string> into, HashSet<Plan> open)
+        {
+            if (!open.Add(plan)) return;
+            foreach (var e in plan.Entries)
+            {
+                string at = prefix + e.JsonKey;
+                switch (e.Kind)
+                {
+                    case Kind.Leaf:           into.Add($"{at}:{e.Leaf}"); break;
+                    case Kind.LeafSequence:   into.Add($"{at}[]:{e.Leaf}"); break;
+                    case Kind.Nested:         CollectPaths(e.Nested!, at + ".", into, open); break;
+                    case Kind.NestedSequence: CollectPaths(e.Nested!, at + "[].", into, open); break;
+                    case Kind.Poly: case Kind.PolySequence: into.Add(at + ":poly"); break;
+                }
+            }
+            open.Remove(plan);
+        }
 
         private static Plan? PlanOf(Type type)
         {
@@ -139,6 +167,12 @@ namespace Fdp.Toolkit.Replication
             { e = new Entry { Kind = Kind.Poly }; ids = PolyHoldsIds(memberType, visiting); }
             else if (ElementType(memberType) is { } pe && typeof(BindableNode).IsAssignableFrom(pe))
             { e = new Entry { Kind = Kind.PolySequence }; ids = PolyHoldsIds(pe, visiting); }
+            // ⭐ CE-4855 — a plain float marked [HeadingDegrees]: a world-frame heading whose data type cannot change (TerrainFeature.HeadingDeg, a recorded component)
+            else if (memberType == typeof(float) && member.GetCustomAttribute<HeadingDegreesAttribute>() is { } hd)
+            { e = new Entry { Kind = Kind.Leaf, Leaf = LeafKind.HeadingFloat, Sense = hd.Sense }; }
+            // ⭐ CE-4855 — a list of Vector2 marked [RelativeOffsets] (EditablePolyline.Points): each is an offset from the entity, turned about it
+            else if (member.GetCustomAttribute<RelativeOffsetsAttribute>() != null && ElementType(memberType) == typeof(System.Numerics.Vector2))
+            { e = new Entry { Kind = Kind.LeafSequence, Leaf = LeafKind.OffsetXY }; }
             else if (LeafOf(memberType) is { } leaf)
             { e = new Entry { Kind = Kind.Leaf, Leaf = leaf }; ids = CarriesIds(leaf); }
             else if (ElementType(memberType) is { } elem && LeafOf(elem) is { } elemLeaf)
@@ -219,8 +253,33 @@ namespace Fdp.Toolkit.Replication
         {
             if (t.IsArray) return t.GetElementType();
             if (t.IsGenericType && typeof(IList).IsAssignableFrom(t)) return t.GetGenericArguments()[0];
+            // ⭐ CE-4856 — a member declared as a read-only / generic COLLECTION INTERFACE (RoutePlan.Waypoints is an IReadOnlyList<RouteWaypoint>: an immutable record's list) is a
+            //   sequence too. ⛔ It was skipped (those interfaces are not the non-generic IList), so every reference inside a route's waypoints (HoldUnit) escaped the walk — a paste kept the SOURCE scenario's GUID.
+            if (t.IsInterface && t.IsGenericType)
+            {
+                var def = t.GetGenericTypeDefinition();
+                if (def == typeof(IReadOnlyList<>) || def == typeof(IReadOnlyCollection<>) || def == typeof(IList<>) || def == typeof(ICollection<>) || def == typeof(IEnumerable<>))
+                    return t.GetGenericArguments()[0];
+            }
             return null;
         }
+
+        /// <summary>⭐ CE-4856 — the sequence <paramref name="v"/> to write items into: itself when it is a writable <see cref="IList"/> (an array, a <c>List&lt;T&gt;</c>), else a COPY (a read-only list, an
+        /// <c>IEnumerable&lt;T&gt;</c>) — <paramref name="copied"/> then tells the caller to store the copy back into the member.</summary>
+        private static IList Writable(object v, Type memberType, out bool copied)
+        {
+            copied = false;
+            // a member declared as a read-only interface (an immutable record's list) is never written in place — its holder may share it
+            if (v is IList l && !l.IsReadOnly && (memberType.IsArray || typeof(IList).IsAssignableFrom(memberType))) return l;
+            var copy = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(ElementType(memberType)!))!;
+            foreach (var item in (IEnumerable)v) copy.Add(item);
+            copied = true;
+            return copy;
+        }
+
+        /// <summary>Stores a rewritten COPY (see <see cref="Writable"/>) back into its member; a member the copy cannot be assigned to is left as it was.</summary>
+        private static bool StoreCopy(Entry e, object target, IList copy)
+            => e.MemberType.IsAssignableFrom(copy.GetType()) && TrySet(e.Member, target, copy);
 
         /// <summary>A user class or struct that can carry leaves in its members — not a primitive, a leaf or a framework type.</summary>
         private static bool IsWalkable(Type type)
@@ -322,7 +381,7 @@ namespace Fdp.Toolkit.Replication
                 switch (e.Kind)
                 {
                     case Kind.Leaf:
-                        if (TryApply(node, e.Leaf, applier, key, out var replaced)) (rewrites ??= new()).Add((key, replaced));
+                        if (TryApply(node, e.Leaf, applier, key, out var replaced, e.Sense)) (rewrites ??= new()).Add((key, replaced));
                         break;
                     case Kind.Poly when node is JsonObject pc:
                         if (RuntimeTypeOf(e.MemberType, pc) is { } pt && PlanOf(pt) is { } pp) changed |= WalkObject(pc, pp, applier);
@@ -425,11 +484,13 @@ namespace Fdp.Toolkit.Replication
             LeafKind.AreaLink => typeof(AreaLink),
             LeafKind.WorldRotation => typeof(WorldRotation),
             LeafKind.Bearing => typeof(Bearing),
+            LeafKind.HeadingFloat => typeof(float),
+            LeafKind.OffsetXY => typeof(System.Numerics.Vector2),
             _ => typeof(object),
         };
 
         /// <summary>One JSON leaf through its own converter: read, apply, and — only when the value changed — write it back.</summary>
-        private static bool TryApply(JsonNode node, LeafKind leaf, LeafApplier applier, string key, out JsonNode? replaced)
+        private static bool TryApply(JsonNode node, LeafKind leaf, LeafApplier applier, string key, out JsonNode? replaced, HeadingSense sense = HeadingSense.Clockwise)
         {
             replaced = null;
             switch (leaf)
@@ -441,6 +502,8 @@ namespace Fdp.Toolkit.Replication
                 case LeafKind.AreaLink:      return Step<AreaLink>(node, applier.Area, applier.RefusesOldForms ? key : null, out replaced);
                 case LeafKind.WorldRotation: return Step<WorldRotation>(node, applier.Rotation, applier.RefusesOldForms ? key : null, out replaced);
                 case LeafKind.Bearing:       return Step<Bearing>(node, applier.Bearing, applier.RefusesOldForms ? key : null, out replaced);
+                case LeafKind.HeadingFloat:  return Step<float>(node, h => applier.Heading(h, sense), applier.RefusesOldForms ? key : null, out replaced);
+                case LeafKind.OffsetXY:      return Step<System.Numerics.Vector2>(node, applier.Offset, applier.RefusesOldForms ? key : null, out replaced);
                 default:                 return false;
             }
         }
@@ -493,18 +556,22 @@ namespace Fdp.Toolkit.Replication
                 switch (e.Kind)
                 {
                     case Kind.Leaf:
-                        var nv = ApplyLeaf(v, e.Leaf, applier);
+                        var nv = e.Leaf == LeafKind.HeadingFloat ? applier.Heading((float)v, e.Sense) : ApplyLeaf(v, e.Leaf, applier);
                         if (!Equals(nv, v) && TrySet(e.Member, target, nv)) changed = true;
                         break;
                     case Kind.LeafSequence:
-                        var list = (IList)v;
+                    {
+                        var list = Writable(v, e.MemberType, out bool lcopied);
+                        bool lchanged = false;
                         for (int i = 0; i < list.Count; i++)
                         {
                             var item = list[i]!;
                             var ni = ApplyLeaf(item, e.Leaf, applier);
-                            if (!Equals(ni, item)) { list[i] = ni; changed = true; }
+                            if (!Equals(ni, item)) { list[i] = ni; lchanged = true; }
                         }
+                        if (lchanged && (!lcopied || StoreCopy(e, target, list))) changed = true;
                         break;
+                    }
                     case Kind.Nested:
                         // A struct comes back BOXED: rewrite the box, then store it back into the member.
                         if (Apply(v, applier, e.Nested!) && (!e.MemberType.IsValueType || TrySet(e.Member, target, v))) changed = true;
@@ -513,22 +580,28 @@ namespace Fdp.Toolkit.Replication
                         if (PlanOf(v.GetType()) is { } pp && Apply(v, applier, pp)) changed = true;   // a class: mutated in place
                         break;
                     case Kind.PolySequence:
-                        foreach (var item in (IList)v)
+                        foreach (var item in (IEnumerable)v)
                             if (item is not null && PlanOf(item.GetType()) is { } ip && Apply(item, applier, ip)) changed = true;
                         break;
                     case Kind.ArgsTyped when applier.EntersRunTimeArgs && v is JsonObject mem:   // ⭐ CE-4769 — the in-memory twin: the member's value is the JsonObject, typed by its owner object
                         if (e.ArgsType!.Of(target) is { } mt && PlanOf(mt) is { } mp && WalkObject(mem, mp, applier)) changed = true;
                         break;
                     case Kind.NestedSequence:
-                        var seq = (IList)v;
+                    {
+                        // ⭐ CE-4856 — a read-only sequence (an immutable record's IReadOnlyList) is rewritten as a COPY and stored back; a class item is mutated in place (shared), as before
+                        var seq = Writable(v, e.MemberType, out bool scopied);
+                        bool schanged = false;
                         for (int i = 0; i < seq.Count; i++)
                         {
                             var item = seq[i];
-                            if (item is null || !Apply(item, applier, e.Nested!)) continue;
+                            if (item is null) continue;
+                            if (!Apply(item, applier, e.Nested!)) continue;
                             if (item.GetType().IsValueType) seq[i] = item;   // store the rewritten box back
-                            changed = true;
+                            schanged = true;
                         }
+                        if (schanged) { if (scopied) StoreCopy(e, target, seq); changed = true; }
                         break;
+                    }
                 }
             }
             return changed;
@@ -554,6 +627,7 @@ namespace Fdp.Toolkit.Replication
             LeafKind.AreaLink      => a.Area((AreaLink)v),
             LeafKind.WorldRotation => a.Rotation((WorldRotation)v),
             LeafKind.Bearing       => a.Bearing((Bearing)v),
+            LeafKind.OffsetXY      => a.Offset((System.Numerics.Vector2)v),
             _                  => v,
         };
 
@@ -586,6 +660,10 @@ namespace Fdp.Toolkit.Replication
         public virtual AreaLink Area(AreaLink a) => a;
         public virtual WorldRotation Rotation(WorldRotation r) => r;
         public virtual Bearing Bearing(Bearing b) => b;
+        /// <summary>⭐ CE-4855 — a plain float marked <see cref="HeadingDegreesAttribute"/>, counted the way <paramref name="sense"/> says.</summary>
+        public virtual float Heading(float degrees, HeadingSense sense) => degrees;
+        /// <summary>⭐ CE-4855 — an offset from the owning entity in world axes (<see cref="RelativeOffsetsAttribute"/>).</summary>
+        public virtual System.Numerics.Vector2 Offset(System.Numerics.Vector2 o) => o;
 
         /// <summary>⭐ SR-164 — every <see cref="BindableNode"/> the walk reaches (an in-memory value), before its leaves. <c>true</c> = changed.</summary>
         public virtual bool Node(BindableNode node) => false;
@@ -713,6 +791,9 @@ namespace Fdp.Toolkit.Replication
             return new WorldPoint(_to.X + dx * _cos + dy * _sin, _to.Y - dx * _sin + dy * _cos, p.Z + (_to.Z - _from.Z));
         }
 
+        /// <summary>⭐ CE-4855 — an offset turns about the entity's origin by the heading difference (clockwise compass, as <see cref="Point"/> does about the anchor) and does not move.</summary>
+        public override System.Numerics.Vector2 Offset(System.Numerics.Vector2 o) => _turnDeg == 0f ? o : new System.Numerics.Vector2(o.X * _cos + o.Y * _sin, -o.X * _sin + o.Y * _cos);
+
         public override PointLink PointLink(PointLink p) => p.Spec.IsNone ? p.WithLocal(Point(p.Local)) : p;
 
         public override AreaLink Area(AreaLink a) => a.IsLiteralShape ? a.WithPlacement(Point(a.Center), Bearing(a.Heading)) : a;   // a param-bound shape stays (SR-131)
@@ -721,6 +802,14 @@ namespace Fdp.Toolkit.Replication
             => ((Quaternion)r).LengthSquared() < 1e-6f ? r : (WorldRotation)Quaternion.Normalize(_turn * (Quaternion)r);
 
         public override Bearing Bearing(Bearing b) => new Bearing(b.Degrees + _turnDeg).Normalized;
+
+        /// <summary>⭐ CE-4855 — a marked float heading turns with the content: a compass one by the turn, an ANTICLOCKWISE one by minus the turn; wrapped into [0, 360). A zero turn leaves it as authored.</summary>
+        public override float Heading(float degrees, HeadingSense sense)
+        {
+            if (_turnDeg == 0f) return degrees;
+            float h = sense == HeadingSense.Anticlockwise ? degrees - _turnDeg : degrees + _turnDeg;
+            return ((h % 360f) + 360f) % 360f;
+        }
     }
 
     /// <summary>

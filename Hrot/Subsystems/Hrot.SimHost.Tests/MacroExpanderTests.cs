@@ -164,6 +164,29 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(placedDrone.Y, plan.Waypoints[0].Position.Y, 3);
         }
 
+        /// <summary>⭐ CE-4855 — the macro placement is the SAME Relocation as a paste: a house's <c>HeadingDeg</c> (anticlockwise) turns by minus the heading difference, and a line feature's polyline offsets (world axes, relative to its
+        /// entity) turn about the entity: +90° compass takes heading 20 to 290, and an offset 10 m east to 10 m south.</summary>
+        [Fact]
+        public void CE4855_ATurnedMacro_TurnsAHousesHeading_AndAPolylinesOffsets()
+        {
+            var house = Guid.NewGuid();
+            var wall = Guid.NewGuid();
+            var kit = Wrap("macro", $$$"""
+                "{{{house:D}}}": { "SimTransform": {"Position": [10, 0, 0], "Rotation": {{{NorthFacing()}}}}, "TkbIdentity": {"TkbType": 8813},
+                                   "TerrainFeature": {"Kind": 1, "Template": "shed", "HeadingDeg": 20, "Pad": 0, "Seed": 0} },
+                "{{{wall:D}}}": { "SimTransform": {"Position": [0, 20, 0], "Rotation": {{{NorthFacing()}}}}, "TkbIdentity": {"TkbType": 8813},
+                                  "TerrainFeature": {"Kind": 2, "Template": "", "HeadingDeg": 0, "Pad": 0, "Seed": 0},
+                                  "EditablePolyline": {"Points": [{"X": 0, "Y": 0}, {"X": 10, "Y": 0}], "Version": 0} }
+                """);
+            var r = Expand(Expander(Library(("test/kit", kit))), "test/kit", Guid.NewGuid(), At(1100, 100, 90));
+            Assert.True(r.Ok, r.Failure);
+            var h = One<Fdp.Toolkit.Terrain.TerrainFeature>(r.Children.Single(c => c.InitialComponents!.OfType<Fdp.Toolkit.Terrain.TerrainFeature>().Any(f => f.Kind == 1)));
+            Assert.Equal(290f, h.HeadingDeg, 2);
+            var pts = One<Hrot.Map.Common.Components.EditablePolyline>(r.Children.Single(c => c.InitialComponents!.OfType<Hrot.Map.Common.Components.EditablePolyline>().Any())).Points;
+            Assert.Equal(0f, pts[0].X, 3); Assert.Equal(0f, pts[0].Y, 3);
+            Assert.Equal(0f, pts[1].X, 3); Assert.Equal(-10f, pts[1].Y, 3);   // 10 m east, turned a quarter right about its entity ⇒ 10 m south
+        }
+
         /// <summary>
         /// ⭐ CE-2515 B (drone §9.9 DB-2 / DB-3) — the DRAW is separate from the identity: a macro with a Pick group and <c>$between</c> values, expanded under the same draw salt with two different instance GUIDs, gives the same picks and
         /// values; under other salts it differs (a seed found that does); a NESTED macro repeats too (its salt derives from the draw salt as its GUID from the instance GUID); no draw salt = the instance GUID, as before.

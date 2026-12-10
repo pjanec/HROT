@@ -448,4 +448,60 @@ public sealed class DrafterTests
         var take = Drafter.Draft(index, moment, NameOf, new DraftOptions { Scenario = "sc", GroundAt = (x, y) => 40f });
         Assert.Equal("Bravo", take.Keys[3].Camera.Follow);
     }
+
+    // ── ⭐ CE-4858 — the camera never stands below the ground or behind a hill ─────────────────────────────────────────
+
+    /// <summary>A valley: flat (0) within 260 m of the action, rising 0.5 m per metre beyond — a shallow, far camera is under it.</summary>
+    private static float Bowl(float x, float y)
+    {
+        float r = MathF.Sqrt((x - 220f) * (x - 220f) + (y - 10f) * (y - 10f));
+        return 0.5f * MathF.Max(0f, r - 260f);
+    }
+
+    private static IEnumerable<(CameraKey Key, double From, double To)> Spans(Take take)
+    {
+        var times = take.Keys.Select(k => Resolve(take, k.At)!.Value).ToArray();
+        for (int i = 0; i < take.Keys.Count; i++)
+            yield return (take.Keys[i], times[i], i + 1 < times.Length ? times[i + 1] : Resolve(take, take.EndAt!.Value)!.Value);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-4858</c> — on a hilly ground (a bowl with the subject in the valley) every drafted key whose camera is a distance / yaw / pitch one stands ≥ 3 m above the ground with a line of sight to its subject,
+    /// at every sampled time of its span, by the director's own <c>CameraPose.Eye</c>; the same moment on flat ground (or with no terrain) is exactly as before — and the bowl DID move at least one key (the rail is not vacuous).
+    /// 🔴 Red-proof (compiles): <c>TemplateShot</c> returning the raw spec ⇒ the far shallow Establish / Midpoint key stands under the ground ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4858_OnHillyGround_EveryDraftedKeyClearsTheGround_WithALineOfSight_AndFlatGroundIsUntouched()
+    {
+        var index = ShotThenHit(gap: 400d);   // far apart ⇒ a long, shallow fit
+        var plain = Draft(index, new DraftOptions { Scenario = "sc", Kind = _ => SubjectKind.Vehicle });
+        var flat = Draft(index, new DraftOptions { Scenario = "sc", Kind = _ => SubjectKind.Vehicle, GroundAt = (x, y) => 0f });
+        var hilly = Draft(index, new DraftOptions { Scenario = "sc", Kind = _ => SubjectKind.Vehicle, GroundAt = Bowl });
+
+        for (int i = 0; i < plain.Keys.Count; i++)
+            Assert.Equal(plain.Keys[i].Camera, flat.Keys[i].Camera);   // flat ground: nothing to clear
+
+        int moved = 0;
+        foreach (var (key, from, to) in Spans(hilly))
+        {
+            if (key.Camera.Distance <= 0f) continue;
+            if (!Equals(key.Camera, plain.Keys[hilly.Keys.ToList().IndexOf(key)].Camera)) moved++;
+            for (double s = from; s <= to + 1e-9; s += 0.5d)
+            {
+                int frame = FrameOf(s);
+                Vector3 look;
+                if (key.Camera.LookAt is { } at) look = at;
+                else if (key.Camera.Follow is { } name) { var p = index.PositionAt(name == "Alpha" ? Alpha : Bravo, frame)!.Value; look = new Vector3(p.X, p.Y, p.Z + key.Camera.Lift); }
+                else continue;
+                var eye = new Fdp.Toolkit.Vis3D.CameraPose(look, key.Camera.Distance, key.Camera.Yaw * MathF.PI / 180f, key.Camera.Pitch * MathF.PI / 180f).Eye;
+                Assert.True(eye.Z >= Bowl(eye.X, eye.Y) + 3f - 1e-3f, $"key at {from:0.0}s: the camera at ({eye.X:0}, {eye.Y:0}, {eye.Z:0}) is under the ground ({Bowl(eye.X, eye.Y):0})");
+                for (int i = 1; i <= 16; i++)
+                {
+                    var q = Vector3.Lerp(eye, look, 0.9f * i / 16);
+                    Assert.True(q.Z >= Bowl(q.X, q.Y) - 1e-3f, $"key at {from:0.0}s: a hill hides the subject at t={s:0.0}");
+                }
+            }
+        }
+        Assert.True(moved > 0, "the bowl moved no key: the rail proves nothing");
+    }
 }

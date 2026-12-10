@@ -80,6 +80,7 @@ public sealed class FireControlDebriefController : IDebriefController
     // the range map's geometry, built once (metres along / across the firing line)
     private float[] _badgeF = Array.Empty<float>(), _badgeL = Array.Empty<float>(); private bool[] _badgeOn = Array.Empty<bool>();
     private float[][] _shotF = Array.Empty<float[]>(), _shotL = Array.Empty<float[]>();
+    private float[][] _pathF = Array.Empty<float[]>(), _pathL = Array.Empty<float[]>(); private bool[][] _pathSolid = Array.Empty<bool[]>();
     private float _mapScale = 1f, _bandStep = 100f; private int _bandCount;
     private Vector2[] _poly = new Vector2[1];
 
@@ -105,6 +106,11 @@ public sealed class FireControlDebriefController : IDebriefController
     /// <summary>The range map's pixel of shot <paramref name="k"/> of target <paramref name="i"/> (what the map draws it at), for a rail.</summary>
     public Vector2 ShotMapPx(int i, int k) => FiringPointPx0 + new Vector2(_shotL[i][k] * _mapScale, -_shotF[i][k] * _mapScale);
     private Vector2 FiringPointPx0;
+    /// <summary>The range map's pixel of path sample <paramref name="k"/> of target <paramref name="i"/> (what the map draws it at), for a rail.</summary>
+    public Vector2 PathMapPx(int i, int k) => FiringPointPx0 + new Vector2(_pathL[i][k] * _mapScale, -_pathF[i][k] * _mapScale);
+    /// <summary>Whether the path segment <paramref name="k"/> → k+1 of target <paramref name="i"/> is drawn solid (the target was exposed at its midpoint in time) or dotted (hidden).</summary>
+    public bool PathSegmentSolid(int i, int k) => _pathSolid[i][k];
+    public int PathSamples(int i) => _pathF[i].Length;
 
     public string Kind => KindName;
     public bool ShowsHits => true;
@@ -146,7 +152,7 @@ public sealed class FireControlDebriefController : IDebriefController
         int engaged = 0, enemies = 0; foreach (var t in ts) if (!t.Card.NoShoot) { enemies++; if (t.Card.Rounds > 0) engaged++; }
         _engaged = Inv($"{engaged} of {enemies} targets engaged"); _endClock = MalfunctionCards.Clock(Math.Max(0d, _model.End - runStart));
         _noRounds = "No round was fired in this run.";
-        _rangeNote = "no recorded path yet: each shot is where its target stood; a target never fired at is not drawn";
+        _rangeNote = "path: solid while the target was exposed, dotted while hidden";
 
         _name = new string[n]; _cardSub = new string[n]; _cardSub2 = new string[n]; _hits = new string[n]; _ttfh = new string[n]; _expo = new string[n]; _cardId = new string[n]; _watchId = new string[n]; _laneId = new string[n]; _head2 = new string[n];
         _chartA = new string[n]; _chartB = new string[n]; _ta = new double[n]; _tb = new double[n]; _ymax = new float[n]; _yTick1 = new string[n]; _yTick2 = new string[n]; _bandTxt = new string[n][];
@@ -214,7 +220,7 @@ public sealed class FireControlDebriefController : IDebriefController
     private void BuildMap()
     {
         var ts = _model.Targets; int n = ts.Count;
-        _badgeF = new float[n]; _badgeL = new float[n]; _badgeOn = new bool[n]; _shotF = new float[n][]; _shotL = new float[n][];
+        _badgeF = new float[n]; _badgeL = new float[n]; _badgeOn = new bool[n]; _shotF = new float[n][]; _shotL = new float[n][]; _pathF = new float[n][]; _pathL = new float[n][]; _pathSolid = new bool[n][];
         var fp = _model.FiringPoint; Vector2 dir = new(0f, 1f);
         if (_model.HasFiringPoint)
         {
@@ -228,6 +234,14 @@ public sealed class FireControlDebriefController : IDebriefController
         {
             var t = ts[i]; _shotF[i] = new float[t.Shots.Length]; _shotL[i] = new float[t.Shots.Length];
             if (t.HasPosition) { var d = new Vector2(t.Position.X - fp.X, t.Position.Y - fp.Y); _badgeF[i] = Vector2.Dot(d, dir); _badgeL[i] = Vector2.Dot(d, right); _badgeOn[i] = true; maxF = MathF.Max(maxF, _badgeF[i]); maxL = MathF.Max(maxL, MathF.Abs(_badgeL[i])); }
+            int pn = t.Path.Length; _pathF[i] = new float[pn]; _pathL[i] = new float[pn]; _pathSolid[i] = new bool[Math.Max(0, pn - 1)];
+            for (int k = 0; k < pn; k++)
+            {
+                var d = new Vector2(t.Path[k].X - fp.X, t.Path[k].Y - fp.Y);
+                _pathF[i][k] = Vector2.Dot(d, dir); _pathL[i][k] = Vector2.Dot(d, right);
+                maxF = MathF.Max(maxF, _pathF[i][k]); maxL = MathF.Max(maxL, MathF.Abs(_pathL[i][k]));
+                if (k + 1 < pn) { double tm = (t.Path[k].At + t.Path[k + 1].At) * 0.5; bool on = false; foreach (var w in t.Windows) if (tm >= w.From && tm <= w.To) { on = true; break; } _pathSolid[i][k] = on; }
+            }
             for (int k = 0; k < t.Shots.Length; k++)
             {
                 var s = t.Shots[k]; var p = s.PlaneOrigin == default ? t.Position : s.PlaneOrigin; var d = new Vector2(p.X - fp.X, p.Y - fp.Y);
@@ -397,6 +411,7 @@ public sealed class FireControlDebriefController : IDebriefController
         for (int i = 0; i < n; i++)
         {
             var col = Palette[i % Palette.Length]; var t = _model.Targets[i];
+            DrawPath(dl, fp, i, (col & 0x00FFFFFFu) | 0xB0000000u);
             for (int k = 0; k < t.Shots.Length; k++) HitMark(dl, fp + new Vector2(_shotL[i][k] * _mapScale, -_shotF[i][k] * _mapScale), t.Shots[k].Hit);
             if (_badgeOn[i]) { var bp = fp + new Vector2(_badgeL[i] * _mapScale, -_badgeF[i] * _mapScale); BadgePx[i] = bp; Badge(dl, font, bp, t.Id, col); }
         }
@@ -406,6 +421,21 @@ public sealed class FireControlDebriefController : IDebriefController
         HitMark(dl, new Vector2(m0.X + 54f, ly - 4f), false); dl.AddText(font, 9.5f, new Vector2(m0.X + 62f, ly - 10f), Sub, "miss");
         dl.AddText(font, 9f, new Vector2(m0.X + 10f, m0.Y + 6f), Dim, _rangeNote);
     }
+
+    /// <summary>One target's path on the range map: each segment solid while the target was exposed, dotted while hidden (0 B: a dot is a short line step, no list).</summary>
+    private void DrawPath(ImDrawListPtr dl, Vector2 fp, int i, uint col)
+    {
+        var f = _pathF[i]; var l = _pathL[i];
+        for (int k = 0; k + 1 < f.Length; k++)
+        {
+            var a = fp + new Vector2(l[k] * _mapScale, -f[k] * _mapScale); var b = fp + new Vector2(l[k + 1] * _mapScale, -f[k + 1] * _mapScale);
+            if (_pathSolid[i][k]) { dl.AddLine(a, b, col, 2f); continue; }
+            var d = b - a; float len = d.Length(); if (len < 0.5f) continue;
+            var u = d / len;
+            for (float x = 0f; x < len; x += DotPitch) dl.AddCircleFilled(a + u * x, 1.1f, col);
+        }
+    }
+    private const float DotPitch = 5f;
 
     private void DrawCard(ImDrawListPtr dl, ImFontPtr font, int i, Vector2 p)
     {

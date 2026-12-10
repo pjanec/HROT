@@ -40,6 +40,9 @@ public sealed class FireControlDebriefFrameRail
     private static bool Near(Raylib_cs.Color c, (int R, int G, int B) e, int tol = 10) => Math.Abs(c.R - e.R) <= tol && Math.Abs(c.G - e.G) <= tol && Math.Abs(c.B - e.B) <= tol;
 
     /// <summary>The mockup's course in miniature: two static vehicles, two movers (a tracking ring), a fleeting one (two windows), a man on a window panel and a no-fire vehicle never fired at; shots spread over 400 … 1000 m.</summary>
+    /// <summary>The fleeting target's path (world metres): exposed 60–66 and 72–77 s, so the segments at 66–72 s are hidden (dotted).</summary>
+    internal static readonly (double At, float X, float Y)[] FleetingPath = { (RunStart + 60, -300f, 700f), (RunStart + 63, -250f, 700f), (RunStart + 66, -200f, 700f), (RunStart + 69, -150f, 700f), (RunStart + 72, -100f, 700f), (RunStart + 75, -50f, 700f), (RunStart + 78, 0f, 700f) };
+
     public static FireControlDebrief SampleModel() => Sample().Model;
 
     /// <summary>The same course with REAL marked measures in the world (the table of F1): four measures of the man, each with its target and score — lower-is-better ones (tracking, bursts) and higher-is-better (hit ratio, procedure).</summary>
@@ -60,16 +63,16 @@ public sealed class FireControlDebriefFrameRail
         Measure(2, "Tracking error", 23.9f, 15f, 0.63f, new IndicatorMark("track", "Tracking error", "arrows-up-down-left-right", "mrad", 5f, 40f, true));
         Measure(3, "Burst discipline", 1.6f, 5f, 1f, new IndicatorMark("burst", "Burst discipline", "fire", "rds", 3f, 8f, true));
         Measure(4, "Procedure order", 0.83f, 1f, 0.83f, new IndicatorMark("proc", "Procedure order", "list-check", "ratio", 1f, 0f, true));
-        var t1 = FireControlDebriefTests.Row(w, "Truck 1", false, default, new[] { t + 2, }, new[] { t + 20 });
-        var t2 = FireControlDebriefTests.Row(w, "Truck 2", false, default, new[] { t + 10 }, new[] { t + 30 });
+        var t1 = FireControlDebriefTests.Row(w, "Truck 1", false, default, new[] { t + 2, }, new[] { t + 20 }, vehicle: true, path: new[] { (t + 1, -40f, 400f) });
+        var t2 = FireControlDebriefTests.Row(w, "Truck 2", false, default, new[] { t + 10 }, new[] { t + 30 }, vehicle: true, path: new[] { (t + 1, 110f, 800f) });
         var mrad = new float[24]; for (int i = 0; i < mrad.Length; i++) mrad[i] = 40f - i * 1.4f;
-        var t3 = FireControlDebriefTests.Row(w, "Mover 20", false, default, new[] { t + 30 }, new[] { t + 52 }, mrad, t + 36d);
-        var t4 = FireControlDebriefTests.Row(w, "Mover 35", false, default, new[] { t + 50 }, new[] { t + 78 }, mrad, t + 56d);
-        var t5 = FireControlDebriefTests.Row(w, "Fleeting", false, default, new[] { t + 60, t + 72 }, new[] { t + 66, t + 77 });
-        var w1 = FireControlDebriefTests.Row(w, "Window B2", false, default, new[] { t + 80 }, new[] { t + 97 });
-        var n1 = FireControlDebriefTests.Row(w, "No-fire", true, default, new[] { t + 5 }, new[] { t + 95 });
+        var t3 = FireControlDebriefTests.Row(w, "Mover 20", false, default, new[] { t + 30 }, new[] { t + 52 }, mrad, t + 36d, vehicle: true, path: new[] { (t + 28, -200f, 600f), (t + 34, -150f, 600f), (t + 40, -100f, 600f), (t + 46, -50f, 600f), (t + 52, 0f, 600f) });
+        var t4 = FireControlDebriefTests.Row(w, "Mover 35", false, default, new[] { t + 50 }, new[] { t + 78 }, mrad, t + 56d, vehicle: true, path: new[] { (t + 49, 240f, 900f), (t + 56, 210f, 900f), (t + 64, 150f, 900f), (t + 78, 120f, 900f) });
+        var t5 = FireControlDebriefTests.Row(w, "Fleeting", false, default, new[] { t + 60, t + 72 }, new[] { t + 66, t + 77 }, vehicle: true, path: FleetingPath);
+        var w1 = FireControlDebriefTests.Row(w, "Window B2", false, default, new[] { t + 80 }, new[] { t + 97 }, path: new[] { (t + 80, 260f, 1000f) });
+        var n1 = FireControlDebriefTests.Row(w, "No-fire", true, default, new[] { t + 5 }, new[] { t + 95 }, vehicle: true, path: new[] { (t + 5, 0f, 500f) });
         void At(Entity f, double dt, bool hit, byte part, float xm, float ym, float lat, float fwd, int fx = 0, int fy = 0)
-            => FireControlDebriefTests.Shot(w, man, f, t + dt, hit, g1, part, xm, ym, faceXmm: fx, faceYmm: fy, origin: new Vector3(lat, fwd, 1f));
+            => FireControlDebriefTests.Shot(w, man, f, t + dt, hit, g1, part, xm, ym, faceXmm: fx, faceYmm: fy, origin: new Vector3(lat, fwd, 1f), planeWmm: (short)(f == t3 ? 4000 : 4500), planeHmm: (short)(f == t3 ? 1800 : 2000));
         At(t1, 5.0, true, AimedShot.NoPart, 0.4f, 0.2f, -40f, 400f); At(t1, 5.1, true, AimedShot.NoPart, -0.6f, -0.1f, -40f, 400f);
         At(t2, 14.0, true, AimedShot.NoPart, 0.9f, 0.5f, 110f, 800f); At(t2, 14.1, false, AimedShot.NoPart, 0, 0, 110f, 800f, 2600, 300); At(t2, 14.2, true, AimedShot.NoPart, -0.3f, 0.4f, 110f, 800f);
         At(t3, 36.0, false, AimedShot.NoPart, 0, 0, -150f, 600f, -3200, 200); At(t3, 36.1, true, AimedShot.NoPart, 0.2f, 0.1f, -120f, 600f); At(t3, 40.0, true, AimedShot.NoPart, 0.5f, -0.2f, -60f, 600f); At(t3, 40.1, true, AimedShot.NoPart, 0.1f, 0.3f, -50f, 600f);
@@ -129,7 +132,7 @@ public sealed class FireControlDebriefFrameRail
         // the firing point is at the map's foot, centred; a badge's pixel (inside its disc, off the text) is its target's colour; a shot's pixel is its colour
         Assert.Equal(m0.X + FireControlDebriefController.MapW * 0.5f, c.FiringPointPx.X, 0.01f); Assert.Equal(m1.Y - 14f, c.FiringPointPx.Y, 0.01f);
         uint[] palette = { 0x6AB0FF, 0x6AB0FF, 0x3EC6B0, 0x3EC6B0, 0xE8943A, 0xA78BFA, 0x8A8A96 };
-        for (int i = 0; i < 6; i++)   // the no-fire vehicle was never fired at: no position, not on the map
+        for (int i = 0; i < 7; i++)   // the no-fire vehicle was never fired at: its position is its path (CE-4828)
         {
             var bp = c.BadgePx[i];
             var col = px.Colours[(int)MathF.Round(bp.Y - 7f) * px.W + (int)MathF.Round(bp.X)];
@@ -141,11 +144,50 @@ public sealed class FireControlDebriefFrameRail
                 var e = c.ShotMapPx(i, k); var col = px.Colours[(int)MathF.Round(e.Y) * px.W + (int)MathF.Round(e.X)];
                 // a shot lying on a badge or another shot is not a clean read: judge only the isolated ones
                 bool clean = true;
-                for (int j = 0; j < 6 && clean; j++) { if (Vector2.Distance(c.BadgePx[j], e) < 13f) clean = false; for (int q = 0; q < model.Targets[j].Shots.Length && clean; q++) if ((j != i || q != k) && Vector2.Distance(c.ShotMapPx(j, q), e) < 8f) clean = false; }
+                for (int j = 0; j < 7 && clean; j++) { if (Vector2.Distance(c.BadgePx[j], e) < 13f) clean = false; for (int q = 0; q < model.Targets[j].Shots.Length && clean; q++) if ((j != i || q != k) && Vector2.Distance(c.ShotMapPx(j, q), e) < 8f) clean = false; }
                 if (!clean) continue;
                 if (model.Targets[i].Shots[k].Hit) Assert.True(Near(col, Rgb(0x5BD06A), 16), $"hit {i}/{k} at {e}: {col.R},{col.G},{col.B}");
                 else Assert.True(col.R > 200 && col.G < 130 && col.B < 130, $"miss {i}/{k} at {e}: {col.R},{col.G},{col.B}");
             }
+        // the PATHS (F7-4): each sample's pixel from coordinates computed here (the firing point is the origin; the firing line runs to the targets' centroid), solid where exposed, dotted where hidden
+        {
+            var pos = new[] { (-40f, 400f), (110f, 800f), (-95f, 600f), (193.3333f, 900f), (-240f, 700f), (255f, 1000f), (0f, 500f) };    // each target's badge position (the mean origin of its rounds; the no-fire one's path end), by hand
+            Vector2 sum = default; foreach (var (px0, py0) in pos) sum += new Vector2(px0, py0);
+            var dir = Vector2.Normalize(sum / pos.Length); var right = new Vector2(dir.Y, -dir.X);
+            int solidSeen = 0, dottedSeen = 0;
+            for (int i = 0; i < 7; i++)
+            {
+                var pt = model.Targets[i];
+                Assert.Equal(c.PathSamples(i), pt.Path.Length);
+                for (int k = 0; k < pt.Path.Length; k++)
+                {
+                    var d = new Vector2(pt.Path[k].X, pt.Path[k].Y);
+                    var want = c.FiringPointPx + new Vector2(Vector2.Dot(d, right), -Vector2.Dot(d, dir)) * c.MapScale;
+                    Assert.True(Vector2.Distance(want, c.PathMapPx(i, k)) < 0.01f, $"path {i}/{k}: {want} vs {c.PathMapPx(i, k)}");
+                }
+                for (int k = 0; k + 1 < pt.Path.Length; k++)
+                {
+                    double tm = (pt.Path[k].At + pt.Path[k + 1].At) * 0.5; bool exposed = pt.Windows.Any(w => tm >= w.From && tm <= w.To);
+                    Assert.Equal(exposed, c.PathSegmentSolid(i, k));
+                    var a = c.PathMapPx(i, k); var b = c.PathMapPx(i, k + 1); float len = Vector2.Distance(a, b); if (len < 9f) continue;
+                    var u = (b - a) / len; var n = new Vector2(-u.Y, u.X);
+                    bool Busy(Vector2 q) { for (int j = 0; j < 7; j++) { if (Vector2.Distance(c.BadgePx[j], q) < 14f) return true; for (int s = 0; s < model.Targets[j].Shots.Length; s++) if (Vector2.Distance(c.ShotMapPx(j, s), q) < 8f) return true; } return false; }
+                    Raylib_cs.Color At(Vector2 q) => px.Colours[(int)MathF.Round(q.Y) * px.W + (int)MathF.Round(q.X)];
+                    bool Differs(Raylib_cs.Color x, Raylib_cs.Color y) => Math.Abs(x.R - y.R) + Math.Abs(x.G - y.G) + Math.Abs(x.B - y.B) > 30;
+                    if (exposed)
+                    {
+                        var mid = (a + b) * 0.5f; if (Busy(mid)) continue;
+                        Assert.True(Differs(At(mid), At(mid + n * 9f)), $"solid path {i}/{k} is not drawn"); solidSeen++;
+                    }
+                    else
+                    {
+                        var dot = a + u * 5f; var gap = a + u * 2.5f; if (Busy(dot) || Busy(gap)) continue;
+                        Assert.True(Differs(At(dot), At(gap)), $"dotted path {i}/{k}: no dot at its pitch"); dottedSeen++;
+                    }
+                }
+            }
+            Assert.True(solidSeen >= 1 && dottedSeen >= 1, $"solid {solidSeen}, dotted {dottedSeen} segments checked");
+        }
         // the indicator table (mockup F1): four real measures, the target column right-aligned at ONE x, the ✓ / ✗ in the meaning's colour (reached green, not reached red) and drawn there
         Assert.Equal(4, c.Indicators.Count);
         Assert.Equal(new[] { true, false, true, false }, c.Indicators.Select(i => i.Met));
@@ -180,6 +222,8 @@ public sealed class FireControlDebriefFrameRail
         Assert.Equal(4, t.Shots.Length); Assert.Equal(4, c.OutlineMarksDrawn);
         Assert.InRange(c.Summary().Figures![mv].MarkErrorPx, 0f, 0.5f);
         var om = c.OutlineMap;
+        Assert.Equal((4.0f, 1.8f), (t.PlaneW, t.PlaneH)); Assert.True(t.SizeKnown); Assert.Equal(FcKind.Vehicle, t.Kind);       // from the record (4000 × 1800 mm), the figure is gone
+        Assert.Equal(4.0f / 1.8f, (om.Max.X - om.Min.X) / (om.Max.Y - om.Min.Y), 3);                                          // the outline's drawn box is the plane's shape
         for (int k = 0; k < t.Shots.Length; k++)
         {
             // the INDEPENDENT mapping: the plane's centre is the middle of the fitted box, x to the right, y UP (a smaller pixel y), the scale the box's width over the plane's

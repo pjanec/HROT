@@ -39,7 +39,7 @@ public sealed record DraftOptions
     /// <summary>The (vertical) lens of every key but a telephoto.</summary>
     public float FovDeg { get; init; } = 45f;
     public int TickHz { get; init; } = 60;
-    /// <summary>⭐ <c>CE-4120</c> — the ground height at (x, y), for a blast's <see cref="DraftMoment.Place"/>; null = 0 (the drafter is pure: the host reads its terrain).</summary>
+    /// <summary>⭐ <c>CE-4120</c> — the ground height at (x, y), for a blast's <see cref="DraftMoment.Place"/>; null = 0 (the drafter is pure: the host reads its terrain). ⭐ <c>CE-4858</c> — also the ground every drafted camera is kept above and in sight over; null = no clearance step.</summary>
     public Func<float, float, float>? GroundAt { get; init; }
 }
 
@@ -283,6 +283,61 @@ public static class Drafter
     /// <see cref="TemplateCamera"/> both call it).
     /// </summary>
     private static CameraSpec TemplateShot(Framing framing, ShotTemplate template, double from, double to, DraftOptions options)
+        => Cleared(framing, TemplateShotRaw(framing, template, from, to, options), from, to, options);
+
+    // ── ⭐ CE-4858 — ONE ground-clearance step over every drafted key ────────────────────────────────────────────
+
+    private const float GroundClearance = 3f, SteepestPitch = -75f, PitchStep = 5f, ShortenBy = 0.85f;
+    private const int SightSamples = 16;
+    private const float SightUntil = 0.9f;
+
+    /// <summary>
+    /// ⭐ <c>CE-4858</c> (docs/DESIGN_Director_Timeline_Editor.md §11q) — a key that stands the camera <b>below the ground or behind a hill</b> is raised: the camera the spec implies (the director's own
+    /// <see cref="Fdp.Toolkit.Vis3D.CameraPose.Eye"/> — <c>target − forward · distance</c>) is tested at every sampled time of [<paramref name="from"/>, <paramref name="to"/>] for
+    /// <see cref="GroundClearance"/> m above <see cref="DraftOptions.GroundAt"/> and for a straight line to its subject that stays above the ground; if not, the pitch is made steeper in
+    /// <see cref="PitchStep"/>° steps (to <see cref="SteepestPitch"/>°), then the distance shortened ×<see cref="ShortenBy"/> (to <see cref="MinDistance"/>). A key that already clears is returned UNTOUCHED, and so is
+    /// every key when there is no terrain (<c>GroundAt</c> null) or the camera is not a distance / yaw / pitch one (an over-the-shoulder key stands on its units).
+    /// </summary>
+    private static CameraSpec Cleared(Framing framing, CameraSpec spec, double from, double to, DraftOptions options)
+    {
+        if (options.GroundAt is not { } ground || spec.Distance <= 0f) return spec;
+        var scene = framing.Scene;
+        Func<double, Vector3>? target = spec.LookAt is { } at ? _ => at
+            : spec.Follow is { } name && name == framing.SubjectName ? s => scene.Focus(s) + new Vector3(0f, 0f, spec.Lift)
+            : spec.Follow is { } name2 && name2 == framing.ActorName ? s => scene.Actor(s) + new Vector3(0f, 0f, spec.Lift)
+            : null;
+        if (target is null) return spec;
+        var times = scene.Times(from, to);
+        bool Clear(float distance, float pitchDeg)
+        {
+            foreach (var s in times)
+            {
+                var look = target(s);
+                var eye = new Fdp.Toolkit.Vis3D.CameraPose(look, distance, spec.Yaw * (float)Rad, pitchDeg * (float)Rad).Eye;
+                if (eye.Z < ground(eye.X, eye.Y) + GroundClearance) return false;
+                for (int i = 1; i <= SightSamples; i++)
+                {
+                    var p = Vector3.Lerp(eye, look, SightUntil * i / SightSamples);
+                    if (p.Z < ground(p.X, p.Y)) return false;
+                }
+            }
+            return true;
+        }
+
+        float d = spec.Distance, pitch = spec.Pitch;
+        if (Clear(d, pitch)) return spec;
+        for (pitch -= PitchStep; pitch >= SteepestPitch; pitch -= PitchStep)
+            if (Clear(d, pitch)) return spec with { Pitch = pitch };
+        pitch = Math.Min(spec.Pitch, SteepestPitch);   // already steeper than the limit: keep its own
+        while (d > MinDistance)
+        {
+            d = (float)Math.Max(d * ShortenBy, MinDistance);
+            if (Clear(d, pitch)) break;
+        }
+        return spec with { Pitch = pitch, Distance = d };
+    }
+
+    private static CameraSpec TemplateShotRaw(Framing framing, ShotTemplate template, double from, double to, DraftOptions options)
     {
         var scene = framing.Scene;
         string? actorName = framing.ActorName, subjectName = framing.SubjectName;

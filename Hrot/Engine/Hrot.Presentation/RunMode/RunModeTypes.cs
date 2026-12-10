@@ -513,6 +513,8 @@ public interface IRunTransport
     string[] InventoryScenarios { get; }
     /// <summary>⭐ CE-3414 (AQ108 §0 D31) — the recordings of the master's inventory: local, archived and unarchived-local lists (<c>ClusterView</c>); empty arrays when no view. References change only when a new inventory arrives.</summary>
     (ExerciseInventoryItem[] Local, ExerciseInventoryItem[] Archived, ExerciseInventoryItem[] UnarchivedLocal) InventoryExercises { get; }
+    /// <summary>⭐ CE-3561 ui half — the master's REFUSAL of a replay of <paramref name="exercise"/> this node asked for (<c>ClusterView.ReplayRefusal</c>: its own words), or null. A default member: a transport with no view never knows one.</summary>
+    string? ReplayRefusal(Guid exercise) => null;
     /// <summary>⭐ CE-4100 ① — publish the run settings (<c>SetRunSettingsIntent</c>, the ONE intent <see cref="SendArmed"/> uses): a <see langword="null"/> argument is "no change".</summary>
     /// <remarks>⭐ CE-4099 phase 2 — <paramref name="autosaveMinutes"/> (0 = off) rides the same op as <paramref name="startLiveImmediately"/>.</remarks>
     void SendRunSettings(bool? recordLiveRuns, bool? askToKeepRecordings, bool? startLiveImmediately = null, int? autosaveMinutes = null);

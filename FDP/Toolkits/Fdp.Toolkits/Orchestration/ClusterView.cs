@@ -228,6 +228,53 @@ namespace Fdp.Toolkit.Orchestration
             return new UnsavedCheckOutcome(null, o.Payload as string ?? $"the cluster answered {o.Status}");
         }
 
+        // ── ⭐ CE-3561 ui half — the replays THIS node asked for, and the master's refusals of them ──────────────────────────────────
+
+        private readonly Dictionary<Guid, Guid> _replayAsks = new();                       // request id → the exercise it asked to open
+        private readonly Dictionary<Guid, (string Reason, long At)> _refusedReplays = new(); // exercise → the master's refusal (Rejected) and when
+        private readonly List<(Guid Exercise, string Reason)> _newRefusals = new();
+        /// <summary>The clock the refusal memory ages by (ms); a rail replaces it.</summary>
+        internal Func<long> NowMs { get; set; } = () => Environment.TickCount64;
+        /// <summary>How long a learned refusal stands before the exercise may be asked again (a holder may have come back).</summary>
+        public const int RefusalMemoryMs = 60_000;
+
+        /// <summary>⭐ CE-3561 — remembers that request <paramref name="requestId"/> asked the master to open exercise <paramref name="exercise"/>, so its answer can be read as THAT exercise's.</summary>
+        public void NoteReplayAsk(Guid requestId, Guid exercise)
+        {
+            if (_replayAsks.Count > 64) _replayAsks.Clear();
+            _replayAsks[requestId] = exercise;
+        }
+
+        /// <summary>⭐ CE-3561 — the master's REFUSAL of a replay of <paramref name="exercise"/> this node asked for (its own words, <see cref="RecordingPlayability.NoRecordingReason"/>), while it stands: null when none, when
+        /// <see cref="RefusalMemoryMs"/> passed, or once the NAS shows any copy of it.</summary>
+        public string? ReplayRefusal(Guid exercise)
+        {
+            if (!_refusedReplays.TryGetValue(exercise, out var r)) return null;
+            if (NowMs() - r.At > RefusalMemoryMs) { _refusedReplays.Remove(exercise); return null; }
+            if (NasHasCopy(exercise)) { _refusedReplays.Remove(exercise); return null; }
+            return r.Reason;
+        }
+
+        /// <summary>⭐ CE-3561 — the refusals (and failures) of replays this node asked for that arrived since the last call, each once — what a surface shows where the user clicked.</summary>
+        public IReadOnlyList<(Guid Exercise, string Reason)> TakeReplayRefusals()
+        {
+            if (_newRefusals.Count == 0) return Array.Empty<(Guid, string)>();
+            var taken = _newRefusals.ToArray();
+            _newRefusals.Clear();
+            return taken;
+        }
+
+        private bool NasHasCopy(Guid exercise)
+        {
+            return Has(AvailableExercises) || Has(ArchivedExercises) || Has(UnarchivedLocalExercises);
+            bool Has(ExerciseInventoryItem[] list)
+            {
+                for (int i = 0; i < list.Length; i++)
+                    if ((Guid)list[i].ExerciseId == exercise && list[i].NasState != ArchiveNasState.None) return true;
+                return false;
+            }
+        }
+
         /// <summary>
         /// ⭐ <c>CE-3345</c> (R-3070) — how op <paramref name="requestId"/> ended and, for a failure, WHY: the reason the failing node's ack carried (<i>"cancelled by the user on node 2"</i>), through the master's op status.
         /// <see langword="null"/> while it has not ended (or it is older than the last <see cref="OutcomeCapacity"/> ops seen).
@@ -343,6 +390,14 @@ namespace Fdp.Toolkit.Orchestration
 
                 if (ev.StatusCode == OrchestrationStatusCode.Success && ev.ResultPayload is UnsavedCheckResult check && State == ClusterState.OperatingEdit)
                     LastUnsavedCheck = check;
+
+                // ⭐ CE-3561 — the answer to a replay THIS node asked for: a refusal (or failure) is kept for the surface that was clicked, and a REFUSAL is remembered so the row reads unplayable
+                if (_replayAsks.Remove(ev.RequestId, out var asked) && ev.StatusCode >= OrchestrationStatusCode.Rejected && ev.StatusCode != OrchestrationStatusCode.Cancelled)
+                {
+                    string reason = ev.ResultPayload as string ?? $"the cluster answered {ev.StatusCode}";
+                    if (ev.StatusCode == OrchestrationStatusCode.Rejected) _refusedReplays[asked] = (reason, NowMs());
+                    _newRefusals.Add((asked, reason));
+                }
             }
         }
     }

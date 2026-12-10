@@ -39,6 +39,21 @@ namespace Hrot.SimHost.Tests
             "UnitSubordinate": { "CommanderGuid": "bc000002-0000-4000-8000-000000000001", "Designation": "SquadLeader" } } } }
         """;
 
+        // ⭐ CE-4856 — a transport's route whose Pickup waypoint holds for a squad (RouteWaypoint.HoldUnit, an EntityLink inside an immutable record's IReadOnlyList)
+        private static readonly Guid Squad = Guid.Parse("bc000003-0000-4000-8000-000000000001");
+        private static readonly Guid Heli = Guid.Parse("bc000003-0000-4000-8000-000000000002");
+
+        private const string RouteGroup = """
+        { "Header": { "SubsystemType": "%TYPE%" }, "Entities": {
+          "bc000003-0000-4000-8000-000000000001": { "SimTransform": { "Position": [110, 380, 0], "Rotation": [0, 0, 0, 1] }, "TkbIdentity": { "TkbType": 2002 },
+            "EntityInfo": { "Name": "Rescue squad", "ForceId": "Friend" } },
+          "bc000003-0000-4000-8000-000000000002": { "SimTransform": { "Position": [100, 100, 0], "Rotation": [0, 0, 0, 1] }, "TkbIdentity": { "TkbType": 2002 },
+            "EntityInfo": { "Name": "Transport", "ForceId": "Friend" },
+            "RoutePlan": { "Waypoints": [
+              { "X": 190, "Y": 340, "Z": 0, "TargetSpeed": 10, "HeightAgl": 0, "Hold": "Unload" },
+              { "X": 192, "Y": 342, "Z": 0, "TargetSpeed": 3, "HeightAgl": 0, "Hold": "Pickup", "HoldUnit": "bc000003-0000-4000-8000-000000000001" } ], "IsLoop": false } } } }
+        """;
+
         private sealed class Rig : IDisposable
         {
             public readonly EntityRepository World = new();
@@ -47,14 +62,14 @@ namespace Hrot.SimHost.Tests
             public readonly Dictionary<Guid, Entity> ByGuid = new();
             public readonly Dictionary<Guid, int> NetOf = new();
 
-            public Rig()
+            public Rig(string group = Group)
             {
                 HrotSharedComponentRegistry.RegisterAll(World);
                 Hrot.CGF.CgfComponentRegistry.RegisterAll(World);
                 var serializer = Hrot.SimHost.Serializers.HrotScenarioSerializerFactory.Build(
                     new Fdp.Toolkit.Behavior.BehaviorRegistry(), null, UnknownComponentPolicy.WarnAndSkip);
                 Expander = new MacroExpander(new InMemoryMacroLibrary(), new StagingEntityExtractor(), serializer);
-                serializer.Deserialize(World, Group.Replace("%TYPE%", serializer.SubsystemType));
+                serializer.Deserialize(World, group.Replace("%TYPE%", serializer.SubsystemType));
                 int net = 9000;
                 foreach (var e in World.Query().With<EntityGuid>().Build())
                 {
@@ -65,7 +80,7 @@ namespace Hrot.SimHost.Tests
                 }
                 // the running world's command link (the intent the load wrote is applied by a system in a host): the leader under the HQ
                 if (!World.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitSubordinate>()) World.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
-                World.AddComponent(ByGuid[Leader], new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = ByGuid[Hq] });
+                if (ByGuid.ContainsKey(Leader)) World.AddComponent(ByGuid[Leader], new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = ByGuid[Hq] });
                 var ids = new SequentialIdAllocator();
                 Clipboard = new EntityClipboard(() => Expander, () => ids);
             }
@@ -95,6 +110,80 @@ namespace Hrot.SimHost.Tests
 
             Assert.Equal(new WorldPoint(500, 500, 0), One<SimTransform>(hq).Position);                  // the anchor lands where placed
             Assert.Equal(new WorldPoint(510, 500, 0), One<SimTransform>(leader).Position);              // the layout kept (same heading)
+        }
+
+        private static Hrot.Map.Common.Components.RouteWaypoint HoldOf(EntityCreationRequest r)
+            => One<Hrot.Map.Common.Components.RoutePlan>(r).Waypoints.Single(w => !w.HoldUnit.IsNone);
+
+        /// <summary>⭐ CE-4856 — a pasted route's Pickup waypoint holds for the pasted COPY of the squad (its GUID and its network id), not the source scenario's.
+        /// 🔴 Red-proof (compiles): the walker not entering <c>IReadOnlyList</c> members / <c>ScenarioEntityWalk</c> skipping the route's leaves ⇒ the hold keeps the source GUID ⇒ red.</summary>
+        [Fact]
+        public void CE4856_APastedRoutesPickupWaypoint_HoldsForThePastedSquad_NotTheSourceOne()
+        {
+            using var rig = new Rig(RouteGroup);
+            Assert.True(rig.Clipboard.Copy(rig.World, new[] { rig.ByGuid[Squad], rig.ByGuid[Heli] }, rig.ByGuid[Heli]));
+            var paste = Guid.NewGuid();
+            var reqs = rig.Clipboard.Requests(rig.World, new WorldPoint(500, 500, 0), rig.Clipboard.Heading, paste)!;
+            var squad = Named(reqs, "Rescue squad"); var heli = Named(reqs, "Transport");
+            var hold = HoldOf(heli).HoldUnit;
+            var copyGuid = SliceExpander.ChildGuid(paste, "copy:", Squad);
+            Assert.Equal(copyGuid, One<EntityGuid>(squad).Value);
+            Assert.Equal(RefSpec.ByExact(copyGuid), hold.Spec);                           // the saved form names the COPY
+            Assert.Equal(squad.PreAllocatedNetworkId, hold.Ref.NetworkId);               // and the live reference answers with it
+            Assert.NotEqual(rig.NetOf[Squad], hold.Ref.NetworkId);
+        }
+
+        /// <summary>⭐ CE-4856, the scenario-level case — the REAL <c>ua-air-rescue</c> pasted whole into an empty scenario (what <c>POST /scenario/paste</c> does): its route's Pickup waypoint holds for the pasted
+        /// 'Rescue squad' (its fresh GUID and live id), and the source GUID <c>…0c0</c> is nowhere in the pasted route.</summary>
+        [Fact]
+        public void CE4856_UaAirRescuePastedWhole_ItsRoutesHoldUnit_IsThePastedSquad()
+        {
+            string? dir = AppContext.BaseDirectory;
+            while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "scenarios", "demos", "air", "ua-air-rescue", "scenario.json"))) dir = System.IO.Path.GetDirectoryName(dir);
+            Assert.NotNull(dir);
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(dir!, "scenarios", "demos", "air", "ua-air-rescue", "scenario.json"));
+            var source = Guid.Parse("a2173400-0000-4000-8000-0000000000c0");   // the saved squad
+            using var rig = new Rig("""{ "Header": { "SubsystemType": "%TYPE%" }, "Entities": {} }""");
+            Assert.True(rig.Clipboard.CopyScenario(text, new WorldPoint(110, 380, 0), new Bearing(0)));
+            var paste = Guid.NewGuid();
+            var reqs = rig.Clipboard.Requests(rig.World, new WorldPoint(2450, 2002, 310), new Bearing(0), paste)!;
+            var squad = Named(reqs, "Rescue squad");
+            var route = reqs.Single(r => r.InitialComponents!.OfType<Hrot.Map.Common.Components.RoutePlan>().Any());
+            var hold = HoldOf(route).HoldUnit;
+            Assert.Equal(SliceExpander.ChildGuid(paste, "copy:", source), One<EntityGuid>(squad).Value);
+            Assert.Equal(RefSpec.ByExact(SliceExpander.ChildGuid(paste, "copy:", source)), hold.Spec);
+            Assert.Equal(squad.PreAllocatedNetworkId, hold.Ref.NetworkId);
+        }
+
+        /// <summary>⭐ CE-4855 — a paste placed with a TURN turns a house's <c>TerrainFeature.HeadingDeg</c> (counted ANTICLOCKWISE) by minus the turn, wrapped into [0, 360): the real <c>fl-timber-house</c> (both houses face 0) pasted turned
+        /// 315° compass faces 45. 🔴 Red-proof (compiles): drop <c>[HeadingDegrees]</c> from the field ⇒ the copy keeps 0 ⇒ red.</summary>
+        [Fact]
+        public void CE4855_ATurnedPaste_TurnsEachHousesHeading_AnticlockwiseByMinusTheTurn()
+        {
+            string? dir = AppContext.BaseDirectory;
+            while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "scenarios", "demos", "weapons-and-fires", "fl-timber-house", "scenario.json"))) dir = System.IO.Path.GetDirectoryName(dir);
+            Assert.NotNull(dir);
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(dir!, "scenarios", "demos", "weapons-and-fires", "fl-timber-house", "scenario.json"));
+            using var rig = new Rig("""{ "Header": { "SubsystemType": "%TYPE%" }, "Entities": {} }""");
+            Assert.True(rig.Clipboard.CopyScenario(text, new WorldPoint(300, 300, 0), new Bearing(0)));
+            Func<float, IReadOnlyList<EntityCreationRequest>> pasteTurned = turn => rig.Clipboard.Requests(rig.World, new WorldPoint(2000, 2000, 0), new Bearing(turn), Guid.NewGuid())!;
+
+            var houses = pasteTurned(315f).Where(r => r.InitialComponents!.OfType<Fdp.Toolkit.Terrain.TerrainFeature>().Any()).ToList();
+            Assert.Equal(2, houses.Count);
+            Assert.All(houses, h => Assert.Equal(45f, One<Fdp.Toolkit.Terrain.TerrainFeature>(h).HeadingDeg, 2));
+            Assert.All(pasteTurned(0f).Where(r => r.InitialComponents!.OfType<Fdp.Toolkit.Terrain.TerrainFeature>().Any()), h => Assert.Equal(0f, One<Fdp.Toolkit.Terrain.TerrainFeature>(h).HeadingDeg, 2));   // no turn, no change
+        }
+
+        /// <summary>⭐ CE-4856 — a route pasted WITHOUT its squad still holds for the original squad (outside the copy: unchanged, like any other reference).</summary>
+        [Fact]
+        public void CE4856_APastedRouteAlone_KeepsHoldingForTheOriginalSquad()
+        {
+            using var rig = new Rig(RouteGroup);
+            Assert.True(rig.Clipboard.Copy(rig.World, new[] { rig.ByGuid[Heli] }, rig.ByGuid[Heli]));
+            var heli = Assert.Single(rig.Clipboard.Requests(rig.World, new WorldPoint(0, 0, 0), rig.Clipboard.Heading, Guid.NewGuid())!);
+            var hold = HoldOf(heli).HoldUnit;
+            Assert.Equal(RefSpec.ByExact(Squad), hold.Spec);
+            Assert.Equal(rig.NetOf[Squad], hold.Ref.NetworkId);
         }
 
         /// <summary>🔴 Red-proof (compiles): the clipboard passing no <c>Outside</c> scope ⇒ the lone copy's commander resolves to nothing ⇒ red.</summary>
