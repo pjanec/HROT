@@ -21,6 +21,15 @@ related-designs:
 | **CE-4863** blast decal not rewound | ⛔ **still reproduces** | `ua-armed-bomber`, the vest bursts at ≈ 31.9 s (`combat.blast` 1). The review starts at 1 s after the live run reached 47 s (a backward seek). The take's own still at **27.9 s** (subtitle: *"a civilian walks in with a charge hidden in his vest"*) already shows the **scorched crater** in the middle of the standing crowd. Same again after an explicit `/review/seek {"atSeconds":40}` → still at 27.9 s |
 | CE-3560 replay → another replay | ✅ works | from the bomber review, `POST /replay {exerciseId: <uf-alone-under-fire>}` → `reached: OperatingReplay`, the uf recording (31.3 s) shown. ⚠ Small: `GET /status` → `scenario` still says `demos/civilians-and-crowd/ua-armed-bomber` after the switch |
 
+## Addendum (same day): CE-4864 roads, CE-4865 smoke — both still reproduce here
+
+| row | result | evidence |
+|---|---|---|
+| **CE-4865** smoke cloud not drawn | ⛔ **still reproduces** | `va-pop-smoke`, fresh 61.6 s recording. At 25 s the replay holds **9 `AreaEffectCloud` entities** (1006–1014; e.g. 1006: `Kind: Smoke`, `Radius 10`, `Height 6`, born 21.87 s, `Seconds 60`, at (250.5, 222.3)), ~40 m from the Tank at (258.6, 183.3). A probe take with a fixed overhead camera (`eye [200,150,60]` → `target [250,215,2]`) at 24 s and 30 s draws the tank, the road and the buildings — **no cloud at all** |
+| **CE-4864** roads as grass (test-town) | ⛔ **still reproduces** | `ua-squad-danger-crossing`, fresh 172 s recording. Overhead probe at 95 s (`eye [150,40,70]` → `target [200,80,0]`): the squad is mid-crossing at x 182–200, and the ground under and around them is plain grass — no road strip (the take's subtitles call it a linear danger area; earlier measured as x 190–210). Only thin grey lines elsewhere and a grey slab east of the squad. ⚠ Not a still of a *wrong* road: we did not re-measure where test-town's road network lies on this build |
+
+The probe takes are `takes/probe.take.json` beside each scenario on the Windows host (not committed; HROT-live data).
+
 FYI, not a stills defect: in today's run of `uf-alone-under-fire` the Runner stays prone and keeps returning fire through 24 s (the take's
 subtitle at 22 s says *"he gets up"*; on `d220eb8872` he rose at ≈ 22.4 s).
 
