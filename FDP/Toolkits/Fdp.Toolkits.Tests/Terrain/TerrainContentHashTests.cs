@@ -101,5 +101,26 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         private string OfTerrain() => TerrainContentHash.OfTerrain(Def);
+
+        /// <summary>
+        /// ⭐ CE-4852 — hashing reports the load's progress per file (📐 on Windows a load with an overlay went 24.2 s without progress around these hashes
+        /// and the master ejected the node): inside a load, each file read advances the node's progress. 🔴 Red-proof: drop the report in <c>Hash</c> ⇒ the count stays.
+        /// </summary>
+        [Fact]
+        public void Hashing_ReportsTheLoadsProgress_PerFile()
+        {
+            Directory.CreateDirectory(Path.Combine(_dir, "buildings"));
+            for (int i = 0; i < 40; i++) File.WriteAllText(Path.Combine(_dir, "buildings", $"b{i:00}.json"), "{\"i\":" + i + "}");
+            var progress = new Fdp.Core.LoadProgress();
+            var previous = Fdp.Core.LoadProgress.Current;
+            Fdp.Core.LoadProgress.Current = progress;
+            try
+            {
+                long before = progress.Value;
+                TerrainContentHash.OfTerrain(Def);   // no cache yet ⇒ every file is read
+                Assert.True(progress.Value - before >= 40, $"hashing 42 files advanced the progress by {progress.Value - before}");
+            }
+            finally { Fdp.Core.LoadProgress.Current = previous; }
+        }
     }
 }

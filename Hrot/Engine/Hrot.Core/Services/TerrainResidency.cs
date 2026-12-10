@@ -258,18 +258,30 @@ public sealed class TerrainResidency
                 // ⭐ O-4 (C-5) — an overlay is bound to the base it was compiled against, by CONTENT: a name stands for nothing
                 OverlayStaging.Touch(overlayFolder);   // ⭐ T-6 (CE-3432) — a use: the node's overlay cache keeps the recently used
                 var header = TerrainOverlayHeader.Parse(File.ReadAllText(Path.Combine(overlayFolder, TerrainOverlayHeader.FileName)), overlayFolder);
+                // ⭐ CE-4852 — each stage of the overlay path reports, and the stages are TIMED in one line: 📐 on Windows a load went 24.2 s without
+                //   progress here (1.7 s on Linux) — the line names which stage it was
+                var stageClock = System.Diagnostics.Stopwatch.StartNew();
                 string actualBase = TerrainContentHash.OfTerrain(definitionPath);
+                long tBase = stageClock.ElapsedMilliseconds;
+                Fdp.Core.LoadProgress.Report();
                 staged.BaseHash = actualBase;
                 if (!string.Equals(actualBase, header.BaseHash, StringComparison.Ordinal))
                     throw new InvalidOperationException(
                         $"[Terrain] The overlay '{overlayFolder}' was compiled against terrain '{header.BaseName}' with content hash '{header.BaseHash}', but the resident terrain '{terrainName}' "
                       + $"('{definitionPath}') has content hash '{actualBase}'. Refusing to merge: recompile the overlay (save the scenario) against this terrain.");
                 string actualOverlay = TerrainContentHash.OfOverlay(overlayFolder);
+                long tOverlay = stageClock.ElapsedMilliseconds;
+                Fdp.Core.LoadProgress.Report();
                 if (!string.Equals(actualOverlay, header.ContentHash, StringComparison.Ordinal))
                     throw new InvalidOperationException(
                         $"[Terrain] The overlay '{overlayFolder}' is torn: its header says content hash '{header.ContentHash}', its files hash to '{actualOverlay}' (terrain '{terrainName}').");
                 var overlay = TerrainFolderWorld.ReadOverlay(overlayFolder, terrainName, TerrainAssets.RecipesSibling(Path.GetDirectoryName(Path.GetFullPath(definitionPath))!), baseWorld.Height, variant);   // ⭐ CE-5014 — the overlay's walls / trees on the resident relief
+                long tRead = stageClock.ElapsedMilliseconds;
+                Fdp.Core.LoadProgress.Report();
                 baseWorld = TerrainWorldMerge.Merge(baseWorld, overlay.World);
+                Fdp.Core.LoadProgress.Report();
+                Fdp.Core.Logging.FdpLog<TerrainResidency>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"[Terrain] overlay stages for '{terrainName}': base hash {tBase} ms, overlay hash {tOverlay - tBase} ms, overlay read {tRead - tOverlay} ms, merge {stageClock.ElapsedMilliseconds - tRead} ms (CE-4852)."));
                 if (header.Bridges.Count > 0) staged.Bridges = new TerrainBridges(Concat(definition.Bridges, header.Bridges));   // ⭐ CE-11075 — the base's OSM decks AND the overlay's
             }
             if (staged.Bridges.Items.Count == 0 && definition.Bridges.Count > 0) staged.Bridges = new TerrainBridges(definition.Bridges);   // ⭐ CE-11075 — no overlay rows: the base's own
