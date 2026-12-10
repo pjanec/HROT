@@ -15,6 +15,9 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>⭐ CE-4858 — the ONE view-direction formula (the camera's <c>Forward</c>, the director's shot math and the drafter's clearance all read it).</summary>
         public static Vector3 ForwardOf(float yaw, float pitch) => new(MathF.Cos(pitch) * MathF.Cos(yaw), MathF.Cos(pitch) * MathF.Sin(yaw), MathF.Sin(pitch));
 
+        /// <summary>⭐ CE-6518 — the ONE unbanked up vector for a view direction (perpendicular to <see cref="ForwardOf"/>, in the vertical plane through it): the camera's <c>Up</c> before roll, and the camera entity's transform.</summary>
+        public static Vector3 UpOf(float yaw, float pitch) => new(-MathF.Sin(pitch) * MathF.Cos(yaw), -MathF.Sin(pitch) * MathF.Sin(yaw), MathF.Cos(pitch));
+
         /// <summary>Where the camera stands for this pose: <c>LookAt − Forward · Distance</c> (what <c>MapCamera3D.Eye</c> is).</summary>
         public Vector3 Eye => LookAt - ForwardOf(Yaw, Pitch) * Distance;
     }
@@ -151,7 +154,7 @@ namespace Fdp.Toolkit.Vis3D
         {
             get
             {
-                var level = new Vector3(-MathF.Sin(Pitch) * MathF.Cos(Yaw), -MathF.Sin(Pitch) * MathF.Sin(Yaw), MathF.Cos(Pitch));
+                var level = CameraPose.UpOf(Yaw, Pitch);
                 if (Roll == 0f) return level;
                 var right = Vector3.Cross(Forward, level);
                 return level * MathF.Cos(Roll) + right * MathF.Sin(Roll);   // ⭐ CE-1095 — banked

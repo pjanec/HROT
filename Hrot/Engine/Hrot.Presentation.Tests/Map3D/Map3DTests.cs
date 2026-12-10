@@ -4726,6 +4726,29 @@ public sealed class Map3DTests
         Assert.False(MapViewSwitch.IsTwoDPose(tilted));
     }
 
+    /// <summary>⭐ CE-6518 — ONE view-direction formula: the camera, the camera entity's transform and the director's shot all stand at <c>CameraPose.Eye</c>, looking along <c>ForwardOf</c> with <c>UpOf</c> up.
+    /// 🔴 Red-proof: a private copy with a sign slip (the old <c>MapCameraPose.Forward</c>) ⇒ the transform's eye leaves <c>pose.Eye</c> ⇒ red.</summary>
+    [Fact]
+    public void CE6518_TheCamera_ItsTransform_AndTheDirectorsShot_ShareOneEye()
+    {
+        foreach (var (yaw, pitch) in new[] { (0.7f, -0.6f), (-2.1f, -1.2f), (3.0f, 0.3f), (MapCamera3D.NorthUpYaw, MapCamera3D.OverheadPitch) })
+        {
+            var pose = new CameraPose(new Vector3(100f, -40f, 12f), 180f, yaw, pitch);
+            var camera = new MapCamera3D { LookAt = pose.LookAt, Distance = pose.Distance, Yaw = yaw, Pitch = pitch };
+            Assert.InRange(Vector3.Distance(pose.Eye, camera.Eye), 0f, 1e-3f);
+            Assert.InRange(Vector3.Distance(CameraPose.UpOf(yaw, pitch), camera.Up), 0f, 1e-5f);
+            var tf = Hrot.UI.Common.Map3D.MapCameraPose.ToTransform(pose);
+            Assert.InRange(Vector3.Distance(pose.Eye, (Vector3)tf.Position), 0f, 1e-3f);
+            var forwardRow = Vector3.Transform(Vector3.UnitX, (Quaternion)tf.Rotation);
+            Assert.InRange(Vector3.Distance(CameraPose.ForwardOf(yaw, pitch), forwardRow), 0f, 1e-4f);
+            var unitAt = pose.LookAt + new Vector3(20f, 10f, 0f);
+            var shot = Hrot.UI.Common.Map3D.Director.PilotCamera.Of(pose, "u1", unitAt);      // a follow shot keeps the eye where the pose put it
+            float deg = MathF.PI / 180f;
+            var eye = unitAt + new Vector3(0f, 0f, 1.5f) - CameraPose.ForwardOf(shot.Yaw * deg, shot.Pitch * deg) * shot.Distance;
+            Assert.InRange(Vector3.Distance(pose.Eye, eye), 0f, 0.01f);
+        }
+    }
+
     [Fact]
     public void S5_TheSavedView_IsAdoptedWhenTheScenarioOpens_In3D_OrIn2D_ByItsPitch()
     {
