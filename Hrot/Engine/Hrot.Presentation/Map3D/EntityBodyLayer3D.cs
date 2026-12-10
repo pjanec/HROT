@@ -1323,7 +1323,15 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// <summary>A landed seek moves the clock by more than this (s, sim time) to be a JUMP: a review steps the world by a seek per step (≤ 1/4 s even fast-forwarded), so only a bigger move snaps.</summary>
     public const double JumpSeconds = 0.25;
 
-    private int _epochSeen, _epochEndedSeen; private double _lastSim = double.NaN;
+    /// <summary>⭐ CE-4862 (Windows re-check, `2026-12-10`) — a FORWARD move of more than this (s, sim time) between two drawn frames is a jump even with no world restore:
+    /// a review seek FORWARD rolls the recording on without a keyframe (no <c>WorldEpoch</c> move) — 📐 measured, the director's still at 22.4 s after the review's start at 1 s
+    /// drew the 1 s pose. Played fast, one frame moves the clock ≤ <see cref="JumpSeconds"/>; only a seek moves it a whole second.</summary>
+    public const double SeekSeconds = 1.0;
+
+    /// <summary>Frames a world restore stays ARMED for its clock move (the restore and the clock can land on different frames).</summary>
+    public const int RestoreArmFrames = 10;
+
+    private int _epochSeen, _epochEndedSeen, _restoreArmed; private double _lastSim = double.NaN;
 
     /// <summary>Jumps the layer snapped on (rails).</summary>
     public int Snaps { get; private set; }
@@ -1337,9 +1345,15 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     {
         bool moved = Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(world, ref _epochSeen);
         bool newWorld = Fdp.Toolkit.Replication.Services.WorldEpoch.Ended(world, ref _epochEndedSeen);
-        bool jumped = !double.IsNaN(_lastSim) && (simTime < _lastSim - 1e-9 || simTime - _lastSim > JumpSeconds);
+        // ⭐ CE-4862 (re-check) — the restore ARMS the snap for a few frames (📐 the keyframe and the clock it lands on are not always in one drawn frame — the
+        //   flag was consumed by the frame before the jump); a step BACK is always a jump (a played clock never goes back); a forward move of a whole second is a seek
+        if (moved && !double.IsNaN(_lastSim)) _restoreArmed = RestoreArmFrames;   // a layer's first frame only learns the epoch (a restore from before it is no news)
+        double step = double.IsNaN(_lastSim) ? 0d : simTime - _lastSim;
+        bool jumped = !double.IsNaN(_lastSim) && (step < -1e-9 || step > (_restoreArmed > 0 ? JumpSeconds : SeekSeconds));
         _lastSim = simTime;
-        if (!(newWorld || (moved && jumped))) return;
+        if (_restoreArmed > 0) _restoreArmed--;
+        if (!(newWorld || jumped)) return;
+        _restoreArmed = 0;
         _postures.Forget(); _stances.Forget(); _fall.Forget(); _down.Forget(); _drops.Forget(); _motion.Forget();
         Snaps++;
     }

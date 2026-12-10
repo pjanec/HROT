@@ -2189,7 +2189,9 @@ public sealed class StanceBlend
     /// in and out). <paramref name="muscle"/>: the replicated transition, when the unit has one.</summary>
     public (StanceId From, StanceId To, float T) Of(Entity e, StanceId now, double simTime, StanceStatus? muscle = null)
     {
-        if (!_states.TryGetValue(e, out var st))
+        // ⭐ CE-4862 (re-check) — the body has SETTLED in the stance he is drawn toward (the muscle idle in it): he is there, whatever was drawn before (a seek landed
+        //   on a held frame would otherwise start the blend at the frame's own time and stay at 0 while the clock is paused — 📐 a still drew a prone man crouched)
+        if (!_states.TryGetValue(e, out var st) || (muscle is { Phase: not StanceTransitionPhase.Transitioning } settled && settled.CurrentStance == now && (st.To != now || st.From != now)))
         {
             _states[e] = new State { From = now, To = now, ChangedAt = double.NegativeInfinity, Floor = 1f };
             return (now, now, 1f);

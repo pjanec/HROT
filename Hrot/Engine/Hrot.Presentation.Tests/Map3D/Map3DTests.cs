@@ -3985,6 +3985,23 @@ public sealed class Map3DTests
     /// (first Idle in the OLD stance, then Transitioning from 0): the head never drops to the new height and back up, a muscle blend that
     /// runs ahead is followed, and a change of mind mid-way turns round from where the head is.
     /// ✅ Red-proof: StanceBlend bypassed (the logical stance drawn at once, the old muscle-only blend) ⇒ the head drops and rises.</summary>
+    /// <summary>⭐ CE-4862 (Windows re-check, `2026-12-10`) — a figure last drawn crouched whose body has SETTLED prone (the muscle idle in it) is drawn prone at once, even
+    /// on a held frame (the clock not moving): 📐 the director's still at 22.4 s after a forward review seek drew the prone Runner crouched — the blend started at the
+    /// still's own time and the paused clock never moved it. A body still TRANSITIONING blends as before. 🔴 Red-proof: drop the settled rule ⇒ T 0 ⇒ red.</summary>
+    [Fact]
+    public void CE4862_ABodySettledInTheStance_IsDrawnThere_OnAHeldFrame()
+    {
+        var blend = new StanceBlend();
+        var man = new Entity(9, 1);
+        Hrot.MuscleCharacter.Animation.Components.StanceStatus Muscle(StanceId current, bool moving)
+            => new() { CurrentStance = current, Phase = moving ? Hrot.MuscleCharacter.Animation.Components.StanceTransitionPhase.Transitioning : Hrot.MuscleCharacter.Animation.Components.StanceTransitionPhase.Idle };
+        blend.Of(man, StanceId.Crouched, 1.0, Muscle(StanceId.Crouched, false));                 // the review's start: crouched
+        Assert.Equal((StanceId.Prone, StanceId.Prone, 1f), blend.Of(man, StanceId.Prone, 22.4, Muscle(StanceId.Prone, false)));   // seeked to 22.4 s: settled prone
+        Assert.Equal((StanceId.Prone, StanceId.Prone, 1f), blend.Of(man, StanceId.Prone, 22.4, Muscle(StanceId.Prone, false)));   // and held there
+        var (from, to, t) = blend.Of(man, StanceId.Crouched, 23.0, Muscle(StanceId.Prone, false));     // ordered up: the body has not started ⇒ a blend from prone
+        Assert.Equal((StanceId.Prone, StanceId.Crouched), (from, to)); Assert.True(t < 1f);
+    }
+
     [Fact]
     public void CE1348_CrouchAndProne_MoveTheHeadSmoothly_NeverDownAndBackUp()
     {
