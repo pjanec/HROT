@@ -91,6 +91,11 @@ namespace Fdp.Toolkit.Combat
         /// <summary>⭐ §25 BR-4 (CE-3519) — on a COPY: the figure's ORIGIN network id, kept even when the figure does not resolve on the brain (<see cref="Figure"/> is then <c>Entity.Null</c>); the records of a copy name the same id (<c>AimedShot.TargetNet</c>). 0 on a row made here.</summary>
         public int FigureNet;
 
+        /// <summary>⭐ CE-6514 — the ONE rule of which shot records are AT a figure (the measures and the debrief cards both read it): the record's <c>Target</c> is the figure's entity, or — on a copy whose
+        /// figure does not resolve here — its <c>TargetNet</c> is the figure's origin network id (§25 BR-4). A null figure with a 0 id names nothing.</summary>
+        public static bool Names(Entity target, int targetNet, Entity figure, int figureNet)
+            => (!figure.IsNull && target == figure) || (figureNet != 0 && targetNet == figureNet);
+
         /// <summary>⭐ FC-8 — the capacity of the tracking ring: 64 samples at <see cref="TrackHz"/> = 16 s; a longer engagement keeps the LAST 16 s (FQ-3).</summary>
         public const int TrackCapacity = 64;
         /// <summary>⭐ FC-8 — the sampling rate (Hz) of <see cref="Track"/> while the trigger is held on a figure of the lane (an authored constant).</summary>

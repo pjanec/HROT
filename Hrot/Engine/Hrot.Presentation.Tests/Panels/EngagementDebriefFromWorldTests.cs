@@ -114,4 +114,21 @@ public sealed class EngagementDebriefFromWorldTests
         var plain = EngagementDebrief.FromWorld(w, man, RunStart);
         Assert.Equal(new[] { "Plain" }, System.Linq.Enumerable.Select(plain.Figures, f => f.Name)); Assert.Equal(1, plain.Rounds);
     }
+
+    /// <summary>⭐ CE-6514 — a COPY on the brain: the figure does not resolve (<c>Figure</c> null, <c>FigureNet</c> its origin id) and its records name only <c>TargetNet</c>. The card counts them by the
+    /// measures' ONE rule (<c>EngagementFigure.Names</c>); a record of another id is not his. 🔴 Red-proof: the card matching by entity only ⇒ 0 rounds ⇒ red.</summary>
+    [Fact]
+    public void CE6514_ACopysRecords_CountByTheFiguresNetworkId_AsTheMeasuresDo()
+    {
+        var w = new EntityRepository();
+        w.RegisterComponent<Fdp.Toolkit.Combat.EngagementFigure>(); w.RegisterComponent<AimedShot>();
+        var man = w.CreateEntity();
+        w.AddComponent(w.CreateEntity(), new Fdp.Toolkit.Combat.EngagementFigure { Figure = Entity.Null, FigureNet = 4711, Name = "Truck 1", FirstSeenAt = (SimInstant)101d, DownAt = (SimInstant)(-1d) });
+        w.AddComponent(w.CreateEntity(), new AimedShot { Man = man, TargetNet = 4711, FiredAt = (SimInstant)105d, Outcome = AimedShotOutcome.Hit, Range = 300f, HitPart = AimedShot.NoPart });
+        w.AddComponent(w.CreateEntity(), new AimedShot { Man = man, TargetNet = 4711, FiredAt = (SimInstant)106d, Outcome = AimedShotOutcome.Miss, Range = 300f });
+        w.AddComponent(w.CreateEntity(), new AimedShot { Man = man, TargetNet = 999, FiredAt = (SimInstant)107d, Outcome = AimedShotOutcome.Hit, Range = 300f });   // another figure's
+        var card = Assert.Single(EngagementDebrief.FromWorld(w, man, RunStart).Figures);
+        Assert.Equal((2, 1, 4711), (card.Rounds, card.Hits, card.Net));
+        Assert.False(Fdp.Toolkit.Combat.EngagementFigure.Names(Entity.Null, 0, Entity.Null, 0));   // nothing names nothing
+    }
 }

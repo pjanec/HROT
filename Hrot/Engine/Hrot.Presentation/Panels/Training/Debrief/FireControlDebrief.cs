@@ -91,7 +91,7 @@ public sealed class FireControlDebrief
             var card = eng.Figures[i];
             string id = (card.NoShoot ? "N" : "T") + (card.NoShoot ? ++men : ++vehicles).ToString(CultureInfo.InvariantCulture);
             var mine = new List<(double At, Entity E)>();
-            foreach (var r in recs) if (world.GetComponentRO<AimedShot>(r.E).Target == card.Entity) mine.Add(r);
+            foreach (var r in recs) { ref readonly var a = ref world.GetComponentRO<AimedShot>(r.E); if (Fdp.Toolkit.Combat.EngagementFigure.Names(a.Target, a.TargetNet, card.Entity, card.Net)) mine.Add(r); }   // ⭐ CE-6514 — the measures' ONE rule
 
             // the row: windows and the tracking ring
             var windows = Array.Empty<FcWindow>(); var track = Array.Empty<FcSample>(); var path = Array.Empty<FcPoint>(); float trackMean = -1f; var kind = FcKind.Unknown;
