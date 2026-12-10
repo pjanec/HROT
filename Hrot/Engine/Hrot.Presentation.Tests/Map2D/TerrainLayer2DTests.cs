@@ -126,4 +126,27 @@ public sealed class TerrainLayer2DTests
         // zoom 40: the 0.1 m piece is 4 px now — drawn
         Assert.Equal(3, TerrainLayer2D.Cull(plan, view, 40f, into));
     }
+
+    /// <summary>
+    /// ⭐ CE-4874 — the plan of a LARGE terrain is emitted at most twice (the second time at exactly the size the first counted) and filled into its final arrays: what it
+    /// allocates stays within a few times the plan it returns. 📐 Measured on Štěchovice before: the first 2-D frame took 2.6 s and allocated 1.21 GB (a doubling buffer
+    /// re-emitting the whole plan, List growth, ToArray copies). 🔴 Red-proof: the doubling loop ⇒ the ratio well above the bound ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4874_ALargeTerrainsPlan_AllocatesAFewTimesItsSize_NotADoublingCascade()
+    {
+        var folder = Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "city-battle");
+        var terrain = TerrainWorldParser.Parse(File.ReadAllText(Directory.GetFiles(folder, "*.world.geojson").Single()), "city-battle", TerrainAssets.ForFolder(folder));
+        TerrainLayer2D.PlanOf(terrain);   // warm (types, statics)
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var plan = TerrainLayer2D.PlanOf(terrain);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        long primitive = System.Runtime.CompilerServices.Unsafe.SizeOf<DebugPrimitive>();
+        long planBytes = plan.FillVertices.Length * 8L + plan.FillColors.Length * 4L + plan.Strokes.Length * primitive + (plan.FillColors.Length + plan.Strokes.Length) * 4L;
+        long emitted = (plan.FillColors.Length + plan.Strokes.Length) * primitive;   // the emission buffer it had to hold
+        double ratio = (double)allocated / (planBytes + emitted);
+        Console.WriteLine($"CE-4874 city-battle: {plan.FillColors.Length} fills + {plan.Strokes.Length} strokes, plan {planBytes / 1024} KB, allocated {allocated / 1024} KB (×{ratio:0.00} of plan + buffer)");
+        Assert.True(plan.FillColors.Length + plan.Strokes.Length > 65_536, "the terrain must outgrow the first buffer, or the rail proves nothing");
+        Assert.True(ratio < 3.0, $"allocated {allocated / 1024} KB for a plan of {planBytes / 1024} KB + a buffer of {emitted / 1024} KB (×{ratio:0.00})");
+    }
 }
