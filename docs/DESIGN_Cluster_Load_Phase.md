@@ -2270,3 +2270,9 @@ report sites around the gap (`Report` records its caller), named them one by one
 Rejected: **re-sending the last beat** (the first build of CE-2417) — *"useless"*: it says nothing about whether the load moves.
 **A longer master timeout** — hides a hung node longer and changes nothing for a 5 s silent step. **A hang cap of N seconds** — a number with
 no basis; the progress counter IS the measure.
+
+
+⚠ **`2026-12-10` (backend, CE-3564) — a gap: a node that is NOT loading can also block its frame on advancing work.** A Deterministic run waits on the
+frame for an off-frame result (`StepLanding`, [Time Architecture §17.y.1](blueprints/DESIGN_Time_Architecture.md)); the obstacle bake mid-run took
+5.1–6.3 s and the pump stayed silent (not loading) ⇒ the editor's node was ejected ([Scenario Regression §7a](DESIGN_Scenario_Regression.md)). Lean: the
+pump's *loading* condition widens to *a landing wait is in flight*, with the same *"no progress, no beat"* rule.
