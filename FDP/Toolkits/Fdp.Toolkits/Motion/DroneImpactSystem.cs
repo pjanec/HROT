@@ -38,6 +38,7 @@ namespace Fdp.Toolkit.Motion
             bool rounds = repo.IsComponentTypeRegistered<BallisticProjectile>();
             bool health = repo.IsComponentTypeRegistered<Health>();
             bool statuses = repo.IsComponentTypeRegistered<NavigationStatus>();
+            bool flightStates = repo.IsComponentTypeRegistered<FlightState>();
             var flyers = repo.Query().With<FlightState>().With<FlightParams>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var d in flyers)
             {
@@ -62,6 +63,11 @@ namespace Fdp.Toolkit.Motion
                         // ⭐ CE-2173 slice 6d — never its OWN riders (WS-3's rule): 📐 measured live, the doors-off UH-60 swept through its
                         //   door gunners and M134s the moment it moved and crashed into them (Health 800 → 0, its riders dead with it)
                         if (Fdp.Toolkit.Combat.LineOfFire.RidesWith(repo, d, b)) continue;
+                        // ⭐ CE-4860 (unreal-ig, `ac-dogfight-2v2`) — a DEAD flyer falls THROUGH another aircraft in flight: it cannot come to rest on
+                        //   a body that is itself airborne. 📐 Before, the winner chasing the falling wreck (R-10028's own note) put its collider on the
+                        //   wreck's path; the wreck "met" it and stopped there, Airborne 0, velocity 0 — a wreck hanging at 4 018 m for the rest of the
+                        //   run. A LIVE flyer still meets one (AC-13a: jets that touch both crash).
+                        if (!alive && flightStates && repo.HasComponent<FlightState>(b) && repo.GetComponentRO<FlightState>(b).Airborne != 0) continue;
                         var c = repo.GetComponentRO<PhysicsCollider>(b);
                         var bp = repo.GetComponentRO<SimTransform>(b).Position;
                         float r = c.Radius + contact;

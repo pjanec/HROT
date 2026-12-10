@@ -216,6 +216,14 @@ public sealed class GlobalContextClusterOpHandler : IClusterOpHandler
                 SceneId    = dto.SceneId,
             });
 
+            // ⭐ CE-4859 — a saved context that carries a sim time starts the run THERE (Q86 §4-B: a load jumps to the loaded time). Nothing in
+            //   the product writes this file since CE-278 retired the scenario-save op, so a non-zero time here is almost always a STALE file
+            //   left in a long-lived staging folder: say so, with the path, rather than start the run at an unexplained time.
+            if (LoadedScenarioTimeSeconds > 0)
+                FdpLog<GlobalContextClusterOpHandler>.Warn(
+                    "[Orchestrator] CE-4859: scenario '{0}' loads at sim {1:F3} s, the time its saved context holds ('{2}') — a fresh scenario starts at 0; delete the file if it is stale.",
+                    scenarioId, LoadedScenarioTimeSeconds, filePath);
+
             // Notify the hosting application so it can seed the time controller.
             OnContextLoaded?.Invoke(LoadedStartWallTicks, LoadedScenarioTimeSeconds);
 

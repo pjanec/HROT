@@ -78,14 +78,30 @@ public sealed partial class ClusterMaster
     /// </summary>
     internal string? ReplayHasNoRecording(Guid exerciseId)
     {
-        if (exerciseId == Guid.Empty || exerciseId == _activeExerciseId || exerciseId == _currentExerciseId) return null;
-        bool anyReported = false, held = false;
-        foreach (var kv in _holdings)
-            if (kv.Value.Bytes.Count > 0 && _roster.ActiveNodes.ContainsKey(kv.Key)) { anyReported = true; if (kv.Value.Bytes.ContainsKey(exerciseId)) { held = true; break; } }
-        if (!anyReported) return null;
+        int holders = HoldersOf(exerciseId);
+        if (holders < 0) return null;
         // ⭐ the ONE playability rule + the ONE wording (Fdp.Toolkits): every surface that greys a recording reads the same
         return Fdp.Toolkit.Orchestration.RecordingPlayability.Reason(exerciseId,
-            _nasCopies.Contains(exerciseId) ? Fdp.Toolkit.Orchestration.ArchiveNasState.Incomplete : Fdp.Toolkit.Orchestration.ArchiveNasState.None, held);
+            _nasCopies.Contains(exerciseId) ? Fdp.Toolkit.Orchestration.ArchiveNasState.Incomplete : Fdp.Toolkit.Orchestration.ArchiveNasState.None, holders > 0);
+    }
+
+    /// <summary>
+    /// ⭐ CE-3561 (ui's ask) — how many nodes of the roster report holding <paramref name="exerciseId"/>, or <b>-1 when the master cannot tell</b>: no node reports
+    /// holding anything (the facts are not in yet, or a host that reports none), or it is the run this cluster is on or has just ended (its folder may not be
+    /// scanned yet). The ONE count behind both the refusal above and the inventory's <c>ExerciseInventoryItem.Holders</c>, so a station and the master never
+    /// judge a recording differently. Called by the 5 s inventory scan and a replay request, never per frame.
+    /// </summary>
+    public int HoldersOf(Guid exerciseId)
+    {
+        if (exerciseId == Guid.Empty || exerciseId == _activeExerciseId || exerciseId == _currentExerciseId) return -1;
+        bool anyReported = false; int holders = 0;
+        foreach (var kv in _holdings)
+        {
+            if (kv.Value.Bytes.Count == 0 || !_roster.ActiveNodes.ContainsKey(kv.Key)) continue;
+            anyReported = true;
+            if (kv.Value.Bytes.ContainsKey(exerciseId)) holders++;
+        }
+        return anyReported ? holders : -1;
     }
 
     /// <summary>⭐ CE-3561 ui half — <see cref="ReplayHasNoRecording"/> for a surface on THIS host (the Orchestrator's panel and run choice, which sit beside the master and so know every node's holdings): why a replay of

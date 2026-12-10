@@ -216,11 +216,15 @@ public sealed class AssetInventoryProcessManager
     }
 
     /// <summary>⭐ CE-4330 ③ fact ② — <paramref name="item"/> with its NAS state (<see cref="ArchiveManifest.StateOf"/>, the one rule). Off the frame's hot path: the 5 s inventory scan.</summary>
-    private static ExerciseInventoryItem NasStated(ExerciseInventoryItem item, string exercisesNasPath)
+    private ExerciseInventoryItem NasStated(ExerciseInventoryItem item, string exercisesNasPath)
     {
         var (state, files, total) = ArchiveManifest.StateOf(Path.Combine(exercisesNasPath, ((Guid)item.ExerciseId).ToString()));
-        return item with { NasState = state, NasFiles = files, NasFilesTotal = total };
+        return item with { NasState = state, NasFiles = files, NasFilesTotal = total, Holders = HoldersOf?.Invoke((Guid)item.ExerciseId) ?? -1 };
     }
+
+    /// <summary>⭐ CE-3561 (ui's ask) — how many roster nodes hold an exercise's recording, or -1 when not known (<c>ClusterMaster.HoldersOf</c>, given by
+    /// <c>OrchestratorCore</c>). Stamped on every item of the 5 s scan as <see cref="ExerciseInventoryItem.Holders"/>. Null ⇒ every item says -1 (not known).</summary>
+    public Func<Guid, int>? HoldersOf { get; set; }
 
     /// <summary>
     /// ⭐ CE-4090 (AQ108 D15) — discards ONE unarchived recording: its ledger entry (memory and file), its scenario copy and the exercise's
