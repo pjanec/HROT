@@ -250,8 +250,11 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// </summary>
     private double Now(EntityRepository world)
     {
+        // ⭐ CE-4863 (Windows re-check, `2026-12-10`) — ⛔ never the SIM clock in a replay / review: the world there is a recording, not a simulation, and a held frame
+        //   (a director still) keeps IsAdvancing with the clock frozen — 📐 measured: the crater gone in the review at 27.9 s, the bake due ("changed") every second, never
+        //   started (the quiet period counted in a sim time that never moved), so the still drew the 31.9 s crater
         bool sim = Fdp.Core.Jobs.ParallelEntities.Mode == Fdp.Core.Jobs.SimulationMode.Deterministic && world.HasSingletonUnmanaged<GlobalTime>()
-                   && world.GetSingletonUnmanagedRO<GlobalTime>().IsAdvancing;
+                   && world.GetSingletonUnmanagedRO<GlobalTime>().IsAdvancing && !Fdp.Toolkit.Replay.ReplayState.IsActive(world);
         double now = sim ? world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : _wallSeconds();
         if (sim != _simClock)
         {
