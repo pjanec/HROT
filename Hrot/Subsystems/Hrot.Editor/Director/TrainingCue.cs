@@ -55,6 +55,28 @@ namespace Hrot.Editor.Director
         public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
     }
 
+    /// <summary>⭐⭐ <c>CE-2524</c> (CE-4866, the city battle's dynamism rows) — <c>who: "side:&lt;Force&gt;[:&lt;name or *part&gt;]"</c>: the units of a SIDE
+    /// (<c>EntityInfo.ForceId</c>), optionally narrowed by a name or <c>*part</c> as any other <c>who</c> — <c>side:Friend</c> · <c>side:Hostile:*Rifleman</c>.
+    /// 📌 Both sides' men are "Squad n Rifleman k": a name cannot tell them apart.</summary>
+    public static class SideRef
+    {
+        public const string Prefix = "side:";
+        public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
+
+        /// <summary>The side and the narrowing pattern (<c>"*"</c> = every unit of the side); <c>false</c> for a side that is not a <see cref="Fdp.Core.ForceId"/>.</summary>
+        public static bool TryParse(string who, out Fdp.Core.ForceId side, out string pattern)
+        {
+            string rest = who.Substring(Prefix.Length);
+            int colon = rest.IndexOf(':');
+            string name = colon < 0 ? rest : rest.Substring(0, colon);
+            pattern = colon < 0 || colon == rest.Length - 1 ? "*" : rest.Substring(colon + 1);
+            return Enum.TryParse(name, ignoreCase: true, out side) && Enum.IsDefined(side);
+        }
+
+        /// <summary>The name pattern a side selector narrows by — what the cast check validates (none for a bare side).</summary>
+        public static string? NamePart(string who) => TryParse(who, out _, out var p) && p != "*" ? p : null;
+    }
+
     /// <summary>The answers a run's training do-rows got, by the row's name — what the training cue and a check-out read.</summary>
     public sealed class TrainingAnswers
     {

@@ -1080,6 +1080,13 @@ namespace Hrot.Editor.Director
 
         internal IEnumerable<int> UnitsNamed(string who)
         {
+            if (SideRef.Is(who))   // ⭐ CE-2524 — the units of a side, narrowed by a name or *part; a side that does not parse names nobody
+            {
+                if (!SideRef.TryParse(who, out var side, out var pattern)) yield break;
+                foreach (int id in UnitsNamed(pattern))
+                    if (SideOf(id) == side) yield return id;
+                yield break;
+            }
             if (who.StartsWith(CabinRef.Prefix, StringComparison.Ordinal))   // ⭐ CE-4750 (FS-G8) — the cabin's vehicle, found by CabinOf (none ⇒ no unit)
             {
                 string rest = who.Substring(CabinRef.Prefix.Length);
@@ -1119,6 +1126,17 @@ namespace Hrot.Editor.Director
                 foreach (var (id, n) in _nameOf)
                     if (string.Equals(n, who, StringComparison.Ordinal)) yield return id;   // every unit that carries the name
         }
+
+        /// <summary>⭐ CE-2524 — a unit's side from its dumped <c>EntityInfo.ForceId</c>, read once per unit and kept (a side does not change mid-run); null with none.</summary>
+        private Fdp.Core.ForceId? SideOf(int id)
+        {
+            if (_sideOf.TryGetValue(id, out var known)) return known;
+            Fdp.Core.ForceId? side = _w.Components(id)?["EntityInfo"]?["ForceId"]?.ToString() is { } text
+                                     && Enum.TryParse<Fdp.Core.ForceId>(text, true, out var f) ? f : null;
+            _sideOf[id] = side;
+            return side;
+        }
+        private readonly Dictionary<int, Fdp.Core.ForceId?> _sideOf = new();
 
         /// <summary>A row's unit (a network id, or the name already resolved) against a name or <c>*part</c>.</summary>
         private bool Is(JsonNode? unit, string who)
