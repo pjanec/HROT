@@ -701,4 +701,33 @@ public sealed class EditorScenarioSessionLoadTests
         Broadcast(Guid.NewGuid(), null);                                           // a broadcast naming nothing leaves the name
         Assert.Equal("hill-attack", session.LoadedScenarioName);
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-4875</c> — a REPLAY names its scenario too: after a review of one run, <c>POST /replay</c> to another recording (no scenario load, so the load broadcast
+    /// still names the old one) ⇒ the session's name is the replayed exercise's scenario, from the cluster's inventory; an exercise the inventory has not listed yet
+    /// changes nothing until it is listed. 🔴 Red-proof: drop <c>HearTheClustersReplay</c> ⇒ the name stays the reviewed scenario (unreal-ig's report).
+    /// </summary>
+    [Fact]
+    public void CE4875_InAReplay_TheSessionsName_IsTheReplayedExercisesScenario()
+    {
+        var bus = new FdpEventBus();
+        var session = NewSession(bus);
+        var reviewed = Guid.NewGuid();
+        bus.PublishManaged(new ClusterStateUpdateEvent { CurrentState = ClusterState.OperatingReview, LastLoadRequestId = Guid.NewGuid(), LastLoadScenario = "ua-armed-bomber",
+                                                         ExerciseId = (Fdp.Core.ExerciseId)(reviewed) });
+        bus.SwapBuffers(); ViewOf(bus).Update(); session.Update();
+        Assert.Equal("ua-armed-bomber", session.LoadedScenarioName);
+
+        var other = Guid.NewGuid();
+        bus.PublishManaged(new ClusterStateUpdateEvent { CurrentState = ClusterState.OperatingReplay, ExerciseId = (Fdp.Core.ExerciseId)(other) });
+        bus.SwapBuffers(); ViewOf(bus).Update(); session.Update();
+        Assert.Equal("ua-armed-bomber", session.LoadedScenarioName);                // not in the inventory yet: unchanged
+
+        bus.PublishManaged(new AssetInventoryUpdateEvent
+        {
+            LocalExercises = new[] { new ExerciseInventoryItem((Fdp.Core.ExerciseId)(other), DateTime.UtcNow, TimeSpan.FromMinutes(3), "uf-alone-under-fire") },
+        });
+        bus.SwapBuffers(); ViewOf(bus).Update(); session.Update();
+        Assert.Equal("uf-alone-under-fire", session.LoadedScenarioName);
+    }
 }
