@@ -321,9 +321,9 @@ namespace Fdp.Toolkit.Behavior.Tests
         [Fact]
         public void CE2525_AMacroInstance_IsHidden_ByTheOneRule_APlainEntityIsNot_ZeroBytes()
         {
-            _world.RegisterManagedComponent<Fdp.Toolkit.Scenario.MacroInstance>();
+            _world.RegisterComponent<Fdp.Toolkit.Scenario.MacroExpansionStatus>();
             var macro = _world.CreateEntity();
-            _world.AddComponent(macro, new Fdp.Toolkit.Scenario.MacroInstance { Macro = "city-battle/defender-company" });
+            _world.AddComponent(macro, new Fdp.Toolkit.Scenario.MacroExpansionStatus { State = Fdp.Toolkit.Scenario.MacroExpansionState.Done });   // the marker every expanded instance carries
             var plain = _world.CreateEntity();
             Assert.True(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro));
             Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain));
