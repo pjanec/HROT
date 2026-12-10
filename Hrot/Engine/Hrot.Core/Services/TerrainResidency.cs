@@ -409,6 +409,13 @@ public sealed class TerrainResidency
             _roadNetworkHolder.Publish(staged.RoadNetwork);
             world.SetSingleton(new ZoneEnvironmentData { RoadNetwork = staged.RoadNetwork });
         }
+        else if (_roadNetworkHolder.Current.Nodes.IsCreated)
+        {
+            // ⭐ CE-4864 — a terrain that declares NO road network replaces the one before it: the previous terrain's graph stayed published (cqb-village after test-town drew and routed on test-town's roads —
+            //   measured in the editor). The holder retires the old blob as Unload does; a world with no graph reads as one.
+            _roadNetworkHolder.Publish(default);
+            if (world.HasSingleton<ZoneEnvironmentData>()) world.SetSingleton(new ZoneEnvironmentData { RoadNetwork = default });
+        }
 
         // ⭐ AQ93 R-4021 — the attached content, published in the same commit as the world it belongs to.
         foreach (var (loader, prepared) in staged.Contents)

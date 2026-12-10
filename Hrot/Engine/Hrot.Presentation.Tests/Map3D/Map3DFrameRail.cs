@@ -558,6 +558,81 @@ public sealed class Map3DFrameRail
     }
 
     /// <summary>
+    /// ⭐ CE-4862 (docs/DESIGN_Map_3D_Mode.md §6al.5) — a SEEK snaps every per-entity drawing tracker: the same man at the same time is drawn the same whichever time was drawn before it (a still no longer depends on the one before),
+    /// and a man at health 0 right after a seek lies (a body first seen dead) instead of starting his fall at 0. The seek is the production one: the world restored (<c>WorldEpoch.Restored</c>) with the clock moved.
+    /// 🔴 Mutation: <c>SnapOnJump</c> not forgetting (an early return) ⇒ layer 1 blends standing → prone (T &lt; 1) and the fall starts at T 0.
+    /// </summary>
+    [SkippableFact]
+    public void CE4862_ASeekSnapsThePose_AStillDoesNotDependOnThePreviousOne_AndADeadManLiesAfterIt()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var terrain = Map3DTests.TestTown();
+        var world = Map3DTests.WorldWith(terrain);
+        world.RegisterComponent<SimTransform>(); world.RegisterComponent<TkbIdentity>(); world.RegisterComponent<StanceIntent>(); world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        Hrot.Map.Common.PresentationComponentRegistry.RegisterEffects(world);
+        var tkb = Map3DTests.BuiltIn();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        void At(double t) => world.SetSingletonUnmanaged(new GlobalTime { TotalTime = t });
+        var query = WorldQuery.Of(world)!;
+        var spot = FindOpenGround(terrain, query);
+        int net = 700;
+        Entity Man(float dx, float dy, StanceId stance)
+        {
+            var e = world.CreateEntity(); float x = spot.X + dx, y = spot.Y + dy;
+            world.AddComponent(e, new SimTransform { Position = new Vector3(x, y, query.GroundHeightAt(x, y)), Rotation = Quaternion.Identity });
+            world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)TkbEntityTypes.Infantry_Rifleman });
+            world.AddComponent(e, new StanceIntent { TargetStance = stance });
+            world.AddComponent(e, new NetworkIdentity { Value = ++net });
+            world.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            return e;
+        }
+        var walker = Man(0f, 0f, StanceId.Standing); var faller = Man(2f, 0f, StanceId.Standing);
+        using var frame = UiFrameHarness.Begin(640, 400);
+        LitShader.Reset();
+        EntityBodyLayer3D NewLayer(out MapCanvas canvas)
+        {
+            canvas = new MapCanvas(input: null); var two = new MapCamera(); canvas.Camera = two;
+            var layer = new EntityBodyLayer3D(() => world, () => tkb);
+            canvas.AddLayer(new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world))); canvas.AddLayer(layer);
+            var sw = new MapViewSwitch(canvas, two); sw.Camera3D.GroundHeight = (x, y) => query.GroundHeightAt(x, y); sw.Set(true, animate: false);
+            sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X - 6f, spot.Y - 2f, query.GroundHeightAt(spot.X, spot.Y)), 20f, MathF.PI * 0.72f, -0.30f);
+            return layer;
+        }
+        void Seek(double to) { Fdp.Toolkit.Replication.Services.WorldEpoch.Restored(world); At(to); }   // the review's seek: the world put back, the clock moved
+
+        // layer 1: drawn at 5.3 s (standing, alive), then SEEKED to 22.4 s where he is prone and the other man is dead
+        var l1 = NewLayer(out var c1);
+        At(5.3); frame.Step(c1.Draw); frame.Step(c1.Draw);
+        world.SetComponent(walker, new StanceIntent { TargetStance = StanceId.Prone }); world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+        Seek(22.4); frame.Step(c1.Draw);
+        // layer 2: drawn at 22.0 s in the same state, then 22.4 s (no seek between: the usual order)
+        var l2 = NewLayer(out var c2);
+        At(22.0); frame.Step(c2.Draw); frame.Step(c2.Draw); At(22.4); frame.Step(c2.Draw);
+        Assert.True(l1.Snaps >= 1);
+        foreach (var (name, l) in new[] { ("after 5.3 s", l1), ("after 22.0 s", l2) })
+        {
+            var (from, to, t) = l.Stances.Of(walker, StanceId.Prone, 22.4);
+            Assert.True(from == StanceId.Prone && to == StanceId.Prone && t == 1f, $"{name}: the stance is {from} → {to} at {t:0.00}");
+            Assert.Equal(1f, l.Falls.Dead(faller, 22.4).T);                                 // lying, not at the start of a fall
+        }
+        // and the fall right after a warm-up 0.5 s before (alive at 6.0, dead at 6.5 after a seek): lying, the seek told him not to fall
+        var l3 = NewLayer(out var c3);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+        At(6.0); frame.Step(c3.Draw); frame.Step(c3.Draw);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+        Seek(6.5); frame.Step(c3.Draw);
+        Assert.Equal(1f, l3.Falls.Dead(faller, 6.5).T);
+        // while a plain frame (no seek) still falls: alive at 7.0, dead at 7.2 ⇒ part-way down
+        var l4 = NewLayer(out var c4);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+        At(7.0); frame.Step(c4.Draw); frame.Step(c4.Draw);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+        At(7.0 + 1d / 60d); frame.Step(c4.Draw); At(7.3); frame.Step(c4.Draw);
+        Assert.InRange(l4.Falls.Dead(faller, 7.3).T, 0.2f, 0.8f);
+    }
+
+    /// <summary>
     /// ⭐ CE-1050 W2–W4 (docs/DESIGN_Visual_Effects.md §7) — the destroyed-entity story on a real GL: three vehicles killed at sim 0
     /// (an M1, a Bradley, a civilian car) beside a living T-72 — near-black wrecks, flames and smoke made by the production
     /// <c>WreckSpawnSystem</c>; three riflemen — one found dead (lying), one falling mid-way, one alive; later frames with the fire
@@ -4190,6 +4265,65 @@ public sealed class Map3DFrameRail
     /// <c>AreaEffectCloud</c>; 3-D from the south, then the 2-D map with the production symbol gizmo (the civilians get symbols, the clouds
     /// none). Screenshots <c>cloud-1-3d.png</c>, <c>cloud-2-map2d.png</c>.
     /// </summary>
+    /// <summary>
+    /// ⭐ CE-4865 (unreal-ig note §5, <c>va-pop-smoke</c>: "the smoke cloud is not drawn on the 3-D map") — a smoke obscurant exactly as the tank's dischargers leave it (measured live: <c>AreaEffectCloud</c> Smoke, radius 10 m, height 6 m,
+    /// transmittance 0.1, 60 s, <c>TkbType</c> 7202) is drawn by the ONE cloud drawing: the cloud counter goes 0 → 1 and the frame DIFFERS from the same frame without it over a large area (not a few pixels). Measured at HEAD this passes — the drawing
+    /// reads the component the burst makes (<c>EffectLayer.ResolveCloudsInto</c>) — and a live editor review of the scenario shows 12 clouds in a still (never committed). 🔴 Mutation: <c>EffectLayer.Draw3D</c> not drawing the puffs ⇒ the pixel row goes red.
+    /// </summary>
+    [SkippableFact]
+    public void CE4865_ASmokeObscurantInTheWorld_IsDrawnOnTheGround_ThePixelsDifferFromTheBareGround()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-map3d");
+        Directory.CreateDirectory(shots);
+        var terrain = Map3DTests.TestTown();
+        var world = Map3DTests.WorldWith(terrain);
+        world.RegisterComponent<SimTransform>(); world.RegisterComponent<TkbIdentity>(); world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();
+        Hrot.Map.Common.PresentationComponentRegistry.RegisterEffects(world);
+        var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 40.0 });
+        var query = WorldQuery.Of(world)!;
+        var spot = FindOpenGround(terrain, query);
+        float ground = query.GroundHeightAt(spot.X, spot.Y);
+
+        using var frame = UiFrameHarness.Begin(1280, 800);
+        LitShader.Reset();
+        var canvas = new MapCanvas(input: null); var two = new MapCamera(); canvas.Camera = two;
+        var bodies = new EntityBodyLayer3D(() => world, () => tkb);
+        var effects = new Hrot.UI.Common.Effects.EffectLayer(() => world, () => tkb, bodies) { GroundHeight = query.GroundHeightAt };
+        var sw = new MapViewSwitch(canvas, two);
+        sw.Camera3D.GroundHeight = (x, y) => query.GroundHeightAt(x, y);
+        canvas.AddLayer(new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world))); canvas.AddLayer(bodies); canvas.AddLayer(effects);
+        sw.Set(true, animate: false);
+        var at = new Vector3(spot.X, spot.Y, ground);
+        sw.Camera3D.Pose = new CameraPose(at + new Vector3(14f, 0f, 2f), 44f, MathF.PI * 1.5f, -0.28f);
+        frame.Step(canvas.Draw);
+        var bare = AirCombatLooksRail.ScreenOf(frame, () => frame.Step(canvas.Draw));
+        var bare2 = AirCombatLooksRail.ScreenOf(frame, () => frame.Step(canvas.Draw));   // the frame's own noise: the same scene twice
+        Assert.Equal(0, effects.CloudsDrawn);
+
+        var smoke = world.CreateEntity();
+        world.AddComponent(smoke, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+        world.AddComponent(smoke, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Core.Tkb.AreaEffectCloudTkb.Type });
+        world.AddComponent(smoke, new NetworkIdentity(9001));
+        world.AddComponent(smoke, new Fdp.Toolkit.Combat.AreaEffectCloud { Kind = Fdp.Toolkit.Combat.CloudKind.Smoke, Radius = 10f, Height = 6f, SightTransmittance = 0.1f, BornAtSimSeconds = (SimInstant)22.9, Seconds = 60f });
+        frame.Step(canvas.Draw);
+        var withSmoke = AirCombatLooksRail.ScreenOf(frame, () => frame.Step(canvas.Draw));
+        Assert.Equal(1, effects.CloudsDrawn);
+        static int Diff(AirCombatLooksRail.Pixels a, AirCombatLooksRail.Pixels b)
+        {
+            int n = 0;
+            for (int i = 0; i < a.Colours.Length; i++)
+                if (Math.Abs(a.Colours[i].R - b.Colours[i].R) + Math.Abs(a.Colours[i].G - b.Colours[i].G) + Math.Abs(a.Colours[i].B - b.Colours[i].B) > 24) n++;
+            return n;
+        }
+        int noise = Diff(bare, bare2), differing = Diff(bare, withSmoke);
+Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud changes {differing} px of the frame; the bare scene alone changes {noise}");
+        frame.Screenshot(Path.Combine(shots, "smoke-1-3d.png"));
+    }
+
     [SkippableFact]
     public void CE1165_V_GasAndSmokeClouds()
     {

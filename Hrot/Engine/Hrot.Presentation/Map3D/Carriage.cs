@@ -58,6 +58,9 @@ public sealed class DismountDrop
     /// <summary>How long a fall of <paramref name="height"/> metres takes (free fall, at least <see cref="MinSeconds"/>).</summary>
     public static float FallSeconds(float height) => System.MathF.Max(MinSeconds, System.MathF.Sqrt(2f * System.MathF.Max(0f, height) / 9.81f));
 
+    /// <summary>⭐ CE-4862 — a seek / world replacement: forget every figure (the next frame shows each in the pose the world holds, no blend from before the jump).</summary>
+    public void Forget() { _riding.Clear(); _drops.Clear(); }
+
     /// <summary>Forgets everyone not drawn this frame.</summary>
     public void EndFrame(HashSet<Entity> drawn)
     {

@@ -300,6 +300,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         _wallFallback += ctx.DeltaTime > 0f && float.IsFinite(ctx.DeltaTime) ? ctx.DeltaTime : 0f;
         _frameClock += ctx.DeltaTime > 0f && float.IsFinite(ctx.DeltaTime) ? ctx.DeltaTime : 0.0;   // ⭐ CE-1353 — the rotors' smooth clock
         double simTime = world.HasSingletonUnmanaged<GlobalTime>() ? world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : _wallFallback;
+        SnapOnJump(world, simTime);
         _drawn.Clear();
         bool hasSelection = world.IsComponentTypeRegistered<Hrot.Map.Common.Components.SelectionState>();
         bool hasNet = world.IsComponentTypeRegistered<NetworkIdentity>();
@@ -1318,6 +1319,31 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         }
     }
 
+    // ── ⭐ CE-4862 (docs/DESIGN_Map_3D_Mode.md §6al.5) — ONE jump signal for every per-entity drawing tracker ──
+    /// <summary>A landed seek moves the clock by more than this (s, sim time) to be a JUMP: a review steps the world by a seek per step (≤ 1/4 s even fast-forwarded), so only a bigger move snaps.</summary>
+    public const double JumpSeconds = 0.25;
+
+    private int _epochSeen, _epochEndedSeen; private double _lastSim = double.NaN;
+
+    /// <summary>Jumps the layer snapped on (rails).</summary>
+    public int Snaps { get; private set; }
+
+    /// <summary>
+    /// ⭐ CE-4862 — a seek of the review / replay (the world restored: <c>WorldEpoch.Moved</c>, which a plain frame never sets) that moved the clock by more than <see cref="JumpSeconds"/>, or a new world: every tracker forgets
+    /// (<see cref="PostureBlend"/>, <see cref="StanceBlend"/>, <see cref="DeathFall"/>, <see cref="DismountDrop"/>, <see cref="MotionTracker"/>), so the next frame draws each figure as the world holds it — a still no longer depends
+    /// on the one before it, and a man at health 0 lies (a body first seen dead). ⛔ Not a per-tracker heuristic: they were each given the same answer here.
+    /// </summary>
+    private void SnapOnJump(EntityRepository world, double simTime)
+    {
+        bool moved = Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(world, ref _epochSeen);
+        bool newWorld = Fdp.Toolkit.Replication.Services.WorldEpoch.Ended(world, ref _epochEndedSeen);
+        bool jumped = !double.IsNaN(_lastSim) && (simTime < _lastSim - 1e-9 || simTime - _lastSim > JumpSeconds);
+        _lastSim = simTime;
+        if (!(newWorld || (moved && jumped))) return;
+        _postures.Forget(); _stances.Forget(); _fall.Forget(); _down.Forget(); _drops.Forget(); _motion.Forget();
+        Snaps++;
+    }
+
     private readonly MotionTracker _motion = new();
     private readonly DeathFall _fall = new();
     private readonly DeathFall _down = new();         // ⭐ CE-1082 — the incapacitated collapse (the same blend as a death fall)
@@ -1928,6 +1954,9 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
 
     /// <summary>⭐ WL-6b — the posture changes' timing (the rail's seam).</summary>
     public PostureBlend Postures => _postures;
+
+    /// <summary>⭐ CE-4862 — the drawn stance blends (the rail's seam).</summary>
+    public StanceBlend Stances => _stances;
 
     /// <summary>The dead men's falls (W4) — read by rails.</summary>
     public DeathFall Falls => _fall;

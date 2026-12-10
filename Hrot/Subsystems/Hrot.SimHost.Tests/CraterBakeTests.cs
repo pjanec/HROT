@@ -122,6 +122,53 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ CE-4863 — the ground the 3-D map draws LAGS a seek: the crater record is gone from the world at once, but the baked mesh keeps the bowl until the obstacle bake's debounce (0.5 s wall) and its background bake land, so a still taken in
+        /// between shows a blast that has not happened yet (unreal-ig's "a decal is not rewound by a backward seek"). Measured here at 60 frames a second of wall time: the frames between the record changing and the resident ground following,
+        /// both ways. <c>StaticObstacleBakery.Current</c> is false for exactly that stretch and true once the ground follows — what the director's stills wait on (<c>DirectorPack</c> SceneReady).
+        /// 🔴 Mutation: <c>bakery.Current = !changed</c> removed from <c>StaticObstacleBakeSystem.Execute</c> (it stays true) ⇒ the "false while the bowl is still baked" row goes red.
+        /// </summary>
+        [Fact]
+        public void CE4863_TheDrawnGroundLagsASeek_AndTheBakeSaysSoUntilItHasCaughtUp()
+        {
+            Node(muscle: true);
+            var sys = Sys();
+            var bakery = _world.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>()!;
+            var rec = Record(Hole);
+            Bake(sys, 1);
+            Assert.NotNull(Resident.HeightCraters);
+            sys.Execute(_world, 0.016f); Assert.True(bakery.Current);
+
+            // a seek BACK past the blast: the record is gone from the world
+            _world.DestroyEntity(rec);
+            int lagBack = Frames(sys, () => Resident.HeightCraters == null, bakery, out bool wasStaleBack);
+            _out.WriteLine($"seek back: the baked ground kept the crater for {lagBack} frames at 60 Hz");
+            Assert.True(wasStaleBack, "Current must be false while the baked ground still holds the bowl");
+            Assert.True(lagBack >= 20, $"the debounce is {StaticObstacleBakeSystem.DebounceSeconds} s of wall time: {lagBack} frames");
+            Assert.True(bakery.Current);
+
+            // a seek FORWARD past it: the record is back
+            Record(Hole);
+            int lagFwd = Frames(sys, () => Resident.HeightCraters != null, bakery, out bool wasStaleFwd);
+            _out.WriteLine($"seek forward: the baked ground missed the crater for {lagFwd} frames at 60 Hz");
+            Assert.True(wasStaleFwd); Assert.True(bakery.Current);
+        }
+
+        /// <summary>Frames (60 Hz of wall time) until <paramref name="done"/>; <paramref name="stale"/>: <c>Current</c> was false on every frame before it.</summary>
+        private int Frames(StaticObstacleBakeSystem sys, Func<bool> done, Hrot.Map.Common.Services.StaticObstacleBakery bakery, out bool stale)
+        {
+            stale = true; int n = 0; var deadline = DateTime.UtcNow.AddSeconds(90);
+            while (!done() && DateTime.UtcNow < deadline)
+            {
+                _wall += 1d / 60d; sys.Execute(_world, 0.016f); n++;
+                if (!done() && bakery.Current) stale = false;
+                if (!done()) Thread.Sleep(2);
+            }
+            Assert.True(done());
+            sys.Execute(_world, 0.016f);
+            return n;
+        }
+
+        /// <summary>
         /// ⭐⭐ D-2 (R-4233) — a WIDE, SHALLOW crater (walls ≈ 8°, under the vehicle layer's 20° limit, so the slope alone would let a vehicle through): a vehicle's
         /// path goes ROUND its bowl and an infantry path goes straight across. 🔴 Red-proof: drop <c>NavDoorways.Craters</c> from the factory's volumes ⇒ the vehicle
         /// path cuts across the bowl.

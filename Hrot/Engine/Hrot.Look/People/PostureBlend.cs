@@ -97,6 +97,9 @@ public sealed class PostureBlend
         return st.Head;
     }
 
+    /// <summary>⭐ CE-4862 — a seek / world replacement: forget every figure (the next frame shows each in the pose the world holds, no blend from before the jump).</summary>
+    public void Forget() => _states.Clear();
+
     /// <summary>Forgets everyone not drawn this frame.</summary>
     public void EndFrame(HashSet<Entity> drawn)
     {

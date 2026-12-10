@@ -180,4 +180,23 @@ public sealed class StartRecentRowsTests
         Assert.Null(f.Rig.Choice.RecordingUnplayable(f.Run(NewRun, "x", 1) with { NasState = ArchiveNasState.Complete }));   // a NAS copy is never judged
         Assert.Null(f.Rig.Choice.RecordingUnplayable(f.Run(OldRun, "alpha", 1), holdsHere: true));                              // nor one held here
     }
+
+    /// <summary>
+    /// ⭐ CE-3561 — a STATION (no master beside it, no refusal heard) marks a run from the inventory's holder count (backend's <c>ExerciseInventoryItem.Holders</c>): 0 holders and no NAS copy ⇒ greyed
+    /// with the master's words from the first frame; a holder ⇒ offered; -1 (not known) ⇒ not judged. 🔴 Red-proof: <c>RecordingUnplayable</c> ignoring <c>HeldOrUnknown</c> ⇒ 'alpha' stays enabled ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE3561_AStation_MarksFromTheInventorysHolderCount_BeforeAnyClick()
+    {
+        var f = new Fixture();
+        f.Inventory(new[] { "alpha", "bravo", "charlie" }, new[] { f.Run(OldRun, "alpha", 10) with { Holders = 0 }, f.Run(NewRun, "bravo", 5) with { Holders = 2 }, f.Run(Guid.NewGuid(), "charlie", 3) });
+        f.Store.Push(Ctx, Key("alpha")); f.Store.Push(Ctx, Key("bravo")); f.Store.Push(Ctx, Key("charlie"));
+        var rows = f.Rows.Rows();
+        var a = rows.Single(r => r.Name == "alpha").Aar;
+        Assert.False(a.Enabled);
+        Assert.Equal(RecordingPlayability.NoRecordingReason(OldRun), a.Why);
+        Assert.True(rows.Single(r => r.Name == "bravo").Aar.Enabled);         // held on two nodes
+        Assert.True(rows.Single(r => r.Name == "charlie").Aar.Enabled);       // Holders -1: not known, not judged
+        Assert.Empty(((RunChoiceRig.FakeDoorControl)f.Rig.C).Calls.Where(c => c.StartsWith("OpenRecording")));
+    }
 }

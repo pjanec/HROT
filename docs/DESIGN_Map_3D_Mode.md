@@ -4434,6 +4434,34 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | sound | `SoundSources.Movers`: while `FlailActivity.IsOn` the entity also holds a second loop under its own mixer key (`FlailKey`), heard even standing, `FlailLoudness` 1.5 × its engine at `FlailPitch` 1.7 ×. ⚠ **finding:** no flail asset exists — it is the tracked-engine clip (`SoundTkbCatalog.TrackedEngine`) pitched up; a real loop is one clip id in `MovingFor`. `SoundSourceClass` (a shared FDP wire / brain-memory enum) is deliberately NOT extended: the loop needs no class, and adding `Flail` there would change a wire enum for a presentation-only sound |
 | rails | `MineClearerModelRail` (kit box · drum role · motion · 0 B · reader · the real frame, side / ¾ / rear / above, drum spinning vs still; needs a display) · `AudioTests.CE4624_AMineClearersFlailLoops…` |
 
+### 6al.5 CE-4862 — a seek snaps every per-entity drawing tracker *(ui, `2026-12-10`; build-state: BUILT)*
+
+| | |
+|---|---|
+| ⛔ defect (unreal-ig stills note §2) | after a review seek the map drew a soldier's stance blending from the pose shown BEFORE it (a still depended on the previous still), and a man at health 0 was drawn standing: `StanceBlend` / `PostureBlend` blend from the last known state with no jump rule, and `DeathFall` starts a fall at T 0 when he was last seen alive ≤ 0.5 s before (a seek 0.5 s on is within it) |
+| ✅ one signal | `EntityBodyLayer3D.SnapOnJump` (start of `Draw3D`): `WorldEpoch.Moved` (a review seek / checkpoint restore runs `AfterRestore` ⇒ `WorldEpoch.Restored`) AND the sim clock moved by more than `JumpSeconds` (0.25 s; a review STEPS by a seek per step, so a step must not snap) — or a new world (`WorldEpoch.Ended`) ⇒ `Forget()` on `PostureBlend`, `StanceBlend`, both `DeathFall`s, `DismountDrop`, `MotionTracker`. The next frame draws every figure as the world holds it; a man at health 0 is a body first seen dead (lying) |
+| ⚠ fast review | at a review speed where ONE frame steps the clock by more than `JumpSeconds` (0.25 s) the snap fires every frame (the trackers never blend): accepted — a fast-forward is not read for its animation |
+| rail | `Map3DFrameRail.CE4862_*` (xvfb): the same man and time after 5.3 s vs 22.0 s ⇒ the same stance (prone, T 1); a dead man lying right after a seek 0.5 s from his last alive frame; a plain frame still falls part-way |
+
+### 6al.6 CE-4865 — the smoke obscurant IS drawn (unreal-ig note §5 `va-pop-smoke`) — MEASURED, no defect at HEAD *(ui, `2026-12-10`)*
+
+| | |
+|---|---|
+| world | the discharger salvo leaves 12 `AreaEffectCloud` entities (`TkbType 7202`, Smoke, radius 10 m, height 6 m, transmittance 0.1, born ≈ 22.9 s, 60 s) — measured live in the editor, `GET /entities?component=AreaEffectCloud` |
+| drawing | the ONE cloud drawing (`EffectLayer.ResolveCloudsInto` → `Draw3D` puffs, `CloudsDrawn`; the 2-D map draws the same list) reads exactly that component; nothing about the salvo needs a second renderer. A review still at 40 s shows the chain of clouds on the ground (rendered to the scratchpad, never committed) |
+| rail | `Map3DFrameRail.CE4865_*` (xvfb): cloud counter 0 → 1 and the frame differs from the bare frame (noise 0); red-proved by `ResolveCloudsInto` returning nothing. ⚠ the pixel row alone is not discriminating (a cloud entity changes ~100 000 px even with the puffs not drawn — another contributor, not found); the counter carries the proof, and the existing `CE1165_V_GasAndSmokeClouds` covers 3-D and 2-D |
+| open | the report ("never drawn, live or in stills") was not reproduced; the build it was taken on (`d220eb8872`) has the same drawing code. If it recurs, the lead is the host (a linked client draws its own clouds) or a run whose burst made no `AreaEffectCloud` |
+
+### 6al.7 CE-4864 — roads "as plain grass" on test-town / cqb-village: one was an authoring fact, one a stale-road bug *(ui, `2026-12-10`)*
+
+| terrain | road source | what the 3-D map draws |
+|---|---|---|
+| `test-town` (`ua-squad-danger-crossing`, `va-pop-smoke`) | `terrain.json` `roadNetworks: ["roads.json"]` (an `Fdp.RoadNetwork`, 5 nodes: the x 200 / y 200 cross) | ✅ grey strip + centre line, in a fresh editor and in review stills — the report was NOT reproduced; this is the terrain on which `va-pop-smoke`'s road drew |
+| `cqb-village` (`pc-urban-move`) | NONE — `terrain.json` has no `roadNetworks`; its description says *"Main Street … Cross Road … are open ground (no road network: the demos are on foot)"* | ✅ plain grass in a fresh editor — an AUTHORING fact, no roads are invented |
+| the leak | `TerrainResidency.Commit` published a road graph only when the NEW terrain had one | ⛔ **found**: cqb-village loaded AFTER test-town drew test-town's strip across it (the holder and `ZoneEnvironmentData` kept the old graph, which routing read too) |
+
+2-D and 3-D already read ONE source (`RoadMeshBuild` / the road holder) — nothing to unify. ✅ FIX: a terrain with no road network retires the previous graph in `Commit` (the holder's own generation swap, as `Unload` does). Rail: `TerrainRoadResidencyTests` (SimHost.Tests; red-proved by removing the branch). Pictures: scratchpad `roads/` (never committed).
+
 ## 7. NOT VERIFIED — say so before it is built on
 
 | claim | how it is settled |

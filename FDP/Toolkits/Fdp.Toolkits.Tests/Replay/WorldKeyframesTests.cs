@@ -37,6 +37,34 @@ namespace Fdp.Toolkits.Tests.Replay
             return repo;
         }
 
+        /// <summary>
+        /// ⭐ CE-4863 (VE-R, DESIGN_Visual_Effects §7) — a seek restores WHICH effect entities exist, as the recording holds them: an effect born at 32.6 s is not in a world seeked back to 28.6 s (the keyframe apply clears the world, so
+        /// the replay-off <c>LifespanSystem</c> is not needed for it), and is there again when the seek goes forward past its birth. Measured live too (editor review, ua-armed-bomber: Lifespan 0 at 28.6 s, 1 at 42.7 s, both ways).
+        /// 🔴 Mutation: <c>Apply</c> not clearing the world on a keyframe (PlaybackSystem frameType 1) ⇒ the later decal survives the backward seek ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4863_AnEffectBornAfterTheShownTime_IsNotInTheWorldAfterABackwardSeek_AndIsAgainAfterAForwardOne()
+        {
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<Fdp.Toolkit.Time.Lifespan>();
+            repo.RegisterComponent<KeyframeTestPos>();
+            repo.Tick();
+            var before = WorldKeyframes.Capture(repo);                       // 28.6 s: no decal yet
+            var decal = repo.CreateEntity();
+            repo.SetComponent(decal, Fdp.Toolkit.Time.Lifespan.Starting(32.6, 120f)); repo.SetComponent(decal, new KeyframeTestPos { X = 1f });
+            repo.Tick();
+            var after = WorldKeyframes.Capture(repo);                        // 42.7 s: the decal is there
+
+            int Decals() { int n = 0; foreach (var _ in repo.Query().With<Fdp.Toolkit.Time.Lifespan>().Build()) n++; return n; }
+            Assert.Equal(1, Decals());
+            WorldKeyframes.Apply(repo, before);                              // seek back past its birth
+            Assert.Equal(0, Decals());
+            WorldKeyframes.Apply(repo, after);                               // and forward again
+            Assert.Equal(1, Decals());
+            WorldKeyframes.Apply(repo, before);
+            Assert.Equal(0, Decals());
+        }
+
         [Fact]
         public void Apply_PutsTheCapturedWorldBack_InPlace()
         {

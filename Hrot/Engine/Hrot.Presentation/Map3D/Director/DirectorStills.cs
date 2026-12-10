@@ -287,8 +287,17 @@ namespace Hrot.UI.Common.Map3D.Director
                         Next();
                         return;
                     }
-                    _path = Path.Combine(_dir, _plan[_i].Name + ".png");
+                    // ⭐ CE-4861 — an empty capture is ALWAYS a problem: the runner must still hold the frame (Playing, paused on the second, a sim time to show)
                     _shownSim = _runner.Status()["simTime"]?.GetValue<double>() ?? double.NaN;
+                    if (_runner.Phase != DirectorPhase.Playing || double.IsNaN(_shownSim))
+                    {
+                        var u = _plan[_i];
+                        _problems.Add($"still {u.Number} ({u.Name}, {u.FilmTime:0.###} s): the director is {_runner.Phase}, not holding the frame (no sim time to show) — nothing was captured" +
+                                      (_runner.Reports.SelectMany(r => r.Problems).ToList() is { Count: > 0 } why ? ": " + string.Join("; ", why) : ""));
+                        Next();
+                        return;
+                    }
+                    _path = Path.Combine(_dir, _plan[_i].Name + ".png");
                     _capture = _sink!.Frame(_path, _width, _height, 1, _runner.OverlayNow(_captions), _runner.ContextFor(_job!.JobId, _i, _landedBase, still: true));   // ⭐ CE-11094 — the seeks landed since the job began; ⭐ CE-11090 (ST-3) — a LIVE still owns NO step (still: true): the world is held, a client must not wait for clock steps that never come   // ⭐ CE-1305 — and the film graphics, as a movie frame; ⭐ CE-11018 — with its context
                     _frames = 0;
                     _step = Step.Capture;
