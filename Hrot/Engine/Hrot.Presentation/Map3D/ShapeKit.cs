@@ -2222,6 +2222,9 @@ public sealed class StanceBlend
         return (float)Math.Clamp((simTime - st.ChangedAt) / seconds, 0.0, 1.0);
     }
 
+    /// <summary>⭐ CE-4862 — a seek / world replacement: forget every figure (the next frame shows each in the pose the world holds, no blend from before the jump).</summary>
+    public void Forget() => _states.Clear();
+
     /// <summary>Forgets everyone not drawn this frame.</summary>
     public void EndFrame(HashSet<Entity> drawn)
     {
@@ -2269,6 +2272,9 @@ public sealed class DeathFall
         if (double.IsNegativeInfinity(fall.At) || now < fall.At) return (1f, fall.From);
         return ((float)Math.Clamp((now - fall.At) / Seconds, 0.0, 1.0), fall.From);
     }
+
+    /// <summary>⭐ CE-4862 — a seek / world replacement: forget every figure (the next frame shows each in the pose the world holds, no blend from before the jump).</summary>
+    public void Forget() { _lastAlive.Clear(); _fell.Clear(); }
 
     /// <summary>Forgets everyone not drawn this frame.</summary>
     public void EndFrame(HashSet<Entity> drawn)

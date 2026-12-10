@@ -301,6 +301,9 @@ public sealed class MotionTracker
         return new MotionPose(rotor, st.Roll, swing, lean, Stride: stride, GaitPhase: st.Gait, Moving: moving, CrawlPhase: st.Crawl, Antenna: antenna, Bank: bank, Wing: wing, Head: head, Tuck: tuck, Gait: gaitKind, Flail: flail, Run: run);
     }
 
+    /// <summary>⭐ CE-4862 — a seek / world replacement: forget every figure (the next frame shows each in the pose the world holds, no blend from before the jump).</summary>
+    public void Forget() { _states.Clear(); _keyed.Clear(); }
+
     /// <summary>Forgets entities not seen for a while — called once per frame with the set drawn this frame.</summary>
     public void EndFrame(HashSet<Entity> drawn)
     {

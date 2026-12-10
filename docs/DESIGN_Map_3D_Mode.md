@@ -4434,6 +4434,14 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | sound | `SoundSources.Movers`: while `FlailActivity.IsOn` the entity also holds a second loop under its own mixer key (`FlailKey`), heard even standing, `FlailLoudness` 1.5 × its engine at `FlailPitch` 1.7 ×. ⚠ **finding:** no flail asset exists — it is the tracked-engine clip (`SoundTkbCatalog.TrackedEngine`) pitched up; a real loop is one clip id in `MovingFor`. `SoundSourceClass` (a shared FDP wire / brain-memory enum) is deliberately NOT extended: the loop needs no class, and adding `Flail` there would change a wire enum for a presentation-only sound |
 | rails | `MineClearerModelRail` (kit box · drum role · motion · 0 B · reader · the real frame, side / ¾ / rear / above, drum spinning vs still; needs a display) · `AudioTests.CE4624_AMineClearersFlailLoops…` |
 
+### 6al.5 CE-4862 — a seek snaps every per-entity drawing tracker *(ui, `2026-12-10`; build-state: BUILT)*
+
+| | |
+|---|---|
+| ⛔ defect (unreal-ig stills note §2) | after a review seek the map drew a soldier's stance blending from the pose shown BEFORE it (a still depended on the previous still), and a man at health 0 was drawn standing: `StanceBlend` / `PostureBlend` blend from the last known state with no jump rule, and `DeathFall` starts a fall at T 0 when he was last seen alive ≤ 0.5 s before (a seek 0.5 s on is within it) |
+| ✅ one signal | `EntityBodyLayer3D.SnapOnJump` (start of `Draw3D`): `WorldEpoch.Moved` (a review seek / checkpoint restore runs `AfterRestore` ⇒ `WorldEpoch.Restored`) AND the sim clock moved by more than `JumpSeconds` (0.25 s; a review STEPS by a seek per step, so a step must not snap) — or a new world (`WorldEpoch.Ended`) ⇒ `Forget()` on `PostureBlend`, `StanceBlend`, both `DeathFall`s, `DismountDrop`, `MotionTracker`. The next frame draws every figure as the world holds it; a man at health 0 is a body first seen dead (lying) |
+| rail | `Map3DFrameRail.CE4862_*` (xvfb): the same man and time after 5.3 s vs 22.0 s ⇒ the same stance (prone, T 1); a dead man lying right after a seek 0.5 s from his last alive frame; a plain frame still falls part-way |
+
 ## 7. NOT VERIFIED — say so before it is built on
 
 | claim | how it is settled |

@@ -2915,6 +2915,10 @@ by path opens the file — the control's path and frame count — and by exercis
 Xvfb: three 320 × 180 PNGs beside the take, each `shownSim` within one step of its source second, the sheet 658 × 422, the MP4 beside the take with
 15 + 55 frames) · `DirectorDraftRoutesTests.CE4059_P3_OnTheEditor_RecordingIsRefused_OnEveryDirectorRoute_AndStillsNeedASourceThatSeeks`.
 
+#### 11r-4862. A still does not depend on the one before it — as built *(ui, `2026-12-10`, CE-4862)*
+
+The map's per-entity trackers (stance, rifle posture, death fall, dismount drop, gait) blended from the pose shown before a review seek. They now all forget on ONE signal — a landed seek that moved the clock by more than 0.25 s (`WorldEpoch.Moved`; `EntityBodyLayer3D.SnapOnJump`), so each still draws the world as it holds it and a man at health 0 lies. Design: `DESIGN_Map_3D_Mode.md` §6al.5. Rail: `Map3DFrameRail.CE4862_*`.
+
 #### 11r-4861. A still past 180 s — as built *(ui, `2026-12-10`, CE-4861)*
 
 | | |
