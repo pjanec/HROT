@@ -9,6 +9,8 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+✅ **STILLS FIXES ON WINDOWS — STEER DONE `2026-12-10`** ([STEER](STEER_Coordinator_To_UI_Stills_Fixes_Fail_On_Windows.md)) — reproduced in unreal-ig's exact flow on Linux: CE-4862 `3beb5e0990` and CE-4863 `76bffdbd61` + `0e6570b95d` fixed (the flow passes); CE-4864 / CE-4865 not reproduced, each still now carries `facts` for the Windows re-run; CE-4874 partly fixed `d02e636b9c` (1.21 GB → 0.42 GB). [REPORT](REPORT_Ui_Stills_Fixes_Windows_Recheck.md). ⏸ idle — waiting for a handoff.
+
 ✅ **OWN OPEN ROWS DONE `2026-12-10`** ([STEER](STEER_Coordinator_To_UI_Own_Open_Rows.md)) — CE-6518 `92805254ba` · CE-6514 `b119f0b960` (+ [NOTE → behaviors](NOTE_Ui_To_Behaviors_Console_Records_On_Split.md): no console records on the split) · CE-6517 `158dd6ec57` (three leaked worlds per editor; the class runs whole, 43/44) · CE-6508 `c141907d7d`; filed CE-6519; [REPORT](REPORT_Ui_Own_Open_Rows.md). ⏸ idle — waiting for a handoff.
 
 ✅ **CE-3561 station switch-over DONE `2026-12-10`** (backend [NOTE](NOTE_Backend_To_Ui_Recording_Holders_Published.md)) — `RunModeChoice.RecordingUnplayable` judges from the inventory's `Holders` (`HeldOrUnknown`) on every station from the first frame; the refusal memory stays as the fallback when the count is not known. Rail `StartRecentRowsTests.CE3561_AStation_*` (red-proved); `DESIGN_Recording_Storage.md` §10 row. ⏸ idle — waiting for a handoff.
