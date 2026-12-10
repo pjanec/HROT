@@ -181,6 +181,33 @@ namespace Hrot.SimHost.Tests
             finally { Fdp.Core.Jobs.ParallelEntities.Mode = mode; }
         }
 
+        /// <summary>
+        /// ⭐ CE-4863 (Windows re-check, `2026-12-10`) — a view that draws a MIRROR of the baking world (the editor's shown world in a review) is current only once it holds the
+        /// world the last bake PUBLISHED: 📐 measured, the bake committed the crater-free world into the node's world while the shown world still held the crater world, and the
+        /// director's still was taken on it. 🔴 Red-proof: <c>CurrentIn</c> answering <c>Current</c> alone ⇒ the stale mirror reads current ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4863_AMirrorIsCurrent_OnlyOnceItHoldsTheWorldTheBakePublished()
+        {
+            Node(muscle: true);
+            var sys = Sys();
+            var bakery = _world.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>()!;
+            Record(Hole);
+            Bake(sys, 1);
+            var withCrater = Resident;
+            using var mirror = new EntityRepository();
+            mirror.RegisterManagedComponent<TerrainWorld>();
+            mirror.SetSingletonManaged(withCrater);
+            Assert.True(bakery.CurrentIn(_world)); Assert.True(bakery.CurrentIn(mirror));
+            // the crater record goes (a seek back) and the node re-bakes; the mirror has not caught up
+            foreach (var e in _world.Query().With<GroundDamage>().Build()) { _world.DestroyEntity(e); break; }
+            Frames(sys, () => Resident.HeightCraters == null, bakery, out _);
+            Assert.True(bakery.CurrentIn(_world));
+            Assert.False(bakery.CurrentIn(mirror));                      // still the crater world
+            mirror.SetSingletonManaged(Resident);                         // the mirror syncs
+            Assert.True(bakery.CurrentIn(mirror));
+        }
+
         /// <summary>Frames (60 Hz of wall time) until <paramref name="done"/>; <paramref name="stale"/>: <c>Current</c> was false on every frame before it.</summary>
         private int Frames(StaticObstacleBakeSystem sys, Func<bool> done, Hrot.Map.Common.Services.StaticObstacleBakery bakery, out bool stale)
         {

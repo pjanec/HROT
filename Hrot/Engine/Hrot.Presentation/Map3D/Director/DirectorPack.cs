@@ -96,7 +96,7 @@ namespace Hrot.UI.Common.Map3D.Director
         public TakeStore Takes { get; }
         /// <summary>⭐ CE-4863 — the baked ground the 3-D map draws (craters, felled trees, obstacles) is current with the world: the obstacle bake has no change waiting and no bake running (StaticObstacleBakery.Current). A world with no bake is current.</summary>
         internal static bool GroundCurrent(Fdp.Core.EntityRepository w)
-            => !w.HasSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() || w.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() is not { } b || b.Current;
+            => !w.HasSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() || w.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() is not { } b || b.CurrentIn(w);   // ⭐ CE-4863 — and THIS world holds the bake (a mirror lags)
 
         /// <summary>⭐ CE-1303 P3 — the host's map layer control (the debug routes' <c>/map/layers</c> read and write it).</summary>
         public Func<Hrot.Common.Diagnostics.Gizmos.LayerControlGizmo?> LayerControl { get; }

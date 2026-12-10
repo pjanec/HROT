@@ -32,6 +32,22 @@ public sealed class StaticObstacleBakery
     [field: Fdp.Core.WorldDerived("rewritten every frame by StaticObstacleBakeSystem from the world's signature vs the baked one")]
     public bool Current { get; internal set; } = true;
 
+    /// <summary>⭐ CE-4863 (Windows re-check, `2026-12-10`) — the world the last bake published (and the base it was made on): a view that draws a MIRROR of the baking world
+    /// (the editor's shown world in a review) is current only once it holds THIS world. 📐 Measured: the bake committed the crater-free world into the node's world while the
+    /// shown world still held the crater world, and a still was taken on it. Null before the first bake.</summary>
+    [field: Fdp.Core.WorldDerived("the last bake's published world, rewritten by StaticObstacleBakeSystem on every commit")]
+    public TerrainWorld? Committed { get; internal set; }
+
+    /// <summary>The terrain base version <see cref="Committed"/> was made on (a reload moves the base: an older committed world is no longer the answer).</summary>
+    [field: Fdp.Core.WorldDerived("the base version of Committed, rewritten with it")]
+    public int CommittedBase { get; internal set; } = int.MinValue;
+
+    /// <summary>⭐ CE-4863 — the ground <paramref name="view"/> draws is the baked one: nothing waits to be baked AND the view holds the world the last bake published
+    /// (a mirror catches up a frame or more later). The director's stills wait on it.</summary>
+    public bool CurrentIn(EntityRepository view)
+        => Current && (Committed is null || CommittedBase != BaseVersion
+                       || (view.HasSingletonManaged<TerrainWorld>() && ReferenceEquals(view.GetSingletonManaged<TerrainWorld>(), Committed)));
+
     /// <summary>The residency's base version (bumped by every terrain commit / unload).</summary>
     public int BaseVersion => Residency.BaseVersion;
 
@@ -379,6 +395,8 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
         var bake = task.Result;
         if (!residency.CommitObstacles(world, bake))
             return;   // the terrain changed under the bake: the next frame bakes again over the new base (the batch keeps waiting)
+        if (world.HasSingletonManaged<StaticObstacleBakery>() && world.GetSingletonManaged<StaticObstacleBakery>() is { } published)
+        { published.Committed = bake.World; published.CommittedBase = residency.BaseVersion; }   // ⭐ CE-4863 — what a mirror must hold to be current
 
         _bakedSignature = _runningSignature;
         _bakedBase = residency.BaseVersion;
