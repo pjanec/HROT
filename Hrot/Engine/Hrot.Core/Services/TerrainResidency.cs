@@ -669,11 +669,13 @@ public sealed class TerrainResidency
         if (overlay != null && damage != null) damage = damage.RemapTo(terrain);
         var damageNow = DamageHashes(terrain, damage);
         var dirty = DirtyRegions(obstacles, damageNow, terrain, baseVersion, parts, out bool diffed);
+        Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         if (diffed) { CraterDirt(craters, dirty); TreeDirt(trees, terrain, dirty); MinefieldDirt(minefields, dirty); DeckDirt(decks, dirty); }   // ⭐ CE-4591 (V-4), CE-4603, CE-4624, CE-4692
         bake.Decks = new List<TerrainWalkable>(decks);
         bake.Prisms = new List<TerrainPrism>(obstacles); bake.Damage = damageNow; bake.Parts = parts; bake.Craters = craters; bake.Trees = trees; bake.Minefields = minefields;
         bake.Dirty = diffed ? dirty : null;
         bake.World = Indexed(TerrainObstacles.With(terrain, obstacles, damage, craters, trees, minefields, decks));   // ⭐ CE-3279 (a) — a derived world gets its own index
+        Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         if (_navmeshFactory is Fdp.Toolkit.Navigation.IIncrementalNavmeshFactory inc)
         {
             // ⭐ CE-4427 R-6 — the factory checks "its last bake is the one I committed" UNDER its own lock and hands back THIS bake's serial
@@ -684,6 +686,7 @@ public sealed class TerrainResidency
         }
         else if (_navmeshFactory != null) bake.Navmesh = _navmeshFactory.Build(bake.World);
         bake.Cover = Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(bake.World);
+        Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         bake.Milliseconds = sw.ElapsedMilliseconds;
         return bake;
     }

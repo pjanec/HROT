@@ -315,6 +315,7 @@ public sealed class LoadPhaseChain : ITickableClusterStateHandler, IIdleResetHan
         // ⛔ The CE-2101 world-boundary clear is NOT here any more — it runs at the start of PrepareAsync (see there).
         var progress = LoadProgress.Current;   // ⭐ CE-2417 — the commit (on the frame) works inside the node's progress too; from here entity
         progress?.Watch(world);                //   creation counts (the commit's, and genesis materialization's while the node holds in Loading)
+        if (progress != null && world != null) LoadProgress.Bind(world, progress);   // ⭐ CE-3564 — mid-run work on this world reports into the node's heartbeat (StepLanding)
         foreach (var step in StepsFor(context))
             using (Working(progress, step.ProgressStep ?? step.Part.ToString()))
                 step.Commit(context, world);
