@@ -2915,6 +2915,10 @@ by path opens the file — the control's path and frame count — and by exercis
 Xvfb: three 320 × 180 PNGs beside the take, each `shownSim` within one step of its source second, the sheet 658 × 422, the MP4 beside the take with
 15 + 55 frames) · `DirectorDraftRoutesTests.CE4059_P3_OnTheEditor_RecordingIsRefused_OnEveryDirectorRoute_AndStillsNeedASourceThatSeeks`.
 
+#### 11r-4863b. The drawing side — the crater bake lags a seek; a still waits for it *(ui, `2026-12-10`, CE-4863 part 2)*
+
+The baked ground (craters) follows a seek after a 0.5 s debounce and a background bake: 35 frames at 60 Hz either way (`CraterBakeTests.CE4863_*`), the stills settle 3. `StaticObstacleBakery.Current` is now part of `DirectorPack`'s `SceneReady`, so a still after a seek waits for the ground. Effect decals and heat marks are stateless draws (0 lag). Detail: `DESIGN_Visual_Effects.md` VE-R.
+
 #### 11r-4863. A decal born after the shown time — measured, not reproduced *(ui, `2026-12-10`, CE-4863)*
 
 Live in the editor's review the effect (`Lifespan`) and crater (`GroundDamage`) entities restore correctly on every backward and forward seek (0 before the birth, 1 after); the keyframe apply clears the world, so nothing the recording lacks at that time survives. No code change; the rail is `WorldKeyframesTests.CE4863_*` and the measurement is in `DESIGN_Visual_Effects.md` VE-R. The reported still at 28.6 s was not reproduced as a picture — see there for the open drawing-side lead.

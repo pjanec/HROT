@@ -24,6 +24,14 @@ public sealed class StaticObstacleBakery
 
     internal TerrainResidency Residency { get; }
 
+    /// <summary>
+    /// ⭐ CE-4863 — true when the ground this node DRAWS (the baked terrain: obstacles, craters, felled trees) is current with the world's records: no change waits for its debounce and no bake is running. False for the
+    /// moments after a seek or a blast until the re-bake lands — the director's stills wait on it (<c>DirectorPack</c> SceneReady), so a seek back past a crater never captures the crater still in the mesh.
+    /// Written by <see cref="StaticObstacleBakeSystem"/> each frame (frame thread).
+    /// </summary>
+    [field: Fdp.Core.WorldDerived("rewritten every frame by StaticObstacleBakeSystem from the world's signature vs the baked one")]
+    public bool Current { get; internal set; } = true;
+
     /// <summary>The residency's base version (bumped by every terrain commit / unload).</summary>
     public int BaseVersion => Residency.BaseVersion;
 
@@ -203,6 +211,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
             //   which step the navmesh / sight / cover change at is the sim's, never the wall clock's (StepLanding, the one rule)
             if (!Fdp.Core.Jobs.StepLanding.MayLand(_running, _runningFrame, world))
             {
+                bakery.Current = false;   // ⭐ CE-4863 — a bake is still running
                 // ⭐ CE-4600 (Breaching §7.5 item 16, MEASURED on city-battle: a change waited 7.5 s) — a change made WHILE a bake runs starts its latency clock NOW;
                 //   ⛔ was: the clock started only after the commit, so it waited the rest of the running bake + the whole cap + its own bake
                 if (double.IsNaN(_changedSince) && SignatureNow(world, bakery, obstacleSig, out _, out _, out _, out _) != _runningSignature) _changedSince = Now(world);
@@ -215,6 +224,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
         ulong signature = SignatureNow(world, bakery, obstacleSig, out var damage, out var craters, out var trees, out bool hasOverlay);
         ulong navHash = (damage?.NavHash ?? 0UL) | (craters != null ? 1UL : 0UL) | (trees != null ? 1UL : 0UL) | (bakery.Residency.BakesDamage && MinefieldSet.SignatureOf(world) != 0UL ? 1UL : 0UL);
         bool changed = signature != _bakedSignature || ((hasObstacles || navHash != 0 || hasOverlay) && bakery.BaseVersion != _bakedBase);
+        bakery.Current = !changed;   // ⭐ CE-4863 — the drawn ground is current with the world when nothing waits to be baked
         if (!changed)
         {
             _changedSince = double.NaN;
