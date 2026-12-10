@@ -223,6 +223,7 @@ public sealed partial class ClusterMaster
         _rosterSizeAtResume = _roster.ActiveNodes.Count;
         foreach (var inv in _eventBus.ReadManaged<AssetInventoryUpdateEvent>())
         {
+            NoteNasCopies(inv);   // ⭐ CE-3561 — which exercises the NAS has any copy of (the replay refusal reads it)
             var onNodes = inv.UnarchivedLocalExercises;
             if (onNodes == null) continue;
             for (int i = 0; i < onNodes.Length; i++)

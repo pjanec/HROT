@@ -2263,6 +2263,9 @@ report sites around the gap (`Report` records its caller), named them one by one
 
 ⇒ ⭐ the rule *"nothing silent for 5 s"* is now CHECKED on every load: the log line says the longest stretch and where; ⛔ ≥ 4 s says so loudly.
 
+⭐ **`CE-4852` (`2026-12-08`) — the line also says how much of that stretch the RUNTIME was paused** (`LoadProgress.LongestSilenceGcPause`, `GC.GetTotalPauseDuration()` across the silence; rail `LoadProgressTests.TheLongestSilence_NamesTheRuntimePause_InsideIt`, red-proved). 📐 Why: on unreal-ig's Windows machine a CACHED 60 000-tile Štěchovice navmesh (7.5 s) went 7.3 s without progress between a tile's start (`RecastNavmeshBaker.cs:403`) and a tile's end (`:360`) — i.e. no tile started or finished on ANY thread for the whole pass, which a per-tile reporter cannot do unless every thread was stopped (a stop-the-world GC; the heartbeat thread stops too) or all of them blocked on one thing. ⚠ Not reproducible on the Linux cloud VM (same scenario: longest silence 1.7 s, no ejection). ⇒ the pause figure settles it on the next run there: ≈ the silence ⇒ GC (a loader cannot report through it — the answer is allocation, not more reports); ≈ 0 ⇒ a loader blocked (split it).
+⚠ **An ejected node may never come back (CE-4852, inferred, not measured):** the load's round drops it (`DropFromInFlightRounds`) and completes; the cluster operates with the node out of sync ⇒ C7 catches it up — a reset and the SAME heavy load ⇒ ejected again ⇒ **K7 (R-4017) allows one catch-up per node per cluster commit** ⇒ it is never retried. A decision for the user (K7 is a ruling), in the CE-4852 row.
+
 
 Rejected: **re-sending the last beat** (the first build of CE-2417) — *"useless"*: it says nothing about whether the load moves.
 **A longer master timeout** — hides a hung node longer and changes nothing for a 5 s silent step. **A hang cap of N seconds** — a number with

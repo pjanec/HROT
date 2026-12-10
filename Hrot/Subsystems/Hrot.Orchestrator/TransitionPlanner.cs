@@ -137,10 +137,15 @@ public sealed class ClusterMasterPlanner
     /// <exception cref="InvalidOperationException">
     /// Propagated from <see cref="CalculateShortestPath"/> when the requested path is unreachable.
     /// </exception>
-    public Queue<ISysOpStep> PlanTrajectory(ClusterState current, TransitionStateIntent intent)
+    /// <param name="viaIdle">⭐ CE-3560 — plan the path THROUGH <see cref="ClusterState.Idle"/> even when <paramref name="current"/> is already the target state:
+    /// a replay of ANOTHER exercise while a replay is open (the master decides — only it knows the exercise shown). ⛔ Without it the path is empty: the
+    /// intent was accepted, completed at once, and no node tore the old recording down or prepared the new one (the UI waited forever).</param>
+    public Queue<ISysOpStep> PlanTrajectory(ClusterState current, TransitionStateIntent intent, bool viaIdle = false)
     {
         var targetState = (ClusterState)(int)intent.TargetState;
-        var path  = CalculateShortestPath(current, targetState);
+        var path  = viaIdle && current != ClusterState.Idle
+            ? CalculateShortestPath(current, ClusterState.Idle).Concat(CalculateShortestPath(ClusterState.Idle, targetState)).ToList()
+            : CalculateShortestPath(current, targetState);
         var queue = new Queue<ISysOpStep>();
 
         // CGF1-S0307: If the intent carries a ScenarioId, prepend a PrefetchScenario

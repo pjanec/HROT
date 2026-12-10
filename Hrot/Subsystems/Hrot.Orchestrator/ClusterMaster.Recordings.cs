@@ -55,6 +55,37 @@ public sealed partial class ClusterMaster
         return nodes;
     }
 
+    private readonly HashSet<Guid> _nasCopies = new();
+
+    /// <summary>⭐ CE-3561 — remembers the exercises the inventory says the NAS has ANY copy of (complete or not): those can still be imported, so a replay of them is never refused here.</summary>
+    private void NoteNasCopies(Fdp.Toolkit.Orchestration.AssetInventoryUpdateEvent inv)
+    {
+        _nasCopies.Clear();
+        Add(inv.ArchivedExercises); Add(inv.UnarchivedLocalExercises); Add(inv.LocalExercises);
+        void Add(Fdp.Toolkit.Orchestration.ExerciseInventoryItem[]? items)
+        {
+            if (items == null) return;
+            for (int i = 0; i < items.Length; i++)
+                if (items[i].NasState != Fdp.Toolkit.Orchestration.ArchiveNasState.None) _nasCopies.Add((Guid)items[i].ExerciseId);
+        }
+    }
+
+    /// <summary>
+    /// ⭐ CE-3561 — why a replay of <paramref name="exerciseId"/> cannot show anything, or null when it can (or the master cannot tell): NO node in the roster reports holding
+    /// its recording (fact ③) and the NAS has no copy to import. ⛔ Before, it was accepted and every node "listened" (R-4012) over nothing — an empty world on a timeline
+    /// of 0 s (unreal-ig, 2026-12-09: 119 of 139 listed exercises had been pruned). Not judged while no node reports holding anything (the facts are not in yet, or a
+    /// host that reports none), nor for the run this cluster is on or has just ended (its folder may not have been scanned yet).
+    /// </summary>
+    internal string? ReplayHasNoRecording(Guid exerciseId)
+    {
+        if (exerciseId == Guid.Empty || exerciseId == _activeExerciseId || exerciseId == _currentExerciseId) return null;
+        bool anyReported = false;
+        foreach (var kv in _holdings)
+            if (kv.Value.Bytes.Count > 0 && _roster.ActiveNodes.ContainsKey(kv.Key)) { anyReported = true; if (kv.Value.Bytes.ContainsKey(exerciseId)) return null; }
+        if (!anyReported || _nasCopies.Contains(exerciseId)) return null;
+        return $"no node holds a recording of exercise {exerciseId} and the NAS has no copy — its files were removed (retention keeps the newest recordings of a scratch folder) or deleted by hand";
+    }
+
     /// <summary>The bytes node <paramref name="nodeId"/> reports for exercise <paramref name="exerciseId"/>, or null when it reports none.</summary>
     public long? HeldBytes(int nodeId, Guid exerciseId)
         => _holdings.TryGetValue(nodeId, out var h) && h.Bytes.TryGetValue(exerciseId, out var b) ? b : null;
