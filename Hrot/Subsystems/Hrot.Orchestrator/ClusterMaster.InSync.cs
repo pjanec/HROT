@@ -146,8 +146,53 @@ public sealed partial class ClusterMaster
         {
             if (_inSync.Contains(nodeId) || _catchUps.ContainsKey(nodeId)) continue;
             if (_catchUpAttemptedAt.TryGetValue(nodeId, out var at) && at == _transactionEpoch) continue;   // ⭐ K7
+            if (HoldsTheOnlyWorld(nodeId)) { ReadmitOrFail(nodeId); continue; }   // ⭐ CE-4873 — nothing could replicate the world back to it
             StartCatchUp(nodeId);
         }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-4873</c> — a catch-up resets the joiner to Idle (which empties its world, R-4019) and loads the universal parts only, because the world
+    /// <i>"arrives by replication"</i> (K5′, R-4015). That premise needs ANOTHER holder: when the joiner may simulate (a simulation role, or its advert
+    /// has not landed — fail-safe, as <see cref="IsObserver"/>) and no other in-sync node may, the joiner holds the ONLY copy of the world. 📐 Measured
+    /// on Windows (unreal-ig): the editor's own node was ejected mid-load, the catch-up cleared its 1591 entities and it rejoined "in sync" with 0.
+    /// </summary>
+    private bool HoldsTheOnlyWorld(int nodeId)
+    {
+        if (!_roster.ActiveNodes.TryGetValue(nodeId, out var joiner) || !MaySimulate(joiner)) return false;
+        foreach (var id in _inSync)
+            if (id != nodeId && _roster.ActiveNodes.TryGetValue(id, out var other) && MaySimulate(other)) return false;
+        return true;
+    }
+
+    private bool MaySimulate(NodeHealthProfile p) => !_nodeCapabilities.ContainsKey(p.NodeId) || (p.Roles & SimulationRoles) != 0;
+
+    /// <summary>
+    /// ⭐ <c>CE-4873</c> — the only holder of the world is never reset: ① while it still loads (its own load went on after it fell out), wait;
+    /// ② when it reports the cluster's operating state, played (<c>PlayReady</c>), it is re-admitted as it is — its world IS the cluster's;
+    /// ③ anything else is the cluster ERROR (CE-3345: the world kept, the clock paused, Close is the way out) — ⛔ never a silently empty world.
+    /// One decision per node and cluster commit (K7).
+    /// </summary>
+    private void ReadmitOrFail(int nodeId)
+    {
+        var p = _roster.ActiveNodes[nodeId];
+        if (p.Phase is Fdp.Toolkit.Orchestration.NodePhase.Loading or Fdp.Toolkit.Orchestration.NodePhase.CatchingUp
+                    or Fdp.Toolkit.Orchestration.NodePhase.Booting)
+            return;   // ① its load is still running: decide when it reports again
+        _catchUpAttemptedAt[nodeId] = _transactionEpoch;
+        if (p.Phase == Fdp.Toolkit.Orchestration.NodePhase.PlayReady && p.LocalClusterState == _currentDsmState)
+        {
+            _inSync.Add(nodeId);
+            NoteInSync($"+{nodeId} (re-admitted: holds the only world)");
+            FdpLog<ClusterMaster>.Info(
+                "[Orchestrator] C7: node {0} ({1}) holds the only copy of the world and reports the cluster's state ({2}) — re-admitted as it is, never reset (CE-4873).",
+                nodeId, p.SubsystemName, _currentDsmState);
+            return;
+        }
+        FdpLog<ClusterMaster>.Warn(
+            $"[Orchestrator] C7: node {nodeId} ({p.SubsystemName}) holds the only copy of the world but reports {p.LocalClusterState} / {p.Phase} while the cluster is {_currentDsmState} — a catch-up would empty it (CE-4873): the cluster is in error.");
+        EnterClusterError(nodeId, p.SubsystemName, lostMandatoryName: false,
+            reason: $"the only node holding the world ({p.SubsystemName}, node {nodeId}) fell out of sync ({p.LocalClusterState} / {p.Phase})");
     }
 
     private void StartCatchUp(int nodeId)

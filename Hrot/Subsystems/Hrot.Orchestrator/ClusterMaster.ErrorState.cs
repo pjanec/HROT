@@ -42,7 +42,7 @@ public sealed partial class ClusterMaster
     /// ⭐ CE-3345 — the cluster enters its error state (see the type remarks). Called by <see cref="EjectNode"/> after the lost node left the roster, with the latch still
     /// open ⇒ closed here, BEFORE the broadcast, so the state carries what is now missing as well.
     /// </summary>
-    private void EnterClusterError(int nodeId, string subsystemName, bool lostMandatoryName)
+    private void EnterClusterError(int nodeId, string subsystemName, bool lostMandatoryName, string? reason = null)
     {
         // a second loss while already in error: the first reason stands (it is the one that broke the run); the text of what is missing moves with WaitingFor
         if (_errorReason != null)
@@ -54,7 +54,7 @@ public sealed partial class ClusterMaster
             return;
         }
 
-        string who = lostMandatoryName ? $"{subsystemName} lost (node {nodeId})" : $"{string.Join(", ", MissingMandatoryRoles())} lost (node {nodeId}, {subsystemName})";
+        string who = reason ?? (lostMandatoryName ? $"{subsystemName} lost (node {nodeId})" : $"{string.Join(", ", MissingMandatoryRoles())} lost (node {nodeId}, {subsystemName})");   // ⭐ CE-4873 — a stated reason
         string at = SimSeconds?.Invoke() is { } t && t >= 0
             ? $" at sim {(int)TimeSpan.FromSeconds(t).TotalHours:00}:{TimeSpan.FromSeconds(t):mm\\:ss}"
             : string.Empty;

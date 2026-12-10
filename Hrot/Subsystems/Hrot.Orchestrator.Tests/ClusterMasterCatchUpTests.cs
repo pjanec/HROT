@@ -278,4 +278,98 @@ public sealed class ClusterMasterCatchUpTests
         AnswerAll(bus, master, ops);
         Assert.Equal(new[] { 1, 2 }, master.InSyncNodeIds.OrderBy(x => x));
     }
+
+    // ── ⭐ CE-4873 — the ONLY holder of the world is never reset by a catch-up ───────────────────────────────────────────
+
+    private static void Beat(FdpEventBus bus, ClusterMaster master, int nodeId, Fdp.Toolkit.Orchestration.ClusterState state, NodePhase phase)
+    {
+        bus.PublishManaged(new NodeHeartbeatEvent
+        {
+            NodeId = (Fdp.Core.NodeId)(nodeId), SubsystemName = "Editor", LocalStateId = (int)state, Phase = phase,
+            WallTicksUtc = DateTimeOffset.UtcNow.Ticks,
+        });
+        bus.SwapBuffers();
+        master.Tick();
+        bus.SwapBuffers();
+    }
+
+    /// <summary>The editor alone: node 1 (Brain + MuscleGround) runs the cluster live, then is ejected (its frame went silent) — the cluster's world exists on node 1 only.</summary>
+    private static ClusterMaster EditorAloneEjected(FdpEventBus bus)
+    {
+        var master = new ClusterMaster(bus, Config());
+        HeartbeatWithMuscle(bus, master, 1);
+        GoLive(bus, master);
+        master.EjectNode(1);
+        bus.ReadManaged<ExecuteNodeOpIntent>().ToList();
+        Assert.DoesNotContain(1, master.InSyncNodeIds);
+        return master;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-4873</c> — the only node holding the world comes back reporting the cluster's state, played ⇒ re-admitted AS IT IS: no reset to Idle, no
+    /// catch-up load (which would have emptied its world — 📐 measured on Windows: 1591 entities ⇒ 0, "in sync").
+    /// 🔴 Red-proof: without <c>HoldsTheOnlyWorld</c> the master sends it Idle · a universal load · the state (the old C7).
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public void CE4873_The_only_holder_of_the_world_is_readmitted_as_it_is_never_reset()
+    {
+        var bus = new FdpEventBus();
+        using var master = EditorAloneEjected(bus);
+        Beat(bus, master, 1, Fdp.Toolkit.Orchestration.ClusterState.OperatingLive, NodePhase.PlayReady);
+        Assert.Contains(1, master.InSyncNodeIds);
+        Assert.Empty(master.CatchingUpNodeIds);
+        Assert.DoesNotContain(bus.ReadManaged<ExecuteNodeOpIntent>(), o => o.TargetNodeId == 1);
+        Assert.DoesNotContain(bus.ReadManaged<ExecutePrefetchIntent>(), x => x.ActiveNodeIds.Contains(1));
+        Assert.False(master.IsInError);
+    }
+
+    /// <summary>⭐ <c>CE-4873</c> — while that node's own load still runs (it fell out mid-load), the master waits; once it reports played in the cluster's state, it is re-admitted.</summary>
+    [Fact(Timeout = 10_000)]
+    public void CE4873_The_only_holder_still_loading_is_waited_for_then_readmitted()
+    {
+        var bus = new FdpEventBus();
+        using var master = EditorAloneEjected(bus);
+        Beat(bus, master, 1, Fdp.Toolkit.Orchestration.ClusterState.LoadingLive, NodePhase.Loading);
+        Beat(bus, master, 1, Fdp.Toolkit.Orchestration.ClusterState.LoadingLive, NodePhase.Loading);
+        Assert.DoesNotContain(1, master.InSyncNodeIds);
+        Assert.Empty(master.CatchingUpNodeIds);
+        Assert.DoesNotContain(bus.ReadManaged<ExecuteNodeOpIntent>(), o => o.TargetNodeId == 1);
+        Assert.False(master.IsInError);
+
+        Beat(bus, master, 1, Fdp.Toolkit.Orchestration.ClusterState.OperatingLive, NodePhase.PlayReady);
+        Assert.Contains(1, master.InSyncNodeIds);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-4873</c> — the only holder comes back in ANOTHER state (here: Idle, its world gone) ⇒ the cluster ERROR (CE-3345: the world kept, Close is the
+    /// way out) with the reason — ⛔ never a catch-up that reports an empty world "in sync".
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public void CE4873_The_only_holder_out_of_the_clusters_state_is_the_cluster_error_not_an_empty_catch_up()
+    {
+        var bus = new FdpEventBus();
+        using var master = EditorAloneEjected(bus);
+        Beat(bus, master, 1, Fdp.Toolkit.Orchestration.ClusterState.Idle, NodePhase.Ready);
+        Assert.True(master.IsInError);
+        Assert.Contains("the only node holding the world", master.ErrorReason);
+        Assert.DoesNotContain(1, master.InSyncNodeIds);
+        Assert.Empty(master.CatchingUpNodeIds);
+        Assert.DoesNotContain(bus.ReadManaged<ExecuteNodeOpIntent>(), o => o.TargetNodeId == 1 && o.Operation is FdpNodeOpType.PrepareState or FdpNodeOpType.PrepareLive or FdpNodeOpType.PrepareEdit);
+    }
+
+    /// <summary>⭐ <c>CE-4873</c> — with ANOTHER simulating node in sync the world can arrive by replication (K5′): the ordinary catch-up runs, unchanged.</summary>
+    [Fact(Timeout = 10_000)]
+    public void CE4873_With_another_simulating_node_in_sync_the_ordinary_catch_up_runs()
+    {
+        var bus = new FdpEventBus();
+        using var master = new ClusterMaster(bus, Config());
+        HeartbeatWithMuscle(bus, master, 1);
+        HeartbeatWithMuscle(bus, master, 2);
+        GoLive(bus, master);
+        master.EjectNode(2);
+        bus.ReadManaged<ExecuteNodeOpIntent>().ToList();
+        Beat(bus, master, 2, Fdp.Toolkit.Orchestration.ClusterState.OperatingLive, NodePhase.PlayReady);
+        Assert.Contains(2, master.CatchingUpNodeIds);
+        Assert.Contains(bus.ReadManaged<ExecuteNodeOpIntent>(), o => o.TargetNodeId == 2 && o.Operation == FdpNodeOpType.PrepareLive);
+    }
 }
