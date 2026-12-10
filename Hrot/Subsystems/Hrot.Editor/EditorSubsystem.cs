@@ -544,6 +544,7 @@ namespace Hrot.Editor
 
         // ── Universal breakpoints (UBP-P10T1) ────────────────────────────────────
         private EntityRepository?       _bpPreTickSnapshot;
+        private EntityRepository?       _bpChangeBaseline;
         private DebugSnapshotProvider?  _bpSnapshotProvider;
         private DataBreakpointManager?  _bpManager;
         private DataBreakpointSystem?   _bpSystem;
@@ -2558,7 +2559,8 @@ namespace Hrot.Editor
             _kernel.RegisterGlobalSystem(_bpSnapshotProvider);
             _kernel.RegisterGlobalSystem(_bpSystem);
             // ⭐ CE-1284 (DBG-8) — "changed" compares against a copy taken BEFORE Input (where a task change lands), not the BeforeSync one
-            _kernel.RegisterGlobalSystem(new ChangeBaselineSystem(_bpManager, MirrorWorld()));
+            _bpChangeBaseline = MirrorWorld();   // ⭐ CE-6517 — kept, so Shutdown disposes it (it was never disposed: one leaked world per editor)
+            _kernel.RegisterGlobalSystem(new ChangeBaselineSystem(_bpManager, _bpChangeBaseline));
             // ⭐⭐ CE-1291 (DBG-7) — a breakpoint marked on a BTree node in an open document BREAKS: after the tick the armed units' trace
             //   rings are read and a marked node that ran is a hit through the manager (one breakpoint per marked node, in the one list)
             Hrot.Editor.AiShared.Shell.BrainStopWhen.Manager = () => _bpManager;
@@ -6358,6 +6360,8 @@ namespace Hrot.Editor
             _bpManager = null;
             _bpPreTickSnapshot?.Dispose();
             _bpPreTickSnapshot = null;
+            _bpChangeBaseline?.Dispose();   // ⭐ CE-6517
+            _bpChangeBaseline = null;
             _editorLogic = null;
             _editorApp   = null;
             _timeController = null;

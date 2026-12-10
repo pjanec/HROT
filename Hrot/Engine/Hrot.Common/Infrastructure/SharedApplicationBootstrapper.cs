@@ -728,7 +728,17 @@ public abstract class SharedApplicationBootstrapper
             _resourceProviders[i].Dispose();
 
         _resourceProviders = Array.Empty<INodeResourceProvider>();
+
+        // ⭐ CE-6517 — what the host handed to OwnUntilTeardown (the macro expander's reused staging world), in reverse order
+        for (int i = _ownedUntilTeardown.Count - 1; i >= 0; i--) _ownedUntilTeardown[i].Dispose();
+        _ownedUntilTeardown.Clear();
     }
+
+    private readonly List<IDisposable> _ownedUntilTeardown = new();
+
+    /// <summary>⭐ CE-6517 — the node OWNS <paramref name="owned"/> and frees it in <see cref="DisposeResources"/> (the one teardown): for a per-node
+    /// object built inline in a spec that nothing else disposes (📐 the macro expander's staging world leaked one ≈ 93 MB world per node).</summary>
+    protected T OwnUntilTeardown<T>(T owned) where T : IDisposable { _ownedUntilTeardown.Add(owned); return owned; }
 
     /// <summary>
     /// Phase 6d: Called after all translator registrations and before Phase 7 (Initialize).

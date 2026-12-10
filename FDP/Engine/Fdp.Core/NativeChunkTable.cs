@@ -16,10 +16,10 @@ namespace Fdp.Core
         private readonly long _totalReservedBytes;
         private readonly int _chunkCapacity;
         private readonly int _totalChunks;
-        private readonly NativeChunk<T>[] _chunks;
+        private NativeChunk<T>[] _chunks;
         
         // Track which chunks are committed (1 bit per chunk)
-        private readonly ulong[] _committedMask;
+        private ulong[] _committedMask;
 
         // ⭐ CE-2394 — the highest chunk that is committed or carries a version (only grows; Clear() resets it). The loops that walked
         //   every chunk the table COULD have (MAX_ENTITIES / capacity: 250 000 for a 16 KB component) stop here. 📐 The SoD copy for the
@@ -38,12 +38,12 @@ namespace Fdp.Core
         }
         
         // Track population count per chunk for iterator optimization
-        private readonly int[] _populationCounts;
+        private int[] _populationCounts;
         
         // Track modification version per chunk for Delta Iteration
         // Using PaddedVersion to prevent false sharing when multiple threads
         // update versions for entities in the same chunk simultaneously
-        private readonly Internal.PaddedVersion[] _chunkVersions;
+        private Internal.PaddedVersion[] _chunkVersions;
         
         // Lock for thread-safe chunk allocation
         private readonly object _allocationLock = new object();
@@ -455,6 +455,14 @@ namespace Fdp.Core
             {
                 NativeMemoryAllocator.Free(_basePtr, _totalReservedBytes);
             }
+
+            // ⭐ CE-6517 — the managed bookkeeping (≈ 16 MB of versions + the counts and chunk headers per table, sized for 1 000 000 entities) is
+            //   dropped too: a disposed table can stay REACHABLE (a per-thread cache still naming its old world), and it must then cost nothing.
+            //   📐 Measured: three finished editors held 575 MB of PaddedVersion[] and 363 MB of Int32[] through disposed tables.
+            _chunkVersions = Array.Empty<Internal.PaddedVersion>();
+            _populationCounts = Array.Empty<int>();
+            _chunks = Array.Empty<NativeChunk<T>>();
+            _committedMask = Array.Empty<ulong>();
             
             _disposed = true;
             GC.SuppressFinalize(this);

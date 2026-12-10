@@ -64,6 +64,7 @@ public sealed class SharedApplicationBootstrapperTests
         public NetworkLifecycleSystemGroup?  ReceivedLifecycleGroup { get; private set; }
 
         public TestBootstrapper(INetworkFactory factory) { }
+        public T Own<T>(T d) where T : System.IDisposable => OwnUntilTeardown(d);   // ⭐ CE-6517
 
         // ── CE-199: the resource seam, exercised through THIS host rather than a parallel one ──
         private string[] _declaredKeys = System.Array.Empty<string>();
@@ -1198,6 +1199,23 @@ public sealed class SharedApplicationBootstrapperTests
 
         Assert.Equal(1, provider.DisposeCalls);
     }
+
+    /// <summary>⭐ CE-6517 — what a host hands to <c>OwnUntilTeardown</c> (the macro expander's staging extractor) is disposed by the one teardown, once, in reverse order.
+    /// 🔴 Red-proof: drop the owned loop from <c>DisposeResources</c> ⇒ 0 disposals ⇒ red.</summary>
+    [Fact]
+    public void CE6517_OwnUntilTeardown_IsDisposedByDisposeResources_OnceInReverse()
+    {
+        var host = new TestBootstrapper(new Hrot.Editor.OfflineNetworkFactory());
+        var order = new List<string>();
+        host.Own(new Disposer(() => order.Add("a"))); host.Own(new Disposer(() => order.Add("b")));
+        var staging = host.Own(new Hrot.CGF.Orchestration.StagingEntityExtractor(reuseStagingWorld: true));
+        host.DisposeResources();
+        host.DisposeResources();
+        Assert.Equal(new[] { "b", "a" }, order);
+        staging.Dispose();   // idempotent with no world
+    }
+
+    private sealed class Disposer(System.Action a) : System.IDisposable { public void Dispose() => a(); }
 
     [Fact]
     public void AHostThatDeclaresNoResources_AllocatesNothing_AndStillBoots()

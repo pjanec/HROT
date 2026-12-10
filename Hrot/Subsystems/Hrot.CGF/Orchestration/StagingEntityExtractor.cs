@@ -37,7 +37,7 @@ namespace Hrot.CGF.Orchestration
     /// extraction, even on exception.
     /// </para>
     /// </summary>
-    public sealed class StagingEntityExtractor : IScenarioEntityExtractor
+    public sealed class StagingEntityExtractor : IScenarioEntityExtractor, IDisposable
     {
         // ⭐ CE-2396 — a REUSED staging world (the macro expander's instance): a fresh EntityRepository allocates ≈ 93 MB of chunk
         //   bookkeeping (every table sized for 1 000 000 entities, CE-2395 ②) and registers every known component type by reflection —
@@ -52,6 +52,15 @@ namespace Hrot.CGF.Orchestration
         /// <param name="reuseStagingWorld">⭐ CE-2396 — keep one staging world and empty it between extractions (the macro expander: one
         /// extraction per expansion); false = a fresh world per extraction, disposed after it (a scenario load).</param>
         public StagingEntityExtractor(bool reuseStagingWorld = false) => _reuseStagingWorld = reuseStagingWorld;
+
+        /// <summary>⭐ CE-6517 — frees the reused staging world (≈ 93 MB, above): the node that owns this extractor disposes it at its teardown
+        /// (<c>SharedApplicationBootstrapper.OwnUntilTeardown</c>). ⛔ Before, nothing did: one leaked world per node. A later extraction makes a new one.</summary>
+        public void Dispose()
+        {
+            var world = System.Threading.Interlocked.Exchange(ref _stagingWorld, null);
+            world?.Dispose();
+            _stagingTypesGeneration = -1; _stagingTypesCount = -1;
+        }
 
         // ── Static exclusion mask ──────────────────────────────────────────────────
         // Built once at class init using GlobalComponentIds named constants.
