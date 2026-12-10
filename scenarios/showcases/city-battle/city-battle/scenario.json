@@ -9588,7 +9588,7 @@
        "act": "Message",
        "args": {
         "toKind": "All",
-        "text": "Phase 1 - shaping: drones up, mortars on the forward roadblock, hunt the hill AA",
+        "text": "Phase 1 - shaping: drones up, mortars on the hill AA",
         "seconds": 8
        }
       },
@@ -9598,26 +9598,7 @@
         "target": "cb010000-0003-4000-8000-000000000014",
         "behavior": "Order.Strike",
         "params": {
-         "Location": [
-          614,
-          966,
-          0
-         ],
-         "Rounds": 6
-        }
-       }
-      },
-      {
-       "act": "Order",
-       "args": {
-        "target": "cb010000-0005-4000-8000-000000000051",
-        "behavior": "Order.Strike",
-        "params": {
-         "Location": [
-          200,
-          1000,
-          0
-         ],
+         "Target": "@HillAA",
          "Rounds": 6
         }
        }
