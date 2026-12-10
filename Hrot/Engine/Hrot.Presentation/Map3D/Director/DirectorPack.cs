@@ -138,7 +138,16 @@ namespace Hrot.UI.Common.Map3D.Director
             // ⭐ CE-4059 P3 (§11r) — stills: the runner's play-from and the SAME sink (one capture path), on a host that seeks
             var stills = new DirectorStills(runner, sink, () => h.Host.CanSeek)
             {
-                FrameFacts = () => Hrot.Common.Diagnostics.Gizmos.LayerControlSets.FactsOf(h.Layers()),   // ⭐ CE-4864 / CE-4865 — the layers the still was drawn with
+                FrameFacts = () =>   // ⭐ CE-4864 / CE-4865 — the layers the still was drawn with; ⭐ CE-4863 — and what the scene said when it was taken
+                {
+                    var f = Hrot.Common.Diagnostics.Gizmos.LayerControlSets.FactsOf(h.Layers()) ?? new System.Text.Json.Nodes.JsonObject();
+                    if (h.Host.World is { } fw)
+                    {
+                        if (ViewTelemetry.Of(fw) is { } fv) { f["mapBuilt"] = fv.MapBuilt; f["mapSettled"] = fv.MapSettled; }
+                        f["groundCurrent"] = GroundCurrent(fw);
+                    }
+                    return f;
+                },
                 // ⭐ CE-4130 — a still waits for the shown map's 3-D scene (built after a far jump): ViewTelemetry's last drawn frame says it is 3-D, not waiting on the build and built
                 SceneReady = () => !h.Host.SeekPending && (h.Host.World is not { } w || ViewTelemetry.Of(w) is not { } v || (v.Mode != "2D" && !v.Pending3D && v.MapBuilt != false && v.MapSettled != false) && GroundCurrent(w)),   // ⭐ CE-11090 — and a seek through the cluster has landed; ⭐ CE-4863 — and the baked ground (craters) is current with the world
             };
