@@ -2917,6 +2917,16 @@ by path opens the file — the control's path and frame count — and by exercis
 Xvfb: three 320 × 180 PNGs beside the take, each `shownSim` within one step of its source second, the sheet 658 × 422, the MP4 beside the take with
 15 + 55 frames) · `DirectorDraftRoutesTests.CE4059_P3_OnTheEditor_RecordingIsRefused_OnEveryDirectorRoute_AndStillsNeedASourceThatSeeks`.
 
+#### 11r-4863c. Windows re-check — two more causes, both measured *(ui, `2026-12-10`, `76bffdbd61`, `0e6570b95d`; SUPERSEDES the "Current" readiness below)*
+
+| step of the reported flow | measured | fix |
+|---|---|---|
+| review held on a frame (a still) | the crater record gone, the bake due every second, never started: its quiet period counted in SIM time (`Deterministic` + `IsAdvancing`), frozen on a held frame | a replay / review times it on the wall clock (`StaticObstacleBakeSystem.Now`) |
+| still after a seek BACK (40 → 27.9 s) | the bake committed the crater-free world into the node's world, but the stills draw the editor's SHOWN world (a mirror) that still held the crater world; `GroundCurrent` read the shared bakery's `Current` | the bakery records what it published (`Committed`, `CommittedBase`); `CurrentIn(view)` also needs the view to hold it; SceneReady reads it |
+| scene readiness | `ViewTelemetry.MapSettled` (= `Map3DBuild.IsSettled`, the terrain chunks with nothing in flight or stale) joins SceneReady (`771dce0c63`) | — |
+
+Rails `CraterBakeTests.CE4863_InAReviewHeldOnOneFrame_*`, `CE4863_AMirrorIsCurrent_*`, `LiveTerrainChunkRebuildTests.U6` (+ `Settled`).
+
 #### 11r-4863b. The drawing side — the crater bake lags a seek; a still waits for it *(ui, `2026-12-10`, CE-4863 part 2)*
 
 The baked ground (craters) follows a seek after a 0.5 s debounce and a background bake: 35 frames at 60 Hz either way (`CraterBakeTests.CE4863_*`), the stills settle 3. `StaticObstacleBakery.Current` is now part of `DirectorPack`'s `SceneReady`, so a still after a seek waits for the ground. Effect decals and heat marks are stateless draws (0 lag). Detail: `DESIGN_Visual_Effects.md` VE-R.
