@@ -15,9 +15,18 @@ namespace Fdp.Toolkit.Orchestration
     /// <param name="NasState">⭐ CE-4330 ③ fact ② (📄 docs/DESIGN_Recording_Storage.md §7.2) — where the exercise stands on the NAS: not there, an INCOMPLETE
     /// archive (cut, or still running — <see cref="NasFiles"/> of <see cref="NasFilesTotal"/>, the total 0 while no manifest names it), or COMPLETE
     /// (<see cref="ArchiveManifest"/>, the one rule). Default = not on the NAS, so an old peer's inventory reads as before.</param>
+    /// <param name="Holders">⭐ CE-3561 (ui's ask, `2026-12-09`) — how many nodes of the roster report holding this exercise's recording (fact ③, the heartbeat's
+    /// <c>LocalRecordings</c>, which only the MASTER hears), so every station can judge it (<see cref="RecordingPlayability"/>: <c>held = Holders &gt; 0</c>).
+    /// <b>-1 = not known</b>: no node has reported holdings yet, the run in progress or just ended, or an old master. Read it with <see cref="HeldOrUnknown"/>.</param>
     public record struct ExerciseInventoryItem(ExerciseId ExerciseId, DateTime StartTimeUtc, TimeSpan Duration, string? ScenarioId,
                                                ExerciseId ParentExerciseId = default, long BranchWallTicks = 0,
-                                               ArchiveNasState NasState = ArchiveNasState.None, int NasFiles = 0, int NasFilesTotal = 0);
+                                               ArchiveNasState NasState = ArchiveNasState.None, int NasFiles = 0, int NasFilesTotal = 0,
+                                               int Holders = -1)
+    {
+        /// <summary>⭐ CE-3561 — <see cref="Holders"/> as <see cref="RecordingPlayability"/>'s <c>held</c>: true / false, or null when not known (nothing is judged).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public readonly bool? HeldOrUnknown => Holders < 0 ? null : Holders > 0;
+    }
 
     /// <summary>⭐ CE-4330 ③ fact ② — an exercise's state on the NAS.</summary>
     public enum ArchiveNasState : byte { None = 0, Incomplete = 1, Complete = 2 }

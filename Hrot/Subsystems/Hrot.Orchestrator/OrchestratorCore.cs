@@ -83,6 +83,8 @@ public sealed class OrchestratorCore : IDisposable
     private readonly DiagnosticLogMergeWorker      _mergeWorker;
 
     public ClusterMaster           Master           => _master;
+    /// <summary>⭐ CE-3561 — the inventory's holder count source, as wired here (the forwarding rail reads it).</summary>
+    internal Func<Guid, int>? InventoryHoldersOf => _inventory.HoldersOf;
     /// <summary>⭐ CE-3329 P3 — the review's clock (the live point L, whether a review is open).</summary>
     public ReviewProcessManager    Review           => _review;
     public ReplaySessionProcessManager ReplaySession => _session;
@@ -166,6 +168,7 @@ public sealed class OrchestratorCore : IDisposable
         // ⭐ CE-4090 (AQ108 D15) — the master discards an unarchived recording through the inventory that holds its ledger (silent-default rule:
         //   every host builds its master here, so none can forget it).
         _master.ExerciseDeleter = _inventory.DeleteExercise;
+        _inventory.HoldersOf = _master.HoldersOf;   // ⭐ CE-3561 (ui's ask) — every station judges a recording from the inventory by the master's ONE count
         _inventory.SimSeconds = () => o.TimeReads.GetCurrentState().TotalTime;   // ⭐ CE-3410 (D28) — a Live left before its clock ran leaves no recording (⛔ not IsAdvancing: these reads always say DeltaTime 0)
         _master.BlankScenarioWriter = _storage.WriteBlankScenario;   // ⭐ New scenario N2 — the master writes a blank scenario where its loads resolve names
 
