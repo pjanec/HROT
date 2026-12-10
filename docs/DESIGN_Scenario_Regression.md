@@ -350,13 +350,17 @@ grep and are not proof of completeness.
 |---|---|
 | ⭐ a fresh `--verify` process (`stepped-hash.py --verify hill-attack --threads 1,1` · `1,4,8`) | **the same verdict every time** — task `0.25`, first shot `21.5833`, both tanks dead at `300`; STATE EQUAL at 1/1 and 1/4/8 |
 | ⭐ the FIRST `/director/verify` of an editor session (4 editors) | the same verdict as the fresh runs |
-| ⛔ the SECOND `/director/verify` in the same editor (3/3) | **refused** after 30 s: *"a run is in progress (a dry run)"* — the editor's node was EJECTED during the first run (CE-3564) |
+| ⛔ the SECOND `/director/verify` in the same editor (3/3) | **refused** after 30 s: *"a run is in progress (a dry run)"* — the editor's node was EJECTED during the first run (CE-3564, ✅ fixed below) |
 
 ⭐ **Why the second one is refused:** a destroyed tank is baked into the terrain mid-run (5.1–6.3 s here); in Deterministic mode the step waits for it
 on the frame (`StepLanding`, [Time Architecture §17.y.1](blueprints/DESIGN_Time_Architecture.md)), no heartbeat leaves, the master's 5 s rule ejects the
 node ([Cluster Load Phase §12](DESIGN_Cluster_Load_Phase.md)), and the node is left `OperatingPreview` outside the in-sync set. ⚠ The run's OWN verdict
 is unchanged (a run with the limit raised: no ejection, the same times). ⇒ ⭐ the regression verdict stays the FRESH process (⑬); an in-session verify
 after a run that baked obstacles is refused until CE-3564 is fixed. ⚠ unreal-ig's first verdict at frame 5/6 did NOT reproduce here — open under CE-4853.
+
+⭐ **AS BUILT `2026-12-10` (CE-3564, `1cd7fa66f1`):** the master no longer counts its own stall against its nodes, so the editor's node is not ejected; a
+second in-session verify now runs and **passes** (measured: two back to back, both pass). ⚠ Its times can still differ from the first (first shot
+`19.4833` vs `21.5833`) — it is a reload (`reload: true`, CE-3294) ⇒ ⭐ the regression verdict stays the fresh process (⑬).
 
 ## 8. The build
 

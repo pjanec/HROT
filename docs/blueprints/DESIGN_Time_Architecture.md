@@ -1829,7 +1829,10 @@ and the raw hash includes `EntityGuid` (random per run; ③, the frame-keyed GUI
 takes 5.1–6.3 s on the cloud VM; `MayLand`'s `task.Wait()` holds the frame that long ⇒ no heartbeat ⇒ the master ejects the node after 5 s
 ([Cluster Load Phase §12](../DESIGN_Cluster_Load_Phase.md) — CE-2417's pump beats only while a node LOADS). The landing step is still right (the verdict
 is unchanged); the editor is left out of the in-sync set and refuses its next load ([Scenario Regression §7a](../DESIGN_Scenario_Regression.md)). Lean:
-the CE-2417 pump also beats while a landing wait is in flight and its work reports progress — awaiting the user.
+the CE-2417 pump also beats while a landing wait is in flight and its work reports progress.
+⭐ **AS BUILT (`1cd7fa66f1`):** `MayLand` waits inside an active scope of `LoadProgress.Of(world)`; `StepLanding.Start(world, work)` runs the work with that
+progress as its ambient one (the bake uses it and reports per stage). ⚠ The editor's master runs on the same frame, so it is fixed on the MASTER side too:
+a gap > 1 s between its own ticks is not counted against its nodes (`ClusterMaster.ForgiveOwnStall`, [Cluster Load Phase §12](../DESIGN_Cluster_Load_Phase.md)).
 
 ## 18. ⭐⭐⭐ `CE-4087` — **A LATE SIMHOST AND A SWALLOWED PLAY: who is in the step set, and a time command is never silent** *(AS-BUILT `2026-10-28`, backend)*
 

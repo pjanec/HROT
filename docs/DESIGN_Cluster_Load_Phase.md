@@ -2276,3 +2276,7 @@ no basis; the progress counter IS the measure.
 frame for an off-frame result (`StepLanding`, [Time Architecture §17.y.1](blueprints/DESIGN_Time_Architecture.md)); the obstacle bake mid-run took
 5.1–6.3 s and the pump stayed silent (not loading) ⇒ the editor's node was ejected ([Scenario Regression §7a](DESIGN_Scenario_Regression.md)). Lean: the
 pump's *loading* condition widens to *a landing wait is in flight*, with the same *"no progress, no beat"* rule.
+⭐ **AS BUILT (`1cd7fa66f1`):** ① a landing wait opens an ACTIVE scope of the node's progress (bound to the world by `LoadPhaseChain.Commit`), so the pump
+(which already beats on `IsActive` + progress) needs no change. ② 📐 the editor has NO pump (offline translator) and its master ticks on the frame its node
+blocks: it ejected the node 80–90 ms after each bake ended ⇒ `ClusterMaster.ForgiveOwnStall` — a gap > 1 s between the master's own ticks moves every
+node's last beat forward by the gap (a master that did not tick could not hear); a node silent across normal ticks is still ejected by the 5 s rule.
