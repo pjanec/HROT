@@ -75,6 +75,7 @@ public sealed class LiveTerrainChunkRebuildTests
         var first = new Counting(inner);
         using var chunks = new TerrainChunks3D(first);
         PumpUntil(frame, chunks, () => chunks.CoarseBuilt);
+        Assert.True(chunks.Settled);   // ⭐ CE-4863 — loaded and caught up
         int n = chunks.Layout.Nx * chunks.Layout.Ny;
         Assert.True(n >= 4, $"demo-city is chunked ({n} chunks)");
         int builtAtLoad = first.Builds.Count;
@@ -87,6 +88,7 @@ public sealed class LiveTerrainChunkRebuildTests
         Assert.True(chunks.CanAdopt(second));
         Assert.True(chunks.Adopt(second, new[] { (rectCentre - new Vector2(5f), rectCentre + new Vector2(5f)) }));
         Assert.Equal(1, chunks.AdoptedChunks);   // the rectangle (with its margin) meets one chunk
+        Assert.False(chunks.Settled);   // ⭐ CE-4863 — a still must wait: the adopted chunk's mesh is the OLD world's until it rebuilds
         PumpUntil(frame, chunks, () => second.Builds.Count >= chunks.AdoptedSlots);
 
         Console.WriteLine($"U6 measured on demo-city: {n} chunks, {builtAtLoad} chunk builds at load, one rectangle moved => {second.Builds.Count} chunk builds ({chunks.AdoptedChunks} chunk, {chunks.AdoptedSlots} slots stale)");
@@ -94,6 +96,7 @@ public sealed class LiveTerrainChunkRebuildTests
         Assert.All(second.Builds, b => Assert.Equal((0, 0), (b.Cx, b.Cy)));   // ONLY the touched chunk was asked to rebuild
         Assert.True(second.Builds.Count < builtAtLoad / 2, $"the rebuild ({second.Builds.Count} chunk builds) is a fraction of the load ({builtAtLoad})");
         Assert.Same(second.Id, chunks.Identity);
+        Assert.True(chunks.Settled);   // ⭐ CE-4863 — caught up again
 
         // a grid that differs cannot be adopted: the caller then builds a fresh set
         Assert.False(chunks.Adopt(new Counting(new Shifted(inner)), new[] { (Vector2.Zero, Vector2.One) }));

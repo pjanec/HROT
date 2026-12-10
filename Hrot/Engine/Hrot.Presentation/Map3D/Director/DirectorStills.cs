@@ -73,6 +73,12 @@ namespace Hrot.UI.Common.Map3D.Director
         private Task? _capture;
         private string? _path;
         private double _shownSim;
+        private JsonNode? _facts;
+
+        /// <summary>⭐ CE-4864 / CE-4865 (Windows re-check, `2026-12-10`) — what the frame was drawn WITH, read when the capture is asked and put on the still as
+        /// <c>facts</c> (the editor: the 3-D layers OFF in the set in force, the take's override included). 📐 The road and the smoke draw here and not on a Windows
+        /// host: the still itself says which layers were off there. Null = nothing said.</summary>
+        public Func<JsonNode?>? FrameFacts { get; set; }
         private readonly List<JsonObject> _done = new();
         private readonly List<string> _problems = new();
         private string? _sheet;
@@ -298,6 +304,7 @@ namespace Hrot.UI.Common.Map3D.Director
                         return;
                     }
                     _path = Path.Combine(_dir, _plan[_i].Name + ".png");
+                    _facts = FrameFacts?.Invoke();
                     _capture = _sink!.Frame(_path, _width, _height, 1, _runner.OverlayNow(_captions), _runner.ContextFor(_job!.JobId, _i, _landedBase, still: true));   // ⭐ CE-11094 — the seeks landed since the job began; ⭐ CE-11090 (ST-3) — a LIVE still owns NO step (still: true): the world is held, a client must not wait for clock steps that never come   // ⭐ CE-1305 — and the film graphics, as a movie frame; ⭐ CE-11018 — with its context
                     _frames = 0;
                     _step = Step.Capture;
@@ -312,7 +319,7 @@ namespace Hrot.UI.Common.Map3D.Director
                             {
                                 ["number"] = s.Number, ["name"] = s.Name, ["filmTime"] = Math.Round(s.FilmTime, 3), ["sourceTime"] = Math.Round(s.SourceTime, 3),
                                 ["segment"] = s.Segment < 0 ? null : s.Segment + 1, ["shownSim"] = double.IsNaN(_shownSim) ? null : Math.Round(_shownSim, 3),
-                                ["path"] = _path, ["width"] = _width, ["height"] = _height,
+                                ["path"] = _path, ["width"] = _width, ["height"] = _height, ["facts"] = _facts?.DeepClone(),
                             });
                         Next();
                     }

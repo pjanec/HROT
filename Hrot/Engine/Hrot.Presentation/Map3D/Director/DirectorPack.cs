@@ -138,8 +138,9 @@ namespace Hrot.UI.Common.Map3D.Director
             // ⭐ CE-4059 P3 (§11r) — stills: the runner's play-from and the SAME sink (one capture path), on a host that seeks
             var stills = new DirectorStills(runner, sink, () => h.Host.CanSeek)
             {
+                FrameFacts = () => Hrot.Common.Diagnostics.Gizmos.LayerControlSets.FactsOf(h.Layers()),   // ⭐ CE-4864 / CE-4865 — the layers the still was drawn with
                 // ⭐ CE-4130 — a still waits for the shown map's 3-D scene (built after a far jump): ViewTelemetry's last drawn frame says it is 3-D, not waiting on the build and built
-                SceneReady = () => !h.Host.SeekPending && (h.Host.World is not { } w || ViewTelemetry.Of(w) is not { } v || (v.Mode != "2D" && !v.Pending3D && v.MapBuilt != false) && GroundCurrent(w)),   // ⭐ CE-11090 — and a seek through the cluster has landed; ⭐ CE-4863 — and the baked ground (craters) is current with the world
+                SceneReady = () => !h.Host.SeekPending && (h.Host.World is not { } w || ViewTelemetry.Of(w) is not { } v || (v.Mode != "2D" && !v.Pending3D && v.MapBuilt != false && v.MapSettled != false) && GroundCurrent(w)),   // ⭐ CE-11090 — and a seek through the cluster has landed; ⭐ CE-4863 — and the baked ground (craters) is current with the world
             };
             // ⭐ CE-1306 R4 (§11u D3) — the render queue over the SAME runner and stills (one at a time), and the reel composer (the one reel model)
             var renders = new DirectorRenders(runner, stills, sink, () => h.Host.CanSeek, () => h.Host.Takes, h.Scenario ?? (() => null));
