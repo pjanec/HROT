@@ -666,7 +666,7 @@ namespace Fdp.Toolkit.Perception.Components
         /// <summary>
         /// Updates the last-seen tick for an existing contact, or adds a new
         /// <see cref="SensorContactState.Pending"/> slot if the entity is not yet tracked.
-        /// Does nothing if the list is full and the entity is not already tracked.
+        /// A full list frees its stalest untracked slot (<c>CE-2526</c>); when every slot is acquired or recently seen, the sighting is dropped.
         /// </summary>
         public static void UpdateSighting(ref SensorContactList list, long entityId, uint tick) => UpdateSighting(ref list, entityId, tick, 0f, 0f);
 
@@ -685,9 +685,27 @@ namespace Fdp.Toolkit.Perception.Components
                 }
             }
 
-            if (list.Count < PerceptionConstants.MaxTrackedTargets)
+            int idx;
+            if (list.Count < PerceptionConstants.MaxTrackedTargets) idx = list.Count++;
+            else
             {
-                int idx = list.Count++;
+                // ⭐ CE-2526 — a FULL list frees the stalest slot nobody is tracking: not Acquired, unseen longer than the lost threshold
+                //   (a Lost contact, or a Pending one that went out of sight before it was acquired). 🔴 There was no eviction at all: an
+                //   FPV that flew over a crowd filled its 16 slots on the way, they went Lost and kept them, and it could never acquire
+                //   the men it later circled over (city-battle, DESIGN_City_Battle_Showcase §12a). ⛔ An Acquired slot is never evicted
+                //   here — it has to go Lost first, so the Lost transition reaches the unit. Ties: the lowest index (deterministic).
+                idx = -1;
+                uint oldest = 0;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list.State[i] == (byte)SensorContactState.Acquired) continue;
+                    uint age = tick - list.LastSeenTick[i];
+                    if (age <= Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostThresholdTicks || age <= oldest) continue;
+                    idx = i; oldest = age;
+                }
+                if (idx < 0) return;
+            }
+            {
                 list.EntityIds[idx]    = entityId;
                 list.LastSeenTick[idx] = tick;
                 list.State[idx]        = (byte)SensorContactState.Pending;

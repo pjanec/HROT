@@ -72,5 +72,41 @@ namespace Fdp.Toolkit.Perception.Tests
             n = ContactHysteresis.Apply(ref list, 12, buf, out _, 3.0);
             Assert.Equal((7L, SensorTrackStatus.Acquired), Assert.Single(buf.Slice(0, n).ToArray()));
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-2526</c> — a FULL list makes room for a new sighting by freeing its stalest UNTRACKED slot (Lost, or Pending and out
+        /// of sight); an Acquired slot is never evicted, and a list of 16 tracked contacts drops the newcomer.
+        /// 🔴 There was no eviction: an FPV that flew over a crowd stayed blind to every later target (city-battle §12a).
+        /// </summary>
+        [Fact]
+        public unsafe void CE2526_AFullList_FreesItsStalestUntrackedSlot_NeverAnAcquiredOne()
+        {
+            int max = PerceptionConstants.MaxTrackedTargets;
+            var list = new SensorContactList();
+            for (int i = 0; i < max; i++) SensorContactList.UpdateSighting(ref list, 100 + i, (uint)(10 + i));
+            Apply(ref list, 9 + (uint)max);                          // only the last one was seen that tick ⇒ it alone is acquired
+            Assert.Equal((byte)SensorContactState.Acquired, list.State[max - 1]);
+
+            // all 16 still recent ⇒ the newcomer waits
+            SensorContactList.UpdateSighting(ref list, 999, 10 + (uint)max);
+            Assert.False(Holds(ref list, 999));
+
+            // long after: the stalest untracked slot (id 100, seen at tick 10) gives way; the acquired one keeps its slot
+            uint late = 200;
+            Apply(ref list, late);                                   // the acquired one goes Lost first (unseen > threshold)
+            list.State[max - 1] = (byte)SensorContactState.Acquired; // pin it acquired to prove an Acquired slot is never taken
+            for (int k = 0; k < max; k++) SensorContactList.UpdateSighting(ref list, 500 + k, late);
+            Assert.Equal(max, list.Count);
+            Assert.True(Holds(ref list, 100 + max - 1), "an Acquired slot is never evicted");
+            Assert.True(Holds(ref list, 500 + max - 2), "every untracked slot made room");
+            Assert.False(Holds(ref list, 500 + max - 1), "no slot left once only the acquired one remains");
+            Assert.False(Holds(ref list, 100));
+        }
+
+        private static unsafe bool Holds(ref SensorContactList list, long id)
+        {
+            for (int i = 0; i < list.Count; i++) if (list.EntityIds[i] == id) return true;
+            return false;
+        }
     }
 }
