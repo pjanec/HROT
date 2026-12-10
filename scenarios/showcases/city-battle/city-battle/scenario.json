@@ -9588,8 +9588,118 @@
        "act": "Message",
        "args": {
         "toKind": "All",
-        "text": "Phase 1 - shaping: drones up, mortars register on PL A, find the hill AA",
+        "text": "Phase 1 - shaping: drones up, mortars on the forward roadblock, hunt the hill AA",
         "seconds": 8
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000014",
+        "behavior": "Order.Strike",
+        "params": {
+         "Location": [
+          614,
+          966,
+          0
+         ],
+         "Rounds": 6
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000025",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "@HillAA"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000027",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "@HillAA"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000029",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "cb010000-0005-4000-8000-000000000062"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000031",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "cb010000-0005-4000-8000-000000000063"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0005-4000-8000-000000000051",
+        "behavior": "Order.Strike",
+        "params": {
+         "Location": [
+          200,
+          1000,
+          0
+         ],
+         "Rounds": 6
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0005-4000-8000-000000000067",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "cb010000-0003-4000-8000-000000000011"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0005-4000-8000-000000000069",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "cb010000-0003-4000-8000-000000000011"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0005-4000-8000-000000000071",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "cb010000-0003-4000-8000-000000000012"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0005-4000-8000-000000000073",
+        "behavior": "AirPlatformAttack",
+        "params": {
+         "Target": "cb010000-0003-4000-8000-000000000012"
+        }
        }
       }
      ],

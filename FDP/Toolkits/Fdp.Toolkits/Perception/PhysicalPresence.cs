@@ -27,6 +27,7 @@ namespace Fdp.Toolkit.Perception
             => view.HasComponent<UnitEntity>(entity) || IsEnclosedPassenger(view, entity)
                || view.HasComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>(entity)
                || view.HasComponent<MapGraphic>(entity)   // ⭐ CE-2324 — a route, an area: drawn, not a body (§7.2c)
+               || view.HasManagedComponent<Fdp.Toolkit.Scenario.MacroInstance>(entity)   // ⭐ CE-2525 — a macro's instance: the container of what it inserted, not a body. 📐 city-battle: every defender's TargetMemory held the macro anchors (a company, a roadblock, a militia platoon) at freshness ≈ 500
                || IsLoweredPopUp(view, entity);            // ⭐ B-4 (CE-4802, §17 B4-3) — a pop-up target that is DOWN
 
         /// <summary>⭐ B-4 — a <see cref="Fdp.Toolkit.Combat.TargetMechanism"/> of kind PopUp that is down (<c>Up == 0</c>): not sensed, not found, not targeted, not hit — ONE case in the one rule, so no round hits it and no AI sees it. A check after the cheap fast cases; 0 B.</summary>

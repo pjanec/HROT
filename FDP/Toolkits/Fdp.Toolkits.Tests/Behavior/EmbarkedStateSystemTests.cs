@@ -312,6 +312,29 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(sink > 0);
         }
 
+        /// <summary>
+        /// ⭐ CE-2525 (CE-4866) — a MACRO INSTANCE (the container a macro's units were inserted from, at its anchor) is hidden by the one rule: not sensed,
+        /// found, targeted or hit; a plain entity is not. 0 B per call (it runs per candidate in every hot path). 📐 city-battle: every defender's
+        /// TargetMemory held the macro anchors ("1 Coy (D)", "Roadblock N", a militia platoon) at freshness ≈ 500, and its squad's pool with them.
+        /// 🔴 Red-proof: the macro case removed from <c>IsHidden</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2525_AMacroInstance_IsHidden_ByTheOneRule_APlainEntityIsNot_ZeroBytes()
+        {
+            _world.RegisterManagedComponent<Fdp.Toolkit.Scenario.MacroInstance>();
+            var macro = _world.CreateEntity();
+            _world.AddComponent(macro, new Fdp.Toolkit.Scenario.MacroInstance { Macro = "city-battle/defender-company" });
+            var plain = _world.CreateEntity();
+            Assert.True(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro));
+            Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain));
+            int sink = 0;
+            for (int i = 0; i < 100; i++) sink += Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro) ? 1 : 0;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10000; i++) sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.True(sink > 0);
+        }
+
         // ── ⭐ CE-4622 K-3 (DESIGN_Checkpoint_And_Ramming.md CP-6, KV-1) — the soft-skin rule and the stated driver ─────────────────────────────
 
         private static (EntityRepository W, Entity Car, Entity Driver, Entity Rider) Car(float sideArmourMm)
