@@ -4443,6 +4443,15 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | ⚠ fast review | at a review speed where ONE frame steps the clock by more than `JumpSeconds` (0.25 s) the snap fires every frame (the trackers never blend): accepted — a fast-forward is not read for its animation |
 | rail | `Map3DFrameRail.CE4862_*` (xvfb): the same man and time after 5.3 s vs 22.0 s ⇒ the same stance (prone, T 1); a dead man lying right after a seek 0.5 s from his last alive frame; a plain frame still falls part-way |
 
+### 6al.6 CE-4865 — the smoke obscurant IS drawn (unreal-ig note §5 `va-pop-smoke`) — MEASURED, no defect at HEAD *(ui, `2026-12-10`)*
+
+| | |
+|---|---|
+| world | the discharger salvo leaves 12 `AreaEffectCloud` entities (`TkbType 7202`, Smoke, radius 10 m, height 6 m, transmittance 0.1, born ≈ 22.9 s, 60 s) — measured live in the editor, `GET /entities?component=AreaEffectCloud` |
+| drawing | the ONE cloud drawing (`EffectLayer.ResolveCloudsInto` → `Draw3D` puffs, `CloudsDrawn`; the 2-D map draws the same list) reads exactly that component; nothing about the salvo needs a second renderer. A review still at 40 s shows the chain of clouds on the ground (rendered to the scratchpad, never committed) |
+| rail | `Map3DFrameRail.CE4865_*` (xvfb): cloud counter 0 → 1 and the frame differs from the bare frame (noise 0); red-proved by `ResolveCloudsInto` returning nothing. ⚠ the pixel row alone is not discriminating (a cloud entity changes ~100 000 px even with the puffs not drawn — another contributor, not found); the counter carries the proof, and the existing `CE1165_V_GasAndSmokeClouds` covers 3-D and 2-D |
+| open | the report ("never drawn, live or in stills") was not reproduced; the build it was taken on (`d220eb8872`) has the same drawing code. If it recurs, the lead is the host (a linked client draws its own clouds) or a run whose burst made no `AreaEffectCloud` |
+
 ## 7. NOT VERIFIED — say so before it is built on
 
 | claim | how it is settled |

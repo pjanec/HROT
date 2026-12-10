@@ -4265,6 +4265,65 @@ public sealed class Map3DFrameRail
     /// <c>AreaEffectCloud</c>; 3-D from the south, then the 2-D map with the production symbol gizmo (the civilians get symbols, the clouds
     /// none). Screenshots <c>cloud-1-3d.png</c>, <c>cloud-2-map2d.png</c>.
     /// </summary>
+    /// <summary>
+    /// ⭐ CE-4865 (unreal-ig note §5, <c>va-pop-smoke</c>: "the smoke cloud is not drawn on the 3-D map") — a smoke obscurant exactly as the tank's dischargers leave it (measured live: <c>AreaEffectCloud</c> Smoke, radius 10 m, height 6 m,
+    /// transmittance 0.1, 60 s, <c>TkbType</c> 7202) is drawn by the ONE cloud drawing: the cloud counter goes 0 → 1 and the frame DIFFERS from the same frame without it over a large area (not a few pixels). Measured at HEAD this passes — the drawing
+    /// reads the component the burst makes (<c>EffectLayer.ResolveCloudsInto</c>) — and a live editor review of the scenario shows 12 clouds in a still (never committed). 🔴 Mutation: <c>EffectLayer.Draw3D</c> not drawing the puffs ⇒ the pixel row goes red.
+    /// </summary>
+    [SkippableFact]
+    public void CE4865_ASmokeObscurantInTheWorld_IsDrawnOnTheGround_ThePixelsDifferFromTheBareGround()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-map3d");
+        Directory.CreateDirectory(shots);
+        var terrain = Map3DTests.TestTown();
+        var world = Map3DTests.WorldWith(terrain);
+        world.RegisterComponent<SimTransform>(); world.RegisterComponent<TkbIdentity>(); world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();
+        Hrot.Map.Common.PresentationComponentRegistry.RegisterEffects(world);
+        var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 40.0 });
+        var query = WorldQuery.Of(world)!;
+        var spot = FindOpenGround(terrain, query);
+        float ground = query.GroundHeightAt(spot.X, spot.Y);
+
+        using var frame = UiFrameHarness.Begin(1280, 800);
+        LitShader.Reset();
+        var canvas = new MapCanvas(input: null); var two = new MapCamera(); canvas.Camera = two;
+        var bodies = new EntityBodyLayer3D(() => world, () => tkb);
+        var effects = new Hrot.UI.Common.Effects.EffectLayer(() => world, () => tkb, bodies) { GroundHeight = query.GroundHeightAt };
+        var sw = new MapViewSwitch(canvas, two);
+        sw.Camera3D.GroundHeight = (x, y) => query.GroundHeightAt(x, y);
+        canvas.AddLayer(new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world))); canvas.AddLayer(bodies); canvas.AddLayer(effects);
+        sw.Set(true, animate: false);
+        var at = new Vector3(spot.X, spot.Y, ground);
+        sw.Camera3D.Pose = new CameraPose(at + new Vector3(14f, 0f, 2f), 44f, MathF.PI * 1.5f, -0.28f);
+        frame.Step(canvas.Draw);
+        var bare = AirCombatLooksRail.ScreenOf(frame, () => frame.Step(canvas.Draw));
+        var bare2 = AirCombatLooksRail.ScreenOf(frame, () => frame.Step(canvas.Draw));   // the frame's own noise: the same scene twice
+        Assert.Equal(0, effects.CloudsDrawn);
+
+        var smoke = world.CreateEntity();
+        world.AddComponent(smoke, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+        world.AddComponent(smoke, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Core.Tkb.AreaEffectCloudTkb.Type });
+        world.AddComponent(smoke, new NetworkIdentity(9001));
+        world.AddComponent(smoke, new Fdp.Toolkit.Combat.AreaEffectCloud { Kind = Fdp.Toolkit.Combat.CloudKind.Smoke, Radius = 10f, Height = 6f, SightTransmittance = 0.1f, BornAtSimSeconds = (SimInstant)22.9, Seconds = 60f });
+        frame.Step(canvas.Draw);
+        var withSmoke = AirCombatLooksRail.ScreenOf(frame, () => frame.Step(canvas.Draw));
+        Assert.Equal(1, effects.CloudsDrawn);
+        static int Diff(AirCombatLooksRail.Pixels a, AirCombatLooksRail.Pixels b)
+        {
+            int n = 0;
+            for (int i = 0; i < a.Colours.Length; i++)
+                if (Math.Abs(a.Colours[i].R - b.Colours[i].R) + Math.Abs(a.Colours[i].G - b.Colours[i].G) + Math.Abs(a.Colours[i].B - b.Colours[i].B) > 24) n++;
+            return n;
+        }
+        int noise = Diff(bare, bare2), differing = Diff(bare, withSmoke);
+Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud changes {differing} px of the frame; the bare scene alone changes {noise}");
+        frame.Screenshot(Path.Combine(shots, "smoke-1-3d.png"));
+    }
+
     [SkippableFact]
     public void CE1165_V_GasAndSmokeClouds()
     {
