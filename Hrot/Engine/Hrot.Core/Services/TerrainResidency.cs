@@ -251,7 +251,10 @@ public sealed class TerrainResidency
         {
             // ⭐ Stage 1 — with the terrain folder's side files (building templates, material overrides). ⭐ CE-4393 — through the ONE
             //   folder → world step the importer's navmesh prefill uses too (UTM §12.1 N-2): the same world, the same tile keys.
+            var prepareClock = System.Diagnostics.Stopwatch.StartNew();   // ⭐ CE-4852 — every stage of the terrain prepare is timed (one line below)
             var baseWorld = TerrainFolderWorld.ReadWorld(definitionPath, definition, terrainName)!;
+            long tParse = prepareClock.ElapsedMilliseconds;
+            Fdp.Core.LoadProgress.Report();
             // ⭐ O-2 (CE-4416, §18a) — a scenario's terrain overlay: the base world plus the overlay's, merged into ONE world (the obstacle bake builds on it). The hash check is O-4.
             if (!string.IsNullOrEmpty(overlayFolder))
             {
@@ -285,7 +288,10 @@ public sealed class TerrainResidency
                 if (header.Bridges.Count > 0) staged.Bridges = new TerrainBridges(Concat(definition.Bridges, header.Bridges));   // ⭐ CE-11075 — the base's OSM decks AND the overlay's
             }
             if (staged.Bridges.Items.Count == 0 && definition.Bridges.Count > 0) staged.Bridges = new TerrainBridges(definition.Bridges);   // ⭐ CE-11075 — no overlay rows: the base's own
+            long tBeforeIndex = prepareClock.ElapsedMilliseconds;
             staged.World = Indexed(baseWorld);
+            FdpLog<TerrainResidency>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"[Terrain] prepare stages for '{terrainName}': parse {tParse} ms, overlay {tBeforeIndex - tParse} ms, index {prepareClock.ElapsedMilliseconds - tBeforeIndex} ms (CE-4852)."));
 
             Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — the world is parsed (its features reported as they went)
 
