@@ -2915,6 +2915,15 @@ by path opens the file — the control's path and frame count — and by exercis
 Xvfb: three 320 × 180 PNGs beside the take, each `shownSim` within one step of its source second, the sheet 658 × 422, the MP4 beside the take with
 15 + 55 frames) · `DirectorDraftRoutesTests.CE4059_P3_OnTheEditor_RecordingIsRefused_OnEveryDirectorRoute_AndStillsNeedASourceThatSeeks`.
 
+#### 11r-4861. A still past 180 s — as built *(ui, `2026-12-10`, CE-4861)*
+
+| | |
+|---|---|
+| ⛔ defect | `POST /director/stills` at film ≥ 180 s of a longer recording wrote a PNG with `shownSim` null and no problem. **Root cause (measured):** `DirectorRunner.Finished` cut a take with no fixed `EndAt` at `CapSeconds` (180) on the source clock `Rel`, and a seekable host's `Rel` is the recording's own second — a play SOUGHT to ≥ 180 s was finished the instant it began, so `Status().simTime` (Playing only) was null at the capture. 179.5 s worked because it began below the cap |
+| ✅ fix (a) | the cap counts from where the play began: `_capFrom` = the source second the item was sought to (0 otherwise); `cap = EndAt` if fixed, else `_capFrom + CapSeconds`. A fixed `EndAt` is unchanged |
+| ✅ fix (b) | `DirectorStills.Tick` (Settle) refuses an empty capture: when the runner is not `Playing` or has no sim time, the still is a **problem row** naming the phase and the runner's reports ("… not holding the frame …"), never a PNG listed as taken |
+| rails | `DirectorRunnerTests.CE4861_*` (a recording of 300 s, stills at 179.5 / 180 / 200 / 216.3 all shown at their time; a take ending at 50 s asked for 200 s ⇒ a problem row, no still) |
+
 ### 11s. P4 — one anchor resolver, promote *(ui, `2026-10-27`, CE-1304 P4; build-state: ✅ BUILT `2026-10-27` — as built at the end)*
 
 ⭐ The phase's acceptance (§11f): **a take adjusted on recording A plays its beats on recording B of the same scenario, run later** — and on a fresh live run.

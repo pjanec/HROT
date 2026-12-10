@@ -184,6 +184,8 @@ namespace Hrot.UI.Common.Map3D.Director
         private int _liveCount;
         // ⭐ CE-1303 P2a — play from a film second (D5) · loop refused once on a host that cannot seek (D6)
         private double _startAt;
+        /// <summary>⭐ CE-4861 — the source second a seekable play began at: <see cref="CapSeconds"/> counts from HERE, not from the recording's start (a play sought to 180 s was finished the instant it began).</summary>
+        private double _capFrom;
         private bool _loopRefused;
         // ⭐ CE-1303 P2b — CR-7 (§11o): the film's segments (identity = none), the one playing, the live run's fast-forward, the replays it skipped
         private FilmTimeMap _film = FilmTimeMap.Identity;
@@ -558,6 +560,7 @@ namespace Hrot.UI.Common.Map3D.Director
             _item = index;
             _take = null; _book = null; _timeline = null; _clock = null; _probe = null; _shot = null; _inGap = true; _loadAsked = false;
             _exitedForLoad = false; _enterFrames = 0; _issued = 0; _retiredSeen = 0; _pendingCapture = null; _liveCount = 0;
+            _capFrom = 0d;
             _startAt = index == 0 && _request!.Mode is DirectorMode.Live or DirectorMode.Capture ? Math.Max(0d, _request.StartAt) : 0d;
             _loopRefused = false;
             _film = FilmTimeMap.Identity; _seg = -1; _filmOver = false; _fastForwarding = false; _gapCard = false; _skippedBack.Clear();
@@ -746,8 +749,8 @@ namespace Hrot.UI.Common.Map3D.Director
             _seg = _film.IsIdentity ? -1 : 0;
             if (_host.CanSeek && (_startAt > 0d || !_film.IsIdentity))
             {
-                if (_film.At(_startAt) is { } at) { _seg = at.Segment; SeekSource(at.Source); }
-                else { _seg = _film.Segments.Count - 1; SeekSource(_film.Segments[^1].To); }   // past the film's end: it ends at once
+                if (_film.At(_startAt) is { } at) { _seg = at.Segment; _capFrom = at.Source; SeekSource(at.Source); }
+                else { _seg = _film.Segments.Count - 1; _capFrom = _film.Segments[^1].To; SeekSource(_film.Segments[^1].To); }   // past the film's end: it ends at once
                 _startAt = 0d;
             }
             ApplyRate();
@@ -1117,7 +1120,7 @@ namespace Hrot.UI.Common.Map3D.Director
 
         private bool Finished(double rel)
         {
-            double cap = _take!.EndAt is { IsFixed: true } end ? end.Offset : CapSeconds;
+            double cap = _take!.EndAt is { IsFixed: true } end ? end.Offset : _capFrom + CapSeconds;
             if (_request!.Mode == DirectorMode.Plan) return rel >= cap - 1e-9;
             if (rel >= cap) return true;
             if (_request!.Mode == DirectorMode.Scout) return !_book!.Unseen.Any() && rel >= _timeline!.End;

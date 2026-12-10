@@ -2194,6 +2194,73 @@ public sealed class DirectorRunnerTests : IDisposable
         Assert.Equal(Hrot.Common.Infrastructure.FilmJobEnd.Ok, Assert.Single(client.Ends).End);
     }
 
+    /// <summary>⭐ CE-4861 — stills of <paramref name="take"/> at <paramref name="times"/> on a seeking host whose recording is <paramref name="source"/> s long; returns the job's status.</summary>
+    private System.Text.Json.Nodes.JsonObject StillsOn(Take take, double source, double[] times, string dir)
+    {
+        var store = Store(); store.Save(take);
+        var host = new LandingEditor(store) { LandDelay = 1, Source = source };
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var view = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, canvas.Camera);
+        using var film = new FilmCaptureLayer(canvas, view, () => host.Repo);
+        view.Set(true, animate: false);
+        var clients = new Hrot.Common.Infrastructure.LinkedClients();
+        var client = new FakeClient();
+        clients.Offer(client);
+        var sink = new RoutingFrameSink(new Sink(), () => clients);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), sink);
+        var stills = new DirectorStills(runner, sink, () => true);
+        stills.SceneReady = () => !((IDirectorHost)host).SeekPending;
+        var renders = new DirectorRenders(runner, stills, sink, () => true, () => store, () => "s-a");
+        var (job, why) = renders.Enqueue(new RenderRequest { Kind = RenderKind.Stills, Scenario = "s-a", Take = take.Name, Times = times, Width = 320, Height = 180,
+                                                             Frames = Hrot.Common.Infrastructure.FilmFrames.Client, Dir = dir });
+        Assert.True(job != null, why);
+        for (int f = 0; f < 8000 && (renders.Busy || renders.Queued > 0); f++)
+        {
+            runner.Tick(); stills.Tick(); renders.Tick();
+            film.Draw3D(default); film.Update(1f / 60f); host.EndFrame(); host.Land();
+        }
+        for (int i = 0; i < 200 && client.Ends.Count == 0; i++) System.Threading.Thread.Sleep(5);
+        return stills.Status();
+    }
+
+    /// <summary>
+    /// ⭐ CE-4861 — a still past <see cref="DirectorRunner.CapSeconds"/> (180 s) of a recording that is longer: the runner used to count its cap from the recording's start, so a play SOUGHT to 180 s+ was finished the instant it began and the still came back
+    /// with <c>shownSim</c> null and no problem. The cap now counts from where the play began. 🔴 Mutation: <c>_capFrom</c> left 0 in <c>DirectorRunner.Finished</c> ⇒ the 200 s and 216.3 s stills have no <c>shownSim</c> (and a problem row).
+    /// </summary>
+    [Fact]
+    public void CE4861_AStillPast180Seconds_OfALongerRecording_IsTakenAtItsTime()
+    {
+        var take = new Take { Scenario = "s-a", Name = "long", TickHz = 60,
+                              Shots = new[] { new ShotSpec { At = new AtExpr(0), Seconds = 400.0, Camera = new CameraSpec { Follow = "Runner", Distance = 10 } } } };
+        var times = new[] { 179.5d, 180d, 200d, 216.3d };
+        var st = StillsOn(take, 300d, times, Path.Combine(_root, "cap-stills"));
+        Assert.Empty(st["problems"]!.AsArray().Select(p => p!.GetValue<string>()).Where(p => !p.StartsWith("the contact sheet failed")));   // (the fake client writes no PNG: no sheet)
+        var shown = st["stills"]!.AsArray();
+        Assert.Equal(times.Length, shown.Count);
+        for (int i = 0; i < times.Length; i++)
+        {
+            Assert.NotNull(shown[i]!["shownSim"]);
+            Assert.True(Math.Abs(shown[i]!["shownSim"]!.GetValue<double>() - times[i]) <= 1d / 60d + 1e-6, $"still {i}: {shown[i]!["shownSim"]} vs {times[i]}");
+        }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4861 — an empty capture is ALWAYS a problem row: when the runner has left Playing before the capture (here the take ends at 50 s and the still is of 200 s), the still names the phase and is not written as a PNG that shows nothing.
+    /// 🔴 Mutation: the <c>Phase != Playing || NaN</c> guard removed from <c>DirectorStills.Tick</c> ⇒ the still is listed with a null <c>shownSim</c> and no problem.
+    /// </summary>
+    [Fact]
+    public void CE4861_AStillWhoseRunnerLeftPlaying_IsAProblemRow_NeverASilentEmptyCapture()
+    {
+        var take = new Take { Scenario = "s-a", Name = "short", TickHz = 60, EndAt = new AtExpr(50.0),
+                              Shots = new[] { new ShotSpec { At = new AtExpr(0), Seconds = 50.0, Camera = new CameraSpec { Follow = "Runner", Distance = 10 } } } };
+        var st = StillsOn(take, 300d, new[] { 200d }, Path.Combine(_root, "left-playing"));
+        var problems = st["problems"]!.AsArray().Select(p => p!.GetValue<string>()).ToList();
+        Assert.Single(problems);
+        Assert.Contains("not holding the frame", problems[0]);
+        Assert.Empty(st["stills"]!.AsArray());
+        Assert.Equal("failed", st["state"]!.GetValue<string>());
+    }
+
     /// <summary>One second of film on a review-like host through a fake linked client; returns the frames' steps. <paramref name="preSeeks"/> seeks land before the job begins.</summary>
     private List<long> FilmSteps(bool countLanded, int preSeeks, string dir)
     {
