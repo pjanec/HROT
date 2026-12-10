@@ -118,6 +118,33 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(Vector3.Zero, _w.GetComponentRO<SimVelocity>(crash).Linear);
         }
 
+        /// <summary>
+        /// ⭐ CE-4860 (unreal-ig, `ac-dogfight-2v2`: a shot-down Fulcrum hung at 4 018 m for the rest of the run) — a DEAD jet falling through
+        /// another jet in flight (the winner chasing the wreck, R-10028) passes through it and keeps falling; a LIVE jet on the same path still
+        /// crashes into it (AC-13a). 🔴 Red-proof: the airborne skip removed ⇒ the wreck comes to rest in mid-air (Airborne 0, velocity 0) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4860_AWreckFallsThroughAJetInFlight_ALiveJetStillCrashesIntoIt()
+        {
+            var fall = new Vector3(0f, 0f, -120f);
+            var winner = Drone(new Vector3(0f, 0f, 3998f), new Vector3(200f, 0f, 0f), munition: false);   // in flight, on the wreck's path
+            _w.GetComponentRW<PhysicsCollider>(winner) = new PhysicsCollider { Radius = 6f, Height = 4f };
+            var wreck = Drone(new Vector3(0f, 0f, 4000f), fall, munition: false);
+            _w.GetComponentRW<Health>(wreck) = new Health { Current = 0f, Max = 450 };
+
+            var (_, damage) = Step();
+            Assert.Equal(1, _w.GetComponentRO<FlightState>(wreck).Airborne);       // still falling …
+            Assert.Equal(fall, _w.GetComponentRO<SimVelocity>(wreck).Linear);      // … at its speed, not at rest on the winner
+            Assert.DoesNotContain(damage, d => d.HitEntity == winner);
+
+            _w.DestroyEntity(wreck);                                               // only the winner left on the path
+            var rammer = Drone(new Vector3(0f, 0f, 4000f), fall, munition: false); // the same path, ALIVE: a collision
+            _w.GetComponentRW<Health>(rammer) = new Health { Current = 450, Max = 450 };
+            var (_, crash) = Step();
+            Assert.Equal(0, _w.GetComponentRO<FlightState>(rammer).Airborne);
+            Assert.Contains(crash, d => d.HitEntity == rammer);
+        }
+
         /// <summary>⭐ M7 — a drone flying past beside a hull, or over it above its roof, meets nothing.</summary>
         /// <summary>
         /// ⭐ <c>CE-2173</c> slice 6d, found live (`ua-air-attack` ⑤, `2026-10-15`) — a carrier never meets its OWN riders: the doors-off UH-60
