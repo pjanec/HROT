@@ -9,6 +9,8 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+✅ **DIRECTOR STILLS + 3-D MAP HANDOFF DONE `2026-12-10`** — CE-4861 `c0d995a44b` · CE-4862 `b86e5c1a96` · CE-4863 `0b1d0e93ca` fixed; CE-4865 not reproduced (rail `2d8a6b6c08`); CE-4864 test-town not reproduced, cqb-village by design, a road-graph leak fixed `e28f3538c3`; [REPORT](REPORT_Ui_Director_Stills_And_3D_Map_Findings.md). ⏸ idle — waiting for a handoff.
+
 ✅ **CE-3561 ui half DONE `2026-12-09`** (backend NOTE_Backend_To_Ui_Unavailable_Recordings) — `ccf37cb995`: one `RecordingPlayability` rule, unplayable recordings marked (picker, Start AAR, Orchestrator panel), a refused replay said on the toast. ⚠ Stations cannot see other nodes' holdings ⇒ [NOTE to backend](NOTE_Ui_To_Backend_Recording_Holders_On_Stations.md) asks for a cluster-wide holder fact. Also `2026-12-09`: the running soldier's posture (hunched crouched run, tilted full run with bent knees) `b8cfc00b63`…`f00a246892`. ⏸ idle — waiting for a handoff.
 
 ✅ **PASTE + DIRECTOR HANDOFF DONE `2026-12-08`** — CE-4856 `426d50cc01` · CE-4855 `d58c7aafaa` · CE-4857 `dfeda976b9` · CE-4858 `51ecd82a4a`; [REPORT](REPORT_Ui_Paste_And_Director_Defects.md). Filed CE-6518 (camera formula ×3). ⏸ idle — waiting for a handoff.
