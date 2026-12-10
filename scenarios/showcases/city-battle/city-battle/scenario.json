@@ -9610,46 +9610,6 @@
       {
        "act": "Order",
        "args": {
-        "target": "cb010000-0003-4000-8000-000000000025",
-        "behavior": "AirPlatformAttack",
-        "params": {
-         "Target": "@HillAA"
-        }
-       }
-      },
-      {
-       "act": "Order",
-       "args": {
-        "target": "cb010000-0003-4000-8000-000000000027",
-        "behavior": "AirPlatformAttack",
-        "params": {
-         "Target": "@HillAA"
-        }
-       }
-      },
-      {
-       "act": "Order",
-       "args": {
-        "target": "cb010000-0003-4000-8000-000000000029",
-        "behavior": "AirPlatformAttack",
-        "params": {
-         "Target": "cb010000-0005-4000-8000-000000000062"
-        }
-       }
-      },
-      {
-       "act": "Order",
-       "args": {
-        "target": "cb010000-0003-4000-8000-000000000031",
-        "behavior": "AirPlatformAttack",
-        "params": {
-         "Target": "cb010000-0005-4000-8000-000000000063"
-        }
-       }
-      },
-      {
-       "act": "Order",
-       "args": {
         "target": "cb010000-0005-4000-8000-000000000051",
         "behavior": "Order.Strike",
         "params": {
@@ -9665,40 +9625,64 @@
       {
        "act": "Order",
        "args": {
-        "target": "cb010000-0005-4000-8000-000000000067",
-        "behavior": "AirPlatformAttack",
+        "target": "cb010000-0003-4000-8000-000000000024",
+        "behavior": "DroneOperator",
         "params": {
-         "Target": "cb010000-0003-4000-8000-000000000011"
+         "Location": [
+          1390,
+          790,
+          0
+         ],
+         "Drone1": "cb010000-0003-4000-8000-000000000025",
+         "Drone2": "cb010000-0003-4000-8000-000000000027"
         }
        }
       },
       {
        "act": "Order",
        "args": {
-        "target": "cb010000-0005-4000-8000-000000000069",
-        "behavior": "AirPlatformAttack",
+        "target": "cb010000-0003-4000-8000-000000000028",
+        "behavior": "DroneOperator",
         "params": {
-         "Target": "cb010000-0003-4000-8000-000000000011"
+         "Location": [
+          1400,
+          745,
+          0
+         ],
+         "Drone1": "cb010000-0003-4000-8000-000000000029",
+         "Drone2": "cb010000-0003-4000-8000-000000000031"
         }
        }
       },
       {
        "act": "Order",
        "args": {
-        "target": "cb010000-0005-4000-8000-000000000071",
-        "behavior": "AirPlatformAttack",
+        "target": "cb010000-0005-4000-8000-000000000066",
+        "behavior": "DroneOperator",
         "params": {
-         "Target": "cb010000-0003-4000-8000-000000000012"
+         "Location": [
+          200,
+          1000,
+          0
+         ],
+         "Drone1": "cb010000-0005-4000-8000-000000000067",
+         "Drone2": "cb010000-0005-4000-8000-000000000069"
         }
        }
       },
       {
        "act": "Order",
        "args": {
-        "target": "cb010000-0005-4000-8000-000000000073",
-        "behavior": "AirPlatformAttack",
+        "target": "cb010000-0005-4000-8000-000000000070",
+        "behavior": "DroneOperator",
         "params": {
-         "Target": "cb010000-0003-4000-8000-000000000012"
+         "Location": [
+          200,
+          520,
+          0
+         ],
+         "Drone1": "cb010000-0005-4000-8000-000000000071",
+         "Drone2": "cb010000-0005-4000-8000-000000000073"
         }
        }
       }
