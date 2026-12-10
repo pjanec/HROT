@@ -221,6 +221,9 @@ namespace Hrot.SimHost.Tests
                             Repo.Bus.Publish(new Hrot.Common.Events.MissionControlAckEvent { RequestId = mi.RequestId, ErrorCode = code });
                         }
                     }
+                // ⭐ CE-4866 — the orders verbs published (their params JSON as it left the step)
+                if (Repo.Bus.IsRegisteredManaged<AssignTacticalIntentEvent>())
+                    foreach (var o in ((Fdp.ModuleHost.Abstractions.ISimulationView)Repo).ReadManagedEvents<AssignTacticalIntentEvent>()) Orders.Add(o);
                 if (Repo.Bus.IsRegisteredManaged<Fdp.Toolkit.Time.Domain.PauseTimeIntent>()) Pauses += ((Fdp.ModuleHost.Abstractions.ISimulationView)Repo).ReadManagedEvents<Fdp.Toolkit.Time.Domain.PauseTimeIntent>().Count;
                 // ⭐ CE-3448 — the kernel's last-tick view, taken serially before the Simulation phase (ModuleHostKernel.cs:808). ⛔ Without it the
                 //   view was taken once (Repo.Tick() runs only WithHistory, so it never went stale) ⇒ under HROT_PARALLEL_SIM=1 every cross-entity
@@ -240,6 +243,8 @@ namespace Hrot.SimHost.Tests
             /// <summary>⭐ rules S2 ⑨ — the <c>MissionControlIntent</c>s verbs published, and the <c>ErrorCode</c> the stand-in executor answers with (null = never answers).</summary>
             public readonly List<Hrot.Common.Events.MissionControlIntent> MissionIntents = new();
             public int? MissionAnswer;
+            /// <summary>⭐ CE-4866 — the <c>AssignTacticalIntentEvent</c>s published so far (read after each swap).</summary>
+            public readonly List<AssignTacticalIntentEvent> Orders = new();
             /// <summary>⭐ rules S2 ⑨ — the <c>PauseTimeIntent</c>s published so far (read after each swap).</summary>
             public int Pauses;
 

@@ -288,6 +288,33 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(-1, new OrderParams().ArgsRef);                                       // no params ⇒ none
         }
 
+        /// <summary>⭐⭐ CE-4866 (SR-126) — an <c>Order</c>'s nested params are RESOLVED against the ordered behaviour's contract before they go out: a
+        /// <c>PointLink</c> written <c>"@Post1"</c> leaves as that entity's position (the form kept); a key that names nothing fails the step with the
+        /// resolver's reason. 📐 city-battle: <c>PlatoonDefend {"Position": "@D11"}</c> reached all 12 defending platoons as (0, 0, 0).
+        /// ✅ Red-proof: the resolve in <c>ScenarioVerbs.Order</c> removed ⇒ the position leaves as (0, 0) and the unknown key is sent ⇒ red.</summary>
+        [Fact]
+        public void CE4866_Order_ResolvesTheReferencesInItsNestedParams_AndAnUnknownKeyFails()
+        {
+            var w = new ObjWorld { ResolveIntents = false };
+            var unit = w.Unit();
+            var post = w.Repo.CreateEntity();
+            w.Repo.AddComponent(post, new SimTransform { Position = new Vector3(614f, 906f, 2f), Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(post, new Fdp.Toolkit.Scenario.RefKey("Post1"));
+            w.Repo.AddComponent(post, new NetworkIdentity { Value = 4242 });
+            var src = Cond(w);
+            var good = Fire(w, src, Do(OrderStep(w, unit, "PlatoonDefend", ",\"params\":{\"Position\":\"@Post1\",\"Left\":225,\"Right\":315,\"MaxRange\":300}")));
+            var bad = Fire(w, src, Do(OrderStep(w, unit, "PlatoonDefend", ",\"params\":{\"Position\":\"@Nobody\"}")));
+            Flip(w, src, true);
+            w.Run(1);
+            var sent = Assert.Single(w.Orders);
+            var dto = JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.PlatoonDefendParamsJsonDto>(sent.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.Equal(new Vector3(614f, 906f, 2f), (Vector3)dto.Position);                 // the entity's position …
+            Assert.Equal("@Post1", dto.Position.Spec.ToString());                             // … and the authored form kept
+            Assert.Equal(ObjectiveState.Failed, w.S(bad).State);
+            Assert.Contains("no entity with key 'Nobody'", w.S(bad).Reason.ToString());
+            Assert.Equal(TriggerState.Acting, Phase(w, good));                                // the good one is out, waiting to be taken
+        }
+
         private static (Entity Unit, Guid[] Tasks) PlannedUnit(ObjWorld w)
         {
             var unit = w.Unit();
