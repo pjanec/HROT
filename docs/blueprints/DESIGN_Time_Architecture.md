@@ -1018,6 +1018,13 @@ re-anchored the master only and told no slave. Rails: `MasterSyncControllerTests
 `…_KeepsTheSlaveRoster_UnlessANewOneIsGiven`. ⚠ The editor still lacks the orchestrator's load handler — owned by the
 editor/orchestrator unification question, not this section.
 
+⭐ **`2026-12-10` — CE-4859, "a newly loaded scenario continues the previous run's clock" (unreal-ig) — NOT the product at HEAD.** The loaded time
+comes from the node's `scenarios/<id>/Orchestrator.json` (`GlobalContextClusterOpHandler.CommitLoad`). No such file ⇒ a fresh scenario ⇒ sim 0.
+⛔ **Nothing writes that file any more** (CE-278 retired the scenario-save op, `6b598b0e4a`). So every editor scenario loads at 0. 📐 Measured in the editor
+after a 12 s run: a load from edit, from a running live and from a playing replay each logged `SNAP to SimTime 0.000s`. ⇒ A run that starts at
+40.4 s on a long-lived data folder points at a STALE file there. Such a load now logs a `CE-4859` **warning** naming the file. Rail:
+`ClusterMasterContextHandlerTests.CE4859_AFreshScenarioLoadedAfterASavedOne_ReportsSimZero`.
+
 ⭐⭐ **`2026-10-10` — A FOURTH CALLER: the editor's STOP PREVIEW** *(`CE-3156`, backend lane)*. 🔒 User: *"Stop Preview
 does NOT reset time to zero (although the entity state resets to initial state)."* 📐 Stop did two things — the world
 rewind (`PreviewClusterOpHandler` → `_liveRepo.SyncFrom(_snap)`) and a PAUSE (`SwitchToDeterministic`) — and neither

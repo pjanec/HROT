@@ -384,6 +384,28 @@ public sealed class ClusterMasterArchiveTests
         Assert.NotEqual(OrchestrationStatusCode.Rejected, status);
     }
 
+    /// <summary>
+    /// ⭐ CE-3561 (ui's ask, `2026-12-09`) — <see cref="ClusterMaster.HoldersOf"/>, the ONE count the refusal and the inventory's <c>Holders</c> read: the roster
+    /// nodes that report a recording; -1 while no node reports anything (not known). 🔴 Red-proof: counting only the first holder ⇒ 1, not 2.
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public void CE3561_HoldersOf_CountsTheHoldingNodes_AndIsUnknownUntilAnyReports()
+    {
+        var bus = new FdpEventBus();
+        using var master = new ClusterMaster(bus, NoMandatoryConfig());
+        var both = Guid.NewGuid(); var one = Guid.NewGuid(); var none = Guid.NewGuid();
+        BeatHolding(bus, master, 1);
+        Assert.Equal(-1, master.HoldersOf(both));                       // nothing reported yet: not known
+        BeatHolding(bus, master, 1, $"{both}:10", $"{one}:10");
+        BeatHolding(bus, master, 2, $"{both}:10");
+        Assert.Equal(2, master.HoldersOf(both));
+        Assert.Equal(1, master.HoldersOf(one));
+        Assert.Equal(0, master.HoldersOf(none));
+        Assert.Equal(-1, master.HoldersOf(Guid.Empty));
+        Assert.Equal(false, new ExerciseInventoryItem((Fdp.Core.ExerciseId)(none), default, default, null, Holders: 0).HeldOrUnknown);
+        Assert.Null(new ExerciseInventoryItem((Fdp.Core.ExerciseId)(none), default, default, null).HeldOrUnknown);   // an old master's item: not judged
+    }
+
     private static void BeatHolding(FdpEventBus bus, ClusterMaster master, int nodeId, params string[] recordings)
     {
         bus.PublishManaged(new NodeHeartbeatEvent

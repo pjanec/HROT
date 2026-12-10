@@ -273,6 +273,35 @@ public sealed class ClusterMasterContextHandlerTests : IDisposable
             "OnContextLoaded must not fire for non-load transitions such as UnloadingLive.");
     }
 
+    /// <summary>
+    /// ⭐ CE-4859 — a scenario with NO saved context (every editor scenario: nothing writes <c>scenarios/&lt;id&gt;/Orchestrator.json</c> since CE-278) loads
+    /// at sim 0 — the load reports (0, 0), which <see cref="Hrot.Orchestrator.OrchestratorCore.LoadedClock"/> turns into a snap to sim 0 — however far the
+    /// previous run had gone. 📐 Measured `2026-12-10` in the editor: a load from edit, from a running live and from a playing replay each logged
+    /// <c>SNAP to SimTime 0.000s</c>. 🔴 Red-proof: the fresh branch reporting the LAST loaded time (not 0) ⇒ the second load reports 5.
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public void CE4859_AFreshScenarioLoadedAfterASavedOne_ReportsSimZero()
+    {
+        SetupScenarioFiles("ctx_saved", wallTicks: 55_000L, simTime: 5.0);
+        var handler = new GlobalContextClusterOpHandler(new FdpEventBus(), string.Empty) { LocalTempRoot = _tempDir };
+        var loads = new System.Collections.Generic.List<(long Ticks, double Sim)>();
+        handler.OnContextLoaded += (ticks, sim) => loads.Add((ticks, sim));
+        var bus = new FdpEventBus();
+        var gcpm = new GlobalContextProcessManager(bus, handler);
+        foreach (var id in new[] { "ctx_saved", "ctx_fresh_never_saved" })
+        {
+            bus.PublishManaged(new TransitionStateIntent
+            {
+                TransactionId = Guid.NewGuid(),
+                TargetState   = (Fdp.Toolkit.Orchestration.ClusterState)(int)ClusterState.LoadingLive,
+                ScenarioId    = id,
+            });
+            bus.SwapBuffers();
+            gcpm.Tick();
+        }
+        Assert.Equal(new[] { (55_000L, 5.0), (0L, 0.0) }, loads.ToArray());
+    }
+
     /// <summary>⭐ backend `2026-10-26` (run C) — a load of a fresh scenario (no saved start) puts the wall clock on the REAL clock, so a
     /// recording that spans the load and the next resume keeps one basis.</summary>
     [Fact]

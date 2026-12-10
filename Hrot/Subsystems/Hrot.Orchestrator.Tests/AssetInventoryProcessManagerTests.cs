@@ -1161,7 +1161,10 @@ public sealed class AssetInventoryProcessManagerTests
             File.WriteAllText(Path.Combine(doneDir, ArchiveManifest.SidecarFileName), "{\"archiveFiles\":[{\"name\":\"node_1.fdp\",\"size\":3}]}");
 
             var bus = new FdpEventBus();
-            var manager = new AssetInventoryProcessManager(bus, new StorageGatewayModule(), nasRoot, staging, nodeId, scanInterval: TimeSpan.Zero);
+            var manager = new AssetInventoryProcessManager(bus, new StorageGatewayModule(), nasRoot, staging, nodeId, scanInterval: TimeSpan.Zero)
+            {
+                HoldersOf = id => id == cut ? 2 : id == fresh ? 0 : -1,   // ⭐ CE-3561 — the master's count, stamped on every item
+            };
             manager.Tick();
             bus.SwapBuffers();
             AssetInventoryUpdateEvent? inv = null;
@@ -1169,6 +1172,10 @@ public sealed class AssetInventoryProcessManagerTests
             Assert.NotNull(inv);
 
             var onNodes = inv!.Value.UnarchivedLocalExercises;
+            // ⭐ CE-3561 (ui's ask) — the holder count rides on each item; 🔴 Mutation: NasStated not stamping Holders ⇒ every item -1 ⇒ red
+            Assert.Equal(2, Assert.Single(onNodes, e => e.ExerciseId == cut).Holders);
+            Assert.Equal(0, Assert.Single(onNodes, e => e.ExerciseId == fresh).Holders);
+            Assert.Equal(-1, Assert.Single(inv.Value.ArchivedExercises, e => e.ExerciseId == archived).Holders);
             var c = Assert.Single(onNodes, e => e.ExerciseId == cut);
             Assert.Equal((ArchiveNasState.Incomplete, 1, 2), (c.NasState, c.NasFiles, c.NasFilesTotal));
             Assert.Equal(ArchiveNasState.None, Assert.Single(onNodes, e => e.ExerciseId == fresh).NasState);
