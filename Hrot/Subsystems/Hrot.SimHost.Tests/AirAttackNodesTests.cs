@@ -1640,6 +1640,37 @@ namespace Hrot.SimHost.Tests
             Assert.True(at.X > 20f, $"and flies to the point: x {at.X:F1}");
         }
 
+        /// <summary>⭐⭐ <c>CE-2524</c> (CE-4866) — a drone PLACED on the ground beside its operator (<c>Airborne</c> left at the translator's 1 — no scenario can
+        /// author it: <c>FlightState</c> is NoScenario) given a strike TAKES OFF too: its move reports <c>TakingOff</c> (the ground phase the impact system
+        /// skips) and it climbs. 📐 City battle: all 8 FPVs launched got a plain point move from the ground and burst their warheads on the spot.
+        /// 🔴 Red-proof: <c>RotorcraftModel.OnGear</c> back to <c>Airborne</c> 0 only ⇒ no <c>TakingOff</c> ⇒ red.</summary>
+        [Fact]
+        public void CE2524_APlacedDrone_StillAirborneByDefault_TakesOffOnItsStrikeOrder()
+        {
+            var drone = SpawnDrone(new Vector3(0f, 0f, 0f));
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            db.TryGetByType(Drone, out var t);
+            if (t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() == null)
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+                {
+                    ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity, Length = 0.35f, Width = 0.35f, Height = 0.15f,
+                    GroundContacts = { new() { Name = "foot", X = 0.12f, Z = -0.075f, WheelRadius = 0.01f, StrutLength = 0.02f } },
+                });
+            Assert.Equal(1, _w.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(drone).Airborne);   // placed: the default, as a scenario leaves it
+            var p = new AirAttackParams { Point = new Vector3(400f, 0f, 0f) };
+            var ws = default(AirAttackState);
+            bool tookOff = false;
+            for (int frame = 0; frame < 60 * 8; frame++)
+            {
+                DroneStep(ref p, ref ws, drone, frame);
+                if (frame < 60 && _w.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(drone).Phase == Fdp.Toolkit.Navigation.NavigationPhase.TakingOff) tookOff = true;
+            }
+            var at = _w.GetComponentRO<SimTransform>(drone).Position;
+            Assert.True(tookOff, "its first second reports TakingOff (the ground phase the impact system skips)");
+            Assert.True(at.Z > 10f, $"it climbed: z {at.Z:F1}");
+            Assert.True(at.X > 20f, $"and flies to the point: x {at.X:F1}");
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-7014</c> (City Battle R-2) — a JAMMER: an FPV pursuing a tank flies into the 200 m bubble of an ENEMY jammer (its TKB type carries
         /// <c>JammerDto</c>) and loses its link — it comes down WHERE IT IS (<c>BatteryOut</c> = jammed), never reaching the tank; outside the bubble it
