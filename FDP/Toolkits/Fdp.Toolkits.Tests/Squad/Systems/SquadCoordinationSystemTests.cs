@@ -552,7 +552,7 @@ namespace Fdp.Toolkits.Tests.Squad.Systems
         /// 20 with a single ~4 KB allocation (once, not per frame — a runtime event such as a tier-up landing in the window); a hot-path
         /// allocation happens every frame, so it shows in EVERY window and still fails here.
         /// </summary>
-        private static long SteadyStateAllocation(Action frame)
+        internal static long SteadyStateAllocation(Action frame)   // ⭐ CE-2525 — internal: the IsHidden rails (EmbarkedStateSystemTests) measure with it too
         {
             long least = long.MaxValue;
             for (int w = 0; w < 3; w++)

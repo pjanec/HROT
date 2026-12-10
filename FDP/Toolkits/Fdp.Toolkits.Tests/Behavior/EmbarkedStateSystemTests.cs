@@ -306,9 +306,9 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain));
             int sink = 0;
             for (int i = 0; i < 100; i++) sink += Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0;
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10000; i++) sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, up) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0);
-            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            // ⭐ CE-2525 — the least of three windows (CE-3208's): a test that Clear()s the component registry in parallel re-registers every type once
+            //   inside one window; a hot-path allocation shows in all three
+            Assert.Equal(0L, Fdp.Toolkits.Tests.Squad.Systems.SquadCoordinationSystemTests.SteadyStateAllocation(() => sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, up) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0)));
             Assert.True(sink > 0);
         }
 
@@ -329,9 +329,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain));
             int sink = 0;
             for (int i = 0; i < 100; i++) sink += Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro) ? 1 : 0;
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10000; i++) sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0);
-            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Equal(0L, Fdp.Toolkits.Tests.Squad.Systems.SquadCoordinationSystemTests.SteadyStateAllocation(() => sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0)));   // least of three windows (CE-3208)
             Assert.True(sink > 0);
         }
 
