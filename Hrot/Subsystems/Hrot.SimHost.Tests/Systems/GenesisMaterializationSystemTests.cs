@@ -309,6 +309,30 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ CE-3565 — a scenario-loaded hierarchy goes on the WIRE: the subordinate's <c>EntityInfo</c> (which carries its <c>CommanderId</c>) is marked
+        /// for publication, as <c>UnitHierarchySystem</c>'s assign does. 🔴 Measured on the brain/muscle split: it went out at spawn with no commander and
+        /// was never sent again — SimHost had no hierarchy after a load, and only a restore's full republish delivered it.
+        /// </summary>
+        [Fact]
+        public void CE3565_AMaterialisedSubordinate_HasItsEntityInfoMarkedForTheWire()
+        {
+            var commander   = _repo.CreateEntity();
+            var subordinate = _repo.CreateEntity();
+            _entityMap.Register(100, commander);
+            _repo.SetManagedComponent(subordinate, new InitialUnitSubordinateIntent
+            {
+                CommanderNetworkId = new EntityRef(100),
+                Designation        = TacticalDesignation.SquadLeader,
+            });
+
+            CreateAndStartSystem().Execute(_repo, 0.016f);
+
+            Assert.True(_repo.HasManagedComponent<Fdp.Toolkit.Replication.Components.EgressPublicationState>(subordinate));
+            var state = ((Fdp.ModuleHost.Abstractions.ISimulationView)_repo).GetManagedComponentRO<Fdp.Toolkit.Replication.Components.EgressPublicationState>(subordinate);
+            Assert.Contains(Hrot.Common.Systems.UnitHierarchySystem.EntityInfoDescriptorOrdinal, state.DirtyDescriptors);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4137</c> — the roster is in network-id order whatever order the members are created in: a Live load after Edit
         /// reuses freed entity slots in reverse, so Bravo (1007) was created before Alpha (1002) and took slot 1 — <c>PlatoonBound</c>
         /// (support = slot 2) sent ALPHA to the support point. 🔴 Red-proof: append in query order ⇒ Bravo is slot 0.
