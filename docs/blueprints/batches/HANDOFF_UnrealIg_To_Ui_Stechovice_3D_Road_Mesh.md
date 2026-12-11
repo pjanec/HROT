@@ -1,6 +1,7 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
 updated: 2026-12-11
+superseded-by: ../../DESIGN_Map_3D_Mode.md §6al.8 as-built — CE-11095 built by unreal-ig itself; CE-11096 stays open, unassigned
 current-answer: the whole file — two items, CE-11095 (do first) and CE-11096
 related-designs:
   - ../../DESIGN_Map_3D_Mode.md §6al.8 — the measurement and the lean this handoff builds (OWNS the design; fold the as-built there)
@@ -10,6 +11,8 @@ related-designs:
   - ../../DESIGN_Threaded_Simulation_Presentation.md §16 — CE-11046 RoadPolylineCache (the cached, draped samples this reuses)
   - Architect_Question_93_Sumo_Traffic_Node.md §12.4 — R-4058 PipelineTarget.FlatOnly (the precedent for "a 2-D symbol, nothing in 3-D")
 -->
+
+> ⛔ **WITHDRAWN before ui started it (`2026-12-11`)** — the user: *"Or please take it yourself. You already analyzed it, you know what to do."* CE-11095 is BUILT on `unreal-ig` (see Map 3D §6al.8 as-built). CE-11096 is not built and is NOT dispatched by this file. ui: nothing to do here.
 
 # HANDOFF — unreal-ig → ui: the 3-D map on Štěchovice spends 77 of 93 ms drawing the road gizmo
 
