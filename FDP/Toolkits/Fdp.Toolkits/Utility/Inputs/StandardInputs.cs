@@ -33,6 +33,8 @@ namespace Fdp.Toolkit.Utility
         public const ushort ContactThreatLevel       = 0x055B;
         public const ushort HasLineOfSight           = 0xF98D;
         public const ushort HaveLiveTarget           = 0xC20C;
+        /// <summary>⭐ CE-2528 — a live target, or one sensed within a peek cycle (<see cref="StandardInputs.HaveEngagedTarget"/>).</summary>
+        public const ushort HaveEngagedTarget        = 0xCF35;
         public const ushort EnemyStrengthRatio       = 0x5635;
         /// <summary>⭐ CE-3054 — how dangerous the context contact is (<see cref="Fdp.Toolkit.Perception.ThreatDanger"/>).</summary>
         public const ushort ContactDanger            = 0xF4D0;
@@ -247,10 +249,28 @@ namespace Fdp.Toolkit.Utility
                 // ⭐ CE-2120 (R-214) — a KILLED contact is not a target: the corpse stays remembered and tracked, and made the
                 //   approach flank it.
                 // ⭐ CE-2233 (CIV-0) — nor is a NEUTRAL: a soldier who sees only a civilian takes no firing posture.
-                // ⭐ CE-2528 (part 1) — ENGAGED, not only live: one seen within a peek cycle stays the target while he ducks
-                if (!TargetMemory.IsAnonymous(in mem, i) && ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i)
+                if (!TargetMemory.IsAnonymous(in mem, i) && ThreatFreshness.IsLive(ctx.Repo, ctx.Self, in mem, i)
                     && !ThreatDanger.IsOutOfTheFight(ctx.Repo, new Entity((ulong)mem.EntityIds[i]))
                     && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))) return 1f;   // ⭐ CE-4649 part D — game for a hunter is no neutral
+            return 0f;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2528</c> (part 1) — <see cref="HaveLiveTarget"/> held over one peek cycle: 1 when ctx.Self has an identified, fighting,
+        /// non-neutral contact that is live OR was sensed within <see cref="ThreatFreshness.EngagedHoldSeconds"/> (<see cref="ThreatFreshness.IsEngaged"/>).
+        /// CombatPosture's FIRING options read it, so a man's own duck does not end his engagement. 📐 uf-car-shootout: on "live" (seen now)
+        /// his posture flipped TakeCover ↔ Suppress every 2 s and he never fired. ⛔ Not for the approach decision: there "live and out of sight"
+        /// sends him to a flank or a firing position, and held 8 s it moved men across open ground (of-platoon-attack, village-street-fight).
+        /// </summary>
+        [UtilityInput("HaveEngagedTarget")]
+        public static float HaveEngagedTarget(in UtilityInputCtx ctx)
+        {
+            if (!ctx.Repo.HasComponent<TargetMemory>(ctx.Self)) return 0f;
+            ref readonly var mem = ref ctx.Repo.GetComponentRO<TargetMemory>(ctx.Self);
+            for (int i = 0; i < mem.Count; i++)
+                if (!TargetMemory.IsAnonymous(in mem, i) && ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i)
+                    && !ThreatDanger.IsOutOfTheFight(ctx.Repo, new Entity((ulong)mem.EntityIds[i]))
+                    && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))) return 1f;
             return 0f;
         }
 
@@ -605,6 +625,7 @@ namespace Fdp.Toolkit.Utility
             UtilityInputReaderStore.Register(StandardInputIds.ContactThreatLevel,       &ContactThreatLevel);
             UtilityInputReaderStore.Register(StandardInputIds.HasLineOfSight,           &HasLineOfSight);
             UtilityInputReaderStore.Register(StandardInputIds.HaveLiveTarget,           &HaveLiveTarget);
+            UtilityInputReaderStore.Register(StandardInputIds.HaveEngagedTarget,        &HaveEngagedTarget);   // ⭐ CE-2528
             UtilityInputReaderStore.Register(StandardInputIds.EnemyStrengthRatio,       &EnemyStrengthRatio);
             UtilityInputReaderStore.Register(StandardInputIds.ContactDanger,            &ContactDanger);
             UtilityInputReaderStore.Register(StandardInputIds.ContactFreshness,         &ContactFreshness);

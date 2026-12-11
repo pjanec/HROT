@@ -418,11 +418,12 @@ namespace Fdp.Toolkit.Tests.Utility
 
         /// <summary>
         /// ⭐ <c>CE-2528</c> (part 1) — a contact he last SENSED within a peek cycle (<c>ThreatFreshness.EngagedHoldSeconds</c>, 8 s) is still
-        /// his target while he ducks — faded and untracked; 9 s gone it is not. 📐 uf-car-shootout: "live" only while he saw the enemy, so
-        /// his posture flipped TakeCover ↔ Suppress every 2 s. 🔴 Red-proof: HaveLiveTarget back on IsLive ⇒ the 5 s case reads 0.
+        /// his ENGAGED target while he ducks — faded and untracked; 9 s gone it is not. <c>HaveLiveTarget</c> keeps "live" (seen now): the
+        /// approach decision reads it, and held 8 s it sent men across open ground (of-platoon-attack). 📐 uf-car-shootout: on "live" alone the
+        /// posture flipped TakeCover ↔ Suppress every 2 s. 🔴 Red-proof: HaveEngagedTarget on IsLive ⇒ the 5 s case reads 0.
         /// </summary>
         [Fact]
-        public unsafe void CE2528_HaveLiveTarget_HoldsAContactSensedWithinAPeekCycle()
+        public unsafe void CE2528_HaveEngagedTarget_HoldsAContactSensedWithinAPeekCycle_HaveLiveTargetDoesNot()
         {
             var repo = _world.Repo;
             if (!repo.HasSingletonUnmanaged<Fdp.Core.GlobalTime>())
@@ -430,11 +431,11 @@ namespace Fdp.Toolkit.Tests.Utility
             var self    = _world.SpawnAgent(1f, 1f);
             var contact = _world.Repo.CreateEntity();
             _world.SeedContact(self, contact, 50f, 0.05f, -1f, true);   // faded far below LiveFreshness, no track
-            ref var mem = ref repo.GetComponentRW<TargetMemory>(self);
-            mem.LastSeenTick[0] = 10_000 - 5 * 60;   // sensed 5 s ago
-            Assert.Equal(1f, StandardInputs.HaveLiveTarget(MakeCtx(self)));
-            repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 10_000 - 9 * 60;   // 9 s ago
+            repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 10_000 - 5 * 60;   // sensed 5 s ago
+            Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
             Assert.Equal(0f, StandardInputs.HaveLiveTarget(MakeCtx(self)));
+            repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 10_000 - 9 * 60;   // 9 s ago
+            Assert.Equal(0f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
         }
 
         /// <summary>⭐ <c>CE-2233</c> (CIV-0, 📄 docs/DESIGN_Civilians_And_Crowd_Control.md §5b) — the two inputs that gate the FIRING
