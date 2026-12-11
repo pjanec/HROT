@@ -1291,6 +1291,30 @@ def devices():
     s.footer("Overlays from the design mockups (docs/designs/devices/mockups) — the built HUD is checked against them frame by frame · DESIGN_Simulated_Devices.md")
     s.save("33-simulated-devices.svg")
 
+
+# ── 34. the debriefs ──────────────────────────────────────────────────────────────────────────────────
+def debriefs():
+    s = Svg("HROT — debriefs for every kind of training")
+    s.header("Every run ends in a debrief — a verdict, the evidence, what to train next",
+             "The trainee station's debrief pages for different kinds of training, as designed (✅ built · 🚧 being built)")
+    t = "docs/designs/training/mockups/"
+    cells = [(t + "training-self-training.svg", (750, 1265.5, 680, 400), 60, 140, 490, "✅ Marksmanship — result, indicators, the hits", "a"),
+             (t + "marksmanship-debrief.svg", (30, 105.5, 680, 400), 60, 497, 490, "✅ Marksmanship — every shot's aim trace", "b"),
+             (t + "drone-training.svg", (30, 784, 680, 590), 570, 140, 450, "✅ Drone operator — the flight, each fault handled", "c"),
+             (t + "fire-control-debrief.svg", (30, 129, 960, 940), 1040, 140, 500, "🚧 Remote weapon station — targets, bursts, timeline", "d")]
+    for pth, crop, x, y, w, cap, tag in cells:
+        h = embed_mockup(s, pth, crop, x, y, w, tag)
+        s.text(x, y + h + 24, cap, INK, 16, weight="bold")
+    s.box(570, 600, 450, 210, GOOD_BG, GOOD, rx=12, shadow=False)
+    s.text(595, 638, "EVERY DEBRIEF HAS", GOOD, 18, weight="bold")
+    bullets(s, 595, 674, ["GO / NO-GO, with the reason", "indicators against their pass marks", "where each shot or fault happened",
+                          "a replay from that moment", "repeat, or the next step of the plan"], INK, 15.5, 27, GOOD)
+    s.box(1040, 680, 500, 130, "#FFFFFF", LINE, rx=12, shadow=False)
+    bullets(s, 1065, 718, ["one debrief frame, a body per kind of training", "every attempt a recorded run to watch again",
+                           "each attempt kept in the trainee's progress"], INK, 15.5, 30, CUST)
+    s.footer("Debrief pages from the design mockups (docs/designs/training/mockups) · names and numbers in them are invented examples")
+    s.save("34-debriefs.svg")
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
@@ -1299,4 +1323,4 @@ if __name__ == "__main__":
     agent_loop(); objectives(); self_training(); llm_commander()
     observability(); terrain_osm(); sumo_traffic()
     component_catalogue(); component_model()
-    devices()
+    devices(); debriefs()

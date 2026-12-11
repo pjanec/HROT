@@ -18,7 +18,7 @@ This is for anyone building the final presentation or video, a person or an auth
 
 | deliverable | audience | what it is | where |
 |---|---|---|---|
-| **Detailed deck**: 33 infographics | engineers: integrators and CGF developers | architecture, interfaces, behaviour library, data model, capabilities | [`diagrams/`](diagrams/) |
+| **Detailed deck**: 34 infographics | engineers: integrators and CGF developers | architecture, interfaces, behaviour library, data model, capabilities | [`diagrams/`](diagrams/) |
 | **Management deck**: 9 infographics | technical managers | the [README](../../README.md) told visually, one idea per slide | [`mgmt/`](mgmt/), indexed in [`mgmt/README.md`](mgmt/README.md) |
 | **Screenplay / storyboard** for the video | engineers (the detailed story) | every take in order: its type, what is on screen, and the subtitle cards | [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md) |
 | **Pitch brief** | the presenter | the three messages, the evidence behind each claim, the gaps to close first | [`PITCH_HROT.md`](PITCH_HROT.md) (its §2 is superseded by the screenplay) |
@@ -70,6 +70,7 @@ This is for anyone building the final presentation or video, a person or an auth
 | 31 | `31-component-catalogue.svg` | The entity components, by family |
 | 32 | `32-component-model.svg` | Our own ECS — built for simulation |
 | 33 | `33-simulated-devices.svg` | Simulated devices and their overlays (panels embedded from the design mockups) |
+| 34 | `34-debriefs.svg` | Debriefs for every kind of training (pages embedded from the design mockups) |
 
 The numbers are file order, not show order. The show order is the screenplay's (§3).
 

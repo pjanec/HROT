@@ -17,7 +17,7 @@ related-designs:
 ## Contents
 
 - [Part 1 — Overview](#part-1--overview) (9 slides)
-- [Part 2 — The deep dive](#part-2--the-deep-dive) (33 slides)
+- [Part 2 — The deep dive](#part-2--the-deep-dive) (34 slides)
   - [Architecture — the brain and the muscle](#architecture--the-brain-and-the-muscle)
   - [The data model](#the-data-model)
   - [Middleware — your image generator](#middleware--your-image-generator)
@@ -263,13 +263,19 @@ related-designs:
 
 *Binoculars, laser rangefinder, laser target designator, drone ground station, remote weapon station — each with its own logic, screen and controls; shown as designed.*
 
-### 26. Self-training and training management
+### 26. Debriefs for every kind of training
+
+<img alt="Debriefs for every kind of training" src="diagrams-dark/34-debriefs.svg" width="100%">
+
+*A verdict with its reason, indicators against pass marks, where each shot or fault happened, a replay from that moment — shown as designed.*
+
+### 27. Self-training and training management
 
 <img alt="Self-training and training management" src="diagrams-dark/26-self-training.svg" width="100%">
 
 *Plans, briefing, the run, the judgement, the debrief — and the next step.*
 
-### 27. The command chain
+### 28. The command chain
 
 <img alt="The command chain" src="diagrams-dark/08-command-chain.svg" width="100%">
 
@@ -279,19 +285,19 @@ related-designs:
 
 ## A world that changes, on real ground
 
-### 28. The world changes while the simulation runs
+### 29. The world changes while the simulation runs
 
 <img alt="The world changes while the simulation runs" src="diagrams-dark/18-dynamic-terrain.svg" width="100%">
 
 *Breaches, craters, bridges laid and blown — at runtime, the same on every node.*
 
-### 29. A terrain from OpenStreetMap
+### 30. A terrain from OpenStreetMap
 
 <img alt="A terrain from OpenStreetMap" src="diagrams-dark/29-terrain-from-osm.svg" width="100%">
 
 *Search, draw, preview, import — every house enterable.*
 
-### 30. Living roads
+### 31. Living roads
 
 <img alt="Living roads" src="diagrams-dark/30-sumo-traffic.svg" width="100%">
 
@@ -301,19 +307,19 @@ related-designs:
 
 ## Trust — proven, watched, automated
 
-### 31. Trust, in numbers
+### 32. Trust, in numbers
 
 <img alt="Trust, in numbers" src="diagrams-dark/12-numbers.svg" width="100%">
 
 *The same result at 1, 4 or 8 threads; tests and machine-judged scenarios.*
 
-### 32. An AI agent can run the whole loop
+### 33. An AI agent can run the whole loop
 
 <img alt="An AI agent can run the whole loop" src="diagrams-dark/24-ai-agent-loop.svg" width="100%">
 
 *Design, build, author a scenario, judge it, keep it as a regression test — over HTTP.*
 
-### 33. Built to be watched
+### 34. Built to be watched
 
 <img alt="Built to be watched" src="diagrams-dark/28-observability.svg" width="100%">
 
