@@ -28,7 +28,7 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | CE-4869 Stinger gunner rifles a jet | FIXED (the drone rule counted a spent launcher; `EngageAircraft` never re-asked) | `17078a20ae` |
 | ↳ CE-2530 (new) | an AA crew ended while still remembering the helicopter, and a re-sighting never woke it — exposed when CE-4869 changed `ua-air-defence`'s run | `17078a20ae` |
 | ↳ CE-2529 (new) | FIXED: not one mislabelled record but TWO rounds — the Stinger, then 0.2 s later the gunner's rifle at the F-16 662 m off: the executor re-chose a mount when the launcher ran dry (WL-4 W-12a) before the brain's air row (CE-4869) ran again. One rule now, `AirDefenceWeapons.MayFireAtAircraft`, asked by the brain and by the executor's re-choice | `0bce23db17` |
-| ↳ CE-2531 (new, OPEN) | `ac-attack-evades` red at base `80fe664155` | — |
+| ↳ CE-2531 (new) | FIXED: the A-10 came round from behind a 283 m ridge and GCAS turned every pass away; a fixed-wing's fresh pass now takes a run-in that clears the ground (`AirAttackNodes.ClearRunIn`); the scenario's Stinger row read the gunner and was met only by his stray rifle round (CE-2529) — it reads the launcher now | `ec798e12dc`, `31f7a59f8a` |
 | CE-4876 uf-alone-under-fire | ANSWERED: passes on `behaviors` (he rises at 20 s) — a run difference; golden re-captured for RT-3 | `568b81c2fc` |
 | CE-3563 dogfight survivor climbs | FIXED: the hold after a kill is a level orbit; an altitude `never` row | `72688401cf` |
 | CE-4870 flamers | FIXED: no EQS positional answer inside a fire (the cover reaction had chosen the burning wall); the solver's snapshot clock read 0 — `FireZones.NowOf`; 'Aside' neutral in the cone scenario (turning on a hostile in sight was right). Both scenarios hold 90 s | `2457694f49`, `c114c764f3`, `67da489418`, `523915ca47` |
@@ -66,6 +66,8 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | `Fdp.Toolkits.Tests` StarterPack / AirDefence / AimAndFire / WeaponChoice (CE-2529) | after a build of the test project | 228/228; `CE2529_*` red-proved by a compiling mutant (guard disabled ⇒ the 25 mm fires) |
 | `Hrot.SimHost.Tests` AirDefence / ShelterFromAir / SquadShelter / CE2436 / AirAttack (CE-2529) | after a build of the test project | 91/91; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) AirDefence + ShelterFromAir + AirAttack 71/71 |
 | air scenarios (CE-2529: ac-sam-dodge, ua-air-defence, ua-drone-shelter, ua-shootdown-eject, air-defence, sam-site, ua-air-attack, uc-a10-zu23-dry) | `NO_BUILD=1`, `JOBS=2` | 8/8 |
+| `Hrot.SimHost.Tests` AirAttackNodes / AirDefence / AirCombat / DroneOperator (CE-2531) | after a build of the test project | 71/71; `CE2531_*` red-proved by a compiling mutant |
+| air scenarios (CE-2531) | `NO_BUILD=1` | ac-attack-evades (all 4 rows; was red at base), air-defence, ua-air-attack, ah-flame-attack 4/4 — ⚠ the first cut re-routed helicopters and lost air-defence's ZU-23 row: fixed-wing only; ac-sam-dodge-route red at base (CE-8342) |
 | `tracker-counts.py --check` | — | OK |
 
 Ids allocated (behaviors block): **CE-2526 … CE-2533**.
