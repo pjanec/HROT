@@ -224,6 +224,12 @@ void UHrotDpsStation::OnOwnUnit(const FHrotDpsSample& S)
 		L.LoadedIndex = A.LoadedIndex;
 		OwnAmmo.Add(L);
 	}
+	{   // live 2026-12-11 (user: "nowhere to see what weapon is selected or what ammo is loaded"): what HROT reports, logged on change
+		FString W = FString::Printf(TEXT("active slot %d:"), int32(D.ActiveSlot));
+		for (const FHrotDpsAmmoLine& L : OwnAmmo) W += FString::Printf(TEXT(" [slot %d %s '%s' %d/%d, %d rounds listed, loaded %d]"), L.Slot, *L.Weapon, *L.AmmoType, L.Rounds, L.Max, L.RoundNames.Num(), L.LoadedIndex);
+		if (OwnAmmo.Num() == 0) W += TEXT(" no weapons");
+		if (W != LastAmmoLine) { LastAmmoLine = W; UE_LOG(LogHrotDpsStation, Display, TEXT("own unit %d weapons: %s"), D.UnitId, *W); }
+	}
 	if (PendingDamage > 0 && Hits.Num()) { Hits.Last().Damage += PendingDamage; PendingDamage = 0; }
 }
 

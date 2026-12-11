@@ -268,6 +268,7 @@ namespace
 				L.Add({ R, Yellow });
 			}
 		}
+		if (Ammo.Num() == 0) L.Add({ TEXT("NO WEAPONS reported by HROT for this unit"), Grey });   // live 2026-12-11: say it, never an empty corner
 		if (!St->SeatName().IsEmpty()) L.Add({ FString::Printf(TEXT("SEAT %s%s"), *St->SeatName(), St->SeatCount() > 1 ? TEXT("   G: next seat") : TEXT("")), White });
 		if (Cam->PlayerScheme() == HrotCamera::EScheme::Person)
 			L.Add({ FString::Printf(TEXT("STANCE %s%s"), StanceName(Cam->StanceWanted()), Cam->IsRunning() ? TEXT("  RUN") : TEXT("")), White });

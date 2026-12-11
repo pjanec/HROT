@@ -176,6 +176,7 @@ private:
 	int32 OwnActiveSlot = 0;
 	uint8 OwnFireMode = 0;
 	uint8 OwnSeat = 0, OwnSeatCount = 0;
+	FString LastAmmoLine;
 	bool bCanUse = false;
 	FString UseLabel;
 	TArray<FHrotDpsAmmoLine> OwnAmmo;
