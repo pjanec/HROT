@@ -1033,9 +1033,118 @@ def llm_commander():
     s.save("27-llm-commander.svg")
 
 
+# ── 28. built to be watched: monitoring, debugging, live editing — for a person and for an agent ─────
+def observability():
+    s = Svg("HROT — every value visible, every value editable")
+    s.header("Built to be watched — every value visible, every value editable",
+             "Monitoring and debugging were designed in from the start, and each tool has two front ends: a window and an HTTP route")
+    tiles = [("Entity dump", "every component of any entity —\nnested structs, fixed arrays, events", "Entity Inspector", "GET /entities/{id} · /field", BRAIN),
+             ("Live ECS editing", "change any field of any component\nwhile the exercise runs", "Inspector, per field", "POST /entities/{id}/component", BRAIN),
+             ("Data breakpoints", "stop when a value, a birth or death,\nan area entered, a tree or HSM step\nor a task's end matches — on its N-th hit", "Data Breakpoint Manager", "/breakpoints · step · continue", MUSCLE),
+             ("Blackboard watch", "behaviour variables live, by name;\nstage a write into a running unit", "Watch panel · Details", "/entities/{id}/variables", MUSCLE),
+             ("Why it did that", "doing and why, utility scores, memory,\nits journal; stop when it changes\nits mind; behaviour traces", "Details ▸ Brain", "/brain · /memory · /journal/break", GOOD),
+             ("Every run on record", "step, scrub, search by condition,\ncompare components across stations", "Replay Browser", "/replay/* · /director/stills", GOOD),
+             ("The real UI, driven", "keys, mouse, HUD buttons by name —\nwindow hidden; the last 2 min of\ninput saved for a bug report", "a saved input file, replayed", "/ui/* · /ui/input/record", CUST),
+             ("The wire, seen", "per-translator sent / received counts;\na capture of what crossed DDS;\na diagnostic dump per node", "ddsmonitor · ExCon", "/diagnostics · /cluster/…/dump", CUST)]
+    for i, (t, d, ui, api, c) in enumerate(tiles):
+        col, row = i % 4, i // 4
+        x = 60 + col * 375; y = 140 + row * 300
+        s.box(x, y, 355, 280, "#FFFFFF", c, rx=12)
+        s.text(x + 20, y + 38, t, c, 20, weight="bold")
+        for j, ln in enumerate(d.split("\n")): s.text(x + 20, y + 72 + j * 22, ln, SUB, 15)
+        s.raw(f"<line x1='{x + 20}' y1='{y + 180}' x2='{x + 335}' y2='{y + 180}' stroke='{LINE}' stroke-width='1.5'/>")
+        s.text(x + 20, y + 210, "👤", INK, 17); s.text(x + 50, y + 210, ui, INK, 15, weight="bold")
+        s.text(x + 20, y + 248, "🤖", INK, 17); s.text(x + 50, y + 248, api, BRAIN, 13.5, mono=True)
+    s.box(60, 745, 1480, 60, GOOD_BG, GOOD, shadow=False, rx=10)
+    s.text(90, 783, "Free when off:", GOOD, 18, weight="bold")
+    s.text(235, 783, "breakpoint snapshots only while one is armed · traces only for the units observed · the input recorder allocates nothing per frame",
+           INK, 16)
+    s.footer("👤 the developer in the editor · 🤖 an AI agent or a test over HTTP / MCP — the same seam behind both · with slide 24, the agent's whole loop")
+    s.save("28-observability.svg")
+
+
+# ── 29. terrain from OpenStreetMap ────────────────────────────────────────────────────────────────────
+def terrain_osm():
+    s = Svg("HROT — a terrain from any place on OpenStreetMap")
+    s.header("Your area of operations in minutes — from OpenStreetMap",
+             "File ▸ New ▸ Terrain from OpenStreetMap… — or the same pipeline as a command-line tool")
+    steps = [("1 Search", "a place by name"), ("2 Draw", "the area, up to\n6 × 6 km, anywhere"), ("3 Preview", "buildings, woods, water,\nroads — counts and a\nload verdict"),
+             ("4 Import", "OSM features + 30 m\nCopernicus heights +\na SUMO road network"), ("5 Fight", "open it in a new\nscenario")]
+    for i, (t, d) in enumerate(steps):
+        x = 60 + i * 300
+        s.box(x, 145, 260, 150, BRAIN_BG, BRAIN, rx=12)
+        s.text(x + 20, 185, t, BRAIN, 21, weight="bold")
+        for j, ln in enumerate(d.split("\n")): s.text(x + 20, 218 + j * 22, ln, SUB, 15)
+        if i < 4: s.arrow(x + 262, 220, x + 296, 220, BRAIN, 3, "arB")
+    s.text(60, 352, "WHAT EACH MAP FEATURE BECOMES", INK, 20, weight="bold")
+    rows = [("building", "an ENTERABLE house: storeys from its tags, doors at its entrances or facing the road,"),
+            ("", "windows on every storey, a pitched or flat roof, no openings on a shared wall"),
+            ("road", "a SUMO road network that carries our heights, levelled across its width"),
+            ("bridge", "a deck from bank to bank — crossed by men, vehicles and traffic, and it can be blown"),
+            ("wood · tree", "wooded areas by density, lone trees and tree rows — cover and concealment"),
+            ("wall · fence · hedge", "obstacles with their heights"),
+            ("water", "rivers and lakes, impassable on foot")]
+    for i, (k, v) in enumerate(rows):
+        y = 395 + i * 38
+        if k: s.pill(60, y - 24, k, MUSCLE, MUSCLE_BG, 14)
+        s.text(300, y, v, INK, 17)
+    s.box(1080, 340, 460, 300, "#FFFFFF", GOOD, rx=12)
+    s.text(1105, 380, "SIZED FOR WHAT HROT RUNS", GOOD, 19, weight="bold")
+    for k, lines in enumerate([["an area too heavy is refused", "before any import work"], ["tuned for 5.5 × 5.5 km:", "≈ 1 800 houses, 1 000 soldiers"], ["a warm load ≈ 25 s"]]):
+        y0 = 430 + k * 70
+        s.raw(f"<circle cx='1110' cy='{y0 - 6}' r='4' fill='{GOOD}'/>")
+        for j, ln in enumerate(lines): s.text(1125, y0 + j * 26, ln, INK, 17)
+    s.box(60, 670, 1480, 120, WIRE_BG, WIRE, shadow=False, rx=12)
+    s.text(90, 708, "OR BRING YOUR OWN", INK, 19, weight="bold")
+    s.text(90, 742, "import a terrain made for another simulator — heights, every building with its storeys, doors and windows, trees, roads:", INK, 16)
+    s.text(90, 770, "a 5.5 km square imports in ≈ 6 s and loads in ≈ 2 s · on the UTM grid · the area changes at runtime afterwards (slide 18)", INK, 16)
+    s.footer("✅ live on Windows · data © OpenStreetMap contributors, Copernicus GLO-30 · docs/DESIGN_Terrain_From_OSM.md · docs/DESIGN_Terrain_Import_UTM.md")
+    s.save("29-terrain-from-osm.svg")
+
+
+# ── 30. SUMO ground traffic ───────────────────────────────────────────────────────────────────────────
+def sumo_traffic():
+    s = Svg("HROT — living roads: SUMO traffic in the battle")
+    s.header("Living roads — SUMO traffic that reacts to the fight",
+             "Eclipse SUMO, the open-source traffic simulator, drives the background cars and pedestrians on the terrain's own road network")
+    # left: architecture
+    s.box(60, 145, 420, 150, MUSCLE_BG, MUSCLE, rx=12)
+    s.text(85, 185, "TRAFFIC NODE", MUSCLE, 20, weight="bold")
+    for j, ln in enumerate(["SUMO: hundreds of cars and", "pedestrians, traffic lights —", "its own node, or inside the editor"]): s.text(85, 215 + j * 24, ln, SUB, 16)
+    s.arrow(270, 298, 270, 345, WIRE, 3)
+    s.text(300, 328, "only the motion, over DDS", WIRE, 15)
+    s.box(60, 350, 420, 140, BRAIN_BG, BRAIN, rx=12)
+    s.text(85, 390, "EVERY NODE", BRAIN, 20, weight="bold")
+    for j, ln in enumerate(["follows each car along its lane", "(dead reckoning) and draws the", "roads and lights — 2-D and 3-D"]): s.text(85, 420 + j * 24, ln, SUB, 16)
+    s.box(60, 515, 420, 200, GOOD_BG, GOOD, rx=12)
+    s.text(85, 555, "REAL WHERE IT MATTERS", GOOD, 20, weight="bold")
+    for j, ln in enumerate(["within 300 m of any HROT unit a car", "is a full entity: sensors, line of", "sight, bullets and blasts see it,", "our vehicles avoid it — elsewhere", "it is drawn only, even off the map"]):
+        s.text(85, 585 + j * 24, ln, INK, 16)
+    # right: interactions
+    s.box(520, 145, 1020, 570, "#FFFFFF", WIRE, rx=12)
+    s.text(550, 188, "HOW TRAFFIC AND THE FIGHT MEET", INK, 21, weight="bold")
+    rows = [("a shot or a blast nearby", "pedestrians panic and become HROT civilians for good — they flee and shelter"),
+            ("a car or a person is hit", "it leaves SUMO and becomes our wounded civilian or damaged car, same id"),
+            ("our vehicle on the road", "cars brake, queue and swerve round it; soldiers are obstacles too"),
+            ("a roadblock, wreck or crater", "cars swerve round it or re-route — the same on every node"),
+            ("our vehicle handed to traffic", "it drives in the flow and stops at red; taken back at any time"),
+            ("an escort with beacon and siren", "the head of the column ignores red lights; a queue still holds"),
+            ("the traffic node stops", "traffic stops — nothing else breaks; converted civilians stay")]
+    for i, (k, v) in enumerate(rows):
+        y = 238 + i * 66
+        s.text(550, y, k, MUSCLE, 17, weight="bold")
+        s.text(550, y + 27, v, INK, 16)
+        if i < len(rows) - 1: s.raw(f"<line x1='550' y1='{y + 44}' x2='1510' y2='{y + 44}' stroke='{LINE}' stroke-width='1'/>")
+    s.box(60, 740, 1480, 60, WIRE_BG, WIRE, shadow=False, rx=10)
+    s.text(90, 778, "A terrain imported from OpenStreetMap brings its SUMO road network with it — traffic on day one, anywhere.", INK, 17, weight="bold")
+    s.footer("✅ built, live acceptance 15 / 15 · ▶ demo-city · cv-blocked-road · docs/blueprints/Architect_Question_93_Sumo_Traffic_Node.md")
+    s.save("30-sumo-traffic.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
     library_overview(); library_catalogue(); dynamic_terrain()
     sliders(); sop(); utility(); combinations(); aggregated()
     agent_loop(); objectives(); self_training(); llm_commander()
+    observability(); terrain_osm(); sumo_traffic()

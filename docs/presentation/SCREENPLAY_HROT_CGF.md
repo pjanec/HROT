@@ -192,12 +192,24 @@ Every scenario named passes its machine checks today.
 | 5.9.1 | 🖥 | the objectives panel ticking during `pc-attack-dry` | Objectives, scored live. |
 | 5.9.2 | 🖥 | click a verdict → the evidence: when, who, the replay | Evidence for every judgement. |
 
+### 5.10 Terrain and traffic
+
+| # | type | on screen | subtitles |
+|---|---|---|---|
+| 5.10.1 | 🖼 `29-terrain-from-osm` | the five steps, then the feature table | Any place on OpenStreetMap. · Search, draw, preview, import. · Every house enterable. |
+| 5.10.2 | 🖥 the editor: File ▸ New ▸ Terrain from OpenStreetMap…, search a town, draw the box, the preview counts, Import, then the new scenario on the 3-D map | screen recording, sped up during the import | Your area of operations — in minutes. |
+| 5.10.3 | 🎬 `te-osm-bridge` | troops and traffic cross a bridge imported from the map | A bridge on the map is a bridge in the fight. |
+| 5.10.4 | 🖼 `30-sumo-traffic` | the three boxes, then the interaction rows | Living roads. · SUMO drives the traffic. · Traffic that reacts to the fight. |
+| 5.10.5 | 🖥 the `demo-city` recipe, live: an order to fire into the air by hand | busy streets; the shot; pedestrians scatter and shelter | A shot nearby — and the street empties. |
+| 5.10.6 | 🎬 `cv-blocked-road` | a convoy driving in the traffic stops behind a broken-down truck, waits as one column, moves on when it is cleared | Our convoy drives in the traffic — and keeps its column. |
+
 ## 6. Trust and close
 
 | # | type | on screen | subtitles |
 |---|---|---|---|
 | 6.1 | 🖼 `12-numbers` | the four numbers, one by one | The same result at 1, 4 or 8 threads. · 27 539 automated tests. · 556 scenarios judged by machine. |
 | 6.2 | 🖼 `24-ai-agent-loop`, then 🖥 a terminal: an agent calls `/help`, loads a scenario, runs `/director/verify`, takes `/director/stills` | the seven steps around the loop, then the live calls | 269 routes on every node. · An AI agent goes from requirement to a proven feature: · design, build, test scenario, judgement, snapshots, regression. |
+| 6.2b | 🖼 `28-observability`, then 🖥 the editor: the Entity Inspector on a soldier, a field edited live, a data breakpoint stopping the run, the Watch panel; then the same calls over HTTP in a terminal | each tile lights in turn; split screen at the end — the window and the route | Built to be watched. · Every value visible — every value editable. · Stop the world on any condition. · The same tools for the developer and the AI agent. |
 | 6.3 | 🖼 `04-bring-your-own-muscle` | the customer slide again | Keep your environment. · Take our brain. |
 | 6.4 | 📷 | **HROT** + contact | — |
 
