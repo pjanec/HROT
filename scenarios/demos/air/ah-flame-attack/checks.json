@@ -78,6 +78,16 @@
         "op": "<",
         "value": 600
       }
+    },
+    {
+      "name": "the Flame Helicopter is never knocked out (the T-72 holds its fire, CE-4872)",
+      "never": {
+        "on": "field",
+        "who": "Flame Helicopter",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
     }
   ]
 }
