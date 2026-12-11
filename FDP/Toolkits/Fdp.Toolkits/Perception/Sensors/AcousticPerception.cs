@@ -218,6 +218,7 @@ namespace Fdp.Toolkit.Perception.Sensors
             int n = 0;
             // MOVEMENT is continuous: the emitters near the unit, through the grid (§5.1)
             double now = view is EntityRepository clock && clock.HasSingleton<GlobalTime>() ? clock.GetSingleton<GlobalTime>().TotalTime : 0d;
+            bool everyForceMovement = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit);   // ⭐ CE-4871 — an animal listener hears every animal's movement
             foreach (var (_, source) in broadphase.Select(view, unit, range, fovCos: -1f))
             {
                 // ⭐ AQ105 D — a SHOUT (his replicated Utterance, on whichever node hears): heard while he speaks, like his steps
@@ -230,6 +231,11 @@ namespace Fdp.Toolkit.Perception.Sensors
                           SoundKind.Movement, voiceClass, source.PackedValue, ears.Tick ^ VoiceSeed);
                 }
                 if (!view.HasComponent<AcousticEmitter>(source)) continue;
+                // ⭐⭐ CE-4871 — a CALM animal's hooves are no contact to a man (CE-3453's rule for SIGHT, now for HEARING too: Animals.NotAContact —
+                //   a hunter still hears the game his rule names). 📌 farm-under-fire: the M1 heard the grazing herd as four anonymous contacts, its
+                //   SOP took them for a first threat at 1.7 s and it sat in VehicleFightFromCover for the whole run. An animal still hears every
+                //   animal (the herd's own fright); a call, an alarm or a bark is still heard (above) — a dog wakes a sentry (AN-5).
+                if (!everyForceMovement && Fdp.Toolkit.Animals.Animals.IsAnimal(view, source) && Fdp.Toolkit.Animals.Animals.NotAContact(view, source, unit)) continue;
                 var a  = view.GetComponentRO<AcousticEmitter>(source);
                 if (a.CurrentMovingRange > 0f)
                     Sound(candidates, ref n, in ears, view.GetComponentRO<SimTransform>(source).Position, a.CurrentMovingRange, SoundKind.Movement,

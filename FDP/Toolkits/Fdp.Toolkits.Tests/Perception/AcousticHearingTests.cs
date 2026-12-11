@@ -292,6 +292,25 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, dog));
         }
 
+        /// <summary>⭐⭐ <c>CE-4871</c> — a CALM animal's hooves are no contact to a man (CE-3453's rule for sight, <c>Animals.NotAContact</c>, now
+        /// for hearing): a grazing cow walking 20 m off is not heard as an anonymous contact; the same cow ATTACKING is, and so is a neutral man
+        /// walking there. 📌 farm-under-fire: the M1 heard the herd as four anonymous contacts, its SOP took them for a first threat at 1.7 s and
+        /// it never drove its route.</summary>
+        [Theory]
+        [InlineData(false, false, false)]   // a calm cow: not heard as a contact
+        [InlineData(false, true,  true)]    // an attacking cow: heard
+        [InlineData(true,  false, true)]    // a man walking there: heard
+        public void CE4871_ACalmAnimalsSteps_AreNoContact_ToAMan(bool aMan, bool attacking, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            var walker = Man(w, new Vector3(20f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(walker, new AcousticEmitter { CurrentMovingRange = 25f, MovingClass = (byte)SoundSourceClass.Footsteps });
+            if (!aMan)
+                w.AddComponent(walker, new Fdp.Toolkit.Animals.AnimalState { Flags = attacking ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : default });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, walker));
+        }
+
         /// <summary>⭐ AQ105 D — the shouted kinds: everything but talk, and nothing when silent.</summary>
         [Fact]
         public void AQ105D_EveryKindButTalk_IsShouted()
