@@ -28,7 +28,7 @@ This is for anyone building the final presentation or video, a person or an auth
 
 ## 2. The source images
 
-- **Two themes.** Every slide exists in a light version (`diagrams/`, `mgmt/`) and a dark one on a black background (`diagrams-dark/`, `mgmt-dark/`), same file names. Both are written by the same generator run, so they never drift. [`PRESENTATION.md`](PRESENTATION.md) shows whichever matches the viewer's GitHub theme.
+- **Two themes.** Every slide exists in a light version (`diagrams/`, `mgmt/`) and a dark one on a black background (`diagrams-dark/`, `mgmt-dark/`), same file names. Both are written by the same generator run, so they never drift. **Dark is the default look** (user, 2026-12-11: it feels more serious): [`PRESENTATION.md`](PRESENTATION.md) shows the dark slides; the light ones remain for print or a light-themed deck.
 - **Format.** Every slide is an **SVG at 1600 × 900 (16:9)**. It is vector, so it scales to any size. Text is real text in the Inter font, with fallbacks to Segoe UI, Roboto and Arial. Icons are emoji, so they need a colour-emoji font when rendered.
 - **Not in git.** PNG renders, screenshots and video are kept out of the repository by rule. Make them with the renderers in §4.
 - **One animation.** `diagrams/06-intent-status-animated.svg` animates in a browser (SMIL). Export it as video with §4.

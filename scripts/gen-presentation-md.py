@@ -76,9 +76,8 @@ DEEP = [
 
 
 def pic(folder, f, t):
-    """The slide in the viewer's theme: GitHub picks the -dark twin when its dark mode is on."""
-    return (f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="{folder}-dark/{f}.svg">\n'
-            f'  <img alt="{t}" src="{folder}/{f}.svg" width="100%">\n</picture>\n')
+    """The slide in the dark theme (the default look, user 2026-12-11); the light twin stays in <folder>/."""
+    return f'<img alt="{t}" src="{folder}-dark/{f}.svg" width="100%">\n'
 
 
 def anchor(s):
@@ -96,7 +95,7 @@ def main():
              "**Part 1** is a short overview, **Part 2** the deep dive for engineers.\n")
     o.append("> Status marks: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental. "
              "Every capability with its proving scenario: [CAPABILITIES.md](../CAPABILITIES.md). "
-             "Slides follow your GitHub theme (light or dark). The video screenplay: [SCREENPLAY_HROT.md](SCREENPLAY_HROT.md). All materials: [README.md](README.md).\n")
+             "Slides are shown in the dark theme; a light version of every slide is in [`mgmt/`](mgmt/) and [`diagrams/`](diagrams/). The video screenplay: [SCREENPLAY_HROT.md](SCREENPLAY_HROT.md). All materials: [README.md](README.md).\n")
     o.append("## Contents\n")
     o.append(f"- [Part 1 — Overview](#part-1--overview) ({len(OVERVIEW)} slides)")
     n_deep = sum(len(s) for _, s in DEEP)
