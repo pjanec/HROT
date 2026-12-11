@@ -75,7 +75,7 @@ namespace Fdp.Toolkit.Combat
             {
                 var m = CombatTkb.MountOf(world, unit, i);
                 if (m == null) break;
-                if (DroneCapable(world, unit, m, range)) return true;
+                if (DroneCapable(world, unit, m, range, i)) return true;
             }
             Span<Entity> controlled = stackalloc Entity[WeaponSystems.MaxControlled];
             int n = WeaponSystems.Controlled(world, unit, controlled);
@@ -83,7 +83,7 @@ namespace Fdp.Toolkit.Combat
             {
                 if (WeaponSystems.IsBroken(world, controlled[k])) continue;
                 var m = CombatTkb.MountOf(world, controlled[k], 0);
-                if (m != null && DroneCapable(world, controlled[k], m, range)) return true;
+                if (m != null && DroneCapable(world, controlled[k], m, range, 0)) return true;
             }
             return false;
         }
@@ -104,14 +104,16 @@ namespace Fdp.Toolkit.Combat
             return false;
         }
 
-        private static bool DroneCapable(EntityRepository world, Entity owner, WeaponMountDto m, float range)
+        private static bool DroneCapable(EntityRepository world, Entity owner, WeaponMountDto m, float range, int mountIndex)
         {
             if (m.Hands || m.Category.IsSelfProtection() || m.Category is WeaponCategory.Bomb or WeaponCategory.Grenade or WeaponCategory.Mortar
                 or WeaponCategory.Howitzer or WeaponCategory.Atgm or WeaponCategory.TankGun) return false;
             bool inRange = m.Range <= 0f || range <= m.Range;
             if (m.Pellets > 1) return inRange;
             if (m.Category is WeaponCategory.MachineGun or WeaponCategory.Autocannon) return inRange;
-            if (AirCapable(world, owner, m, 80f)) return true;
+            // ⭐ CE-4869 — an air-defence weapon counts only with a round left, as in CanEngageAir (RV-11): 📐 ac-sam-dodge's spent Stinger kept
+            //   the gunner "able", and his rifle fired ≈47 rounds at a passing F-16
+            if (AirCapable(world, owner, m, 80f)) return HasRounds(world, owner, mountIndex);
             return m.Category == WeaponCategory.SmallArms && range <= EveryoneFiresMetres;
         }
 

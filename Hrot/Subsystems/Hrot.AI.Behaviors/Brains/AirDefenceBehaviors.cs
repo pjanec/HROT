@@ -70,6 +70,15 @@ namespace Hrot.AI.Behaviors.Brains
             return AirDefenceWeapons.CanEngageDrone(world, self, Vector3.Distance(me, droneAt));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-4869</c> — may <paramref name="self"/> fire at the aircraft at <paramref name="airAt"/> at all: a real air-defence weapon with a
+        /// round left (<see cref="AirDefenceWeapons.CanEngageAir"/>), else only what the drone rule allows at that range (<see cref="MayFireAtDrone"/>:
+        /// a shotgun or an MG in range, any small arm inside 20 m). 📐 ac-sam-dodge: after his one Stinger the gunner fired ≈47 rifle rounds at
+        /// the F-16 passing 120 m up.
+        /// </summary>
+        public static bool MayFireAtAircraft(EntityRepository world, Entity self, float minElevationDeg, Vector3 airAt)
+            => AirDefenceWeapons.CanEngageAir(world, self, minElevationDeg) || MayFireAtDrone(world, self, airAt);
+
         /// <summary>Aimed fire at <paramref name="air"/> while it is SEEN — the weapon brain picks the mount (a MANPADS at an aircraft,
         /// the ZU-23, an HMG on a pintle); a failure (out of arc) waits <see cref="RetryFireSeconds"/> before the next try; unseen ⇒ stop.</summary>
         public static void FireAt(EntityRepository world, Entity self, ref EngageState fire, ref SimInstant retryAt, Entity air, double now)
@@ -154,11 +163,17 @@ namespace Hrot.AI.Behaviors.Brains
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
             if (ws.StartedAt == 0d) { ws.StartedAt = (SimInstant)now; ws.LastAirAt = (SimInstant)now; }
             var air = AirSense.Newest(world, self, now, ref ws.AirTick, ref ws.LastAirAt, out ws.AirAt, out ws.AirSlot);
+            // ⭐ CE-2530 — the sky is clear only once no LIVE aircraft is remembered (G1: an AA crew's job is the aircraft): 📐 ua-air-defence — the
+            //   ZU-23 lost sight of the UH-60 for 10 s, ended, and sat Idle 64 s with it 450 m off and seen again; the SOP's air row fires only
+            //   when the COUNT of remembered air contacts rises, so a re-sighting never woke it. It fires only while the aircraft is SEEN, as before.
+            if (ws.AirSlot != 0) ws.LastAirAt = (SimInstant)now;
             if (now - ws.LastAirAt >= p.ClearSeconds)
             {
                 Release(ref ws, self, world);
                 return NodeStatus.Success;   // the sky is clear
             }
+            // ⭐ CE-4869 — the launcher spent, a rifle does not take over against an aircraft out of its reach: he holds his fire
+            if (!AirSense.MayFireAtAircraft(world, self, p.MinElevationDeg, ws.AirAt)) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Running; }
             AirSense.FireAt(world, self, ref ws.Fire, ref ws.RetryFireAt, air, now);
             return NodeStatus.Running;
         }
