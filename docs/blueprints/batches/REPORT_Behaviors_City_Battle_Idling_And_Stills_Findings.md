@@ -31,7 +31,9 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | ↳ CE-2531 (new, OPEN) | `ac-attack-evades` red at base `80fe664155` | — |
 | CE-4876 uf-alone-under-fire | ANSWERED: passes on `behaviors` (he rises at 20 s) — a run difference; golden re-captured for RT-3 | `568b81c2fc` |
 | CE-3563 dogfight survivor climbs | FIXED: the hold after a kill is a level orbit; an altitude `never` row | `72688401cf` |
-| CE-4870, CE-4871, CE-4872, CE-2341 | ⏳ not reached this session | — |
+| CE-4870 flamers | FIXED: no EQS positional answer inside a fire (the cover reaction had chosen the burning wall); the solver's snapshot clock read 0 — `FireZones.NowOf`; 'Aside' neutral in the cone scenario (turning on a hostile in sight was right). Both scenarios hold 90 s | `2457694f49`, `c114c764f3`, `67da489418`, `523915ca47` |
+| ↳ CE-2532 (new, OPEN, lean) | the world survey's cadence reads the same always-0 snapshot `Time` (`EqsSolverSystem.cs:718`) | — |
+| CE-4871, CE-4872, CE-2341 | ⏳ not reached this session (ah-flame-attack, one of CE-4872's seven, is red at base `80fe664155` on the same rows) | — |
 | ui NOTE CE-6514 (console records on the split) | ⏳ queued | — |
 
 ## Gates (rule 8)
@@ -48,9 +50,12 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | `scripts/scenario-regression.sh` | `NO_BUILD=1` | city-battle 6/6 (round 2); pc-defend-house, ua-air-attack, ac-sam-dodge, uf-alone-under-fire, ac-dogfight-2v2, ua-air-defence, ua-drone-shelter, ua-shootdown-eject pass; ac-sam-dodge-route (CE-8342) and ac-attack-evades (CE-2531) red at base too |
 | baseline proof | worktree at `80fe664155` | ac-attack-evades red there; ua-air-defence green there (⇒ CE-2530) |
 | targeted set (perception, squads, air: 93 scenarios) | `NO_BUILD=1`, `JOBS=2` | see the section below |
+| `Fdp.Toolkits.Tests` EqsFilterAndScore / BurnSystem / TerrainEqs / FlameSystem (CE-4870) | after a build of the test project | 83/83 |
+| `Hrot.SimHost.Tests` EqsModuleTests (+ Parallel) / PeekAndFire / FightFromCover — the EQS solver's suite | yes | 154/154 plain and parallel; ⭐ `P1_AWarmParallelRun_AllocatesNothingOnTheSolversThread` caught my first cut (304 / 608 B: concurrent `Query()`), fixed, 6/6 |
+| flame scenarios | `NO_BUILD=1` | fl-timber-house (+2 rows, red at base: hurt at 37 s), fl-flamethrower-cone, fl-clear-the-bunker, fl-roe-holds, fl-napalm-strike pass; goldens re-captured, a second fresh verify `GOLDEN same` |
 | `tracker-counts.py --check` | — | OK |
 
-Ids allocated (behaviors block): **CE-2526 … CE-2531**.
+Ids allocated (behaviors block): **CE-2526 … CE-2532**.
 
 ## The targeted regression
 
@@ -60,3 +65,5 @@ of-platoon-flank-contact, of-squad-bounds-to-contact, of-squad-meets-fire-team, 
 pc-urban-ambush, bc-house-defended (+ ac-attack-evades CE-2531, ac-sam-dodge-route CE-8342). bc-room-clear passed at base once — its known
 1-in-4 (CE-2341). ⭐ **ac-dogfight-1v1 was MINE**: HEAD 0/3, base 2/2; A/B: eviction off ⇒ still red, CE-3563's orbit off ⇒ pass — the
 orbit also caught the soft edge's mid-fight return. Fixed (the orbit only with no bandit): 1v1 and 2v2 pass.
+
+📐 Second half (46: `pe-*`, `rf-*`, `ts-*`, `ua-*` …) on HEAD `950b2db859`: **38 pass, 8 red — all 8 red at base `80fe664155` on the SAME rows** (pre-existing): rf-pinned-in-open, ts-three-defenders, ua-squad-danger-crossing-contact, ua-squad-danger-crossing-hold, ua-universal-soldier, pe-wall-and-door, rf-car-squads, rf-wall-hugger. ⇒ the targeted 93: no red of mine left.
