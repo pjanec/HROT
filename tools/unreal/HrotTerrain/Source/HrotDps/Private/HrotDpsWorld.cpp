@@ -1816,8 +1816,8 @@ void UHrotDpsWorld::TickClouds(double SimNow, float Dt)
 
 void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 {
-	// HROT places a weapon system (DIS cat 50) at its carrier's position and sends no mount height: the drawn gun is raised onto the top
-	// of the nearest drawn vehicle within 4 m (found once), keeping HROT's x / y and heading. Presentation only - nothing HROT sends is changed.
+	// a weapon system (DIS cat 50) on a vehicle: drawn at HROT's mount pivot (below), turned by its own turret's lay; the nearest drawn vehicle within
+	// 4 m (found once) is its carrier - with none (a gun on the ground) it stays where SpawnIfReady put it. Presentation only - nothing HROT sends is changed.
 	const FVector P = T.GetLocation();
 	AActor* Carrier = nullptr;
 	if (!E.GunCarrier && E.ParentId != 0 && Ents.Contains(E.ParentId)) E.GunCarrier = E.ParentId;   // HROT's own mount link, when it sends one
@@ -1846,11 +1846,15 @@ void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 		if (Local.IsValid) Box += Local.TransformBy(M->GetComponentTransform());
 	}
 	if (!Box.IsValid) return;
-	constexpr double LiftCm = 120.0, HalfGunCm = 25.0;   // the gun's centre sits LiftCm above the actor (SpawnIfReady): its foot on the roof line
+	constexpr double LiftCm = 120.0;   // the gun's centre sits LiftCm above the actor (SpawnIfReady)
 	// put the GUN MESH's centre (not the actor) on the roof line: its centre in the actor's frame is the component's relative transform applied to the
 	// mesh's own bounds origin - exact, whatever the actor's scale (⚠ live 2026-11-25: the actor carried scale 1.5 too, the offsets were scaled
 	// twice and the gun hung metres above and beside its pickup)
-	FVector Want(P.X, P.Y, Box.Max.Z + HalfGunCm);
+	// live 2026-12-11 (the HMMWV RWS): the roof line from the drawn body's bounds put the RWS gun 2 m above the roof (the VBL kit's bounds top is not
+	// its roof) ⇒ the height is HROT's: a mounted gun's position is its pivot minus WeaponPivotZ (NedTkbCatalog: WeaponPivotZ 0.3 m - the HMMWV
+	// ring pivot 2.3 m, a pickup's pintle 1.9 m above the carrier), so the gun's centre goes on HROT's pivot; the bounds stay in the log only
+	constexpr double HrotWeaponPivotCm = 30.0;
+	FVector Want(P.X, P.Y, P.Z + HrotWeaponPivotCm);
 	const AStaticMeshActor* GA = Cast<AStaticMeshActor>(E.Actor.Get());
 	const UStaticMeshComponent* GC = GA ? GA->GetStaticMeshComponent() : nullptr;
 	if (GC && GC->GetStaticMesh())
@@ -1859,11 +1863,13 @@ void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 		// overwrites every frame - so the whole gun transform is made here: HROT's heading turned onto the mesh's barrel (+Y -> +X), the gun's
 		// scale, and its mesh centre (the cut mesh keeps the VBL's origin) on the carrier's roof line
 		constexpr double GunScale = 1.5;
-		T.SetRotation(T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(-90.0)));
+		// live 2026-12-11: the RWS gun did not follow its gunner - HROT lays the gun's OWN turret part (TurretPose, turret 0), the gateway sends it as
+		// the gun entity's Articulation (OnArticulation: TurretYaw / GunPitch), which only a vehicle kit applied ⇒ the gun turns by it here
+		T.SetRotation(T.GetRotation() * FQuat(FRotator(E.GunPitch, E.TurretYaw, 0.0)) * FQuat(FVector::UpVector, FMath::DegreesToRadians(-90.0)));
 		T.SetScale3D(FVector(GunScale));
 		T.SetLocation(Want - T.TransformVector(GC->GetStaticMesh()->GetBounds().Origin));
 	}
-	else T.SetLocation(FVector(P.X, P.Y, Box.Max.Z + HalfGunCm - LiftCm));
+	else T.SetLocation(FVector(P.X, P.Y, Want.Z - LiftCm));
 	if (!E.bGunSaid)
 	{
 		E.bGunSaid = true;
