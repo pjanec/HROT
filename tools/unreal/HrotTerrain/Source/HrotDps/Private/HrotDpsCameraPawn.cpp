@@ -705,18 +705,29 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	const bool bDeviceMouseOwned = TickDevice(PC, St, bListWasOpen ? 0.f : WheelIn, DeviceKeys);   // CE-11079: the HUD's clicks, hotkeys, wheel
 	if (WheelIn != 0.f && !bListWasOpen && !bDeviceMouseOwned) PlayerDistance = WheelDistance(PlayerDistance, WheelIn, PScheme);
 	if (KeyFree(EKeys::O) && Pressed(EKeys::O)) PlayerDistance = PlayerDistance > 0.f ? 0.f : HrotCamera::DefaultDistance(PScheme);
-	// 1-6 a weapon from the unit's slots (OwnUnit.Ammo, the HUD's numbered lines); the number of the weapon ALREADY selected loads its next round
-	// (live 2026-12-11, user: "numeric keys 1..6 should be selecting ammo" - HROT sends each weapon's LOADED round only and takes "next round"
-	// (ControlFrame.AmmoSeq), never a round by index, so a digit cannot name a round; this is the closest). R its next round too, L sight / lock,
-	// X drops a locked shot
+	// live 2026-12-11 (user: "numeric keys 1..6 should be selecting ammo"), T-094 (DD-040): 1-6 load that round of the SELECTED weapon (its RoundList,
+	// HROT loads it after one reload) when it has more than one; Shift+1-6 - or a plain digit when the weapon has one round only (a rifleman) - picks
+	// the weapon (OwnUnit.Ammo, the HUD's lines). R its next round, G the next seat (driver <-> gunner, HROT's G), L sight / lock, X drops a locked shot
 	const TArray<FHrotDpsAmmoLine> Slots = St->Ammo();
+	const FHrotDpsAmmoLine* Active = nullptr;
+	for (const FHrotDpsAmmoLine& A : Slots) if (A.Slot == St->ActiveSlot()) Active = &A;
+	const bool bShift = Down(EKeys::LeftShift) || Down(EKeys::RightShift);
 	const FKey Num[6] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six };
 	for (int32 K = 0; K < 6; ++K)
-		if (!bListWasOpen && KeyFree(Num[K]) && Pressed(Num[K]) && K < Slots.Num())
+	{
+		if (bListWasOpen || !KeyFree(Num[K]) || !Pressed(Num[K])) continue;
+		if (!bShift && Active && Active->RoundNames.Num() > 1)
 		{
-			if (int32(Slots[K].Slot) == St->ActiveSlot()) ++AmmoSeq; else Mount = uint8(Slots[K].Slot);
-			UE_LOG(LogTemp, Display, TEXT("HROT player: key %d -> %s (%s, %s)"), K + 1, int32(Slots[K].Slot) == St->ActiveSlot() ? TEXT("next round") : TEXT("weapon"), *Slots[K].Weapon, *Slots[K].AmmoType);
+			if (K < Active->RoundNames.Num()) { ++RoundPickSeq; RoundPickSlot = uint8(Active->Slot); RoundPickIndex = uint8(K); }
+			UE_LOG(LogTemp, Display, TEXT("HROT player: key %d -> round %s of %s"), K + 1, K < Active->RoundNames.Num() ? *Active->RoundNames[K] : TEXT("(none)"), *Active->Weapon);
 		}
+		else if (K < Slots.Num())
+		{
+			Mount = uint8(Slots[K].Slot);
+			UE_LOG(LogTemp, Display, TEXT("HROT player: key %d -> weapon %s"), K + 1, *Slots[K].Weapon);
+		}
+	}
+	if (KeyFree(EKeys::G) && Pressed(EKeys::G)) { ++SeatSeq; UE_LOG(LogTemp, Display, TEXT("HROT player: G -> the next seat (%s, %d seats)"), *St->SeatName(), St->SeatCount()); }
 	if (KeyFree(EKeys::R) && Pressed(EKeys::R)) ++AmmoSeq;
 	if (KeyFree(EKeys::L) && Pressed(EKeys::L)) FirePref = St->FireMode() == TEXT("LOCK") ? 1 : 2;
 	if (KeyFree(EKeys::X) && Pressed(EKeys::X)) ++CancelSeq;
@@ -773,6 +784,7 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	C.bTrigger = !bDeviceMouseOwned && (Down(EKeys::LeftMouseButton) || TestTrigger);
 	C.Mount = Mount;
 	C.ShotSeq = ShotSeq; C.ShotTarget = ShotTarget; C.CancelSeq = CancelSeq; C.AmmoSeq = AmmoSeq; C.FirePref = FirePref;
+	C.SeatSeq = SeatSeq; C.RoundPickSeq = RoundPickSeq; C.RoundPickSlot = RoundPickSlot; C.RoundPickIndex = RoundPickIndex;
 	C.UseSeq = UseSeq; C.UseTarget = AimTarget; C.Verb = UseVerb;
 	C.Lean = Lean;
 	C.AimPoint = FVector(AimPoint);

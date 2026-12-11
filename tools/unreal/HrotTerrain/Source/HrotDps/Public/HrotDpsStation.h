@@ -25,6 +25,10 @@ struct FHrotDpsAmmoLine
 	UPROPERTY(BlueprintReadOnly, Category = "HROT|Player") bool bBusy = false;
 	UPROPERTY(BlueprintReadOnly, Category = "HROT|Player") bool bOverheated = false;
 	UPROPERTY(BlueprintReadOnly, Category = "HROT|Player") int32 HeatPercent = 0;
+	// T-094 (DD-040, HROT CE-11100): the weapon's rounds in the loadout's order (up to 4: name, count) and which one is loaded - a digit picks one
+	UPROPERTY(BlueprintReadOnly, Category = "HROT|Player") TArray<FString> RoundNames;
+	UPROPERTY(BlueprintReadOnly, Category = "HROT|Player") TArray<int32> RoundCounts;
+	UPROPERTY(BlueprintReadOnly, Category = "HROT|Player") int32 LoadedIndex = 0;
 };
 
 /** one row of HROT's offered-verb list for the crosshair's target (OwnUnit.Actions, gateway DD-029), in HROT's order - the first is the primary */
@@ -57,6 +61,10 @@ struct FHrotDpsControl
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") int32 ShotTarget = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 CancelSeq = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 AmmoSeq = 0;
+	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 SeatSeq = 0;        // T-094: bump = the next seat (driver <-> gunner), HROT's G
+	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 RoundPickSeq = 0;   // T-094: bump = load RoundPickIndex of RoundPickSlot's weapon
+	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 RoundPickSlot = 0;
+	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 RoundPickIndex = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 FirePref = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") uint8 UseSeq = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "HROT|Player") int32 UseTarget = 0;
@@ -129,6 +137,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 ActiveSlot() const { return OwnActiveSlot; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") TArray<FHrotDpsAmmoLine> Ammo() const { return OwnAmmo; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") TArray<FHrotDpsUseAction> Actions() const { return UseActions; }
+	/** T-094: the seat played in a vehicle ("" not in one, DRIVER, GUNNER) and how many seats G cycles through (0: not in a vehicle) */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") FString SeatName() const { return OwnSeat == 1 ? TEXT("DRIVER") : OwnSeat == 2 ? TEXT("GUNNER") : TEXT(""); }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 SeatCount() const { return OwnSeatCount; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") FString FireMode() const { return OwnFireMode == 1 ? TEXT("LOCK") : TEXT("SIGHT"); }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") float SpreadRad() const { return OwnSpread; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") FString UsePrompt() const { return bCanUse ? UseLabel : FString(); }
@@ -164,6 +175,7 @@ private:
 	float OwnHealth = 0, OwnMaxHealth = 0, OwnSpread = 0, LastHealth = -1;
 	int32 OwnActiveSlot = 0;
 	uint8 OwnFireMode = 0;
+	uint8 OwnSeat = 0, OwnSeatCount = 0;
 	bool bCanUse = false;
 	FString UseLabel;
 	TArray<FHrotDpsAmmoLine> OwnAmmo;

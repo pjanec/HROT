@@ -260,7 +260,15 @@ namespace
 			if (A.bOverheated) Line += TEXT("  OVERHEATED");
 			else if (A.HeatPercent > 0) Line += FString::Printf(TEXT("  heat %d%%"), A.HeatPercent);
 			L.Add({ Line, bSel ? Yellow : Grey });
+			if (bSel && A.RoundNames.Num() > 1)   // T-094: the selected weapon's rounds, by the digit that loads each
+			{
+				FString R = TEXT("     ");
+				for (int32 K = 0; K < A.RoundNames.Num(); ++K)
+					R += FString::Printf(TEXT("%s%d %s (%d)%s   "), K == A.LoadedIndex ? TEXT("[") : TEXT(""), K + 1, *A.RoundNames[K], A.RoundCounts[K], K == A.LoadedIndex ? TEXT("]") : TEXT(""));
+				L.Add({ R, Yellow });
+			}
 		}
+		if (!St->SeatName().IsEmpty()) L.Add({ FString::Printf(TEXT("SEAT %s%s"), *St->SeatName(), St->SeatCount() > 1 ? TEXT("   G: next seat") : TEXT("")), White });
 		if (Cam->PlayerScheme() == HrotCamera::EScheme::Person)
 			L.Add({ FString::Printf(TEXT("STANCE %s%s"), StanceName(Cam->StanceWanted()), Cam->IsRunning() ? TEXT("  RUN") : TEXT("")), White });
 		if (Dev.Viewed != 0)   // CE-11079: through a device
@@ -271,7 +279,7 @@ namespace
 				V ? *FString::Printf(TEXT("  %s  x%.0f"), SensorWord(V->Sensor), V->Magnification) : TEXT("  (waiting for its view)")), Yellow });
 		}
 		L.Add({ FString::Printf(TEXT("AIM %s%s   unit %d   Esc: let go"), *St->FireMode(), Cam->IsZooming() ? TEXT("  ZOOM") : TEXT(""), Cam->PlayedId()), Grey });
-		if (Ammo.Num()) L.Add({ FString::Printf(TEXT("1-%d weapon   same number again / R: next round"), FMath::Min(Ammo.Num(), 6)), Grey });   // live 2026-12-11
+		if (Ammo.Num()) L.Add({ TEXT("1-6 round (one round only: weapon)   Shift+1-6 weapon   R next round"), Grey });   // live 2026-12-11, T-094
 		if (!St->TrainingLine().IsEmpty()) L.Add({ St->TrainingLine(), Yellow });   // CE-11089: a trainee seat
 		P.Lines(L, 16.f, H - 16.f);
 	}
