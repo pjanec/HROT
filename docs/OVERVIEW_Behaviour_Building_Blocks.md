@@ -218,6 +218,8 @@ graph TD
 
 *Owner:* [EQS design](designs/eqs-2/EQS_Design_v1.3_final.md) §19 · [EQS-consuming behaviours](DESIGN_Eqs_Consuming_Behaviours.md).
 🟨 Amber = built, but no shipped template uses it yet.
+⭐ **Every positional answer stays out of fire** (`CE-4870`, `2026-12-11`): the one filter pipeline (`EqsFilters.Run`) rejects any place inside a
+burning spot + 2 m (`Combat/FireZones`), for every template — no template needs to ask for it ([flame weapons §7c](designs/weapons/DESIGN_Flame_Weapons.md)).
 
 ## 5a. Who can ask EQS, and what a query measures from *(measured 2026-10-11)*
 

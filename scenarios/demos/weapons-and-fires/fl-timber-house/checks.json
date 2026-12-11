@@ -1,6 +1,6 @@
 {
   "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-3488 FL-4 (flame weapons \u00a77c): a timber building burns, a brick one does not.",
-  "runFor": 60,
+  "runFor": 90,
   "golden": {
     "every": 10
   },
@@ -56,6 +56,26 @@
       "never": {
         "on": "field",
         "who": "Shed Man",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "the hut flamer is never hurt (no cover in the fire he lit, CE-4870)",
+      "never": {
+        "on": "field",
+        "who": "Hut Flamer",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "the shed flamer is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Shed Flamer",
         "path": "Health.Current",
         "op": "<",
         "value": 100
