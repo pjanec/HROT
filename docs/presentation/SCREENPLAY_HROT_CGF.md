@@ -225,7 +225,7 @@ Every scenario named passes its machine checks today.
 
 | asset | how |
 |---|---|
-| infographics `01`–`12` | `python3 scripts/gen-pitch-diagrams.py` → `docs/presentation/diagrams/` (1600 × 900; scale freely) |
+| infographics | `python3 scripts/gen-pitch-diagrams.py` → `docs/presentation/diagrams/` (1600 × 900; scale freely); PNG: `node scripts/render-slides.js` — see [README.md](README.md) §4 |
 | the animation `06` as MP4 | render frames in a headless browser (`pauseAnimations`, `setCurrentTime(i/30)`, 300 frames) → `ffmpeg -framerate 30 -i f%04d.png -c:v libx264 -pix_fmt yuv420p 06.mp4` |
 | 🎬 clips | director through Unreal ([RUNBOOK_Filming.md](../RUNBOOK_Filming.md)), or screen-record the 3-D view |
 | subtitles | the cells above, one card per "·"; a `.srt` is a straight copy once the clips are timed |
