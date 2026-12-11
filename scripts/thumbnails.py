@@ -651,8 +651,8 @@ def do_terrain_picks(ids, nas, rows):
         for kind, pid, (hgt, ln, wd) in terrain_pick_ids(ids):
             stem = f"terrain-{kind}-{pid}"
             path = os.path.join(out_dir, stem + ".png")
-            comps = ({"TerrainBlock": {"Recipe": pid, "Seed": 1, "HeadingDeg": 0, "Fit": FIT_ALL}} if kind == "block"
-                     else {"TerrainFeature": {"Kind": FEATURE_HOUSE, "Template": pid, "HeadingDeg": 0}})
+            comps = ([{"type": "TerrainBlock", "data": {"Recipe": pid, "Seed": 1, "HeadingDeg": 0, "Fit": FIT_ALL}}] if kind == "block"
+                     else [{"type": "TerrainFeature", "data": {"Kind": FEATURE_HOUSE, "Template": pid, "HeadingDeg": 0}}])
             before = {r["networkId"] for r in (body_of(udc.call("GET", "/entities")) or [])}
             r = udc.call("POST", "/entities/spawn", {"tkbType": TKB_TERRAIN_BLOCK if kind == "block" else TKB_TERRAIN_FEATURE, "components": comps,
                                                      "transform": {"position": {"x": TERRAIN_SPOT[0], "y": TERRAIN_SPOT[1], "z": 0}, "rotation": {"x": 0, "y": 0, "z": 0.7071068, "w": 0.7071068}}})
