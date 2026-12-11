@@ -1,0 +1,43 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — an exercise, end to end</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>An exercise, end to end — one continuous record</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Nothing is lost between the steps, and any moment can become a new start</text>
+<polygon points='60,230 265,230 295,310 265,390 60,390' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='180' y='295' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>📝</text>
+<text x='180' y='345' fill='#2F6FDB' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>Plan</text>
+<text x='180' y='450' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>missions per unit,</text>
+<text x='180' y='476' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>orders on the map</text>
+<polygon points='307,230 512,230 542,310 512,390 307,390 337,310' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='427' y='295' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>🧪</text>
+<text x='427' y='345' fill='#2F6FDB' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>Rehearse</text>
+<text x='427' y='450' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>a dry run;</text>
+<text x='427' y='476' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>jump to any time</text>
+<polygon points='554,230 759,230 789,310 759,390 554,390 584,310' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='674' y='295' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>▶️</text>
+<text x='674' y='345' fill='#E07A1F' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>Live</text>
+<text x='674' y='450' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>recorded; injects</text>
+<text x='674' y='476' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>and game master</text>
+<polygon points='801,230 1006,230 1036,310 1006,390 801,390 831,310' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='921' y='295' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>⏸️</text>
+<text x='921' y='345' fill='#1E9E6A' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>Review during</text>
+<text x='921' y='450' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>pause, rewind,</text>
+<text x='921' y='476' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>resume live</text>
+<polygon points='1048,230 1253,230 1283,310 1253,390 1048,390 1078,310' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='1168' y='295' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>🎞️</text>
+<text x='1168' y='345' fill='#1E9E6A' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>Debrief</text>
+<text x='1168' y='450' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>any viewpoint,</text>
+<text x='1168' y='476' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>timeline, scores</text>
+<polygon points='1295,230 1500,230 1530,310 1500,390 1295,390 1325,310' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2.5'/>
+<text x='1415' y='295' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>🌿</text>
+<text x='1415' y='345' fill='#8E44AD' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>Branch</text>
+<text x='1415' y='450' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>what if he had</text>
+<text x='1415' y='476' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>turned left?</text>
+<path d='M 1355 515 C 1355 630, 700 640, 620 560' fill='none' stroke='#8E44AD' stroke-width='3' stroke-dasharray='8 6' marker-end='url(#arP)'/>
+<text x='1000' y='668' fill='#8E44AD' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>a branch is a new live exercise — the original record stays untouched</text>
+<rect x='60' y='710' width='1480' height='80' rx='12' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='800' y='758' fill='#1B2430' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>Preview · Live · Review — armed once for the whole cluster and shown on every station</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>README.md — &#x27;Running an exercise&#x27;, &#x27;Mission planning&#x27;</text>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — your world, your systems</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Your world, your systems</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>HROT fits into what you already run — it does not ask you to replace it</text>
+<rect x='60' y='150' width='355' height='560' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<circle cx='237' cy='235' r='50' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='237' y='253.0' fill='#1B2430' font-size='50' text-anchor='middle' font-weight='normal' opacity='1'>🗺️</text>
+<text x='237' y='335' fill='#E07A1F' font-size='22' text-anchor='middle' font-weight='bold' opacity='1'>Your area</text>
+<text x='237' y='385' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>from OpenStreetMap</text>
+<text x='237' y='413' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>in minutes — or</text>
+<text x='237' y='441' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>another simulator&#x27;s</text>
+<text x='237' y='469' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>terrain, imported</text>
+<line x1='100' y1='560' x2='375' y2='560' stroke='#C9D1DD' stroke-width='1.5'/>
+<text x='237' y='605' fill='#E07A1F' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>a 5.5 km square</text>
+<text x='237' y='633' fill='#E07A1F' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>imports in ≈ 6 s</text>
+<rect x='435' y='150' width='355' height='560' rx='16' fill='#FFFFFF' stroke='#5B6B82' stroke-width='2' filter='url(#sh)'/>
+<circle cx='612' cy='235' r='50' fill='#F2F4F8' stroke='#5B6B82' stroke-width='2.5'/>
+<text x='612' y='253.0' fill='#1B2430' font-size='50' text-anchor='middle' font-weight='normal' opacity='1'>🖥️</text>
+<text x='612' y='335' fill='#5B6B82' font-size='22' text-anchor='middle' font-weight='bold' opacity='1'>Your image generator</text>
+<text x='612' y='385' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>Unreal is the first</text>
+<text x='612' y='413' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>client; any engine</text>
+<text x='612' y='441' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>that reads DDS can</text>
+<text x='612' y='469' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>follow the guide</text>
+<line x1='475' y1='560' x2='750' y2='560' stroke='#C9D1DD' stroke-width='1.5'/>
+<text x='612' y='605' fill='#5B6B82' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>a seat per trainee</text>
+<rect x='810' y='150' width='355' height='560' rx='16' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<circle cx='987' cy='235' r='50' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='987' y='253.0' fill='#1B2430' font-size='50' text-anchor='middle' font-weight='normal' opacity='1'>🌐</text>
+<text x='987' y='335' fill='#2F6FDB' font-size='22' text-anchor='middle' font-weight='bold' opacity='1'>Your federation</text>
+<text x='987' y='385' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>DIS 7 and HLA RPR</text>
+<text x='987' y='413' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>from the same</text>
+<text x='987' y='441' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>gateway: entities,</text>
+<text x='987' y='469' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>fire, detonations</text>
+<line x1='850' y1='560' x2='1125' y2='560' stroke='#C9D1DD' stroke-width='1.5'/>
+<text x='987' y='605' fill='#2F6FDB' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>one translation</text>
+<text x='987' y='633' fill='#2F6FDB' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>for every protocol</text>
+<rect x='1185' y='150' width='355' height='560' rx='16' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1362' cy='235' r='50' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2.5'/>
+<text x='1362' y='253.0' fill='#1B2430' font-size='50' text-anchor='middle' font-weight='normal' opacity='1'>🧩</text>
+<text x='1362' y='335' fill='#8E44AD' font-size='22' text-anchor='middle' font-weight='bold' opacity='1'>Your models</text>
+<text x='1362' y='385' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>perception, motion and</text>
+<text x='1362' y='413' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>navigation are</text>
+<text x='1362' y='441' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>replaceable — HROT&#x27;s</text>
+<text x='1362' y='469' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>are references</text>
+<line x1='1225' y1='560' x2='1500' y2='560' stroke='#C9D1DD' stroke-width='1.5'/>
+<text x='1362' y='605' fill='#8E44AD' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>keep your physics,</text>
+<text x='1362' y='633' fill='#8E44AD' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>take our tactics</text>
+<rect x='60' y='730' width='1480' height='60' rx='12' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='800' y='768' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>And every node answers an HTTP API — test harnesses and AI agents drive the real product</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>README.md — &#x27;Integration&#x27; · the SimNetGateway client guide and IDL make another engine a client</text>
+</svg>
