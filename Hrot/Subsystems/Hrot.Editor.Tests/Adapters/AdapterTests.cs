@@ -495,6 +495,49 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Equal("Alpha-7", info.Name.ToString());
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-11098</c> (DESIGN_Player_Join D-9; user, <c>2026-12-11</c>: "yes, build all three") — a unit placed with <b>Add new</b> is BORN <c>Playable</c> when it is a person, a ground vehicle or an aircraft: its side
+        /// (the picked one) and its name as the slot name, in the creation request itself; a type that is none of them (a weapon system, an animal, an air arena) gets none. 🔴 Mutation: the hook removed from
+        /// <c>ArmPlacement</c> ⇒ no rifleman gets one.
+        /// </summary>
+        [Fact]
+        public void CE11098_AddNew_BirthsAPersonAGroundVehicleAndAnAircraftPlayable_WithTheirSideAndName_AndNothingElse()
+        {
+            // an aircraft: the first type of the TKB whose locomotion is a rotorcraft or fixed wing (found, not hard-coded: the ids are the catalogue's)
+            long aircraft = _tkb.GetAll().First(t => t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LocomotionDto>() is { Class: Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft or Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing }).TkbType.Value;
+            int n = 0;
+            (Hrot.Common.Playable? Playable, EntityInfo Info) Place(long type, Hrot.Core.Mission.eForceIdentifier side)
+            {
+                // the production wiring (EntityAuthoring): the adapter has the JSON compiler, so the picked side is on the unit's EntityInfo when it is named; one armed placement per type
+                var manager = MakeManager();
+                var adapter = new ScenarioSpawnAdapter(_creation, Fdp.Toolkit.Replication.Attributes.AttributeCompilerFactory.Build(), _tkb, manager);
+                adapter.StartPlacementMode(type, Hrot.UI.Common.AddEntity.PlacementToolRegistry.AffiliationJson(side));
+                Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, 1f + n++, 2f);
+                var rs = Requests();
+                var last = rs.Last();
+                Assert.Equal(type, (long)last.TkbType);
+                var c = last.InitialComponents!;
+                return (c.OfType<Hrot.Common.Playable>().Cast<Hrot.Common.Playable?>().SingleOrDefault(), c.OfType<EntityInfo>().Single());
+            }
+
+            foreach (var (type, side, force) in new[]
+            {
+                (TkbEntityTypes.Infantry_Rifleman, Hrot.Core.Mission.eForceIdentifier.FORCE_FRIENDLY, ForceId.Friend),
+                (TkbEntityTypes.Truck_HMMWV, Hrot.Core.Mission.eForceIdentifier.FORCE_OPPOSING, ForceId.Hostile),
+                (TkbEntityTypes.Tank_M1Abrams, Hrot.Core.Mission.eForceIdentifier.FORCE_NEUTRAL, ForceId.Neutral),
+                (aircraft, Hrot.Core.Mission.eForceIdentifier.FORCE_FRIENDLY, ForceId.Friend),
+            })
+            {
+                var (playable, info) = Place(type, side);
+                Assert.True(playable is not null, $"type {type}: born without Playable");
+                Assert.Equal(force, info.ForceId);
+                Assert.NotEqual("", info.Name.ToString());
+                Assert.Equal((force, info.Name.ToString()), (playable!.Value.Side, playable.Value.SlotName.ToString()));   // its own side, its own (numbered, TKB-named) name
+            }
+            foreach (long type in new[] { TkbEntityTypes.WeaponSystem_M2Hmg, TkbEntityTypes.Animal_Cattle, TkbEntityTypes.Animal_Bird, TkbEntityTypes.AirArena })
+                Assert.Null(Place(type, Hrot.Core.Mission.eForceIdentifier.FORCE_FRIENDLY).Playable);
+        }
+
         /// <summary>Non-vacuity for the rail above: with NO resolver the TKB-default name is used, so it is the resolver that changes it.</summary>
         [Fact]
         public void CE259ax_WithoutAResolver_TheTkbDefaultNameIsUsed()
