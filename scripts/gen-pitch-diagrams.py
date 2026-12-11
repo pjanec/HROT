@@ -1260,6 +1260,10 @@ def embed_mockup(s, path, crop, x, y, w, tag):
     import re
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", path), encoding="utf-8").read()
     body = src[src.index(">", src.index("<svg")) + 1: src.rindex("</svg>")]
+    # the mockup's own design annotations are not part of the screen: drop the "unchanged — …" context labels, their grey
+    # dashed context frames and the in-picture design notes, so the panel reads as the real overlay
+    body = re.sub(r"<text[^>]*>[^<]*(unchanged|world effect|SD-S\d|RMB hold|cursor is captured|hudIndicators|as the marksmanship)[^<]*</text>", "", body)
+    body = re.sub(r"<rect[^>]*fill='none'[^>]*stroke='#8A8A96'[^>]*stroke-dasharray[^>]*/>", "", body)
     body = re.sub(r"id='([^']+)'", lambda m: f"id='{tag}{m.group(1)}'", body)
     body = re.sub(r"url\(#([^)]+)\)", lambda m: f"url(#{tag}{m.group(1)})", body)
     cx, cy, cw, ch = crop
