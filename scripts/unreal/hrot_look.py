@@ -391,8 +391,9 @@ def step_buildings():
     n = 0
     for t in spec["tiles"]:
         a = unreal.HrotTerrainLibrary.build_mesh(os.path.join(JOB["exportDir"], t["file"]).replace("\\", "/"),
-                                                 f"/Game/Hrot/Buildings/SM_{JOB['terrain'].replace('-', '_')}_{t['tile'][0]}_{t['tile'][1]}",
-                                                 mats, unreal.Vector(*t["locationCm"]), f"Buildings_{t['tile'][0]}_{t['tile'][1]}")
+                                                 f"/Game/Hrot/Buildings/SM_{JOB['terrain'].replace('-', '_')}_{'walls_' if t.get('walls') else ''}{t['tile'][0]}_{t['tile'][1]}",
+                                                 mats, unreal.Vector(*t["locationCm"]), f"{'Walls' if t.get('walls') else 'Buildings'}_{t['tile'][0]}_{t['tile'][1]}")
+        # (a free-standing wall tile shares its tile's coordinates with the houses' tile: its own asset and actor, or it REPLACES the houses)
         if a: n += t["buildings"]
     log(f"buildings: {n} shapes in {len(spec['tiles'])} tiles")
 
@@ -400,7 +401,12 @@ def step_buildings():
 PLANT_SCALE = {"Rough_Meadow_Grass": 0.5, "Tall_Grass": 0.55, "Fern": 0.7}
 
 
-def scatter_split(bin_path, meshes, label, cull_cm):
+# an uncut MEADOW (look "tall-grass", cqb-village-green 2026-12-11: "It shouldn't look like a golf court") stands higher than the cut
+# grass round the cameras: knee to thigh high
+MEADOW_SCALE = {"Rough_Meadow_Grass": 0.8, "Tall_Grass": 1.0, "Wild_Grass": 1.6}
+
+
+def scatter_split(bin_path, meshes, label, cull_cm, scale=None):
     data = open(bin_path, "rb").read(); rec = 24; n = len(data) // rec; k = len(meshes)
     total = 0
     for i, path in enumerate(meshes):
@@ -409,7 +415,7 @@ def scatter_split(bin_path, meshes, label, cull_cm):
         fn = bin_path[:-4] + f".v{i}.bin"; open(fn, "wb").write(part)
         # live 2026-11-25 (Stechovice): the Megascans meadow grass is up to 1.7 m tall and the tall grass / ferns about 1 m - drawn at full size it stood
         # as high as a soldier ("the grass is giant"); scaled to knee / waist height. The short wild grass keeps its size.
-        k_ = next((v for key, v in PLANT_SCALE.items() if key in path), 1.0)
+        k_ = next((v for key, v in (scale or PLANT_SCALE).items() if key in path), 1.0)
         a = unreal.HrotTerrainLibrary.scatter_instances(fn, unreal.load_asset(path), None, f"{label}_{i}", cull_cm, unreal.Vector(k_, k_, k_), 0.0)
         if not a: raise RuntimeError("ScatterInstances failed: " + path)
         total += len(part) // rec
@@ -539,6 +545,8 @@ def step_grass():
     if state.get("landscape_grass"): msg.append(f"meadow grass by the landscape ({state['landscape_grass']} varieties), no scattered clumps")
     elif A.get("grassMeshes") and JOB.get("grass") and os.path.exists(JOB["grass"]):
         msg.append(f"{scatter_split(JOB['grass'], A['grassMeshes'], 'Grass', 9000.0)} grass clumps ({len(A['grassMeshes'])} meshes)")
+    if A.get("tallGrassMeshes") and JOB.get("tallGrass") and os.path.exists(JOB["tallGrass"]):
+        msg.append(f"{scatter_split(JOB['tallGrass'], A['tallGrassMeshes'], 'TallGrass', 15000.0, MEADOW_SCALE)} tall-grass clumps")
     if A.get("fernMeshes") and JOB.get("ferns") and os.path.exists(JOB["ferns"]):
         msg.append(f"{scatter_split(JOB['ferns'], A['fernMeshes'], 'Ferns', 12000.0)} ferns")
     log("ground cover: " + (", ".join(msg) or "none (no plant assets)"))

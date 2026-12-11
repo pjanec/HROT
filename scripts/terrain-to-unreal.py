@@ -197,7 +197,7 @@ def features(folder, terrain, world):
             cls = p.get("surface", "open")
             osm = {"forest": {"landuse": "forest"}, "water": {"natural": "water"}}.get(cls, {"landuse": "grass"})
             add("Polygon", [ring(r) for r in g["coordinates"]], {"hrot_kind": "surface", "class": cls, **osm, "name": p.get("label", ""),
-                                                               "thermal_class": by_surf.get(cls)})
+                                                               "thermal_class": by_surf.get(cls), **({"look": p["look"]} if p.get("look") else {})})
         elif kind == "prism":
             add("Polygon", [ring(r) for r in g["coordinates"]], {"hrot_kind": "prism", "clutter": p.get("clutter", ""),
                                                                    "material": p.get("material", ""), "height": p.get("height"),
@@ -272,7 +272,9 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     if lone:
         LX = np.array([f["geometry"]["coordinates"][0] - de for f in lone]); LY = np.array([f["geometry"]["coordinates"][1] - dn for f in lone])
         LH = np.array([float(f["properties"].get("height") or 12.0) for f in lone]); m_ = len(lone)
-        np.stack([LX * 100, -LY * 100, ground_at(LX, LY) * 100 - 20, rng.uniform(0, 360, m_), rng.uniform(0.85, 1.15, m_), LH], 1) \
+        # a SHORT tree (a fruit tree, 4-7 m) is wide for its height; the beech scaled down to it is a stick - widen its crown
+        wide = np.clip(9.0 / LH, 1.0, 2.2)
+        np.stack([LX * 100, -LY * 100, ground_at(LX, LY) * 100 - 20, rng.uniform(0, 360, m_), rng.uniform(0.85, 1.15, m_) * wide, LH], 1) \
             .astype("<f4").tofile(os.path.join(out, f"{name}.lonetrees.bin"))
     pts = []
     for f in feats:
@@ -290,10 +292,59 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
                 jx, jy = xx + rng.uniform(-0.35, 0.35), yy + rng.uniform(-0.35, 0.35)
                 ci_, ri_ = int((jx - bx0) / 0.5), int((by1 - jy) / 0.5)
                 if 0 <= ri_ < h_ and 0 <= ci_ < w_ and msk[ri_, ci_]: pts.append((jx, jy))
+    # TALL GRASS: an open surface marked look "tall-grass" (a look-only mark; HROT ignores it) - an uncut meadow, one clump per ~0.9 m,
+    # cut out of the roads and footpaths (the terrain's SUMO net), houses, walls and water so nothing grows through them
+    tgr = [np.array(f["geometry"]["coordinates"][0], dtype=float) - [de, dn] for f in feats
+           if f["properties"]["hrot_kind"] == "surface" and f["properties"].get("look") == "tall-grass"]
+    if tgr:
+        import xml.etree.ElementTree as ET
+        res = 0.5
+        allp = np.concatenate(tgr); bx0, by0 = allp.min(0); bx1, by1 = allp.max(0)
+        w_, h_ = int(np.ceil((bx1 - bx0) / res)) + 1, int(np.ceil((by1 - by0) / res)) + 1
+        px = lambda pts: [((x - bx0) / res, (by1 - y) / res) for x, y in pts]
+        im = Image.new("L", (w_, h_), 0); dr = ImageDraw.Draw(im)
+        for r_ in tgr: dr.polygon(px(r_), fill=255)
+        for f in feats:
+            pr = f["properties"]; g = f["geometry"]
+            if pr["hrot_kind"] in ("building", "roof") or (pr["hrot_kind"] == "surface" and pr.get("class") == "water"):
+                dr.polygon(px(np.array(g["coordinates"][0], dtype=float) - [de, dn]), fill=0)
+            elif pr["hrot_kind"] == "wall" and g["type"] == "LineString":
+                dr.line(px(np.array(g["coordinates"], dtype=float) - [de, dn]), fill=0, width=max(2, int((float(pr.get("thickness") or 0.5) + 0.6) / res)))
+        sn = (terrain or {}).get("sumoNet") or {}
+        if folder and sn.get("file") and os.path.exists(os.path.join(folder, sn["file"])):
+            ax_, ay_ = (sn.get("anchor") or [0.0, 0.0])[:2]
+            net = ET.parse(os.path.join(folder, sn["file"])).getroot()
+            def npts(shape): return [(float(a) - ax_, float(b) - ay_) for a, b in (q.split(",")[:2] for q in shape.split())]
+            for e in net.findall("edge"):
+                for l in e.findall("lane"):
+                    if l.get("shape"): dr.line(px(npts(l.get("shape"))), fill=0, width=max(2, int((float(l.get("width") or 3.2) + 0.4) / res)))
+            for jn in net.findall("junction"):
+                if jn.get("shape") and len(jn.get("shape").split()) >= 3: dr.polygon(px(npts(jn.get("shape"))), fill=0)
+        msk = np.asarray(im) > 127
+        gx_, gy_ = np.meshgrid(np.arange(bx0 + 0.3, bx1, 0.6), np.arange(by0 + 0.3, by1, 0.6))
+        jx = gx_ + rng.uniform(-0.28, 0.28, gx_.shape); jy = gy_ + rng.uniform(-0.28, 0.28, gy_.shape)
+        k = msk[np.clip(((by1 - jy) / res).astype(int), 0, h_ - 1), np.clip(((jx - bx0) / res).astype(int), 0, w_ - 1)]
+        P_ = np.stack([jx[k], jy[k]], 1); k_ = len(P_)
+        np.stack([P_[:, 0] * 100, -P_[:, 1] * 100, ground_at(P_[:, 0], P_[:, 1]) * 100 - 3, rng.uniform(0, 360, k_), rng.uniform(0.8, 1.3, k_),
+                  rng.uniform(0.75, 1.4, k_)], 1).astype("<f4").tofile(os.path.join(out, f"{name}.tallgrass.bin"))
+    for f in feats:   # a HEDGE wall line (material hedge): a double row of shrubs at its height
+        pr = f["properties"]
+        # ... and an EARTH BERM (material earth-berm): a low bank grown over with shrubs, rows across its thickness
+        if pr["hrot_kind"] != "wall" or (pr.get("material") or "") not in ("hedge", "earth-berm") or f["geometry"]["type"] != "LineString": continue
+        line = np.array(f["geometry"]["coordinates"], dtype=float) - [de, dn]
+        th = float(pr.get("thickness") or 0.8)
+        sides = (-0.25, 0.25) if pr.get("material") == "hedge" else tuple(np.linspace(-th / 2 + 0.3, th / 2 - 0.3, 3))
+        for (ax_, ay_), (bx_, by_) in zip(line, line[1:]):
+            L_ = float(np.hypot(bx_ - ax_, by_ - ay_)); ux_, uy_ = (bx_ - ax_) / L_, (by_ - ay_) / L_
+            for s_ in np.arange(0.3, L_, 0.8):
+                for side in sides:
+                    pts.append((ax_ + ux_ * s_ - uy_ * side + rng.uniform(-0.1, 0.1), ay_ + uy_ * s_ + ux_ * side + rng.uniform(-0.1, 0.1),
+                                float(pr.get("height") or 2.0)))
     if pts:
-        P_ = np.array(pts); k_ = len(P_)
+        P_ = np.array([q[:2] for q in pts]); k_ = len(P_)
+        HH = np.array([q[2] if len(q) > 2 else rng.uniform(1.2, 2.0) for q in pts])
         np.stack([P_[:, 0] * 100, -P_[:, 1] * 100, ground_at(P_[:, 0], P_[:, 1]) * 100 - 5, rng.uniform(0, 360, k_), rng.uniform(0.8, 1.2, k_),
-                  rng.uniform(1.2, 2.0, k_)], 1).astype("<f4").tofile(os.path.join(out, f"{name}.shrubs.bin"))
+                  HH], 1).astype("<f4").tofile(os.path.join(out, f"{name}.shrubs.bin"))
 
     def ground(x, y):
         return float(z[int(np.clip((y - y0) / cell, 0, rows - 1)), int(np.clip((x - x0) / cell, 0, cols - 1))])

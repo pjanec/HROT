@@ -53,6 +53,7 @@ def find_assets(project):
         return [game(h) for h in hits]
     found["grassMeshes"] = plant("Rough_Meadow_Grass") + plant("Wild_Grass") + plant("Tall_Grass")[:2]
     found["fernMeshes"] = plant("Fern")
+    found["tallGrassMeshes"] = plant("Tall_Grass") + plant("Rough_Meadow_Grass") + plant("Wild_Grass")   # look "tall-grass" meadows (scaled to knee height, PLANT_SCALE)
     # the beech pack ships each tree twice (PivotPainter / SimpleWind wind setups): one set only, and the realistic forest sizes —
     # Forest_01 / 02 are 45-48 m giants (measured: their bounds), Forest_03 … 08 are 8-33 m
     found["trees"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Forest_0[3-8].uasset"), recursive=True))]
@@ -89,7 +90,8 @@ def main():
            "treeMesh": a.tree_mesh, "treeMaterial": a.tree_material, "wallMaterial": a.wall_material, "roofMaterial": a.roof_material,
            "exportDir": fwd(folder), "roads": fwd(os.path.join(folder, f"{name}.roads.png")),
            "grass": fwd(os.path.join(folder, f"{name}.grass.bin")), "ferns": fwd(os.path.join(folder, f"{name}.ferns.bin")),
-           "loneTrees": fwd(os.path.join(folder, f"{name}.lonetrees.bin")), "shrubs": fwd(os.path.join(folder, f"{name}.shrubs.bin"))}
+           "loneTrees": fwd(os.path.join(folder, f"{name}.lonetrees.bin")), "shrubs": fwd(os.path.join(folder, f"{name}.shrubs.bin")),
+           "tallGrass": fwd(os.path.join(folder, f"{name}.tallgrass.bin"))}
     if not a.placeholders:
         job["assets"] = find_assets(a.project)
         print("assets:", json.dumps({k: (v if not isinstance(v, dict) else v["B"]) for k, v in job["assets"].items()}, indent=1))

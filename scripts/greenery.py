@@ -139,13 +139,14 @@ class Out:
         self.site.mark(p, 0.5)
         return True
 
-    def surface(self, cls, ring, check=True):
+    def surface(self, cls, ring, check=True, look=None):
         if check and not all(self.site.free(q, road=1.0, house=1.5) for q in ring): return False
         r = [[round(x, 2), round(y, 2)] for x, y in ring]
         if area2(r) < 0: r.reverse()
         r.append(list(r[0]))
-        self.features.append({"type": "Feature", "properties": {"kind": "surface", "surface": cls, "label": self.label(cls)},
-                              "geometry": {"type": "Polygon", "coordinates": [r]}})
+        props = {"kind": "surface", "surface": cls, "label": self.label(cls)}
+        if look: props["look"] = look   # a LOOK-only mark (the Unreal export reads it; HROT ignores it): "tall-grass"
+        self.features.append({"type": "Feature", "properties": props, "geometry": {"type": "Polygon", "coordinates": [r]}})
         return True
 
     def path(self, pts, width=3.0, keep=True):

@@ -50,10 +50,10 @@ def near_premise(p, d=5.0):
 
 
 def keep_out(p):
-    """Inside the stage only the gardens behind the north row; never near a premise line; a 6 m margin round the stage elsewhere."""
-    if near_premise(p): return True
-    if in_box(p, 6.0): return not (p[1] >= 216.0 and BOX[0] <= p[0] <= BOX[2])
-    return False
+    """No new TREE on a premise sight line (3 m): the stage's premises still hold (DemoPremisesTests). Otherwise the stage is greened
+    as a real village front (user, 2026-12-11: "Ignore the consequences to the scenario, just make it nice") - the scenarios stay on
+    cqb-village, this copy is for filming."""
+    return near_premise(p, 3.0)
 
 
 def write_net(dst):
@@ -151,6 +151,62 @@ def walls_into(site, world):
             for a, b in zip(pts, pts[1:]): site.houses_g.add_seg(a, b, float(p.get("thickness", 0.5)) / 2)
 
 
+def meadow_with_gardens(houses):
+    """The stage's meadow outline (y 0 .. the south pavement), the south row's front gardens notched out of its north edge."""
+    notches = sorted((min(q[0] for q in r) - 9.0, max(q[0] for q in r) + 9.0, min(q[1] for q in r))
+                     for r in houses if max(q[0] for q in r) - min(q[0] for q in r) <= 20 and max(q[1] for q in r) < MAIN_Y)
+    top = 184.0
+    pts = [(BOX[0], BOX[1]), (BOX[2], BOX[1]), (BOX[2], top)]
+    for gx0, gx1, hy in reversed(notches):   # east to west along the north edge; each garden: down to the house's back wall line
+        pts += [(gx1, top), (gx1, hy - 1.0), (gx0, hy - 1.0), (gx0, top)]
+    pts.append((BOX[0], top))
+    return pts
+
+
+def stage_green(o, houses):
+    """The village front: front gardens on both rows, and the field before the village - solitary trees and clumps, shrub clumps,
+    tall-grass patches (an open surface marked look "tall-grass": Unreal grows knee-high meadow grass there; HROT ignores the mark)."""
+    rng = o.rng
+    for ring in houses:
+        xs = [q[0] for q in ring]; ys = [q[1] for q in ring]
+        if max(xs) - min(xs) > 20: continue
+        x0_, x1_, y0_, y1_ = min(xs), max(xs), min(ys), max(ys)
+        if y1_ < MAIN_Y:   # the south row: its front (north) garden between the house (y ~161) and the pavement (y 184.75)
+            for x in (x0_ - 3.5, x1_ + 3.5, rng.uniform(x0_, x1_)):
+                o.tree((x + rng.uniform(-1, 1), rng.uniform(168.0, 178.0)), h=round(rng.uniform(5.0, 9.0), 1), spacing=4.0, house=3.0, road=2.5)
+            for gx0, gx1 in ((x0_ - 9.0, (x0_ + x1_) / 2 - 1.5), ((x0_ + x1_) / 2 + 1.5, x1_ + 9.0)):   # a low hedge along the pavement, a gate gap
+                o.surface("scrub", [(gx0, 181.6), (gx1, 181.6), (gx1, 182.8), (gx0, 182.8)], check=False)
+        else:              # the north row: a narrow front (y 196..204) - shrubs by the door, a small tree at a corner
+            o.tree((rng.choice((x0_ - 3.0, x1_ + 3.0)), rng.uniform(199.0, 202.0)), h=round(rng.uniform(4.5, 7.0), 1), spacing=4.0, house=2.0, road=2.0)
+            for gx0, gx1 in ((x0_ - 7.0, x0_ + 3.5), (x1_ - 3.5, x1_ + 7.0)):
+                o.surface("scrub", [(gx0, 197.4), (gx1, 197.4), (gx1, 198.6), (gx0, 198.6)], check=False)
+    # the meadow (user, 2026-12-11: "It shouldn't look like a golf court"): the whole stage is uncut meadow, mown only in the gardens -
+    # the front gardens of the south row (to the pavement) and the north row's front and back gardens
+    o.surface("open", meadow_with_gardens(houses), check=False, look="tall-grass")
+    # north of the street: the gaps between the north row's houses (their mown yards +-8 m kept), up to the garden band
+    taken = sorted((min(q[0] for q in r) - 8.0, max(q[0] for q in r) + 8.0) for r in houses
+                   if max(q[0] for q in r) - min(q[0] for q in r) <= 20 and min(q[1] for q in r) > MAIN_Y)
+    x = BOX[0]
+    for gx0, gx1 in taken + [(BOX[2], BOX[2])]:
+        if gx0 - x > 6.0: o.surface("open", [(x, 196.5), (gx0, 196.5), (gx0, 215.0), (x, 215.0)], check=False, look="tall-grass")
+        x = max(x, gx1)
+    for _ in range(260):
+        p = (rng.uniform(5.0, 328.0), rng.uniform(5.0, 228.0))
+        if not o.site.free(p, road=2.5, house=3.0, placed=4.0, path=1.5, keep=False) or near_premise(p, 2.0): continue
+        o.surface("scrub", ellipse(p[0], p[1], rng.uniform(1.2, 3.5), rng.uniform(0.9, 2.2), 10, rot=rng.uniform(0, 3), jitter=0.2, rng=rng),
+                  check=False)
+        o.site.mark(p, 1.5)
+    n = 0
+    for _ in range(400):
+        if n >= 26: break
+        p = (rng.uniform(5.0, 328.0), rng.uniform(5.0, 228.0))
+        if not o.site.free(p, road=4.0, house=6.0, placed=16.0): continue
+        k = rng.choice((1, 1, 1, 2, 3))
+        for _k in range(k):
+            a, r = rng.uniform(0, 2 * math.pi), (0 if k == 1 else rng.uniform(2.5, 5.0))
+            if o.tree((p[0] + r * math.cos(a), p[1] + r * math.sin(a)), h=round(rng.uniform(7.0, 15.0), 1), spacing=3.5, road=3.0): n += 1
+
+
 def north_gardens(o, houses):
     """Behind the north row (y 216..~250): each plot a few fruit trees, a walnut now and then, plot hedges (scrub) between plots."""
     rng = o.rng
@@ -208,6 +264,10 @@ def belt(o):
     tree_line(o, (240.0, 262.0), (240.0, y1 - 5))
     tree_line(o, (-20.0, -150.0), (-20.0, -55.0))
     tree_line(o, (345.0, -150.0), (345.0, -55.0))
+    # the belt is uncut meadow too (orchards included - an old orchard is not mown); the garden band behind the north row stays mown
+    for ring in ([(x0, y0), (x1, y0), (x1, BOX[1]), (x0, BOX[1])], [(x0, BOX[1]), (BOX[0], BOX[1]), (BOX[0], 254.0), (x0, 254.0)],
+                 [(BOX[2], BOX[1]), (x1, BOX[1]), (x1, 254.0), (BOX[2], 254.0)], [(x0, 254.0), (x1, 254.0), (x1, y1), (x0, y1)]):
+        o.surface("open", ring, check=False, look="tall-grass")
     # scattered field trees and shrub patches in the belt
     for _ in range(500):
         p = (o.rng.uniform(x0, x1), o.rng.uniform(y0, y1))
@@ -241,6 +301,7 @@ def main():
     footpaths(o)
     belt(o)
     north_gardens(o, houses)
+    stage_green(o, houses)
     shrub_beds(o, houses)
     paths = o.paths
     tracks = [q for q in paths if q[1] >= 3.0]; foot = [q for q in paths if q[1] < 3.0]
