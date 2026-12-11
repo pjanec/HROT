@@ -661,14 +661,24 @@ def do_terrain_picks(ids, nas, rows):
                 udc.call("POST", "/sim/step", {"count": 10}); time.sleep(0.5)
             time.sleep(2.0)
             eye, target = frame_entity([TERRAIN_SPOT[0] + ox, TERRAIN_SPOT[1] + oy, 0.0], hgt, ln, wd, facing_deg=0.0, off_front_deg=-35.0, pitch_deg=-30.0 if kind == "house" else -40.0, fill=0.8)
-            good, why = shoot(path, eye, target)
-            rows.append((stem, "ok" if good else "failed", path if good else why))
+            # a block: shot large, then the same view EMPTY, cropped to what it built (a recipe's radius is far bigger than its houses — measured: specks); a house fills its frame as it is
+            good, why = shoot(path + ".big.png" if kind == "block" else path, eye, target, *((BIG_W, BIG_H) if kind == "block" else ()))
             added = [x["networkId"] for x in (body_of(udc.call("GET", "/entities")) or []) if x["networkId"] not in before]
             for nid in added:
                 udc.call("DELETE", f"/entities/{nid}")
             wait_gone(added)
             for _ in range(4):
-                udc.call("POST", "/sim/step", {"count": 10}); time.sleep(0.3)
+                udc.call("POST", "/sim/step", {"count": 10}); time.sleep(0.5)
+            time.sleep(2.0)
+            if good and kind == "block":
+                good, why = shoot(path + ".bg.png", eye, target, BIG_W, BIG_H)
+                if good:
+                    verdict = crop_to_drawn(path + ".big.png", path + ".bg.png", path, accept_small=True)
+                    good, why = verdict[0] == "ok", verdict[1]
+                for f in (path + ".big.png", path + ".bg.png"):
+                    try: os.remove(f)
+                    except OSError: pass
+            rows.append((stem, "ok" if good else "failed", path if good else why))
     finally:
         pass
 
