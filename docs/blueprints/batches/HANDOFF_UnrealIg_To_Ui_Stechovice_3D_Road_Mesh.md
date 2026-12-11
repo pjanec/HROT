@@ -13,7 +13,7 @@ related-designs:
 
 # HANDOFF — unreal-ig → ui: the 3-D map on Štěchovice spends 77 of 93 ms drawing the road gizmo
 
-**Dispatched at** `<filled by the commit that adds this file — see git log>` on `unreal-ig`. ⭐ **Your scope is FROZEN at that sha; documents that change after it are FYI only.**
+**Dispatched at** `96f877dc14` on `unreal-ig`. ⭐ **Your scope is FROZEN at that sha; documents that change after it are FYI only.**
 A later document that invalidates an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-11`:** *"On Stechovice terén the 3D map in HROT is very slow. Please analyze and find a way how to make it faster."* → *"Write a handoff to the UI branch, please."*
