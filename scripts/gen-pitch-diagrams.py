@@ -588,6 +588,58 @@ def network_plugin():
     s.save("15-network-is-a-plugin.svg")
 
 
+# ── 16. the behaviour library — not a shell ───────────────────────────────────────────────────────────
+def library_overview():
+    s = Svg("HROT — the behaviour library")
+    s.header("Not a shell — a library of ready-to-use behaviours",
+             "Registered by name, tested by scenarios, ready to assign in the editor (counted from the behaviour registry, 2026-12-11)")
+    s.box(60, 150, 400, 610, BRAIN_BG, BRAIN)
+    s.text(260, 330, "149", BRAIN, 120, "middle", weight="bold")
+    s.text(260, 385, "behaviours, plays", INK, 24, "middle")
+    s.text(260, 417, "and standing orders", INK, 24, "middle")
+    s.raw(f"<line x1='110' y1='460' x2='410' y2='460' stroke='{LINE}'/>")
+    s.text(260, 510, "+ 48 training measures", SUB, 20, "middle")
+    s.text(260, 545, "+ 8 simulated devices", SUB, 20, "middle")
+    s.text(260, 700, "209 registered in all", BRAIN, 18, "middle", weight="bold")
+    groups = [("Combat", 38, BRAIN), ("Orders", 29, BRAIN), ("Movement", 15, BRAIN), ("Weapons and vehicles", 14, MUSCLE),
+              ("Reactions", 12, BRAIN), ("Standing orders (SOP)", 9, GOOD), ("Casualties and engineering", 9, MUSCLE),
+              ("Engineers", 9, MUSCLE), ("Irregular forces", 6, CUST), ("Crowds and surrender", 4, CUST), ("Civilians", 2, CUST),
+              ("Security", 1, CUST), ("Animals", 1, CUST)]
+    mx = 38
+    for i, (g, n, c) in enumerate(groups):
+        y = 160 + i * 46
+        s.text(500, y + 26, g, INK, 19)
+        w = 700 * n / mx
+        s.raw(f"<rect x='800' y='{y + 6}' width='{w}' height='28' rx='6' fill='{c}' opacity='0.85'/>")
+        s.text(810 + w, y + 27, str(n), c, 19, weight="bold")
+    s.footer("Library groups as the code declares them (Group = \"Library/…\") · Hrot/Engine/Hrot.Core/MapDefinitions/Behavior/BehaviorNames.cs")
+    s.save("16-behaviour-library.svg")
+
+
+# ── 17. the catalogue, by domain ──────────────────────────────────────────────────────────────────────
+def library_catalogue():
+    s = Svg("HROT — the behaviour catalogue")
+    s.header("The catalogue — from one soldier to aircraft and crowds", "A selection of the registered behaviours, by domain (✓ = proven by a passing scenario)")
+    cols = [("Soldier", BRAIN, ["CombatPosture ✓", "TakeCover", "Flank ✓", "FightFromCover ✓", "FallBack", "DangerCrossing ✓", "Sentry ✓", "EvadeGrenade", "Break"]),
+            ("Squad", BRAIN, ["ReactToContact ✓", "BoundingOverwatch ✓", "FireAndMovement ✓", "SuppressAndManeuver", "BreakContact", "SquadMarch ✓", "SupportByFire", "CasualtyCare ✓", "SquadDangerCrossing ✓"]),
+            ("Platoon · company · HQ", BRAIN, ["PlatoonAttack ✓", "PlatoonDefend ✓", "PlatoonBound ✓", "PlatoonConvoy", "CompanyAttack", "CompanyDefend", "SupportCommand ✓", "UrbanMovement", "HoldTheLine"]),
+            ("Buildings", BRAIN, ["ClearBuilding ✓", "ClearRoom", "ClearArea", "BreachDoor", "DoorLocksmith ✓", "ReactToFireFromBuilding", "FireFromSeat", "SquadFastRope ✓"]),
+            ("Vehicles", MUSCLE, ["VehicleFightFromCover ✓", "LandPlatformAttack", "VehicleSupportByFire", "ShelterFromAir ✓", "PushThrough", "SquadEmbark ✓", "SquadDismount ✓", "ClearObstacle"]),
+            ("Air · air defence", MUSCLE, ["AirPlatformStrike ✓", "AirPlatformAttack ✓", "AirArmedSearch", "DroneRecon", "DroneTeam", "EngageAircraft", "RadarSamEngage ✓", "Eject · EvadeAndSignal"]),
+            ("Fires · engineers", MUSCLE, ["ArtilleryUnitStrike ✓", "PersonObserveFire", "SetUpWeapon ✓", "ManWeapon ✓", "ReconMinefield ✓", "ClearLane", "BackOut", "AssaultBridgeLayer…"]),
+            ("Population", CUST, ["CivilianHsm ✓", "CivilianReact ✓", "Surrender ✓", "BatonCharge ✓", "Checkpoint ✓", "ComplyAtCheckpoint", "SwarmRaid ✓", "AnimalHsm ✓"])]
+    for i, (t, c, names) in enumerate(cols):
+        x = 60 + (i % 4) * 372; y = 140 + (i // 4) * 340
+        s.box(x, y, 352, 320, "#FFFFFF", c)
+        s.raw(f"<rect x='{x}' y='{y}' width='352' height='48' rx='14' fill='{c}'/><rect x='{x}' y='{y + 30}' width='352' height='18' fill='{c}'/>")
+        s.text(x + 20, y + 33, t, "#FFFFFF", 21, weight="bold")
+        for j, n in enumerate(names):
+            s.text(x + 22, y + 82 + j * 27, n, INK, 15, mono=True)
+    s.footer("Plus standing orders per kind of unit (BasicInfantrySop, BasicSquadSop, BasicPlatoonSop, BasicVehicleSop, CivilianSop, PilotSop …)")
+    s.save("17-behaviour-catalogue.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
+    library_overview(); library_catalogue()
