@@ -15,7 +15,7 @@ Packed {{DATE}} by `scripts/unreal/hrot_pack_bundle.ps1`.
 
 ## Requirements
 
-- Windows 10 or 11, x64; a DirectX 12 GPU (the Unreal station); **32 GB RAM recommended**: Štěchovice is large (HROT about 6 GB, Unreal about 8 GB).
+- Windows 10 or 11, x64; a DirectX 12 GPU (the Unreal station); **32 GB RAM recommended**: Štěchovice is large (measured: HROT about 7 GB, the Unreal station about 3.5 GB).
 - About 15 GB of free disk for the unpacked bundle and its recordings.
 - Unpack to a path **without spaces or accents** if possible, e.g. `C:\HROT\{{NAME}}`.
 
