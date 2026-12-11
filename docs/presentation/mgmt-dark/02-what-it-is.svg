@@ -37,7 +37,7 @@
 <circle cx='244.66679003209197' cy='620.0000000000001' r='30' fill='#141A22' stroke='#8C9AB0' stroke-width='2.5'/>
 <text x='244.66679003209197' y='630.8000000000001' fill='#E8ECF2' font-size='30' text-anchor='middle' font-weight='normal' opacity='1'>🖥️</text>
 <text x='287.66679003209197' y='606.0000000000001' fill='#8C9AB0' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Your image generator</text>
-<text x='287.66679003209197' y='632.0000000000001' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>Unreal or any DDS client;</text>
+<text x='287.66679003209197' y='632.0000000000001' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>any engine that reads DDS;</text>
 <text x='287.66679003209197' y='652.0000000000001' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>DIS and HLA too</text>
 <line x1='800' y1='490' x2='350' y2='360' stroke='#38C48D' stroke-width='3' opacity='0.5'/>
 <rect x='199.6667900320919' y='298.0' width='300' height='124' rx='14' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>

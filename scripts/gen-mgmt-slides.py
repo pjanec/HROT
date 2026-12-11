@@ -60,7 +60,7 @@ def m02_what_it_is():
               ("🗺️", "The world", "real terrain, weather,\ndamage that stays", ORANGE, ORANGE_BG),
               ("🎮", "Trainees", "play any unit, or train\nalone at a station", PURPLE, PURPLE_BG),
               ("🧑‍🏫", "The instructor", "control, injects,\nreview and scoring", GREEN, GREEN_BG),
-              ("🖥️", "Your image generator", "Unreal or any DDS client;\nDIS and HLA too", GREY, GREY_BG),
+              ("🖥️", "Your image generator", "any engine that reads DDS;\nDIS and HLA too", GREY, GREY_BG),
               ("🎞️", "The record", "every run, replayable\nand resumable", GREEN, GREEN_BG)]
     Rx, Ry = 520, 260
     for i, (g, t, d, c, bg) in enumerate(spokes):

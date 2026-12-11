@@ -38,16 +38,16 @@
 <text x='850' y='195' fill='#F0954A' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>PLAYER STATIONS — one seat each, as many as configured</text>
 <rect x='850' y='220' width='330' height='88' rx='10' fill='#27180A' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
 <text x='872' y='256' fill='#F0954A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Trainee seat 1</text>
-<text x='872' y='284' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Unreal image generator + controls</text>
+<text x='872' y='284' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>image generator + controls</text>
 <rect x='850' y='325' width='330' height='88' rx='10' fill='#27180A' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
 <text x='872' y='361' fill='#F0954A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Trainee seat 2</text>
-<text x='872' y='389' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Unreal image generator + controls</text>
+<text x='872' y='389' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>image generator + controls</text>
 <rect x='850' y='430' width='330' height='88' rx='10' fill='#27180A' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
 <text x='872' y='466' fill='#F0954A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Trainee seat 3</text>
-<text x='872' y='494' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Unreal image generator + controls</text>
+<text x='872' y='494' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>image generator + controls</text>
 <rect x='850' y='535' width='330' height='88' rx='10' fill='#27180A' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
 <text x='872' y='571' fill='#F0954A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>… seat N</text>
-<text x='872' y='599' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Unreal image generator + controls</text>
+<text x='872' y='599' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>image generator + controls</text>
 <rect x='1210' y='220' width='330' height='403' rx='14' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
 <text x='1235' y='258' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>each seat is fully interactive</text>
 <circle cx='1240' cy='294' r='4' fill='#F0954A'/>

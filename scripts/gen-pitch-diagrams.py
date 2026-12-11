@@ -521,7 +521,7 @@ def centralized():
         y = 220 + i * 105
         s.box(850, y, 330, 88, MUSCLE_BG, MUSCLE, rx=10)
         s.text(872, y + 36, f"Trainee seat {i + 1}" if i < 3 else "… seat N", MUSCLE, 20, weight="bold")
-        s.text(872, y + 64, "Unreal image generator + controls", SUB, 15)
+        s.text(872, y + 64, "image generator + controls", SUB, 15)
     s.box(1210, 220, 330, 403, "#FFFFFF", MUSCLE)
     s.text(1235, 258, "each seat is fully interactive", INK, 19, weight="bold")
     bullets(s, 1235, 300, ["join, pick a side and a unit", "deploy, possess, leave", "drive, aim, fire", "work a device's view and HUD",
