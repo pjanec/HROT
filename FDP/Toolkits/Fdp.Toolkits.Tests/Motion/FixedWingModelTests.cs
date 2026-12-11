@@ -515,6 +515,27 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(before > lo + 50f, $"no early climb: {before:F0} m at 4.8 km");
         }
 
+        /// <summary>⭐ CE-3563 (AC-13, R-10028) — a fighter told to HOLD over the arena (<see cref="Manoeuvre.ReturnToArena"/> at its centre, as
+        /// after a kill) circles it LEVEL for 5 min: its height stays within 150 m of where it started and it stays within 3 km of the centre.
+        /// 🔴 Flown AT the point, each pass put it dead behind ⇒ a half loop through the lift ⇒ ~+3 km a pass (`ac-dogfight-2v2`: 40 km).</summary>
+        [Fact]
+        public void CE3563_AHoldOverTheArena_CirclesItLevel_NeverClimbsAway()
+        {
+            _w.RegisterComponent<AirCombatSteer>();
+            var jet = Jet(new Vector3(-6000, 0, 2000), Quaternion.Identity, new Vector3(250f, 0, 0));
+            _w.SetComponent(jet, new NavigationIntent { Mode = NavigationMode.AirCombat, IntentId = 1 });
+            _w.AddComponent(jet, new AirCombatSteer { Manoeuvre = Manoeuvre.ReturnToArena, Point = new Vector3(0f, 0f, 100f), Throttle = 0.85f });
+            float lo = float.MaxValue, hi = float.MinValue, far = 0f; int frame = 0;
+            Fly(jet, new FnWorld((_, _) => 0f), 60 * 300, _ =>
+            {
+                var at = _w.GetComponent<SimTransform>(jet).Position;
+                lo = MathF.Min(lo, at.Z); hi = MathF.Max(hi, at.Z);
+                if (++frame > 60 * 60) far = MathF.Max(far, new Vector2(at.X, at.Y).Length());   // after the first minute (it flies in)
+            });
+            Assert.True(hi < 2150f && lo > 1850f, $"its height left the hold: {lo:F0}…{hi:F0} m");
+            Assert.True(far < 3000f, $"it strayed {far:F0} m from the centre");
+        }
+
         /// <summary>⭐ AC-3 / AC-4 (handoff §3) — a steady fight frame allocates NOTHING: the integrator, the GCAS prediction and the report.</summary>
         [Fact]
         public void AC3_ASteadyFightFrame_AllocatesNothing()

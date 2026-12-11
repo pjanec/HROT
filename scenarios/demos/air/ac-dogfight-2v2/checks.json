@@ -1,5 +1,5 @@
 {
-  "$doc": "DESIGN_Air_Combat \u00a76 S4 \u2014 a DEMO (Scenario Regression \u00a75): expect rows only.",
+  "$doc": "DESIGN_Air_Combat §6 S4 — a DEMO (Scenario Regression §5): expect rows only.",
   "runFor": 600,
   "golden": false,
   "expect": [
@@ -75,6 +75,16 @@
         "by": "*Fulcrum",
         "n": 1,
         "hit": "*Fulcrum"
+      }
+    },
+    {
+      "name": "no fighter climbs out of the arena (its 6 km ceiling + the hills; CE-3563)",
+      "never": {
+        "on": "field",
+        "who": "*",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 7000
       }
     }
   ]
