@@ -35,22 +35,46 @@ public sealed class CoverPointsGizmo : IGlobalStatelessGizmo
         if (view is not EntityRepository repo || !repo.HasSingletonManaged<ICoverProvider>()) return;
         // ⭐ Only the terrain database enumerates its points; a designer-placed provider (tests) draws nothing.
         if (repo.GetSingletonManaged<ICoverProvider>() is not TerrainCoverProvider cover) return;
-        foreach (var p in cover.Points)
-            Dot(draw, p, p.Kind == CoverKind.WindowFiring ? WindowColor : CoverColor);
+        var filter = GizmoViews.Of(draw);   // null (a headless host, a rail): everything in view, every detail
+        bool in3D = filter is { Active: true, Is3D: true };
+        // ⭐ CE-6522 — in 3-D the DATABASE is CoverLayer3D's retained mesh, built once per database (a new TerrainCoverProvider object each committed bake):
+        //   📐 emitted here it was every point every frame (≈ 46 000 on city-battle), each a sphere re-built in immediate mode plus a wire sphere draw call.
+        if (!in3D)
+        {
+            // ⭐ CE-6522 — in 2-D: only the points in view, and the facing tick only while it is at least ~6 px long (the dot alone shows cover at a distance)
+            bool active = filter is { Active: true };
+            bool tick = !active || filter!.MetresPerPixel <= 0f || filter.MetresPerPixel <= TickUpToMetresPerPixel;
+            var points = cover.Points;
+            for (int i = 0; i < points.Count; i++)   // ⛔ no foreach over the IReadOnlyList: it boxes an enumerator every frame (CLAUDE.md HOT PATH)
+            {
+                var p = points[i];
+                if (active)
+                {
+                    var c = new Vector2(p.PositionX, p.PositionY);
+                    var r = new Vector2(FacingTick, FacingTick);
+                    if (!filter!.Overlaps(c - r, c + r)) continue;
+                }
+                Dot(draw, p, p.Kind == CoverKind.WindowFiring ? WindowColor : CoverColor, tick);
+            }
+        }
 
         // ⭐ CE-3143 — the points beside standing vehicles, from the SAME producer the cover query uses (VehicleCover.StandingPoints):
-        //   they are in no database (a vehicle is read live, R-243/R-245), so without this the map showed less cover than the AI saw.
+        //   they are in no database (a vehicle is read live, R-243/R-245), so without this the map showed less cover than the AI saw. A handful: drawn here in both views.
         _vehicle.Clear();
         if (VehicleCover.StandingPoints(view, EqsTerrainSight.World(view), _vehicle))
-            foreach (var p in _vehicle) Dot(draw, p, VehicleColor);
+            for (int i = 0; i < _vehicle.Count; i++) Dot(draw, _vehicle[i], VehicleColor, tick: true);
     }
 
-    private static void Dot(IDebugDrawBuilder draw, in CoverPoint p, Rgba32 color)
+    /// <summary>⭐ CE-6522 — the 2-D map draws the facing tick (<see cref="FacingTick"/> m) only up to this scale: beyond it the tick is under ~6 px.</summary>
+    public const float TickUpToMetresPerPixel = 0.1f;
+
+    private static void Dot(IDebugDrawBuilder draw, in CoverPoint p, Rgba32 color, bool tick)
     {
         var at = new Vector3(p.PositionX, p.PositionY, p.PositionZ + 0.05f);
         draw.DrawSphere(at, RadiusOf(p.StanceHeight), color, layer: DebugTraceLayers.Cover, fillColor: color);
-        draw.DrawLine(at, at + new Vector3(p.DirectionX, p.DirectionY, 0f) * FacingTick, color, 2f, SizeMode.ScreenPixels,
-            layer: DebugTraceLayers.Cover);
+        if (tick)
+            draw.DrawLine(at, at + new Vector3(p.DirectionX, p.DirectionY, 0f) * FacingTick, color, 2f, SizeMode.ScreenPixels,
+                layer: DebugTraceLayers.Cover);
     }
 
     /// <summary>The dot's radius by stance: prone 0.15 · crouch 0.25 · stand 0.35 m.</summary>

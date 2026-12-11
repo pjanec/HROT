@@ -136,4 +136,99 @@ public sealed class CoverPointsGizmoTests : IDisposable
         new CoverPointsGizmo().Draw(_w, _draw);
         Assert.Empty(Cover());
     }
+
+    // ── CE-6522: the cover layer's cost (3-D a retained mesh, 2-D only what is in view) ─────────────────────────────
+
+    private sealed class View : IGizmoViewFilter
+    {
+        public bool ThreeD; public float Scale = 0.05f; public Vector2 Min = new(-1000, -1000), Max = new(1000, 1000);
+        public bool Active => true; public float MetresPerPixel => Scale; public bool Is3D => ThreeD;
+        public bool InView(Fdp.ModuleHost.Abstractions.ISimulationView view, Entity entity) => true;
+        public bool Overlaps(Vector2 min, Vector2 max) => ThreeD || (max.X >= Min.X && min.X <= Max.X && max.Y >= Min.Y && min.Y <= Max.Y);
+    }
+
+    /// <summary>⭐ CE-6522 — in 3-D the gizmo emits NONE of the database (CoverLayer3D's mesh draws it); in 2-D it emits it as before.
+    /// 📐 Emitted in 3-D: ≈ 46 000 spheres a frame on city-battle, the 3-D frame ×5–45. 🔴 Red-proof: drop the <c>in3D</c> test ⇒ the 3-D frame has dots.</summary>
+    [Fact]
+    public void CE6522_In3D_TheDatabaseIsTheMeshLayers_In2DTheGizmoDrawsIt()
+    {
+        var cover = TerrainCoverProvider.Build(House());
+        _w.SetSingletonManaged<ICoverProvider>(cover);
+        var view = new View { ThreeD = true };
+        GizmoViews.Register(_draw, view);
+        new CoverPointsGizmo().Draw(_w, _draw);
+        Assert.Empty(Cover());
+        view.ThreeD = false;
+        new CoverPointsGizmo().Draw(_w, _draw);
+        Assert.Equal(cover.Points.Count, Cover().Count(p => p.Shape == DebugPrimitiveShape.Sphere));
+    }
+
+    /// <summary>⭐ CE-6522 — in 2-D only the points in view are emitted, and the facing tick only while it is ≥ ~6 px (<see cref="CoverPointsGizmo.TickUpToMetresPerPixel"/>).
+    /// 🔴 Red-proof: drop the <c>Overlaps</c> test ⇒ the points off screen are emitted.</summary>
+    [Fact]
+    public void CE6522_In2D_OnlyThePointsInView_AndNoTickWhenZoomedOut()
+    {
+        var cover = TerrainCoverProvider.Build(House());
+        _w.SetSingletonManaged<ICoverProvider>(cover);
+        float midX = 5f;
+        var view = new View { Min = new Vector2(-100, -100), Max = new Vector2(midX, 100) };   // the west half of the house
+        GizmoViews.Register(_draw, view);
+        new CoverPointsGizmo().Draw(_w, _draw);
+        int inView = cover.Points.Count(p => p.PositionX - CoverPointsGizmo.FacingTick <= midX);
+        Assert.InRange(inView, 1, cover.Points.Count - 1);   // the test splits the set
+        Assert.Equal(inView, Cover().Count(p => p.Shape == DebugPrimitiveShape.Sphere));
+        Assert.Equal(inView, Cover().Count(p => p.Shape == DebugPrimitiveShape.Line));
+
+        view.Scale = CoverPointsGizmo.TickUpToMetresPerPixel * 2f;   // zoomed out
+        _draw.Clear();
+        new CoverPointsGizmo().Draw(_w, _draw);
+        Assert.Equal(inView, Cover().Count(p => p.Shape == DebugPrimitiveShape.Sphere));
+        Assert.Equal(0, Cover().Count(p => p.Shape == DebugPrimitiveShape.Line));
+    }
+
+    /// <summary>⭐ CE-6522 — a steady 2-D frame of the database allocates nothing (CLAUDE.md HOT PATH; the old <c>foreach</c> over the <c>IReadOnlyList</c> boxed an enumerator).</summary>
+    [Fact]
+    public void CE6522_ASteady2DFrame_AllocatesNothing()
+    {
+        _w.SetSingletonManaged<ICoverProvider>(TerrainCoverProvider.Build(House()));
+        GizmoViews.Register(_draw, new View());
+        var gizmo = new CoverPointsGizmo();
+        for (int i = 0; i < 3; i++) { _draw.Clear(); gizmo.Draw(_w, _draw); }
+        _draw.Clear();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        gizmo.Draw(_w, _draw);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    /// <summary>
+    /// ⭐ CE-6522 — the 3-D mesh is the gizmo's picture: per database point an octahedron centred where the gizmo put its sphere, at its radius, in its colour, and
+    /// the tick from the same point to the same end. 🔴 Red-proof: the marker at half the radius, or the window colour dropped, in <c>BuildStreams</c>.
+    /// </summary>
+    [Fact]
+    public void CE6522_TheCoverMesh_IsTheGizmosDotsAndTicks()
+    {
+        var cover = TerrainCoverProvider.Build(House());
+        _w.SetSingletonManaged<ICoverProvider>(cover);
+        new CoverPointsGizmo().Draw(_w, _draw);   // no view: everything
+        var dots = Cover().Where(p => p.Shape == DebugPrimitiveShape.Sphere).ToArray();
+        var ticks = Cover().Where(p => p.Shape == DebugPrimitiveShape.Line).ToArray();
+        var s = Hrot.UI.Common.Map3D.CoverLayer3D.BuildStreams(cover.Points);
+        int per = Hrot.UI.Common.Map3D.CoverLayer3D.FillVerticesPerPoint;
+        Assert.Equal(dots.Length * per, s.Fill.Length);
+        Assert.Equal(ticks.Length * 3, s.Ticks.Length);
+        for (int i = 0; i < dots.Length; i++)
+        {
+            var centre = Fdp.Toolkit.Vis3D.HrotToRaylib.Position(dots[i].SphereCenter);
+            for (int k = 0; k < per; k++)
+            {
+                float d = Vector3.Distance(centre, s.Fill[i * per + k]);
+                Assert.True(MathF.Abs(d - dots[i].SphereRadius) < 1e-3f, $"point {i}: a corner {d} m from the centre, radius {dots[i].SphereRadius}");
+                var c = s.FillColours[i * per + k];
+                Assert.Equal((dots[i].Color.R, dots[i].Color.G, dots[i].Color.B, dots[i].Color.A), (c.R, c.G, c.B, c.A));
+            }
+            Assert.True(Vector3.Distance(Fdp.Toolkit.Vis3D.HrotToRaylib.Position(ticks[i].LineStart), s.Ticks[i * 3]) < 1e-3f);
+            Assert.True(Vector3.Distance(Fdp.Toolkit.Vis3D.HrotToRaylib.Position(ticks[i].LineEnd), s.Ticks[i * 3 + 1]) < 1e-3f);
+        }
+        Assert.Contains(s.FillColours, c => c.B == CoverPointsGizmo.WindowColor.B && c.R == CoverPointsGizmo.WindowColor.R);
+    }
 }

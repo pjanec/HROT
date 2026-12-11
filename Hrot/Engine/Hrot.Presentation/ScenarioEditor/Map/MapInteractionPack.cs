@@ -642,6 +642,9 @@ namespace Hrot.ScenarioEditor.Map
             // ⭐ CE-11095 (DESIGN_Map_3D_Mode §6al.8) — the road network's band and centre line in 3-D as retained meshes, in the gizmo layer's place (the road gizmo
             //   draws them in 2-D only); 📐 as gizmos they were 77 of 93 ms a 3-D frame on Štěchovice.
             canvas.AddLayer(new Hrot.UI.Common.Map3D.RoadNetworkLayer3D(worldProvider, gizmoLayer));
+            // ⭐ CE-6522 (DESIGN_Map_3D_Mode §6al.9) — the cover database in 3-D as one retained mesh per database (the cover gizmo draws it in 2-D only);
+            //   📐 as gizmos ≈ 46 000 spheres a frame on city-battle (×5–45 the 3-D frame).
+            canvas.AddLayer(new Hrot.UI.Common.Map3D.CoverLayer3D(worldProvider, gizmoLayer));
             canvas.AddLayer(gizmoLayer);
             canvas.AddLayer(new MapCursorLayer(canvas, cursor, worldProvider, viewSwitch.Camera3D.GroundHeight));   // ⭐ CE-1289
             // ⭐ AQ93 R-4024 / V7 — the SUMO roads and lights, TerrainLayer3D's sibling (idle when the terrain has no SUMO net); its far
