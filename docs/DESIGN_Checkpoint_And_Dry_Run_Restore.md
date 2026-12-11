@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILDING (B1a, B1, B2, B3, B4, D1, D7, D17, B5 built 2026-10-22 — §1b, §1c, §1f, §1g, §1h, §1i, §1j, §1k, §1l, §1m, §6b as-built; CE-3315, CE-3316 (+ D2's checkpoint half), CE-3318 fixed from R1's reds)
 updated: 2026-10-22 (D2's checkpoint half BUILT with §1l — unconsumed events delivered at the restore's snap, deviating from "into the accumulator"; §1m: the resume waits for the first step) · 2026-10-22 (§1m CE-3318 BUILT — a restore numbers its next path where the straight run did) · 2026-10-22 (§1l CE-3316 BUILT — a checkpoint on a quiet step; a restore resumes the slow modules' slots) · 2026-10-22 (B5 BUILT — R1 runs in the editor verifier, §1k; 2 of 4 pilot scenarios restore to the same run; CE-3315, CE-3316 filed, CE-3317 fixed) · 2026-10-22 (D7 BUILT — every registrable type declares its DataPolicy, §1j; D17 BUILT — the checkpointing mode, §1i) · 2026-10-22 (D1 BUILT — the 9 SIM-STATE types are recorded, §6b) · 2026-10-22 (B4 BUILT — §1h: the two-phase restore round, a branch that copies its history, CE-3300 closed, CE-3312 filed) · 2026-10-22 (D18 APPROVED, R-3047 — a branch copies its history up to the branch point into a new master-minted exercise) · 2026-10-22 (D18 — a branch never overwrites history: the master mints the branch's exercise id, the recorder refuses an existing file; CE-3300) · 2026-10-22 (D17 the recorder's CHECKPOINTING MODE (R-3045); D5 CORRECTED — the clock is moved by SnapTo in both, never from the keyframe; D13 WITHDRAWN — no in-recording trim exists; D1–D4, D6–D12, D14–D16 APPROVED (R-3046)) · 2026-10-22 (§6b M4 classified: 9 sim-state types to make recordable, ReplicatedBrainIntent and GhostStateTracker watch items) · 2026-10-22 (§6a M1–M3 measured: keyframes 4–8 MiB, 19–31 ms capture, 36 ms apply; singletons ignore DataPolicy — D7 rewritten) · 2026-10-22 (§1b unified? U1–U3 measured, D14–D16, B1a first) · 2026-10-22 (§1a cluster-wide coverage measured) · 2026-10-22 (R-3044 — a checkpoint IS a named keyframe the flight recorder writes on request; restore seeks straight to it; §0/§2/§3/§4/D2/D3/M5/B3 updated) · 2026-10-22 (REVISED after the user's correction — R-3042 a checkpoint never stops the cluster, it is a mark in the running recording; R-3043 a restore keeps what is loaded, it is a seek; §0/§2/§4/D3/D10 rewritten, the pause-first lean moved to HISTORY) · 2026-10-22 (created — backend; CE-3299; R-3039, R-3040, R-3041; resolves the critical review F1–F12 of Paused and Stepped §7g.0c)
-current-answer: §0 the decision · §2–§4 the diagrams · §5 decisions with leans · §6 what is measured before any build · §8 build order
+current-answer: ⭐ §1n ONE put-back for every restore (CE-3565, BUILDING) · §0 the decision · §2–§4 the diagrams · §5 decisions with leans · §6 what is measured before any build · §8 build order
 stale-below: nothing
 known-rot: none
 known-conflict: docs/designs/mgmt-1/DESIGN.md §9.1/§9.3 still DESCRIBE the SyncFrom snapshot and the .dds supplement as the mechanism — both carry SUPERSEDED / WITHDRAWN banners pointing here (R-3040, R-3041).
@@ -608,6 +608,134 @@ checkpoint because §1l writes one only when no solver run is in flight.
 📐 **R1 after §1l + §1m (`2026-10-22`, checkpoint at 3 s): 4 of 4 pilot scenarios restore to the same run** (`bt-grenade-posture`, `ua-civ-melee`, `ua-civ-routine-alarm`, `ua-tank-ammo`); the only differences left are the not-carried `PendingNetworkAck` (by design, listed apart).
 
 ⚠ **Not solved here:** the counter is still SHARED by every node of one process (the in-process cluster harness). Rail: `PathTraceSystemTests.CE3318_*`.
+
+### 1n. ⭐⭐ CE-3565 — ONE put-back for every restore: the dry run IS the checkpoint's sequence (`2026-12-11`, backend; build-state: BUILDING)
+
+> 🔒 User, `2026-12-11`: *"the whole ECS should be restored from the snapshot; if that is done correctly the situation must be exactly same as after loading
+> the scenario"* · *"background modules etc must be reset of course to same state as after loading the scenario"* · *"also restarts from a checkpoint needs
+> to reset the backend parts outside of ECS in same way"* · *"pls share the same code, no duplication"* · *"we must do it the same way as it happen after
+> scenario load"* · *"we must unify"*.
+
+**📐 Measured (bc-room-clear, stepped preview, `/world/hash?byType`, a fresh process as the baseline — two fresh processes agree on every type):**
+
+| after Stop, the second Play vs the first | finding |
+|---|---|
+| clock never went back (before `6d8cbe5fb4`) | ⛔ — `PreviewClockProcessManager` waited for `LoadingPreview` / `UnloadingPreview`, which the master never announces |
+| clock back AFTER the rewind | ⛔ Edit already differs: `AcousticCursor`, `SensorContactList`, `SensorEvalState` — the sound ring compared the abandoned run's count with the old clock (a dry run restored no singleton, §8.3a) |
+| clock back BEFORE the rewind (`6376dfe67f`) | Edit and step 0 equal; ⛔ step 1 differs: `BrainJournal`, `SopState`, `BlueprintBlackboard256` empty in the second run — **the brains never started** |
+| why | a unit's SOP / default behaviour arrive as EVENTS at spawn (`BehaviorTkbTranslator.cs:126-145`), held in the step window (`EventAccumulator`) through the paused Edit until the first step; the dry run kept no event (D2) and `AfterRestore` restarts the window ⇒ they are gone |
+
+**INVENTORY** (`scripts/cbm.sh search_graph` `.*Rewind.*` Interface → 1: `IPreviewRewindable`; `.*(Restor\|AfterRestore\|PutBack\|WorldReplaced\|Resum).*` Interface → 2:
+`IReplayRestoreGated`, `IRestorableIdAllocator`; Class → `AfterRestore`, `RestoreOptions`, `CheckpointRestoreAggregator`, `AllocatorRewind`, `EntityMapRewind`,
+`RepositoryEntityMapRewind`, `LifecycleModuleRewind`, … — and by grep the three restore handlers and the undo ring):
+
+| restore | keyframe | events not yet consumed | singletons | id pool / entity map / ELM | slow-module schedule | `AfterRestore.Run` |
+|---|---|---|---|---|---|---|
+| dry run (`ReferencePreviewHandler`) | RAM at Play | ⛔ dropped | ⛔ no | ✅ bracket | ⚠ only by the clock going back | ✅ |
+| checkpoint (`ReferenceCheckpointHandler.PutBack`) | the recording | ✅ held → kernel at the snap (CE-3316) | ✅ | ⚠ ELM only (`worldReplaced`) | ✅ `ResumeAfterRestore` | ✅ |
+| review (`ReferenceReviewHandler`) | the recording | ✅ (`PutBack`) | ✅ | ⚠ ELM only | ✅ | ✅ |
+| undo (`WorldSnapshotRing`) | RAM per edit | — (edit, no step) | ⛔ | ✅ bracket | — | ✅ |
+
+⇒ the pieces exist; **each handler is handed a different subset**. That is the duplication.
+
+```mermaid
+classDiagram
+  class RestoreParticipants {
+    <<NEW, one per node>>
+    +Rewindables : IPreviewRewindable list
+    +Accumulator : EventAccumulator
+    +WorldReplaced : Action~bool~
+    +ResumeSchedule : Action~FdpEventBus, bool~
+  }
+  class WorldPutBack {
+    <<NEW, the ONE sequence - was ReferenceCheckpointHandler.PutBack>>
+    +Run(world, keyframe, held, participants, slotsRan)
+  }
+  class EventAccumulator {
+    <<existing>>
+    +Restart()
+    +CopyRetainedTo(bus) NEW
+  }
+  class ModuleHostKernel {
+    <<existing>>
+    +ResumeAfterRestore(events, slotsRan)
+  }
+  class AfterRestore { <<existing>> +Run(world, accumulator) }
+  class ReferencePreviewHandler { <<existing>> }
+  class ReferenceCheckpointHandler { <<existing>> }
+  class ReferenceReviewHandler { <<existing>> }
+  class EcsHostClusterHandlers { <<existing, composes once>> }
+  EcsHostClusterHandlers --> RestoreParticipants : builds one
+  ReferencePreviewHandler --> WorldPutBack
+  ReferenceCheckpointHandler --> WorldPutBack
+  ReferenceReviewHandler --> WorldPutBack
+  WorldPutBack --> AfterRestore
+  WorldPutBack --> RestoreParticipants
+  RestoreParticipants --> ModuleHostKernel : ResumeSchedule
+  ReferencePreviewHandler --> EventAccumulator : CopyRetainedTo at Play
+```
+
+*What the picture shows that the prose hid:* the three handlers stop taking separate pieces; one participant object built once per node reaches all of them, and
+one put-back runs for every restore. A dry run differs from a checkpoint only in where its keyframe and held events come from (RAM at Play) and in `slotsRan`
+(false: no slow module has run at Play's start, as after a load).
+
+```mermaid
+sequenceDiagram
+  participant UI as Stop
+  participant M as ClusterMaster
+  participant H as ReferencePreviewHandler
+  participant P as WorldPutBack
+  participant K as ModuleHostKernel
+  participant C as PreviewClockProcessManager
+  Note over H: at Play - keyframe WITH recorded singletons, CopyRetainedTo(held), bracket.Capture
+  UI->>M: TransitionState OperatingEdit
+  M->>H: PrepareState / CommitState UnloadingPreview
+  H->>P: Run(world, keyframe, held, participants, slotsRan=false)
+  P->>P: Apply keyframe (singletons too) and bracket.Restore
+  P->>P: AfterRestore.Run and worldReplaced
+  P->>K: ResumeAfterRestore(held, slotsRan=false)
+  M-->>C: OperatingEdit announced (round complete)
+  C->>K: SnapTo(Play position) - via the clock
+  K->>K: at the snap - Restart history, publish held, every slow module runs on the first step
+```
+
+*What it shows:* the held events reach the bus at the clock snap, after the history restart — the first step reads exactly what the first step after the
+load read. ⚠ The snap moves back AFTER the restore (undoing `6376dfe67f`'s early snap): with the singletons restored, a system running between the restore and
+the snap reads a consistent world (the sound count at Play), as the checkpoint path already does.
+
+```mermaid
+graph TD
+  EHC[EcsHostClusterHandlers - every ECS host] -->|builds once| RP[RestoreParticipants]
+  RP --> DRY[ReferencePreviewHandler]
+  RP --> CHK[ReferenceCheckpointHandler]
+  RP --> REV[ReferenceReviewHandler]
+  SLAVE[ClusterSlave - each frame, on node ops] --> DRY
+  SLAVE --> CHK
+  SLAVE --> REV
+  CORE[OrchestratorCore.Tick - each frame on the master host] --> PCM[PreviewClockProcessManager]
+  KTICK[ModuleHostKernel.Update - each frame] -->|at a clock snap| HELD[held events + slot reset]
+```
+
+*What it shows:* who reaches the shared pieces each frame — the slave runs the handlers on node ops, the master host's core runs the clock put-back, the kernel
+applies the held events at the snap. Nothing new runs every frame.
+
+| claim | code | design basis |
+|---|---|---|
+| the unit start arrives as events, held through the pause | ✅ `BehaviorTkbTranslator.cs:126-145`, `EventAccumulator` header | ✅ Paused and Stepped §1a (step windows) |
+| a dry run drops them | ✅ `ReferencePreviewHandler.cs:253` (`RestoreOptions.DryRunExit`), `AfterRestore` → `Restart` | ✅ D2 (this doc) — ⛔ its premise "processed before the capture" is false at Play's start |
+| the kernel can deliver held events at the snap | ✅ `ModuleHostKernel.cs:620-640` | ✅ §1l CE-3316 |
+| restoring recorded singletons keeps loaded content | ✅ the checkpoint already does it | ✅ R-3043 (what is not recorded stays) |
+
+⭐ **And the ELM is reset ONE way:** the dry run's bracket participant `LifecycleModuleRewind` (`ClearForWorldReplacement` + `ArmResumeFromRestoredWorld`)
+and the checkpoint's `worldReplaced` = `EntityLifecycleModule.OnWorldReplaced(true)` (`EntityLifecycleModule.cs:600`) are the same two calls ⇒ the put-back calls
+`worldReplaced` for every restore; the participant leaves the dry run's bracket (the bracket keeps only what has a capture moment: the id pool, the entity map).
+
+Rejected: **the clock before the rewind** (`6376dfe67f`) — leaves the held events nowhere to go (the snap's restart would precede them) and keeps two orders for
+one mechanism · **the unit start as world state instead of events** — a second start path beside the load's unless the load changes too; kept as the fallback
+if the measured equality fails · **a per-handler fix** — the duplication this removes.
+
+**Done when** (measured, not asserted): the second Play equals the first in every type at Edit, step 0, 1, 10, 60, 300 (bc-room-clear and hill-attack), R1
+(`--verify-restore-at`) still SAME, the restore suites green.
 
 ## 2. Modules — who calls what (only the recorder runs every frame, and it already does)
 
