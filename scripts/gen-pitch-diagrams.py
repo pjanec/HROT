@@ -1141,6 +1141,97 @@ def sumo_traffic():
     s.save("30-sumo-traffic.svg")
 
 
+# ── 31. the component catalogue ───────────────────────────────────────────────────────────────────────
+def component_catalogue():
+    s = Svg("HROT — the entity components, by family")
+    s.header("441 component types, 13 families — the data every system shares",
+             "Counted from the one id catalogue (FDP/Engine/Fdp.Core/GlobalComponentIds.cs), test fakes and reserved ids left out")
+    fam = [("Movement & navigation", 61, "SimTransform · NavigationIntent / Status\nFormationFollower · FlightState\nPassengerBuffer · TrafficCar", BRAIN),
+           ("Scenario, rules & missions", 57, "ScenarioClock · ObjectiveStatus\nRuleControl · MacroInstance\nInitialRouteIntent · ExerciseResult", GOOD),
+           ("Training, devices & players", 48, "DeviceInput · LaserSpot · DroneLink\nCourseProgress · FigureScoring\nPossessedBy · TraineeOf", CUST),
+           ("Terrain, world & weather", 45, "TerrainWorld · DoorState\nBuildingDamage · Minefield\nWeatherConditions · Wind", MUSCLE),
+           ("Perception & knowledge", 37, "TargetMemory · SensorContactList\nUnderFire · HostileAct\nEqsResultPool · RadarSignature", BRAIN),
+           ("Weapons, damage & air combat", 37, "WeaponTask / Status · AmmoLoadout\nPartDamage · MobilityKill\nGuidedRound · Countermeasure…", MUSCLE),
+           ("AI: brains, squads, command", 35, "BehaviorState · SopState · Roe\nSquadLeadership · SubordinateOrders\nStress · BlueprintBlackboard…", BRAIN),
+           ("Network & replication", 33, "NetworkIdentity · NetworkOwnership\nNetworkTransform · GhostStateTracker\nDescriptorOwnership · ReplicaOf", WIRE),
+           ("Debug & traces", 24, "BrainJournal · UtilityDecisionLog\nBTreeTraceWorkingMemory\nShotTraces · PathTrace", CUST),
+           ("Map & presentation", 24, "EntityAppearance · VehicleLights\nEffectState · HitMarks\nSelectionState · MapOverlayStyle", WIRE),
+           ("Civilians, crowds & animals", 14, "CivilianState · Crowd · Demeanour\nFear · HerdState · FlockState", GOOD),
+           ("Aggregate units", 13, "AggregateUnit · UnitSlotTable\nUnitHoldings · FireAllocation\nUnitDetections · AggregateChild", MUSCLE),
+           ("Animation & posture", 13, "StanceIntent / Status\nLookAtChannel · AnimationChannel\nLean · TurretPose", GOOD)]
+    W_, H_ = 355, 156
+    for i, (t, n, ex, c) in enumerate(fam):
+        col, row = i % 4, i // 4
+        x = 60 + col * 375; y = 136 + row * 170
+        s.box(x, y, W_, H_, "#FFFFFF", c, rx=12)
+        s.text(x + 18, y + 34, t, c, 17, weight="bold")
+        s.text(x + W_ - 18, y + 36, str(n), c, 30, "end", weight="bold")
+        s.raw(f"<rect x='{x + 18}' y='{y + 48}' width='{n * 4.8:.0f}' height='7' rx='3' fill='{c}' opacity='0.55'/>")
+        for j, ln in enumerate(ex.split("\n")): s.text(x + 18, y + 84 + j * 24, ln, INK, 13, mono=True)
+    x, y = 60 + 375, 136 + 3 * 170
+    s.box(x, y, 1105, H_, GOOD_BG, GOOD, rx=12, shadow=False)
+    s.text(x + 25, y + 40, "WHAT A FAMILY BUYS YOU", GOOD, 18, weight="bold")
+    bullets(s, x + 25, y + 78, ["every type is inspected, edited, recorded and breakpointed by the same generic tools — no per-type code",
+                                "a new type is a struct, an id and one registration line — the editor, recorder and debug API pick it up",
+                                "explicit ids, the same in every process, recording and save — no load-order surprises"], INK, 15, 30, GOOD)
+    s.footer("names are the real type names · the full list: GET /components on any node (with field schemas)")
+    s.save("31-component-catalogue.svg")
+
+
+# ── 32. how a component lives ─────────────────────────────────────────────────────────────────────────
+def component_model():
+    s = Svg("HROT — how a component is stored and used")
+    s.header("Not a fixed-size ECS — an entity carries only what it needs",
+             "Per-type tables in reserved virtual memory, explicit global ids, and a data policy on every type")
+    # storage
+    s.box(60, 140, 480, 650, "#FFFFFF", BRAIN, rx=12)
+    s.text(85, 182, "STORAGE", BRAIN, 20, weight="bold")
+    # little picture: entity rows x type columns
+    for r in range(6):
+        for c in range(7):
+            on = (r * 3 + c * 5) % 4 != 0
+            s.raw(f"<rect x='{90 + c * 40}' y='{205 + r * 26}' width='34' height='20' rx='3' fill='{BRAIN if on else '#EEF1F6'}' opacity='{0.75 if on else 1}'/>")
+    s.text(385, 230, "← types", SUB, 14); s.text(385, 254, "↓ entities", SUB, 14)
+    lines = [("a table per type, indexed by entity —", "O(1) read and write"),
+             ("64 KB chunks of reserved virtual memory,", "committed only when touched"),
+             ("no fixed slot list per entity: a soldier,", "a tank and a door carry different sets"),
+             ("up to 1 000 000 entities · 512 types —", "the type mask is 512 bits, one cache line"),
+             ("ids fixed in ONE file — the same in", "every process, recording and save")]
+    y = 395
+    for a, b in lines:
+        s.raw(f"<circle cx='90' cy='{y - 6}' r='4' fill='{BRAIN}'/>")
+        s.text(105, y, a, INK, 16); s.text(105, y + 24, b, INK, 16); y += 74
+    # two kinds + policies
+    s.box(570, 140, 470, 310, "#FFFFFF", MUSCLE, rx=12)
+    s.text(595, 182, "TWO KINDS", MUSCLE, 20, weight="bold")
+    s.text(595, 220, "unmanaged struct — the default", INK, 17, weight="bold")
+    for j, ln in enumerate(["fixed-size fields (FixedString32, EntityRef);", "recorded as raw bytes, zero allocation"]): s.text(595, 246 + j * 24, ln, SUB, 15)
+    s.text(595, 320, "managed record — about 1 in 7", INK, 17, weight="bold")
+    for j, ln in enumerate(["only when a struct cannot hold it;", "immutable, replaced whole — never edited", "in place, so every change is recorded"]): s.text(595, 346 + j * 24, ln, SUB, 15)
+    s.box(570, 470, 470, 320, "#FFFFFF", GOOD, rx=12)
+    s.text(595, 512, "A DATA POLICY ON EVERY TYPE", GOOD, 20, weight="bold")
+    pol = [("Default", "saved, recorded, snapshotted"), ("NoScenario", "live state — kept out of a save"), ("NoReplay", "derivable — rebuilt, not recorded"),
+           ("Transient", "this frame only"), ("NodeLocal", "never leaves its node"), ("SnapshotViaClone", "deep-copied for background reads")]
+    for i, (k, v) in enumerate(pol):
+        yy = 552 + i * 38
+        s.text(595, yy, k, GOOD, 15, mono=True, weight="bold"); s.text(775, yy, v, INK, 15)
+    # patterns
+    s.box(1070, 140, 470, 650, "#FFFFFF", CUST, rx=12)
+    s.text(1095, 182, "PATTERNS YOU WILL SEE", CUST, 20, weight="bold")
+    pats = [("Intent → Status pairs", "NavigationIntent / NavigationStatus,\nStanceIntent / StanceStatus — the brain\nasks, the muscle answers (slide 1)"),
+            ("Initial…Intent", "what the author placed, resolved into\nlive components when the unit spawns"),
+            ("Services as singletons", "INavmeshProvider, ICoverProvider,\nITkbDatabase — the seams, as data"),
+            ("Blackboard tiers", "a behaviour's memory in 256 B, 1, 4\nor 16 KB blocks — sized per behaviour"),
+            ("Tags", "IsEmbarkedTag, InFormationTag —\nno data, found by the type mask")]
+    y = 225
+    for t, d in pats:
+        s.text(1095, y, t, INK, 17, weight="bold")
+        for j, ln in enumerate(d.split("\n")): s.text(1095, y + 26 + j * 22, ln, SUB, 15)
+        y += 32 + 22 * len(d.split("\n")) + 22
+    s.footer("FDP/Engine/Fdp.Core: FdpConfig.cs · NativeChunkTable.cs · BitMask512.cs · GlobalComponentIds.cs · DataPolicyAttribute.cs")
+    s.save("32-component-model.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
@@ -1148,3 +1239,4 @@ if __name__ == "__main__":
     sliders(); sop(); utility(); combinations(); aggregated()
     agent_loop(); objectives(); self_training(); llm_commander()
     observability(); terrain_osm(); sumo_traffic()
+    component_catalogue(); component_model()

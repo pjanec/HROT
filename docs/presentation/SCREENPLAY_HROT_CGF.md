@@ -42,6 +42,14 @@ Every scenario named passes its machine checks today.
 | 2.10 | 🖼 `14-flexible-deployment` | A, then B, then C light up; the comparison strip last | Or make every station a full HROT node — · sharing the whole simulation, every detail live. · Or mix both. · Thin where it is enough. Full where it matters. |
 | 2.11 | 🖼 `15-network-is-a-plugin` | the internals, the seam, then the three implementations | The internals never see a wire type. · Translators convert at the edge. · In one process: no network at all. · Across machines: DDS — or your own transport. |
 
+### 2.12 The data model — for the technical audience
+
+| # | type | on screen | subtitles |
+|---|---|---|---|
+| 2.12.1 | 🖼 `31-component-catalogue` | the families light up, largest first | 441 component types, in 13 families. · Every system shares them. · The same tools see them all. |
+| 2.12.2 | 🖼 `32-component-model` | storage, then the two kinds, then the policies and patterns | Not a fixed-size ECS. · An entity carries only what it needs. · Every type says where its data goes: saved, recorded, or neither. |
+| 2.12.3 | 🖥 the editor: the Entity Inspector on a soldier, then on a tank — different component sets; `GET /components` in a terminal | screen recording | The full list, with every field — on any node. |
+
 ## 3. Middleware — your image generator
 
 | # | type | on screen | subtitles |

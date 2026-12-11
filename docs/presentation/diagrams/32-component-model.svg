@@ -1,0 +1,111 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — how a component is stored and used</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Not a fixed-size ECS — an entity carries only what it needs</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Per-type tables in reserved virtual memory, explicit global ids, and a data policy on every type</text>
+<rect x='60' y='140' width='480' height='650' rx='12' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='85' y='182' fill='#2F6FDB' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>STORAGE</text>
+<rect x='90' y='205' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='130' y='205' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='170' y='205' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='210' y='205' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='250' y='205' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='290' y='205' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='330' y='205' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='90' y='231' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='130' y='231' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='170' y='231' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='210' y='231' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='250' y='231' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='290' y='231' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='330' y='231' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='90' y='257' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='130' y='257' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='170' y='257' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='210' y='257' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='250' y='257' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='290' y='257' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='330' y='257' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='90' y='283' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='130' y='283' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='170' y='283' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='210' y='283' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='250' y='283' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='290' y='283' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='330' y='283' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='90' y='309' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='130' y='309' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='170' y='309' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='210' y='309' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='250' y='309' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='290' y='309' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='330' y='309' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='90' y='335' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='130' y='335' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='170' y='335' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='210' y='335' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='250' y='335' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<rect x='290' y='335' width='34' height='20' rx='3' fill='#EEF1F6' opacity='1'/>
+<rect x='330' y='335' width='34' height='20' rx='3' fill='#2F6FDB' opacity='0.75'/>
+<text x='385' y='230' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>← types</text>
+<text x='385' y='254' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>↓ entities</text>
+<circle cx='90' cy='389' r='4' fill='#2F6FDB'/>
+<text x='105' y='395' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>a table per type, indexed by entity —</text>
+<text x='105' y='419' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>O(1) read and write</text>
+<circle cx='90' cy='463' r='4' fill='#2F6FDB'/>
+<text x='105' y='469' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>64 KB chunks of reserved virtual memory,</text>
+<text x='105' y='493' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>committed only when touched</text>
+<circle cx='90' cy='537' r='4' fill='#2F6FDB'/>
+<text x='105' y='543' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>no fixed slot list per entity: a soldier,</text>
+<text x='105' y='567' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>a tank and a door carry different sets</text>
+<circle cx='90' cy='611' r='4' fill='#2F6FDB'/>
+<text x='105' y='617' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>up to 1 000 000 entities · 512 types —</text>
+<text x='105' y='641' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the type mask is 512 bits, one cache line</text>
+<circle cx='90' cy='685' r='4' fill='#2F6FDB'/>
+<text x='105' y='691' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>ids fixed in ONE file — the same in</text>
+<text x='105' y='715' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>every process, recording and save</text>
+<rect x='570' y='140' width='470' height='310' rx='12' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='595' y='182' fill='#E07A1F' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>TWO KINDS</text>
+<text x='595' y='220' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>unmanaged struct — the default</text>
+<text x='595' y='246' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>fixed-size fields (FixedString32, EntityRef);</text>
+<text x='595' y='270' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>recorded as raw bytes, zero allocation</text>
+<text x='595' y='320' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>managed record — about 1 in 7</text>
+<text x='595' y='346' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>only when a struct cannot hold it;</text>
+<text x='595' y='370' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>immutable, replaced whole — never edited</text>
+<text x='595' y='394' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>in place, so every change is recorded</text>
+<rect x='570' y='470' width='470' height='320' rx='12' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='595' y='512' fill='#1E9E6A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>A DATA POLICY ON EVERY TYPE</text>
+<text x='595' y='552' fill='#1E9E6A' font-size='15' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Default</text>
+<text x='775' y='552' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>saved, recorded, snapshotted</text>
+<text x='595' y='590' fill='#1E9E6A' font-size='15' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NoScenario</text>
+<text x='775' y='590' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>live state — kept out of a save</text>
+<text x='595' y='628' fill='#1E9E6A' font-size='15' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NoReplay</text>
+<text x='775' y='628' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>derivable — rebuilt, not recorded</text>
+<text x='595' y='666' fill='#1E9E6A' font-size='15' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Transient</text>
+<text x='775' y='666' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>this frame only</text>
+<text x='595' y='704' fill='#1E9E6A' font-size='15' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NodeLocal</text>
+<text x='775' y='704' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>never leaves its node</text>
+<text x='595' y='742' fill='#1E9E6A' font-size='15' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SnapshotViaClone</text>
+<text x='775' y='742' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>deep-copied for background reads</text>
+<rect x='1070' y='140' width='470' height='650' rx='12' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<text x='1095' y='182' fill='#8E44AD' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>PATTERNS YOU WILL SEE</text>
+<text x='1095' y='225' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Intent → Status pairs</text>
+<text x='1095' y='251' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>NavigationIntent / NavigationStatus,</text>
+<text x='1095' y='273' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>StanceIntent / StanceStatus — the brain</text>
+<text x='1095' y='295' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>asks, the muscle answers (slide 1)</text>
+<text x='1095' y='345' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Initial…Intent</text>
+<text x='1095' y='371' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>what the author placed, resolved into</text>
+<text x='1095' y='393' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>live components when the unit spawns</text>
+<text x='1095' y='443' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Services as singletons</text>
+<text x='1095' y='469' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>INavmeshProvider, ICoverProvider,</text>
+<text x='1095' y='491' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>ITkbDatabase — the seams, as data</text>
+<text x='1095' y='541' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Blackboard tiers</text>
+<text x='1095' y='567' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>a behaviour&#x27;s memory in 256 B, 1, 4</text>
+<text x='1095' y='589' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>or 16 KB blocks — sized per behaviour</text>
+<text x='1095' y='639' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Tags</text>
+<text x='1095' y='665' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>IsEmbarkedTag, InFormationTag —</text>
+<text x='1095' y='687' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>no data, found by the type mask</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>FDP/Engine/Fdp.Core: FdpConfig.cs · NativeChunkTable.cs · BitMask512.cs · GlobalComponentIds.cs · DataPolicyAttribute.cs</text>
+</svg>
