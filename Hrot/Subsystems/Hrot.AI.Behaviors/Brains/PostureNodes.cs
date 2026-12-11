@@ -538,7 +538,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<NavigationStatus>() || !world.HasComponent<NavigationStatus>(self)
                 || !world.HasComponent<NavigationIntent>(self)) return false;
             ref readonly var s = ref world.GetComponentRO<NavigationStatus>(self);
-            return s.Result == NavigationResult.FailedUnreachable && s.IntentId == world.GetComponentRO<NavigationIntent>(self).IntentId;
+            if (s.IntentId != world.GetComponentRO<NavigationIntent>(self).IntentId) return false;
+            // ⭐ CE-2527 — asked right after the move FAILED: an unreachable failure the navigation layer at once re-plans (CE-4674's re-plan
+            //   after a navmesh change) reads InProgress with a re-plan counted, in the same frame. 📐 pc-defend-house's fall-back: every new move
+            //   failed unreachable and was re-planned, so this read "blocked" and the advance re-sent it EVERY TICK for 90 s
+            return s.Result == NavigationResult.FailedUnreachable || (s.Result == NavigationResult.InProgress && s.ReplanCount > 0);
         }
 
         /// <summary>⭐ <c>CE-2371</c> (AQ104 I) — a storey is this tall (m): a target this much above or below him is on another floor.</summary>
