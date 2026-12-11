@@ -50,12 +50,12 @@
       "n": 1
     },
     {
-      "name": "a Red man goes down",
+      "name": "a Red man goes down (incapacitated or dead: health under 30 %)",
       "on": "field",
       "who": "*Red 1-",
       "path": "Health.Current",
-      "op": "==",
-      "value": 0
+      "op": "<",
+      "value": 30
     },
     {
       "name": "Blue's tickets fall with its losses",
