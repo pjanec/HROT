@@ -438,32 +438,40 @@ public sealed class TerrainLayer2D : ISceneLayer, IDisposable   // ⭐ CE-1380 �
     /// <summary>⭐ CE-4392 — the plan under <paramref name="damage"/>, of the buildings <paramref name="only"/> accepts (null = all, the whole plan), with the building of every fill and stroke.</summary>
     public static Plan PlanOf(TerrainWorld terrain, BuildingDamageTable? damage, Func<int, bool>? only)
     {
-        // The plan's size is not known before it is emitted: grow the private buffer until nothing is dropped.
-        for (int capacity = only != null ? 4_096 : 65_536; ; capacity *= 2)
+        // The plan's size is not known before it is emitted. ⭐ CE-4874 — the first emission COUNTS what it could not hold (DroppedCount), so the second is sized exactly:
+        //   📐 measured on Štěchovice (60 000 tiles): doubling the buffer and re-emitting the WHOLE plan each time, then List growth and ToArray copies, made the first
+        //   2-D frame 2.6 s and 1.21 GB of garbage (twice: again at the next bake's new world). At most two emissions now, and the arrays are filled at their final size.
+        int capacity = only != null ? 4_096 : 65_536;
+        DebugPrimitiveBuffer buffer;
+        List<(int Start, int Building)> marks;
+        while (true)
         {
-            var buffer = new DebugPrimitiveBuffer(capacity);
-            var marks = new List<(int Start, int Building)>();
-            TerrainPlan2D.Emit(terrain, buffer, damage, only, b => marks.Add((buffer.Count, b)));
-            if (buffer.DroppedCount > 0) continue;
-            var frame = buffer.GetFrame();
-            var vertices = new List<Vector2>();
-            var colors = new List<Rgba32>();
-            var strokes = new List<DebugPrimitive>();
-            var fillB = new List<int>(); var strokeB = new List<int>();
-            int m = 0, current = -1, i = 0;
-            foreach (ref readonly var p in frame)
-            {
-                while (m < marks.Count && marks[m].Start <= i) current = marks[m++].Building;
-                i++;
-                if (p.Shape == DebugPrimitiveShape.FilledTriangle)
-                {
-                    vertices.Add(p.TriA); vertices.Add(p.TriB); vertices.Add(p.TriC);
-                    colors.Add(p.Color); fillB.Add(current);
-                }
-                else { strokes.Add(p); strokeB.Add(current); }
-            }
-            return new Plan(vertices.ToArray(), colors.ToArray(), strokes.ToArray(), fillB.ToArray(), strokeB.ToArray(), only == null ? HouseTops.Of(terrain) : null);
+            buffer = new DebugPrimitiveBuffer(capacity);
+            var emitMarks = new List<(int Start, int Building)>();
+            var emitBuffer = buffer;
+            TerrainPlan2D.Emit(terrain, emitBuffer, damage, only, b => emitMarks.Add((emitBuffer.Count, b)));
+            marks = emitMarks;
+            if (buffer.DroppedCount == 0) break;
+            capacity = buffer.Count + buffer.DroppedCount + 16;   // exactly what was emitted (a margin for nothing)
         }
+        var frame = buffer.GetFrame();
+        int fills = 0;
+        foreach (ref readonly var p in frame) if (p.Shape == DebugPrimitiveShape.FilledTriangle) fills++;
+        var vertices = new Vector2[fills * 3]; var colors = new Rgba32[fills]; var fillB = new int[fills];
+        var strokes = new DebugPrimitive[frame.Length - fills]; var strokeB = new int[frame.Length - fills];
+        int m = 0, current = -1, i = 0, f = 0, k = 0;
+        foreach (ref readonly var p in frame)
+        {
+            while (m < marks.Count && marks[m].Start <= i) current = marks[m++].Building;
+            i++;
+            if (p.Shape == DebugPrimitiveShape.FilledTriangle)
+            {
+                vertices[f * 3] = p.TriA; vertices[(f * 3) + 1] = p.TriB; vertices[(f * 3) + 2] = p.TriC;
+                colors[f] = p.Color; fillB[f] = current; f++;
+            }
+            else { strokes[k] = p; strokeB[k] = current; k++; }
+        }
+        return new Plan(vertices, colors, strokes, fillB, strokeB, only == null ? HouseTops.Of(terrain) : null);
     }
 
     /// <summary>

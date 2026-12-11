@@ -4443,6 +4443,8 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | ⚠ fast review | at a review speed where ONE frame steps the clock by more than `JumpSeconds` (0.25 s) the snap fires every frame (the trackers never blend): accepted — a fast-forward is not read for its animation |
 | rail | `Map3DFrameRail.CE4862_*` (xvfb): the same man and time after 5.3 s vs 22.0 s ⇒ the same stance (prone, T 1); a dead man lying right after a seek 0.5 s from his last alive frame; a plain frame still falls part-way |
 
+> ⭐ **As built, Windows re-check (`2026-12-10`, `3beb5e0990`) — SUPERSEDES the snap rule above.** 📐 Reproduced on Linux with unreal-ig's flow (load live → play → review at 1 s → `POST /director/stills` 22.4 s): the prone Runner was drawn crouched. The rule required a world restore AND a clock jump in ONE drawn frame, and both premises failed: a review seek FORWARD rolls on without a keyframe (no `WorldEpoch` move), and a restore can land a frame before its clock. Now: a step back always snaps; a restore ARMS the snap for `RestoreArmFrames` (10) at `JumpSeconds`; a forward move over `SeekSeconds` (1 s) snaps with no restore; a layer's first frame only learns the epoch. And `StanceBlend` draws a body SETTLED in the stance (the muscle idle in it) there at once: a held frame never moved the blend. Rails `Map3DFrameRail.CE4862_*` (+ forward seek, + restore a frame early), `Map3DTests.CE4862_ABodySettledInTheStance_*`.
+
 ### 6al.6 CE-4865 — the smoke obscurant IS drawn (unreal-ig note §5 `va-pop-smoke`) — MEASURED, no defect at HEAD *(ui, `2026-12-10`)*
 
 | | |
@@ -4451,6 +4453,8 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | drawing | the ONE cloud drawing (`EffectLayer.ResolveCloudsInto` → `Draw3D` puffs, `CloudsDrawn`; the 2-D map draws the same list) reads exactly that component; nothing about the salvo needs a second renderer. A review still at 40 s shows the chain of clouds on the ground (rendered to the scratchpad, never committed) |
 | rail | `Map3DFrameRail.CE4865_*` (xvfb): cloud counter 0 → 1 and the frame differs from the bare frame (noise 0); red-proved by `ResolveCloudsInto` returning nothing. ⚠ the pixel row alone is not discriminating (a cloud entity changes ~100 000 px even with the puffs not drawn — another contributor, not found); the counter carries the proof, and the existing `CE1165_V_GasAndSmokeClouds` covers 3-D and 2-D |
 | open | the report ("never drawn, live or in stills") was not reproduced; the build it was taken on (`d220eb8872`) has the same drawing code. If it recurs, the lead is the host (a linked client draws its own clouds) or a run whose burst made no `AreaEffectCloud` |
+
+> ⭐ **Windows re-check (`2026-12-10`, ui): still not reproduced on Linux with the exact flow** (`va-pop-smoke` live to 40 s, review at 1 s, the reported fixed overhead camera at 24 / 30 s: the cloud is drawn). Each still now carries `facts` — `layersOff3d` (the 3-D rows off in the set in force, a take's override first: `LayerControlSets.FactsOf`), `override`, and the scene state `mapBuilt` / `mapSettled` / `groundCurrent` — so the Windows run itself says what differs.
 
 ### 6al.7 CE-4864 — roads "as plain grass" on test-town / cqb-village: one was an authoring fact, one a stale-road bug *(ui, `2026-12-10`)*
 

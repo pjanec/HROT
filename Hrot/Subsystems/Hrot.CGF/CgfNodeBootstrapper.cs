@@ -311,7 +311,7 @@ internal sealed class CgfNodeBootstrapper : SharedApplicationBootstrapper
                 },
                 Macros = new Hrot.Common.Macros.MacroExpander(
                     Fdp.Toolkit.Scenario.FileMacroLibrary.ForNode(_isolatedTempRoot),
-                    new Hrot.CGF.Orchestration.StagingEntityExtractor(reuseStagingWorld: true),
+                    OwnUntilTeardown(new Hrot.CGF.Orchestration.StagingEntityExtractor(reuseStagingWorld: true)),   // ⭐ CE-6517 freed at teardown
                     ScenarioSerializer,
                     Hrot.CGF.Configuration.CgfBehaviorSetup.CreateBehaviorRemapper(BehaviorRegistry)),
             },

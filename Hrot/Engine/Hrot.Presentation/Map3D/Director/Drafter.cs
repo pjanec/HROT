@@ -448,7 +448,7 @@ public static class Drafter
     private static float FitDistance(IEnumerable<(Vector3 Point, Vector3 Centre)> samples, float yawDeg, float pitchDeg, float fovDeg, double aspect)
     {
         double yaw = yawDeg * Rad, pitch = pitchDeg * Rad;
-        var forward = new Vector3((float)(Math.Cos(pitch) * Math.Cos(yaw)), (float)(Math.Cos(pitch) * Math.Sin(yaw)), (float)Math.Sin(pitch));
+        var forward = Fdp.Toolkit.Vis3D.CameraPose.ForwardOf((float)yaw, (float)pitch);   // ⭐ CE-6518 — the ONE formula
         var right = new Vector3((float)Math.Sin(yaw), (float)-Math.Cos(yaw), 0f);
         double tanHalf = Math.Tan(fovDeg * Rad / 2d) * aspect;
         double distance = 0d;

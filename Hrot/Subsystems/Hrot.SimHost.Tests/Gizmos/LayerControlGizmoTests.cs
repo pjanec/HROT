@@ -95,6 +95,22 @@ namespace Hrot.SimHost.Tests.Gizmos
         /// <summary>⭐ CE-1363 — the View menu lists "RTS Command Mode" on a live map that offers orders and NOT while the world shows a recording (the context menu's
         /// own test, <c>OrdersOffered.IsOfferedIn</c> — read each frame, so entering a review after the map was built hides it too). Also absent where no orders are offered.
         /// 🔴 Mutation: the View menu testing only the <c>OrdersOffered</c> singleton (the old predicate) ⇒ the review assertion fails.</summary>
+        /// <summary>⭐ CE-4864 / CE-4865 (Windows re-check) — the facts a still carries: the 3-D rows OFF in the set in force, a take's override first. 📐 The road and the smoke draw on
+        /// Linux and not on a Windows host; the still says which layers were off there. 🔴 Red-proof: FactsOf reading the 3-D set under an override ⇒ the override's off row is missing ⇒ red.</summary>
+        [Fact]
+        public void CE4864_TheFactsOfAStill_NameThe3DLayersOff_TheOverrideFirst()
+        {
+            var gizmo = new LayerControlGizmo(7, new FdpEventBus(), MakeEditService(), settings: new GizmoSettingsRegistry());
+            var row = LayerControlSets.RowNames[0].Name;
+            var plain = LayerControlSets.FactsOf(gizmo)!;
+            Assert.False(plain["override"]!.GetValue<bool>());
+            Assert.Empty(gizmo.SetOverride(new string[0], new[] { row }));
+            var o = LayerControlSets.FactsOf(gizmo)!;
+            Assert.True(o["override"]!.GetValue<bool>());
+            Assert.Contains(((System.Text.Json.Nodes.JsonArray)o["layersOff3d"]!), n => n!.ToString() == row);
+            Assert.Null(LayerControlSets.FactsOf(null));
+        }
+
         [Fact]
         public void CE1363_TheViewMenu_OffersRtsCommandMode_OnALiveMapWithOrders_NotWhileARecordingIsShown()
         {

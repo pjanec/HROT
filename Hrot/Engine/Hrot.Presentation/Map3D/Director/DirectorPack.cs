@@ -96,7 +96,7 @@ namespace Hrot.UI.Common.Map3D.Director
         public TakeStore Takes { get; }
         /// <summary>⭐ CE-4863 — the baked ground the 3-D map draws (craters, felled trees, obstacles) is current with the world: the obstacle bake has no change waiting and no bake running (StaticObstacleBakery.Current). A world with no bake is current.</summary>
         internal static bool GroundCurrent(Fdp.Core.EntityRepository w)
-            => !w.HasSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() || w.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() is not { } b || b.Current;
+            => !w.HasSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() || w.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() is not { } b || b.CurrentIn(w);   // ⭐ CE-4863 — and THIS world holds the bake (a mirror lags)
 
         /// <summary>⭐ CE-1303 P3 — the host's map layer control (the debug routes' <c>/map/layers</c> read and write it).</summary>
         public Func<Hrot.Common.Diagnostics.Gizmos.LayerControlGizmo?> LayerControl { get; }
@@ -138,8 +138,18 @@ namespace Hrot.UI.Common.Map3D.Director
             // ⭐ CE-4059 P3 (§11r) — stills: the runner's play-from and the SAME sink (one capture path), on a host that seeks
             var stills = new DirectorStills(runner, sink, () => h.Host.CanSeek)
             {
+                FrameFacts = () =>   // ⭐ CE-4864 / CE-4865 — the layers the still was drawn with; ⭐ CE-4863 — and what the scene said when it was taken
+                {
+                    var f = Hrot.Common.Diagnostics.Gizmos.LayerControlSets.FactsOf(h.Layers()) ?? new System.Text.Json.Nodes.JsonObject();
+                    if (h.Host.World is { } fw)
+                    {
+                        if (ViewTelemetry.Of(fw) is { } fv) { f["mapBuilt"] = fv.MapBuilt; f["mapSettled"] = fv.MapSettled; }
+                        f["groundCurrent"] = GroundCurrent(fw);
+                    }
+                    return f;
+                },
                 // ⭐ CE-4130 — a still waits for the shown map's 3-D scene (built after a far jump): ViewTelemetry's last drawn frame says it is 3-D, not waiting on the build and built
-                SceneReady = () => !h.Host.SeekPending && (h.Host.World is not { } w || ViewTelemetry.Of(w) is not { } v || (v.Mode != "2D" && !v.Pending3D && v.MapBuilt != false) && GroundCurrent(w)),   // ⭐ CE-11090 — and a seek through the cluster has landed; ⭐ CE-4863 — and the baked ground (craters) is current with the world
+                SceneReady = () => !h.Host.SeekPending && (h.Host.World is not { } w || ViewTelemetry.Of(w) is not { } v || (v.Mode != "2D" && !v.Pending3D && v.MapBuilt != false && v.MapSettled != false) && GroundCurrent(w)),   // ⭐ CE-11090 — and a seek through the cluster has landed; ⭐ CE-4863 — and the baked ground (craters) is current with the world
             };
             // ⭐ CE-1306 R4 (§11u D3) — the render queue over the SAME runner and stills (one at a time), and the reel composer (the one reel model)
             var renders = new DirectorRenders(runner, stills, sink, () => h.Host.CanSeek, () => h.Host.Takes, h.Scenario ?? (() => null));

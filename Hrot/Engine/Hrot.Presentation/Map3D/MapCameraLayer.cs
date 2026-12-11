@@ -21,8 +21,8 @@ public static class MapCameraPose
 
     public static SimTransform ToTransform(CameraPose pose)
     {
-        var forward = Forward(pose.Yaw, pose.Pitch);
-        var up = new Vector3(-MathF.Sin(pose.Pitch) * MathF.Cos(pose.Yaw), -MathF.Sin(pose.Pitch) * MathF.Sin(pose.Yaw), MathF.Cos(pose.Pitch));
+        var forward = CameraPose.ForwardOf(pose.Yaw, pose.Pitch);   // ⭐ CE-6518 — the ONE formula
+        var up = CameraPose.UpOf(pose.Yaw, pose.Pitch);
         var left = Vector3.Cross(up, forward);
         // row-vector convention: the rows are the images of +X, +Y, +Z
         var m = new Matrix4x4(
@@ -67,12 +67,9 @@ public static class MapCameraPose
                 distance = Math.Clamp(0.5f * (lo + hi), 2f, 30000f);
             }
         }
-        var fwd = Forward(yaw, pitch);
+        var fwd = CameraPose.ForwardOf(yaw, pitch);
         return new CameraPose(eye + fwd * distance, distance, yaw, pitch);
     }
-
-    private static Vector3 Forward(float yaw, float pitch)
-        => new(MathF.Cos(pitch) * MathF.Cos(yaw), MathF.Cos(pitch) * MathF.Sin(yaw), MathF.Sin(pitch));
 }
 
 /// <summary>

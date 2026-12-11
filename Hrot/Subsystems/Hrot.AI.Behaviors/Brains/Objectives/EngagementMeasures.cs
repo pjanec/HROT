@@ -92,7 +92,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// </summary>
         /// <summary>Is the record at this row's figure: the same entity, or — a COPY whose figure did not resolve on the brain — the same ORIGIN network id (§25 BR-4). Two null entities never match.</summary>
         private static bool OfFigure(in MarksmanshipEvidence.Shot s, Entity figure, int figureNet)
-            => (!figure.IsNull && s.Target == figure) || (figureNet != 0 && s.TargetNet == figureNet);
+            => Fdp.Toolkit.Combat.EngagementFigure.Names(s.Target, s.TargetNet, figure, figureNet);   // ⭐ CE-6514 — the ONE rule, shared with the debrief cards
 
         public static Stats Compute(EntityRepository world, Entity subject, double since, Entity measure, double now)
         {

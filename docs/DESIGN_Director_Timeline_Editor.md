@@ -2544,6 +2544,8 @@ was right, the bodies were models.
 ### 11q. P3 wiring + keys per segment *(ui, `2026-10-27`, CE-4059 P3 (ui half) + CE-1303 CR-7 input; build-state: ✅ BUILT `2026-10-27` — as built at the end)*
 
 > ⭐ **CE-4858 (`2026-12-08`, as-built) — the clearance rule:** every drafted camera goes through ONE step (`Drafter.TemplateShot` → `Cleared`): with `DraftOptions.GroundAt` set, a distance / yaw / pitch key (look-at or follow) is tested at each sampled time of its span — the camera the spec implies (`CameraPose.Eye`, the director's own `LookAt − Forward · Distance`) must stand ≥ 3 m above the ground and see its subject over a line that stays above it; if not, the pitch steepens in 5° steps (to −75°), then the distance shortens ×0.85 (to 8 m). A key that clears, a key on flat ground, an over-the-shoulder key and a drafter with no terrain are untouched. A far shallow key (600 m at −6°) no longer ends under a hill.
+>
+> ⭐ **CE-6518 (`2026-12-10`, as-built) — ONE view-direction formula:** `CameraPose.ForwardOf` / `UpOf` / `Eye` (`MapCamera3D.cs`) are the only copies; `MapCamera3D.Forward` / `Up`, the camera entity's transform (`MapCameraPose.ToTransform` / `FromTransform`), the pilot camera's follow shot (`PilotCamera.Of`) and the drafter's fit (`Drafter.FitDistance`) all call them (`FollowCameraDriver` already read `camera.Forward`). Rail `Map3DTests.CE6518_TheCamera_ItsTransform_AndTheDirectorsShot_ShareOneEye` (red-proved).
 
 > ⭐ **CE-4857 (`2026-12-08`, as-built):** the drafter's *"no scenario is shown"* read `LoadedScenarioName`, which after `POST /scenario/load/live` (a second load sequence with no `beforeLoad`) stayed null while `/status.load.scenario` named it. The editor session's name now ALSO follows the master's broadcast of every load (`ClusterView.LastLoadRequestId` / `LastLoadScenario`, taken in `EditorScenarioSession.Update`) — so a live load from HTTP, the command line, the training flow or another node names the scenario the drafter shows; `/scenario/load/edit` first is no longer a workaround.
 
@@ -2914,6 +2916,16 @@ by path opens the file — the control's path and frame count — and by exercis
 `ReplayBrowserSubsystemTests.CE4059_P3_StillsAndTheContactSheet_AndAnMp4_FromARecording_InAWindowedReplayBrowser` (env-gated `HROT_FILM_WINDOW=1`,
 Xvfb: three 320 × 180 PNGs beside the take, each `shownSim` within one step of its source second, the sheet 658 × 422, the MP4 beside the take with
 15 + 55 frames) · `DirectorDraftRoutesTests.CE4059_P3_OnTheEditor_RecordingIsRefused_OnEveryDirectorRoute_AndStillsNeedASourceThatSeeks`.
+
+#### 11r-4863c. Windows re-check — two more causes, both measured *(ui, `2026-12-10`, `76bffdbd61`, `0e6570b95d`; SUPERSEDES the "Current" readiness below)*
+
+| step of the reported flow | measured | fix |
+|---|---|---|
+| review held on a frame (a still) | the crater record gone, the bake due every second, never started: its quiet period counted in SIM time (`Deterministic` + `IsAdvancing`), frozen on a held frame | a replay / review times it on the wall clock (`StaticObstacleBakeSystem.Now`) |
+| still after a seek BACK (40 → 27.9 s) | the bake committed the crater-free world into the node's world, but the stills draw the editor's SHOWN world (a mirror) that still held the crater world; `GroundCurrent` read the shared bakery's `Current` | the bakery records what it published (`Committed`, `CommittedBase`); `CurrentIn(view)` also needs the view to hold it; SceneReady reads it |
+| scene readiness | `ViewTelemetry.MapSettled` (= `Map3DBuild.IsSettled`, the terrain chunks with nothing in flight or stale) joins SceneReady (`771dce0c63`) | — |
+
+Rails `CraterBakeTests.CE4863_InAReviewHeldOnOneFrame_*`, `CE4863_AMirrorIsCurrent_*`, `LiveTerrainChunkRebuildTests.U6` (+ `Settled`).
 
 #### 11r-4863b. The drawing side — the crater bake lags a seek; a still waits for it *(ui, `2026-12-10`, CE-4863 part 2)*
 

@@ -31,7 +31,8 @@ public sealed record ViewSnapshot(
     bool Pending3D = false,
     string? Pending3DFailure = null,
     bool? MapBuilt = null,
-    string? MapBuildStep = null);
+    string? MapBuildStep = null,
+    bool? MapSettled = null);   // ⭐ CE-4863 — built AND caught up (Map3DBuild.IsSettled)
 
 /// <summary>
 /// ⭐ <c>CE-1262</c> (AV-1) — the per-frame view publish, keyed by the WORLD the canvas draws, so two canvases in one process (the editor

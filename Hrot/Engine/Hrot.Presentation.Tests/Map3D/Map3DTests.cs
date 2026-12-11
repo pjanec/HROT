@@ -3985,6 +3985,23 @@ public sealed class Map3DTests
     /// (first Idle in the OLD stance, then Transitioning from 0): the head never drops to the new height and back up, a muscle blend that
     /// runs ahead is followed, and a change of mind mid-way turns round from where the head is.
     /// ✅ Red-proof: StanceBlend bypassed (the logical stance drawn at once, the old muscle-only blend) ⇒ the head drops and rises.</summary>
+    /// <summary>⭐ CE-4862 (Windows re-check, `2026-12-10`) — a figure last drawn crouched whose body has SETTLED prone (the muscle idle in it) is drawn prone at once, even
+    /// on a held frame (the clock not moving): 📐 the director's still at 22.4 s after a forward review seek drew the prone Runner crouched — the blend started at the
+    /// still's own time and the paused clock never moved it. A body still TRANSITIONING blends as before. 🔴 Red-proof: drop the settled rule ⇒ T 0 ⇒ red.</summary>
+    [Fact]
+    public void CE4862_ABodySettledInTheStance_IsDrawnThere_OnAHeldFrame()
+    {
+        var blend = new StanceBlend();
+        var man = new Entity(9, 1);
+        Hrot.MuscleCharacter.Animation.Components.StanceStatus Muscle(StanceId current, bool moving)
+            => new() { CurrentStance = current, Phase = moving ? Hrot.MuscleCharacter.Animation.Components.StanceTransitionPhase.Transitioning : Hrot.MuscleCharacter.Animation.Components.StanceTransitionPhase.Idle };
+        blend.Of(man, StanceId.Crouched, 1.0, Muscle(StanceId.Crouched, false));                 // the review's start: crouched
+        Assert.Equal((StanceId.Prone, StanceId.Prone, 1f), blend.Of(man, StanceId.Prone, 22.4, Muscle(StanceId.Prone, false)));   // seeked to 22.4 s: settled prone
+        Assert.Equal((StanceId.Prone, StanceId.Prone, 1f), blend.Of(man, StanceId.Prone, 22.4, Muscle(StanceId.Prone, false)));   // and held there
+        var (from, to, t) = blend.Of(man, StanceId.Crouched, 23.0, Muscle(StanceId.Prone, false));     // ordered up: the body has not started ⇒ a blend from prone
+        Assert.Equal((StanceId.Prone, StanceId.Crouched), (from, to)); Assert.True(t < 1f);
+    }
+
     [Fact]
     public void CE1348_CrouchAndProne_MoveTheHeadSmoothly_NeverDownAndBackUp()
     {
@@ -4724,6 +4741,29 @@ public sealed class Map3DTests
         AssertPose(overhead, back);
         Assert.True(MapViewSwitch.IsTwoDPose(back), "straight down, north up = the 2-D map");
         Assert.False(MapViewSwitch.IsTwoDPose(tilted));
+    }
+
+    /// <summary>⭐ CE-6518 — ONE view-direction formula: the camera, the camera entity's transform and the director's shot all stand at <c>CameraPose.Eye</c>, looking along <c>ForwardOf</c> with <c>UpOf</c> up.
+    /// 🔴 Red-proof: a private copy with a sign slip (the old <c>MapCameraPose.Forward</c>) ⇒ the transform's eye leaves <c>pose.Eye</c> ⇒ red.</summary>
+    [Fact]
+    public void CE6518_TheCamera_ItsTransform_AndTheDirectorsShot_ShareOneEye()
+    {
+        foreach (var (yaw, pitch) in new[] { (0.7f, -0.6f), (-2.1f, -1.2f), (3.0f, 0.3f), (MapCamera3D.NorthUpYaw, MapCamera3D.OverheadPitch) })
+        {
+            var pose = new CameraPose(new Vector3(100f, -40f, 12f), 180f, yaw, pitch);
+            var camera = new MapCamera3D { LookAt = pose.LookAt, Distance = pose.Distance, Yaw = yaw, Pitch = pitch };
+            Assert.InRange(Vector3.Distance(pose.Eye, camera.Eye), 0f, 1e-3f);
+            Assert.InRange(Vector3.Distance(CameraPose.UpOf(yaw, pitch), camera.Up), 0f, 1e-5f);
+            var tf = Hrot.UI.Common.Map3D.MapCameraPose.ToTransform(pose);
+            Assert.InRange(Vector3.Distance(pose.Eye, (Vector3)tf.Position), 0f, 1e-3f);
+            var forwardRow = Vector3.Transform(Vector3.UnitX, (Quaternion)tf.Rotation);
+            Assert.InRange(Vector3.Distance(CameraPose.ForwardOf(yaw, pitch), forwardRow), 0f, 1e-4f);
+            var unitAt = pose.LookAt + new Vector3(20f, 10f, 0f);
+            var shot = Hrot.UI.Common.Map3D.Director.PilotCamera.Of(pose, "u1", unitAt);      // a follow shot keeps the eye where the pose put it
+            float deg = MathF.PI / 180f;
+            var eye = unitAt + new Vector3(0f, 0f, 1.5f) - CameraPose.ForwardOf(shot.Yaw * deg, shot.Pitch * deg) * shot.Distance;
+            Assert.InRange(Vector3.Distance(pose.Eye, eye), 0f, 0.01f);
+        }
     }
 
     [Fact]

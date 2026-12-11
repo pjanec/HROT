@@ -393,7 +393,7 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
                 JsonAttributeCompiler = Fdp.Toolkit.Replication.Attributes.AttributeCompilerFactory.Build(),
                 Macros = new Hrot.Common.Macros.MacroExpander(
                     Fdp.Toolkit.Scenario.FileMacroLibrary.ForNode(_isolatedTempRoot),
-                    new StagingEntityExtractor(reuseStagingWorld: true),   // ⭐ CE-2396 one staging world, emptied per expansion
+                    OwnUntilTeardown(new StagingEntityExtractor(reuseStagingWorld: true)),   // ⭐ CE-2396 one staging world, emptied per expansion; ⭐ CE-6517 freed at teardown
                     ScenarioSerializer,
                     Hrot.CGF.Configuration.CgfBehaviorSetup.CreateBehaviorRemapper(BehaviorRegistry)),
             },

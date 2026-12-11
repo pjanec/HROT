@@ -624,14 +624,16 @@ namespace Hrot.UI.Common.Map3D.Director
                 // ⚠ a live run can read as "in preview" (CE-4054) — never left as a preview (that is a rewind); the live load stops it
                 if (_host.InPreview && !_exitedForLoad && !LiveRun) { _host.ExitPreview(); _exitedForLoad = true; return; }
                 int? before = _host.EntityCount;
-                if (!LiveRun && _host is IDirectorLoadOutcome door)
+                if (_host is IDirectorLoadOutcome door)
                 {
                     // ⭐ CE-4267 — the editor's load goes through the scenario door: ask, then wait until it WENT (or say why it cannot)
+                    // ⭐ CE-6508 — the LIVE load too: its door may refuse while no cluster state has reached the editor yet (a windowed editor's first frames) — a wait, asked again
                     if (!_loadAsked || (door.LoadMayRetry && _host.WallNow - _loadAskedAt >= LoadRetrySeconds))
                     {
                         if (!_loadAsked) { _phaseStartWall = _host.WallNow; if (_request!.Mode == DirectorMode.Plan) _ext!.BeforeLoad(); }
                         _loadAsked = true; _loadAskedAt = _host.WallNow;
-                        _host.LoadScenario(Item.Scenario);
+                        if (LiveRun) _ext!.Load(Item.Scenario);   // ⭐ a live run records (R-3053); the preview never does
+                        else _host.LoadScenario(Item.Scenario);
                     }
                     if (!door.LoadWent)
                     {
