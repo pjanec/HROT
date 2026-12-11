@@ -72,6 +72,10 @@ void UHrotDpsStation::Connect()
 	{
 		Devs.OnLaser(S.Data, S.bValid, S.bAlive, S.Data ? static_cast<const SimNetGateway_Protocol_DdsPlayer_Laser*>(S.Data)->EmitterId : 0);
 	}) });
+	// live 2026-12-11: the station is per WORLD, the readers are the process's - after the switch to the terrain's level the new station only
+	// ADDED handlers to readers that had already taken HROT's retained slot, so it never heard its offers and "Possess" stayed grey ("no player
+	// slot"). A fresh reader per world replays every TransientLocal topic's state (the precedent: DPS_HitMarks, U-18r); a volatile one is untouched
+	for (const TPair<FString, int32>& S : Subs) if (C.IsTransientLocal(S.Key)) C.Refresh(S.Key);
 	UE_LOG(LogHrotDpsStation, Display, TEXT("player station: client %llx"), ClientId);
 }
 

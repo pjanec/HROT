@@ -51,6 +51,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
+#include "StaticMeshResources.h"
 #include "Engine/StaticMeshActor.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Animation/AnimationAsset.h"
@@ -1289,7 +1290,7 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	P.Stance = uint8(D.Stance); P.TargetStance = uint8(D.TargetStance); P.StanceFrom = uint8(D.StanceFrom);
 	P.StanceChangedAt = D.StanceChangedAt; P.StanceSeconds = D.StanceSeconds;
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
-	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed;
+	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
 	E.ActiveSlot = D.ActiveSlot;
 	E.bPersonBurning = D.Burning;
 	if (E.SeatVehicleId != D.SeatVehicleId || E.SeatIndex != D.SeatIndex)   // the drive check (2026-11-23): who sits where, on change only
@@ -1814,6 +1815,29 @@ void UHrotDpsWorld::TickClouds(double SimNow, float Dt)
 	}
 }
 
+// live 2026-12-11: the highest vertex of a carrier's drawn meshes within RadiusCm of a point (horizontally) - the roof / ring under a mounted gun on
+// the STAND-IN model, whose roof is not HROT's (the VBL drawn for the HMMWV is ~0.5 m lower than HROT's 2.3 m ring pivot). LOD 0's CPU positions
+// (an editor build keeps them); run once per gun, never per frame. False when no vertex is near (then HROT's height stands).
+static bool TopOfCarrierNear(const AActor* Carrier, const FVector& At, double RadiusCm, double& OutZ)
+{
+	bool bAny = false; OutZ = -DBL_MAX;
+	TArray<UStaticMeshComponent*> Cs; const_cast<AActor*>(Carrier)->GetComponents(Cs);
+	for (const UStaticMeshComponent* C : Cs)
+	{
+		const UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
+		if (!M || !C->IsVisible() || !C->IsRegistered() || !M->GetRenderData() || M->GetRenderData()->LODResources.Num() == 0) continue;
+		const FPositionVertexBuffer& Pos = M->GetRenderData()->LODResources[0].VertexBuffers.PositionVertexBuffer;
+		if (Pos.GetNumVertices() == 0 || !Pos.GetVertexData()) continue;
+		const FTransform X = C->GetComponentTransform();
+		for (uint32 I = 0; I < Pos.GetNumVertices(); ++I)
+		{
+			const FVector W = X.TransformPosition(FVector(Pos.VertexPosition(I)));
+			if (FVector::DistSquared2D(W, At) <= RadiusCm * RadiusCm && W.Z > OutZ) { OutZ = W.Z; bAny = true; }
+		}
+	}
+	return bAny;
+}
+
 void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 {
 	// a weapon system (DIS cat 50) on a vehicle: drawn at HROT's mount pivot (below), turned by its own turret's lay; the nearest drawn vehicle within
@@ -1867,12 +1891,23 @@ void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 		// the gun entity's Articulation (OnArticulation: TurretYaw / GunPitch), which only a vehicle kit applied ⇒ the gun turns by it here
 		T.SetRotation(T.GetRotation() * FQuat(FRotator(E.GunPitch, E.TurretYaw, 0.0)) * FQuat(FVector::UpVector, FMath::DegreesToRadians(-90.0)));
 		T.SetScale3D(FVector(GunScale));
+		// live 2026-12-11 (user's picture: the gun ~0.5 m above the HMMWV's roof): HROT's pivot is the REAL vehicle's; the model drawn is a stand-in
+		// with its own roof ⇒ the gun's mount (the mesh's bottom) goes on the drawn roof under it, kept as a height above the carrier (found once;
+		// antennas stand outside the 40 cm); no roof found ⇒ HROT's pivot as above
+		if (!E.bGunRoofDone)
+		{
+			E.bGunRoofDone = true;
+			double Top;
+			if (TopOfCarrierNear(Carrier, P, 40.0, Top)) { E.bGunOnDrawnRoof = true; E.GunRoofAboveCarrierCm = Top - Carrier->GetActorLocation().Z; }
+		}
+		if (E.bGunOnDrawnRoof) Want.Z = Carrier->GetActorLocation().Z + E.GunRoofAboveCarrierCm + GC->GetStaticMesh()->GetBounds().BoxExtent.Z * GunScale;
 		T.SetLocation(Want - T.TransformVector(GC->GetStaticMesh()->GetBounds().Origin));
 	}
 	else T.SetLocation(FVector(P.X, P.Y, Want.Z - LiftCm));
 	if (!E.bGunSaid)
 	{
 		E.bGunSaid = true;
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("gun %s: %s"), *E.Name, E.bGunOnDrawnRoof ? *FString::Printf(TEXT("on the drawn roof, %.2f m above its carrier"), E.GunRoofAboveCarrierCm / 100) : TEXT("no drawn roof under it - HROT's pivot height"));
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("gun %s on carrier %d (parent %d) %s: HROT z %.1f m, carrier at z %.1f m, roof %.1f m, drawn %.1f m, xy off %.1f m, %d components"),
 			*E.Name, E.GunCarrier, E.ParentId, *Carrier->GetName(), P.Z / 100, Carrier->GetActorLocation().Z / 100, Box.Max.Z / 100, T.GetLocation().Z / 100,
 			FVector::Dist2D(P, Carrier->GetActorLocation()) / 100, Ms.Num());
@@ -2872,6 +2907,10 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	// none, so its man stays hidden inside. ⚠ HROT's SeatExposed is per seat RULE, not "visible": a pillion's firing seat says it, a
 	// motorcycle driver's need not — the kit's seat list decides
 	const bool bCan = Mount && Seats.IsValidIndex(Seat);
+	// live 2026-12-11 (user's picture: "funny legs peeking out at the bottom" of the HMMWV - its RWS gunner, an EXPOSED seat): a vehicle model with no
+	// such seat cannot show him where HROT seats him - he stood at HROT's point, inside the stand-in, legs out below ⇒ drawn as inside (hidden)
+	E.bNoDrawnSeat = Mount && !bAnimal && !bCan;
+	if (E.bNoDrawnSeat) E.Person.bSeatExposed = false;
 	if (E.bRiding && (!bCan || E.RidingOn.Get() != Mount || E.RidingSeat != E.SeatIndex))
 	{
 		UHrotRiding::GetOff(A);
