@@ -238,13 +238,18 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<TargetMemory>(self)) return false;
             ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
             uint now = Fdp.Toolkit.Perception.PerceptionClock.Now(world);   // ⭐ CE-3292 — LastSeenTick's clock (sim steps)
+            // ⭐ CE-2528 — the FRESHEST, as this says: the newest stamp wins, so his eyes move only when a NEW sound comes. 📐 pc-defend-house:
+            //   it took the FIRST slot in memory order, so as each older sound left the window his look jumped to the next-oldest — 154° → 110°
+            //   → 123° → 79° → 57° → -27° with nothing new heard and nobody in sight, and standing, his body followed (CE-3252).
+            int best = -1;
             for (int i = 0; i < mem.Count; i++)
             {
                 if (!TargetMemory.IsAnonymous(in mem, i) || now - mem.LastSeenTick[i] > HeardWindowTicks) continue;
-                at = new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]);
-                return true;
+                if (best < 0 || (int)unchecked(mem.LastSeenTick[i] - mem.LastSeenTick[best]) > 0) best = i;
             }
-            return false;
+            if (best < 0) return false;
+            at = new Vector3(mem.PositionsX[best], mem.PositionsY[best], mem.PositionsZ[best]);
+            return true;
         }
 
         /// <summary>The compass bearing from <paramref name="from"/> to <paramref name="to"/> (0 = north / +Y, clockwise).</summary>

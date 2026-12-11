@@ -2388,6 +2388,31 @@ namespace Hrot.SimHost.Tests
             Assert.True(AngleOff(LookAt.BearingTo(Vector3.Zero, LookPoint(w)), 0f) < 1f);
         }
 
+        /// <summary>⭐ <c>CE-2528</c> — of two sounds still in the window his eyes take the NEWEST, not the first in memory order: an older shot
+        /// to the south (slot 0), a newer one to the east (slot 1) ⇒ he looks east. 📐 pc-defend-house: the first-slot rule moved his look
+        /// each time an older sound left the window — 154° → 110° → 79° → -27° with nothing new heard, nobody in sight.
+        /// 🔴 Red-proof: the first-slot rule ⇒ he looks south.</summary>
+        [Fact]
+        public unsafe void CE2528_OfTwoHeardSounds_TheEyesTakeTheNewest()
+        {
+            var w = new World();
+            CanLook(w);
+            w.Hear(0f, -50f, 5f);                                                           // south — the older
+            w.Hear(50f, 0f, 5f);                                                            // east — the newer
+            var clock = w.Repo.GetSingletonUnmanaged<GlobalTime>();
+            clock.FrameNumber = 10_000;
+            w.Repo.SetSingletonUnmanaged(clock);
+            uint now = Fdp.Toolkit.Perception.PerceptionClock.Now(w.Repo);
+            ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+            Assert.Equal(2, mem.Count);
+            mem.LastSeenTick[0] = now - 120;   // 2 s ago, still inside the window
+            mem.LastSeenTick[1] = now - 10;
+            var p = new LookParams { BearingSet = 1, Bearing = 0f };
+            var ws = new LookNodeState();
+            Assert.Equal(LookChoice.Heard, LookAt.Want(w.Repo, w.Unit, in p, ref ws, 0.0));
+            Assert.True(AngleOff(LookAt.BearingTo(Vector3.Zero, LookPoint(w)), 90f) < 1f, $"east, got {LookAt.BearingTo(Vector3.Zero, LookPoint(w)):F0}");
+        }
+
         /// <summary>⭐ <c>CE-2356</c> (AQ102 C, R-2072) — a threat IN SIGHT is followed; once out of sight he is looked for where he is
         /// remembered, at the eyes of the stance he was seen in — never followed through the wall. 📌 User, 2026-10-23 (a defender's head
         /// tracked a player under the wall). 🔴 Red-proof: drop the InSightNow branch (always AtEntity) ⇒ the second half is red.</summary>
