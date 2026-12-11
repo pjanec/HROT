@@ -65,6 +65,14 @@ namespace Fdp.Toolkit.Combat
         [ThreadStatic] private static List<Vector3>? _scratch;
 
         /// <summary>
+        /// The sim time of <paramref name="view"/>: its <see cref="GlobalTime"/> (the clock a module's SNAPSHOT is given, CE-3267 <c>CopyClockFrom</c>),
+        /// else <see cref="ISimulationView.Time"/>. ⛔ Not <c>view.Time</c> alone: a snapshot's <c>SyncFrom</c> never copies it — 📌 measured, the EQS solver
+        /// read 0, every fire was "not lit yet" and the keep-out never fired.
+        /// </summary>
+        public static double NowOf(ISimulationView view)
+            => view is EntityRepository r && r.HasSingletonUnmanaged<GlobalTime>() ? r.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : view.Time;
+
+        /// <summary>
         /// Rejects (<c>EntityId = -1</c>) every POSITIONAL candidate (<c>EntityId == 0</c>) inside a fire on <paramref name="view"/> (plus
         /// <see cref="KeepOutM"/>). Entity candidates are untouched — a burning enemy is still a target. Per-thread scratch: the solver and the
         /// map's gizmo run it on their own threads.
@@ -76,7 +84,7 @@ namespace Fdp.Toolkit.Combat
             if (!anyPositional) return;
             var zones = _scratch ??= new List<Vector3>();
             zones.Clear();
-            if (Collect(view, view.Time, zones) == 0) return;
+            if (Collect(view, NowOf(view), zones) == 0) return;
             for (int i = 0; i < candidates.Length; i++)
             {
                 ref var c = ref candidates[i];

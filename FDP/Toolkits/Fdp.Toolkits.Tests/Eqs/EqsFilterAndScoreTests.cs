@@ -146,7 +146,8 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
         public void CE4870_APlaceInAFire_IsNeverAnAnswer_ForAnyPositionalQuery()
         {
             _repo.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();
-            _repo.SetSimulationTime(10f);
+            // ⭐ the solver's SNAPSHOT shape: the clock is the GlobalTime singleton (CopyClockFrom); view.Time stays 0 (SyncFrom never copies it)
+            _repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
             var house = _repo.CreateEntity();
             _repo.AddComponent(house, new SimTransform { Position = new Vector3(300, 300, 0), Rotation = Quaternion.Identity });
             var fire = new Fdp.Toolkit.Perception.Signatures.FireState();
