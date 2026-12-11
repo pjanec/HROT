@@ -35,6 +35,18 @@ public sealed class PreviewClockProcessManager
         _time  = time  ?? throw new ArgumentNullException(nameof(time));
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-3565</c> — the master ACCEPTED the dry run's exit (<c>ClusterMaster.DryRunExitAccepted</c>): the clock goes back now, before any node
+    /// rewinds its world — so every system's first frame on the restored world reads the restored clock (the order CE-3156's local put-back had:
+    /// the clock at Stop, then the rewind). Nothing to put back (no entry seen) ⇒ nothing.
+    /// </summary>
+    public void OnExitAccepted()
+    {
+        if (_enteredAt is not { } at) return;
+        _time.SnapTo(at);
+        _enteredAt = null;
+    }
+
     /// <summary>The position the running dry run will be put back to (null when none runs). Exposed for rails.</summary>
     public GlobalTime? EnteredAt => _enteredAt;
 
@@ -53,16 +65,6 @@ public sealed class PreviewClockProcessManager
             else if (now == ClusterState.OperatingPreview && _enteredAt == null && _last == ClusterState.OperatingEdit && _haveEditClock)
             {
                 _enteredAt = _editClock;
-            }
-            // ⭐⭐ CE-3565 (restore design §1n) — the exit: back in Edit FROM the dry run, every node has put its world back (the master announces the
-            //   end state when the round completes) — the clock snaps NOW, after the restore, as after a checkpoint restore: the kernel publishes the
-            //   events the dry run held for the first step at this snap, and every slow module runs on the first step (as after a load).
-            //   ⛔ HISTORY: armed on UnloadingPreview, which the master never announces (the clock never went back); then snapped at the exit's
-            //   ACCEPT, before the restore (6376dfe67f) — which left the held events nowhere to land.
-            else if (now == ClusterState.OperatingEdit && _last is ClusterState.OperatingPreview or ClusterState.UnloadingPreview && _enteredAt is { } at)
-            {
-                _time.SnapTo(at);
-                _enteredAt = null;
             }
             else if (now is not (ClusterState.LoadingPreview or ClusterState.OperatingPreview or ClusterState.UnloadingPreview))
                 _enteredAt = null;   // the dry run ended some other way (abort, a load) — nothing to put back

@@ -80,7 +80,7 @@ namespace Fdp.Toolkit.Replay
             // ⭐ CE-3565 — the ONE put-back (restore design §1n): the keyframe, the bracket, AfterRestore, the ELM's world replacement; no kernel resume —
             //   an undo is an edit, no clock snap follows it (held events would wait for an unrelated snap)
             var participants = accumulator != null && _restore.Accumulator == null ? _restore with { Accumulator = accumulator } : _restore;
-            WorldPutBack.Run(world, node.Value.Keyframe, participants, node.Value.Bracket, held: null, slotsRan: true);
+            WorldPutBack.Run(world, node.Value.Keyframe, participants, node.Value.Bracket, owed: null, slotsRan: true);
             return true;
         }
 

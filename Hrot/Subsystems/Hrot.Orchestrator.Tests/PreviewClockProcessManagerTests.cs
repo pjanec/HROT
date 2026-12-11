@@ -51,8 +51,9 @@ public sealed class PreviewClockProcessManagerTests
 
         ticks += 50_000_000;   // the dry run runs
         Transition(bus, mgr, ClusterState.OperatingPreview);
+        Assert.Empty(cmds.Snaps);   // not while the dry run runs
+        mgr.OnExitAccepted();       // ⭐ CE-3565 — the master accepted the exit: the clock goes back before any node rewinds
         Transition(bus, mgr, ClusterState.UnloadingPreview);
-        Assert.Empty(cmds.Snaps);   // not before the world is back
         Transition(bus, mgr, ClusterState.OperatingEdit);
 
         Assert.Single(cmds.Snaps);
@@ -81,10 +82,11 @@ public sealed class PreviewClockProcessManagerTests
 
     /// <summary>
     /// ⭐⭐ CE-3565 — the master announces only a dry run's END states (Edit → OperatingPreview → OperatingEdit): the entry is the clock held while editing,
-    /// and the clock goes back when the master announces Edit, after every node has put its world back (CE-3565 §1n: the held events land at this snap). 🔴 Red-proof: drop the OperatingPreview entry ⇒ no snap.
+    /// and the clock goes back the moment the exit is ACCEPTED — not when OperatingEdit is announced (then the nodes had already rewound and their systems
+    /// ran a frame on the old clock: the second preview played differently). 🔴 Red-proof: drop the OperatingPreview entry ⇒ no snap.
     /// </summary>
     [Fact(Timeout = 10_000)]
-    public void ADryRun_AnnouncedByItsEndStatesOnly_SnapsTheClockBack_AfterTheRestore()
+    public void ADryRun_AnnouncedByItsEndStatesOnly_SnapsTheClockBack_WhenTheExitIsAccepted()
     {
         var bus = new FdpEventBus();
         bus.RegisterManaged<ClusterStateTransitionedEvent>();
@@ -99,10 +101,13 @@ public sealed class PreviewClockProcessManagerTests
         Assert.Equal(editAt.TotalTime, mgr.EnteredAt!.Value.TotalTime);
         Transition(bus, mgr, ClusterState.OperatingPreview);   // a re-announce changes nothing
         Assert.Empty(cmds.Snaps);
-        Transition(bus, mgr, ClusterState.OperatingEdit);       // the exit's round completed: every node is back
+
+        mgr.OnExitAccepted();
         Assert.Single(cmds.Snaps);
         Assert.Equal(editAt.TotalTime, cmds.Snaps[0].TotalTime);
         Assert.Equal(editAt.FrameNumber, cmds.Snaps[0].FrameNumber);
+        Transition(bus, mgr, ClusterState.OperatingEdit);
+        Assert.Single(cmds.Snaps);                              // the Edit announcement snaps nothing more
         Assert.Null(mgr.EnteredAt);
     }
 
@@ -118,7 +123,7 @@ public sealed class PreviewClockProcessManagerTests
         Transition(bus, mgr, ClusterState.OperatingEdit);
         Transition(bus, mgr, ClusterState.OperatingPreview);
         Transition(bus, mgr, ClusterState.LoadingEdit);         // a load ended the dry run
-        Transition(bus, mgr, ClusterState.OperatingEdit);
+        mgr.OnExitAccepted();
         Assert.Empty(cmds.Snaps);
     }
 }

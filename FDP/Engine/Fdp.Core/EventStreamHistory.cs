@@ -52,6 +52,10 @@ namespace Fdp.Core
 
         /// <summary>Appends <paramref name="slot"/>'s events to <paramref name="replica"/>'s READ buffer of the same type.</summary>
         internal abstract void InjectSlot(int slot, FdpEventBus replica);
+        /// <summary>⭐ CE-3565 — a COPY of the events in <paramref name="slots"/> (oldest first), or null when they hold none of this stream.</summary>
+        internal abstract object? Collect(int[] slots, int count);
+        /// <summary>⭐ CE-3565 — appends a <see cref="Collect"/> copy to <paramref name="slot"/>; returns how many events.</summary>
+        internal abstract int AppendCollected(int slot, object collected);
 
         /// <summary>Starts a new window on <paramref name="lane"/> (empties its window buffer).</summary>
         internal abstract void BeginWindow(int lane);
@@ -99,6 +103,32 @@ namespace Fdp.Core
         {
             if (_lengths[slot] == 0) return;
             replica.InjectIntoCurrentBySize(_stream.EventTypeId, _stream.ElementSize, new ReadOnlySpan<byte>(_slots[slot], 0, _lengths[slot]));
+        }
+
+        internal override object? Collect(int[] slots, int count)
+        {
+            int total = 0;
+            for (int i = 0; i < count; i++) total += _lengths[slots[i]];
+            if (total == 0) return null;
+            var copy = new byte[total];
+            int at = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int len = _lengths[slots[i]];
+                if (len == 0) continue;
+                Buffer.BlockCopy(_slots[slots[i]]!, 0, copy, at, len);
+                at += len;
+            }
+            return copy;
+        }
+
+        internal override int AppendCollected(int slot, object collected)
+        {
+            var src = (byte[])collected;
+            Ensure(ref _slots[slot], _lengths[slot] + src.Length, _lengths[slot]);
+            src.CopyTo(_slots[slot].AsSpan(_lengths[slot]));
+            _lengths[slot] += src.Length;
+            return _stream.ElementSize == 0 ? 0 : src.Length / _stream.ElementSize;
         }
 
         internal override void BeginWindow(int lane) => _windowLength[lane] = 0;
@@ -173,6 +203,21 @@ namespace Fdp.Core
         {
             var list = _slots[slot];
             if (list != null && list.Count > 0) replica.InjectManagedIntoCurrent(list);
+        }
+
+        internal override object? Collect(int[] slots, int count)
+        {
+            List<T>? copy = null;
+            for (int i = 0; i < count; i++)
+                if (_slots[slots[i]] is { Count: > 0 } list) (copy ??= new List<T>()).AddRange(list);
+            return copy;
+        }
+
+        internal override int AppendCollected(int slot, object collected)
+        {
+            var src = (List<T>)collected;
+            (_slots[slot] ??= new List<T>(Math.Max(4, src.Count))).AddRange(src);
+            return src.Count;
         }
 
         internal override void BeginWindow(int lane) => _window[lane]!.Clear();

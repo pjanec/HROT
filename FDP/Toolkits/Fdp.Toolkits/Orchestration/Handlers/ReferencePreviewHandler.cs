@@ -61,7 +61,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
 
         // ⭐ B2 / D4 — the step window restarts after the rewind (a window must not span two worlds). Null: the host has no accumulator.
         private readonly RestoreParticipants _restore;   // ⭐ CE-3565 — the node's ONE restore set (accumulator, ELM, kernel), shared with the checkpoint and the review
-        private FdpEventBus? _held;                     // ⭐ CE-3565 — the events no step had read at Play (the load's, for the first step)
+        private EventAccumulator.OwedEvents? _owed;     // ⭐ CE-3565 — the events no step had read at Play (the load's, for the first step)
 
         // ⭐⭐⭐ HN-017 — the SAME bracket the editor's handler uses. 📄 DESIGN_Deterministic_Network_Ids.md §4c.
         // ⭐⭐ This is the handler on the 2PC path — registered on FIVE production ClusterSlaves (IG, CGF ×2,
@@ -211,8 +211,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             // ⭐⭐ CE-3565 (restore design §1n) — and what no step has read yet: in a paused Edit the step history holds every event since the load (a
             //   unit's SOP and default behaviour arrive as events at spawn) for the first step. The exit hands them back to that first step, as a
             //   checkpoint's unconsumed events are (CE-3316). ⛔ Dropped before (D2): the second Play's brains never started (measured).
-            _held = null;
-            if (_restore.Accumulator is { } history) { _held = new FdpEventBus(); history.FlushToReplica(_held, 0); }
+            _owed = _restore.Accumulator?.TakeOwed();
 
             _bracket?.Capture();
 
@@ -256,11 +255,11 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             }
 
             // ⭐⭐ CE-3565 (restore design §1n) — THE put-back every restore runs: the keyframe (D8: versions only grow), the captured id pool and entity
-            //   map, AfterRestore (D4), the ELM's world replacement, and the kernel told to publish the held events at the clock's snap and to run every
-            //   slow module on the first step (slotsRan: false — Play's start, exactly as after a load). The clock is snapped back by the master afterwards.
-            WorldPutBack.Run(_liveRepo, _keyframe, _restore, _bracket, _held ?? new FdpEventBus(), slotsRan: false);
+            //   map, AfterRestore (D4), the ELM's world replacement, and the history's readers handed back what they were owed at Play, and every
+            //   slow module run on the first step (slotsRan: false — Play's start, exactly as after a load). The clock is snapped back by the master afterwards.
+            WorldPutBack.Run(_liveRepo, _keyframe, _restore, _bracket, _owed, slotsRan: false);
             _keyframe = null;
-            _held = null;
+            _owed = null;
 
             FdpLog<ReferencePreviewHandler>.Info(
                 "[ReferencePreviewHandler] UnloadingPreview: live repo rewound to snapshot.");

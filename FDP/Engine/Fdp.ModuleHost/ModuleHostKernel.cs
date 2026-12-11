@@ -139,11 +139,29 @@ namespace Fdp.ModuleHost
         /// the next snap whatever the restore was; <paramref name="slotsRan"/> says whether each slow module counts as having run the restored slot (a checkpoint
         /// mid-run) or runs on the first step (a dry run's start — Play put back exactly as after a load).
         /// </summary>
-        public void ResumeAfterRestore(FdpEventBus unconsumed, bool slotsRan)
+        public void ResumeAfterRestore(FdpEventBus unconsumed, bool slotsRan) => ResumeAfterRestore(unconsumed, slotsRan, owed: null);
+
+        /// <summary>
+        /// ⭐ <c>CE-3565</c> (restore design §1n) — and <paramref name="owed"/>: what the history's readers were still owed at the restored moment (a dry run's,
+        /// taken at Play), put back into the history AFTER its restart — at the snap, whichever comes first (📐 measured: a dry run's clock snap can be
+        /// applied a frame AFTER its world restore, and that snap's restart wiped what the restore had put back).
+        /// </summary>
+        public void ResumeAfterRestore(FdpEventBus unconsumed, bool slotsRan, EventAccumulator.OwedEvents? owed)
         {
+            // ⭐ CE-3565 — this restore's snap already happened and no step ran since (a dry run: the master snaps at the exit's accept): deliver now
+            if (_snappedNoStepSince)
+            {
+                _liveWorld.Bus.PublishCurrentOf(unconsumed);
+                if (owed != null) _eventAccumulator.RestoreOwed(owed);
+                return;
+            }
             _unconsumedOnSnap = unconsumed;
+            _owedOnSnap = owed;
             _resumeSlotsOnSnap = slotsRan;
         }
+
+        private EventAccumulator.OwedEvents? _owedOnSnap;   // ⭐ CE-3565 — the history's owed events, put back at the next snap
+        private volatile bool _snappedNoStepSince;   // ⭐ CE-3565 — a clock snap happened and no advancing frame has run since
 
         /// <summary>
         /// ⭐ <c>CE-3316</c> — in stepped mode, a slot-paced background run (a slow asynchronous module) is in flight: dispatched on a snapshot
@@ -640,6 +658,9 @@ namespace Fdp.ModuleHost
                 // ⭐ CE-3565 — a restore's held events, whatever the restore (a dry run's too: the events the load left for the first step)
                 if (_unconsumedOnSnap is { } unconsumed) _liveWorld.Bus.PublishCurrentOf(unconsumed);   // before this frame's swap
                 _unconsumedOnSnap = null;
+                if (_owedOnSnap is { } owedNow) _eventAccumulator.RestoreOwed(owedNow);   // ⭐ CE-3565 — after the restart above
+                _owedOnSnap = null;
+                _snappedNoStepSince = true;
                 foreach (var entry in topology.Modules)
                 {
                     entry.LastRunSlot          = resumed ? SlotOf(entry) : long.MinValue;
@@ -648,6 +669,7 @@ namespace Fdp.ModuleHost
                 }
             }
             _lastFrameSimTime = _frameSimTime;
+            if (_advancingFrame && !clockSnapped) _snappedNoStepSince = false;   // ⭐ CE-3565 — a step ran: a later restore waits for its own snap
 
             // ═══════════ PHASE: PreFrame ═══════════
             // Runs before Input, and after the GlobalTime singleton above — so a system here sees
