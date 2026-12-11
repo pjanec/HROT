@@ -688,6 +688,27 @@ namespace Hrot.SimHost.Tests
             return unit;
         }
 
+        /// <summary>
+        /// ⭐ CE-11102 — the slot FOLLOWS the station inside one deployment only: a Playing slot whose unit the station no longer holds is released (Choosing, no unit) when the station holds NOTHING, and ALSO when it holds a unit
+        /// it did not hold at the last tick (a different unit is another matter - a new deploy goes through a request). (The follow itself - the man who gets out of the vehicle he was seated in - is railed with the vehicle on the
+        /// gateway's real-rig <c>PlayerStationDeployTests</c>.) 🔴 Mutation: the follow taking ANY held unit ⇒ the second row stays Playing on the stranger.
+        /// </summary>
+        [Fact]
+        public void ThePlayingSlot_IsReleased_WhenTheStationHoldsNothingOrAUnitItDidNotHold()
+        {
+            var unit = Playing(StationA, ForceId.Friend, Rifleman);
+            _w.RemoveComponent<PossessedBy>(unit);                                   // Esc: nothing held
+            Tick();
+            Assert.True(_proc.TryGetSlot(StationA, out var st, out int u)); Assert.Equal((PlayerSlotState.Choosing, 0), (st, u));
+
+            var first = Playing(StationA, ForceId.Friend, 101);
+            var stranger = Unit(102, ForceId.Friend);
+            _w.RemoveComponent<PossessedBy>(first);                                  // he took another unit the same moment (a menu possess): not a get-out, not followed
+            Hold(stranger, StationA);
+            Tick();
+            Assert.True(_proc.TryGetSlot(StationA, out st, out u)); Assert.Equal((PlayerSlotState.Choosing, 0), (st, u));
+        }
+
         /// <summary>Death (§10.2): a Playing slot whose unit dies becomes Dead with <c>RespawnAtSim = now + 10 s</c> (no GameplaySettings ⇒ 10), the reservation drops to the side only; at that sim time it is Choosing again and the
         /// unit's seat is free for another station. ✅ Red-proof: the death check dropped ⇒ it stays Playing ⇒ red; the respawn comparison dropped ⇒ it stays Dead ⇒ red.</summary>
         [Fact]

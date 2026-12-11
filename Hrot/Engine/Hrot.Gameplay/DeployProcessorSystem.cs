@@ -47,6 +47,8 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private sealed class Slot
     {
         public int Station; public string Name = ""; public ForceId Side; public PlayerSlotState State; public int UnitNetId; public double Until; public double RespawnAt;
+        /// <summary>⭐ CE-11102 — the unit the station held (as its Fps body) at the last tick of this Playing slot (0 = none): what the slot follows when the deployed unit stops being its seat but the station still holds the man (a Get out).</summary>
+        public int LastHeldNet;
     }
 
     private sealed class Offered
@@ -997,10 +999,25 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                         SetSlot(repo, s.Station, s.Name, s.Side, PlayerSlotState.Dead, s.UnitNetId, 0, respawnAt: delay > 0f ? simNow + delay : 0.0);
                         _offersDirty = true;
                     }
-                    else if (!CabinSeats.HeldBy(repo, man, s.Station) && !Hrot.Common.Orders.SeatSwitch.HoldsASeatOf(repo, man, s.Station))   // ⭐ CE-11099 — the Player moved to another seat of the vehicle he deployed (the DPS seat switch, G): still playing it
+                    else
                     {
-                        SetSlot(repo, s.Station, "", s.Side, PlayerSlotState.Choosing, 0, 0);   // released: the unit is free again
-                        _offersDirty = true;
+                        // ⭐ CE-11099 — the Player moved to another seat of the vehicle he deployed (the DPS seat switch, G): still playing it.
+                        // ⭐ CE-11102 — and the slot FOLLOWS the station's own possession inside one deployment: a man who gets out of the vehicle he was seated in is no longer a seat of it, but the station still holds HIM
+                        //   (the same unit it held at the last tick), so the slot re-targets to him; it is released only when the station holds nothing of what it deployed (Esc, a release) - and a death ends it as ever
+                        var held = Fdp.Toolkit.Behavior.Possession.StationBody.Driven(repo, s.Station, liveOnly: true);
+                        int heldNet = !held.IsNull && _map.TryGetNetworkId(held, out int hn) ? hn : 0;
+                        if (CabinSeats.HeldBy(repo, man, s.Station) || Hrot.Common.Orders.SeatSwitch.HoldsASeatOf(repo, man, s.Station)) s.LastHeldNet = heldNet;
+                        else if (heldNet != 0 && heldNet == s.LastHeldNet)
+                        {
+                            SetSlot(repo, s.Station, s.Name, s.Side, PlayerSlotState.Playing, heldNet, 0);   // follows him: the man on foot
+                            _slots[i].LastHeldNet = heldNet;
+                            _offersDirty = true;
+                        }
+                        else
+                        {
+                            SetSlot(repo, s.Station, "", s.Side, PlayerSlotState.Choosing, 0, 0);   // released: the unit is free again
+                            _offersDirty = true;
+                        }
                     }
                     break;
                 case PlayerSlotState.Dead:

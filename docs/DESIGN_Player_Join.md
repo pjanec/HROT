@@ -870,3 +870,18 @@ sequenceDiagram
 | unticking / saved | unchanged: `PlayableOps.SetPlayable(false)` removes it (`ThePlayableViewTests`); `DataPolicy.Default` ⇒ recorded and saved with the scenario |
 | the scenario generators | `scripts/stechovice_battle_scenario.py` (~l. 196-233, 450-456) decides the same set for the generated Štěchovice scenario: every soldier, and TKB ids 100-199 (ground vehicles) and 400-499 (aircraft); `scripts/gen-showcase-player-station.py` marks two named riflemen. No change there |
 | ⚠ a host with no JSON compiler | the picked side is applied by the creation request's attribute JSON; the adapter of every production host (`EntityAuthoring`) has the compiler, so the side is on `EntityInfo` when the unit is named. A bare adapter without one would birth `Neutral` |
+
+### D-9b — AS BUILT: the deploy server FOLLOWS the station's possession within one deployment (`CE-11102`, `2026-12-11`, unreal-ig)
+
+Found live by the DPS client after `CE-11099` / `CE-11101`: deployed crewed HMMWV (driver) -> G -> gunner (Playing) -> **F on his own vehicle = HROT's primary verb *Get out*** -> the man dismounts and the slot dropped to Choosing, unit 0, the man on foot not offered. Measured cause: `DeployProcessorSystem.Progress`, the `Playing` case, held the slot to the unit the Player DEPLOYED (the vehicle) plus "the station holds a seat of its vehicle" (`SeatSwitch.HoldsASeatOf`); a man who got out is no longer a seat of it, though the station still holds HIM, so it read "released". HROT's own deploy-flow player takes the same server, so it dropped the same way.
+
+| rule | where |
+|---|---|
+| a Playing slot remembers the unit the station held as its body at the last tick (`Slot.LastHeldNet`); when the deployed unit is no longer held, no seat of its vehicle is held, but the station STILL holds that same unit (the man who got out) the slot re-targets to him (`SetSlot(..., Playing, him)`), reservation and offers follow | `DeployProcessorSystem.Progress` |
+| it is released (Choosing, no unit) when the station holds NOTHING of the deployment, or holds a unit it did NOT hold at the last tick (a menu possess: not a get-out; a new deploy goes through a request) | same |
+| a death ends it as today: the slot now names the man, so his death is a death (Dead, respawn) | same |
+| the client flow follows the slot's unit while Playing (`_pendingUnit`), so the Dead slot that names him counts as this life's | `DeployFlowSystem.ReadOwnSlot` |
+| the gateway's slot needs nothing new: it already follows the held unit (`SeatDrives.UnitOf`); the HUD then reads seat None and the man's own weapons | - |
+
+Rails: HROT `GameplayDeployServerTests.ThePlayingSlot_IsReleased_WhenTheStationHoldsNothingOrAUnitItDidNotHold`; gateway `PlayerStationDeployTests.A_deploy_flow_seat_stays_playing_as_the_man_who_gets_out_and_still_ends_on_leave_new_deploy_and_death` (the real deploy server and possession system, a crewed pickup).
+
