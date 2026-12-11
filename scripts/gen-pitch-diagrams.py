@@ -91,6 +91,9 @@ CARD = "#12161D"
 
 def dark(svg):
     import re
+    if "<!--RAW-->" in svg:   # an embedded design mockup keeps its own colours
+        parts = re.split(r"(<!--RAW-->.*?<!--/RAW-->)", svg, flags=re.S)
+        return "".join(p if p.startswith("<!--RAW-->") else dark(p) for p in parts)
     svg = svg.replace(f"<rect width='{W}' height='{H}' fill='#FFFFFF'/>", f"<rect width='{W}' height='{H}' fill='#000000'/>", 1)
     # white stays white on text (it sits on a coloured shape); every other white surface becomes a dark card
     svg = re.sub(r"<(?!text)[^>]*>", lambda m: m.group(0).replace("'#FFFFFF'", f"'{CARD}'"), svg)
@@ -1200,8 +1203,8 @@ def component_catalogue():
 # ── 32. how a component lives ─────────────────────────────────────────────────────────────────────────
 def component_model():
     s = Svg("HROT — how a component is stored and used")
-    s.header("Not a fixed-size ECS — an entity carries only what it needs",
-             "Per-type tables in reserved virtual memory, explicit global ids, and a data policy on every type")
+    s.header("Our own ECS — built for simulation",
+             "Each entity carries just what it needs; recording, replay, replication and inspection come with every type")
     # storage
     s.box(60, 140, 480, 650, "#FFFFFF", BRAIN, rx=12)
     s.text(85, 182, "STORAGE", BRAIN, 20, weight="bold")
@@ -1213,7 +1216,7 @@ def component_model():
     s.text(385, 230, "← types", SUB, 14); s.text(385, 254, "↓ entities", SUB, 14)
     lines = [("a table per type, indexed by entity —", "O(1) read and write"),
              ("64 KB chunks of reserved virtual memory,", "committed only when touched"),
-             ("no fixed slot list per entity: a soldier,", "a tank and a door carry different sets"),
+             ("each entity carries its own set: a soldier,", "a tank and a door simply differ"),
              ("an entity's set of types is one bit mask —", "checked in a single cache line"),
              ("ids fixed in ONE file — the same in", "every process, recording and save")]
     y = 395
@@ -1222,9 +1225,9 @@ def component_model():
         s.text(105, y, a, INK, 16); s.text(105, y + 24, b, INK, 16); y += 74
     # two kinds + policies
     s.box(570, 140, 470, 310, "#FFFFFF", MUSCLE, rx=12)
-    s.text(595, 182, "TWO KINDS", MUSCLE, 20, weight="bold")
+    s.text(595, 182, "TWO KINDS, ONE RULE", MUSCLE, 20, weight="bold")
     s.text(595, 220, "unmanaged struct — the default", INK, 17, weight="bold")
-    for j, ln in enumerate(["fixed-size fields (FixedString32, EntityRef);", "recorded as raw bytes, zero allocation"]): s.text(595, 246 + j * 24, ln, SUB, 15)
+    for j, ln in enumerate(["plain value fields (FixedString32, EntityRef);", "recorded as raw bytes, zero allocation"]): s.text(595, 246 + j * 24, ln, SUB, 15)
     s.text(595, 320, "managed record — the exception", INK, 17, weight="bold")
     for j, ln in enumerate(["only when a struct cannot hold it;", "immutable, replaced whole — never edited", "in place, so every change is recorded"]): s.text(595, 346 + j * 24, ln, SUB, 15)
     s.box(570, 470, 470, 320, "#FFFFFF", GOOD, rx=12)
@@ -1240,7 +1243,7 @@ def component_model():
     pats = [("Intent → Status pairs", "NavigationIntent / NavigationStatus,\nStanceIntent / StanceStatus — the brain\nasks, the muscle answers (slide 1)"),
             ("Initial…Intent", "what the author placed, resolved into\nlive components when the unit spawns"),
             ("Services as singletons", "INavmeshProvider, ICoverProvider,\nITkbDatabase — the seams, as data"),
-            ("Blackboard tiers", "a behaviour's memory in fixed-size\nblocks — sized per behaviour"),
+            ("Blackboard tiers", "a behaviour's memory in blocks,\nsized per behaviour"),
             ("Tags", "IsEmbarkedTag, InFormationTag —\nno data, found by the type mask")]
     y = 225
     for t, d in pats:
@@ -1251,6 +1254,55 @@ def component_model():
     s.save("32-component-model.svg")
 
 
+# ── embedding a panel of a design mockup (vector, cropped — never a raster) ──────────────────────────
+def embed_mockup(s, path, crop, x, y, w, tag):
+    """Draws the region crop = (cx, cy, cw, ch) of the mockup SVG at `path` into the slide at (x, y), w wide; ids get `tag`."""
+    import re
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", path), encoding="utf-8").read()
+    body = src[src.index(">", src.index("<svg")) + 1: src.rindex("</svg>")]
+    body = re.sub(r"id='([^']+)'", lambda m: f"id='{tag}{m.group(1)}'", body)
+    body = re.sub(r"url\(#([^)]+)\)", lambda m: f"url(#{tag}{m.group(1)})", body)
+    cx, cy, cw, ch = crop
+    h = w * ch / cw
+    s.raw(f"<!--RAW--><svg x='{x}' y='{y}' width='{w}' height='{h:.1f}' viewBox='{cx} {cy} {cw} {ch}' overflow='hidden'>{body}</svg><!--/RAW-->")
+    s.raw(f"<rect x='{x}' y='{y}' width='{w}' height='{h:.1f}' fill='none' stroke='{LINE}' stroke-width='1.5' rx='4'/>")
+    return h
+
+
+# ── 33. simulated devices and their overlays ──────────────────────────────────────────────────────────
+def devices():
+    s = Svg("HROT — simulated devices and their overlays")
+    s.header("Simulated devices — the trainee's own equipment, with its own screen",
+             "Each device is an entity with its own logic, display and controls — shown here as designed")
+    hud, drone = "docs/designs/devices/mockups/devices-hud.svg", "docs/designs/devices/mockups/devices-hud-drone.svg"
+    panels = [(hud, (30, 182, 460, 259), "Binoculars — reticle and zoom steps", "a"),
+              (hud, (1010, 182, 460, 259), "Laser rangefinder — a target ranged", "b"),
+              (drone, (30, 150, 640, 360), "Drone ground station — flying by hand", "c"),
+              (drone, (30, 706, 640, 360), "Link jammed — the failsafe takes over", "d")]
+    for i, (pth, crop, cap, tag) in enumerate(panels):
+        x, y = 60 + (i % 2) * 540, 145 + (i // 2) * 345
+        h = embed_mockup(s, pth, crop, x, y, 520, tag)
+        s.text(x, y + h + 26, cap, INK, 17, weight="bold")
+    s.box(1150, 145, 390, 663, "#FFFFFF", CUST, rx=12)
+    s.text(1175, 187, "WHAT A DEVICE IS", CUST, 20, weight="bold")
+    items = [("its own logic", "modes, power, menus, a battery,\na radio link that fades"),
+             ("worked like the real one", "from the HUD, keys, a gamepad —\nor a physical replica panel"),
+             ("works while paused", "the trainee can practise the\nprocedure with the world still"),
+             ("linked and stacked", "a range handed to another device;\none mounted on another"),
+             ("breakable", "the instructor fails power, display,\nvideo, link or GPS"),
+             ("on the record", "the debrief replays the overlay\nexactly as the trainee saw it")]
+    y = 222
+    for t, d in items:
+        s.raw(f"<circle cx='1180' cy='{y - 6}' r='5' fill='{CUST}'/>")
+        s.text(1195, y, t, INK, 17, weight="bold")
+        for j, ln in enumerate(d.split("\n")): s.text(1195, y + 24 + j * 21, ln, SUB, 14.5)
+        y += 84
+    s.text(1175, y + 4, "binoculars · rangefinder · designator", MUTED, 14)
+    s.text(1175, y + 24, "drone ground station · rifle · sights", MUTED, 14)
+    s.footer("Overlays from the design mockups (docs/designs/devices/mockups) — the built HUD is checked against them frame by frame · DESIGN_Simulated_Devices.md")
+    s.save("33-simulated-devices.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
@@ -1259,3 +1311,4 @@ if __name__ == "__main__":
     agent_loop(); objectives(); self_training(); llm_commander()
     observability(); terrain_osm(); sumo_traffic()
     component_catalogue(); component_model()
+    devices()

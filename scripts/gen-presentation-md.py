@@ -37,7 +37,7 @@ DEEP = [
     ]),
     ("The data model", [
         ("31-component-catalogue", "Hundreds of component types, in families", "The data every system shares — inspected, edited, recorded and breakpointed by the same tools."),
-        ("32-component-model", "Not a fixed-size ECS", "Per-type tables in reserved virtual memory, explicit global ids, a data policy on every type."),
+        ("32-component-model", "Our own ECS — built for simulation", "Each entity carries just what it needs; recording, replay, replication and inspection come with every type."),
     ]),
     ("Middleware — your image generator", [
         ("05-middleware-any-ig", "Middleware for any image generator", "The SimNetGateway publishes the world to Unreal or any DDS client — and speaks DIS and HLA."),
@@ -59,6 +59,7 @@ DEEP = [
     ]),
     ("Training and evaluation", [
         ("25-objectives-and-evaluation", "Objectives, measures, evaluation", "The exercise judged by measurable conditions, each traced to its moment."),
+        ("33-simulated-devices", "Simulated devices and their overlays", "Binoculars, rangefinder, drone ground station — each with its own logic, screen and controls; shown as designed."),
         ("26-self-training", "Self-training and training management", "Plans, briefing, the run, the judgement, the debrief — and the next step."),
         ("08-command-chain", "The command chain", "Orders go down, reports come up — for AI and trainees alike."),
     ]),

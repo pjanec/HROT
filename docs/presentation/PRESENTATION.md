@@ -17,7 +17,7 @@ related-designs:
 ## Contents
 
 - [Part 1 — Overview](#part-1--overview) (9 slides)
-- [Part 2 — The deep dive](#part-2--the-deep-dive) (32 slides)
+- [Part 2 — The deep dive](#part-2--the-deep-dive) (33 slides)
   - [Architecture — the brain and the muscle](#architecture--the-brain-and-the-muscle)
   - [The data model](#the-data-model)
   - [Middleware — your image generator](#middleware--your-image-generator)
@@ -157,11 +157,11 @@ related-designs:
 
 *The data every system shares — inspected, edited, recorded and breakpointed by the same tools.*
 
-### 11. Not a fixed-size ECS
+### 11. Our own ECS — built for simulation
 
-<img alt="Not a fixed-size ECS" src="diagrams-dark/32-component-model.svg" width="100%">
+<img alt="Our own ECS — built for simulation" src="diagrams-dark/32-component-model.svg" width="100%">
 
-*Per-type tables in reserved virtual memory, explicit global ids, a data policy on every type.*
+*Each entity carries just what it needs; recording, replay, replication and inspection come with every type.*
 
 [↑ contents](#contents)
 
@@ -257,13 +257,19 @@ related-designs:
 
 *The exercise judged by measurable conditions, each traced to its moment.*
 
-### 25. Self-training and training management
+### 25. Simulated devices and their overlays
+
+<img alt="Simulated devices and their overlays" src="diagrams-dark/33-simulated-devices.svg" width="100%">
+
+*Binoculars, rangefinder, drone ground station — each with its own logic, screen and controls; shown as designed.*
+
+### 26. Self-training and training management
 
 <img alt="Self-training and training management" src="diagrams-dark/26-self-training.svg" width="100%">
 
 *Plans, briefing, the run, the judgement, the debrief — and the next step.*
 
-### 26. The command chain
+### 27. The command chain
 
 <img alt="The command chain" src="diagrams-dark/08-command-chain.svg" width="100%">
 
@@ -273,19 +279,19 @@ related-designs:
 
 ## A world that changes, on real ground
 
-### 27. The world changes while the simulation runs
+### 28. The world changes while the simulation runs
 
 <img alt="The world changes while the simulation runs" src="diagrams-dark/18-dynamic-terrain.svg" width="100%">
 
 *Breaches, craters, bridges laid and blown — at runtime, the same on every node.*
 
-### 28. A terrain from OpenStreetMap
+### 29. A terrain from OpenStreetMap
 
 <img alt="A terrain from OpenStreetMap" src="diagrams-dark/29-terrain-from-osm.svg" width="100%">
 
 *Search, draw, preview, import — every house enterable.*
 
-### 29. Living roads
+### 30. Living roads
 
 <img alt="Living roads" src="diagrams-dark/30-sumo-traffic.svg" width="100%">
 
@@ -295,19 +301,19 @@ related-designs:
 
 ## Trust — proven, watched, automated
 
-### 30. Trust, in numbers
+### 31. Trust, in numbers
 
 <img alt="Trust, in numbers" src="diagrams-dark/12-numbers.svg" width="100%">
 
 *The same result at 1, 4 or 8 threads; tests and machine-judged scenarios.*
 
-### 31. An AI agent can run the whole loop
+### 32. An AI agent can run the whole loop
 
 <img alt="An AI agent can run the whole loop" src="diagrams-dark/24-ai-agent-loop.svg" width="100%">
 
 *Design, build, author a scenario, judge it, keep it as a regression test — over HTTP.*
 
-### 32. Built to be watched
+### 33. Built to be watched
 
 <img alt="Built to be watched" src="diagrams-dark/28-observability.svg" width="100%">
 

@@ -2,8 +2,8 @@
 <title>HROT — how a component is stored and used</title>
 <defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
 <rect width='1600' height='900' fill='#000000'/>
-<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Not a fixed-size ECS — an entity carries only what it needs</text>
-<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Per-type tables in reserved virtual memory, explicit global ids, and a data policy on every type</text>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Our own ECS — built for simulation</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Each entity carries just what it needs; recording, replay, replication and inspection come with every type</text>
 <rect x='60' y='140' width='480' height='650' rx='12' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
 <text x='85' y='182' fill='#5B95F5' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>STORAGE</text>
 <rect x='90' y='205' width='34' height='20' rx='3' fill='#1A2029' opacity='1'/>
@@ -57,8 +57,8 @@
 <text x='105' y='469' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>64 KB chunks of reserved virtual memory,</text>
 <text x='105' y='493' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>committed only when touched</text>
 <circle cx='90' cy='537' r='4' fill='#5B95F5'/>
-<text x='105' y='543' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>no fixed slot list per entity: a soldier,</text>
-<text x='105' y='567' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>a tank and a door carry different sets</text>
+<text x='105' y='543' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>each entity carries its own set: a soldier,</text>
+<text x='105' y='567' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>a tank and a door simply differ</text>
 <circle cx='90' cy='611' r='4' fill='#5B95F5'/>
 <text x='105' y='617' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>an entity&#x27;s set of types is one bit mask —</text>
 <text x='105' y='641' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>checked in a single cache line</text>
@@ -66,9 +66,9 @@
 <text x='105' y='691' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>ids fixed in ONE file — the same in</text>
 <text x='105' y='715' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>every process, recording and save</text>
 <rect x='570' y='140' width='470' height='310' rx='12' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
-<text x='595' y='182' fill='#F0954A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>TWO KINDS</text>
+<text x='595' y='182' fill='#F0954A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>TWO KINDS, ONE RULE</text>
 <text x='595' y='220' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>unmanaged struct — the default</text>
-<text x='595' y='246' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>fixed-size fields (FixedString32, EntityRef);</text>
+<text x='595' y='246' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>plain value fields (FixedString32, EntityRef);</text>
 <text x='595' y='270' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>recorded as raw bytes, zero allocation</text>
 <text x='595' y='320' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>managed record — the exception</text>
 <text x='595' y='346' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>only when a struct cannot hold it;</text>
@@ -101,8 +101,8 @@
 <text x='1095' y='469' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>INavmeshProvider, ICoverProvider,</text>
 <text x='1095' y='491' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>ITkbDatabase — the seams, as data</text>
 <text x='1095' y='541' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Blackboard tiers</text>
-<text x='1095' y='567' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>a behaviour&#x27;s memory in fixed-size</text>
-<text x='1095' y='589' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>blocks — sized per behaviour</text>
+<text x='1095' y='567' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>a behaviour&#x27;s memory in blocks,</text>
+<text x='1095' y='589' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>sized per behaviour</text>
 <text x='1095' y='639' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Tags</text>
 <text x='1095' y='665' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>IsEmbarkedTag, InFormationTag —</text>
 <text x='1095' y='687' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>no data, found by the type mask</text>
