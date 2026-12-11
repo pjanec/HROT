@@ -1605,7 +1605,7 @@ namespace Hrot.Editor.Tests.Adapters
         public EditorPreviewAdapterTests()
         {
             _repo    = new EntityRepository();
-            _handler = new Fdp.Toolkit.Orchestration.Handlers.ReferencePreviewHandler(_repo, includeTransient: true);
+            _handler = new Fdp.Toolkit.Orchestration.Handlers.ReferencePreviewHandler(_repo);
             _state   = new FakeStateProvider();
         }
 

@@ -52,8 +52,6 @@ namespace Hrot.SimHost.Modules.Orchestration
         /// <summary>The node's entity map. ⚠ Null on a host that sets the map singleton AFTER composing — the dry run
         /// then resolves it from the world when it runs (<see cref="PreviewParticipants.EntityMapFromRepository"/>).</summary>
         public NetworkEntityMap? EntityMap { get; init; }
-        /// <summary>Copy Transient components in the dry run (the editor's did, HN-016) — until B2's keyframe.</summary>
-        public bool DryRunIncludesTransient { get; init; }
 
         // ── the load phase ──
         public required List<ILoadPartProvider> LoadProviders { get; init; }
@@ -156,7 +154,7 @@ namespace Hrot.SimHost.Modules.Orchestration
                 ? PreviewParticipants.EntityMap(h.EntityMap)
                 : PreviewParticipants.EntityMapFromRepository(h.World));
             // ⭐ CE-3565 — the ELM is NOT a bracket participant any more: the ONE put-back resets it for every restore (restore.WorldReplaced — the same two calls)
-            var dryRun = new ReferencePreviewHandler(h.World, rewindables, includeTransient: h.DryRunIncludesTransient, restore: restore,
+            var dryRun = new ReferencePreviewHandler(h.World, rewindables, restore: restore,
                                                   scenarioSerializer: h.ScenarioSerializer);   // ⭐ CE-4326 §9a.2 — a preset's params, in place
             slave.RegisterHandler(dryRun);
 

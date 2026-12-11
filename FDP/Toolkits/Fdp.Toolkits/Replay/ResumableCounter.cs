@@ -56,8 +56,12 @@ namespace Fdp.Toolkit.Replay
             }
             // the world's copy of the counter, so a checkpoint / a recording carries it
             int last = _last();
-            if (!repo.HasSingletonUnmanaged<TMark>() || _read(repo.GetSingletonUnmanagedRO<TMark>()).Last != last)
-                repo.SetSingletonUnmanaged(_make(last, SimTime(repo)));
+            double now = SimTime(repo);
+            // ⭐ CE-3565 — rewritten also when the clock went BACK under the copy with no restore pending (a load resets the clock to 0): 🔴 measured
+            //   on the cluster nodes, the copy kept the load phase's time (5.34 s) while the clock read 0, so the dry run's keyframe carried a copy
+            //   "newer than the clock" and its exit refused to resume (run tokens +15, route handles +8 on the second Play).
+            if (!repo.HasSingletonUnmanaged<TMark>() || _read(repo.GetSingletonUnmanagedRO<TMark>()) is var copy && (copy.Last != last || copy.At > now + 1e-6))
+                repo.SetSingletonUnmanaged(_make(last, now));
             return true;
         }
 

@@ -362,7 +362,6 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
                 ScenarioHandlers        = episodeHandlers,   // ⭐ CE-4764 — the SAME handler the CGF node registers (one factory); was an empty list
                 BehaviorRemapper        = behaviorRemapper,
                 Offline                 = true,
-                DryRunIncludesTransient = true,   // the editor's dry run copied Transient components (HN-016)
                 MapBuildStatus          = MapBuildStatus,   // ⭐ CE-3354 ③ — the editor HAS a map (EditorSubsystem wires it)
             });
     }

@@ -55,9 +55,9 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         //   live uc-urban-battle), where SyncFrom left a managed component it shares BY REFERENCE mutated (AirPath).
         private WorldKeyframe? _keyframe;
 
-        // ⚠ The one difference the two handlers had (HN-016): the editor's dry run carries Transient components too — now the keyframe's
-        //   type set (CaptureOptions.EditorDryRun vs NodeDryRun; both leave the singletons alone, as SyncFrom did).
-        private readonly CaptureOptions _capture;
+        // ⭐⭐ CE-3565 — ONE type set for every dry run, on every host: the whole ECS (CaptureOptions.DryRun — every type and the singletons). 🔴 Measured
+        //   on the split cluster: the nodes' set left out Transient types (HN-016's divergence), so ReportLifecycleOnActive came back from the
+        //   abandoned run on SimHost.
 
         // ⭐ B2 / D4 — the step window restarts after the rewind (a window must not span two worlds). Null: the host has no accumulator.
         private readonly RestoreParticipants _restore;   // ⭐ CE-3565 — the node's ONE restore set (accumulator, ELM, kernel), shared with the checkpoint and the review
@@ -87,21 +87,18 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         /// <para>⚠ Null/empty for the nodes that pass <c>liveRepo: null</c> — they carry no ECS state and no
         /// allocator to rewind.</para>
         /// </param>
-        /// <param name="includeTransient">Carry Transient components too (the editor's dry run did, HN-016).</param>
         /// <param name="accumulator">⭐ B2 — the host's step-event accumulator, restarted after the rewind (D4).</param>
         /// <param name="scenarioSerializer">⭐ CE-4326 (Presets §9a.2) — the host's scenario serializer: a preset's PARAMS reach the bound fields in place
         /// through it (the one binder, on the entity's file JSON). Null ⇒ a preset's params are not applied in place (counted, and the Preview warns).</param>
         public ReferencePreviewHandler(
             EntityRepository? liveRepo,
             System.Collections.Generic.IEnumerable<IPreviewRewindable>? rewindables = null,
-            bool includeTransient = false,
             RestoreParticipants? restore = null,
             Fdp.Toolkit.Scenario.ScenarioSerializer? scenarioSerializer = null)
         {
             ScenarioSerializer = scenarioSerializer;
             _liveRepo    = liveRepo;
             _bracket     = rewindables is null ? null : new PreviewStateBracket(rewindables);
-            _capture     = includeTransient ? CaptureOptions.EditorDryRun : CaptureOptions.NodeDryRun;
             _restore     = restore ?? RestoreParticipants.None;
         }
 
@@ -207,7 +204,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
                 return;
             }
 
-            _keyframe = WorldKeyframes.Capture(_liveRepo, _capture);
+            _keyframe = WorldKeyframes.Capture(_liveRepo, CaptureOptions.DryRun);
             // ⭐⭐ CE-3565 (restore design §1n) — and what no step has read yet: in a paused Edit the step history holds every event since the load (a
             //   unit's SOP and default behaviour arrive as events at spawn) for the first step. The exit hands them back to that first step, as a
             //   checkpoint's unconsumed events are (CE-3316). ⛔ Dropped before (D2): the second Play's brains never started (measured).

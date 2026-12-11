@@ -10,7 +10,7 @@ namespace Fdp.Toolkit.Behavior.Diagnostics
     /// ⭐⭐ <c>CE-1329</c> (docs/DESIGN_Entity_Brain_View.md §12r, BV-65) — THE ONE STORE of every per-unit debug switch, keyed by the unit's
     /// NETWORK ID: which map-gizmo families are pinned on it, whether its behaviour trace is switched on, and the unit the 3-D camera follows.
     /// The Brain tab, the map's right-click menu and the HTTP API write it; the map, the behaviour runners and the follow camera act on it.
-    /// <para>⭐ A world SINGLETON, so a preview's rewind does not touch it (<c>WorldKeyframes.EditorDryRun</c> captures no singleton): a tick set
+    /// <para>⭐ A world SINGLETON, so a preview's rewind does not touch it (Transient: the dry run puts back only the singletons a recording carries — <c>CaptureOptions.DryRun</c>, CE-3565): a tick set
     /// during a preview survives its Stop. A host persists it per scenario (<see cref="ToJson"/> / <see cref="Load"/>).</para>
     /// <para>⭐ The behaviour runners still read <see cref="DebugState"/> each tick (the behaviors lane's per-entity read, unchanged): it is a
     /// COPY of this store, rewritten every frame by <see cref="Apply"/> — nothing else writes the bits the store owns, so the copy cannot drift.

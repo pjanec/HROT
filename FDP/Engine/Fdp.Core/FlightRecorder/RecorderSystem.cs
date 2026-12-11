@@ -75,6 +75,11 @@ namespace Fdp.Core.FlightRecorder
 
         private bool Records(int typeId) => ComponentTypeFilter?.Invoke(typeId) ?? RecordableMask().IsSet(typeId);
 
+        /// <summary>⭐ CE-3565 — singletons follow the RECORDING's rule (what a checkpoint carries) whatever <see cref="ComponentTypeFilter"/> says: the dry
+        /// run copies every component type but only the singletons a recording carries, so a Transient singleton (a debug switch set during the preview,
+        /// a node's bookkeeping) is never put back.</summary>
+        public bool SingletonsRecordedOnly { get; set; }
+
         // ⭐ CE-2392 — the recordable set as a mask, rebuilt only when the registry's recordable set moved: Records() asked the registry under
         //   its lock (a Dictionary lookup) for every table every frame. 📐 8.7 % of the main thread on Crossfire (4 worlds), dotnet-trace.
         private BitMask512 _recordableMask;
@@ -1067,7 +1072,7 @@ namespace Fdp.Core.FlightRecorder
             for (int slot = 0; slot < slots.Length; slot++)
             {
                 if (slots[slot] is not IComponentTable table) continue;
-                if (!Records(table.ComponentTypeId)) continue;
+                if (SingletonsRecordedOnly ? !RecordableMask().IsSet(table.ComponentTypeId) : !Records(table.ComponentTypeId)) continue;
 
                 // Check version (Singletons are always in Chunk 0)
                 if (table.GetVersionForEntity(0) <= prevTick) 

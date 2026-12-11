@@ -86,7 +86,7 @@ public sealed class EditorPreviewAndSaveIntegrationTests : IDisposable
         Assert.Equal(100f, tfBeforePreview.Position.X, precision: 2);
 
         // â”€â”€ Step 5: Capture snapshot (LoadingPreview) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        var handler = new Fdp.Toolkit.Orchestration.Handlers.ReferencePreviewHandler(harness.Repo, includeTransient: true);
+        var handler = new Fdp.Toolkit.Orchestration.Handlers.ReferencePreviewHandler(harness.Repo);
         handler.TriggerLoadingPreview();
 
         // â”€â”€ Step 6: Move entity to (999, 0, 0) in preview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

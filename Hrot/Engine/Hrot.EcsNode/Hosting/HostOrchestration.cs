@@ -44,7 +44,6 @@ namespace Hrot.EcsNode.Hosting
 
         /// <summary>The offline node (the editor): no network half — no participant, lifecycle group, ghost system, seek callback or slave translator.</summary>
         public bool Offline { get; init; }
-        public bool DryRunIncludesTransient { get; init; }
         public IReadOnlyList<LoadPart>? ProfileLoadParts { get; init; }
         public Func<IMapBuildStatus?>? MapBuildStatus { get; init; }
     }
@@ -94,7 +93,6 @@ namespace Hrot.EcsNode.Hosting
                 behaviorRemapper:        spec.BehaviorRemapper,
                 offline:                 spec.Offline,
                 entityMap:               context.EntityMap,      // CE-2101 — the world boundary clears it (the same map the world's singleton holds)
-                dryRunIncludesTransient: spec.DryRunIncludesTransient,
                 profileLoadParts:        spec.ProfileLoadParts,
                 mapBuildStatus:          spec.MapBuildStatus);
         }

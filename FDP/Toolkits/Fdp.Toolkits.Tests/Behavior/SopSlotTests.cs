@@ -1021,6 +1021,26 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(world.HasSingletonUnmanaged<RunTokenMark>());
             Assert.Equal(RunTokens.Last, world.GetSingletonUnmanaged<RunTokenMark>().Last);
         }
+
+        /// <summary>
+        /// ⭐ CE-3565 — when the clock goes BACK under the copy with no restore pending (a load resets the clock), the copy is re-stamped at the clock, so a
+        /// keyframe taken later carries a copy its restore can resume from. 🔴 Measured on the cluster nodes: the copy kept the load phase's 5.34 s while
+        /// the clock read 0; the dry-run exit judged it "the abandoned future's" and the second Play numbered its runs on.
+        /// </summary>
+        [Fact]
+        public void CE3565_The_run_token_copy_follows_the_clock_back()
+        {
+            using var world = TestWorldFactory.Create();
+            var keeper = new RunTokenMarkSystem();
+            world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 5.34 });
+            keeper.Execute(world, 1f / 60f);                                // written while the clock read 5.34 (the load phase)
+            Assert.Equal(5.34, world.GetSingletonUnmanaged<RunTokenMark>().At.Seconds, 3);
+
+            world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 0 });   // the load resets the clock
+            keeper.Execute(world, 0f);                                      // a paused frame
+            Assert.Equal(0d, world.GetSingletonUnmanaged<RunTokenMark>().At.Seconds, 6);
+            Assert.Equal(RunTokens.Last, world.GetSingletonUnmanaged<RunTokenMark>().Last);
+        }
     
         // ── ⭐ CE-4621 M-3 — conduct categories (CD-1…CD-6, R-4263; docs/designs/vehicle-tactics/DESIGN_Motorcycle.md §8a) ──────────
 

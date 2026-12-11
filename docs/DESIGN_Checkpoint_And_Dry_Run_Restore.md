@@ -631,6 +631,8 @@ processes agree on every type — the baseline). Each row is the second Play aft
 | lifetimes re-derived at every world replacement (`6a9c87a653`) | step 1+ `SopState`, `NavState`, `PathTrace`, `NavigationStatus`, `NavigationCorridorMuscle`, `HeatSource` | the run-token / route-handle counters numbered on (+15 / +20); `HeatSourceSystem._tracks` (outside the ECS) |
 | the singletons restored in a dry run too | `SopState`, `HeatSource` | navigation resumed (its mark is written every frame); the run-token mark was not — its keeper ran only when time advances, so no mark existed at Play |
 | run-token mark kept every frame (`RunTokenMarkSystem`); `HeatTrack` on the entity | — see the gate rows in the commit | |
+| **split cluster** (CGF + SimHost processes; fresh vs fresh differs only in `NetworkTransform` to step 60, and diverges by 300 — the DDS timing): node dry run took the `Snapshotable` set | SimHost `ReportLifecycleOnActive`; run tokens +15 (CGF), route handles +8 (SimHost) | ① the nodes' keyframe left out Transient / NoPreview types (HN-016's divergence — the editor's took every type); ② the counters' copy kept the LOAD phase's clock (5.34 s) while the clock read 0 ⇒ the exit judged it "the abandoned future's" |
+| ONE dry-run capture (`CaptureOptions.DryRun`: every type, the recording's singletons); the copy re-stamped when the clock goes back | split: CGF equal but `EqsCognitiveBuffer`; SimHost: entity 8's squad state and the TKB sensor children exist at once in the second Play | the restore's full republish (W4) hands SimHost at once what the load delivered later (sensors, equal by step 10) or never (the squad's state) — ⏳ open, a replication question, not the restore's |
 
 **INVENTORY** (`scripts/cbm.sh search_graph` `.*Rewind.*` Interface → 1: `IPreviewRewindable`; `.*(Restor\|AfterRestore\|PutBack\|WorldReplaced\|Resum).*`
 Interface → 2: `IReplayRestoreGated`, `IRestorableIdAllocator`; Class → `AfterRestore`, `RestoreOptions`, `CheckpointRestoreAggregator`, `AllocatorRewind`,
@@ -745,7 +747,7 @@ writes on the paused frames before Play — the module diagram is where that edg
 ⭐ **The ELM is reset ONE way:** `AfterRestore` (`WorldEpoch.Restored` → the ELM's resume, R-3039 S3) plus `worldReplaced` =
 `EntityLifecycleModule.OnWorldReplaced(true)`; the dry run's own bracket participant `LifecycleModuleRewind` was the same two calls and is removed.
 
-**Gaps (known):** ⚠ a keyframe the FLIGHT RECORDER writes on a paused frame (`Fdp.Core`, before the first step) carries a run-token mark only once
+**Gaps (known):** ⚠ **split** — SimHost after the restore's full republish holds state the load gave it later or never (above): the second Play is not yet equal there. ⚠ ⚠ a keyframe the FLIGHT RECORDER writes on a paused frame (`Fdp.Core`, before the first step) carries a run-token mark only once
 `RunTokenMarkSystem` has run once — it runs every frame, so only a keyframe on the very first frame after a load can miss it. ⚠ The other ten class-C
 fields of `DESIGN_System_State_Inventory.md` §2d are still outside the ECS; none moved this bc-room-clear's second Play (measured), each moves the
 `HeatTrack` way when a scenario shows it.
