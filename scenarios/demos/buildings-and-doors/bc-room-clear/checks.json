@@ -48,6 +48,11 @@
         "by": "*Blue",
         "hit": "*Blue"
       }
+    },
+    {
+      "name": "the squad bangs out: one of its grenades bursts (CE-2341 - the room is suspected and they carry them)",
+      "on": "blast",
+      "by": "*Blue Rifleman"
     }
   ]
 }
