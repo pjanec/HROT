@@ -477,7 +477,7 @@ Not done (ruled): the `SceneReady` 180-frame expiry stays. Rails: `DirectorRunne
 
 #### 5a-5. Filming a review through the gateway — a frame owns the LANDED SEEKS since the previous one (CE-11094, unreal-ig, `2026-12-06`; build-state: BUILT)
 
-Gateway side: [DD-022 §3i](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-022-Dps-Director-Rendering.md) (R-166 there,
+Gateway side: [DD-022 §3i](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-022-Dps-Director-Rendering.md) (R-166 there,
 measured live): in a review no `ClockStep` ever comes, so a frame claiming steps waits forever (Unreal rerun 2: frame 45 owned 262 = round(4.367 × 60) after
 the take-start seek rebased `_issued`); and in a job the world was held to its end (every still showed the world of the job's start). The gateway now turns
 each new `TimelineEpoch` (one per landed seek) into a **jump step**. HROT's half: `FilmFrameContext.Step` on a seeking host counts that host's landed seeks.

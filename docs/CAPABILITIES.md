@@ -104,7 +104,7 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
   ([DESIGN_Linked_Client_Director](designs/IG/DESIGN_Linked_Client_Director.md)).
 - ✅ *(2026-11-22)* **Client-server multiplayer through the editor** (CE-11027, [Q114](blueprints/Architect_Question_114_Seats_On_One_Node.md),
   R-11010 / R-11011): the editor works as the all-in-one, networkless SERVER — simulation, AI and HROT's own deploy server in one process —
-  and SEVERAL external presentation clients connect to it through the gateway, each trainee a seat of his own (the gateway's `dps.seats`, each seat its own DDS partition, the world written once — [DD-023](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-023-Dps-Multiple-Players.md)): he joins,
+  and SEVERAL external presentation clients connect to it through the gateway, each trainee a seat of his own (the gateway's `dps.seats`, each seat its own DDS partition, the world written once — [DD-023](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-023-Dps-Multiple-Players.md)): he joins,
   picks a side and a unit, deploys through HROT's deploy flow, possesses it and leaves, his seat freed. Note: this is different from HROT's own
   Player: a HROT Player is a PEER NODE of the cluster (a DDS participant with its own ECS world); a linked client is a thin presentation
   client of one server node ([Player Join §12](DESIGN_Player_Join.md)).
@@ -149,7 +149,7 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
 - ✅ **Scripted trainees enter input where a person does.** The scenario grammar's scripted stations and fake replicas publish through the presentation world and its hop into the simulation, like a real station (CE-4778). Measured: they now catch the lost-click defect (7 of 8 device scenarios red), deterministic at 1, 4 and 8 threads.
 - ✅ **An input flight recorder for bug reports.** Every window process keeps the last 2 minutes of the person's and the injected input in memory (no allocation per frame). One request saves it, or a recorded session, as a readable JSON Lines file (with the scenario and window size) to attach to a bug report; another replays it frame by frame into the same input path, refused when the window size differs. ⚠ It reproduces the HANDS, not the outcome: the simulation runs in real time, so the world is reproduced by the run's recording (§1a). A bug whose outcome matters becomes a `ui` scenario. 📐 A *Help ▸ Save input for a bug report* menu item is planned.
 
-## 1e. Connecting an external image generator or simulator — the SimNetGateway *(added `2026-12-07`; the gateway's own repository: [pjanec/SimNetGateway](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md), its [rulings](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/RULINGS.md) and [designs](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design))*
+## 1e. Connecting an external image generator or simulator — the SimNetGateway *(added `2026-12-07`; the gateway's own repository: [pjanec/SimNetGateway](https://github.com/pjanec/SimNetGateway/blob/main/docs/clients/DPS-Client-Guide.md), its [rulings](https://github.com/pjanec/SimNetGateway/blob/main/docs/RULINGS.md) and [designs](https://github.com/pjanec/SimNetGateway/blob/main/docs/design))*
 
 HROT's own maps are engineering and instructor views; trainees see the battle through an outside image generator. The **SimNetGateway** is the
 bridge: a HROT **node extension** loaded into any node — the editor (all-in-one), the CGF brain, `--mode all` — that reads the node's world and
@@ -157,13 +157,13 @@ speaks three wires. One copy of the translation for every protocol; HROT itself 
 
 | wire | for | status |
 |---|---|---|
-| **DPS** — the DDS Player Station | an **image generator** (a game engine such as Unreal; any engine that reads DDS): the world to draw, and the trainee's controls back | ✅ Unreal is the first client — [client guide](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md), the IDL ([DpsTopics.idl](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/idl/DpsTopics.idl)), a minimal reference client in C# |
-| **DIS 7** over UDP | DIS simulators and IGs | ✅ entities, appearance, fire and detonation ([DD-006](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-006-Gateway-Hrot-Dis.md), [DD-007](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-007-Hrot-Dis-Pack.md)) |
-| **HLA RPR** | HLA federations (an RTI binding is a plugin) | ✅ the same entities through the shared publication ([DD-009](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-009-Hrot-Hla-Side-And-Shared-Publication.md)) |
+| **DPS** — the DDS Player Station | an **image generator** (a game engine such as Unreal; any engine that reads DDS): the world to draw, and the trainee's controls back | ✅ Unreal is the first client — [client guide](https://github.com/pjanec/SimNetGateway/blob/main/docs/clients/DPS-Client-Guide.md), the IDL ([DpsTopics.idl](https://github.com/pjanec/SimNetGateway/blob/main/docs/clients/idl/DpsTopics.idl)), a minimal reference client in C# |
+| **DIS 7** over UDP | DIS simulators and IGs | ✅ entities, appearance, fire and detonation ([DD-006](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-006-Gateway-Hrot-Dis.md), [DD-007](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-007-Hrot-Dis-Pack.md)) |
+| **HLA RPR** | HLA federations (an RTI binding is a plugin) | ✅ the same entities through the shared publication ([DD-009](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-009-Hrot-Hla-Side-And-Shared-Publication.md)) |
 
 **How an image generator connects (DPS).** The gateway joins DDS on the configured domain; each node is ONE station on its own DDS partition, with
 no handshake — a client that joins late gets the current state (TRANSIENT_LOCAL) and keeps up by dead reckoning. The client renders the terrain
-in the simulation's local frame (metres, x east, y north, z up) from HROT's terrain, and follows the contract in the [client guide](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/clients/DPS-Client-Guide.md)
+in the simulation's local frame (metres, x east, y north, z up) from HROT's terrain, and follows the contract in the [client guide](https://github.com/pjanec/SimNetGateway/blob/main/docs/clients/DPS-Client-Guide.md)
 (start there: what to check out, the IDL, the QoS table, the reference client).
 
 - ✅ **The world to draw** — units, people (what the body does, aiming, riding, carried wounded), vehicles' look (damage per part, kill kind,
@@ -171,15 +171,15 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   weather and ambience, unit cards and status — all from HROT's [one look library](designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md),
   so the IG shows what HROT's own map shows (§1b).
 - ✅ **Thermal** — HROT's temperature model as data (drivers, coefficients) so the IG computes the same heat as HROT's thermal view
-  ([DD-038](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-038-Dps-Thermal-View.md); running gear and exposed skin, R-11023).
+  ([DD-038](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-038-Dps-Thermal-View.md); running gear and exposed skin, R-11023).
 - ✅ **Trainees in the IG** — each client is a seat (as many as the gateway's `dps.seats` configures — DD-023): join, pick a side and a unit, deploy, possess, drive, aim and fire,
-  work a device's view and HUD ([DD-037](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-037-Dps-Devices-Hud-And-Lasers.md)), leave; every load waits for the linked
+  work a device's view and HUD ([DD-037](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-037-Dps-Devices-Hud-And-Lasers.md)), leave; every load waits for the linked
   clients to hold the new world. ▶ the editor as server, two Unreal seats live (`2026-11-22`)
 - ✅ **Marksmanship on the IG** — target faces, pop-up state, holes as state, body marks, and a seat as an instructor-led trainee station
-  ([DD-039](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-039-Dps-Marksmanship-Targets-Holes-And-Trainees.md)); built for the editor, `--mode all` and a CGF + SimHost
+  ([DD-039](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-039-Dps-Marksmanship-Targets-Holes-And-Trainees.md)); built for the editor, `--mode all` and a CGF + SimHost
   cluster (CE-3519, CE-11088).
 - ✅ **The IG films for the director** (§1a) — the director's films and stills are rendered by the linked client instead of HROT's map:
-  pictures and sound, frame-exact in lockstep with the simulation ([DD-022](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-022-Dps-Director-Rendering.md),
+  pictures and sound, frame-exact in lockstep with the simulation ([DD-022](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-022-Dps-Director-Rendering.md),
   [Linked Client Director](designs/IG/DESIGN_Linked_Client_Director.md)). `frames: client | map` chooses per job.
   ✅ *(2026-12-06)* **also from a recording** — a film or stills of the editor's review or replay through Unreal: 765 frames to the take's end,
   stills each with the world at its own moment (CE-11090…CE-11094, gateway T-093; the take `ig-director-check`).
