@@ -319,6 +319,23 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, viaRing ? null : walker));
         }
 
+        /// <summary>⭐⭐ <c>CE-4871</c> — what a calm animal SAYS: its routine CALL (a moo — a quiet footsteps-class sound) is no contact to a man;
+        /// its ALARM and a dog's BARK still are (a dog wakes a sentry, AN-5). 📌 farm-under-fire: the calls of the herd, the hens, the pigs and the
+        /// birds were the five anonymous contacts the M1 took for a first threat.</summary>
+        [Theory]
+        [InlineData(UtteranceKind.AnimalCall,  false)]
+        [InlineData(UtteranceKind.AnimalAlarm, true)]
+        [InlineData(UtteranceKind.Bark,        true)]
+        public void CE4871_ACalmAnimalsCall_IsNoContact_ItsAlarmAndABarkAre(UtteranceKind kind, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            var cow = Man(w, new Vector3(30f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState());
+            w.AddComponent(cow, new Utterance { Kind = kind, Until = (SimInstant)5.0 });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
         /// <summary>⭐ AQ105 D — the shouted kinds: everything but talk, and nothing when silent.</summary>
         [Fact]
         public void AQ105D_EveryKindButTalk_IsShouted()

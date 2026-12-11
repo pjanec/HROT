@@ -164,6 +164,15 @@ namespace Fdp.Toolkit.Perception.Sensors
             return Fdp.Toolkit.Animals.Animals.IsAnimal(view, e) && Fdp.Toolkit.Animals.Animals.NotAContact(view, e, listener);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-4871</c> — the same rule for what an animal SAYS: a calm animal's routine CALL (a moo, a cluck, birdsong — a quiet
+        /// <see cref="SoundSourceClass.Footsteps"/>-class sound, <c>AnimalCalls.Heard</c>) is no contact to a man; its ALARM and a BARK
+        /// (<see cref="SoundSourceClass.Animal"/>) still are — a dog wakes a sentry (AN-5). 📌 farm-under-fire: what the M1 and the Rifleman
+        /// actually heard were the calls — the herd, the hens, the pigs and the orchard's birds, five anonymous "footsteps" contacts.
+        /// </summary>
+        public static bool IsCalmAnimalNoise(ISimulationView view, Entity listener, ulong maker, Fdp.Toolkit.Civilians.UtteranceKind said)
+            => said == Fdp.Toolkit.Civilians.UtteranceKind.AnimalCall && IsCalmAnimalMovement(view, listener, maker, SoundKind.Movement);
+
         /// <summary>⭐ AQ105 D (R-2080) — how far a SHOUT carries (m): a man whose <c>Utterance</c> is a shouted kind
         /// (<c>Utterances.IsShouted</c>) is heard by an enemy within this, as long as he speaks. High band (walls take their full share).
         /// ⚠ Heard as a man's sound — kind Movement, class Footsteps: the answer's kind and class bits are all taken (flags 8–15), so a
@@ -238,7 +247,7 @@ namespace Fdp.Toolkit.Perception.Sensors
             {
                 // ⭐ AQ105 D — a SHOUT (his replicated Utterance, on whichever node hears): heard while he speaks, like his steps
                 var said = Fdp.Toolkit.Civilians.Utterances.Of(view, source, now, out _);
-                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(said))
+                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(said) && !AcousticPerception.IsCalmAnimalNoise(view, unit, source.PackedValue, said))   // ⭐ CE-4871
                 {
                     // ⭐ CE-4623 AB-8 — an animal's call / alarm / bark at its own range and class (AnimalCalls.Heard); a man's shout as before
                     Fdp.Toolkit.Animals.AnimalCalls.Heard(said, AcousticPerception.VoiceRange, out float voice, out byte voiceClass);

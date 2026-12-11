@@ -79,8 +79,14 @@ namespace Fdp.Toolkit.Perception.Sensors
                 var at = view.GetComponentRO<SimTransform>(body).Position;
                 if (Vector3.Distance(at, ears.At) > Math.Max(listed, AcousticPerception.VoiceRange)) continue;
                 bool own = (byte)view.GetComponentRO<EntityInfo>(body).ForceId == ourForce;
-                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(Fdp.Toolkit.Civilians.Utterances.Of(view, body, now, out _)))
-                    Add(into, in ears, body.PackedValue, SoundKind.Movement, (byte)SoundSourceClass.Footsteps, true, at, AcousticPerception.VoiceRange, 0d, own);
+                var said = Fdp.Toolkit.Civilians.Utterances.Of(view, body, now, out _);
+                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(said))
+                {
+                    // ⭐ CE-4871 — as the sensor hears it: an animal's call / alarm / bark at its own range and class; a calm animal's routine call is no contact
+                    Fdp.Toolkit.Animals.AnimalCalls.Heard(said, AcousticPerception.VoiceRange, out float voice, out byte voiceClass);
+                    Add(into, in ears, body.PackedValue, SoundKind.Movement, voiceClass, true, at, voice, 0d, own,
+                        calm: AcousticPerception.IsCalmAnimalNoise(view, unit, body.PackedValue, said));
+                }
                 if (view.HasComponent<AcousticEmitter>(body) && view.GetComponentRO<AcousticEmitter>(body) is { CurrentMovingRange: > 0f } a)
                     Add(into, in ears, body.PackedValue, SoundKind.Movement, a.MovingClass, false, at, a.CurrentMovingRange, 0d, own,
                         calm: AcousticPerception.IsCalmAnimalMovement(view, unit, body.PackedValue, SoundKind.Movement));
