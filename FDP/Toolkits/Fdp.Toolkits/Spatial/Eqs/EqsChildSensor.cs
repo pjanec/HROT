@@ -193,6 +193,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
         //   byte value is in place: no allocation in the steady state).
         private static readonly ConditionalWeakTable<object, System.Collections.Concurrent.ConcurrentDictionary<(Entity Parent, int Part), byte>> s_lifetimes = new();
 
+        // ⭐⭐ CE-3565 — the store is NOT in the world, so a restore (a dry-run exit, a checkpoint) or a load must not inherit the abandoned
+        //   future's numbers: 🔴 measured, the second Play's first sensor stamped lifetime 1 where the first Play's stamped 0. ⭐ At every world
+        //   replacement it is RE-DERIVED from the world (R-3039: what a keyframe cannot carry is re-derived): each live sensor child's part
+        //   continues after that child's own lifetime, so "never the one before" still holds for every part that has a live sensor.
+        static EqsChildSensor() => Fdp.Toolkit.Replication.Services.WorldEpoch.Replaced += ReDeriveLifetimes;
+
+        internal static void ReDeriveLifetimes(EntityRepository world)
+        {
+            if (!s_lifetimes.TryGetValue(world, out var parts)) return;   // nothing minted on this world yet: nothing to forget
+            parts.Clear();
+            foreach (var child in world.Query().With<EqsSensor>().With<PartMetadata>().Build())
+            {
+                var meta = world.GetComponentRO<PartMetadata>(child);
+                if (meta.ParentEntity.IsNull) continue;
+                byte lifetime = (byte)((world.GetComponentRO<EqsSensor>(child).Epoch >> 8) & 0xFFu);
+                parts[(meta.ParentEntity, meta.InstanceId)] = unchecked((byte)(lifetime + 1));
+            }
+        }
+
         internal static byte NextLifetime(ISimulationView view, Entity parent, int partId)
         {
             var parts = s_lifetimes.GetValue(view, static _ => new System.Collections.Concurrent.ConcurrentDictionary<(Entity, int), byte>());

@@ -1,3 +1,4 @@
+using System;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 
@@ -37,7 +38,16 @@ namespace Fdp.Toolkit.Replication.Services
             epoch.Value++;
             epoch.Generation++;
             Fdp.Toolkit.Replication.Utilities.EgressSignals.AllDirty(world);   // ⭐ CE-2407 H3 — a wiped world: every gated translator scans everything
+            Replaced?.Invoke(world);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3565</c> — raised SERIALLY at every world replacement (<see cref="Advance"/> and <see cref="Restored"/>), after the counters
+        /// moved. For a process-static per-world store whose owner mints INSIDE a parallel per-entity phase, where it cannot re-derive (a
+        /// world-wide read there is an undeclared cross-entity read): it re-derives here instead, from the world as it now is. ⭐ A store read
+        /// on the frame thread keeps using <see cref="Moved"/>. 📄 docs/DESIGN_Checkpoint_And_Dry_Run_Restore.md §1n.
+        /// </summary>
+        public static event Action<EntityRepository>? Replaced;
 
         /// <summary>
         /// ⭐⭐ <c>D4</c> (restore design) — <b>this world was put back in place</b> (<c>AfterRestore</c>): every per-id cache
@@ -51,6 +61,7 @@ namespace Fdp.Toolkit.Replication.Services
             epoch.RestoreCount++;
             epoch.Generation++;
             Fdp.Toolkit.Replication.Utilities.EgressSignals.AllDirty(world);   // ⭐ CE-2407 H3 — a restored world
+            Replaced?.Invoke(world);
         }
 
         private static WorldEpoch Get(EntityRepository world)
