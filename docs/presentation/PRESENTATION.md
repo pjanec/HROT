@@ -12,7 +12,7 @@ related-designs:
 
 **HROT (High-Realism Operations Technology)** is a simulation engine for military training and analysis: forces that think, a world that breaks, and every run on the record. This page is the presentation, viewable right here — **Part 1** is a short overview, **Part 2** the deep dive for engineers.
 
-> Status marks: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental. Every capability with its proving scenario: [CAPABILITIES.md](../CAPABILITIES.md). The video screenplay: [SCREENPLAY_HROT.md](SCREENPLAY_HROT.md). All materials: [README.md](README.md).
+> Status marks: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental. Every capability with its proving scenario: [CAPABILITIES.md](../CAPABILITIES.md). Slides follow your GitHub theme (light or dark). The video screenplay: [SCREENPLAY_HROT.md](SCREENPLAY_HROT.md). All materials: [README.md](README.md).
 
 ## Contents
 
@@ -33,55 +33,82 @@ related-designs:
 
 ### 1. HROT in one line
 
-![HROT in one line](mgmt/01-hrot-in-one-line.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/01-hrot-in-one-line.svg">
+  <img alt="HROT in one line" src="mgmt/01-hrot-in-one-line.svg" width="100%">
+</picture>
 
 *Forces that think, a world that breaks, every run on the record.*
 
 ### 2. What it is
 
-![What it is](mgmt/02-what-it-is.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/02-what-it-is.svg">
+  <img alt="What it is" src="mgmt/02-what-it-is.svg" width="100%">
+</picture>
 
 *One simulation at the centre — the AI forces, the world, trainees, the instructor, your image generator and the record share it.*
 
 ### 3. Why it stands out
 
-![Why it stands out](mgmt/03-why-it-stands-out.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/03-why-it-stands-out.svg">
+  <img alt="Why it stands out" src="mgmt/03-why-it-stands-out.svg" width="100%">
+</picture>
 
 *Eight reasons, each a capability that can be demonstrated.*
 
 ### 4. What it covers
 
-![What it covers](mgmt/04-what-it-covers.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/04-what-it-covers.svg">
+  <img alt="What it covers" src="mgmt/04-what-it-covers.svg" width="100%">
+</picture>
 
 *Most of it built and proven by scenarios the machine judges — and every line says whether it is built, in development or experimental.*
 
 ### 5. An exercise, end to end
 
-![An exercise, end to end](mgmt/05-an-exercise-end-to-end.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/05-an-exercise-end-to-end.svg">
+  <img alt="An exercise, end to end" src="mgmt/05-an-exercise-end-to-end.svg" width="100%">
+</picture>
 
 *From the plan to the debrief on one continuous record — and any moment can become a new start.*
 
 ### 6. People in the loop
 
-![People in the loop](mgmt/06-people-in-the-loop.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/06-people-in-the-loop.svg">
+  <img alt="People in the loop" src="mgmt/06-people-in-the-loop.svg" width="100%">
+</picture>
 
 *Trainees fight beside the AI, or train alone at a managed station.*
 
 ### 7. Your world, your systems
 
-![Your world, your systems](mgmt/07-your-world-your-systems.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/07-your-world-your-systems.svg">
+  <img alt="Your world, your systems" src="mgmt/07-your-world-your-systems.svg" width="100%">
+</picture>
 
 *It fits what you already run: terrain, image generator, DIS / HLA, your own models.*
 
 ### 8. From squad to battalion — and an enemy that thinks
 
-![From squad to battalion — and an enemy that thinks](mgmt/08-scale-and-a-thinking-enemy.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/08-scale-and-a-thinking-enemy.svg">
+  <img alt="From squad to battalion — and an enemy that thinks" src="mgmt/08-scale-and-a-thinking-enemy.svg" width="100%">
+</picture>
 
 *Two experimental capabilities that change what a small team can run.*
 
 ### 9. Proven, not promised
 
-![Proven, not promised](mgmt/09-proven-not-promised.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mgmt-dark/09-proven-not-promised.svg">
+  <img alt="Proven, not promised" src="mgmt/09-proven-not-promised.svg" width="100%">
+</picture>
 
 *What stays true as the code grows — every claim has a scenario the machine judges.*
 
@@ -95,55 +122,82 @@ related-designs:
 
 ### 1. Capabilities at a glance
 
-![Capabilities at a glance](diagrams/07-capabilities-at-a-glance.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/07-capabilities-at-a-glance.svg">
+  <img alt="Capabilities at a glance" src="diagrams/07-capabilities-at-a-glance.svg" width="100%">
+</picture>
 
 *What the engine does, by domain.*
 
 ### 2. The contract
 
-![The contract](diagrams/01-brain-muscle-contract.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/01-brain-muscle-contract.svg">
+  <img alt="The contract" src="diagrams/01-brain-muscle-contract.svg" width="100%">
+</picture>
 
 *The brain decides and sends intents; the muscle executes and reports status — through replicated components.*
 
 ### 3. An intent goes out, a status comes back
 
-![An intent goes out, a status comes back](diagrams/06-intent-status-animated.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/06-intent-status-animated.svg">
+  <img alt="An intent goes out, a status comes back" src="diagrams/06-intent-status-animated.svg" width="100%">
+</picture>
 
 *The same contract, animated.*
 
 ### 4. The brain's four seams
 
-![The brain's four seams](diagrams/03-four-seams.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/03-four-seams.svg">
+  <img alt="The brain's four seams" src="diagrams/03-four-seams.svg" width="100%">
+</picture>
 
 *World queries, raycasts, the navmesh and motion are interfaces — each with a reference implementation.*
 
 ### 5. Bring your own muscle
 
-![Bring your own muscle](diagrams/04-bring-your-own-muscle.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/04-bring-your-own-muscle.svg">
+  <img alt="Bring your own muscle" src="diagrams/04-bring-your-own-muscle.svg" width="100%">
+</picture>
 
 *Keep your environment's sensors, physics and pathfinding; run HROT's tactics on top.*
 
 ### 6. One process or a cluster
 
-![One process or a cluster](diagrams/02-one-process-or-cluster.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/02-one-process-or-cluster.svg">
+  <img alt="One process or a cluster" src="diagrams/02-one-process-or-cluster.svg" width="100%">
+</picture>
 
 *The same software all in one process, or spread over machines.*
 
 ### 7. Centralized mode
 
-![Centralized mode](diagrams/13-centralized-player-stations.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/13-centralized-player-stations.svg">
+  <img alt="Centralized mode" src="diagrams/13-centralized-player-stations.svg" width="100%">
+</picture>
 
 *One server — the editor — and player stations that join over DPS, a seat each.*
 
 ### 8. Flexible deployment
 
-![Flexible deployment](diagrams/14-flexible-deployment.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/14-flexible-deployment.svg">
+  <img alt="Flexible deployment" src="diagrams/14-flexible-deployment.svg" width="100%">
+</picture>
 
 *Thin seats, full nodes, or both in one exercise.*
 
 ### 9. The network is a plug-in
 
-![The network is a plug-in](diagrams/15-network-is-a-plugin.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/15-network-is-a-plugin.svg">
+  <img alt="The network is a plug-in" src="diagrams/15-network-is-a-plugin.svg" width="100%">
+</picture>
 
 *Translators between the wire and the ECS; in one process the network is not used at all.*
 
@@ -153,13 +207,19 @@ related-designs:
 
 ### 10. Hundreds of component types, in families
 
-![Hundreds of component types, in families](diagrams/31-component-catalogue.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/31-component-catalogue.svg">
+  <img alt="Hundreds of component types, in families" src="diagrams/31-component-catalogue.svg" width="100%">
+</picture>
 
 *The data every system shares — inspected, edited, recorded and breakpointed by the same tools.*
 
 ### 11. Not a fixed-size ECS
 
-![Not a fixed-size ECS](diagrams/32-component-model.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/32-component-model.svg">
+  <img alt="Not a fixed-size ECS" src="diagrams/32-component-model.svg" width="100%">
+</picture>
 
 *Per-type tables in reserved virtual memory, explicit global ids, a data policy on every type.*
 
@@ -169,7 +229,10 @@ related-designs:
 
 ### 12. Middleware for any image generator
 
-![Middleware for any image generator](diagrams/05-middleware-any-ig.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/05-middleware-any-ig.svg">
+  <img alt="Middleware for any image generator" src="diagrams/05-middleware-any-ig.svg" width="100%">
+</picture>
 
 *The SimNetGateway publishes the world to Unreal or any DDS client — and speaks DIS and HLA.*
 
@@ -179,19 +242,28 @@ related-designs:
 
 ### 13. One editor, three modes
 
-![One editor, three modes](diagrams/11-editor-three-modes.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/11-editor-three-modes.svg">
+  <img alt="One editor, three modes" src="diagrams/11-editor-three-modes.svg" width="100%">
+</picture>
 
 *Edit, run live, review — in one tool.*
 
 ### 14. Three ways to write behaviour
 
-![Three ways to write behaviour](diagrams/10-three-ways-to-author.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/10-three-ways-to-author.svg">
+  <img alt="Three ways to write behaviour" src="diagrams/10-three-ways-to-author.svg" width="100%">
+</picture>
 
 *Behaviour trees, state machines and visual blueprints — changed in a running exercise.*
 
 ### 15. Record, review, branch
 
-![Record, review, branch](diagrams/09-record-review-branch.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/09-record-review-branch.svg">
+  <img alt="Record, review, branch" src="diagrams/09-record-review-branch.svg" width="100%">
+</picture>
 
 *Every run recorded; rewind during the action; branch a what-if from any moment.*
 
@@ -201,49 +273,73 @@ related-designs:
 
 ### 16. The behaviour library
 
-![The behaviour library](diagrams/16-behaviour-library.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/16-behaviour-library.svg">
+  <img alt="The behaviour library" src="diagrams/16-behaviour-library.svg" width="100%">
+</picture>
 
 *Ready-to-use behaviours, plays and standing orders, by domain.*
 
 ### 17. The catalogue
 
-![The catalogue](diagrams/17-behaviour-catalogue.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/17-behaviour-catalogue.svg">
+  <img alt="The catalogue" src="diagrams/17-behaviour-catalogue.svg" width="100%">
+</picture>
 
 *From a single soldier to aircraft and crowds; ✓ = proven by a passing scenario.*
 
 ### 18. Tune a unit without programming
 
-![Tune a unit without programming](diagrams/19-tune-with-sliders.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/19-tune-with-sliders.svg">
+  <img alt="Tune a unit without programming" src="diagrams/19-tune-with-sliders.svg" width="100%">
+</picture>
 
 *Temperament and proficiency sliders change how the same order is carried out.*
 
 ### 19. Standing operating procedures
 
-![Standing operating procedures](diagrams/20-standing-orders.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/20-standing-orders.svg">
+  <img alt="Standing operating procedures" src="diagrams/20-standing-orders.svg" width="100%">
+</picture>
 
 *What a unit does on its own when nobody orders it — a ladder of reactions.*
 
 ### 20. Utility decisions
 
-![Utility decisions](diagrams/21-utility-decisions.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/21-utility-decisions.svg">
+  <img alt="Utility decisions" src="diagrams/21-utility-decisions.svg" width="100%">
+</picture>
 
 *Options scored by curves over what the unit knows, with hysteresis — and the scores shown.*
 
 ### 21. Behaviours composed down the chain
 
-![Behaviours composed down the chain](diagrams/22-composed-behaviours.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/22-composed-behaviours.svg">
+  <img alt="Behaviours composed down the chain" src="diagrams/22-composed-behaviours.svg" width="100%">
+</picture>
 
 *Company → platoon → squad → soldier, each level its own behaviour.*
 
 ### 22. Aggregated units 🧪
 
-![Aggregated units 🧪](diagrams/23-aggregated-units.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/23-aggregated-units.svg">
+  <img alt="Aggregated units 🧪" src="diagrams/23-aggregated-units.svg" width="100%">
+</picture>
 
 *Whole units fought as numbers; split into soldiers on contact; merged back.*
 
 ### 23. An LLM in the commander's seat 🧪
 
-![An LLM in the commander's seat 🧪](diagrams/27-llm-commander.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/27-llm-commander.svg">
+  <img alt="An LLM in the commander's seat 🧪" src="diagrams/27-llm-commander.svg" width="100%">
+</picture>
 
 *The model commands; HROT's game AI fights. What it reads, and the decision it returns.*
 
@@ -253,19 +349,28 @@ related-designs:
 
 ### 24. Objectives, measures, evaluation
 
-![Objectives, measures, evaluation](diagrams/25-objectives-and-evaluation.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/25-objectives-and-evaluation.svg">
+  <img alt="Objectives, measures, evaluation" src="diagrams/25-objectives-and-evaluation.svg" width="100%">
+</picture>
 
 *The exercise judged by measurable conditions, each traced to its moment.*
 
 ### 25. Self-training and training management
 
-![Self-training and training management](diagrams/26-self-training.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/26-self-training.svg">
+  <img alt="Self-training and training management" src="diagrams/26-self-training.svg" width="100%">
+</picture>
 
 *Plans, briefing, the run, the judgement, the debrief — and the next step.*
 
 ### 26. The command chain
 
-![The command chain](diagrams/08-command-chain.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/08-command-chain.svg">
+  <img alt="The command chain" src="diagrams/08-command-chain.svg" width="100%">
+</picture>
 
 *Orders go down, reports come up — for AI and trainees alike.*
 
@@ -275,19 +380,28 @@ related-designs:
 
 ### 27. The world changes while the simulation runs
 
-![The world changes while the simulation runs](diagrams/18-dynamic-terrain.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/18-dynamic-terrain.svg">
+  <img alt="The world changes while the simulation runs" src="diagrams/18-dynamic-terrain.svg" width="100%">
+</picture>
 
 *Breaches, craters, bridges laid and blown — at runtime, the same on every node.*
 
 ### 28. A terrain from OpenStreetMap
 
-![A terrain from OpenStreetMap](diagrams/29-terrain-from-osm.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/29-terrain-from-osm.svg">
+  <img alt="A terrain from OpenStreetMap" src="diagrams/29-terrain-from-osm.svg" width="100%">
+</picture>
 
 *Search, draw, preview, import — every house enterable.*
 
 ### 29. Living roads
 
-![Living roads](diagrams/30-sumo-traffic.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/30-sumo-traffic.svg">
+  <img alt="Living roads" src="diagrams/30-sumo-traffic.svg" width="100%">
+</picture>
 
 *SUMO traffic that reacts to the fight.*
 
@@ -297,19 +411,28 @@ related-designs:
 
 ### 30. Trust, in numbers
 
-![Trust, in numbers](diagrams/12-numbers.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/12-numbers.svg">
+  <img alt="Trust, in numbers" src="diagrams/12-numbers.svg" width="100%">
+</picture>
 
 *The same result at 1, 4 or 8 threads; tests and machine-judged scenarios.*
 
 ### 31. An AI agent can run the whole loop
 
-![An AI agent can run the whole loop](diagrams/24-ai-agent-loop.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/24-ai-agent-loop.svg">
+  <img alt="An AI agent can run the whole loop" src="diagrams/24-ai-agent-loop.svg" width="100%">
+</picture>
 
 *Design, build, author a scenario, judge it, keep it as a regression test — over HTTP.*
 
 ### 32. Built to be watched
 
-![Built to be watched](diagrams/28-observability.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams-dark/28-observability.svg">
+  <img alt="Built to be watched" src="diagrams/28-observability.svg" width="100%">
+</picture>
 
 *Every value visible and editable — for the developer and for an AI agent alike.*
 

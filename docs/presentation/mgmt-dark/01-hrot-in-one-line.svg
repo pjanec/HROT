@@ -1,0 +1,38 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — in one line</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='800' y='215' fill='#E8ECF2' font-size='120' text-anchor='middle' font-weight='bold' opacity='1'>HROT</text>
+<text x='800' y='270' fill='#A9B3C2' font-size='24' text-anchor='middle' font-weight='normal' opacity='1'>High-Realism Operations Technology — a simulation engine for military training and analysis</text>
+<text x='800' y='360' fill='#5B95F5' font-size='36' text-anchor='middle' font-weight='bold' opacity='1'>Forces that think.  A world that breaks.  Every run on the record.</text>
+<rect x='60' y='440' width='355' height='330' rx='16' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<circle cx='237' cy='520' r='46' fill='#0E1C33' stroke='#5B95F5' stroke-width='2.5'/>
+<text x='237' y='536.56' fill='#E8ECF2' font-size='46' text-anchor='middle' font-weight='normal' opacity='1'>🎖️</text>
+<text x='237' y='615' fill='#5B95F5' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>Forces that think</text>
+<text x='237' y='655' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>soldiers that react to fire,</text>
+<text x='237' y='682' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>cover and stress — rifleman</text>
+<text x='237' y='709' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>to battalion</text>
+<rect x='435' y='440' width='355' height='330' rx='16' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='612' cy='520' r='46' fill='#27180A' stroke='#F0954A' stroke-width='2.5'/>
+<text x='612' y='536.56' fill='#E8ECF2' font-size='46' text-anchor='middle' font-weight='normal' opacity='1'>🧱</text>
+<text x='612' y='615' fill='#F0954A' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>A world that breaks</text>
+<text x='612' y='655' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>breaches, craters, burning</text>
+<text x='612' y='682' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>houses, bridges laid and</text>
+<text x='612' y='709' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>blown — at runtime</text>
+<rect x='810' y='440' width='355' height='330' rx='16' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<circle cx='987' cy='520' r='46' fill='#1F122C' stroke='#B77BD8' stroke-width='2.5'/>
+<text x='987' y='536.56' fill='#E8ECF2' font-size='46' text-anchor='middle' font-weight='normal' opacity='1'>🎮</text>
+<text x='987' y='615' fill='#B77BD8' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>People in the loop</text>
+<text x='987' y='655' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>trainees play any soldier,</text>
+<text x='987' y='682' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>crew or vehicle beside</text>
+<text x='987' y='709' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>and against the AI</text>
+<rect x='1185' y='440' width='355' height='330' rx='16' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1362' cy='520' r='46' fill='#0B2218' stroke='#38C48D' stroke-width='2.5'/>
+<text x='1362' y='536.56' fill='#E8ECF2' font-size='46' text-anchor='middle' font-weight='normal' opacity='1'>🎞️</text>
+<text x='1362' y='615' fill='#38C48D' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>Every run on record</text>
+<text x='1362' y='655' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>review during the action,</text>
+<text x='1362' y='682' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>debrief after it, go live</text>
+<text x='1362' y='709' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>again from any moment</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proven, not promised — every capability ships with scenarios the machine judges</text>
+</svg>

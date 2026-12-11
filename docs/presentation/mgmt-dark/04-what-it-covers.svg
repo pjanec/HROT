@@ -1,0 +1,187 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — what it covers</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Most of it built and proven — and every line says which</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Each capability of the README by its status mark: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental</text>
+<text x='60' y='186' fill='#5B95F5' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>THE FIGHT</text>
+<rect x='230' y='160' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='244' y='188' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Individual soldier</text>
+<rect x='244' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='256' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='268' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='280' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='292' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='304' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='316' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='496' y='160' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='510' y='188' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Squad and platoon</text>
+<rect x='510' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='522' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='534' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='546' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='558' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='570' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='762' y='160' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='776' y='188' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Built-up areas</text>
+<rect x='776' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='788' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='800' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='812' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='824' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='836' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='848' y='204' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='1028' y='160' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='1042' y='188' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Vehicles and armour</text>
+<rect x='1042' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1054' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1066' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1078' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1090' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1102' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1114' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1294' y='160' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='1308' y='188' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Air and air defence</text>
+<rect x='1308' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1320' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1332' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1344' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1356' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1368' y='204' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='230' y='256' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='244' y='284' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Fires and obstacles</text>
+<rect x='244' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='256' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='268' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='280' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='292' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='304' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='496' y='256' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='510' y='284' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Civilians</text>
+<rect x='510' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='522' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='534' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='546' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='558' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='762' y='256' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='776' y='284' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Sensors and environment</text>
+<rect x='776' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='788' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='800' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='812' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='824' y='300' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1028' y='256' width='250' height='84' rx='10' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<text x='1042' y='284' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Aggregated units</text>
+<rect x='1042' y='300' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1054' y='300' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1066' y='300' width='9' height='22' rx='2' fill='#B77BD8'/>
+<text x='60' y='400' fill='#38C48D' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>THE EXERCISE</text>
+<rect x='230' y='374' width='250' height='84' rx='10' fill='#12161D' stroke='#38C48D' stroke-width='2'/>
+<text x='244' y='402' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Running an exercise</text>
+<rect x='244' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='256' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='268' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='280' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='292' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='304' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='316' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='328' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='496' y='374' width='250' height='84' rx='10' fill='#12161D' stroke='#38C48D' stroke-width='2'/>
+<text x='510' y='402' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Mission planning</text>
+<rect x='510' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='522' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='534' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='546' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='558' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='570' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='582' y='418' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='762' y='374' width='250' height='84' rx='10' fill='#12161D' stroke='#38C48D' stroke-width='2'/>
+<text x='776' y='402' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Evaluation and scoring</text>
+<rect x='776' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='788' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='800' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='812' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='824' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='836' y='418' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='1028' y='374' width='250' height='84' rx='10' fill='#12161D' stroke='#38C48D' stroke-width='2'/>
+<text x='1042' y='402' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Authoring</text>
+<rect x='1042' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1054' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1066' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1078' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1090' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1102' y='418' width='9' height='22' rx='2' fill='#E8B53A'/>
+<text x='60' y='518' fill='#B77BD8' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>PEOPLE</text>
+<rect x='230' y='492' width='250' height='84' rx='10' fill='#12161D' stroke='#B77BD8' stroke-width='2'/>
+<text x='244' y='520' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Serious gaming</text>
+<rect x='244' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='256' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='268' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='280' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='292' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='304' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='316' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='328' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='340' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='352' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='496' y='492' width='250' height='84' rx='10' fill='#12161D' stroke='#B77BD8' stroke-width='2'/>
+<text x='510' y='520' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Individual training</text>
+<rect x='510' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='522' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='534' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='546' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='558' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='570' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='582' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='594' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='606' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='618' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='630' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='642' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='654' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='666' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='678' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='690' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
+<text x='60' y='636' fill='#8C9AB0' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>PLATFORM</text>
+<rect x='230' y='610' width='250' height='84' rx='10' fill='#12161D' stroke='#8C9AB0' stroke-width='2'/>
+<text x='244' y='638' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Integration</text>
+<rect x='244' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='256' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='268' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='280' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='292' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='304' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='316' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='328' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='496' y='610' width='250' height='84' rx='10' fill='#12161D' stroke='#8C9AB0' stroke-width='2'/>
+<text x='510' y='638' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Scale and determinism</text>
+<rect x='510' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='522' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='534' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='762' y='610' width='250' height='84' rx='10' fill='#12161D' stroke='#8C9AB0' stroke-width='2'/>
+<text x='776' y='638' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Quality</text>
+<rect x='776' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='788' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='800' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='812' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='824' y='654' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='1028' y='610' width='250' height='84' rx='10' fill='#12161D' stroke='#8C9AB0' stroke-width='2'/>
+<text x='1042' y='638' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>LLM commanders</text>
+<rect x='1042' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1054' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1066' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1078' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1090' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1102' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1114' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1126' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='1138' y='654' width='9' height='22' rx='2' fill='#B77BD8'/>
+<rect x='230' y='732' width='14' height='22' rx='2' fill='#38C48D'/>
+<text x='254' y='750' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='bold' opacity='1'>built and proven</text>
+<rect x='560' y='732' width='14' height='22' rx='2' fill='#E8B53A'/>
+<text x='584' y='750' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='bold' opacity='1'>in development</text>
+<rect x='890' y='732' width='14' height='22' rx='2' fill='#B77BD8'/>
+<text x='914' y='750' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='bold' opacity='1'>experimental</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Itemised, with the proving scenario for every line: docs/CAPABILITIES.md</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — from squad to battalion, and a thinking enemy</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>From squad to battalion — and an enemy that thinks</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Two experimental capabilities 🧪 that change what a small team can run</text>
+<rect x='60' y='150' width='720' height='640' rx='16' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<circle cx='120' cy='210' r='34' fill='#0E1C33' stroke='#5B95F5' stroke-width='2.5'/>
+<text x='120' y='222.24' fill='#E8ECF2' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>🪖</text>
+<text x='170' y='220' fill='#5B95F5' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>WHOLE UNITS, FOUGHT AS NUMBERS</text>
+<circle cx='190' cy='330' r='46' fill='#5B95F5' opacity='0.25' stroke='#5B95F5' stroke-width='2'/>
+<line x1='260' y1='330' x2='310' y2='330' stroke='#5B95F5' stroke-width='3' marker-end='url(#arB)'/>
+<text x='190' y='440' fill='#E8ECF2' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>one entity</text>
+<text x='190' y='470' fill='#A9B3C2' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>per platoon, company</text>
+<text x='190' y='492' fill='#A9B3C2' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>or battalion</text>
+<circle cx='381' cy='296' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='415' cy='296' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='449' cy='296' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='381' cy='330' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='415' cy='330' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='449' cy='330' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='381' cy='364' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='415' cy='364' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='449' cy='364' r='14' fill='#5B95F5' opacity='0.85' stroke='#5B95F5' stroke-width='2'/>
+<line x1='485' y1='330' x2='535' y2='330' stroke='#5B95F5' stroke-width='3' marker-end='url(#arB)'/>
+<text x='415' y='440' fill='#E8ECF2' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>on contact</text>
+<text x='415' y='470' fill='#A9B3C2' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>splits into its real</text>
+<text x='415' y='492' fill='#A9B3C2' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>soldiers and vehicles</text>
+<circle cx='640' cy='330' r='46' fill='#5B95F5' opacity='0.25' stroke='#5B95F5' stroke-width='2'/>
+<text x='640' y='440' fill='#E8ECF2' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>later</text>
+<text x='640' y='470' fill='#A9B3C2' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>merges back —</text>
+<text x='640' y='492' fill='#A9B3C2' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>every identity kept</text>
+<circle cx='100' cy='574' r='4' fill='#5B95F5'/>
+<text x='115' y='580' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>movement, detection and combat by probability</text>
+<circle cx='100' cy='618' r='4' fill='#5B95F5'/>
+<text x='115' y='624' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>killer–victim tables from the real weapon models</text>
+<circle cx='100' cy='662' r='4' fill='#5B95F5'/>
+<text x='115' y='668' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>the same orders and reports as physical units</text>
+<circle cx='100' cy='706' r='4' fill='#5B95F5'/>
+<text x='115' y='712' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>at a fraction of the cost of individual units</text>
+<rect x='820' y='150' width='720' height='640' rx='16' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<circle cx='880' cy='210' r='34' fill='#1F122C' stroke='#B77BD8' stroke-width='2.5'/>
+<text x='880' y='222.24' fill='#E8ECF2' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>🧠</text>
+<text x='930' y='220' fill='#B77BD8' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>AN LLM IN THE COMMANDER&#x27;S SEAT</text>
+<rect x='880' y='280' width='600' height='76' rx='12' fill='#1F122C' stroke='#B77BD8' stroke-width='2' stroke-dasharray='8 5'/>
+<text x='905' y='312' fill='#B77BD8' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Language model</text>
+<text x='905' y='338' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>plans, adapts, explains</text>
+<rect x='905' y='380' width='550' height='76' rx='12' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<text x='930' y='412' fill='#5B95F5' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Platoon and squads</text>
+<text x='930' y='438' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>HROT&#x27;s drills and SOPs</text>
+<rect x='930' y='480' width='500' height='76' rx='12' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<text x='955' y='512' fill='#5B95F5' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Soldiers</text>
+<text x='955' y='538' fill='#A9B3C2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>cover, fire, stress</text>
+<circle cx='860' cy='614' r='4' fill='#B77BD8'/>
+<text x='875' y='620' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>it knows only what its units report</text>
+<circle cx='860' cy='654' r='4' fill='#B77BD8'/>
+<text x='875' y='660' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>local — on the exercise&#x27;s own hardware</text>
+<circle cx='860' cy='694' r='4' fill='#B77BD8'/>
+<text x='875' y='700' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>an OPFOR that adapts to what the trainees do</text>
+<circle cx='860' cy='734' r='4' fill='#B77BD8'/>
+<text x='875' y='740' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>every decision explained for the debrief</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>README.md — &#x27;Higher echelons — aggregated units&#x27;, &#x27;A thinking opposing force&#x27;</text>
+</svg>

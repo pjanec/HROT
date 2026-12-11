@@ -69,11 +69,33 @@ class Svg:
         self.text(60, H - 28, s, MUTED, 17)
 
     def save(self, name):
-        os.makedirs(OUT, exist_ok=True)
-        p = os.path.join(OUT, name)
-        with open(p, "w", encoding="utf-8") as f:
-            f.write("\n".join(self.o + ["</svg>"]))
-        print(os.path.abspath(p))
+        """Writes the light slide to OUT and its dark twin to OUT + '-dark' (black background) — one source, two themes."""
+        svg = "\n".join(self.o + ["</svg>"])
+        for folder, body in ((OUT, svg), (OUT + "-dark", dark(svg))):
+            os.makedirs(folder, exist_ok=True)
+            p = os.path.join(folder, name)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(body)
+        print(os.path.abspath(os.path.join(OUT, name)))
+
+
+# ── the dark theme: a black page, dark cards, brighter accents (applied to the finished SVG) ──────────
+DARK = {"#1B2430": "#E8ECF2", "#4A5566": "#A9B3C2", "#8A94A6": "#7F8A9C", "#C9D1DD": "#2C3442",                       # ink, sub, muted, line
+        "#2F6FDB": "#5B95F5", "#E07A1F": "#F0954A", "#5B6B82": "#8C9AB0", "#1E9E6A": "#38C48D", "#8E44AD": "#B77BD8",  # accents
+        "#D9A21B": "#E8B53A", "#F2B233": "#F2B233",
+        "#EAF1FD": "#0E1C33", "#FDF1E6": "#27180A", "#F2F4F8": "#141A22", "#E7F6EF": "#0B2218", "#F4ECF8": "#1F122C",  # tints
+        "#EEF1F6": "#1A2029", "#FBF3DC": "#29210B", "#E9EEE4": "#1C2218", "#B9C4AE": "#55604A", "#B08A55": "#8A6A3E",
+        "#9AA3AE": "#5E6773"}
+CARD = "#12161D"
+
+
+def dark(svg):
+    import re
+    svg = svg.replace(f"<rect width='{W}' height='{H}' fill='#FFFFFF'/>", f"<rect width='{W}' height='{H}' fill='#000000'/>", 1)
+    # white stays white on text (it sits on a coloured shape); every other white surface becomes a dark card
+    svg = re.sub(r"<(?!text)[^>]*>", lambda m: m.group(0).replace("'#FFFFFF'", f"'{CARD}'"), svg)
+    svg = svg.replace("flood-opacity='0.12'", "flood-opacity='0'")
+    return re.sub(r"#[0-9A-Fa-f]{6}", lambda m: DARK.get(m.group(0).upper(), m.group(0)), svg)
 
 
 def bullets(s, x, y, items, c=INK, sz=19, lead=31, dot=None):

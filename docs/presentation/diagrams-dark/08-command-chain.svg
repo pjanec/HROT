@@ -1,0 +1,47 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the command chain</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>A real command chain</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Commanders command through orders. Reports travel up. Nobody acts on what was not reported.</text>
+<rect x='560' y='150' width='480' height='92' rx='12' fill='#0E1C33' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='800' y='192' fill='#5B95F5' font-size='25' text-anchor='middle' font-weight='bold' opacity='1'>Battalion HQ</text>
+<text x='800' y='222' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>air, artillery, reserve</text>
+<line x1='600' y1='244' x2='600' y2='276' stroke='#5B95F5' stroke-width='3' marker-end='url(#arB)'/>
+<line x1='1000' y1='276' x2='1000' y2='246' stroke='#F0954A' stroke-width='3' marker-end='url(#arM)'/>
+<rect x='560' y='278' width='480' height='92' rx='12' fill='#0E1C33' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='800' y='320' fill='#5B95F5' font-size='25' text-anchor='middle' font-weight='bold' opacity='1'>Company</text>
+<text x='800' y='350' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>phases, the reserve</text>
+<line x1='600' y1='372' x2='600' y2='404' stroke='#5B95F5' stroke-width='3' marker-end='url(#arB)'/>
+<line x1='1000' y1='404' x2='1000' y2='374' stroke='#F0954A' stroke-width='3' marker-end='url(#arM)'/>
+<rect x='560' y='406' width='480' height='92' rx='12' fill='#0E1C33' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='800' y='448' fill='#5B95F5' font-size='25' text-anchor='middle' font-weight='bold' opacity='1'>Platoon</text>
+<text x='800' y='478' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>base of fire, assault</text>
+<line x1='600' y1='500' x2='600' y2='532' stroke='#5B95F5' stroke-width='3' marker-end='url(#arB)'/>
+<line x1='1000' y1='532' x2='1000' y2='502' stroke='#F0954A' stroke-width='3' marker-end='url(#arM)'/>
+<rect x='560' y='534' width='480' height='92' rx='12' fill='#0E1C33' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='800' y='576' fill='#5B95F5' font-size='25' text-anchor='middle' font-weight='bold' opacity='1'>Squad</text>
+<text x='800' y='606' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>fire teams, drills</text>
+<line x1='600' y1='628' x2='600' y2='660' stroke='#5B95F5' stroke-width='3' marker-end='url(#arB)'/>
+<line x1='1000' y1='660' x2='1000' y2='630' stroke='#F0954A' stroke-width='3' marker-end='url(#arM)'/>
+<rect x='560' y='662' width='480' height='92' rx='12' fill='#0E1C33' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='800' y='704' fill='#5B95F5' font-size='25' text-anchor='middle' font-weight='bold' opacity='1'>Soldier</text>
+<text x='800' y='734' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>posture, fire, cover</text>
+<text x='470' y='400' fill='#5B95F5' font-size='30' text-anchor='end' font-weight='bold' opacity='1'>ORDERS</text>
+<circle cx='155' cy='444' r='4' fill='#5B95F5'/>
+<text x='170' y='450' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>attack, defend, bound</text>
+<circle cx='155' cy='478' r='4' fill='#5B95F5'/>
+<text x='170' y='484' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>move to, hold, support</text>
+<circle cx='155' cy='512' r='4' fill='#5B95F5'/>
+<text x='170' y='518' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>control measures, phases</text>
+<text x='1130' y='400' fill='#F0954A' font-size='30' text-anchor='start' font-weight='bold' opacity='1'>REPORTS</text>
+<circle cx='1135' cy='444' r='4' fill='#F0954A'/>
+<text x='1150' y='450' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>contact, SPOT, SITREP</text>
+<circle cx='1135' cy='478' r='4' fill='#F0954A'/>
+<text x='1150' y='484' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>request fire, reinforcement</text>
+<circle cx='1135' cy='512' r='4' fill='#F0954A'/>
+<text x='1150' y='518' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>casualties, ammunition</text>
+<text x='800' y='810' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>a fallen leader hands over command · the HQ answers a request with the right asset</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Demos: uc-request-chain-dry · cc-battalion · ua-casualty-care-leader</text>
+</svg>
