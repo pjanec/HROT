@@ -2471,6 +2471,31 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-2528</c> (part 2) — a man who neither aims nor looks, sent to a spot 0.6 m BEHIND him (a step into cover), backs into it
+        /// still facing east; sent 6 m behind him he turns round and walks, as before. 📐 uf-car-shootout: the 0.3 m step into cover swung a
+        /// man 120–180° away from the enemy and back every 2 s. 🔴 Red-proof: the short-step rule off ⇒ he turns ~180° for the step.
+        /// </summary>
+        [Fact]
+        public void CE2528_AShortStep_KeepsTheFacing_ALongMoveTurns()
+        {
+            static (EntityRepository, Entity) Walker(float behindM)
+            {
+                var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+                repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(-behindM, 0f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.1f });
+                return (repo, e);
+            }
+            var (near, n) = Walker(0.6f);
+            Run(near, 1.5f);
+            Assert.True(Off(near, n, 0f) < 10f * MathF.PI / 180f, $"a step: still facing east, {Off(near, n, 0f) * 180f / MathF.PI:F0}° off");
+            Assert.True(near.GetComponent<SimTransform>(n).Position.X < -0.3f, $"and he moved back: x {near.GetComponent<SimTransform>(n).Position.X:F2}");
+            near.Dispose();
+            var (far, f) = Walker(6f);
+            Run(far, 1.5f);
+            Assert.True(Off(far, f, MathF.PI) < 30f * MathF.PI / 180f, $"a walk: he turned round, {Off(far, f, MathF.PI) * 180f / MathF.PI:F0}° off west");
+            far.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2163</c> — a soldier who stands and FIRES does not walk backwards. Every frame a fresh round leaves his muzzle 1 m in
         /// front of him at 800 m/s (as <c>FireProcessingSystem</c> spawns it: a collider, so the ballistics can carry it). After 3 s of
         /// fire he is where he stood. 🔴 Red-proof: with rounds in the collider hash (before CE-2163) the avoidance shell shoved him

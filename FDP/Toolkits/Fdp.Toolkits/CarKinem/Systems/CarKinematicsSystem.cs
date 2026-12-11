@@ -569,6 +569,19 @@ namespace CarKinem.Systems
                 }
             }
 
+            // ⭐ CE-2528 (part 2) — a SHORT step keeps the body's facing: a person who neither aims nor looks and whose move ends within
+            //   HumanGait.ShortStepMetres of him side-steps or backs into it (the aimed gait, faced where he already faces) instead of turning
+            //   round to walk it. 📐 uf-car-shootout: a 0.3 m step into cover swung a man 120–180° away from the enemy and back, every 2 s.
+            bool shortStep = false;
+            if (!aimedPerson && !lookingPerson && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed > 0.01f && nav.HasArrived == 0
+                && Vector2.DistanceSquared(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) <= HumanGait.ShortStepMetres * HumanGait.ShortStepMetres
+                && fwd2D.LengthSquared() > 1e-6f)
+            {
+                toAim = fwd2D * 10f;
+                shortStep = true;
+            }
+            bool facingMove = aimedPerson || shortStep;   // ⭐ CE-2528 — the gait that moves off the heading (W-14d), aimed or stepping
+
             // Calculate desired velocity
             // ⭐⭐ CE-3457 (P5, the bug queue; Animals AR-17) — a DRIVING vehicle YIELDS to an animal in its way: it slows so it can stop short of the
             //   first animal body ahead in its hull's lane (a cow on the road, a dog in the street), and stands until it moves off. Never a walker, an
@@ -593,7 +606,7 @@ namespace CarKinem.Systems
             //   others stand waiting round the door, and giving way to them pushed him off the doorway's axis for good (a deadlock)
             Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || doorTurn
                 ? desiredVelocity
-                : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, aimedPerson ? movedBefore : fwd2D * state.Speed,
+                : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity);
             
             // Speed control
@@ -631,7 +644,7 @@ namespace CarKinem.Systems
 
             float finalTargetSpeed = MathF.Min(targetSpeedAfterAvoidance, maxCorneringSpeed) * speedSign;
             if (person)
-                finalTargetSpeed = aimedPerson
+                finalTargetSpeed = facingMove
                     ? targetSpeedAfterAvoidance * HumanGait.FacingSpeedFactor(fwd2D, avoidanceVelocity)   // ⭐ CE-3195 W-14d — no turn-first
                     : HumanGait.SpeedTarget(fwd2D, avoidanceVelocity, targetSpeedAfterAvoidance);   // far off ⇒ turn first
 
@@ -661,7 +674,7 @@ namespace CarKinem.Systems
             {
                 var pos0 = pos2D; var fwd0 = fwd2D; var state0 = state;
                 yawRate = IntegratePerson(ref pos2D, ref fwd2D, ref state, out planarOut, avoidanceVelocity, movedBefore, toAim,
-                                          aimedPerson || lookingPerson, targetSpeedAfterAvoidance, accel, dt);
+                                          aimedPerson || lookingPerson || shortStep, targetSpeedAfterAvoidance, accel, dt);
                 // ⭐⭐ CE-2450 (CE-6014's rule for a hull, now for a PERSON) — AVOIDANCE NEVER WALKS A MAN INTO A WALL: when avoidance bent his
                 //   step and the bent step crosses a closed barrier, his PATH's step is taken instead (the give-way is dropped for this tick).
                 //   📌 Live (pc-defend-house): a rifleman 0.38 m off his path beside a wall had every bent step refused below (FinishMove's
@@ -672,13 +685,13 @@ namespace CarKinem.Systems
                     pos2D = pos0; fwd2D = fwd0; state = state0;
                     // the PATH's speed target too (the bent one may say "turn first" and hold him at ~0): the same rule as above, for the desired velocity
                     float pathSpeed = desiredVelocity.Length();
-                    float pathTarget = aimedPerson ? pathSpeed * HumanGait.FacingSpeedFactor(fwd0, desiredVelocity)
+                    float pathTarget = facingMove ? pathSpeed * HumanGait.FacingSpeedFactor(fwd0, desiredVelocity)
                                                    : HumanGait.SpeedTarget(fwd0, desiredVelocity, pathSpeed);
                     pathTarget = MathF.Min(pathTarget, @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue);
                     float pathAccel = SpeedController.CalculateAcceleration(state0.Speed, pathTarget, @params.AccelGain, @params.MaxAccel,
                                                                             MathF.Max(@params.MaxDecel, HumanGait.StopDecel));
                     yawRate = IntegratePerson(ref pos2D, ref fwd2D, ref state, out planarOut, desiredVelocity, movedBefore, toAim,
-                                              aimedPerson || lookingPerson, pathSpeed, pathAccel, dt);
+                                              aimedPerson || lookingPerson || shortStep, pathSpeed, pathAccel, dt);
                     bent = false;
                 }
             }
@@ -774,7 +787,7 @@ namespace CarKinem.Systems
             }
             
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D,
-                keptPlanar ?? (aimedPerson ? (state.Speed > 0f ? planarOut : Vector2.Zero) : fwd2D * state.Speed), yawRate, person, dt,
+                keptPlanar ?? (facingMove ? (state.Speed > 0f ? planarOut : Vector2.Zero) : fwd2D * state.Speed), yawRate, person, dt,
                 bentWalker: person && bent, hull: @params);
 
             // ⭐⭐ CE-3286 — the wall held this hull: at its move's end it has ARRIVED (the nose met the wall); else, held HoldSeconds, it backs out

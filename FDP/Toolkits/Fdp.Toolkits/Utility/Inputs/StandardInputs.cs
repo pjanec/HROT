@@ -247,7 +247,8 @@ namespace Fdp.Toolkit.Utility
                 // ⭐ CE-2120 (R-214) — a KILLED contact is not a target: the corpse stays remembered and tracked, and made the
                 //   approach flank it.
                 // ⭐ CE-2233 (CIV-0) — nor is a NEUTRAL: a soldier who sees only a civilian takes no firing posture.
-                if (!TargetMemory.IsAnonymous(in mem, i) && ThreatFreshness.IsLive(ctx.Repo, ctx.Self, in mem, i)
+                // ⭐ CE-2528 (part 1) — ENGAGED, not only live: one seen within a peek cycle stays the target while he ducks
+                if (!TargetMemory.IsAnonymous(in mem, i) && ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i)
                     && !ThreatDanger.IsOutOfTheFight(ctx.Repo, new Entity((ulong)mem.EntityIds[i]))
                     && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))) return 1f;   // ⭐ CE-4649 part D — game for a hunter is no neutral
             return 0f;

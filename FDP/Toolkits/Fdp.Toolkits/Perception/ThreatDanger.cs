@@ -334,6 +334,29 @@ namespace Fdp.Toolkit.Perception
                 if (tracks.EntityIds[t] == id) return true;
             return false;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-2528</c> (part 1) — how long (s) a contact a man last sensed stays HIS ENGAGEMENT: one peek cycle (Peek and Fire's longest hide,
+        /// 5 s, plus its exposure, 3 s). His own duck must not end it.
+        /// </summary>
+        public const float EngagedHoldSeconds = 8f;
+
+        /// <summary>
+        /// ⭐ <c>CE-2528</c> (part 1) — slot <paramref name="i"/> is still the man's ENGAGEMENT: <see cref="IsLive"/>, or sensed within
+        /// <see cref="EngagedHoldSeconds"/> (its <c>LastSeenTick</c> against <see cref="PerceptionClock"/>, the stamp's own clock, converted at
+        /// the current step). 📐 uf-car-shootout: "live" needs ~2.5 s of steady tracking, so a man who saw the enemy only while he peeked had a
+        /// live target for half a second in two — his posture flipped TakeCover ↔ Suppress every 2 s and he never fired. The standard answer to a
+        /// decision fed by its own action: read the input over the action's period.
+        /// </summary>
+        public static unsafe bool IsEngaged(ISimulationView view, Entity self, in TargetMemory mem, int i)
+        {
+            if (IsLive(view, self, in mem, i)) return true;
+            float dt = view is EntityRepository repo && repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().DeltaTime : 0f;
+            if (dt <= 0f) dt = 1f / 60f;
+            uint window = (uint)MathF.Ceiling(EngagedHoldSeconds / dt);
+            uint seen = mem.LastSeenTick[i];
+            return seen != 0 && unchecked(PerceptionClock.Now(view) - seen) <= window;
+        }
     }
 
     /// <summary>
