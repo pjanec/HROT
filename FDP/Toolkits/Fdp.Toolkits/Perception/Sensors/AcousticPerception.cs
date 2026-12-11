@@ -186,6 +186,10 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// seconds the alarm lasts.</summary>
         public const float FrightCauseMetres = 15f;
 
+        /// <summary>The same reach for a fright the animal HEARD (<c>Fear.Seen</c> 0): its <c>FrightFrom</c> is its estimate of a sound, which scatters —
+        /// 📐 measured on farm-under-fire: a rifle 150 m off placed 8–18 m from the rifleman by the herd, the pigs and the hens.</summary>
+        public const float HeardFrightCauseMetres = 30f;
+
         /// <summary>
         /// ⭐ <c>CE-4871</c> — an ALARM or a BARK tells a man nothing when HE — or a man of HIS SIDE — is what frightened the animal: its
         /// <c>Fear.FrightFrom</c> lies within <see cref="FrightCauseMetres"/> of him or of one of his force. Everyone else still hears it — the sentry the dog wakes (AN-5). 📌 farm-under-fire: the M1 drove up to
@@ -202,8 +206,9 @@ namespace Fdp.Toolkit.Perception.Sensors
             ref readonly var fear = ref view.GetComponentRO<Fdp.Toolkit.Creatures.Fear>(animal);
             if (fear.HasFrightFrom == 0) return false;
             var at = view.GetComponentRO<SimTransform>(listener).Position;
+            float reach = fear.Seen != 0 ? FrightCauseMetres : HeardFrightCauseMetres, reach2 = reach * reach;
             float dx = fear.FrightFrom.X - at.X, dy = fear.FrightFrom.Y - at.Y;
-            if (dx * dx + dy * dy <= FrightCauseMetres * FrightCauseMetres) return true;
+            if (dx * dx + dy * dy <= reach2) return true;
             // ⭐ … or HIS SIDE did (📌 farm-under-fire: the friendly Rifleman's shots re-frightened the herd at 40 s, and its alarms stopped the M1 again):
             //   a man of his force within the same reach of the fright — his own side's fire is no news to him
             if (!view.HasComponent<EntityInfo>(listener)) return false;
@@ -213,7 +218,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                 if (e == listener || view.GetComponentRO<EntityInfo>(e).ForceId != force || Fdp.Toolkit.Animals.Animals.IsAnimal(view, e)) continue;   // animals are no side
                 var p = view.GetComponentRO<SimTransform>(e).Position;
                 float ex = fear.FrightFrom.X - p.X, ey = fear.FrightFrom.Y - p.Y;
-                if (ex * ex + ey * ey <= FrightCauseMetres * FrightCauseMetres) return true;
+                if (ex * ex + ey * ey <= reach2) return true;
             }
             return false;
         }

@@ -340,16 +340,18 @@ namespace Fdp.Toolkit.Tests.Perception
         /// <see cref="AcousticPerception.FrightCauseMetres"/> of him); frightened by something 100 m off, the same alarm is heard (the sentry, AN-5).
         /// 📌 farm-under-fire: the M1 drove up to the herd and a cow's alarm 9 m away stopped its drive as a "first threat".</summary>
         [Theory]
-        [InlineData(5f,   false)]   // he frightened it
-        [InlineData(100f, true)]    // something else did
-        public void CE4871_AnAlarmHeCausedHimself_IsNoContact_OneCausedElsewhereIs(float frightFromX, bool heard)
+        [InlineData(5f,   false, (byte)0)]   // he frightened it
+        [InlineData(100f, true,  (byte)0)]   // something else did
+        [InlineData(20f,  false, (byte)0)]   // a HEARD fright 20 m off: the animal's estimate scatters — still his (30 m reach)
+        [InlineData(20f,  true,  (byte)1)]   // a SEEN fright 20 m off: not him (15 m reach)
+        public void CE4871_AnAlarmHeCausedHimself_IsNoContact_OneCausedElsewhereIs(float frightFromX, bool heard, byte seen)
         {
             using var w = World(house: false);
             if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
             if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) w.RegisterComponent<Fdp.Toolkit.Creatures.Fear>();
             var cow = Man(w, new Vector3(9f, 0f, 0f), ForceId.Neutral);
             w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState { FearBand = 3 });
-            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, FrightFrom = new WorldPoint(frightFromX, 0f, 0f) });
+            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, Seen = seen, FrightFrom = new WorldPoint(frightFromX, 0f, 0f) });
             w.AddComponent(cow, new Utterance { Kind = UtteranceKind.AnimalAlarm, Until = (SimInstant)5.0 });
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
         }
