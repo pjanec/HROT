@@ -104,7 +104,7 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
   ([DESIGN_Linked_Client_Director](designs/IG/DESIGN_Linked_Client_Director.md)).
 - ✅ *(2026-11-22)* **Client-server multiplayer through the editor** (CE-11027, [Q114](blueprints/Architect_Question_114_Seats_On_One_Node.md),
   R-11010 / R-11011): the editor works as the all-in-one, networkless SERVER — simulation, AI and HROT's own deploy server in one process —
-  and SEVERAL external presentation clients connect to it through the gateway, each trainee a seat of his own (up to 16 per node): he joins,
+  and SEVERAL external presentation clients connect to it through the gateway, each trainee a seat of his own (the gateway's `dps.seats`, each seat its own DDS partition, the world written once — [DD-023](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-023-Dps-Multiple-Players.md)): he joins,
   picks a side and a unit, deploys through HROT's deploy flow, possesses it and leaves, his seat freed. Note: this is different from HROT's own
   Player: a HROT Player is a PEER NODE of the cluster (a DDS participant with its own ECS world); a linked client is a thin presentation
   client of one server node ([Player Join §12](DESIGN_Player_Join.md)).
@@ -172,7 +172,7 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   so the IG shows what HROT's own map shows (§1b).
 - ✅ **Thermal** — HROT's temperature model as data (drivers, coefficients) so the IG computes the same heat as HROT's thermal view
   ([DD-038](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-038-Dps-Thermal-View.md); running gear and exposed skin, R-11023).
-- ✅ **Trainees in the IG** — each client is a seat (up to 16 per node): join, pick a side and a unit, deploy, possess, drive, aim and fire,
+- ✅ **Trainees in the IG** — each client is a seat (as many as the gateway's `dps.seats` configures — DD-023): join, pick a side and a unit, deploy, possess, drive, aim and fire,
   work a device's view and HUD ([DD-037](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-037-Dps-Devices-Hud-And-Lasers.md)), leave; every load waits for the linked
   clients to hold the new world. ▶ the editor as server, two Unreal seats live (`2026-11-22`)
 - ✅ **Marksmanship on the IG** — target faces, pop-up state, holes as state, body marks, and a seat as an instructor-led trainee station

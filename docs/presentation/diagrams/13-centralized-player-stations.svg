@@ -31,10 +31,11 @@
 <line x1='792' y1='470' x2='668' y2='470' stroke='#E07A1F' stroke-width='3' marker-end='url(#arM)'/>
 <text x='730' y='502' fill='#E07A1F' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>controls</text>
 <text x='730' y='524' fill='#E07A1F' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>back</text>
-<text x='730' y='640' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>no handshake</text>
-<text x='730' y='662' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>late join</text>
-<text x='730' y='684' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>catches up</text>
-<text x='850' y='195' fill='#E07A1F' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>PLAYER STATIONS — up to 16 seats per server</text>
+<text x='730' y='618' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>a DDS partition</text>
+<text x='730' y='640' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>per seat</text>
+<text x='730' y='676' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>no handshake</text>
+<text x='730' y='698' fill='#4A5566' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>late join catches up</text>
+<text x='850' y='195' fill='#E07A1F' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>PLAYER STATIONS — one seat each, as many as configured</text>
 <rect x='850' y='220' width='330' height='88' rx='10' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
 <text x='872' y='256' fill='#E07A1F' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Trainee seat 1</text>
 <text x='872' y='284' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Unreal image generator + controls</text>
@@ -45,7 +46,7 @@
 <text x='872' y='466' fill='#E07A1F' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Trainee seat 3</text>
 <text x='872' y='494' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Unreal image generator + controls</text>
 <rect x='850' y='535' width='330' height='88' rx='10' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
-<text x='872' y='571' fill='#E07A1F' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>… seat 16</text>
+<text x='872' y='571' fill='#E07A1F' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>… seat N</text>
 <text x='872' y='599' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Unreal image generator + controls</text>
 <rect x='1210' y='220' width='330' height='403' rx='14' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
 <text x='1235' y='258' fill='#1B2430' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>each seat is fully interactive</text>
@@ -67,5 +68,5 @@
 <text x='875' y='728' fill='#1B2430' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Distributed</text>
 <text x='1015' y='728' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>roles on many machines · for scale and your own muscle</text>
 <line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
-<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proven: the editor as server with two Unreal seats live · protocol: the SimNetGateway DPS client guide · same scenarios in both modes</text>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proven: the editor as server, two Unreal seats live · seats set by the gateway&#x27;s dps.seats (DD-023) · the world written once for all seats</text>
 </svg>

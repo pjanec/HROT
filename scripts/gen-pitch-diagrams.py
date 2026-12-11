@@ -245,7 +245,7 @@ def middleware():
     s.text(800, 395, "SimNetGateway", GOOD, 26, "middle", weight="bold")
     s.text(800, 432, "DDS · DIS 7 · HLA RPR", SUB, 18, "middle")
     s.text(800, 462, "a client guide", SUB, 18, "middle")
-    s.text(800, 492, "up to 16 seats per node", SUB, 18, "middle")
+    s.text(800, 492, "many player seats per node", SUB, 18, "middle")
     s.arrow(582, 450, 646, 450, WIRE, 3)
     igs = [("Unreal Engine image generator", "proven: stations, films, stills", GOOD), ("Your image generator", "through the client guide", CUST),
            ("DIS / HLA federation", "entities, fire, detonation", WIRE)]
@@ -488,13 +488,13 @@ def centralized():
     s.text(730, 384, "to draw", BRAIN, 16, "middle", weight="bold")
     s.arrow(792, 470, 668, 470, MUSCLE, 3, "arM"); s.text(730, 502, "controls", MUSCLE, 16, "middle", weight="bold")
     s.text(730, 524, "back", MUSCLE, 16, "middle", weight="bold")
-    s.text(730, 640, "no handshake", SUB, 15, "middle"); s.text(730, 662, "late join", SUB, 15, "middle"); s.text(730, 684, "catches up", SUB, 15, "middle")
+    s.text(730, 618, "a DDS partition", SUB, 15, "middle"); s.text(730, 640, "per seat", SUB, 15, "middle"); s.text(730, 676, "no handshake", SUB, 15, "middle"); s.text(730, 698, "late join catches up", SUB, 14, "middle")
     # the stations
-    s.text(850, 195, "PLAYER STATIONS — up to 16 seats per server", MUSCLE, 22, weight="bold")
+    s.text(850, 195, "PLAYER STATIONS — one seat each, as many as configured", MUSCLE, 22, weight="bold")
     for i in range(4):
         y = 220 + i * 105
         s.box(850, y, 330, 88, MUSCLE_BG, MUSCLE, rx=10)
-        s.text(872, y + 36, f"Trainee seat {i + 1}" if i < 3 else "… seat 16", MUSCLE, 20, weight="bold")
+        s.text(872, y + 36, f"Trainee seat {i + 1}" if i < 3 else "… seat N", MUSCLE, 20, weight="bold")
         s.text(872, y + 64, "Unreal image generator + controls", SUB, 15)
     s.box(1210, 220, 330, 403, "#FFFFFF", MUSCLE)
     s.text(1235, 258, "each seat is fully interactive", INK, 19, weight="bold")
@@ -504,7 +504,7 @@ def centralized():
     s.box(850, 650, 690, 110, WIRE_BG, LINE, shadow=False)
     s.text(875, 688, "Centralized", INK, 19, weight="bold"); s.text(1015, 688, "one server + thin player stations · simplest to deploy and maintain", SUB, 16)
     s.text(875, 728, "Distributed", INK, 19, weight="bold"); s.text(1015, 728, "roles on many machines · for scale and your own muscle", SUB, 16)
-    s.footer("Proven: the editor as server with two Unreal seats live · protocol: the SimNetGateway DPS client guide · same scenarios in both modes")
+    s.footer("Proven: the editor as server, two Unreal seats live · seats set by the gateway's dps.seats (DD-023) · the world written once for all seats")
     s.save("13-centralized-player-stations.svg")
 
 
