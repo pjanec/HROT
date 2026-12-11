@@ -54,4 +54,9 @@ Ids allocated (behaviors block): **CE-2526 … CE-2531**.
 
 ## The targeted regression
 
-(filled in when it finishes)
+📐 First half (47 of 93: `ac-*`, `bc-*`, `df-*`, `ia-*`, `of-*`, `pc-*` …) on HEAD: 31 pass, 16 red. **14 of the reds re-run on the
+baseline worktree (`80fe664155`): 12 red there too (pre-existing)**: df-lone-soldier-reflex, ia-area-clear, ia-area-defend, ia-house-hunt,
+of-platoon-flank-contact, of-squad-bounds-to-contact, of-squad-meets-fire-team, of-squad-outmatched, pc-ambush-bypass, pc-corridor-fight,
+pc-urban-ambush, bc-house-defended (+ ac-attack-evades CE-2531, ac-sam-dodge-route CE-8342). bc-room-clear passed at base once — its known
+1-in-4 (CE-2341). ⭐ **ac-dogfight-1v1 was MINE**: HEAD 0/3, base 2/2; A/B: eviction off ⇒ still red, CE-3563's orbit off ⇒ pass — the
+orbit also caught the soft edge's mid-fight return. Fixed (the orbit only with no bandit): 1v1 and 2v2 pass.

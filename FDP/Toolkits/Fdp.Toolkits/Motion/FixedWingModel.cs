@@ -262,7 +262,7 @@ namespace Fdp.Toolkit.Motion
                     //   40 km. The orbit keeps the turn the aircraft is already in (the side the centre is on), at HoldOrbitM.
                     var r = new Vector2(b.Pos.X - aim.X, b.Pos.Y - aim.Y);
                     float d = r.Length();
-                    if (d < HoldOrbitM * 1.5f && d > 1f)
+                    if (!hasTarget && d < HoldOrbitM * 1.5f && d > 1f)   // ⭐ the HOLD only (no bandit): the soft edge's return mid-fight flies at the centre as before (📐 an orbit there cost ac-dogfight-1v1 its kill)
                     {
                         r /= d;
                         var lv = new Vector2(level.X, level.Y);
