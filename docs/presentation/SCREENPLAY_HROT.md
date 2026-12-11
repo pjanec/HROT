@@ -4,12 +4,12 @@ updated: 2026-12-11
 current-answer: the whole file — the takes in order, each with its subtitles
 stale-below: none
 related-designs:
-  - PITCH_HROT_CGF.md — the message, the evidence for every claim, the gaps (this file supersedes its §2 sequence table)
+  - PITCH_HROT.md — the message, the evidence for every claim, the gaps (this file supersedes its §2 sequence table)
   - ../CAPABILITIES.md — OWNS the capabilities and the scenario behind each demo
   - ../RUNBOOK_Filming.md — how to film a scenario (director, Unreal)
 -->
 
-# Screenplay — HROT for a CGF replacement
+# Screenplay — HROT, a CGF and simulation engine
 
 🔒 User, `2026-12-11`: *"I basically need infographics and subtitles for the video sequences … just the description of the slides or takes or
 stills and the subtitles … incorporate to the screenplay the capabilities with some demos."*
@@ -218,7 +218,7 @@ Every scenario named passes its machine checks today.
 | 6.1 | 🖼 `12-numbers` | the four numbers, one by one | The same result at 1, 4 or 8 threads. · Tens of thousands of automated tests. · Hundreds of scenarios judged by machine. |
 | 6.2 | 🖼 `24-ai-agent-loop`, then 🖥 a terminal: an agent calls `/help`, loads a scenario, runs `/director/verify`, takes `/director/stills` | the seven steps around the loop, then the live calls | Hundreds of routes on every node. · An AI agent goes from requirement to a proven feature: · design, build, test scenario, judgement, snapshots, regression. |
 | 6.2b | 🖼 `28-observability`, then 🖥 the editor: the Entity Inspector on a soldier, a field edited live, a data breakpoint stopping the run, the Watch panel; then the same calls over HTTP in a terminal | each tile lights in turn; split screen at the end — the window and the route | Built to be watched. · Every value visible — every value editable. · Stop the world on any condition. · The same tools for the developer and the AI agent. |
-| 6.3 | 🖼 `04-bring-your-own-muscle` | the customer slide again | Keep your environment. · Take our brain. |
+| 6.3 | 🖼 `04-bring-your-own-muscle` | the bring-your-own slide again | Keep your environment. · Take our brain. |
 | 6.4 | 📷 | **HROT** + contact | — |
 
 ## Making the assets

@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-11
-current-answer: §1 the message · §5 evidence · §6 gaps — the takes and subtitles are in SCREENPLAY_HROT_CGF.md; — §1 the message · §2 the video, sequence by sequence · §3 stills · §4 how to make each asset · §5 every claim and its evidence · §6 gaps to close before the pitch
+current-answer: §1 the message · §5 evidence · §6 gaps — the takes and subtitles are in SCREENPLAY_HROT.md; — §1 the message · §2 the video, sequence by sequence · §3 stills · §4 how to make each asset · §5 every claim and its evidence · §6 gaps to close before the pitch
 stale-below: none
 related-designs:
   - ../TECHNICAL_OVERVIEW.md — OWNS the architecture this pitch summarises (§3 distributed nodes, §5 the separable brain)
@@ -10,14 +10,13 @@ related-designs:
   - ../DESIGN_World_Query_Seam.md — OWNS the world-query seam drawn in diagram 03
 -->
 
-# Pitch — HROT as the next computer-generated-forces engine
+# Pitch — HROT, a computer-generated-forces (CGF) and simulation engine
 
-🔒 User, `2026-12-11`: *"help me … sell the HROT system to the internal customers, which are technically oriented and looking for a replacement for
-their own computer-generated forces system … the muscle implementation in HROT is just the reference implementation, but it is possible to replace
-it completely with the customer provided implementation … That's basically the mandatory part for this customer."*
+🔒 User, `2026-12-11`: *"the muscle implementation in HROT is just the reference implementation, but it is possible to replace it completely with
+[your own] implementation."* · `2026-12-11`: *"we should not mention HROT to be a replacement for someone else's CGF"* — HROT is presented as a
+generic engine in its own right, never as a substitute for a named system.
 
-**Audience:** engineers who run a CGF today — a pre-allocated, fixed-size entity system and simple hierarchical state machines that make
-autonomous, many-event behaviour hard. **Final form:** a video (≈ 9 min) built from diagrams, one animation, stills and filmed scenarios;
+**Audience:** technically oriented teams who build or integrate simulation and CGF: engineers, and the managers who decide. **Final form:** a video (≈ 9 min) built from diagrams, one animation, stills and filmed scenarios;
 the same diagrams make the slides.
 
 ## 1. The message — three things to remember
@@ -30,7 +29,7 @@ the same diagrams make the slides.
 
 ## 2. The video — sequence by sequence
 
-⛔ **SUPERSEDED `2026-12-11` by [SCREENPLAY_HROT_CGF.md](SCREENPLAY_HROT_CGF.md)** — the takes with subtitles and the capability reel; the table below is the first draft.
+⛔ **SUPERSEDED `2026-12-11` by [SCREENPLAY_HROT.md](SCREENPLAY_HROT.md)** — the takes with subtitles and the capability reel; the table below is the first draft.
 
 Each row: what is on screen, the narration (≈ 130 words a minute), and its source. *Film* rows are recorded with the director through Unreal
 ([RUNBOOK_Filming.md](../RUNBOOK_Filming.md)); every scenario named passes its machine checks today.
@@ -56,7 +55,7 @@ Each row: what is on screen, the narration (≈ 130 words a minute), and its sou
 |---|---|---|
 | T-1 | diagram 01 | SVG as is |
 | T-2 | diagram 03 | SVG as is |
-| T-3 | diagram 04 ⭐ the customer slide | SVG as is |
+| T-3 | diagram 04 ⭐ bring your own muscle | SVG as is |
 | T-4 | diagram 02 | SVG as is |
 | T-5 | diagram 05 | SVG as is |
 | T-6 | a behaviour tree open in the editor beside the running unit, its live node highlighted | editor screenshot |
@@ -95,7 +94,7 @@ Each row: what is on screen, the narration (≈ 130 words a minute), and its sou
 
 | gap | why it matters | lean |
 |---|---|---|
-| ⭐⭐ **no customer-built muscle exists yet** — the contract and the seams exist, one seam has a second backend, but no whole simulation host has been replaced | it is THE mandatory point for this customer; "you can" is weaker than "here it is" | build a small **demo host** — a minimal non-HROT muscle that answers the intent / status contract for one unit (move, stance, a sensor) — and film S5 with it running. One lane, about a week |
+| ⭐⭐ **no externally built muscle exists yet** — the contract and the seams exist, one seam has a second backend, but no whole simulation host has been swapped in | it is the strongest architectural claim; "you can" is weaker than "here it is" | build a small **demo host** — a minimal non-HROT muscle that answers the intent / status contract for one unit (move, stance, a sensor) — and film S5 with it running. One lane, about a week |
 | the brain ↔ muscle contract is not written down as ONE document | engineers will ask for the interface spec | write `docs/CONTRACT_Brain_Muscle.md`: every intent / status pair, its topic, who writes it, its units |
 | the LLM commander is experimental 🧪 | it impresses but is not product | leave it out of the video, or one line marked experimental |
-| scale is town-sized with the reference muscle | they may ask | that is exactly what their own muscle solves (§1 message 1) |
+| scale is town-sized with the reference muscle | they may ask | a different muscle can change that (§1 message 1) |

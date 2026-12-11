@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The HROT pitch diagrams (docs/presentation/PITCH_HROT_CGF.md): 16:9 SVGs for slides and the video.
+"""The HROT pitch diagrams (docs/presentation/PITCH_HROT.md): 16:9 SVGs for slides and the video.
 
     python3 scripts/gen-pitch-diagrams.py            # -> docs/presentation/diagrams/*.svg
 

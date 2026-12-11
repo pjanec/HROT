@@ -1,7 +1,7 @@
 # HROT — the management deck (9 slides)
 
 The README told as infographics, for technical managers. Regenerate: `python3 scripts/gen-mgmt-slides.py`.
-The detailed deck for engineers is `../diagrams/` with `../SCREENPLAY_HROT_CGF.md`; both are shown on [`../PRESENTATION.md`](../PRESENTATION.md).
+The detailed deck for engineers is `../diagrams/` with `../SCREENPLAY_HROT.md`; both are shown on [`../PRESENTATION.md`](../PRESENTATION.md).
 
 | # | slide | the one sentence to say |
 |---|---|---|
