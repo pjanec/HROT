@@ -98,6 +98,18 @@ def main():
     # 2026-11-25 put it back because the removal lived only in a later edit of the level)
     opts_path = os.path.join(folder, f"{name}.look-options.json")
     opts = json.load(open(opts_path, encoding="utf-8")) if os.path.exists(opts_path) else {}
+    # {"views": [...]}: extra camera views in HROT metres (a filming terrain's parks / streets), the same shape as views.json's -
+    # "eye" + yaw/pitch, or "target" + yaw/pitch/distance (the camera behind the target, at least minAboveGround over the target's z)
+    import math
+    for vw in opts.get("views") or []:
+        vw = dict(vw)
+        if "eye" not in vw:
+            tx, ty, tz = vw["target"]; d = vw["distance"]; yr, pr = math.radians(vw["yaw"]), math.radians(vw["pitch"])
+            vw["eye"] = [tx - d * math.cos(pr) * math.sin(yr), ty - d * math.cos(pr) * math.cos(yr),
+                         max(tz - d * math.sin(pr), tz + vw.get("minAboveGround", 2.0))]
+        ex, ey, ez = vw["eye"]
+        vw["unreal"] = {"locationCm": [ex * 100, -ey * 100, ez * 100], "pitch": vw["pitch"], "yaw": vw["yaw"] - 90.0}
+        job["views"] = [w for w in job["views"] if w["name"] != vw["name"]] + [vw]
     rm = os.path.join(folder, "roads", f"{name}.roads-mesh.json")   # hrot-roadscene: HROT's own TrafficRoadScene (UL-14)
     if os.path.exists(rm) and opts.get("roadMeshes", True):
         job["roadMeshes"] = json.load(open(rm, encoding="utf-8")); job["roadMeshDir"] = fwd(os.path.join(folder, "roads"))
