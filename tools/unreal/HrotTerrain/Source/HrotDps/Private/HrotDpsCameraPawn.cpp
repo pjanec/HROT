@@ -681,8 +681,11 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	const double HullYaw = FMath::Atan2(HullFwd.Y, HullFwd.X);
 	const bool bVehicle = PScheme == EScheme::Vehicle, bFlyer = PScheme == EScheme::Flyer, bPerson = PScheme == EScheme::Person && !bAnimal;
 
-	// a vehicle's look left alone eases back behind the hull (RecentreAfter, RecentreRate)
-	if (bVehicle && LookIdle > RecentreAfter) PlayerYaw = TurnToward(PlayerYaw, HullYaw, FMath::DegreesToRadians(RecentreRateDeg) * Dt);
+	// a vehicle's look left alone eases back behind the hull (RecentreAfter, RecentreRate) - ⛔ never while he lays a weapon (HROT's
+	// PossessionStation.Recentres: !LaysATurret; live 2026-12-11, user: the tank's turret swung back to the hull while it was still slewing)
+	const UHrotDpsStation* LookSt = UHrotDpsStation::Get(this);
+	const bool bLaysAWeapon = LookSt && LookSt->HasAWeapon();
+	if (bVehicle && !bLaysAWeapon && LookIdle > RecentreAfter) PlayerYaw = TurnToward(PlayerYaw, HullYaw, FMath::DegreesToRadians(RecentreRateDeg) * Dt);
 
 	// ── the keys (HROT's EmbodiedKeys): W/S forward, A/D side (A = +1, left) ──
 	float Forward = FMath::Clamp((Down(EKeys::W) ? 1.f : 0.f) - (Down(EKeys::S) ? 1.f : 0.f) + TestForward, -1.f, 1.f);

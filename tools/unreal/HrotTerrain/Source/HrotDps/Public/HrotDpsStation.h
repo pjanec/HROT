@@ -136,6 +136,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") float MaxHealth() const { return OwnMaxHealth; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") int32 ActiveSlot() const { return OwnActiveSlot; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") TArray<FHrotDpsAmmoLine> Ammo() const { return OwnAmmo; }
+	/** the possessed unit has a weapon to lay (anything but bare HANDS) - a vehicle's look then is never re-centred (HROT: Recentres, !LaysATurret) */
+	bool HasAWeapon() const { for (const FHrotDpsAmmoLine& L : OwnAmmo) if (L.Weapon != TEXT("HANDS") && !L.Weapon.IsEmpty()) return true; return false; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") TArray<FHrotDpsUseAction> Actions() const { return UseActions; }
 	/** T-094: the seat played in a vehicle ("" not in one, DRIVER, GUNNER) and how many seats G cycles through (0: not in a vehicle) */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Player") FString SeatName() const { return OwnSeat == 1 ? TEXT("DRIVER") : OwnSeat == 2 ? TEXT("GUNNER") : TEXT(""); }
