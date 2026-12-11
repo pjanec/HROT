@@ -130,7 +130,7 @@ Throwaway probe in the in-process cluster harness (`uc-urban-battle`, SimHost �
 `OperatingEdit`, never `LoadingPreview` / `UnloadingPreview`, so the manager keyed on those never armed — the world was rewound, the clock stayed (user: *"time does not
 return to zero"*). ⭐ As built: the entry is the clock the cluster held while it EDITED (sampled each frame in `OperatingEdit`, where it is paused), or at `LoadingPreview`
 when that is announced; the exit is `OperatingPreview` / `UnloadingPreview` → `OperatingEdit` **with the same load request** (a new load in between sets its own clock,
-nothing is snapped). Rails `PreviewClockProcessManagerTests.ADryRun_AnnouncedByItsEndStatesOnly_StillSnapsTheClockBack` (red-proved) · `ALoadDuringADryRun_AnnouncedByEndStates_SnapsNothing`.
+nothing is snapped). Rails `PreviewClockProcessManagerTests.ADryRun_AnnouncedByItsEndStatesOnly_StillSnapsTheClockBack` (red-proved) · `ALoadDuringADryRun_AnnouncedByEndStates_SnapsNothing`. ⚠ **It broke at `5aa14d2b00` (`2026-10-26`, CE-3329 row 21)**, which removed the editor's own put-back (CE-3156) in favour of this manager without an end-to-end check that the manager ever fired.
 
 ### 1g. B3 — the labelled keyframe, in detail (`2026-10-22`; build-state: BUILT — as-built table at the end)
 
