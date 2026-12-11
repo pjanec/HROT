@@ -663,6 +663,13 @@ Stingers engaging them; **men who moved > 10 m in a minute: 150–300 every minu
 ⚠ **Still open:** no soldier dies in 600 s — the FPVs search their points and never dive (they circle ≈ 140 m short of the Stingers), and the
 ground fight is not joined by 600 s (the attack clears block by block from 300 s). ⏭ the FPV search (why no pick) and the first contact's time.
 
+| ⑪ | **the FPVs never dove** — a drone that flew over a crowd filled its sensor's 16-slot contact list on the way; nothing ever freed a slot (`ContactHysteresis` only marks Acquired → Lost), so the men it later circled over were never acquired and `DroneTargets.Pick` found none | ⭐ a full list frees its stalest UNTRACKED slot (Lost, or Pending and out of sight; never an Acquired one) — CE-2526, `b9f85f6384`, rail `ContactHysteresisTests.CE2526_*` |
+
+📐 **After round 3** (`2026-12-11`, same run, probed at 120 / 180 / 240 s): **41 dead by 120 s** (was 0 in 600 s) — all eight FPVs struck (Blue
+on the hill's mortar crew, ZU-23 crew and Igla; Red on Blue's Squad 6 and the Javelin team), both outposts fell, MG nests and AT teams on both
+sides; 22 Red, 19 Blue. ⚠ Between 120 s and 240 s only 2 more — the shaping's strikes are spent and the ground attack starts at 300 s
+(§3's timeline). ⏭ the momentum between the shaping and the assault (CE-7017's rows), and a held A-10 parked at (75, 1420) died — not yet traced.
+
 ⭐ **The dynamism check** (the handoff's "who is idle for how long") is §12 ⑤ / **CE-7017** and **CE-7033** (the gate read from a recording) — ⛔ was not
 writable at first: `who` selected by NAME and both sides' men are "Squad n Rifleman k", and the gate needs minutes of battle (480 s
 takes ≈ 40 min of Debug on this VM), not the 60 s run. ⇒ ✅ the side selector is BUILT (`who: "side:<Force>[:<name>]"`, `5ee642cbd1`), and `checks.json` gained the OPENING's rows (the ZU-23 destroyed before 60 s, a Blue and a Red FPV in the air before 30 s, no FPV burst on its pad) — the 60 s run. The battle-length rows stay CE-7017 / CE-7033.
