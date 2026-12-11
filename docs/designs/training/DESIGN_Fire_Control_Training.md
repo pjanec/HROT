@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-05 (§12.1 FC-S3 part B AS BUILT — the §8 feature scenarios, CE-4826) · 2026-12-05 (§12 FC-S3 AS BUILT part A — nine courses, three libraries, the plan, the cabin hosts, CE-4826) · 2026-12-05 (§11.5 AS BUILT CE-4828 — Kind, PlaneW/H, Path — behaviors) · 2026-12-05 (FC-Q10 ANSWERED by the user — R-4313: the RWS training cabin `cabin-fc`; FC-S3 and the cabin to behaviors, R-4314: CE-4826, CE-4827, CE-4828) · 2026-12-05 (round 3: FC-Q6 / FC-Q9 approved by the lane lead and BUILT — §11.3: exposure windows from the console optic's line, ExposureUsed, ProcedureOrder; FC-Q10 open) · 2026-12-05 (FC-S1 backend AS BUILT in §11 — B-0 answered NO (SightNow is the man's eye, not the console's sight), B-3's exposure windows held on it; B-1, B-2, B-3 DownAt, B-4, B-5 TrackingError / BurstDiscipline, B-6 Track ring built) · 2026-12-05 (round 2: FQ-1…FQ-5 approved by the user, R-4311 — READY-TO-BUILD; dispatched FC-S1 backend CE-4824, FC-S2 ui CE-4825; FC-S3 coordinator CE-4826) · 2026-12-05 (round 1, coordinator — first design)
+updated: 2026-12-11 (§11.6 CE-6514 — a console's rounds carry an identity, so the brain records them on the split, behaviors) · 2026-12-05 (§12.1 FC-S3 part B AS BUILT — the §8 feature scenarios, CE-4826) · 2026-12-05 (§12 FC-S3 AS BUILT part A — nine courses, three libraries, the plan, the cabin hosts, CE-4826) · 2026-12-05 (§11.5 AS BUILT CE-4828 — Kind, PlaneW/H, Path — behaviors) · 2026-12-05 (FC-Q10 ANSWERED by the user — R-4313: the RWS training cabin `cabin-fc`; FC-S3 and the cabin to behaviors, R-4314: CE-4826, CE-4827, CE-4828) · 2026-12-05 (round 3: FC-Q6 / FC-Q9 approved by the lane lead and BUILT — §11.3: exposure windows from the console optic's line, ExposureUsed, ProcedureOrder; FC-Q10 open) · 2026-12-05 (FC-S1 backend AS BUILT in §11 — B-0 answered NO (SightNow is the man's eye, not the console's sight), B-3's exposure windows held on it; B-1, B-2, B-3 DownAt, B-4, B-5 TrackingError / BurstDiscipline, B-6 Track ring built) · 2026-12-05 (round 2: FQ-1…FQ-5 approved by the user, R-4311 — READY-TO-BUILD; dispatched FC-S1 backend CE-4824, FC-S2 ui CE-4825; FC-S3 coordinator CE-4826) · 2026-12-05 (round 1, coordinator — first design)
 build-state: BUILDING — FC-S1 BUILT except FC-Q10's three console scenarios (§11, §11.3, §11.4); §9 approved (R-4311); CE-4823 the programme row · CE-4824 FC-S1 backend · CE-4825 FC-S2 ui · CE-4826 FC-S3 coordinator
 current-answer: §3 the decisions (FC-1 … FC-14) · §4 the diagrams · §5 courses · §6 measures · §7 the debrief · §8 scenarios · §9 the open questions with leans
 stale-below: nothing
@@ -327,6 +327,14 @@ ui's two record gaps ([NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_FireCon
 | `PlaneW`, `PlaneH` short (mm, int16-clamped) | `AimedShot` | `AimedShotSystem.Maintain`, each tick the record is open where `PlaneFor` succeeds on a figure (the last write is the closing tick's) | `AimedShotRecordWire.PlaneW`, `PlaneH` |
 
 ⭐ 0 B per tick (an index write into the row's fixed ring); the lists are built only when the row changed, as the track's are. Rails: `EngagementFigureSystemTests` `CE4828_*` (Kind, Path rate / XY / parked / ring / 0 B), `AimedShotSystemTests.CE4828_…`, `MarksmanshipReplicationTests` (the row and record round-trips).
+
+### 11.6 AS BUILT — CE-6514 (behaviors, `2026-12-11`): a console's rounds on the SPLIT
+
+| | |
+|---|---|
+| ⛔ found (ui NOTE, measured `fc-debrief-c6` on `cluster-verify-split.py`) | the console's 30 rounds made **0 records on either node**: they are fired on the muscle by `WeaponTaskDispatcherSystem.Engage` with request id **0**; on the brain the round is remote, so `AimedShotSystem.OnFire` (`:79`) drops a remote fire with no identity; the muscle records nothing by design (D-3) |
+| ✅ fix | `WeaponTaskDispatcherSystem.TaskShotId(epoch, round)` — a MUSCLE-minted id (top bit set, then the task's epoch and the round number); the strike echoes it, so the brain's record matches fire and strike (`SameShot`). ⭐ Never a brain ask: those count up from 1 (`ShotLedger.Ask`) and `ShotLedger.Answer` ignores a top-bit id |
+| ✅ measured | split: 7/7 rows (was 5/7), A makes 30 records, B holds 30 copies; rail `WeaponTaskDispatcherTests.WL3_Engage_*` (distinct top-bit ids, red-proved) |
 
 ## 12. FC-S3 AS BUILT (behaviors, `2026-12-05`, CE-4826) — the `firecontrol` courses, libraries, plan and cabin hosts
 
