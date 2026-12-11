@@ -148,6 +148,11 @@ namespace Fdp.ModuleHost
         /// </summary>
         public void ResumeAfterRestore(FdpEventBus unconsumed, bool slotsRan, EventAccumulator.OwedEvents? owed)
         {
+            // ⭐⭐ CE-3565 — the restored world is a NEW TIMELINE now, whatever the clock does: a background run dispatched before the restore read
+            //   the abandoned world, so its result is discarded at harvest (CE-3292's rule), never played into the restored one. 🔴 Measured on the
+            //   brain/muscle split: SimHost's EQS run, in flight across the restore (the clock snap had come first), landed its SensorEvalState on
+            //   the restored sensors during the paused frames — the second Play's sensors started where the first Play's had got to.
+            System.Threading.Interlocked.Increment(ref _timelineEpoch);
             // ⭐ CE-3565 — this restore's snap already happened and no step ran since (a dry run: the master snaps at the exit's accept): deliver now
             if (_snappedNoStepSince)
             {

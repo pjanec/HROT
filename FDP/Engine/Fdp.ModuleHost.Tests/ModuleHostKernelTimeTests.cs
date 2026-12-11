@@ -320,6 +320,25 @@ namespace Fdp.ModuleHost.Tests
         }
 
         /// <summary>
+        /// ⭐ CE-3565 — a RESTORE is a new timeline too, whether or not the clock snaps around it: a job dispatched before the restore read the
+        /// abandoned world, so its result is discarded. 🔴 Measured on the split: SimHost's EQS run, in flight across a dry-run exit whose clock snap
+        /// had come first, landed on the restored sensors during the paused frames.
+        /// </summary>
+        [Fact]
+        public void CE3565_ARestore_DiscardsAJobDispatchedBeforeIt()
+        {
+            var (kernel, world, clock, module) = SteppedKernel(sleepMs: 100);
+            for (int i = 0; i < 6; i++) Step(kernel, clock, 1f / 60f);   // runs dispatched on the old timeline
+            int before = world.GetComponentRO<StepProbe>(module.Probe).Value;
+            kernel.ResumeAfterRestore(new FdpEventBus(), slotsRan: true);  // the world was put back — no clock snap
+            System.Threading.Thread.Sleep(250);
+            Step(kernel, clock, 0f);                                   // a paused frame
+            Step(kernel, clock, 1f / 60f);                             // first step: the old job harvested — and discarded
+            Assert.Equal(before, world.GetComponentRO<StepProbe>(module.Probe).Value);
+            kernel.Dispose(); world.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3316</c> (restore design §1l) — a slot-paced background run is IN FLIGHT from the step that dispatches it to the step that
         /// harvests it, and only then: what a checkpoint waits out. Not in continuous play (nothing there repeats).
         /// </summary>
