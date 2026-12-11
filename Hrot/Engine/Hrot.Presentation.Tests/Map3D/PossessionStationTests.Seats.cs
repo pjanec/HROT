@@ -41,6 +41,28 @@ public sealed partial class PossessionStationTests
     }
 
     /// <summary>
+    /// ⭐ CE-11099 follow-up — <c>SeatSwitch.HoldsASeatOf</c> (the deploy server keeps a Playing slot while its station holds ANY seat of the deployed vehicle): true for the pickup and for its gunner while the station holds
+    /// either; false while another station holds a seat, while nobody does, and for a unit in no vehicle. 🔴 Mutation: the rule always false ⇒ the first row red (the DPS seat switch dropped to Choosing).
+    /// </summary>
+    [Fact]
+    public void CE11099_HoldsASeatOf_IsTrueWhileTheStationHoldsAnySeatOfTheVehicle()
+    {
+        using var u = new UseWorld();
+        var (pickup, gunner, _) = Technical(u);
+        const int Me = 5, Other = 6;
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, pickup, Me));                                  // nobody holds a seat
+        u.W.AddComponent(gunner, new PossessedBy { StationNodeId = (StationId)Me, Mode = PossessionMode.Fps, Epoch = 1 });
+        Assert.True(SeatSwitch.HoldsASeatOf(u.W, pickup, Me));                                   // the gunner's seat: the deployed vehicle is still his
+        Assert.True(SeatSwitch.HoldsASeatOf(u.W, gunner, Me));
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, pickup, Other));                               // another station's: no
+        u.W.RemoveComponent<PossessedBy>(gunner);
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, pickup, Me));
+        var man = u.Soldier(new Vector3(50f, 0f, 0f), 100f, 620);
+        u.W.AddComponent(man, new PossessedBy { StationNodeId = (StationId)Me, Mode = PossessionMode.Fps, Epoch = 1 });
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, man, Me));                                     // in no vehicle there is no other seat
+    }
+
+    /// <summary>
     /// ⭐⭐ CE-1210 (docs/DESIGN_Entity_Control.md §8n MS-1…MS-7, R-1018) — seat switching: the seats are the pickup (its driver seat) then the
     /// man at each manned gun; G possesses the next one (Fps — the pickup is released, its brain flies its order); his eye is at his seat,
     /// his look held in the gun's arc, W/A/S/D move nothing, the HUD names the seat; G again goes back to the pickup.

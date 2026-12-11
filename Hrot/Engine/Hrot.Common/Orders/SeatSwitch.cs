@@ -69,6 +69,25 @@ public static class SeatSwitch
             if (into[i] != unit && Fdp.Toolkit.Behavior.Possession.StationClaims.TryHeldByOther(w, into[i], me, out _)) into.RemoveAt(i);
     }
 
+    [ThreadStatic] private static List<Entity>? _scratch;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-11099</c> follow-up (found live by the DPS client: a seat switch on the editor's DEPLOY flow ended the possession) — does <paramref name="station"/> hold ANY seat of the vehicle <paramref name="unit"/>
+    /// plays a seat of (<see cref="Seats(EntityRepository, Entity)"/>: the vehicle itself, then each manned gun)? The deploy server's Playing slot names the unit the Player DEPLOYED (the vehicle), and a seat switch
+    /// moves the station's possession to the gunner and lets the vehicle go (<c>EntityOrders.Possess</c> releases the station's other Fps unit, C-8): the slot must stay Playing while the station holds a seat of it,
+    /// else it reads "released" and drops to Choosing. One rule for HROT's own G and the gateway's seat switch. A unit in no vehicle holds no other seat: false. No allocation after the first call on a thread.
+    /// </summary>
+    public static bool HoldsASeatOf(EntityRepository w, Entity unit, int station)
+    {
+        var vehicle = VehicleOf(w, unit);
+        if (vehicle.IsNull) return false;
+        var seats = _scratch ??= new List<Entity>(8);
+        Seats(w, vehicle, seats);
+        for (int i = 0; i < seats.Count; i++)
+            if (Fdp.Toolkit.Behavior.Possession.PossessionSystem.HolderOf(w, seats[i]) == station) return true;
+        return false;
+    }
+
     /// <summary>The seat after <paramref name="unit"/>'s (wrapping), or null when the vehicle has no other.</summary>
     public static Entity Next(EntityRepository w, Entity unit)
     {

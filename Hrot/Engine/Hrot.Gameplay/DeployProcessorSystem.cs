@@ -997,7 +997,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                         SetSlot(repo, s.Station, s.Name, s.Side, PlayerSlotState.Dead, s.UnitNetId, 0, respawnAt: delay > 0f ? simNow + delay : 0.0);
                         _offersDirty = true;
                     }
-                    else if (!CabinSeats.HeldBy(repo, man, s.Station))
+                    else if (!CabinSeats.HeldBy(repo, man, s.Station) && !Hrot.Common.Orders.SeatSwitch.HoldsASeatOf(repo, man, s.Station))   // ⭐ CE-11099 — the Player moved to another seat of the vehicle he deployed (the DPS seat switch, G): still playing it
                     {
                         SetSlot(repo, s.Station, "", s.Side, PlayerSlotState.Choosing, 0, 0);   // released: the unit is free again
                         _offersDirty = true;
