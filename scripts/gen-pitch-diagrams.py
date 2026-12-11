@@ -878,8 +878,115 @@ def aggregated():
     s.save("23-aggregated-units.svg")
 
 
+# ── 24. the AI agent's full loop over HTTP ────────────────────────────────────────────────────────────
+def agent_loop():
+    s = Svg("HROT — an AI agent can run the whole loop")
+    s.header("Built to be driven by an AI agent — the whole loop, over HTTP",
+             "Every node serves a documented debug API: 269 routes, self-describing at GET /help — plus an MCP server")
+    import math
+    cx, cy, R, Rx, Ry = 520, 500, 250, 330, 250
+    steps = [("Design", "reads the design docs,\nwrites the plan", BRAIN), ("Implement", "code + behaviour assets;\nhot-reloaded, no restart", BRAIN),
+             ("Author a scenario", "units, orders, rules —\nover /scenario, /entities", MUSCLE), ("State the goal", "checks.json: what must\nhappen, by when", MUSCLE),
+             ("Run and judge", "/director/verify: every\nrow PASS or FAIL", GOOD), ("Snapshot", "/director/stills: pictures\nof the moments that matter", GOOD),
+             ("Regression", "the scenario joins the\nnightly suite + a golden", CUST)]
+    n = len(steps)
+    s.raw(f"<ellipse cx='{cx}' cy='{cy}' rx='{Rx}' ry='{Ry}' fill='none' stroke='{LINE}' stroke-width='3' stroke-dasharray='10 8'/>")
+    s.text(cx, cy - 10, "the agent", INK, 26, "middle", weight="bold")
+    s.text(cx, cy + 22, "from requirement", SUB, 18, "middle"); s.text(cx, cy + 46, "to a proven feature", SUB, 18, "middle")
+    for i, (t, sub, c) in enumerate(steps):
+        a = -math.pi / 2 + 2 * math.pi * i / n
+        x = cx + Rx * math.cos(a); y = cy + Ry * math.sin(a)
+        s.box(x - 110, y - 50, 220, 100, "#FFFFFF", c, rx=12)
+        s.text(x, y - 18, f"{i + 1} {t}", c, 18, "middle", weight="bold")
+        for j, ln in enumerate(sub.split("\n")): s.text(x, y + 8 + j * 21, ln, SUB, 14, "middle")
+    # right: the API surface
+    s.box(1000, 145, 540, 650, "#FFFFFF", WIRE)
+    s.text(1030, 190, "THE API SURFACE (routes)", INK, 21, weight="bold")
+    areas = [("entities", 45, "spawn, inspect, command"), ("director", 24, "verify, stills, films"), ("assets", 17, "behaviour trees, HSMs, blueprints"),
+             ("training", 15, "plans, trainees, attempts"), ("ui", 13, "drive the real UI, hidden window"), ("replay", 11, "open, seek, review"),
+             ("scenario", 8, "load, save, paste"), ("sim", 7, "play, pause, step"), ("commanders", 7, "orders down the chain"), ("breakpoints", 6, "stop when a rule fires")]
+    for i, (a, k, g) in enumerate(areas):
+        y = 232 + i * 52
+        s.text(1030, y, "/" + a, BRAIN, 17, mono=True, weight="bold")
+        s.raw(f"<rect x='1200' y='{y - 14}' width='{k * 4}' height='16' rx='4' fill='{BRAIN}' opacity='0.8'/>")
+        s.text(1210 + k * 4, y, str(k), BRAIN, 15, weight="bold")
+        s.text(1030, y + 22, g, SUB, 14)
+    s.text(1030, 768, "+ diagnostics, trace, cluster, exercises …", MUTED, 15)
+    s.footer("Hrot/Subsystems/Hrot.Editor/DebugApi/DebugApiRouteDocs.cs · scripts/scenario-regression.sh · this codebase is itself developed this way")
+    s.save("24-ai-agent-loop.svg")
+
+
+# ── 25. objectives, measures, evaluation ──────────────────────────────────────────────────────────────
+def objectives():
+    s = Svg("HROT — objectives, measures, evaluation")
+    s.header("Judged by measurable conditions — not by impression",
+             "The same machinery scores an exercise, a trainee, and the engine's own test scenarios")
+    s.box(60, 145, 470, 470, BRAIN_BG, BRAIN)
+    s.text(90, 188, "OBJECTIVES", BRAIN, 23, weight="bold")
+    s.text(90, 216, "what must happen", SUB, 17)
+    bullets(s, 90, 262, ["take an area", "hold it until a deadline", "keep a minimum of men", "destroy the targets", "composites: all of · any of · weighted"],
+            INK, 18, 40, BRAIN)
+    s.text(90, 540, "tracked live → the exercise result", BRAIN, 17, weight="bold")
+    s.box(565, 145, 470, 470, MUSCLE_BG, MUSCLE)
+    s.text(595, 188, "MEASURES", MUSCLE, 23, weight="bold")
+    s.text(595, 216, "how well — 48 in the library", SUB, 17)
+    for i, m in enumerate(["HitRatio", "FirstRoundHitRatio", "TimeToFirstHit", "ReactionTime", "BurstDiscipline", "RouteAdherence", "MuzzleSafety", "HoldArea · ReachArea"]):
+        s.text(595, 262 + i * 38, m, INK, 17, mono=True)
+    s.text(595, 580, "a standard per measure: GO / NO-GO", MUSCLE, 17, weight="bold")
+    s.box(1070, 145, 470, 470, GOOD_BG, GOOD)
+    s.text(1100, 188, "RULES THAT REACT", GOOD, 23, weight="bold")
+    s.text(1100, 216, "when … then …", SUB, 17)
+    s.raw(f"<rect x='1100' y='240' width='410' height='92' rx='10' fill='#FFFFFF' stroke='{GOOD}'/>")
+    s.text(1120, 272, "WHEN Blue reaches the bridge", INK, 16, weight="bold")
+    s.text(1120, 298, "  hold 10 s · delay · cooldown · repeat", SUB, 14)
+    s.text(1120, 320, "THEN send the reserve · message · score", INK, 16, weight="bold")
+    bullets(s, 1100, 380, ["drive the exercise and the scoring", "the instructor sees every rule live", "each trainee's display reads the same data"], INK, 17, 38, GOOD)
+    s.box(60, 640, 1480, 155, "#FFFFFF", WIRE)
+    s.text(90, 682, "EVIDENCE FOR EVERY JUDGEMENT", INK, 21, weight="bold")
+    s.text(90, 716, "the timeline indexes every shot, hit, casualty, order, report and decision — click a score, jump to the moment that earned it", SUB, 17)
+    s.text(90, 750, "deterministic runs: the same plan scores the same — a different result means different decisions", SUB, 17)
+    s.footer("Library/Objectives in the behaviour registry · the scenario checks (checks.json) use the same conditions")
+    s.save("25-objectives-and-evaluation.svg")
+
+
+# ── 26. self-training and training management ─────────────────────────────────────────────────────────
+def self_training():
+    s = Svg("HROT — self-training and training management")
+    s.header("Self-training — a station, a plan, and a record that remembers",
+             "A trainee trains on his own; the system keeps his plan, his progress and the evidence of every attempt")
+    flow = [("Check in", "with his real equipment\n(rifle, binoculars replica)", BRAIN), ("Choose", "the next step of his plan,\nor the recommended one", BRAIN),
+            ("Briefing", "the task, the standard,\nthe conditions", MUSCLE), ("Run", "judged live; HUD bars\nshow his measures", MUSCLE),
+            ("Debrief", "verdict, indicators, cards,\nreplay of any moment", GOOD), ("Progress", "proficiency per skill,\nover the weeks", GOOD)]
+    for i, (t, sub, c) in enumerate(flow):
+        x = 60 + i * 250
+        s.box(x, 150, 225, 160, "#FFFFFF", c)
+        s.raw(f"<circle cx='{x + 30}' cy='{185}' r='17' fill='{c}'/>")
+        s.text(x + 30, 191, str(i + 1), "#FFFFFF", 17, "middle", weight="bold")
+        s.text(x + 56, 192, t, c, 20, weight="bold")
+        for j, ln in enumerate(sub.split("\n")): s.text(x + 18, 240 + j * 26, ln, SUB, 15)
+        if i < 5: s.arrow(x + 226, 230, x + 248, 230, WIRE, 2.5)
+    s.box(60, 345, 720, 450, BRAIN_BG, BRAIN)
+    s.text(90, 390, "TRAINING MANAGEMENT", BRAIN, 22, weight="bold")
+    bullets(s, 90, 440, ["plans with levels, per skill", "a step unlocks by level, a step passed, proficiency or release",
+                         "rehearsals are earned: after a NO-GO, cool-down and re-training", "proficiency fades with time; the weakest skill is recommended",
+                         "the instructor's web app: trainees, plans, progress, releases", "nothing is lost: every attempt recorded with its evidence"],
+            INK, 17, 50, BRAIN)
+    s.box(820, 345, 720, 450, GOOD_BG, GOOD)
+    s.text(850, 390, "TRAINING TYPES TODAY", GOOD, 22, weight="bold")
+    types = [("✓", "Land navigation", "checkpoints, forbidden areas, time limits"), ("✓", "Marksmanship", "scored faces, pop-ups, aim traces, M-1 … M-11"),
+             ("✓", "Drone operator", "flying, faults injected, reactions judged"), ("✓", "Observation and designation", "range, hand over, lase on code"),
+             ("✓", "Emergency procedures", "device faults, the reaction judged"), ("✓", "Crew cabins", "driver and gunner together"),
+             ("…", "in progress", "drone course · fire control · more")]
+    for i, (mk, t, sub) in enumerate(types):
+        y = 438 + i * 50
+        s.text(850, y, mk, GOOD, 20, weight="bold"); s.text(880, y, t, INK, 18, weight="bold"); s.text(880, y + 22, sub, SUB, 14)
+    s.footer("The same objectives and standards as an exercise · started from the editor's Start screen or a CGF node with its UI")
+    s.save("26-self-training.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
     library_overview(); library_catalogue(); dynamic_terrain()
     sliders(); sop(); utility(); combinations(); aggregated()
+    agent_loop(); objectives(); self_training()

@@ -84,6 +84,8 @@ Every scenario named passes its machine checks today.
 | 4b.9 | 🎬 `cc-battalion` | the company assault, cut with the chain diagram | The whole chain, in one battle. |
 | 4b.10 | 🖼 `23-aggregated-units` | the slot grid, then move · sense · fight, then the resolution ladder | Whole units fought as numbers. · They move, sense and fight by probability. · When the fight comes close — they split into real units. · And merge back after. |
 | 4b.11 | 🎬 a stochastic-unit scenario (e.g. `llm-company-aggregated`) | NATO symbols moving on the map; one platoon splits into squads as the enemy nears | 🧪 Experimental — already merged. |
+| 4b.12 | 🖼 `25-objectives-and-evaluation` | objectives, measures, rules, then the evidence strip | Judged by measurable conditions — not by impression. · Objectives. Measures. Rules that react. · Every score traces back to its moment. |
+| 4b.13 | 🖼 `26-self-training` | the six steps, then management and the training types | Self-training: check in, choose, brief, run, debrief. · A plan that unlocks. Proficiency that fades. · Every attempt kept. |
 
 ## 5. Capabilities — the demo reel
 
@@ -187,7 +189,7 @@ Every scenario named passes its machine checks today.
 | # | type | on screen | subtitles |
 |---|---|---|---|
 | 6.1 | 🖼 `12-numbers` | the four numbers, one by one | The same result at 1, 4 or 8 threads. · 27 539 automated tests. · 556 scenarios judged by machine. |
-| 6.2 | 🖥 | a terminal: an agent calls `/help`, loads a scenario, runs its verification | An HTTP API on every node. · An AI agent can author, run and verify. |
+| 6.2 | 🖼 `24-ai-agent-loop`, then 🖥 a terminal: an agent calls `/help`, loads a scenario, runs `/director/verify`, takes `/director/stills` | the seven steps around the loop, then the live calls | 269 routes on every node. · An AI agent goes from requirement to a proven feature: · design, build, test scenario, judgement, snapshots, regression. |
 | 6.3 | 🖼 `04-bring-your-own-muscle` | the customer slide again | Keep your environment. · Take our brain. |
 | 6.4 | 📷 | **HROT** + contact | — |
 
