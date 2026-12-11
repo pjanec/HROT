@@ -33,3 +33,11 @@ and log the switch on the HROT side.
 The client's HUD lists `OwnUnit.Ammo` (weapon, loaded round, rounds) and the round list; the user saw none of it on the possessed
 HMMWV. The client now logs every change of `OwnUnit.Ammo` and says "NO WEAPONS reported" on the HUD when the list is empty — the next
 live run tells which side it is; a follow-up note will say.
+
+## Follow-up, same evening — the weapon list is EMPTY on a possessed HMMWV (HROT's side)
+
+Measured (client `09f02a01b5`, which logs every change of `OwnUnit.Ammo`): the user possessed `Truck ahead` (unit 1001, HMMWV M2) from
+21:44:42 to 21:45:04 UTC — `OwnUnit.Seat` Driver, `SeatCount` **0** (unit 1000 reported 2 an hour earlier), and he **aimed and fired the M2**;
+yet `OwnUnit.Ammo` stayed **empty** the whole time (`active slot 0: no weapons`, never changed). ⇒ nothing to draw: the player cannot see
+which weapon is selected or which round is loaded. **Asked:** fill `OwnUnit.Ammo` (and `ActiveSlot`) for the weapon a possessed
+vehicle's driver operates, as for a person's rifle. Also worth a look: why 1001 reports 0 seats while 1000 (the RWS HMMWV) reported 2.
