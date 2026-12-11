@@ -25,7 +25,6 @@ public sealed class PreviewClockProcessManager
 
     private ClusterState _last;
     private GlobalTime?  _enteredAt;
-    private Guid         _enteredLoad;   // ⭐ CE-3565 — the load the dry run started in: a later load is no dry run's end
     private GlobalTime   _editClock;     // ⭐ CE-3565 — the clock while the cluster EDITS (paused there): where a dry run started
     private bool         _haveEditClock;
 
@@ -34,6 +33,18 @@ public sealed class PreviewClockProcessManager
         _bus   = bus   ?? throw new ArgumentNullException(nameof(bus));
         _reads = reads ?? throw new ArgumentNullException(nameof(reads));
         _time  = time  ?? throw new ArgumentNullException(nameof(time));
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3565</c> — the master ACCEPTED the dry run's exit (<c>ClusterMaster.DryRunExitAccepted</c>): the clock goes back now, before any node
+    /// rewinds its world — so every system's first frame on the restored world reads the restored clock (the order CE-3156's local put-back had:
+    /// the clock at Stop, then the rewind). Nothing to put back (no entry seen) ⇒ nothing.
+    /// </summary>
+    public void OnExitAccepted()
+    {
+        if (_enteredAt is not { } at) return;
+        _time.SnapTo(at);
+        _enteredAt = null;
     }
 
     /// <summary>The position the running dry run will be put back to (null when none runs). Exposed for rails.</summary>
@@ -47,7 +58,6 @@ public sealed class PreviewClockProcessManager
             if (now == ClusterState.LoadingPreview && _enteredAt == null)
             {
                 _enteredAt = _reads.GetCurrentState();   // the position the world snapshot belongs to — taken before time runs
-                _enteredLoad = ev.LastLoadRequestId;
             }
             // ⭐⭐ CE-3565 — the master announces a dry run's END STATES only (Edit → OperatingPreview → OperatingEdit: 📐 measured, no LoadingPreview /
             //   UnloadingPreview reaches this bus), so the entry is the clock the cluster held while it EDITED and the exit is Preview → Edit.
@@ -55,13 +65,6 @@ public sealed class PreviewClockProcessManager
             else if (now == ClusterState.OperatingPreview && _enteredAt == null && _last == ClusterState.OperatingEdit && _haveEditClock)
             {
                 _enteredAt = _editClock;
-                _enteredLoad = ev.LastLoadRequestId;
-            }
-            else if (now == ClusterState.OperatingEdit && _last is ClusterState.UnloadingPreview or ClusterState.OperatingPreview
-                     && _enteredAt is { } at)
-            {
-                if (ev.LastLoadRequestId == _enteredLoad) _time.SnapTo(at);   // ⛔ a new load in between is no dry run's end: it sets its own clock
-                _enteredAt = null;
             }
             else if (now is not (ClusterState.LoadingPreview or ClusterState.OperatingPreview or ClusterState.UnloadingPreview))
                 _enteredAt = null;   // the dry run ended some other way (abort, a load) — nothing to put back

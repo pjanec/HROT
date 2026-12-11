@@ -51,8 +51,9 @@ public sealed class PreviewClockProcessManagerTests
 
         ticks += 50_000_000;   // the dry run runs
         Transition(bus, mgr, ClusterState.OperatingPreview);
+        Assert.Empty(cmds.Snaps);   // not while the dry run runs
+        mgr.OnExitAccepted();       // ⭐ CE-3565 — the master accepted the exit: the clock goes back before any node rewinds
         Transition(bus, mgr, ClusterState.UnloadingPreview);
-        Assert.Empty(cmds.Snaps);   // not before the world is back
         Transition(bus, mgr, ClusterState.OperatingEdit);
 
         Assert.Single(cmds.Snaps);
@@ -80,51 +81,49 @@ public sealed class PreviewClockProcessManagerTests
     }
 
     /// <summary>
-    /// ⭐⭐ CE-3565 — the master announces only the END states of a dry run (Edit → OperatingPreview → OperatingEdit; 📐 measured in the editor, no
-    /// LoadingPreview / UnloadingPreview): the clock still goes back to where the cluster edited. 🔴 Red-proof: drop the OperatingPreview entry ⇒ no snap
-    /// (the user's report: Stop left the clock at 18 s while the world was rewound).
+    /// ⭐⭐ CE-3565 — the master announces only a dry run's END states (Edit → OperatingPreview → OperatingEdit): the entry is the clock held while editing,
+    /// and the clock goes back the moment the exit is ACCEPTED — not when OperatingEdit is announced (then the nodes had already rewound and their systems
+    /// ran a frame on the old clock: the second preview played differently). 🔴 Red-proof: drop the OperatingPreview entry ⇒ no snap.
     /// </summary>
     [Fact(Timeout = 10_000)]
-    public void ADryRun_AnnouncedByItsEndStatesOnly_StillSnapsTheClockBack()
-    {
-        var bus = new FdpEventBus();
-        bus.RegisterManaged<ClusterStateTransitionedEvent>();
-        var master = new FdpEventBus();
-        var reads = new MasterSyncController(master, new HashSet<int>(), tickSource: () => 0L);
-        var cmds = new RecordingCommands();
-        var mgr = new PreviewClockProcessManager(bus, reads, cmds);
-        var load = System.Guid.NewGuid();
-
-        Transition(bus, mgr, ClusterState.OperatingEdit, load);
-        var editAt = reads.GetCurrentState();
-        Transition(bus, mgr, ClusterState.OperatingPreview, load);
-        Assert.NotNull(mgr.EnteredAt);
-        Assert.Equal(editAt.TotalTime, mgr.EnteredAt!.Value.TotalTime);
-        Transition(bus, mgr, ClusterState.OperatingPreview, load);   // a re-announce changes nothing
-        Transition(bus, mgr, ClusterState.OperatingEdit, load);
-
-        Assert.Single(cmds.Snaps);
-        Assert.Equal(editAt.TotalTime, cmds.Snaps[0].TotalTime);
-        Assert.Equal(editAt.FrameNumber, cmds.Snaps[0].FrameNumber);
-        Assert.Null(mgr.EnteredAt);
-    }
-
-    /// <summary>⭐ CE-3565 — a scenario LOAD during the dry run (a new load request) reaches Edit too: it is no dry run's end and sets its own clock — nothing is snapped.</summary>
-    [Fact(Timeout = 10_000)]
-    public void ALoadDuringADryRun_AnnouncedByEndStates_SnapsNothing()
+    public void ADryRun_AnnouncedByItsEndStatesOnly_SnapsTheClockBack_WhenTheExitIsAccepted()
     {
         var bus = new FdpEventBus();
         bus.RegisterManaged<ClusterStateTransitionedEvent>();
         var reads = new MasterSyncController(new FdpEventBus(), new HashSet<int>(), tickSource: () => 0L);
         var cmds = new RecordingCommands();
         var mgr = new PreviewClockProcessManager(bus, reads, cmds);
-        var first = System.Guid.NewGuid();
 
-        Transition(bus, mgr, ClusterState.OperatingEdit, first);
-        Transition(bus, mgr, ClusterState.OperatingPreview, first);
-        Transition(bus, mgr, ClusterState.OperatingEdit, System.Guid.NewGuid());   // another scenario loaded
-
+        Transition(bus, mgr, ClusterState.OperatingEdit);
+        var editAt = reads.GetCurrentState();
+        Transition(bus, mgr, ClusterState.OperatingPreview);
+        Assert.NotNull(mgr.EnteredAt);
+        Assert.Equal(editAt.TotalTime, mgr.EnteredAt!.Value.TotalTime);
+        Transition(bus, mgr, ClusterState.OperatingPreview);   // a re-announce changes nothing
         Assert.Empty(cmds.Snaps);
+
+        mgr.OnExitAccepted();
+        Assert.Single(cmds.Snaps);
+        Assert.Equal(editAt.TotalTime, cmds.Snaps[0].TotalTime);
+        Assert.Equal(editAt.FrameNumber, cmds.Snaps[0].FrameNumber);
+        Transition(bus, mgr, ClusterState.OperatingEdit);
+        Assert.Single(cmds.Snaps);                              // the Edit announcement snaps nothing more
         Assert.Null(mgr.EnteredAt);
+    }
+
+    /// <summary>⭐ CE-3565 — no dry run seen (the editor started in a preview it did not enter from Edit, or a load ended it) ⇒ an exit puts nothing back.</summary>
+    [Fact(Timeout = 10_000)]
+    public void AnExitWithNoDryRunEntered_SnapsNothing()
+    {
+        var bus = new FdpEventBus();
+        bus.RegisterManaged<ClusterStateTransitionedEvent>();
+        var reads = new MasterSyncController(new FdpEventBus(), new HashSet<int>(), tickSource: () => 0L);
+        var cmds = new RecordingCommands();
+        var mgr = new PreviewClockProcessManager(bus, reads, cmds);
+        Transition(bus, mgr, ClusterState.OperatingEdit);
+        Transition(bus, mgr, ClusterState.OperatingPreview);
+        Transition(bus, mgr, ClusterState.LoadingEdit);         // a load ended the dry run
+        mgr.OnExitAccepted();
+        Assert.Empty(cmds.Snaps);
     }
 }
