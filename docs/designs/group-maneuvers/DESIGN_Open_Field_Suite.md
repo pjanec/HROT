@@ -189,10 +189,19 @@ OF2, OF4) — ⛔ C-1 stays a claim about strength ratios other than 2 : 1 (OF5 
 |---|---|---|---|
 | ① | a break contact never ends with a man in enemy sight: on arrival in sight it bounds back again (up to `BreakContactPlay.MaxExtensions` = 4); with no hidden ground it withdraws the way it came (`AwayFrom` — flat away from the threat, `RetreatSearchRadius`) — ⛔ never a hold in the open in sight | CE-2496 · R-2145 | BUILT |
 | ② | the squad re-decides react-to-contact when the known enemy grows past the break-contact line, not only after losses | CE-2495 · R-2146 | next |
-| ③ | a rush with no cover ahead ends prone, and a man in the open suppresses from prone — changes CE-8311 D-15 (lowest stance that reaches) | CE-2494 · R-2147 | next |
-| ④ | in a squad in contact, a man with no cover nearby goes prone even if not himself under fire — widens CE-3090 | R-2148 | next |
+| ③ | a rush with no cover ahead ends prone, and a man in the open suppresses from prone — changes CE-8311 D-15 (lowest stance that reaches) | CE-2494 · R-2147 | ✅ BUILT `2026-12-11` (§9.1b) |
+| ④ | in a squad in contact, a man with no cover nearby goes prone even if not himself under fire — widens CE-3090 | R-2148 | ✅ BUILT `2026-12-11` (§9.1b) |
 
 ⭐ After ① shows in OF5, the city battle itself is checked for the stall.
+
+#### 9.1b As built, `2026-12-11` — ③ and ④, with a TEMPERAMENT gate (CE-2494; user: *"treat people as precious resource"*)
+
+| piece | what it does | 📐 why |
+|---|---|---|
+| `PostureNodes.MustGoDown` | threatened (`TacticalGait.Threatened`: his contact, fire, or his squad in contact) · outdoors (`GrenadeRules.Indoors`) · no cover at hand (`StressModel.InCover`) · ⭐ and NOT willing on his own bravery (`TemperamentOf.Willing`, RiskAcceptance ≥ 0.6) | the ordinary soldier (0.5) goes down; a brave or reckless man may stay up — the character side of the exception. The ORDER side is [AQ115](../../blueprints/Architect_Question_115_Ordered_Exposure.md) |
+| ③ `SuppressStance` | `MustGoDown` ⇒ prone, before D-15's "lowest stance that reaches" | of-platoon-attack: a man fought crouched in the open 10 s in Red's sight |
+| ③ the rush's end | no separate rule: after a rush the element covers, and its suppression is ③ | one rule, not two |
+| ④ `PostureNodes.Hold` | `MustGoDown` ⇒ prone while holding | a man not himself fired on stood in the open |
 
 #### 9.1a As built, `2026-11-23` — ① and ② (each red-proved by its rail)
 

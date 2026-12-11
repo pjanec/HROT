@@ -759,7 +759,49 @@ namespace Hrot.SimHost.Tests
             ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
             mem.PositionsX[0] = 100f; mem.PositionsY[0] = 100f; mem.PositionsZ[0] = 0f;
             if (seenStanding) mem.SeenStance[0] = (byte)(Fdp.Toolkit.Tkb.Domain.StanceId.Standing + 1);
+            Willing(w, 0.8f);   // ⭐ CE-2494 — D-15 is the rule for a man WILLING to be exposed; the ordinary soldier in the open goes prone (CE2494 below)
             Assert.Equal(expected, PostureNodes.SuppressStance(w.Repo, w.Unit, enemy));
+        }
+
+        private static void Willing(World w, float riskAcceptance)
+        {
+            if (!w.Repo.IsComponentTypeRegistered<CombatTemperament>()) w.Repo.RegisterComponent<CombatTemperament>();
+            w.Repo.AddComponent(w.Unit, new CombatTemperament { RiskAcceptance = riskAcceptance, Set = CombatTemperament.RiskAcceptanceSet });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2494</c> (R-2147 ③; user `2026-12-11`: "treat people as precious resource") — the same 0.6 m wall 2 m ahead (not cover at
+        /// hand): the ORDINARY soldier (RiskAcceptance 0.5) suppresses PRONE although only a crouch clears it — in the open he is down; a brave man
+        /// (0.8) keeps D-15's crouch; with no threat known he is not made to lie down at all (<c>MustGoDown</c> false). 📐 of-platoon-attack: a man
+        /// fought crouched in the open 10 s in Red's sight. 🔴 Red-proof: MustGoDown always false ⇒ the ordinary man crouches.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2494_InTheOpen_TheOrdinarySoldierSuppressesProne_ABraveOneMayCrouch()
+        {
+            World Range(out Entity enemy)
+            {
+                var w = new World();
+                w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                    { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [
+                      { "type": "Feature", "properties": { "kind": "wall", "height": 0.6, "material": "concrete", "thickness": 0.3 },
+                        "geometry": { "type": "LineString", "coordinates": [[82, 95], [82, 105]] } } ] }
+                    """, "stance-range"));
+                w.Repo.AddComponent(w.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
+                enemy = w.Contact(armed: true);
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.PositionsX[0] = 100f; mem.PositionsY[0] = 100f; mem.PositionsZ[0] = 0f;
+                return w;
+            }
+            var ordinary = Range(out var e1);
+            Assert.True(PostureNodes.MustGoDown(ordinary.Repo, ordinary.Unit));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, PostureNodes.SuppressStance(ordinary.Repo, ordinary.Unit, e1));
+            var brave = Range(out var e2);
+            Willing(brave, 0.8f);
+            Assert.False(PostureNodes.MustGoDown(brave.Repo, brave.Unit));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, PostureNodes.SuppressStance(brave.Repo, brave.Unit, e2));
+            var calm = new World();
+            calm.Repo.AddComponent(calm.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
+            Assert.False(PostureNodes.MustGoDown(calm.Repo, calm.Unit));   // nobody known, nobody shooting: no reason to lie down
         }
 
         /// <summary>

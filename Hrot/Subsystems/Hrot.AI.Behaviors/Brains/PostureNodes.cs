@@ -381,11 +381,28 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe StanceId SuppressStance(EntityRepository world, Entity self, Entity threat)
         {
             if (threat.IsNull || !world.HasComponent<TargetMemory>(self)) return StanceId.Prone;
+            if (MustGoDown(world, self)) return StanceId.Prone;   // ⭐ CE-2494 (R-2147 ③) — in the open he fires prone, even if only a higher stance reaches
             ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
             for (int i = 0; i < mem.Count; i++)
                 if (mem.EntityIds[i] == (long)threat.PackedValue)
                     return StanceToReach(world, self, new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]), TargetMemory.StanceSeen(in mem, i));
             return StanceId.Prone;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2494</c> (R-2147 ③, R-2148 ④; user `2026-12-11`: <i>"treat people as precious resource"</i>) — a man must be DOWN: he is
+        /// threatened (<see cref="TacticalGait.Threatened"/> — his own contact, fire, or his squad in contact), OUTDOORS (<see cref="GrenadeRules.Indoors"/>),
+        /// with no cover at hand (<see cref="StressModel.InCover"/>), and not WILLING to take the exposure on his own (<see cref="TemperamentOf.Willing"/> on his
+        /// own <c>RiskAcceptance</c>: the ordinary soldier, 0.5, is not; a brave or reckless man, ≥ 0.6, may stay up). Doctrine: "I'm up, he sees me,
+        /// I'm down". 📐 OF1 / of-platoon-attack: a rush with no cover ahead ended in the open and the man fought crouched there 10 s+ in the enemy's
+        /// sight. ⏳ An ORDERED assault's exposure (AQ89's order side) is a design question, not this rule.
+        /// </summary>
+        public static bool MustGoDown(EntityRepository world, Entity self)
+        {
+            if (TemperamentOf.Willing(world, self, orderedAssault: false) || !world.HasComponent<SimTransform>(self)) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            if (GrenadeRules.Indoors(world, at, out _) || StressModel.InCover(world, self, at)) return false;
+            return TacticalGait.Threatened(world, self);
         }
 
         /// <summary>⭐ <c>CE-8311</c> / <c>CE-8314</c> — <see cref="SuppressStance"/> for a spot (<paramref name="feet"/>) and the stance a body there was
@@ -567,6 +584,9 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Hold(Entity self, EntityRepository world)
         {
             StopMoving(world, self);
+            // ⭐ CE-2494 (R-2148 ④) — holding in the open while threatened (his squad in contact counts): he lies down, not only when he himself
+            //   is shot at; a stance that goes on with him (AdvanceAndAttack crouches again for its move)
+            if (MustGoDown(world, self)) StanceRequest.Set(world, self, StanceId.Prone, GoProneSeconds);
             return NodeStatus.Running;
         }
 
