@@ -984,9 +984,58 @@ def self_training():
     s.save("26-self-training.svg")
 
 
+# ── 27. LLM commanders over game AI ───────────────────────────────────────────────────────────────────
+def llm_commander():
+    s = Svg("HROT — an LLM commands, the game AI executes")
+    s.header("An LLM in the commander's seat — the game AI does the fighting",
+             "The model decides at platoon or company level; squads and soldiers run HROT's tested behaviours. It can run locally.")
+    # levels
+    lv = [("LLM COMMANDER", "platoon or company · a local model or an outside agent", CUST, CUST_BG),
+          ("Platoon plays", "attack, defend, bound — game AI", BRAIN, BRAIN_BG), ("Squads", "drills, SOPs, reactions — game AI", BRAIN, BRAIN_BG),
+          ("Soldiers", "posture, cover, fire, stress — game AI", BRAIN, BRAIN_BG)]
+    for i, (t, sub, c, bg) in enumerate(lv):
+        y = 150 + i * 92; w = 470 - i * 30; x = 60 + i * 15
+        s.box(x, y, w, 74, bg, c, rx=10, dash="8 5" if i == 0 else None)
+        s.text(x + 20, y + 32, t, c, 19, weight="bold"); s.text(x + 20, y + 58, sub, SUB, 14)
+    s.text(70, 535, "only what was REPORTED — never ground truth", CUST, 16, weight="bold")
+    # IN
+    s.box(560, 145, 470, 470, "#FFFFFF", BRAIN)
+    s.text(585, 188, "IN — the briefing (text)", BRAIN, 21, weight="bold")
+    blocks = [("Stable prefix", "role, rules, tools, order of battle,\nnamed places + terrain facts: seen from,\ncover, vehicle access, travel minutes"),
+              ("Snapshot", "each squad: strength, ammo, task, place,\nlast report age · objectives · orders in force"),
+              ("Radio log", "\"14:02:10 ALPHA: contact, 3 enemy,\nhouse 2, 120 m NE of the church, engaging\""),
+              ("His estimate", "his own running notes, ≤ 800 chars")]
+    y = 220
+    for t, sub in blocks:
+        s.text(585, y, t, INK, 17, weight="bold")
+        for j, ln in enumerate(sub.split("\n")): s.text(585, y + 24 + j * 22, ln, SUB, 14)
+        y += 30 + 22 * len(sub.split("\n")) + 14
+    # OUT
+    s.box(1070, 145, 470, 470, "#FFFFFF", CUST)
+    s.text(1095, 188, "OUT — one decision (JSON schema)", CUST, 21, weight="bold")
+    js = ['{ "assessment": { situation, enemy_likely_coa,', '                  main_risk },', '  "intent": { main_effort, scheme, end_state },',
+          '  "orders": [ ≤ 6 × { unit, task, objective, via,', '             start, complete_when, abort_when,', '             purpose } ],',
+          '  "contingencies": [ ≤ 3 × { trigger, orders } ],', '  "next_decision": { not_later_than, wake_on } }']
+    for j, ln in enumerate(js): s.text(1095, 228 + j * 26, ln, INK, 13.5, mono=True)
+    s.text(1095, 456, "task = an order kind or a library play, or CONTINUE", SUB, 15)
+    s.text(1095, 482, "conditions: at time · unit at · task done · contact ·", SUB, 15)
+    s.text(1095, 504, "strength below · enemy seen at", SUB, 15)
+    s.text(1095, 556, "checked: an illegal order is refused", CUST, 16, weight="bold")
+    s.text(1095, 582, "with its reason, and the mind is woken to correct it", SUB, 15)
+    s.arrow(1032, 380, 1068, 380, WIRE, 3)
+    # bottom
+    s.box(60, 640, 1480, 155, GOOD_BG, GOOD, shadow=False)
+    s.text(90, 680, "THEN HROT CARRIES IT", GOOD, 20, weight="bold")
+    bullets(s, 90, 718, ["issued as ordinary orders down the chain — SOPs and reactions unchanged, all recorded",
+                         "a watcher runs each order's timing and the contingencies between calls — no model call needed"], INK, 17, 34, GOOD)
+    bullets(s, 900, 718, ["3 minds: scripted · an agent over HTTP · a local model", "every call and verdict kept in the model log"], INK, 17, 34, GOOD)
+    s.footer("🧪 experimental · proven: llm-platoon-attack, llm-platoon-duel, a company over aggregated platoons · docs/designs/llm-commander/DESIGN_LLM_Commander.md")
+    s.save("27-llm-commander.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
     library_overview(); library_catalogue(); dynamic_terrain()
     sliders(); sop(); utility(); combinations(); aggregated()
-    agent_loop(); objectives(); self_training()
+    agent_loop(); objectives(); self_training(); llm_commander()

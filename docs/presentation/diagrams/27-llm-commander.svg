@@ -1,0 +1,62 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — an LLM commands, the game AI executes</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>An LLM in the commander&#x27;s seat — the game AI does the fighting</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>The model decides at platoon or company level; squads and soldiers run HROT&#x27;s tested behaviours. It can run locally.</text>
+<rect x='60' y='150' width='470' height='74' rx='10' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2' stroke-dasharray='8 5' filter='url(#sh)'/>
+<text x='80' y='182' fill='#8E44AD' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>LLM COMMANDER</text>
+<text x='80' y='208' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>platoon or company · a local model or an outside agent</text>
+<rect x='75' y='242' width='440' height='74' rx='10' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='95' y='274' fill='#2F6FDB' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Platoon plays</text>
+<text x='95' y='300' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>attack, defend, bound — game AI</text>
+<rect x='90' y='334' width='410' height='74' rx='10' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='110' y='366' fill='#2F6FDB' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Squads</text>
+<text x='110' y='392' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>drills, SOPs, reactions — game AI</text>
+<rect x='105' y='426' width='380' height='74' rx='10' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='125' y='458' fill='#2F6FDB' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Soldiers</text>
+<text x='125' y='484' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>posture, cover, fire, stress — game AI</text>
+<text x='70' y='535' fill='#8E44AD' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>only what was REPORTED — never ground truth</text>
+<rect x='560' y='145' width='470' height='470' rx='14' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='585' y='188' fill='#2F6FDB' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>IN — the briefing (text)</text>
+<text x='585' y='220' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Stable prefix</text>
+<text x='585' y='244' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>role, rules, tools, order of battle,</text>
+<text x='585' y='266' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>named places + terrain facts: seen from,</text>
+<text x='585' y='288' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>cover, vehicle access, travel minutes</text>
+<text x='585' y='330' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Snapshot</text>
+<text x='585' y='354' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>each squad: strength, ammo, task, place,</text>
+<text x='585' y='376' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>last report age · objectives · orders in force</text>
+<text x='585' y='418' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Radio log</text>
+<text x='585' y='442' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>&quot;14:02:10 ALPHA: contact, 3 enemy,</text>
+<text x='585' y='464' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>house 2, 120 m NE of the church, engaging&quot;</text>
+<text x='585' y='506' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>His estimate</text>
+<text x='585' y='530' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>his own running notes, ≤ 800 chars</text>
+<rect x='1070' y='145' width='470' height='470' rx='14' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<text x='1095' y='188' fill='#8E44AD' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>OUT — one decision (JSON schema)</text>
+<text x='1095' y='228' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">{ &quot;assessment&quot;: { situation, enemy_likely_coa,</text>
+<text x='1095' y='254' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">                  main_risk },</text>
+<text x='1095' y='280' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">  &quot;intent&quot;: { main_effort, scheme, end_state },</text>
+<text x='1095' y='306' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">  &quot;orders&quot;: [ ≤ 6 × { unit, task, objective, via,</text>
+<text x='1095' y='332' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">             start, complete_when, abort_when,</text>
+<text x='1095' y='358' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">             purpose } ],</text>
+<text x='1095' y='384' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">  &quot;contingencies&quot;: [ ≤ 3 × { trigger, orders } ],</text>
+<text x='1095' y='410' fill='#1B2430' font-size='13.5' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">  &quot;next_decision&quot;: { not_later_than, wake_on } }</text>
+<text x='1095' y='456' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>task = an order kind or a library play, or CONTINUE</text>
+<text x='1095' y='482' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>conditions: at time · unit at · task done · contact ·</text>
+<text x='1095' y='504' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>strength below · enemy seen at</text>
+<text x='1095' y='556' fill='#8E44AD' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>checked: an illegal order is refused</text>
+<text x='1095' y='582' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>with its reason, and the mind is woken to correct it</text>
+<line x1='1032' y1='380' x2='1068' y2='380' stroke='#5B6B82' stroke-width='3' marker-end='url(#ar)'/>
+<rect x='60' y='640' width='1480' height='155' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='90' y='680' fill='#1E9E6A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>THEN HROT CARRIES IT</text>
+<circle cx='95' cy='712' r='4' fill='#1E9E6A'/>
+<text x='110' y='718' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>issued as ordinary orders down the chain — SOPs and reactions unchanged, all recorded</text>
+<circle cx='95' cy='746' r='4' fill='#1E9E6A'/>
+<text x='110' y='752' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>a watcher runs each order&#x27;s timing and the contingencies between calls — no model call needed</text>
+<circle cx='905' cy='712' r='4' fill='#1E9E6A'/>
+<text x='920' y='718' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>3 minds: scripted · an agent over HTTP · a local model</text>
+<circle cx='905' cy='746' r='4' fill='#1E9E6A'/>
+<text x='920' y='752' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>every call and verdict kept in the model log</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>🧪 experimental · proven: llm-platoon-attack, llm-platoon-duel, a company over aggregated platoons · docs/designs/llm-commander/DESIGN_LLM_Commander.md</text>
+</svg>

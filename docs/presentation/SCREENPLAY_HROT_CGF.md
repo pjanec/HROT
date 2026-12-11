@@ -87,6 +87,14 @@ Every scenario named passes its machine checks today.
 | 4b.12 | 🖼 `25-objectives-and-evaluation` | objectives, measures, rules, then the evidence strip | Judged by measurable conditions — not by impression. · Objectives. Measures. Rules that react. · Every score traces back to its moment. |
 | 4b.13 | 🖼 `26-self-training` | the six steps, then management and the training types | Self-training: check in, choose, brief, run, debrief. · A plan that unlocks. Proficiency that fades. · Every attempt kept. |
 
+### 4b.14 An LLM in the commander's seat 🧪
+
+| type | on screen | subtitle |
+|---|---|---|
+| 🖼 | `diagrams/27-llm-commander.svg` | *A language model can command the platoon or the company.* · *It reads a text briefing: places, terrain facts, squad reports, the radio log.* · *It answers with one decision: intent, up to six orders, contingencies.* · *Squads and soldiers stay game AI — tested, deterministic, recorded.* · *The model can run locally.* |
+| 🎬 | `llm-platoon-attack` from the editor; the commander's radio log beside the map | *The commander only knows what his squads report.* |
+| 🎬 | `llm-platoon-duel` — two model commanders against each other | *Two minds, one battle — and every call is logged for the debrief.* |
+
 ## 5. Capabilities — the demo reel
 
 8–10 s per 🎬 clip; a chapter card (📷) before each chapter.
