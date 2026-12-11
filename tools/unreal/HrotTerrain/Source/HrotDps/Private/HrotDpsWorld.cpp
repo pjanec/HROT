@@ -28,6 +28,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/DecalComponent.h"
+#include "Components/ChildActorComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/BlueprintGeneratedClass.h"
 #include "Engine/SimpleConstructionScript.h"
@@ -2605,11 +2606,30 @@ AActor* UHrotDpsWorld::SpawnObstacle(int32 Id, FEnt& E, const FTransform& At)
 		Part(Cube, FVector(Cm.X, Cm.Y * 0.45, Cm.Z * 0.7), FVector(0, 0, Cm.Z * 0.65), FLinearColor(0.62f, 0.61f, 0.57f));
 		E.DrawnAs = TEXT("jersey barrier");
 		break;
-	case 8806:   // a parked car: a body and a cabin
+	case 8806:   // a parked car
+	{
+		// the user, live on cqb-village-green 2026-12-11: the two-box car was "weird car-like blocks ... unfilmable" ⇒ the traffic car kit (the
+		// same four city cars a SUMO car is drawn with), picked and painted by id so the row does not repeat. A child actor on Body: it moves,
+		// scales with the damage and goes with the obstacle; the boxes stay only when no car kit loads
+		const int32 KI = CarKits.Num() ? int32(uint32(Id * 2654435761u) % uint32(CarKits.Num())) : -1;
+		if (UHrotVehicleKit* Kit = KI >= 0 ? CarKits[KI].LoadSynchronous() : nullptr)
+		{
+			static const FColor Paints[] = { FColor(0x2B, 0x2E, 0x33), FColor(0xB8, 0xBC, 0xC0), FColor(0x6E, 0x1E, 0x1E), FColor(0x1F, 0x35, 0x5C),
+				FColor(0xE6, 0xE6, 0xE1), FColor(0x4A, 0x55, 0x3C), FColor(0x8A, 0x7A, 0x5C), FColor(0x50, 0x53, 0x57) };
+			const FLinearColor Col = FLinearColor::FromSRGBColor(Paints[uint32(Id * 40503u) % UE_ARRAY_COUNT(Paints)]);
+			UChildActorComponent* C = NewObject<UChildActorComponent>(A, TEXT("Car"));
+			C->SetupAttachment(Body);
+			C->SetChildActorClass(AHrotVehicle::StaticClass());
+			C->RegisterComponent();
+			C->CreateChildActor([Kit, Col](AActor* Child) { if (AHrotVehicle* V = Cast<AHrotVehicle>(Child)) { V->Kit = Kit; V->bPainted = true; V->Paint = Col; } });
+			if (C->GetChildActor()) { E.DrawnAs = TEXT("car (traffic kit)"); break; }
+			C->DestroyComponent();
+		}
 		Part(Cube, FVector(Cm.X, Cm.Y, Cm.Z * 0.55), FVector(0, 0, Cm.Z * 0.3), FLinearColor(0.18f, 0.22f, 0.28f));
 		Part(Cube, FVector(Cm.X * 0.5, Cm.Y * 0.9, Cm.Z * 0.4), FVector(-Cm.X * 0.05, 0, Cm.Z * 0.78), FLinearColor(0.12f, 0.14f, 0.16f));
 		E.DrawnAs = TEXT("car");
 		break;
+	}
 	default:
 	{
 		const FLinearColor Col = E.TypeId == 8808 ? FLinearColor(0.55f, 0.55f, 0.52f)   // concrete block
