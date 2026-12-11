@@ -1627,8 +1627,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// failed with the truck alive. Read once per pass, never per frame.
         /// </summary>
         internal static Vector2 ClearRunIn(EntityRepository world, Vector2 preferred, Vector2 prior, Vector3 target, float z, float height, float runIn)
+            => ClearRunIn(Fdp.Toolkit.World.WorldQuery.Of(world), preferred, prior, target, z, height, runIn);
+
+        /// <summary><see cref="ClearRunIn(EntityRepository, Vector2, Vector2, Vector3, float, float, float)"/> on a given terrain (null: the preferred).</summary>
+        internal static Vector2 ClearRunIn(Fdp.Toolkit.World.IWorldQuery? q, Vector2 preferred, Vector2 prior, Vector3 target, float z, float height, float runIn)
         {
-            var q = Fdp.Toolkit.World.WorldQuery.Of(world);
             if (q == null || preferred == Vector2.Zero) return preferred;
             float floor = Fdp.Toolkit.Motion.Gcas.FloorFor(height);
             if (RunInClear(q, preferred, target, z, floor, runIn)) return preferred;

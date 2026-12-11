@@ -2302,5 +2302,48 @@ namespace Hrot.SimHost.Tests
             DroneStep(ref p2, ref ws2, drone2, 60 * 41);
             Assert.Equal(committed, MoveOf(drone2).Destination);
         }
+    
+        // ── ⭐ CE-2531 — a come-round's run-in on a line that clears the ground ─────────────────────────────────────────────────────
+
+        /// <summary>A terrain made of a function; everything above the ground is open air.</summary>
+        private sealed class RidgeWorld : Fdp.Toolkit.World.IWorldQuery
+        {
+            private readonly Func<float, float, float> _g;
+            public RidgeWorld(Func<float, float, float> g) => _g = g;
+            public float GroundHeightAt(float x, float y) => _g(x, y);
+            public float SurfaceZ(float x, float y, float zHint) => _g(x, y);
+            public System.Collections.Generic.IReadOnlyList<float> SurfacesAt(float x, float y, out int groundIndex) { groundIndex = 0; return new[] { _g(x, y) }; }
+            public float ResolveLevel(float x, float y, int level) => _g(x, y);
+            public bool TryStandAt(float x, float y, float zHint, out float z) { z = _g(x, y); return true; }
+            public bool SightBlocked(Vector3 from, Vector3 to) => false;
+            public void Trace(Vector3 from, Vector3 to, Fdp.Toolkit.World.TracePurpose purpose, System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing> into) { }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2531</c> — after the missile break the A-10 is EAST of the truck, where a 283 m ridge stands 1.2 km off: the run-in from
+        /// there (a 50 m gun run at the truck's height + 50) flies into it, so the come-round takes the last pass's clear line (from the west);
+        /// on flat ground, or with no terrain, the line from where it is stands, as before; with no clear line at all the preferred stands
+        /// (GCAS keeps it alive). 📐 ac-attack-evades: GCAS turned the A-10 away seven times and the third pass failed with the truck alive.
+        /// 🔴 Red-proof: return the preferred always ⇒ the first assert fails.
+        /// </summary>
+        [Fact]
+        public void CE2531_TheComeRound_RunsInOnALineThatClearsTheGround()
+        {
+            var truck = new Vector3(-700f, -700f, 112f);
+            float height = AirAttackNodes.DefaultGunRunHeightAgl, z = truck.Z + height, runIn = 3000f;
+            // the air-range's ridge on the truck's row: 283 m at x 500, falling to the plain (~110 m) 250 m either side
+            var ridge = new RidgeWorld((x, y) => 110f + 173f * MathF.Max(0f, 1f - MathF.Abs(x - 500f) / 250f));
+            var fromEast = new Vector2(-1f, 0f);   // flying west at the truck: it comes from the east
+            var lastPass = new Vector2(1f, 0f);    // the first pass flew east, from the west
+            Assert.Equal(lastPass, AirAttackNodes.ClearRunIn(ridge, fromEast, lastPass, truck, z, height, runIn));
+            var flat = new RidgeWorld((x, y) => 110f);
+            Assert.Equal(fromEast, AirAttackNodes.ClearRunIn(flat, fromEast, lastPass, truck, z, height, runIn));
+            Assert.Equal(fromEast, AirAttackNodes.ClearRunIn((Fdp.Toolkit.World.IWorldQuery?)null, fromEast, lastPass, truck, z, height, runIn));
+            var wall = new RidgeWorld((x, y) => MathF.Abs(x - truck.X) + MathF.Abs(y - truck.Y) > 400f ? 400f : 110f);
+            Assert.Equal(fromEast, AirAttackNodes.ClearRunIn(wall, fromEast, lastPass, truck, z, height, runIn));
+            // no last pass known: the first clear turn of the preferred (the ridge runs north-south: ±45° still crosses it, ±90° does not)
+            var d = AirAttackNodes.ClearRunIn(ridge, fromEast, Vector2.Zero, truck, z, height, runIn);
+            Assert.True(MathF.Abs(d.X) < 0.01f && MathF.Abs(MathF.Abs(d.Y) - 1f) < 0.01f, $"a line along the ridge's side, got {d}");
+        }
     }
 }
