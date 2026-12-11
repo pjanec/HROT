@@ -336,6 +336,24 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
         }
 
+        /// <summary>⭐ <c>CE-4871</c> — an ALARM tells a man nothing when HE frightened the animal (its <c>Fear.FrightFrom</c> within
+        /// <see cref="AcousticPerception.FrightCauseMetres"/> of him); frightened by something 100 m off, the same alarm is heard (the sentry, AN-5).
+        /// 📌 farm-under-fire: the M1 drove up to the herd and a cow's alarm 9 m away stopped its drive as a "first threat".</summary>
+        [Theory]
+        [InlineData(5f,   false)]   // he frightened it
+        [InlineData(100f, true)]    // something else did
+        public void CE4871_AnAlarmHeCausedHimself_IsNoContact_OneCausedElsewhereIs(float frightFromX, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) w.RegisterComponent<Fdp.Toolkit.Creatures.Fear>();
+            var cow = Man(w, new Vector3(9f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState { FearBand = 3 });
+            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, FrightFrom = new WorldPoint(frightFromX, 0f, 0f) });
+            w.AddComponent(cow, new Utterance { Kind = UtteranceKind.AnimalAlarm, Until = (SimInstant)5.0 });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
         /// <summary>⭐ AQ105 D — the shouted kinds: everything but talk, and nothing when silent.</summary>
         [Fact]
         public void AQ105D_EveryKindButTalk_IsShouted()

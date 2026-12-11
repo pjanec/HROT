@@ -171,7 +171,33 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// actually heard were the calls — the herd, the hens, the pigs and the orchard's birds, five anonymous "footsteps" contacts.
         /// </summary>
         public static bool IsCalmAnimalNoise(ISimulationView view, Entity listener, ulong maker, Fdp.Toolkit.Civilians.UtteranceKind said)
-            => said == Fdp.Toolkit.Civilians.UtteranceKind.AnimalCall && IsCalmAnimalMovement(view, listener, maker, SoundKind.Movement);
+            => said == Fdp.Toolkit.Civilians.UtteranceKind.AnimalCall
+                ? IsCalmAnimalMovement(view, listener, maker, SoundKind.Movement)
+                : said is Fdp.Toolkit.Civilians.UtteranceKind.AnimalAlarm or Fdp.Toolkit.Civilians.UtteranceKind.Bark && FrightenedByHim(view, listener, maker);
+
+        /// <summary>How near the animal's last fright (<c>Fear.FrightFrom</c>) a listener must be to be its cause (m): a tank at a walk covers ~15 m in the
+        /// seconds the alarm lasts.</summary>
+        public const float FrightCauseMetres = 15f;
+
+        /// <summary>
+        /// ⭐ <c>CE-4871</c> — an ALARM or a BARK tells a man nothing when HE is what frightened the animal: its <c>Fear.FrightFrom</c> lies within
+        /// <see cref="FrightCauseMetres"/> of him. Everyone else still hears it — the sentry the dog wakes (AN-5). 📌 farm-under-fire: the M1 drove up to
+        /// the herd, a cow's alarm 9 m away became an anonymous contact and its SOP stopped the drive for a "first threat" it had caused itself.
+        /// Without a <c>Fear</c> on this view (another node) the alarm is heard, as before.
+        /// </summary>
+        public static bool FrightenedByHim(ISimulationView view, Entity listener, ulong maker)
+        {
+            if (maker == 0UL || Fdp.Toolkit.Animals.Animals.IsAnimal(view, listener)) return false;
+            if (view is EntityRepository r && !r.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) return false;
+            var animal = new Entity(maker);
+            if (!Fdp.Toolkit.Animals.Animals.IsAnimal(view, animal) || !view.HasComponent<Fdp.Toolkit.Creatures.Fear>(animal)
+                || !view.HasComponent<SimTransform>(listener)) return false;
+            ref readonly var fear = ref view.GetComponentRO<Fdp.Toolkit.Creatures.Fear>(animal);
+            if (fear.HasFrightFrom == 0) return false;
+            var at = view.GetComponentRO<SimTransform>(listener).Position;
+            float dx = fear.FrightFrom.X - at.X, dy = fear.FrightFrom.Y - at.Y;
+            return dx * dx + dy * dy <= FrightCauseMetres * FrightCauseMetres;
+        }
 
         /// <summary>⭐ AQ105 D (R-2080) — how far a SHOUT carries (m): a man whose <c>Utterance</c> is a shouted kind
         /// (<c>Utterances.IsShouted</c>) is heard by an enemy within this, as long as he speaks. High band (walls take their full share).
