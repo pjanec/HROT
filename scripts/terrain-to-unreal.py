@@ -225,7 +225,8 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
                folder=None, terrain=None):
     """UL-10, the LOOK inputs — all from OUR data, so the picture follows the simulation's map:
     <name>.cover.png  RGB 8-bit, one pixel per `mask_cell` m over the whole (padded) landscape, the NORTH row first:
-                      R = forest, G = water, B = open (a surface of class open); the landscape material samples it by world position
+                      R = forest, G = water, B = uncut meadow (look "tall-grass": 0 none, 128..255 its patch field); the landscape
+                      material samples it by world position
     <name>.trees.bin  float32 records X, Y, Z (Unreal cm), yaw, width scale, height scale — one tree per ~tree_spacing² m² of forest,
                       jittered, Z = HROT's own ground (TerrainHeightGrid.Sample) — for HrotTerrain.ScatterInstances
     <name>.views.json camera poses picked from the data (Unreal cm / degrees)"""
@@ -233,7 +234,7 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     W, H = (cols - 1) * cell, (rows - 1) * cell
     mw, mh = int(round(W / mask_cell)), int(round(H / mask_cell))
     layers = {}
-    for key, cls in (("R", "forest"), ("G", "water"), ("B", "open")):
+    for key, cls in (("R", "forest"), ("G", "water")):
         img = Image.new("L", (mw, mh), 0); dr = ImageDraw.Draw(img)
         for f in feats:
             pr = f["properties"]
@@ -243,6 +244,25 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
                 px = [((x - de - x0) / mask_cell, (y0 + H - (y - dn)) / mask_cell) for x, y in ring_]
                 if len(px) >= 3: dr.polygon(px, fill=255 if k == 0 else 0)
         layers[key] = img
+    # B = the uncut MEADOW (an open surface with look "tall-grass"; user 2026-12-11: "make them patchier ... from the air"): 0 = none,
+    # 128..255 = meadow, the value a smooth random PATCH field (~25 m blotches + ~8 m detail) the ground material tints by - drier straw
+    # patches vs darker lush grass, so an uncut meadow reads uneven from above, where its clumps are culled
+    mimg = Image.new("L", (mw, mh), 0); mdr = ImageDraw.Draw(mimg)
+    for f in feats:
+        pr = f["properties"]
+        if pr["hrot_kind"] != "surface" or pr.get("look") != "tall-grass": continue
+        for k, ring_ in enumerate(f["geometry"]["coordinates"]):
+            px = [((x - de - x0) / mask_cell, (y0 + H - (y - dn)) / mask_cell) for x, y in ring_]
+            if len(px) >= 3: mdr.polygon(px, fill=255 if k == 0 else 0)
+    if np.asarray(mimg).any():
+        prng = np.random.default_rng(seed + 7)
+        def field(m_):
+            g_ = prng.uniform(0, 255, (max(2, int(mh * mask_cell / m_)), max(2, int(mw * mask_cell / m_)))).astype("uint8")
+            return np.asarray(Image.fromarray(g_).resize((mw, mh), Image.BICUBIC), dtype=float) / 255.0
+        pf = np.clip((0.7 * field(25.0) + 0.3 * field(8.0) - 0.5) * 3.5 + 0.5, 0.0, 1.0)
+        layers["B"] = Image.fromarray(np.where(np.asarray(mimg) > 127, 128 + pf * 127, 0).astype("uint8"))
+    else:
+        layers["B"] = Image.new("L", (mw, mh), 0)
     Image.merge("RGB", (layers["R"], layers["G"], layers["B"])).save(os.path.join(out, f"{name}.cover.png"))
     forest = np.asarray(layers["R"]) > 127   # row 0 = north
 

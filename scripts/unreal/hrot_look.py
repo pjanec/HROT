@@ -286,6 +286,14 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
     link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, n2, c1(0.76, -1300, 700), -1250, 600), c1(3.0, -1250, 720), -1150, 600), soil_a, "")
     soil_a = op(unreal.MaterialExpressionMultiply, soil_a, c1(0.7, -1100, 700), -1050, 600)
     meadow_tint = c3((0.82, 1.0, 0.72), -1300, -1250)   # the Megascans grass reads dry from the air: pulled toward green
+    # the uncut meadow: on where cover B > 0.25; its patch value (B - 0.5) * 2 picks a tint between lush (darker, greener) and straw
+    meadow_on = E(unreal.MaterialExpressionSaturate, -1300, -1500)
+    link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, ts, c1(0.25, -1500, -1450), -1450, -1500, out_a="B"),
+            c1(8.0, -1450, -1420), -1400, -1500), meadow_on, "")
+    patch_v = E(unreal.MaterialExpressionSaturate, -1300, -1600)
+    link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, ts, c1(0.5, -1500, -1650), -1450, -1600, out_a="B"),
+            c1(2.0, -1450, -1620), -1400, -1600), patch_v, "")
+    meadow_patch = lerp(c3((0.48, 0.64, 0.36), -1250, -1700), c3((1.55, 1.25, 0.55), -1250, -1650), patch_v, -1200, -1650)
     def mix(a_, b_, alpha, ch, x, y, out_alpha=""):
         return lerp(a_[ch] if isinstance(a_, dict) else a_, b_[ch] if isinstance(b_, dict) else b_, alpha, x, y, out_alpha)
     res = {}
@@ -293,6 +301,8 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
         y = -1200 + k * 500
         v = mix(g1, g2, noise, ch, -1200, y)
         if ch == "B": v = op(unreal.MaterialExpressionMultiply, v, meadow_tint, -1150, y + 60)
+        if ch == "B":   # the uncut meadow (cover B, 128..255 = its patch field): straw-dry vs dark lush blotches, seen from the air
+            v = lerp(v, op(unreal.MaterialExpressionMultiply, v, meadow_patch, -1130, y + 120), meadow_on, -1120, y)
         if soil is not None: v = mix(v, soil, soil_a, ch, -1100, y)
         v = mix(v, ff, ts, ch, -1000, y, out_alpha="R")
         v = mix(v, rk, steep, ch, -800, y)
