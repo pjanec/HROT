@@ -32,7 +32,7 @@ namespace Fdp.Toolkit.Combat
         {
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<FireState>()) return 0;
             int n = 0;
-            foreach (var holder in view.Query().With<FireState>().With<SimTransform>().Build())
+            foreach (var holder in HoldersOn(view))
             {
                 ref readonly var fire = ref view.GetComponentRO<FireState>(holder);
                 if (!fire.IsBurning(now)) continue;
@@ -47,6 +47,27 @@ namespace Fdp.Toolkit.Combat
                 }
             }
             return n;
+        }
+
+        // ⭐ the holder query, cached per THREAD per repository: the EQS solver runs this on several workers at once, and a Query() that finds the
+        //   repository's one pooled builder busy allocates a fresh one (~300 B) — 📌 measured by EqsModuleTests.P1 (304 / 608 B on a warm run).
+        //   A few slots, because a module's snapshots come from a pool. EntityQuery is immutable and the repository hands the same one out per filter.
+        private const int QuerySlots = 4;
+        [ThreadStatic] private static EntityRepository?[]? _queryRepo;
+        [ThreadStatic] private static EntityQuery?[]? _query;
+        [ThreadStatic] private static int _queryNext;
+
+        private static EntityQuery HoldersOn(ISimulationView view)
+        {
+            if (view is not EntityRepository repo) return view.Query().With<FireState>().With<SimTransform>().Build();
+            var repos = _queryRepo ??= new EntityRepository?[QuerySlots];
+            var queries = _query ??= new EntityQuery?[QuerySlots];
+            for (int i = 0; i < QuerySlots; i++)
+                if (ReferenceEquals(repos[i], repo)) return queries[i]!;
+            var q = repo.Query().With<FireState>().With<SimTransform>().Build();
+            int slot = _queryNext; _queryNext = (slot + 1) % QuerySlots;
+            repos[slot] = repo; queries[slot] = q;
+            return q;
         }
 
         /// <summary>True when (<paramref name="x"/>, <paramref name="y"/>) is within a circle of <paramref name="zones"/> widened by
