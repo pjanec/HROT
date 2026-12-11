@@ -680,7 +680,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!Choose(ref p, ref ws, self, world)) return NodeStatus.Failure;
                 var straight = Flat(target - at);
                 float runIn = RunIn(in p, world, self);
-                ws.Dir = ClearRunIn(world, straight, ws.Dir, target, p.Point.Z + AttackHeight(in p, ws.Profile), AttackHeight(in p, ws.Profile), runIn);
+                ws.Dir = ClearRunIn(world, self, straight, ws.Dir, target, p.Point.Z + AttackHeight(in p, ws.Profile), AttackHeight(in p, ws.Profile), runIn);
                 ws.NextSteer = 0;
                 if (ws.Dir != straight)
                 {
@@ -956,7 +956,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!Choose(ref p, ref ws, self, world)) return NodeStatus.Failure;
             if (IsBreath(ws.Profile)) return StartBreath(ref p, ref ws, self, world, at, target) ? NodeStatus.Running : NodeStatus.Failure;   // ⭐ CE-3490 BA-7
             float runIn = RunIn(in p, world, self);
-            ws.Dir = ClearRunIn(world, Flat(target - at), ws.Dir, target, p.Point.Z + AttackHeight(in p, ws.Profile), AttackHeight(in p, ws.Profile), runIn);   // ⭐ CE-2531
+            ws.Dir = ClearRunIn(world, self, Flat(target - at), ws.Dir, target, p.Point.Z + AttackHeight(in p, ws.Profile), AttackHeight(in p, ws.Profile), runIn);   // ⭐ CE-2531
             ws.Weapon = WeaponRockets;
             ws.Fired = 0;
             var start = target - new Vector3(ws.Dir * runIn, 0f);
@@ -1626,10 +1626,14 @@ namespace Hrot.AI.Behaviors.Brains
         /// a 283 m ridge stands 1.2 km from the truck — its 50 m gun run at 162 m flew into it, GCAS turned it away seven times and the third pass
         /// failed with the truck alive. Read once per pass, never per frame.
         /// </summary>
-        internal static Vector2 ClearRunIn(EntityRepository world, Vector2 preferred, Vector2 prior, Vector3 target, float z, float height, float runIn)
-            => ClearRunIn(Fdp.Toolkit.World.WorldQuery.Of(world), preferred, prior, target, z, height, runIn);
+        internal static Vector2 ClearRunIn(EntityRepository world, Entity self, Vector2 preferred, Vector2 prior, Vector3 target, float z, float height, float runIn)
+            // ⭐ a FIXED-WING only: its GCAS is what turns a pass off a line that meets the ground; a helicopter flies its own height over the
+            //   terrain (📐 the rotorcraft too: stechovice air-defence's Apache was re-routed and the ZU-23 never got its UH-60)
+            => Locomotions.Of(world, self) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing
+                ? ClearRunIn(Fdp.Toolkit.World.WorldQuery.Of(world), preferred, prior, target, z, height, runIn)
+                : preferred;
 
-        /// <summary><see cref="ClearRunIn(EntityRepository, Vector2, Vector2, Vector3, float, float, float)"/> on a given terrain (null: the preferred).</summary>
+        /// <summary><see cref="ClearRunIn(EntityRepository, Entity, Vector2, Vector2, Vector3, float, float, float)"/> on a given terrain (null: the preferred).</summary>
         internal static Vector2 ClearRunIn(Fdp.Toolkit.World.IWorldQuery? q, Vector2 preferred, Vector2 prior, Vector3 target, float z, float height, float runIn)
         {
             if (q == null || preferred == Vector2.Zero) return preferred;
