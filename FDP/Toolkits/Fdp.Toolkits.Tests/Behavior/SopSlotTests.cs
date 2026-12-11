@@ -994,7 +994,7 @@ namespace Fdp.Toolkit.Behavior.Tests
         public void CE3337_After_a_restore_the_next_run_token_follows_the_worlds_recorded_count()
         {
             using var world = TestWorldFactory.Create();
-            var ingress = new BehaviorIngressSystem(new BehaviorRegistry());
+            var ingress = new RunTokenMarkSystem();   // ⭐ CE-3565 — the counter's keeper (was the ingress, which never ran on a paused frame)
             int recorded = RunTokens.Last + 7;
             for (int i = 0; i < 40; i++) RunTokens.Next();   // this process ran on past the recorded frame
             world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 5.0 });
@@ -1005,6 +1005,21 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(recorded, world.GetSingletonUnmanaged<RunTokenMark>().Last);
             ingress.Execute(world, 1f / 60f);                               // the first step
             Assert.Equal(0x8000_0000u | (uint)(recorded + 1), RunTokens.Next());   // ⭐ numbered on from the world's count
+        }
+
+        /// <summary>
+        /// ⭐ CE-3565 — the counter's copy is in the world on a PAUSED frame too (the dry run's Play comes after a paused Edit, no step since the load), so
+        /// a keyframe captured there carries it. 🔴 Before: only the ingress kept it, and the ingress runs only when time advances ⇒ no copy at Play,
+        /// and the second Play after Stop numbered its runs on from the abandoned future's.
+        /// </summary>
+        [Fact]
+        public void CE3565_The_run_token_copy_is_kept_on_a_paused_frame()
+        {
+            using var world = TestWorldFactory.Create();
+            Assert.False(world.HasSingletonUnmanaged<RunTokenMark>());
+            new RunTokenMarkSystem().Execute(world, 0f);                   // a paused frame
+            Assert.True(world.HasSingletonUnmanaged<RunTokenMark>());
+            Assert.Equal(RunTokens.Last, world.GetSingletonUnmanaged<RunTokenMark>().Last);
         }
     
         // ── ⭐ CE-4621 M-3 — conduct categories (CD-1…CD-6, R-4263; docs/designs/vehicle-tactics/DESIGN_Motorcycle.md §8a) ──────────

@@ -21,7 +21,7 @@ public sealed class EverySystemStateFieldIsClassifiedTests
     public EverySystemStateFieldIsClassifiedTests(ITestOutputHelper output) => _out = output;
 
     /// <summary>The C / X rows the inventory holds today — the moves still to do (S1, S2). It may only shrink.</summary>
-    public const int PendingMoves = 19;
+    public const int PendingMoves = 19;   // ⭐ CE-3565 — HeatSourceSystem._tracks moved onto the entity (HeatTrack); measured 2026-12-11: BridgeWorkSystem._progress had come in unlisted (20 > 19), so the move brings it back to 19
 
     [Fact]
     public void EveryFieldThatCanCarryStateBetweenFrames_IsClassified()

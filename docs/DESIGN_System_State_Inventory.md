@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-19
+updated: 2026-12-11
 current-answer: §9 (R-4297 — the classification is attributes on the fields; the ledger tables retired) · §2 the work list prose
 stale-below: none
 known-rot: ⛔ SUPERSEDED 2026-10-28 (R-4095): the 7 rows that cited `Hrot/Network/Hrot.Network.BDC/**` (BDC readers, writers and translator fields) were DELETED with the stack (the one shared `type:DdsParticipant` row now cites `NedReplicationModule.cs:69`); §1's totals were measured before and still count them.
@@ -86,6 +86,10 @@ Classifying the 358-field backlog found simulation memory outside the ECS that h
 `PlacementSolverSystem._reserved` / `_frame` · `VehicleImpactSystem._lastHit` · `DozerCutSystem._progress` · `MineBreadcrumbSystem._clearFor` ·
 `MineTriggerSystem._clearers` · `VehicleOpeningsSystem._tracks` · `GrenadeDangerSystem._reacted` / `_seen` · `MacroExpansionSystem._frame`. Each carries
 `[SimulationMemory("…")]` with its evidence; the rail's `PendingMoves` is **19** (8 before + 11) and may only shrink. Each moves the §6 way (onto its entity).
+
+⭐ **`2026-12-11` (CE-3565, backend): `HeatSourceSystem._tracks` MOVED** — onto its entity as `HeatTrack` (component 322, unmanaged, recorded, never on the
+wire); rail `ThermalHeatSystemTests.CE3565_AFreshSystem_CarriesOnFromTheEntitysTrack`. 📐 Found by the dry-run equality measure
+(`DESIGN_Checkpoint_And_Dry_Run_Restore.md` §1n): the second Play after Stop found the abandoned future's track. `PendingMoves` stays **19**: `BridgeWorkSystem._progress` had come in unlisted (measured 20 before this move).
 
 ## 3. Rules — fields classified by shape (globs)
 

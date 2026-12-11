@@ -51,16 +51,17 @@ namespace Fdp.Toolkit.Replay
 
     /// <summary>⭐ B2 — what <see cref="WorldKeyframes.Capture(EntityRepository, CaptureOptions, long)"/> writes.</summary>
     /// <param name="Types">The component types.</param>
-    /// <param name="Singletons">Write the singletons too. ⛔ A dry run's never are: its rewind never touched a singleton (the content
-    /// a scenario loaded stays, R-3043).</param>
+    /// <param name="Singletons">Write the singletons too (recorded ones only; loaded content that is not recorded stays, R-3043). ⭐ CE-3565: a dry run's
+    /// are written too; only the undo ring's are not.</param>
     /// <param name="EntityFilter">⭐ CE-4199 — when set, only the entities it accepts are captured (the recorder's own <c>EntityFilter</c>: a rejected entity reads as dead in every chunk).</param>
     public sealed record CaptureOptions(KeyframeTypes Types = KeyframeTypes.Recorded, bool Singletons = true, Predicate<Entity>? EntityFilter = null)
     {
         public static readonly CaptureOptions Recording = new();
-        // ⚠ CE-3565 (restore design §1n) — measured: putting the singletons back in a dry run changed CharacterAnimationDefRuntime at the second Play's start;
-        //   a dry run keeps them (the clock goes back BEFORE the restore instead, so the sound count is judged against the restored clock).
-        public static readonly CaptureOptions NodeDryRun = new(KeyframeTypes.Snapshotable, Singletons: false);
-        public static readonly CaptureOptions EditorDryRun = new(KeyframeTypes.All, Singletons: false);
+        // ⭐ CE-3565 (restore design §1n) — a dry run carries the singletons, as a checkpoint does: "the whole ECS restored from the snapshot". Measured: without
+        //   them the navigation handle counter never resumed (NavState / PathTrace numbered on from the abandoned future); with them the second Play's
+        //   navigation equals the first and nothing else moved (an earlier CharacterAnimationDefRuntime difference came from republishing events, not singletons).
+        public static readonly CaptureOptions NodeDryRun = new(KeyframeTypes.Snapshotable);
+        public static readonly CaptureOptions EditorDryRun = new(KeyframeTypes.All);
         /// <summary>⭐ Undo U1 — one undo step's before-state: the authored types, no singletons (the header's edits are document steps, §1.1 A).</summary>
         public static readonly CaptureOptions Undo = new(KeyframeTypes.Authored, Singletons: false);
 

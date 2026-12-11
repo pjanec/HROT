@@ -49,22 +49,6 @@ namespace Fdp.Toolkit.Perception.Signatures
         private static readonly long PackedKey = OwnershipExtensions.PackKey(DescriptorOrdinal, 0);
         private static readonly SimInstant Never = (SimInstant)double.NegativeInfinity;
 
-        private struct Track
-        {
-            public Vector3 Last;
-            public bool Moving;
-            public double StillSince;        // NaN while it moves above MoveOffSpeed
-            public bool Crewed;
-            public double CrewChangedAt;     // NaN while the crew matches Crewed
-            // the current stand (an engine vehicle)
-            public double StandSince;
-            public Vector3 StandAt;
-            public float StandHeading;
-            public float EngineOnSeconds;
-        }
-
-        [Fdp.Core.SimulationMemory("per-entity heat track: Moving, StillSince, EngineOnSeconds, CrewChangedAt timers drive HeatSource state")]
-        private readonly Dictionary<ulong, Track> _tracks = new();
         private EntityQuery? _query;
         private EntityRepository? _queryRepo;
 
@@ -72,6 +56,8 @@ namespace Fdp.Toolkit.Perception.Signatures
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<HeatSource>() || !repo.IsComponentTypeRegistered<ThermalState>()) return;
             if (!repo.HasSingletonUnmanaged<GlobalTime>()) return;
+            // ⭐ CE-3565 — the per-entity memory is a component (a host that registers HeatSource registers it; a bare test world gets it here, serially)
+            if (!repo.IsComponentTypeRegistered<HeatTrack>()) repo.RegisterComponent<HeatTrack>();
             double now = repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime;
             if (!ReferenceEquals(repo, _queryRepo) || _query == null)
             {
@@ -94,17 +80,18 @@ namespace Fdp.Toolkit.Perception.Signatures
             bool crewed = engine && IsCrewed(repo, e);
             bool dead = engine && Fdp.Toolkit.Combat.CombatLife.IsDestroyed(repo, e);
 
-            if (!_tracks.TryGetValue(e.PackedValue, out var t))
+            if (!repo.HasComponent<HeatTrack>(e))
             {
                 // ⭐ first sight: an authored state holds; else decide from what it is doing now. Times −∞ either way.
                 var first = has ? repo.GetComponentRO<HeatSource>(e).State : Initial(engine, dead, crewed);
-                t = new Track { Last = at, Moving = first is HeatSourceState.Running or HeatSourceState.Moving, StillSince = double.NaN, Crewed = crewed,
+                var t0 = new HeatTrack { Last = at, Moving = first is HeatSourceState.Running or HeatSourceState.Moving, StillSince = double.NaN, Crewed = crewed,
                                 CrewChangedAt = double.NaN, StandSince = now, StandAt = at, StandHeading = Heading(rotation) };
-                _tracks[e.PackedValue] = t;
+                repo.AddComponent(e, t0);   // added with its final value (D-31)
                 Write(repo, e, has, HeatSource.Of(first, Never, Never));
                 return;
             }
 
+            var t = repo.GetComponentRO<HeatTrack>(e);
             float speed = dt > 0f ? Vector3.Distance(at, t.Last) / dt : 0f;
             t.Last = at;
             var current = has ? repo.GetComponentRO<HeatSource>(e) : HeatSource.Of(Initial(engine, dead, crewed), Never, Never);
@@ -160,7 +147,7 @@ namespace Fdp.Toolkit.Perception.Signatures
                 }
             }
 
-            _tracks[e.PackedValue] = t;
+            repo.SetComponent(e, t);
             if (!has || next.State != current.State || next.Since != current.Since || next.MotionSince != current.MotionSince) Write(repo, e, has, next);
         }
 
@@ -176,7 +163,7 @@ namespace Fdp.Toolkit.Perception.Signatures
             => (repo.IsComponentTypeRegistered<BehaviorState>() && repo.HasComponent<BehaviorState>(e))
                || (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Possession.PossessedBy>() && repo.HasComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(e));
 
-        private static void LeaveStand(EntityRepository repo, Entity e, in ThermalState type, in Track t, double now)
+        private static void LeaveStand(EntityRepository repo, Entity e, in ThermalState type, in HeatTrack t, double now)
         {
             if (t.EngineOnSeconds <= 0f) return;
             float length = 0f, width = 0f;

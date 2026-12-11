@@ -1386,6 +1386,10 @@ namespace Fdp.Core
         /// <summary>⭐ AQ104 E ③ (backend) — <c>DoorHeard</c>: the door state this node's sound system last heard, so a change makes a
         /// sound once (R-3039: a system's memory is a component). Local, recorded. 448 free on every lane by a census, 2026-10-25.</summary>
         public const int DoorHeard = 448;
+        /// <summary>⭐ CE-3565 (backend; its 434–449 is full) — <c>HeatTrack</c>: <c>HeatSourceSystem</c>'s per-entity timers, moved onto the entity (was
+        /// <c>_tracks</c>, R-3039 C). Unmanaged, recorded. 322 measured 2026-12-11: no production component on backend, behaviors, ui or coordinator; its
+        /// only use a private test struct in Fdp.Core.Tests (which never registers toolkit types).</summary>
+        public const int HeatTrack = 322;
         // ── coordinator / a new lane: 476–495 (R-2056) · then 500–511 (R-4303 D-1; 496–499 were already taken) ──
         /// <summary>⭐ CE-4046 ② (backend, for the COORDINATOR's handoff "Replay Recording Fixes"; backend's 434–449 is full) —
         /// <c>AirFollower</c>: an aircraft's follower state on its <c>AirPath</c>, unmanaged, recorded. 476 free on every lane, 2026-10-26.</summary>
