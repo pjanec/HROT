@@ -33,6 +33,7 @@ class Svg:
                   f"<marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{WIRE}'/></marker>"
                   f"<marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{BRAIN}'/></marker>"
                   f"<marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{MUSCLE}'/></marker>"
+                  f"<marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{GOOD}'/></marker>"
                   "<filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter>"
                   "</defs>",
                   f"<rect width='{W}' height='{H}' fill='{BG}'/>"]
@@ -320,5 +321,148 @@ def animated_loop():
     s.save("06-intent-status-animated.svg")
 
 
+# ── 7. capabilities at a glance ───────────────────────────────────────────────────────────────────────
+def capabilities():
+    s = Svg("HROT — capabilities at a glance")
+    s.header("What it simulates — at a glance", "Every item below is proven by a scenario the machine judges")
+    cards = [("The soldier", BRAIN, ["senses: sight, hearing, thermal", "cover found by query", "stress — breaks or holds", "wounds, care, evacuation"]),
+             ("Squad and platoon", BRAIN, ["react to contact, bounding", "attack, defend, consolidate", "reports up, orders down", "the HQ answers"]),
+             ("Built-up areas", BRAIN, ["house clearing room by room", "doors, windows, glass", "blast inside buildings", "fighting from a building"]),
+             ("Vehicles", MUSCLE, ["3-D armour, damage states", "the round chosen per target", "convoys and checkpoints", "breaching walls"]),
+             ("Air and air defence", MUSCLE, ["helicopters, jets, dogfights", "missiles that can be beaten", "radar SAM, AA guns", "FPV drones"]),
+             ("Fires and effects", MUSCLE, ["indirect fire, adjust, sheaf", "minefields, gap crossing", "smoke, fire, craters", "terrain that changes"]),
+             ("Civilians", GOOD, ["pattern of life", "crowds, riots, police", "hostile intent judged", "regional dress"]),
+             ("Training", GOOD, ["plans, levels, proficiency", "check-in with real kit", "marksmanship, drone, navigation", "faults injected, reaction judged"]),
+             ("The exercise", GOOD, ["edit, live, review", "record, rewind, go live", "objectives scored", "one process or a cluster"])]
+    for i, (t, c, items) in enumerate(cards):
+        x = 60 + (i % 3) * 500; y = 145 + (i // 3) * 225
+        s.box(x, y, 470, 205, "#FFFFFF", c)
+        s.raw(f"<rect x='{x}' y='{y}' width='10' height='205' rx='5' fill='{c}'/>")
+        s.text(x + 30, y + 42, t, c, 24, weight="bold")
+        bullets(s, x + 30, y + 82, items, INK, 17, 30, c)
+    s.footer("Details and the scenario behind each: docs/CAPABILITIES.md")
+    s.save("07-capabilities-at-a-glance.svg")
+
+
+# ── 8. the command chain ──────────────────────────────────────────────────────────────────────────────
+def command_chain():
+    s = Svg("HROT — the command chain")
+    s.header("A real command chain", "Commanders command through orders. Reports travel up. Nobody acts on what was not reported.")
+    lv = [("Battalion HQ", "air, artillery, reserve"), ("Company", "phases, the reserve"), ("Platoon", "base of fire, assault"),
+          ("Squad", "fire teams, drills"), ("Soldier", "posture, fire, cover")]
+    for i, (t, sub) in enumerate(lv):
+        y = 150 + i * 128; x = 520 + i * 0
+        s.box(560, y, 480, 92, BRAIN_BG, BRAIN, rx=12)
+        s.text(800, y + 42, t, BRAIN, 25, "middle", weight="bold"); s.text(800, y + 72, sub, SUB, 17, "middle")
+        if i < 4:
+            s.arrow(600, y + 94, 600, y + 126, BRAIN, 3, "arB")
+            s.arrow(1000, y + 126, 1000, y + 96, MUSCLE, 3, "arM")
+    s.text(470, 400, "ORDERS", BRAIN, 30, "end", weight="bold")
+    bullets(s, 150, 450, ["attack, defend, bound", "move to, hold, support", "control measures, phases"], INK, 19, 34, BRAIN)
+    s.text(1130, 400, "REPORTS", MUSCLE, 30, weight="bold")
+    bullets(s, 1130, 450, ["contact, SPOT, SITREP", "request fire, reinforcement", "casualties, ammunition"], INK, 19, 34, MUSCLE)
+    s.text(800, 810, "a fallen leader hands over command · the HQ answers a request with the right asset", SUB, 18, "middle")
+    s.footer("Demos: uc-request-chain-dry · cc-battalion · ua-casualty-care-leader")
+    s.save("08-command-chain.svg")
+
+
+# ── 9. record, review, branch ─────────────────────────────────────────────────────────────────────────
+def review():
+    s = Svg("HROT — record, review, branch")
+    s.header("Every run is recorded", "Review during the action, after it — or start a new exercise from any moment")
+    y = 420
+    s.raw(f"<line x1='120' y1='{y}' x2='1480' y2='{y}' stroke='{LINE}' stroke-width='10' stroke-linecap='round'/>")
+    s.raw(f"<line x1='120' y1='{y}' x2='900' y2='{y}' stroke='{BRAIN}' stroke-width='10' stroke-linecap='round'/>")
+    s.raw(f"<line x1='900' y1='{y}' x2='1480' y2='{y}' stroke='{BRAIN}' stroke-width='10' stroke-dasharray='2 18' stroke-linecap='round'/>")
+    s.text(120, y - 30, "LIVE", BRAIN, 22, weight="bold")
+    # DAR: pause at 900, rewind to 600
+    s.raw(f"<circle cx='900' cy='{y}' r='16' fill='#FFFFFF' stroke='{BRAIN}' stroke-width='4'/>")
+    s.text(926, y - 16, "pause", INK, 19, weight="bold")
+    s.raw(f"<path d='M 890 {y + 40} C 820 {y + 110}, 680 {y + 110}, 610 {y + 40}' fill='none' stroke='{MUSCLE}' stroke-width='4' marker-end='url(#arM)'/>")
+    s.text(750, y + 140, "rewind and show what happened", MUSCLE, 20, "middle", weight="bold")
+    s.text(750, y + 168, "(review during the action)", SUB, 17, "middle")
+    s.raw(f"<path d='M 610 {y - 40} C 680 {y - 130}, 830 {y - 130}, 888 {y - 26}' fill='none' stroke='{GOOD}' stroke-width='4' marker-end='url(#arG)'/>")
+    s.text(760, y - 150, "resume live where it paused", GOOD, 20, "middle", weight="bold")
+    # branch
+    s.raw(f"<path d='M 450 {y} C 520 {y + 160}, 700 {y + 260}, 1000 {y + 270}' fill='none' stroke='{CUST}' stroke-width='5' stroke-dasharray='12 8'/>")
+    s.text(1010, y + 278, "a new live exercise from any recorded moment", CUST, 20, weight="bold")
+    s.box(1080, 170, 420, 150, "#FFFFFF", LINE)
+    s.text(1105, 210, "After the exercise", INK, 22, weight="bold")
+    bullets(s, 1105, 250, ["open the recording years later", "seek, step, watch any unit"], SUB, 18, 32, WIRE)
+    s.footer("The flight recorder copies component data as bytes — replay shows exactly what ran")
+    s.save("09-record-review-branch.svg")
+
+
+# ── 10. three ways to write behaviour ─────────────────────────────────────────────────────────────────
+def authoring():
+    s = Svg("HROT — three ways to write behaviour")
+    s.header("Behaviour as graphs — three forms, one runtime", "Edited graphically, compiled to native code, swapped into a running exercise")
+    forms = [("Behaviour tree", "sequences, selectors, decorators", "what to do next"),
+             ("State machine (HSM)", "nested states, transitions", "which mode am I in"),
+             ("Blueprint", "visual data flow", "compute and decide")]
+    for i, (t, sub, use) in enumerate(forms):
+        x = 60 + i * 500
+        s.box(x, 150, 470, 380, "#FFFFFF", BRAIN)
+        s.text(x + 235, 200, t, BRAIN, 26, "middle", weight="bold")
+        s.text(x + 235, 232, sub, SUB, 18, "middle")
+        cx = x + 235
+        if i == 0:
+            for (nx, ny) in ((cx, 290), (cx - 120, 380), (cx, 380), (cx + 120, 380)):
+                s.raw(f"<rect x='{nx - 50}' y='{ny - 22}' width='100' height='44' rx='8' fill='{BRAIN_BG}' stroke='{BRAIN}' stroke-width='2'/>")
+            for nx in (cx - 120, cx, cx + 120): s.raw(f"<line x1='{cx}' y1='312' x2='{nx}' y2='358' stroke='{BRAIN}' stroke-width='2'/>")
+        elif i == 1:
+            s.raw(f"<rect x='{cx - 180}' y='270' width='360' height='160' rx='16' fill='{BRAIN_BG}' stroke='{BRAIN}' stroke-width='2'/>")
+            for (nx, ny) in ((cx - 90, 330), (cx + 90, 330), (cx, 395)):
+                s.raw(f"<rect x='{nx - 55}' y='{ny - 20}' width='110' height='40' rx='20' fill='#FFFFFF' stroke='{BRAIN}' stroke-width='2'/>")
+            s.arrow(cx - 34, 330, cx + 30, 330, BRAIN, 2, "arB"); s.arrow(cx + 70, 352, cx + 30, 378, BRAIN, 2, "arB")
+        else:
+            for (nx, ny) in ((cx - 130, 300), (cx - 130, 390), (cx + 10, 345), (cx + 140, 345)):
+                s.raw(f"<rect x='{nx - 55}' y='{ny - 24}' width='110' height='48' rx='6' fill='{BRAIN_BG}' stroke='{BRAIN}' stroke-width='2'/>")
+            for (a, b) in (((cx - 75, 300), (cx - 45, 340)), ((cx - 75, 390), (cx - 45, 350)), ((cx + 65, 345), (cx + 85, 345))):
+                s.raw(f"<path d='M {a[0]} {a[1]} C {a[0] + 20} {a[1]}, {b[0] - 20} {b[1]}, {b[0]} {b[1]}' fill='none' stroke='{MUSCLE}' stroke-width='3'/>")
+        s.text(cx, 490, use, INK, 20, "middle", weight="bold")
+    s.box(60, 580, 1480, 160, GOOD_BG, GOOD)
+    bullets(s, 100, 630, ["combine them: a tree calls a state machine calls a blueprint", "utility decisions score the choices — inputs you can see and tune",
+                          "edit while it runs — the new behaviour takes over without a restart", "inspect live: the current node, its inputs, the history of choices"], INK, 19, 30, GOOD)
+    s.footer("A library of tested behaviours ships ready: infantry, vehicles, aircraft, air defence, civilians, house clearing and defence")
+    s.save("10-three-ways-to-author.svg")
+
+
+# ── 11. the editor: monitor and edit ──────────────────────────────────────────────────────────────────
+def editor_modes():
+    s = Svg("HROT — one editor, three modes")
+    s.header("One editor — build, run, review", "The same surface authors a scenario, steers a live exercise and reviews a recording")
+    modes = [("EDIT", "build the scenario", BRAIN, BRAIN_BG, ["place units, macros, terrain features", "missions, orders, control measures", "rules: when … do …", "behaviours as graphs"]),
+             ("LIVE", "monitor and steer", MUSCLE, MUSCLE_BG, ["play, pause, step, time scale", "add units into the running exercise", "inject: orders, faults, events", "see why: a unit's decision, live"]),
+             ("REVIEW", "understand what happened", GOOD, GOOD_BG, ["seek, step, follow any unit", "objectives and evidence", "rewind during the run, resume", "go live from any moment"])]
+    for i, (t, sub, c, bg, items) in enumerate(modes):
+        x = 60 + i * 500
+        s.box(x, 150, 470, 560, bg, c)
+        s.text(x + 235, 215, t, c, 40, "middle", weight="bold")
+        s.text(x + 235, 252, sub, SUB, 20, "middle")
+        bullets(s, x + 35, 320, items, INK, 19, 48, c)
+        s.text(x + 235, 680, ["offline", "editor or a live cluster", "a run's own recording"][i], c, 18, "middle", weight="bold")
+    s.footer("2-D map, 3-D map, ORBAT, Details, timeline — the same panels in every mode")
+    s.save("11-editor-three-modes.svg")
+
+
+# ── 12. trust, in numbers ─────────────────────────────────────────────────────────────────────────────
+def numbers():
+    s = Svg("HROT — trust, in numbers")
+    s.header("Proven, not promised", "Counted on 2026-12-11")
+    nums = [("1 · 4 · 8", "threads — the same result", BRAIN), ("27 539", "automated tests", MUSCLE), ("556", "scenarios judged by machine", GOOD),
+            ("0 B", "allocated per steady frame", CUST)]
+    for i, (n, t, c) in enumerate(nums):
+        x = 60 + i * 375
+        s.box(x, 220, 355, 380, "#FFFFFF", c)
+        s.text(x + 177, 400, n, c, 64, "middle", weight="bold")
+        s.text(x + 177, 460, t, INK, 21, "middle")
+    s.text(800, 690, "every scenario states what must happen — and the machine checks it", SUB, 22, "middle")
+    s.text(800, 726, "an HTTP API on every node lets an AI agent author, run and verify", SUB, 22, "middle")
+    s.footer("scripts/stepped-hash.py · scripts/scenario-regression.sh · GET /help on any node")
+    s.save("12-numbers.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
+    capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers()

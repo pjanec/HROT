@@ -1,0 +1,23 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — trust, in numbers</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Proven, not promised</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Counted on 2026-12-11</text>
+<rect x='60' y='220' width='355' height='380' rx='14' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='237' y='400' fill='#2F6FDB' font-size='64' text-anchor='middle' font-weight='bold' opacity='1'>1 · 4 · 8</text>
+<text x='237' y='460' fill='#1B2430' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>threads — the same result</text>
+<rect x='435' y='220' width='355' height='380' rx='14' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='612' y='400' fill='#E07A1F' font-size='64' text-anchor='middle' font-weight='bold' opacity='1'>27 539</text>
+<text x='612' y='460' fill='#1B2430' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>automated tests</text>
+<rect x='810' y='220' width='355' height='380' rx='14' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='987' y='400' fill='#1E9E6A' font-size='64' text-anchor='middle' font-weight='bold' opacity='1'>556</text>
+<text x='987' y='460' fill='#1B2430' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>scenarios judged by machine</text>
+<rect x='1185' y='220' width='355' height='380' rx='14' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<text x='1362' y='400' fill='#8E44AD' font-size='64' text-anchor='middle' font-weight='bold' opacity='1'>0 B</text>
+<text x='1362' y='460' fill='#1B2430' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>allocated per steady frame</text>
+<text x='800' y='690' fill='#4A5566' font-size='22' text-anchor='middle' font-weight='normal' opacity='1'>every scenario states what must happen — and the machine checks it</text>
+<text x='800' y='726' fill='#4A5566' font-size='22' text-anchor='middle' font-weight='normal' opacity='1'>an HTTP API on every node lets an AI agent author, run and verify</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>scripts/stepped-hash.py · scripts/scenario-regression.sh · GET /help on any node</text>
+</svg>

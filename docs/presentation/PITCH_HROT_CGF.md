@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-11
-current-answer: the whole file — §1 the message · §2 the video, sequence by sequence · §3 stills · §4 how to make each asset · §5 every claim and its evidence · §6 gaps to close before the pitch
+current-answer: §1 the message · §5 evidence · §6 gaps — the takes and subtitles are in SCREENPLAY_HROT_CGF.md; — §1 the message · §2 the video, sequence by sequence · §3 stills · §4 how to make each asset · §5 every claim and its evidence · §6 gaps to close before the pitch
 stale-below: none
 related-designs:
   - ../TECHNICAL_OVERVIEW.md — OWNS the architecture this pitch summarises (§3 distributed nodes, §5 the separable brain)
@@ -29,6 +29,8 @@ the same diagrams make the slides.
 | **3** | **Behaviour you do not have to write.** A tested library — infantry, vehicles, air, air defence, house clearing and defence — and a real command chain, editable in three graphical forms, live | the filmed scenarios |
 
 ## 2. The video — sequence by sequence
+
+⛔ **SUPERSEDED `2026-12-11` by [SCREENPLAY_HROT_CGF.md](SCREENPLAY_HROT_CGF.md)** — the takes with subtitles and the capability reel; the table below is the first draft.
 
 Each row: what is on screen, the narration (≈ 130 words a minute), and its source. *Film* rows are recorded with the director through Unreal
 ([RUNBOOK_Filming.md](../RUNBOOK_Filming.md)); every scenario named passes its machine checks today.

@@ -1,0 +1,45 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — one editor, three modes</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>One editor — build, run, review</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>The same surface authors a scenario, steers a live exercise and reviews a recording</text>
+<rect x='60' y='150' width='470' height='560' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='295' y='215' fill='#2F6FDB' font-size='40' text-anchor='middle' font-weight='bold' opacity='1'>EDIT</text>
+<text x='295' y='252' fill='#4A5566' font-size='20' text-anchor='middle' font-weight='normal' opacity='1'>build the scenario</text>
+<circle cx='100' cy='314' r='4' fill='#2F6FDB'/>
+<text x='115' y='320' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>place units, macros, terrain features</text>
+<circle cx='100' cy='362' r='4' fill='#2F6FDB'/>
+<text x='115' y='368' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>missions, orders, control measures</text>
+<circle cx='100' cy='410' r='4' fill='#2F6FDB'/>
+<text x='115' y='416' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>rules: when … do …</text>
+<circle cx='100' cy='458' r='4' fill='#2F6FDB'/>
+<text x='115' y='464' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>behaviours as graphs</text>
+<text x='295' y='680' fill='#2F6FDB' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>offline</text>
+<rect x='560' y='150' width='470' height='560' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='795' y='215' fill='#E07A1F' font-size='40' text-anchor='middle' font-weight='bold' opacity='1'>LIVE</text>
+<text x='795' y='252' fill='#4A5566' font-size='20' text-anchor='middle' font-weight='normal' opacity='1'>monitor and steer</text>
+<circle cx='600' cy='314' r='4' fill='#E07A1F'/>
+<text x='615' y='320' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>play, pause, step, time scale</text>
+<circle cx='600' cy='362' r='4' fill='#E07A1F'/>
+<text x='615' y='368' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>add units into the running exercise</text>
+<circle cx='600' cy='410' r='4' fill='#E07A1F'/>
+<text x='615' y='416' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>inject: orders, faults, events</text>
+<circle cx='600' cy='458' r='4' fill='#E07A1F'/>
+<text x='615' y='464' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>see why: a unit&#x27;s decision, live</text>
+<text x='795' y='680' fill='#E07A1F' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>editor or a live cluster</text>
+<rect x='1060' y='150' width='470' height='560' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='1295' y='215' fill='#1E9E6A' font-size='40' text-anchor='middle' font-weight='bold' opacity='1'>REVIEW</text>
+<text x='1295' y='252' fill='#4A5566' font-size='20' text-anchor='middle' font-weight='normal' opacity='1'>understand what happened</text>
+<circle cx='1100' cy='314' r='4' fill='#1E9E6A'/>
+<text x='1115' y='320' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>seek, step, follow any unit</text>
+<circle cx='1100' cy='362' r='4' fill='#1E9E6A'/>
+<text x='1115' y='368' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>objectives and evidence</text>
+<circle cx='1100' cy='410' r='4' fill='#1E9E6A'/>
+<text x='1115' y='416' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>rewind during the run, resume</text>
+<circle cx='1100' cy='458' r='4' fill='#1E9E6A'/>
+<text x='1115' y='464' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>go live from any moment</text>
+<text x='1295' y='680' fill='#1E9E6A' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>a run&#x27;s own recording</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>2-D map, 3-D map, ORBAT, Details, timeline — the same panels in every mode</text>
+</svg>
