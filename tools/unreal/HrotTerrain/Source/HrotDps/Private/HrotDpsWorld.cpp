@@ -1506,7 +1506,13 @@ bool UHrotDpsWorld::MountedGunOfSeated(int32 PersonId, FVector& OutGunCm) const
 	if (!P || P->SeatVehicleId == 0 || !P->bNoDrawnSeat) return false;
 	for (const TPair<int32, FEnt>& It : Ents)
 		if (It.Value.bGun && It.Value.GunCarrier == P->SeatVehicleId)
-			if (const AActor* G = It.Value.Actor.Get()) { OutGunCm = G->GetActorLocation(); return true; }
+			if (const AActor* G = It.Value.Actor.Get())
+			{
+				// the DRAWN gun: its bounds (live 2026-12-12: the roof MG's pivot is ~2 m under its geometry - the eye went under the ground)
+				const FBox B = G->GetComponentsBoundingBox(true);
+				OutGunCm = B.IsValid ? FVector(B.GetCenter().X, B.GetCenter().Y, B.Max.Z) : G->GetActorLocation();
+				return true;
+			}
 	return false;
 }
 

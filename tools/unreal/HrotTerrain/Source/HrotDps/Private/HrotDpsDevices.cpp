@@ -166,6 +166,16 @@ void FHrotDpsDevices::OnHud(const void* Sample, bool bValid)
 		HrotDpsDevice::FButton& O = Buttons.AddDefaulted_GetRef();
 		O.Kind = uint8(B.Kind); O.Element = B.Element; O.State = uint8(B.State); O.X = B.X; O.Y = B.Y; O.W = B.W; O.H = B.H; O.Hotkey = B.Hotkey;
 	}
+	if (HudDevice != HudBoundsLoggedFor && Hud.Num())
+	{
+		// the HUD's extent on HROT's 1280 x 720 canvas (live 2026-12-12: the RWS console drew past the screen's right and bottom edges)
+		HudBoundsLoggedFor = HudDevice;
+		FBox2f Pts(ForceInit), Zones(ForceInit);
+		for (const FHudPrim& P : Hud) for (const FVector2f& V : P.Points) Pts += V;
+		for (const HrotDpsDevice::FButton& B : Buttons) { Zones += FVector2f(B.X, B.Y); Zones += FVector2f(B.X + B.W, B.Y + B.H); }
+		UE_LOG(LogTemp, Display, TEXT("HROT device %d HUD: %d primitives within (%.0f, %.0f) - (%.0f, %.0f), %d zones within (%.0f, %.0f) - (%.0f, %.0f) on the 1280 x 720 canvas"),
+			HudDevice, Hud.Num(), Pts.Min.X, Pts.Min.Y, Pts.Max.X, Pts.Max.Y, Buttons.Num(), Zones.Min.X, Zones.Min.Y, Zones.Max.X, Zones.Max.Y);
+	}
 	++HudRevision;
 }
 

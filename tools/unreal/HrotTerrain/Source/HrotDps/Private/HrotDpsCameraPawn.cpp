@@ -818,7 +818,7 @@ void AHrotDpsCamera::PlacePlayer(float Dt, const FVector3d& P)
 		if (PScheme == EScheme::Person && W->MountedGunOfSeated(PlayerUnit, GunCm))
 		{
 			const FVector3d Level = FVector3d(Fwd.X, Fwd.Y, 0).GetSafeNormal();
-			Eye = FVector3d(W->UnrealToEnuM(GunCm)) - Level * 0.5 + FVector3d(0, 0, 0.45);
+			Eye = FVector3d(W->UnrealToEnuM(GunCm)) - Level * 0.5 + FVector3d(0, 0, 0.3);   // above the drawn gun's top
 		}
 	}
 	// CE-11079: through a device - the camera at the device's world pose with its vertical FOV, no crosshair of ours (DD-037 DeviceView)
