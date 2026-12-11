@@ -1844,9 +1844,7 @@ namespace Hrot.Editor
                         var (keyframe, mark) = Fdp.Toolkit.Replay.CheckpointFile.Read(path);
                         void PutBack()
                         {
-                            Fdp.Toolkit.Orchestration.Handlers.ReferenceCheckpointHandler.PutBack(
-                                Staged ? _nodeWorld! : _world!, keyframe, _node!.EventAccumulator, elm == null ? null : elm.OnWorldReplaced,
-                                _kernel!.ResumeAfterRestore);   // ⭐ CE-3316
+                            Fdp.Toolkit.Replay.WorldPutBack.Run(Staged ? _nodeWorld! : _world!, keyframe, _clusterHandlers!.Restore);   // ⭐ CE-3565 — the node's ONE restore set
                             _timeCommands!.SnapTo(mark.ToGlobalTime());
                         }
                         if (Staged) PostToSim("director: restore checkpoint", PutBack); else PutBack();

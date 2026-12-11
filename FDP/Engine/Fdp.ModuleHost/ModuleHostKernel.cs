@@ -132,10 +132,17 @@ namespace Fdp.ModuleHost
         /// (<paramref name="unconsumed"/>'s current buffers): published into the live bus's pending buffers at the snap, AFTER the event
         /// history restarts — so that frame's swap and capture hand them to every reader once, as the straight run's next frame did.
         /// </summary>
-        public void ResumeAfterRestore(FdpEventBus unconsumed)
+        public void ResumeAfterRestore(FdpEventBus unconsumed) => ResumeAfterRestore(unconsumed, slotsRan: true);
+
+        /// <summary>
+        /// ⭐ <c>CE-3565</c> (restore design §1n) — <see cref="ResumeAfterRestore(FdpEventBus)"/> for EVERY restore: <paramref name="unconsumed"/> is published at
+        /// the next snap whatever the restore was; <paramref name="slotsRan"/> says whether each slow module counts as having run the restored slot (a checkpoint
+        /// mid-run) or runs on the first step (a dry run's start — Play put back exactly as after a load).
+        /// </summary>
+        public void ResumeAfterRestore(FdpEventBus unconsumed, bool slotsRan)
         {
             _unconsumedOnSnap = unconsumed;
-            _resumeSlotsOnSnap = true;
+            _resumeSlotsOnSnap = slotsRan;
         }
 
         /// <summary>
@@ -630,7 +637,8 @@ namespace Fdp.ModuleHost
                 // ⭐ CE-3316 — a checkpoint put back: each slow module has run the slot it stands in (a load / dry-run exit: none has)
                 bool resumed = _resumeSlotsOnSnap;
                 _resumeSlotsOnSnap = false;
-                if (resumed && _unconsumedOnSnap is { } unconsumed) _liveWorld.Bus.PublishCurrentOf(unconsumed);   // before this frame's swap
+                // ⭐ CE-3565 — a restore's held events, whatever the restore (a dry run's too: the events the load left for the first step)
+                if (_unconsumedOnSnap is { } unconsumed) _liveWorld.Bus.PublishCurrentOf(unconsumed);   // before this frame's swap
                 _unconsumedOnSnap = null;
                 foreach (var entry in topology.Modules)
                 {

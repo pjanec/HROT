@@ -382,8 +382,8 @@ public sealed class ReferenceHandlerTests
             var controller = new SeekCapturingController();
             var gates = new ReferenceReplayLoadHandler(controller, null, null, null, null, null, dir);
             var episode = new SpyEpisodeRecorder();   // ⭐ row 44
-            var review = new ReferenceReviewHandler(controller, () => recording, gates, world, accumulator: null, worldReplaced: null,
-                                                    resumeSchedule: null, storageDirectory: dir, episodeRecorders: () => new[] { episode });
+            var review = new ReferenceReviewHandler(controller, () => recording, gates, world, restore: null,
+                                                    storageDirectory: dir, episodeRecorders: () => new[] { episode });
 
             // ── ENTER: the handler waits for its keyframe — the "frames" keep coming meanwhile ──
             var enter = new ExecuteNodeOpIntent { TransactionId = Guid.NewGuid(), TargetNodeId = (Fdp.Core.NodeId)(1), Operation = NodeOpType.PrepareReview };
@@ -473,7 +473,7 @@ public sealed class ReferenceHandlerTests
 
             var controller = new SeekCapturingController();
             var review = new ReferenceReviewHandler(controller, () => recording, new ReferenceReplayLoadHandler(controller, null, null, null, null, null, dir),
-                                                    world, accumulator: null, worldReplaced: null, resumeSchedule: null, storageDirectory: dir);
+                                                    world, restore: null, storageDirectory: dir);
 
             var enter = new ExecuteNodeOpIntent { TransactionId = Guid.NewGuid(), TargetNodeId = (Fdp.Core.NodeId)(1), Operation = NodeOpType.PrepareReview };
             var prepare = review.PrepareAsync(enter, CancellationToken.None);
@@ -645,7 +645,7 @@ public sealed class ReferenceHandlerTests
         var controller = new SeekCapturingController();
         using var world = new EntityRepository();
         var review = new ReferenceReviewHandler(controller, () => null, new ReferenceReplayLoadHandler(controller, null, null, null, null, null, "."),
-                                                world, null, null, null, ".");
+                                                world, null, ".");
         Assert.True(review.CanHandle(NodeOpType.PrepareReview));
         Assert.True(review.CanHandle(NodeOpType.FinalizeReview));
         Assert.False(review.CanHandle(NodeOpType.PrepareReplay));

@@ -38,24 +38,6 @@ public sealed class OrchestratorCoreWiringTests : IDisposable
         Assert.Equal(-1, core.InventoryHoldersOf!(Guid.NewGuid()));   // the master's answer (nothing reported yet), not a stand-in
     }
 
-    /// <summary>
-    /// ⭐ CE-3565 — the master's accept of a dry run's exit reaches the clock's put-back: the core wires <see cref="ClusterMaster.DryRunExitAccepted"/> to its
-    /// <c>PreviewClockProcessManager</c>. 🔴 Red-proof: the core not wiring it ⇒ null ⇒ a preview Stop never puts the clock back (the user's report).
-    /// </summary>
-    [Fact]
-    public void CE3565_TheMastersDryRunExitReachesTheClocksPutBack()
-    {
-        using var core = new OrchestratorCore(new OrchestratorCoreOptions
-        {
-            Bus = new FdpEventBus(),
-            Config = new ClusterConfiguration { NasBasePath = _root, MandatoryRoles = NodeRole.None, Mandatory = Array.Empty<string>() },
-            TimeCommands = new NoCommands(),
-            TimeReads = new StillClock(),
-            StagingNodeId = (NodeId)300,
-            FileDialogService = new NoDialogs(),
-        });
-        Assert.NotNull(core.Master.DryRunExitAccepted);
-    }
 
     private sealed class StillClock : ITimeController
     {

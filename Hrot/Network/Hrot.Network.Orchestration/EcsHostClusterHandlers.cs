@@ -91,6 +91,10 @@ namespace Hrot.SimHost.Modules.Orchestration
         /// participants the dry run brackets (built here from the one list, so the two can never differ). Empty until a host records steps (the editor).</summary>
         public Fdp.Toolkit.Replay.WorldSnapshotRing UndoRing { get; init; } = new();
 
+        /// <summary>⭐ CE-3565 (restore design §1n) — the node's ONE restore set, handed to every restore of its world (the dry run, the checkpoint, the review,
+        /// the undo ring — and a host's own restore, the editor's R1). ⛔ A host never assembles it again.</summary>
+        public Fdp.Toolkit.Replay.RestoreParticipants Restore { get; init; } = Fdp.Toolkit.Replay.RestoreParticipants.None;
+
         /// <summary>
         /// ⭐⭐⭐ <c>D16</c> (<c>R-3046</c>) — <b>THE cluster handlers of an ECS host, composed in ONE place.</b> The recording
         /// controller, replay load, checkpoint, dry run, prefetch, terrain/zone ops, the host's scenario handlers, the load
@@ -116,6 +120,10 @@ namespace Hrot.SimHost.Modules.Orchestration
             controller.RecordingSubsystem = slave.SubsystemName;
             controller.RecordingRoles     = (int)h.Role;
             Action<bool>? worldReplaced = h.Elm == null ? null : h.Elm.OnWorldReplaced;
+            // ⭐⭐ CE-3565 (restore design §1n) — what EVERY restore of this node's world resets beside the world, composed ONCE and handed to the dry run,
+            //   the checkpoint and the review alike (WorldPutBack): the step history, the ELM's world replacement, the kernel's resume (events at the snap,
+            //   the slow modules' schedule). 🔒 User: "pls share the same code, no duplication".
+            var restore = new Fdp.Toolkit.Replay.RestoreParticipants(h.EventAccumulator, worldReplaced, h.Kernel.ResumeAfterRestore);
 
             // 1. Replay load — FIRST, so it claims PrepareLive while a replay is active (live-from-replay, CGF1-S0305).
             var replayLoad = new ReferenceReplayLoadHandler(
@@ -132,14 +140,12 @@ namespace Hrot.SimHost.Modules.Orchestration
             //    'FDPC' worker it replaced lived on SimHost only, so CGF, IG, Stride, traffic and the editor took none).
             //    ⭐ B4 (§1h): and the RESTORE — so it is handed everything a restore touches (the silent-default rule).
             slave.RegisterHandler(new ReferenceCheckpointHandler(
-                () => controller.ActiveRecordingModule, controller, h.World, h.EventAccumulator, worldReplaced, h.StagingRoot,
-                resumeSchedule: h.Kernel.ResumeAfterRestore));   // ⭐ CE-3316
+                () => controller.ActiveRecordingModule, controller, h.World, restore, h.StagingRoot));   // ⭐ CE-3565 — the ONE restore set
 
             // 2b. ⭐ CE-3329 P3 — During Action Review: the SAME controller (the replay of the OPEN recording), the SAME gates (the replay
             //     load's), the checkpoint's return (PutBack) — every dependency a restore touches, handed over (the silent-default rule).
             slave.RegisterHandler(new ReferenceReviewHandler(
-                controller, () => controller.ActiveRecordingModule, replayLoad, h.World, h.EventAccumulator, worldReplaced,
-                resumeSchedule: h.Kernel.ResumeAfterRestore, storageDirectory: h.StagingRoot,
+                controller, () => controller.ActiveRecordingModule, replayLoad, h.World, restore, storageDirectory: h.StagingRoot,
                 episodeRecorders: () => controller.EpisodeRecorders));   // ⭐ CE-3329 row 44 — a review suspends them too
 
             // 3. Dry run (D14) — this node puts back its OWN world, id pool, entity map and ELM queues (HN-017/HN-018).
@@ -149,9 +155,8 @@ namespace Hrot.SimHost.Modules.Orchestration
             rewindables.Add(h.EntityMap != null
                 ? PreviewParticipants.EntityMap(h.EntityMap)
                 : PreviewParticipants.EntityMapFromRepository(h.World));
-            if (h.Elm != null)
-                rewindables.Add(PreviewParticipants.LifecycleModule(h.Elm));
-            var dryRun = new ReferencePreviewHandler(h.World, rewindables, includeTransient: h.DryRunIncludesTransient, accumulator: h.EventAccumulator,
+            // ⭐ CE-3565 — the ELM is NOT a bracket participant any more: the ONE put-back resets it for every restore (restore.WorldReplaced — the same two calls)
+            var dryRun = new ReferencePreviewHandler(h.World, rewindables, includeTransient: h.DryRunIncludesTransient, restore: restore,
                                                   scenarioSerializer: h.ScenarioSerializer);   // ⭐ CE-4326 §9a.2 — a preset's params, in place
             slave.RegisterHandler(dryRun);
 
@@ -210,7 +215,7 @@ namespace Hrot.SimHost.Modules.Orchestration
             // 9. Live load — LAST: FinalizeLive, and a cold PrepareLive nothing above claimed.
             slave.RegisterHandler(new ReferenceLiveLoadHandler(controller, h.StagingRoot));
 
-            return new EcsHostClusterHandlers(controller, dryRun, changeCheck, slave.View) { UndoRing = new Fdp.Toolkit.Replay.WorldSnapshotRing(rewindables) };   // ⭐ CE-1436 — the node's ONE cluster read model (the slave owns it, so no host can lack it)
+            return new EcsHostClusterHandlers(controller, dryRun, changeCheck, slave.View) { UndoRing = new Fdp.Toolkit.Replay.WorldSnapshotRing(rewindables, restore: restore), Restore = restore };   // ⭐ CE-1436 — the node's ONE cluster read model (the slave owns it, so no host can lack it)
         }
     }
 }

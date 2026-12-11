@@ -373,37 +373,4 @@ public sealed class ClusterMasterCatchUpTests
         Assert.Contains(bus.ReadManaged<ExecuteNodeOpIntent>(), o => o.TargetNodeId == 2 && o.Operation == FdpNodeOpType.PrepareLive);
     }
 
-    /// <summary>
-    /// ⭐ <c>CE-3565</c> — the master tells the clock's put-back the moment it ACCEPTS a dry run's exit (Preview → Edit), before the round reaches any node;
-    /// entering the preview does not. 🔴 Red-proof: drop the <c>DryRunExitAccepted</c> call ⇒ 0 calls.
-    /// </summary>
-    [Fact(Timeout = 10_000)]
-    public void CE3565_AcceptingADryRunsExit_RaisesTheClocksPutBack_BeforeAnyNodeAnswers()
-    {
-        var bus = new FdpEventBus();
-        using var master = new ClusterMaster(bus, Config());
-        int calls = 0;
-        master.DryRunExitAccepted = () => calls++;
-        HeartbeatWithMuscle(bus, master, 1);
-        void Ask(string target)
-        {
-            master.HandleClusterOpRequest(new ClusterOpRequest
-            {
-                RequestId = Guid.NewGuid(), OperationType = ClusterOpType.TransitionState, PayloadJson = "{\"TargetState\":\"" + target + "\"}",
-            });
-            master.Tick();
-            bus.SwapBuffers();
-        }
-        Ask("OperatingEdit");
-        AnswerAll(bus, master, bus.ReadManaged<ExecuteNodeOpIntent>().ToList());
-        Ask("OperatingPreview");
-        AnswerAll(bus, master, bus.ReadManaged<ExecuteNodeOpIntent>().ToList());
-        Assert.Equal(ClusterState.OperatingPreview, master.CurrentClusterState);
-        Assert.Equal(0, calls);                                  // entering is no exit
-
-        Ask("OperatingEdit");
-        Assert.Equal(1, calls);                                  // ⭐ at the accept — no node has answered yet
-        AnswerAll(bus, master, bus.ReadManaged<ExecuteNodeOpIntent>().ToList());
-        Assert.Equal(1, calls);
-    }
 }

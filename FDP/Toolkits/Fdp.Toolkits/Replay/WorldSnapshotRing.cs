@@ -27,16 +27,19 @@ namespace Fdp.Toolkit.Replay
         private sealed record Slot(long Id, WorldKeyframe Keyframe, PreviewStateBracket Bracket);
 
         private readonly IReadOnlyList<IPreviewRewindable> _participants;
+        private readonly RestoreParticipants _restore;   // ⭐ CE-3565 — the node's restore set, WITHOUT the kernel's resume (an undo has no clock snap)
         private readonly LinkedList<Slot> _slots = new();   // oldest first
         private readonly Dictionary<long, LinkedListNode<Slot>> _byId = new();
         private long _next = 1;
 
-        public WorldSnapshotRing(IEnumerable<IPreviewRewindable>? participants = null, long budgetBytes = DefaultBudgetBytes, int maxDepth = DefaultMaxDepth)
+        public WorldSnapshotRing(IEnumerable<IPreviewRewindable>? participants = null, long budgetBytes = DefaultBudgetBytes, int maxDepth = DefaultMaxDepth,
+                                 RestoreParticipants? restore = null)
         {
             if (budgetBytes <= 0) throw new ArgumentOutOfRangeException(nameof(budgetBytes));
             if (maxDepth <= 0) throw new ArgumentOutOfRangeException(nameof(maxDepth));
             _participants = new List<IPreviewRewindable>(participants ?? Array.Empty<IPreviewRewindable>());
             BudgetBytes = budgetBytes;
+            _restore = (restore ?? RestoreParticipants.None) with { ResumeSchedule = null };
             MaxDepth = maxDepth;
             Fdp.Core.MemoryCensus.RegisterOwner("WorldSnapshotRing (undo)", this, o => ((WorldSnapshotRing)o).UsedBytes);   // ⭐ CE-4456 N-1
         }
@@ -74,9 +77,10 @@ namespace Fdp.Toolkit.Replay
         {
             if (world is null) throw new ArgumentNullException(nameof(world));
             if (!_byId.TryGetValue(slot, out var node)) return false;
-            WorldKeyframes.Apply(world, node.Value.Keyframe, RestoreOptions.DryRunExit);
-            node.Value.Bracket.Restore();
-            AfterRestore.Run(world, accumulator);
+            // ⭐ CE-3565 — the ONE put-back (restore design §1n): the keyframe, the bracket, AfterRestore, the ELM's world replacement; no kernel resume —
+            //   an undo is an edit, no clock snap follows it (held events would wait for an unrelated snap)
+            var participants = accumulator != null && _restore.Accumulator == null ? _restore with { Accumulator = accumulator } : _restore;
+            WorldPutBack.Run(world, node.Value.Keyframe, participants, node.Value.Bracket, held: null, slotsRan: true);
             return true;
         }
 

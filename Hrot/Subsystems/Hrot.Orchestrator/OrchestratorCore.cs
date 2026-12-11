@@ -205,7 +205,6 @@ public sealed class OrchestratorCore : IDisposable
 
         // ⭐ CE-3299 B2 / D5 — a cluster dry run puts the clock back with the world (the editor's own Play/Stop already does, CE-3156).
         _previewClock = new PreviewClockProcessManager(bus, timeReads, time);
-        _master.DryRunExitAccepted = _previewClock.OnExitAccepted;   // ⭐ CE-3565 — the clock goes back when the exit is accepted, before any node rewinds
 
         // TASK-P002 — the prefetch. Must tick BEFORE ClusterMaster so PrefetchStagingCompletedEvent is ready.
         _prefetch = new AssetPrefetchProcessManager(bus, storageGateway, nas, tkbName: config.TkbName)   // ⭐ R-4018

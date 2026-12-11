@@ -60,7 +60,8 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         private readonly CaptureOptions _capture;
 
         // ⭐ B2 / D4 — the step window restarts after the rewind (a window must not span two worlds). Null: the host has no accumulator.
-        private readonly EventAccumulator? _accumulator;
+        private readonly RestoreParticipants _restore;   // ⭐ CE-3565 — the node's ONE restore set (accumulator, ELM, kernel), shared with the checkpoint and the review
+        private FdpEventBus? _held;                     // ⭐ CE-3565 — the events no step had read at Play (the load's, for the first step)
 
         // ⭐⭐⭐ HN-017 — the SAME bracket the editor's handler uses. 📄 DESIGN_Deterministic_Network_Ids.md §4c.
         // ⭐⭐ This is the handler on the 2PC path — registered on FIVE production ClusterSlaves (IG, CGF ×2,
@@ -94,14 +95,14 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             EntityRepository? liveRepo,
             System.Collections.Generic.IEnumerable<IPreviewRewindable>? rewindables = null,
             bool includeTransient = false,
-            EventAccumulator? accumulator = null,
+            RestoreParticipants? restore = null,
             Fdp.Toolkit.Scenario.ScenarioSerializer? scenarioSerializer = null)
         {
             ScenarioSerializer = scenarioSerializer;
             _liveRepo    = liveRepo;
             _bracket     = rewindables is null ? null : new PreviewStateBracket(rewindables);
             _capture     = includeTransient ? CaptureOptions.EditorDryRun : CaptureOptions.NodeDryRun;
-            _accumulator = accumulator;
+            _restore     = restore ?? RestoreParticipants.None;
         }
 
         /// <summary>⭐ <c>D14</c> — the local entry point (the editor's Play): the same capture the master's
@@ -207,6 +208,11 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             }
 
             _keyframe = WorldKeyframes.Capture(_liveRepo, _capture);
+            // ⭐⭐ CE-3565 (restore design §1n) — and what no step has read yet: in a paused Edit the step history holds every event since the load (a
+            //   unit's SOP and default behaviour arrive as events at spawn) for the first step. The exit hands them back to that first step, as a
+            //   checkpoint's unconsumed events are (CE-3316). ⛔ Dropped before (D2): the second Play's brains never started (measured).
+            _held = null;
+            if (_restore.Accumulator is { } history) { _held = new FdpEventBus(); history.FlushToReplica(_held, 0); }
 
             _bracket?.Capture();
 
@@ -249,16 +255,12 @@ namespace Fdp.Toolkit.Orchestration.Handlers
                 return;
             }
 
-            // ⭐ B2 — the keyframe is applied in place (D8: versions only grow; D2: no events re-injected).
-            WorldKeyframes.Apply(_liveRepo, _keyframe, RestoreOptions.DryRunExit);
+            // ⭐⭐ CE-3565 (restore design §1n) — THE put-back every restore runs: the keyframe (D8: versions only grow), the captured id pool and entity
+            //   map, AfterRestore (D4), the ELM's world replacement, and the kernel told to publish the held events at the clock's snap and to run every
+            //   slow module on the first step (slotsRan: false — Play's start, exactly as after a load). The clock is snapped back by the master afterwards.
+            WorldPutBack.Run(_liveRepo, _keyframe, _restore, _bracket, _held ?? new FdpEventBus(), slotsRan: false);
             _keyframe = null;
-
-            // ⭐ AFTER the repo rewind — the map describes entities the rewind has just restored.
-            _bracket?.Restore();
-
-            // ⭐ B2 / D4 — the one step after ANY restore: the entity map re-derived from the restored world, WorldEpoch.Restored (the
-            //   per-id caches forget the dry run's entities; nothing is deleted on the wire), the step window restarted.
-            AfterRestore.Run(_liveRepo, _accumulator);
+            _held = null;
 
             FdpLog<ReferencePreviewHandler>.Info(
                 "[ReferencePreviewHandler] UnloadingPreview: live repo rewound to snapshot.");

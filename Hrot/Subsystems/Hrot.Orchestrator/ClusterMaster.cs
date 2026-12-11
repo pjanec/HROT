@@ -744,10 +744,6 @@ public sealed partial class ClusterMaster : IDisposable
     /// If a mandatory-node ejection re-engages the bootstrap latch, processing stops so that
     /// remaining nodes stay in the roster and receive the <c>PrepareState(Standby)</c> broadcast.
     /// </summary>
-    /// <summary>⭐ <c>CE-3565</c> — called the moment the master accepts a dry run's exit (OperatingPreview → … UnloadingPreview → OperatingEdit), before
-    /// any node rewinds: the clock's put-back (<c>PreviewClockProcessManager.OnExitAccepted</c>, wired by <c>OrchestratorCore</c>).</summary>
-    public Action? DryRunExitAccepted { get; set; }
-
     /// <summary>⭐ <c>CE-3564</c> — a gap between two master ticks longer than this is the master's own stall, not a frame.</summary>
     public const double MasterStallSeconds = 1.0;
 
@@ -1648,13 +1644,6 @@ public sealed partial class ClusterMaster : IDisposable
 
         // ⚠ §7.2a — the optimistic advance belongs HERE, not at planning time.
         _currentDsmState = resolvedTarget;
-        // ⭐⭐ CE-3565 — a dry run's exit is ACCEPTED: the clock goes back NOW, before any node rewinds its world (the nodes restore at their
-        //   commit, frames later), so the first system to run on the restored world reads the restored clock (restore design §1k: the sound
-        //   ring tells the abandoned future's count by comparing it with that clock). ⛔ Was snapped when OperatingEdit was announced, after
-        //   the restore: the second preview then heard the first one's sounds and played differently (user, 2026-12-11).
-        if (capturedSourceState == ClusterState.OperatingPreview
-            && trajectory.OfType<TransitionStep>().Any(t => t.TargetState == ClusterState.UnloadingPreview))
-            DryRunExitAccepted?.Invoke();
         NoteLoadForUnsavedCheck(resolvedTarget, intent.ScenarioId, intent.RecoverAutosave);   // ⭐ CE-4093 — a new scenario (or none): the old save failure / answer no longer apply
         // ⭐ CE-3329 §12n — a new session starts unlooped: a stale bracket from the last exercise is never enforced.
         if (!ClusterStates.IsReplaying((FdpClusterState)(int)resolvedTarget)) _replayLoop = null;
