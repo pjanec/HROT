@@ -321,7 +321,13 @@ namespace Hrot.AI.Behaviors.Brains
             var here = Here(world, self);
             // ⭐ CE-4649 part C ② (AN-20a) — a frightened BIRD takes off: the flight model cruises only while the point is farther than its descent distance, so a 15 m hop never left the ground
             ws.Target = here + Away(world, self, here) * (p.Bird != 0 ? BirdTakeOffMetres : MoveOffMetres);
-            if (p.Bird != 0) SetFlock(world, self, FlockMode.Flying);
+            if (p.Bird != 0)
+            {
+                SetFlock(world, self, FlockMode.Flying);
+                // ⭐ CE-4871 (AB-8) — a flock that bursts up gives its ALARM, as a bolting animal does (Flee): the cue the flock-flush scenario's patrol
+                //   hears. 📌 Only the routine birdsong reached him before — and a calm animal's call is no contact to a man since CE-4871.
+                Say(world, self, Fdp.Toolkit.Civilians.UtteranceKind.AnimalAlarm, 2f);
+            }
             if (LocomotionMoveTo.Issue(world, self, ws.Target, p.Walk * 1.6f, ArrivalMetres, MoveGait.Upright, onSurface: true, source: MoveSource.Flee)) ws.Moving = 1;
             return NodeStatus.Running;
         }
