@@ -354,6 +354,24 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
         }
 
+        /// <summary>⭐ <c>CE-4871</c> — an alarm frightened by a man of HIS SIDE is no news to him (his side's fire); by an enemy there, it is.
+        /// 📌 farm-under-fire: the friendly Rifleman's shots re-frightened the herd at 40 s and its alarms stopped the M1 a second time.</summary>
+        [Theory]
+        [InlineData(ForceId.Friend,  false)]
+        [InlineData(ForceId.Hostile, true)]
+        public void CE4871_AnAlarmHisSideCaused_IsNoContact_OneAnEnemyCausedIs(ForceId causer, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) w.RegisterComponent<Fdp.Toolkit.Creatures.Fear>();
+            Man(w, new Vector3(90f, 40f, 0f), causer);   // the one who fired, 50 m from the listener
+            var cow = Man(w, new Vector3(30f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState { FearBand = 3 });
+            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, FrightFrom = new WorldPoint(92f, 40f, 0f) });
+            w.AddComponent(cow, new Utterance { Kind = UtteranceKind.AnimalAlarm, Until = (SimInstant)5.0 });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
         /// <summary>⭐ <c>CE-4871</c> — a FRIGHTENED animal's movement is news (a herd stampeding, a flock lifting off betrays what frightened it —
         /// 📌 ua-animal-flock-flush, the patrol's warning of the ambush), unless the listener frightened it himself.</summary>
         [Theory]

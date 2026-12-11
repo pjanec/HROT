@@ -187,8 +187,8 @@ namespace Fdp.Toolkit.Perception.Sensors
         public const float FrightCauseMetres = 15f;
 
         /// <summary>
-        /// ⭐ <c>CE-4871</c> — an ALARM or a BARK tells a man nothing when HE is what frightened the animal: its <c>Fear.FrightFrom</c> lies within
-        /// <see cref="FrightCauseMetres"/> of him. Everyone else still hears it — the sentry the dog wakes (AN-5). 📌 farm-under-fire: the M1 drove up to
+        /// ⭐ <c>CE-4871</c> — an ALARM or a BARK tells a man nothing when HE — or a man of HIS SIDE — is what frightened the animal: its
+        /// <c>Fear.FrightFrom</c> lies within <see cref="FrightCauseMetres"/> of him or of one of his force. Everyone else still hears it — the sentry the dog wakes (AN-5). 📌 farm-under-fire: the M1 drove up to
         /// the herd, a cow's alarm 9 m away became an anonymous contact and its SOP stopped the drive for a "first threat" it had caused itself.
         /// Without a <c>Fear</c> on this view (another node) the alarm is heard, as before.
         /// </summary>
@@ -203,8 +203,22 @@ namespace Fdp.Toolkit.Perception.Sensors
             if (fear.HasFrightFrom == 0) return false;
             var at = view.GetComponentRO<SimTransform>(listener).Position;
             float dx = fear.FrightFrom.X - at.X, dy = fear.FrightFrom.Y - at.Y;
-            return dx * dx + dy * dy <= FrightCauseMetres * FrightCauseMetres;
+            if (dx * dx + dy * dy <= FrightCauseMetres * FrightCauseMetres) return true;
+            // ⭐ … or HIS SIDE did (📌 farm-under-fire: the friendly Rifleman's shots re-frightened the herd at 40 s, and its alarms stopped the M1 again):
+            //   a man of his force within the same reach of the fright — his own side's fire is no news to him
+            if (!view.HasComponent<EntityInfo>(listener)) return false;
+            var force = view.GetComponentRO<EntityInfo>(listener).ForceId;
+            foreach (var e in Fdp.Toolkit.World.PerThreadQuery<SideTag>.On(view, static v => v.Query().With<EntityInfo>().With<SimTransform>().Build()))
+            {
+                if (e == listener || view.GetComponentRO<EntityInfo>(e).ForceId != force || Fdp.Toolkit.Animals.Animals.IsAnimal(view, e)) continue;   // animals are no side
+                var p = view.GetComponentRO<SimTransform>(e).Position;
+                float ex = fear.FrightFrom.X - p.X, ey = fear.FrightFrom.Y - p.Y;
+                if (ex * ex + ey * ey <= FrightCauseMetres * FrightCauseMetres) return true;
+            }
+            return false;
         }
+
+        private struct SideTag { }
 
         /// <summary>⭐ AQ105 D (R-2080) — how far a SHOUT carries (m): a man whose <c>Utterance</c> is a shouted kind
         /// (<c>Utterances.IsShouted</c>) is heard by an enemy within this, as long as he speaks. High band (walls take their full share).

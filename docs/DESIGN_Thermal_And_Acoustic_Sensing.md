@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-19 (§8.6c CE-4666 D-8 — a sound heard through an opening is no SPOT position) · 2026-10-25 (§8.8 AQ104 E ② ③ / AQ105 D — walls and slabs halve a high sound, door sounds and the voice from replicated state) · 2026-10-22 (§8.3a CE-3315 — cursors and seeds are timeline PLACES; the world carries the count, so a restored world goes on hearing) · 2026-10-22 (§8.3 CE-3301 — the ring is created with the solver, so a first load hears as a reload does) · 2026-10-22 (§8.7 CE-2349 — the M1 and the Bradley carry a thermal sight; listed eyes read the receptor) · 2026-10-21 (§8.4 CE-4039 — bit 15 is the solver's pending-ray flag; a Regular ear was deaf to rifles) · 2026-10-21 (§8.6a CE-2348 ③ — a heard burst is placed where it lands; lean awaits the user) · 2026-10-21 (§8.3 CE-3293 — a ring read is as of the reader's own time) · 2026-10-20 (§8.6 CE-3281 — the built-in catalogue is heard; jets as Rotor and silent SUMO cars confirmed by the user) · 2026-10-19 (§8.2 CE-3276, R-3023 — a loud sound carries past the ear range) · 2026-10-12 (CE-2107 built — §8)
+updated: 2026-12-11 (§8.8a CE-4871 — an animal's sound is a contact only when it is news, behaviors) · 2026-11-19 (§8.6c CE-4666 D-8 — a sound heard through an opening is no SPOT position) · 2026-10-25 (§8.8 AQ104 E ② ③ / AQ105 D — walls and slabs halve a high sound, door sounds and the voice from replicated state) · 2026-10-22 (§8.3a CE-3315 — cursors and seeds are timeline PLACES; the world carries the count, so a restored world goes on hearing) · 2026-10-22 (§8.3 CE-3301 — the ring is created with the solver, so a first load hears as a reload does) · 2026-10-22 (§8.7 CE-2349 — the M1 and the Bradley carry a thermal sight; listed eyes read the receptor) · 2026-10-21 (§8.4 CE-4039 — bit 15 is the solver's pending-ray flag; a Regular ear was deaf to rifles) · 2026-10-21 (§8.6a CE-2348 ③ — a heard burst is placed where it lands; lean awaits the user) · 2026-10-21 (§8.3 CE-3293 — a ring read is as of the reader's own time) · 2026-10-20 (§8.6 CE-3281 — the built-in catalogue is heard; jets as Rotor and silent SUMO cars confirmed by the user) · 2026-10-19 (§8.2 CE-3276, R-3023 — a loud sound carries past the ear range) · 2026-10-12 (CE-2107 built — §8)
 build-state: BUILT — A–F approved with the user's three changes (R-205); build rows CE-3060 … CE-3064 (§7); behaviors ② / ③ §8.
 current-answer: ⭐ §9 (CE-1987, the sensor on °C contrast — BUILT, as built §9.8); the whole file — §2 inventory, §3 module diagram, §4 classes, §5 sequences, §6 decisions, §7 build order; §8 the behaviors lane's ② / ③ (the AI readers, hiding from a heard point); §8.1 shipped units hear and make sound (CE-2106).
 stale-below: nothing — new document.
@@ -1255,6 +1255,19 @@ sound passes · a shout heard 30 m, talk not, 50 m not, own side not · the shou
 (first sight silent; open 15 m at the doorway of the hostile at it; shut, lock 5, breach 40). Red-proofs: each production line removed in turn
 (the wall share · the voice · the door call) ⇒ red.
 
+
+
+### 8.8a `CE-4871` — an animal's sound is a contact only when it is NEWS *(behaviors, `2026-12-11`; build-state: BUILT)*
+
+| the sound | to a man | why |
+|---|---|---|
+| a CALM animal's movement or routine call (fear band < 2) | ⛔ no contact | a routine call is a quiet Footsteps-class sound — 📌 a farm's animals were five anonymous "men" and stopped an M1 (`farm-under-fire`) |
+| a FRIGHTENED animal's movement / call (band ≥ 2) | ✅ heard | it betrays what frightened it (`ua-animal-flock-flush`) |
+| an ALARM or a BARK | ✅ heard | a dog wakes a sentry (AN-5) |
+| any of these when HE frightened it (`Fear.FrightFrom` within 15 m) | ⛔ no contact | 📌 the M1 stopped for the alarm of the herd it had just spooked |
+| anything, to an ANIMAL listener | ✅ heard | the herd's own fright |
+
+⭐ ONE predicate (`AcousticPerception.IsCalmAnimalMovement` / `IsCalmAnimalNoise` / `FrightenedByHim`) for the generator's two paths and the explain route (reason `ACalmAnimal`). Owner of the animal side: [DESIGN_Animals §6.2](designs/animals/DESIGN_Animals.md) (the CE-3453 sight rule it extends).
 
 ## 9. `CE-1987` — the thermal sensor on °C CONTRAST *(ui — the lane owns all of thermal, user `2026-11-19`; build-state: BUILT `2026-11-19` — C-1…C-5 APPROVED, user `2026-11-19`: "Approved" (R-1058); as built §9.8)*
 
