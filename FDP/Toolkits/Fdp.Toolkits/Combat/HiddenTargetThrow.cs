@@ -183,6 +183,7 @@ namespace Fdp.Toolkit.Combat
             foreach (var e in world.Query().With<EntityInfo>().With<SimTransform>().Build())
             {
                 if (world.GetComponentRO<EntityInfo>(e).ForceId != force || !CombatLife.IsAlive(world, e)) continue;
+                if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(world, e)) continue;   // ⭐ CE-2524 — only a BODY is hurt (a marker, a macro's instance, a body-less commander is not)
                 var p = world.GetComponentRO<SimTransform>(e).Position;
                 if (new Vector2(p.X - point.X, p.Y - point.Y).LengthSquared() > r2) continue;
                 if (GrenadeRules.Hurts(query, warhead, point, p, scratch)) return true;
@@ -207,6 +208,9 @@ namespace Fdp.Toolkit.Combat
                 var theirs = world.GetComponentRO<EntityInfo>(e).ForceId;
                 if (theirs != force && !(neutralsToo && theirs == ForceId.Neutral)) continue;
                 if (theirs == ForceId.Neutral && Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) continue;   // ⭐ CE-4623 (AR-6): a herd is no collateral veto
+                // ⭐⭐ CE-2524 (CE-4866) — only a BODY vetoes (the one rule, PhysicalPresence.IsHidden): 📐 city-battle, a fire mission on the hill's ZU-23 was refused
+                //   "danger close" by the phase-line marker 'PL D (river)' (a Friend MapGraphic 552 m from the point) — no man within 1 km
+                if (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(world, e)) continue;
                 if (!CombatLife.IsAlive(world, e)) continue;
                 var p = world.GetComponentRO<SimTransform>(e).Position;
                 if (new Vector2(p.X - point.X, p.Y - point.Y).LengthSquared() < r2) return true;

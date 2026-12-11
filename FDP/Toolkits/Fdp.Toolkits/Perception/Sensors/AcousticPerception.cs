@@ -149,6 +149,82 @@ namespace Fdp.Toolkit.Perception.Sensors
         public static bool IsLoud(byte sourceClass)
             => sourceClass is (byte)SoundSourceClass.HeavyWeapon or (byte)SoundSourceClass.Explosion or (byte)SoundSourceClass.SmallArms;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-4871</c> — THE rule "a calm animal's movement is no contact to <paramref name="listener"/>": a MOVEMENT sound (hooves, wings, steps)
+        /// made by an animal that <see cref="Fdp.Toolkit.Animals.Animals.NotAContact"/> keeps out of his memory (CE-3453's sight rule, here for
+        /// hearing) while it is CALM (fear band below <see cref="FrightenedBand"/>) — or frightened BY HIM (<see cref="FrightenedByHim"/>) — heard by a
+        /// listener who is not an animal himself (an animal hears every animal — the herd's own fright). ⭐ A FRIGHTENED animal's sounds are news (a
+        /// flock lifting off betrays an ambush); an alarm or a bark is still heard (a dog wakes a sentry, AN-5); an attacking animal, and game a hunter's rule names, still are.
+        /// ONE predicate for the sensor's two paths (the emitters, the ring) and the debug route's explain. 📌 farm-under-fire: the M1 heard the
+        /// grazing herd as anonymous contacts, its SOP took them for a first threat at 1.7 s and it never drove its route.
+        /// </summary>
+        public static bool IsCalmAnimalMovement(ISimulationView view, Entity listener, ulong maker, SoundKind kind)
+        {
+            if (kind != SoundKind.Movement || maker == 0UL || Fdp.Toolkit.Animals.Animals.IsAnimal(view, listener)) return false;
+            var e = new Entity(maker);
+            if (!Fdp.Toolkit.Animals.Animals.IsAnimal(view, e) || !Fdp.Toolkit.Animals.Animals.NotAContact(view, e, listener)) return false;
+            // ⭐ CALM (fear band 0–1): its steps say nothing. FRIGHTENED (band ≥ 2 — a herd stampeding, a flock lifting off): they betray what frightened
+            //   it (📌 ua-animal-flock-flush: the flock's lift-off is the patrol's warning of the ambush) — unless HE frightened it.
+            return view.GetComponentRO<Fdp.Toolkit.Animals.AnimalState>(e).FearBand < FrightenedBand || FrightenedByHim(view, listener, maker);
+        }
+
+        /// <summary>The fear band from which an animal's sounds are news (2 = frightened; <c>AnimalState.FearBand</c>).</summary>
+        public const byte FrightenedBand = 2;
+
+        /// <summary>
+        /// ⭐ <c>CE-4871</c> — the same rule for what an animal SAYS: a calm animal's routine CALL (a moo, a cluck, birdsong — a quiet
+        /// <see cref="SoundSourceClass.Footsteps"/>-class sound, <c>AnimalCalls.Heard</c>) is no contact to a man; its ALARM and a BARK
+        /// (<see cref="SoundSourceClass.Animal"/>) still are — a dog wakes a sentry (AN-5). 📌 farm-under-fire: what the M1 and the Rifleman
+        /// actually heard were the calls — the herd, the hens, the pigs and the orchard's birds, five anonymous "footsteps" contacts.
+        /// </summary>
+        public static bool IsCalmAnimalNoise(ISimulationView view, Entity listener, ulong maker, Fdp.Toolkit.Civilians.UtteranceKind said)
+            => said == Fdp.Toolkit.Civilians.UtteranceKind.AnimalCall
+                ? IsCalmAnimalMovement(view, listener, maker, SoundKind.Movement)
+                : said is Fdp.Toolkit.Civilians.UtteranceKind.AnimalAlarm or Fdp.Toolkit.Civilians.UtteranceKind.Bark && FrightenedByHim(view, listener, maker);
+
+        /// <summary>How near the animal's last fright (<c>Fear.FrightFrom</c>) a listener must be to be its cause (m): a tank at a walk covers ~15 m in the
+        /// seconds the alarm lasts.</summary>
+        public const float FrightCauseMetres = 15f;
+
+        /// <summary>The same reach for a fright the animal HEARD (<c>Fear.Seen</c> 0): its <c>FrightFrom</c> is its estimate of a sound, which scatters —
+        /// 📐 measured on farm-under-fire: a rifle 150 m off placed 8–18 m from the rifleman by the herd, the pigs and the hens.</summary>
+        public const float HeardFrightCauseMetres = 30f;
+
+        /// <summary>
+        /// ⭐ <c>CE-4871</c> — an ALARM or a BARK tells a man nothing when HE — or a man of HIS SIDE — is what frightened the animal: its
+        /// <c>Fear.FrightFrom</c> lies within <see cref="FrightCauseMetres"/> of him or of one of his force. Everyone else still hears it — the sentry the dog wakes (AN-5). 📌 farm-under-fire: the M1 drove up to
+        /// the herd, a cow's alarm 9 m away became an anonymous contact and its SOP stopped the drive for a "first threat" it had caused itself.
+        /// Without a <c>Fear</c> on this view (another node) the alarm is heard, as before.
+        /// </summary>
+        public static bool FrightenedByHim(ISimulationView view, Entity listener, ulong maker)
+        {
+            if (maker == 0UL || Fdp.Toolkit.Animals.Animals.IsAnimal(view, listener)) return false;
+            if (view is EntityRepository r && !r.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) return false;
+            var animal = new Entity(maker);
+            if (!Fdp.Toolkit.Animals.Animals.IsAnimal(view, animal) || !view.HasComponent<Fdp.Toolkit.Creatures.Fear>(animal)
+                || !view.HasComponent<SimTransform>(listener)) return false;
+            ref readonly var fear = ref view.GetComponentRO<Fdp.Toolkit.Creatures.Fear>(animal);
+            if (fear.HasFrightFrom == 0) return false;
+            var at = view.GetComponentRO<SimTransform>(listener).Position;
+            float reach = fear.Seen != 0 ? FrightCauseMetres : HeardFrightCauseMetres, reach2 = reach * reach;
+            float dx = fear.FrightFrom.X - at.X, dy = fear.FrightFrom.Y - at.Y;
+            if (dx * dx + dy * dy <= reach2) return true;
+            // ⭐ … or HIS SIDE did (📌 farm-under-fire: the friendly Rifleman's shots re-frightened the herd at 40 s, and its alarms stopped the M1 again):
+            //   a man of his force within the same reach of the fright — his own side's fire is no news to him
+            if (!view.HasComponent<EntityInfo>(listener)) return false;
+            var force = view.GetComponentRO<EntityInfo>(listener).ForceId;
+            foreach (var e in Fdp.Toolkit.World.PerThreadQuery<SideTag>.On(view, static v => v.Query().With<EntityInfo>().With<SimTransform>().Build()))
+            {
+                if (e == listener || view.GetComponentRO<EntityInfo>(e).ForceId != force || Fdp.Toolkit.Animals.Animals.IsAnimal(view, e)) continue;   // animals are no side
+                var p = view.GetComponentRO<SimTransform>(e).Position;
+                float ex = fear.FrightFrom.X - p.X, ey = fear.FrightFrom.Y - p.Y;
+                if (ex * ex + ey * ey <= reach2) return true;
+            }
+            return false;
+        }
+
+        private struct SideTag { }
+
         /// <summary>⭐ AQ105 D (R-2080) — how far a SHOUT carries (m): a man whose <c>Utterance</c> is a shouted kind
         /// (<c>Utterances.IsShouted</c>) is heard by an enemy within this, as long as he speaks. High band (walls take their full share).
         /// ⚠ Heard as a man's sound — kind Movement, class Footsteps: the answer's kind and class bits are all taken (flags 8–15), so a
@@ -218,11 +294,12 @@ namespace Fdp.Toolkit.Perception.Sensors
             int n = 0;
             // MOVEMENT is continuous: the emitters near the unit, through the grid (§5.1)
             double now = view is EntityRepository clock && clock.HasSingleton<GlobalTime>() ? clock.GetSingleton<GlobalTime>().TotalTime : 0d;
+            bool everyForceMovement = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit);   // ⭐ CE-4871 — an animal listener hears every animal's movement
             foreach (var (_, source) in broadphase.Select(view, unit, range, fovCos: -1f))
             {
                 // ⭐ AQ105 D — a SHOUT (his replicated Utterance, on whichever node hears): heard while he speaks, like his steps
                 var said = Fdp.Toolkit.Civilians.Utterances.Of(view, source, now, out _);
-                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(said))
+                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(said) && !AcousticPerception.IsCalmAnimalNoise(view, unit, source.PackedValue, said))   // ⭐ CE-4871
                 {
                     // ⭐ CE-4623 AB-8 — an animal's call / alarm / bark at its own range and class (AnimalCalls.Heard); a man's shout as before
                     Fdp.Toolkit.Animals.AnimalCalls.Heard(said, AcousticPerception.VoiceRange, out float voice, out byte voiceClass);
@@ -230,6 +307,11 @@ namespace Fdp.Toolkit.Perception.Sensors
                           SoundKind.Movement, voiceClass, source.PackedValue, ears.Tick ^ VoiceSeed);
                 }
                 if (!view.HasComponent<AcousticEmitter>(source)) continue;
+                // ⭐⭐ CE-4871 — a CALM animal's hooves are no contact to a man (CE-3453's rule for SIGHT, now for HEARING too: Animals.NotAContact —
+                //   a hunter still hears the game his rule names). 📌 farm-under-fire: the M1 heard the grazing herd as four anonymous contacts, its
+                //   SOP took them for a first threat at 1.7 s and it sat in VehicleFightFromCover for the whole run. An animal still hears every
+                //   animal (the herd's own fright); a call, an alarm or a bark is still heard (above) — a dog wakes a sentry (AN-5).
+                if (!everyForceMovement && AcousticPerception.IsCalmAnimalMovement(view, unit, source.PackedValue, SoundKind.Movement)) continue;
                 var a  = view.GetComponentRO<AcousticEmitter>(source);
                 if (a.CurrentMovingRange > 0f)
                     Sound(candidates, ref n, in ears, view.GetComponentRO<SimTransform>(source).Position, a.CurrentMovingRange, SoundKind.Movement,
@@ -270,6 +352,8 @@ namespace Fdp.Toolkit.Perception.Sensors
                 ref readonly var e = ref sounds[i];
                 if (n == candidates.Length) { last = e.Serial - 1; break; }   // no room: this one and the rest wait for the next solve
                 if (e.Source == unit.PackedValue || (e.Force == ourForce && !everyForce)) continue;   // not his own sound, not his own side's (the broadphase's rule)
+                // ⭐ CE-4871 — the ring's MOVEMENT sounds too (AB-8: hooves and wings are appended here): a calm animal's are no contact to a man
+                if (!everyForce && AcousticPerception.IsCalmAnimalMovement(view, unit, e.Source, (SoundKind)e.Kind)) continue;
                 // ⭐ CE-3292 — the error's seed is the sound's place in THIS timeline: the ring's serial keeps counting across loads, so the
                 //   raw serial gave the same shot a different mishearing in every run. ⭐ CE-3315 — the ring hands out the place itself
                 //   (it goes on across a restore, where serial − first did not).

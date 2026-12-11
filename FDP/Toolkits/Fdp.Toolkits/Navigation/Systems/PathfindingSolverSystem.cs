@@ -241,9 +241,9 @@ namespace Fdp.Toolkit.Navigation.Systems
         {
             // ⭐ CE-4391 S-3 (P3-e) — whoever stands inside a COLLAPSED building is a casualty: no path is planned from there (a request still in flight when the building fell
             //   is answered unreachable at once — never a crash on a start polygon that is gone, never a replan loop)
-            if (_doors?.Damage is { CollapsedCount: > 0 } collapsed && _terrain != null && collapsed.InsideCollapsed(_terrain, req.Start))
-                return Unreachable(in req, handle, NavigationBackend.Navmesh);
             uint tileSequence = _navmesh is INavmeshTileVersions tiles ? tiles.ChangeSequence : 0u;   // ⭐ CE-4391 S-3 — read BEFORE planning: a swap mid-plan reads as stale, never as fresh
+            if (_doors?.Damage is { CollapsedCount: > 0 } collapsed && _terrain != null && collapsed.InsideCollapsed(_terrain, req.Start))
+                return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
             var query = new RouteQuery(req.Start, req.End, req.RoadUse, req.BackendForce,
                 req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu);
             var backend = _planner.Plan(in query, in _activeRoadNetwork, _navmesh, _doors, out float distance);
@@ -251,7 +251,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             {
                 var failed = req.BackendForce == NavigationBackend.NavRoadGraph || _navmesh == null
                     ? NavigationBackend.NavRoadGraph : NavigationBackend.Navmesh;
-                return Unreachable(in req, handle, failed);
+                return Unreachable(in req, handle, failed, failed == NavigationBackend.NavRoadGraph ? 0u : tileSequence);
             }
 
             IReadOnlyList<Vector3> points = _planner.Points;
@@ -327,7 +327,8 @@ namespace Fdp.Toolkit.Navigation.Systems
         private static PathfindingResultEvent Unreachable(
             in PathfindingRequestEvent req,
             int handle,
-            NavigationBackend backend) =>
+            NavigationBackend backend,
+            uint tileSequence = 0u) =>
             new PathfindingResultEvent
             {
                 RequestId           = req.RequestId,
@@ -337,6 +338,10 @@ namespace Fdp.Toolkit.Navigation.Systems
                 SourceNodeId        = req.SourceNodeId,
                 PrimaryBackend      = backend,
                 FailureReason       = NavigationFailureReason.Unreachable,
+                // ⭐ CE-2527 — the mesh it failed ON (CE-4674 re-plans a failure only when the mesh changed after it). 🔴 Left 0, every unreachable
+                //   ground move on a mesh that had ever changed was re-planned once at once — twice the solves, and the brain read the re-plan as
+                //   "blocked" and re-sent the move every tick (pc-defend-house's fall-back, 90 s)
+                TileSequenceAtPlan  = tileSequence,
             };
     }
 }

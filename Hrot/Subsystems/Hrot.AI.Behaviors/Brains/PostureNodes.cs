@@ -190,8 +190,10 @@ namespace Hrot.AI.Behaviors.Brains
     [StructLayout(LayoutKind.Sequential)]
     public struct AdvanceState
     {
-        /// <summary>1 once the move to the objective was issued.</summary>
+        /// <summary>1 once the move to the objective was issued · ⭐ CE-2523: 2 = it failed UNREACHABLE and waits <see cref="PostureNodes.UnreachableRetrySeconds"/> before it is sent again.</summary>
         public byte Moving;
+        /// <summary>⭐ <c>CE-2523</c> — the unreachable failures in a row for this objective (in the padding after <see cref="Moving"/>: the size is unchanged).</summary>
+        public byte Unreachable;
         /// <summary>What the weapon is aimed at while advancing.</summary>
         public EngageState Fire;
         /// <summary>⭐ <c>CE-3170</c> — where the move was issued to (a hunted target that moves further re-issues it).</summary>
@@ -478,7 +480,17 @@ namespace Hrot.AI.Behaviors.Brains
                 if (ws.Moving == 1) { LocomotionMoveTo.Stop(world, self); ws.Moving = 0; }
                 return NodeStatus.Running;
             }
-            if (ws.Moving == 1 && hunting && Vector3.Distance(objective, ws.IssuedTo) > p.ArrivalRadius) ws.Moving = 0;   // it moved
+            if (ws.Moving != 0 && hunting && Vector3.Distance(objective, ws.IssuedTo) > p.ArrivalRadius) { ws.Moving = 0; ws.Unreachable = 0; }   // it moved
+            // ⭐⭐ CE-2523 (CE-4866; CE-2450's give-up, approved 2026-12-10) — an UNREACHABLE objective is sent again only every UnreachableRetrySeconds,
+            //   and after UnreachableGiveUp failures in a row the step FAILS (his squad posts him elsewhere; the posture falls through to hold).
+            //   ⛔ Was: re-sent on the same tick, for ever — 📐 city-battle: 18 men posted on upper floors the mesh does not reach asked for a path ~5×/s each.
+            //   A BLOCKED failure keeps the immediate re-send (CE-2450: the re-send is right; the mover may move him later).
+            double nowT = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+            if (ws.Moving == 2)
+            {
+                if (nowT - ws.IssuedAt < UnreachableRetrySeconds) return NodeStatus.Running;
+                ws.Moving = 0;
+            }
             if (ws.Moving == 1)
             {
                 var status = LocomotionMoveTo.Status(world, self);
@@ -497,10 +509,16 @@ namespace Hrot.AI.Behaviors.Brains
                     ws.RetriedAt = (SimInstant)t;
                     ws.Moving = 0;
                 }
-                else if (status == NodeStatus.Success && (hunting || p.Stay != 0)) return NodeStatus.Running;   // there: the fight goes on
-                else if (status == NodeStatus.Success) { StopFiring(world, self, ref ws.Fire); return NodeStatus.Success; }
+                else if (status == NodeStatus.Success && (hunting || p.Stay != 0)) { ws.Unreachable = 0; return NodeStatus.Running; }   // there: the fight goes on
+                else if (status == NodeStatus.Success) { ws.Unreachable = 0; StopFiring(world, self, ref ws.Fire); return NodeStatus.Success; }
                 else if (status == NodeStatus.Running) return NodeStatus.Running;
-                else ws.Moving = 0;   // failed or taken over: issue it again
+                else if (FailedUnreachable(world, self))   // ⭐ CE-2523
+                {
+                    if (++ws.Unreachable >= UnreachableGiveUp) { ws.Moving = 0; ws.Unreachable = 0; StopFiring(world, self, ref ws.Fire); return NodeStatus.Failure; }
+                    ws.Moving = 2;
+                    return NodeStatus.Running;
+                }
+                else { ws.Moving = 0; ws.Unreachable = 0; }   // blocked or taken over: issue it again
             }
             if (!LocomotionMoveTo.Issue(world, self, objective, p.Speed, p.ArrivalRadius, source: hunting ? MoveSource.Attack : LocomotionMoveTo.OrderSource(world, self))) return NodeStatus.Failure;
             ws.Moving = 1;
@@ -508,6 +526,23 @@ namespace Hrot.AI.Behaviors.Brains
             ws.IssuedAt = (SimInstant)(world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d);
             ws.IssuedFrom = world.HasComponent<SimTransform>(self) ? world.GetComponentRO<SimTransform>(self).Position : default;
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-2523</c> — an unreachable objective is sent again at most this often (s) · after this many unreachable failures in a row the advance fails.</summary>
+        public const double UnreachableRetrySeconds = 3.0;
+        public const int UnreachableGiveUp = 3;
+
+        /// <summary>⭐ <c>CE-2523</c> — his current move failed because no path reaches its target (the mover's own verdict for THIS intent).</summary>
+        internal static bool FailedUnreachable(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<NavigationStatus>() || !world.HasComponent<NavigationStatus>(self)
+                || !world.HasComponent<NavigationIntent>(self)) return false;
+            ref readonly var s = ref world.GetComponentRO<NavigationStatus>(self);
+            if (s.IntentId != world.GetComponentRO<NavigationIntent>(self).IntentId) return false;
+            // ⭐ CE-2527 — asked right after the move FAILED: an unreachable failure the navigation layer at once re-plans (CE-4674's re-plan
+            //   after a navmesh change) reads InProgress with a re-plan counted, in the same frame. 📐 pc-defend-house's fall-back: every new move
+            //   failed unreachable and was re-planned, so this read "blocked" and the advance re-sent it EVERY TICK for 90 s
+            return s.Result == NavigationResult.FailedUnreachable || (s.Result == NavigationResult.InProgress && s.ReplanCount > 0);
         }
 
         /// <summary>⭐ <c>CE-2371</c> (AQ104 I) — a storey is this tall (m): a target this much above or below him is on another floor.</summary>

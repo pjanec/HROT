@@ -175,6 +175,9 @@ namespace Fdp.Toolkit.Motion
         /// <summary>A manoeuvre with no throttle stated flies at this.</summary>
         public const float DefaultThrottle = 0.8f;
 
+        /// <summary>⭐ CE-3563 — the radius of a hold's level orbit round its point (<see cref="Manoeuvre.ReturnToArena"/> after a kill, AC-13).</summary>
+        public const float HoldOrbitM = 1500f;
+
         /// <summary>
         /// ⭐⭐ CE-10001 (AC-2, AC-3, AC-5) — mode 8: the manoeuvre the brain's <see cref="AirCombatSteer"/> names, as a desired 3-D direction at
         /// the aircraft's own position against the target's, flown by <see cref="Steer3D"/> within the pilot's g; GCAS first (AC-4, the steer's
@@ -252,8 +255,25 @@ namespace Fdp.Toolkit.Motion
                 case Manoeuvre.Extend:
                     maxG = MathF.Min(maxG, 2f); throttle = 1f;
                     return Vector3.Normalize(level + new Vector3(0f, 0f, -0.05f));
-                case Manoeuvre.Merge:
                 case Manoeuvre.ReturnToArena:
+                {
+                    // ⭐ CE-3563 — near the point the hold is a LEVEL ORBIT round it, never a run at it: 🔴 flown at the point, every pass put it
+                    //   dead behind and Steer3D pulled through the lift (a half loop) — each overfly gained ~3 km; the 2v2's survivors reached
+                    //   40 km. The orbit keeps the turn the aircraft is already in (the side the centre is on), at HoldOrbitM.
+                    var r = new Vector2(b.Pos.X - aim.X, b.Pos.Y - aim.Y);
+                    float d = r.Length();
+                    if (!hasTarget && d < HoldOrbitM * 1.5f && d > 1f)   // ⭐ the HOLD only (no bandit): the soft edge's return mid-fight flies at the centre as before (📐 an orbit there cost ac-dogfight-1v1 its kill)
+                    {
+                        r /= d;
+                        var lv = new Vector2(level.X, level.Y);
+                        float side = r.X * lv.Y - r.Y * lv.X >= 0f ? 1f : -1f;          // counter-clockwise when heading that way already
+                        var tangent = new Vector2(-r.Y, r.X) * side;
+                        var w = tangent - r * Math.Clamp((d - HoldOrbitM) / HoldOrbitM, -1f, 1f);
+                        return Vector3.Normalize(new Vector3(w.X, w.Y, 0f));
+                    }
+                    return Toward(b.Pos, new Vector3(aim.X, aim.Y, b.Pos.Z), level);
+                }
+                case Manoeuvre.Merge:
                 case Manoeuvre.Disengage:
                     if (s.Manoeuvre == Manoeuvre.Disengage) throttle = 1f;
                     return Toward(b.Pos, new Vector3(aim.X, aim.Y, b.Pos.Z), level);

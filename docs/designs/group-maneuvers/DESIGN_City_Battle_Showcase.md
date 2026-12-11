@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: READY-TO-BUILD — every decision APPROVED by the user in chat (2026-11-13, §10 D-1…D-17, D-R); F-0 (fix the flaky behaviours) first
-updated: 2026-11-13 (rev 9: merge — rev 4: §11 the brains items split into buildable rows from measurement (CE-7021…7034); CIV-3 found built) · (rev 8: §4c the skeleton and its variants, CE-6010 / CE-6011 built; §4a platoons of six squads + keys) · (rev 7: §4b lethality settings, CE-6008 built) · (rev 6: §4a the force macros, CE-6009 built) · (rev 5: §11 O-2 CE-6005 built — Peek and Fire §9.10) · (rev 4: §11 O-1 CE-6003 built — as built in Peek and Fire §9.9) · (rev 3: §9 points at the as-built parallel rule, §11 every item a tracker row in Area S, W/B lanes)
-current-answer: the whole file — §2 the picture · §3 phases (overlapping) · §3a momentum · §3b the air gate · §3c civilians · §4 forces · §4a the force macros (as built) · §4b lethality settings (as built) · §4c the skeleton + variants (as built) · §5 the breach drill · §6 classes · §7 sequences · §8 who runs what · §9 the parallel rules · §11 the work · §12 testing
+updated: 2026-12-10 (rev 10: §12a findings — why the soldiers idled, CE-4866: the defence at the map origin fixed, CE-2523, CE-2524/2525 filed) · 2026-11-13 (rev 9: merge — rev 4: §11 the brains items split into buildable rows from measurement (CE-7021…7034); CIV-3 found built) · (rev 8: §4c the skeleton and its variants, CE-6010 / CE-6011 built; §4a platoons of six squads + keys) · (rev 7: §4b lethality settings, CE-6008 built) · (rev 6: §4a the force macros, CE-6009 built) · (rev 5: §11 O-2 CE-6005 built — Peek and Fire §9.10) · (rev 4: §11 O-1 CE-6003 built — as built in Peek and Fire §9.9) · (rev 3: §9 points at the as-built parallel rule, §11 every item a tracker row in Area S, W/B lanes)
+current-answer: the whole file — §2 the picture · §3 phases (overlapping) · §3a momentum · §3b the air gate · §3c civilians · §4 forces · §4a the force macros (as built) · §4b lethality settings (as built) · §4c the skeleton + variants (as built) · §5 the breach drill · §6 classes · §7 sequences · §8 who runs what · §9 the parallel rules · §11 the work · §12 testing · §12a findings (CE-4866)
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -620,6 +620,59 @@ B's CE-7012 (the bulldozer's ClearObstacle) stands on them.
 | ⑤ the full battle | performance (the Scale Rig, **recording ON**) and filming; ⭐ **the dynamism gate**: ≥ X % of men moved > 50 m in every 5 min · contacts per minute ≥ Y · each phase line by its deadline (X, Y set from the first runs) — "not dynamic" is a red row. ⛔ Not a behaviour-correctness gate: a wrong moment is read from its RECORDING, not re-run | the slow lane (T3) |
 | ④a stalemate probe | company vs company **with deadlines** on a town slice — where a stalemate shows first | minutes, nightly |
 | ✚ every new system | ⭐ **the three machine checks** (§9): its own rails run with `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1` (an undeclared cross-entity read throws; `=2` lists them all) and `HROT_WORLD_GUARD=1` (a write off its owning thread throws); and `python3 scripts/stepped-hash.py --threads 1,4,8` on the feature's own small scenario — the same world at every thread count. ⚠ A rail that writes another entity asserts the result ONE tick later (R-4212) | seconds |
+
+## 12a. Findings — why the soldiers idled *(CE-4866, behaviors, `2026-12-10`; 🔒 user: "many of them are just idling and overall nothing interesting is happening")*
+
+📐 **Measured** in the headless editor (Debug, 4-core VM): a paused preview stepped at 0.1 s, every soldier's brain + state read over HTTP every 30 s
+to 480 s (795 soldiers; side and platoon from `EntityInfo.ForceId` and the `UnitSubordinate` chain). Before the fix:
+
+| t (s) | alive | no task (`nothing`/`Idle`) | moving > 0.3 m/s | moved > 10 m in 30 s | on HoldFire |
+|---|---|---|---|---|---|
+| 30 | 789 | 444 | 297 | — | 360 |
+| 300 | 789 | 331 | 142 | 121 | 360 |
+| 480 | 789 | 309 | 91 | 71 | 360 |
+
+⇒ **nobody died in 8 min**, a third of the men had no task, and the whole defence (360 men) held its fire throughout.
+
+| # | cause (measured) | men | where | status |
+|---|---|---|---|---|
+| ① | ⭐⭐ **every defending platoon defended the MAP ORIGIN.** `PlatoonDefend {"Position": "@D11"}` (a rule's `Order`) reached the platoon as (0, 0, 0): the rule step resolves its OWN args, but the nested `params` went out raw (`ScenarioVerbs.Order` → `AssignTacticalIntentEvent.JsonParams` → `TacticalIntentResolutionSystem`, unresolved). So the line's squads were sent ~1 km to (0, 0), timed out of `Moving` (90 s) and posted around the origin; no line squad ever reported Set ⇒ 11 / 12 platoons sat in `Occupy` for 8 min ⇒ the line held its fire (`HoldTheLine`, Regular+) for good; the area arc's origin was (0, 0) too | 432 defenders | `CommandVerbs.cs` `Order`; `PlatoonDefendBehavior.cs:197` | ✅ **fixed `d01dff032c`** — `Order` resolves the nested params against the ordered behaviour's contract (`EntityRefRemap.WalkJson` + `RefResolve`, the load's walker); an unknown key fails the step. Rail `ScenarioRulesTests.CE4866_*` |
+| ② | ⭐ **a posted man re-sent his move ~5×/s for good** — his post on an upper floor the walking mesh does not reach (z 8.3 / 11.6 m): each answer `FailedUnreachable` (`PathfindingResultMaterializationSystem.cs:112`) ⇒ `MoveToExecutor` Failure ⇒ `AdvanceAndAttack` re-sent on the same tick. 78 men at 100 s (most from ①), 18 left at 150 s after ① | 18 (after ①) | `PostureNodes.AdvanceAndAttack` | ✅ **fixed `cabfaa565f` (CE-2523)** — retry every 3 s, give up after 3 in a row; a blocked failure re-sends at once ([Defend & Attack §8c D-2e](DESIGN_Defend_And_Attack_Position.md)) |
+| ③ | **the attackers had no order for 300 s** (A Coy at 300 s, B Coy at 480 s); the **air-assault platoon is never ordered**; "Phase 1: shaping" **only sends a Message** — §3's drones, mortars and fight for the air defence from t = 0 are not authored | 288 attackers for 5 min; 36 always | `scenario.json` triggers | 📋 **CE-2524** (scenario content, lean below) |
+| ④ | **the attack is slow, block by block** — after ① the attacking platoon cycles Support → Approach → Assault (`ClearBuilding`) → Next; at 480 s A Coy is ~400 m from the defence (outside its 300 m arc), so the defence correctly still holds | — | `PlatoonAttack` with `AttackPosition` | not a defect; the pace is §3a's (momentum) — measured, no change |
+| ⑤ | **four defending squads failed `SquadHold` every 0.1 s** (no task, men idle) | 24 | the squad SOP | ✅ **gone with ①** (0 at 480 s after the fix) — a consequence of the origin post |
+| ⑥ | ⚠ **a squad's contact pool lists its OWN side** (the militia platoon, the roadblock, its own company) at threat ≈ 500 — ⛔ not measured further | ? | the squad pool merge | 📋 **CE-2525** (investigate) |
+
+⭐ **After ① (the same measurement, 180–480 s):** the defence stands at its markers (all 12 platoons' positions resolved; 5 reach `Ready`); no squad
+loops; the attack closes block by block. ⭐ **And the speed:** the run went from ≈ 0.056× real time (after the attack order, before) to ≈ 0.15× —
+the path solver had carried 64 % of the frame (1.4 s / frame), most of it the re-sent and unreachable moves of ① and ②.
+
+⭐⭐ **Round 2 `2026-12-10` — the opening authored (CE-2524) and what it found.** ⚠ Correction first: the attackers' 5 idle minutes are BY DESIGN
+(§3: A Coy at 5 min, B Coy at 8 min); the gap was that **"Phase 1: shaping" ordered nothing** — and the units that shape (the mortar section,
+the drone teams, the Javelins, the battalion HQ) carry no task. Authoring it exposed three defects, each measured live and fixed:
+
+| # | defect (measured) | fix |
+|---|---|---|
+| ⑦ | **every FPV a drone operator launched burst on its own pad** (8 / 8): a drone PLACED beside its operator reads `Airborne` 1 (`FlightState` is NoScenario), so `RotorcraftModel.OnGear` (`Airborne` 0 only) gave it a plain point move from the ground — no `TakingOff` — and `DroneImpactSystem` met the ground | `OnGear` asks `FlightGround.OnTheGround` (the one answer it documents) — `fc2090551f`, rail `AirAttackNodesTests.CE2524_APlacedDrone_*` |
+| ⑧ | **a fire mission was refused "danger close" by a MAP MARKER**: the phase line 'PL D (river)' (a Friend `MapGraphic`) 552 m from the hill's ZU-23 — no man within 1 km | `HiddenTargetThrow.FriendlyInBurst` / `FriendHurtByBurst` count only bodies (`PhysicalPresence.IsHidden`) — `fc2090551f`, rail `FriendlyInBurstTests.CE2524_*` |
+| ⑨ | **soldiers sensed the macro anchors** (a company, a roadblock, a militia platoon) at freshness ≈ 500 — ⑥ above | `PhysicalPresence.IsHidden` hides a macro instance (its unmanaged `MacroExpansionStatus`) — `aacaf20997`, rail `EmbarkedStateSystemTests.CE2525_*` |
+| ⑩ | ordering the FPVs DIRECTLY was wrong (two side by side launched at once) | the shaping orders the drone teams' OPERATORS (`DroneOperator`, CE-7026: one in the air at a time); the mortars strike the ZU-23 (a strike on Roadblock N is danger close to A Coy, ~415 m — correctly refused); the Red hill mortars have no point 600 m clear of their own line and a `StrikeOrder` has no danger-close authorisation ⇒ not ordered |
+
+📐 **After round 2** (same measurement, 600 s): the ZU-23 destroyed by the mortars at ≈ 44 s; all four first FPVs airborne inside 30 s, the
+Stingers engaging them; **men who moved > 10 m in a minute: 150–300 every minute** (was 0–57) and men with no task 140–200 (was 270–440).
+⚠ **Still open:** no soldier dies in 600 s — the FPVs search their points and never dive (they circle ≈ 140 m short of the Stingers), and the
+ground fight is not joined by 600 s (the attack clears block by block from 300 s). ⏭ the FPV search (why no pick) and the first contact's time.
+
+| ⑪ | **the FPVs never dove** — a drone that flew over a crowd filled its sensor's 16-slot contact list on the way; nothing ever freed a slot (`ContactHysteresis` only marks Acquired → Lost), so the men it later circled over were never acquired and `DroneTargets.Pick` found none | ⭐ a full list frees its stalest UNTRACKED slot (Lost, or Pending and out of sight; never an Acquired one) — CE-2526, `b9f85f6384`, rail `ContactHysteresisTests.CE2526_*` |
+
+📐 **After round 3** (`2026-12-11`, same run, probed at 120 / 180 / 240 s): **41 dead by 120 s** (was 0 in 600 s) — all eight FPVs struck (Blue
+on the hill's mortar crew, ZU-23 crew and Igla; Red on Blue's Squad 6 and the Javelin team), both outposts fell, MG nests and AT teams on both
+sides; 22 Red, 19 Blue. ⚠ Between 120 s and 240 s only 2 more — the shaping's strikes are spent and the ground attack starts at 300 s
+(§3's timeline). ⏭ the momentum between the shaping and the assault (CE-7017's rows), and a held A-10 parked at (75, 1420) died — not yet traced.
+
+⭐ **The dynamism check** (the handoff's "who is idle for how long") is §12 ⑤ / **CE-7017** and **CE-7033** (the gate read from a recording) — ⛔ was not
+writable at first: `who` selected by NAME and both sides' men are "Squad n Rifleman k", and the gate needs minutes of battle (480 s
+takes ≈ 40 min of Debug on this VM), not the 60 s run. ⇒ ✅ the side selector is BUILT (`who: "side:<Force>[:<name>]"`, `5ee642cbd1`), and `checks.json` gained the OPENING's rows (the ZU-23 destroyed before 60 s, a Blue and a Red FPV in the air before 30 s, no FPV burst on its pad) — the 60 s run. The battle-length rows stay CE-7017 / CE-7033.
 
 ## 13. Rejected — one line each
 

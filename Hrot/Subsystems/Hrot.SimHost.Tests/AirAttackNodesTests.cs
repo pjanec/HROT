@@ -140,9 +140,15 @@ namespace Hrot.SimHost.Tests
             _w.Bus.SwapBuffers();
             var at = _w.GetComponentRO<SimTransform>(aircraft).Position;
             foreach (ref readonly var i in _w.Bus.Read<WeaponFireIntent>())
+            {
                 shots.Add((i.WeaponIndex, new Vector2(i.TargetPoint.X - at.X, i.TargetPoint.Y - at.Y).Length()));
+                _fired.Add((i.WeaponIndex, i.TargetPoint, at, _w.GetComponentRO<SimVelocity>(aircraft).Linear));
+            }
             return status;
         }
+
+        /// <summary>⭐ CE-4867 — every round <see cref="Step"/> saw asked: its mount, its aim, and the aircraft's place and velocity then.</summary>
+        private readonly System.Collections.Generic.List<(int Mount, Vector3 Aim, Vector3 From, Vector3 Velocity)> _fired = new();
 
         /// <summary>The stand-in flight: straight at the MoveTo at <paramref name="speed"/>, the nose along the track (level), ARRIVED within the
         /// arrival radius (a helicopter then hovers) or — a plane — within its turn radius, and then it circles.</summary>
@@ -518,6 +524,39 @@ namespace Hrot.SimHost.Tests
             Assert.InRange(heightAtFire, 60f - 5f, 60f + 5f);
             Assert.True(closest >= AirAttackNodes.DefaultBreakM - 5f, $"closest {closest} m — it must break off at the 400 m break");
             Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4867</c> — a rocket ripple at a POINT lands ON it: each rocket, flown from where the helicopter fired it at the round's own speed along
+        /// the aim PLUS the helicopter's velocity (FireProcessingSystem, A4), comes down within 15 m of the point. 📐 ua-air-attack: aimed at the bare
+        /// point, the Apache's rockets (700 m/s, ~80 m/s along) burst 240–390 m long. 🔴 Red-proof: the point's lead removed ⇒ every rocket long.
+        /// </summary>
+        [Fact]
+        public void CE4867_ARocketRippleAtAPoint_IsLedByTheCarriersVelocity_AndLandsOnThePoint()
+        {
+            var heli = SpawnHeli(new Vector3(-4000f, 300f, 60f), out var pod);
+            var p = new AirAttackParams { Point = Vector3.Zero };
+            var ws = default(AirAttackState);
+            var executor = new FireAtPointExecutor();
+            var shots = new System.Collections.Generic.List<(int Mount, float Distance)>();
+            uint entered = 0;
+            var status = NodeStatus.Running;
+            for (int frame = 0; frame < 60 * 180 && status == NodeStatus.Running && shots.FindAll(s => s.Mount == 1).Count < AirAttackNodes.DefaultRipple; frame++)
+            {
+                status = Step(ref p, ref ws, heli, executor, ref entered, shots, heli, pod);
+                FlyStandIn(heli, 60f, plane: false);
+            }
+            var rockets = _fired.FindAll(f => f.Mount == 1);
+            Assert.Equal(AirAttackNodes.DefaultRipple, rockets.Count);
+            float speed = AirAttackNodes.RoundSpeedOf(_w, heli, 1);
+            foreach (var r in rockets)
+            {
+                Assert.True(r.Velocity.Length() > 30f, "the helicopter is moving when it fires");
+                var v = Vector3.Normalize(r.Aim - r.From) * speed + r.Velocity;
+                float t = (r.From.Z - p.Point.Z) / -v.Z;                                  // to the point's height
+                var lands = r.From + v * t;
+                Assert.True(new Vector2(lands.X, lands.Y).Length() < 15f, $"a rocket lands {new Vector2(lands.X, lands.Y).Length():F0} m from the point (aim {r.Aim})");
+            }
         }
 
         /// <summary>
@@ -1637,6 +1676,37 @@ namespace Hrot.SimHost.Tests
             var at = _w.GetComponentRO<SimTransform>(drone).Position;
             Assert.Equal(1, _w.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(drone).Airborne);
             Assert.True(at.Z > 10f, $"it took off: z {at.Z:F1}");
+            Assert.True(at.X > 20f, $"and flies to the point: x {at.X:F1}");
+        }
+
+        /// <summary>⭐⭐ <c>CE-2524</c> (CE-4866) — a drone PLACED on the ground beside its operator (<c>Airborne</c> left at the translator's 1 — no scenario can
+        /// author it: <c>FlightState</c> is NoScenario) given a strike TAKES OFF too: its move reports <c>TakingOff</c> (the ground phase the impact system
+        /// skips) and it climbs. 📐 City battle: all 8 FPVs launched got a plain point move from the ground and burst their warheads on the spot.
+        /// 🔴 Red-proof: <c>RotorcraftModel.OnGear</c> back to <c>Airborne</c> 0 only ⇒ no <c>TakingOff</c> ⇒ red.</summary>
+        [Fact]
+        public void CE2524_APlacedDrone_StillAirborneByDefault_TakesOffOnItsStrikeOrder()
+        {
+            var drone = SpawnDrone(new Vector3(0f, 0f, 0f));
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            db.TryGetByType(Drone, out var t);
+            if (t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() == null)
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+                {
+                    ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity, Length = 0.35f, Width = 0.35f, Height = 0.15f,
+                    GroundContacts = { new() { Name = "foot", X = 0.12f, Z = -0.075f, WheelRadius = 0.01f, StrutLength = 0.02f } },
+                });
+            Assert.Equal(1, _w.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(drone).Airborne);   // placed: the default, as a scenario leaves it
+            var p = new AirAttackParams { Point = new Vector3(400f, 0f, 0f) };
+            var ws = default(AirAttackState);
+            bool tookOff = false;
+            for (int frame = 0; frame < 60 * 8; frame++)
+            {
+                DroneStep(ref p, ref ws, drone, frame);
+                if (frame < 60 && _w.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(drone).Phase == Fdp.Toolkit.Navigation.NavigationPhase.TakingOff) tookOff = true;
+            }
+            var at = _w.GetComponentRO<SimTransform>(drone).Position;
+            Assert.True(tookOff, "its first second reports TakingOff (the ground phase the impact system skips)");
+            Assert.True(at.Z > 10f, $"it climbed: z {at.Z:F1}");
             Assert.True(at.X > 20f, $"and flies to the point: x {at.X:F1}");
         }
 

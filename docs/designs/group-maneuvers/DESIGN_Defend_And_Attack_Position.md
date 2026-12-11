@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-19 (DA-60 CE-4666 — a turned squad turns back when its flank goes stale) · 2026-10-21 (§11a PlatoonConvoy DECIDED + BUILT: R-2069, DA-99…DA-103, CE-2347) · 2026-10-21 (§8f.2 DECIDED + BUILT: R-2066 A–E, the base of fire on a low berm, CE-2342…CE-2346; pc-defend-house gains parked cars) · 2026-10-21 (§8f.2 measured: the base of fire on a low berm, CE-2342…CE-2346) · 2026-10-19
+updated: 2026-12-11 (D-2e: the unreachable verdict survives the mover's re-plan — CE-2527) · 2026-12-10 (D-2e AS BUILT: an unreachable post is given up — CE-2523) · 2026-11-19 (DA-60 CE-4666 — a turned squad turns back when its flank goes stale) · 2026-10-21 (§11a PlatoonConvoy DECIDED + BUILT: R-2069, DA-99…DA-103, CE-2347) · 2026-10-21 (§8f.2 DECIDED + BUILT: R-2066 A–E, the base of fire on a low berm, CE-2342…CE-2346; pc-defend-house gains parked cars) · 2026-10-21 (§8f.2 measured: the base of fire on a low berm, CE-2342…CE-2346) · 2026-10-19
 build-state: BUILDING — §11a PlatoonConvoy ✅ BUILT 2026-10-21 (CE-2347, R-2069) · DA-A ✅ BUILT 2026-10-19 (§8a, CE-2273) · DA-C ✅ BUILT 2026-10-19 (§8b, CE-2274) · DA-L ✅ BUILT 2026-10-19 (§13c, CE-2282; leans DA-26…DA-30 ✅ APPROVED 2026-10-19, R-2054) · READY-TO-BUILD — DA-1…DA-16 ✅ APPROVED 2026-10-18 (R-2035; DA-9 amended: ClearBuilding stays its own order, §10) · DA-17…DA-23 ✅ APPROVED 2026-10-18 (R-2036); DA-24 ✅ APPROVED (R-2038); DA-25 (§13b, the WorldSurvey sensor) amended by the user (R-2038: standing sensor, rooms derived by the sensor) — taken as approved as amended; R-2037 (the brain never reads world geometry) ruled; tracker CE-2273…CE-2285; backend frame docs/blueprints/batches/HANDOFF_Behaviors_To_Backend_Defend_And_Attack.md (BR-6…BR-11); nothing built
 current-answer: §1 doctrine · §2 INVENTORY · §3–§5 the diagrams · §6 decisions · §7 edge cases · §8 slices · §9 demos · §10 presets · §11 composing the commander (§11a the mounted convoy, built) · §12 roles · §13 sectors · §14 sensors · §15 every behaviour · §16 the roof · §17 test scenarios
 stale-below: ⛔ HISTORY at the end (the superseded synchronous §13b).
@@ -715,6 +715,16 @@ stateDiagram-v2
 ```
 *What the picture shows that prose hid:* the gate is a **latch**, not a distance test — a plain "farther than 1.5 m" would yank him back
 from every D-2d move inside his room, and a plain "farther than 4 m" would let the first contact strand him 3 m short on the stairs.
+
+⭐ **AS BUILT `2026-12-10` — an UNREACHABLE post is given up (CE-2523; CE-2450's deferred give-up, user-approved).** The advance to the post
+(`PostureNodes.AdvanceAndAttack`, also `AdvanceTo`) re-sent a failed move on the same tick. 📐 City battle ([§12a](DESIGN_City_Battle_Showcase.md)
+②): 18 men posted on upper floors the walking mesh does not reach asked for a path ~5×/s each, for good. Now a move that fails
+`FailedUnreachable` (the mover's verdict for THIS intent) is sent again only every `UnreachableRetrySeconds` (3 s), and after
+`UnreachableGiveUp` (3) in a row the advance FAILS — the occupy branch falls through (he holds where he is) and his squad may post him
+elsewhere. A BLOCKED failure keeps the immediate re-send (CE-2450: the mover may move him later). ⏭ Not built: a squad that posts only
+REACHABLE posts — no reachability query exists.
+
+⭐ **AS BUILT `2026-12-11` — the unreachable verdict survives the mover's re-plan (CE-2527).** 📐 `pc-defend-house`'s fall-back: three Red men re-sent one move EVERY TICK for 90 s. Every new move failed unreachable, and in the same frame the mover re-planned it (CE-4674's "re-plan once after a navmesh change") — because the solver's UNREACHABLE answer never stamped the tile sequence it was planned on (0 reads as older than any changed mesh). ⇒ ① `PathfindingSolverSystem.Unreachable` carries `TileSequenceAtPlan` (backend's file, cross-lane, said); ② `PostureNodes.FailedUnreachable` also reads "InProgress with a re-plan counted" right after the failure as unreachable. Rails `PathfindingSolverSystemTests.CE2527_*`, `TacticsTreesTests.CE2527_*`.
 
 | id | decision | ⭐ lean | rejected — one line each |
 |---|---|---|---|

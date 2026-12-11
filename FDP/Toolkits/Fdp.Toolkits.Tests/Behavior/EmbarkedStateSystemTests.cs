@@ -306,9 +306,30 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain));
             int sink = 0;
             for (int i = 0; i < 100; i++) sink += Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0;
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10000; i++) sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, up) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0);
-            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            // ⭐ CE-2525 — the least of three windows (CE-3208's): a test that Clear()s the component registry in parallel re-registers every type once
+            //   inside one window; a hot-path allocation shows in all three
+            Assert.Equal(0L, Fdp.Toolkits.Tests.Squad.Systems.SquadCoordinationSystemTests.SteadyStateAllocation(() => sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, down) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, up) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0)));
+            Assert.True(sink > 0);
+        }
+
+        /// <summary>
+        /// ⭐ CE-2525 (CE-4866) — a MACRO INSTANCE (the container a macro's units were inserted from, at its anchor) is hidden by the one rule: not sensed,
+        /// found, targeted or hit; a plain entity is not. 0 B per call (it runs per candidate in every hot path). 📐 city-battle: every defender's
+        /// TargetMemory held the macro anchors ("1 Coy (D)", "Roadblock N", a militia platoon) at freshness ≈ 500, and its squad's pool with them.
+        /// 🔴 Red-proof: the macro case removed from <c>IsHidden</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2525_AMacroInstance_IsHidden_ByTheOneRule_APlainEntityIsNot_ZeroBytes()
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Scenario.MacroExpansionStatus>();
+            var macro = _world.CreateEntity();
+            _world.AddComponent(macro, new Fdp.Toolkit.Scenario.MacroExpansionStatus { State = Fdp.Toolkit.Scenario.MacroExpansionState.Done });   // the marker every expanded instance carries
+            var plain = _world.CreateEntity();
+            Assert.True(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro));
+            Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain));
+            int sink = 0;
+            for (int i = 0; i < 100; i++) sink += Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro) ? 1 : 0;
+            Assert.Equal(0L, Fdp.Toolkits.Tests.Squad.Systems.SquadCoordinationSystemTests.SteadyStateAllocation(() => sink += (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, macro) ? 1 : 0) + (Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(_world, plain) ? 1 : 0)));   // least of three windows (CE-3208)
             Assert.True(sink > 0);
         }
 

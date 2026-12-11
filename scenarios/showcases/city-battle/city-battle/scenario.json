@@ -9588,8 +9588,83 @@
        "act": "Message",
        "args": {
         "toKind": "All",
-        "text": "Phase 1 - shaping: drones up, mortars register on PL A, find the hill AA",
+        "text": "Phase 1 - shaping: drones up, mortars on the hill AA",
         "seconds": 8
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000014",
+        "behavior": "Order.Strike",
+        "params": {
+         "Target": "@HillAA",
+         "Rounds": 6
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000024",
+        "behavior": "DroneOperator",
+        "params": {
+         "Location": [
+          1390,
+          790,
+          0
+         ],
+         "Drone1": "cb010000-0003-4000-8000-000000000025",
+         "Drone2": "cb010000-0003-4000-8000-000000000027"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0003-4000-8000-000000000028",
+        "behavior": "DroneOperator",
+        "params": {
+         "Location": [
+          1400,
+          745,
+          0
+         ],
+         "Drone1": "cb010000-0003-4000-8000-000000000029",
+         "Drone2": "cb010000-0003-4000-8000-000000000031"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0005-4000-8000-000000000066",
+        "behavior": "DroneOperator",
+        "params": {
+         "Location": [
+          200,
+          1000,
+          0
+         ],
+         "Drone1": "cb010000-0005-4000-8000-000000000067",
+         "Drone2": "cb010000-0005-4000-8000-000000000069"
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "cb010000-0005-4000-8000-000000000070",
+        "behavior": "DroneOperator",
+        "params": {
+         "Location": [
+          200,
+          520,
+          0
+         ],
+         "Drone1": "cb010000-0005-4000-8000-000000000071",
+         "Drone2": "cb010000-0005-4000-8000-000000000073"
+        }
        }
       }
      ],

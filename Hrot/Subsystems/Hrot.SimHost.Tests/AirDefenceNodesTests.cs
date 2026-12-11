@@ -470,5 +470,58 @@ namespace Hrot.SimHost.Tests
             Assert.True(AirSense.MayFireAtDrone(_w, shotgun, new Vector3(0, 40, 10)));
             Assert.True(AirSense.MayFireAtDrone(_w, bare, new Vector3(0, 400, 10)));
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-4869</c> — a Stinger gunner may fire at a jet while his launcher holds a missile; once it is spent his rifle does NOT take over
+        /// against a jet 120 m up (it may inside 20 m, the drone rule's last moments). 📐 ac-sam-dodge: ≈47 rifle rounds at the passing F-16.
+        /// 🔴 Red-proof: the rule reduced to "has any weapon" ⇒ the spent gunner may fire ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4869_ASpentStingerGunner_DoesNotRifleAJetOutOfReach()
+        {
+            var gunner = Place(TkbEntityTypes.Infantry_StingerGunner, Vector3.Zero);
+            var jet = new Vector3(0f, 60f, 120f);
+            Assert.True(AirSense.MayFireAtAircraft(_w, gunner, 80f, jet), "a missile left: he engages");
+            Span<Entity> controlled = stackalloc Entity[WeaponSystems.MaxControlled];
+            int n = WeaponSystems.Controlled(_w, gunner, controlled);
+            Assert.True(n > 0, "the gunner controls his launcher");
+            for (int k = 0; k < n; k++)
+                if (_w.HasComponent<WeaponState>(controlled[k])) _w.GetComponentRW<WeaponState>(controlled[k]).Ammo = 0;
+                else _w.AddComponent(controlled[k], new WeaponState { Ammo = 0 });   // the node's weapon state, spent (this harness adds none)
+            Assert.False(AirDefenceWeapons.CanEngageAir(_w, gunner, 80f), "spent: no air-defence weapon");
+            Assert.False(AirDefenceWeapons.CanEngageDrone(_w, gunner, 130f), "spent: the drone rule does not count the empty launcher");
+            Assert.False(AirSense.MayFireAtAircraft(_w, gunner, 80f, jet), "spent: no rifle at a jet 130 m off");
+            Assert.True(AirSense.MayFireAtAircraft(_w, gunner, 80f, new Vector3(0f, 10f, 12f)), "inside 20 m any small arm fires (the drone rule)");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2530</c> — the ZU-23 stays on guard while it still REMEMBERS a live helicopter it cannot see: 20 s unseen it is still Running
+        /// (no fire while unseen), and when the helicopter is seen again it fires at it — the SOP's air row would not have woken it (it fires on a
+        /// rise in the COUNT of air contacts). 📐 ua-air-defence: ended after 10 s unseen, then Idle 64 s with the UH-60 450 m off.
+        /// 🔴 Red-proof: the remembered-aircraft hold removed ⇒ Success after 10 s ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2530_TheZu23_StaysOnGuardWhileAHelicopterIsRemembered_AndFiresWhenItIsSeenAgain()
+        {
+            var tech = Place(TkbEntityTypes.Technical_Zu23, new Vector3(300, 300, 0));
+            _w.AddComponent(tech, new WeaponChannel());
+            _w.AddComponent(tech, new EntityInfo { Name = "AA", ForceId = ForceId.Hostile });
+            var heli = Helicopter(new Vector3(100, 300, 60));
+            var p = default(EngageAircraftParams);
+            var ws = default(EngageAircraftState);
+            var status = NodeStatus.Running;
+            bool firedAfterReturn = false;
+            for (int frame = 0; frame < 60 * 30; frame++)
+            {
+                _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt });
+                if (frame < 60 * 2) Remember(tech, heli, new Vector3(100, 300, 60), (uint)(10 + frame));                        // seen 0–2 s
+                if (frame >= 60 * 25) Remember(tech, heli, new Vector3(120, 300, 60), (uint)(10 + frame));                      // seen again from 25 s
+                status = AirDefenceNodes.EngageAircraft(ref p, ref ws, tech, _w);
+                if (frame == 60 * 22) Assert.Equal(NodeStatus.Running, status);                                                  // 20 s unseen: on guard
+                if (frame > 60 * 25 && _w.GetComponentRO<WeaponChannel>(tech).ActiveAction == CombatConstants.ActionIdAimAndFire) firedAfterReturn = true;
+                Assert.Equal(NodeStatus.Running, status);
+            }
+            Assert.True(firedAfterReturn, "it fires at the helicopter once it is seen again");
+        }
     }
 }

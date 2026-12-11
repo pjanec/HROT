@@ -457,7 +457,10 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>A live body with gear standing on the ground.</summary>
-        private static bool OnGear(ref MotionFrame f) => IsDown(f) && Alive(f) && Geometry(f) != null;
+        /// <summary>⭐⭐ CE-2524 (CE-4866) — on its gear: put down by its model (<c>Airborne</c> 0) OR standing on the ground still — <see cref="FlightGround.OnTheGround"/>,
+        /// the ONE answer (a drone PLACED beside its operator reads <c>Airborne</c> 1, the translator's default). 📐 City battle: every FPV a <c>DroneOperator</c>
+        /// launched got a plain point move from the ground (no <c>TakingOff</c>), the impact system met the ground and its warhead burst on the spot (8 / 8).</summary>
+        private static bool OnGear(ref MotionFrame f) => (IsDown(f) || FlightGround.OnTheGround(f.World, f.Self)) && Alive(f) && Geometry(f) != null;
 
         private static bool IsDown(in MotionFrame f)
             => f.World.IsComponentTypeRegistered<FlightState>() && f.World.HasComponent<FlightState>(f.Self)

@@ -1130,7 +1130,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// velocity over the bomb's fall time. Motion from <see cref="Fdp.Toolkit.Replication.ReplicatedMotion"/> (the brain node).</summary>
         private static Vector3 AimPoint(in AirAttackParams p, in AirAttackState ws, Entity self, EntityRepository world)
         {
-            if (p.Target.IsNull || !Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, p.Target, out var tp, out var tv)) return p.Point;
+            if (p.Target.IsNull || !Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, p.Target, out var tp, out var tv))
+            {
+                // ⭐ CE-4867 — a POINT is led too: a straight round (a rocket, a gun) leaves with the carrier's velocity on top of its own
+                //   (FireProcessingSystem, A4), so aimed AT the point it flies flatter and lands beyond it. 📐 ua-air-attack: the Apache's 7
+                //   rockets (700 m/s, the helicopter's ~80 m/s along) burst 240–390 m long at 2.5 km. A bomb keeps its own release cue.
+                if (ws.Profile == AirAttackProfile.LevelBomb || !Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, self, out var from, out var carrier))
+                    return p.Point;
+                byte pointMount = ws.Weapon == WeaponRockets && ws.Mount != AirAttackProfiles.None ? ws.Mount : ws.GunMount;
+                return TargetLead.Point(from, carrier, RoundSpeed(world, self, pointMount), p.Point, Vector3.Zero);
+            }
             if (!Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, self, out var sp, out var sv)) return tp;
             if (ws.Profile == AirAttackProfile.LevelBomb)
             {

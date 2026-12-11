@@ -23,6 +23,8 @@ namespace Fdp.Toolkit.Perception.Sensors
         HisOwnSide = 4,
         /// <summary>The sound carries nowhere.</summary>
         Silent = 5,
+        /// <summary>⭐ CE-4871 — a calm animal's movement: no contact to a man (<see cref="AcousticPerception.IsCalmAnimalMovement"/>).</summary>
+        ACalmAnimal = 6,
     }
 
     /// <summary>⭐ AQ106 L — the hearing sensor's verdict on one sound (<see cref="AcousticSensorGenerator"/>'s <c>Judge</c>, the ONE place it is
@@ -64,7 +66,8 @@ namespace Fdp.Toolkit.Perception.Sensors
                 {
                     var e = sounds[i];
                     bool own = e.Source == unit.PackedValue || (e.Force == ourForce && !Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit));   // ⭐ CE-4623 — an animal hears every force
-                    Add(into, in ears, e.Source, (SoundKind)e.Kind, e.Class, false, e.At, e.Carry, now - e.Time, own);
+                    Add(into, in ears, e.Source, (SoundKind)e.Kind, e.Class, false, e.At, e.Carry, now - e.Time, own,
+                        calm: AcousticPerception.IsCalmAnimalMovement(view, unit, e.Source, (SoundKind)e.Kind));
                 }
             }
 
@@ -76,20 +79,28 @@ namespace Fdp.Toolkit.Perception.Sensors
                 var at = view.GetComponentRO<SimTransform>(body).Position;
                 if (Vector3.Distance(at, ears.At) > Math.Max(listed, AcousticPerception.VoiceRange)) continue;
                 bool own = (byte)view.GetComponentRO<EntityInfo>(body).ForceId == ourForce;
-                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(Fdp.Toolkit.Civilians.Utterances.Of(view, body, now, out _)))
-                    Add(into, in ears, body.PackedValue, SoundKind.Movement, (byte)SoundSourceClass.Footsteps, true, at, AcousticPerception.VoiceRange, 0d, own);
+                var said = Fdp.Toolkit.Civilians.Utterances.Of(view, body, now, out _);
+                if (Fdp.Toolkit.Civilians.Utterances.IsShouted(said))
+                {
+                    // ⭐ CE-4871 — as the sensor hears it: an animal's call / alarm / bark at its own range and class; a calm animal's routine call is no contact
+                    Fdp.Toolkit.Animals.AnimalCalls.Heard(said, AcousticPerception.VoiceRange, out float voice, out byte voiceClass);
+                    Add(into, in ears, body.PackedValue, SoundKind.Movement, voiceClass, true, at, voice, 0d, own,
+                        calm: AcousticPerception.IsCalmAnimalNoise(view, unit, body.PackedValue, said));
+                }
                 if (view.HasComponent<AcousticEmitter>(body) && view.GetComponentRO<AcousticEmitter>(body) is { CurrentMovingRange: > 0f } a)
-                    Add(into, in ears, body.PackedValue, SoundKind.Movement, a.MovingClass, false, at, a.CurrentMovingRange, 0d, own);
+                    Add(into, in ears, body.PackedValue, SoundKind.Movement, a.MovingClass, false, at, a.CurrentMovingRange, 0d, own,
+                        calm: AcousticPerception.IsCalmAnimalMovement(view, unit, body.PackedValue, SoundKind.Movement));
             }
             return true;
         }
 
         private static void Add(List<HeardSoundExplanation> into, in AcousticSensorGenerator.Ears ears, ulong source, SoundKind kind, byte cls, bool voice,
-                                Vector3 at, float carry, double age, bool own)
+                                Vector3 at, float carry, double age, bool own, bool calm = false)
         {
             var waypoints = new List<Vector3>();
             var verdict = AcousticSensorGenerator.Judge(in ears, at, carry, cls, waypoints);
             if (own) verdict = verdict with { Reason = HearingReason.HisOwnSide };
+            else if (calm) verdict = verdict with { Reason = HearingReason.ACalmAnimal };   // ⭐ CE-4871 — the sensor drops it the same way
             into.Add(new HeardSoundExplanation(source, kind, cls, voice, at, carry, age, verdict, waypoints));
         }
 

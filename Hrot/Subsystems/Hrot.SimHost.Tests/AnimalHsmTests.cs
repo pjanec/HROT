@@ -338,6 +338,9 @@ namespace Hrot.SimHost.Tests
             Assert.True(Vector3.Distance(new Vector3(-100, 0, 10), to) > Fdp.Toolkit.Motion.BirdFlightModel.DescendWithinM, $"it flies past the descent distance: {to}");
             Assert.Equal(FlockMode.Flying, w.Repo.GetComponentRO<FlockState>(bird).Mode);
             Assert.True((w.Repo.GetComponentRO<AnimalState>(bird).Flags & AnimalFlags.InFlight) != 0);   // ⭐ CE-11008 (RR-8) — a lone bird says it on its own flags
+            // ⭐ CE-4871 (AB-8) — it bursts up with its ALARM, as a bolting animal does (the flock-flush patrol's cue)
+            Assert.True(w.Repo.HasComponent<Fdp.Toolkit.Civilians.Utterance>(bird), "an animal has its Utterance from spawn");
+            Assert.Equal(Fdp.Toolkit.Civilians.UtteranceKind.AnimalAlarm, w.Repo.GetComponentRO<Fdp.Toolkit.Civilians.Utterance>(bird).Kind);
         }
 
         /// <summary>⭐ <c>CE-4649</c> part C ② (AN-20a) — a lone BIRD's collider is its BODY (radius 0.15 m = half its 0.3 m width, height 0.15 m), not the 2.5 m fallback circle that made it a 5 m barn door; (the round\'s height band follows it: RaycastSolverSystemTests CE4649). ✅ Red-proof: the animal arm of the translator removed ⇒ radius 2.5 ⇒ red.</summary>

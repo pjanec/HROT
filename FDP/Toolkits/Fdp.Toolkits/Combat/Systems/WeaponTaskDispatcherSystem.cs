@@ -147,12 +147,21 @@ namespace Fdp.Toolkit.Combat.Systems
                 DeviceSeq   = task.DeviceLaunchSeq,
                 TargetPoint = point,
                 AmmoGuid    = unchecked((long)task.AmmoGuid),   // ⭐ M8 — the round the weapon brain loaded
+                RequestId   = TaskShotId(task.Epoch, status.RoundsFired),   // ⭐ CE-6514 — the round's identity across nodes (below)
             });
             // ⭐ CE-2323 (R-2063) — the turret's own gap per round (an automatic weapon's cyclic rate too), so two guns never stay in step
             clock.CooldownRemaining = FirePacing.Gap(task.CooldownSeconds, part, status.RoundsFired, task.Epoch);
             status.RoundsFired++;
             status.State = WeaponTaskState.Firing;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-6514</c> — the identity of a round a weapon TASK fires on the muscle (a console's burst, a turret's granted rounds): the top bit marks it MUSCLE-minted,
+        /// then the task's epoch and the round's number in it. 📌 Measured on the split (`fc-debrief-c6`): these rounds carried request id 0, so on the brain — where the
+        /// round is remote — <c>AimedShotSystem.OnFire</c> dropped every one as "no identity" and the console's debrief read 0 rounds. ⭐ Never a brain ask: those count up
+        /// from 1 per mount (<c>ShotLedger.Ask</c>), so <c>ShotLedger.Answer</c> sees a top-bit id as "never asked" and changes nothing.
+        /// </summary>
+        public static uint TaskShotId(uint epoch, int round) => 0x8000_0000u | ((epoch & 0x7FFFu) << 16) | ((uint)round & 0xFFFFu);
 
         /// <summary>SD-S4c (D-175) - the turret's aim point led: <see cref="LeadAim.For"/> from the shot's origin, the same function the round uses at fire time.</summary>
         private static Vector3 Led(EntityRepository repo, Entity hull, in WeaponTask task, Vector3 middle)

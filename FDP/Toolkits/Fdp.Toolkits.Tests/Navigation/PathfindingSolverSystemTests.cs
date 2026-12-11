@@ -179,16 +179,17 @@ namespace Fdp.Toolkit.Navigation.Tests
         {
             private readonly SwitchableNavmeshProvider _inner = new();
             public uint Sequence = 7;
+            public bool Blocked;   // ⭐ CE-2527 — no path anywhere
             public float TileMetres => 24f;
             public uint ChangeSequence => Sequence;
             public uint TileVersion(int tileX, int tileZ) => 0u;
             public bool IsWalkable(Vector3 p, uint m = 0xFFFFFFFF) => _inner.IsWalkable(p, m);
             public bool ProjectToNavmesh(Vector3 p, out Vector3 s, uint m = 0xFFFFFFFF) => _inner.ProjectToNavmesh(p, out s, m);
             public int SampleNavmeshPoints(Vector3 c, float r, Span<Vector3> o, uint m = 0xFFFFFFFF) => _inner.SampleNavmeshPoints(c, r, o, m);
-            public bool PathExists(Vector3 a, Vector3 b, uint m = 0xFFFFFFFF) => _inner.PathExists(a, b, m);
-            public float PathCost(Vector3 a, Vector3 b, uint m = 0xFFFFFFFF) => _inner.PathCost(a, b, m);
+            public bool PathExists(Vector3 a, Vector3 b, uint m = 0xFFFFFFFF) => !Blocked && _inner.PathExists(a, b, m);
+            public float PathCost(Vector3 a, Vector3 b, uint m = 0xFFFFFFFF) => Blocked ? float.PositiveInfinity : _inner.PathCost(a, b, m);
             public uint QueryVersion() => 1;
-            public int PlanPath(Vector3 a, Vector3 b, Span<NavWaypoint> w, uint m = 0xFFFFFFFF) => _inner.PlanPath(a, b, w, m);
+            public int PlanPath(Vector3 a, Vector3 b, Span<NavWaypoint> w, uint m = 0xFFFFFFFF) => Blocked ? 0 : _inner.PlanPath(a, b, w, m);
         }
 
         /// <summary>
@@ -208,6 +209,29 @@ namespace Fdp.Toolkit.Navigation.Tests
             var r = RunSolverPipeline(solver, id);
             Assert.True(r.IsReachable);
             Assert.Equal(7u, _world.GetComponentRO<NavigationCorridorMuscle>(mover).TileSequence);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2527</c> — an UNREACHABLE answer carries the tile sequence it was planned on too, so CE-4674's "re-plan once when the mesh changed
+        /// after the failure" does not fire on every failure. 🔴 It was 0: on a mesh that had ever changed every unreachable move was re-planned at
+        /// once (pc-defend-house: the fall-back re-sent every tick). Red-proof: the sequence dropped from the unreachable answer ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE2527_AnUnreachableAnswer_CarriesThePlanTimeTileSequence()
+        {
+            _world.RegisterComponent<NavigationIntent>();
+            var mover = _world.CreateEntity();
+            _world.AddComponent(mover, new NavigationIntent { Mode = NavigationMode.PathToPoint, IntentId = 1 });
+            if (!_world.IsComponentTypeRegistered<NavigationStatus>()) _world.RegisterComponent<NavigationStatus>();
+            _world.AddComponent(mover, new NavigationStatus { IntentId = 1, Result = NavigationResult.InProgress });
+            var navmesh = new SequencedNavmesh { Sequence = 7, Blocked = true };
+            var solver = new PathfindingSolverSystem(default(RoadNetworkBlob), new TrajectoryPoolManager(), navmesh);
+            long id = PathfindingBatchHelper.RequestPath(_world, mover.Index, from: new Vector3(1f, 1f, 0f), to: new Vector3(30f, 30f, 0f));
+            var r = RunSolverPipeline(solver, id);
+            Assert.False(r.IsReachable);
+            var status = _world.GetComponentRO<NavigationStatus>(mover);
+            Assert.Equal(NavigationResult.FailedUnreachable, status.Result);
+            Assert.Equal(7u, status.NavmeshVersionObserved);   // the mesh it failed on — not 0 (which every later sequence reads as "changed since")
         }
 
         // ── Test 2: empty network -> unreachable ──────────────────────────────────

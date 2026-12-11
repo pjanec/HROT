@@ -92,7 +92,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 {
                     var spot = fire.Get(i);
                     if (!spot.IsBurning(now)) continue;
-                    var centre = xf.Position + Vector3.Transform(new Vector3(spot.X, spot.Y, spot.Z), xf.Rotation);
+                    var centre = FireZones.Centre(in xf, in spot);   // ⭐ CE-4870 — the one rule the EQS keep-out reads too
                     float r2 = spot.Radius * spot.Radius;
                     foreach (var body in _bodies)
                     {

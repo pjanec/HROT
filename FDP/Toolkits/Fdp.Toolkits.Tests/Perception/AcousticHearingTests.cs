@@ -292,6 +292,105 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, dog));
         }
 
+        /// <summary>⭐⭐ <c>CE-4871</c> — a CALM animal's hooves are no contact to a man (CE-3453's rule for sight, <c>Animals.NotAContact</c>, now
+        /// for hearing): a grazing cow walking 20 m off is not heard as an anonymous contact; the same cow ATTACKING is, and so is a neutral man
+        /// walking there. 📌 farm-under-fire: the M1 heard the herd as four anonymous contacts, its SOP took them for a first threat at 1.7 s and
+        /// it never drove its route.</summary>
+        [Theory]
+        [InlineData(false, false, false, false)]   // a calm cow walking (the emitter): not heard as a contact
+        [InlineData(false, false, false, true)]    // a calm cow's hooves in the sound ring (AB-8 — what the live run heard): not heard
+        [InlineData(false, true,  true,  false)]   // an attacking cow: heard
+        [InlineData(false, true,  true,  true)]
+        [InlineData(true,  false, true,  false)]   // a man walking there: heard
+        [InlineData(true,  false, true,  true)]
+        public void CE4871_ACalmAnimalsSteps_AreNoContact_ToAMan(bool aMan, bool attacking, bool heard, bool viaRing)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            var at = new Vector3(20f, 0f, 0f);
+            var walker = Man(w, at, ForceId.Neutral);
+            if (viaRing)
+                SoundEmissionRing.Of(w).Append(new SoundEmission { Source = walker.PackedValue, Force = (byte)ForceId.Neutral,
+                    Kind = (byte)SoundKind.Movement, Class = (byte)SoundSourceClass.Footsteps, At = at, Carry = 25f });
+            else
+                w.AddComponent(walker, new AcousticEmitter { CurrentMovingRange = 25f, MovingClass = (byte)SoundSourceClass.Footsteps });
+            if (!aMan)
+                w.AddComponent(walker, new Fdp.Toolkit.Animals.AnimalState { Flags = attacking ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : default });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, viaRing ? null : walker));
+        }
+
+        /// <summary>⭐⭐ <c>CE-4871</c> — what a calm animal SAYS: its routine CALL (a moo — a quiet footsteps-class sound) is no contact to a man;
+        /// its ALARM and a dog's BARK still are (a dog wakes a sentry, AN-5). 📌 farm-under-fire: the calls of the herd, the hens, the pigs and the
+        /// birds were the five anonymous contacts the M1 took for a first threat.</summary>
+        [Theory]
+        [InlineData(UtteranceKind.AnimalCall,  false)]
+        [InlineData(UtteranceKind.AnimalAlarm, true)]
+        [InlineData(UtteranceKind.Bark,        true)]
+        public void CE4871_ACalmAnimalsCall_IsNoContact_ItsAlarmAndABarkAre(UtteranceKind kind, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            var cow = Man(w, new Vector3(30f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState());
+            w.AddComponent(cow, new Utterance { Kind = kind, Until = (SimInstant)5.0 });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
+        /// <summary>⭐ <c>CE-4871</c> — an ALARM tells a man nothing when HE frightened the animal (its <c>Fear.FrightFrom</c> within
+        /// <see cref="AcousticPerception.FrightCauseMetres"/> of him); frightened by something 100 m off, the same alarm is heard (the sentry, AN-5).
+        /// 📌 farm-under-fire: the M1 drove up to the herd and a cow's alarm 9 m away stopped its drive as a "first threat".</summary>
+        [Theory]
+        [InlineData(5f,   false, (byte)0)]   // he frightened it
+        [InlineData(100f, true,  (byte)0)]   // something else did
+        [InlineData(20f,  false, (byte)0)]   // a HEARD fright 20 m off: the animal's estimate scatters — still his (30 m reach)
+        [InlineData(20f,  true,  (byte)1)]   // a SEEN fright 20 m off: not him (15 m reach)
+        public void CE4871_AnAlarmHeCausedHimself_IsNoContact_OneCausedElsewhereIs(float frightFromX, bool heard, byte seen)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) w.RegisterComponent<Fdp.Toolkit.Creatures.Fear>();
+            var cow = Man(w, new Vector3(9f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState { FearBand = 3 });
+            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, Seen = seen, FrightFrom = new WorldPoint(frightFromX, 0f, 0f) });
+            w.AddComponent(cow, new Utterance { Kind = UtteranceKind.AnimalAlarm, Until = (SimInstant)5.0 });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
+        /// <summary>⭐ <c>CE-4871</c> — an alarm frightened by a man of HIS SIDE is no news to him (his side's fire); by an enemy there, it is.
+        /// 📌 farm-under-fire: the friendly Rifleman's shots re-frightened the herd at 40 s and its alarms stopped the M1 a second time.</summary>
+        [Theory]
+        [InlineData(ForceId.Friend,  false)]
+        [InlineData(ForceId.Hostile, true)]
+        public void CE4871_AnAlarmHisSideCaused_IsNoContact_OneAnEnemyCausedIs(ForceId causer, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) w.RegisterComponent<Fdp.Toolkit.Creatures.Fear>();
+            Man(w, new Vector3(90f, 40f, 0f), causer);   // the one who fired, 50 m from the listener
+            var cow = Man(w, new Vector3(30f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState { FearBand = 3 });
+            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, FrightFrom = new WorldPoint(92f, 40f, 0f) });
+            w.AddComponent(cow, new Utterance { Kind = UtteranceKind.AnimalAlarm, Until = (SimInstant)5.0 });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
+        /// <summary>⭐ <c>CE-4871</c> — a FRIGHTENED animal's movement is news (a herd stampeding, a flock lifting off betrays what frightened it —
+        /// 📌 ua-animal-flock-flush, the patrol's warning of the ambush), unless the listener frightened it himself.</summary>
+        [Theory]
+        [InlineData(100f, true)]    // frightened by something else: heard
+        [InlineData(5f,   false)]   // frightened by him: no news
+        public void CE4871_AFrightenedAnimalsSteps_AreNews_UnlessHeFrightenedIt(float frightFromX, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) w.RegisterComponent<Fdp.Toolkit.Creatures.Fear>();
+            var cow = Man(w, new Vector3(20f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new AcousticEmitter { CurrentMovingRange = 25f, MovingClass = (byte)SoundSourceClass.Footsteps });
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState { FearBand = 3 });
+            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, FrightFrom = new WorldPoint(frightFromX, 0f, 0f) });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
         /// <summary>⭐ AQ105 D — the shouted kinds: everything but talk, and nothing when silent.</summary>
         [Fact]
         public void AQ105D_EveryKindButTalk_IsShouted()

@@ -1602,6 +1602,89 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2523</c> (CE-4866; CE-2450's give-up, approved 2026-12-10) — an advance whose move fails UNREACHABLE is not re-sent on the
+        /// same tick: it waits <see cref="PostureNodes.UnreachableRetrySeconds"/>, is sent again, and after <see cref="PostureNodes.UnreachableGiveUp"/>
+        /// unreachable failures in a row the step fails. A BLOCKED failure is still re-sent at once. 📐 Live city-battle: 18 men posted on upper floors
+        /// the mesh does not reach asked for a path ~5×/s each, for good. 🔴 Red-proof: the unreachable branch removed ⇒ re-sent at once, never fails.
+        /// </summary>
+        [Fact]
+        public void CE2523_AnUnreachableObjective_IsRetriedEveryThreeSeconds_ThenTheAdvanceFails_ABlockedOneAtOnce()
+        {
+            var w = new World();
+            w.Arm();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            if (!w.Repo.IsComponentTypeRegistered<NavigationIntent>()) w.Repo.RegisterComponent<NavigationIntent>();
+            if (!w.Repo.IsComponentTypeRegistered<NavigationStatus>()) w.Repo.RegisterComponent<NavigationStatus>();
+            w.Repo.AddComponent(w.Unit, new NavigationIntent { IntentId = 7 });
+            w.Repo.AddComponent(w.Unit, new NavigationStatus { IntentId = 7, Result = NavigationResult.InProgress });
+            var p = new AdvanceParams { Objective = new Vector3(30f, 0, 8f), Speed = 2f, ArrivalRadius = 1f };
+            var ws = new AdvanceState();
+            void Fails(NavigationResult why)
+            {
+                w.Repo.GetComponentRW<NavigationStatus>(w.Unit).Result = why;
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Failure;
+            }
+            uint Sent() => w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActionInstanceId;
+
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+            for (int k = 1; k < PostureNodes.UnreachableGiveUp; k++)
+            {
+                uint before = Sent();
+                Fails(NavigationResult.FailedUnreachable);
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                Later(w, 1.0);
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                Assert.Equal(before, Sent());                                                  // not yet: it waits
+                Later(w, PostureNodes.UnreachableRetrySeconds);
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                Assert.NotEqual(before, Sent());                                               // sent again after the wait
+            }
+            Fails(NavigationResult.FailedUnreachable);
+            Assert.Equal(Fbt.NodeStatus.Failure, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));   // the third in a row: gives up
+
+            // a BLOCKED failure: sent again on the same tick, as before
+            var ws2 = new AdvanceState();
+            PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo);
+            uint b0 = Sent();
+            Fails(NavigationResult.FailedBlocked);
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo));
+            Assert.NotEqual(b0, Sent());
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2527</c> (CE-4868) — an unreachable failure the navigation layer RE-PLANS in the same frame (CE-4674: the status reads InProgress
+        /// with a re-plan counted) is still unreachable: the advance waits, it does not re-send on the next tick. 📐 pc-defend-house's fall-back: three
+        /// Red men re-sent one move every tick for 90 s, standing still. 🔴 Red-proof: the re-planned reading removed ⇒ re-sent at once.
+        /// </summary>
+        [Fact]
+        public void CE2527_AnUnreachableMoveTheNavigationReplans_StillWaits_NotReSentNextTick()
+        {
+            var w = new World();
+            w.Arm();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            if (!w.Repo.IsComponentTypeRegistered<NavigationIntent>()) w.Repo.RegisterComponent<NavigationIntent>();
+            if (!w.Repo.IsComponentTypeRegistered<NavigationStatus>()) w.Repo.RegisterComponent<NavigationStatus>();
+            w.Repo.AddComponent(w.Unit, new NavigationIntent { IntentId = 7 });
+            w.Repo.AddComponent(w.Unit, new NavigationStatus { IntentId = 7, Result = NavigationResult.InProgress });
+            var p = new AdvanceParams { Objective = new Vector3(30f, 0, 8f), Speed = 2f, ArrivalRadius = 1f };
+            var ws = new AdvanceState();
+            uint Sent() => w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActionInstanceId;
+
+            PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo);
+            uint before = Sent();
+            ref var st = ref w.Repo.GetComponentRW<NavigationStatus>(w.Unit);
+            st.Result = NavigationResult.InProgress; st.ReplanCount = 1;                          // failed unreachable, re-planned in the same frame
+            w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Failure;
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+            Later(w, 0.1);
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+            Assert.Equal(before, Sent());                                                         // it waits
+            Later(w, PostureNodes.UnreachableRetrySeconds);
+            PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo);
+            Assert.NotEqual(before, Sent());                                                      // and is sent again after the wait
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2366</c> (R-2078; R-2061 "a near miss IN THE OPEN drops him") — INSIDE a building a near miss does not drop him: his move
         /// stays the crouched rush. In the open the same near miss drops him (the AQ96 C rail below). 📐 Live <c>bt-window-duel</c>: a defender
         /// moving between two windows dropped and crawled the long way round the stairwell. 🔴 Red-proof: the indoors test dropped from the

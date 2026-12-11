@@ -118,6 +118,14 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                     if (items == null || p.ArgsRef >= items.Count) return Fail(world, self, $"order params item {p.ArgsRef} is missing");
                     json = items[p.ArgsRef];
                 }
+                // ⭐⭐ CE-4866 (SR-126) — the nested params' authored references ("@Key" / a GUID) become their answers NOW, against the ordered behaviour's
+                //   own contract, by the one walker the scenario load uses. ⛔ Was: the JSON went out raw, so a PointLink written "@D11" reached the
+                //   behaviour as (0, 0, 0) — 📐 city-battle: all 12 defending platoons defended the map's origin and never opened fire.
+                if (json.Length > 0 && ParamsDtoRegistry.Default.TryGetBehavior(runs, out var declared))
+                {
+                    try { json = Fdp.Toolkit.Replication.EntityRefRemap.WalkJson(declared.ParamsType, json, new Fdp.Toolkit.Replication.RefResolve(Fdp.Toolkit.Scenario.LiveRefScope.Of(world))) ?? json; }
+                    catch (InvalidOperationException ex) { return Fail(world, self, ex.Message); }
+                }
                 if (!world.Bus.IsRegisteredManaged<AssignTacticalIntentEvent>()) world.Bus.RegisterManaged<AssignTacticalIntentEvent>();
                 s.RequestId = Fdp.Toolkit.Behavior.RequestIds.For(self, BehaviorOwnedParts.OwnerOf(world, self), target, now);   // ⭐ CE-4612 (R-2090)
                 world.Bus.PublishManaged(new AssignTacticalIntentEvent

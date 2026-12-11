@@ -433,7 +433,9 @@ namespace Hrot.Editor.Director
                 .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null).Select(a => a.Who))
                 .Concat(Do.Where(a => a.Ui?.Who != null).Select(a => a.Ui!.Who!))   // ⭐ CE-1996 — a ui menu row names its unit; the other ui rows name none   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
-                .Where(n => !TraineeRef.Is(n) && !CabinRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
+                .Select(n => SideRef.Is(n) ? SideRef.NamePart(n) : n)   // ⭐ CE-2524 — "side:<Force>[:<name>]" validates only the name it narrows by
+                .Where(n => n != null && !TraineeRef.Is(n) && !CabinRef.Is(n))   // ⭐ CE-4723 (TG-4) — "trainee:<check-in>" is a man the trainee brings, resolved at run time, not a unit of the scenario
+                .Select(n => n!)
                 .Distinct(StringComparer.Ordinal);
     }
 

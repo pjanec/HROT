@@ -3165,6 +3165,33 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐⭐ CE-2524 (CE-4866) — <c>who: "side:&lt;Force&gt;[:&lt;name or *part&gt;]"</c> selects the units of a SIDE (their <c>EntityInfo.ForceId</c>), narrowed by the
+    /// name as any <c>who</c>: two men named alike on opposite sides (the city battle's "Squad 1 Rifleman") are told apart; a side that is not a
+    /// <c>ForceId</c> names nobody; the cast check validates only the narrowing name. 🔴 Red-proof: the side filter dropped from <c>UnitsNamed</c> ⇒ the
+    /// Friend's value is seen on the Hostile row ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE2524_ASideSelector_PicksTheUnitsOfOneSide_NarrowedByName()
+    {
+        var checks = Parse("""{"runFor": 1, "expect": [{"name": "a hostile rifleman reads 1", "on": "field", "who": "side:Hostile:*Rifleman", "path": "X.V", "op": "==", "value": 1}, {"name": "a hostile rifleman reads 2", "on": "field", "who": "side:Hostile:*Rifleman", "path": "X.V", "op": "==", "value": 2}, {"name": "a friend reads 2", "on": "field", "who": "side:Friend", "path": "X.V", "op": "==", "value": 2}, {"name": "no such side", "on": "field", "who": "side:Martian", "path": "X.V", "op": ">", "value": 0}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(new[] { "*Rifleman" }, checks.Names().ToArray());   // a bare side names no cast member; the narrowed one validates its name
+        var w = new FakeWorld().Unit("Squad 1 Rifleman", 11, 100, 0);
+        w.Extra.Add((12, "Squad 1 Rifleman"));
+        w.Comps[11]["EntityInfo"] = new JsonObject { ["ForceId"] = "Friend" };
+        w.Comps[11]["X"] = new JsonObject { ["V"] = 2 };
+        w.Comps[12] = new JsonObject { ["EntityInfo"] = new JsonObject { ["ForceId"] = "Hostile" }, ["X"] = new JsonObject { ["V"] = 1 } };
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(0.5);
+        book.Finish(1);
+        var v = book.Verdicts();
+        Assert.True(v.Single(x => x.Name == "a hostile rifleman reads 1").Ok);
+        Assert.False(v.Single(x => x.Name == "a hostile rifleman reads 2").Ok);    // the Friend of the same name is not on this side
+        Assert.True(v.Single(x => x.Name == "a friend reads 2").Ok);
+        Assert.False(v.Single(x => x.Name == "no such side").Ok);
+    }
+
+    /// <summary>
     /// ⭐⭐ RT-3 (R-4279) — the golden compares VISIBLE state: an internal blackboard / diagnostics component that differs (or a component
     /// added since the capture) is NOT a difference; a visible mode (<c>AnimalState</c>), a field the checks read (<c>Fuel.Litres</c>) and a
     /// position ARE; a golden from before the visible mode asks to be re-captured; and a golden difference is a WARNING — the run still

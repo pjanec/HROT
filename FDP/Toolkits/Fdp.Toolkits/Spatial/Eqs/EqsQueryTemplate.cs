@@ -171,6 +171,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 if (!any)
                     for (int i = 0; i < before.Length; i++) candidates[i].EntityId = before[i];
             }
+            // ⭐⭐ CE-4870 — no query sends a man INTO A FIRE: every positional candidate inside a burning spot (plus a margin) is rejected, for every
+            //   template, AFTER the keep-all fallback (a retreat that answers nothing beats one into the flames). In the one pipeline, so the map's
+            //   EQS verdict agrees. 📌 fl-timber-house: the cover reaction picked the wall of the house the flamer had just lit.
+            Fdp.Toolkit.Combat.FireZones.RejectPositionsInFire(view, candidates);
             return cost;
         }
 

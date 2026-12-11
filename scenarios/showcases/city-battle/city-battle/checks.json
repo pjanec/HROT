@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-6010 the city battle's skeleton (see scenario.json's header). The order of battle on every node, the recorder and the fault-free run are judged by the rail CityBattleSkeletonTests; the grammar judges that the battle's anchors stand.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-6010 the city battle's skeleton (see scenario.json's header). The order of battle on every node, the recorder and the fault-free run are judged by the rail CityBattleSkeletonTests; the grammar judges that the battle's anchors stand. \u2b50 CE-2524 (CE-4866, City Battle \u00a73 shaping / \u00a712a): the opening is ordered \u2014 the mortars kill the hill's ZU-23 (it no longer stands), each side's drone teams put an FPV up. Measured on the fixed build: the ZU-23 destroyed at \u2248 44 s, the four first FPVs airborne inside 30 s. The battle-length dynamism gate (men moved per 5 min, contacts per minute) is \u00a712 \u2464 CE-7017 / CE-7033, not this 60 s run.",
   "runFor": 60,
   "golden": false,
   "expect": [
@@ -13,15 +13,6 @@
       "atEnd": true
     },
     {
-      "name": "the hill's ZU-23 stands",
-      "on": "field",
-      "who": "ZU-23 Technical",
-      "path": "Health.Current",
-      "op": ">",
-      "value": 0,
-      "atEnd": true
-    },
-    {
       "name": "a civilian is on the streets",
       "on": "field",
       "who": "Civilian 1",
@@ -29,6 +20,44 @@
       "op": ">",
       "value": 0,
       "atEnd": true
+    },
+    {
+      "name": "shaping: the mortars destroy the hill's ZU-23 (\u00a73, \u00a73b)",
+      "on": "field",
+      "who": "ZU-23 Technical",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "before": 60
+    },
+    {
+      "name": "shaping: a Blue drone team has an FPV in the air",
+      "on": "field",
+      "who": "*Blue FPV",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 20,
+      "before": 30
+    },
+    {
+      "name": "shaping: a Red drone team has an FPV in the air",
+      "on": "field",
+      "who": "*Red FPV",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 20,
+      "before": 30
+    },
+    {
+      "name": "no drone bursts on its own launch pad (CE-2524: a placed FPV takes off)",
+      "never": {
+        "on": "field",
+        "who": "*FPV",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      },
+      "before": 10
     }
   ]
 }

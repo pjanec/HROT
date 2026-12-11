@@ -462,9 +462,9 @@ namespace Fdp.Toolkits.Tests.Squad.Systems
             Assert.Equal(StatusColour.Red, UnitStrength.ColourOf(_repo, platoon));   // 5 / 8 men — counted by squads it read Green (both in the fight)
             Kill(a[1]); Kill(a[2]); Kill(b[2]);
             Assert.Equal(StatusColour.Black, UnitStrength.ColourOf(_repo, platoon));
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++) { _ = UnitStrength.Of(_repo, platoon); _ = UnitStrength.ColourOf(_repo, alpha); }
-            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            _ = UnitStrength.Of(_repo, platoon); _ = UnitStrength.ColourOf(_repo, alpha);   // warm
+            // ⭐ CE-2525 — the least of three windows: a test that Clear()s the component registry in parallel landed in the one window (red under HROT_PARALLEL_SIM, green alone)
+            Assert.Equal(0L, SteadyStateAllocation(() => { _ = UnitStrength.Of(_repo, platoon); _ = UnitStrength.ColourOf(_repo, alpha); }));
         }
 
         /// <summary>⭐ <c>CE-2262</c> — a unit with NO roster is taken as in the fight (nothing to judge by — as before); a roster that
@@ -552,7 +552,7 @@ namespace Fdp.Toolkits.Tests.Squad.Systems
         /// 20 with a single ~4 KB allocation (once, not per frame — a runtime event such as a tier-up landing in the window); a hot-path
         /// allocation happens every frame, so it shows in EVERY window and still fails here.
         /// </summary>
-        private static long SteadyStateAllocation(Action frame)
+        internal static long SteadyStateAllocation(Action frame)   // ⭐ CE-2525 — internal: the IsHidden rails (EmbarkedStateSystemTests) measure with it too
         {
             long least = long.MaxValue;
             for (int w = 0; w < 3; w++)

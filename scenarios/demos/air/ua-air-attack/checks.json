@@ -53,6 +53,49 @@
       "by": "Apache"
     },
     {
+      "name": "an Apache burst lands on its point (north-east box of the Position Truck; CE-4867)",
+      "on": "blast",
+      "by": "Apache",
+      "where": {
+        "burst.0": [
+          ">",
+          440
+        ],
+        "burst.1": [
+          ">",
+          340
+        ]
+      }
+    },
+    {
+      "name": "an Apache burst lands on its point (south-west box of the Position Truck; CE-4867)",
+      "on": "blast",
+      "by": "Apache",
+      "where": {
+        "burst.0": [
+          "<",
+          560
+        ],
+        "burst.1": [
+          "<",
+          460
+        ]
+      }
+    },
+    {
+      "name": "no Apache burst lands 100 m+ beyond its point (CE-4867: rockets landed 240-390 m long)",
+      "never": {
+        "on": "blast",
+        "by": "Apache",
+        "where": {
+          "burst.1": [
+            "<",
+            300
+          ]
+        }
+      }
+    },
+    {
       "name": "the Apache breaks off 300 m+ short of its position",
       "never": {
         "on": "near",
