@@ -4462,6 +4462,31 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 
 2-D and 3-D already read ONE source (`RoadMeshBuild` / the road holder) — nothing to unify. ✅ FIX: a terrain with no road network retires the previous graph in `Commit` (the holder's own generation swap, as `Unload` does). Rail: `TerrainRoadResidencyTests` (SimHost.Tests; red-proved by removing the branch). Pictures: scratchpad `roads/` (never committed).
 
+### 6al.8 — Štěchovice: the road gizmo is 80 % of the 3-D frame *(unreal-ig, `2026-12-11`; build-state: MEASURED, fix not built)*
+
+📐 **Measured** (user: *"on Stechovice the 3D map in HROT is very slow"*) — HROT-live `1df0607032` (coordinator `b75d780163`), Release, hidden, uncapped
+(`--target-fps 0`), `showcases/stechovice-battle` loaded in edit mode (5 204 entities), viewport 2200 × 1200, Ryzen 7 6800H / Radeon 680M:
+
+| | frame |
+|---|---|
+| 2-D whole terrain | 11.6 ms |
+| 3-D — whole 4 km · mid 400 m · street 30 m · horizon | **93.5 · 92.8 · 93.6 · 91.9 ms** — the same at every pose: not geometry (terrain 1.5 M tris, 64 meshes) |
+| 3-D street, `Map.Roads` OFF (every other default layer on) | **20.1 ms** — the roads cost **77 ms** |
+| 3-D street, every layer off | 11.7 ms; each other default layer costs ≤ 3 ms alone |
+
+CPU profile (UI thread, 10 s, street pose): `DebugGizmoLayer.Draw3D` 80 % of the frame, of it `RaylibGizmoSink3D.Flush` 66.5 % (native time), `RoadNetworkGizmo.Draw` 3.6 %,
+`GizmoRenderer3D.EmitRibbon` 3.3 %. ⭐ **The mechanism, three facts:** ① `IGizmoViewFilter.Overlaps` is true in 3-D ⇒ `RoadPolylineCache.Draw` emits the WHOLE net every
+frame (every segment × 8 curve samples × 2 lines: the band + the centre line); ② each band ≥ 0.5 m wide becomes a draped ribbon, two triangles per sample
+(`GizmoRenderer3D.DrawLine` → `EmitRibbon`); ③ `RaylibGizmoSink3D.Flush` draws each fill triangle in immediate mode TWICE (both windings) and each line as its own
+`Rlgl.Begin/End` ⇒ the whole static net is re-sent to the GPU vertex by vertex every frame. ⚠ The SUMO asphalt is already a retained mesh (`TrafficLayer3D`, `Map.Traffic`,
+2.7 ms) — `Map.Roads` is the road GRAPH (`roads.json`) drawn over it.
+
+**Lean (not built):** the 3-D road band and centre line become a RETAINED mesh — built once per (net, terrain) on a worker exactly when `RoadPolylineCache` rebuilds, from the
+same cached samples and the same drape, drawn with one `DrawMesh` (the `TrafficLayer3D` / `RoadFill2D` pattern; `RoadFill2D` already did this for 2-D: *"three draw calls,
+whatever the net's size"*). The road gizmo then emits nothing in 3-D (a `PipelineTarget.FlatOnly` primitive, as AQ93 R-4058 did for the SUMO road symbol) — the 2-D map is
+unchanged. Expected: the 77 ms → ~1 draw call. ⭐ Separately, the immediate-mode `Flush` costs every OTHER 3-D gizmo too (double winding, per-line Begin/End) — a smaller,
+general fix. Workaround until then: Tactical Map Layers ▸ Map ▸ Roads off in 3-D.
+
 ## 7. NOT VERIFIED — say so before it is built on
 
 | claim | how it is settled |
