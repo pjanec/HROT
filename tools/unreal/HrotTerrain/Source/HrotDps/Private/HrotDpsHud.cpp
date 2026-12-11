@@ -272,6 +272,9 @@ namespace
 		if (!St->SeatName().IsEmpty()) L.Add({ FString::Printf(TEXT("SEAT %s%s"), *St->SeatName(), St->SeatCount() > 1 ? TEXT("   G: next seat") : TEXT("")), White });
 		if (Cam->PlayerScheme() == HrotCamera::EScheme::Person)
 			L.Add({ FString::Printf(TEXT("STANCE %s%s"), StanceName(Cam->StanceWanted()), Cam->IsRunning() ? TEXT("  RUN") : TEXT("")), White });
+		if (Dev.Viewed == 0 && Dev.Devices.Num())   // live 2026-12-12 (HROT D-150 / D-94): a console's gun is worked through the console, never his trigger
+			L.Add({ FString::Printf(TEXT("B: look through %s - click its buttons to work it (a console: POWER, ARM, then FIRE)"),
+				*(Dev.Devices[0].Short.IsEmpty() ? Dev.Devices[0].Label : Dev.Devices[0].Short).ToUpper()), Yellow });
 		if (Dev.Viewed != 0)   // CE-11079: through a device
 		{
 			const FHrotDpsDevices::FDevice* D = Dev.Find(Dev.Viewed);
