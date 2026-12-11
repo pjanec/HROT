@@ -831,8 +831,55 @@ def combinations():
     s.save("22-composed-behaviours.svg")
 
 
+# ── 23. aggregated (stochastic) units ─────────────────────────────────────────────────────────────────
+def aggregated():
+    s = Svg("HROT — aggregated units")
+    s.header("Aggregated units — whole units fought as numbers",
+             "A whole platoon, company or battalion as ONE entity, fought as numbers — split into real units when the fight comes close")
+    # the unit
+    s.box(60, 145, 450, 330, BRAIN_BG, BRAIN)
+    s.text(90, 188, "ONE ENTITY, MANY SLOTS", BRAIN, 21, weight="bold")
+    s.text(90, 216, "a platoon, company or battalion", SUB, 17)
+    for i in range(3):
+        for j in range(8):
+            x = 92 + j * 48; y = 238 + i * 46
+            col = MUSCLE if (i == 2 and j > 5) else BRAIN
+            s.raw(f"<rect x='{x}' y='{y}' width='40' height='36' rx='6' fill='#FFFFFF' stroke='{col}' stroke-width='2'/>")
+            s.raw(f"<rect x='{x + 4}' y='{y + 26}' width='{32 * (0.4 + 0.6 * ((i * 8 + j) % 5) / 4)}' height='5' rx='2' fill='{GOOD}'/>")
+    s.text(90, 400, "each man or vehicle a slot: health, ammunition, stress", SUB, 16)
+    s.text(90, 428, "the same orders, reports and SITREPs as real units", BRAIN, 16, weight="bold")
+    s.text(90, 456, "the NATO symbol shows what it is made of", SUB, 16)
+    # move / sense / fight
+    cols = [("MOVE", "as a shape on the map", ["route on roads and terrain", "the slowest member's pace", "× terrain × posture × suppression", "a column or a line, with depth"], MUSCLE),
+            ("SENSE", "detection as a chance", ["range, line of sight, signature", "moving or firing is seen sooner", "chances accumulate into a contact", "the same SPOT reports up the chain"], MUSCLE),
+            ("FIGHT", "attrition as numbers", ["killer–victim tables generated", "from the real weapon and armour", "suppression and morale per slot", "seeded dice: deterministic runs"], MUSCLE)]
+    for i, (t, sub, items, c) in enumerate(cols):
+        x = 540 + i * 340
+        s.box(x, 145, 320, 330, MUSCLE_BG, c)
+        s.text(x + 22, 188, t, c, 24, weight="bold"); s.text(x + 22, 216, sub, SUB, 16)
+        bullets(s, x + 22, 262, items, INK, 16, 38, c)
+    # resolution ladder
+    s.box(60, 505, 1480, 290, "#FFFFFF", GOOD)
+    s.text(90, 548, "CHANGING RESOLUTION — one level at a time, before contact", GOOD, 21, weight="bold")
+    lv = [("Stochastic company", "numbers"), ("Stochastic platoons", "numbers"), ("Squads", "real units"), ("Soldiers and vehicles", "every man")]
+    for i, (t, sub) in enumerate(lv):
+        x = 90 + i * 360
+        fill = CUST_BG if i < 2 else BRAIN_BG; c = CUST if i < 2 else BRAIN
+        s.box(x, 575, 300, 80, fill, c, rx=10, shadow=False)
+        s.text(x + 150, 610, t, c, 19, "middle", weight="bold"); s.text(x + 150, 636, sub, SUB, 15, "middle")
+        if i < 3:
+            s.arrow(x + 302, 600, x + 356, 600, GOOD, 3, "arG"); s.arrow(x + 356, 632, x + 302, 632, MUTED, 2, "ar")
+    s.text(90, 690, "split ▶", GOOD, 17, weight="bold")
+    s.text(160, 690, "the fight comes near (a predictive radius): plan top-down, create units bottom-up, hand over in ONE tick", SUB, 16)
+    s.text(90, 722, "◀ merge", MUTED, 17, weight="bold")
+    s.text(175, 722, "out of contact for a while (hysteresis): sum the slots back, smallest units first", SUB, 16)
+    s.text(90, 760, "every identity kept — the same units, orders, reports and recording across every switch", GOOD, 17, weight="bold")
+    s.footer("🧪 experimental, merged · docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md · the standard multi-resolution approach")
+    s.save("23-aggregated-units.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
     library_overview(); library_catalogue(); dynamic_terrain()
-    sliders(); sop(); utility(); combinations()
+    sliders(); sop(); utility(); combinations(); aggregated()

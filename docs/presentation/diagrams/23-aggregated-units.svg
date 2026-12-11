@@ -1,0 +1,121 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — aggregated units</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Aggregated units — whole units fought as numbers</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>A whole platoon, company or battalion as ONE entity, fought as numbers — split into real units when the fight comes close</text>
+<rect x='60' y='145' width='450' height='330' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='188' fill='#2F6FDB' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>ONE ENTITY, MANY SLOTS</text>
+<text x='90' y='216' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>a platoon, company or battalion</text>
+<rect x='92' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='96' y='264' width='12.8' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='140' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='144' y='264' width='17.6' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='188' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='192' y='264' width='22.4' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='236' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='240' y='264' width='27.2' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='284' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='288' y='264' width='32.0' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='332' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='336' y='264' width='12.8' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='380' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='384' y='264' width='17.6' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='428' y='238' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='432' y='264' width='22.4' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='92' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='96' y='310' width='27.2' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='140' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='144' y='310' width='32.0' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='188' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='192' y='310' width='12.8' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='236' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='240' y='310' width='17.6' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='284' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='288' y='310' width='22.4' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='332' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='336' y='310' width='27.2' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='380' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='384' y='310' width='32.0' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='428' y='284' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='432' y='310' width='12.8' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='92' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='96' y='356' width='17.6' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='140' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='144' y='356' width='22.4' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='188' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='192' y='356' width='27.2' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='236' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='240' y='356' width='32.0' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='284' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='288' y='356' width='12.8' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='332' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<rect x='336' y='356' width='17.6' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='380' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2'/>
+<rect x='384' y='356' width='22.4' height='5' rx='2' fill='#1E9E6A'/>
+<rect x='428' y='330' width='40' height='36' rx='6' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2'/>
+<rect x='432' y='356' width='27.2' height='5' rx='2' fill='#1E9E6A'/>
+<text x='90' y='400' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>each man or vehicle a slot: health, ammunition, stress</text>
+<text x='90' y='428' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>the same orders, reports and SITREPs as real units</text>
+<text x='90' y='456' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the NATO symbol shows what it is made of</text>
+<rect x='540' y='145' width='320' height='330' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='562' y='188' fill='#E07A1F' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>MOVE</text>
+<text x='562' y='216' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>as a shape on the map</text>
+<circle cx='567' cy='256' r='4' fill='#E07A1F'/>
+<text x='582' y='262' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>route on roads and terrain</text>
+<circle cx='567' cy='294' r='4' fill='#E07A1F'/>
+<text x='582' y='300' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the slowest member&#x27;s pace</text>
+<circle cx='567' cy='332' r='4' fill='#E07A1F'/>
+<text x='582' y='338' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>× terrain × posture × suppression</text>
+<circle cx='567' cy='370' r='4' fill='#E07A1F'/>
+<text x='582' y='376' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>a column or a line, with depth</text>
+<rect x='880' y='145' width='320' height='330' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='902' y='188' fill='#E07A1F' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>SENSE</text>
+<text x='902' y='216' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>detection as a chance</text>
+<circle cx='907' cy='256' r='4' fill='#E07A1F'/>
+<text x='922' y='262' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>range, line of sight, signature</text>
+<circle cx='907' cy='294' r='4' fill='#E07A1F'/>
+<text x='922' y='300' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>moving or firing is seen sooner</text>
+<circle cx='907' cy='332' r='4' fill='#E07A1F'/>
+<text x='922' y='338' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>chances accumulate into a contact</text>
+<circle cx='907' cy='370' r='4' fill='#E07A1F'/>
+<text x='922' y='376' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the same SPOT reports up the chain</text>
+<rect x='1220' y='145' width='320' height='330' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='1242' y='188' fill='#E07A1F' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>FIGHT</text>
+<text x='1242' y='216' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>attrition as numbers</text>
+<circle cx='1247' cy='256' r='4' fill='#E07A1F'/>
+<text x='1262' y='262' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>killer–victim tables generated</text>
+<circle cx='1247' cy='294' r='4' fill='#E07A1F'/>
+<text x='1262' y='300' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>from the real weapon and armour</text>
+<circle cx='1247' cy='332' r='4' fill='#E07A1F'/>
+<text x='1262' y='338' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>suppression and morale per slot</text>
+<circle cx='1247' cy='370' r='4' fill='#E07A1F'/>
+<text x='1262' y='376' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>seeded dice: deterministic runs</text>
+<rect x='60' y='505' width='1480' height='290' rx='14' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='548' fill='#1E9E6A' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>CHANGING RESOLUTION — one level at a time, before contact</text>
+<rect x='90' y='575' width='300' height='80' rx='10' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2'/>
+<text x='240' y='610' fill='#8E44AD' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>Stochastic company</text>
+<text x='240' y='636' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>numbers</text>
+<line x1='392' y1='600' x2='446' y2='600' stroke='#1E9E6A' stroke-width='3' marker-end='url(#arG)'/>
+<line x1='446' y1='632' x2='392' y2='632' stroke='#8A94A6' stroke-width='2' marker-end='url(#ar)'/>
+<rect x='450' y='575' width='300' height='80' rx='10' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2'/>
+<text x='600' y='610' fill='#8E44AD' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>Stochastic platoons</text>
+<text x='600' y='636' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>numbers</text>
+<line x1='752' y1='600' x2='806' y2='600' stroke='#1E9E6A' stroke-width='3' marker-end='url(#arG)'/>
+<line x1='806' y1='632' x2='752' y2='632' stroke='#8A94A6' stroke-width='2' marker-end='url(#ar)'/>
+<rect x='810' y='575' width='300' height='80' rx='10' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2'/>
+<text x='960' y='610' fill='#2F6FDB' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>Squads</text>
+<text x='960' y='636' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>real units</text>
+<line x1='1112' y1='600' x2='1166' y2='600' stroke='#1E9E6A' stroke-width='3' marker-end='url(#arG)'/>
+<line x1='1166' y1='632' x2='1112' y2='632' stroke='#8A94A6' stroke-width='2' marker-end='url(#ar)'/>
+<rect x='1170' y='575' width='300' height='80' rx='10' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2'/>
+<text x='1320' y='610' fill='#2F6FDB' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>Soldiers and vehicles</text>
+<text x='1320' y='636' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>every man</text>
+<text x='90' y='690' fill='#1E9E6A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>split ▶</text>
+<text x='160' y='690' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the fight comes near (a predictive radius): plan top-down, create units bottom-up, hand over in ONE tick</text>
+<text x='90' y='722' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>◀ merge</text>
+<text x='175' y='722' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>out of contact for a while (hysteresis): sum the slots back, smallest units first</text>
+<text x='90' y='760' fill='#1E9E6A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>every identity kept — the same units, orders, reports and recording across every switch</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>🧪 experimental, merged · docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md · the standard multi-resolution approach</text>
+</svg>

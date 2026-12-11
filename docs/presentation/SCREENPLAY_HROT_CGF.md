@@ -82,6 +82,8 @@ Every scenario named passes its machine checks today.
 | 4b.7 | 🖥 | a soldier under fire; the Brain tab's "Why" shows Take cover winning, then Suppress as the fire stops | See why — live: every decision, its inputs, its margin. |
 | 4b.8 | 🖼 `22-composed-behaviours` | the chain from company to soldier | State machines command. Trees execute. A utility decision chooses. · Composed — not monolithic. |
 | 4b.9 | 🎬 `cc-battalion` | the company assault, cut with the chain diagram | The whole chain, in one battle. |
+| 4b.10 | 🖼 `23-aggregated-units` | the slot grid, then move · sense · fight, then the resolution ladder | Whole units fought as numbers. · They move, sense and fight by probability. · When the fight comes close — they split into real units. · And merge back after. |
+| 4b.11 | 🎬 a stochastic-unit scenario (e.g. `llm-company-aggregated`) | NATO symbols moving on the map; one platoon splits into squads as the enemy nears | 🧪 Experimental — already merged. |
 
 ## 5. Capabilities — the demo reel
 
