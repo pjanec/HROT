@@ -231,4 +231,38 @@ public sealed class CoverPointsGizmoTests : IDisposable
         }
         Assert.Contains(s.FillColours, c => c.B == CoverPointsGizmo.WindowColor.B && c.R == CoverPointsGizmo.WindowColor.R);
     }
+
+    /// <summary>
+    /// ⭐ CE-6522 — zoomed out (a dot under ~2 px) the 2-D map keeps at most ONE point per pixel-sized cell, a window firing position first; zoomed in it keeps them all;
+    /// the thinned set is cached (a steady frame allocates nothing) and rebuilt for a NEW database. 🔴 Red-proof: drop the <c>keep</c> selection ⇒ every point is emitted zoomed out.
+    /// </summary>
+    [Fact]
+    public void CE6522_ZoomedOut_OnePointPerPixelCell_AWindowFirst()
+    {
+        var cover = TerrainCoverProvider.Build(House());
+        _w.SetSingletonManaged<ICoverProvider>(cover);
+        var view = new View { Scale = 4f };   // 4 m a pixel: the whole 10 × 8 m house is a few pixels
+        GizmoViews.Register(_draw, view);
+        var gizmo = new CoverPointsGizmo();
+        gizmo.Draw(_w, _draw);
+        var dots = Cover().Where(p => p.Shape == DebugPrimitiveShape.Sphere).ToArray();
+        int cells = cover.Points.Select(p => ((int)MathF.Floor(p.PositionX / 4f), (int)MathF.Floor(p.PositionY / 4f))).Distinct().Count();
+        Assert.Equal(cells, dots.Length);
+        Assert.True(dots.Length < cover.Points.Count, $"{dots.Length} of {cover.Points.Count}: thinned");
+        var windowCells = cover.Points.Where(p => p.Kind == CoverKind.WindowFiring).Select(p => ((int)MathF.Floor(p.PositionX / 4f), (int)MathF.Floor(p.PositionY / 4f))).Distinct().Count();
+        Assert.Equal(windowCells, dots.Count(d => d.Color.Equals(CoverPointsGizmo.WindowColor)));
+
+        _draw.Clear();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        gizmo.Draw(_w, _draw);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);   // the band is cached
+
+        var again = TerrainCoverProvider.Build(House());   // a new database (a bake): rebuilt, not the old object's cache
+        Assert.NotSame(gizmo.ThinnedOf(cover, 4f), gizmo.ThinnedOf(again, 4f));
+
+        view.Scale = 0.05f;   // zoomed in: every point
+        _draw.Clear();
+        gizmo.Draw(_w, _draw);
+        Assert.Equal(cover.Points.Count, Cover().Count(p => p.Shape == DebugPrimitiveShape.Sphere));
+    }
 }

@@ -45,9 +45,12 @@ public sealed class CoverPointsGizmo : IGlobalStatelessGizmo
             bool active = filter is { Active: true };
             bool tick = !active || filter!.MetresPerPixel <= 0f || filter.MetresPerPixel <= TickUpToMetresPerPixel;
             var points = cover.Points;
-            for (int i = 0; i < points.Count; i++)   // ⛔ no foreach over the IReadOnlyList: it boxes an enumerator every frame (CLAUDE.md HOT PATH)
+            // ⭐ CE-6522 — zoomed out, a dot is under ~2 px: at most ONE point per screen-pixel-sized cell (ThinnedOf, cached per database and zoom band)
+            int[]? keep = active && filter!.MetresPerPixel > ThinFromMetresPerPixel ? ThinnedOf(cover, filter.MetresPerPixel) : null;
+            int count = keep?.Length ?? points.Count;
+            for (int j = 0; j < count; j++)   // ⛔ no foreach over the IReadOnlyList: it boxes an enumerator every frame (CLAUDE.md HOT PATH)
             {
-                var p = points[i];
+                var p = points[keep != null ? keep[j] : j];
                 if (active)
                 {
                     var c = new Vector2(p.PositionX, p.PositionY);
@@ -63,6 +66,42 @@ public sealed class CoverPointsGizmo : IGlobalStatelessGizmo
         _vehicle.Clear();
         if (VehicleCover.StandingPoints(view, EqsTerrainSight.World(view), _vehicle))
             for (int i = 0; i < _vehicle.Count; i++) Dot(draw, _vehicle[i], VehicleColor, tick: true);
+    }
+
+    /// <summary>⭐ CE-6522 — from this scale on (a standing dot, 0.7 m, is then under ~2 px) the 2-D map thins the database to one point per cell of about a pixel.</summary>
+    public const float ThinFromMetresPerPixel = 0.35f;
+
+    /// <summary>The cell of zoom band 0 (metres); band k is <c>ThinBaseCell · 2^k</c>.</summary>
+    public const float ThinBaseCell = 0.5f;
+    private const int ThinBands = 16;
+    private TerrainCoverProvider? _thinFor;
+    private readonly int[]?[] _thin = new int[]?[ThinBands];
+
+    /// <summary>
+    /// ⭐ CE-6522 — the indices of <paramref name="cover"/>'s points kept at <paramref name="metresPerPixel"/>: one per cell of the smallest band at least a pixel wide, a window
+    /// firing position before a plain cover point (so the blue still shows). Built on first use of a band and kept until the database is replaced (a new provider object —
+    /// every bake publishes one), so a steady frame allocates nothing.
+    /// </summary>
+    public int[] ThinnedOf(TerrainCoverProvider cover, float metresPerPixel)
+    {
+        if (!ReferenceEquals(cover, _thinFor)) { System.Array.Clear(_thin); _thinFor = cover; }
+        int band = 0;
+        float cell = ThinBaseCell;
+        while (cell < metresPerPixel && band < ThinBands - 1) { cell *= 2f; band++; }
+        if (_thin[band] is { } cached) return cached;
+        var points = cover.Points;
+        var taken = new System.Collections.Generic.HashSet<long>();
+        var kept = new System.Collections.Generic.List<int>();
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < points.Count; i++)
+            {
+                var p = points[i];
+                if ((p.Kind == CoverKind.WindowFiring) != (pass == 0)) continue;
+                long key = ((long)(int)System.MathF.Floor(p.PositionX / cell) << 32) ^ (uint)(int)System.MathF.Floor(p.PositionY / cell);
+                if (taken.Add(key)) kept.Add(i);
+            }
+        kept.Sort();
+        return _thin[band] = kept.ToArray();
     }
 
     /// <summary>⭐ CE-6522 — the 2-D map draws the facing tick (<see cref="FacingTick"/> m) only up to this scale: beyond it the tick is under ~6 px.</summary>
