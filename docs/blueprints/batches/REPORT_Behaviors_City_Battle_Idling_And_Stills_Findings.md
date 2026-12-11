@@ -65,6 +65,7 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | survey-using scenarios (40; CE-2532) | `NO_BUILD=1`, `JOBS=2` | 29 finished in the time limit: 20 pass, 9 red — 8 red at base `80fe664155` too; player-station bisected (see below). The 13 long showcases (480–1500 s sims) in a second run |
 | `Fdp.Toolkits.Tests` StarterPack / AirDefence / AimAndFire / WeaponChoice (CE-2529) | after a build of the test project | 228/228; `CE2529_*` red-proved by a compiling mutant (guard disabled ⇒ the 25 mm fires) |
 | `Hrot.SimHost.Tests` AirDefence / ShelterFromAir / SquadShelter / CE2436 / AirAttack (CE-2529) | after a build of the test project | 91/91; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) AirDefence + ShelterFromAir + AirAttack 71/71 |
+| air scenarios (CE-2529: ac-sam-dodge, ua-air-defence, ua-drone-shelter, ua-shootdown-eject, air-defence, sam-site, ua-air-attack, uc-a10-zu23-dry) | `NO_BUILD=1`, `JOBS=2` | 8/8 |
 | `tracker-counts.py --check` | — | OK |
 
 Ids allocated (behaviors block): **CE-2526 … CE-2533**.
