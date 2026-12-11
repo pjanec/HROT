@@ -1500,6 +1500,16 @@ FString UHrotDpsWorld::PersonLook(int32 EntityId) const { const FEnt* E = Ents.F
 
 // ── actors ──
 
+bool UHrotDpsWorld::MountedGunOfSeated(int32 PersonId, FVector& OutGunCm) const
+{
+	const FEnt* P = Ents.Find(PersonId);
+	if (!P || P->SeatVehicleId == 0 || !P->bNoDrawnSeat) return false;
+	for (const TPair<int32, FEnt>& It : Ents)
+		if (It.Value.bGun && It.Value.GunCarrier == P->SeatVehicleId)
+			if (const AActor* G = It.Value.Actor.Get()) { OutGunCm = G->GetActorLocation(); return true; }
+	return false;
+}
+
 UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 {
 	if (const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId)) return K->LoadSynchronous();

@@ -808,6 +808,16 @@ void AHrotDpsCamera::PlacePlayer(float Dt, const FVector3d& P)
 			if ((M->IsVisible() || HiddenParts.Contains(M)) && M->DoesSocketExist(TEXT("head"))) { Eye = FVector3d(W->UnrealToEnuM(M->GetSocketLocation(TEXT("head")))); break; }
 	}
 	const FVector3d Fwd = HrotCamera::Forward(PlayerYaw, PlayerPitch);
+	// live 2026-12-11 (user: after G "the view jumps inside the car"): a gunner HROT seats where the drawn stand-in has no seat is hidden inside it -
+	// his eye goes behind and above his mounted gun instead (0.5 m back along the look, 0.45 m up), where a gunner's head is
+	{
+		FVector GunCm;
+		if (PScheme == EScheme::Person && W->MountedGunOfSeated(PlayerUnit, GunCm))
+		{
+			const FVector3d Level = FVector3d(Fwd.X, Fwd.Y, 0).GetSafeNormal();
+			Eye = FVector3d(W->UnrealToEnuM(GunCm)) - Level * 0.5 + FVector3d(0, 0, 0.45);
+		}
+	}
 	// CE-11079: through a device - the camera at the device's world pose with its vertical FOV, no crosshair of ours (DD-037 DeviceView)
 	const UHrotDpsStation* St = UHrotDpsStation::Get(this);
 	const FHrotDpsDevices::FView* DView = St ? St->Devices().BoundView() : nullptr;
