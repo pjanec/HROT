@@ -35,13 +35,23 @@
       "quantifier": "all"
     },
     {
+      "name": "the M1 drives up the track to the pasture (CE-4871: never stopped by the animals' calls)",
+      "on": "field",
+      "who": "M1 Abrams",
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 35,
+      "before": 35
+    },
+    {
       "name": "the tank panics the herd",
       "on": "field",
       "who": "*Pasture ",
       "path": "AnimalState.FearBand",
       "op": ">=",
       "value": 3,
-      "quantifier": "atLeast:3"
+      "quantifier": "atLeast:3",
+      "before": 39
     },
     {
       "name": "the herd flees",

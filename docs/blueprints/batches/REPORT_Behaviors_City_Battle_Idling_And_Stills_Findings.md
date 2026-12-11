@@ -33,7 +33,9 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | CE-3563 dogfight survivor climbs | FIXED: the hold after a kill is a level orbit; an altitude `never` row | `72688401cf` |
 | CE-4870 flamers | FIXED: no EQS positional answer inside a fire (the cover reaction had chosen the burning wall); the solver's snapshot clock read 0 — `FireZones.NowOf`; 'Aside' neutral in the cone scenario (turning on a hostile in sight was right). Both scenarios hold 90 s | `2457694f49`, `c114c764f3`, `67da489418`, `523915ca47` |
 | ↳ CE-2532 (new, OPEN, lean) | the world survey's cadence reads the same always-0 snapshot `Time` (`EqsSolverSystem.cs:718`) | — |
-| CE-4871, CE-4872, CE-2341 | ⏳ not reached this session (ah-flame-attack, one of CE-4872's seven, is red at base `80fe664155` on the same rows) | — |
+| CE-4871 farm-under-fire | FIXED: the M1 heard the farm's animals — their routine CALLS are quiet Footsteps-class sounds — as anonymous contacts and its SOP froze it at 1.7 s. Calm animals are now no contact by HEARING too (CE-3453's sight rule); a frightened one's sounds are news unless he or his side frightened it; a bird taking off now alarms. Rows: the M1 drives up the track (29.75 s), the herd panics before the shots (31.75 s) — both red at base | `1c0847ee81` … `e5c69417bb` |
+| ↳ CE-2533 (new, OPEN, lean) | after the friendly shots (40 s) the verifier's M1 halts at x 150–160 while the editor run drives on — a run difference, measured, not closed | — |
+| CE-4872, CE-2341 | ⏳ not reached this session (ah-flame-attack, one of CE-4872's seven, is red at base `80fe664155` on the same rows) | — |
 | ui NOTE CE-6514 (console records on the split) | ⏳ queued | — |
 
 ## Gates (rule 8)
@@ -53,9 +55,12 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | `Fdp.Toolkits.Tests` EqsFilterAndScore / BurnSystem / TerrainEqs / FlameSystem (CE-4870) | after a build of the test project | 83/83 |
 | `Hrot.SimHost.Tests` EqsModuleTests (+ Parallel) / PeekAndFire / FightFromCover — the EQS solver's suite | yes | 154/154 plain and parallel; ⭐ `P1_AWarmParallelRun_AllocatesNothingOnTheSolversThread` caught my first cut (304 / 608 B: concurrent `Query()`), fixed, 6/6 |
 | flame scenarios | `NO_BUILD=1` | fl-timber-house (+2 rows, red at base: hurt at 37 s), fl-flamethrower-cone, fl-clear-the-bunker, fl-roe-holds, fl-napalm-strike pass; goldens re-captured, a second fresh verify `GOLDEN same` |
+| `Fdp.Toolkits.Tests` AcousticHearing / ThreatEvaluation / Animal / Fear (CE-4871) | after a build of the test project | 78/78; the 5 CE4871 theories each red-proved by a compiling mutant |
+| `Hrot.SimHost.Tests` AnimalHsm + EqsModule / PeekAndFire / FightFromCover | yes | 165/165; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) EqsModule + AnimalHsm 59/59 |
+| animal scenarios (11: farm-under-fire, an-*, ua-animal-*, bw-mounted-archers, war-party) | `NO_BUILD=1` | 11/11; farm-under-fire's two new rows red at base; goldens farm-under-fire + ua-animal-flock-flush re-captured, second verify `GOLDEN same` |
 | `tracker-counts.py --check` | — | OK |
 
-Ids allocated (behaviors block): **CE-2526 … CE-2532**.
+Ids allocated (behaviors block): **CE-2526 … CE-2533**.
 
 ## The targeted regression
 
