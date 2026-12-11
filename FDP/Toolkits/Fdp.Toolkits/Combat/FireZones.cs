@@ -69,13 +69,8 @@ namespace Fdp.Toolkit.Combat
 
         [ThreadStatic] private static List<Vector3>? _scratch;
 
-        /// <summary>
-        /// The sim time of <paramref name="view"/>: its <see cref="GlobalTime"/> (the clock a module's SNAPSHOT is given, CE-3267 <c>CopyClockFrom</c>),
-        /// else <see cref="ISimulationView.Time"/>. ⛔ Not <c>view.Time</c> alone: a snapshot's <c>SyncFrom</c> never copies it — 📌 measured, the EQS solver
-        /// read 0, every fire was "not lit yet" and the keep-out never fired.
-        /// </summary>
-        public static double NowOf(ISimulationView view)
-            => view is EntityRepository r && r.HasSingletonUnmanaged<GlobalTime>() ? r.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : view.Time;
+        /// <summary>The sim time of <paramref name="view"/> — <see cref="Fdp.Toolkit.Time.SimClock.NowOf"/> (the one rule; a snapshot's clock is its GlobalTime).</summary>
+        public static double NowOf(ISimulationView view) => Fdp.Toolkit.Time.SimClock.NowOf(view);
 
         /// <summary>
         /// Rejects (<c>EntityId = -1</c>) every POSITIONAL candidate (<c>EntityId == 0</c>) inside a fire on <paramref name="view"/> (plus

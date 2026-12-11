@@ -38,5 +38,13 @@ namespace Fdp.Toolkit.Time
         /// </summary>
         public static double TotalTimeOf(EntityRepository? world)
             => world != null && world.HasSingletonUnmanaged<GlobalTime>() ? world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0.0;
+
+        /// <summary>
+        /// ⭐ <c>CE-4870</c> / <c>CE-2532</c> — the sim time of any VIEW: its <see cref="GlobalTime"/> (what a module's SNAPSHOT is given, CE-3267
+        /// <c>CopyClockFrom</c>), else <see cref="ISimulationView.Time"/>. ⛔ Never <c>view.Time</c> alone on a snapshot: <c>SyncFrom</c> does not copy it,
+        /// so it reads 0 for ever — 📌 measured: the EQS fire keep-out saw no fire (CE-4870) and the world survey's cadence never came due (CE-2532).
+        /// </summary>
+        public static double NowOf(ISimulationView view)
+            => view is EntityRepository r && r.HasSingletonUnmanaged<GlobalTime>() ? r.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : view.Time;
     }
 }

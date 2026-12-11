@@ -107,6 +107,32 @@ namespace Hrot.SimHost.Tests
             Assert.False(roof.Indoors);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2532</c> — the survey's cadence runs on the SNAPSHOT's clock: on a module snapshot <c>view.Time</c> is always 0 (<c>SyncFrom</c> never copies it) and
+        /// the clock is the <see cref="GlobalTime"/> singleton (CE-3267). With <c>view.Time</c> read, an unchanged answer was never re-published (the heartbeat never
+        /// came due). Here the world is snapshot-shaped — GlobalTime advances, the simulation time stays 0 — and the heartbeat must re-publish after
+        /// <see cref="EqsSolverSystem.SurveyHeartbeatSeconds"/>, not before.
+        /// </summary>
+        [Fact]
+        public void CE2532_TheSurveyHeartbeat_RunsOnTheSnapshotsClock_NotOnViewTime()
+        {
+            var child = WorldSurveyChildSensor.Ensure(_world, Unit(), siteId: 3, WorldSurveyRequest.OfBuildings(HouseA));
+            int Published(double at)
+            {
+                _world.SetSingletonUnmanaged(new GlobalTime { TotalTime = at });   // the snapshot's clock; _world.SimulationTime stays 0
+                var view = (ISimulationView)_world;
+                _solver.Execute(view, 0.1f);
+                ((EntityCommandBuffer)view.GetCommandBuffer()).Playback(_world);
+                _world.Bus.SwapBuffers();
+                int n = _world.Bus.ReadManaged<Fdp.Toolkit.Perception.Survey.WorldSurveyResultEvent>().Count();
+                _world.Bus.SwapBuffers();
+                return n;
+            }
+            Assert.Equal(1, Published(10.0));   // the first answer
+            Assert.Equal(0, Published(10.5));   // unchanged, the heartbeat not due
+            Assert.Equal(1, Published(11.2));   // ⭐ the heartbeat: re-published on the snapshot's clock
+        }
+
         [Fact]
         public void CE3249_AnAnswerOlderThanThreeSeconds_ReadsStale()
         {
