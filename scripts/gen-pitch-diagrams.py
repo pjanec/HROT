@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""The HROT pitch diagrams (docs/presentation/PITCH_HROT_CGF.md): 16:9 SVGs for slides and the video.
+
+    python3 scripts/gen-pitch-diagrams.py            # -> docs/presentation/diagrams/*.svg
+
+Every type and topic name drawn here is a real one (measured 2026-12-11):
+  components  FDP/Toolkits/Fdp.Toolkits/Navigation/NavigationComponents.cs (NavigationIntent / NavigationStatus),
+              Tkb/Domain/StanceComponents.cs, Spatial/Eqs/EqsComponents.cs (EqsResult), Combat/Components/WeaponTask.cs
+  topics      Hrot/Network/Hrot.Network.NED/AllDescriptors.cs (dtNavigationIntent, dtEqsResult, dtPathRequestBatch ...)
+  seams       World/IWorldQuery.cs, Physics/IRaycastBackend.cs, Navigation/INavmeshProvider.cs, Motion/IMotionModel.cs
+  2nd backend Stride/Hrot.Stride.Core/StrideRaycastBackend.cs (the same raycast seam on another engine's physics)
+"""
+import os
+from html import escape
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "presentation", "diagrams")
+W, H = 1600, 900
+INK, SUB, MUTED, LINE, BG = "#1B2430", "#4A5566", "#8A94A6", "#C9D1DD", "#FFFFFF"
+BRAIN, BRAIN_BG = "#2F6FDB", "#EAF1FD"
+MUSCLE, MUSCLE_BG = "#E07A1F", "#FDF1E6"
+WIRE, WIRE_BG = "#5B6B82", "#F2F4F8"
+GOOD, GOOD_BG = "#1E9E6A", "#E7F6EF"
+CUST, CUST_BG = "#8E44AD", "#F4ECF8"
+FONT = "Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+MONO = "'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace"
+
+
+class Svg:
+    def __init__(self, title):
+        self.o = [f"<svg xmlns='http://www.w3.org/2000/svg' width='{W}' height='{H}' viewBox='0 0 {W} {H}' font-family=\"{FONT}\">",
+                  f"<title>{escape(title)}</title>",
+                  "<defs>"
+                  f"<marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{WIRE}'/></marker>"
+                  f"<marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{BRAIN}'/></marker>"
+                  f"<marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{MUSCLE}'/></marker>"
+                  "<filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter>"
+                  "</defs>",
+                  f"<rect width='{W}' height='{H}' fill='{BG}'/>"]
+
+    def raw(self, s): self.o.append(s)
+
+    def text(self, x, y, s, c=INK, sz=20, anchor="start", weight="normal", mono=False, op=1):
+        f = f" font-family=\"{MONO}\"" if mono else ""
+        self.o.append(f"<text x='{x}' y='{y}' fill='{c}' font-size='{sz}' text-anchor='{anchor}' font-weight='{weight}' opacity='{op}'{f}>{escape(s)}</text>")
+
+    def box(self, x, y, w, h, fill, stroke, rx=14, sw=2, dash=None, shadow=True):
+        d = f" stroke-dasharray='{dash}'" if dash else ""
+        f = " filter='url(#sh)'" if shadow else ""
+        self.o.append(f"<rect x='{x}' y='{y}' width='{w}' height='{h}' rx='{rx}' fill='{fill}' stroke='{stroke}' stroke-width='{sw}'{d}{f}/>")
+
+    def arrow(self, x1, y1, x2, y2, c=WIRE, sw=2.5, marker="ar", dash=None):
+        d = f" stroke-dasharray='{dash}'" if dash else ""
+        self.o.append(f"<line x1='{x1}' y1='{y1}' x2='{x2}' y2='{y2}' stroke='{c}' stroke-width='{sw}' marker-end='url(#{marker})'{d}/>")
+
+    def pill(self, x, y, label, c, bg, sz=15, mono=True):
+        w = len(label) * (sz * 0.62) + 24
+        self.o.append(f"<rect x='{x}' y='{y}' width='{w}' height='{sz + 14}' rx='{(sz + 14) / 2}' fill='{bg}' stroke='{c}' stroke-width='1.5'/>")
+        self.text(x + 12, y + sz + 3, label, c, sz, mono=mono)
+        return w
+
+    def header(self, title, sub):
+        self.text(60, 72, title, INK, 40, weight="bold")
+        self.text(60, 110, sub, SUB, 21)
+
+    def footer(self, s):
+        self.raw(f"<line x1='60' y1='{H - 62}' x2='{W - 60}' y2='{H - 62}' stroke='{LINE}'/>")
+        self.text(60, H - 28, s, MUTED, 17)
+
+    def save(self, name):
+        os.makedirs(OUT, exist_ok=True)
+        p = os.path.join(OUT, name)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("\n".join(self.o + ["</svg>"]))
+        print(os.path.abspath(p))
+
+
+def bullets(s, x, y, items, c=INK, sz=19, lead=31, dot=None):
+    for it in items:
+        s.raw(f"<circle cx='{x + 5}' cy='{y - 6}' r='4' fill='{dot or c}'/>")
+        s.text(x + 20, y, it, c, sz)
+        y += lead
+    return y
+
+
+# ── 1. the contract: intent out, status back ──────────────────────────────────────────────────────────
+def brain_muscle():
+    s = Svg("HROT — brain and muscle: the contract")
+    s.header("Brain and muscle — two jobs, one contract",
+             "The brain decides. The muscle acts and reports. They talk only through replicated components.")
+    # brain
+    s.box(60, 150, 400, 640, BRAIN_BG, BRAIN)
+    s.text(90, 200, "BRAIN", BRAIN, 30, weight="bold")
+    s.text(90, 230, "decides", SUB, 19)
+    bullets(s, 90, 285, ["behaviour trees", "state machines (HSM)", "blueprint visual scripts", "utility decisions",
+                         "orders and the command chain", "memory of the enemy", "rules of engagement"], INK, 19, 40, BRAIN)
+    s.text(90, 765, "never touches physics", BRAIN, 17, weight="bold")
+    # muscle
+    s.box(1140, 150, 400, 640, MUSCLE_BG, MUSCLE)
+    s.text(1170, 200, "MUSCLE", MUSCLE, 30, weight="bold")
+    s.text(1170, 230, "acts, and reports what happened", SUB, 19)
+    bullets(s, 1170, 285, ["movement and vehicle physics", "posture and look direction", "weapons and ballistics", "damage and effects",
+                           "sensors: sight, hearing, thermal", "spatial queries (EQS)", "pathfinding"], INK, 19, 40, MUSCLE)
+    s.text(1170, 765, "never decides what to do", MUSCLE, 17, weight="bold")
+    # the wire
+    s.box(500, 150, 600, 640, WIRE_BG, LINE, shadow=False)
+    s.text(800, 186, "replicated components  (one writer each)", SUB, 18, "middle")
+    rows = [("NavigationIntent", "NavigationStatus", "move there, this way · progress, arrived"),
+            ("StanceIntent", "StanceStatus", "stand, crouch, prone · current stance"),
+            ("LookAtChannelIntent", "LookAtChannelStatus", "look here · where the head points"),
+            ("WeaponFireRequest", "WeaponTaskStatus", "engage that · rounds, hits, done"),
+            ("EqsSensorConfig", "EqsResult", "find me cover · ranked candidates"),
+            ("SensorConfig", "SensorTrackState", "watch this sector · what is seen, heard"),
+            ("PathRequestBatch", "PathResponseBatch", "a route to there · the route")]
+    y = 208
+    for intent, status, gloss in rows:
+        s.text(520, y + 18, intent, BRAIN, 17, mono=True, weight="bold")
+        s.arrow(520, y + 27, 1080, y + 27, BRAIN, 2.5, "arB")
+        s.text(800, y + 46, gloss, MUTED, 14, "middle")
+        s.text(1080, y + 64, status, MUSCLE, 17, "end", mono=True, weight="bold")
+        s.arrow(1080, y + 72, 520, y + 72, MUSCLE, 2.5, "arM")
+        y += 80
+    s.footer("Same contract in one process (the editor) or across machines (a cluster over DDS) · names are the real component and topic types")
+    s.save("01-brain-muscle-contract.svg")
+
+
+# ── 2. one process or a cluster ───────────────────────────────────────────────────────────────────────
+def deployment():
+    s = Svg("HROT — one process or a cluster")
+    s.header("One process, or spread across machines",
+             "The same nodes and the same scenario — composed in one editor process, or distributed over DDS. Same results.")
+    # left: one process
+    s.box(60, 160, 560, 600, WIRE_BG, LINE)
+    s.text(90, 205, "One process — the editor, a laptop", INK, 24, weight="bold")
+    roles = [("Brain", BRAIN, BRAIN_BG), ("Muscle", MUSCLE, MUSCLE_BG), ("Perception", MUSCLE, MUSCLE_BG),
+             ("Navigation", MUSCLE, MUSCLE_BG), ("2-D / 3-D map", WIRE, "#FFFFFF"), ("Instructor tools", WIRE, "#FFFFFF")]
+    for i, (r, c, bg) in enumerate(roles):
+        x = 95 + (i % 2) * 255; y = 240 + (i // 2) * 110
+        s.box(x, y, 235, 80, bg, c, rx=10)
+        s.text(x + 117, y + 48, r, c, 21, "middle", weight="bold")
+    s.text(90, 610, "author, run, pause, step, review", SUB, 19)
+    s.text(90, 642, "in one window — no cluster to set up", SUB, 19)
+    s.text(90, 700, "every node in the same frame loop", MUTED, 16)
+    # right: cluster
+    s.box(660, 160, 880, 600, "#FFFFFF", LINE)
+    s.text(690, 205, "A cluster — each role on its own node", INK, 24, weight="bold")
+    s.raw(f"<rect x='690' y='455' width='820' height='34' rx='17' fill='{WIRE}'/>")
+    s.text(1100, 478, "DDS publish / subscribe — no broker, nodes find each other", "#FFFFFF", 17, "middle", weight="bold")
+    top = [("Brain (CGF)", BRAIN, BRAIN_BG), ("Brain (CGF)", BRAIN, BRAIN_BG), ("Orchestrator", WIRE, "#FFFFFF"), ("Instructor", WIRE, "#FFFFFF")]
+    bot = [("SimHost — muscle", MUSCLE, MUSCLE_BG), ("Perception", MUSCLE, MUSCLE_BG), ("Navigation", MUSCLE, MUSCLE_BG), ("SimNetGateway", GOOD, GOOD_BG)]
+    for i, (r, c, bg) in enumerate(top):
+        x = 700 + i * 205; s.box(x, 260, 185, 120, bg, c, rx=10)
+        s.text(x + 92, 312, r, c, 19, "middle", weight="bold"); s.text(x + 92, 340, "machine " + "ABCD"[i], MUTED, 15, "middle")
+        s.arrow(x + 92, 380, x + 92, 452, c, 2)
+    for i, (r, c, bg) in enumerate(bot):
+        x = 700 + i * 205; s.box(x, 560, 185, 120, bg, c, rx=10)
+        s.text(x + 92, 612, r, c, 18, "middle", weight="bold"); s.text(x + 92, 640, "machine " + "EFGH"[i], MUTED, 15, "middle")
+        s.arrow(x + 92, 492, x + 92, 557, c, 2)
+    s.text(1100, 720, "a node can join mid-exercise and catch up · ownership can be handed over live", SUB, 17, "middle")
+    s.footer("Deterministic: the same scenario gives the same result at 1, 4 or 8 threads — checked by scripts/stepped-hash.py")
+    s.save("02-one-process-or-cluster.svg")
+
+
+# ── 3. the APIs the brain uses ────────────────────────────────────────────────────────────────────────
+def apis():
+    s = Svg("HROT — the brain's four seams")
+    s.header("Four seams — everything the brain needs from the world",
+             "Perception, spatial queries, navigation and motion. Each is a small, documented contract.")
+    s.box(60, 145, 1480, 95, BRAIN_BG, BRAIN)
+    s.text(800, 188, "BRAIN — behaviours, orders, memory", BRAIN, 26, "middle", weight="bold")
+    s.text(800, 220, "asks through components · never calls the implementation", SUB, 18, "middle")
+    cols = [("Perception", "what can I see and hear?",
+             ["SensorConfig → SensorTrackState", "TargetMemory per unit", "sight · hearing · thermal · radar"],
+             "IWorldQuery", ["line traces: sight, penetration, sound", "GroundHeightAt · SurfaceZ"]),
+            ("Spatial queries (EQS)", "find me a good place",
+             ["EqsSensorConfig → EqsResult", "ranked candidates, 32 B each", "cover · firing post · flank"],
+             "IRaycastBackend", ["line of sight for each candidate", "batched raycasts"]),
+            ("Navigation", "how do I get there?",
+             ["NavigationIntent → NavigationStatus", "PathRequest → PathResponse", "roads, doors, crowds"],
+             "INavmeshProvider", ["IsWalkable · ProjectToNavmesh", "PathExists (doors open / shut)"]),
+            ("Motion", "move me, this way",
+             ["StanceIntent → StanceStatus", "LookAt · WeaponFireRequest", "men, wheels, tracks, rotors, jets"],
+             "IMotionModel", ["Autonomous(frame, intent, dt)", "Manual(frame, drive, dt)"])]
+    for i, (name, q, comps, iface, methods) in enumerate(cols):
+        x = 60 + i * 375; w = 355
+        s.arrow(x + w / 2, 242, x + w / 2, 285, BRAIN, 2.5, "arB")
+        s.box(x, 290, w, 440, "#FFFFFF", MUSCLE)
+        s.text(x + 22, 334, name, MUSCLE, 24, weight="bold")
+        s.text(x + 22, 364, q, SUB, 18)
+        s.text(x + 22, 408, "components", MUTED, 14, weight="bold")
+        y = 436
+        for c in comps: s.text(x + 22, y, c, INK, 15, mono=True); y += 28
+        s.raw(f"<line x1='{x + 22}' y1='{y + 4}' x2='{x + w - 22}' y2='{y + 4}' stroke='{LINE}'/>")
+        s.text(x + 22, y + 36, "the seam an implementation fills", MUTED, 14, weight="bold")
+        s.pill(x + 22, y + 50, iface, MUSCLE, MUSCLE_BG, 16)
+        yy = y + 112
+        for m in methods: s.text(x + 22, yy, m, SUB, 15); yy += 26
+    s.footer("Reference implementations ship for all four (navmesh, physics raycasts, terrain, vehicle and body models) — each one replaceable")
+    s.save("03-four-seams.svg")
+
+
+# ── 4. the muscle is replaceable ──────────────────────────────────────────────────────────────────────
+def replaceable():
+    s = Svg("HROT — bring your own muscle")
+    s.header("Bring your own environment — keep the HROT brain",
+             "The muscle is a reference implementation. Replace it with yours; the behaviours run unchanged.")
+    s.box(450, 150, 700, 150, BRAIN_BG, BRAIN)
+    s.text(800, 205, "HROT BRAIN", BRAIN, 30, "middle", weight="bold")
+    s.text(800, 240, "the behaviour library · the command chain · orders · memory", SUB, 19, "middle")
+    s.text(800, 270, "unchanged", BRAIN, 18, "middle", weight="bold")
+    s.raw(f"<rect x='160' y='345' width='1280' height='60' rx='30' fill='{WIRE}'/>")
+    s.text(800, 383, "the contract — intent / status components, the four seams", "#FFFFFF", 21, "middle", weight="bold")
+    s.arrow(800, 302, 800, 342, BRAIN, 3, "arB")
+    # two plugs
+    s.box(160, 470, 580, 300, MUSCLE_BG, MUSCLE)
+    s.text(190, 520, "HROT reference muscle", MUSCLE, 26, weight="bold")
+    bullets(s, 190, 565, ["OpenStreetMap / imported terrain, town scale", "navigation meshes and road networks",
+                          "vehicle, body and flight models", "line of sight, penetration, sound"], INK, 18, 34, MUSCLE)
+    s.text(190, 745, "ships with HROT — for development and demos", SUB, 17)
+    s.box(860, 470, 580, 300, CUST_BG, CUST, dash="10 6")
+    s.text(890, 520, "Your simulation host", CUST, 26, weight="bold")
+    bullets(s, 890, 565, ["your terrain service, any scale", "your physics and pathfinding",
+                          "your sensor models", "implements the same contract"], INK, 18, 34, CUST)
+    s.text(890, 745, "your environment, HROT's behaviour", SUB, 17)
+    s.arrow(450, 408, 450, 466, MUSCLE, 3, "arM")
+    s.arrow(1150, 408, 1150, 466, CUST, 3, "ar", dash="8 5")
+    s.text(800, 450, "either one", MUTED, 18, "middle")
+    s.footer("Proof in code: the raycast seam already has a second backend on another engine's physics (Stride/Hrot.Stride.Core/StrideRaycastBackend.cs)")
+    s.save("04-bring-your-own-muscle.svg")
+
+
+# ── 5. middleware: any image generator ────────────────────────────────────────────────────────────────
+def middleware():
+    s = Svg("HROT — middleware for any image generator")
+    s.header("Middleware — the pictures come from your image generator",
+             "HROT runs the forces and the exercise. The SimNetGateway connects any image generator; Unreal is proven.")
+    s.box(60, 170, 520, 560, BRAIN_BG, BRAIN)
+    s.text(90, 220, "HROT cluster", BRAIN, 28, weight="bold")
+    bullets(s, 90, 270, ["forces, AI, physics, effects", "the exercise: start, pause, review", "the flight recorder",
+                         "every component replicated over DDS"], INK, 19, 40, BRAIN)
+    s.box(90, 470, 460, 220, "#FFFFFF", LINE, dash="8 5", shadow=False)
+    s.text(115, 512, "HROT's own 2-D and 3-D maps", SUB, 20, weight="bold")
+    bullets(s, 115, 552, ["engineering and instructor views", "build and debug a scenario fast,", "no image generator needed"], SUB, 17, 32, WIRE)
+    s.box(650, 330, 300, 240, GOOD_BG, GOOD)
+    s.text(800, 395, "SimNetGateway", GOOD, 26, "middle", weight="bold")
+    s.text(800, 432, "DDS · DIS 7 · HLA RPR", SUB, 18, "middle")
+    s.text(800, 462, "a client guide", SUB, 18, "middle")
+    s.text(800, 492, "up to 16 seats per node", SUB, 18, "middle")
+    s.arrow(582, 450, 646, 450, WIRE, 3)
+    igs = [("Unreal Engine image generator", "proven: stations, films, stills", GOOD), ("Your image generator", "through the client guide", CUST),
+           ("DIS / HLA federation", "entities, fire, detonation", WIRE)]
+    for i, (t, sub, c) in enumerate(igs):
+        y = 190 + i * 185
+        s.box(1030, y, 510, 150, "#FFFFFF", c)
+        s.text(1060, y + 62, t, c, 24, weight="bold"); s.text(1060, y + 100, sub, SUB, 18)
+        s.arrow(952, 450, 1026, y + 75, c, 2.5)
+    s.footer("Trainee stations, instructor views and director films are rendered by the image generator, from the same replicated state")
+    s.save("05-middleware-any-ig.svg")
+
+
+# ── 6. animated: one intent, one status ───────────────────────────────────────────────────────────────
+def animated_loop():
+    """SMIL animation, 10 s loop — open in a browser and screen-record it, or render frames (see the storyboard)."""
+    T = 10
+    s = Svg("HROT — an intent goes out, a status comes back (animated)")
+    s.header("An order, end to end", "The brain writes an intent · the muscle moves the unit and writes the status · the behaviour reads it")
+    s.box(60, 160, 430, 560, BRAIN_BG, BRAIN)
+    s.text(90, 210, "BRAIN", BRAIN, 30, weight="bold")
+    # a tiny behaviour tree
+    nodes = [(275, 280, "Sequence"), (165, 400, "Pick cover (EQS)"), (380, 400, "Move to cover")]
+    for x, y, t in nodes:
+        s.raw(f"<rect x='{x - 100}' y='{y - 28}' width='200' height='56' rx='10' fill='#FFFFFF' stroke='{BRAIN}' stroke-width='2'/>")
+        s.text(x, y + 6, t, INK, 17, "middle", weight="bold")
+    s.raw(f"<line x1='275' y1='308' x2='165' y2='372' stroke='{BRAIN}' stroke-width='2'/><line x1='275' y1='308' x2='380' y2='372' stroke='{BRAIN}' stroke-width='2'/>")
+    # the move node lights: running (amber) then success (green)
+    s.raw(f"<rect x='280' y='372' width='200' height='56' rx='10' fill='none' stroke='#F2B233' stroke-width='5' opacity='0'>"
+          f"<animate attributeName='opacity' values='0;0;1;1;0;0' keyTimes='0;0.12;0.15;0.78;0.80;1' dur='{T}s' repeatCount='indefinite'/></rect>")
+    s.raw(f"<rect x='280' y='372' width='200' height='56' rx='10' fill='none' stroke='{GOOD}' stroke-width='5' opacity='0'>"
+          f"<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='0;0.80;0.82;0.97;1' dur='{T}s' repeatCount='indefinite'/></rect>")
+    s.text(275, 520, "status", MUTED, 16, "middle")
+    s.raw(f"<text x='275' y='560' font-size='24' text-anchor='middle' font-weight='bold' fill='#F2B233' opacity='0'>Running"
+          f"<animate attributeName='opacity' values='0;0;1;1;0;0' keyTimes='0;0.12;0.15;0.78;0.80;1' dur='{T}s' repeatCount='indefinite'/></text>")
+    s.raw(f"<text x='275' y='560' font-size='24' text-anchor='middle' font-weight='bold' fill='{GOOD}' opacity='0'>Success"
+          f"<animate attributeName='opacity' values='0;0;1;1;0' keyTimes='0;0.80;0.82;0.97;1' dur='{T}s' repeatCount='indefinite'/></text>")
+    # muscle with a small map
+    s.box(1110, 160, 430, 560, MUSCLE_BG, MUSCLE)
+    s.text(1140, 210, "MUSCLE", MUSCLE, 30, weight="bold")
+    s.raw("<rect x='1150' y='250' width='350' height='360' rx='8' fill='#E9EEE4' stroke='#B9C4AE'/>")
+    s.raw("<rect x='1380' y='300' width='80' height='60' fill='#9AA3AE'/><rect x='1180' y='470' width='70' height='90' fill='#9AA3AE'/>")
+    s.raw("<path d='M 1215 440 C 1260 380, 1330 380, 1365 345' fill='none' stroke='#B08A55' stroke-width='3' stroke-dasharray='6 5'/>")
+    s.raw(f"<circle r='11' fill='{MUSCLE}' stroke='#FFFFFF' stroke-width='3'>"
+          "<animateMotion dur='10s' repeatCount='indefinite' keyPoints='0;0;1;1' keyTimes='0;0.32;0.70;1' calcMode='linear' "
+          "path='M 1215 440 C 1260 380, 1330 380, 1365 345'/></circle>")
+    s.text(1325, 650, "moves the unit · physics · navmesh", SUB, 17, "middle")
+    s.text(1325, 680, "writes progress as it goes", SUB, 17, "middle")
+    # the wire
+    s.box(530, 160, 540, 560, WIRE_BG, LINE, shadow=False)
+    s.text(800, 200, "replicated components", SUB, 18, "middle")
+    # intent packet: 0.15 → 0.32 travels right
+    s.raw(f"<g opacity='0'><animate attributeName='opacity' values='0;0;1;1;0;0' keyTimes='0;0.14;0.15;0.32;0.34;1' dur='{T}s' repeatCount='indefinite'/>"
+          f"<animateTransform attributeName='transform' type='translate' values='0 0;0 0;440 0;440 0' keyTimes='0;0.15;0.32;1' dur='{T}s' repeatCount='indefinite'/>"
+          f"<rect x='545' y='300' width='250' height='96' rx='10' fill='#FFFFFF' stroke='{BRAIN}' stroke-width='2.5'/>"
+          f"<text x='560' y='330' font-size='17' font-weight='bold' fill='{BRAIN}' font-family=\"{MONO}\">NavigationIntent</text>"
+          f"<text x='560' y='357' font-size='14' fill='{INK}' font-family=\"{MONO}\">Mode  PathToPoint</text>"
+          f"<text x='560' y='380' font-size='14' fill='{INK}' font-family=\"{MONO}\">FinalDestination …</text></g>")
+    s.arrow(560, 430, 1050, 430, BRAIN, 2.5, "arB")
+    s.text(800, 455, "intent → written by the brain only", BRAIN, 15, "middle")
+    # status packet: progress during 0.34–0.70, then Arrived 0.70–0.80 travelling left
+    s.arrow(1050, 560, 560, 560, MUSCLE, 2.5, "arM")
+    s.text(800, 585, "← status written by the muscle only", MUSCLE, 15, "middle")
+    s.raw(f"<g opacity='0'><animate attributeName='opacity' values='0;0;1;1;0;0' keyTimes='0;0.34;0.36;0.70;0.71;1' dur='{T}s' repeatCount='indefinite'/>"
+          f"<rect x='805' y='610' width='250' height='86' rx='10' fill='#FFFFFF' stroke='{MUSCLE}' stroke-width='2.5'/>"
+          f"<text x='820' y='640' font-size='17' font-weight='bold' fill='{MUSCLE}' font-family=\"{MONO}\">NavigationStatus</text>"
+          f"<text x='820' y='668' font-size='14' fill='{INK}' font-family=\"{MONO}\">Result InProgress</text></g>")
+    s.raw(f"<g opacity='0'><animate attributeName='opacity' values='0;0;1;1;0' keyTimes='0;0.70;0.71;0.80;0.82' dur='{T}s' repeatCount='indefinite'/>"
+          f"<animateTransform attributeName='transform' type='translate' values='0 0;0 0;-260 0;-260 0' keyTimes='0;0.71;0.80;1' dur='{T}s' repeatCount='indefinite'/>"
+          f"<rect x='805' y='610' width='250' height='86' rx='10' fill='#FFFFFF' stroke='{GOOD}' stroke-width='2.5'/>"
+          f"<text x='820' y='640' font-size='17' font-weight='bold' fill='{GOOD}' font-family=\"{MONO}\">NavigationStatus</text>"
+          f"<text x='820' y='668' font-size='14' fill='{INK}' font-family=\"{MONO}\">Result Arrived</text></g>")
+    s.footer("10 s loop · the same exchange whether brain and muscle share a process or sit on two machines")
+    s.save("06-intent-status-animated.svg")
+
+
+if __name__ == "__main__":
+    brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()

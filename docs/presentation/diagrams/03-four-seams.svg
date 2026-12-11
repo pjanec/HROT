@@ -1,0 +1,68 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the brain&#x27;s four seams</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Four seams — everything the brain needs from the world</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Perception, spatial queries, navigation and motion. Each is a small, documented contract.</text>
+<rect x='60' y='145' width='1480' height='95' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='800' y='188' fill='#2F6FDB' font-size='26' text-anchor='middle' font-weight='bold' opacity='1'>BRAIN — behaviours, orders, memory</text>
+<text x='800' y='220' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>asks through components · never calls the implementation</text>
+<line x1='237.5' y1='242' x2='237.5' y2='285' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<rect x='60' y='290' width='355' height='440' rx='14' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='82' y='334' fill='#E07A1F' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Perception</text>
+<text x='82' y='364' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>what can I see and hear?</text>
+<text x='82' y='408' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>components</text>
+<text x='82' y='436' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SensorConfig → SensorTrackState</text>
+<text x='82' y='464' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">TargetMemory per unit</text>
+<text x='82' y='492' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">sight · hearing · thermal · radar</text>
+<line x1='82' y1='524' x2='393' y2='524' stroke='#C9D1DD'/>
+<text x='82' y='556' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>the seam an implementation fills</text>
+<rect x='82' y='570' width='133.12' height='30' rx='15.0' fill='#FDF1E6' stroke='#E07A1F' stroke-width='1.5'/>
+<text x='94' y='589' fill='#E07A1F' font-size='16' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">IWorldQuery</text>
+<text x='82' y='632' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>line traces: sight, penetration, sound</text>
+<text x='82' y='658' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>GroundHeightAt · SurfaceZ</text>
+<line x1='612.5' y1='242' x2='612.5' y2='285' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<rect x='435' y='290' width='355' height='440' rx='14' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='457' y='334' fill='#E07A1F' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Spatial queries (EQS)</text>
+<text x='457' y='364' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>find me a good place</text>
+<text x='457' y='408' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>components</text>
+<text x='457' y='436' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EqsSensorConfig → EqsResult</text>
+<text x='457' y='464' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ranked candidates, 32 B each</text>
+<text x='457' y='492' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">cover · firing post · flank</text>
+<line x1='457' y1='524' x2='768' y2='524' stroke='#C9D1DD'/>
+<text x='457' y='556' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>the seam an implementation fills</text>
+<rect x='457' y='570' width='172.8' height='30' rx='15.0' fill='#FDF1E6' stroke='#E07A1F' stroke-width='1.5'/>
+<text x='469' y='589' fill='#E07A1F' font-size='16' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">IRaycastBackend</text>
+<text x='457' y='632' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>line of sight for each candidate</text>
+<text x='457' y='658' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>batched raycasts</text>
+<line x1='987.5' y1='242' x2='987.5' y2='285' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<rect x='810' y='290' width='355' height='440' rx='14' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='832' y='334' fill='#E07A1F' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Navigation</text>
+<text x='832' y='364' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>how do I get there?</text>
+<text x='832' y='408' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>components</text>
+<text x='832' y='436' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NavigationIntent → NavigationStatus</text>
+<text x='832' y='464' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PathRequest → PathResponse</text>
+<text x='832' y='492' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">roads, doors, crowds</text>
+<line x1='832' y1='524' x2='1143' y2='524' stroke='#C9D1DD'/>
+<text x='832' y='556' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>the seam an implementation fills</text>
+<rect x='832' y='570' width='182.72' height='30' rx='15.0' fill='#FDF1E6' stroke='#E07A1F' stroke-width='1.5'/>
+<text x='844' y='589' fill='#E07A1F' font-size='16' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">INavmeshProvider</text>
+<text x='832' y='632' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>IsWalkable · ProjectToNavmesh</text>
+<text x='832' y='658' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>PathExists (doors open / shut)</text>
+<line x1='1362.5' y1='242' x2='1362.5' y2='285' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<rect x='1185' y='290' width='355' height='440' rx='14' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='1207' y='334' fill='#E07A1F' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Motion</text>
+<text x='1207' y='364' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>move me, this way</text>
+<text x='1207' y='408' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>components</text>
+<text x='1207' y='436' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">StanceIntent → StanceStatus</text>
+<text x='1207' y='464' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">LookAt · WeaponFireRequest</text>
+<text x='1207' y='492' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">men, wheels, tracks, rotors, jets</text>
+<line x1='1207' y1='524' x2='1518' y2='524' stroke='#C9D1DD'/>
+<text x='1207' y='556' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>the seam an implementation fills</text>
+<rect x='1207' y='570' width='143.04' height='30' rx='15.0' fill='#FDF1E6' stroke='#E07A1F' stroke-width='1.5'/>
+<text x='1219' y='589' fill='#E07A1F' font-size='16' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">IMotionModel</text>
+<text x='1207' y='632' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Autonomous(frame, intent, dt)</text>
+<text x='1207' y='658' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>Manual(frame, drive, dt)</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Reference implementations ship for all four (navmesh, physics raycasts, terrain, vehicle and body models) — each one replaceable</text>
+</svg>

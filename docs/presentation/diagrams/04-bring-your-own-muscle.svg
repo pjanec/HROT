@@ -1,0 +1,41 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — bring your own muscle</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Bring your own environment — keep the HROT brain</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>The muscle is a reference implementation. Replace it with yours; the behaviours run unchanged.</text>
+<rect x='450' y='150' width='700' height='150' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='800' y='205' fill='#2F6FDB' font-size='30' text-anchor='middle' font-weight='bold' opacity='1'>HROT BRAIN</text>
+<text x='800' y='240' fill='#4A5566' font-size='19' text-anchor='middle' font-weight='normal' opacity='1'>the behaviour library · the command chain · orders · memory</text>
+<text x='800' y='270' fill='#2F6FDB' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>unchanged</text>
+<rect x='160' y='345' width='1280' height='60' rx='30' fill='#5B6B82'/>
+<text x='800' y='383' fill='#FFFFFF' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>the contract — intent / status components, the four seams</text>
+<line x1='800' y1='302' x2='800' y2='342' stroke='#2F6FDB' stroke-width='3' marker-end='url(#arB)'/>
+<rect x='160' y='470' width='580' height='300' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='190' y='520' fill='#E07A1F' font-size='26' text-anchor='start' font-weight='bold' opacity='1'>HROT reference muscle</text>
+<circle cx='195' cy='559' r='4' fill='#E07A1F'/>
+<text x='210' y='565' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>OpenStreetMap / imported terrain, town scale</text>
+<circle cx='195' cy='593' r='4' fill='#E07A1F'/>
+<text x='210' y='599' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>navigation meshes and road networks</text>
+<circle cx='195' cy='627' r='4' fill='#E07A1F'/>
+<text x='210' y='633' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>vehicle, body and flight models</text>
+<circle cx='195' cy='661' r='4' fill='#E07A1F'/>
+<text x='210' y='667' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>line of sight, penetration, sound</text>
+<text x='190' y='745' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>ships with HROT — for development and demos</text>
+<rect x='860' y='470' width='580' height='300' rx='14' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2' stroke-dasharray='10 6' filter='url(#sh)'/>
+<text x='890' y='520' fill='#8E44AD' font-size='26' text-anchor='start' font-weight='bold' opacity='1'>Your simulation host</text>
+<circle cx='895' cy='559' r='4' fill='#8E44AD'/>
+<text x='910' y='565' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>your terrain service, any scale</text>
+<circle cx='895' cy='593' r='4' fill='#8E44AD'/>
+<text x='910' y='599' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>your physics and pathfinding</text>
+<circle cx='895' cy='627' r='4' fill='#8E44AD'/>
+<text x='910' y='633' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>your sensor models</text>
+<circle cx='895' cy='661' r='4' fill='#8E44AD'/>
+<text x='910' y='667' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>implements the same contract</text>
+<text x='890' y='745' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>your environment, HROT&#x27;s behaviour</text>
+<line x1='450' y1='408' x2='450' y2='466' stroke='#E07A1F' stroke-width='3' marker-end='url(#arM)'/>
+<line x1='1150' y1='408' x2='1150' y2='466' stroke='#8E44AD' stroke-width='3' marker-end='url(#ar)' stroke-dasharray='8 5'/>
+<text x='800' y='450' fill='#8A94A6' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>either one</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proof in code: the raycast seam already has a second backend on another engine&#x27;s physics (Stride/Hrot.Stride.Core/StrideRaycastBackend.cs)</text>
+</svg>
