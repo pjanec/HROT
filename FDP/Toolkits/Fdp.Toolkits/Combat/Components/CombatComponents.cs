@@ -30,6 +30,12 @@ namespace Fdp.Toolkit.Combat.Components
         public uint Takeovers;
         /// <summary>⭐ <c>CE-11097</c> — takeovers applied to the weapon (weapon task). Appended.</summary>
         public uint AppliedTakeovers;
+        /// <summary>⭐ <c>CE-11100</c> (DD-040 D-4) — round PICKS ordered (brain): the count, the weapon (the frame's Mount numbering) and the loadout entry of the NEWEST one; the weapon task loads it (one reload) when it fires that weapon. Appended.</summary>
+        public uint PickSeq;
+        public uint PickSlot;
+        public uint PickIndex;
+        /// <summary>⭐ CE-11100 — picks applied (or dropped as for another weapon) by the weapon task. Appended.</summary>
+        public uint AppliedPickSeq;
     }
 
     /// <summary>

@@ -63,6 +63,8 @@ namespace Hrot.AI.Behaviors.Brains
             public uint DeviceReloadSeq;
             /// <summary>⭐ <c>CE-11097</c> (§8e D-8) — the <c>PossessedBy.Epoch</c> whose TAKEOVER of the weapon was already ordered (0: none yet; a fresh behaviour state starts at 0, a take-over by another station bumps the epoch). Appended.</summary>
             public uint TakeoverEpoch;
+            /// <summary>⭐ <c>CE-11100</c> (DD-040 D-4) — the round-pick press counter already acted on. Appended.</summary>
+            public byte RoundPickSeq;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -274,7 +276,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (restarted && ws.Pending != 0) ws.Cap = 1;
 
             // a new station's frames start again from 1, and its counters from 0
-            if (input.Seq < lastSeq) { ws.ShotSeq = ws.CancelSeq = ws.AmmoSeq = 0; ws.Pending = 0; }
+            if (input.Seq < lastSeq) { ws.ShotSeq = ws.CancelSeq = ws.AmmoSeq = ws.RoundPickSeq = 0; ws.Pending = 0; }
             if (input.CancelSeq != ws.CancelSeq) { ws.CancelSeq = input.CancelSeq; ws.Pending = 0; }
             // ⭐⭐ CE-11097 (§8e D-8) — a person TAKES OVER the weapon: every possession (HROT's own station and the gateway's seats alike — PossessionSystem.Possess is the one place, and it stamps PossessedBy.Epoch,
             //   which a take-over by another station bumps too) is ORDERED once as a takeover; the weapon task loads the general-purpose round. An AI-run or an uncrewed weapon has no PossessedBy: nothing.
@@ -391,6 +393,12 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 ws.Cap = fired + 1;
             }
+            // ⭐ CE-11100 (DD-040 D-4) — a round PICK by index: ORDERED on himself like the F steps (the newest pick wins); his weapon task loads it onto the weapon the pick names
+            if (input.RoundPickSeq != ws.RoundPickSeq)
+            {
+                ws.RoundPickSeq = input.RoundPickSeq;
+                OrderWeapon(world, self, reloads: 0, ammoSteps: 0, pickSlot: input.RoundPickSlot, pickIndex: input.RoundPickIndex, pick: true);
+            }
             int ammoSteps = (byte)(input.AmmoSeq - ws.AmmoSeq);
             if (ammoSteps > 0)
             {
@@ -480,15 +488,15 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ CE-3511 (training §22 RW-7) — raises the operator's monotonic reload / ammo-switch ORDERS on HIMSELF (<see cref="Fdp.Toolkit.Combat.Components.OperatorWeaponOrders"/>);
         /// his weapon task applies them to the weapon it fires. Added WITH its value the first time (the parallel rule). 0 B.</summary>
-        private static void OrderWeapon(EntityRepository world, Entity self, uint reloads, uint ammoSteps, uint takeovers = 0)
+        private static void OrderWeapon(EntityRepository world, Entity self, uint reloads, uint ammoSteps, uint takeovers = 0, bool pick = false, uint pickSlot = 0, uint pickIndex = 0)
         {
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>()) return;
             if (world.HasComponent<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>(self))
             {
                 ref var o = ref world.GetComponentRW<Fdp.Toolkit.Combat.Components.OperatorWeaponOrders>(self);
-                unchecked { o.ReloadSeq += reloads; o.AmmoSteps += ammoSteps; o.Takeovers += takeovers; }
+                unchecked { o.ReloadSeq += reloads; o.AmmoSteps += ammoSteps; o.Takeovers += takeovers; if (pick) { o.PickSeq++; o.PickSlot = pickSlot; o.PickIndex = pickIndex; } }
             }
-            else world.AddComponent(self, new Fdp.Toolkit.Combat.Components.OperatorWeaponOrders { ReloadSeq = reloads, AmmoSteps = ammoSteps, Takeovers = takeovers });
+            else world.AddComponent(self, new Fdp.Toolkit.Combat.Components.OperatorWeaponOrders { ReloadSeq = reloads, AmmoSteps = ammoSteps, Takeovers = takeovers, PickSeq = pick ? 1u : 0u, PickSlot = pickSlot, PickIndex = pickIndex });
         }
 
         /// <summary>SD-S4 (D-94) - how far along the device's sight line the weapon is laid (m): the shot is a pending point on the line (the round flies the line itself, D-96).

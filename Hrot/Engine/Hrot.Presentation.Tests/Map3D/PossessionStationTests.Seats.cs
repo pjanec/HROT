@@ -9,6 +9,7 @@ using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Tkb.Domain;
 using Hrot.UI.Common.Map3D;
 using Xunit;
+using Hrot.Common.Orders;
 
 namespace Hrot.Presentation.Tests.Map3D;
 

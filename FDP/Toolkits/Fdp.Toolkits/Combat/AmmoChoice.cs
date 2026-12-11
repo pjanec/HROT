@@ -259,6 +259,18 @@ namespace Fdp.Toolkit.Combat
             return true;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-11100</c> (DD-040 D-4) — the operator's round PICK by index: load loadout entry <paramref name="index"/> of <paramref name="mountEntity"/> at the cost of ONE reload (as <see cref="Cycle"/> / <see cref="LoadIndex"/>).
+        /// Ignored (false, nothing changes) when the index is out of range, the round is spent, it is already loaded, or the mount has no loadout. True while the switch it started runs.
+        /// </summary>
+        public static bool Pick(EntityRepository world, Entity mountEntity, int index, float reloadSeconds)
+        {
+            if (!world.IsComponentTypeRegistered<AmmoLoadout>() || !world.HasComponent<AmmoLoadout>(mountEntity)) return false;
+            ref readonly var load = ref world.GetComponentRO<AmmoLoadout>(mountEntity);
+            if (index < 0 || index >= load.Count || load.RoundsAt(index) <= 0 || load.Loaded == index) return false;
+            return LoadIndex(world, mountEntity, index, reloadSeconds);
+        }
+
         /// <summary>The munition type loaded in <paramref name="mountEntity"/> (0 = none: the mount's own <c>AmmoGuid</c> applies).</summary>
         public static long LoadedAmmo(EntityRepository world, Entity mountEntity)
             => world.IsComponentTypeRegistered<AmmoLoadout>() && world.HasComponent<AmmoLoadout>(mountEntity)

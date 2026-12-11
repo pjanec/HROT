@@ -136,6 +136,13 @@ namespace Fdp.Toolkit.Behavior.Possession
         /// <summary>⭐ CE-4143 (R-2) — the operator's fire-mode preference for the selected weapon: 0 = the default, 1 = SIGHT, 2 = LOCK
         /// (<c>OperatorFireModes.Of</c> applies it only where <c>CanChoose</c>).</summary>
         public byte FirePref;
+        /// <summary>⭐ <c>CE-11100</c> (DD-040 D-4; appended) — a round PICK by index: the press counter (wraps; a new value asks the weapon in <see cref="RoundPickSlot"/> to load loadout entry <see cref="RoundPickIndex"/> — one
+        /// reload, as a switch; an empty, unknown or already-loaded round is ignored). A counter, so a pick inside one brain tick, or coalesced on the wire, is never lost. 0 from an older station changes nothing.</summary>
+        public byte RoundPickSeq;
+        /// <summary>⭐ CE-11100 — the weapon the pick is for (the frame's <c>Mount</c> numbering: 0 = the main one).</summary>
+        public byte RoundPickSlot;
+        /// <summary>⭐ CE-11100 — the loadout entry to load (the weapon's <c>AmmoLoadout</c> order).</summary>
+        public byte RoundPickIndex;
     }
 
     /// <summary>
@@ -186,6 +193,13 @@ namespace Fdp.Toolkit.Behavior.Possession
         /// <summary>⭐ CE-4143 (R-2) — the operator's fire-mode preference for the selected weapon: 0 = the default, 1 = SIGHT, 2 = LOCK
         /// (<c>OperatorFireModes.Of</c> applies it only where <c>CanChoose</c>).</summary>
         public byte FirePref;
+        /// <summary>⭐ <c>CE-11100</c> (DD-040 D-4; appended) — a round PICK by index: the press counter (wraps; a new value asks the weapon in <see cref="RoundPickSlot"/> to load loadout entry <see cref="RoundPickIndex"/> — one
+        /// reload, as a switch; an empty, unknown or already-loaded round is ignored). A counter, so a pick inside one brain tick, or coalesced on the wire, is never lost. 0 from an older station changes nothing.</summary>
+        public byte RoundPickSeq;
+        /// <summary>⭐ CE-11100 — the weapon the pick is for (the frame's <c>Mount</c> numbering: 0 = the main one).</summary>
+        public byte RoundPickSlot;
+        /// <summary>⭐ CE-11100 — the loadout entry to load (the weapon's <c>AmmoLoadout</c> order).</summary>
+        public byte RoundPickIndex;
     }
 
     /// <summary>
@@ -396,6 +410,7 @@ namespace Fdp.Toolkit.Behavior.Possession
                 UseSeq = f.UseSeq, UseVerb = f.UseVerb, UseTarget = f.UseTarget,   // ⭐ CE-1151
                 Lean = f.Lean,                                                     // ⭐ CE-1212
                 LookFrom = f.LookFrom, LookDir = f.LookDir, FirePref = f.FirePref, // ⭐ CE-4143
+                RoundPickSeq = f.RoundPickSeq, RoundPickSlot = f.RoundPickSlot, RoundPickIndex = f.RoundPickIndex,   // ⭐ CE-11100
             };
             if (repo.HasComponent<OperatorInput>(f.Unit)) repo.SetComponent(f.Unit, input);
             else repo.AddComponent(f.Unit, input);

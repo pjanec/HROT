@@ -33,7 +33,7 @@ namespace Hrot.SimHost.Tests
             public OperatorControlBehavior.ManualControlState Brain;
             private readonly AimAndFireExecutor _task = new();
             private uint _seq;
-            private byte _ammo;
+            private byte _ammo, _pick, _pickSlot, _pickIndex;
 
             public Rig(long type = TkbEntityTypes.Tank_M1Abrams)
             {
@@ -63,15 +63,19 @@ namespace Hrot.SimHost.Tests
             }
 
             /// <summary>The possession ends: the component goes (and a later possession starts at epoch 1 again) and the operator behaviour is cleared (its state starts fresh next time).</summary>
-            public void Release() { W.RemoveComponent<PossessedBy>(Tank); Brain = default; _ammo = 0; _seq = 0; }   // the next station counts its frames and presses from 0
+            public void Release() { W.RemoveComponent<PossessedBy>(Tank); Brain = default; _ammo = 0; _pick = 0; _seq = 0; }   // the next station counts its frames and presses from 0
 
             /// <summary>One frame of the operator: his brain (a frame with the given F counter), then his weapon task.</summary>
-            public void Frame(bool f = false)
+            public void Frame(bool f = false, int pickIndex = -1, byte pickSlot = 0, byte mount = 0)
             {
                 if (f) _ammo++;   // a station's F counter only ever counts up
-                OperatorControlBehavior.OperateWeaponWith(W, Tank, ref Brain, _seq++, new OperatorInput { Mount = 0, Seq = _seq, AmmoSeq = _ammo });
+                if (pickIndex >= 0) { _pick++; _pickIndex = (byte)pickIndex; _pickSlot = pickSlot; }   // ⭐ CE-11100 — a round pick: a press counter, the slot and the index
+                OperatorControlBehavior.OperateWeaponWith(W, Tank, ref Brain, _seq++, new OperatorInput { Mount = mount, Seq = _seq, AmmoSeq = _ammo, RoundPickSeq = _pick, RoundPickSlot = _pickSlot, RoundPickIndex = _pickIndex });
                 _task.Execute(Tank, ref W.GetComponentRW<WeaponChannel>(Tank), W, Dt);
             }
+
+            /// <summary>His weapon task alone (the weapon phase), after a brain call made by hand.</summary>
+            public void Task() => _task.Execute(Tank, ref W.GetComponentRW<WeaponChannel>(Tank), W, Dt);
 
             public void Dispose() => W.Dispose();
         }
@@ -135,6 +139,65 @@ namespace Hrot.SimHost.Tests
             r.Possess(5); r.Frame();                                                          // a new possession: epoch 1 again, a fresh brain state
             Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag, Loaded(r));
             Assert.Equal((3u, 3u), (r.Orders.Takeovers, r.Orders.AppliedTakeovers));
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-11100 (DD-040 D-4) — a round PICK by index: a press counter + slot + index in the operator's frame is ORDERED by the brain on himself and applied by his weapon task to the weapon it fires: the named
+        /// loadout entry loads after ONE reload (the HE-FRAG takeover first, then a pick of the dart: <c>SwitchRemaining</c> &gt; 0); an unknown index, a spent round and the round already loaded are ignored; two picks
+        /// in one tick ⇒ the newest wins; a pick for ANOTHER weapon (slot 1 while firing the main gun) is dropped, never carried to a weapon he selects later; one press is applied once (a held counter changes nothing).
+        /// 🔴 Mutations: the brain never ordering the pick ⇒ no load; the weapon task not applying it ⇒ no load; <c>Pick</c> ignoring a spent round ⇒ the spent row.
+        /// </summary>
+        [Fact]
+        public void ARoundPick_LoadsTheNamedRoundAfterOneReload_IgnoresSpentUnknownAndLoaded_AndTheNewestWins()
+        {
+            const long Apfsds = Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Heat = Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp, He = Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag;
+            using var r = new Rig();
+            r.Possess(5); r.Frame();                                                           // the takeover: HE-FRAG (index 2), no reload
+            Assert.Equal(He, Loaded(r));
+            r.Frame(pickIndex: 1);                                                            // pick HEAT-MP (index 1)
+            Assert.Equal(Heat, Loaded(r));
+            Assert.True(r.Load.SwitchRemaining > 0f, "a pick costs one reload, as a switch");
+            Assert.Equal(1u, r.Orders.AppliedPickSeq);
+            r.W.GetComponentRW<AmmoLoadout>(r.Tank).SwitchRemaining = 0f;                     // the dispatcher drains it; here by hand
+            for (int i = 0; i < 20; i++) r.Frame();                                           // a held counter is one press: nothing more
+            Assert.Equal(Heat, Loaded(r));
+            Assert.Equal(1u, r.Orders.PickSeq);
+
+            r.Frame(pickIndex: 1);                                                            // the round already loaded: ignored (no new reload)
+            Assert.Equal((Heat, 0f), (Loaded(r), r.Load.SwitchRemaining));
+            r.Frame(pickIndex: 3); r.Frame(pickIndex: 200);                                   // out of range / unknown: ignored
+            Assert.Equal((Heat, 0f), (Loaded(r), r.Load.SwitchRemaining));
+            r.W.GetComponentRW<AmmoLoadout>(r.Tank).SetRounds(0, 0);                          // the dart is spent
+            r.Frame(pickIndex: 0);
+            Assert.Equal((Heat, 0f), (Loaded(r), r.Load.SwitchRemaining));
+            r.W.GetComponentRW<AmmoLoadout>(r.Tank).SetRounds(0, 5);
+
+            r.Frame(pickIndex: 0, pickSlot: 1);                                               // a pick for ANOTHER weapon is dropped …
+            Assert.Equal(Heat, Loaded(r));
+            r.Frame();
+            Assert.Equal(Heat, Loaded(r));                                                    // … and not carried to the main gun later
+
+            r.Frame(pickIndex: 0);                                                            // two picks in one tick: only the newest order stands
+            r.Frame(pickIndex: 2);
+            Assert.Equal(He, Loaded(r));
+        }
+
+        /// <summary>
+        /// ⭐ CE-11100 — two picks that reach the brain in one tick (the brain keeps the newest frame): the order is the newest pick; and a station that sends no pick (an older client, counter 0) changes nothing.
+        /// </summary>
+        [Fact]
+        public void TwoPicksInOneTick_TheNewestWins_AndAFrameWithNoPickChangesNothing()
+        {
+            const long Apfsds = Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Heat = Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp;
+            using var r = new Rig();
+            r.Possess(5); r.Frame();
+            for (int i = 0; i < 5; i++) r.Frame();
+            Assert.Equal(0u, r.Orders.PickSeq);                                                // no pick sent: no order
+            // the brain sees the counter jump by two (two presses coalesced): ONE order, the newest index
+            OperatorControlBehavior.OperateWeaponWith(r.W, r.Tank, ref r.Brain, 0u, new OperatorInput { Mount = 0, Seq = 99, RoundPickSeq = 2, RoundPickSlot = 0, RoundPickIndex = 1 });
+            Assert.Equal((1u, 1u), (r.Orders.PickSeq, r.Orders.PickIndex));
+            r.Task();
+            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp, Loaded(r));
         }
 
         /// <summary>

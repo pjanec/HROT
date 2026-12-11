@@ -5,7 +5,7 @@ using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Behavior.Components;
 
-namespace Hrot.UI.Common.Map3D;
+namespace Hrot.Common.Orders;
 
 /// <summary>
 /// ⭐ <c>CE-1210</c> (docs/DESIGN_Entity_Control.md §8n MS-1…MS-6, R-1018) — SEAT SWITCHING in a vehicle with crewed weapons: its seats are
@@ -19,14 +19,22 @@ public static class SeatSwitch
     public const float EyeAboveHips = 0.72f;
 
     /// <summary>The vehicle <paramref name="unit"/> plays a seat of: itself when it has stations, else the vehicle he sits in; null otherwise.</summary>
-    public static Entity VehicleOf(EntityRepository w, Entity unit) => Hrot.Common.Orders.DriveHandOver.VehicleOf(w, unit);
+    public static Entity VehicleOf(EntityRepository w, Entity unit) => DriveHandOver.VehicleOf(w, unit);
 
     /// <summary>The seats of <paramref name="vehicle"/> in order: the vehicle (its driver / pilot seat), then each operating seat's man.</summary>
     public static List<Entity> Seats(EntityRepository w, Entity vehicle)
     {
         var seats = new List<Entity>();
-        if (vehicle.IsNull || !w.IsAlive(vehicle) || !Has<CarrierStations>(w, vehicle) || !Has<PassengerBuffer>(w, vehicle)) return seats;
-        seats.Add(vehicle);
+        Seats(w, vehicle, seats);
+        return seats;
+    }
+
+    /// <summary>⭐ <c>CE-11099</c> — <see cref="Seats(EntityRepository, Entity)"/> into a list the caller keeps (cleared first): no allocation per call, for a per-frame reader (the gateway's HUD).</summary>
+    public static void Seats(EntityRepository w, Entity vehicle, List<Entity> into)
+    {
+        into.Clear();
+        if (vehicle.IsNull || !w.IsAlive(vehicle) || !Has<CarrierStations>(w, vehicle) || !Has<PassengerBuffer>(w, vehicle)) return;
+        into.Add(vehicle);
         ref readonly var list = ref w.GetComponentRO<PassengerBuffer>(vehicle);
         ref readonly var stations = ref w.GetComponentRO<CarrierStations>(vehicle);
         for (int i = 0; i < PassengerBuffer.Capacity; i++)
@@ -35,23 +43,30 @@ public static class SeatSwitch
             int g = stations.Seats[i].OperatedBy;
             if (g < 0 || g >= PassengerBuffer.Capacity) continue;
             var man = list.Passengers[g];
-            if (!man.IsNull && w.IsAlive(man) && Fdp.Toolkit.Combat.Injury.IsInTheFight(w, man) && !seats.Contains(man)) seats.Add(man);
+            if (!man.IsNull && w.IsAlive(man) && Fdp.Toolkit.Combat.Injury.IsInTheFight(w, man) && !into.Contains(man)) into.Add(man);
         }
-        return seats;
     }
 
     /// <summary>
-    /// ⭐ <c>R-4096</c> (C-3′, MW-1 seat switching) — the seats <paramref name="unit"/>'s player may go to: <see cref="Seats"/> without the
+    /// ⭐ <c>R-4096</c> (C-3′, MW-1 seat switching) — the seats <paramref name="unit"/>'s player may go to: <see cref="Seats(EntityRepository, Entity)"/> without the
     /// ones ANOTHER live station holds (the vehicle itself when another player drives it, a gunner another player plays). He never pushes
     /// anyone from a seat; a seat nobody holds — an AI gunner's, an empty driver's — still switches. <paramref name="unit"/> itself
     /// stays in the list (the place the next seat is counted from).
     /// </summary>
     public static List<Entity> SeatsFor(EntityRepository w, Entity unit)
     {
-        int? me = Fdp.Toolkit.Behavior.Possession.PossessionSystem.HolderOf(w, unit);
-        var seats = Seats(w, VehicleOf(w, unit));
-        seats.RemoveAll(seat => seat != unit && Fdp.Toolkit.Behavior.Possession.StationClaims.TryHeldByOther(w, seat, me, out _));
+        var seats = new List<Entity>();
+        SeatsFor(w, unit, seats);
         return seats;
+    }
+
+    /// <summary>⭐ <c>CE-11099</c> — <see cref="SeatsFor(EntityRepository, Entity)"/> into a list the caller keeps (cleared first): no allocation per call.</summary>
+    public static void SeatsFor(EntityRepository w, Entity unit, List<Entity> into)
+    {
+        int? me = Fdp.Toolkit.Behavior.Possession.PossessionSystem.HolderOf(w, unit);
+        Seats(w, VehicleOf(w, unit), into);
+        for (int i = into.Count - 1; i >= 0; i--)
+            if (into[i] != unit && Fdp.Toolkit.Behavior.Possession.StationClaims.TryHeldByOther(w, into[i], me, out _)) into.RemoveAt(i);
     }
 
     /// <summary>The seat after <paramref name="unit"/>'s (wrapping), or null when the vehicle has no other.</summary>
@@ -86,20 +101,21 @@ public static class SeatSwitch
 
     /// <summary>⭐ MS-5 — a seated man's eye in the world: his seat's place on the vehicle's pose (the type's <c>SeatDto</c>), up to the eyes;
     /// false when the type gives the seat no place.</summary>
-    public static bool TryEye(EntityRepository w, Entity man, ITkbDatabase? tkb, out Vector3 eye) => TryEye(w, man, tkb, null, out eye);
+    public static bool TryEye(EntityRepository w, Entity man, ITkbDatabase? tkb, out Vector3 eye) => TryEye(w, man, tkb, Matrix4x4.Identity, out eye);
 
-    /// <summary>⭐ CE-4634 — the same eye on the vehicle's DRAWN pose: <paramref name="bodies"/>' sway of the carrier (a dragon's wingbeat bob, a motorcycle's bank) — so the rider's view
-    /// rises and sinks with the body he sees under him. Null ⇒ the sim pose (an aim's arc check stays on it).</summary>
-    public static bool TryEye(EntityRepository w, Entity man, ITkbDatabase? tkb, EntityBodyLayer3D? bodies, out Vector3 eye)
+    /// <summary>⭐ CE-4634 — the same eye on the vehicle's DRAWN pose: <paramref name="sway"/> is the carrier's drawn sway (a dragon's wingbeat bob, a motorcycle's bank — the presentation's
+    /// <c>SeatEyes.TryEye</c> reads it off the body layer) applied before the pose, so the rider's view rises and sinks with the body he sees under him. Identity ⇒ the sim pose (an aim's arc check stays on it).
+    /// ⭐ CE-11099 — the rule moved here from <c>Hrot.Presentation</c> (the gateway's seat switch shares it); only the body-layer lookup stayed behind.</summary>
+    public static bool TryEye(EntityRepository w, Entity man, ITkbDatabase? tkb, in Matrix4x4 sway, out Vector3 eye)
     {
         eye = default;
         if (!Has<IsEmbarkedTag>(w, man)) return false;
         var tag = w.GetComponentRO<IsEmbarkedTag>(man);
-        if (!Has<SimTransform>(w, tag.VehicleEntity) || Carriage.SeatOf(w, tag.VehicleEntity, tag.Seat, tkb) is not { HasPlace: true } seat) return false;
+        if (!Has<SimTransform>(w, tag.VehicleEntity) || Hrot.UI.Common.Map3D.Carriage.SeatOf(w, tag.VehicleEntity, tag.Seat, tkb) is not { HasPlace: true } seat) return false;
         var tf = w.GetComponentRO<SimTransform>(tag.VehicleEntity);
         var body = Matrix4x4.CreateFromQuaternion(tf.Rotation) * Matrix4x4.CreateTranslation(tf.Position);
-        if (bodies != null) body = bodies.SwayOf(tag.VehicleEntity) * body;
-        eye = Vector3.Transform(new Vector3(0f, 0f, EyeAboveHips), Carriage.InSeat(body, seat));
+        if (!sway.IsIdentity) body = sway * body;
+        eye = Vector3.Transform(new Vector3(0f, 0f, EyeAboveHips), Hrot.UI.Common.Map3D.Carriage.InSeat(body, seat));
         return true;
     }
 
