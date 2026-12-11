@@ -450,14 +450,8 @@ void AHrotDpsCamera::TickInput(float Dt)
 	else if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) && !bRmb) Selected = PickUnderCursor();
 	if (!MenuEntity && PC->WasInputKeyJustPressed(EKeys::F) && Selected) Follow(Selected);
 	if (!MenuEntity && PC->WasInputKeyJustPressed(EKeys::P) && Selected) TryPossess(Selected);   // live 2026-11-25: P skipped the menu's check and asked HROT for an un-offered man (NotPlayable)
-	if (!MenuEntity && Mode != EHrotCameraMode::Player)   // the playable units HROT offers this station, by number (the HUD lists them)
-		if (UHrotDpsStation* OSt = UHrotDpsStation::Get(this))
-		{
-			static const FKey OfferKeys[9] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
-			const TArray<int32> Ids = OSt->OfferIds();
-			for (int32 K = 0; K < 9 && K < Ids.Num(); ++K)
-				if (PC->WasInputKeyJustPressed(OfferKeys[K])) { Selected = Ids[K]; TryPossess(Ids[K]); break; }
-		}
+	// live 2026-12-11 (user): the number keys no longer possess the Nth offered unit ("no need anymore, we rather generate scenarios with everything
+	// possessable") - a unit is taken by its menu / P; the digits are the possessed unit's weapons and rounds (TickPlayer)
 	if (PossessWanted && PC->WasInputKeyJustPressed(EKeys::Escape)) { LetGo(); return; }   // a request not taken yet: withdrawn
 
 	if (!MenuEntity && PC->WasInputKeyJustPressed(EKeys::V)) { if (Mode == EHrotCameraMode::Director) Free(); else Director(); return; }   // U-18p
@@ -711,10 +705,18 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	const bool bDeviceMouseOwned = TickDevice(PC, St, bListWasOpen ? 0.f : WheelIn, DeviceKeys);   // CE-11079: the HUD's clicks, hotkeys, wheel
 	if (WheelIn != 0.f && !bListWasOpen && !bDeviceMouseOwned) PlayerDistance = WheelDistance(PlayerDistance, WheelIn, PScheme);
 	if (KeyFree(EKeys::O) && Pressed(EKeys::O)) PlayerDistance = PlayerDistance > 0.f ? 0.f : HrotCamera::DefaultDistance(PScheme);
-	// 1-4 a weapon from the unit's slots (OwnUnit.Ammo), R its next round, L sight / lock, X drops a locked shot
+	// 1-6 a weapon from the unit's slots (OwnUnit.Ammo, the HUD's numbered lines); the number of the weapon ALREADY selected loads its next round
+	// (live 2026-12-11, user: "numeric keys 1..6 should be selecting ammo" - HROT sends each weapon's LOADED round only and takes "next round"
+	// (ControlFrame.AmmoSeq), never a round by index, so a digit cannot name a round; this is the closest). R its next round too, L sight / lock,
+	// X drops a locked shot
 	const TArray<FHrotDpsAmmoLine> Slots = St->Ammo();
-	const FKey Num[4] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
-	for (int32 K = 0; K < 4; ++K) if (!bListWasOpen && KeyFree(Num[K]) && Pressed(Num[K]) && K < Slots.Num()) Mount = uint8(Slots[K].Slot);
+	const FKey Num[6] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six };
+	for (int32 K = 0; K < 6; ++K)
+		if (!bListWasOpen && KeyFree(Num[K]) && Pressed(Num[K]) && K < Slots.Num())
+		{
+			if (int32(Slots[K].Slot) == St->ActiveSlot()) ++AmmoSeq; else Mount = uint8(Slots[K].Slot);
+			UE_LOG(LogTemp, Display, TEXT("HROT player: key %d -> %s (%s, %s)"), K + 1, int32(Slots[K].Slot) == St->ActiveSlot() ? TEXT("next round") : TEXT("weapon"), *Slots[K].Weapon, *Slots[K].AmmoType);
+		}
 	if (KeyFree(EKeys::R) && Pressed(EKeys::R)) ++AmmoSeq;
 	if (KeyFree(EKeys::L) && Pressed(EKeys::L)) FirePref = St->FireMode() == TEXT("LOCK") ? 1 : 2;
 	if (KeyFree(EKeys::X) && Pressed(EKeys::X)) ++CancelSeq;

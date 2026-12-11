@@ -271,6 +271,7 @@ namespace
 				V ? *FString::Printf(TEXT("  %s  x%.0f"), SensorWord(V->Sensor), V->Magnification) : TEXT("  (waiting for its view)")), Yellow });
 		}
 		L.Add({ FString::Printf(TEXT("AIM %s%s   unit %d   Esc: let go"), *St->FireMode(), Cam->IsZooming() ? TEXT("  ZOOM") : TEXT(""), Cam->PlayedId()), Grey });
+		if (Ammo.Num()) L.Add({ FString::Printf(TEXT("1-%d weapon   same number again / R: next round"), FMath::Min(Ammo.Num(), 6)), Grey });   // live 2026-12-11
 		if (!St->TrainingLine().IsEmpty()) L.Add({ St->TrainingLine(), Yellow });   // CE-11089: a trainee seat
 		P.Lines(L, 16.f, H - 16.f);
 	}
@@ -380,17 +381,11 @@ static void DrawBody(UCanvas* Canvas, AHrotDpsCamera* Cam, APlayerController* PC
 		L.Add({ St->TrainingLine(), Yellow });
 		if (!St->SlotReason().IsEmpty()) L.Add({ St->SlotReason(), Grey });
 	}
-	else if (St && !Cam->PendingPossess())   // the playable units HROT offers this station (PlayerSlot.Offers) - a number possesses one
+	else if (St && !Cam->PendingPossess())   // the playable units HROT offers this station (PlayerSlot.Offers); live 2026-12-11: the digits no longer possess
 	{
-		const TArray<int32> Ids = St->OfferIds();
-		if (Ids.Num() == 0) L.Add({ St->SlotState() == TEXT("(no slot)") ? TEXT("No player slot from the station yet") : TEXT("No playable units offered to this station"), Grey });
-		else
-		{
-			L.Add({ TEXT("Playable units - press the number to possess:"), White });
-			for (int32 K = 0; K < Ids.Num() && K < 9; ++K)
-				L.Add({ FString::Printf(TEXT("  %d  %s  [unit %d]"), K + 1, *St->OfferName(Ids[K]), Ids[K]), White });
-			if (Ids.Num() > 9) L.Add({ FString::Printf(TEXT("  ... %d playable in all: click any of them and press P"), Ids.Num()), Grey });
-		}
+		const int32 N = St->OfferIds().Num();
+		if (N == 0) L.Add({ St->SlotState() == TEXT("(no slot)") ? TEXT("No player slot from the station yet") : TEXT("No playable units offered to this station"), Grey });
+		else L.Add({ FString::Printf(TEXT("%d playable units: click one and press P to possess it"), N), White });
 	}
 	if (Cam->SelectedId()) L.Add({ FString::Printf(TEXT("Selected unit %d   right-click: menu   F follow   P possess"), Cam->SelectedId()), White });
 	else L.Add({ TEXT("Click a unit to select it, right-click it for its menu"), Grey });
