@@ -152,8 +152,9 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// <summary>
         /// ⭐⭐ <c>CE-4871</c> — THE rule "a calm animal's movement is no contact to <paramref name="listener"/>": a MOVEMENT sound (hooves, wings, steps)
         /// made by an animal that <see cref="Fdp.Toolkit.Animals.Animals.NotAContact"/> keeps out of his memory (CE-3453's sight rule, here for
-        /// hearing), heard by a listener who is not an animal himself (an animal hears every animal — the herd's own fright). ⭐ A call, an alarm or
-        /// a bark is not movement and is still heard (a dog wakes a sentry, AN-5); an attacking animal, and game a hunter's rule names, still are.
+        /// hearing) while it is CALM (fear band below <see cref="FrightenedBand"/>) — or frightened BY HIM (<see cref="FrightenedByHim"/>) — heard by a
+        /// listener who is not an animal himself (an animal hears every animal — the herd's own fright). ⭐ A FRIGHTENED animal's sounds are news (a
+        /// flock lifting off betrays an ambush); an alarm or a bark is still heard (a dog wakes a sentry, AN-5); an attacking animal, and game a hunter's rule names, still are.
         /// ONE predicate for the sensor's two paths (the emitters, the ring) and the debug route's explain. 📌 farm-under-fire: the M1 heard the
         /// grazing herd as anonymous contacts, its SOP took them for a first threat at 1.7 s and it never drove its route.
         /// </summary>
@@ -161,8 +162,14 @@ namespace Fdp.Toolkit.Perception.Sensors
         {
             if (kind != SoundKind.Movement || maker == 0UL || Fdp.Toolkit.Animals.Animals.IsAnimal(view, listener)) return false;
             var e = new Entity(maker);
-            return Fdp.Toolkit.Animals.Animals.IsAnimal(view, e) && Fdp.Toolkit.Animals.Animals.NotAContact(view, e, listener);
+            if (!Fdp.Toolkit.Animals.Animals.IsAnimal(view, e) || !Fdp.Toolkit.Animals.Animals.NotAContact(view, e, listener)) return false;
+            // ⭐ CALM (fear band 0–1): its steps say nothing. FRIGHTENED (band ≥ 2 — a herd stampeding, a flock lifting off): they betray what frightened
+            //   it (📌 ua-animal-flock-flush: the flock's lift-off is the patrol's warning of the ambush) — unless HE frightened it.
+            return view.GetComponentRO<Fdp.Toolkit.Animals.AnimalState>(e).FearBand < FrightenedBand || FrightenedByHim(view, listener, maker);
         }
+
+        /// <summary>The fear band from which an animal's sounds are news (2 = frightened; <c>AnimalState.FearBand</c>).</summary>
+        public const byte FrightenedBand = 2;
 
         /// <summary>
         /// ⭐ <c>CE-4871</c> — the same rule for what an animal SAYS: a calm animal's routine CALL (a moo, a cluck, birdsong — a quiet

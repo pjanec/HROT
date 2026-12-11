@@ -354,6 +354,23 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
         }
 
+        /// <summary>⭐ <c>CE-4871</c> — a FRIGHTENED animal's movement is news (a herd stampeding, a flock lifting off betrays what frightened it —
+        /// 📌 ua-animal-flock-flush, the patrol's warning of the ambush), unless the listener frightened it himself.</summary>
+        [Theory]
+        [InlineData(100f, true)]    // frightened by something else: heard
+        [InlineData(5f,   false)]   // frightened by him: no news
+        public void CE4871_AFrightenedAnimalsSteps_AreNews_UnlessHeFrightenedIt(float frightFromX, bool heard)
+        {
+            using var w = World(house: false);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Fear>()) w.RegisterComponent<Fdp.Toolkit.Creatures.Fear>();
+            var cow = Man(w, new Vector3(20f, 0f, 0f), ForceId.Neutral);
+            w.AddComponent(cow, new AcousticEmitter { CurrentMovingRange = 25f, MovingClass = (byte)SoundSourceClass.Footsteps });
+            w.AddComponent(cow, new Fdp.Toolkit.Animals.AnimalState { FearBand = 3 });
+            w.AddComponent(cow, new Fdp.Toolkit.Creatures.Fear { Value = 0.9f, HasFrightFrom = 1, FrightFrom = new WorldPoint(frightFromX, 0f, 0f) });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
+        }
+
         /// <summary>⭐ AQ105 D — the shouted kinds: everything but talk, and nothing when silent.</summary>
         [Fact]
         public void AQ105D_EveryKindButTalk_IsShouted()
