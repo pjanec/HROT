@@ -1,0 +1,54 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the cluster network is a plug-in</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>The cluster network is a plug-in — replaceable, and absent when not needed</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>HROT&#x27;s internals never see a wire type. Translators convert at the edge, behind one interface.</text>
+<rect x='60' y='140' width='1480' height='150' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='185' fill='#2F6FDB' font-size='26' text-anchor='start' font-weight='bold' opacity='1'>HROT INTERNALS</text>
+<text x='90' y='217' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>ECS components and systems · behaviours · physics — no network types anywhere</text>
+<rect x='90' y='238' width='182.72' height='30' rx='15.0' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='1.5'/>
+<text x='102' y='257' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NavigationIntent</text>
+<rect x='330' y='238' width='143.04' height='30' rx='15.0' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='1.5'/>
+<text x='342' y='257' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">StanceStatus</text>
+<rect x='530' y='238' width='113.28' height='30' rx='15.0' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='1.5'/>
+<text x='542' y='257' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EqsResult</text>
+<text x='700' y='258' fill='#8A94A6' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>… internal components</text>
+<rect x='60' y='320' width='1480' height='120' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='90' y='362' fill='#1E9E6A' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>THE SEAM — INetworkFactory + translators</text>
+<text x='90' y='394' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>one translator per replicated component: internal ⇄ wire, ingress and egress (≈ 280 translator classes)</text>
+<text x='90' y='422' fill='#1E9E6A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>a machine check keeps internal types off the wire</text>
+<line x1='800' y1='292' x2='800' y2='318' stroke='#2F6FDB' stroke-width='3' marker-end='url(#arB)'/>
+<line x1='295' y1='442' x2='295' y2='492' stroke='#E07A1F' stroke-width='3' marker-end='url(#arM)'/>
+<rect x='60' y='496' width='470' height='270' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='542' fill='#E07A1F' font-size='25' text-anchor='start' font-weight='bold' opacity='1'>DDS cluster network</text>
+<text x='90' y='572' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>Hrot.Network.NED · CycloneDDS</text>
+<circle cx='95' cy='614' r='4' fill='#E07A1F'/>
+<text x='110' y='620' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>its own wire types and enums</text>
+<circle cx='95' cy='652' r='4' fill='#E07A1F'/>
+<text x='110' y='658' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>dtNavigationIntent, dtEqsResult …</text>
+<circle cx='95' cy='690' r='4' fill='#E07A1F'/>
+<text x='110' y='696' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>per-topic QoS, late join</text>
+<line x1='795' y1='442' x2='795' y2='492' stroke='#1E9E6A' stroke-width='3' marker-end='url(#arG)'/>
+<rect x='560' y='496' width='470' height='270' rx='14' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='590' y='542' fill='#1E9E6A' font-size='25' text-anchor='start' font-weight='bold' opacity='1'>No network at all</text>
+<text x='590' y='572' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>OfflineNetworkFactory · the all-in-one editor</text>
+<circle cx='595' cy='614' r='4' fill='#1E9E6A'/>
+<text x='610' y='620' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>one process: nothing to send</text>
+<circle cx='595' cy='652' r='4' fill='#1E9E6A'/>
+<text x='610' y='658' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>no DDS allocated</text>
+<circle cx='595' cy='690' r='4' fill='#1E9E6A'/>
+<text x='610' y='696' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>the same simulation, the same results</text>
+<line x1='1295' y1='442' x2='1295' y2='492' stroke='#8E44AD' stroke-width='3' marker-end='url(#arP)' stroke-dasharray='8 5'/>
+<rect x='1060' y='496' width='470' height='270' rx='14' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2' stroke-dasharray='10 6' filter='url(#sh)'/>
+<text x='1090' y='542' fill='#8E44AD' font-size='25' text-anchor='start' font-weight='bold' opacity='1'>Your transport</text>
+<text x='1090' y='572' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>a different INetworkFactory</text>
+<circle cx='1095' cy='614' r='4' fill='#8E44AD'/>
+<text x='1110' y='620' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>your middleware, your wire</text>
+<circle cx='1095' cy='652' r='4' fill='#8E44AD'/>
+<text x='1110' y='658' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>write the translators</text>
+<circle cx='1095' cy='690' r='4' fill='#8E44AD'/>
+<text x='1110' y='696' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>the internals do not change</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Separate again from the SimNetGateway&#x27;s outward protocols (DPS, DIS, HLA) — those translate the world for image generators and federations</text>
+</svg>

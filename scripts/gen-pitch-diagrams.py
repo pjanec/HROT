@@ -33,6 +33,7 @@ class Svg:
                   f"<marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{WIRE}'/></marker>"
                   f"<marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{BRAIN}'/></marker>"
                   f"<marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{MUSCLE}'/></marker>"
+                  f"<marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{CUST}'/></marker>"
                   f"<marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='{GOOD}'/></marker>"
                   "<filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter>"
                   "</defs>",
@@ -556,6 +557,37 @@ def flexible():
     s.save("14-flexible-deployment.svg")
 
 
+# ── 15. the cluster network is a plug-in ──────────────────────────────────────────────────────────────
+def network_plugin():
+    s = Svg("HROT — the cluster network is a plug-in")
+    s.header("The cluster network is a plug-in — replaceable, and absent when not needed",
+             "HROT's internals never see a wire type. Translators convert at the edge, behind one interface.")
+    # internals
+    s.box(60, 140, 1480, 150, BRAIN_BG, BRAIN)
+    s.text(90, 185, "HROT INTERNALS", BRAIN, 26, weight="bold")
+    s.text(90, 217, "ECS components and systems · behaviours · physics — no network types anywhere", SUB, 18)
+    s.pill(90, 238, "NavigationIntent", BRAIN, "#FFFFFF", 16); s.pill(330, 238, "StanceStatus", BRAIN, "#FFFFFF", 16)
+    s.pill(530, 238, "EqsResult", BRAIN, "#FFFFFF", 16); s.text(700, 258, "… internal components", MUTED, 16)
+    # seam
+    s.raw(f"<rect x='60' y='320' width='1480' height='120' rx='14' fill='{GOOD_BG}' stroke='{GOOD}' stroke-width='2'/>")
+    s.text(90, 362, "THE SEAM — INetworkFactory + translators", GOOD, 24, weight="bold")
+    s.text(90, 394, "one translator per replicated component: internal ⇄ wire, ingress and egress (≈ 280 translator classes)", SUB, 18)
+    s.text(90, 422, "a machine check keeps internal types off the wire", GOOD, 17, weight="bold")
+    s.arrow(800, 292, 800, 318, BRAIN, 3, "arB")
+    # three implementations
+    impls = [("DDS cluster network", "Hrot.Network.NED · CycloneDDS", ["its own wire types and enums", "dtNavigationIntent, dtEqsResult …", "per-topic QoS, late join"], MUSCLE, MUSCLE_BG, None),
+             ("No network at all", "OfflineNetworkFactory · the all-in-one editor", ["one process: nothing to send", "no DDS allocated", "the same simulation, the same results"], GOOD, "#FFFFFF", None),
+             ("Your transport", "a different INetworkFactory", ["your middleware, your wire", "write the translators", "the internals do not change"], CUST, CUST_BG, "10 6")]
+    for i, (t, sub, items, c, bg, dash) in enumerate(impls):
+        x = 60 + i * 500
+        s.arrow(x + 235, 442, x + 235, 492, c, 3, "arP" if c == CUST else ("arM" if c == MUSCLE else "arG"), dash="8 5" if dash else None)
+        s.box(x, 496, 470, 270, bg, c, dash=dash)
+        s.text(x + 30, 542, t, c, 25, weight="bold"); s.text(x + 30, 572, sub, SUB, 16, mono=False)
+        bullets(s, x + 30, 620, items, INK, 18, 38, c)
+    s.footer("Separate again from the SimNetGateway's outward protocols (DPS, DIS, HLA) — those translate the world for image generators and federations")
+    s.save("15-network-is-a-plugin.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
-    capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible()
+    capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
