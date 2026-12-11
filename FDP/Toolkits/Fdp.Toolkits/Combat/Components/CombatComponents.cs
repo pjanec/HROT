@@ -25,6 +25,11 @@ namespace Fdp.Toolkit.Combat.Components
         public uint AppliedReloadSeq;
         /// <summary>Ammo-switch steps applied to the weapon (weapon task).</summary>
         public uint AppliedAmmoSteps;
+        /// <summary>⭐ <c>CE-11097</c> (DESIGN_Entity_Control §8e D-8) — TAKEOVERS ordered (brain): a person took over the operation of the weapon he fires; the weapon task loads its
+        /// general-purpose round once for each. Appended.</summary>
+        public uint Takeovers;
+        /// <summary>⭐ <c>CE-11097</c> — takeovers applied to the weapon (weapon task). Appended.</summary>
+        public uint AppliedTakeovers;
     }
 
     /// <summary>

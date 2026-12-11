@@ -435,8 +435,10 @@ namespace Fdp.Toolkit.Combat.Executors
         {
             if (!world.IsComponentTypeRegistered<OperatorWeaponOrders>() || !world.HasComponent<OperatorWeaponOrders>(operatorUnit)) return;
             ref readonly var seen = ref world.GetComponentRO<OperatorWeaponOrders>(operatorUnit);
-            if (seen.ReloadSeq == seen.AppliedReloadSeq && seen.AmmoSteps == seen.AppliedAmmoSteps) return;
+            if (seen.ReloadSeq == seen.AppliedReloadSeq && seen.AmmoSteps == seen.AppliedAmmoSteps && seen.Takeovers == seen.AppliedTakeovers) return;
             ref var o = ref world.GetComponentRW<OperatorWeaponOrders>(operatorUnit);
+            // ⭐ CE-11097 (§8e D-8) — a person took over this weapon: its general-purpose round, once, BEFORE any press of his own is applied (his F counts from it)
+            if (o.Takeovers != o.AppliedTakeovers) { o.AppliedTakeovers = o.Takeovers; AmmoChoice.LoadGeneralPurpose(world, mountEntity); }
             if (o.ReloadSeq != o.AppliedReloadSeq) { o.AppliedReloadSeq = o.ReloadSeq; Magazine.Reload(ref weapon); }
             int steps = unchecked((int)(o.AmmoSteps - o.AppliedAmmoSteps));
             if (steps != 0) { o.AppliedAmmoSteps = o.AmmoSteps; if (steps > 0) AmmoChoice.Cycle(world, mountEntity, steps, weapon.ReloadSeconds); }

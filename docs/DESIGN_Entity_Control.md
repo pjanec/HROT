@@ -799,6 +799,7 @@ on which the latch or the ammo switch could silently not tick.
 | **D-3 switch cost** | one reload — the AI's rule (D-I); the HUD says `LOADING` |
 | ⭐ **barrel heat** *(`CE-1358`, [Weapon Layers §5k](DESIGN_Weapon_Layers.md))* | the weapon line adds `HEAT n%` from 25 %, `OVERHEATED n%` while the gun is held cooling to half |
 | **D-4 crosshair** | picks units too (never the own body); the aim point is where the ray meets the unit's box |
+| ⭐ **D-8 a takeover loads the general-purpose round** *(`CE-11097`, ✅ user, `2026-12-11`: *"yes, build B, this is what players would expect"*; B = "Load the general-purpose round when a person takes over a tank: AI behaviour and every scenario stay exactly as they are; only a person in the gunner's seat starts on HE-FRAG, and switches to APFSDS himself for a tank." — measured: the M1's loadout is APFSDS 20 / HEAT-MP 10 / HE-FRAG 12 and `AmmoLoadout` loads the FIRST, a dart has no warhead ⇒ no burst ⇒ no breach of a wall)* | when a PERSON takes over the operation of a weapon, its loaded round becomes the loadout's high-explosive blast round (`WarheadKind.HighExplosive`: HE, HE-FRAG, HEI — ⛔ not a shaped charge, not a dart, not a grenade's `Fragmentation`) when it carries one with rounds left; else the loaded round stays. **Once per takeover**, **no reload delay** (a takeover is not a combat switch; `ChosenFor` cleared so an AI that takes the gun back chooses afresh). The player's own `F` (D-2/D-3) is unchanged and counts from there. AI-run weapons are untouched (no `PossessedBy` ⇒ no order). *As built, below.* |
 
 **Rejected — one line each:**
 - *A separate operator turret system* — the turret task already slews then fires (WL-3).
@@ -807,6 +808,18 @@ on which the latch or the ammo switch could silently not tick.
 - *The latch in the station* — the station cannot see when the round left; the brain can, by the executor's own round count.
 - *The AI's `AmmoChoice.Choose` for the operator* — the user chooses the round; `Cycle` shares the switch and its cost.
 - *A new params field* — 32 bytes are full; `Target` and `Rounds` already mean "who" and "how many".
+
+**D-8 as built (`CE-11097`, `2026-12-11`, unreal-ig)** — one brain order, one weapon-task application; no new system:
+
+| piece | where | why |
+|---|---|---|
+| ⭐ THE ONE HOOK — `OperatorControlBehavior.OperateWeaponWith`, on the first frame of every possession (and again whenever `PossessedBy.Epoch` moves): `ws.TakeoverEpoch != PossessedBy.Epoch` ⇒ `OrderWeapon(…, takeovers: 1)` | `OperatorControlBehavior.cs` (`ManualControlState.TakeoverEpoch`, appended) | `PossessionSystem.Possess` is the one place a possession starts for a unit — HROT's own station and the gateway's DPS seats both reach it as a `PossessRequestEvent` — and it stamps `PossessedBy.Epoch` (+1 on a take-over by another station, 1 on a fresh possession; the operator behaviour's state starts fresh with a new assignment). The brain reads its own unit's epoch: nothing cross-entity, no per-station code |
+| the ORDER: `OperatorWeaponOrders.Takeovers` (brain) / `AppliedTakeovers` (weapon task), appended to the CE-3511 component | `CombatComponents.cs` | the parallel rule: the brain never writes the weapon; a count, never a one-frame flag; one writer per field |
+| the APPLICATION: `AimAndFireExecutor.ApplyOrders` runs it BEFORE his own `AmmoSteps`, so his first `F` counts from the blast round | `AimAndFireExecutor.cs` | the weapon task claims the weapons he controls (Parallel Simulation §18.7) |
+| the LOAD: `AmmoChoice.LoadGeneralPurpose(world, mountEntity)` — `IndexOfKind(HighExplosive)`, `Loaded`, `ChosenFor = Null`, `SwitchRemaining = 0` | `AmmoChoice.cs` | an initial-load path (no delay) did not exist — `LoadIndex` / `Cycle` cost a reload; this is the takeover's own |
+| scope: the weapon the first frame's `Mount` names (the main gun by default); a later `F` / mount change is the player's | | a gunner who switches weapons is switching, not taking over |
+| not covered: an UNCREWED remote-operated weapon (`RemoteOperated`: its controller is the weapon itself, no `PossessedBy`) and the rifle device's man with no loadout | | no person possesses it; unchanged |
+| ⚠ the scenario grammar cannot script a gunner's shot (`do: body` frames carry walk / run / use only, no trigger, aim or `F`) nor read the loaded round, so no feature scenario proves this; rails: `TakeoverGeneralPurposeRoundTests` (SimHost), `AmmoChoiceTests.CE11097_*` (Fdp.Toolkits) | | R-4277's "scenario" is not expressible; extending the grammar is a separate piece |
 
 ## 8f. S7 DETAIL — the pilot station: fly a plane by looking, the view banks, a flyer's HUD (`CE-1095`, air hand-off U3, designed `2026-10-14`, ui)
 
