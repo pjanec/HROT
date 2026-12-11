@@ -97,6 +97,35 @@ namespace Hrot.Core.Tests
         public void UI12_ADemoCityPremise_Holds_WithAMarginFromEveryThreshold(string demo, string premise)
             => Check(s_demoCity.Value, demo, premise);
 
+        /// <summary>The FILMING copies (unreal-ig, 2026-12-11: scripts/demo-city-green.py, scripts/cqb-village-green.py) - the original's
+        /// houses with greenery, a road, a green belt added - carry the original's premises.json; every sight line must still hold there,
+        /// or the scenarios moved onto the copy no longer play the stage their checks were written for.</summary>
+        private static readonly Dictionary<string, Lazy<(JsonObject Demos, TerrainWorld World, Fdp.Toolkit.Tkb.TkbDatabase Tkb)>> s_green = new()
+        {
+            ["demo-city-green"] = new(() => Load("demo-city-green")),
+            ["cqb-village-green"] = new(() => Load("cqb-village-green")),
+        };
+
+        public static IEnumerable<object[]> GreenTerrainPremises()
+        {
+            foreach (var (terrain, fixture) in s_green)
+                foreach (var (demo, node) in fixture.Value.Demos)
+                    foreach (var p in (JsonArray)node!["premises"]!)
+                        yield return new object[] { terrain, demo, (string)p!["id"]! };
+        }
+
+        [Fact]
+        public void AGreenTerrain_CarriesItsOriginalsPremises()
+        {
+            Assert.Equal(CqbVillagePremises().Count(), GreenTerrainPremises().Count(r => (string)r[0] == "cqb-village-green"));
+            Assert.Equal(DemoCityPremises().Count(), GreenTerrainPremises().Count(r => (string)r[0] == "demo-city-green"));
+        }
+
+        [Theory]
+        [MemberData(nameof(GreenTerrainPremises))]
+        public void AGreenTerrainPremise_Holds_WithAMarginFromEveryThreshold(string terrain, string demo, string premise)
+            => Check(s_green[terrain].Value, demo, premise);
+
         public static IEnumerable<object[]> Premises()
         {
             foreach (var (demo, node) in s_fixture.Value.Demos)
