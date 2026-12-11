@@ -261,6 +261,40 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     rec = np.stack([X * 100, -Y * 100, Z * 100 - 30, rng.uniform(0, 360, n), rng.uniform(0.8, 1.25, n), rng.uniform(0.75, 1.3, n)], 1)
     rec.astype("<f4").tofile(os.path.join(out, f"{name}.trees.bin"))
 
+    # LONE trees (kind "tree" Points - a trunk in the sim) and SHRUBS (surface "scrub": hedges, shrub beds) - demo-city-green's parks and
+    # streets, 2026-12-11. Records as trees.bin, but field 5 is the HROT HEIGHT in metres (hrot_look scales each mesh to it by its bounds).
+    def ground_at(X, Y):
+        fx = np.clip((X - x0) / cell, 0, cols - 1.000001); fy = np.clip((Y - y0) / cell, 0, rows - 1.000001)
+        c_ = fx.astype(int); r_ = fy.astype(int); u_ = fx - c_; v_ = fy - r_
+        z00, z10, z01, z11 = z[r_, c_], z[r_, c_ + 1], z[r_ + 1, c_], z[r_ + 1, c_ + 1]
+        return np.where(u_ >= v_, z00 + u_ * (z10 - z00) + v_ * (z11 - z10), z00 + v_ * (z01 - z00) + u_ * (z11 - z01))
+    lone = [f for f in feats if f["properties"]["hrot_kind"] == "tree"]
+    if lone:
+        LX = np.array([f["geometry"]["coordinates"][0] - de for f in lone]); LY = np.array([f["geometry"]["coordinates"][1] - dn for f in lone])
+        LH = np.array([float(f["properties"].get("height") or 12.0) for f in lone]); m_ = len(lone)
+        np.stack([LX * 100, -LY * 100, ground_at(LX, LY) * 100 - 20, rng.uniform(0, 360, m_), rng.uniform(0.85, 1.15, m_), LH], 1) \
+            .astype("<f4").tofile(os.path.join(out, f"{name}.lonetrees.bin"))
+    pts = []
+    for f in feats:
+        pr = f["properties"]
+        if pr["hrot_kind"] != "surface" or pr.get("class") != "scrub": continue
+        ring_ = np.array(f["geometry"]["coordinates"][0], dtype=float) - [de, dn]
+        bx0, by0 = ring_.min(0); bx1, by1 = ring_.max(0)
+        w_, h_ = max(1, int(np.ceil((bx1 - bx0) / 0.5)) + 1), max(1, int(np.ceil((by1 - by0) / 0.5)) + 1)
+        im = Image.new("L", (w_, h_), 0)
+        ImageDraw.Draw(im).polygon([((x - bx0) / 0.5, (by1 - y) / 0.5) for x, y in ring_], fill=255)
+        msk = np.asarray(im) > 127
+        gx_ = np.arange(bx0 + 0.6, bx1, 1.2); gy_ = np.arange(by0 + 0.6, by1, 1.2)
+        for yy in gy_:
+            for xx in gx_:
+                jx, jy = xx + rng.uniform(-0.35, 0.35), yy + rng.uniform(-0.35, 0.35)
+                ci_, ri_ = int((jx - bx0) / 0.5), int((by1 - jy) / 0.5)
+                if 0 <= ri_ < h_ and 0 <= ci_ < w_ and msk[ri_, ci_]: pts.append((jx, jy))
+    if pts:
+        P_ = np.array(pts); k_ = len(P_)
+        np.stack([P_[:, 0] * 100, -P_[:, 1] * 100, ground_at(P_[:, 0], P_[:, 1]) * 100 - 5, rng.uniform(0, 360, k_), rng.uniform(0.8, 1.2, k_),
+                  rng.uniform(1.2, 2.0, k_)], 1).astype("<f4").tofile(os.path.join(out, f"{name}.shrubs.bin"))
+
     def ground(x, y):
         return float(z[int(np.clip((y - y0) / cell, 0, rows - 1)), int(np.clip((x - x0) / cell, 0, cols - 1))])
     views = []

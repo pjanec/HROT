@@ -502,6 +502,37 @@ def two_sided_instance_of(parent_path, name):
     return mi
 
 
+def scatter_to_height(bin_path, meshes, label, cull_cm):
+    """Records whose field 5 is a target HEIGHT in metres (lone trees, shrubs): split round-robin over the meshes, each record's scale = its
+    height over the mesh's own height (its bounds), the width scale kept as a ratio of that."""
+    import struct
+    data = open(bin_path, "rb").read(); rec = 24; n = len(data) // rec; k = len(meshes); total = 0
+    for i, path in enumerate(meshes):
+        mesh = unreal.load_asset(path)
+        native = max(1.0, mesh.get_bounds().box_extent.z * 2.0 / 100.0)
+        out = bytearray()
+        for j in range(i, n, k):
+            x, y, z, yaw, w, h = struct.unpack_from("<6f", data, j * rec)
+            sc = h / native
+            out += struct.pack("<6f", x, y, z, yaw, w * sc, sc)
+        if not out: continue
+        fn = bin_path[:-4] + f".v{i}.bin"; open(fn, "wb").write(bytes(out))
+        if not unreal.HrotTerrainLibrary.scatter_instances(fn, mesh, None, f"{label}_{i}", cull_cm, unreal.Vector(1, 1, 1), 0.0):
+            raise RuntimeError("ScatterInstances failed: " + path)
+        total += len(out) // rec
+    return total
+
+
+def step_lone_trees():
+    A = JOB.get("assets") or {}
+    msg = []
+    if A.get("loneTrees") and JOB.get("loneTrees") and os.path.exists(JOB["loneTrees"]):
+        msg.append(f"{scatter_to_height(JOB['loneTrees'], A['loneTrees'], 'LoneTrees', 800000.0)} lone trees")
+    if A.get("shrubs") and JOB.get("shrubs") and os.path.exists(JOB["shrubs"]):
+        msg.append(f"{scatter_to_height(JOB['shrubs'], A['shrubs'], 'Shrubs', 30000.0)} shrubs")
+    log("park / street greenery: " + (", ".join(msg) or "none"))
+
+
 def step_grass():
     A = JOB.get("assets") or {}
     msg = []
@@ -556,7 +587,7 @@ def step_save():
     log(f"saved the map and every new asset ({'ok' if ok else 'some packages FAILED to save'})")
 
 
-STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_buildings, step_bridges, step_roads, step_grass, step_shots, None, step_save]
+STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_lone_trees, step_buildings, step_bridges, step_roads, step_grass, step_shots, None, step_save]
 
 
 def tick(dt):

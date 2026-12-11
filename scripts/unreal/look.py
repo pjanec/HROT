@@ -56,6 +56,11 @@ def find_assets(project):
     # the beech pack ships each tree twice (PivotPainter / SimpleWind wind setups): one set only, and the realistic forest sizes —
     # Forest_01 / 02 are 45-48 m giants (measured: their bounds), Forest_03 … 08 are 8-33 m
     found["trees"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Forest_0[3-8].uasset"), recursive=True))]
+    # lone trees (park / street, HROT "tree" points): the free-standing field beech and three forest shapes; shrubs (HROT "scrub": hedges,
+    # shrub beds): the young beeches - a beech hedge is the common Central European hedge. Each scaled to HROT's height (hrot_look).
+    found["loneTrees"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Field_01.uasset"), recursive=True))
+                          + sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Forest_0[3-5].uasset"), recursive=True))]
+    found["shrubs"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Sapling_0[1-4].uasset"), recursive=True))]
     return found
 
 
@@ -83,7 +88,8 @@ def main():
            "out": fwd(os.path.join(folder, "look-result.json")), "settleSeconds": a.settle, "width": a.width, "height": a.height,
            "treeMesh": a.tree_mesh, "treeMaterial": a.tree_material, "wallMaterial": a.wall_material, "roofMaterial": a.roof_material,
            "exportDir": fwd(folder), "roads": fwd(os.path.join(folder, f"{name}.roads.png")),
-           "grass": fwd(os.path.join(folder, f"{name}.grass.bin")), "ferns": fwd(os.path.join(folder, f"{name}.ferns.bin"))}
+           "grass": fwd(os.path.join(folder, f"{name}.grass.bin")), "ferns": fwd(os.path.join(folder, f"{name}.ferns.bin")),
+           "loneTrees": fwd(os.path.join(folder, f"{name}.lonetrees.bin")), "shrubs": fwd(os.path.join(folder, f"{name}.shrubs.bin"))}
     if not a.placeholders:
         job["assets"] = find_assets(a.project)
         print("assets:", json.dumps({k: (v if not isinstance(v, dict) else v["B"]) for k, v in job["assets"].items()}, indent=1))

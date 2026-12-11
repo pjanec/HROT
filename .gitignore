@@ -80,6 +80,8 @@ assets/terrain/*
 !assets/terrain/bt-range/
 !assets/terrain/cqb-village/
 !assets/terrain/demo-city/
+# demo-city-green (unreal-ig, 2026-12-11): demo-city + city parks and greenery for filming (scripts/demo-city-green.py); committed on purpose - uf-car-shootout runs on it
+!assets/terrain/demo-city-green/
 !assets/terrain/highway-rest/
 !assets/terrain/indirect-fire-range/
 !assets/terrain/test-town/
