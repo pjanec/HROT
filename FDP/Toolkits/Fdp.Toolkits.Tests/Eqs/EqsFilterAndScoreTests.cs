@@ -133,5 +133,49 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             // Closer candidate (distance 2) should have higher score than distant (distance 8).
             Assert.True(span[0].Score > span[1].Score);
         }
+
+        // ── CE-4870: no query sends a man into a fire ─────────────────────────────
+
+        /// <summary>
+        /// ⭐ CE-4870 — the shared filter pipeline (<see cref="EqsFilters.Run"/>) rejects every POSITIONAL candidate inside a burning spot (plus
+        /// <see cref="Fdp.Toolkit.Combat.FireZones.KeepOutM"/>), whatever the template — even one that keeps all when filtered out; a place
+        /// clear of the fire, an entity candidate (a burning enemy is still a target) and a spot that has gone out are untouched.
+        /// 📌 fl-timber-house: the Hut Flamer's cover reaction chose the wall of the house he had lit (spot (304, 303) r 5; he stood at 5.1 m).
+        /// </summary>
+        [Fact]
+        public void CE4870_APlaceInAFire_IsNeverAnAnswer_ForAnyPositionalQuery()
+        {
+            _repo.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();
+            _repo.SetSimulationTime(10f);
+            var house = _repo.CreateEntity();
+            _repo.AddComponent(house, new SimTransform { Position = new Vector3(300, 300, 0), Rotation = Quaternion.Identity });
+            var fire = new Fdp.Toolkit.Perception.Signatures.FireState();
+            fire.TryAdd(new Fdp.Toolkit.Perception.Signatures.FireSpot(4f, 3f, 1f, 5f, (Fdp.Core.SimInstant)2.0, 600f, 1f), 2.0);
+            _repo.AddComponent(house, fire);
+            var wreck = _repo.CreateEntity();   // burned out at 8 s: no longer a fire
+            _repo.AddComponent(wreck, new SimTransform { Position = new Vector3(400, 300, 0), Rotation = Quaternion.Identity });
+            var cold = new Fdp.Toolkit.Perception.Signatures.FireState();
+            cold.TryAdd(new Fdp.Toolkit.Perception.Signatures.FireSpot(0f, 0f, 1f, 5f, (Fdp.Core.SimInstant)2.0, 6f, 1f), 2.0);
+            _repo.AddComponent(wreck, cold);
+            var enemy = _repo.CreateEntity();
+
+            var candidates = new EqsResult[]
+            {
+                new EqsResult { EntityId = 0, PositionX = 299.27f, PositionY = 301.13f },   // the flamer's live pick: 5.1 m from the centre
+                new EqsResult { EntityId = 0, PositionX = 304f,    PositionY = 303f },      // the heart of the fire
+                new EqsResult { EntityId = 0, PositionX = 285f,    PositionY = 300.8f },    // where he fired from: 19 m out
+                new EqsResult { EntityId = 0, PositionX = 400f,    PositionY = 300f },      // in a fire that has gone out
+                new EqsResult { EntityId = (long)enemy.PackedValue },                         // an entity — never a place
+            };
+            var template = new EqsQueryTemplate { KeepAllWhenFilteredOut = true };
+            var sensor = new EqsSensor();
+            EqsFilters.Run(in template, Entity.Null, ref sensor, _repo, candidates.AsSpan());
+
+            Assert.Equal(-1L, candidates[0].EntityId);
+            Assert.Equal(-1L, candidates[1].EntityId);
+            Assert.Equal(0L, candidates[2].EntityId);
+            Assert.Equal(0L, candidates[3].EntityId);
+            Assert.Equal((long)enemy.PackedValue, candidates[4].EntityId);
+        }
     }
 }

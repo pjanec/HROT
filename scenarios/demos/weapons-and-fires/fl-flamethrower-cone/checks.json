@@ -1,6 +1,6 @@
 {
   "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-4635 FL-1 (flame weapons \u00a77): the flamethrower's jet lights what its cone reaches with a clear line, nothing else.",
-  "runFor": 40,
+  "runFor": 90,
   "golden": {
     "every": 10
   },
