@@ -149,6 +149,21 @@ namespace Fdp.Toolkit.Perception.Sensors
         public static bool IsLoud(byte sourceClass)
             => sourceClass is (byte)SoundSourceClass.HeavyWeapon or (byte)SoundSourceClass.Explosion or (byte)SoundSourceClass.SmallArms;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-4871</c> — THE rule "a calm animal's movement is no contact to <paramref name="listener"/>": a MOVEMENT sound (hooves, wings, steps)
+        /// made by an animal that <see cref="Fdp.Toolkit.Animals.Animals.NotAContact"/> keeps out of his memory (CE-3453's sight rule, here for
+        /// hearing), heard by a listener who is not an animal himself (an animal hears every animal — the herd's own fright). ⭐ A call, an alarm or
+        /// a bark is not movement and is still heard (a dog wakes a sentry, AN-5); an attacking animal, and game a hunter's rule names, still are.
+        /// ONE predicate for the sensor's two paths (the emitters, the ring) and the debug route's explain. 📌 farm-under-fire: the M1 heard the
+        /// grazing herd as anonymous contacts, its SOP took them for a first threat at 1.7 s and it never drove its route.
+        /// </summary>
+        public static bool IsCalmAnimalMovement(ISimulationView view, Entity listener, ulong maker, SoundKind kind)
+        {
+            if (kind != SoundKind.Movement || maker == 0UL || Fdp.Toolkit.Animals.Animals.IsAnimal(view, listener)) return false;
+            var e = new Entity(maker);
+            return Fdp.Toolkit.Animals.Animals.IsAnimal(view, e) && Fdp.Toolkit.Animals.Animals.NotAContact(view, e, listener);
+        }
+
         /// <summary>⭐ AQ105 D (R-2080) — how far a SHOUT carries (m): a man whose <c>Utterance</c> is a shouted kind
         /// (<c>Utterances.IsShouted</c>) is heard by an enemy within this, as long as he speaks. High band (walls take their full share).
         /// ⚠ Heard as a man's sound — kind Movement, class Footsteps: the answer's kind and class bits are all taken (flags 8–15), so a
@@ -235,7 +250,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                 //   a hunter still hears the game his rule names). 📌 farm-under-fire: the M1 heard the grazing herd as four anonymous contacts, its
                 //   SOP took them for a first threat at 1.7 s and it sat in VehicleFightFromCover for the whole run. An animal still hears every
                 //   animal (the herd's own fright); a call, an alarm or a bark is still heard (above) — a dog wakes a sentry (AN-5).
-                if (!everyForceMovement && Fdp.Toolkit.Animals.Animals.IsAnimal(view, source) && Fdp.Toolkit.Animals.Animals.NotAContact(view, source, unit)) continue;
+                if (!everyForceMovement && AcousticPerception.IsCalmAnimalMovement(view, unit, source.PackedValue, SoundKind.Movement)) continue;
                 var a  = view.GetComponentRO<AcousticEmitter>(source);
                 if (a.CurrentMovingRange > 0f)
                     Sound(candidates, ref n, in ears, view.GetComponentRO<SimTransform>(source).Position, a.CurrentMovingRange, SoundKind.Movement,
@@ -276,6 +291,8 @@ namespace Fdp.Toolkit.Perception.Sensors
                 ref readonly var e = ref sounds[i];
                 if (n == candidates.Length) { last = e.Serial - 1; break; }   // no room: this one and the rest wait for the next solve
                 if (e.Source == unit.PackedValue || (e.Force == ourForce && !everyForce)) continue;   // not his own sound, not his own side's (the broadphase's rule)
+                // ⭐ CE-4871 — the ring's MOVEMENT sounds too (AB-8: hooves and wings are appended here): a calm animal's are no contact to a man
+                if (!everyForce && AcousticPerception.IsCalmAnimalMovement(view, unit, e.Source, (SoundKind)e.Kind)) continue;
                 // ⭐ CE-3292 — the error's seed is the sound's place in THIS timeline: the ring's serial keeps counting across loads, so the
                 //   raw serial gave the same shot a different mishearing in every run. ⭐ CE-3315 — the ring hands out the place itself
                 //   (it goes on across a restore, where serial − first did not).

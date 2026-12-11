@@ -297,18 +297,26 @@ namespace Fdp.Toolkit.Tests.Perception
         /// walking there. 📌 farm-under-fire: the M1 heard the herd as four anonymous contacts, its SOP took them for a first threat at 1.7 s and
         /// it never drove its route.</summary>
         [Theory]
-        [InlineData(false, false, false)]   // a calm cow: not heard as a contact
-        [InlineData(false, true,  true)]    // an attacking cow: heard
-        [InlineData(true,  false, true)]    // a man walking there: heard
-        public void CE4871_ACalmAnimalsSteps_AreNoContact_ToAMan(bool aMan, bool attacking, bool heard)
+        [InlineData(false, false, false, false)]   // a calm cow walking (the emitter): not heard as a contact
+        [InlineData(false, false, false, true)]    // a calm cow's hooves in the sound ring (AB-8 — what the live run heard): not heard
+        [InlineData(false, true,  true,  false)]   // an attacking cow: heard
+        [InlineData(false, true,  true,  true)]
+        [InlineData(true,  false, true,  false)]   // a man walking there: heard
+        [InlineData(true,  false, true,  true)]
+        public void CE4871_ACalmAnimalsSteps_AreNoContact_ToAMan(bool aMan, bool attacking, bool heard, bool viaRing)
         {
             using var w = World(house: false);
             if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
-            var walker = Man(w, new Vector3(20f, 0f, 0f), ForceId.Neutral);
-            w.AddComponent(walker, new AcousticEmitter { CurrentMovingRange = 25f, MovingClass = (byte)SoundSourceClass.Footsteps });
+            var at = new Vector3(20f, 0f, 0f);
+            var walker = Man(w, at, ForceId.Neutral);
+            if (viaRing)
+                SoundEmissionRing.Of(w).Append(new SoundEmission { Source = walker.PackedValue, Force = (byte)ForceId.Neutral,
+                    Kind = (byte)SoundKind.Movement, Class = (byte)SoundSourceClass.Footsteps, At = at, Carry = 25f });
+            else
+                w.AddComponent(walker, new AcousticEmitter { CurrentMovingRange = 25f, MovingClass = (byte)SoundSourceClass.Footsteps });
             if (!aMan)
                 w.AddComponent(walker, new Fdp.Toolkit.Animals.AnimalState { Flags = attacking ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : default });
-            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, walker));
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, viaRing ? null : walker));
         }
 
         /// <summary>⭐ AQ105 D — the shouted kinds: everything but talk, and nothing when silent.</summary>
