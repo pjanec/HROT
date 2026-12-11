@@ -27,7 +27,7 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | CE-4867 Apache rockets long | FIXED: a point is led by the carrier's velocity | `6c4aef16a0` |
 | CE-4869 Stinger gunner rifles a jet | FIXED (the drone rule counted a spent launcher; `EngageAircraft` never re-asked) | `17078a20ae` |
 | ↳ CE-2530 (new) | an AA crew ended while still remembering the helicopter, and a re-sighting never woke it — exposed when CE-4869 changed `ua-air-defence`'s run | `17078a20ae` |
-| ↳ CE-2529 (new, OPEN) | a Stinger launch is logged with the gunner's rifle numbers and costs him a rifle round | — |
+| ↳ CE-2529 (new) | FIXED: not one mislabelled record but TWO rounds — the Stinger, then 0.2 s later the gunner's rifle at the F-16 662 m off: the executor re-chose a mount when the launcher ran dry (WL-4 W-12a) before the brain's air row (CE-4869) ran again. One rule now, `AirDefenceWeapons.MayFireAtAircraft`, asked by the brain and by the executor's re-choice | `0bce23db17` |
 | ↳ CE-2531 (new, OPEN) | `ac-attack-evades` red at base `80fe664155` | — |
 | CE-4876 uf-alone-under-fire | ANSWERED: passes on `behaviors` (he rises at 20 s) — a run difference; golden re-captured for RT-3 | `568b81c2fc` |
 | CE-3563 dogfight survivor climbs | FIXED: the hold after a kill is a level orbit; an altitude `never` row | `72688401cf` |
@@ -63,6 +63,8 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | fire-control scenarios (every `fc-*` with checks, 17) + ua-tank-ammo, pc-defend-house | `NO_BUILD=1` | 19/19; `fc-debrief-c6` on `cluster-verify-split.py` 7/7. (fc-cabin, fc-cabin-check[-l2/-l3] are hosts with no checks.json — "not started" at base too) |
 | `Hrot.SimHost.Tests` WorldSurveySensor + EqsModule (CE-2532) | after a build of the test project | 52/52; `CE2532_*` red-proved with `view.Time` |
 | survey-using scenarios (40; CE-2532) | `NO_BUILD=1`, `JOBS=2` | 29 finished in the time limit: 20 pass, 9 red — 8 red at base `80fe664155` too; player-station bisected (see below). The 13 long showcases (480–1500 s sims) in a second run |
+| `Fdp.Toolkits.Tests` StarterPack / AirDefence / AimAndFire / WeaponChoice (CE-2529) | after a build of the test project | 228/228; `CE2529_*` red-proved by a compiling mutant (guard disabled ⇒ the 25 mm fires) |
+| `Hrot.SimHost.Tests` AirDefence / ShelterFromAir / SquadShelter / CE2436 / AirAttack (CE-2529) | after a build of the test project | 91/91; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) AirDefence + ShelterFromAir + AirAttack 71/71 |
 | `tracker-counts.py --check` | — | OK |
 
 Ids allocated (behaviors block): **CE-2526 … CE-2533**.
