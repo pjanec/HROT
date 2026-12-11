@@ -2,6 +2,8 @@
 
 **A simulation engine for military training and analysis: forces that think, a world that breaks, and every run on the record.**
 
+> 🎞️ **[See the presentation](docs/presentation/PRESENTATION.md)** — a short overview, then a deep dive into the architecture, the behaviours, the data model and the training, as infographics viewable right here on GitHub.
+
 - **Computer-generated forces that fight like soldiers** — they react to fire, use cover, suppress, bound, break contact and break under
   stress, from the single rifleman up to a battalion — in open country and room by room inside a building.
 - **A synthetic environment that changes under fire** — walls are breached, ground is cratered, buildings burn, bridges are laid and blown, minefields are cleared lane

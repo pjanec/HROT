@@ -1,0 +1,100 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the behaviour catalogue</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>The catalogue — from one soldier to aircraft and crowds</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>A selection of the registered behaviours, by domain (✓ = proven by a passing scenario)</text>
+<rect x='60' y='140' width='352' height='320' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<rect x='60' y='140' width='352' height='48' rx='14' fill='#5B95F5'/><rect x='60' y='170' width='352' height='18' fill='#5B95F5'/>
+<text x='80' y='173' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Soldier</text>
+<text x='82' y='222' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CombatPosture ✓</text>
+<text x='82' y='249' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">TakeCover</text>
+<text x='82' y='276' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Flank ✓</text>
+<text x='82' y='303' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">FightFromCover ✓</text>
+<text x='82' y='330' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">FallBack</text>
+<text x='82' y='357' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">DangerCrossing ✓</text>
+<text x='82' y='384' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Sentry ✓</text>
+<text x='82' y='411' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EvadeGrenade</text>
+<text x='82' y='438' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Break</text>
+<rect x='432' y='140' width='352' height='320' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<rect x='432' y='140' width='352' height='48' rx='14' fill='#5B95F5'/><rect x='432' y='170' width='352' height='18' fill='#5B95F5'/>
+<text x='452' y='173' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Squad</text>
+<text x='454' y='222' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ReactToContact ✓</text>
+<text x='454' y='249' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BoundingOverwatch ✓</text>
+<text x='454' y='276' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">FireAndMovement ✓</text>
+<text x='454' y='303' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SuppressAndManeuver</text>
+<text x='454' y='330' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BreakContact</text>
+<text x='454' y='357' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SquadMarch ✓</text>
+<text x='454' y='384' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SupportByFire</text>
+<text x='454' y='411' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CasualtyCare ✓</text>
+<text x='454' y='438' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SquadDangerCrossing ✓</text>
+<rect x='804' y='140' width='352' height='320' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<rect x='804' y='140' width='352' height='48' rx='14' fill='#5B95F5'/><rect x='804' y='170' width='352' height='18' fill='#5B95F5'/>
+<text x='824' y='173' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Platoon · company · HQ</text>
+<text x='826' y='222' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PlatoonAttack ✓</text>
+<text x='826' y='249' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PlatoonDefend ✓</text>
+<text x='826' y='276' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PlatoonBound ✓</text>
+<text x='826' y='303' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PlatoonConvoy</text>
+<text x='826' y='330' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CompanyAttack</text>
+<text x='826' y='357' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CompanyDefend</text>
+<text x='826' y='384' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SupportCommand ✓</text>
+<text x='826' y='411' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">UrbanMovement</text>
+<text x='826' y='438' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">HoldTheLine</text>
+<rect x='1176' y='140' width='352' height='320' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<rect x='1176' y='140' width='352' height='48' rx='14' fill='#5B95F5'/><rect x='1176' y='170' width='352' height='18' fill='#5B95F5'/>
+<text x='1196' y='173' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Buildings</text>
+<text x='1198' y='222' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ClearBuilding ✓</text>
+<text x='1198' y='249' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ClearRoom</text>
+<text x='1198' y='276' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ClearArea</text>
+<text x='1198' y='303' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BreachDoor</text>
+<text x='1198' y='330' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">DoorLocksmith ✓</text>
+<text x='1198' y='357' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ReactToFireFromBuilding</text>
+<text x='1198' y='384' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">FireFromSeat</text>
+<text x='1198' y='411' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SquadFastRope ✓</text>
+<rect x='60' y='480' width='352' height='320' rx='14' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<rect x='60' y='480' width='352' height='48' rx='14' fill='#F0954A'/><rect x='60' y='510' width='352' height='18' fill='#F0954A'/>
+<text x='80' y='513' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Vehicles</text>
+<text x='82' y='562' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">VehicleFightFromCover ✓</text>
+<text x='82' y='589' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">LandPlatformAttack</text>
+<text x='82' y='616' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">VehicleSupportByFire</text>
+<text x='82' y='643' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ShelterFromAir ✓</text>
+<text x='82' y='670' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PushThrough</text>
+<text x='82' y='697' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SquadEmbark ✓</text>
+<text x='82' y='724' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SquadDismount ✓</text>
+<text x='82' y='751' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ClearObstacle</text>
+<rect x='432' y='480' width='352' height='320' rx='14' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<rect x='432' y='480' width='352' height='48' rx='14' fill='#F0954A'/><rect x='432' y='510' width='352' height='18' fill='#F0954A'/>
+<text x='452' y='513' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Air · air defence</text>
+<text x='454' y='562' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">AirPlatformStrike ✓</text>
+<text x='454' y='589' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">AirPlatformAttack ✓</text>
+<text x='454' y='616' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">AirArmedSearch</text>
+<text x='454' y='643' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">DroneRecon</text>
+<text x='454' y='670' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">DroneTeam</text>
+<text x='454' y='697' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EngageAircraft</text>
+<text x='454' y='724' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">RadarSamEngage ✓</text>
+<text x='454' y='751' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Eject · EvadeAndSignal</text>
+<rect x='804' y='480' width='352' height='320' rx='14' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<rect x='804' y='480' width='352' height='48' rx='14' fill='#F0954A'/><rect x='804' y='510' width='352' height='18' fill='#F0954A'/>
+<text x='824' y='513' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Fires · engineers</text>
+<text x='826' y='562' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ArtilleryUnitStrike ✓</text>
+<text x='826' y='589' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PersonObserveFire</text>
+<text x='826' y='616' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SetUpWeapon ✓</text>
+<text x='826' y='643' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ManWeapon ✓</text>
+<text x='826' y='670' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ReconMinefield ✓</text>
+<text x='826' y='697' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ClearLane</text>
+<text x='826' y='724' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BackOut</text>
+<text x='826' y='751' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">AssaultBridgeLayer…</text>
+<rect x='1176' y='480' width='352' height='320' rx='14' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<rect x='1176' y='480' width='352' height='48' rx='14' fill='#B77BD8'/><rect x='1176' y='510' width='352' height='18' fill='#B77BD8'/>
+<text x='1196' y='513' fill='#FFFFFF' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Population</text>
+<text x='1198' y='562' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CivilianHsm ✓</text>
+<text x='1198' y='589' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CivilianReact ✓</text>
+<text x='1198' y='616' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Surrender ✓</text>
+<text x='1198' y='643' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BatonCharge ✓</text>
+<text x='1198' y='670' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Checkpoint ✓</text>
+<text x='1198' y='697' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ComplyAtCheckpoint</text>
+<text x='1198' y='724' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SwarmRaid ✓</text>
+<text x='1198' y='751' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">AnimalHsm ✓</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Plus standing orders per kind of unit (BasicInfantrySop, BasicSquadSop, BasicPlatoonSop, BasicVehicleSop, CivilianSop, PilotSop …)</text>
+</svg>
