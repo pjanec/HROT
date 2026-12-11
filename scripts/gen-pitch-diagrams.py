@@ -508,6 +508,54 @@ def centralized():
     s.save("13-centralized-player-stations.svg")
 
 
+# ── 14. flexible deployment: thin seats, full nodes, or both ──────────────────────────────────────────
+def flexible():
+    s = Svg("HROT — flexible deployment: thin seats, full nodes, or both")
+    s.header("Flexible deployment — mix thin seats and full nodes",
+             "A station is either a thin DPS seat of one server, or a full HROT node sharing the replicated world. Combine them freely.")
+    def node(x, y, w, t, sub, c, bg, h=70):
+        s.box(x, y, w, h, bg, c, rx=10, shadow=False)
+        s.text(x + w / 2, y + 30, t, c, 18, "middle", weight="bold"); s.text(x + w / 2, y + 54, sub, SUB, 14, "middle")
+    def seat(x, y, w=150):
+        s.box(x, y, w, 52, "#FFFFFF", MUSCLE, rx=26, shadow=False); s.text(x + w / 2, y + 32, "DPS seat", MUSCLE, 16, "middle", weight="bold")
+    titles = [("A · Centralized", "one server, thin seats", GOOD), ("B · Distributed", "every station a full node", BRAIN), ("C · Combined", "both at once", CUST)]
+    for i, (t, sub, c) in enumerate(titles):
+        x = 60 + i * 500
+        s.box(x, 140, 470, 520, "#FFFFFF", c)
+        s.text(x + 25, 182, t, c, 25, weight="bold"); s.text(x + 25, 210, sub, SUB, 17)
+    # A
+    node(85, 240, 420, "HROT editor — the server", "sim, AI, deploy, instructor, recorder", BRAIN, BRAIN_BG, 80)
+    for j in range(3):
+        seat(95 + j * 140, 400, 128); s.arrow(159 + j * 140, 396, 159 + j * 140, 324, WIRE, 2)
+    s.text(295, 500, "trainees at image generators", SUB, 16, "middle")
+    s.text(295, 600, "simplest: one machine to run", GOOD, 17, "middle", weight="bold")
+    # B
+    s.raw(f"<rect x='585' y='390' width='420' height='26' rx='13' fill='{WIRE}'/>")
+    s.text(795, 408, "DDS — the replicated ECS world", "#FFFFFF", 14, "middle", weight="bold")
+    for j, (t, sub, c, bg) in enumerate([("Brain", "AI", BRAIN, BRAIN_BG), ("Muscle", "sim host", MUSCLE, MUSCLE_BG)]):
+        node(600 + j * 205, 250, 190, t, sub, c, bg); s.arrow(695 + j * 205, 322, 695 + j * 205, 386, c, 2)
+    for j, (t, sub) in enumerate([("Instructor", "full node"), ("Player", "full node ⚠")]):
+        node(600 + j * 205, 460, 190, t, sub, BRAIN, "#FFFFFF"); s.arrow(695 + j * 205, 456, 695 + j * 205, 420, BRAIN, 2)
+    s.text(795, 600, "full access: every detail, live", BRAIN, 17, "middle", weight="bold")
+    # C
+    s.raw(f"<rect x='1085' y='330' width='420' height='26' rx='13' fill='{WIRE}'/>")
+    s.text(1295, 348, "DDS — the replicated ECS world", "#FFFFFF", 14, "middle", weight="bold")
+    node(1095, 240, 190, "Brain + muscle", "cluster nodes", MUSCLE, MUSCLE_BG); s.arrow(1190, 312, 1190, 326, MUSCLE, 2)
+    node(1305, 240, 190, "Instructor", "full node", BRAIN, "#FFFFFF"); s.arrow(1400, 312, 1400, 326, BRAIN, 2)
+    node(1095, 390, 400, "a node with the SimNetGateway", "serves thin seats", GOOD, GOOD_BG); s.arrow(1295, 360, 1295, 386, GOOD, 2)
+    for j in range(3):
+        seat(1105 + j * 135, 510, 120); s.arrow(1165 + j * 135, 506, 1165 + j * 135, 464, WIRE, 2)
+    s.text(1295, 600, "scale where needed, thin where enough", CUST, 17, "middle", weight="bold")
+    # comparison
+    s.box(60, 685, 1480, 120, WIRE_BG, LINE, shadow=False)
+    s.text(90, 722, "Thin DPS seat", MUSCLE, 19, weight="bold")
+    s.text(290, 722, "any image generator · its own unit, view and HUD · nothing of HROT installed · for trainees", SUB, 17)
+    s.text(90, 772, "Full HROT node", BRAIN, 19, weight="bold")
+    s.text(290, 772, "holds the whole replicated world · inspect any unit, see why, review · for instructors, analysts, power users", SUB, 17)
+    s.footer("Same scenarios in every layout · ⚠ a player as a full node: built, its acceptance run still open · thin seats: two Unreal seats proven live")
+    s.save("14-flexible-deployment.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
-    capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized()
+    capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible()

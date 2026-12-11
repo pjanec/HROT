@@ -39,6 +39,7 @@ Every scenario named passes its machine checks today.
 | 2.7 | 🖥 | the editor running a scenario, then the same scenario on a cluster (node list in the orchestrator panel) | No broker. Nodes find each other. · A late node catches up. |
 | 2.8 | 🖼 `13-centralized-player-stations` | the server, then the seats light up one by one | Or keep it simple: · one server — the editor. · Player stations join over DPS — one seat each. |
 | 2.9 | 🎬 | two trainees at Unreal stations: join, pick a unit, possess it, drive and fire — the editor beside them | Each seat fully interactive. · One machine to run. One to maintain. |
+| 2.10 | 🖼 `14-flexible-deployment` | A, then B, then C light up; the comparison strip last | Or make every station a full HROT node — · sharing the whole simulation, every detail live. · Or mix both. · Thin where it is enough. Full where it matters. |
 
 ## 3. Middleware — your image generator
 
