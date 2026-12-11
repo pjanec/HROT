@@ -69,6 +69,20 @@ Every scenario named passes its machine checks today.
 | 4.13 | 🖥 | pause the live run → rewind → show the moment → resume live | Pause. Rewind. Show what happened. · Resume live. |
 | 4.14 | 🖥 | open a recording; seek; then *go live* from a chosen moment | Open it later. · Or start a new exercise from any moment. |
 
+## 4b. The behaviour library — ready to use, tuned, explainable
+
+| # | type | on screen | subtitles |
+|---|---|---|---|
+| 4b.1 | 🖼 `16-behaviour-library` | the big number, then the bars grow | Not a shell. · 149 ready-to-use behaviours, plays and standing orders. |
+| 4b.2 | 🖼 `17-behaviour-catalogue` | the eight domains, one by one | From one soldier to aircraft and crowds. · ✓ = proven by a passing scenario. |
+| 4b.3 | 🖼 `19-tune-with-sliders` | each slider moves | Tune a unit with five sliders. · Bravery. Obedience. Nerve. Resolve. Proficiency. · No programming. |
+| 4b.4 | 🖥 `ts-fire-discipline` | the Brain tab: drag Nerve and Proficiency down on one squad; run; it breaks while the other holds | The same behaviour — different soldiers. |
+| 4b.5 | 🖼 `20-standing-orders` | who decides, then the SOP rows light up one by one | Standing orders: what a unit does when nobody tells it. · The first true row wins. · Units are never brain-dead. |
+| 4b.6 | 🖼 `21-utility-decisions` | the four steps, then the bars of the example | Utility decisions: scored, not scripted. · Inputs, curves, scores — the best option wins. |
+| 4b.7 | 🖥 | a soldier under fire; the Brain tab's "Why" shows Take cover winning, then Suppress as the fire stops | See why — live: every decision, its inputs, its margin. |
+| 4b.8 | 🖼 `22-composed-behaviours` | the chain from company to soldier | State machines command. Trees execute. A utility decision chooses. · Composed — not monolithic. |
+| 4b.9 | 🎬 `cc-battalion` | the company assault, cut with the chain diagram | The whole chain, in one battle. |
+
 ## 5. Capabilities — the demo reel
 
 8–10 s per 🎬 clip; a chapter card (📷) before each chapter.

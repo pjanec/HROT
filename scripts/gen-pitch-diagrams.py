@@ -667,7 +667,172 @@ def dynamic_terrain():
     s.save("18-dynamic-terrain.svg")
 
 
+# ── 19. tune a unit with sliders ──────────────────────────────────────────────────────────────────────
+def sliders():
+    s = Svg("HROT — tune a unit without programming")
+    s.header("Tune a unit — with five sliders, no programming",
+             "Per unit, in the editor's Brain tab: temperament and combat skill. Every behaviour reads them.")
+    def slider(x, y, w, name, val, desc, effect, c, ticks=None):
+        s.text(x, y, name, INK, 24, weight="bold")
+        s.text(x + w, y, f"{val:.2f}", c, 22, "end", weight="bold")
+        s.raw(f"<rect x='{x}' y='{y + 18}' width='{w}' height='10' rx='5' fill='{LINE}'/>")
+        s.raw(f"<rect x='{x}' y='{y + 18}' width='{w * val}' height='10' rx='5' fill='{c}'/>")
+        s.raw(f"<circle cx='{x + w * val}' cy='{y + 23}' r='13' fill='#FFFFFF' stroke='{c}' stroke-width='4'/>")
+        if ticks:
+            for tv, tn in ticks:
+                s.raw(f"<line x1='{x + w * tv}' y1='{y + 34}' x2='{x + w * tv}' y2='{y + 44}' stroke='{MUTED}' stroke-width='2'/>")
+                s.text(x + w * tv, y + 62, tn, MUTED, 14, "middle")
+        dy = 84 if ticks else 52
+        s.text(x, y + dy, desc, SUB, 17)
+        s.text(x, y + dy + 24, effect, c, 16)
+    s.box(60, 145, 900, 520, "#FFFFFF", BRAIN)
+    s.text(90, 190, "TEMPERAMENT", BRAIN, 22, weight="bold")
+    rows = [("Bravery", 0.5, "how much exposure he accepts on his own initiative", "→ advances more · takes cover, goes prone and flees less"),
+            ("Obedience", 0.8, "how far he follows an order that exposes him", "→ holds his men to the trained standard"),
+            ("Nerve", 0.5, "how much danger before he goes to ground or breaks", "→ stress builds slower · breaks later"),
+            ("Resolve", 0.5, "how unwilling he is to give up", "→ 0 surrenders at once · 1 fights to the end")]
+    for i, (n, v, d, e) in enumerate(rows):
+        slider(90, 238 + i * 112, 830, n, v, d, e, BRAIN)
+    s.box(1000, 145, 540, 520, "#FFFFFF", MUSCLE)
+    s.text(1030, 190, "COMBAT SKILL", MUSCLE, 22, weight="bold")
+    slider(1030, 260, 480, "Proficiency", 0.6, "how well he fights", "→ spread, bursts, reaction time", MUSCLE,
+           [(0.1, "Untrained"), (0.35, "Militia"), (0.6, "Regular"), (0.8, "Veteran"), (0.95, "Elite")])
+    bullets(s, 1030, 430, ["how fast he spots and identifies", "how he shoots from cover", "regulars under orders do not flee"], INK, 17, 32, MUSCLE)
+    s.text(1030, 620, "each slider shows the type's value · reset", SUB, 16)
+    s.box(60, 690, 1480, 110, GOOD_BG, GOOD, shadow=False)
+    s.text(90, 735, "The same behaviour, different soldiers:", INK, 20, weight="bold")
+    s.text(90, 770, "militia break and run · regulars hold · a fanatic never surrenders — demo ts-fire-discipline, ts-house-defenders", SUB, 18)
+    s.footer("Hrot/Editor/Hrot.Editor.AiShared/Shell/BrainSettings.cs · the traits feed the utility decisions and the stress model")
+    s.save("19-tune-with-sliders.svg")
+
+
+# ── 20. standing operating procedures ─────────────────────────────────────────────────────────────────
+def sop():
+    s = Svg("HROT — standing operating procedures")
+    s.header("Standing orders — what a unit does when nobody tells it",
+             "Four sources start a behaviour; one gate ranks them. The SOP fills every gap — so units are never brain-dead.")
+    # left: who decides
+    s.box(60, 145, 560, 640, "#FFFFFF", BRAIN)
+    s.text(90, 190, "WHO DECIDES", BRAIN, 22, weight="bold")
+    layers = [("Operator order", "the instructor or a player", BRAIN), ("Superior's order", "down the command chain", BRAIN),
+              ("Standing orders (SOP)", "the unit's own default", GOOD)]
+    for i, (t, sub, c) in enumerate(layers):
+        y = 220 + i * 92
+        s.box(90, y, 500, 74, BRAIN_BG if c == BRAIN else GOOD_BG, c, rx=10, shadow=False)
+        s.text(112, y + 32, t, c, 20, weight="bold"); s.text(112, y + 58, sub, SUB, 16)
+    s.text(590, 190, "highest first", MUTED, 15, "end")
+    s.text(90, 530, "REACTIONS interrupt any of them", MUSCLE, 18, weight="bold")
+    lad = ["Alert", "Contact", "Under fire", "Hit", "Grenade", "Break"]
+    for i, t in enumerate(lad):
+        x = 90 + i * 84
+        h = 22 + i * 12
+        s.raw(f"<rect x='{x}' y='{640 - h}' width='78' height='{h}' rx='6' fill='{MUSCLE}' opacity='{0.35 + i * 0.12}'/>")
+        s.text(x + 39, 660, t, INK, 13, "middle")
+    s.text(90, 692, "more urgent replaces less urgent", SUB, 16)
+    s.text(90, 718, "the task pauses — and resumes after", SUB, 16)
+    s.text(90, 746, "+ rules of engagement per unit: hold fire · return fire · fire at will", BRAIN, 15, weight="bold")
+    # right: the SOP table
+    s.box(660, 145, 880, 640, GOOD_BG, GOOD)
+    s.text(690, 190, "EXAMPLE — BasicInfantrySop", GOOD, 22, weight="bold")
+    s.text(690, 220, "rows in order · the first true row wins · each row a condition and a reaction", SUB, 17)
+    rows = [("under a live commander, or aboard", "nothing — his leader or vehicle decides"),
+            ("hit (fresh)", "FightFromCover — urgency Hit"),
+            ("a near miss", "FightFromCover — urgency Under fire"),
+            ("first threat, and rules say hold fire", "FallBack — withdraw"),
+            ("first threat", "FightFromCover — urgency Contact"),
+            ("nothing happening", "Idle")]
+    s.text(700, 262, "WHEN", MUTED, 14, weight="bold"); s.text(1155, 262, "DO", MUTED, 14, weight="bold")
+    for i, (w, d) in enumerate(rows):
+        y = 280 + i * 76
+        s.raw(f"<rect x='690' y='{y}' width='820' height='64' rx='10' fill='#FFFFFF' stroke='{LINE}'/>")
+        s.raw(f"<circle cx='718' cy='{y + 32}' r='15' fill='{GOOD}'/>")
+        s.text(718, y + 38, str(i + 1), "#FFFFFF", 16, "middle", weight="bold")
+        s.text(745, y + 38, w, INK, 17)
+        s.arrow(1120, y + 32, 1145, y + 32, GOOD, 2.5)
+        s.text(1155, y + 38, d, GOOD, 16, weight="bold")
+    s.text(690, 765, "also: BasicSquadSop · BasicPlatoonSop · BasicVehicleSop · CivilianSop · PilotSop · InertSop", SUB, 16)
+    s.footer("An SOP is itself a behaviour tree — edited like any other · Hrot/Subsystems/Hrot.AI.Behaviors/Brains/BasicInfantrySop.cs")
+    s.save("20-standing-orders.svg")
+
+
+# ── 21. utility decisions ─────────────────────────────────────────────────────────────────────────────
+def utility():
+    s = Svg("HROT — utility decisions")
+    s.header("Utility decisions — scored, not scripted",
+             "Each option is scored from what the soldier knows; the best wins. Tuned by curves and weights you can see.")
+    # pipeline
+    steps = [("Inputs", "0..1 values he knows:\nhealth, ammo, enemy strength,\nunder fire, best cover found", BRAIN),
+             ("Curves", "each input through a curve:\nlinear, threshold, logistic,\nbell, step, quadratic …", MUSCLE),
+             ("Score", "weighted product per option,\ndamped by temperament\nand stress", GOOD),
+             ("Choose", "highest score wins;\na small bonus for the current\nwinner stops flip-flopping", CUST)]
+    for i, (t, sub, c) in enumerate(steps):
+        x = 60 + i * 375
+        s.box(x, 145, 340, 200, "#FFFFFF", c)
+        s.text(x + 22, 188, f"{i + 1}  {t}", c, 24, weight="bold")
+        for j, ln in enumerate(sub.split("\n")): s.text(x + 22, 228 + j * 28, ln, SUB, 17)
+        if i < 3: s.arrow(x + 342, 245, x + 372, 245, WIRE, 3)
+    # example
+    s.box(60, 375, 1000, 420, "#FFFFFF", BRAIN)
+    s.text(90, 418, "EXAMPLE — CombatPostureDecision, re-scored every 0.2 s", BRAIN, 21, weight="bold")
+    opts = [("Advance and attack", "health · ammo · enemy weaker", 0.32, "damped by caution, stress"),
+            ("Take cover", "hurt or under fire · good cover found · enemy stronger", 0.81, "damped by boldness"),
+            ("Suppress", "ammo · live target · health · not pinned", 0.55, "damped by stress"),
+            ("Flee", "health low · safe retreat found · enemy much stronger", 0.12, "damped by boldness, orders"),
+            ("Hold", "baseline", 0.22, "")]
+    for i, (n, inp, sc, damp) in enumerate(opts):
+        y = 450 + i * 66
+        win = sc == max(o[2] for o in opts)
+        s.text(90, y + 22, n, GOOD if win else INK, 19, weight="bold")
+        s.text(90, y + 46, inp, SUB, 14)
+        s.raw(f"<rect x='560' y='{y + 8}' width='300' height='22' rx='5' fill='{LINE}'/>")
+        s.raw(f"<rect x='560' y='{y + 8}' width='{300 * sc}' height='22' rx='5' fill='{GOOD if win else BRAIN}'/>")
+        s.text(870, y + 25, f"{sc:.2f}", GOOD if win else INK, 17, weight="bold")
+        if damp: s.text(560, y + 50, damp, MUTED, 13)
+        if win: s.text(935, y + 25, "◀ wins", GOOD, 17, weight="bold")
+    s.text(90, 785, "scores illustrative — one moment of one soldier under fire", MUTED, 14)
+    s.box(1100, 375, 440, 420, GOOD_BG, GOOD)
+    s.text(1125, 418, "SEE WHY — live", GOOD, 21, weight="bold")
+    bullets(s, 1125, 465, ["the Brain tab shows every decision", "its winner and the margin", "how often it switched", "each input's live value",
+                           "the history in replay"], INK, 17, 38, GOOD)
+    s.text(1125, 690, "shipped decisions: posture, attack", SUB, 15)
+    s.text(1125, 714, "approach, threat ranking, weapon", SUB, 15)
+    s.text(1125, 738, "choice, squad contact, crossing …", SUB, 15)
+    s.footer("FDP/Toolkits/Fdp.Toolkits/Utility/StarterPack/CombatPostureDecision.cs · usable from behaviour trees, state machines and blueprints")
+    s.save("21-utility-decisions.svg")
+
+
+# ── 22. combined forms, down the command chain ────────────────────────────────────────────────────────
+def combinations():
+    s = Svg("HROT — behaviours composed down the chain")
+    s.header("Composed, not monolithic — the forms work together",
+             "A company attack in the shipped library: state machines command, trees execute, a utility decision chooses")
+    chain = [("CompanyAttack", "state machine (HSM)", "phases: approach, assault, reserve", BRAIN, "orders each platoon"),
+             ("PlatoonAttack", "state machine (HSM)", "base of fire, flank, assault, consolidate", BRAIN, "orders each squad"),
+             ("BoundingOverwatch", "behaviour tree", "one element moves, one covers", MUSCLE, "each soldier, under fire"),
+             ("CombatPosture", "behaviour tree + utility decision", "advance · cover · suppress · flee · hold", GOOD, "nests AttackApproachDecision")]
+    for i, (n, kind, what, c, nxt) in enumerate(chain):
+        y = 150 + i * 152
+        s.box(60, y, 760, 118, "#FFFFFF", c)
+        s.text(90, y + 45, n, c, 26, weight="bold", mono=True); s.pill(500, y + 18, kind, c, BRAIN_BG if c == BRAIN else (MUSCLE_BG if c == MUSCLE else GOOD_BG), 14, mono=False)
+        s.text(90, y + 88, what, SUB, 18)
+        if i < 3:
+            s.arrow(200, y + 120, 200, y + 150, c, 3, "arB" if c == BRAIN else "arM")
+            s.text(222, y + 141, nxt, MUTED, 15)
+    s.box(870, 150, 670, 300, CUST_BG, CUST)
+    s.text(900, 195, "MORE COMBINATIONS IN USE", CUST, 21, weight="bold")
+    bullets(s, 900, 245, ["CivilianSop (tree) runs CivilianHsm and", "CivilianReact (state machines)",
+                          "a mission blueprint runs library trees as", "tasks: MoveToLocation, FireAtTarget",
+                          "a blueprint can be a tree's action node"], INK, 17, 38, CUST)
+    s.box(870, 480, 670, 300, GOOD_BG, GOOD)
+    s.text(900, 525, "ONE MECHANISM", GOOD, 21, weight="bold")
+    bullets(s, 900, 575, ["any form hosts any other as a child", "they share the same C# nodes", "a utility decision plugs into each:",
+                          "  tree · state machine · blueprint", "edit one level without touching the rest"], INK, 17, 38, GOOD)
+    s.footer("CompanyBehaviors.cs · PlatoonAttackBehavior.cs · BoundingOverwatchBehavior.cs · CombatPostureBehavior.cs · HostedSubtree.cs")
+    s.save("22-composed-behaviours.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
     library_overview(); library_catalogue(); dynamic_terrain()
+    sliders(); sop(); utility(); combinations()
