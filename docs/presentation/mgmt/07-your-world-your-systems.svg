@@ -13,8 +13,8 @@
 <text x='237' y='441' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>another simulator&#x27;s</text>
 <text x='237' y='469' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>terrain, imported</text>
 <line x1='100' y1='560' x2='375' y2='560' stroke='#C9D1DD' stroke-width='1.5'/>
-<text x='237' y='605' fill='#E07A1F' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>a 5.5 km square</text>
-<text x='237' y='633' fill='#E07A1F' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>imports in ≈ 6 s</text>
+<text x='237' y='605' fill='#E07A1F' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>a town imports</text>
+<text x='237' y='633' fill='#E07A1F' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>in seconds</text>
 <rect x='435' y='150' width='355' height='560' rx='16' fill='#FFFFFF' stroke='#5B6B82' stroke-width='2' filter='url(#sh)'/>
 <circle cx='612' cy='235' r='50' fill='#F2F4F8' stroke='#5B6B82' stroke-width='2.5'/>
 <text x='612' y='253.0' fill='#1B2430' font-size='50' text-anchor='middle' font-weight='normal' opacity='1'>🖥️</text>

@@ -28,7 +28,7 @@
 <text x='1207' y='256' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>a small bonus for the current</text>
 <text x='1207' y='284' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>winner stops flip-flopping</text>
 <rect x='60' y='375' width='1000' height='420' rx='14' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
-<text x='90' y='418' fill='#2F6FDB' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>EXAMPLE — CombatPostureDecision, re-scored every 0.2 s</text>
+<text x='90' y='418' fill='#2F6FDB' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>EXAMPLE — CombatPostureDecision, re-scored continuously</text>
 <text x='90' y='472' fill='#1B2430' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Advance and attack</text>
 <text x='90' y='496' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>health · ammo · enemy weaker</text>
 <rect x='560' y='458' width='300' height='22' rx='5' fill='#C9D1DD'/>

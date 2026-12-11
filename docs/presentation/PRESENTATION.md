@@ -10,13 +10,13 @@ related-designs:
 
 # HROT — the presentation
 
-**HROT (High-Realism Operations Technology)** is a simulation engine for military training and analysis: forces that think, a world that breaks, and every run on the record. This page is the presentation, viewable right here — **Part 1** is a ten-slide overview, **Part 2** the deep dive for engineers.
+**HROT (High-Realism Operations Technology)** is a simulation engine for military training and analysis: forces that think, a world that breaks, and every run on the record. This page is the presentation, viewable right here — **Part 1** is a short overview, **Part 2** the deep dive for engineers.
 
 > Status marks: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental. Every capability with its proving scenario: [CAPABILITIES.md](../CAPABILITIES.md). The video screenplay: [SCREENPLAY_HROT_CGF.md](SCREENPLAY_HROT_CGF.md). All materials: [README.md](README.md).
 
 ## Contents
 
-- [Part 1 — Overview](#part-1--overview) (10 slides)
+- [Part 1 — Overview](#part-1--overview) (9 slides)
 - [Part 2 — The deep dive](#part-2--the-deep-dive) (32 slides)
   - [Architecture — the brain and the muscle](#architecture--the-brain-and-the-muscle)
   - [The data model](#the-data-model)
@@ -53,43 +53,37 @@ related-designs:
 
 ![What it covers](mgmt/04-what-it-covers.svg)
 
-*130 capabilities listed in the README; 108 built and proven by scenarios the machine judges.*
+*Most of it built and proven by scenarios the machine judges — and every line says whether it is built, in development or experimental.*
 
-### 5. From the current CGF
+### 5. An exercise, end to end
 
-![From the current CGF](mgmt/05-from-the-current-cgf.svg)
-
-*What changes at the core, and what comes on top.*
-
-### 6. An exercise, end to end
-
-![An exercise, end to end](mgmt/06-an-exercise-end-to-end.svg)
+![An exercise, end to end](mgmt/05-an-exercise-end-to-end.svg)
 
 *From the plan to the debrief on one continuous record — and any moment can become a new start.*
 
-### 7. People in the loop
+### 6. People in the loop
 
-![People in the loop](mgmt/07-people-in-the-loop.svg)
+![People in the loop](mgmt/06-people-in-the-loop.svg)
 
 *Trainees fight beside the AI, or train alone at a managed station.*
 
-### 8. Your world, your systems
+### 7. Your world, your systems
 
-![Your world, your systems](mgmt/08-your-world-your-systems.svg)
+![Your world, your systems](mgmt/07-your-world-your-systems.svg)
 
 *It fits what you already run: terrain, image generator, DIS / HLA, your own models.*
 
-### 9. From squad to battalion — and an enemy that thinks
+### 8. From squad to battalion — and an enemy that thinks
 
-![From squad to battalion — and an enemy that thinks](mgmt/09-scale-and-a-thinking-enemy.svg)
+![From squad to battalion — and an enemy that thinks](mgmt/08-scale-and-a-thinking-enemy.svg)
 
 *Two experimental capabilities that change what a small team can run.*
 
-### 10. Proven, not promised
+### 9. Proven, not promised
 
-![Proven, not promised](mgmt/10-proven-not-promised.svg)
+![Proven, not promised](mgmt/09-proven-not-promised.svg)
 
-*The numbers — and every claim has a scenario the machine judges.*
+*What stays true as the code grows — every claim has a scenario the machine judges.*
 
 [↑ contents](#contents)
 
@@ -157,9 +151,9 @@ related-designs:
 
 ## The data model
 
-### 10. 441 component types, 13 families
+### 10. Hundreds of component types, in families
 
-![441 component types, 13 families](diagrams/31-component-catalogue.svg)
+![Hundreds of component types, in families](diagrams/31-component-catalogue.svg)
 
 *The data every system shares — inspected, edited, recorded and breakpointed by the same tools.*
 

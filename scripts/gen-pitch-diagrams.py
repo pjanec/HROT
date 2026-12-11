@@ -174,7 +174,7 @@ def apis():
              ["SensorConfig → SensorTrackState", "TargetMemory per unit", "sight · hearing · thermal · radar"],
              "IWorldQuery", ["line traces: sight, penetration, sound", "GroundHeightAt · SurfaceZ"]),
             ("Spatial queries (EQS)", "find me a good place",
-             ["EqsSensorConfig → EqsResult", "ranked candidates, 32 B each", "cover · firing post · flank"],
+             ["EqsSensorConfig → EqsResult", "ranked candidates", "cover · firing post · flank"],
              "IRaycastBackend", ["line of sight for each candidate", "batched raycasts"]),
             ("Navigation", "how do I get there?",
              ["NavigationIntent → NavigationStatus", "PathRequest → PathResponse", "roads, doors, crowds"],
@@ -450,8 +450,8 @@ def editor_modes():
 # ── 12. trust, in numbers ─────────────────────────────────────────────────────────────────────────────
 def numbers():
     s = Svg("HROT — trust, in numbers")
-    s.header("Proven, not promised", "Counted on 2026-12-11")
-    nums = [("1 · 4 · 8", "threads — the same result", BRAIN), ("27 539", "automated tests", MUSCLE), ("556", "scenarios judged by machine", GOOD),
+    s.header("Proven, not promised", "What stays true as the code grows")
+    nums = [("1 · 4 · 8", "threads — the same result", BRAIN), ("25 000+", "automated tests", MUSCLE), ("500+", "scenarios judged by machine", GOOD),
             ("0 B", "allocated per steady frame", CUST)]
     for i, (n, t, c) in enumerate(nums):
         x = 60 + i * 375
@@ -505,7 +505,7 @@ def centralized():
     s.box(850, 650, 690, 110, WIRE_BG, LINE, shadow=False)
     s.text(875, 688, "Centralized", INK, 19, weight="bold"); s.text(1015, 688, "one server + thin player stations · simplest to deploy and maintain", SUB, 16)
     s.text(875, 728, "Distributed", INK, 19, weight="bold"); s.text(1015, 728, "roles on many machines · for scale and your own muscle", SUB, 16)
-    s.footer("Proven: the editor as server, two Unreal seats live · seats set by the gateway's dps.seats (DD-023) · the world written once for all seats")
+    s.footer("Proven: the editor as server, Unreal seats live · seats set by the gateway's dps.seats (DD-023) · the world written once for all seats")
     s.save("13-centralized-player-stations.svg")
 
 
@@ -571,7 +571,7 @@ def network_plugin():
     # seam
     s.raw(f"<rect x='60' y='320' width='1480' height='120' rx='14' fill='{GOOD_BG}' stroke='{GOOD}' stroke-width='2'/>")
     s.text(90, 362, "THE SEAM — INetworkFactory + translators", GOOD, 24, weight="bold")
-    s.text(90, 394, "one translator per replicated component: internal ⇄ wire, ingress and egress (≈ 280 translator classes)", SUB, 18)
+    s.text(90, 394, "one translator per replicated component: internal ⇄ wire, ingress and egress", SUB, 18)
     s.text(90, 422, "a machine check keeps internal types off the wire", GOOD, 17, weight="bold")
     s.arrow(800, 292, 800, 318, BRAIN, 3, "arB")
     # three implementations
@@ -592,15 +592,15 @@ def network_plugin():
 def library_overview():
     s = Svg("HROT — the behaviour library")
     s.header("Not a shell — a library of ready-to-use behaviours",
-             "Registered by name, tested by scenarios, ready to assign in the editor (counted from the behaviour registry, 2026-12-11)")
+             "Registered by name, tested by scenarios, ready to assign in the editor")
     s.box(60, 150, 400, 610, BRAIN_BG, BRAIN)
-    s.text(260, 330, "149", BRAIN, 120, "middle", weight="bold")
+    s.text(260, 330, "100+", BRAIN, 110, "middle", weight="bold")
     s.text(260, 385, "behaviours, plays", INK, 24, "middle")
     s.text(260, 417, "and standing orders", INK, 24, "middle")
     s.raw(f"<line x1='110' y1='460' x2='410' y2='460' stroke='{LINE}'/>")
-    s.text(260, 510, "+ 48 training measures", SUB, 20, "middle")
-    s.text(260, 545, "+ 8 simulated devices", SUB, 20, "middle")
-    s.text(260, 700, "209 registered in all", BRAIN, 18, "middle", weight="bold")
+    s.text(260, 510, "+ training measures", SUB, 20, "middle")
+    s.text(260, 545, "+ simulated devices", SUB, 20, "middle")
+    s.text(260, 700, "all registered by name", BRAIN, 18, "middle", weight="bold")
     groups = [("Combat", 38, BRAIN), ("Orders", 29, BRAIN), ("Movement", 15, BRAIN), ("Weapons and vehicles", 14, MUSCLE),
               ("Reactions", 12, BRAIN), ("Standing orders (SOP)", 9, GOOD), ("Casualties and engineering", 9, MUSCLE),
               ("Engineers", 9, MUSCLE), ("Irregular forces", 6, CUST), ("Crowds and surrender", 4, CUST), ("Civilians", 2, CUST),
@@ -611,8 +611,7 @@ def library_overview():
         s.text(500, y + 26, g, INK, 19)
         w = 700 * n / mx
         s.raw(f"<rect x='800' y='{y + 6}' width='{w}' height='28' rx='6' fill='{c}' opacity='0.85'/>")
-        s.text(810 + w, y + 27, str(n), c, 19, weight="bold")
-    s.footer("Library groups as the code declares them (Group = \"Library/…\") · Hrot/Engine/Hrot.Core/MapDefinitions/Behavior/BehaviorNames.cs")
+    s.footer("Bar length shows the relative size of each group · groups as the code declares them (Group = \"Library/…\") · Hrot/Engine/Hrot.Core/MapDefinitions/Behavior/BehaviorNames.cs")
     s.save("16-behaviour-library.svg")
 
 
@@ -773,7 +772,7 @@ def utility():
         if i < 3: s.arrow(x + 342, 245, x + 372, 245, WIRE, 3)
     # example
     s.box(60, 375, 1000, 420, "#FFFFFF", BRAIN)
-    s.text(90, 418, "EXAMPLE — CombatPostureDecision, re-scored every 0.2 s", BRAIN, 21, weight="bold")
+    s.text(90, 418, "EXAMPLE — CombatPostureDecision, re-scored continuously", BRAIN, 21, weight="bold")
     opts = [("Advance and attack", "health · ammo · enemy weaker", 0.32, "damped by caution, stress"),
             ("Take cover", "hurt or under fire · good cover found · enemy stronger", 0.81, "damped by boldness"),
             ("Suppress", "ammo · live target · health · not pinned", 0.55, "damped by stress"),
@@ -882,7 +881,7 @@ def aggregated():
 def agent_loop():
     s = Svg("HROT — an AI agent can run the whole loop")
     s.header("Built to be driven by an AI agent — the whole loop, over HTTP",
-             "Every node serves a documented debug API: 269 routes, self-describing at GET /help — plus an MCP server")
+             "Every node serves a documented debug API — hundreds of routes, self-describing at GET /help — plus an MCP server")
     import math
     cx, cy, R, Rx, Ry = 520, 500, 250, 330, 250
     steps = [("Design", "reads the design docs,\nwrites the plan", BRAIN), ("Implement", "code + behaviour assets;\nhot-reloaded, no restart", BRAIN),
@@ -901,7 +900,7 @@ def agent_loop():
         for j, ln in enumerate(sub.split("\n")): s.text(x, y + 8 + j * 21, ln, SUB, 14, "middle")
     # right: the API surface
     s.box(1000, 145, 540, 650, "#FFFFFF", WIRE)
-    s.text(1030, 190, "THE API SURFACE (routes)", INK, 21, weight="bold")
+    s.text(1030, 190, "THE API SURFACE (bar = share of routes)", INK, 21, weight="bold")
     areas = [("entities", 45, "spawn, inspect, command"), ("director", 24, "verify, stills, films"), ("assets", 17, "behaviour trees, HSMs, blueprints"),
              ("training", 15, "plans, trainees, attempts"), ("ui", 13, "drive the real UI, hidden window"), ("replay", 11, "open, seek, review"),
              ("scenario", 8, "load, save, paste"), ("sim", 7, "play, pause, step"), ("commanders", 7, "orders down the chain"), ("breakpoints", 6, "stop when a rule fires")]
@@ -909,7 +908,6 @@ def agent_loop():
         y = 232 + i * 52
         s.text(1030, y, "/" + a, BRAIN, 17, mono=True, weight="bold")
         s.raw(f"<rect x='1200' y='{y - 14}' width='{k * 4}' height='16' rx='4' fill='{BRAIN}' opacity='0.8'/>")
-        s.text(1210 + k * 4, y, str(k), BRAIN, 15, weight="bold")
         s.text(1030, y + 22, g, SUB, 14)
     s.text(1030, 768, "+ diagnostics, trace, cluster, exercises …", MUTED, 15)
     s.footer("Hrot/Subsystems/Hrot.Editor/DebugApi/DebugApiRouteDocs.cs · scripts/scenario-regression.sh · this codebase is itself developed this way")
@@ -929,7 +927,7 @@ def objectives():
     s.text(90, 540, "tracked live → the exercise result", BRAIN, 17, weight="bold")
     s.box(565, 145, 470, 470, MUSCLE_BG, MUSCLE)
     s.text(595, 188, "MEASURES", MUSCLE, 23, weight="bold")
-    s.text(595, 216, "how well — 48 in the library", SUB, 17)
+    s.text(595, 216, "how well — from a library of measures", SUB, 17)
     for i, m in enumerate(["HitRatio", "FirstRoundHitRatio", "TimeToFirstHit", "ReactionTime", "BurstDiscipline", "RouteAdherence", "MuzzleSafety", "HoldArea · ReachArea"]):
         s.text(595, 262 + i * 38, m, INK, 17, mono=True)
     s.text(595, 580, "a standard per measure: GO / NO-GO", MUSCLE, 17, weight="bold")
@@ -1004,7 +1002,7 @@ def llm_commander():
     blocks = [("Stable prefix", "role, rules, tools, order of battle,\nnamed places + terrain facts: seen from,\ncover, vehicle access, travel minutes"),
               ("Snapshot", "each squad: strength, ammo, task, place,\nlast report age · objectives · orders in force"),
               ("Radio log", "\"14:02:10 ALPHA: contact, 3 enemy,\nhouse 2, 120 m NE of the church, engaging\""),
-              ("His estimate", "his own running notes, ≤ 800 chars")]
+              ("His estimate", "his own short running notes")]
     y = 220
     for t, sub in blocks:
         s.text(585, y, t, INK, 17, weight="bold")
@@ -1014,8 +1012,8 @@ def llm_commander():
     s.box(1070, 145, 470, 470, "#FFFFFF", CUST)
     s.text(1095, 188, "OUT — one decision (JSON schema)", CUST, 21, weight="bold")
     js = ['{ "assessment": { situation, enemy_likely_coa,', '                  main_risk },', '  "intent": { main_effort, scheme, end_state },',
-          '  "orders": [ ≤ 6 × { unit, task, objective, via,', '             start, complete_when, abort_when,', '             purpose } ],',
-          '  "contingencies": [ ≤ 3 × { trigger, orders } ],', '  "next_decision": { not_later_than, wake_on } }']
+          '  "orders": [ { unit, task, objective, via,', '             start, complete_when, abort_when,', '             purpose } ],',
+          '  "contingencies": [ { trigger, orders } ],', '  "next_decision": { not_later_than, wake_on } }']
     for j, ln in enumerate(js): s.text(1095, 228 + j * 26, ln, INK, 13.5, mono=True)
     s.text(1095, 456, "task = an order kind or a library play, or CONTINUE", SUB, 15)
     s.text(1095, 482, "conditions: at time · unit at · task done · contact ·", SUB, 15)
@@ -1028,7 +1026,7 @@ def llm_commander():
     s.text(90, 680, "THEN HROT CARRIES IT", GOOD, 20, weight="bold")
     bullets(s, 90, 718, ["issued as ordinary orders down the chain — SOPs and reactions unchanged, all recorded",
                          "a watcher runs each order's timing and the contingencies between calls — no model call needed"], INK, 17, 34, GOOD)
-    bullets(s, 900, 718, ["3 minds: scripted · an agent over HTTP · a local model", "every call and verdict kept in the model log"], INK, 17, 34, GOOD)
+    bullets(s, 900, 718, ["minds: scripted · an agent over HTTP · a local model", "every call and verdict kept in the model log"], INK, 17, 34, GOOD)
     s.footer("🧪 experimental · proven: llm-platoon-attack, llm-platoon-duel, a company over aggregated platoons · docs/designs/llm-commander/DESIGN_LLM_Commander.md")
     s.save("27-llm-commander.svg")
 
@@ -1044,7 +1042,7 @@ def observability():
              ("Blackboard watch", "behaviour variables live, by name;\nstage a write into a running unit", "Watch panel · Details", "/entities/{id}/variables", MUSCLE),
              ("Why it did that", "doing and why, utility scores, memory,\nits journal; stop when it changes\nits mind; behaviour traces", "Details ▸ Brain", "/brain · /memory · /journal/break", GOOD),
              ("Every run on record", "step, scrub, search by condition,\ncompare components across stations", "Replay Browser", "/replay/* · /director/stills", GOOD),
-             ("The real UI, driven", "keys, mouse, HUD buttons by name —\nwindow hidden; the last 2 min of\ninput saved for a bug report", "a saved input file, replayed", "/ui/* · /ui/input/record", CUST),
+             ("The real UI, driven", "keys, mouse, HUD buttons by name —\nwindow hidden; the last minutes of\ninput saved for a bug report", "a saved input file, replayed", "/ui/* · /ui/input/record", CUST),
              ("The wire, seen", "per-translator sent / received counts;\na capture of what crossed DDS;\na diagnostic dump per node", "ddsmonitor · ExCon", "/diagnostics · /cluster/…/dump", CUST)]
     for i, (t, d, ui, api, c) in enumerate(tiles):
         col, row = i % 4, i // 4
@@ -1068,8 +1066,8 @@ def terrain_osm():
     s = Svg("HROT — a terrain from any place on OpenStreetMap")
     s.header("Your area of operations in minutes — from OpenStreetMap",
              "File ▸ New ▸ Terrain from OpenStreetMap… — or the same pipeline as a command-line tool")
-    steps = [("1 Search", "a place by name"), ("2 Draw", "the area, up to\n6 × 6 km, anywhere"), ("3 Preview", "buildings, woods, water,\nroads — counts and a\nload verdict"),
-             ("4 Import", "OSM features + 30 m\nCopernicus heights +\na SUMO road network"), ("5 Fight", "open it in a new\nscenario")]
+    steps = [("1 Search", "a place by name"), ("2 Draw", "the area — a town\nand its surroundings,\nanywhere"), ("3 Preview", "buildings, woods, water,\nroads — counts and a\nload verdict"),
+             ("4 Import", "OSM features +\nCopernicus heights +\na SUMO road network"), ("5 Fight", "open it in a new\nscenario")]
     for i, (t, d) in enumerate(steps):
         x = 60 + i * 300
         s.box(x, 145, 260, 150, BRAIN_BG, BRAIN, rx=12)
@@ -1090,14 +1088,14 @@ def terrain_osm():
         s.text(300, y, v, INK, 17)
     s.box(1080, 340, 460, 300, "#FFFFFF", GOOD, rx=12)
     s.text(1105, 380, "SIZED FOR WHAT HROT RUNS", GOOD, 19, weight="bold")
-    for k, lines in enumerate([["an area too heavy is refused", "before any import work"], ["tuned for 5.5 × 5.5 km:", "≈ 1 800 houses, 1 000 soldiers"], ["a warm load ≈ 25 s"]]):
+    for k, lines in enumerate([["an area too heavy is refused", "before any import work"], ["tuned for town-sized areas", "and battalion-size forces"], ["the navmesh is baked at", "import — opening is quick"]]):
         y0 = 430 + k * 70
         s.raw(f"<circle cx='1110' cy='{y0 - 6}' r='4' fill='{GOOD}'/>")
         for j, ln in enumerate(lines): s.text(1125, y0 + j * 26, ln, INK, 17)
     s.box(60, 670, 1480, 120, WIRE_BG, WIRE, shadow=False, rx=12)
     s.text(90, 708, "OR BRING YOUR OWN", INK, 19, weight="bold")
     s.text(90, 742, "import a terrain made for another simulator — heights, every building with its storeys, doors and windows, trees, roads:", INK, 16)
-    s.text(90, 770, "a 5.5 km square imports in ≈ 6 s and loads in ≈ 2 s · on the UTM grid · the area changes at runtime afterwards (slide 18)", INK, 16)
+    s.text(90, 770, "a town-sized terrain imports and loads in seconds · on the UTM grid · the area changes at runtime afterwards (slide 18)", INK, 16)
     s.footer("✅ live on Windows · data © OpenStreetMap contributors, Copernicus GLO-30 · docs/DESIGN_Terrain_From_OSM.md · docs/DESIGN_Terrain_Import_UTM.md")
     s.save("29-terrain-from-osm.svg")
 
@@ -1118,7 +1116,7 @@ def sumo_traffic():
     for j, ln in enumerate(["follows each car along its lane", "(dead reckoning) and draws the", "roads and lights — 2-D and 3-D"]): s.text(85, 420 + j * 24, ln, SUB, 16)
     s.box(60, 515, 420, 200, GOOD_BG, GOOD, rx=12)
     s.text(85, 555, "REAL WHERE IT MATTERS", GOOD, 20, weight="bold")
-    for j, ln in enumerate(["within 300 m of any HROT unit a car", "is a full entity: sensors, line of", "sight, bullets and blasts see it,", "our vehicles avoid it — elsewhere", "it is drawn only, even off the map"]):
+    for j, ln in enumerate(["near any HROT unit a car", "is a full entity: sensors, line of", "sight, bullets and blasts see it,", "our vehicles avoid it — elsewhere", "it is drawn only, even off the map"]):
         s.text(85, 585 + j * 24, ln, INK, 16)
     # right: interactions
     s.box(520, 145, 1020, 570, "#FFFFFF", WIRE, rx=12)
@@ -1137,15 +1135,15 @@ def sumo_traffic():
         if i < len(rows) - 1: s.raw(f"<line x1='550' y1='{y + 44}' x2='1510' y2='{y + 44}' stroke='{LINE}' stroke-width='1'/>")
     s.box(60, 740, 1480, 60, WIRE_BG, WIRE, shadow=False, rx=10)
     s.text(90, 778, "A terrain imported from OpenStreetMap brings its SUMO road network with it — traffic on day one, anywhere.", INK, 17, weight="bold")
-    s.footer("✅ built, live acceptance 15 / 15 · ▶ demo-city · cv-blocked-road · docs/blueprints/Architect_Question_93_Sumo_Traffic_Node.md")
+    s.footer("✅ built and run live on a cluster · ▶ demo-city · cv-blocked-road · docs/blueprints/Architect_Question_93_Sumo_Traffic_Node.md")
     s.save("30-sumo-traffic.svg")
 
 
 # ── 31. the component catalogue ───────────────────────────────────────────────────────────────────────
 def component_catalogue():
     s = Svg("HROT — the entity components, by family")
-    s.header("441 component types, 13 families — the data every system shares",
-             "Counted from the one id catalogue (FDP/Engine/Fdp.Core/GlobalComponentIds.cs), test fakes and reserved ids left out")
+    s.header("Hundreds of component types, in families — the data every system shares",
+             "All declared in one id catalogue (FDP/Engine/Fdp.Core/GlobalComponentIds.cs) · bar length shows each family's relative size")
     fam = [("Movement & navigation", 61, "SimTransform · NavigationIntent / Status\nFormationFollower · FlightState\nPassengerBuffer · TrafficCar", BRAIN),
            ("Scenario, rules & missions", 57, "ScenarioClock · ObjectiveStatus\nRuleControl · MacroInstance\nInitialRouteIntent · ExerciseResult", GOOD),
            ("Training, devices & players", 48, "DeviceInput · LaserSpot · DroneLink\nCourseProgress · FigureScoring\nPossessedBy · TraineeOf", CUST),
@@ -1165,7 +1163,6 @@ def component_catalogue():
         x = 60 + col * 375; y = 136 + row * 170
         s.box(x, y, W_, H_, "#FFFFFF", c, rx=12)
         s.text(x + 18, y + 34, t, c, 17, weight="bold")
-        s.text(x + W_ - 18, y + 36, str(n), c, 30, "end", weight="bold")
         s.raw(f"<rect x='{x + 18}' y='{y + 48}' width='{n * 4.8:.0f}' height='7' rx='3' fill='{c}' opacity='0.55'/>")
         for j, ln in enumerate(ex.split("\n")): s.text(x + 18, y + 84 + j * 24, ln, INK, 13, mono=True)
     x, y = 60 + 375, 136 + 3 * 170
@@ -1195,7 +1192,7 @@ def component_model():
     lines = [("a table per type, indexed by entity —", "O(1) read and write"),
              ("64 KB chunks of reserved virtual memory,", "committed only when touched"),
              ("no fixed slot list per entity: a soldier,", "a tank and a door carry different sets"),
-             ("up to 1 000 000 entities · 512 types —", "the type mask is 512 bits, one cache line"),
+             ("an entity's set of types is one bit mask —", "checked in a single cache line"),
              ("ids fixed in ONE file — the same in", "every process, recording and save")]
     y = 395
     for a, b in lines:
@@ -1206,7 +1203,7 @@ def component_model():
     s.text(595, 182, "TWO KINDS", MUSCLE, 20, weight="bold")
     s.text(595, 220, "unmanaged struct — the default", INK, 17, weight="bold")
     for j, ln in enumerate(["fixed-size fields (FixedString32, EntityRef);", "recorded as raw bytes, zero allocation"]): s.text(595, 246 + j * 24, ln, SUB, 15)
-    s.text(595, 320, "managed record — about 1 in 7", INK, 17, weight="bold")
+    s.text(595, 320, "managed record — the exception", INK, 17, weight="bold")
     for j, ln in enumerate(["only when a struct cannot hold it;", "immutable, replaced whole — never edited", "in place, so every change is recorded"]): s.text(595, 346 + j * 24, ln, SUB, 15)
     s.box(570, 470, 470, 320, "#FFFFFF", GOOD, rx=12)
     s.text(595, 512, "A DATA POLICY ON EVERY TYPE", GOOD, 20, weight="bold")
@@ -1221,7 +1218,7 @@ def component_model():
     pats = [("Intent → Status pairs", "NavigationIntent / NavigationStatus,\nStanceIntent / StanceStatus — the brain\nasks, the muscle answers (slide 1)"),
             ("Initial…Intent", "what the author placed, resolved into\nlive components when the unit spawns"),
             ("Services as singletons", "INavmeshProvider, ICoverProvider,\nITkbDatabase — the seams, as data"),
-            ("Blackboard tiers", "a behaviour's memory in 256 B, 1, 4\nor 16 KB blocks — sized per behaviour"),
+            ("Blackboard tiers", "a behaviour's memory in fixed-size\nblocks — sized per behaviour"),
             ("Tags", "IsEmbarkedTag, InFormationTag —\nno data, found by the type mask")]
     y = 225
     for t, d in pats:

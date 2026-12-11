@@ -46,7 +46,7 @@ Every scenario named passes its machine checks today.
 
 | # | type | on screen | subtitles |
 |---|---|---|---|
-| 2.12.1 | 🖼 `31-component-catalogue` | the families light up, largest first | 441 component types, in 13 families. · Every system shares them. · The same tools see them all. |
+| 2.12.1 | 🖼 `31-component-catalogue` | the families light up, largest first | Hundreds of component types, in families. · Every system shares them. · The same tools see them all. |
 | 2.12.2 | 🖼 `32-component-model` | storage, then the two kinds, then the policies and patterns | Not a fixed-size ECS. · An entity carries only what it needs. · Every type says where its data goes: saved, recorded, or neither. |
 | 2.12.3 | 🖥 the editor: the Entity Inspector on a soldier, then on a tank — different component sets; `GET /components` in a terminal | screen recording | The full list, with every field — on any node. |
 
@@ -81,7 +81,7 @@ Every scenario named passes its machine checks today.
 
 | # | type | on screen | subtitles |
 |---|---|---|---|
-| 4b.1 | 🖼 `16-behaviour-library` | the big number, then the bars grow | Not a shell. · 149 ready-to-use behaviours, plays and standing orders. |
+| 4b.1 | 🖼 `16-behaviour-library` | the big number, then the bars grow | Not a shell. · Well over a hundred ready-to-use behaviours, plays and standing orders. |
 | 4b.2 | 🖼 `17-behaviour-catalogue` | the eight domains, one by one | From one soldier to aircraft and crowds. · ✓ = proven by a passing scenario. |
 | 4b.3 | 🖼 `19-tune-with-sliders` | each slider moves | Tune a unit with five sliders. · Bravery. Obedience. Nerve. Resolve. Proficiency. · No programming. |
 | 4b.4 | 🖥 `ts-fire-discipline` | the Brain tab: drag Nerve and Proficiency down on one squad; run; it breaks while the other holds | The same behaviour — different soldiers. |
@@ -99,7 +99,7 @@ Every scenario named passes its machine checks today.
 
 | type | on screen | subtitle |
 |---|---|---|
-| 🖼 | `diagrams/27-llm-commander.svg` | *A language model can command the platoon or the company.* · *It reads a text briefing: places, terrain facts, squad reports, the radio log.* · *It answers with one decision: intent, up to six orders, contingencies.* · *Squads and soldiers stay game AI — tested, deterministic, recorded.* · *The model can run locally.* |
+| 🖼 | `diagrams/27-llm-commander.svg` | *A language model can command the platoon or the company.* · *It reads a text briefing: places, terrain facts, squad reports, the radio log.* · *It answers with one decision: intent, orders, contingencies.* · *Squads and soldiers stay game AI — tested, deterministic, recorded.* · *The model can run locally.* |
 | 🎬 | `llm-platoon-attack` from the editor; the commander's radio log beside the map | *The commander only knows what his squads report.* |
 | 🎬 | `llm-platoon-duel` — two model commanders against each other | *Two minds, one battle — and every call is logged for the debrief.* |
 
@@ -215,8 +215,8 @@ Every scenario named passes its machine checks today.
 
 | # | type | on screen | subtitles |
 |---|---|---|---|
-| 6.1 | 🖼 `12-numbers` | the four numbers, one by one | The same result at 1, 4 or 8 threads. · 27 539 automated tests. · 556 scenarios judged by machine. |
-| 6.2 | 🖼 `24-ai-agent-loop`, then 🖥 a terminal: an agent calls `/help`, loads a scenario, runs `/director/verify`, takes `/director/stills` | the seven steps around the loop, then the live calls | 269 routes on every node. · An AI agent goes from requirement to a proven feature: · design, build, test scenario, judgement, snapshots, regression. |
+| 6.1 | 🖼 `12-numbers` | the four numbers, one by one | The same result at 1, 4 or 8 threads. · Tens of thousands of automated tests. · Hundreds of scenarios judged by machine. |
+| 6.2 | 🖼 `24-ai-agent-loop`, then 🖥 a terminal: an agent calls `/help`, loads a scenario, runs `/director/verify`, takes `/director/stills` | the seven steps around the loop, then the live calls | Hundreds of routes on every node. · An AI agent goes from requirement to a proven feature: · design, build, test scenario, judgement, snapshots, regression. |
 | 6.2b | 🖼 `28-observability`, then 🖥 the editor: the Entity Inspector on a soldier, a field edited live, a data breakpoint stopping the run, the Watch panel; then the same calls over HTTP in a terminal | each tile lights in turn; split screen at the end — the window and the route | Built to be watched. · Every value visible — every value editable. · Stop the world on any condition. · The same tools for the developer and the AI agent. |
 | 6.3 | 🖼 `04-bring-your-own-muscle` | the customer slide again | Keep your environment. · Take our brain. |
 | 6.4 | 📷 | **HROT** + contact | — |

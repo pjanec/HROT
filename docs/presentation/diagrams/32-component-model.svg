@@ -60,8 +60,8 @@
 <text x='105' y='543' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>no fixed slot list per entity: a soldier,</text>
 <text x='105' y='567' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>a tank and a door carry different sets</text>
 <circle cx='90' cy='611' r='4' fill='#2F6FDB'/>
-<text x='105' y='617' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>up to 1 000 000 entities · 512 types —</text>
-<text x='105' y='641' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the type mask is 512 bits, one cache line</text>
+<text x='105' y='617' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>an entity&#x27;s set of types is one bit mask —</text>
+<text x='105' y='641' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>checked in a single cache line</text>
 <circle cx='90' cy='685' r='4' fill='#2F6FDB'/>
 <text x='105' y='691' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>ids fixed in ONE file — the same in</text>
 <text x='105' y='715' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>every process, recording and save</text>
@@ -70,7 +70,7 @@
 <text x='595' y='220' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>unmanaged struct — the default</text>
 <text x='595' y='246' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>fixed-size fields (FixedString32, EntityRef);</text>
 <text x='595' y='270' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>recorded as raw bytes, zero allocation</text>
-<text x='595' y='320' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>managed record — about 1 in 7</text>
+<text x='595' y='320' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>managed record — the exception</text>
 <text x='595' y='346' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>only when a struct cannot hold it;</text>
 <text x='595' y='370' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>immutable, replaced whole — never edited</text>
 <text x='595' y='394' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>in place, so every change is recorded</text>
@@ -101,8 +101,8 @@
 <text x='1095' y='469' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>INavmeshProvider, ICoverProvider,</text>
 <text x='1095' y='491' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>ITkbDatabase — the seams, as data</text>
 <text x='1095' y='541' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Blackboard tiers</text>
-<text x='1095' y='567' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>a behaviour&#x27;s memory in 256 B, 1, 4</text>
-<text x='1095' y='589' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>or 16 KB blocks — sized per behaviour</text>
+<text x='1095' y='567' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>a behaviour&#x27;s memory in fixed-size</text>
+<text x='1095' y='589' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>blocks — sized per behaviour</text>
 <text x='1095' y='639' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Tags</text>
 <text x='1095' y='665' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>IsEmbarkedTag, InFormationTag —</text>
 <text x='1095' y='687' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>no data, found by the type mask</text>

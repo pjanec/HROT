@@ -3,7 +3,7 @@
 <defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
 <rect width='1600' height='900' fill='#FFFFFF'/>
 <text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Built to be driven by an AI agent — the whole loop, over HTTP</text>
-<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Every node serves a documented debug API: 269 routes, self-describing at GET /help — plus an MCP server</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Every node serves a documented debug API — hundreds of routes, self-describing at GET /help — plus an MCP server</text>
 <ellipse cx='520' cy='500' rx='330' ry='250' fill='none' stroke='#C9D1DD' stroke-width='3' stroke-dasharray='10 8'/>
 <text x='520' y='490' fill='#1B2430' font-size='26' text-anchor='middle' font-weight='bold' opacity='1'>the agent</text>
 <text x='520' y='522' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>from requirement</text>
@@ -37,46 +37,36 @@
 <text x='261.9956107855501' y='352.1275495353167' fill='#4A5566' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>the scenario joins the</text>
 <text x='261.9956107855501' y='373.1275495353167' fill='#4A5566' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>nightly suite + a golden</text>
 <rect x='1000' y='145' width='540' height='650' rx='14' fill='#FFFFFF' stroke='#5B6B82' stroke-width='2' filter='url(#sh)'/>
-<text x='1030' y='190' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>THE API SURFACE (routes)</text>
+<text x='1030' y='190' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>THE API SURFACE (bar = share of routes)</text>
 <text x='1030' y='232' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/entities</text>
 <rect x='1200' y='218' width='180' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1390' y='232' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>45</text>
 <text x='1030' y='254' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>spawn, inspect, command</text>
 <text x='1030' y='284' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/director</text>
 <rect x='1200' y='270' width='96' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1306' y='284' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>24</text>
 <text x='1030' y='306' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>verify, stills, films</text>
 <text x='1030' y='336' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/assets</text>
 <rect x='1200' y='322' width='68' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1278' y='336' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>17</text>
 <text x='1030' y='358' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>behaviour trees, HSMs, blueprints</text>
 <text x='1030' y='388' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/training</text>
 <rect x='1200' y='374' width='60' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1270' y='388' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>15</text>
 <text x='1030' y='410' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>plans, trainees, attempts</text>
 <text x='1030' y='440' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/ui</text>
 <rect x='1200' y='426' width='52' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1262' y='440' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>13</text>
 <text x='1030' y='462' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>drive the real UI, hidden window</text>
 <text x='1030' y='492' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/replay</text>
 <rect x='1200' y='478' width='44' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1254' y='492' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>11</text>
 <text x='1030' y='514' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>open, seek, review</text>
 <text x='1030' y='544' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/scenario</text>
 <rect x='1200' y='530' width='32' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1242' y='544' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>8</text>
 <text x='1030' y='566' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>load, save, paste</text>
 <text x='1030' y='596' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/sim</text>
 <rect x='1200' y='582' width='28' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1238' y='596' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>7</text>
 <text x='1030' y='618' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>play, pause, step</text>
 <text x='1030' y='648' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/commanders</text>
 <rect x='1200' y='634' width='28' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1238' y='648' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>7</text>
 <text x='1030' y='670' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>orders down the chain</text>
 <text x='1030' y='700' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">/breakpoints</text>
 <rect x='1200' y='686' width='24' height='16' rx='4' fill='#2F6FDB' opacity='0.8'/>
-<text x='1234' y='700' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>6</text>
 <text x='1030' y='722' fill='#4A5566' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>stop when a rule fires</text>
 <text x='1030' y='768' fill='#8A94A6' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>+ diagnostics, trace, cluster, exercises …</text>
 <line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>

@@ -18,7 +18,7 @@
 <text x='85' y='468' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>roads and lights — 2-D and 3-D</text>
 <rect x='60' y='515' width='420' height='200' rx='12' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
 <text x='85' y='555' fill='#1E9E6A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>REAL WHERE IT MATTERS</text>
-<text x='85' y='585' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>within 300 m of any HROT unit a car</text>
+<text x='85' y='585' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>near any HROT unit a car</text>
 <text x='85' y='609' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>is a full entity: sensors, line of</text>
 <text x='85' y='633' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>sight, bullets and blasts see it,</text>
 <text x='85' y='657' fill='#1B2430' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>our vehicles avoid it — elsewhere</text>
@@ -48,5 +48,5 @@
 <rect x='60' y='740' width='1480' height='60' rx='10' fill='#F2F4F8' stroke='#5B6B82' stroke-width='2'/>
 <text x='90' y='778' fill='#1B2430' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>A terrain imported from OpenStreetMap brings its SUMO road network with it — traffic on day one, anywhere.</text>
 <line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
-<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>✅ built, live acceptance 15 / 15 · ▶ demo-city · cv-blocked-road · docs/blueprints/Architect_Question_93_Sumo_Traffic_Node.md</text>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>✅ built and run live on a cluster · ▶ demo-city · cv-blocked-road · docs/blueprints/Architect_Question_93_Sumo_Traffic_Node.md</text>
 </svg>

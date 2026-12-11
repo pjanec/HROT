@@ -27,7 +27,7 @@
 <text x='457' y='364' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>find me a good place</text>
 <text x='457' y='408' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>components</text>
 <text x='457' y='436' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EqsSensorConfig → EqsResult</text>
-<text x='457' y='464' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ranked candidates, 32 B each</text>
+<text x='457' y='464' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ranked candidates</text>
 <text x='457' y='492' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">cover · firing post · flank</text>
 <line x1='457' y1='524' x2='768' y2='524' stroke='#C9D1DD'/>
 <text x='457' y='556' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>the seam an implementation fills</text>

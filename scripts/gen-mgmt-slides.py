@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The HROT management deck: 10 overview infographics, the README told visually (16:9 SVG).
+"""The HROT management deck: 9 overview infographics, the README told visually (16:9 SVG).
 
     python3 scripts/gen-mgmt-slides.py            # -> docs/presentation/mgmt/*.svg
 
 Reuses the drawing helpers of scripts/gen-pitch-diagrams.py (the technical deck). Every claim comes from README.md;
-the capability counts are the README's status marks (counted 2026-12-11: 108 built, 10 in development, 12 experimental).
+the capability map shows the README's status marks.
 """
 import importlib.util
 import math
@@ -104,7 +104,7 @@ def m03_why():
 # ── 4. what it covers ─────────────────────────────────────────────────────────────────────────────────
 def m04_coverage():
     s = Svg("HROT — what it covers")
-    s.header("130 capabilities — 108 built and proven", "Each row of the README, by its status mark: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental")
+    s.header("Most of it built and proven — and every line says which", "Each capability of the README by its status mark: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental")
     groups = [("THE FIGHT", BLUE, [("Individual soldier", 7, 0, 0), ("Squad and platoon", 6, 0, 0), ("Built-up areas", 6, 1, 0),
                                    ("Vehicles and armour", 7, 0, 0), ("Air and air defence", 6, 0, 0), ("Fires and obstacles", 6, 0, 0),
                                    ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3)]),
@@ -125,9 +125,8 @@ def m04_coverage():
             for k, col_ in ((ok, GREEN), (dev, AMBER), (exp, PURPLE)):
                 for _ in range(k):
                     s.raw(f"<rect x='{bx}' y='{yy + 44}' width='9' height='22' rx='2' fill='{col_}'/>"); bx += 12
-            s.text(x + 236, yy + 62, str(ok + dev + exp), MUTED, 15, "end")
         y += ((len(areas) - 1) // 5 + 1) * 96 + 22
-    for i, (lab, col_) in enumerate((("built and proven  108", GREEN), ("in development  10", AMBER), ("experimental  12", PURPLE))):
+    for i, (lab, col_) in enumerate((("built and proven", GREEN), ("in development", AMBER), ("experimental", PURPLE))):
         x = 230 + i * 330
         s.raw(f"<rect x='{x}' y='{y + 4}' width='14' height='22' rx='2' fill='{col_}'/>")
         s.text(x + 24, y + 22, lab, INK, 18, weight="bold")
@@ -135,34 +134,7 @@ def m04_coverage():
     s.save("04-what-it-covers.svg")
 
 
-# ── 5. from the current CGF to HROT ───────────────────────────────────────────────────────────────────
-def m05_from_to():
-    s = Svg("HROT — from the current CGF")
-    s.header("From the current CGF to HROT", "What changes at the core — and what comes on top")
-    rows = [("Data model", "fixed-size ECS", "an entity carries only what it needs —\n441 component types, recorded and inspectable"),
-            ("Behaviour", "simple state machines", "a library of 149 behaviours, plays and SOPs —\ntrees, state machines and utility, tuned per unit")]
-    for i, (k, a, b) in enumerate(rows):
-        y = 160 + i * 170
-        s.text(60, y + 70, k, INK, 22, weight="bold")
-        s.box(280, y, 420, 140, GREY_BG, GREY, rx=14, shadow=False)
-        s.text(490, y + 80, a, SUB, 24, "middle")
-        s.arrow(712, y + 70, 790, y + 70, BLUE, 5, "arB")
-        s.box(800, y, 740, 140, BLUE_BG, BLUE, rx=14)
-        lines(s, 830, y + 60, b, INK, 20, 32)
-    s.text(60, 540, "AND ON TOP", GREEN, 20, weight="bold")
-    adds = [("🧱", "a world that changes\nat runtime", ORANGE, ORANGE_BG), ("🎞️", "every run recorded,\nreplayed, resumed", GREEN, GREEN_BG),
-            ("🎮", "trainees play\nbeside the AI", PURPLE, PURPLE_BG), ("🎯", "judged by machine,\nnot by impression", GREEN, GREEN_BG),
-            ("🔌", "your IG, DIS, HLA —\nyour own models", GREY, GREY_BG)]
-    for i, (g, t, c, bg) in enumerate(adds):
-        x = 60 + i * 300
-        s.box(x, 565, 280, 220, "#FFFFFF", c, rx=14)
-        icon(s, x + 140, 630, 38, g, c, bg)
-        lines(s, x + 140, 712, t, INK, 18, 27, "middle")
-    s.footer("the CGF's own column holds only what we know of it; the right side is measured in this repository")
-    s.save("05-from-the-current-cgf.svg")
-
-
-# ── 6. an exercise, end to end ────────────────────────────────────────────────────────────────────────
+# ── 5. an exercise, end to end ────────────────────────────────────────────────────────────────────────
 def m06_exercise():
     s = Svg("HROT — an exercise, end to end")
     s.header("An exercise, end to end — one continuous record", "Nothing is lost between the steps, and any moment can become a new start")
@@ -181,10 +153,10 @@ def m06_exercise():
     s.box(60, 710, 1480, 80, GREEN_BG, GREEN, rx=12, shadow=False)
     s.text(800, 758, "Preview · Live · Review — armed once for the whole cluster and shown on every station", INK, 20, "middle", weight="bold")
     s.footer("README.md — 'Running an exercise', 'Mission planning'")
-    s.save("06-an-exercise-end-to-end.svg")
+    s.save("05-an-exercise-end-to-end.svg")
 
 
-# ── 7. people in the loop ─────────────────────────────────────────────────────────────────────────────
+# ── 6. people in the loop ─────────────────────────────────────────────────────────────────────────────
 def m07_people():
     s = Svg("HROT — people in the loop")
     s.header("People in the loop — in the exercise, or alone at a station", "The same world, the same rules, the same record")
@@ -222,14 +194,14 @@ def m07_people():
     s.box(60, 740, 1480, 55, GREY_BG, GREY, rx=10, shadow=False)
     s.text(800, 775, "Instructors follow trainees, plans and progress in a web app", INK, 18, "middle", weight="bold")
     s.footer("README.md — 'Serious gaming', 'Individual training and self-training'")
-    s.save("07-people-in-the-loop.svg")
+    s.save("06-people-in-the-loop.svg")
 
 
-# ── 8. your world, your systems ───────────────────────────────────────────────────────────────────────
+# ── 7. your world, your systems ───────────────────────────────────────────────────────────────────────
 def m08_your_world():
     s = Svg("HROT — your world, your systems")
     s.header("Your world, your systems", "HROT fits into what you already run — it does not ask you to replace it")
-    cols = [("🗺️", "Your area", "from OpenStreetMap\nin minutes — or\nanother simulator's\nterrain, imported", "a 5.5 km square\nimports in ≈ 6 s", ORANGE, ORANGE_BG),
+    cols = [("🗺️", "Your area", "from OpenStreetMap\nin minutes — or\nanother simulator's\nterrain, imported", "a town imports\nin seconds", ORANGE, ORANGE_BG),
             ("🖥️", "Your image generator", "Unreal is the first\nclient; any engine\nthat reads DDS can\nfollow the guide", "a seat per trainee", GREY, GREY_BG),
             ("🌐", "Your federation", "DIS 7 and HLA RPR\nfrom the same\ngateway: entities,\nfire, detonations", "one translation\nfor every protocol", BLUE, BLUE_BG),
             ("🧩", "Your models", "perception, motion and\nnavigation are\nreplaceable — HROT's\nare references", "keep your physics,\ntake our tactics", PURPLE, PURPLE_BG)]
@@ -244,10 +216,10 @@ def m08_your_world():
     s.box(60, 730, 1480, 60, GREEN_BG, GREEN, rx=12, shadow=False)
     s.text(800, 768, "And every node answers an HTTP API — test harnesses and AI agents drive the real product", INK, 19, "middle", weight="bold")
     s.footer("README.md — 'Integration' · the SimNetGateway client guide and IDL make another engine a client")
-    s.save("08-your-world-your-systems.svg")
+    s.save("07-your-world-your-systems.svg")
 
 
-# ── 9. scale, and a thinking enemy ────────────────────────────────────────────────────────────────────
+# ── 8. scale, and a thinking enemy ────────────────────────────────────────────────────────────────────
 def m09_scale_and_llm():
     s = Svg("HROT — from squad to battalion, and a thinking enemy")
     s.header("From squad to battalion — and an enemy that thinks", "Two experimental capabilities 🧪 that change what a small team can run")
@@ -280,15 +252,15 @@ def m09_scale_and_llm():
     P.bullets(s, 855, 620, ["it knows only what its units report", "local — on the exercise's own hardware",
                             "an OPFOR that adapts to what the trainees do", "every decision explained for the debrief"], INK, 17, 40, PURPLE)
     s.footer("README.md — 'Higher echelons — aggregated units', 'A thinking opposing force'")
-    s.save("09-scale-and-a-thinking-enemy.svg")
+    s.save("08-scale-and-a-thinking-enemy.svg")
 
 
-# ── 10. proven, not promised ──────────────────────────────────────────────────────────────────────────
+# ── 9. proven, not promised ──────────────────────────────────────────────────────────────────────────
 def m10_proven():
     s = Svg("HROT — proven, not promised")
     s.header("Proven, not promised", "Every capability ships with scenarios the machine judges, run as regression tests")
-    nums = [("556", "scenarios judged\nby machine", GREEN), ("27 539", "automated\ntests", ORANGE), ("1 · 4 · 8", "threads — the\nsame result", BLUE),
-            ("108", "capabilities built\nand proven", PURPLE)]
+    nums = [("500+", "scenarios judged\nby machine", GREEN), ("25 000+", "automated\ntests", ORANGE), ("1 · 4 · 8", "threads — the\nsame result", BLUE),
+            ("100+", "capabilities built\nand proven", PURPLE)]
     for i, (n, t, c) in enumerate(nums):
         x = 60 + i * 375
         s.box(x, 160, 355, 330, "#FFFFFF", c, rx=16)
@@ -301,10 +273,10 @@ def m10_proven():
         y = 560 + i * 68
         icon(s, 100, y, 24, g, GREEN, GREEN_BG)
         s.text(145, y + 8, t, INK, 21)
-    s.footer("counted 2026-12-11 · .NET 8 on Windows and Linux · docs/CAPABILITIES.md")
-    s.save("10-proven-not-promised.svg")
+    s.footer("lower bounds — they only grow · .NET on Windows and Linux · docs/CAPABILITIES.md")
+    s.save("09-proven-not-promised.svg")
 
 
 if __name__ == "__main__":
-    m01_title(); m02_what_it_is(); m03_why(); m04_coverage(); m05_from_to()
+    m01_title(); m02_what_it_is(); m03_why(); m04_coverage()
     m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven()

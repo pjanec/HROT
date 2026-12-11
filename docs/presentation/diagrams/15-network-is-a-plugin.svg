@@ -16,7 +16,7 @@
 <text x='700' y='258' fill='#8A94A6' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>… internal components</text>
 <rect x='60' y='320' width='1480' height='120' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
 <text x='90' y='362' fill='#1E9E6A' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>THE SEAM — INetworkFactory + translators</text>
-<text x='90' y='394' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>one translator per replicated component: internal ⇄ wire, ingress and egress (≈ 280 translator classes)</text>
+<text x='90' y='394' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>one translator per replicated component: internal ⇄ wire, ingress and egress</text>
 <text x='90' y='422' fill='#1E9E6A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>a machine check keeps internal types off the wire</text>
 <line x1='800' y1='292' x2='800' y2='318' stroke='#2F6FDB' stroke-width='3' marker-end='url(#arB)'/>
 <line x1='295' y1='442' x2='295' y2='492' stroke='#E07A1F' stroke-width='3' marker-end='url(#arM)'/>

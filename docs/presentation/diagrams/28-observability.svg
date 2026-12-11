@@ -63,7 +63,7 @@
 <rect x='810' y='440' width='355' height='280' rx='12' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
 <text x='830' y='478' fill='#8E44AD' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>The real UI, driven</text>
 <text x='830' y='512' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>keys, mouse, HUD buttons by name —</text>
-<text x='830' y='534' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>window hidden; the last 2 min of</text>
+<text x='830' y='534' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>window hidden; the last minutes of</text>
 <text x='830' y='556' fill='#4A5566' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>input saved for a bug report</text>
 <line x1='830' y1='620' x2='1145' y2='620' stroke='#C9D1DD' stroke-width='1.5'/>
 <text x='830' y='650' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>👤</text>

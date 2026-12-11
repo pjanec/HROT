@@ -68,5 +68,5 @@
 <text x='875' y='728' fill='#1B2430' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Distributed</text>
 <text x='1015' y='728' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>roles on many machines · for scale and your own muscle</text>
 <line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
-<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proven: the editor as server, two Unreal seats live · seats set by the gateway&#x27;s dps.seats (DD-023) · the world written once for all seats</text>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proven: the editor as server, Unreal seats live · seats set by the gateway&#x27;s dps.seats (DD-023) · the world written once for all seats</text>
 </svg>

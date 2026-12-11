@@ -15,13 +15,12 @@ OVERVIEW = [
     ("01-hrot-in-one-line", "HROT in one line", "Forces that think, a world that breaks, every run on the record."),
     ("02-what-it-is", "What it is", "One simulation at the centre — the AI forces, the world, trainees, the instructor, your image generator and the record share it."),
     ("03-why-it-stands-out", "Why it stands out", "Eight reasons, each a capability that can be demonstrated."),
-    ("04-what-it-covers", "What it covers", "130 capabilities listed in the README; 108 built and proven by scenarios the machine judges."),
-    ("05-from-the-current-cgf", "From the current CGF", "What changes at the core, and what comes on top."),
-    ("06-an-exercise-end-to-end", "An exercise, end to end", "From the plan to the debrief on one continuous record — and any moment can become a new start."),
-    ("07-people-in-the-loop", "People in the loop", "Trainees fight beside the AI, or train alone at a managed station."),
-    ("08-your-world-your-systems", "Your world, your systems", "It fits what you already run: terrain, image generator, DIS / HLA, your own models."),
-    ("09-scale-and-a-thinking-enemy", "From squad to battalion — and an enemy that thinks", "Two experimental capabilities that change what a small team can run."),
-    ("10-proven-not-promised", "Proven, not promised", "The numbers — and every claim has a scenario the machine judges."),
+    ("04-what-it-covers", "What it covers", "Most of it built and proven by scenarios the machine judges — and every line says whether it is built, in development or experimental."),
+    ("05-an-exercise-end-to-end", "An exercise, end to end", "From the plan to the debrief on one continuous record — and any moment can become a new start."),
+    ("06-people-in-the-loop", "People in the loop", "Trainees fight beside the AI, or train alone at a managed station."),
+    ("07-your-world-your-systems", "Your world, your systems", "It fits what you already run: terrain, image generator, DIS / HLA, your own models."),
+    ("08-scale-and-a-thinking-enemy", "From squad to battalion — and an enemy that thinks", "Two experimental capabilities that change what a small team can run."),
+    ("09-proven-not-promised", "Proven, not promised", "What stays true as the code grows — every claim has a scenario the machine judges."),
 ]
 
 DEEP = [
@@ -37,7 +36,7 @@ DEEP = [
         ("15-network-is-a-plugin", "The network is a plug-in", "Translators between the wire and the ECS; in one process the network is not used at all."),
     ]),
     ("The data model", [
-        ("31-component-catalogue", "441 component types, 13 families", "The data every system shares — inspected, edited, recorded and breakpointed by the same tools."),
+        ("31-component-catalogue", "Hundreds of component types, in families", "The data every system shares — inspected, edited, recorded and breakpointed by the same tools."),
         ("32-component-model", "Not a fixed-size ECS", "Per-type tables in reserved virtual memory, explicit global ids, a data policy on every type."),
     ]),
     ("Middleware — your image generator", [
@@ -88,7 +87,7 @@ def main():
     o.append("# HROT — the presentation\n")
     o.append("**HROT (High-Realism Operations Technology)** is a simulation engine for military training and analysis: forces that think, "
              "a world that breaks, and every run on the record. This page is the presentation, viewable right here — "
-             "**Part 1** is a ten-slide overview, **Part 2** the deep dive for engineers.\n")
+             "**Part 1** is a short overview, **Part 2** the deep dive for engineers.\n")
     o.append("> Status marks: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental. "
              "Every capability with its proving scenario: [CAPABILITIES.md](../CAPABILITIES.md). "
              "The video screenplay: [SCREENPLAY_HROT_CGF.md](SCREENPLAY_HROT_CGF.md). All materials: [README.md](README.md).\n")

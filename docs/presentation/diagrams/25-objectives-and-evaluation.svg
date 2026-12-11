@@ -20,7 +20,7 @@
 <text x='90' y='540' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>tracked live → the exercise result</text>
 <rect x='565' y='145' width='470' height='470' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
 <text x='595' y='188' fill='#E07A1F' font-size='23' text-anchor='start' font-weight='bold' opacity='1'>MEASURES</text>
-<text x='595' y='216' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how well — 48 in the library</text>
+<text x='595' y='216' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how well — from a library of measures</text>
 <text x='595' y='262' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">HitRatio</text>
 <text x='595' y='300' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">FirstRoundHitRatio</text>
 <text x='595' y='338' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">TimeToFirstHit</text>
