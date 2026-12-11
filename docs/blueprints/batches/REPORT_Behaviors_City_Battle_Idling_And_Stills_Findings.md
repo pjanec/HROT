@@ -32,7 +32,7 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | CE-4876 uf-alone-under-fire | ANSWERED: passes on `behaviors` (he rises at 20 s) — a run difference; golden re-captured for RT-3 | `568b81c2fc` |
 | CE-3563 dogfight survivor climbs | FIXED: the hold after a kill is a level orbit; an altitude `never` row | `72688401cf` |
 | CE-4870 flamers | FIXED: no EQS positional answer inside a fire (the cover reaction had chosen the burning wall); the solver's snapshot clock read 0 — `FireZones.NowOf`; 'Aside' neutral in the cone scenario (turning on a hostile in sight was right). Both scenarios hold 90 s | `2457694f49`, `c114c764f3`, `67da489418`, `523915ca47` |
-| ↳ CE-2532 (new, OPEN, lean) | the world survey's cadence reads the same always-0 snapshot `Time` (`EqsSolverSystem.cs:718`) | — |
+| ↳ CE-2532 (new) | FIXED: the world survey's cadence read the same always-0 snapshot `Time` (`EqsSolverSystem.cs:718`) — a survey re-solved only on a new epoch; `SimClock.NowOf` is now the one clock rule | `a4eaa60890` |
 | CE-4871 farm-under-fire | FIXED: the M1 heard the farm's animals — their routine CALLS are quiet Footsteps-class sounds — as anonymous contacts and its SOP froze it at 1.7 s. Calm animals are now no contact by HEARING too (CE-3453's sight rule); a frightened one's sounds are news unless he or his side frightened it; a bird taking off now alarms. Rows: the M1 drives up the track (29.75 s), the herd panics before the shots (31.75 s) — both red at base | `1c0847ee81` … `e5c69417bb` |
 | ↳ CE-2533 (new, OPEN, lean) | after the friendly shots (40 s) the verifier's M1 halts at x 150–160 while the editor run drives on — a run difference, measured, not closed | — |
 | CE-2341 bc-room-clear | the SCENARIO fixed: its squad carried no grenades (InfantrySoldiers), so a Suspected room could not be banged out; AssaultRiflemen + Suspected, as Building Clearing §7.3 had planned: 6/6 (A/B: each alone 0/6, 0/4); a bang-out row. ⚠ the integration twin stays 3/4 in its flaky lane | `21745752b7`, `adb16a78d0`, `c71e422164` |
@@ -61,6 +61,8 @@ Branch `behaviors`, `80fe664155` → `17078a20ae` (this session's part; rounds 1
 | animal scenarios (11: farm-under-fire, an-*, ua-animal-*, bw-mounted-archers, war-party) | `NO_BUILD=1` | 11/11; farm-under-fire's two new rows red at base; goldens farm-under-fire + ua-animal-flock-flush re-captured, second verify `GOLDEN same` |
 | `Fdp.Toolkits.Tests` WeaponTaskDispatcher / AimedShot / ShotLedger / FireProcessing / AimAndFire (CE-6514) | after a build of the test project | 275/275; `WL3_Engage_*` red-proved |
 | fire-control scenarios (every `fc-*` with checks, 17) + ua-tank-ammo, pc-defend-house | `NO_BUILD=1` | 19/19; `fc-debrief-c6` on `cluster-verify-split.py` 7/7. (fc-cabin, fc-cabin-check[-l2/-l3] are hosts with no checks.json — "not started" at base too) |
+| `Hrot.SimHost.Tests` WorldSurveySensor + EqsModule (CE-2532) | after a build of the test project | 52/52; `CE2532_*` red-proved with `view.Time` |
+| survey-using scenarios (40; CE-2532) | `NO_BUILD=1`, `JOBS=2` | 29 finished in the time limit: 20 pass, 9 red — 8 red at base `80fe664155` too; player-station bisected (see below). The 13 long showcases (480–1500 s sims) in a second run |
 | `tracker-counts.py --check` | — | OK |
 
 Ids allocated (behaviors block): **CE-2526 … CE-2533**.
@@ -75,3 +77,11 @@ pc-urban-ambush, bc-house-defended (+ ac-attack-evades CE-2531, ac-sam-dodge-rou
 orbit also caught the soft edge's mid-fight return. Fixed (the orbit only with no bandit): 1v1 and 2v2 pass.
 
 📐 Second half (46: `pe-*`, `rf-*`, `ts-*`, `ua-*` …) on HEAD `950b2db859`: **38 pass, 8 red — all 8 red at base `80fe664155` on the SAME rows** (pre-existing): rf-pinned-in-open, ts-three-defenders, ua-squad-danger-crossing-contact, ua-squad-danger-crossing-hold, ua-universal-soldier, pe-wall-and-door, rf-car-squads, rf-wall-hugger. ⇒ the targeted 93: no red of mine left.
+
+📐 **The CE-2532 survey sweep** (40 scenarios whose behaviours read a world survey) on HEAD `a4eaa60890`: 29 finished, 20 pass; of 9 reds,
+8 are red at base `80fe664155` (ia-area-clear, ia-area-defend, ia-house-hunt, of-squad-outmatched, pc-corridor-fight, rf-wall-hugger,
+bc-house-defended, bt-window-duel). ⭐ **player-station was a change of mine, but not this one**: bisected in the base worktree (a rebuild + a
+verify per step) — CE-6514 reverted: still red; green at `67da489418` (CE-4870) and `e10457d9be`, `9dc7d2a02c`; red from `f21761a503` (CE-4871:
+an alarm a man caused tells him nothing). Probe rows on the red run: all four Red men hit, three under 30 hp by 22 s, two under 10 by 59 s —
+only nobody at exactly 0 in 60 s; live, a Red man dies by 20 s on both sides of the bisect. ⇒ the change perturbs a close fight; the row
+asked for a DEATH where `ia-house-hunt` / `bc-room-clear` count "down" as health under 30 %. Row aligned (`3e1c2b52d6`): HEAD passes, at 10 s.
