@@ -22,8 +22,10 @@ namespace Fdp.Toolkit.Terrain
         {
             string folder = Path.GetDirectoryName(Path.GetFullPath(definitionPath))!;
             var files = new List<(string Rel, FileInfo Info)>();
+            int seen = 0;
             foreach (var path in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
             {
+                if ((++seen & 255) == 0) Fdp.Core.LoadProgress.Report();   // ⭐ CE-4852 — the walk passes navtiles/ and versions/ too (thousands of entries)
                 string rel = Path.GetRelativePath(folder, path).Replace('\\', '/');
                 if (IsExcluded(rel)) continue;
                 files.Add((rel, new FileInfo(path)));
@@ -75,8 +77,10 @@ namespace Fdp.Toolkit.Terrain
             if (!string.IsNullOrEmpty(prefix)) { sha.AppendData(Encoding.UTF8.GetBytes("base:" + prefix)); sha.AppendData(new byte[] { 0 }); }
             var buffer = new byte[1 << 20];
             Span<byte> len = stackalloc byte[8];
-            foreach (var (rel, info) in files)
+            for (int i = 0; i < files.Count; i++)
             {
+                var (rel, info) = files[i];
+                Fdp.Core.LoadProgress.ReportDetail("content hash", i, files.Count);   // ⭐ CE-4852 — thousands of files, read cold: a load never goes silent here (free outside a load)
                 sha.AppendData(Encoding.UTF8.GetBytes(rel));
                 sha.AppendData(new byte[] { 0 });
                 System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(len, info.Length);

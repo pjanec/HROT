@@ -251,29 +251,47 @@ public sealed class TerrainResidency
         {
             // ⭐ Stage 1 — with the terrain folder's side files (building templates, material overrides). ⭐ CE-4393 — through the ONE
             //   folder → world step the importer's navmesh prefill uses too (UTM §12.1 N-2): the same world, the same tile keys.
+            var prepareClock = System.Diagnostics.Stopwatch.StartNew();   // ⭐ CE-4852 — every stage of the terrain prepare is timed (one line below)
             var baseWorld = TerrainFolderWorld.ReadWorld(definitionPath, definition, terrainName)!;
+            long tParse = prepareClock.ElapsedMilliseconds;
+            Fdp.Core.LoadProgress.Report();
             // ⭐ O-2 (CE-4416, §18a) — a scenario's terrain overlay: the base world plus the overlay's, merged into ONE world (the obstacle bake builds on it). The hash check is O-4.
             if (!string.IsNullOrEmpty(overlayFolder))
             {
                 // ⭐ O-4 (C-5) — an overlay is bound to the base it was compiled against, by CONTENT: a name stands for nothing
                 OverlayStaging.Touch(overlayFolder);   // ⭐ T-6 (CE-3432) — a use: the node's overlay cache keeps the recently used
                 var header = TerrainOverlayHeader.Parse(File.ReadAllText(Path.Combine(overlayFolder, TerrainOverlayHeader.FileName)), overlayFolder);
+                // ⭐ CE-4852 — each stage of the overlay path reports, and the stages are TIMED in one line: 📐 on Windows a load went 24.2 s without
+                //   progress here (1.7 s on Linux) — the line names which stage it was
+                var stageClock = System.Diagnostics.Stopwatch.StartNew();
                 string actualBase = TerrainContentHash.OfTerrain(definitionPath);
+                long tBase = stageClock.ElapsedMilliseconds;
+                Fdp.Core.LoadProgress.Report();
                 staged.BaseHash = actualBase;
                 if (!string.Equals(actualBase, header.BaseHash, StringComparison.Ordinal))
                     throw new InvalidOperationException(
                         $"[Terrain] The overlay '{overlayFolder}' was compiled against terrain '{header.BaseName}' with content hash '{header.BaseHash}', but the resident terrain '{terrainName}' "
                       + $"('{definitionPath}') has content hash '{actualBase}'. Refusing to merge: recompile the overlay (save the scenario) against this terrain.");
                 string actualOverlay = TerrainContentHash.OfOverlay(overlayFolder);
+                long tOverlay = stageClock.ElapsedMilliseconds;
+                Fdp.Core.LoadProgress.Report();
                 if (!string.Equals(actualOverlay, header.ContentHash, StringComparison.Ordinal))
                     throw new InvalidOperationException(
                         $"[Terrain] The overlay '{overlayFolder}' is torn: its header says content hash '{header.ContentHash}', its files hash to '{actualOverlay}' (terrain '{terrainName}').");
                 var overlay = TerrainFolderWorld.ReadOverlay(overlayFolder, terrainName, TerrainAssets.RecipesSibling(Path.GetDirectoryName(Path.GetFullPath(definitionPath))!), baseWorld.Height, variant);   // ⭐ CE-5014 — the overlay's walls / trees on the resident relief
+                long tRead = stageClock.ElapsedMilliseconds;
+                Fdp.Core.LoadProgress.Report();
                 baseWorld = TerrainWorldMerge.Merge(baseWorld, overlay.World);
+                Fdp.Core.LoadProgress.Report();
+                Fdp.Core.Logging.FdpLog<TerrainResidency>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"[Terrain] overlay stages for '{terrainName}': base hash {tBase} ms, overlay hash {tOverlay - tBase} ms, overlay read {tRead - tOverlay} ms, merge {stageClock.ElapsedMilliseconds - tRead} ms (CE-4852)."));
                 if (header.Bridges.Count > 0) staged.Bridges = new TerrainBridges(Concat(definition.Bridges, header.Bridges));   // ⭐ CE-11075 — the base's OSM decks AND the overlay's
             }
             if (staged.Bridges.Items.Count == 0 && definition.Bridges.Count > 0) staged.Bridges = new TerrainBridges(definition.Bridges);   // ⭐ CE-11075 — no overlay rows: the base's own
+            long tBeforeIndex = prepareClock.ElapsedMilliseconds;
             staged.World = Indexed(baseWorld);
+            FdpLog<TerrainResidency>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"[Terrain] prepare stages for '{terrainName}': parse {tParse} ms, overlay {tBeforeIndex - tParse} ms, index {prepareClock.ElapsedMilliseconds - tBeforeIndex} ms (CE-4852)."));
 
             Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — the world is parsed (its features reported as they went)
 
@@ -669,11 +687,13 @@ public sealed class TerrainResidency
         if (overlay != null && damage != null) damage = damage.RemapTo(terrain);
         var damageNow = DamageHashes(terrain, damage);
         var dirty = DirtyRegions(obstacles, damageNow, terrain, baseVersion, parts, out bool diffed);
+        Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         if (diffed) { CraterDirt(craters, dirty); TreeDirt(trees, terrain, dirty); MinefieldDirt(minefields, dirty); DeckDirt(decks, dirty); }   // ⭐ CE-4591 (V-4), CE-4603, CE-4624, CE-4692
         bake.Decks = new List<TerrainWalkable>(decks);
         bake.Prisms = new List<TerrainPrism>(obstacles); bake.Damage = damageNow; bake.Parts = parts; bake.Craters = craters; bake.Trees = trees; bake.Minefields = minefields;
         bake.Dirty = diffed ? dirty : null;
         bake.World = Indexed(TerrainObstacles.With(terrain, obstacles, damage, craters, trees, minefields, decks));   // ⭐ CE-3279 (a) — a derived world gets its own index
+        Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         if (_navmeshFactory is Fdp.Toolkit.Navigation.IIncrementalNavmeshFactory inc)
         {
             // ⭐ CE-4427 R-6 — the factory checks "its last bake is the one I committed" UNDER its own lock and hands back THIS bake's serial
@@ -684,6 +704,7 @@ public sealed class TerrainResidency
         }
         else if (_navmeshFactory != null) bake.Navmesh = _navmeshFactory.Build(bake.World);
         bake.Cover = Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(bake.World);
+        Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         bake.Milliseconds = sw.ElapsedMilliseconds;
         return bake;
     }

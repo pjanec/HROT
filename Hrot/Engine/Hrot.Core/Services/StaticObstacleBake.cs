@@ -326,7 +326,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
         // ⭐ O-7 B — the blocks are read here, on the frame thread; their EXPANSION runs on the bake's task (B-2: only a changed entity re-expands)
         var overlay = _liveOverlay;
         var sources = hasOverlay && overlay != null ? overlay.Snapshot(world) : null;
-        _running = Task.Run(() =>
+        _running = Fdp.Core.Jobs.StepLanding.Start(world, () =>   // ⭐ CE-3564 — its terrain stages report progress: a Deterministic wait for it keeps the node's heartbeat
         {
             LiveOverlayResult? expanded = null;
             if (overlay != null && sources != null)
