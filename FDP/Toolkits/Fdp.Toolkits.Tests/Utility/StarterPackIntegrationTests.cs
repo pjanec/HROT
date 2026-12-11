@@ -979,6 +979,43 @@ namespace Fdp.Toolkit.Tests
             Assert.Equal(0, Aim(ref ch).ChosenMount);   // the 25 mm
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2529</c> — the same dry TOW, but the target is an AIRCRAFT far out of the 25 mm's reach: the re-choice does NOT hand it to
+        /// the gun (<c>AirDefenceWeapons.MayFireAtAircraft</c>) — no round, the unit holds, out of ammo. 📐 ac-sam-dodge: the Stinger gunner's
+        /// rifle fired at the F-16 662 m off two ticks after his missile, before the brain's air row could stop it.
+        /// 🔴 Red-proof: drop the guard in <c>EngagementMount</c> ⇒ the 25 mm fires (ChosenMount 0, a WeaponFireIntent).
+        /// </summary>
+        [Fact]
+        public unsafe void CE2529_ADryWeapon_DoesNotHandAnAircraftToAWeaponThatMayNotFireAtIt()
+        {
+            var repo = _world.Repo;
+            if (!repo.IsComponentTypeRegistered<global::Fdp.Toolkit.Behavior.Components.WeaponChannel>())
+                repo.RegisterComponent<global::Fdp.Toolkit.Behavior.Components.WeaponChannel>();
+            if (!repo.IsComponentTypeRegistered<global::Fdp.Toolkit.Motion.Locomotion>())
+                repo.RegisterComponent<global::Fdp.Toolkit.Motion.Locomotion>();
+            repo.RegisterEvent<global::Fdp.Toolkit.Combat.Events.WeaponFireIntent>();
+            var (bradley, tow, _, jet) = ProductionBradley();
+            repo.AddComponent(jet, new global::Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.FixedWing });   // the target flies
+            var exec = new global::Fdp.Toolkit.Combat.Executors.AimAndFireExecutor();
+            var ch = new global::Fdp.Toolkit.Behavior.Components.WeaponChannel();
+            *(global::Fdp.Toolkit.Combat.Executors.AimAndFireParams*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref ch.Params[0]) =
+                new global::Fdp.Toolkit.Combat.Executors.AimAndFireParams { Target = jet, CooldownSeconds = 0f, Mount = global::Fdp.Toolkit.Combat.Executors.AimAndFireParams.MountAuto };
+            static global::Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.AimState Aim(ref global::Fdp.Toolkit.Behavior.Components.WeaponChannel c)
+                => *(global::Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.AimState*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref c.State[sizeof(Entity)]);
+
+            exec.OnEnter(bradley, ref ch, repo);
+            exec.Execute(bradley, ref ch, repo, 0.1f);
+            Assert.Equal(1, Aim(ref ch).ChosenMount);   // the TOW engages it first (the weapon brain's choice, as for the tank)
+
+            repo.GetComponentRW<WeaponState>(tow).Ammo = 0;   // the TOW runs dry
+            int gunBefore = repo.GetComponentRO<WeaponState>(bradley).Ammo;
+            for (int i = 0; i < 40; i++) exec.Execute(bradley, ref ch, repo, 0.1f);
+            Assert.Equal(1, Aim(ref ch).ChosenMount);   // no re-choice handed the jet to the 25 mm
+            Assert.Equal(gunBefore, repo.GetComponentRO<WeaponState>(bradley).Ammo);
+            Assert.Equal(0u, repo.GetComponentRO<WeaponState>(bradley).LastRequestId);   // the gun never asked for a round
+            Assert.Equal(global::Fbt.NodeStatus.Running, ch.Status);
+        }
+
         /// <summary>⭐ W9 — a RELOADING TOW is still the TOW's target: the choice ignores cooldown (the executor waits on it), so a
         /// reloading launcher never hands the tank to the 25 mm. ✅ Red-proof: put WeaponReadiness back in the decision ⇒ mount 0.</summary>
         [Fact]

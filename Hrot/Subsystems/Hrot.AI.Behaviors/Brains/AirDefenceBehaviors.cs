@@ -60,15 +60,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// leaves it to the weapon brain, as before.
         /// </summary>
         public static bool MayFireAtDrone(EntityRepository world, Entity self, Vector3 droneAt)
-        {
-            if (CombatTkb.MountOf(world, self, 0) == null)
-            {
-                Span<Entity> controlled = stackalloc Entity[WeaponSystems.MaxControlled];
-                if (WeaponSystems.Controlled(world, self, controlled) == 0) return true;   // no weapon data: the weapon brain decides
-            }
-            var me = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : droneAt;
-            return AirDefenceWeapons.CanEngageDrone(world, self, Vector3.Distance(me, droneAt));
-        }
+            => AirDefenceWeapons.MayFireAtDrone(world, self, RangeTo(world, self, droneAt));   // ⭐ CE-2529 — the rule lives in the toolkit
+
+        private static float RangeTo(EntityRepository world, Entity self, Vector3 at)
+            => world.HasComponent<SimTransform>(self) ? Vector3.Distance((Vector3)world.GetComponentRO<SimTransform>(self).Position, at) : 0f;
 
         /// <summary>
         /// ⭐ <c>CE-4869</c> — may <paramref name="self"/> fire at the aircraft at <paramref name="airAt"/> at all: a real air-defence weapon with a
@@ -77,7 +72,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// the F-16 passing 120 m up.
         /// </summary>
         public static bool MayFireAtAircraft(EntityRepository world, Entity self, float minElevationDeg, Vector3 airAt)
-            => AirDefenceWeapons.CanEngageAir(world, self, minElevationDeg) || MayFireAtDrone(world, self, airAt);
+            => AirDefenceWeapons.MayFireAtAircraft(world, self, minElevationDeg, RangeTo(world, self, airAt));   // ⭐ CE-2529 — the one rule (toolkit)
 
         /// <summary>Aimed fire at <paramref name="air"/> while it is SEEN — the weapon brain picks the mount (a MANPADS at an aircraft,
         /// the ZU-23, an HMG on a pintle); a failure (out of arc) waits <see cref="RetryFireSeconds"/> before the next try; unseen ⇒ stop.</summary>

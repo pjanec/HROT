@@ -88,6 +88,33 @@ namespace Fdp.Toolkit.Combat
             return false;
         }
 
+        /// <summary>⭐ <c>CE-2529</c> — the elevation (°) a gun must reach to count as air defence when nobody names one: the SOPs' air row's
+        /// (<c>EngageAircraftParams</c>) — an M2 on its 70° pintle does not count.</summary>
+        public const float DefaultMinElevationDeg = 80f;
+
+        /// <summary>
+        /// ⭐ <c>CE-2436</c> AU-7 (A-10b) — may <paramref name="unit"/> fire at a drone <paramref name="range"/> metres away
+        /// (<see cref="CanEngageDrone"/>)? A unit whose weapons the type does not describe (no mount data) leaves it to the weapon brain, as before.
+        /// </summary>
+        public static bool MayFireAtDrone(EntityRepository world, Entity unit, float range)
+        {
+            if (CombatTkb.MountOf(world, unit, 0) == null)
+            {
+                Span<Entity> controlled = stackalloc Entity[WeaponSystems.MaxControlled];
+                if (WeaponSystems.Controlled(world, unit, controlled) == 0) return true;   // no weapon data: the weapon brain decides
+            }
+            return CanEngageDrone(world, unit, range);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4869</c> / <c>CE-2529</c> — the ONE rule for whether <paramref name="unit"/> may fire at an AIRCRAFT <paramref name="range"/> metres
+        /// away at all: a real air-defence weapon with a round left (<see cref="CanEngageAir"/>), else only what the drone rule allows at that
+        /// range (<see cref="MayFireAtDrone"/>: a shotgun or an MG in range, any small arm inside <see cref="EveryoneFiresMetres"/>). The brain's
+        /// air row asks it before it fires; the aim-and-fire executor asks it before a dry weapon hands an aircraft to another mount.
+        /// </summary>
+        public static bool MayFireAtAircraft(EntityRepository world, Entity unit, float minElevationDeg, float range)
+            => CanEngageAir(world, unit, minElevationDeg) || MayFireAtDrone(world, unit, range);
+
         /// <summary>
         /// ⭐ <c>CE-2436</c> AU-7 (A-10c) — is <paramref name="unit"/> one of the squad's DRONE GUNNERS (he engages a drone where the others take
         /// cover): he carries a shotgun (the anti-drone man) or a machine gun (the MG). His own mounts only.

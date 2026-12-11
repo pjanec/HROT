@@ -101,6 +101,14 @@ namespace Fdp.Toolkit.Combat.Executors
             int mountIndex = p.Mount == AimAndFireParams.MountAuto ? EngagementMount(world, entity, ref channel, p.Target, out mountEntity)
                            : p.Mount == 0 ? WeaponSystems.PrimaryMount(world, entity, out mountEntity)   // ⭐ WS-3 — a bare host's primary is its station weapon
                            : MountByIndex(world, entity, p.Mount, out mountEntity);
+            if (mountIndex == NoMount)
+            {
+                // ⭐ CE-2529 — his engaged weapon is dry and nothing he carries may fire at this aircraft: he holds (the behaviour decides)
+                ReleaseTurrets(world, entity);
+                channel.Status = NodeStatus.Running;
+                Say(world, entity, ActionReason.OutOfAmmo, p.Target);
+                return;
+            }
             WeaponPostureOf.SetActiveMount(world, entity, mountIndex);   // ⭐ ui handoff P4 (W-13e) — the weapon in his hands, on the wire
             // ⛔ CE-2188 (BS-1-DESIGN §5.4c) — a flare / chaff DISPENSER is not a weapon (an unarmed UH-60's only mount): nothing to fire with
             if (!world.HasComponent<WeaponState>(mountEntity)
@@ -968,12 +976,29 @@ namespace Fdp.Toolkit.Combat.Executors
                 int kept = aim.ChosenMount == 0 ? 0 : MountByIndex(world, unit, aim.ChosenMount, out mountEntity);
                 if (kept == aim.ChosenMount && world.HasComponent<WeaponState>(mountEntity) && world.GetComponentRO<WeaponState>(mountEntity).Ammo > 0)
                     return SpareFriends(world, unit, target, kept, ref mountEntity);
+                // ⭐ CE-2529 — the engagement's weapon ran dry at an AIRCRAFT: the next one takes over only if the unit may fire at it at all
+                //   (AirDefenceWeapons.MayFireAtAircraft, the brain's air-row rule). 📐 ac-sam-dodge: the Stinger left at tick 473 and the
+                //   gunner's RIFLE fired at the F-16 662 m off two ticks later — before the brain's own gate (CE-4869) ran again.
+                if (MayNotRechooseAtAircraft(world, unit, target)) { mountEntity = unit; return NoMount; }
             }
             int chosen = WeaponChoice.Choose(world, unit, target, out mountEntity);
             aim.ChosenMount = (byte)chosen;
             aim.HasChoice = level;
             engaged = target;
             return SpareFriends(world, unit, target, chosen, ref mountEntity);
+        }
+
+        /// <summary>⭐ <c>CE-2529</c> — <see cref="EngagementMount"/>'s answer when no mount may take the engagement over: the unit holds.</summary>
+        internal const int NoMount = -1;
+
+        /// <summary>⭐ <c>CE-2529</c> — true when <paramref name="target"/> is an aircraft the unit may not fire at once its engaged weapon is dry.</summary>
+        internal static bool MayNotRechooseAtAircraft(EntityRepository world, Entity unit, Entity target)
+        {
+            if (!Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, target)
+                || !world.HasComponent<SimTransform>(unit) || !world.HasComponent<SimTransform>(target)) return false;
+            float range = Vector3.Distance((Vector3)world.GetComponentRO<SimTransform>(unit).Position,
+                                           (Vector3)world.GetComponentRO<SimTransform>(target).Position);
+            return !AirDefenceWeapons.MayFireAtAircraft(world, unit, AirDefenceWeapons.DefaultMinElevationDeg, range);
         }
 
         /// <summary>
