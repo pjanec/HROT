@@ -4518,19 +4518,19 @@ the other gizmos) is not built — the remaining 3-D overhead over 2-D is ~8 ms 
 | frame | Cover off | Cover on, before | Cover on, after |
 |---|---|---|---|
 | 3-D, the whole town | ≈ 140 ms | 1 100 – 11 000 ms | **≈ 205 ms** |
-| 2-D, the whole town | ≈ 71 ms | ≈ 860 ms | **≈ 450 ms** |
+| 2-D, the whole town | ≈ 71 ms | ≈ 860 ms | **≈ 215 ms** (≈ 450 before the thinning below) |
 
 | ⭐ cause | fix |
 |---|---|
 | `CoverPointsGizmo` emitted EVERY point EVERY frame (a sphere + a tick), wherever the camera looked | — |
 | in 3-D each sphere was `DrawSphereEx` (≈ 1 150 vertices, trig, immediate mode) PLUS a wire-sphere `DrawMesh` (its own draw call, a batch flush, wire / cull state toggles) ⇒ ≈ 53 M vertices and ≈ 90 000 draw calls a frame | ⭐ **`CoverLayer3D`** (`Hrot.Presentation/Map3D`): ONE retained mesh per database — an octahedron per point at the gizmo's radius and colour + the tick as a wire-mode hair triangle — built on a worker (`BackgroundMeshBuild`), drawn with two calls; the gizmo emits the database in 2-D only |
-| in 2-D a circle + a 2 px line per point, all batched | only the points in view (`IGizmoViewFilter.Overlaps`), and the tick only up to 0.1 m/px (`TickUpToMetresPerPixel`, under ~6 px beyond); an index loop (the `foreach` over the `IReadOnlyList` boxed an enumerator every frame) |
+| in 2-D a circle + a 2 px line per point, all batched | only the points in view (`IGizmoViewFilter.Overlaps`), and the tick only up to 0.1 m/px (`TickUpToMetresPerPixel`, under ~6 px beyond); an index loop (the `foreach` over the `IReadOnlyList` boxed an enumerator every frame); ⭐ beyond 0.35 m/px (a standing dot under ~2 px) **one point per cell of the smallest band ≥ a pixel** (`ThinnedOf`: bands 0.5 m · 2^k, a window firing position first so the blue still shows), cached per database and band — a steady frame allocates nothing |
 
 ⭐ **"Has cover changed?" = the provider's IDENTITY.** Every committed static-obstacle bake — breach, crater, tree, minefield, deck, obstacle placed / moved, building edit — runs `TerrainResidency.Bake` (`TerrainResidency.cs:690-707`), which builds a NEW immutable `TerrainCoverProvider` from the baked world (`:706`) and `CommitObstacles` publishes it (`:738`). Nothing edits a provider in place (*"immutable after build ⇒ safe to read from the EQS solver's background thread"*). ⇒ the mesh is rebuilt exactly when a different provider object is published, and follows every input without knowing any of them; the previous mesh draws until the new one is uploaded.
 
-⚠ **Not changed:** the points beside STANDING vehicles (CE-3143, live, a handful) stay gizmos in both views. ⚠ **Left:** the 2-D map with the WHOLE town in view still draws every point (all are in view) — ≈ 450 ms on software GL; a further step would thin the points to one per screen pixel when a dot is under a pixel. ⚠ The breach-removes-cover link is inferred (the damage is in the baked world the cover is built from), not asserted by a rail.
+⚠ **Not changed:** the points beside STANDING vehicles (CE-3143, live, a handful) stay gizmos in both views. ⚠ The breach-removes-cover link is inferred (the damage is in the baked world the cover is built from), not asserted by a rail.
 
-Rails (`CoverPointsGizmoTests`, the feature's suite): `CE6522_In3D_TheDatabaseIsTheMeshLayers_In2DTheGizmoDrawsIt` · `CE6522_In2D_OnlyThePointsInView_AndNoTickWhenZoomedOut` · `CE6522_ASteady2DFrame_AllocatesNothing` · `CE6522_TheCoverMesh_IsTheGizmosDotsAndTicks` (the mesh = the gizmo's centres, radii, colours, tick ends).
+Rails (`CoverPointsGizmoTests`, the feature's suite): `CE6522_In3D_TheDatabaseIsTheMeshLayers_In2DTheGizmoDrawsIt` · `CE6522_In2D_OnlyThePointsInView_AndNoTickWhenZoomedOut` · `CE6522_ASteady2DFrame_AllocatesNothing` · `CE6522_TheCoverMesh_IsTheGizmosDotsAndTicks` (the mesh = the gizmo's centres, radii, colours, tick ends) · `CE6522_ZoomedOut_OnePointPerPixelCell_AWindowFirst`.
 
 ## 7. NOT VERIFIED — say so before it is built on
 
