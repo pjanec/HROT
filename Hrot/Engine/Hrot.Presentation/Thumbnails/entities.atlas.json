@@ -2,7 +2,7 @@
   "version": 1,
   "cell": [320, 180],
   "page": [2048, 2048],
-  "pages": ["entities-0.jpg", "entities-1.jpg"],
+  "pages": ["entities-0.jpg", "entities-1.jpg", "entities-2.jpg"],
   "items": {
     "105_mm_towed_howitzer": [0, 0, 0],
     "120_mm_mortar": [0, 1, 0],
@@ -118,6 +118,27 @@
     "UH-60A_Black_Hawk": [1, 5, 0],
     "UH-60A_Black_Hawk__doors_off_": [1, 0, 1],
     "UnarmedFighter": [1, 1, 1],
-    "ZU-23-2": [1, 2, 1]
+    "ZU-23-2": [1, 2, 1],
+    "terrain-block-checkpoint": [1, 1, 8],
+    "terrain-block-copse": [1, 2, 8],
+    "terrain-block-defensive-position": [1, 3, 8],
+    "terrain-block-farmstead": [1, 4, 8],
+    "terrain-block-hamlet": [1, 5, 8],
+    "terrain-block-hedgerow-fields": [1, 0, 9],
+    "terrain-block-orchard": [1, 1, 9],
+    "terrain-block-roadblock": [1, 2, 9],
+    "terrain-block-town-block": [1, 3, 9],
+    "terrain-block-town-hall": [1, 4, 9],
+    "terrain-block-village-street": [1, 5, 9],
+    "terrain-house-barn": [1, 0, 10],
+    "terrain-house-courtyard-house": [1, 1, 10],
+    "terrain-house-cqb-house": [1, 2, 10],
+    "terrain-house-house-2f": [1, 3, 10],
+    "terrain-house-house-3f": [1, 4, 10],
+    "terrain-house-market-hall": [1, 5, 10],
+    "terrain-house-office-4f": [2, 0, 0],
+    "terrain-house-shed": [2, 1, 0],
+    "terrain-house-shop-2f": [2, 2, 0],
+    "terrain-house-timber-house": [2, 3, 0]
   }
 }
