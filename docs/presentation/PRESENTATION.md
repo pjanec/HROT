@@ -261,7 +261,7 @@ related-designs:
 
 <img alt="Simulated devices and their overlays" src="diagrams-dark/33-simulated-devices.svg" width="100%">
 
-*Binoculars, rangefinder, drone ground station — each with its own logic, screen and controls; shown as designed.*
+*Binoculars, laser rangefinder, laser target designator, drone ground station, remote weapon station — each with its own logic, screen and controls; shown as designed.*
 
 ### 26. Self-training and training management
 

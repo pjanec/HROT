@@ -1273,35 +1273,23 @@ def embed_mockup(s, path, crop, x, y, w, tag):
 def devices():
     s = Svg("HROT — simulated devices and their overlays")
     s.header("Simulated devices — the trainee's own equipment, with its own screen",
-             "Each device is an entity with its own logic, display and controls — shown here as designed")
-    hud, drone = "docs/designs/devices/mockups/devices-hud.svg", "docs/designs/devices/mockups/devices-hud-drone.svg"
-    panels = [(hud, (30, 182, 460, 259), "Binoculars — reticle and zoom steps", "a"),
-              (hud, (1010, 182, 460, 259), "Laser rangefinder — a target ranged", "b"),
-              (drone, (30, 150, 640, 360), "Drone ground station — flying by hand", "c"),
-              (drone, (30, 706, 640, 360), "Link jammed — the failsafe takes over", "d")]
+             "Each device is an entity with its own logic, display and controls — the overlays as designed")
+    m = "docs/designs/devices/mockups/"
+    panels = [(m + "devices-hud.svg", (30, 182, 460, 259), "Binoculars — reticle and zoom steps", "a"),
+              (m + "devices-hud.svg", (1010, 182, 460, 259), "Laser rangefinder — a target ranged", "b"),
+              (m + "devices-hud-designator.svg", (750, 150, 640, 360), "Laser target designator — lasing, with its timer", "c"),
+              (m + "devices-hud-drone.svg", (30, 150, 640, 360), "Drone ground station — flying by hand", "d"),
+              (m + "devices-hud-drone.svg", (30, 706, 640, 360), "Link jammed — the failsafe takes over", "e"),
+              (m + "devices-hud-control.svg", (30, 218, 640, 360), "Remote weapon station — the console", "f")]
     for i, (pth, crop, cap, tag) in enumerate(panels):
-        x, y = 60 + (i % 2) * 540, 145 + (i // 2) * 345
-        h = embed_mockup(s, pth, crop, x, y, 520, tag)
-        s.text(x, y + h + 26, cap, INK, 17, weight="bold")
-    s.box(1150, 145, 390, 663, "#FFFFFF", CUST, rx=12)
-    s.text(1175, 187, "WHAT A DEVICE IS", CUST, 20, weight="bold")
-    items = [("its own logic", "modes, power, menus, a battery,\na radio link that fades"),
-             ("worked like the real one", "from the HUD, keys, a gamepad —\nor a physical replica panel"),
-             ("works while paused", "the trainee can practise the\nprocedure with the world still"),
-             ("linked and stacked", "a range handed to another device;\none mounted on another"),
-             ("breakable", "the instructor fails power, display,\nvideo, link or GPS"),
-             ("on the record", "the debrief replays the overlay\nexactly as the trainee saw it")]
-    y = 222
-    for t, d in items:
-        s.raw(f"<circle cx='1180' cy='{y - 6}' r='5' fill='{CUST}'/>")
-        s.text(1195, y, t, INK, 17, weight="bold")
-        for j, ln in enumerate(d.split("\n")): s.text(1195, y + 24 + j * 21, ln, SUB, 14.5)
-        y += 84
-    s.text(1175, y + 4, "binoculars · rangefinder · designator", MUTED, 14)
-    s.text(1175, y + 24, "drone ground station · rifle · sights", MUTED, 14)
+        x, y = 60 + (i % 3) * 505, 140 + (i // 3) * 308
+        h = embed_mockup(s, pth, crop, x, y, 470, tag)
+        s.text(x, y + h + 24, cap, INK, 16, weight="bold")
+    s.box(60, 760, 1480, 52, CUST_BG, CUST, rx=10, shadow=False)
+    s.text(80, 793, "own logic · worked like the real one — HUD, keys, gamepad or a replica panel · works while paused · linked and stacked"
+                    " · breakable by the instructor · replayed in the debrief", INK, 15.5, weight="bold")
     s.footer("Overlays from the design mockups (docs/designs/devices/mockups) — the built HUD is checked against them frame by frame · DESIGN_Simulated_Devices.md")
     s.save("33-simulated-devices.svg")
-
 
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()

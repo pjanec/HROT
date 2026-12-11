@@ -188,7 +188,7 @@ Every scenario named passes its machine checks today.
 | 5.8.1 | 🖥 `tr-station-screens` | log in → choose → brief → run → debrief | The trainee station: a plan, levels, progress. |
 | 5.8.2 | 🎬 `tr-checkin-spawn` | a trainee checks in with his replica rifle; he appears on his lane | Check in with real equipment. |
 | 5.8.3 | 🖥 `tr-mk-debrief` | the marksmanship debrief: holes on the face, the aim trace | Marksmanship: every shot recorded and scored. |
-| 5.8.3b | 🖼 `33-simulated-devices` | the four overlays light up one by one, then the list on the right | Simulated devices — the trainee's own equipment. · Each with its own logic, screen and controls. · Worked like the real one — even while paused. |
+| 5.8.3b | 🖼 `33-simulated-devices` | the six overlays light up one by one, then the strip below | Simulated devices — the trainee's own equipment. · Each with its own logic, screen and controls. · Worked like the real one — even while paused. |
 | 5.8.4 | 🎬 `dv-drone-fly` | flying a drone from the ground station | Drone operator training. |
 | 5.8.5 | 🎬 `dt-reaction-met` | a link loss injected; the trainee recovers; the card in the debrief | Faults injected. · The reaction judged. |
 | 5.8.6 | 🎬 `dv-ltd-guided-bomb` | binoculars, rangefinder, the designator; the bomb follows the spot | Observe, range, designate. |

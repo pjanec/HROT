@@ -59,7 +59,7 @@ DEEP = [
     ]),
     ("Training and evaluation", [
         ("25-objectives-and-evaluation", "Objectives, measures, evaluation", "The exercise judged by measurable conditions, each traced to its moment."),
-        ("33-simulated-devices", "Simulated devices and their overlays", "Binoculars, rangefinder, drone ground station — each with its own logic, screen and controls; shown as designed."),
+        ("33-simulated-devices", "Simulated devices and their overlays", "Binoculars, laser rangefinder, laser target designator, drone ground station, remote weapon station — each with its own logic, screen and controls; shown as designed."),
         ("26-self-training", "Self-training and training management", "Plans, briefing, the run, the judgement, the debrief — and the next step."),
         ("08-command-chain", "The command chain", "Orders go down, reports come up — for AI and trainees alike."),
     ]),
