@@ -135,6 +135,8 @@ Every scenario named passes its machine checks today.
 | 5.6.2 | 🎬 `mf-engineers-answer` | engineers trace and mark a minefield, cut a lane | Minefields — and the engineers' answer. |
 | 5.6.3 | 🎬 `bl-river-crossing` | a bridge laid; the column crosses | Gap crossing. |
 | 5.6.4 | 🎬 `va-dozer-breach-wall` | a bulldozer breaches a wall; infantry pass | Walls, craters and trees change — for everyone at once. |
+| 5.6.5 | 🖼 `18-dynamic-terrain` | the run column, item by item | A world that changes — while it runs. · Windows break. Walls breach. Craters. Bridges laid — and blown. · Every node sees it at once. The AI re-plans. |
+| 5.6.6 | 🎬 `gw-shoot-the-window` | a window shot out, then the line of fire through it | Glass that breaks — and changes the fight. |
 
 ### 5.7 Civilians and the asymmetric fight
 

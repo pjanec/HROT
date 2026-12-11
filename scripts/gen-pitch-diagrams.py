@@ -639,7 +639,35 @@ def library_catalogue():
     s.save("17-behaviour-catalogue.svg")
 
 
+# ── 18. dynamic terrain ───────────────────────────────────────────────────────────────────────────────
+def dynamic_terrain():
+    s = Svg("HROT — the world changes while the simulation runs")
+    s.header("A world that changes — while the simulation runs",
+             "Every change reaches every node at once: sight, fire, movement, pathfinding and traffic follow it in the same step")
+    s.box(60, 145, 940, 520, MUSCLE_BG, MUSCLE)
+    s.text(90, 192, "DURING THE RUN", MUSCLE, 26, weight="bold"); s.text(330, 192, "caused by the simulation", SUB, 19)
+    items = [("Windows break", "glass cracks, shatters, opens a line of fire"), ("Walls are breached", "by a charge, a tank or a bulldozer — a gap the AI uses"),
+             ("Craters", "a shell or a bomb leaves a hole; roads block for everyone"), ("Trees fall", "felled by a blast, a tank or a bulldozer"),
+             ("Buildings collapse", "and the rubble changes sight and movement"), ("Bridges are laid — and blown", "engineers lay and recover them; a blast drops them"),
+             ("The bulldozer clears", "a roadblock, a wall or a tree, on order")]
+    for i, (t, sub) in enumerate(items):
+        y = 240 + i * 58
+        s.raw(f"<circle cx='100' cy='{y - 7}' r='9' fill='{MUSCLE}'/>")
+        s.text(122, y, t, INK, 21, weight="bold"); s.text(470, y, sub, SUB, 17)
+    s.box(1040, 145, 500, 520, BRAIN_BG, BRAIN)
+    s.text(1070, 192, "SHAPED BY THE AUTHOR", BRAIN, 24, weight="bold")
+    s.text(1070, 222, "in the editor, before the run", SUB, 18)
+    bullets(s, 1070, 280, ["place houses — level pads on slopes", "build walls, sandbags, barriers", "dig ditches and foxholes", "raise, lower, level the ground",
+                           "from real maps: OpenStreetMap"], INK, 19, 50, BRAIN)
+    s.text(1070, 630, "all breachable and destructible in the run", BRAIN, 17, weight="bold")
+    s.box(60, 690, 1480, 110, GOOD_BG, GOOD, shadow=False)
+    bullets(s, 90, 735, ["replicated to every node · recorded · rewound exactly on a seek and in replay", "the AI re-plans at once: a breach is a new way in, a crater a new obstacle, a felled tree a new cover"],
+            INK, 19, 40, GOOD)
+    s.footer("Demos: gw-shoot-the-window · va-dozer-breach-wall · bl-river-crossing · mf-engineers-answer")
+    s.save("18-dynamic-terrain.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
-    library_overview(); library_catalogue()
+    library_overview(); library_catalogue(); dynamic_terrain()
