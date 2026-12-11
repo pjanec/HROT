@@ -463,6 +463,51 @@ def numbers():
     s.save("12-numbers.svg")
 
 
+# ── 13. centralized mode: one server, many player stations ────────────────────────────────────────────
+def centralized():
+    s = Svg("HROT — centralized mode: one server, many player stations")
+    s.header("Centralized mode — one server, interactive player stations",
+             "For simple deployments: the editor is the server; trainees join from player stations over DPS (DDS Player Station)")
+    # the server
+    s.box(60, 160, 560, 600, BRAIN_BG, BRAIN)
+    s.text(90, 210, "ONE SERVER — the HROT editor", BRAIN, 26, weight="bold")
+    s.text(90, 242, "one process, one machine, nothing else to install", SUB, 18)
+    parts = [("Simulation + AI", "brain and muscle in one process", BRAIN), ("Deploy server", "sides, units, seats", BRAIN),
+             ("Instructor", "monitor, steer, inject, review", BRAIN), ("Flight recorder", "every run recorded", BRAIN),
+             ("SimNetGateway", "a node extension — speaks DPS", GOOD)]
+    for i, (t, sub, c) in enumerate(parts):
+        y = 275 + i * 92
+        bg = GOOD_BG if c == GOOD else "#FFFFFF"
+        s.box(90, y, 500, 76, bg, c, rx=10, shadow=False)
+        s.text(112, y + 33, t, c, 21, weight="bold"); s.text(112, y + 60, sub, SUB, 16)
+    # the wire
+    s.raw(f"<rect x='655' y='160' width='150' height='600' rx='16' fill='{WIRE_BG}' stroke='{LINE}'/>")
+    s.text(730, 200, "DPS", WIRE, 26, "middle", weight="bold")
+    s.text(730, 226, "over DDS", SUB, 16, "middle")
+    s.arrow(668, 330, 792, 330, BRAIN, 3, "arB"); s.text(730, 362, "the world", BRAIN, 16, "middle", weight="bold")
+    s.text(730, 384, "to draw", BRAIN, 16, "middle", weight="bold")
+    s.arrow(792, 470, 668, 470, MUSCLE, 3, "arM"); s.text(730, 502, "controls", MUSCLE, 16, "middle", weight="bold")
+    s.text(730, 524, "back", MUSCLE, 16, "middle", weight="bold")
+    s.text(730, 640, "no handshake", SUB, 15, "middle"); s.text(730, 662, "late join", SUB, 15, "middle"); s.text(730, 684, "catches up", SUB, 15, "middle")
+    # the stations
+    s.text(850, 195, "PLAYER STATIONS — up to 16 seats per server", MUSCLE, 22, weight="bold")
+    for i in range(4):
+        y = 220 + i * 105
+        s.box(850, y, 330, 88, MUSCLE_BG, MUSCLE, rx=10)
+        s.text(872, y + 36, f"Trainee seat {i + 1}" if i < 3 else "… seat 16", MUSCLE, 20, weight="bold")
+        s.text(872, y + 64, "Unreal image generator + controls", SUB, 15)
+    s.box(1210, 220, 330, 403, "#FFFFFF", MUSCLE)
+    s.text(1235, 258, "each seat is fully interactive", INK, 19, weight="bold")
+    bullets(s, 1235, 300, ["join, pick a side and a unit", "deploy, possess, leave", "drive, aim, fire", "work a device's view and HUD",
+                           "marksmanship lane station", "recorded with everyone else"], INK, 17, 40, MUSCLE)
+    # comparison strip
+    s.box(850, 650, 690, 110, WIRE_BG, LINE, shadow=False)
+    s.text(875, 688, "Centralized", INK, 19, weight="bold"); s.text(1015, 688, "one server + thin player stations · simplest to deploy and maintain", SUB, 16)
+    s.text(875, 728, "Distributed", INK, 19, weight="bold"); s.text(1015, 728, "roles on many machines · for scale and your own muscle", SUB, 16)
+    s.footer("Proven: the editor as server with two Unreal seats live · protocol: the SimNetGateway DPS client guide · same scenarios in both modes")
+    s.save("13-centralized-player-stations.svg")
+
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
-    capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers()
+    capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized()

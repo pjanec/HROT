@@ -37,6 +37,8 @@ Every scenario named passes its machine checks today.
 | 2.5 | 🖼 `04-bring-your-own-muscle` ⭐ | the reference muscle, then "Your simulation host" slides in | HROT's muscle is a reference. · Replace it with your own. · The behaviours run unchanged. |
 | 2.6 | 🖼 `02-one-process-or-cluster` | left half, then right half | One process on a laptop. · Or a cluster across machines. · The same scenario. The same result. |
 | 2.7 | 🖥 | the editor running a scenario, then the same scenario on a cluster (node list in the orchestrator panel) | No broker. Nodes find each other. · A late node catches up. |
+| 2.8 | 🖼 `13-centralized-player-stations` | the server, then the seats light up one by one | Or keep it simple: · one server — the editor. · Up to 16 player stations join over DPS. |
+| 2.9 | 🎬 | two trainees at Unreal stations: join, pick a unit, possess it, drive and fire — the editor beside them | Each seat fully interactive. · One machine to run. One to maintain. |
 
 ## 3. Middleware — your image generator
 
