@@ -1,0 +1,82 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — brain and muscle: the contract</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Brain and muscle — two jobs, one contract</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>The brain decides. The muscle acts and reports. They talk only through replicated components.</text>
+<rect x='60' y='150' width='400' height='640' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='200' fill='#2F6FDB' font-size='30' text-anchor='start' font-weight='bold' opacity='1'>BRAIN</text>
+<text x='90' y='230' fill='#4A5566' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>decides</text>
+<circle cx='95' cy='279' r='4' fill='#2F6FDB'/>
+<text x='110' y='285' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>behaviour trees</text>
+<circle cx='95' cy='319' r='4' fill='#2F6FDB'/>
+<text x='110' y='325' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>state machines (HSM)</text>
+<circle cx='95' cy='359' r='4' fill='#2F6FDB'/>
+<text x='110' y='365' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>blueprint visual scripts</text>
+<circle cx='95' cy='399' r='4' fill='#2F6FDB'/>
+<text x='110' y='405' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>utility decisions</text>
+<circle cx='95' cy='439' r='4' fill='#2F6FDB'/>
+<text x='110' y='445' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>orders and the command chain</text>
+<circle cx='95' cy='479' r='4' fill='#2F6FDB'/>
+<text x='110' y='485' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>memory of the enemy</text>
+<circle cx='95' cy='519' r='4' fill='#2F6FDB'/>
+<text x='110' y='525' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>rules of engagement</text>
+<text x='90' y='765' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>never touches physics</text>
+<rect x='1140' y='150' width='400' height='640' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='1170' y='200' fill='#E07A1F' font-size='30' text-anchor='start' font-weight='bold' opacity='1'>MUSCLE</text>
+<text x='1170' y='230' fill='#4A5566' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>acts, and reports what happened</text>
+<circle cx='1175' cy='279' r='4' fill='#E07A1F'/>
+<text x='1190' y='285' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>movement and vehicle physics</text>
+<circle cx='1175' cy='319' r='4' fill='#E07A1F'/>
+<text x='1190' y='325' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>posture and look direction</text>
+<circle cx='1175' cy='359' r='4' fill='#E07A1F'/>
+<text x='1190' y='365' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>weapons and ballistics</text>
+<circle cx='1175' cy='399' r='4' fill='#E07A1F'/>
+<text x='1190' y='405' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>damage and effects</text>
+<circle cx='1175' cy='439' r='4' fill='#E07A1F'/>
+<text x='1190' y='445' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>sensors: sight, hearing, thermal</text>
+<circle cx='1175' cy='479' r='4' fill='#E07A1F'/>
+<text x='1190' y='485' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>spatial queries (EQS)</text>
+<circle cx='1175' cy='519' r='4' fill='#E07A1F'/>
+<text x='1190' y='525' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>pathfinding</text>
+<text x='1170' y='765' fill='#E07A1F' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>never decides what to do</text>
+<rect x='500' y='150' width='600' height='640' rx='14' fill='#F2F4F8' stroke='#C9D1DD' stroke-width='2'/>
+<text x='800' y='186' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>replicated components  (one writer each)</text>
+<text x='520' y='226' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NavigationIntent</text>
+<line x1='520' y1='235' x2='1080' y2='235' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<text x='800' y='254' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>move there, this way · progress, arrived</text>
+<text x='1080' y='272' fill='#E07A1F' font-size='17' text-anchor='end' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NavigationStatus</text>
+<line x1='1080' y1='280' x2='520' y2='280' stroke='#E07A1F' stroke-width='2.5' marker-end='url(#arM)'/>
+<text x='520' y='306' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">StanceIntent</text>
+<line x1='520' y1='315' x2='1080' y2='315' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<text x='800' y='334' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>stand, crouch, prone · current stance</text>
+<text x='1080' y='352' fill='#E07A1F' font-size='17' text-anchor='end' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">StanceStatus</text>
+<line x1='1080' y1='360' x2='520' y2='360' stroke='#E07A1F' stroke-width='2.5' marker-end='url(#arM)'/>
+<text x='520' y='386' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">LookAtChannelIntent</text>
+<line x1='520' y1='395' x2='1080' y2='395' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<text x='800' y='414' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>look here · where the head points</text>
+<text x='1080' y='432' fill='#E07A1F' font-size='17' text-anchor='end' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">LookAtChannelStatus</text>
+<line x1='1080' y1='440' x2='520' y2='440' stroke='#E07A1F' stroke-width='2.5' marker-end='url(#arM)'/>
+<text x='520' y='466' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">WeaponFireRequest</text>
+<line x1='520' y1='475' x2='1080' y2='475' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<text x='800' y='494' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>engage that · rounds, hits, done</text>
+<text x='1080' y='512' fill='#E07A1F' font-size='17' text-anchor='end' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">WeaponTaskStatus</text>
+<line x1='1080' y1='520' x2='520' y2='520' stroke='#E07A1F' stroke-width='2.5' marker-end='url(#arM)'/>
+<text x='520' y='546' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EqsSensorConfig</text>
+<line x1='520' y1='555' x2='1080' y2='555' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<text x='800' y='574' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>find me cover · ranked candidates</text>
+<text x='1080' y='592' fill='#E07A1F' font-size='17' text-anchor='end' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EqsResult</text>
+<line x1='1080' y1='600' x2='520' y2='600' stroke='#E07A1F' stroke-width='2.5' marker-end='url(#arM)'/>
+<text x='520' y='626' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SensorConfig</text>
+<line x1='520' y1='635' x2='1080' y2='635' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<text x='800' y='654' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>watch this sector · what is seen, heard</text>
+<text x='1080' y='672' fill='#E07A1F' font-size='17' text-anchor='end' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SensorTrackState</text>
+<line x1='1080' y1='680' x2='520' y2='680' stroke='#E07A1F' stroke-width='2.5' marker-end='url(#arM)'/>
+<text x='520' y='706' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PathRequestBatch</text>
+<line x1='520' y1='715' x2='1080' y2='715' stroke='#2F6FDB' stroke-width='2.5' marker-end='url(#arB)'/>
+<text x='800' y='734' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>a route to there · the route</text>
+<text x='1080' y='752' fill='#E07A1F' font-size='17' text-anchor='end' font-weight='bold' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PathResponseBatch</text>
+<line x1='1080' y1='760' x2='520' y2='760' stroke='#E07A1F' stroke-width='2.5' marker-end='url(#arM)'/>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Same contract in one process (the editor) or across machines (a cluster over DDS) · names are the real component and topic types</text>
+</svg>

@@ -76,8 +76,8 @@ a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
 - **Scenarios are tests:** each scenario carries machine-checkable conditions; a verify run checks them and records the run; a night run
   covers all of them. ([DESIGN_Scenario_Regression](DESIGN_Scenario_Regression.md)) ✅ · Their documentation as stills per check ⏳ (the take
   builder is built, the rendering is not wired)
-- **Players:** a player in an image generator takes over a unit; the server and two players play one scenario. 🚧 (its acceptance run is being completed)
-  (CE-4080)
+- **Players:** a player in an image generator takes over a unit; the server and two players play one scenario. ✅ (CE-4080: every use case live
+  `2026-11-05`, the defect it found fixed, CE-3367)
 - *(added `2026-11-10`)* **The run mode switches at once** from one indicator button, which shows the mode the cluster IS in; the one **Save**
   button shows what Ctrl+S will do in that mode. ([AQ108 §0.A](blueprints/Architect_Question_108_Run_Mode_Picker.md); CE-3405…CE-3412) ✅
 - **Run to …** a chosen sim time from Edit or Preview (CE-4316) ✅ · **Review** beside ▶ in Live (CE-4321) ✅ · **End** always works for an
@@ -104,7 +104,7 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
   ([DESIGN_Linked_Client_Director](designs/IG/DESIGN_Linked_Client_Director.md)).
 - ✅ *(2026-11-22)* **Client-server multiplayer through the editor** (CE-11027, [Q114](blueprints/Architect_Question_114_Seats_On_One_Node.md),
   R-11010 / R-11011): the editor works as the all-in-one, networkless SERVER — simulation, AI and HROT's own deploy server in one process —
-  and SEVERAL external presentation clients connect to it through the gateway, each trainee a seat of his own (up to 16 per node): he joins,
+  and SEVERAL external presentation clients connect to it through the gateway, each trainee a seat of his own (the gateway's `dps.seats`, each seat its own DDS partition, the world written once — [DD-023](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-023-Dps-Multiple-Players.md)): he joins,
   picks a side and a unit, deploys through HROT's deploy flow, possesses it and leaves, his seat freed. Note: this is different from HROT's own
   Player: a HROT Player is a PEER NODE of the cluster (a DDS participant with its own ECS world); a linked client is a thin presentation
   client of one server node ([Player Join §12](DESIGN_Player_Join.md)).
@@ -172,7 +172,7 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   so the IG shows what HROT's own map shows (§1b).
 - ✅ **Thermal** — HROT's temperature model as data (drivers, coefficients) so the IG computes the same heat as HROT's thermal view
   ([DD-038](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-038-Dps-Thermal-View.md); running gear and exposed skin, R-11023).
-- ✅ **Trainees in the IG** — each client is a seat (up to 16 per node): join, pick a side and a unit, deploy, possess, drive, aim and fire,
+- ✅ **Trainees in the IG** — each client is a seat (as many as the gateway's `dps.seats` configures — DD-023): join, pick a side and a unit, deploy, possess, drive, aim and fire,
   work a device's view and HUD ([DD-037](https://github.com/pjanec/SimNetGateway/blob/ccr-458b1360-afzl8f/docs/design/DD-037-Dps-Devices-Hud-And-Lasers.md)), leave; every load waits for the linked
   clients to hold the new world. ▶ the editor as server, two Unreal seats live (`2026-11-22`)
 - ✅ **Marksmanship on the IG** — target faces, pop-up state, holes as state, body marks, and a seat as an instructor-led trainee station
@@ -708,8 +708,9 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   near-infrared pointer bright under night vision, nothing in thermal, the eye-safe rangefinder by nobody; brighter in haze.
 
 **In progress / next**
-- 🚧 **Equip in the editor** *(SD-S5e)* — give a unit a device from its Details form or the map's right-click, place a device loose to be picked up,
-  link / stack / pair from a Device form (backend building on `coordinator`; the ui half handed to the ui lane).
+- ✅ **Equip in the editor** *(SD-S5e, built `2026-11-28`)* — give a unit a device from its Details form or the map's right-click, place a device loose to be picked up,
+  link / stack / pair from a Device form ▶ ✅ `dv-device-pickup` · rails `DeviceEquipTests`, `DeviceEquipUiTests`. ⏳ the editor round-trip scenario
+  `dv-equip-roundtrip` waits on a grammar verb ([CE-6505](blueprints/Blueprint_Issues_Tracker.md)).
 - 🚧 **Devices drawn as themselves** *(SD-S5d, ui)* — in his hands, at a vehicle station, stacked, lying on the ground.
 - 📐 designed: the launcher sight unit and steering a missile in flight by crosshair or by hand, with the view from the missile *(SD-S4, SD-S4b)*;
   a 9K11 box *(SD-S4c — the remote weapon station's console is ✅ built: `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`)*; the

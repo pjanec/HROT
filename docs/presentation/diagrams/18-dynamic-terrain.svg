@@ -1,0 +1,52 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the world changes while the simulation runs</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>A world that changes — while the simulation runs</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Every change reaches every node at once: sight, fire, movement, pathfinding and traffic follow it in the same step</text>
+<rect x='60' y='145' width='940' height='520' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='192' fill='#E07A1F' font-size='26' text-anchor='start' font-weight='bold' opacity='1'>DURING THE RUN</text>
+<text x='330' y='192' fill='#4A5566' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>caused by the simulation</text>
+<circle cx='100' cy='233' r='9' fill='#E07A1F'/>
+<text x='122' y='240' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Windows break</text>
+<text x='470' y='240' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>glass cracks, shatters, opens a line of fire</text>
+<circle cx='100' cy='291' r='9' fill='#E07A1F'/>
+<text x='122' y='298' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Walls are breached</text>
+<text x='470' y='298' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>by a charge, a tank or a bulldozer — a gap the AI uses</text>
+<circle cx='100' cy='349' r='9' fill='#E07A1F'/>
+<text x='122' y='356' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Craters</text>
+<text x='470' y='356' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>a shell or a bomb leaves a hole; roads block for everyone</text>
+<circle cx='100' cy='407' r='9' fill='#E07A1F'/>
+<text x='122' y='414' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Trees fall</text>
+<text x='470' y='414' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>felled by a blast, a tank or a bulldozer</text>
+<circle cx='100' cy='465' r='9' fill='#E07A1F'/>
+<text x='122' y='472' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Buildings collapse</text>
+<text x='470' y='472' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>and the rubble changes sight and movement</text>
+<circle cx='100' cy='523' r='9' fill='#E07A1F'/>
+<text x='122' y='530' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>Bridges are laid — and blown</text>
+<text x='470' y='530' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>engineers lay and recover them; a blast drops them</text>
+<circle cx='100' cy='581' r='9' fill='#E07A1F'/>
+<text x='122' y='588' fill='#1B2430' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>The bulldozer clears</text>
+<text x='470' y='588' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>a roadblock, a wall or a tree, on order</text>
+<rect x='1040' y='145' width='500' height='520' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='1070' y='192' fill='#2F6FDB' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>SHAPED BY THE AUTHOR</text>
+<text x='1070' y='222' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>in the editor, before the run</text>
+<circle cx='1075' cy='274' r='4' fill='#2F6FDB'/>
+<text x='1090' y='280' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>place houses — level pads on slopes</text>
+<circle cx='1075' cy='324' r='4' fill='#2F6FDB'/>
+<text x='1090' y='330' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>build walls, sandbags, barriers</text>
+<circle cx='1075' cy='374' r='4' fill='#2F6FDB'/>
+<text x='1090' y='380' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>dig ditches and foxholes</text>
+<circle cx='1075' cy='424' r='4' fill='#2F6FDB'/>
+<text x='1090' y='430' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>raise, lower, level the ground</text>
+<circle cx='1075' cy='474' r='4' fill='#2F6FDB'/>
+<text x='1090' y='480' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>from real maps: OpenStreetMap</text>
+<text x='1070' y='630' fill='#2F6FDB' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>all breachable and destructible in the run</text>
+<rect x='60' y='690' width='1480' height='110' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<circle cx='95' cy='729' r='4' fill='#1E9E6A'/>
+<text x='110' y='735' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>replicated to every node · recorded · rewound exactly on a seek and in replay</text>
+<circle cx='95' cy='769' r='4' fill='#1E9E6A'/>
+<text x='110' y='775' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>the AI re-plans at once: a breach is a new way in, a crater a new obstacle, a felled tree a new cover</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Demos: gw-shoot-the-window · va-dozer-breach-wall · bl-river-crossing · mf-engineers-answer</text>
+</svg>

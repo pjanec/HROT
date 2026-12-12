@@ -1,0 +1,54 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — what it is</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>One simulation at the centre of the exercise</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Everything shares one world, one clock and one record</text>
+<line x1='800' y1='490' x2='800' y2='230' stroke='#5B95F5' stroke-width='3' opacity='0.5'/>
+<rect x='650.0' y='168.0' width='300' height='124' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<circle cx='695.0' cy='230.0' r='30' fill='#0E1C33' stroke='#5B95F5' stroke-width='2.5'/>
+<text x='695.0' y='240.8' fill='#E8ECF2' font-size='30' text-anchor='middle' font-weight='normal' opacity='1'>🎖️</text>
+<text x='738.0' y='216.0' fill='#5B95F5' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>AI forces</text>
+<text x='738.0' y='242.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>from a rifleman</text>
+<text x='738.0' y='262.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>to a battalion</text>
+<line x1='800' y1='490' x2='1250' y2='360' stroke='#F0954A' stroke-width='3' opacity='0.5'/>
+<rect x='1100.333209967908' y='298.0' width='300' height='124' rx='14' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1145.333209967908' cy='360.0' r='30' fill='#27180A' stroke='#F0954A' stroke-width='2.5'/>
+<text x='1145.333209967908' y='370.8' fill='#E8ECF2' font-size='30' text-anchor='middle' font-weight='normal' opacity='1'>🗺️</text>
+<text x='1188.333209967908' y='346.0' fill='#F0954A' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>The world</text>
+<text x='1188.333209967908' y='372.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>real terrain, weather,</text>
+<text x='1188.333209967908' y='392.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>damage that stays</text>
+<line x1='800' y1='490' x2='1250' y2='620' stroke='#B77BD8' stroke-width='3' opacity='0.5'/>
+<rect x='1100.3332099679083' y='558.0' width='300' height='124' rx='14' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1145.3332099679083' cy='620.0' r='30' fill='#1F122C' stroke='#B77BD8' stroke-width='2.5'/>
+<text x='1145.3332099679083' y='630.8' fill='#E8ECF2' font-size='30' text-anchor='middle' font-weight='normal' opacity='1'>🎮</text>
+<text x='1188.3332099679083' y='606.0' fill='#B77BD8' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Trainees</text>
+<text x='1188.3332099679083' y='632.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>play any unit, or train</text>
+<text x='1188.3332099679083' y='652.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>alone at a station</text>
+<line x1='800' y1='490' x2='800' y2='750' stroke='#38C48D' stroke-width='3' opacity='0.5'/>
+<rect x='650.0' y='688.0' width='300' height='124' rx='14' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<circle cx='695.0' cy='750.0' r='30' fill='#0B2218' stroke='#38C48D' stroke-width='2.5'/>
+<text x='695.0' y='760.8' fill='#E8ECF2' font-size='30' text-anchor='middle' font-weight='normal' opacity='1'>🧑‍🏫</text>
+<text x='738.0' y='736.0' fill='#38C48D' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>The instructor</text>
+<text x='738.0' y='762.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>control, injects,</text>
+<text x='738.0' y='782.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>review and scoring</text>
+<line x1='800' y1='490' x2='350' y2='620' stroke='#8C9AB0' stroke-width='3' opacity='0.5'/>
+<rect x='199.66679003209197' y='558.0000000000001' width='300' height='124' rx='14' fill='#12161D' stroke='#8C9AB0' stroke-width='2' filter='url(#sh)'/>
+<circle cx='244.66679003209197' cy='620.0000000000001' r='30' fill='#141A22' stroke='#8C9AB0' stroke-width='2.5'/>
+<text x='244.66679003209197' y='630.8000000000001' fill='#E8ECF2' font-size='30' text-anchor='middle' font-weight='normal' opacity='1'>🖥️</text>
+<text x='287.66679003209197' y='606.0000000000001' fill='#8C9AB0' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>Your image generator</text>
+<text x='287.66679003209197' y='632.0000000000001' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>any engine that reads DDS;</text>
+<text x='287.66679003209197' y='652.0000000000001' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>DIS and HLA too</text>
+<line x1='800' y1='490' x2='350' y2='360' stroke='#38C48D' stroke-width='3' opacity='0.5'/>
+<rect x='199.6667900320919' y='298.0' width='300' height='124' rx='14' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<circle cx='244.6667900320919' cy='360.0' r='30' fill='#0B2218' stroke='#38C48D' stroke-width='2.5'/>
+<text x='244.6667900320919' y='370.8' fill='#E8ECF2' font-size='30' text-anchor='middle' font-weight='normal' opacity='1'>🎞️</text>
+<text x='287.6667900320919' y='346.0' fill='#38C48D' font-size='19' text-anchor='start' font-weight='bold' opacity='1'>The record</text>
+<text x='287.6667900320919' y='372.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>every run, replayable</text>
+<text x='287.6667900320919' y='392.0' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>and resumable</text>
+<circle cx='800' cy='490' r='118' fill='#5B95F5'/>
+<text x='800' y='478' fill='#FFFFFF' font-size='30' text-anchor='middle' font-weight='bold' opacity='1'>ONE</text>
+<text x='800' y='516' fill='#FFFFFF' font-size='30' text-anchor='middle' font-weight='bold' opacity='1'>SIMULATION</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>All in one process on a laptop, or spread over a cluster of machines — the same software either way</text>
+</svg>
