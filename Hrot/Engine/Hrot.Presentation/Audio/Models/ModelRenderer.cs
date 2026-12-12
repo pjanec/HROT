@@ -101,7 +101,32 @@ namespace Hrot.UI.Common.Audio
             while (last > 0 && Math.Abs(outp[last]) <= max * 1e-3) last--;
             var y = new double[last + 1];
             Array.Copy(outp, y, y.Length);
+            if (m.Rings is { Length: > 0 } rings)
+            {
+                // the modal part (glass, metal): decaying sines over the band noise at the measured balance, then the drive sets the whole (render_model.py: y / 0.89 * noise_peak + rings.render)
+                double pk = 0; foreach (var v in y) pk = Math.Max(pk, Math.Abs(v));
+                double k = m.NoisePeak / (pk + 1e-12);
+                for (int i = 0; i < y.Length; i++) y[i] *= k;
+                AddRings(y, rings, seed);
+            }
             return ModelDsp.Drive(y, SampleRate, m.CrestDb);
+        }
+
+        /// <summary>rings.render: per ring a decaying sine (a fresh phase and a ±1 % detune per variant), 0.5 ms attack.</summary>
+        private static void AddRings(double[] y, ModelRingDto[] rings, int seed)
+        {
+            var rng = new Rng((ulong)(seed + 977));
+            foreach (var g in rings)
+            {
+                double f = g.F * (1 + (rng.Uniform() * 2 - 1) * 0.01), t0 = Math.Max(0, g.T0Ms / 1000), tau = g.TauMs / 1000, phase = rng.Uniform() * 2 * Math.PI;
+                int first = (int)Math.Ceiling(t0 * SampleRate);
+                for (int i = Math.Max(0, first); i < y.Length; i++)
+                {
+                    double tt = (double)i / SampleRate - t0;
+                    if (tt > tau * 25) break;   // below −200 dB
+                    y[i] += g.Amp * Math.Exp(-tt / tau) * Math.Min(1.0, tt / 0.0005) * Math.Sin(2 * Math.PI * f * tt + phase);
+                }
+            }
         }
 
         /// <summary>param_single.env_of: the knot curve (interpolated in dB) plus the echo bumps (time, level, half-width), as dB per table time.</summary>

@@ -40,6 +40,15 @@ namespace Hrot.UI.Common.Audio
         public override void Write(Utf8JsonWriter w, double[] v, JsonSerializerOptions o) { w.WriteStartArray(); foreach (var d in v) w.WriteNumberValue(d); w.WriteEndArray(); }
     }
 
+    /// <summary>One ring of a modal part (rings.py): a decaying sine at <c>f</c> Hz, amplitude, start (ms from the noise model's zero) and decay time constant.</summary>
+    public sealed class ModelRingDto
+    {
+        [JsonPropertyName("f")] public double F { get; set; }
+        [JsonPropertyName("amp")] public double Amp { get; set; }
+        [JsonPropertyName("t0_ms")] public double T0Ms { get; set; }
+        [JsonPropertyName("tau_ms")] public double TauMs { get; set; }
+    }
+
     public sealed class ModelPeriodicDto
     {
         [JsonPropertyName("f")] public double F { get; set; }
@@ -117,8 +126,17 @@ namespace Hrot.UI.Common.Audio
         public double RoughScalar => Rough.Length > 0 ? Rough[0] : 0;
         [JsonPropertyName("crest_db")] public double CrestDb { get; set; }
         [JsonPropertyName("texture")] public ModelTextureDto? Texture { get; set; }
-        /// <summary>Present on the modal models (glass, metal footsteps) — PM-F; this build does not render them.</summary>
-        [JsonPropertyName("rings")] public JsonElement? Rings { get; set; }
+        /// <summary>Present on the modal models (glass, metal footsteps) — PM-F: the decaying sines laid over the band noise (<c>rings.py</c>).</summary>
+        [JsonPropertyName("rings")] public ModelRingDto[]? Rings { get; set; }
+        /// <summary>The band noise's peak when rings are added (the rings are laid over it, then the drive sets the whole).</summary>
+        [JsonPropertyName("noise_peak")] public double NoisePeak { get; set; } = 1.0;
+        // the burst kind (a flamethrower): the ignition (a single model), the held texture (an engine model), their join and the cut-off
+        [JsonPropertyName("ignition")] public SoundModelDto? Ignition { get; set; }
+        [JsonPropertyName("hold")] public SoundModelDto? Hold { get; set; }
+        [JsonPropertyName("hold_db")] public double HoldDb { get; set; }
+        [JsonPropertyName("ign_s")] public double IgnS { get; set; }
+        [JsonPropertyName("xfade_s")] public double XfadeS { get; set; }
+        [JsonPropertyName("cutoff_db_per_s")] public double CutoffDbPerS { get; set; }
 
         private static readonly JsonSerializerOptions Options = new() { NumberHandling = JsonNumberHandling.AllowReadingFromString };
 
@@ -128,7 +146,7 @@ namespace Hrot.UI.Common.Audio
             {
                 string kind = doc.RootElement.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() ?? "" : "";
                 // a kind this build does not render keeps only its name: its tables have other shapes (auto: rounds and a tail; voice: calls; engine: swings)
-                if (kind is not ("single" or "auto" or "engine" or "jet" or "voice")) return new SoundModelDto { Kind = kind, Src = doc.RootElement.TryGetProperty("src", out var sr) && sr.ValueKind == JsonValueKind.String ? sr.GetString() ?? "" : "" };
+                if (kind is not ("single" or "auto" or "engine" or "jet" or "voice" or "burst")) return new SoundModelDto { Kind = kind, Src = doc.RootElement.TryGetProperty("src", out var sr) && sr.ValueKind == JsonValueKind.String ? sr.GetString() ?? "" : "" };
             }
             return JsonSerializer.Deserialize<SoundModelDto>(json, Options) ?? throw new InvalidDataException("empty model");
         }
@@ -137,11 +155,11 @@ namespace Hrot.UI.Common.Audio
 
         /// <summary>Why this build cannot render the model (null = it can).</summary>
         public string? Unsupported =>
-            Kind is not ("single" or "auto" or "engine" or "jet" or "voice") ? $"kind '{Kind}' is not built yet" :
+            Kind is not ("single" or "auto" or "engine" or "jet" or "voice" or "burst") ? $"kind '{Kind}' is not built yet" :
+            Kind == "burst" ? (Ignition == null || Hold == null ? "the burst needs an ignition and a hold" : Ignition.Unsupported ?? Hold.Unsupported) :
             Kind == "voice" ? (Calls.Length == 0 || Array.Exists(Calls, c => c.Length < 3 || Array.Exists(c, f => f.Lsf.Length != 18)) ? "the voice calls do not match" : null) :
             Kind == "jet" ? (Jet == null || !Jet.Levels.ContainsKey("roar") ? "the jet parameters are missing" : null) :
             Kind == "engine" ? (Levels.Length != 30 || Load_.Length != 30 || OwnSpec.Length != 30 || CommonSpec.Length != 16 ? "the engine texture tables do not match" : null) :
-            Rings is { ValueKind: not JsonValueKind.Null } ? "rings (PM-F) are not built yet" :
             Kind == "auto" ? (Round.Length == 0 || Round.Length != F.Length || Tail.Length != F.Length || Rough.Length != F.Length || W <= 0 || NTail <= 0 ? "the automatic-fire tables do not match" : null) :
             Bands.Length == 0 || Bands.Length != F.Length || Rough.Length != F.Length ? "the band tables do not match" : null;
 

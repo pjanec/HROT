@@ -116,7 +116,10 @@ namespace Hrot.UI.Common.Audio
         }
 
         // pops.py
-        private static ModelDsp.Biquad[] PopsHp => ModelDsp.ButterBandpass(4, 1000, 12000, SampleRate);
+        private static ModelDsp.Biquad[] BandUnity(double f) =>
+            ModelDsp.ButterBandpassUnity(3, f * Math.Pow(2, -1.0 / 6), Math.Min(f * Math.Pow(2, 1.0 / 6), SampleRate / 2 * 0.95), SampleRate);
+
+        private static readonly ModelDsp.Biquad[] PopsHp = ModelDsp.ButterBandpassUnity(4, 1000, 12000, SampleRate);
 
         private static double[] Pops(ModelPopsDto p, double[] bed, int seed)
         {
@@ -129,7 +132,7 @@ namespace Hrot.UI.Common.Audio
             {
                 if (p.SpecDb[b] <= -40) continue;
                 var x = new double[n]; for (int i = 0; i < n; i++) x[i] = rng.Normal();
-                ModelDsp.Filter(BandOf(25.0 * Math.Pow(2, b / 3.0)), x);
+                ModelDsp.Filter(BandUnity(25.0 * Math.Pow(2, b / 3.0)), x);
                 double g = Math.Pow(10, p.SpecDb[b] / 20);
                 for (int i = 0; i < n; i++) shape[i] += x[i] * g;
             }
@@ -167,7 +170,7 @@ namespace Hrot.UI.Common.Audio
                 for (int b = 0; b < 30; b++)
                 {
                     if (bg[b] < 0.05) continue;
-                    var sos = BandOf(25.0 * Math.Pow(2, b / 3.0));
+                    var sos = BandUnity(25.0 * Math.Pow(2, b / 3.0));
                     var yb = (double[])y.Clone(); ModelDsp.Filter(sos, yb);
                     var bb = (double[])bed.Clone(); ModelDsp.Filter(sos, bb);
                     double eb = Rms(bb) * Rms(bb), k = Math.Sqrt(eb * (Math.Pow(10, bg[b] / 10) - 1) / (Rms(yb) * Rms(yb) + 1e-30));

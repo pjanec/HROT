@@ -94,6 +94,7 @@ namespace Hrot.UI.Common.Audio
         public void Collect(EntityRepository world, Entity own, in Ear ear, double now, float dt, IAudioOutput output)
         {
             var tkb = _tkb();
+            _now = now; _stamp++;
             if (SoundEvents.Of(world) is { } events)
             {
                 foreach (var s in events.Shots) Shot(world, tkb, own, ear, now, s);
@@ -109,6 +110,7 @@ namespace Hrot.UI.Common.Audio
             Doors(world, ear, now);
             Voices(world, own, ear, now);
             Animals(world, ear, now);   // ⭐ CE-4623 AU-8
+            Fires(world, ear, output);   // ⭐ PM-F — a burning wreck / building / ground fire's crackle
             Dragons(world, ear, now);   // ⭐ CE-4634 (DESIGN_Dragon §8.2 S)
             Boarding(world, own, ear, now);
             Town(world, ear);
@@ -249,7 +251,7 @@ namespace Hrot.UI.Common.Audio
             double delay = Spatializer.Delay(d);
             // ⭐ PM-E — two clips started together: the wall's roar a little low, and the rubble at 0.6 of its level
             _mixer.Request(SoundTkbCatalog.Crash, c.At, true, g, SoundTkbCatalog.CrashPitch * pitch, s.Priority, now, delay);
-            if (SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.CrashRubble) is { } r)
+            if (d < SoundTkbCatalog.RubbleRangeM && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.CrashRubble) is { } r)   // the client plays the rattle only within 60 m of the view
                 _mixer.Request(SoundTkbCatalog.CrashRubble, c.At, true, g * SoundTkbCatalog.RubbleGain, pitch, r.Priority, now, delay);
         }
 
@@ -413,7 +415,8 @@ namespace Hrot.UI.Common.Audio
                 bool layered = !animalMover && SoundTkbCatalog.LayersOf(clip) != null;
                 float g = Spatializer.Gain(d, s.ReferenceM, a.MovingAudibleRange) * (layered ? 1f : 0.35f + 0.65f * level) * Volume(s) * (e == own ? OwnMoverShare : 1f);
                 if (g <= 1e-3f) continue;
-                _movers.Add((e, clip, g, at, vel, e == own ? SoundTkbCatalog.PriorityOwn : s.Priority, LoopEngine, layered ? (airborne ? -1f : reference) : 0f));
+                bool stepper = !animalMover && clip == SoundTkbCatalog.Footsteps && s.Model.Length > 0 && !s.Loop;   // ⭐ PM-F — a footfall per step, not a loop
+                _movers.Add((e, clip, g, at, vel, e == own ? SoundTkbCatalog.PriorityOwn : s.Priority, stepper ? LoopSteps : LoopEngine, layered ? (airborne ? -1f : reference) : 0f));
             }
             // forget the gone
             if (_lastPos.Count > 4 * Math.Max(16, _movers.Count))
@@ -435,7 +438,9 @@ namespace Hrot.UI.Common.Audio
             {
                 var m = _movers[i];
                 // ⭐ CE-4635 — the roar follows the JET, not the search: the moment it goes out (≤ 0.25 s after the last fuel shot) the loop is no longer held
-                if (m.Loop == LoopFlame && !Fdp.Toolkit.Combat.FlameJets.TryGet(w, m.E, simNow, out _)) continue;
+                Fdp.Toolkit.Combat.FlameJets.Jet jetNow = default;
+                if (m.Loop == LoopFlame && !Fdp.Toolkit.Combat.FlameJets.TryGet(w, m.E, simNow, out jetNow)) continue;
+                if (m.Loop == LoopSteps) { Footfalls(w, ear, m); continue; }
                 // between searches the held few follow their source: where it is now and how fast it moves (pan, Doppler) — at most MaxMovers reads
                 if (dt > 0f && w.IsAlive(m.E) && w.HasComponent<SimTransform>(m.E))
                 {
@@ -457,10 +462,128 @@ namespace Hrot.UI.Common.Audio
                     continue;
                 }
                 long key = m.Loop == LoopFlail ? FlailKey(m.E) : m.Loop == LoopFlame ? FlameKey(m.E) : m.E.Index + 1L;
-                _mixer.Hold(output, key, m.Clip, m.Gain, pan, m.Loop == LoopFlail ? pitch * FlailPitch : pitch, m.Priority);
+                float hold = m.Gain;
+                if (m.Loop == LoopFlame) hold *= FlameSequence(m, simNow, jetNow.BurstStartedAt);   // ⭐ PM-F — the ignition plays as the jet lights; the held jet fades in under its end
+                _mixer.Hold(output, key, m.Clip, hold, pan, m.Loop == LoopFlail ? pitch * FlailPitch : pitch, m.Priority);
                 MoversHeard++;
             }
+            FlameEnds();
         }
+
+        // ── PM-F: footfalls, the flamethrower's ignition → hold → cut-off, the fires ───────────────────────────────────────────────────────────────────────────────────────────
+
+        private double _now;
+        private int _stamp;
+        private readonly Dictionary<Entity, (float Phase, double At)> _stepPhase = new();
+        private readonly record struct FlameVoice(double LitAt, Vector3 At, float Gain, int Stamp);
+        private readonly Dictionary<Entity, FlameVoice> _flames = new();
+        private readonly List<Entity> _flameEnded = new();
+
+        /// <summary>⭐ PM-F — the steps per second of a man moving at <paramref name="speed"/> (m/s): 1.2 + 0.45·v (a walk at 1.4 m/s ≈ 1.8 steps/s with a 0.8 m step, a run at 5 m/s ≈ 3.5 with 1.4 m), at most 4.</summary>
+        public static float StepRate(float speed) => MathF.Min(4f, 1.2f + 0.45f * speed);
+
+        /// <summary>⭐ PM-F — the footsteps sound of the ground under a point: the road is street, water mud, the rest dirt. ⚠ The surface-class grid knows no sand, metal or glass ground, so those three sounds exist but nothing selects them yet.</summary>
+        public static long StepClipOf(Fdp.Toolkit.Terrain.GroundClass ground) => ground switch
+        {
+            Fdp.Toolkit.Terrain.GroundClass.Road => SoundTkbCatalog.FootStreet,
+            Fdp.Toolkit.Terrain.GroundClass.Water => SoundTkbCatalog.FootMud,
+            _ => SoundTkbCatalog.Footsteps,
+        };
+
+        /// <summary>Footfalls played (a rail).</summary>
+        public int FootfallsHeard { get; private set; }
+
+        private void Footfalls(EntityRepository w, in Ear ear, in (Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref) m)
+        {
+            // the phase advances by the audio time since this man was last seen (a frame, or the few of a search): it never depends on which frames held him
+            float speed = m.Vel.Length();
+            double rate = _mixer.Rate;
+            bool known = _stepPhase.TryGetValue(m.E, out var st);
+            if (!known) st = ((m.E.Index * 0.6180339f) % 1f, _now);   // men do not all step on the same frame
+            double gap = Math.Min(0.25, Math.Max(0.0, _now - st.At));
+            if (speed <= 0.5f || !(rate > 1e-9) || !double.IsFinite(rate)) { _stepPhase[m.E] = (st.Phase, _now); return; }
+            float phase = st.Phase + StepRate(speed) * (float)(gap * rate);
+            int steps = 0;
+            while (phase >= 1f && steps < 2) { phase -= 1f; steps++; }
+            if (phase >= 1f) phase = 0f;
+            if (_stepPhase.Count > 512 && !known) _stepPhase.Clear();
+            _stepPhase[m.E] = (phase, _now);
+            if (steps == 0) return;
+            var ground = Fdp.Toolkit.Terrain.GroundSurfaces.Of(w)?.ClassAt(m.At.X, m.At.Y) ?? Fdp.Toolkit.Terrain.GroundClass.Open;
+            long clip = StepClipOf(ground);
+            var tkb = _tkb();
+            if (SoundTkbCatalog.SoundOf(tkb, clip) is not { } s) return;
+            float d = Vector3.Distance(m.At, ear.Position);
+            float pitch = Jitter(s);
+            for (int i = 0; i < steps; i++) { _mixer.Request(clip, m.At, true, m.Gain, pitch, m.Priority, _now, Spatializer.Delay(d)); FootfallsHeard++; }
+        }
+
+        /// <summary>⭐ PM-F — the held jet's level factor: 0 until the ignition has played to its end less the cross-fade, then up over the fade. Starts the ignition on the first frame the jet is lit.</summary>
+        private float FlameSequence(in (Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref) m, double simNow, double burstStartedAt)
+        {
+            if (!_flames.TryGetValue(m.E, out var f))
+            {
+                f = new FlameVoice(burstStartedAt, m.At, m.Gain, _stamp);
+                if (simNow - burstStartedAt < SoundTkbCatalog.FlameHoldDelayS + SoundTkbCatalog.FlameHoldFadeS)   // a jet seen already burning (a late join, a seek) has missed its ignition
+                    _mixer.Request(SoundTkbCatalog.FlameIgnition, m.At, true, m.Gain, 1f, m.Priority, _now, 0.0);
+            }
+            else f = new FlameVoice(f.LitAt, m.At, m.Gain, _stamp);
+            _flames[m.E] = f;
+            double since = simNow - f.LitAt;
+            return (float)Math.Clamp((since - SoundTkbCatalog.FlameHoldDelayS) / SoundTkbCatalog.FlameHoldFadeS, 0.0, 1.0);
+        }
+
+        /// <summary>⭐ PM-F — a jet that was lit and is not held any more (it went out, or left the ear's reach): its cut-off plays once, at the place and level it last had.</summary>
+        private void FlameEnds()
+        {
+            if (_flames.Count == 0) return;
+            _flameEnded.Clear();
+            foreach (var kv in _flames) if (kv.Value.Stamp != _stamp) _flameEnded.Add(kv.Key);
+            foreach (var e in _flameEnded)
+            {
+                var f = _flames[e];
+                _mixer.Request(SoundTkbCatalog.FlameCutoff, f.At, true, f.Gain, 1f, SoundTkbCatalog.PriorityMoving, _now, 0.0);
+                _flames.Remove(e);
+            }
+        }
+
+        private readonly List<Hrot.Look.Effects.FlameSpec> _fireSpecs = new();
+        private readonly Hrot.Look.Effects.FlameLook _fireRule = new();
+        private readonly List<(float D2, int Index)> _fireOrder = new();
+        public const int MaxFires = 3;
+        public int FiresHeard { get; private set; }
+
+        /// <summary>⭐ PM-F — the crackle of the nearest burning spots (<see cref="MaxFires"/>): the SAME rule the picture draws them by (<c>FlameLook</c>: a wreck, a wagon, a building, a ground-fire cell), each held as a loop under its own key.</summary>
+        private void Fires(EntityRepository w, in Ear ear, IAudioOutput output)
+        {
+            FiresHeard = 0;
+            var tkb = _tkb();
+            if (SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.FireBurning) is not { } s) return;
+            _fireSpecs.Clear();
+            _fireRule.Resolve(w, Fdp.Toolkit.Time.SimClock.TotalTimeOf(w), _fireSpecs, null, null, 1 << (int)Hrot.Look.Effects.FlameKind.Spot);
+            if (_fireSpecs.Count == 0) return;
+            _fireOrder.Clear();
+            for (int i = 0; i < _fireSpecs.Count; i++)
+            {
+                float d2 = Vector3.DistanceSquared(_fireSpecs[i].At, ear.Position);
+                if (d2 < s.RangeM * s.RangeM) _fireOrder.Add((d2, i));
+            }
+            _fireOrder.Sort(NearestFirst);
+            for (int k = 0; k < _fireOrder.Count && k < MaxFires; k++)
+            {
+                var f = _fireSpecs[_fireOrder[k].Index];
+                float d = MathF.Sqrt(_fireOrder[k].D2);
+                float g = Spatializer.Gain(d, s.ReferenceM + f.Size, s.RangeM) * Volume(s) * MathF.Max(0.3f, f.Intensity);
+                if (g <= 1e-3f) continue;
+                _mixer.Hold(output, FireKey(k), SoundTkbCatalog.FireBurning, g, Spatializer.Pan(ear, f.At), 1f, s.Priority);
+                FiresHeard++;
+            }
+        }
+
+        private static readonly Comparison<(float D2, int Index)> NearestFirst = (a, b) => a.D2.CompareTo(b.D2);
+
+        /// <summary>The mixer key of the k-th nearest fire's loop.</summary>
+        public static long FireKey(int k) => (8L << 40) + k;
 
         /// <summary>
         /// ⭐ CE-1120 (AU-4) — a type that names no moving sound (most built-in vehicles and soldiers today) is heard by its LOCOMOTION:
@@ -480,7 +603,7 @@ namespace Hrot.UI.Common.Audio
         public static long FlameKey(Entity e) => (2L << 40) + e.Index;
 
         /// <summary>The kind of a held mover loop: its body's engine / steps, a mine clearer's flail (CE-4624), a flamethrower's roar (CE-4635).</summary>
-        private const byte LoopEngine = 0, LoopFlail = 1, LoopFlame = 2;
+        private const byte LoopEngine = 0, LoopFlail = 1, LoopFlame = 2, LoopSteps = 3;
 
         public static AcousticSignatureDto? MovingDefault(LocomotionClass loco) => loco switch
         {

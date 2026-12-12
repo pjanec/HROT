@@ -76,6 +76,21 @@ namespace Hrot.UI.Common.Audio
             return sos;
         }
 
+        /// <summary>⭐ PM-F — <see cref="ButterBandpass"/> with unit gain at the band's centre, as scipy's <c>butter</c> delivers it: for a filter whose OUTPUT LEVEL matters (the pops are calibrated against the bed's energy in a band), not just its shape.</summary>
+        public static Biquad[] ButterBandpassUnity(int order, double lo, double hi, double fs)
+        {
+            var sos = ButterBandpass(order, lo, hi, fs);
+            double wl = 2 * fs * Math.Tan(Math.PI * lo / fs), wh = 2 * fs * Math.Tan(Math.PI * hi / fs);
+            double w = 2 * Math.Atan(Math.Sqrt(wl * wh) / (2 * fs));   // the analog centre, as a digital frequency
+            var z1 = System.Numerics.Complex.FromPolarCoordinates(1, -w); var z2 = z1 * z1;
+            double gain = 1;
+            foreach (var s in sos)
+                gain *= (s.B0 + s.B1 * z1 + s.B2 * z2).Magnitude / (System.Numerics.Complex.One + s.A1 * z1 + s.A2 * z2).Magnitude;
+            var o = (Biquad[])sos.Clone();
+            o[0] = new Biquad(sos[0].B0 / gain, sos[0].B1 / gain, sos[0].B2 / gain, sos[0].A1, sos[0].A2);
+            return o;
+        }
+
         /// <summary>Filters <paramref name="x"/> in place through the cascade.</summary>
         public static void Filter(Biquad[] sos, double[] x)
         {

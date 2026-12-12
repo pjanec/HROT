@@ -27,7 +27,14 @@ namespace Hrot.Core.Tkb
         public const long Crash = 7355;
         /// <summary>⭐ PM-E — the RUBBLE that falls with a <see cref="Crash"/> (the second clip of the pair; id 7376 checked free on every branch `2026-12-12`). The crash itself plays at <see cref="CrashPitch"/>, the rubble at <see cref="RubbleGain"/> of its level — as the Unreal client mixes them.</summary>
         public const long CrashRubble = 7376;
-        public const float CrashPitch = 0.92f, RubbleGain = 0.6f;
+        public const float CrashPitch = 0.92f, RubbleGain = 0.6f, RubbleRangeM = 60f;
+        /// <summary>⭐ PM-F — the footsteps by the ground under the mover (<see cref="Footsteps"/> is the dirt's): street, mud, sand, metal, glass; ids 7377…7381 checked free on every branch `2026-12-12`. Each sound is the four takes of its ground, one footfall a play.</summary>
+        public const long FootStreet = 7377, FootMud = 7378, FootSand = 7379, FootMetal = 7380, FootGlass = 7381;
+        /// <summary>⭐ PM-F — the flamethrower's ignition (when the jet lights) and cut-off (when it goes out); the hold is <see cref="FlameRoar"/>. Ids 7382, 7383. The ignition's own length (the model's <c>ign_s</c> less <c>xfade_s</c>) is when the hold fades in.</summary>
+        public const long FlameIgnition = 7382, FlameCutoff = 7383;
+        public const float FlameHoldDelayS = 0.45f, FlameHoldFadeS = 0.15f;
+        /// <summary>⭐ PM-F — a burning wreck / building / ground-fire spot's crackle, a loop held per spot near the ear (id 7384 checked free).</summary>
+        public const long FireBurning = 7384;
         /// <summary>⭐ CE-5034 (glass windows GW-3, D-8) — a pane shattering (the AI hears it at 150 m, <c>SoundEmissionSystem</c>).</summary>
         public const long Glass = 7356;
         /// <summary>⭐ CE-4635 (flame weapons §8) — a flamethrower's roar, a LOOP held while its jet is lit (<c>SoundSources.Movers</c>); id checked free on every lane's catalogue.</summary>
@@ -69,7 +76,12 @@ namespace Hrot.Core.Tkb
                 [BulletPass]      = ("Sound: bullet pass",      S(SoundSynth.BulletPass,       3f, SoundCategory.Impacts,    PriorityBulletPass, -2f, range: 30f)),
                 [ImpactSoft]      = ("Sound: impact soft",      S(SoundSynth.ImpactSoft,       5f, SoundCategory.Impacts,    PriorityImpact, -6f, range: 120f)),
                 [ImpactHard]      = ("Sound: impact hard",      S(SoundSynth.ImpactHard,       5f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 200f)),
-                [Footsteps]       = ("Sound: footsteps",        S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, loop: true)),   // ⭐ CE-1141 — was -6 dB: "way less loud … too close to the rifle shot"
+                [Footsteps]       = ("Sound: footsteps",        S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("dirt"))),   // ⭐ PM-F: one clip per FOOTFALL (the four takes of the ground), no longer a loop
+                [FootStreet]      = ("Sound: footsteps street", S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("street"))),
+                [FootMud]         = ("Sound: footsteps mud",    S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("mud"))),
+                [FootSand]        = ("Sound: footsteps sand",   S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("sand"))),
+                [FootMetal]       = ("Sound: footsteps metal",  S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("metal"))),
+                [FootGlass]       = ("Sound: footsteps glass",  S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("glass"))),   // ⭐ CE-1141 — was -6 dB: "way less loud … too close to the rifle shot"
                 [WheeledEngine]   = ("Sound: wheeled engine",   S(SoundSynth.WheeledEngine,   10f, SoundCategory.Vehicles,   PriorityMoving, -2f, loop: true, model: "engine_car_idle")),   // ⭐ PM-C: the idle loop; the run loop is WheeledRun
                 [TrackedEngine]   = ("Sound: tracked engine",   S(SoundSynth.TrackedEngine,   15f, SoundCategory.Vehicles,   PriorityMoving, 0f, loop: true, model: "engine_tank_idle")),
                 [Rotor]           = ("Sound: rotor",            S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "engine_heli_idle")),
@@ -85,8 +97,11 @@ namespace Hrot.Core.Tkb
                 [Door]            = ("Sound: door",             S(SoundSynth.Door,             4f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 60f)),
                 [Crash]           = ("Sound: crash",            S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "single_wall_large")),   // ⭐ CE-4600 (B-3b); PM-E: the roar
                 [CrashRubble]     = ("Sound: crash rubble",     S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "rubble_rattle_1")),     // ⭐ PM-E: the rubble falling
-                [Glass]           = ("Sound: glass",            S(SoundSynth.Glass,            8f, SoundCategory.Impacts,    PriorityImpact, -2f, range: 150f)),   // ⭐ CE-5034
-                [FlameRoar]       = ("Sound: flame roar",       S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, loop: true)),   // ⭐ CE-4635 — like a heavy engine: 15 m reference
+                [Glass]           = ("Sound: glass",            S(SoundSynth.Glass,            8f, SoundCategory.Impacts,    PriorityImpact, -2f, range: 150f, model: "single_glass_break_01,single_glass_break_02,single_glass_break_03")),   // ⭐ PM-F: the three recorded breaks, rings and all   // ⭐ CE-5034
+                [FlameRoar]       = ("Sound: flame roar",       S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, loop: true, model: "burst_flamethrower:hold")),   // ⭐ PM-F: the held jet (ignition and cut-off are their own clips)
+                [FlameIgnition]   = ("Sound: flame ignition",   S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, model: "burst_flamethrower:ignition")),
+                [FlameCutoff]     = ("Sound: flame cut-off",    S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, model: "burst_flamethrower:cutoff")),
+                [FireBurning]     = ("Sound: fire burning",     S(SoundSynth.FlameRoar,        8f, SoundCategory.Ambient,    PriorityMoving, -6f, loop: true, range: 80f, model: "engine_fire_crackle")),   // ⭐ CE-4635 — like a heavy engine: 15 m reference
                 [DragonWhoosh]    = ("Sound: dragon wingbeat",  S(SoundSynth.DragonWhoosh,    20f, SoundCategory.Vehicles,   PriorityMoving, 0f, range: 400f)),       // ⭐ CE-4634
                 [DragonRoar]      = ("Sound: dragon roar",      S(SoundSynth.DragonRoar,      40f, SoundCategory.Vehicles,   PriorityExplosion, 4f, range: 1500f)),   // ⭐ CE-4634 — heard as far as the TKB's 1.5 km
                 [DragonDeathRoar] = ("Sound: dragon dying",     S(SoundSynth.DragonDeathRoar, 40f, SoundCategory.Vehicles,   PriorityExplosion, 4f, range: 1500f)),   // ⭐ CE-4634
@@ -97,8 +112,10 @@ namespace Hrot.Core.Tkb
                 [BattleRumble]    = ("Sound: battle rumble",    S(SoundSynth.BattleRumble,     1f, SoundCategory.Ambient,    PriorityAmbient, -8f, loop: true)),
             };
 
-        private static SoundDto S(SoundSynth synth, float reference, SoundCategory category, byte priority, float db, bool loop = false, float range = 0f, string model = "")
-            => new() { Synth = synth, Model = model, ReferenceM = reference, Category = category, Priority = priority, VolumeDb = db, Loop = loop, RangeM = range };
+        private static string Takes(string ground) => $"single_foot_{ground}_01,single_foot_{ground}_02,single_foot_{ground}_03,single_foot_{ground}_04";
+
+        private static SoundDto S(SoundSynth synth, float reference, SoundCategory category, byte priority, float db, bool loop = false, float range = 0f, string model = "", float jitter = 0f)
+            => new() { Synth = synth, Model = model, PitchJitter = jitter, ReferenceM = reference, Category = category, Priority = priority, VolumeDb = db, Loop = loop, RangeM = range };
 
         /// <summary>How a sound type sounds: its TKB <see cref="SoundDto"/>, else the built-in one of that id; null for a type that is no sound.</summary>
         public static SoundDto? SoundOf(ITkbDatabase? tkb, long soundType)

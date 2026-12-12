@@ -65,6 +65,9 @@ namespace Hrot.UI.Common.Audio
             public long CpuTicks;
             public string ModelHash = "";
             public SoundModelDto? Dto;
+            /// <summary>PM-F — a sound of SEVERAL models (the footstep takes, the glass breaks): one clip per model; and the part of a burst model a sound is ("name:ignition|hold|cutoff").</summary>
+            public SoundModelDto[]? Dtos;
+            public int Part = -1;
         }
 
         private readonly Func<string> _folder;
@@ -195,12 +198,22 @@ namespace Hrot.UI.Common.Audio
                 string whole = Path.Combine(dir, src.Name + ".wav");
                 if (_render == null && File.Exists(whole) && !File.Exists(whole + ".key")) { Begin(job, 1, 0, false); job.Remaining = 1; Enqueue(() => HandPlaced(job, 0, whole)); return; }
                 if (_render != null) { Begin(job, Variants, Variants, false); for (int v = 0; v < Variants; v++) { int i = v; Enqueue(() => Variant(job, i)); } return; }
-                string json = Path.Combine(dir, "models", src.Model + ".json");
-                var bytes = File.ReadAllBytes(json);
-                job.ModelHash = Convert.ToHexString(SHA256.HashData(bytes), 0, 8).ToLowerInvariant();
-                job.Dto = SoundModelDto.Parse(Encoding.UTF8.GetString(bytes));
-                if (job.Dto.Unsupported is { } why) throw new NotSupportedException(why);
-                int rounds = job.Dto.Kind switch { "auto" => ModelRenderer.AutoRounds, "single" => Variants, "voice" => ModelRenderer.VoiceCalls(job.Dto), _ => 1 }; bool tail = job.Dto.Kind == "auto";   // a loop (engine, jet) is ONE clip
+                // PM-F: "a,b,c" = several models, one clip each (the takes); "name:part" = one part of a burst model
+                var names = src.Model.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var raw = new List<byte>(); var dtos = new SoundModelDto[names.Length];
+                for (int n = 0; n < names.Length; n++)
+                {
+                    string name = names[n]; int colon = name.IndexOf(':');
+                    if (colon >= 0) { job.Part = name[(colon + 1)..] switch { "ignition" => ModelRenderer.BurstIgnition, "hold" => ModelRenderer.BurstHold, "cutoff" => ModelRenderer.BurstCutoff, _ => throw new InvalidDataException("unknown burst part " + name) }; name = name[..colon]; }
+                    var bytes = File.ReadAllBytes(Path.Combine(dir, "models", name + ".json"));
+                    raw.AddRange(bytes);
+                    dtos[n] = SoundModelDto.Parse(Encoding.UTF8.GetString(bytes));
+                    if (dtos[n].Unsupported is { } why1) throw new NotSupportedException(why1);
+                }
+                job.ModelHash = Convert.ToHexString(SHA256.HashData(raw.ToArray()), 0, 8).ToLowerInvariant();
+                job.Dto = dtos[0];
+                if (names.Length > 1) { job.Dtos = dtos; Begin(job, names.Length, names.Length, false); for (int v = 0; v < names.Length; v++) { int i = v; Enqueue(() => Variant(job, i)); } return; }
+                int rounds = job.Dto.Kind switch { "auto" => ModelRenderer.AutoRounds, "single" => Variants, "voice" => ModelRenderer.VoiceCalls(job.Dto), _ => 1 }; bool tail = job.Dto.Kind == "auto";   // a loop (engine, jet) or a burst's part is ONE clip
                 Begin(job, rounds + (tail ? 1 : 0), rounds, tail);
                 job.Result.SpacingS = job.Dto.Kind == "auto" ? (float)job.Dto.Spacing : 0f;
                 for (int v = 0; v < job.Result.Clips.Length; v++) { int i = v; Enqueue(() => Variant(job, i)); }
@@ -285,7 +298,9 @@ namespace Hrot.UI.Common.Audio
         {
             if (job.Src.Model == null) { rate = job.Src.SynthRate; return job.Src.Synth!(); }
             rate = ModelRenderer.SampleRate;
-            var dto = job.Dto!;
+            var dto = job.Dtos != null ? job.Dtos[index] : job.Dto!;
+            if (job.Dtos != null) return ModelRenderer.Pcm16(dto.Kind == "voice" ? ModelRenderer.Voice(dto, 0, 1) : ModelRenderer.Single(dto, 1));   // a take: seed 1
+            if (dto.Kind == "burst") return ModelRenderer.Pcm16(ModelRenderer.BurstPart(dto, Math.Max(0, job.Part), 1));
             if (dto.Kind == "auto")
                 return ModelRenderer.Pcm16(job.Result.HasTail && index == job.Result.Clips.Length - 1 ? ModelRenderer.AutoTail(dto, 1) : ModelRenderer.AutoRound(dto, index + 1));
             if (dto.Kind == "voice") return ModelRenderer.Pcm16(ModelRenderer.Voice(dto, index, 1));

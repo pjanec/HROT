@@ -27,7 +27,7 @@ namespace Hrot.Presentation.Tests.Audio;
 /// </summary>
 public sealed partial class AudioTests
 {
-    private static readonly Ear North = new(new Vector3(0f, 0f, 1.7f), Vector3.UnitY);
+    internal static readonly Ear North = new(new Vector3(0f, 0f, 1.7f), Vector3.UnitY);
 
     // ── the generated placeholders (AU-8) ─────────────────────────────────────────────────────────────────────────────────────────
 
