@@ -40,6 +40,14 @@ public:
 	/** TEST / tools: a window hit Hits times (1-2 cracked at the crack points, 3 broken) */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Buildings")
 	bool TestHitWindow(const FString& Key, int32 Panel, int32 Opening, int32 Hits, int32 U0, int32 V0, int32 U1, int32 V1, bool bLive);
+	/** DD-041: a sample of DPS_DoorState (queued; applied on Tick). State = DoorStateKind: 0 Closed, 1 Open, 2 Locked, 3 Destroyed */
+	void QueueDoor(const FString& Key, uint8 State, double SimTime) { PendingDoors.Add({ Key, State, SimTime }); }
+	/** DD-041: a new world - every door back to its terrain initial state (the gateway re-sends the changed ones) */
+	void ResetDoors();
+	/** TEST / tools: a door state as if HROT had sent it. True when the door is drawn. */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Buildings")
+	bool TestDoor(const FString& Key, int32 State, bool bLive);
+	UFUNCTION(BlueprintCallable, Category = "HROT|Buildings") int32 DoorsDrawn() const { return Doors.Num(); }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Buildings") int32 HousesTakenOut() const { return Houses.Num(); }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Buildings") int32 IndexedHouses() const { return Index.Num(); }
 	/** DD-033 (a burning house): its footprint (HROT local m), base and top - false when the house is not in the index */
@@ -53,7 +61,17 @@ public:
 private:
 	struct FOpening { float At = 0, Width = 0, Sill = 0, Head = 0; bool bGlazed = false; };
 	struct FWall { FVector2D A, B; float Thickness = 0.2f, Base = 0, Top = 0; TArray<FOpening> Openings; };
-	struct FIndexed { FIntPoint Tile; int32 Index = 0; bool bPanels = false; float Base = 0, Top = 0; TArray<FVector2D> Footprint; TArray<FWall> Walls; };
+	struct FDoorRef { FString Key; int32 Panel = 0, Opening = 0; uint8 Initial = 1; int32 Into = 1; };
+	struct FIndexed { FIntPoint Tile; int32 Index = 0; bool bPanels = false; float Base = 0, Top = 0; TArray<FVector2D> Footprint; TArray<FWall> Walls; TArray<FDoorRef> Doors; };
+	/** DD-041: one door leaf - a hinged actor; Angle 0 = closed in the opening, 90 = swung into the house */
+	struct FDoor { FString House; uint8 Initial = 1, State = 1; float Angle = 0, Target = 0; FVector Hinge = FVector::ZeroVector, Along = FVector::ForwardVector, Into = FVector::RightVector;
+	               float Width = 0, Height = 0; TWeakObjectPtr<AActor> Leaf; };
+	struct FDoorIn { FString Key; uint8 State = 1; double SimTime = 0; };
+	TMap<FString, FDoor> Doors; TArray<FDoorIn> PendingDoors; FString DoorsTerrain; double DoorsRetryAt = 0;
+	void SpawnDoors(UWorld* World, const FString& Terrain);
+	void SetDoor(FDoor& D, uint8 State, bool bLive);
+	void PoseDoor(FDoor& D);
+	void TickDoors(UWorld* World, double SimNow);
 	struct FTile { TWeakObjectPtr<AActor> Static; TWeakObjectPtr<AActor> Dynamic; TSet<int32> Out; };
 	struct FHouse { TWeakObjectPtr<AActor> Actor; TWeakObjectPtr<AActor> Rubble; TSet<FString> Cuts; TSet<int64> Broken; bool bCollapsed = false; int32 WallMaterial = 0; FVector TileOrigin = FVector::ZeroVector;
 	                TWeakObjectPtr<class UMaterialInterface> WallMat, GlassMat; TMap<int64, int32> Hits; TMultiMap<int64, TWeakObjectPtr<AActor>> Cracks; };

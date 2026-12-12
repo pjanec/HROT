@@ -343,6 +343,9 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto RwsSeats(Fdp.Toolkit.Tkb.Domain.CarrierDefDto dto)
         {
+            // ⭐ CE-11107 — a REMOTE weapon station's operator sits INSIDE (that is what remote means): the gunner seat is NOT exposed (HmmwvSeats' is the M2's, standing in the hatch). Effects of Exposed = false:
+            //   he is an enclosed passenger (PhysicalPresence.IsEnclosedPassenger: not seen or hit from outside, not drawn by Carriage) and the shared slot rule (OperatorSlots) gives him the station weapon only — no rifle
+            dto.Seats[3] = dto.Seats[3] with { Exposed = false };
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 3, ControlsSeat = 4,

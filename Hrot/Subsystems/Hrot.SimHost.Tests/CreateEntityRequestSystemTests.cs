@@ -383,6 +383,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-11107</c> — the link the RWS HMMWV's gunner relies on: type 121's console is CREATED with <c>ControlledEntities</c> naming the ring gun's network id (<c>SeatDto.ControlsSeat</c>), so
+        /// <c>FireControls.Of(gun)</c> finds it (the possessed man fires through it). 🔴 Mutation: <c>ControlsSeat</c> unread in <c>SeatPresets.ControlsOf</c> ⇒ no <c>ControlledEntities</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE11107_Type121_TheConsoleIsCreatedNamingTheRingGun()
+        {
+            var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            var repo = CreateWorld();
+            var source = new StubRequestSource();
+            source.Enqueue(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_Rws, DisType = ValidDisType, PreAllocatedNetworkId = 900,
+                InitialComponents = new List<object> { new EntityInfo { Name = "V1", ForceId = ForceId.Friend } },
+            });
+            var (system, _, _) = BuildSystem(tkb, source);
+            system.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var commands = ((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>().ToArray();
+            var gun = commands.Single(c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.WeaponSystem_RwsMg);
+            var console = commands.Single(c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole);
+            var named = console.InitialComponents!.OfType<Fdp.Toolkit.Behavior.Devices.ControlledEntities>().Single();
+            Assert.Equal(gun.NetworkId, named.Entity0.Ref.NetworkId);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2187</c> (DESIGN_Weapon_Systems §5c) — a placed MANPADS gunner (202) comes with his Stinger (613): ONE more spawn command
         /// (the launcher, for his carry station — seat 1), and once the preset fills it the launcher rides on his back, HE controls it
         /// (it fires carried) and it can fire. The first soldier preset with a weapon on his back.

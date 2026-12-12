@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-22  (as-built folded in at U-19b)
+updated: 2026-12-12  (§9 the TTS radio and when to speak - DESIGN, not built) · 2026-11-22 (as-built folded in at U-19b)
 build-state: BUILT (U-19a contract, U-19b voice — CE-4651); U-19c..e READY-TO-BUILD
 current-answer: the whole file — §1 diagrams, §2 the line map, §3 decisions, §4 slices and rails
 stale-below: none
@@ -11,6 +11,7 @@ related-designs:
   - ../../blueprints/Architect_Question_105_Squad_Callouts.md — OWNS when a man shouts (the Utterance kinds); this file only plays them
   - ../audio/DESIGN_FPS_Audio.md §9 — HROT's OWN voices (placeholder synth, one voice per side); unchanged by this file
   - ../audio/DESIGN_Ambience.md — the ambience kinds (U-19d, a later slice of the same player)
+  - ../audio/DESIGN_Procedural_Sound_Models.md — HROT's own effects rendered from measured models; the radio lines of §9 here are recorded TTS speech, not models
   - SimNetGateway docs/design/DD-026-Dps-Voice-Events.md — OWNS the wire: Utterance / Report / Order; DD-027 bursts; DD-028 ambience and weather
 -->
 
@@ -341,3 +342,46 @@ modelled on `hrot_dps_labels.py`): unit 9 'Alpha' at the origin, men 1..4 ~10 m 
 | entries expire 6 s | the **transcript** is kept apart from the ring | a scene check reads 8 s after the sound; the ring (display) has expired by then |
 | `Fx` channel | in the enum, unused | no non-weapon feed exists apart from `PlayNow`'s shared path |
 | the log in the UE log (U-19g) | every `FHrotSoundLog::Add` also writes the formatted line to `LogHrotSound` (Display) | a live run is checkable afterwards (bursts included); the scene check read 17 such lines |
+
+## 9. The TTS radio — less often, never the same twice, generated voices *(unreal-ig, `2026-12-12`, DESIGN — not built)*
+
+🔒 User, `2026-12-12`: *"They are now played way too often and they are repeating the same stuff, which gets annoying after a while. Pls check what
+in situations we might want to play a radio voice and prepare the text for each. I will put them the a TTS engine … we will need to apply a radio
+degradation (frequency cut, add some little noice, and squelch sounds)."*
+
+### 9.1 What was measured *(the 100-min live session of 2026-12-12, `HrotLive-backup-2026.12.12-12.35.56.log`)*
+
+| line | count | cause |
+|---|---|---|
+| `rep_spot_big` | 1 183 (3 units, each every **15.0 s**) | ⭐ HROT RE-SENDS a SPOT every `SpotRefreshSeconds` = 15 (`StaffSystems.cs:41, :255`) — a refresh of the same element, by design; §2 speaks every one |
+| `ord_move` + `ord_standby` | 819, unit 1022 → 1025 every **7.7 s** | ⛔ HROT sends `AdvanceTo` (1 005) and `CombatPosture` (430) to the SAME subordinate, alternating — an order flip-flop; reported to HROT ([note](../../blueprints/batches/NOTE_UnrealIg_To_Hrot_Order_Flipflop.md)), not hidden here |
+| the rest | < 60 | progress, sitrep, requests — fine |
+
+⇒ the §2 map has ONE wording per meaning for most sets and speaks every event; the noise is two things: refreshes spoken as news, and a defect.
+
+### 9.2 The lines — [`scripts/audio/radio_lines.json`](../../../scripts/audio/radio_lines.json)
+
+73 meanings, 3–6 wordings each (298; the frequent ones have more — user 2026-12-12: "ok to pre-generate wide variety of radio texts"), covering every HROT report kind and subtype (`CommandReports.cs`: Contact by equipment, Spot by size / equipment /
+activity, Sitrep by colour, LACE, every Progress and Request subtype) and the order families (by the order's behaviour name: move, bound, attack,
+clear, suppress, hold, fall back, flank, recover, casualty, mount, dismount, air threat, danger crossing) with a matching answer each.
+A transmission is radio procedure: **`<addressee>, this is <me>, <body>, over|out`** — callsigns (Anvil … Lancer, HQ "Viper Six") replace
+*"this is Sergeant Garcia"*. A SPOT body is composed: size + equipment + activity (*"Spot report: enemy squad. With a machine gun. Moving towards us."*).
+
+### 9.3 When to speak (replaces the "speak every event" of §2) — leans for approval
+
+| # | rule | lean |
+|---|---|---|
+| R-1 | a SPOT | spoken only when it is NEW for that unit or CHANGED (size, equipment, activity, or Count 0 = lost) against the last spoken one, or ≥ 120 s since; the 15-s refresh is silent |
+| R-2 | an ORDER | spoken when the order family to that receiver CHANGES; the same family again within 120 s is silent. ⚠ a silenced repeat is still WRITTEN to the sound log ("suppressed: repeat"), so a flip-flop stays visible |
+| R-3 | wordings | a shuffle bag per meaning per speaker: no wording repeats before all three were used |
+| R-4 | a net's pace | ≥ 6 s between two transmissions on a net; the queue keeps the most urgent: Contact, LACE heavy, Casevac > orders > progress > spot > sitrep (the oldest of the lowest dropped) |
+| R-5 | the frame | `over` when an answer is expected (orders, requests, contact), `out` otherwise; HQ answers a request with `hq_ack` |
+
+### 9.4 Generating the voices — offline Piper, then the radio effect
+
+| # | decision | lean | rejected — one line each |
+|---|---|---|---|
+| T-1 | TTS where | **offline**: `scripts/audio/radio_voices.py` renders every line with Piper, one voice per callsign, into the private audio folder; the client plays clips as today | Piper inside Unreal at run time — Piper is **GPL-3.0** (`piper1-gpl` 1.9.1, and its espeak-ng phonemizer) ⇒ linking it would put the client under the GPL; the lines are a closed set, so run-time synthesis buys nothing yet. Revisit only for free text (grid references, names), with a non-GPL phonemizer |
+| T-2 | the voice model | **`en_US-libritts_r-medium`** (904 speakers, **CC BY 4.0** — credit LibriTTS-R): the 13 lowest of 40 auditioned speakers (f0 96–130 Hz), one per callsign | `en_US-ryan-*` — **CC BY-NC-SA**, non-commercial ⇒ never; ⚠ libritts_r was fine-tuned from `lessac`, whose dataset terms are restrictive — to be checked before a customer delivery |
+| T-3 | the radio effect | **automatic**: `scripts/audio/radio_fx.py` (band-pass 320–3 100 Hz, a dull hiss 300–2 200 Hz (heard: brighter was "too high pitch"), ⭐ the SQUELCH TAIL is a RECORDED one the user gave (5 takes cut from their video, kept locally in `D:/Work/Unreal/sounds/radio_squelch/`, not in git; `radio_voices.py --squelch-dir`), played 10 dB under the voice — heard 2026-12-12: the generated soft tail was "too soft", the generated hard burst "too strong, unpleasant", a presence lift, a fast compressor, soft clipping, a light sample-rate crush, the channel hiss); the key-up click and the squelch tail are GENERATED (`radio/keyup_NN`, `radio/squelch_NN`) and played around a transmission. Presets `vhf` (squad), `hf` (to a far HQ: noisier, fading), `intercom` | baking the effect into whole transmissions — every addressee × speaker × line would be a clip · Unreal submix effects at run time — workable (EQ + bit crusher + dynamics), but the offline chain is one tested place and needs no client code; revisit if the hiss seams between pieces are heard |
+| T-4 | pieces | per speaker: `to_<callsign>`, `this_is`, each body, `over` / `out`; chained back to back (each piece carries the hiss, so no gap) | per-pair sentences — 13 × 13 × 219 clips |

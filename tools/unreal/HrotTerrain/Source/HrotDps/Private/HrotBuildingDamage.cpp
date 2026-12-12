@@ -36,6 +36,7 @@ using namespace UE::Geometry;
 namespace
 {
 	constexpr int32 SlotGlass = 5;   // scripts/terrain_look.py SLOT_GLASS
+	constexpr int32 SlotDoor = 7;    // scripts/terrain_look.py SLOT_DOOR
 	FVector Ue(double X, double Y, double Z) { return FVector(X * 100.0, -Y * 100.0, Z * 100.0); }   // HROT local m -> Unreal cm
 	int32 HouseOf(const FVector2f& Uv1) { return FMath::RoundToInt(Uv1.X); }
 
@@ -155,6 +156,8 @@ bool UHrotBuildingDamage::LoadIndex(const FString& Terrain)
 {
 	if (IndexTerrain == Terrain) return Index.Num() > 0;
 	IndexTerrain = Terrain; Index.Reset(); Tiles.Reset(); Houses.Reset();
+	for (TPair<FString, FDoor>& D : Doors) if (AActor* A = D.Value.Leaf.Get()) A->Destroy();   // DD-041: another terrain's doors
+	Doors.Reset(); DoorsTerrain.Reset();
 	const FString Path = FPaths::Combine(FPaths::ProjectDir(), TEXT("Data"), Terrain, Terrain + TEXT(".buildings-index.json"));
 	FString Text;
 	if (!FFileHelper::LoadFileToString(Text, *Path)) { UE_LOG(LogHrotBuildings, Warning, TEXT("buildings: no index %s - damage is not drawn"), *Path); return false; }
@@ -191,6 +194,13 @@ bool UHrotBuildingDamage::LoadIndex(const FString& Terrain)
 					}
 				}
 				H.Walls.Add(MoveTemp(Wl));
+			}
+		const TArray<TSharedPtr<FJsonValue>>* Ds = nullptr;   // DD-041: [key, panel rank, opening, initial state, into]
+		if (O->TryGetArrayField(TEXT("doors"), Ds))
+			for (const TSharedPtr<FJsonValue>& Dv : *Ds)
+			{
+				const TArray<TSharedPtr<FJsonValue>>& Q = Dv->AsArray();
+				if (Q.Num() >= 5) H.Doors.Add({ Q[0]->AsString(), int32(Q[1]->AsNumber()), int32(Q[2]->AsNumber()), uint8(Q[3]->AsNumber()), Q[4]->AsNumber() < 0 ? -1 : 1 });
 			}
 		Index.Add(It.Key, MoveTemp(H));
 	}
@@ -573,13 +583,18 @@ void UHrotBuildingDamage::Apply(UWorld* World, const FString& Terrain, const FHr
 		for (int32 K = Had; K < FMath::Min<int32>(Wd.Hits, 2); ++K) Crack(*House, *H, Wd, K, World, Live(Wd.HitAt));   // the first hit cracks at (U0, V0), the second at (U1, V1)
 		Had = FMath::Max<int32>(Had, Wd.Hits);
 	}
-	if (In.bCollapsed) Collapse(World, *House, *H, Live(In.CollapsedAt));
+	if (In.bCollapsed)
+	{
+		Collapse(World, *House, *H, Live(In.CollapsedAt));
+		for (TPair<FString, FDoor>& D : Doors) if (D.Value.House == In.Key) if (AActor* A = D.Value.Leaf.Get()) A->SetActorHiddenInGame(true);   // DD-041: under the rubble
+	}
 }
 
 void UHrotBuildingDamage::Tick(UWorld* World, const FString& Terrain, double SimNow)
 {
 	if (World && !Terrain.IsEmpty()) { LastWorld = World; LastTerrain = Terrain; LastSimNow = SimNow; }   // no station yet: the Test* terrain stays
 	if (Debris.Num()) TickDebris(World ? World : LastWorld.Get());
+	if (World && !Terrain.IsEmpty()) TickDoors(World, SimNow);   // DD-041
 	if (Pending.Num() == 0 || !World || Terrain.IsEmpty()) return;
 	TArray<FHrotBuildingDamageIn> Now = MoveTemp(Pending); Pending.Reset();
 	for (const FHrotBuildingDamageIn& In : Now) Apply(World, Terrain, In, SimNow);
@@ -639,4 +654,111 @@ bool UHrotBuildingDamage::TestBreakWindow(const FString& Key, int32 Panel, int32
 	FHrotWindowIn Wd; Wd.Panel = Panel; Wd.Opening = Opening; Wd.Hits = 3; Wd.HitAt = bLive ? 1000.0 : 0.0; In.Windows.Add(Wd);
 	Apply(W, LastTerrain, In, 1000.0);
 	return Houses.Contains(Key);
+}
+
+// ── DD-041: doors ── every door leaf of a panel house is a hinged actor (the house mesh has none); HROT's DoorState swings it.
+
+void UHrotBuildingDamage::SpawnDoors(UWorld* World, const FString& Terrain)
+{
+	DoorsRetryAt = World->GetRealTimeSeconds() + 2.0;
+	if (!LoadIndex(Terrain)) { DoorsTerrain = Terrain; return; }   // no index: no doors drawn (nothing to retry)
+	static UStaticMesh* Cube = HrotLoadRooted<UStaticMesh>(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	int32 N = 0;
+	for (const TPair<FString, FIndexed>& It : Index)
+	{
+		const FIndexed& H = It.Value;
+		if (H.Doors.Num() == 0) continue;
+		FTile* Tile = TileOf(World, Terrain, H.Tile);
+		AStaticMeshActor* S = Tile ? Cast<AStaticMeshActor>(Tile->Static.Get()) : nullptr;
+		if (!S) return;   // the level is not up yet: try again later
+		UMaterialInterface* Mat = S->GetStaticMeshComponent()->GetStaticMesh()->GetMaterial(SlotDoor);
+		for (const FDoorRef& R : H.Doors)
+		{
+			if (Doors.Contains(R.Key) || !H.Walls.IsValidIndex(R.Panel) || !H.Walls[R.Panel].Openings.IsValidIndex(R.Opening)) continue;
+			const FWall& W = H.Walls[R.Panel]; const FOpening& O = W.Openings[R.Opening];
+			const FVector2D E = (W.B - W.A).GetSafeNormal(), Nn = FVector2D(E.Y, -E.X) * R.Into;
+			FDoor D; D.House = It.Key; D.Initial = R.Initial;
+			D.Along = Ue(E.X, E.Y, 0).GetSafeNormal(); D.Into = Ue(Nn.X, Nn.Y, 0).GetSafeNormal();
+			const FVector2D Hg = W.A + E * (O.At + 0.02f);
+			D.Hinge = Ue(Hg.X, Hg.Y, O.Sill + 0.005f);
+			D.Width = (O.Width - 0.04f) * 100.f; D.Height = (O.Head - O.Sill - 0.015f) * 100.f;
+			FActorSpawnParameters P; P.ObjectFlags |= RF_Transient;
+			AStaticMeshActor* A = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(D.Hinge), P);
+			if (!A) continue;
+			UStaticMeshComponent* C = A->GetStaticMeshComponent();
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetStaticMesh(Cube);
+			if (Mat) C->SetMaterial(0, Mat);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			D.Leaf = A;
+			SetDoor(D, R.Initial, false);
+			Doors.Add(R.Key, MoveTemp(D));
+			++N;
+		}
+	}
+	DoorsTerrain = Terrain;
+	UE_LOG(LogHrotBuildings, Display, TEXT("doors: %d leaves drawn for %s"), N, *Terrain);
+}
+
+void UHrotBuildingDamage::SetDoor(FDoor& D, uint8 State, bool bLive)
+{
+	D.State = State;
+	D.Target = State == 1 ? 90.f : 0.f;   // Open swung into the house; Closed / Locked in the opening; Destroyed = no leaf (a breach)
+	if (AActor* A = D.Leaf.Get()) A->SetActorHiddenInGame(State == 3);
+	if (!bLive) D.Angle = D.Target;
+	PoseDoor(D);
+}
+
+void UHrotBuildingDamage::PoseDoor(FDoor& D)
+{
+	AActor* A = D.Leaf.Get();
+	if (!A) return;
+	const float R = FMath::DegreesToRadians(D.Angle);
+	const FVector Dir = D.Along * FMath::Cos(R) + D.Into * FMath::Sin(R);
+	A->SetActorTransform(FTransform(FRotationMatrix::MakeFromXZ(Dir, FVector::UpVector).Rotator(), D.Hinge + Dir * (D.Width * 0.5f) + FVector(0, 0, D.Height * 0.5f),
+		FVector(D.Width / 100.f, 0.04f, D.Height / 100.f)));
+}
+
+void UHrotBuildingDamage::TickDoors(UWorld* World, double SimNow)
+{
+	if (DoorsTerrain != LastTerrain && World->GetRealTimeSeconds() >= DoorsRetryAt) SpawnDoors(World, LastTerrain);
+	if (DoorsTerrain != LastTerrain) return;   // the samples wait for the leaves
+	if (PendingDoors.Num())
+	{
+		TArray<FDoorIn> Now = MoveTemp(PendingDoors); PendingDoors.Reset();
+		for (const FDoorIn& In : Now)
+		{
+			FDoor* D = Doors.Find(In.Key);
+			if (!D) { UE_LOG(LogHrotBuildings, Verbose, TEXT("doors: %s is not on this terrain"), *In.Key); continue; }   // DD-041: ignore an unknown key
+			if (D->State == In.State) continue;
+			const bool bLive = In.SimTime > 0 && SimNow - In.SimTime < 3.0;
+			UE_LOG(LogHrotBuildings, Display, TEXT("doors: %s %d -> %d%s"), *In.Key, D->State, In.State, bLive ? TEXT(" (live)") : TEXT(""));
+			SetDoor(*D, In.State, bLive);
+		}
+	}
+	const float Step = 150.f * World->GetDeltaSeconds();   // a door swings in about 0.6 s
+	for (TPair<FString, FDoor>& It : Doors)
+	{
+		FDoor& D = It.Value;
+		if (D.Angle == D.Target) continue;
+		D.Angle = D.Angle < D.Target ? FMath::Min(D.Angle + Step, D.Target) : FMath::Max(D.Angle - Step, D.Target);
+		PoseDoor(D);
+	}
+}
+
+void UHrotBuildingDamage::ResetDoors()
+{
+	PendingDoors.Reset();
+	for (TPair<FString, FDoor>& It : Doors) SetDoor(It.Value, It.Value.Initial, false);
+}
+
+bool UHrotBuildingDamage::TestDoor(const FString& Key, int32 State, bool bLive)
+{
+	UWorld* W = LastWorld.Get();
+	if (!W) return false;
+	if (DoorsTerrain != LastTerrain) SpawnDoors(W, LastTerrain);
+	FDoor* D = Doors.Find(Key);
+	if (!D) return false;
+	SetDoor(*D, uint8(FMath::Clamp(State, 0, 3)), bLive);
+	return true;
 }
