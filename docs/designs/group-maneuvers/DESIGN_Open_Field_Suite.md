@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Combat_Realism_Pack.md — OWNS the shared L1 rows (they move out of each OF scenario into the pack) and the flicker / slow cues
   - DESIGN_Urban_Fight_Suite.md — OWNS the realism rubric (never / timeline / outcome / review) this suite reuses on OPEN ground; its U1–U6 are the dense-town twins
   - ../../DESIGN_Scenario_Regression.md — OWNS the check grammar (exposed, still, cover, bunched, near, field, fighting, for) every row here is written in
   - DESIGN_Squad_Tactics.md — OWNS react to contact (§4, S2-D the once-only assault / break / hold choice, R4's 3 : 1) and the plays the suite exercises
