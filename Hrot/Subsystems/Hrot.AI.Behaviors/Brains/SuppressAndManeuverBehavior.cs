@@ -88,6 +88,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The enemy moving this far re-sends the assault's orders (m).</summary>
         public const float ThreatMovedMetres = 10f;
 
+        /// <summary>⭐ <c>CE-2534</c> (Squad Tactics §7.10: an attack, once launched, is carried through) — the drill's threat down, an identified
+        /// enemy still in the fight within this of where he was is the same POSITION: the drill carries on against him.</summary>
+        public const float PositionMetres = 30f;
+
         /// <summary><see cref="SquadPlayState.HasAnswer"/> when the flank query found no point: the assault goes straight through.</summary>
         public const byte NoFlank = SquadManeuverRunner.NoAnswer;
 
@@ -138,6 +142,17 @@ namespace Hrot.AI.Behaviors.Brains
 
         public void Update(ref SuppressAndManeuverParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
         {
+            // ⭐⭐ CE-2534 — the threat (a named target or the top contact) is down but his position still fights: the drill carries through on the
+            //   next man there. 📐 uf-corner-assault (verifier): the named Red leader fell first, the attack read Success, the SOP held the squad
+            //   40 m from his rifleman still firing — before Red was beaten
+            if (!Injury.IsInTheFight(ctx.World, new Entity((ulong)ws.ThreatId))
+                && SquadManeuverRunner.TopContact(in ctx, 0, out var next, liveOnly: true, ws.ThreatPoint, PositionMetres))
+            {
+                ws.ThreatId = next.EntityId;
+                ws.ThreatPoint = new Vector3(next.PositionX, next.PositionY, next.PositionZ);
+                ws.Reissue = 1;
+            }
+
             if (TopContact(in ctx, ws.ThreatId, out var contact) && contact.EntityId == ws.ThreatId)
                 ws.ThreatPoint = new Vector3(contact.PositionX, contact.PositionY, contact.PositionZ);
 

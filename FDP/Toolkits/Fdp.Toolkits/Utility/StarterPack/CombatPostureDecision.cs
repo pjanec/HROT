@@ -61,7 +61,7 @@ namespace Fdp.Toolkit.Utility
                 .Modify(In.AggressionDamp(),                1.0f, Curve.Linear))
             .Option((ushort)Posture.Suppress, ScoringMode.WeightedProduct, o => o
                 .Consider(In.AmmoFraction(),        0.9f, Curve.Linear)
-                .Consider(In.HaveLiveTarget(),      1.0f, Curve.Step)
+                .Consider(In.HaveEngagedTarget(),   1.0f, Curve.Step)   // ⭐ CE-2528 — held over a peek cycle: his own duck does not end it
                 .Consider(In.HealthFraction(),      1.0f, Curve.Linear)
                 .Consider(In.EnemyStrengthRatio(),  0.6f, Curve.Logistic)
                 .Consider(In.UnderFire(),           1.0f, Curve.WithSlope(CurveKind.InverseLinear, 0.7f))
@@ -75,7 +75,7 @@ namespace Fdp.Toolkit.Utility
                 .Modify(In.UnderOrdersDamp(),                1.0f, Curve.Linear))   // ⭐ CE-8325 — a trained man under orders does not run on his own
             .Option((ushort)Posture.HoldProne, ScoringMode.WeightedProduct, o => o
                 .Consider(In.HurtOrUnderFire(),             0.8f, Curve.Linear)
-                .Consider(In.HaveLiveTarget(),              1.0f, Curve.Step)
+                .Consider(In.HaveEngagedTarget(),           1.0f, Curve.Step)   // ⭐ CE-2528
                 .Consider(In.EqsTopScore(FindCoverFromTarget.AssetId),  1.0f, Curve.InverseLinear)   // no cover
                 .Consider(In.EnemyStrengthRatio(),          0.6f, Curve.Logistic)
                 .Modify(In.AggressionDamp(),                1.0f, Curve.Linear))

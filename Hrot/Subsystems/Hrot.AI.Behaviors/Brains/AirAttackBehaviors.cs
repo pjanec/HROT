@@ -678,9 +678,18 @@ namespace Hrot.AI.Behaviors.Brains
                     return NodeStatus.Failure;
                 }
                 if (!Choose(ref p, ref ws, self, world)) return NodeStatus.Failure;
-                ws.Dir = Flat(target - at);
-                ws.Stage = StageRunIn;
+                var straight = Flat(target - at);
+                float runIn = RunIn(in p, world, self);
+                ws.Dir = ClearRunIn(world, self, straight, ws.Dir, target, p.Point.Z + AttackHeight(in p, ws.Profile), AttackHeight(in p, ws.Profile), runIn);
                 ws.NextSteer = 0;
+                if (ws.Dir != straight)
+                {
+                    // ⭐ CE-2531 — the line from here meets the ground at the attack's height: round to a start on a clear line first
+                    if (!Fly(world, self, target - new Vector3(ws.Dir * runIn, 0f), in p, ws.Profile)) return NodeStatus.Failure;
+                    ws.Stage = StageToRunIn;
+                    return NodeStatus.Running;
+                }
+                ws.Stage = StageRunIn;
                 return NodeStatus.Running;
             }
             if (outbound != NodeStatus.Success || ws.Profile != AirAttackProfile.RunningFire || ws.Fired != 0) return outbound;
@@ -946,10 +955,11 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (!Choose(ref p, ref ws, self, world)) return NodeStatus.Failure;
             if (IsBreath(ws.Profile)) return StartBreath(ref p, ref ws, self, world, at, target) ? NodeStatus.Running : NodeStatus.Failure;   // ⭐ CE-3490 BA-7
-            ws.Dir = Flat(target - at);
+            float runIn = RunIn(in p, world, self);
+            ws.Dir = ClearRunIn(world, self, Flat(target - at), ws.Dir, target, p.Point.Z + AttackHeight(in p, ws.Profile), AttackHeight(in p, ws.Profile), runIn);   // ⭐ CE-2531
             ws.Weapon = WeaponRockets;
             ws.Fired = 0;
-            var start = target - new Vector3(ws.Dir * RunIn(in p, world, self), 0f);
+            var start = target - new Vector3(ws.Dir * runIn, 0f);
             if (!Fly(world, self, start, in p, ws.Profile)) return NodeStatus.Failure;
             ws.Stage = StageToRunIn;
             return NodeStatus.Running;
@@ -1588,8 +1598,11 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         private static bool Fly(EntityRepository world, Entity self, Vector3 to, in AirAttackParams p, AirAttackProfile profile)
-        {
-            float height = p.AttackHeightAgl > 0f ? p.AttackHeightAgl : profile switch
+            => LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + AttackHeight(in p, profile)), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack);
+
+        /// <summary>The height (m) above the target's ground a pass of <paramref name="profile"/> flies at: the order's, else the profile's default.</summary>
+        private static float AttackHeight(in AirAttackParams p, AirAttackProfile profile)
+            => p.AttackHeightAgl > 0f ? p.AttackHeightAgl : profile switch
             {
                 AirAttackProfile.RocketRun => DefaultRocketRunHeightAgl,
                 AirAttackProfile.RunningFire => DefaultRunningFireHeightAgl,
@@ -1598,7 +1611,49 @@ namespace Hrot.AI.Behaviors.Brains
                 AirAttackProfile.HoverDrop => DefaultDropHeightAgl,
                 _ => DefaultAttackHeightAgl,
             };
-            return LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + height), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack);
+
+        /// <summary>The run-in's directions tried after the preferred and the last pass's: the preferred turned by ±45°, ±90°, ±135°, 180°.</summary>
+        private static readonly float[] RunInTurnsDeg = { 45f, -45f, 90f, -90f, 135f, -135f, 180f };
+
+        /// <summary>How finely the run-in's line is checked against the ground (m).</summary>
+        public const float RunInCheckStepM = 50f;
+
+        /// <summary>
+        /// ⭐ <c>CE-2531</c> — the run-in's direction for a fresh pass: <paramref name="preferred"/> (from where the aircraft is) when its last
+        /// <paramref name="runIn"/> metres to the target, flown at <paramref name="z"/>, stay above the ground by GCAS's floor for that height
+        /// (<see cref="Fdp.Toolkit.Motion.Gcas.FloorFor"/>); else the last pass's <paramref name="prior"/>; else the first clear turn of the
+        /// preferred; none clear ⇒ the preferred (GCAS keeps it alive, as before). 📐 <c>ac-attack-evades</c>: the A-10 came round from the east, where
+        /// a 283 m ridge stands 1.2 km from the truck — its 50 m gun run at 162 m flew into it, GCAS turned it away seven times and the third pass
+        /// failed with the truck alive. Read once per pass, never per frame.
+        /// </summary>
+        internal static Vector2 ClearRunIn(EntityRepository world, Entity self, Vector2 preferred, Vector2 prior, Vector3 target, float z, float height, float runIn)
+            // ⭐ a FIXED-WING only: its GCAS is what turns a pass off a line that meets the ground; a helicopter flies its own height over the
+            //   terrain (📐 the rotorcraft too: stechovice air-defence's Apache was re-routed and the ZU-23 never got its UH-60)
+            => Locomotions.Of(world, self) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing
+                ? ClearRunIn(Fdp.Toolkit.World.WorldQuery.Of(world), preferred, prior, target, z, height, runIn)
+                : preferred;
+
+        /// <summary><see cref="ClearRunIn(EntityRepository, Entity, Vector2, Vector2, Vector3, float, float, float)"/> on a given terrain (null: the preferred).</summary>
+        internal static Vector2 ClearRunIn(Fdp.Toolkit.World.IWorldQuery? q, Vector2 preferred, Vector2 prior, Vector3 target, float z, float height, float runIn)
+        {
+            if (q == null || preferred == Vector2.Zero) return preferred;
+            float floor = Fdp.Toolkit.Motion.Gcas.FloorFor(height);
+            if (RunInClear(q, preferred, target, z, floor, runIn)) return preferred;
+            if (prior != Vector2.Zero && RunInClear(q, prior, target, z, floor, runIn)) return prior;
+            for (int i = 0; i < RunInTurnsDeg.Length; i++)
+            {
+                float a = RunInTurnsDeg[i] * MathF.PI / 180f, c = MathF.Cos(a), s = MathF.Sin(a);
+                var d = new Vector2(preferred.X * c - preferred.Y * s, preferred.X * s + preferred.Y * c);
+                if (RunInClear(q, d, target, z, floor, runIn)) return d;
+            }
+            return preferred;
+        }
+
+        private static bool RunInClear(Fdp.Toolkit.World.IWorldQuery q, Vector2 dir, Vector3 target, float z, float floor, float runIn)
+        {
+            for (float s = RunInCheckStepM; s <= runIn; s += RunInCheckStepM)
+                if (z - q.GroundHeightAt(target.X - dir.X * s, target.Y - dir.Y * s) < floor) return false;
+            return true;
         }
     }
 

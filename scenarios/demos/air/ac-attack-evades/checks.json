@@ -15,9 +15,9 @@
   },
   "expect": [
     {
-      "name": "the Stinger fires",
+      "name": "the Stinger fires (the launcher's round \u2014 CE-2529: the gunner's rifle round once passed this row)",
       "on": "shot",
-      "by": "Stinger Gunner",
+      "by": "Stinger (MANPADS)",
       "n": 1
     },
     {

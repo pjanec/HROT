@@ -95,6 +95,10 @@ namespace Hrot.SimHost.Tests
             // he holds at (100, 100), the enemy 30 m east of him (the fixture's EnemyAt moved into the range)
             c.Repo.AddComponent(c.Self, new SimTransform { Position = new Vector3(100f, 100f, 0f), Rotation = Quaternion.Identity });
             c.Repo.AddComponent(c.Self, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            // ⭐ CE-2494 (R-2147 ③) — D-15 is the rule for a man WILLING to be exposed: the 2 m wall is not cover at hand, so the ordinary
+            //   soldier would fire prone in the open (TacticsTreesTests.CE2494_*); this man is brave
+            if (!c.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CombatTemperament>()) c.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>();
+            c.Repo.AddComponent(c.Self, new Fdp.Toolkit.Behavior.Components.CombatTemperament { RiskAcceptance = 0.8f, Set = Fdp.Toolkit.Behavior.Components.CombatTemperament.RiskAcceptanceSet });
             var enemyAt = new Vector3(130f, 100f, 0f);
             c.Repo.GetComponentRW<SimTransform>(c.Enemy).Position = enemyAt;
             if (remembers)

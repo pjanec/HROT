@@ -993,6 +993,40 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(4, early.LastOrders().Count);                               // contact: the drill starts
         }
 
+        /// <summary>⭐ <c>CE-2534</c> (Squad Tactics §7.10: an attack is carried through) — the drill's threat down while a second enemy at his
+        /// POSITION (8 m off) still fights: the drill goes on against him; only when he is down too does it end in Success. An enemy far from it
+        /// (100 m) is another fight, not this position. 📐 uf-corner-assault: the named Red leader fell first and the squad held while his
+        /// rifleman fired on. 🔴 Red-proof: no retarget ⇒ Success with the rifleman still up.</summary>
+        [Fact]
+        public void CE2534_SuppressAndManeuver_TheThreatDown_ItCarriesThroughOnTheNextManAtHisPosition()
+        {
+            var s = new Squad(members: 4);
+            var leader = Enemy(s, new Vector3(0f, 60f, 0f));
+            var rifleman = Enemy(s, new Vector3(8f, 60f, 0f));
+            var far = Enemy(s, new Vector3(0f, 160f, 0f));
+            void PoolAll()
+            {
+                ref var squad = ref s.Repo.GetComponentRW<SquadCognitiveState>(s.Commander);
+                var span = System.Runtime.InteropServices.MemoryMarshal.CreateSpan(
+                    ref System.Runtime.CompilerServices.Unsafe.As<SquadContactPoolSlots, SquadContact>(ref squad.Contacts.Contacts), 16);
+                span[0] = new SquadContact { EntityId = (long)leader.PackedValue, PositionX = 0f, PositionY = 60f, ThreatScore = 2f, SourceMembersMask = 0b0011 };   // the drill's threat
+                span[1] = new SquadContact { EntityId = (long)rifleman.PackedValue, PositionX = 8f, PositionY = 60f, ThreatScore = 1f, SourceMembersMask = 0b0011 };
+                span[2] = new SquadContact { EntityId = (long)far.PackedValue, PositionX = 0f, PositionY = 160f, ThreatScore = 0.5f, SourceMembersMask = 0b0011 };
+                squad.Contacts.Count = 3;
+            }
+            PoolAll();
+            s.Order("{}", BehaviorNames.SuppressAndManeuver);
+            s.Tick(); s.Tick(); s.Tick();
+            s.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(leader).Current = 0f;
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int i = 0; i < 6 && !done; i++) { PoolAll(); s.Tick(); done = s.Finished(out result); }
+            Assert.False(done, "his rifleman at the same position still fights: the attack carries through");
+            s.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(rifleman).Current = 0f;
+            for (int i = 0; i < 6 && !done; i++) { PoolAll(); s.Tick(); done = s.Finished(out result); }
+            Assert.True(done, "the position is down (the enemy 100 m off is another fight)");
+            Assert.Equal(Fbt.NodeStatus.Success, result);
+        }
+
         /// <summary>⭐ <c>CE-2123</c> S1-G — a resumed task keeps its state but sends nothing again (Decision Layer §4.9); the runner
         /// notices the gap in its own ticks and re-sends every member's order, so a reaction's orders do not stand.</summary>
         [Fact]

@@ -759,7 +759,83 @@ namespace Hrot.SimHost.Tests
             ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
             mem.PositionsX[0] = 100f; mem.PositionsY[0] = 100f; mem.PositionsZ[0] = 0f;
             if (seenStanding) mem.SeenStance[0] = (byte)(Fdp.Toolkit.Tkb.Domain.StanceId.Standing + 1);
+            Willing(w, 0.8f);   // ⭐ CE-2494 — D-15 is the rule for a man WILLING to be exposed; the ordinary soldier in the open goes prone (CE2494 below)
             Assert.Equal(expected, PostureNodes.SuppressStance(w.Repo, w.Unit, enemy));
+        }
+
+        private static void Willing(World w, float riskAcceptance)
+        {
+            if (!w.Repo.IsComponentTypeRegistered<CombatTemperament>()) w.Repo.RegisterComponent<CombatTemperament>();
+            w.Repo.AddComponent(w.Unit, new CombatTemperament { RiskAcceptance = riskAcceptance, Set = CombatTemperament.RiskAcceptanceSet });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2494</c> (R-2147 ③; user `2026-12-11`: "treat people as precious resource") — the same 0.6 m wall 2 m ahead (not cover at
+        /// hand): the ORDINARY soldier (RiskAcceptance 0.5) suppresses PRONE although only a crouch clears it — in the open he is down; a brave man
+        /// (0.8) keeps D-15's crouch; with no threat known he is not made to lie down at all (<c>MustGoDown</c> false). 📐 of-platoon-attack: a man
+        /// fought crouched in the open 10 s in Red's sight. 🔴 Red-proof: MustGoDown always false ⇒ the ordinary man crouches.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2494_InTheOpen_TheOrdinarySoldierSuppressesProne_ABraveOneMayCrouch()
+        {
+            World Range(out Entity enemy, float wallX = 82f, float wallHeight = 0.6f)
+            {
+                var w = new World();
+                string x = wallX.ToString(System.Globalization.CultureInfo.InvariantCulture), h = wallHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse($$"""
+                    { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [
+                      { "type": "Feature", "properties": { "kind": "wall", "height": {{h}}, "material": "concrete", "thickness": 0.3 },
+                        "geometry": { "type": "LineString", "coordinates": [[{{x}}, 95], [{{x}}, 105]] } } ] }
+                    """, "stance-range"));
+                w.Repo.AddComponent(w.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
+                enemy = w.Contact(armed: true);
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.PositionsX[0] = 100f; mem.PositionsY[0] = 100f; mem.PositionsZ[0] = 0f;
+                return w;
+            }
+            // a 0.6 m wall 13 m out, nearer the enemy than him (the ENEMY's cover, OwnCoverShare) blocks the prone line: in the open the ordinary man is prone,
+            // a brave one takes D-15's higher stance
+            var ordinary = Range(out var e1, 93f, 0.6f);
+            Assert.True(PostureNodes.MustGoDown(ordinary.Repo, ordinary.Unit));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, PostureNodes.SuppressStance(ordinary.Repo, ordinary.Unit, e1));
+            var brave = Range(out var e2, 93f, 0.6f);
+            Willing(brave, 0.8f);
+            Assert.False(PostureNodes.MustGoDown(brave.Repo, brave.Unit));
+            Assert.NotEqual(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, PostureNodes.SuppressStance(brave.Repo, brave.Unit, e2));
+            // ⭐ HIS OWN cover (the 0.6 m wall 2 m in front of him, in the half of the line nearer him): not the open — the ordinary man fires over it, crouched
+            //   (📐 pc-defend-house: Red's suppressors behind their own garden walls went prone into them)
+            var behindWall = Range(out var e4);
+            Assert.True(PostureNodes.MustGoDown(behindWall.Repo, behindWall.Unit));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, PostureNodes.SuppressStance(behindWall.Repo, behindWall.Unit, e4));
+            var calm = new World();
+            calm.Repo.AddComponent(calm.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
+            Assert.False(PostureNodes.MustGoDown(calm.Repo, calm.Unit));   // nobody known, nobody shooting: no reason to lie down
+
+            // ⭐ AQ115 (R-2154) — an ORDERED assault lets an obedient man (Obedience 0.8, the default) fire from the stance that reaches
+            var ordered = Range(out var e3, 93f, 0.6f);
+            Assert.False(PostureNodes.MustGoDown(ordered.Repo, ordered.Unit, assault: true));
+            Assert.NotEqual(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, PostureNodes.SuppressStance(ordered.Repo, ordered.Unit, e3, assault: true));
+            //   ⛔ not a reluctant one (Obedience 0.3)
+            var reluctant = Range(out _);
+            reluctant.Repo.AddComponent(reluctant.Unit, new CombatTemperament { Obedience = 0.3f, Set = CombatTemperament.ObedienceSet });
+            Assert.True(PostureNodes.MustGoDown(reluctant.Repo, reluctant.Unit, assault: true));
+            //   ⛔ not a wounded one (the shared Injury.StateOf)
+            var hurt = Range(out _);
+            hurt.Repo.AddComponent(hurt.Unit, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            hurt.Repo.AddComponent(hurt.Unit, new Fdp.Toolkit.Combat.Components.Health { Current = 50f, Max = 100f });
+            Assert.True(PostureNodes.MustGoDown(hurt.Repo, hurt.Unit, assault: true));
+            //   ⛔ not an assault his own SOP started (AQ89 D: only an order from above counts)
+            var sop = Range(out _);
+            sop.Repo.GetComponentRW<BehaviorState>(sop.Unit).Origin = BehaviorOrigin.Sop;
+            Assert.True(PostureNodes.MustGoDown(sop.Repo, sop.Unit, assault: true));
+
+            // ⭐ R-2148 ④ — the posture's Hold (HoldWatch, no frame post): the ordinary man in the open lies down
+            var holding = Range(out _);
+            holding.Repo.AddComponent(holding.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            var hp = default(PeekAndFireParams); var hws = default(FrameWatchState);
+            PostureNodes.HoldWatch(ref hp, ref hws, holding.Unit, holding.Repo);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone,
+                holding.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(holding.Unit).TargetStance);
         }
 
         /// <summary>
@@ -2386,6 +2462,31 @@ namespace Hrot.SimHost.Tests
             w.Repo.SetSingletonUnmanaged(clock);
             Assert.Equal(LookChoice.Bearing, LookAt.Want(w.Repo, w.Unit, in p, ref ws, 0.0));
             Assert.True(AngleOff(LookAt.BearingTo(Vector3.Zero, LookPoint(w)), 0f) < 1f);
+        }
+
+        /// <summary>⭐ <c>CE-2528</c> — of two sounds still in the window his eyes take the NEWEST, not the first in memory order: an older shot
+        /// to the south (slot 0), a newer one to the east (slot 1) ⇒ he looks east. 📐 pc-defend-house: the first-slot rule moved his look
+        /// each time an older sound left the window — 154° → 110° → 79° → -27° with nothing new heard, nobody in sight.
+        /// 🔴 Red-proof: the first-slot rule ⇒ he looks south.</summary>
+        [Fact]
+        public unsafe void CE2528_OfTwoHeardSounds_TheEyesTakeTheNewest()
+        {
+            var w = new World();
+            CanLook(w);
+            w.Hear(0f, -50f, 5f);                                                           // south — the older
+            w.Hear(50f, 0f, 5f);                                                            // east — the newer
+            var clock = w.Repo.GetSingletonUnmanaged<GlobalTime>();
+            clock.FrameNumber = 10_000;
+            w.Repo.SetSingletonUnmanaged(clock);
+            uint now = Fdp.Toolkit.Perception.PerceptionClock.Now(w.Repo);
+            ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+            Assert.Equal(2, mem.Count);
+            mem.LastSeenTick[0] = now - 120;   // 2 s ago, still inside the window
+            mem.LastSeenTick[1] = now - 10;
+            var p = new LookParams { BearingSet = 1, Bearing = 0f };
+            var ws = new LookNodeState();
+            Assert.Equal(LookChoice.Heard, LookAt.Want(w.Repo, w.Unit, in p, ref ws, 0.0));
+            Assert.True(AngleOff(LookAt.BearingTo(Vector3.Zero, LookPoint(w)), 90f) < 1f, $"east, got {LookAt.BearingTo(Vector3.Zero, LookPoint(w)):F0}");
         }
 
         /// <summary>⭐ <c>CE-2356</c> (AQ102 C, R-2072) — a threat IN SIGHT is followed; once out of sight he is looked for where he is

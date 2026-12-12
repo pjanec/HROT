@@ -96,6 +96,10 @@ namespace CarKinem.Controllers
         /// <summary>… and <see cref="ManualMotion.BackAndStrafeFactor"/> from this off (rad, 90°: sidestep, back-pedal).</summary>
         public const float FacingSlowSpeedAngle = MathF.PI / 2f;
 
+        /// <summary>⭐ <c>CE-2528</c> (part 2) — a move ending within this of a person (m) is a STEP: he keeps facing where he faces and
+        /// side-steps or backs into it (a step into cover, a shuffle at a window) — he does not turn round to walk a metre.</summary>
+        public const float ShortStepMetres = 1.5f;
+
         /// <summary>
         /// ⭐⭐ <c>CE-3195</c> (W-14c) — turn an AIMED person's heading <paramref name="fwd"/> toward <paramref name="toAim"/>: at
         /// <see cref="TurnRate"/> while the aim is beyond <see cref="MaxAimTwist"/> (he must turn to shoot), else at

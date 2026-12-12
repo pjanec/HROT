@@ -97,7 +97,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (a.Speed > 0f) block.Advance.Speed = a.Speed;
             if (a.ArrivalRadius > 0f) block.Advance.ArrivalRadius = a.ArrivalRadius;
             if (a.CooldownSeconds > 0f) block.Advance.CooldownSeconds = a.CooldownSeconds;
-            block.Willing.Assault = authored.Assault ? (byte)1 : (byte)0;   // ⭐ AQ89 D
+            block.Willing.Assault = block.Suppress.Assault = authored.Assault ? (byte)1 : (byte)0;   // ⭐ AQ89 D · AQ115 B (R-2154)
             block.Stay.Stay = block.Advance.Stay = authored.Stay ? (byte)1 : (byte)0;   // ⭐ CE-2297 slice 2a (R-2055)
             Post(in authored.Post, ref block);   // ⭐ CE-2275 D-2a / D-2d (PC-14) — his hide points and his approach moves stay on his post
             CoverReach(ref block);

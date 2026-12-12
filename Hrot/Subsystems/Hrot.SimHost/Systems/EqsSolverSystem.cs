@@ -715,7 +715,7 @@ namespace Hrot.SimHost.Systems
                 || !_currentView.HasManagedComponent<Fdp.Toolkit.Perception.Survey.WorldSurveyRequest>(entity))
                 return 0;   // the request has not arrived yet
             var request = _currentView.GetManagedComponentRO<Fdp.Toolkit.Perception.Survey.WorldSurveyRequest>(entity);
-            double now = _currentView.Time;
+            double now = Fdp.Toolkit.Time.SimClock.NowOf(_currentView);   // ⭐ CE-2532 — a snapshot's view.Time is always 0; its clock is GlobalTime
             var key = (parentNetworkId, localChildIndex);
             bool known = _surveys.TryGetValue(key, out var memo);
             bool newEpoch = !known || memo.Epoch != sensor.Epoch;

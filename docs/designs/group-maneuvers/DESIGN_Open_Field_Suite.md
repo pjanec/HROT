@@ -189,10 +189,20 @@ OF2, OF4) — ⛔ C-1 stays a claim about strength ratios other than 2 : 1 (OF5 
 |---|---|---|---|
 | ① | a break contact never ends with a man in enemy sight: on arrival in sight it bounds back again (up to `BreakContactPlay.MaxExtensions` = 4); with no hidden ground it withdraws the way it came (`AwayFrom` — flat away from the threat, `RetreatSearchRadius`) — ⛔ never a hold in the open in sight | CE-2496 · R-2145 | BUILT |
 | ② | the squad re-decides react-to-contact when the known enemy grows past the break-contact line, not only after losses | CE-2495 · R-2146 | next |
-| ③ | a rush with no cover ahead ends prone, and a man in the open suppresses from prone — changes CE-8311 D-15 (lowest stance that reaches) | CE-2494 · R-2147 | next |
-| ④ | in a squad in contact, a man with no cover nearby goes prone even if not himself under fire — widens CE-3090 | R-2148 | next |
+| ③ | a rush with no cover ahead ends prone, and a man in the open suppresses from prone — changes CE-8311 D-15 (lowest stance that reaches) | CE-2494 · R-2147 | ✅ BUILT `2026-12-11` (§9.1b) |
+| ④ | in a squad in contact, a man with no cover nearby goes prone even if not himself under fire — widens CE-3090 | R-2148 | ✅ BUILT `2026-12-11` (§9.1b) |
 
 ⭐ After ① shows in OF5, the city battle itself is checked for the stall.
+
+#### 9.1b As built, `2026-12-11` — ③ and ④, with a TEMPERAMENT gate (CE-2494; user: *"treat people as precious resource"*)
+
+| piece | what it does | 📐 why |
+|---|---|---|
+| `PostureNodes.MustGoDown` | threatened (`TacticalGait.Threatened`: his contact, fire, or his squad in contact) · outdoors (`GrenadeRules.Indoors`) · no cover at hand (`StressModel.InCover`) · ⭐ and NOT willing on his own bravery (`TemperamentOf.Willing`, RiskAcceptance ≥ 0.6) | the ordinary soldier (0.5) goes down; a brave or reckless man may stay up — the character side of the exception. The ORDER side is [AQ115](../../blueprints/Architect_Question_115_Ordered_Exposure.md) (R-2154, built) |
+| ③ `SuppressStance` / `PlaceSuppressor` → `InTheOpen` | D-15's "lowest stance that reaches", then `MustGoDown` ⇒ prone — ⭐ UNLESS what blocks his prone line lies in the half of the line nearer HIM (`OwnCoverShare`, `ProneLineBlockedNear`): that is HIS cover and he fires over it (`2026-12-12`; a fixed 4 m reach was tried first and did not cover pc-defend-house) | of-platoon-attack: the prone line was blocked by the ENEMY's sandbags 20 m+ off ⇒ prone. 📐 pc-defend-house: without the own-cover clause Red's suppressors went prone into their own garden walls and Red's fire fell under 20 rounds (the reported-point path, measured by turning only that hunk off) |
+| ③ the rush's end | no separate rule: after a rush the element covers, and its suppression is ③ | one rule, not two |
+| ④ the posture's Hold (`HoldWatch`, no frame post; also `PostureNodes.Hold`) | `MustGoDown` ⇒ prone while holding | a man not himself fired on stood in the open. ⚠ `2026-12-11` put it on `PostureNodes.Hold` only, which no tree runs — the posture's Hold is `HoldWatch`; fixed `2026-12-12` |
+| ⭐ the ORDER side (AQ115, R-2154) | `MustGoDown(…, assault)`: the task's `assault` flag as an ORDER (`OrderedAssault`) + `Obedience` ≥ 0.6 + `Injury.StateOf` Ok ⇒ he may fire from the stance that reaches; the Suppress path only (`SuppressParams.Assault`), never Hold | user: an exception must be very specific — someone above decides it |
 
 #### 9.1a As built, `2026-11-23` — ① and ② (each red-proved by its rail)
 
