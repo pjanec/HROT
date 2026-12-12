@@ -285,8 +285,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
             }
         }
 
-        /// <summary>A walkable level within <see cref="LevelTolerance"/> of <paramref name="floor"/> at <paramref name="p"/>.</summary>
-        private static bool HasFloor(TerrainWorld world, Vector2 p, float floor)
+        /// <summary>A walkable level within <see cref="LevelTolerance"/> of <paramref name="floor"/> at <paramref name="p"/>. ⭐ <c>CE-3568</c> — internal: ONE
+        /// implementation of the floor / occupancy tests, shared by <see cref="SetBack"/> and <c>ProneClearance</c> (a lying body's push-back).</summary>
+        internal static bool HasFloor(TerrainWorld world, Vector2 p, float floor)
         {
             foreach (float level in world.SurfacesAt(p.X, p.Y))
                 if (MathF.Abs(level - floor) <= LevelTolerance) return true;
@@ -295,7 +296,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
 
         /// <summary>Something solid stands where a unit on <paramref name="floor"/> at <paramref name="p"/> would (another wall's
         /// thickness, a solid block) — the 1 m above the floor.</summary>
-        private static bool Occupied(TerrainWorld world, Vector2 p, float floor)
+        internal static bool Occupied(TerrainWorld world, Vector2 p, float floor)
             => world.InsideFootprint(p.X, p.Y, floor + 0.1f, floor + 1.0f);   // ⭐ CE-4366 — through the spatial index (was a scan of every prism)
 
         /// <inheritdoc/>
