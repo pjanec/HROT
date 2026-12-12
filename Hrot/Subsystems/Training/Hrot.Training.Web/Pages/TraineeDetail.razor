@@ -62,7 +62,7 @@
     [Inject] private IDialogService Dialogs { get; set; } = default!;
 
     // the chart draws percent (the axis ticks are whole numbers): 0–100 for proficiency 0–1
-    private static readonly ChartOptions _chartOptions = new() { YAxisTicks = 20, MaxNumYAxisTicks = 6, LineStrokeWidth = 2, ChartPalette = new[] { "#594AE2", "#4CAF50", "#8DB43E", "#F28A2E" }, ShowLegend = false };
+    private static readonly ChartOptions _chartOptions = new() { YAxisTicks = 20, MaxNumYAxisTicks = 6, LineStrokeWidth = 2, ChartPalette = new[] { "#5AA9FF", "#4CAF50", "#8DB43E", "#F28A2E" }, ShowLegend = false };
 
     private TraineePage? _page;
     private readonly Dictionary<string, ProgressHistory> _history = new();
