@@ -33,6 +33,14 @@ public abstract class InstructorPage : ComponentBase
         return null;
     }
 
+    /// <summary>A call that answers yes/no: true when it succeeded and said yes; a refusal sets <see cref="Error"/>.</summary>
+    protected bool Done(Result<bool> r)
+    {
+        if (r.Ok) { Error = null; return r.Value; }
+        Refused(r.Refusal!);
+        return false;
+    }
+
     protected void Refused(Refusal f)
     {
         Error = f.Message;

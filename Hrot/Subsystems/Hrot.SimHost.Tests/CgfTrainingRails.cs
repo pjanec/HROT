@@ -116,7 +116,7 @@ namespace Hrot.SimHost.Tests
         /// <summary>⭐ DM-6 — every demo file is written, completely (each attempt resolves in the catalogue), and ONCE: a second pass writes nothing.
         /// 🔴 Red-proof: drop the "empty" check in <c>DemoHistory</c> ⇒ the second pass appends again ⇒ red.</summary>
         [Fact]
-        public void CE3566_TheDemoHistory_IsWrittenCompletely_AndOnce()
+        public void CE3566_TheDemoHistory_IsWrittenCompletely_AndOnce()   // 🔴 also: no indicator on the drone attempt when the writer ignores run.episode
         {
             var host = SeededHost();
             var first = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
@@ -125,6 +125,10 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(15, host.Store.Attempts("demo-trainee-1").Value!.Length);
             Assert.Equal(2, host.Store.Events("demo-trainee-1").Value!.Length);
             Assert.Equal(3, host.Store.Attempts("demo-trainee-2").Value!.Length);
+            // ⭐ an EPISODE step's attempt is scored by its course's per-trainee evaluation (the drone courses: route, battery, link, landing, reaction)
+            var drone = host.Store.Attempts("demo-trainee-1").Value!.First(x => x.Plan.Step == "DR-BASIC-T");
+            Assert.Contains(drone.Indicators, i => i.Skill == "drone.fly");
+            Assert.Equal("training/drone/dr-basic-t-course", Assert.IsType<Hrot.Training.Contracts.ScenarioRunStamp>(drone.Run).Scenario.Path);
 
             var second = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
             Assert.Empty(second.Written);
@@ -135,6 +139,23 @@ namespace Hrot.SimHost.Tests
             Assert.True(session.Ok, session.Refusal?.Message);
             var progress = host.Service.GetProgressAsync(session.Value!.Token).GetAwaiter().GetResult();
             Assert.True(progress.Ok, progress.Refusal?.Message);
+        }
+
+        /// <summary>⭐ CE-3566 — an EPISODE step trains the skills of its course's per-trainee evaluation (the library its MemberEvaluation names), as a scenario step trains its evaluation
+        /// library's. 🔴 Before: always none — a "skillsOf" unlock on an episode step answered "trains no skills" (only a release opened M-6 / M-9 / M-11). Mutation: EpisodeStep with no skills ⇒ red.</summary>
+        [Fact]
+        public void CE3566_AnEpisodeStep_TrainsItsCoursesEvaluationSkills()
+        {
+            var host = SeededHost();
+            var info = host.Headers.Step("dr-basic", "DR-BASIC-T");
+            Assert.NotNull(info);
+            Assert.Equal("drone", info!.Area);
+            Assert.Contains("drone.fly", info.Skills);
+            Assert.Contains("drone.manage", info.Skills);
+            var eval = host.Headers.EpisodeEvaluation("training/drone/dr-basic-t-course");
+            Assert.True(eval.Ok, eval.Refusal?.Message);
+            Assert.Equal(new[] { "route", "batt", "link", "land", "react" }, eval.Value!.Indicators.Select(i => i.Id).ToArray());
+            Assert.False(host.Headers.EpisodeEvaluation("training/drone/no-such-course").Ok);
         }
 
         /// <summary>⭐ DM-6 — a trainee under a demo key that is NOT a dev trainee is never written (a real person keeps his record).</summary>

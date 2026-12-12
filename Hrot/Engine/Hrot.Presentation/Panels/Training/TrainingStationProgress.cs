@@ -108,63 +108,63 @@ public sealed partial class TrainingStationScreens
         var vp = ImGui.GetMainViewport(); var dl = ImGui.GetWindowDrawList(); _font = ImGui.GetFont();
         Probe.Page = StationScreenState.Choosing; Probe.Screen = "T7"; Probe.TrendCount = 0; Probe.ChartPoints = 0; Probe.ReadyLine = false; Probe.MedalCount = 0; Probe.EmptyShown = false;
         DrawTitleBar(st, dl, vp, view);
-        float w = MathF.Min(PageW, vp.Size.X - 16f), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + TitleH + 8f;
+        float w = MathF.Min(P(PageW), vp.Size.X - P(16f)), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + P(TitleH) + P(8f);
         RefreshCards(st);
         CardModel? card = null;
         foreach (var c in _cards) if (c.Area == _progressArea) card = c;
         string baseName = card?.Name ?? _progressArea ?? "";
         if (!ReferenceEquals(baseName, _titleBase)) { _titleBase = baseName; _title = baseName + ProgressSuffix; }   // built once per name, never per frame
         string name = _title;
-        TxtU(dl, 16f, x0 + 16f, top + 8f, card?.IconRgb ?? 0xA0A0AA, card?.Glyph ?? Fa.CircleDot);
-        Txt_(dl, 16f, x0 + 40f, top + 8f, Txt, name); Say(name);
-        ImGui.SetCursorScreenPos(new Vector2(x0 + w - 16f - 110f, top + 6f));
-        if (ImGui.Button(ProgressBackId, new Vector2(110f, 24f))) CloseProgress();
+        TxtU(dl, P(16f), x0 + P(16f), top + P(8f), card?.IconRgb ?? 0xA0A0AA, card?.Glyph ?? Fa.CircleDot);
+        Txt_(dl, P(16f), x0 + P(40f), top + P(8f), Txt, name); Say(name);
+        ImGui.SetCursorScreenPos(new Vector2(x0 + w - P(16f) - P(110f), top + P(6f)));
+        if (ImGui.Button(ProgressBackId, new Vector2(P(110f), P(24f)))) CloseProgress();
         Probe.BackButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Back");
-        if (st.HistoryArea != _progressArea || st.History is not { } h) { Txt_(dl, 13f, x0 + 16f, top + 44f, Sub, "Loading…"); Say("Loading…"); EndPage(); return; }
+        if (st.HistoryArea != _progressArea || st.History is not { } h) { Txt_(dl, P(13f), x0 + P(16f), top + P(44f), Sub, "Loading…"); Say("Loading…"); EndPage(); return; }
         RefreshHistory(h, st.Briefing);
         var m = _hist!;
-        if (m.Values.Length == 0 && m.Rows.Length == 0) { Txt_(dl, 13f, x0 + 16f, top + 44f, Sub, NoRuns); Say(NoRuns); Probe.EmptyShown = true; EndPage(); return; }
+        if (m.Values.Length == 0 && m.Rows.Length == 0) { Txt_(dl, P(13f), x0 + P(16f), top + P(44f), Sub, NoRuns); Say(NoRuns); Probe.EmptyShown = true; EndPage(); return; }
 
-        SepText(dl, x0 + 16f, top + 36f, x0 + w - 16f, "Proficiency (weekly)");
-        float gx = x0 + 40f, gy = top + 64f, gw = w - 80f, gh = 110f;
+        SepText(dl, x0 + P(16f), top + P(36f), x0 + w - P(16f), "Proficiency (weekly)");
+        float gx = x0 + P(40f), gy = top + P(64f), gw = w - P(80f), gh = P(110f);
         dl.AddRectFilled(new Vector2(gx, gy), new Vector2(gx + gw, gy + gh), U32(new Vector4(0.082f, 0.082f, 0.102f, 1f)));
-        float ry = gy + gh - 8f - ReadyThreshold * (gh - 16f); uint g = U32(Green);
-        for (float dx = 0; dx < gw; dx += 7f) dl.AddLine(new Vector2(gx + dx, ry), new Vector2(gx + MathF.Min(dx + 4f, gw), ry), g);   // the dashed READY line
+        float ry = gy + gh - P(8f) - ReadyThreshold * (gh - P(16f)); uint g = U32(Green);
+        for (float dx = 0; dx < gw; dx += P(7f)) dl.AddLine(new Vector2(gx + dx, ry), new Vector2(gx + MathF.Min(dx + P(4f), gw), ry), g);   // the dashed READY line
         Probe.ReadyLine = true; Probe.ReadyY = ry;
-        float lw = ImGui.CalcTextSize(ReadyLabel).X * (10f / ImGui.GetFontSize());
-        Txt_(dl, 10f, gx + gw - 4f - lw, ry - 13f, Green, ReadyLabel); Say(ReadyLabel);
+        float lw = ImGui.CalcTextSize(ReadyLabel).X * (P(10f) / ImGui.GetFontSize());
+        Txt_(dl, P(10f), gx + gw - P(4f) - lw, ry - P(13f), Green, ReadyLabel); Say(ReadyLabel);
         int count = m.Values.Length; float prevX = 0, prevY = 0; uint blue = U32(Blue);
         for (int i = 0; i < count; i++)
         {
-            float px = gx + 10f + (count > 1 ? i * (gw - 20f) / (count - 1) : (gw - 20f) / 2f), py = gy + gh - 8f - Math.Clamp(m.Values[i], 0f, 1f) * (gh - 16f);
-            if (i > 0) dl.AddLine(new Vector2(prevX, prevY), new Vector2(px, py), blue, 2f);
-            dl.AddCircleFilled(new Vector2(px, py), 2.5f, blue);
+            float px = gx + P(10f) + (count > 1 ? i * (gw - P(20f)) / (count - 1) : (gw - P(20f)) / 2f), py = gy + gh - P(8f) - Math.Clamp(m.Values[i], 0f, 1f) * (gh - P(16f));
+            if (i > 0) dl.AddLine(new Vector2(prevX, prevY), new Vector2(px, py), blue, P(2f));
+            dl.AddCircleFilled(new Vector2(px, py), P(2.5f), blue);
             prevX = px; prevY = py;
-            for (int k = 0; k < m.Medals.Length; k++) if (m.Medals[k] == i) { dl.AddText(new Vector2(px - 6f, py - 22f), U32(Amber), Fa.Medal); Probe.MedalCount++; while (Probe.MedalWeeks.Count < Probe.MedalCount) Probe.MedalWeeks.Add(0); Probe.MedalWeeks[Probe.MedalCount - 1] = i; }
+            for (int k = 0; k < m.Medals.Length; k++) if (m.Medals[k] == i) { dl.AddText(new Vector2(px - P(6f), py - P(22f)), U32(Amber), Fa.Medal); Probe.MedalCount++; while (Probe.MedalWeeks.Count < Probe.MedalCount) Probe.MedalWeeks.Add(0); Probe.MedalWeeks[Probe.MedalCount - 1] = i; }
         }
         Probe.ChartPoints = count;
         if (count > 0)
         {
-            Txt_(dl, 10.5f, gx, gy + gh + 4f, Note, m.First); Say(m.First);
-            float fw = ImGui.CalcTextSize(m.Last).X * (10.5f / ImGui.GetFontSize());
-            Txt_(dl, 10.5f, gx + gw - fw, gy + gh + 4f, Note, m.Last); Say(m.Last);
+            Txt_(dl, P(10.5f), gx, gy + gh + P(4f), Note, m.First); Say(m.First);
+            float fw = ImGui.CalcTextSize(m.Last).X * (P(10.5f) / ImGui.GetFontSize());
+            Txt_(dl, P(10.5f), gx + gw - fw, gy + gh + P(4f), Note, m.Last); Say(m.Last);
         }
 
-        SepText(dl, x0 + 16f, top + 206f, x0 + w - 16f, "Indicators");
-        float ty = top + 230f, limit = vp.Pos.Y + vp.Size.Y - 24f;
+        SepText(dl, x0 + P(16f), top + P(206f), x0 + w - P(16f), "Indicators");
+        float ty = top + P(230f), limit = vp.Pos.Y + vp.Size.Y - P(24f);
         for (int r = 0; r < m.Rows.Length && ty < limit; r++)
         {
             var t = m.Rows[r];
-            TxtU(dl, 13f, x0 + 24f, ty, t.IconRgb, t.Glyph);
-            Txt_(dl, 12.5f, x0 + 46f, ty, Txt, t.Name);
-            float sx0 = x0 + 190f, step = t.Spark.Length > 1 ? 130f / (t.Spark.Length - 1) : 0f; uint col = Abgr(t.BarRgb);
+            TxtU(dl, P(13f), x0 + P(24f), ty, t.IconRgb, t.Glyph);
+            Txt_(dl, P(12.5f), x0 + P(46f), ty, Txt, t.Name);
+            float sx0 = x0 + P(190f), step = t.Spark.Length > 1 ? P(130f) / (t.Spark.Length - 1) : 0f; uint col = Abgr(t.BarRgb);
             for (int i = 1; i < t.Spark.Length; i++)
-                dl.AddLine(new Vector2(sx0 + (i - 1) * step, ty + 14f - t.Spark[i - 1] * 14f), new Vector2(sx0 + i * step, ty + 14f - t.Spark[i] * 14f), col, 2f);
-            Txt_(dl, 12f, x0 + 340f, ty, Txt, t.Latest); Txt_(dl, 12f, x0 + 440f, ty, Sub, t.Trend);
+                dl.AddLine(new Vector2(sx0 + (i - 1) * step, ty + P(14f) - t.Spark[i - 1] * 14f), new Vector2(sx0 + i * step, ty + P(14f) - t.Spark[i] * 14f), col, P(2f));
+            Txt_(dl, P(12f), x0 + P(340f), ty, Txt, t.Latest); Txt_(dl, P(12f), x0 + P(440f), ty, Sub, t.Trend);
             Say(t.Name); Say(t.Latest); Say(t.Trend);
             var pr = TrendProbe(r); pr.Id = t.Id; pr.Name = t.Name; pr.Glyph = t.Glyph; pr.IconRgb = t.IconRgb; pr.Latest = t.Latest; pr.Trend = t.Trend; pr.SparkPoints = t.Spark.Length;
             Probe.TrendCount = r + 1;
-            ty += 24f;
+            ty += P(24f);
         }
         EndPage();
     }

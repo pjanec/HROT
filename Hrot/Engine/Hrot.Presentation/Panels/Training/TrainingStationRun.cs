@@ -45,7 +45,7 @@ public sealed partial class TrainingStationScreens
     private void DrawReviewBar(ITrainingStation st)
     {
         var vp = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(new Vector2(vp.Pos.X + vp.Size.X / 2f, vp.Pos.Y + 8f), ImGuiCond.Always, new Vector2(0.5f, 0f));
+        ImGui.SetNextWindowPos(new Vector2(vp.Pos.X + vp.Size.X / 2f, vp.Pos.Y + P(8f)), ImGuiCond.Always, new Vector2(0.5f, 0f));
         ImGui.PushStyleColor(ImGuiCol.WindowBg, TitleBg);
         bool open = ImGui.Begin("##mt_training_station_review", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoNavFocus);
         ImGui.PopStyleColor();
@@ -97,9 +97,9 @@ public sealed partial class TrainingStationScreens
 
     private void SepText(ImDrawListPtr dl, float x, float y, float xEnd, string text)
     {
-        Txt_(dl, 12f, x, y, Info, text); Say(text);
-        float tw = ImGui.CalcTextSize(text).X * (12f / ImGui.GetFontSize());
-        dl.AddLine(new Vector2(x + tw + 8f, y + 8f), new Vector2(xEnd, y + 8f), U32(new Vector4(0.29f, 0.29f, 0.33f, 1f)));
+        Txt_(dl, P(12f), x, y, Info, text); Say(text);
+        float tw = ImGui.CalcTextSize(text).X * (P(12f) / ImGui.GetFontSize());
+        dl.AddLine(new Vector2(x + tw + P(8f), y + P(8f)), new Vector2(xEnd, y + P(8f)), U32(new Vector4(0.29f, 0.29f, 0.33f, 1f)));
     }
 
     /// <summary>Wrapped text at (x, y); returns its height.</summary>
@@ -115,56 +115,56 @@ public sealed partial class TrainingStationScreens
         var vp = ImGui.GetMainViewport(); var dl = ImGui.GetWindowDrawList(); _font = ImGui.GetFont();
         Probe.Page = StationScreenState.Briefing; Probe.Screen = "T4";
         DrawTitleBar(st, dl, vp, view);
-        if (st.Briefing is not { } b) { Txt_(dl, 13f, vp.Pos.X + 24f, vp.Pos.Y + 44f, Sub, "Loading…"); Say("Loading…"); EndPage(); return; }
+        if (st.Briefing is not { } b) { Txt_(dl, P(13f), vp.Pos.X + P(24f), vp.Pos.Y + P(44f), Sub, "Loading…"); Say("Loading…"); EndPage(); return; }
         RefreshBrief(st, b);
         var m = _brief!;
-        float w = MathF.Min(PageW, vp.Size.X - 16f), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + TitleH + 8f;
+        float w = MathF.Min(P(PageW), vp.Size.X - P(16f)), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + P(TitleH) + P(8f);
         // the scenario's picture: a framed PLACEHOLDER — the editor has no reusable preview.jpg drawer in this assembly (no new image loader here)
-        dl.AddRectFilled(new Vector2(x0 + 16f, top + 14f), new Vector2(x0 + 256f, top + 149f), U32(new Vector4(0.169f, 0.2f, 0.141f, 1f)));
-        dl.AddRect(new Vector2(x0 + 16f, top + 14f), new Vector2(x0 + 256f, top + 149f), U32(new Vector4(0.23f, 0.23f, 0.27f, 1f)));
-        Txt_(dl, 10f, x0 + 136f - 25f, top + 130f, Note, "preview.jpg");
-        float tx = x0 + 272f, tw = x0 + w - 16f - tx;
-        TxtU(dl, 13f, tx, top + 16f, _briefKindRgb, _briefKindGlyph);
-        Txt_(dl, 12f, tx + 20f, top + 17f, Info, m.Kind); Say(m.Kind);
-        Txt_(dl, 17f, tx, top + 38f, Txt, m.Title); Say(m.Title);
-        Wrapped(dl, 12f, tx, top + 64f, tw, Sub, m.What); Say(m.What);
-        SepText(dl, x0 + 16f, top + 160f, x0 + w - 16f, "How you are judged");
-        float jy = top + 184f;
+        dl.AddRectFilled(new Vector2(x0 + P(16f), top + P(14f)), new Vector2(x0 + P(256f), top + P(149f)), U32(new Vector4(0.169f, 0.2f, 0.141f, 1f)));
+        dl.AddRect(new Vector2(x0 + P(16f), top + P(14f)), new Vector2(x0 + P(256f), top + P(149f)), U32(new Vector4(0.23f, 0.23f, 0.27f, 1f)));
+        Txt_(dl, P(10f), x0 + P(136f) - P(25f), top + P(130f), Note, "preview.jpg");
+        float tx = x0 + P(272f), tw = x0 + w - P(16f) - tx;
+        TxtU(dl, P(13f), tx, top + P(16f), _briefKindRgb, _briefKindGlyph);
+        Txt_(dl, P(12f), tx + P(20f), top + P(17f), Info, m.Kind); Say(m.Kind);
+        Txt_(dl, P(17f), tx, top + P(38f), Txt, m.Title); Say(m.Title);
+        Wrapped(dl, P(12f), tx, top + P(64f), tw, Sub, m.What); Say(m.What);
+        SepText(dl, x0 + P(16f), top + P(160f), x0 + w - P(16f), "How you are judged");
+        float jy = top + P(184f);
         for (int i = 0; i < m.Names.Length; i++)
         {
-            TxtU(dl, 13f, x0 + 24f, jy, m.Rgb[i], m.Glyphs[i]);
-            Txt_(dl, 12.5f, x0 + 46f, jy, Txt, m.Names[i]); Txt_(dl, 12f, x0 + 200f, jy, Sub, m.Pass[i]);
+            TxtU(dl, P(13f), x0 + P(24f), jy, m.Rgb[i], m.Glyphs[i]);
+            Txt_(dl, P(12.5f), x0 + P(46f), jy, Txt, m.Names[i]); Txt_(dl, P(12f), x0 + P(200f), jy, Sub, m.Pass[i]);
             Say(m.Names[i]); if (m.Pass[i].Length > 0) Say(m.Pass[i]);
             var pj = JudgedProbe(i); pj.Glyph = m.Glyphs[i]; pj.IconRgb = m.Rgb[i]; pj.Name = m.Names[i]; pj.Pass = m.Pass[i];
-            jy += 22f;
+            jy += P(22f);
         }
         Probe.JudgedCount = m.Names.Length;
-        if (m.Rehearsal) { Txt_(dl, 11.5f, x0 + 24f, jy, Note, CheckLine); Say(CheckLine); jy += 20f; }
-        jy += 8f;
-        SepText(dl, x0 + 16f, jy, x0 + w - 16f, "Rules"); jy += 26f;
-        jy += Wrapped(dl, 12f, x0 + 24f, jy, w - 48f, Sub, m.Rules) + 6f; Say(m.Rules);
+        if (m.Rehearsal) { Txt_(dl, P(11.5f), x0 + P(24f), jy, Note, CheckLine); Say(CheckLine); jy += P(20f); }
+        jy += P(8f);
+        SepText(dl, x0 + P(16f), jy, x0 + w - P(16f), "Rules"); jy += P(26f);
+        jy += Wrapped(dl, P(12f), x0 + P(24f), jy, w - P(48f), Sub, m.Rules) + P(6f); Say(m.Rules);
         Probe.GateShown = m.Gate.Length > 0;
         if (m.Gate.Length > 0)
         {
-            dl.AddText(new Vector2(x0 + 24f, jy), U32(Amber), Fa.TriangleExclamation);
-            jy += Wrapped(dl, 12f, x0 + 44f, jy, w - 68f, Amber, m.Gate) + 6f; Say(m.Gate);
+            dl.AddText(new Vector2(x0 + P(24f), jy), U32(Amber), Fa.TriangleExclamation);
+            jy += Wrapped(dl, P(12f), x0 + P(44f), jy, w - P(68f), Amber, m.Gate) + P(6f); Say(m.Gate);
         }
         // ⭐ trainee §19a.3 RP-4 — the weapon line: the replica he ticked at log-in (kind icon · name · id, and where the crosshair stands in), else the amber warning
         RefreshWeapon(st.Weapon);
-        jy += 4f;
+        jy += P(4f);
         Probe.WeaponLine = _wLine; Probe.WeaponNote = _wNote; Probe.WeaponNone = _wNone; Probe.WeaponGlyph = _wGlyph; Probe.WeaponIconRgb = _wRgb;
-        if (_wNone) dl.AddText(new Vector2(x0 + 24f, jy), U32(Amber), Fa.TriangleExclamation); else TxtU(dl, 13f, x0 + 24f, jy, _wRgb, _wGlyph);
-        Txt_(dl, 12f, x0 + 44f, jy, _wNone ? Amber : Txt, _wLine); Say(_wLine);
-        Txt_(dl, 10.5f, x0 + 44f, jy + 18f, Note, _wNote); Say(_wNote);
-        Probe.WeaponRect = (new Vector2(x0 + 24f, jy), new Vector2(x0 + w - 24f, jy + 34f));
-        jy += 38f;
-        float by = MathF.Max(jy + 20f, top + 330f);
-        ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, by));
-        if (ImGui.Button(BackId, new Vector2(120f, 28f))) GoBack();
+        if (_wNone) dl.AddText(new Vector2(x0 + P(24f), jy), U32(Amber), Fa.TriangleExclamation); else TxtU(dl, P(13f), x0 + P(24f), jy, _wRgb, _wGlyph);
+        Txt_(dl, P(12f), x0 + P(44f), jy, _wNone ? Amber : Txt, _wLine); Say(_wLine);
+        Txt_(dl, P(10.5f), x0 + P(44f), jy + P(18f), Note, _wNote); Say(_wNote);
+        Probe.WeaponRect = (new Vector2(x0 + P(24f), jy), new Vector2(x0 + w - P(24f), jy + P(34f)));
+        jy += P(38f);
+        float by = MathF.Max(jy + P(20f), top + P(330f));
+        ImGui.SetCursorScreenPos(new Vector2(x0 + P(16f), by));
+        if (ImGui.Button(BackId, new Vector2(P(120f), P(28f)))) GoBack();
         Probe.BackButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Back");
         bool gated = m.Gate.Length > 0;
         if (gated) ImGui.BeginDisabled();
-        if (PrimaryButton(StartId, new Vector2(x0 + w - 196f, by), 180f, 28f)) StartRun();
+        if (PrimaryButton(StartId, new Vector2(x0 + w - P(196f), by), P(180f), P(28f))) StartRun();
         if (gated) ImGui.EndDisabled();
         Probe.StartButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Probe.StartDisabled = gated; Say("Start");
         EndPage();
@@ -232,79 +232,79 @@ public sealed partial class TrainingStationScreens
         var vp = ImGui.GetMainViewport(); var dl = ImGui.GetWindowDrawList(); _font = ImGui.GetFont();
         Probe.Page = view.State == StationScreenState.Saving ? StationScreenState.Saving : StationScreenState.Debriefing; Probe.Screen = "T6";
         DrawTitleBar(st, dl, vp, view);
-        if (view.Verdict is not { } verdict) { Txt_(dl, 13f, vp.Pos.X + 24f, vp.Pos.Y + 44f, Sub, "Loading…"); Say("Loading…"); EndPage(); return; }
+        if (view.Verdict is not { } verdict) { Txt_(dl, P(13f), vp.Pos.X + P(24f), vp.Pos.Y + P(44f), Sub, "Loading…"); Say("Loading…"); EndPage(); return; }
         RefreshDebrief(st, verdict);
         var m = _db!; bool saving = view.State == StationScreenState.Saving;
-        float w = MathF.Min(PageW, vp.Size.X - 16f), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + TitleH + 8f, bottom = vp.Pos.Y + vp.Size.Y - 16f;
+        float w = MathF.Min(P(PageW), vp.Size.X - P(16f)), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + P(TitleH) + P(8f), bottom = vp.Pos.Y + vp.Size.Y - P(16f);
 
         // the result
-        dl.AddRectFilled(new Vector2(x0 + 16f, top + 12f), new Vector2(x0 + 226f, top + 68f), U32(m.Box), 5f);
-        dl.AddText(_font, 26f, new Vector2(x0 + 28f, top + 24f), U32(m.Col), m.Glyph);
-        Txt_(dl, 20f, x0 + 64f, top + 14f, m.Col, m.Word); Say(m.Word); Probe.ResultWord = m.Word;
-        Txt_(dl, 12f, x0 + 64f, top + 44f, Sub, m.Score); Say(m.Score);
+        dl.AddRectFilled(new Vector2(x0 + P(16f), top + P(12f)), new Vector2(x0 + P(226f), top + P(68f)), U32(m.Box), P(5f));
+        dl.AddText(_font, P(26f), new Vector2(x0 + P(28f), top + P(24f)), U32(m.Col), m.Glyph);
+        Txt_(dl, P(20f), x0 + P(64f), top + P(14f), m.Col, m.Word); Say(m.Word); Probe.ResultWord = m.Word;
+        Txt_(dl, P(12f), x0 + P(64f), top + P(44f), Sub, m.Score); Say(m.Score);
         string save = saving ? "saving…" : verdict.SaveNote ?? (verdict.Recorded ? "saved" : "");
-        Probe.SaveLine = save; if (save.Length > 0) { Txt_(dl, 11.5f, x0 + 16f, top + 74f, Sub, save); Say(save); }
+        Probe.SaveLine = save; if (save.Length > 0) { Txt_(dl, P(11.5f), x0 + P(16f), top + P(74f), Sub, save); Say(save); }
         // the title line, the proficiency change (bar by THE bar rule), a level gained, what it unlocked
-        float hy = top + 14f;
-        if (m.Title.Length > 0) { Txt_(dl, 13f, x0 + 244f, hy, Txt, m.Title); Say(m.Title); hy += 22f; }
+        float hy = top + P(14f);
+        if (m.Title.Length > 0) { Txt_(dl, P(13f), x0 + P(244f), hy, Txt, m.Title); Say(m.Title); hy += P(22f); }
         Probe.ProficiencyShown = m.ShowProficiency; Probe.ProficiencyLine = m.Proficiency;
         if (m.ShowProficiency)
         {
-            Txt_(dl, 12f, x0 + 244f, hy, Sub, m.Proficiency); Say(m.Proficiency); hy += 18f;
-            dl.AddRectFilled(new Vector2(x0 + 244f, hy), new Vector2(x0 + 354f, hy + 11f), U32(BarBg), 2f);
-            if (m.Fill > 0f) dl.AddRectFilled(new Vector2(x0 + 244f, hy), new Vector2(x0 + 244f + 110f * m.Fill, hy + 11f), Abgr(m.BarRgb), 2f);
-            hy += 18f;
+            Txt_(dl, P(12f), x0 + P(244f), hy, Sub, m.Proficiency); Say(m.Proficiency); hy += P(18f);
+            dl.AddRectFilled(new Vector2(x0 + P(244f), hy), new Vector2(x0 + P(354f), hy + P(11f)), U32(BarBg), P(2f));
+            if (m.Fill > 0f) dl.AddRectFilled(new Vector2(x0 + P(244f), hy), new Vector2(x0 + P(244f) + P(110f) * m.Fill, hy + P(11f)), Abgr(m.BarRgb), P(2f));
+            hy += P(18f);
         }
         Probe.LevelLine = m.Level; Probe.UnlockedLine = m.Unlocked;
-        if (m.Level.Length > 0) { Txt_(dl, 12f, x0 + 244f, hy, GoCol, m.Level); Say(m.Level); hy += 18f; }
-        if (m.Unlocked.Length > 0) { Txt_(dl, 12f, x0 + 244f, hy, Info, m.Unlocked); Say(m.Unlocked); hy += 18f; }
+        if (m.Level.Length > 0) { Txt_(dl, P(12f), x0 + P(244f), hy, GoCol, m.Level); Say(m.Level); hy += P(18f); }
+        if (m.Unlocked.Length > 0) { Txt_(dl, P(12f), x0 + P(244f), hy, Info, m.Unlocked); Say(m.Unlocked); hy += P(18f); }
 
         // the bottom block (fixed from the page's end): targets note · what next · buttons
-        float by = bottom - 30f, nextY = by - 46f, targY = nextY - 54f;
+        float by = bottom - P(30f), nextY = by - P(46f), targY = nextY - P(54f);
         var controller = st.Debrief;   // ⭐ U-2 — the adapter's debrief controller (null ⇒ the old body)
         bool controllerShowsHits = controller?.ShowsHits == true;
-        float bodyTop = top + 118f, bodyH = MathF.Max(60f, (controllerShowsHits ? nextY : targY) - bodyTop - 8f);   // a controller that draws the hits takes the "Your hits" block's room too
+        float bodyTop = top + P(118f), bodyH = MathF.Max(P(60f), (controllerShowsHits ? nextY : targY) - bodyTop - P(8f));   // a controller that draws the hits takes the "Your hits" block's room too
         // the body: the existing trainee debrief, wrapped (SS-5)
-        ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, bodyTop));
-        ImGui.BeginChild("##ts_debrief_body", new Vector2(w - 32f, bodyH), ImGuiChildFlags.Borders, ImGuiWindowFlags.None);
+        ImGui.SetCursorScreenPos(new Vector2(x0 + P(16f), bodyTop));
+        ImGui.BeginChild("##ts_debrief_body", new Vector2(w - P(32f), bodyH), ImGuiChildFlags.Borders, ImGuiWindowFlags.None);
         // ⭐ U-2 (§5e) — the body is the adapter's debrief CONTROLLER when it has one (kept through a review); a replay it asked for goes through the port's WatchReplay. No controller ⇒ the old generic body, unchanged.
         if (controller is not null)
         {
-            controller.Draw(new Vector2(w - 48f, bodyH - 16f));
+            controller.Draw(new Vector2(w - P(48f), bodyH - P(16f)));
             if (controller.TakeReplay() is { } at) _replayAsk = st.WatchReplay(at);
         }
         else _debriefBody?.Invoke()?.DrawContent();
         ImGui.EndChild();
         dl = ImGui.GetWindowDrawList();
-        if (!controllerShowsHits) { SepText(dl, x0 + 16f, targY, x0 + w - 16f, "Your hits"); Txt_(dl, 11.5f, x0 + 24f, targY + 20f, Note, NoTargets); Say(NoTargets); }
-        SepText(dl, x0 + 16f, nextY, x0 + w - 16f, "What next");
+        if (!controllerShowsHits) { SepText(dl, x0 + P(16f), targY, x0 + w - P(16f), "Your hits"); Txt_(dl, P(11.5f), x0 + P(24f), targY + P(20f), Note, NoTargets); Say(NoTargets); }
+        SepText(dl, x0 + P(16f), nextY, x0 + w - P(16f), "What next");
         Probe.NextLine = m.Next;
-        if (m.Next.Length > 0) { dl.AddText(new Vector2(x0 + 24f, nextY + 18f), U32(Amber), Fa.Star); Txt_(dl, 12f, x0 + 42f, nextY + 18f, Txt, m.Next); Say(m.Next); }
+        if (m.Next.Length > 0) { dl.AddText(new Vector2(x0 + P(24f), nextY + P(18f)), U32(Amber), Fa.Star); Txt_(dl, P(12f), x0 + P(42f), nextY + P(18f), Txt, m.Next); Say(m.Next); }
 
         // Repeat · Watch replay · Done · Next — the last three-and-one of the mockup; Done is the plain close
         bool noRepeat = saving || m.RepeatStep.Length == 0, noNext = saving || m.NextStep.Length == 0;
         Probe.RepeatDisabled = noRepeat; Probe.ReplayDisabled = saving || !st.CanWatchReplay; Probe.NextDisabled = noNext; Probe.DoneDisabled = saving;
-        ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, by));
+        ImGui.SetCursorScreenPos(new Vector2(x0 + P(16f), by));
         if (noRepeat) ImGui.BeginDisabled();
-        if (ImGui.Button(RepeatId, new Vector2(110f, 28f))) Repeat();
+        if (ImGui.Button(RepeatId, new Vector2(P(110f), P(28f)))) Repeat();
         if (noRepeat) ImGui.EndDisabled();
         Probe.RepeatButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Repeat");
-        ImGui.SetCursorScreenPos(new Vector2(x0 + 134f, by));
+        ImGui.SetCursorScreenPos(new Vector2(x0 + P(134f), by));
         bool canReplay = !saving && st.CanWatchReplay;
         if (!canReplay) ImGui.BeginDisabled();
-        if (ImGui.Button(ReplayId, new Vector2(140f, 28f))) WatchReplay();
+        if (ImGui.Button(ReplayId, new Vector2(P(140f), P(28f)))) WatchReplay();
         if (!canReplay) ImGui.EndDisabled();
         string replayTip = canReplay ? "" : st.WatchReplayReason ?? ReplayTip;
         Probe.ReplayTip = replayTip;
         if (!canReplay && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(replayTip);
         Probe.ReplayButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Watch replay");
-        ImGui.SetCursorScreenPos(new Vector2(x0 + 282f, by));
+        ImGui.SetCursorScreenPos(new Vector2(x0 + P(282f), by));
         if (saving) ImGui.BeginDisabled();
-        if (ImGui.Button(DoneId, new Vector2(90f, 28f))) Done();
+        if (ImGui.Button(DoneId, new Vector2(P(90f), P(28f)))) Done();
         if (saving) ImGui.EndDisabled();
         Probe.DoneButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Done");
         if (noNext) ImGui.BeginDisabled();
-        if (PrimaryButton(NextLabel(m), new Vector2(x0 + w - 196f, by), 180f, 28f)) Next();
+        if (PrimaryButton(NextLabel(m), new Vector2(x0 + w - P(196f), by), P(180f), P(28f))) Next();
         if (noNext) ImGui.EndDisabled();
         Probe.NextButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Next");
         EndPage();

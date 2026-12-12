@@ -113,6 +113,82 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2537</c> (user `2026-12-12`: "seek cover behind cars and building edges and shoot from those") — a suppressor ALREADY in cover
+        /// (a cover point at his feet facing the enemy) whose round reaches the enemy from some stance (over the 1.2 m wall 2 m in front) FIRES FROM
+        /// THERE: no firing-position search although he has a search reach. Out of cover the search runs as before. 📐 uf-car-shootout: the Leader
+        /// shuttled between two firing spots 3 m apart five times in 40 s. 🔴 Red-proof: no ReachesFromCover ⇒ he seeks.
+        /// </summary>
+        [Fact]
+        public void CE2537_ASuppressorInCoverWhoReaches_FiresFromThere_NoSearch()
+        {
+            foreach (bool inCover in new[] { true, false })
+            {
+                using var c = new Coverer(remembers: true, sees: false);
+                c.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                    { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [
+                      { "type": "Feature", "properties": { "kind": "wall", "height": 1.2, "material": "concrete", "thickness": 0.3 },
+                        "geometry": { "type": "LineString", "coordinates": [[102, 95], [102, 105]] } } ] }
+                    """, "stance-range"));
+                if (inCover)
+                    c.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new Fdp.Toolkit.Spatial.Eqs.ManualCoverProvider(new[]
+                    {
+                        new Fdp.Toolkit.Spatial.Eqs.CoverPoint { PositionX = 100f, PositionY = 100f, DirectionX = 1f, DirectionY = 0f, Quality = 1f, StanceHeight = 1 },
+                    }));
+                c.Repo.AddComponent(c.Self, new SimTransform { Position = new Vector3(100f, 100f, 0f), Rotation = Quaternion.Identity });
+                c.Repo.AddComponent(c.Self, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+                var enemyAt = new Vector3(130f, 100f, 0f);
+                c.Repo.GetComponentRW<SimTransform>(c.Enemy).Position = enemyAt;
+                ref var mem = ref c.Repo.GetComponentRW<TargetMemory>(c.Self);
+                mem.PositionsX[0] = enemyAt.X; mem.PositionsY[0] = enemyAt.Y; mem.PositionsZ[0] = 0f;
+                c.P.Point = enemyAt;
+                c.P.From.SearchRadius = 20f;   // he COULD look for a firing position
+                c.Tick();
+                if (inCover) Assert.Equal(2, c.Ws.Place.Phase);   // he fires from where he is
+                else Assert.NotEqual(2, c.Ws.Place.Phase);        // out of cover: the search runs
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2540</c> (the realism pack's P3, user: "crouch and immediately stand up and over and over") — a suppressor goes UP at once when
+        /// only a higher stance reaches (prone in the open, then a chest-high wall appears: standing), but DOWN only once the lower stance has kept
+        /// reaching for <c>SuppressLowerSeconds</c> (the wall gone: still standing 1 s and 2 s later, prone after 3 s). 🔴 Red-proof: no wait ⇒ prone
+        /// at the first re-pick ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2540_ASuppressor_GoesUpAtOnce_DownOnlyAfterItKeepsReaching()
+        {
+            using var c = new Coverer(remembers: true, sees: false);
+            string open = """{ "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [] }""";
+            string walled = """
+                { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [
+                  { "type": "Feature", "properties": { "kind": "wall", "height": 1.2, "material": "concrete", "thickness": 0.3 },
+                    "geometry": { "type": "LineString", "coordinates": [[102, 95], [102, 105]] } } ] }
+                """;
+            c.Repo.AddComponent(c.Self, new SimTransform { Position = new Vector3(100f, 100f, 0f), Rotation = Quaternion.Identity });
+            c.Repo.AddComponent(c.Self, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            if (!c.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CombatTemperament>()) c.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>();
+            c.Repo.AddComponent(c.Self, new Fdp.Toolkit.Behavior.Components.CombatTemperament { RiskAcceptance = 0.8f, Set = Fdp.Toolkit.Behavior.Components.CombatTemperament.RiskAcceptanceSet });
+            var enemyAt = new Vector3(130f, 100f, 0f);
+            c.Repo.GetComponentRW<SimTransform>(c.Enemy).Position = enemyAt;
+            ref var mem = ref c.Repo.GetComponentRW<TargetMemory>(c.Self);
+            mem.PositionsX[0] = enemyAt.X; mem.PositionsY[0] = enemyAt.Y; mem.PositionsZ[0] = 0f;
+            c.P.Point = enemyAt;
+            Fdp.Toolkit.Tkb.Domain.StanceId At(double t, string terrain)
+            {
+                c.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(terrain, "stance-range"));
+                c.Repo.SetSimulationTime((float)t);
+                c.Tick();
+                return c.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(c.Self).TargetStance;
+            }
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, At(1.0, open));        // first pick: the lowest that reaches
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, At(2.1, walled));   // up at once
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, At(3.2, open));     // prone reaches again: he waits
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, At(4.3, open));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, At(5.4, open));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, At(6.5, open));        // 3.3 s of it: down
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-8319</c> — a round at the squad's REPORTED point (a man who never saw him) goes at that point ON THE GROUND: a reported post is 2-D
         /// (Z 0), and on ground 50 m up the round flew at a point 50 m under it and "expired" (📐 village-street, ground ≈ 176 m: 220 of 262 rounds).
         /// 🔴 Red-proof: aim the point as given ⇒ Z 0 ⇒ red.

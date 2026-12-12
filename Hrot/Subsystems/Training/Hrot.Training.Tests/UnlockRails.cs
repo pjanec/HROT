@@ -167,6 +167,17 @@ public class UnlockRails
         Assert.False(Eval(j, Ctx(events: new[] { Evt(Day0, "levelSet", step: "N-2") })).Met);                    // only a release
     }
 
+    /// <summary>⭐ CE-3567 PE-14 — a release that names its PLAN opens that plan's step only (two plans may share a step id); an older release naming none still opens it.
+    /// 🔴 Red-proof (compiles): <c>Names</c> ignoring the payload's plan ⇒ the other-plan row turns green ⇒ red.</summary>
+    [Fact]
+    public void UnlockGrammar_Released_NamesThePlanWhenItCarriesOne()
+    {
+        const string j = """{ "released": true }""";
+        Assert.True(Eval(j, Ctx(events: new[] { Evt(Day0, "release", step: "N-2", plan: "nav-basic") })).Met);   // this plan's step
+        Assert.False(Eval(j, Ctx(events: new[] { Evt(Day0, "release", step: "N-2", plan: "mk-basic") })).Met);   // the same step id in ANOTHER plan
+        Assert.True(Eval(j, Ctx(events: new[] { Evt(Day0, "release", step: "N-2") })).Met);                      // an event with no plan (older) keeps working
+    }
+
     [Fact]
     public void UnlockGrammar_AllOf()
     {

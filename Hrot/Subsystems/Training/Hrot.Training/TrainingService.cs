@@ -200,6 +200,7 @@ public sealed partial class TrainingService
         {
             var plan = _store.Plan(planId);
             if (!plan.Ok) continue;   // an assigned plan the NAS does not hold: nothing to offer
+            if (plan.Value!.Retired) continue;   // ⭐ CE-3567 PE-11 — a retired plan is offered to nobody (its trainees keep the assignment and the history)
             var infos = plan.Value!.Parts.SelectMany(p => p.Steps).Select(s => _steps.Step(planId, s.Id)).Where(i => i is not null).Select(i => i!).ToArray();
             var ctx = new RuleContext(plan.Value!, infos, areas, attempts, events, now);
             var offer = Recommender.Offer(ctx);

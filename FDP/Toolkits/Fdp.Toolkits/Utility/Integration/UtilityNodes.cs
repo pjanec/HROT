@@ -23,6 +23,8 @@ namespace Fdp.Toolkit.Utility
     {
         /// <summary>The winning option id; 0 = none yet (option ids start at 1).</summary>
         public byte Winner;
+        /// <summary>⭐ <c>CE-2540</c> (R-2158) — the SIM time the winner last switched (the decision's <c>HoldSeconds</c> gate counts from it).</summary>
+        public double Since;
     }
 
     /// <summary>⭐ <c>CE-2069</c> — which option a branch stands for.</summary>
@@ -63,7 +65,7 @@ namespace Fdp.Toolkit.Utility
         [SharedAiAction]
         public static NodeStatus ChooseOption(ref ChooseOptionParams p, ref UtilityChoice ws, Entity self, EntityRepository world)
         {
-            ws.Winner = Scorer.ChooseOption(world, self, p.Decision.Id, ws.Winner);
+            ws.Winner = Scorer.ChooseOption(world, self, p.Decision.Id, ws.Winner, ref ws.Since);
             return NodeStatus.Running;
         }
 

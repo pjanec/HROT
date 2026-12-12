@@ -50,4 +50,17 @@ public sealed class EmbeddedTrainingService : ITrainingService, IInstructorServi
     public Task<Result<bool>> AssignPlanAsync(InstructorSession s, string key, string plan, bool on, CancellationToken ct = default) => Task.Run(() => _core.AssignPlan(s, key, plan, on), ct);
     public Task<Result<ScenarioStats>> GetScenarioStatsAsync(InstructorSession s, string plan, string step, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) => Task.Run(() => _core.GetScenarioStats(s, plan, step, fromUtc, toUtc), ct);
     public Task<Result<ProgressEventRecord[]>> GetEventsAsync(InstructorSession s, string key, CancellationToken ct = default) => Task.Run(() => _core.GetEvents(s, key), ct);
+
+    // ⭐ CE-3567 (§50) — the plans half
+    public Task<Result<PlanSummary[]>> ListPlansAsync(InstructorSession s, bool includeRetired, CancellationToken ct = default) => Task.Run(() => _core.ListPlans(s, includeRetired), ct);
+    public Task<Result<PlanPage>> GetPlanAsync(InstructorSession s, string id, CancellationToken ct = default) => Task.Run(() => _core.GetPlan(s, id), ct);
+    public Task<Result<PlanPage>> CreatePlanAsync(InstructorSession s, string id, string name, CancellationToken ct = default) => Task.Run(() => _core.CreatePlan(s, id, name), ct);
+    public Task<Result<PlanPage>> SaveDraftAsync(InstructorSession s, PlanRecord draft, int expectedDraftVersion, CancellationToken ct = default) => Task.Run(() => _core.SaveDraft(s, draft, expectedDraftVersion), ct);
+    public Task<Result<PlanPage>> PublishPlanAsync(InstructorSession s, string id, int expectedVersion, CancellationToken ct = default) => Task.Run(() => _core.PublishPlan(s, id, expectedVersion), ct);
+    public Task<Result<bool>> DiscardDraftAsync(InstructorSession s, string id, CancellationToken ct = default) => Task.Run(() => _core.DiscardDraft(s, id), ct);
+    public Task<Result<bool>> RetirePlanAsync(InstructorSession s, string id, bool on, CancellationToken ct = default) => Task.Run(() => _core.RetirePlan(s, id, on), ct);
+    public Task<Result<PlanPage>> TakeInstalledAsync(InstructorSession s, string id, CancellationToken ct = default) => Task.Run(() => _core.TakeInstalled(s, id), ct);
+    public Task<Result<ContentEntry[]>> ListContentAsync(InstructorSession s, CancellationToken ct = default) => Task.Run(() => _core.ListContent(s), ct);
+    public Task<Result<bool>> ReleaseStepAsync(InstructorSession s, string key, string plan, string step, string reason, CancellationToken ct = default) => Task.Run(() => _core.ReleaseStep(s, key, plan, step, reason), ct);
+    public Task<Result<ProgressEventRecord[]>> ListEventsAsync(InstructorSession s, DateTime fromUtc, DateTime toUtc, string? kind, string? by, CancellationToken ct = default) => Task.Run(() => _core.ListEvents(s, fromUtc, toUtc, kind, by), ct);
 }

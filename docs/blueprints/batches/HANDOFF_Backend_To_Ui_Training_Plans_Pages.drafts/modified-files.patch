@@ -1,0 +1,246 @@
+diff --git a/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/ScenariosIndex.razor b/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/ScenariosIndex.razor
+index f25aea0cf8..61a1347f53 100644
+--- a/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/ScenariosIndex.razor
++++ b/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/ScenariosIndex.razor
+@@ -3,15 +3,37 @@
+ 
+ <MudText Typo="Typo.h6" Class="page-title">Scenarios</MudText>
+ <MudPaper Class="pa-4 mt-3" Elevation="1">
+-    <MudText Typo="Typo.caption">A scenario's statistics: the plan and the step.</MudText>
++    <MudText Typo="Typo.caption">A scenario's statistics: pick the plan and the step.</MudText>
++    @if (Error is not null) { <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert> }
+     <div class="d-flex mt-2">
+-        <MudTextField @bind-Value="_plan" Label="Plan" Immediate="true" Class="s-plan" />
+-        <MudTextField @bind-Value="_step" Label="Step" Immediate="true" Class="s-step ml-3" />
++        <MudNativeSelect T="string" Value="_plan" ValueChanged="PlanChanged" Label="Plan" Class="s-plan">
++            <option value="">— plan —</option>
++            @foreach (var p in _plans) { <option value="@p.Id">@p.Name</option> }
++        </MudNativeSelect>
++        <MudNativeSelect T="string" @bind-Value="_step" Label="Step" Class="s-step ml-3">
++            <option value="">— step —</option>
++            @foreach (var s in _steps) { <option value="@s">@s</option> }
++        </MudNativeSelect>
+         <MudButton Class="ml-3 s-open" Disabled="@(string.IsNullOrWhiteSpace(_plan) || string.IsNullOrWhiteSpace(_step))"
+-                   OnClick="@(() => Nav.NavigateTo($"/scenarios/{Uri.EscapeDataString(_plan.Trim())}/{Uri.EscapeDataString(_step.Trim())}"))">Open</MudButton>
++                   OnClick="@(() => Nav.NavigateTo($"/scenarios/{Uri.EscapeDataString(_plan)}/{Uri.EscapeDataString(_step)}"))">Open</MudButton>
+     </div>
+ </MudPaper>
+ 
+ @code {
+     private string _plan = "", _step = "";
++    private PlanSummary[] _plans = Array.Empty<PlanSummary>();
++    private string[] _steps = Array.Empty<string>();
++
++    protected override async Task OnInitializedAsync()
++    {
++        if (Session is not { } s) return;
++        _plans = Take(await Service.ListPlansAsync(s, false))?.Where(p => p.Version > 0).ToArray() ?? _plans;
++    }
++
++    private async Task PlanChanged(string id)
++    {
++        _plan = id; _step = ""; _steps = Array.Empty<string>();
++        if (id.Length == 0 || Session is not { } s) return;
++        if (Take(await Service.GetPlanAsync(s, id)) is { Published: { } p }) _steps = p.Parts.SelectMany(x => x.Steps).Select(x => x.Id).ToArray();
++    }
+ }
+diff --git a/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/TraineeDetail.razor b/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/TraineeDetail.razor
+index b61f661c08..9bd0e3719c 100644
+--- a/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/TraineeDetail.razor
++++ b/Hrot/Subsystems/Training/Hrot.Training.Web/Pages/TraineeDetail.razor
+@@ -40,6 +40,51 @@
+         }
+     }
+ 
++    <MudPaper Class="pa-4 mt-4 plans-card" Elevation="1">
++        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Plans</MudText>
++        <div class="plan-chips">
++            @foreach (var id in p.Assigned ?? Array.Empty<string>())
++            {
++                string pid = id;
++                <MudChip T="string" Color="Color.Primary" Class="plan-chip" OnClose="@(_ => Assign(pid, false))" data-plan="@pid">@NameOf(pid)</MudChip>
++            }
++            @if ((p.Assigned ?? Array.Empty<string>()).Length == 0) { <MudText Typo="Typo.caption" Class="plans-none">No plan assigned.</MudText> }
++        </div>
++        <div class="d-flex mt-2">
++            <MudNativeSelect T="string" @bind-Value="_add" Label="Add a plan" Class="plan-add-select">
++                <option value="">— plan —</option>
++                @foreach (var o in AddOptions(p)) { <option value="@o.Id">@o.Name</option> }
++            </MudNativeSelect>
++            <MudButton Class="ml-3 plan-add" Disabled="@(_add.Length == 0)" OnClick="@(() => Assign(_add, true))">Add</MudButton>
++        </div>
++    </MudPaper>
++
++    @foreach (var tp in p.Plans ?? Array.Empty<TraineePlan>())
++    {
++        <MudPaper Class="pa-4 mt-4 planprog-card" Elevation="1" data-plan="@tp.Plan">
++            <div class="d-flex">
++                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">@tp.Name · v@Fmt.Number(tp.Version)</MudText>
++                <MudSpacer />
++                @if (tp.Recommended.Length > 0) { <MudText Typo="Typo.caption" Color="Color.Primary" Class="plan-recommended">recommended next: @tp.Recommended</MudText> }
++            </div>
++            @foreach (var st in tp.Steps)
++            {
++                <div class="pstep-row" data-step="@st.Step">
++                    <MudIcon Icon="@(st.Passed ? Icons.Material.Filled.CheckCircle : st.Open ? Icons.Material.Filled.RadioButtonUnchecked : Icons.Material.Filled.Lock)" Size="Size.Small"
++                             Style="@("color:" + (st.Passed ? "#4CAF50" : st.Open ? "#5AA9FF" : st.Gated ? "#F5A623" : "#9E9E9E"))" Class="pstep-icon" />
++                    <div class="pstep-text">
++                        <div class="pstep-title">@st.Title</div>
++                        <div class="pstep-state">@StateText(st)</div>
++                    </div>
++                    @if (!st.Open && !st.Passed)
++                    {
++                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="release-step" OnClick="@(() => ReleaseStep(tp, st))">Release step</MudButton>
++                    }
++                </div>
++            }
++        </MudPaper>
++    }
++
+     <MudPaper Class="pa-4 mt-4 attempts-card" Elevation="1">
+         <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Attempts</MudText>
+         <MudDataGrid T="AttemptRecord" Items="Attempts(p)" Dense="true" Class="attempts-grid">
+@@ -65,12 +110,39 @@
+     private static readonly ChartOptions _chartOptions = new() { YAxisTicks = 20, MaxNumYAxisTicks = 6, LineStrokeWidth = 2, ChartPalette = new[] { "#5AA9FF", "#4CAF50", "#8DB43E", "#F28A2E" }, ShowLegend = false };
+ 
+     private TraineePage? _page;
++    private string _add = "";
++    private PlanSummary[] _allPlans = Array.Empty<PlanSummary>();
++
++    private string NameOf(string id) => _allPlans.FirstOrDefault(x => x.Id == id)?.Name ?? id;
++    private IEnumerable<PlanSummary> AddOptions(TraineePage p) => _allPlans.Where(x => x.Version > 0 && !x.Retired && !(p.Assigned ?? Array.Empty<string>()).Contains(x.Id));
++
++    private static string StateText(TraineePlanStep st) =>
++        st.Passed ? "passed" + (st.Best is null ? "" : " · best " + st.Best)
++        : st.Open ? "open" + (st.Best is null ? "" : " · best " + st.Best)
++        : (st.Gated ? "gated" : "locked") + (string.IsNullOrEmpty(st.Reason) ? "" : " · " + st.Reason);
++
++    private async Task Assign(string plan, bool on)
++    {
++        if (Session is not { } s || plan.Length == 0) return;
++        if (Take(await Service.AssignPlanAsync(s, Key, plan, on)) is true) { _add = ""; await OnParametersSetAsync(); }
++    }
++
++    private async Task ReleaseStep(TraineePlan tp, TraineePlanStep st)
++    {
++        var p = new DialogParameters<ReleaseStepDialog>
++        {
++            { x => x.Key, Key }, { x => x.Name, _page?.Trainee.DisplayName ?? Key }, { x => x.Plan, tp.Plan }, { x => x.Step, st.Step }, { x => x.StepTitle, st.Title },
++        };
++        var r = await (await Dialogs.ShowAsync<ReleaseStepDialog>("Release a step", p)).Result;
++        if (r is { Canceled: false }) await OnParametersSetAsync();
++    }
+     private readonly Dictionary<string, ProgressHistory> _history = new();
+ 
+     protected override async Task OnParametersSetAsync()
+     {
+         if (Session is not { } s) return;
+         _page = Take(await Service.GetTraineeAsync(s, Key));
++        _allPlans = Take(await Service.ListPlansAsync(s, true)) ?? Array.Empty<PlanSummary>();
+         _history.Clear();
+         if (_page is null) return;
+         foreach (var a in _page.Progress.Areas)
+diff --git a/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/MainLayout.razor b/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/MainLayout.razor
+index 1cb2e3afcb..0fae3c1051 100644
+--- a/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/MainLayout.razor
++++ b/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/MainLayout.razor
+@@ -31,8 +31,8 @@
+                 <MudNavLink Href="/units" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Groups">Units</MudNavLink>
+                 <MudNavLink Href="/trainees" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Person">Trainees</MudNavLink>
+                 <MudNavLink Href="/scenarios" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.TrackChanges">Scenarios</MudNavLink>
+-                <MudNavLink Disabled="true" Icon="@Icons.Material.Filled.Checklist">Plans</MudNavLink>
+-                <MudNavLink Disabled="true" Icon="@Icons.Material.Filled.FactCheck">Audit</MudNavLink>
++                <MudNavLink Href="/plans" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Checklist">Plans</MudNavLink>
++                <MudNavLink Href="/audit" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.FactCheck">Audit</MudNavLink>
+             </MudNavMenu>
+         </MudDrawer>
+     }
+diff --git a/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/NewTraineeDialog.razor b/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/NewTraineeDialog.razor
+index 2afe4d3ddd..ea2d64cd22 100644
+--- a/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/NewTraineeDialog.razor
++++ b/Hrot/Subsystems/Training/Hrot.Training.Web/Shared/NewTraineeDialog.razor
+@@ -9,6 +9,17 @@
+         <MudTextField @bind-Value="_middle" Label="Middle name" Immediate="true" Class="f-middle" />
+         <MudTextField @bind-Value="_last" Label="Last name" Immediate="true" Class="f-last" />
+         <MudTextField @bind-Value="_unit" Label="Unit" Immediate="true" Class="f-unit" />
++        @if (_plans.Length > 0)
++        {
++            <MudText Typo="Typo.caption" Class="mt-2">Plans</MudText>
++            <div class="f-plans">
++                @foreach (var pl in _plans)
++                {
++                    string id = pl.Id;
++                    <MudCheckBox T="bool" Value="_picked.Contains(id)" ValueChanged="@(on => { if (on) _picked.Add(id); else _picked.Remove(id); })" Label="@pl.Name" Dense="true" Class="plan-pick" />
++                }
++            </div>
++        }
+         @foreach (var p in Problems())
+         {
+             <MudText Typo="Typo.caption" Color="Color.Error" Class="problem">@p</MudText>
+@@ -29,9 +40,17 @@
+     private string? _error;
+     private bool _busy;
+ 
++    private PlanSummary[] _plans = Array.Empty<PlanSummary>();
++    private readonly HashSet<string> _picked = new(StringComparer.Ordinal);
++
++    protected override async Task OnInitializedAsync()
++    {
++        if (State.Session is { } s && (await Service.ListPlansAsync(s, false)) is { Ok: true } r) _plans = r.Value!.Where(p => p.Version > 0).ToArray();   // ⭐ CE-3567 PE-12 — only published, not-retired plans can be assigned
++    }
++
+     protected override void OnParametersSet() { if (_unit.Length == 0) _unit = Unit; }
+ 
+-    private NewTrainee Current() => new(_mil.Trim(), _first.Trim(), string.IsNullOrWhiteSpace(_middle) ? null : _middle.Trim(), _last.Trim(), _unit.Trim());
++    private NewTrainee Current() => new(_mil.Trim(), _first.Trim(), string.IsNullOrWhiteSpace(_middle) ? null : _middle.Trim(), _last.Trim(), _unit.Trim(), _picked.Count == 0 ? null : _picked.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+     private string[] Problems() => _mil.Length + _first.Length + _last.Length == 0 ? new[] { "Fill in the military id and the names." } : TraineeRules.Validate(Current());
+ 
+     private async Task Create()
+diff --git a/Hrot/Subsystems/Training/Hrot.Training.Web/wwwroot/css/app.css b/Hrot/Subsystems/Training/Hrot.Training.Web/wwwroot/css/app.css
+index f56e496877..efb69eb7e7 100644
+--- a/Hrot/Subsystems/Training/Hrot.Training.Web/wwwroot/css/app.css
++++ b/Hrot/Subsystems/Training/Hrot.Training.Web/wwwroot/css/app.css
+@@ -52,3 +52,43 @@ body { font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #0F0F0F;
+ .ready-line { color: #4CAF50; }
+ .weekly-chart path[stroke="#4CAF50"] { stroke-dasharray: 5 4; }   /* the ready line is the second palette colour */
+ .mud-table-pagination-toolbar > .mud-select, .mud-table-pagination-toolbar > p.mud-table-pagination-caption:first-of-type { display: none; }
++
++/* ⭐ CE-3567 — plans (W5–W10), on the dark palette: theme colours only (Mud Color.*), status colours as the other pages use them */
++.plans-grid .mud-table-cell { padding: 6px 8px !important; font-size: 13px; cursor: pointer; }
++.plan-id { font-size: 11px; color: var(--mud-palette-text-secondary); }
++.plan-retired { color: var(--mud-palette-text-secondary); }
++.plans-foot { display: flex; align-items: center; padding: 4px 8px; }
++.plans-count { font-size: 11px; color: var(--mud-palette-text-secondary); }
++.plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
++.settings-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
++.editor-cols { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
++.tree-card { flex: 0 0 280px; }
++.form-card { flex: 1 1 360px; min-width: 0; }
++.tree-part, .tree-step { position: relative; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
++.tree-step { margin-left: 18px; }
++.tree-part .tree-label { font-weight: 600; }
++.tree-sub { font-size: 11px; color: var(--mud-palette-text-secondary); }
++.tree-selected { background: var(--mud-palette-action-default-hover); outline: 1px solid var(--mud-palette-primary); }
++.tree-tools { position: absolute; right: 2px; top: 2px; }
++.tree-add { margin-top: 8px; }
++.id-locked { font-size: 11px; color: var(--mud-palette-text-secondary); }
++.step-content { border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; padding: 8px; margin: 8px 0; position: relative; }
++.content-missing { border-color: #E53935; }
++.content-sub { font-size: 11px; color: var(--mud-palette-text-secondary); }
++.content-change { position: absolute; right: 4px; top: 4px; }
++.rule-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; padding: 6px; margin: 6px 0; }
++.problem-row { display: flex; gap: 8px; align-items: center; font-size: 12px; padding: 2px 0; }
++.pick-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
++.pick-grid th { text-align: left; color: var(--mud-palette-text-secondary); }
++.pick-row { cursor: pointer; border-top: 1px solid var(--mud-palette-lines-default); }
++.pick-selected { background: var(--mud-palette-action-default-hover); }
++.pick-path { font-size: 10px; color: var(--mud-palette-text-secondary); }
++.pick-filters, .audit-filters { display: flex; gap: 16px; flex-wrap: wrap; }
++.pick-detail { border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; padding: 8px; margin-top: 8px; font-size: 12px; }
++.plan-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
++.pstep-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--mud-palette-lines-default); }
++.pstep-text { flex: 1 1 0; min-width: 0; }
++.pstep-state { font-size: 11px; color: var(--mud-palette-text-secondary); }
++.audit-table { width: 100%; border-collapse: collapse; font-size: 13px; }
++.audit-table th { text-align: left; color: var(--mud-palette-text-secondary); padding: 6px 8px; }
++.audit-table td { padding: 6px 8px; border-top: 1px solid var(--mud-palette-lines-default); }

@@ -574,25 +574,25 @@ s.save(os.path.join(OUT_DIR, "marksmanship-engagement-lanes.svg"))
 
 # ══ the WEB APP sheet (DESIGN_Trainee_Training_And_Assessment.md §24 — Blazor WebAssembly + MudBlazor) ════════════════════
 s = Svg(W, 1420, "Training web app — instructor pages  (DESIGN_Trainee_Training_And_Assessment §10, §23 T-58, §24 — Blazor WebAssembly + MudBlazor)",
-        "Drawn in MudBlazor's default Material look (a browser app, not the ImGui station) · people, ids and units are invented examples.")
-MP = "#594AE2"; MBG = "#F5F5F5"; MCARD = "#FFFFFF"; MTX = "#424242"; MSUB = "#757575"; MLINE = "#E0E0E0"
+        "Drawn in the web app's DARK palette (CE-6523: the HROT UI colours) · people, ids and units are invented examples.")
+MP = "#5AA9FF"; MBAR = "#294A7A"; MBG = "#0F0F0F"; MCARD = "#1A1A1E"; MDRAWER = "#141416"; MSEL = "#20263A"; MTX = "#FFFFFF"; MSUB = "#C8C8D0"; MLINE = "#3A3A44"   # CE-6523 dark palette
 
 
 def mpage(x, y, w, h, title, active):
-    s.rect(x, y, w, h, MBG, stroke="#BDBDBD")
-    s.rect(x, y, w, 40, MP); s.glyph(GRAD, x + 14, y + 12, "#FFFFFF", 16); s.text(x + 40, y + 26, "HROT Training", "#FFFFFF", 14, weight="bold")
+    s.rect(x, y, w, h, MBG, stroke="#3A3A44")
+    s.rect(x, y, w, 40, MBAR); s.glyph(GRAD, x + 14, y + 12, "#FFFFFF", 16); s.text(x + 40, y + 26, "HROT Training", "#FFFFFF", 14, weight="bold")
     s.text(x + w - 16, y + 26, "Sgt. Petr Novák · Instructor", "#FFFFFF", 12, "end")
-    s.rect(x, y + 40, 150, h - 40, MCARD, stroke=MLINE)
+    s.rect(x, y + 40, 150, h - 40, MDRAWER, stroke=MLINE)
     for i, (nm, g) in enumerate((("Units", FA.USERS), ("Trainees", FA.USER), ("Scenarios", FA.TARGET), ("Plans", FA.LIST_CHECK), ("Audit", CLIP))):
         yy = y + 54 + i * 34
-        if nm == active: s.rect(x + 6, yy - 6, 138, 28, "#EDEBFC", rx=4)
+        if nm == active: s.rect(x + 6, yy - 6, 138, 28, MSEL, rx=4)
         s.glyph(g, x + 16, yy, MP if nm == active else MSUB, 13); s.text(x + 38, yy + 12, nm, MP if nm == active else MTX, 12.5)
     s.text(x + 168, y + 66, title, MTX, 17)
     return x + 168, y + 80
 
 
 def mcard(x, y, w, h, title=None):
-    s.rect(x + 1, y + 2, w, h, "#E3E3E3", rx=4); s.rect(x, y, w, h, MCARD, rx=4)
+    s.rect(x + 1, y + 2, w, h, "#000000", rx=4); s.rect(x, y, w, h, MCARD, rx=4)
     if title: s.text(x + 14, y + 22, title, MTX, 13, weight="bold")
 
 
@@ -634,7 +634,7 @@ ry_ = gy + 50
 for nm, lvl, pr, tr, last, flag in rowsW:
     s.text(gx + 14, ry_, nm, MTX, 12)
     s.text(gx + 164, ry_, lvl, MTX, 12)
-    s.rect(gx + 246, ry_ - 9, 70, 8, "#EEEEEE", rx=2)
+    s.rect(gx + 246, ry_ - 9, 70, 8, "#2C2C34", rx=2)
     if pr: s.rect(gx + 246, ry_ - 9, 70 * pr, 8, ramp(1 - pr), rx=2)
     if tr:
         pth = " ".join(f"{'M' if i == 0 else 'L'}{gx + 344 + i * 14} {ry_ - 4 - v * 14:.0f}" for i, v in enumerate(tr)); s.raw(f"<path d='{pth}' stroke='{MP}' stroke-width='1.6' fill='none'/>")
@@ -680,17 +680,17 @@ mcard(cx, cy, 476, 250)
 for i, (lab, val, err) in enumerate((("Military id", "CZ-104-88290", None), ("First name", "Ondřej", None), ("Middle name", "", None),
                                      ("Last name", "Veselý", None), ("Unit", "2nd Company", None))):
     yy = cy + 18 + i * 44
-    s.text(cx + 16, yy + 6, lab, MSUB, 10.5); s.line(cx + 16, yy + 30, cx + 300, yy + 30, MP if i == 0 else "#9E9E9E", 1.4)
+    s.text(cx + 16, yy + 6, lab, MSUB, 10.5); s.line(cx + 16, yy + 30, cx + 300, yy + 30, MP if i == 0 else "#6E6E80", 1.4)
     s.text(cx + 16, yy + 24, val, MTX, 12.5)
 s.text(cx + 316, cy + 48, "unique — checked as you type", MSUB, 10.5)
 mbtn(cx + 316, cy + 200, 140, "Create")
 mcard(cx, cy + 262, 230, 156, "Reset PIN")
 s.text(cx + 14, cy + 304, "Pvt. Tomáš Šimek", MTX, 12); s.text(cx + 14, cy + 324, "a new 6-digit PIN is shown once,", MSUB, 11); s.text(cx + 14, cy + 340, "for you to hand over", MSUB, 11)
-s.rect(cx + 14, cy + 350, 120, 28, "#EDEBFC", rx=4); s.text(cx + 74, cy + 369, "4 8 1 0 3 7", MP, 14, "middle", "bold")
+s.rect(cx + 14, cy + 350, 120, 28, MSEL, rx=4); s.text(cx + 74, cy + 369, "4 8 1 0 3 7", MP, 14, "middle", "bold")
 mbtn(cx + 14, cy + 386, 120, "Done", False)
 mcard(cx + 246, cy + 262, 230, 156, "Release a level")
 s.text(cx + 260, cy + 304, "Cpl. Eva Malá · Marksmanship", MTX, 12); s.text(cx + 260, cy + 326, "Release: Level 3 Advanced", MTX, 11.5)
-s.text(cx + 260, cy + 346, "Reason (required)", MSUB, 10.5); s.line(cx + 260, cy + 370, cx + 462, cy + 370, "#9E9E9E", 1.4)
+s.text(cx + 260, cy + 346, "Reason (required)", MSUB, 10.5); s.line(cx + 260, cy + 370, cx + 462, cy + 370, "#6E6E80", 1.4)
 s.text(cx + 260, cy + 366, "qualified at the live range 12 Nov", MTX, 11.5)
 mbtn(cx + 342, cy + 386, 120, "Release")
 y = legend(x, y + PH + 14, "NEW TRAINEE: military id (unique, checked), names, unit (a select) · RESET PIN: a new PIN generated and shown ONCE (never stored readable, T-2 / T-60) · RELEASE A LEVEL: area, level, a required reason · each action writes a ProgressEvent (T-57) shown in Audit",
@@ -712,7 +712,7 @@ fails = [("hits", "Hits at 250–300 m", 0.62), ("react", "Reaction time", 0.31)
 fy_ = cy + 150
 for k, lab, v in fails:
     nm, g, gc = IND[k]; s.glyph(g, cx + 16, fy_ - 12, gc, 13); s.text(cx + 38, fy_, lab, MTX, 12)
-    s.rect(cx + 230, fy_ - 10, 200, 10, "#EEEEEE", rx=2); s.rect(cx + 230, fy_ - 10, 200 * v, 10, "#FB8C00", rx=2); s.text(cx + 462, fy_, f"{int(v * 100)} %", MSUB, 11, "end")
+    s.rect(cx + 230, fy_ - 10, 200, 10, "#2C2C34", rx=2); s.rect(cx + 230, fy_ - 10, 200 * v, 10, "#FB8C00", rx=2); s.text(cx + 462, fy_, f"{int(v * 100)} %", MSUB, 11, "end")
     fy_ += 36
 mcard(cx, cy + 316, 476, 110, "Trend")
 pts2 = [0.40, 0.45, 0.52, 0.50, 0.58]
