@@ -188,8 +188,12 @@ AActor* UHrotTerrainLibrary::BuildMesh(const FString& BinPath, const FString& As
 
 	const FString PackageName = AssetPath;
 	const FString AssetName = FPackageName::GetLongPackageAssetName(PackageName);
-	UPackage* Package = CreatePackage(*PackageName);
-	UStaticMesh* Mesh = NewObject<UStaticMesh>(Package, *AssetName, RF_Public | RF_Standalone);
+	// ⛔ 2026-12-12: a mesh that EXISTS (on disk, or in memory because the old level referenced it) is rebuilt IN PLACE. A NewObject over it left
+	// the old object as the one saved: cqb-village-green's rebuilt houses (4 620 triangles, stairs + stairwells) saved as the previous 2 644.
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(PackageName + TEXT(".") + AssetName), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UPackage* Package = Mesh ? Mesh->GetOutermost() : CreatePackage(*PackageName);
+	if (Mesh) { Mesh->Modify(); Mesh->GetStaticMaterials().Reset(); }
+	else Mesh = NewObject<UStaticMesh>(Package, *AssetName, RF_Public | RF_Standalone);
 	for (int32 S = 0; S < Slots; ++S)
 		Mesh->GetStaticMaterials().Add(FStaticMaterial(Materials.IsValidIndex(S) ? Materials[S] : nullptr, FName(*FString::Printf(TEXT("Slot%d"), S))));
 	if (Ids) Mesh->bAllowCPUAccess = true;   // U-20: the runtime copies the tile into a dynamic mesh when one of its houses is damaged
