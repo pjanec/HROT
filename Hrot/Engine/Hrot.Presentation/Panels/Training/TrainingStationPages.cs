@@ -75,26 +75,26 @@ public sealed partial class TrainingStationScreens
         var vp = ImGui.GetMainViewport(); var dl = ImGui.GetWindowDrawList(); _font = ImGui.GetFont();
         Probe.Page = StationScreenState.Choosing;
         DrawTitleBar(st, dl, vp, view);
-        float w = MathF.Min(PageW, vp.Size.X - 16f), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + TitleH + 8f;
+        float w = MathF.Min(P(PageW), vp.Size.X - P(16f)), x0 = vp.Pos.X + (vp.Size.X - w) / 2f, top = vp.Pos.Y + P(TitleH) + P(8f);
         if (_area is null) DrawAreas(st, dl, x0, w, top); else DrawArea(st, view, dl, x0, w, top);
         EndPage();
     }
 
     private void DrawTitleBar(ITrainingStation st, ImDrawListPtr dl, ImGuiViewportPtr vp, TrainingFlowView view)
     {
-        dl.AddRectFilled(vp.Pos, new Vector2(vp.Pos.X + vp.Size.X, vp.Pos.Y + TitleH), U32(TitleBg));
-        dl.AddText(new Vector2(vp.Pos.X + 8f, vp.Pos.Y + 6f), U32(Txt), Fa.PersonRifle);
-        dl.AddText(new Vector2(vp.Pos.X + 28f, vp.Pos.Y + 5f), U32(Txt), StationTitle); Say(StationTitle);
-        float right = vp.Pos.X + vp.Size.X - 8f;
-        ImGui.SetCursorScreenPos(new Vector2(right - 20f, vp.Pos.Y + 3f));
-        if (ImGui.InvisibleButton("##ts_logout", new Vector2(20f, 20f))) st.LogOut();
-        dl.AddText(new Vector2(right - 18f, vp.Pos.Y + 6f), U32(ImGui.IsItemHovered() ? Txt : Sub), Fa.RightFromBracket);
+        dl.AddRectFilled(vp.Pos, new Vector2(vp.Pos.X + vp.Size.X, vp.Pos.Y + P(TitleH)), U32(TitleBg));
+        dl.AddText(new Vector2(vp.Pos.X + P(8f), vp.Pos.Y + P(6f)), U32(Txt), Fa.PersonRifle);
+        dl.AddText(new Vector2(vp.Pos.X + P(28f), vp.Pos.Y + P(5f)), U32(Txt), StationTitle); Say(StationTitle);
+        float right = vp.Pos.X + vp.Size.X - P(8f);
+        ImGui.SetCursorScreenPos(new Vector2(right - P(20f), vp.Pos.Y + P(3f)));
+        if (ImGui.InvisibleButton("##ts_logout", new Vector2(P(20f), P(20f)))) st.LogOut();
+        dl.AddText(new Vector2(right - P(18f), vp.Pos.Y + P(6f)), U32(ImGui.IsItemHovered() ? Txt : Sub), Fa.RightFromBracket);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Log out");
         if (view.Trainee is { Length: > 0 } who)
         {
             float tw = ImGui.CalcTextSize(who).X;
-            dl.AddText(new Vector2(right - 28f - tw, vp.Pos.Y + 5f), U32(Sub), who);
-            dl.AddText(new Vector2(right - 28f - tw - 20f, vp.Pos.Y + 6f), U32(Blue), Fa.User); Say(who);
+            dl.AddText(new Vector2(right - P(28f) - tw, vp.Pos.Y + P(5f)), U32(Sub), who);
+            dl.AddText(new Vector2(right - P(28f) - tw - P(20f), vp.Pos.Y + P(6f)), U32(Blue), Fa.User); Say(who);
         }
     }
 
@@ -113,9 +113,9 @@ public sealed partial class TrainingStationScreens
     /// <summary>The level chip (mockup <c>chip(x, y, label, "#0F0F0F", GREEN)</c>): a FILLED pill, near-black text.</summary>
     private void ChipAt(ImDrawListPtr dl, float x, float y, string text, Vector4 fill)
     {
-        float tw = ImGui.CalcTextSize(text).X * (11.5f / ImGui.GetFontSize());
-        dl.AddRectFilled(new Vector2(x, y), new Vector2(x + tw + 14f, y + 18f), U32(fill), 9f);
-        Txt_(dl, 11.5f, x + 7f, y + 3f, Chip, text);
+        float tw = ImGui.CalcTextSize(text).X * (P(11.5f) / ImGui.GetFontSize());
+        dl.AddRectFilled(new Vector2(x, y), new Vector2(x + tw + P(14f), y + P(18f)), U32(fill), P(9f));
+        Txt_(dl, P(11.5f), x + P(7f), y + P(3f), Chip, text);
     }
 
     // ── T2 ───────────────────────────────────────────────────────────────────────────────────
@@ -154,38 +154,38 @@ public sealed partial class TrainingStationScreens
     private void DrawAreas(ITrainingStation st, ImDrawListPtr dl, float x0, float w, float top)
     {
         Probe.Screen = "T2";
-        Txt_(dl, 16f, x0 + 16f, top + 8f, Txt, "Your skill areas"); Say("Your skill areas");
+        Txt_(dl, P(16f), x0 + P(16f), top + P(8f), Txt, "Your skill areas"); Say("Your skill areas");
         RefreshCards(st);
-        float cy = top + 46f;
-        if (st.Areas is null) { Txt_(dl, 13f, x0 + 16f, cy, Sub, "Loading…"); Say("Loading…"); }
+        float cy = top + P(46f);
+        if (st.Areas is null) { Txt_(dl, P(13f), x0 + P(16f), cy, Sub, "Loading…"); Say("Loading…"); }
         for (int i = 0; i < _cards.Length; i++)
         {
             var c = _cards[i];
-            dl.AddRectFilled(new Vector2(x0 + 16f, cy), new Vector2(x0 + w - 16f, cy + 86f), U32(Section), 5f);
-            TxtU(dl, 26f, x0 + 30f, cy + 14f, c.IconRgb, c.Glyph);
-            Txt_(dl, 15f, x0 + 72f, cy + 12f, Txt, c.Name); Say(c.Name);
-            ChipAt(dl, x0 + 72f, cy + 32f, c.Level, Green); Say(c.Level);
-            Txt_(dl, 11.5f, x0 + 72f, cy + 62f, Sub, "Proficiency"); Say("Proficiency");
-            dl.AddRectFilled(new Vector2(x0 + 150f, cy + 62f), new Vector2(x0 + 330f, cy + 74f), U32(BarBg), 2f);
-            if (c.Fill > 0f) dl.AddRectFilled(new Vector2(x0 + 150f, cy + 62f), new Vector2(x0 + 150f + 180f * c.Fill, cy + 74f), Abgr(c.BarRgb), 2f);
-            Txt_(dl, 11.5f, x0 + 340f, cy + 62f, Sub, c.Ready); Say(c.Ready);
+            dl.AddRectFilled(new Vector2(x0 + P(16f), cy), new Vector2(x0 + w - P(16f), cy + P(86f)), U32(Section), P(5f));
+            TxtU(dl, P(26f), x0 + P(30f), cy + P(14f), c.IconRgb, c.Glyph);
+            Txt_(dl, P(15f), x0 + P(72f), cy + P(12f), Txt, c.Name); Say(c.Name);
+            ChipAt(dl, x0 + P(72f), cy + P(32f), c.Level, Green); Say(c.Level);
+            Txt_(dl, P(11.5f), x0 + P(72f), cy + P(62f), Sub, "Proficiency"); Say("Proficiency");
+            dl.AddRectFilled(new Vector2(x0 + P(150f), cy + P(62f)), new Vector2(x0 + P(330f), cy + P(74f)), U32(BarBg), P(2f));
+            if (c.Fill > 0f) dl.AddRectFilled(new Vector2(x0 + P(150f), cy + P(62f)), new Vector2(x0 + P(150f) + P(180f) * c.Fill, cy + P(74f)), Abgr(c.BarRgb), P(2f));
+            Txt_(dl, P(11.5f), x0 + P(340f), cy + P(62f), Sub, c.Ready); Say(c.Ready);
             if (c.Next.Length > 0)
             {
-                dl.AddText(new Vector2(x0 + w - 258f, cy + 14f), U32(Amber), Fa.Star);
-                Txt_(dl, 12f, x0 + w - 240f, cy + 14f, Txt, c.Next); Say(c.Next);
+                dl.AddText(new Vector2(x0 + w - P(258f), cy + P(14f)), U32(Amber), Fa.Star);
+                Txt_(dl, P(12f), x0 + w - P(240f), cy + P(14f), Txt, c.Next); Say(c.Next);
             }
-            if (PrimaryButton(TrainIds[Math.Min(i, TrainIds.Length - 1)], new Vector2(x0 + w - 136f, cy + 52f), 112f, 26f)) TrainArea(c.Area);
+            if (PrimaryButton(TrainIds[Math.Min(i, TrainIds.Length - 1)], new Vector2(x0 + w - P(136f), cy + P(52f)), P(112f), P(26f))) TrainArea(c.Area);
             var pc = CardProbe(i); pc.Area = c.Area; pc.Name = c.Name; pc.Level = c.Level; pc.Next = c.Next; pc.Readiness = c.Ready; pc.Fill = c.Fill; pc.BarRgb = c.BarRgb;
             pc.Train = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Train");
-            cy += 94f;
+            cy += P(94f);
         }
         Probe.CardCount = _cards.Length;
         // "My progress" (T7) — the link is drawn; the page comes later
-        ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, cy + 4f));
-        if (ImGui.InvisibleButton("##ts_progress", new Vector2(120f, 20f))) OpenProgress();
+        ImGui.SetCursorScreenPos(new Vector2(x0 + P(16f), cy + P(4f)));
+        if (ImGui.InvisibleButton("##ts_progress", new Vector2(P(120f), P(20f)))) OpenProgress();
         Probe.ProgressLink = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        dl.AddText(new Vector2(x0 + 16f, cy + 6f), U32(Blue), Fa.ChartLine);
-        Txt_(dl, 12.5f, x0 + 36f, cy + 6f, Info, "My progress"); Say("My progress");
+        dl.AddText(new Vector2(x0 + P(16f), cy + P(6f)), U32(Blue), Fa.ChartLine);
+        Txt_(dl, P(12.5f), x0 + P(36f), cy + P(6f), Info, "My progress"); Say("My progress");
     }
 
     // ── T3 ───────────────────────────────────────────────────────────────────────────────────
@@ -239,27 +239,27 @@ public sealed partial class TrainingStationScreens
         foreach (var c in _cards) if (c.Area == _area) card = c;
         if (_cardsFor is { } areas) foreach (var a in areas) if (a.Area == _area) overview = a;
         string name = card?.Name ?? _area!;
-        TxtU(dl, 16f, x0 + 16f, top + 8f, card?.IconRgb ?? 0xA0A0AA, card?.Glyph ?? Fa.CircleDot);
-        Txt_(dl, 16f, x0 + 40f, top + 8f, Txt, name); Say(name);
-        float nw = ImGui.CalcTextSize(name).X * (16f / ImGui.GetFontSize());
-        if (card is not null) { ChipAt(dl, x0 + 52f + nw, top + 8f, card.Level, Green); Say(card.Level); }
-        ImGui.SetCursorScreenPos(new Vector2(x0 + w - 16f - 130f - 106f, top + 6f));
-        if (ImGui.Button(Fa.ChartLine + "  My progress##ts_prog3", new Vector2(100f, 24f))) OpenProgress();
+        TxtU(dl, P(16f), x0 + P(16f), top + P(8f), card?.IconRgb ?? 0xA0A0AA, card?.Glyph ?? Fa.CircleDot);
+        Txt_(dl, P(16f), x0 + P(40f), top + P(8f), Txt, name); Say(name);
+        float nw = ImGui.CalcTextSize(name).X * (P(16f) / ImGui.GetFontSize());
+        if (card is not null) { ChipAt(dl, x0 + P(52f) + nw, top + P(8f), card.Level, Green); Say(card.Level); }
+        ImGui.SetCursorScreenPos(new Vector2(x0 + w - P(16f) - P(130f) - P(106f), top + P(6f)));
+        if (ImGui.Button(Fa.ChartLine + "  My progress##ts_prog3", new Vector2(P(100f), P(24f)))) OpenProgress();
         Probe.ProgressLink = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-        ImGui.SetCursorScreenPos(new Vector2(x0 + w - 16f - 130f, top + 6f));
-        if (ImGui.Button(BackButtonId, new Vector2(130f, 24f))) BackToAreas();
+        ImGui.SetCursorScreenPos(new Vector2(x0 + w - P(16f) - P(130f), top + P(6f)));
+        if (ImGui.Button(BackButtonId, new Vector2(P(130f), P(24f)))) BackToAreas();
         Probe.BackButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Back to areas");
 
-        float ry = top + 44f;
+        float ry = top + P(44f);
         if (st.OfferArea != _area || st.Offer is not { } offer || _area is null)
         {
-            Txt_(dl, 13f, x0 + 16f, ry, Sub, "Loading…"); Say("Loading…");
+            Txt_(dl, P(13f), x0 + P(16f), ry, Sub, "Loading…"); Say("Loading…");
             return;
         }
         RefreshRows(offer, _area, overview);
         // the step list scrolls between the header and the Open-briefing row: a long plan never runs off the page
         var vp = ImGui.GetMainViewport();
-        float listH = MathF.Max(90f, vp.Pos.Y + vp.Size.Y - ry - 120f);
+        float listH = MathF.Max(P(90f), vp.Pos.Y + vp.Size.Y - ry - P(120f));
         ImGui.SetCursorScreenPos(new Vector2(x0, ry));
         ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);
         ImGui.BeginChild("##ts_steps", new Vector2(w, listH), ImGuiChildFlags.None, ImGuiWindowFlags.NoBackground);
@@ -273,25 +273,25 @@ public sealed partial class TrainingStationScreens
             p.Header = r.Header; p.StepId = r.StepId; p.ItemId = r.Header ? "" : r.ItemId; p.Title = r.Title; p.Kind = r.Kind; p.Result = r.Result; p.Recommended = r.Recommended; p.Selectable = r.Selectable; p.Selected = false;
             if (r.Header)
             {
-                dl.AddRectFilled(new Vector2(x0 + 16f, ry), new Vector2(x0 + w - 16f, ry + 22f), U32(Section), 2f);
-                TxtU(dl, 12f, x0 + 24f, ry + 4f, r.Rgb, r.Glyph);
-                Txt_(dl, 12.5f, x0 + 44f, ry + 4f, Txt, r.Text); Say(r.Text);
-                p.Rect = (new Vector2(x0 + 16f, ry), new Vector2(x0 + w - 16f, ry + 22f));
-                ry += 26f; continue;
+                dl.AddRectFilled(new Vector2(x0 + P(16f), ry), new Vector2(x0 + w - P(16f), ry + P(22f)), U32(Section), P(2f));
+                TxtU(dl, P(12f), x0 + P(24f), ry + P(4f), r.Rgb, r.Glyph);
+                Txt_(dl, P(12.5f), x0 + P(44f), ry + P(4f), Txt, r.Text); Say(r.Text);
+                p.Rect = (new Vector2(x0 + P(16f), ry), new Vector2(x0 + w - P(16f), ry + P(22f)));
+                ry += P(26f); continue;
             }
             bool sel = r.StepId == _sel; p.Selected = sel;
-            if (r.Recommended) dl.AddRectFilled(new Vector2(x0 + 16f, ry - 2f), new Vector2(x0 + w - 16f, ry + 22f), U32(RecRow), 2f);
-            ImGui.SetCursorScreenPos(new Vector2(x0 + 16f, ry - 2f));
-            if (ImGui.Selectable(r.ItemId, sel, r.Selectable ? ImGuiSelectableFlags.None : ImGuiSelectableFlags.Disabled, new Vector2(w - 32f, 24f))) SelectStep(r.StepId);
+            if (r.Recommended) dl.AddRectFilled(new Vector2(x0 + P(16f), ry - P(2f)), new Vector2(x0 + w - P(16f), ry + P(22f)), U32(RecRow), P(2f));
+            ImGui.SetCursorScreenPos(new Vector2(x0 + P(16f), ry - P(2f)));
+            if (ImGui.Selectable(r.ItemId, sel, r.Selectable ? ImGuiSelectableFlags.None : ImGuiSelectableFlags.Disabled, new Vector2(w - P(32f), P(24f)))) SelectStep(r.StepId);
             if (r.Selectable && ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) { SelectStep(r.StepId); OpenBriefing(); }
             p.Rect = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-            Txt_(dl, 11.5f, x0 + 34f, ry + 3f, Dis, r.StepId); Say(r.StepId);
-            TxtU(dl, 12f, x0 + 72f, ry + 3f, r.KindRgb, r.KindGlyph); TxtU(dl, 11.5f, x0 + 90f, ry + 3f, r.KindRgb, r.Kind); Say(r.Kind);
-            Txt_(dl, 13f, x0 + 170f, ry + 2f, r.Selectable ? Txt : Dis, r.Title); Say(r.Title);
-            if (r.ResultGlyph.Length > 0) TxtU(dl, 12f, x0 + 340f, ry + 3f, r.ResultRgb, r.ResultGlyph);
-            TxtU(dl, 11.5f, x0 + 358f, ry + 3f, r.ResultRgb, r.Result); Say(r.Result);
-            if (r.Recommended) dl.AddText(new Vector2(x0 + w - 40f, ry + 3f), U32(Amber), Fa.Star);
-            ry += 25f;
+            Txt_(dl, P(11.5f), x0 + P(34f), ry + P(3f), Dis, r.StepId); Say(r.StepId);
+            TxtU(dl, P(12f), x0 + P(72f), ry + P(3f), r.KindRgb, r.KindGlyph); TxtU(dl, P(11.5f), x0 + P(90f), ry + P(3f), r.KindRgb, r.Kind); Say(r.Kind);
+            Txt_(dl, P(13f), x0 + P(170f), ry + P(2f), r.Selectable ? Txt : Dis, r.Title); Say(r.Title);
+            if (r.ResultGlyph.Length > 0) TxtU(dl, P(12f), x0 + P(340f), ry + P(3f), r.ResultRgb, r.ResultGlyph);
+            TxtU(dl, P(11.5f), x0 + P(358f), ry + P(3f), r.ResultRgb, r.Result); Say(r.Result);
+            if (r.Recommended) dl.AddText(new Vector2(x0 + w - P(40f), ry + P(3f)), U32(Amber), Fa.Star);
+            ry += P(25f);
         }
         Probe.RowCount = n;
         ImGui.SetCursorScreenPos(new Vector2(x0, ry)); ImGui.Dummy(new Vector2(1f, 1f));   // the content's end: what the child scrolls over
@@ -299,12 +299,12 @@ public sealed partial class TrainingStationScreens
         dl = ImGui.GetWindowDrawList();
         ry = listTop + listH;
         Probe.ListRect = (new Vector2(x0, listTop), new Vector2(x0 + w, listTop + listH));
-        Txt_(dl, 11f, x0 + 16f, ry + 8f, Note, _note); Say(_note);
+        Txt_(dl, P(11f), x0 + P(16f), ry + P(8f), Note, _note); Say(_note);
         string? why = _openRefusal ?? (view.LastRefusal.Length > 0 ? view.LastRefusal : null);
-        if (why is not null) { dl.AddText(new Vector2(x0 + 16f, ry + 26f), U32(Err), Fa.TriangleExclamation); Txt_(dl, 12f, x0 + 36f, ry + 26f, Txt, why); Say(why); }
+        if (why is not null) { dl.AddText(new Vector2(x0 + P(16f), ry + P(26f)), U32(Err), Fa.TriangleExclamation); Txt_(dl, P(12f), x0 + P(36f), ry + P(26f), Txt, why); Say(why); }
         bool canOpen = _sel is not null;
         if (!canOpen) ImGui.BeginDisabled();
-        if (PrimaryButton(BriefingButtonId, new Vector2(x0 + w - 196f, ry + 44f), 180f, 28f)) OpenBriefing();
+        if (PrimaryButton(BriefingButtonId, new Vector2(x0 + w - P(196f), ry + P(44f)), P(180f), P(28f))) OpenBriefing();
         if (!canOpen) ImGui.EndDisabled();
         Probe.OpenBriefingButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Open briefing");
     }

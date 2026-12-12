@@ -110,6 +110,36 @@ public sealed class TrainingStationScreensFrameRail
     }
 
     /// <summary>
+    /// The station pages follow the UI scale: the log-in page drawn at a larger default font grows its column (fields, button) by the same factor — it no longer stays at the mockup's pixel size while the rest of the UI grows.
+    /// 🔴 Mutation: <c>P(px) =&gt; px</c> ⇒ the widths stay put and this reds.
+    /// </summary>
+    [SkippableFact]
+    public void T1_LogIn_FollowsTheUiScale()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation();
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        var io = ImGui.GetIO(); float saved = io.FontGlobalScale;
+        try
+        {
+            io.FontGlobalScale = 1f;
+            for (int i = 0; i < 4; i++) frame.Step(screens.Render);
+            float w1 = screens.Probe.IdField.Max.X - screens.Probe.IdField.Min.X, b1 = screens.Probe.LogInButton.Max.X - screens.Probe.LogInButton.Min.X, f1 = 0f;
+            frame.Step(() => { f1 = ImGui.GetFontSize(); screens.Render(); });
+            io.FontGlobalScale = 1.5f;
+            for (int i = 0; i < 4; i++) frame.Step(screens.Render);
+            float w2 = screens.Probe.IdField.Max.X - screens.Probe.IdField.Min.X, b2 = screens.Probe.LogInButton.Max.X - screens.Probe.LogInButton.Min.X, f2 = 0f;
+            frame.Step(() => { f2 = ImGui.GetFontSize(); screens.Render(); });
+            float k = f2 / f1;
+            Assert.InRange(k, 1.4f, 1.6f);   // the font really grew (the premise)
+            Assert.InRange(MathF.Abs(w2 - w1 * k), 0f, 2f);
+            Assert.InRange(MathF.Abs(b2 - b1 * k), 0f, 2f);
+        }
+        finally { io.FontGlobalScale = saved; }
+    }
+
+    /// <summary>
     /// ⭐ CE-3566 (training §49 DM-1, mockup T1c <c>training-dev-accounts.svg</c>) — T1 names the DEV accounts and their PIN at the bottom centre, on "Close the station"'s line (the form does not move),
     /// with the info icon; nothing when the port has no hint (a site's real roster). 🔴 Mutation: the draw not reading the port ⇒ the hint row reds.
     /// </summary>
