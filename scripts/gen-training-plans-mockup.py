@@ -4,7 +4,8 @@
     python3 scripts/gen-training-plans-mockup.py     # -> docs/designs/training/mockups/training-web-plans.svg
 
 SCOPE (R-4151):
-  SPECIFIES  W5 the Plans list · W6 the plan editor (settings, parts and steps, the step form with the unlock rule form, draft / publish, problems)
+  SPECIFIES  W9 a trainee's plan progress and release-a-step · W10 the Audit page.
+             W5 the Plans list · W6 the plan editor (settings, parts and steps, the step form with the unlock rule form, draft / publish, problems)
              · W7 the step picker (training scenarios and courses from the content) · W8 the trainee page's Plans card and the Scenarios page's pickers.
   CONTEXT    the app bar and the navigation drawer as built (§37, W1-W4) - unchanged except that Plans is now enabled.
   PROPOSAL   every layout and wording; the people and plan contents are invented examples (drawn after the seeded nav-basic and dr-basic).
@@ -18,7 +19,7 @@ GRAD = 0xf19d; CLIP = 0xf46c; CHEVRON_R = 0xf054; GRIP = 0xf58e; UPLOAD = 0xf093
 MP = "#594AE2"; MBG = "#F5F5F5"; MCARD = "#FFFFFF"; MTX = "#424242"; MSUB = "#757575"; MLINE = "#E0E0E0"
 GOOD = "#43A047"; WARN = "#FB8C00"; BAD = "#E53935"; INFOC = "#1E88E5"
 
-W, H = 1460, 1500
+W, H = 1460, 2220
 s = Svg(W, H, "Training web app — PLANS: list, edit, publish, assign  (DESIGN_Training_Data_And_Rules §50, CE-3567, R-3125)",
         "Full colour = SPECIFIED · the app bar and drawer are CONTEXT, unchanged except Plans enabled · people and plan contents are invented examples.")
 COL = (30, 750)
@@ -54,7 +55,7 @@ def mpage(x, y, w, h, title, active, who="Maj. Jana Horáková · Admin"):
     for i, (nm, g) in enumerate((("Units", FA.USERS), ("Trainees", FA.USER), ("Scenarios", FA.TARGET), ("Plans", FA.LIST_CHECK), ("Audit", CLIP))):
         yy = y + 54 + i * 34
         if nm == active: s.rect(x + 6, yy - 6, 138, 28, "#EDEBFC", rx=4)
-        dis = nm == "Audit"
+        dis = False
         s.glyph(g, x + 16, yy, MP if nm == active else ("#BDBDBD" if dis else MSUB), 13)
         s.text(x + 38, yy + 12, nm, MP if nm == active else ("#BDBDBD" if dis else MTX), 12.5)
     s.text(x + 168, y + 66, title, MTX, 17)
@@ -238,6 +239,63 @@ mbtn(cx + 400, cy + 202, 62, "Open")
 s.text(cx + 14, cy + 252, "(drawn here for space: it is the Scenarios page, W4's entry)", MSUB, 10.5)
 y = legend(x, y + 360 + 14, "the TRAINEE PAGE gains a PLANS card: a chip per assigned plan with ✕ to unassign, and ADD from the not-retired plans (AssignPlanAsync, already built; each writes planAssign / planUnassign, T-57) · NEW TRAINEE (W3) gains the same plan multi-select (NewTrainee.Plans, already in the contract) · the SCENARIOS page's two typed fields become a PLAN select and a STEP select",
            ["⭐ Both are scoped as today: an Instructor assigns within his units; any signed-in instructor may assign (PE-8)."])
+
+
+# ── W9 · a trainee's plan progress, release a step ─────────────────────────────────────────────────────────
+x, y = COL[0], 1540
+y = head(x, y, "W9 · TRAINEES ▸ Pvt. Adam Král ▸ Plans — where he is in each plan, why a step is shut, and release it",
+         "Scope: a tab on the trainee page (W2): the SAME offer the station shows him (§13), read by the instructor; RELEASE on a step or a level.")
+cx, cy = mpage(x, y, PW, 600, "Pvt. Adam Král · CZ-104-88213 · 2nd Coy", "Trainees", who="Sgt. Petr Novák · Instructor")
+for i, (lab, on) in enumerate((("Overview", False), ("Plans", True), ("Attempts", False))):
+    s.text(cx + 14 + i * 96, cy + 4, lab.upper(), MP if on else MSUB, 11.5, weight="bold")
+    if on: s.rect(cx + 8 + i * 96, cy + 12, 70, 2, MP)
+mcard(cx, cy + 26, 476, 324, "Checkpoint navigation — basic · v3")
+s.text(cx + 462, cy + 48, "recommended next: N-4", MP, 11, "end")
+states = [("N-1 three checkpoints", "passed · 3 GO", GOOD, FA.CIRCLE_CHECK, None),
+          ("N-2 qualification", "passed · GO 14 Nov", GOOD, FA.CIRCLE_CHECK, None),
+          ("N-3 five checkpoints", "open · proficiency 0.71", INFOC, FA.CIRCLE, None),
+          ("N-4 qualification", "locked · skills of N-3 below ready (0.71 < 0.80)", WARN, FA.LOCK, "Release step"),
+          ("N-5 night", "locked · needs N-4 passed", "#757575", FA.LOCK, "Release step")]
+sy = cy + 78
+for nm, st, col, g, act in states:
+    s.glyph(g, cx + 16, sy - 11, col, 13); s.text(cx + 38, sy, nm, MTX, 12); s.text(cx + 38, sy + 15, st, MSUB, 10.5)
+    if act: s.rect(cx + 368, sy - 14, 94, 26, MCARD, rx=4, stroke=MP); s.text(cx + 415, sy + 3, act.upper(), MP, 10, "middle", "bold")
+    s.line(cx + 8, sy + 26, cx + 468, sy + 26, MLINE); sy += 48
+s.text(cx + 14, cy + 338, "Level 2 held: no — ", MSUB, 11); s.text(cx + 120, cy + 338, "RELEASE LEVEL 2", MP, 11, weight="bold")
+mcard(cx, cy + 362, 476, 130, "Release N-4 — Pvt. Adam Král")
+s.text(cx + 14, cy + 410, "Reason (required)", MSUB, 10.5); s.line(cx + 14, cy + 434, cx + 460, cy + 434, MP, 1.4)
+s.text(cx + 14, cy + 430, "passed the same course on the live range 9 Dec", MTX, 12)
+s.text(cx + 14, cy + 456, "Opens N-4 now; recorded as a release event (Audit).", MSUB, 10.5)
+mbtn(cx + 278, cy + 452, 86, "Cancel", False); mbtn(cx + 372, cy + 452, 90, "Release")
+y = legend(x, y + 600 + 14, "a PLANS tab on the trainee page: per assigned plan its version and the recommended next step, then every step with its STATE as the station computes it — passed (how), open (proficiency), locked or gated WITH THE REASON (the unlock evaluator's own sentence) — and RELEASE STEP on a shut step, RELEASE LEVEL for the part's level · the release dialog: a required reason; it writes a release event naming the PLAN and STEP",
+           ["⭐ No second computation: the tab is the trainee's own offer (OffersOf) read through IInstructorService (PE-14).",
+            "PROPOSAL: a rehearsal step that is gated by its cool-down (§5.4) shows the time left; a release does not lift a cool-down."])
+
+# ── W10 · the Audit page ───────────────────────────────────────────────────────────────────────────────────
+x, y = COL[1], 1540
+y = head(x, y, "W10 · AUDIT — who did what, when, to whom (every instructor action is an event, T-57)",
+         "Scope: the Audit page (the drawer item, enabled): the events across the instructor's scope, filtered; read-only.")
+cx, cy = mpage(x, y, PW, 600, "Audit", "Audit", who="Maj. Jana Horáková · Admin")
+mselect(cx, cy + 6, 110, "From", "1 Dec 2026"); mselect(cx + 124, cy + 6, 110, "To", "12 Dec 2026")
+mselect(cx + 248, cy + 6, 110, "Kind", "all"); mselect(cx + 372, cy + 6, 104, "By", "anyone")
+mcard(cx, cy + 40, 476, 340)
+for nm, dx in [("When", 0), ("By", 90), ("Action", 190), ("Subject", 300)]: s.text(cx + 14 + dx, cy + 64, nm, MSUB, 11.5, weight="bold")
+s.line(cx + 8, cy + 72, cx + 468, cy + 72, MLINE)
+ev = [("12 Dec 14:05", "J. Horáková", "plan published", "nav-basic v4", MP),
+      ("12 Dec 11:40", "P. Novák", "step released", "A. Král · N-4", GOOD),
+      ("11 Dec 09:12", "P. Novák", "PIN reset", "T. Šimek", WARN),
+      ("10 Dec 16:30", "P. Novák", "plan assigned", "O. Veselý · dr-basic", INFOC),
+      ("10 Dec 16:29", "P. Novák", "trainee created", "O. Veselý", INFOC),
+      ("9 Dec 08:02", "J. Horáková", "plan retired", "mk-test v5", "#757575")]
+ey = cy + 96
+for w, b, a, sb, col in ev:
+    s.text(cx + 14, ey, w, MTX, 11.5); s.text(cx + 104, ey, b, MTX, 11.5)
+    mchip(cx + 204, ey - 13, a, "#FFFFFF", col); s.text(cx + 314, ey, sb, MTX, 11.5)
+    s.line(cx + 8, ey + 14, cx + 468, ey + 14, MLINE); ey += 40
+s.text(cx + 14, cy + 352, "a row with a reason shows it on hover: \"passed the same course on the live range 9 Dec\"", MSUB, 10.5)
+y = legend(x, y + 600 + 14, "FROM / TO, KIND and BY filters · the EVENT GRID: when, by whom, the action as a coloured chip, the subject (trainee, plan, step) · a reason (release, level set) on hover",
+           ["⭐ The rows are the store's ProgressEvents (trainee events and the plan events of PE-13); scope as everywhere: an Instructor sees his units' trainees and every plan event (PE-15).",
+            "PROPOSAL: export to CSV later; not in this slice."])
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "designs", "training", "mockups")
 s.save(os.path.join(OUT_DIR, "training-web-plans.svg"))
