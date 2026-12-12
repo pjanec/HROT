@@ -999,6 +999,10 @@ order) and who is THREATENED is told to HOLD at his point, a `CombatPosture` pos
 
 **As built `2026-12-12` (CE-2538, [R-2156](../../blueprints/RULINGS.md); user: "short fast runs … now he moves way too slowly despite he is being exposed"):** ⭐ a rush under fire is NOT aimed — a THREATENED man moving on his feet (any play's move, any library move) is marked `UnderFireMove.Rushing` by the under-fire reflex; his rounds are held (`RushFire.HoldsFire` → `HoldMoving` in `AimAndFireExecutor` and `FireAtPointExecutor`) and an Aimed weapon report reads READY, so the gait never turns or slows him to an aim (📐 measured: ~2.1 m/s crouched, 0.75 m/s while blind-firing, ×0.6 aiming across his path). He fires once there. Two exceptions fire on the move, unaimed and at full pace (`FiresOnTheRush`): ALONE (no live friend within 30 m to cover him) and CLOSING (an enemy within 40 m inside 45° of his way — the assault through the position). Supersedes "fire on the way" for a threatened rush (Eqs Consuming Behaviours §9.6a, now narrowed). Rail `CE2538_ARushBetweenCovers_HoldsFire_AloneOrAssaulting_FiresUnaimed` (red-proved).
 
+**As built `2026-12-12` (CE-2540, found by the realism pack's P3):** a suppressor goes UP at once when only a higher stance reaches, but DOWN only once
+the lower stance has kept reaching for `PostureNodes.SuppressLowerSeconds` (3 s) — ⛔ was: the lowest reaching stance re-picked every second, so a target's
+remembered spot shifting flipped him standing ↔ prone each second. Rail `CE2540_ASuppressor_GoesUpAtOnce_DownOnlyAfterItKeepsReaching` (red-proved).
+
 #### 7.6.2 F-c — bounding overwatch on the same gates *(behaviors, `2026-10-13`, `CE-2158`; build-state: BUILT)*
 
 **Measured before the build:** `BoundingOverwatchPlay` gave its coverers `Hold` whatever the contact, bounded to the formation shifted

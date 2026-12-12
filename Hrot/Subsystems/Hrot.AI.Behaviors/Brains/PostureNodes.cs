@@ -114,6 +114,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-8326</c> — the firing position he claimed (<c>CoverClaim</c>) while <see cref="HasSpot"/> = 1.</summary>
         public Vector3 Spot;
         public byte HasSpot;
+        /// <summary>⭐ <c>CE-2540</c> — since when a LOWER stance than the one he holds has reached the aim (0 = none): he goes down only after
+        /// <see cref="PostureNodes.SuppressLowerSeconds"/> of it.</summary>
+        public double LowerSince;
     }
 
     /// <summary>⭐⭐ <c>CE-8311</c> (D-15) — <see cref="PostureNodes.Suppress"/>'s memory: its fire and its placement.</summary>
@@ -341,9 +344,24 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (st.HasSpot == 1) ClaimSpot(ref st, self, world, now);
             if (st.Phase == 1 || (st.StanceAt != 0 && now - st.StanceAt < SuppressStanceSeconds)) return;
+            bool picked = st.StanceAt != 0;
             st.StanceAt = now > 0 ? now : 1e-6;
             var stance = !threat.IsNull ? SuppressStance(world, self, threat, assault)
                        : point is Vector3 at ? InTheOpen(world, self, at, null, StanceToReach(world, self, at, null), assault) : StanceId.Prone;
+            // ⭐ CE-2540 (the realism pack's P3 on uf-car-shootout; user: "crouch and immediately stand up and over and over") — UP at once (his
+            //   round must reach), DOWN only once the lower stance has reached for SuppressLowerSeconds. ⛔ Was: the lowest reaching stance every
+            //   second, so a target's remembered spot or stance shifting flipped him standing ↔ prone each second (📐 Blue Grenadier 2: 4.0 s
+            //   standing, 5.0 s prone, 6.0 s standing). StanceId: Standing 0 < Crouched 1 < Prone 2 — a higher value is lower to the ground.
+            if (StanceRequest.CanCarry(world, self))
+            {
+                var held = world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(self).TargetStance;
+                if ((byte)stance > (byte)held && picked)
+                {
+                    if (st.LowerSince == 0) st.LowerSince = now > 0 ? now : 1e-6;
+                    if (now - st.LowerSince < SuppressLowerSeconds) return;
+                }
+                st.LowerSince = 0;
+            }
             StanceRequest.Set(world, self, stance, stance == StanceId.Prone ? GoProneSeconds : PeekAndFireNodes.StanceBlendSeconds);
         }
 
@@ -376,6 +394,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-8311</c> — how long a suppressor waits for a firing position to answer before he suppresses from where he is (s); how
         /// often he re-picks his stance while holding (s).</summary>
         public const double SuppressSeekSeconds = 2.0, SuppressStanceSeconds = 1.0;
+
+        /// <summary>⭐ <c>CE-2540</c> — how long a lower stance must keep reaching before a suppressor goes down to it (s).</summary>
+        public const double SuppressLowerSeconds = 3.0;
 
         /// <summary>
         /// ⭐⭐ <c>CE-8311</c> (D-15) — the LOWEST stance from which the man's round reaches <paramref name="threat"/>'s last-known spot, judged on the
