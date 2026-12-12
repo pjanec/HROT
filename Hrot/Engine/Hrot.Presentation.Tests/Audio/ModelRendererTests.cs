@@ -409,7 +409,8 @@ public sealed class ModelRendererTests
         Assert.Empty(layer.Models.Failures);
         var wavs = Directory.GetFiles(dir, "*.wav");
         int modelFiles = SoundTkbCatalog.BuiltIn.Values.Where(b => b.Sound.Model.Length > 0).Sum(b => SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), b.Sound.Model + ".json")).Kind == "auto" ? ModelRenderer.AutoRounds + 1 : SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), b.Sound.Model + ".json")).Kind == "single" ? SoundClipLibrary.Variants : 1);
-        int expected = SoundTkbCatalog.BuiltIn.Values.Count(b => b.Sound.Model.Length == 0) + modelFiles + Hrot.Core.Tkb.AnimalSoundCatalog.Count + Hrot.Core.Tkb.VoiceTkbCatalog.All.Count;   // a single model: 4 variant files; an automatic one: 6 rounds + a tail
+        int animalFiles = Hrot.Core.Tkb.AnimalSoundCatalog.All().Sum(a => Hrot.Core.Tkb.AnimalSoundCatalog.ModelOf(a.Species, a.Line) is { Length: > 0 } m ? SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), m + ".json")).Calls.Length : 1);   // PM-D: a voice model = one file per call
+        int expected = SoundTkbCatalog.BuiltIn.Values.Count(b => b.Sound.Model.Length == 0) + modelFiles + animalFiles + Hrot.Core.Tkb.VoiceTkbCatalog.All.Count;   // a single model: 4 variant files; an automatic one: 6 rounds + a tail
         Assert.Equal(expected, wavs.Length);
         Assert.Equal(wavs.Length, Directory.GetFiles(dir, "*.wav.key").Length);
         Assert.Equal(wavs.Length, wavs.Select(Path.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -814,6 +815,160 @@ public sealed class ModelRendererTests
         long bytes = Frames(900);
         Assert.True(layer.Mixer.Started > 50 && layer.Sources.MoversHeard > 0, $"shots played ({layer.Mixer.Started}) and the engine is held");
         Assert.True(bytes == 0L, $"{bytes} bytes over 900 steady frames of layer.Update (≈ {bytes / 900.0:0.0} per frame)");
+    }
+
+    // ── PM-D: the animals' voices ─────────────────────────────────────────────────────────────────────────────────────────
+
+    private static SoundModelDto VoiceDto(string model) => SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), model + ".json"));
+
+    /// <summary>The model's calls one after another with the Python reference's 0.25 s of silence after each (its dump holds the whole concatenation).</summary>
+    private static double[] AllCalls(SoundModelDto dto, int seed)
+    {
+        var all = new List<double>();
+        for (int c = 0; c < ModelRenderer.VoiceCalls(dto); c++) { all.AddRange(ModelRenderer.Voice(dto, c, seed)); all.AddRange(new double[12000]); }
+        return all.ToArray();
+    }
+
+    [Theory]
+    [InlineData("voice_dog_big")]
+    [InlineData("voice_cow")]
+    public void AVoice_BandLevels_MatchThePythonReference_WithinThreeDbMedian(string model)
+    {
+        var g = LoadGolden(model);
+        var dto = VoiceDto(model);
+        var ps = new List<double[][]>();
+        for (int s = 1; s <= 6; s++) ps.Add(ModelDsp.BandPower(AllCalls(dto, s), ModelDsp.SampleRate));
+        int n = ps.Min(p => p.Length);
+        var db = new double[n][];
+        for (int f = 0; f < n; f++) { db[f] = new double[ModelDsp.BandCount]; for (int b = 0; b < ModelDsp.BandCount; b++) db[f][b] = 10 * Math.Log10(ps.Average(p => p[f][b]) + 1e-12); }
+        var diffs = MedianDiffPerBand(db, g.PowerDb);
+        _out.WriteLine($"{model}: median |Δ| per band (dB) = {string.Join(' ', diffs.Select(x => x.ToString("0.0", CultureInfo.InvariantCulture)))}; {n} frames vs {g.PowerDb.Length}");
+        Assert.NotEmpty(diffs);
+        Assert.All(diffs, d => Assert.InRange(d, 0.0, 3.0));
+        Assert.InRange((double)n / g.PowerDb.Length, 0.97, 1.03);
+    }
+
+    /// <summary>The pitch of a rendered call per 10 ms frame, from the autocorrelation of 40 ms of the 48 kHz clip (0 = unvoiced / not found).</summary>
+    private static double[] MeasuredF0(double[] y, int frames)
+    {
+        var f = new double[frames]; const int Sr = ModelDsp.SampleRate, Win = 1920;
+        for (int i = 0; i < frames; i++)
+        {
+            int centre = (i * 160 + 240) * 3, start = centre - Win / 2;
+            if (start < 0 || start + Win > y.Length) continue;
+            int lo = Sr / 1000, hi = Sr / 60; double best = 0; int bl = 0; double r0 = 0;
+            for (int k = 0; k < Win; k++) r0 += y[start + k] * y[start + k];
+            if (r0 < 1e-9) continue;
+            int top = Math.Min(hi, Win - 201);
+            var rr = new double[top + 2];
+            for (int lag = lo; lag <= top; lag++)
+            {
+                double r = 0; for (int k = 0; k + lag < Win; k++) r += y[start + k] * y[start + k + lag];
+                rr[lag] = r * Win / (Win - lag);
+                if (rr[lag] > best) best = rr[lag];
+            }
+            // the SHORTEST lag whose peak is within 15 % of the best (the first period, never its multiples)
+            for (int lag = lo + 1; lag < top; lag++)
+                if (rr[lag] >= 0.85 * best && rr[lag] >= rr[lag - 1] && rr[lag] >= rr[lag + 1]) { bl = lag; break; }
+            if (bl > 0 && best > 0.3 * r0) f[i] = (double)Sr / bl;
+        }
+        return f;
+    }
+
+    [Theory]
+    [InlineData("voice_cow", 0)]
+    [InlineData("voice_dog_big", 0)]
+    public void AVoice_FollowsItsModelsPitchContour_WithinFivePercent(string model, int call)
+    {
+        var dto = VoiceDto(model);
+        var frames = dto.Calls[call];
+        var errs = new List<double>(); int voiced = 0, found = 0;
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            var y = ModelRenderer.Voice(dto, call, seed);
+            var f = MeasuredF0(y, frames.Length);
+            for (int i = 4; i < frames.Length - 4; i++)
+            {
+                // the frames the model itself calls clearly voiced and loud enough to have a pitch
+                if (frames[i].V < 0.8 || frames[i].F0 <= 0 || frames[i].L < frames.Max(x => x.L) - 25) continue;
+                // ... and where the contour is steady: the analysis of a bark jumps by an octave between frames (112 → 516 Hz in two), which no autocorrelation of the output can follow
+                if (Math.Abs(frames[i - 1].F0 / frames[i].F0 - 1) > 0.1 || Math.Abs(frames[i + 1].F0 / frames[i].F0 - 1) > 0.1) continue;
+                voiced++;
+                if (f[i] <= 0) continue;
+                found++; errs.Add(Math.Abs(f[i] - frames[i].F0) / frames[i].F0);
+            }
+        }
+        errs.Sort();
+        double median = errs[errs.Count / 2];
+        _out.WriteLine($"{model} call {call}: {voiced} voiced frames, {found} with a measured pitch; median |Δf0|/f0 {median * 100:0.0} %, 80th percentile {errs[errs.Count * 4 / 5] * 100:0.0} %");
+        Assert.True(found > voiced * 0.6, "the pitch is measurable in most voiced frames");
+        Assert.True(median < 0.05, $"median pitch error {median * 100:0.0} %");
+        Assert.True(errs[errs.Count * 4 / 5] < 0.05, "four frames in five within 5 %");
+    }
+
+    [Fact]
+    public void AVoiceModel_IsOneClipPerCall_DeterministicPerSeed_AndTheCallsDiffer()
+    {
+        var dto = VoiceDto("voice_dog_big");
+        Assert.Equal(3, ModelRenderer.VoiceCalls(dto));
+        Assert.Equal(ModelRenderer.Voice(dto, 0, 1), ModelRenderer.Voice(dto, 0, 1));
+        Assert.NotEqual(ModelRenderer.Voice(dto, 0, 1), ModelRenderer.Voice(dto, 0, 2));
+        Assert.NotEqual(ModelRenderer.Voice(dto, 0, 1).Length, ModelRenderer.Voice(dto, 1, 1).Length);
+        foreach (var model in new[] { "voice_cow", "voice_crow", "voice_dog_big", "voice_dog_small", "voice_duck", "voice_goose", "voice_pig_grunt", "voice_pig_squeal", "voice_raven", "voice_rooster" })
+        {
+            var d = VoiceDto(model);
+            for (int c = 0; c < ModelRenderer.VoiceCalls(d); c++)
+            {
+                var y = ModelRenderer.Voice(d, c, 1);
+                double peak = y.Max(Math.Abs);
+                Assert.InRange(peak, 0.7, 0.95);
+                Assert.True(y.Length > 4800 && y.Length < 48000 * 4, $"{model} call {c}: {y.Length} samples");
+                Assert.All(y, v => Assert.False(double.IsNaN(v)));
+            }
+        }
+    }
+
+    [Fact]
+    public void TheAnimalCalls_AreTheirSpeciesModel_AndASpeciesWithoutOneKeepsItsSynthSound()
+    {
+        string Model(Fdp.Toolkit.Animals.AnimalSpecies sp, int line) => Hrot.Core.Tkb.AnimalSoundCatalog.SoundOf(null, Hrot.Core.Tkb.AnimalSoundCatalog.TypeOf((int)sp, line))!.Model;
+        Assert.Equal("voice_cow", Model(Fdp.Toolkit.Animals.AnimalSpecies.Cattle, 0));
+        Assert.Equal("voice_dog_big", Model(Fdp.Toolkit.Animals.AnimalSpecies.Dog, 2));
+        Assert.Equal("voice_dog_small", Model(Fdp.Toolkit.Animals.AnimalSpecies.HuntingDog, 2));
+        Assert.Equal("voice_crow", Model(Fdp.Toolkit.Animals.AnimalSpecies.Bird, 0));
+        Assert.Equal("voice_raven", Model(Fdp.Toolkit.Animals.AnimalSpecies.BirdFlock, 1));
+        Assert.Equal("voice_rooster", Model(Fdp.Toolkit.Animals.AnimalSpecies.Hen, 0));
+        Assert.Equal("voice_duck", Model(Fdp.Toolkit.Animals.AnimalSpecies.Duck, 0));
+        Assert.Equal("voice_pig_grunt", Model(Fdp.Toolkit.Animals.AnimalSpecies.Pig, 0));
+        Assert.Equal("voice_pig_squeal", Model(Fdp.Toolkit.Animals.AnimalSpecies.Pig, 1));
+        Assert.Equal("voice_pig_squeal", Model(Fdp.Toolkit.Animals.AnimalSpecies.Pig, 2));
+        // the movement lines (hooves, wings) and the species with no recording keep the Synth sound
+        Assert.Equal("", Model(Fdp.Toolkit.Animals.AnimalSpecies.Cattle, Hrot.Core.Tkb.AnimalSoundCatalog.HoovesWalk));
+        Assert.Equal("", Model(Fdp.Toolkit.Animals.AnimalSpecies.Sheep, 0));
+        Assert.Equal("", Model(Fdp.Toolkit.Animals.AnimalSpecies.Cat, 0));
+        foreach (var (type, sp, line) in Hrot.Core.Tkb.AnimalSoundCatalog.All())
+        {
+            var s = Hrot.Core.Tkb.AnimalSoundCatalog.SoundOf(null, type)!;
+            Assert.Equal(Hrot.Core.Tkb.AnimalSoundCatalog.ModelOf(sp, line), s.Model);
+            if (s.Model.Length > 0) Assert.True(File.Exists(Path.Combine(ModelFixtures.Folder(), s.Model + ".json")), s.Model);
+            else Assert.Equal(SoundSynth.Animal, s.Synth);
+        }
+    }
+
+    [Fact]
+    public void AnAnimalCall_PlaysOneCallPerRequest_TheCallsRoundRobin_WithAPitchJitter()
+    {
+        var output = new NullAudioOutput(); output.Open();
+        string dir = ModelFixtures.FreshAudioFolder("voice_dog_big");
+        using var lib = new SoundClipLibrary(() => dir);
+        lib.Define(output, 7800, SoundClipLibrary.Source.OfModel("Animal s0 l0", "voice_dog_big"));
+        Assert.True(lib.WaitIdle(output));
+        var mixer = new Hrot.UI.Common.Audio.SoundMixer { Models = lib };
+        var ear = new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY);
+        for (int i = 0; i < 6; i++) { mixer.Request(7800, System.Numerics.Vector3.UnitX * 5, true, 1f, 1f + 0.01f * i, 2, i * 0.01, 0); mixer.Update(output, i * 0.01, ear); }
+        var played = output.Played.Where(v => v.Clip % 1_000_000 == 7800).ToList();
+        Assert.Equal(6, played.Count);
+        Assert.Equal(3, played.Select(v => v.Clip).Distinct().Count());     // the dog's 3 calls
     }
 
     // ── the measurement (PM-A: does start-up need a disk cache?) ─────────────────────────────────────────────────────────────

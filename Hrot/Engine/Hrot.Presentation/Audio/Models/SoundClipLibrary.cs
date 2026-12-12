@@ -200,7 +200,7 @@ namespace Hrot.UI.Common.Audio
                 job.ModelHash = Convert.ToHexString(SHA256.HashData(bytes), 0, 8).ToLowerInvariant();
                 job.Dto = SoundModelDto.Parse(Encoding.UTF8.GetString(bytes));
                 if (job.Dto.Unsupported is { } why) throw new NotSupportedException(why);
-                int rounds = job.Dto.Kind switch { "auto" => ModelRenderer.AutoRounds, "single" => Variants, _ => 1 }; bool tail = job.Dto.Kind == "auto";   // a loop (engine, jet) is ONE clip
+                int rounds = job.Dto.Kind switch { "auto" => ModelRenderer.AutoRounds, "single" => Variants, "voice" => ModelRenderer.VoiceCalls(job.Dto), _ => 1 }; bool tail = job.Dto.Kind == "auto";   // a loop (engine, jet) is ONE clip
                 Begin(job, rounds + (tail ? 1 : 0), rounds, tail);
                 job.Result.SpacingS = job.Dto.Kind == "auto" ? (float)job.Dto.Spacing : 0f;
                 for (int v = 0; v < job.Result.Clips.Length; v++) { int i = v; Enqueue(() => Variant(job, i)); }
@@ -288,6 +288,7 @@ namespace Hrot.UI.Common.Audio
             var dto = job.Dto!;
             if (dto.Kind == "auto")
                 return ModelRenderer.Pcm16(job.Result.HasTail && index == job.Result.Clips.Length - 1 ? ModelRenderer.AutoTail(dto, 1) : ModelRenderer.AutoRound(dto, index + 1));
+            if (dto.Kind == "voice") return ModelRenderer.Pcm16(ModelRenderer.Voice(dto, index, 1));
             if (dto.Kind is "engine" or "jet") return ModelRenderer.Pcm16(ModelRenderer.EngineLoop(dto, 1));
             return ModelRenderer.Pcm16(ModelRenderer.Single(dto, index + 1));
         }

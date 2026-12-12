@@ -592,7 +592,7 @@ public sealed partial class AudioTests
         world.AddComponent(far, new Fdp.Toolkit.Animals.AnimalState { Mode = Fdp.Toolkit.Animals.AnimalMode.Calm });
         var (layer, output) = Listening(world, tkb, me);
         long call = AnimalSoundCatalog.TypeOf(0, AnimalSoundCatalog.Call), alarm = AnimalSoundCatalog.TypeOf(0, AnimalSoundCatalog.Alarm);
-        int Heard(long clip) => output.Played.Count(v => v.Clip == clip);
+        int Heard(long clip) => output.Played.Count(v => v.Clip % 1_000_000 == clip);   // PM-D: a voice model plays one of its calls (clip key = type + v·10⁶)
         uint key = (uint)cow.Index;
         void At(double t) { world.SetSingletonUnmanaged(new GlobalTime { TotalTime = t }); for (int i = 0; i < 10; i++) layer.Update(0.016f); }   // 30 m: 90 ms of sound travel
         // find the next time the cow's call count goes up

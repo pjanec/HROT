@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-12  (PM-F footsteps, glass, fire added; wind + thunder rejected)
-build-state: PM-A + R-1065 (files) + PM-B (automatic fire) + PM-C (engines, jet) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); PM-D…PM-F not built
+build-state: PM-A + R-1065 (files) + PM-B (automatic fire) + PM-C (engines, jet) + PM-D (animals) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); PM-E, PM-F not built
 current-answer: the whole file — §1 diagrams, §2 the model → sound-type map, §3 decisions (leans for the user's approval), §4 slices and rails
 stale-below: §1 sequence diagram — SUPERSEDED by PM-A AS BUILT (R-1064: no placeholder while rendering, a model clip is silent until ready; Pump/Pick on the frame)
 known-rot: none
@@ -220,3 +220,15 @@ done; the band rails are the regression guard.
 ### Hot path (CE-6533)
 
 `SoundMixer` pools its voices and indexes instead of copying a list; `RoundPasses` reuses its sets and queries; `EffectTkbCatalog.DefaultFor/KineticFor` return cached instances (56 B per shot before). Rails: a moving engine and a whole `layer.Update` frame with shots and engines playing allocate 0 B (600 / 900 frames). This replaces the PM-B remark that the mixer allocates.
+
+## PM-D AS BUILT — animals *(ui, `2026-12-12`, CE-6534)*
+
+| # | as built | vs the design |
+|---|---|---|
+| 1 | `ModelRenderer.Voice(dto, call, seed)` (`ModelRenderer.Voice.cs`): per 10 ms frame a level, pitch, voicing and 18 LSFs; glottal pulses (jitter 1 %, shimmer 8 %, optional period doubling by the model's `rough`) mixed with noise by `voicing^1.5`, an all-pole filter with the LSFs interpolated per frame (state carried across frames as scipy's `zi`), the pre-emphasis undone, the level matched per frame, a 5 ms ramp, the species' 22-gain EQ (FFT padded to a power of two), 16 → 48 kHz by a 61-tap Kaiser(5) polyphase filter, peak 0.89 | one call = one clip (the Python dump concatenates the calls with 0.25 s of silence; the rail does the same) |
+| 2 | `SoundModelDto`: kind `voice` parses (`calls`, `eq_db`, and `rough` as ONE number — a converter reads it beside the other kinds' per-band table). `SoundClipLibrary` makes one clip per call: `<name>_v1…_vN` | the other kinds have a fixed 4 / 7 / 1 files |
+| 3 | `AnimalSoundCatalog.ModelOf(species, line)` for the call, alarm and special lines: cattle `voice_cow`; guard dog `voice_dog_big`, hunting dog `voice_dog_small`; bird `voice_crow`, bird flock `voice_raven`; hen `voice_rooster`; duck and duck flock `voice_duck`; pig `voice_pig_grunt` (call) / `voice_pig_squeal` (alarm, special). Sheep, horses, cat, goat, rabbit and every movement line (hooves, wings, flutter) keep `SoundSynthesizer.Animal` | the design lists the models, not the species: the dog / bird / hen / pig split is the lean applied (the guard dog is the Rottweiler's bark; a bird flock the raven) |
+| 4 | `voice_goose` is rendered and railed but no species plays it (no goose species exists) — like `engine_prop_plane` | |
+| 5 | a play = ONE call: the library's variants round-robin the calls, the sound's own 6 % pitch jitter stays | |
+| 6 | rails: band levels of `voice_dog_big` and `voice_cow` vs the Python numbers (median per band ≤ 2.5 dB, same frame count); the cow's f0 contour within 5 % (median 0.8 %, 80th percentile 1.2 %) and the dog's first call (steady-pitch frames only, 2.0 % / 4.7 %); calls deterministic per seed, every shipped voice model renders at peak 0.89 | ⚠ the dog's analysis jumps by an octave between frames (112 → 516 Hz in two), so only frames whose neighbours agree within 10 % are compared (9 of 21 in call 0); call 1 measures 6.1 % median with the autocorrelation tracker (it follows the model's pulses by construction — the tracker, not the render, is the limit) and is not asserted |
+

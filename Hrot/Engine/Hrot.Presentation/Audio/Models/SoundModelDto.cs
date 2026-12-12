@@ -17,6 +17,29 @@ namespace Hrot.UI.Common.Audio
     }
 
     /// <summary>An engine's rhythm (a rotor's blade slap, a piston engine's firing): its frequency, wander and the pulse shape per band (32 points per cycle).</summary>
+    /// <summary>One 10 ms analysis frame of an animal call (PM-D): level (dB), pitch (Hz), voicing 0…1 and the vocal tract as 18 line spectral frequencies.</summary>
+    public sealed class ModelVoiceFrameDto
+    {
+        [JsonPropertyName("L")] public double L { get; set; }
+        [JsonPropertyName("f0")] public double F0 { get; set; }
+        [JsonPropertyName("v")] public double V { get; set; }
+        [JsonPropertyName("lsf")] public double[] Lsf { get; set; } = Array.Empty<double>();
+    }
+
+    /// <summary>The voice model's <c>rough</c> is ONE number (the chance of a period doubling); the other kinds' is a table per band — this reads both.</summary>
+    public sealed class RoughConverter : JsonConverter<double[]>
+    {
+        public override double[] Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+        {
+            if (r.TokenType == JsonTokenType.Number) return new[] { r.GetDouble() };
+            var l = new System.Collections.Generic.List<double>();
+            if (r.TokenType != JsonTokenType.StartArray) throw new JsonException("rough must be a number or an array");
+            while (r.Read() && r.TokenType != JsonTokenType.EndArray) l.Add(r.GetDouble());
+            return l.ToArray();
+        }
+        public override void Write(Utf8JsonWriter w, double[] v, JsonSerializerOptions o) { w.WriteStartArray(); foreach (var d in v) w.WriteNumberValue(d); w.WriteEndArray(); }
+    }
+
     public sealed class ModelPeriodicDto
     {
         [JsonPropertyName("f")] public double F { get; set; }
@@ -67,7 +90,7 @@ namespace Hrot.UI.Common.Audio
         [JsonPropertyName("n_env")] public int NEnv { get; set; }
         [JsonPropertyName("knots_ms")] public double[] KnotsMs { get; set; } = Array.Empty<double>();
         [JsonPropertyName("bands")] public double[][] Bands { get; set; } = Array.Empty<double[]>();
-        [JsonPropertyName("rough")] public double[] Rough { get; set; } = Array.Empty<double>();
+        [JsonPropertyName("rough"), JsonConverter(typeof(RoughConverter))] public double[] Rough { get; set; } = Array.Empty<double>();
         [JsonPropertyName("f")] public double[] F { get; set; } = Array.Empty<double>();
         // the automatic-fire kind: a round (parameters per band) of W ms, the tail after the last round, the round spacing
         [JsonPropertyName("spacing")] public double Spacing { get; set; }
@@ -87,6 +110,11 @@ namespace Hrot.UI.Common.Audio
         [JsonPropertyName("mb_lo")] public double MbLo { get; set; } = 0.25;
         [JsonPropertyName("pops")] public ModelPopsDto? Pops { get; set; }
         [JsonPropertyName("jet")] public ModelJetDto? Jet { get; set; }
+        // the voice kind (animal calls): the calls' frames and the species' EQ (22 third-octave gains from 50 Hz)
+        [JsonPropertyName("calls")] public ModelVoiceFrameDto[][] Calls { get; set; } = Array.Empty<ModelVoiceFrameDto[]>();
+        [JsonPropertyName("eq_db")] public double[] EqDb { get; set; } = Array.Empty<double>();
+        /// <summary>The voice model's single roughness.</summary>
+        public double RoughScalar => Rough.Length > 0 ? Rough[0] : 0;
         [JsonPropertyName("crest_db")] public double CrestDb { get; set; }
         [JsonPropertyName("texture")] public ModelTextureDto? Texture { get; set; }
         /// <summary>Present on the modal models (glass, metal footsteps) — PM-F; this build does not render them.</summary>
@@ -100,7 +128,7 @@ namespace Hrot.UI.Common.Audio
             {
                 string kind = doc.RootElement.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() ?? "" : "";
                 // a kind this build does not render keeps only its name: its tables have other shapes (auto: rounds and a tail; voice: calls; engine: swings)
-                if (kind is not ("single" or "auto" or "engine" or "jet")) return new SoundModelDto { Kind = kind, Src = doc.RootElement.TryGetProperty("src", out var sr) && sr.ValueKind == JsonValueKind.String ? sr.GetString() ?? "" : "" };
+                if (kind is not ("single" or "auto" or "engine" or "jet" or "voice")) return new SoundModelDto { Kind = kind, Src = doc.RootElement.TryGetProperty("src", out var sr) && sr.ValueKind == JsonValueKind.String ? sr.GetString() ?? "" : "" };
             }
             return JsonSerializer.Deserialize<SoundModelDto>(json, Options) ?? throw new InvalidDataException("empty model");
         }
@@ -109,7 +137,8 @@ namespace Hrot.UI.Common.Audio
 
         /// <summary>Why this build cannot render the model (null = it can).</summary>
         public string? Unsupported =>
-            Kind is not ("single" or "auto" or "engine" or "jet") ? $"kind '{Kind}' is not built yet" :
+            Kind is not ("single" or "auto" or "engine" or "jet" or "voice") ? $"kind '{Kind}' is not built yet" :
+            Kind == "voice" ? (Calls.Length == 0 || Array.Exists(Calls, c => c.Length < 3 || Array.Exists(c, f => f.Lsf.Length != 18)) ? "the voice calls do not match" : null) :
             Kind == "jet" ? (Jet == null || !Jet.Levels.ContainsKey("roar") ? "the jet parameters are missing" : null) :
             Kind == "engine" ? (Levels.Length != 30 || Load_.Length != 30 || OwnSpec.Length != 30 || CommonSpec.Length != 16 ? "the engine texture tables do not match" : null) :
             Rings is { ValueKind: not JsonValueKind.Null } ? "rings (PM-F) are not built yet" :
