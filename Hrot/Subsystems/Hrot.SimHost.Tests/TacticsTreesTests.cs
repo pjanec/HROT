@@ -1560,12 +1560,17 @@ namespace Hrot.SimHost.Tests
             Assert.True(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(covered.Repo, covered.Unit));
             if (!covered.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) covered.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
             covered.Repo.AddComponent(covered.Unit, new Fdp.Toolkit.Combat.Components.WeaponPosture());
-            Fdp.Toolkit.Combat.WeaponPostureOf.Report(covered.Repo, covered.Unit, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Firing, Entity.Null, new Vector3(0f, 100f, 0f));
-            Assert.Equal(Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready, covered.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(covered.Unit).Kind);   // not shouldered: he keeps his pace
+            Fdp.Toolkit.Combat.WeaponPostureOf.Report(covered.Repo, covered.Unit, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldMoving, Entity.Null, new Vector3(0f, 100f, 0f));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready, covered.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(covered.Unit).Kind);   // held: not shouldered, he keeps his pace
 
             var alone = Man(friend: false, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f));
             Assert.Equal(1, Reflex(alone).Rushing);
             Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(alone.Repo, alone.Unit));   // nobody covers him: unaimed fire on the move
+            // ⛔ a man ALLOWED to fire on the move stays Aimed: Ready would keep the gait from turning him to the target, and his aim would wait for ever (📐 bc-room-clear)
+            if (!alone.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) alone.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
+            alone.Repo.AddComponent(alone.Unit, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            Fdp.Toolkit.Combat.WeaponPostureOf.Report(alone.Repo, alone.Unit, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Firing, Entity.Null, new Vector3(0f, 100f, 0f));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, alone.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(alone.Unit).Kind);
 
             var assault = Man(friend: true, new Vector3(0f, 30f, 0f), new Vector3(0f, 25f, 0f));   // running at a close enemy
             Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(assault.Repo, assault.Unit));

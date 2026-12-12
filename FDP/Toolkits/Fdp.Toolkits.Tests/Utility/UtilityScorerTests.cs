@@ -517,7 +517,7 @@ namespace Fdp.Toolkit.Tests
 
         /// <summary>
         /// ⭐ <c>CE-2540</c> (R-2158; user: "adding some time gate to avoid repeating the undesired changes … let's try it") — a decision with
-        /// <c>HoldSeconds</c> keeps a NEW winner that long after it switched: back past the hysteresis 1 s later it holds, 3.5 s later it moves; and it
+        /// <c>HoldSeconds</c> keeps a NEW winner that long after it switched: a wobble back past the hysteresis 1 s later is held, a SHARP change (by HoldBreakMargin) is answered at once, and it
         /// never holds an option that dropped to 0. Without the gate the same scores flip at once. 🔴 Red-proof: no gate ⇒ the 1 s flip back ⇒ red.
         /// </summary>
         [Fact]
@@ -545,12 +545,13 @@ namespace Fdp.Toolkit.Tests
             double since = 0;
             byte w = At(held, 1.0, 0.9f, 0.2f, 0, ref since);       Assert.Equal(1, w);
             w = At(held, 2.0, 0.2f, 0.9f, w, ref since);            Assert.Equal(2, w);   // a real switch at 2 s
-            w = At(held, 3.0, 0.9f, 0.2f, w, ref since);            Assert.Equal(2, w);   // 1 s later: held
-            w = At(held, 5.5, 0.9f, 0.2f, w, ref since);            Assert.Equal(1, w);   // 3.5 s later: free to move
-            w = At(held, 6.0, 0.2f, 0.9f, w, ref since);            Assert.Equal(1, w);   // 0.5 s after that switch: held
-            w = At(held, 6.5, 0.9f, 0.0f, 1, ref since);            Assert.Equal(1, w);
+            w = At(held, 3.0, 0.75f, 0.6f, w, ref since);           Assert.Equal(2, w);   // 1 s later a WOBBLE back (+0.15, past the hysteresis): held
+            w = At(held, 3.5, 0.9f, 0.2f, w, ref since);            Assert.Equal(1, w);   // a SHARP change (+0.7 ≥ HoldBreakMargin): answered at once
+            w = At(held, 4.0, 0.6f, 0.75f, w, ref since);           Assert.Equal(1, w);   // 0.5 s after that switch, a wobble: held
+            w = At(held, 7.0, 0.6f, 0.75f, w, ref since);           Assert.Equal(2, w);   // 3.5 s later: free to move
             double s2 = 0; byte v = At(held, 10.0, 0.9f, 0.2f, 0, ref s2);
-            v = At(held, 11.0, 0.0f, 0.9f, v, ref s2);               Assert.Equal(2, v);   // option 1 became impossible: never held
+            v = At(held, 11.0, 0.2f, 0.9f, v, ref s2);               Assert.Equal(2, v);
+            v = At(held, 11.5, 0.3f, 0.0f, v, ref s2);               Assert.Equal(1, v);   // option 2 became impossible: never held
             double s3 = 0; byte f = At(free, 1.0, 0.9f, 0.2f, 0, ref s3);
             f = At(free, 2.0, 0.2f, 0.9f, f, ref s3);
             f = At(free, 3.0, 0.9f, 0.2f, f, ref s3);                Assert.Equal(1, f);   // no gate: flips back at once

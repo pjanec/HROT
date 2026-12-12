@@ -220,7 +220,7 @@ namespace Fdp.Toolkit.Utility
             if (winner != lastWinner)
             {
                 double t = repo.SimulationTime;
-                if (def.HoldSeconds > 0 && lastWinner != 0 && t - since < def.HoldSeconds && StillScores(in output, lastWinner)) winner = lastWinner;
+                if (def.HoldSeconds > 0 && lastWinner != 0 && t - since < def.HoldSeconds && Holds(in output, lastWinner, winner, hysteresis)) winner = lastWinner;
                 else since = lastWinner == 0 ? double.NegativeInfinity : t;   // the FIRST pick starts no hold: only a switch between two winners does
             }
             LogDecision(repo, self, decisionId, in output, isOption: true);
@@ -233,12 +233,23 @@ namespace Fdp.Toolkit.Utility
             return winner;
         }
 
-        /// <summary>⭐ <c>CE-2540</c> — whether <paramref name="option"/> still scores above 0 in this ranking (the gate never holds an option that became impossible).</summary>
-        private static bool StillScores(in UtilityResultBuffer output, byte option)
+        /// <summary>⭐ <c>CE-2540</c> — how far a challenger must outscore the held option to break the hold at once: a sharp change in the situation is
+        /// answered now, only a wobble waits. 📐 bc-room-clear: with a plain 3 s hold the clearing men answered an insurgent a few metres off too late
+        /// and both lived.</summary>
+        public const float HoldBreakMargin = 0.25f;
+
+        /// <summary>⭐ <c>CE-2540</c> — whether the gate keeps <paramref name="held"/> against <paramref name="challenger"/>: it still scores above 0 (an option that
+        /// became impossible is never held) and the challenger does not beat it by <see cref="HoldBreakMargin"/>. <paramref name="bonus"/>: the hysteresis the ranking added to it.</summary>
+        private static bool Holds(in UtilityResultBuffer output, byte held, byte challenger, float bonus)
         {
+            float heldScore = -1f, challengerScore = 0f;
             var rows = output.GetSpanRO();
-            for (int i = 0; i < rows.Length; i++) if (rows[i].WinningPostureId == option) return rows[i].Score > 0f;
-            return false;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                if (rows[i].WinningPostureId == held) heldScore = rows[i].Score - bonus;   // the ranking carries his hysteresis bonus: judge his own score
+                else if (rows[i].WinningPostureId == challenger) challengerScore = rows[i].Score;
+            }
+            return heldScore > 0f && challengerScore - heldScore < HoldBreakMargin;
         }
 
         /// <summary>

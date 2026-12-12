@@ -104,7 +104,8 @@ child, re-scores on events, switches with hysteresis. Combat posture is the firs
 
 > ⭐ **As built `2026-12-12` — the commitment gate ([R-2158](blueprints/RULINGS.md), CE-2540):** an option decision may declare `HoldSeconds`
 > (`[UtilityDecision(..., HoldSeconds = n)]`, carried to `UtilityDecisionDef.HoldSeconds`). After a SWITCH between two winners the new winner is kept
-> that long while it still scores above 0 (`UtilityScorer.ChooseOption(…, ref since)`; the switch time lives in the caller's `UtilityChoice.Since`,
+> that long while its own score (without the hysteresis bonus) stays above 0 and no challenger beats it by `HoldBreakMargin` 0.25 — a sharp change is answered
+> at once, only a wobble waits (📐 bc-room-clear: with a plain hold the clearing men answered an insurgent a few metres off too late) (`UtilityScorer.ChooseOption(…, ref since)`; the switch time lives in the caller's `UtilityChoice.Since`,
 > like the winner). The first pick starts no hold. CombatPosture declares 3 s. 📐 Why: hysteresis alone (0.08) let CombatPosture switch 6 times in
 > 14 s in uf-car-shootout, each branch with its own spot and stance. ⚠ The blueprint bridge (`UtilityBlueprintBridge`) keeps no switch time, so the
 > gate does not apply there.
