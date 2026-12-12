@@ -224,6 +224,9 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>⭐ <c>CE-4771</c> — the cabin man Esc stepped out of: not re-entered until his seat stops naming this station (Esc is the operator's way back to the map).</summary>
         private Entity _operateDismissed = Entity.Null;
+        /// <summary>⭐ CE-6524 — the man whose first-person view Esc left during a REVIEW (a replaying world): not re-entered while the recording plays (its recorded
+        /// <c>PossessedBy</c> still names this station — a release is an edit, and a recording is read-only), forgotten when the replay ends.</summary>
+        private Entity _reviewDismissed = Entity.Null;
 
         /// <summary>The unit driven now (<see cref="Entity.Null"/> when not in FPS).</summary>
         public Entity Unit => _driver?.Unit ?? Entity.Null;
@@ -289,7 +292,9 @@ namespace Hrot.UI.Common.Map3D
                 else Leave(restore: !handing);
             }
             else _releasedAt = -1f;
-            if (_driver == null && !held.IsNull && w is not null) Enter(w, held);
+            bool replaying = w is not null && Fdp.Toolkit.Replay.ReplayState.IsActive(w);
+            if (!replaying) _reviewDismissed = Entity.Null;   // ⭐ CE-6524 — live again: the station follows its possession as before
+            if (_driver == null && !held.IsNull && w is not null && !(replaying && held == _reviewDismissed)) Enter(w, held);
             // ⭐ CE-4771 — no body held: the man whose cabin seat names this station is OPERATED (his seat's eye, his seat's devices)
             if (_driver == null && held.IsNull && w is not null && Fall == null && !MapPeek && CabinMan(w) is { IsNull: false } man)
             {
@@ -415,6 +420,20 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>The operator lets the unit go (Esc); the view leaves FPS when <see cref="PossessedBy"/> says so.</summary>
         internal void Release(int netId) => Orders()?.Unpossess(netId);
+
+        /// <summary>⭐ CE-6524 — the world replays a recording (a review, the training debrief's Watch replay): nothing the operator does can change who holds whom.</summary>
+        internal bool Replaying => _world() is { } w && Fdp.Toolkit.Replay.ReplayState.IsActive(w);
+
+        /// <summary>
+        /// ⭐ CE-6524 — Esc in a REVIEW: leaves the first-person view HERE (the cursor freed, the view the operator had) without asking the world to release him — a release is an
+        /// edit and a recording refuses every edit (<c>Edits.ReplayRefusal</c>), so Esc used to change nothing and the captured mouse could not reach the review's own buttons.
+        /// The man is not re-entered until the replay ends (<see cref="_reviewDismissed"/>).
+        /// </summary>
+        internal void LeaveInReview()
+        {
+            if (_driver is { } d) _reviewDismissed = d.Unit;
+            Leave();
+        }
 
         // ── ⭐⭐ Simulated devices S1d-3 — the view's SOURCE (docs/designs/devices/DESIGN_Simulated_Devices.md §3.6 D-38 / D-66, "S1d-3 AS BUILT") ──────────
         //   The view is bound to ONE source: the plain eye, or a device the possessed man operates (the replicated Operated rows naming his station —
@@ -2198,6 +2217,7 @@ namespace Hrot.UI.Common.Map3D
             if (_locked == null) { input.SetCursorLocked(true); _locked = input; }
             Bind(input);
             if (OperateOnly) return OperateInput(camera, input);   // ⭐ CE-4771 — a cabin seat: the device half of this method only
+            if (_keys.Pressed(EmbodiedKeys.Release) && _station.Replaying) { _station.LeaveInReview(); return true; }   // ⭐ CE-6524 — a review: leave the view here, never an edit
             if (_keys.Pressed(EmbodiedKeys.Release))
             {
                 // ⭐ CE-1158 (§8h U-4) — Esc in a vehicle with a rider is Get out (back into him), not a release that strands him aboard

@@ -90,6 +90,16 @@ public sealed partial class TrainingStationScreens : IDisposable
     private const string RackHint = "tick what is in your hands", RackNone = "None ticked ⇒ you hold no device; the briefing (T4) warns.";
     private const float RackRowH = 28f, RackW = 380f;   // the rack column is wider than the fields: a long replica name and its id share a row
 
+    /// <summary>The page's scale this frame: the live default font over the 100% UI size, so every pixel constant of the mockup grows with the user's UI scale (DPI × setting) exactly as the text ImGui draws does. 1 at 100%.</summary>
+    private float _s = 1f;
+    private float P(float px) => px * _s;
+
+    private static float ReadScale()
+    {
+        float f = ImGui.GetFontSize();
+        return f <= 0f ? 1f : Math.Clamp(f / Fdp.Presentation.Fonts.EditorFontService.BaseUiPx, 0.5f, 3f);
+    }
+
     public TrainingStationScreens(Func<ITrainingStation?> station, Func<Hrot.Presentation.Windows.TraineeDebriefWindow?>? debriefBody = null)
     {
         _station = station ?? throw new ArgumentNullException(nameof(station)); _debriefBody = debriefBody;
@@ -155,6 +165,7 @@ public sealed partial class TrainingStationScreens : IDisposable
     /// <summary>Called each frame inside an active ImGui frame.</summary>
     public void Render()
     {
+        _s = ReadScale();
         Probe.Texts.Clear(); Probe.Page = null; Probe.Screen = null; Probe.ErrorShown = false; Probe.CardCount = 0; Probe.RowCount = 0; Probe.JudgedCount = 0;
         var st = _station();
         var view = st?.Snapshot;
@@ -178,44 +189,44 @@ public sealed partial class TrainingStationScreens : IDisposable
         float cx = vp.Pos.X + vp.Size.X / 2f;
 
         // the station title bar
-        dl.AddRectFilled(vp.Pos, new Vector2(vp.Pos.X + vp.Size.X, vp.Pos.Y + TitleH), ImGui.ColorConvertFloat4ToU32(TitleBg));
-        dl.AddText(new Vector2(vp.Pos.X + 8f, vp.Pos.Y + 6f), U32(Txt), GRifle);
-        dl.AddText(new Vector2(vp.Pos.X + 28f, vp.Pos.Y + 5f), U32(Txt), StationTitle); Say(StationTitle);
+        dl.AddRectFilled(vp.Pos, new Vector2(vp.Pos.X + vp.Size.X, vp.Pos.Y + P(TitleH)), ImGui.ColorConvertFloat4ToU32(TitleBg));
+        dl.AddText(new Vector2(vp.Pos.X + P(8f), vp.Pos.Y + P(6f)), U32(Txt), GRifle);
+        dl.AddText(new Vector2(vp.Pos.X + P(28f), vp.Pos.Y + P(5f)), U32(Txt), StationTitle); Say(StationTitle);
 
         // the page, centred: 300 px of content (icon … button) + the error box when there is one
         int rackN = _rackSrc?.Length ?? 0;
-        float rackH = rackN > 0 ? 46f + rackN * RackRowH : 0f;   // ⭐ RP-1 — the rack list under the PIN (the header, then a row each)
-        float top = vp.Pos.Y + TitleH + MathF.Max(24f, (vp.Size.Y - TitleH - 330f - rackH) / 2f);
+        float rackH = rackN > 0 ? P(46f) + rackN * P(RackRowH) : 0f;   // ⭐ RP-1 — the rack list under the PIN (the header, then a row each)
+        float top = vp.Pos.Y + P(TitleH) + MathF.Max(P(24f), (vp.Size.Y - P(TitleH) - P(330f) - rackH) / 2f);
         var font = ImGui.GetFont();
-        DrawCentred(dl, font, 44f, cx, top, Blue, GRifle);
-        DrawCentred(dl, font, 20f, cx, top + 66f, Txt, Heading); Say(Heading);
-        DrawCentred(dl, font, 12f, cx, top + 96f, Sub, SubHeading); Say(SubHeading);
+        DrawCentred(dl, font, P(44f), cx, top, Blue, GRifle);
+        DrawCentred(dl, font, P(20f), cx, top + P(66f), Txt, Heading); Say(Heading);
+        DrawCentred(dl, font, P(12f), cx, top + P(96f), Sub, SubHeading); Say(SubHeading);
 
-        float fx = cx - ColW / 2f;
-        dl.AddText(new Vector2(fx, top + 126f), U32(Blue), GIdCard);
-        dl.AddText(new Vector2(fx + 20f, top + 126f), U32(Txt), IdLabel); Say(IdLabel);
-        ImGui.SetCursorScreenPos(new Vector2(fx, top + 146f));
-        ImGui.SetNextItemWidth(ColW);
+        float fx = cx - P(ColW) / 2f;
+        dl.AddText(new Vector2(fx, top + P(126f)), U32(Blue), GIdCard);
+        dl.AddText(new Vector2(fx + P(20f), top + P(126f)), U32(Txt), IdLabel); Say(IdLabel);
+        ImGui.SetCursorScreenPos(new Vector2(fx, top + P(146f)));
+        ImGui.SetNextItemWidth(P(ColW));
         if (_focusId) { ImGui.SetKeyboardFocusHere(); _focusId = false; }
         bool enterId = ImGui.InputText("##ts_id", _idBuf, BufLen, ImGuiInputTextFlags.EnterReturnsTrue);
         Probe.IdField = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
 
-        dl.AddText(new Vector2(fx, top + 180f), U32(Amber), GKey);
-        dl.AddText(new Vector2(fx + 20f, top + 180f), U32(Txt), PinLabel); Say(PinLabel);
-        ImGui.SetCursorScreenPos(new Vector2(fx, top + 200f));
-        ImGui.SetNextItemWidth(ColW);
+        dl.AddText(new Vector2(fx, top + P(180f)), U32(Amber), GKey);
+        dl.AddText(new Vector2(fx + P(20f), top + P(180f)), U32(Txt), PinLabel); Say(PinLabel);
+        ImGui.SetCursorScreenPos(new Vector2(fx, top + P(200f)));
+        ImGui.SetNextItemWidth(P(ColW));
         bool enterPin = ImGui.InputText("##ts_pin", _pinBuf, BufLen, ImGuiInputTextFlags.Password | ImGuiInputTextFlags.EnterReturnsTrue);   // masked: the PIN is never drawn
         Probe.PinField = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
 
         // ⭐ RP-1 — "What you hold — <station>'s rack": a tick, the kind icon in its colour, the name, the id right-aligned; nothing ticked by default
-        float by = top + 238f;
+        float by = top + P(238f);
         Probe.RackCount = rackN;
         if (rackN > 0)
         {
-            float rx = cx - RackW / 2f;
-            dl.AddText(new Vector2(rx, top + 244f), U32(Txt), _rackHeader); Say(_rackHeader); Probe.RackHeader = _rackHeader;
-            float hw = ImGui.CalcTextSize(RackHint).X; dl.AddText(new Vector2(rx + RackW - hw, top + 262f), U32(Sub), RackHint);
-            float ry = top + 282f;
+            float rx = cx - P(RackW) / 2f;
+            dl.AddText(new Vector2(rx, top + P(244f)), U32(Txt), _rackHeader); Say(_rackHeader); Probe.RackHeader = _rackHeader;
+            float hw = ImGui.CalcTextSize(RackHint).X; dl.AddText(new Vector2(rx + P(RackW) - hw, top + P(262f)), U32(Sub), RackHint);
+            float ry = top + P(282f);
             for (int i = 0; i < rackN; i++)
             {
                 var item = _rackSrc![i]; var rp = Probe.Rack[i];
@@ -224,22 +235,22 @@ public sealed partial class TrainingStationScreens : IDisposable
                 rp.Box = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); rp.Id = item.Id; rp.Name = item.Name; rp.Ticked = _rackTick[i];
                 rp.Glyph = IndicatorIcons.Glyph(item.Kind); rp.IconRgb = IndicatorIcons.Rgb(item.Kind);
                 float cy = (rp.Box.Min.Y + rp.Box.Max.Y) * 0.5f, th = ImGui.GetFontSize();
-                rp.IconX = rx + 28f; rp.NameX = rx + 52f; rp.Height = RackRowH;
+                rp.IconX = rx + P(28f); rp.NameX = rx + P(52f); rp.Height = P(RackRowH);
                 dl.AddText(new Vector2(rp.IconX, cy - th * 0.5f), U32(new Vector4(((rp.IconRgb >> 16) & 0xFF) / 255f, ((rp.IconRgb >> 8) & 0xFF) / 255f, (rp.IconRgb & 0xFF) / 255f, 1f)), rp.Glyph);
                 dl.AddText(new Vector2(rp.NameX, cy - th * 0.5f), U32(Txt), item.Name); Say(item.Name);
-                float iw = ImGui.CalcTextSize(item.Id).X; rp.IdRight = rx + RackW;
-                dl.AddText(new Vector2(rx + RackW - iw, cy - th * 0.5f), U32(Sub), item.Id); Say(item.Id);
-                ry += RackRowH;
+                float iw = ImGui.CalcTextSize(item.Id).X; rp.IdRight = rx + P(RackW);
+                dl.AddText(new Vector2(rx + P(RackW) - iw, cy - th * 0.5f), U32(Sub), item.Id); Say(item.Id);
+                ry += P(RackRowH);
             }
-            by = ry + 8f;
+            by = ry + P(8f);
         }
         ImGui.SetCursorScreenPos(new Vector2(fx, by));
         ImGui.PushStyleColor(ImGuiCol.Button, BtnPrimary); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, BtnPrimaryHot); ImGui.PushStyleColor(ImGuiCol.ButtonActive, BtnPrimaryDown);
-        bool click = ImGui.Button(LogInButtonId, new Vector2(ColW, 30f));
+        bool click = ImGui.Button(LogInButtonId, new Vector2(P(ColW), P(30f)));
         ImGui.PopStyleColor(3);
         Probe.LogInButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say(LogInLabel);
         if (click || enterId || enterPin) { Submit(); _focusId = false; }
-        if (rackN > 0) { dl.AddText(new Vector2(fx, by + 38f), U32(Sub), RackNone); Say(RackNone); }
+        if (rackN > 0) { dl.AddText(new Vector2(fx, by + P(38f)), U32(Sub), RackNone); Say(RackNone); }
         DrawCloseStation(dl, vp);
         DrawDevHint(dl, vp);
 
@@ -247,13 +258,13 @@ public sealed partial class TrainingStationScreens : IDisposable
         string err = ErrorText(view);
         if (err.Length > 0)
         {
-            float tw = ColW - 36f, th = ImGui.CalcTextSize(err, false, tw).Y;
-            float ey = by + 42f + (rackN > 0 ? 18f : 0f);
-            var min = new Vector2(fx, ey); var max = new Vector2(fx + ColW, ey + MathF.Max(40f, th + 20f));
-            dl.AddRectFilled(min, max, U32(ErrRow), 3f);
-            dl.AddText(new Vector2(min.X + 8f, min.Y + 8f), U32(Err), GWarn);
-            ImGui.SetCursorScreenPos(new Vector2(min.X + 28f, min.Y + 8f));
-            ImGui.PushTextWrapPos(min.X + 28f + tw);
+            float tw = P(ColW) - P(36f), th = ImGui.CalcTextSize(err, false, tw).Y;
+            float ey = by + P(42f) + (rackN > 0 ? P(18f) : 0f);
+            var min = new Vector2(fx, ey); var max = new Vector2(fx + P(ColW), ey + MathF.Max(P(40f), th + P(20f)));
+            dl.AddRectFilled(min, max, U32(ErrRow), P(3f));
+            dl.AddText(new Vector2(min.X + P(8f), min.Y + P(8f)), U32(Err), GWarn);
+            ImGui.SetCursorScreenPos(new Vector2(min.X + P(28f), min.Y + P(8f)));
+            ImGui.PushTextWrapPos(min.X + P(28f) + tw);
             ImGui.TextUnformatted(err);
             ImGui.PopTextWrapPos();
             Probe.ErrorBox = (min, max); Probe.ErrorShown = true; Say(err);
@@ -264,16 +275,16 @@ public sealed partial class TrainingStationScreens : IDisposable
     /// <summary>⭐ CE-4814 ST-6 — "Close the station", bottom-left of T1: grey sign-out icon + label; a click asks the station to close (a refusal shows in the error box). Allocation-free (constant strings).</summary>
     private void DrawCloseStation(ImDrawListPtr dl, ImGuiViewportPtr vp)
     {
-        var pos = new Vector2(vp.Pos.X + CloseLeft, vp.Pos.Y + vp.Size.Y - CloseBottom - CloseH);
+        var pos = new Vector2(vp.Pos.X + P(CloseLeft), vp.Pos.Y + vp.Size.Y - P(CloseBottom) - P(CloseH));
         ImGui.SetCursorScreenPos(pos);
         ImGui.PushStyleColor(ImGuiCol.Button, BtnGrey); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, BtnGreyHot); ImGui.PushStyleColor(ImGuiCol.ButtonActive, BtnGreyDown);
-        bool click = ImGui.Button(CloseStationButtonId, new Vector2(CloseW, CloseH));
+        bool click = ImGui.Button(CloseStationButtonId, new Vector2(P(CloseW), P(CloseH)));
         ImGui.PopStyleColor(3);
         var min = ImGui.GetItemRectMin(); var max = ImGui.GetItemRectMax();
         Probe.CloseStationButton = (min, max);
         float th = ImGui.GetFontSize(), cy = (min.Y + max.Y) * 0.5f - th * 0.5f;
-        dl.AddText(new Vector2(min.X + 12f, cy), U32(GlyphGrey), Fa.RightFromBracket);
-        dl.AddText(new Vector2(min.X + 32f, cy), U32(Txt), CloseStationLabel); Say(CloseStationLabel);
+        dl.AddText(new Vector2(min.X + P(12f), cy), U32(GlyphGrey), Fa.RightFromBracket);
+        dl.AddText(new Vector2(min.X + P(32f), cy), U32(Txt), CloseStationLabel); Say(CloseStationLabel);
         if (click) CloseStation();
     }
 
@@ -284,11 +295,11 @@ public sealed partial class TrainingStationScreens : IDisposable
         Probe.DevHint = "";
         if (_station()?.DevAccountsHint is not { Length: > 0 } hint) return;
         float th = ImGui.GetFontSize(), tw = ImGui.CalcTextSize(hint).X;
-        float y = vp.Pos.Y + vp.Size.Y - CloseBottom - CloseH * 0.5f - th * 0.5f;
-        float x = vp.Pos.X + (vp.Size.X - tw) * 0.5f + 10f;
-        dl.AddText(new Vector2(x - 20f, y), U32(Blue), Fa.CircleInfo);
+        float y = vp.Pos.Y + vp.Size.Y - P(CloseBottom) - P(CloseH) * 0.5f - th * 0.5f;
+        float x = vp.Pos.X + (vp.Size.X - tw) * 0.5f + P(10f);
+        dl.AddText(new Vector2(x - P(20f), y), U32(Blue), Fa.CircleInfo);
         dl.AddText(new Vector2(x, y), U32(Sub), hint); Say(hint);
-        Probe.DevHint = hint; Probe.DevHintRect = (new Vector2(x - 20f, y), new Vector2(x + tw, y + th));
+        Probe.DevHint = hint; Probe.DevHintRect = (new Vector2(x - P(20f), y), new Vector2(x + tw, y + th));
     }
 
     /// <summary>Asks the station to close (the one path the button and rails share). Null when accepted, else why not (kept as the station's answer, shown in the error box).</summary>
