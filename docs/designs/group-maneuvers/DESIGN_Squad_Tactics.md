@@ -983,6 +983,22 @@ point) · `SquadManeuverRunner.AskTerrainAll` (the whole buffer; `AskTerrain` is
 params — ⛔ SUPERSEDED by F-c: they moved to the shared `SquadCoverPicks` / `SquadCover` (§7.6.2), so `PickX/Y/Z` and `PickedPhase` are gone. Rails `SquadManeuverTests.CE2158_FireAndMovement_*` (4). ⚠ Not yet: the live
 `ua-fire-and-movement` (F-e) and the SOP route into it (the contact reaction's `Assault` still runs `SuppressAndManeuver`) — ⛔ SUPERSEDED: both built (§7.8.3, §7.6.3).
 
+**As built `2026-12-12` (CE-2535, R-2155 ①, user: "1 approved"):** ⭐ a RUSH ends when MOST of the moving half is set — `SquadGates.SetMost`,
+a strict majority (2 of 2, 2 of 3, 3 of 4); ⛔ SUPERSEDED for the rush: `SquadGates.Set` (every mover; still the gate of the other plays). ⭐ the
+order may carry `SuppressAt` — the REPORTED enemy position; a squad that pools no contact of its own suppresses it with its covering half
+(`Suppress`, no target, the point) instead of holding; `PlatoonAttack`'s rush order sets it to the objective. 📐 of-platoon-attack: a 4 s rush's
+phase lasted 5–13 s (one slow man or the 12 s timeout); the covering half held and fired 0 rounds in 25 s, so "covering" never came. Rails
+`CE2535_FireAndMovement_ThreeMovers_TwoSet_TheHalvesSwap`, `…_NoContactOfItsOwn_TheCoveringHalfSuppressesTheReportedPosition` (red-proved).
+⏳ Not yet: the platoon's re-read of contact (A-7) — tracker CE-2535.
+
+**As built `2026-12-12` (CE-2537; user: "promenading in the middle of the street … seek cover behind cars and building edges and shoot from
+those"):** ⭐ every squad play — a member SENT MOVING whose move ended (navigation no longer `InProgress`, ≥ `MoverSettleSeconds` after the
+order) and who is THREATENED is told to HOLD at his point, a `CombatPosture` post of `SetMetres` (an open point ⇒ prone, D-13), once per issue
+(`SquadManeuverRunner.HoldTheArrived`); ⛔ was: his `AdvanceTo` ended on arrival and he had no task until the phase changed (📐 uf-car-shootout:
+25 s, five enemies known, walking the street). Rail `CE2537_InContact_AMoverWhoArrived_HoldsThere_WhileHisElementStillMoves` (red-proved).
+
+**As built `2026-12-12` (CE-2538, [R-2156](../../blueprints/RULINGS.md); user: "short fast runs … now he moves way too slowly despite he is being exposed"):** ⭐ a rush under fire is NOT aimed — a THREATENED man moving on his feet (any play's move, any library move) is marked `UnderFireMove.Rushing` by the under-fire reflex; his rounds are held (`RushFire.HoldsFire` → `HoldMoving` in `AimAndFireExecutor` and `FireAtPointExecutor`) and an Aimed weapon report reads READY, so the gait never turns or slows him to an aim (📐 measured: ~2.1 m/s crouched, 0.75 m/s while blind-firing, ×0.6 aiming across his path). He fires once there. Two exceptions fire on the move, unaimed and at full pace (`FiresOnTheRush`): ALONE (no live friend within 30 m to cover him) and CLOSING (an enemy within 40 m inside 45° of his way — the assault through the position). Supersedes "fire on the way" for a threatened rush (Eqs Consuming Behaviours §9.6a, now narrowed). Rail `CE2538_ARushBetweenCovers_HoldsFire_AloneOrAssaulting_FiresUnaimed` (red-proved).
+
 #### 7.6.2 F-c — bounding overwatch on the same gates *(behaviors, `2026-10-13`, `CE-2158`; build-state: BUILT)*
 
 **Measured before the build:** `BoundingOverwatchPlay` gave its coverers `Hold` whatever the contact, bounded to the formation shifted

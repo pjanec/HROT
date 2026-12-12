@@ -257,6 +257,25 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(reported ? 1 : 0, p.OrdersTo(p.Alpha, BehaviorNames.FireAndMovement));
             }
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-2535</c> (A-7, R-2155) — contact that arrives AFTER the attack began (the objective reported while the base of fire moves up)
+        /// still makes the assault close by fire and movement: the flag is read again when the assault is ordered. 📐 of-platoon-attack: posts
+        /// read at 0.25 s, Red's first round 13.9 s, the assault bounded from 62 s. 🔴 Red-proof: no re-read ⇒ it bounds.
+        /// </summary>
+        [Fact(Skip = "CE-2535: the re-read waits for the rush's instant-arrival defect (tracker CE-2535)")]
+        public void CE2535_PlatoonAttack_ContactAfterTheStart_TheAssaultStillClosesByFireAndMovement()
+        {
+            var p = new Platoon(squads: 3);
+            var o = new Vector3(0f, 200f, 0f);
+            Attack(p, o);
+            p.Ticks(3);
+            p.S.Pause(PlatoonAttackBehavior.SurveyTimeoutSeconds + 0.5); p.Ticks(4);   // the support phase has begun: contact read, none
+            p.ReportSpot(p.Bravo, o, 3); p.Ticks(2);   // the first rounds: reported while the base of fire moves up
+            p.ReportSet(p.Bravo); p.Ticks(4);
+            Assert.Equal(0, p.OrdersTo(p.Alpha, BehaviorNames.BoundingOverwatch));
+            Assert.Equal(1, p.OrdersTo(p.Alpha, BehaviorNames.FireAndMovement));
+        }
     
 
         /// <summary>The company's queued FireSupport REQUESTs (not yet sent).</summary>

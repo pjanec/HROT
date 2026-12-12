@@ -313,13 +313,18 @@ namespace Hrot.AI.Behaviors.Brains
         /// search reach (<paramref name="from"/>.SearchRadius &gt; 0), a FIRING POSITION on its last-known spot
         /// (<see cref="EqsTacticsNodes.FiringPositionOnRemembered"/>), run to crouched; there — or where he is when none answers in
         /// <see cref="SuppressSeekSeconds"/>, or with only a reported <paramref name="point"/> — the lowest stance whose line reaches the aim
-        /// (<see cref="SuppressStance"/> / <see cref="StanceToReach"/>), re-picked every <see cref="SuppressStanceSeconds"/>. The caller fires.
+        /// (<see cref="SuppressStance"/> / <c>StanceToReach</c>), re-picked every <see cref="SuppressStanceSeconds"/>. The caller fires.
         /// </summary>
         public static void PlaceSuppressor(ref EqsTacticsParams from, ref SuppressPlacement st, Entity self, EntityRepository world, Entity threat, Vector3? point, bool assault = false)
         {
             double now = world.SimulationTime;
             if (st.Phase == 0 && st.SeekSince == 0) st.SeekSince = now > 0 ? now : 1e-6;
             if (st.Phase < 2 && (threat.IsNull || from.SearchRadius <= 0f)) st.Phase = 2;   // a point only, or no reach: he holds where he stands
+            // ⭐⭐ CE-2537 (user `2026-12-12`: "seek cover behind cars and building edges and shoot from those") — a man ALREADY in cover from whom
+            //   some stance's round reaches the threat fires from there: no seek. ⛔ Was: every re-entry of the branch (the posture switching
+            //   Suppress ↔ Advance / TakeCover) asked again and walked him to the other answer. 📐 uf-car-shootout: the Leader shuttled between two
+            //   firing spots 3 m apart five times in 40 s, crouching up and down on each move
+            if (st.Phase == 0 && !threat.IsNull && world.HasComponent<SimTransform>(self) && ReachesFromCover(world, self, threat)) st.Phase = 2;
             if (st.Phase < 2)
             {
                 var status = EqsTacticsNodes.FiringPositionOnRemembered(ref from, ref st.From, self, world);
@@ -412,7 +417,7 @@ namespace Hrot.AI.Behaviors.Brains
             return ProneLineBlockedNear(world, self, feet, seen, OwnCoverShare) ? reach : StanceId.Prone;
         }
 
-        /// <summary>⭐ <c>CE-2494</c> — is his prone line to <paramref name="feet"/> (the same aim as <see cref="StanceToReach"/>) blocked within the
+        /// <summary>⭐ <c>CE-2494</c> — is his prone line to <paramref name="feet"/> (the same aim as <c>StanceToReach</c>) blocked within the
         /// <paramref name="share"/> of it nearest him?</summary>
         public static bool ProneLineBlockedNear(EntityRepository world, Entity self, Vector3 feet, StanceId? seen, float share)
         {
@@ -451,7 +456,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-8311</c> / <c>CE-8314</c> — <see cref="SuppressStance"/> for a spot (<paramref name="feet"/>) and the stance a body there was
         /// SEEN in (null = never seen: the blind aim).</summary>
         public static StanceId StanceToReach(EntityRepository world, Entity self, Vector3 feet, StanceId? seen)
+            => StanceToReach(world, self, feet, seen, out _);
+
+        /// <summary>⭐ <c>CE-2537</c> — <see cref="StanceToReach(EntityRepository, Entity, Vector3, StanceId?)"/>, saying whether ANY stance's line is
+        /// clear (<paramref name="reaches"/>; false = none, and the prone answer is the fallback, not a reach).</summary>
+        public static StanceId StanceToReach(EntityRepository world, Entity self, Vector3 feet, StanceId? seen, out bool reaches)
         {
+            reaches = false;
             if (!world.HasComponent<SimTransform>(self)) return StanceId.Prone;
             var query = Fdp.Toolkit.World.WorldQuery.Of(world);
             if (query == null) return StanceId.Prone;
@@ -463,12 +474,29 @@ namespace Hrot.AI.Behaviors.Brains
                 var aim = seen is StanceId body
                     ? AimPoint.ForBodyAt(query, eye, feet, body, 0f, scratch)
                     : AimPoint.BlindAt(world, query, eye, feet, AimAndFireExecutor.BlindAimHeightMetres);   // ⭐ CE-8315 — the round's own blind aim
-                if (!query.SightBlocked(eye, aim)) return stance;
+                if (!query.SightBlocked(eye, aim)) { reaches = true; return stance; }
                 if (stance == StanceId.Standing) return StanceId.Prone;
             }
         }
 
         [ThreadStatic] private static List<Vector3>? _aimScratch;
+
+        /// <summary>⭐ <c>CE-2537</c> — he stands in cover (<see cref="StressModel.InCover"/>) and some stance's round reaches <paramref name="threat"/>'s
+        /// remembered spot from here.</summary>
+        private static unsafe bool ReachesFromCover(EntityRepository world, Entity self, Entity threat)
+        {
+            if (!world.HasComponent<TargetMemory>(self)) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            if (!StressModel.InCover(world, self, at)) return false;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
+            for (int i = 0; i < mem.Count; i++)
+                if (mem.EntityIds[i] == (long)threat.PackedValue)
+                {
+                    StanceToReach(world, self, new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]), TargetMemory.StanceSeen(in mem, i), out bool reaches);
+                    return reaches;
+                }
+            return false;
+        }
 
         /// <summary>
         /// ⭐⭐ <c>CE-8313</c> — the man holds a POST his squad gave him (any kind: <see cref="PeekAndFireParams.AnchorRadius"/> &gt; 0 — window, frame,
