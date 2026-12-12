@@ -128,6 +128,13 @@ Sounds with no model keep their `Synth` sound — the sound itself, not a placeh
 🔒 **User, `2026-12-12` (R-1064):** *"no bought pack anytmore. HROT shoudl use synthetized sounds. No priorities, no placeholder, just the synthetized sounds. The sound samples, if needed and not yet existing, should be generated on the first run and cached for next time."* · *"yes for sure let's use HROT synthetized sounds that the handoff does not replace with better versions."*
 ⇒ a sound is EITHER a model OR (no model yet) a `SoundSynth` sound — that synth sound is the sound itself, not a stand-in; no `Files` source, no fallback order;
 a clip is rendered in memory on a worker at start, exactly as today's `SoundSynthesizer` clips are made at device open (`AudioLayer.cs:228`); ⭐ a disk cache (outside git, keyed by model + renderer version) is added ONLY if the measured C# render time of the whole set makes start-up noticeably slower (PM-A measures it — the user's *"if needed"*); a clip not yet ready is silent.
+⭐⭐ **R-1065 (user, `2026-12-12`, "confirmed") — ONE path for every clip, the generated file IS the cache.** PM-A measured ~100 ms per clip on one core
+(28 singles × 4 variants = 12 s) ⇒ a cache is needed. 🔒 User: *"couldn't it be the same path that the samples are generated only if there are no already
+existing samples on the disk? Could the synthetic ones be generated into the same place and with same name where the original samples would be placed?"*
+⇒ every clip (model, `SoundSynth` effect, animal, voice line) has a file `assets/audio/<sound name>[_v<n>].wav` (the audio asset folder, `AudioLayer.AssetFolder`):
+present ⇒ loaded through the existing `DefineFile`; absent ⇒ rendered on the worker, written (temp file + atomic rename — the NAS is shared by nodes),
+then loaded. A generated file has a sidecar `.key` (model JSON hash + renderer version); a stale key ⇒ re-rendered; ⭐ a file with NO sidecar was put there
+by a person (e.g. a better voice line) and is used as is, never overwritten. `assets/audio/*.wav` + `*.key` are git-ignored (no audio in git).
 
 
 | # | decision | lean | rejected — one line each |
