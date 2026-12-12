@@ -35,6 +35,7 @@ public sealed class TrainingStationScreensFrameRail
         public string? LogIn(string militaryId, string pin) { LastId = militaryId; LastPin = pin; LogIns++; return Answer; }
         // ⭐ trainee §19a.3 — the rack, the picked ids of the last log-in and T4's weapon
         public RackItem[]? RackValue; public RackItem? WeaponValue; public string[]? LastReplicas; public string StationIdValue = "desk-01";
+        public string? DevHintValue; public string? DevAccountsHint => DevHintValue;   // ⭐ CE-3566
         public RackItem[]? Rack => RackValue; public RackItem? Weapon => WeaponValue; public string? StationId => StationIdValue;
         public string? LogIn(string militaryId, string pin, string[] replicas) { LastReplicas = replicas; return LogIn(militaryId, pin); }
         public int CloseStations; public string? CloseAnswer; public string? CloseStation() { CloseStations++; return CloseAnswer; }
@@ -106,6 +107,35 @@ public sealed class TrainingStationScreensFrameRail
         st.State = StationScreenState.Idle; st.Mode = TrainingStationMode.InstructorLed;
         Draw();
         Assert.Null(p.Page);
+    }
+
+    /// <summary>
+    /// ⭐ CE-3566 (training §49 DM-1, mockup T1c <c>training-dev-accounts.svg</c>) — T1 names the DEV accounts and their PIN at the bottom centre, on "Close the station"'s line (the form does not move),
+    /// with the info icon; nothing when the port has no hint (a site's real roster). 🔴 Mutation: the draw not reading the port ⇒ the hint row reds.
+    /// </summary>
+    [SkippableFact]
+    public void T1_DevAccountsHint_SitsBottomCentre_AndOnlyWithDevAccounts()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation();
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        Draw();
+        var p = screens.Probe;
+        Assert.Equal("", p.DevHint);                                           // no dev roster: nothing
+        var idBefore = p.IdField;
+
+        st.DevHintValue = "Development accounts: DEMO-001 · DEMO-002 · DEV-001 · DEV-002 — PIN 000000";
+        Draw();
+        Assert.Equal(st.DevHintValue, p.DevHint);
+        Assert.Contains(st.DevHintValue, p.Texts);
+        float cx = (p.DevHintRect.Min.X + p.DevHintRect.Max.X) * 0.5f;
+        Assert.InRange(cx, 640f - 12f, 640f + 12f);                             // centred
+        float hintMid = (p.DevHintRect.Min.Y + p.DevHintRect.Max.Y) * 0.5f, closeMid = (p.CloseStationButton.Min.Y + p.CloseStationButton.Max.Y) * 0.5f;
+        Assert.InRange(hintMid, closeMid - 2f, closeMid + 2f);                  // on Close the station's line
+        Assert.Equal(idBefore, p.IdField);                                      // the form did not move
+        if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "t1-dev-accounts.png"));   // the fidelity look (no PNG in git)
     }
 
     /// <summary>

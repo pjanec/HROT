@@ -190,7 +190,7 @@ public sealed class TheScenarioMenuIsSharedByBothHostsTests
     {
         var editor = EditorShape();
         var cgf = CgfShape();
-        var expected = new[] { FileMenuLayout.Close, FileMenuLayout.LoadCheckpoint, FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SelfTraining }   // ⭐ CE-4814 S-1
+        var expected = new[] { FileMenuLayout.Close, FileMenuLayout.LoadCheckpoint, FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SelfTraining, FileMenuLayout.TrainingManagement }   // ⭐ CE-4814 S-1 · ⭐ CE-3566
             .OrderBy(p => p, StringComparer.Ordinal).ToArray();
 
         foreach (var m in new[] { editor.M, cgf.M })
@@ -292,7 +292,7 @@ public sealed class TheScenarioMenuIsSharedByBothHostsTests
 
         var mine = new[]
         {
-            FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.NewTerrainFromOsm, FileMenuLayout.LoadCheckpoint, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SelfTraining, FileMenuLayout.SeparatorAfterLoads, FileMenuLayout.SaveCheckpoint,   // ⭐ CE-4814 S-1: after Open Exercise Recording… in the table (drawn in Idle only)
+            FileMenuLayout.LoadScenario, FileMenuLayout.NewScenario, FileMenuLayout.NewTerrainFromOsm, FileMenuLayout.LoadCheckpoint, FileMenuLayout.OpenExerciseRecording, FileMenuLayout.SelfTraining, FileMenuLayout.TrainingManagement, FileMenuLayout.SeparatorAfterLoads, FileMenuLayout.SaveCheckpoint,   // ⭐ CE-4814 S-1: after Open Exercise Recording… in the table (drawn in Idle only)
             FileMenuLayout.SaveScenario, FileMenuLayout.SaveScenarioAs, FileMenuLayout.SaveScenarioAsRecipe, FileMenuLayout.MigrationHistory, FileMenuLayout.SaveCuratedToGit, FileMenuLayout.SeparatorBeforeClose, FileMenuLayout.Close,
         };
         Assert.Equal(mine.OrderBy(p => p, StringComparer.Ordinal).ToArray(), MenuPaths(menu));
@@ -532,7 +532,8 @@ public sealed class TheScenarioMenuIsSharedByBothHostsTests
         Assert.Empty(s.OpenForEditCalls);
         Assert.Empty(s.LoadScenarioCalls);
 
-        foreach (var idle in m.AllowedInIdleItems().Where(a => a.Path.StartsWith("File/", StringComparison.Ordinal) && a.Path != FileMenuLayout.Close))
+        foreach (var idle in m.AllowedInIdleItems().Where(a => a.Path.StartsWith("File/", StringComparison.Ordinal) && a.Path != FileMenuLayout.Close
+                                                             && a.Path != FileMenuLayout.TrainingManagement))   // ⭐ CE-3566 DM-2 — NOT run-gated by design (an instructor opens it in any state)
         {
             Assert.False(idle.Enabled());                                                 // the Start surface reads these very nodes
             Assert.Contains("waiting for: Brain (CGF)", idle.Label());

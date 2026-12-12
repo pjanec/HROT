@@ -498,7 +498,8 @@ namespace Hrot.Editor
                 InputKind: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } scripted ? scripted.InputKind : Hrot.UI.Common.Map3D.StationInput.KindOf(_world),
                 ResetInput: () => Hrot.UI.Common.Map3D.StationInput.Reset(_world),
                 // ⭐ CE-2514 DT4-6 — a scripted station that drives a device has no pad (the keyboard); else the possession's / the process's gamepad
-                PadConnected: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } ? false : Hrot.UI.Common.Map3D.StationInput.HasPad(_world)));
+                PadConnected: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } ? false : Hrot.UI.Common.Map3D.StationInput.HasPad(_world),
+                Composition: () => _trainingComposition));   // ⭐ CE-3566 (§49 DM-2) — the editor HAS its composition, so it passes it (the silent-default rule)
         }
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
@@ -5135,6 +5136,10 @@ namespace Hrot.Editor
                 startSelfTraining: () => TrainingCore.StartSelfTraining(),   // ⭐ CE-4815 C-2a — the core's: the same three delegates every host's Start surface gets
                 selfTrainingDisabledReason: () => TrainingCore.SelfTrainingDisabledReason(),
                 selfTrainingDeskLabel: () => TrainingCore.SelfTrainingDeskLabel(),
+                // ⭐ CE-3566 (training §49 DM-2) — File › Training management…: the core's (starts this editor's training backend if not running, opens the browser)
+                openTrainingManagement: () => TrainingCore.OpenTrainingManagement(),
+                trainingManagementDisabledReason: () => TrainingCore.TrainingManagementDisabledReason(),
+                trainingManagementTooltip: () => TrainingCore.TrainingManagementTooltip(),
                 openRecordingPicker: recordingPickerLauncher is null ? null : recordingPickerLauncher.Open,   // ⭐ CE-4098 (File › Load Scenario / Open Recording end in the session's guarded door — CE-4101)
                 // ⭐ CE-1443 — Save Checkpoint is the run choice's (the session's checkpoint + the toast, and ITS reason when it cannot); the host HAS the choice, so it passes it
                 takeCheckpoint:      () => _timeTransport?.RunChoice?.TakeCheckpoint(),

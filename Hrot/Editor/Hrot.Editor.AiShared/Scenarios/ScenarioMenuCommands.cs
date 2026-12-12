@@ -88,6 +88,8 @@ public static class ScenarioMenuCommands
     public const string OpenRecordingId = "scenario.openRecording";
     /// <summary>⭐ CE-4814 S-1 — Run › Self-training…: starts a self-training at this editor's desk.</summary>
     public const string SelfTrainingId = "training.self", SelfTrainingMenuPath = FileMenuLayout.SelfTraining;
+    /// <summary>⭐ CE-3566 — File › Training management….</summary>
+    public const string TrainingManagementId = "training.management", TrainingManagementMenuPath = FileMenuLayout.TrainingManagement;
 
     /// <summary>⭐ CE-1443 — the menu path of Open Exercise Recording… (a recording is not a scenario, and the verb names no mode — it always opens into AAR).</summary>
     public const string OpenRecordingMenuPath = FileMenuLayout.OpenExerciseRecording;
@@ -183,7 +185,10 @@ public static class ScenarioMenuCommands
         Func<string?>?                                            randomTerrainDisabledReason = null,
         Action?                                                   startSelfTraining    = null,
         Func<string?>?                                            selfTrainingDisabledReason = null,
-        Func<string?>?                                            selfTrainingDeskLabel = null)
+        Func<string?>?                                            selfTrainingDeskLabel = null,
+        Action?                                                   openTrainingManagement = null,
+        Func<string?>?                                            trainingManagementDisabledReason = null,
+        Func<string?>?                                            trainingManagementTooltip = null)
     {
         if (registerCommand is null) throw new ArgumentNullException(nameof(registerCommand));
         if (menu            is null) throw new ArgumentNullException(nameof(menu));
@@ -307,6 +312,19 @@ public static class ScenarioMenuCommands
                 ? $"Self-training… (unavailable — {why})" : "Self-training…",
             allowedInIdle: true,
             tooltip: () => selfTrainingDeskLabel?.Invoke() is { Length: > 0 } desk ? $"Start a self-training at {desk}" : null);   // the desk's id and name, read when drawn (the host may not exist at registration)
+
+        // ⭐ CE-3566 (training §49 DM-2) — Training management…: the backend started if not running, the browser opened on it. ⛔ Not run-gated (closedReason: null): an instructor opens it
+        //   in any state; a host that composes no training shows it greyed with the reason instead of lacking it.
+        RegisterCommand(
+            registerCommand, menu, commands, closedReason: null,
+            TrainingManagementId, "Training management…", TrainingManagementMenuPath,
+            "Open the trainee and training management web app (starts the training backend if it is not running)",
+            isEnabled: () => openTrainingManagement != null && trainingManagementDisabledReason?.Invoke() == null,
+            handler: _ => openTrainingManagement?.Invoke(),
+            dynamicDisplayName: () => (openTrainingManagement == null ? NoSelfTrainingReason : trainingManagementDisabledReason?.Invoke()) is { } why
+                ? $"Training management… (unavailable — {why})" : "Training management…",
+            allowedInIdle: true,
+            tooltip: () => trainingManagementTooltip?.Invoke());
 
         // ══ during a live run ═══════════════════════════════════════════════════
 

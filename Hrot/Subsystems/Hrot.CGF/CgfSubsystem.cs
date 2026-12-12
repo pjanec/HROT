@@ -2483,6 +2483,10 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
                 startSelfTraining: () => TrainingCore?.StartSelfTraining(),
                 selfTrainingDisabledReason: SelfTrainingDisabledReason,
                 selfTrainingDeskLabel: () => TrainingCore?.SelfTrainingDeskLabel(),
+                // ⭐ CE-3566 (training §49 DM-2) — File › Training management…: greyed unless THIS node is the elected deploy server (the training service lives there, R-4303 D-4)
+                openTrainingManagement: () => TrainingCore?.OpenTrainingManagement(),
+                trainingManagementDisabledReason: TrainingManagementDisabledReason,
+                trainingManagementTooltip: () => TrainingCore?.TrainingManagementTooltip(),
                 // ⭐⭐⭐ CE-049 (Axis-C E2) — THE TWO NULLS ARE GONE. 📄
                 //    docs/DESIGN_Cgf_Asset_Picker_Shell_Slice.md §3 ③.
                 // ⭐ Slice A's own note said these items "light up for free the day a picker is composed
@@ -2812,7 +2816,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             // ⭐ CE-2514 (drone §9.8 DT4-5) — how the run is flown: this node's own station (its presentation world's possession), the SAME lookup the editor uses
             InputKind: () => Hrot.UI.Common.Map3D.StationInput.KindOf(_context?.PresentationWorld),
             ResetInput: () => Hrot.UI.Common.Map3D.StationInput.Reset(_context?.PresentationWorld),
-            PadConnected: () => Hrot.UI.Common.Map3D.StationInput.HasPad(_context?.PresentationWorld)));
+            PadConnected: () => Hrot.UI.Common.Map3D.StationInput.HasPad(_context?.PresentationWorld),
+            Composition: () => composition));   // ⭐ CE-3566 (§49 DM-2) — the node's ONE composition: File › Training management… starts ITS HTTP host
     }
 
     /// <summary>⭐ RV-2 — whether THIS node is the cluster's ELECTED deploy server (the processor's last election); the station runs there only.</summary>
@@ -2823,6 +2828,9 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
     internal string? SelfTrainingDisabledReason()
         => !IsElectedDeployServer ? NotElectedReason : TrainingCore?.SelfTrainingDisabledReason() ?? "this brain node is not booted yet";
     internal const string NotElectedReason = "this brain node is not the cluster's deploy server";
+    /// <summary>⭐ CE-3566 — why Training management… is greyed on this node: not the elected deploy server, else the core's own (publishing / not published).</summary>
+    internal string? TrainingManagementDisabledReason()
+        => !IsElectedDeployServer ? NotElectedReason : TrainingCore?.TrainingManagementDisabledReason() ?? "this brain node is not booted yet";
     /// <summary>⭐ CE-4292 — the rules bundle this host composed (forwarding rails).</summary>
     internal Hrot.Editor.AiShared.Rules.RulesBundle? RulesBundleForTest => _rulesBundle;
     private MapPickBroker? _cgfPickBroker;

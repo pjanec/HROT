@@ -68,13 +68,25 @@ public static class TrainingHttpComposition
         return Directory.Exists(conventional) ? conventional : null;
     }
 
+    /// <summary>⭐ CE-3566 (§49 DM-3) — the port File › Training management… starts the host on when <c>HROT_TRAINING_HTTP_PORT</c> is unset (measured free in the repository, 2026-12-12).</summary>
+    public const int DefaultPort = 8180;
+
+    /// <summary>The port <paramref name="portEnv"/> names, or null when it is unset or not a port.</summary>
+    public static int? PortOf(string? portEnv)
+        => !string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int port) && port > 0 ? port : null;
+
+    /// <summary>The local URL of a host on <paramref name="port"/>.</summary>
+    public static string UrlOf(int port) => $"http://localhost:{port.ToString(System.Globalization.CultureInfo.InvariantCulture)}/";
+
     /// <summary>Null when <paramref name="portEnv"/> is unset or not a port (off by default); else a STARTED host on <c>http://localhost:&lt;port&gt;/</c> over a forwarder to <paramref name="host"/>.</summary>
     public static TrainingHttpEndpoint? Start(Func<TrainingHost?> host, string? portEnv, string? webRootEnv, string? repoRoot)
+        => PortOf(portEnv) is { } port ? StartOn(host, port, ResolveWebRoot(webRootEnv, repoRoot)) : null;
+
+    /// <summary>⭐ CE-3566 — a STARTED host on <paramref name="port"/> serving <paramref name="webRoot"/> (null = the API only): the env-var start and File › Training management…'s start are this one call.</summary>
+    public static TrainingHttpEndpoint StartOn(Func<TrainingHost?> host, int port, string? webRoot)
     {
-        if (string.IsNullOrWhiteSpace(portEnv) || !int.TryParse(portEnv, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int port) || port <= 0) return null;
         var forwarder = new TrainingHostForwarder(host);
-        string? webRoot = ResolveWebRoot(webRootEnv, repoRoot);
-        var http = new TrainingHttpHost(forwarder, $"http://localhost:{port.ToString(System.Globalization.CultureInfo.InvariantCulture)}/", forwarder, webRoot);
+        var http = new TrainingHttpHost(forwarder, UrlOf(port), forwarder, webRoot);
         http.Start();
         return new TrainingHttpEndpoint(http, forwarder, port, webRoot);
     }

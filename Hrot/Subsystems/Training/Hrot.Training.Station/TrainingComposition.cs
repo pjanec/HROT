@@ -28,6 +28,8 @@ namespace Hrot.Training.Station
         /// <summary><c>HROT_TRAINING_HTTP_PORT</c> / <c>HROT_TRAINING_WEB_ROOT</c> / the source tree: the opt-in HTTP host (unset = nothing listens).</summary>
         public string? HttpPort { get; init; }
         public string? WebRoot { get; init; }
+        /// <summary>⭐ CE-3566 (§49 DM-3) — the port File › Training management… starts the host on when <see cref="HttpPort"/> is unset (null = <see cref="TrainingHttpComposition.DefaultPort"/>; a rail picks a free one).</summary>
+        public int? ManagementDefaultPort { get; init; }
         public string? RepoRoot { get; init; }
         /// <summary>⭐ CF-6 — the spool's folder for the host in use (<c>inRun</c>: a verify run's fresh host gets its own folder); null = no spool, <see cref="TrainingComposition.SpooledService"/> is the host's service.</summary>
         public Func<bool, string>? SpoolFolder { get; init; }
@@ -108,6 +110,66 @@ namespace Hrot.Training.Station
                 _spooledFor = host;
             }
             return _spooled;
+        }
+
+        // ── ⭐ CE-3566 (DESIGN_Training_Data_And_Rules §49 DM-2…DM-4) — File › Training management…: start the HTTP host + web app if not running, then open the browser ──
+
+        private readonly object _managementGate = new();
+        private System.Threading.Tasks.Task? _publishing;
+        private string? _managementNote;
+
+        /// <summary>The port Training management… uses: <c>HROT_TRAINING_HTTP_PORT</c> if set, else <see cref="TrainingHttpComposition.DefaultPort"/>.</summary>
+        public int ManagementPort => Http?.Port ?? TrainingHttpComposition.PortOf(_o.HttpPort) ?? _o.ManagementDefaultPort ?? TrainingHttpComposition.DefaultPort;
+
+        /// <summary>The last thing that went wrong (a busy port, a failed publish, no browser) — the item's tooltip; null when nothing did.</summary>
+        public string? ManagementNote => _managementNote;
+
+        /// <summary>Why Training management… is greyed (null = enabled): the first-use publish is running, or there is neither a published app nor a source tree to publish it from.</summary>
+        public string? TrainingManagementDisabledReason()
+        {
+            if (Http is not null) return null;
+            if (_publishing is { IsCompleted: false }) return "publishing the web app, first time — about a minute";
+            if (TrainingHttpComposition.ResolveWebRoot(_o.WebRoot, _o.RepoRoot) is not null || TrainingWebPublish.CanPublish(_o.RepoRoot)) return null;
+            return "the web app is not published (scripts/publish-training-web.sh)";
+        }
+
+        /// <summary>
+        /// Opens the training web app: when the host already listens, <paramref name="openUrl"/> gets its URL at once; else it starts it on <see cref="ManagementPort"/> over the published app —
+        /// publishing it first, in the background, when a source checkout has none — and then calls <paramref name="openUrl"/>. ⛔ The ordinary build never publishes (WA-3).
+        /// </summary>
+        public void OpenTrainingManagement(Action<string> openUrl)
+        {
+            ArgumentNullException.ThrowIfNull(openUrl);
+            lock (_managementGate)
+            {
+                if (Http is { } running) { openUrl(TrainingHttpComposition.UrlOf(running.Port)); return; }
+                if (_publishing is { IsCompleted: false }) return;
+                if (TrainingHttpComposition.ResolveWebRoot(_o.WebRoot, _o.RepoRoot) is { } root) { StartAndOpen(root, openUrl); return; }
+                if (!TrainingWebPublish.CanPublish(_o.RepoRoot)) { _managementNote = TrainingManagementDisabledReason(); return; }
+                string repo = _o.RepoRoot!;
+                _publishing = System.Threading.Tasks.Task.Run(async () =>
+                {
+                    var (published, error) = await TrainingWebPublish.PublishAsync(repo).ConfigureAwait(false);
+                    lock (_managementGate)
+                    {
+                        if (published is null) { _managementNote = error; return; }
+                        StartAndOpen(published, openUrl);
+                    }
+                });
+            }
+        }
+
+        private void StartAndOpen(string webRoot, Action<string> openUrl)
+        {
+            int port = ManagementPort;
+            try { Http = TrainingHttpComposition.StartOn(() => CurrentHost, port, webRoot); }
+            catch (Exception e) when (e is System.Net.HttpListenerException or InvalidOperationException or System.Net.Sockets.SocketException)
+            {
+                _managementNote = $"port {port} is busy ({e.Message}) — set HROT_TRAINING_HTTP_PORT to another port";
+                return;
+            }
+            _managementNote = null;
+            openUrl(TrainingHttpComposition.UrlOf(port));
         }
 
         public void Dispose() { Http?.Dispose(); Http = null; }

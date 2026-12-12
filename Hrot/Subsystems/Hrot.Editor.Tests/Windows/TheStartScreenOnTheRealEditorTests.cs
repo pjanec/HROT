@@ -65,7 +65,7 @@ public sealed class TheStartScreenOnTheRealEditorTests
             // the actions are the REAL menu's: the editor's own labels, in its own order
             var model = surface.Model();
             string[] ids = model.Buttons.Select(b => b.CommandId ?? "(" + b.IconKey + ")").ToArray();
-            Assert.Equal(new[] { "scenario.load", "scenario.new", "scenario.loadCheckpoint", "scenario.openRecording", "training.self", "scenario.close", "shell.exit" }, ids.Take(7).ToArray());   // ⭐ CE-4814 S-1: Self-training… after Open recording…, greyed here (this editor has no training host)
+            Assert.Equal(new[] { "scenario.load", "scenario.new", "scenario.loadCheckpoint", "scenario.openRecording", "training.self", "training.management", "scenario.close", "shell.exit" }, ids.Take(8).ToArray());   // ⭐ CE-3566: Training management… after it   // ⭐ CE-4814 S-1: Self-training… after Open recording…, greyed here (this editor has no training host)
             var self = model.Buttons.Single(b => b.CommandId == "training.self");
             Assert.False(self.Enabled);
             Assert.False(string.IsNullOrEmpty(self.Why));   // the reason (the run gate's, or "no training host") is its tooltip
@@ -136,10 +136,11 @@ public sealed class TheStartScreenOnTheRealEditorTests
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         using var frame = UiFrameHarness.Begin();
         var wm = new WM(new IconAtlas(nint.Zero, 1, 1, 16f));
-        int started = 0;
+        int started = 0, managed = 0;
         Hrot.Editor.AiShared.Scenarios.ScenarioMenuCommands.Register(wm.ShellCommands.Register, wm.GlobalMenu, wm.ShellCommands, new IdleSession(),
             (k, cb) => { }, cb => { }, openRecordingPicker: () => { }, openNewScenario: () => { }, openCheckpointPicker: cb => { },
-            startSelfTraining: () => started++, selfTrainingDeskLabel: () => "desk-01\nTraining room — desk 1 (training/stations.json)");
+            startSelfTraining: () => started++, selfTrainingDeskLabel: () => "desk-01\nTraining room — desk 1 (training/stations.json)",
+            openTrainingManagement: () => managed++, trainingManagementTooltip: () => "Open the training web app at http://localhost:8180/");   // ⭐ CE-3566
         MenuCommandAdapter.RegisterAction(wm.GlobalMenu, wm.ShellCommands, "shell.exit", "File/Exit", () => { }, allowedInIdle: true);
         var surface = new StartSurfaceWindow(wm.GlobalMenu, () => StartVariant.Actions, () => wm.StatusBar.Height, recent: () => Rows());
         wm.RegisterWindow(surface);
@@ -160,6 +161,17 @@ public sealed class TheStartScreenOnTheRealEditorTests
         Assert.Equal(NodeEditor.Core.Widgets.IconPalette.Blue, surface.ActionGlyphColour(at));   // the glyph is blue, as on T1
         self.Invoke();
         Assert.Equal(1, started);
+
+        // ⭐ CE-3566 (training §49 DM-2, mockup training-way-in.svg) — Training management… right after Self-training…, enabled, its glyph blue, the tooltip naming the URL, a click opens it
+        int tm = Array.IndexOf(ids, "training.management");
+        Assert.Equal(at + 1, tm);
+        var manage = model.Buttons[tm];
+        Assert.True(manage.Enabled);
+        Assert.Equal("Open the training web app at http://localhost:8180/", manage.Tip!());
+        Assert.True(surface.ActionProbes[tm].HasGlyph);
+        Assert.Equal(NodeEditor.Core.Widgets.IconPalette.Blue, surface.ActionGlyphColour(tm));
+        manage.Invoke();
+        Assert.Equal(1, managed);
 
         string dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-start");
         Directory.CreateDirectory(dir);

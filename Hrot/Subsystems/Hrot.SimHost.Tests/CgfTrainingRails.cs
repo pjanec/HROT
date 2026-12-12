@@ -167,5 +167,53 @@ namespace Hrot.SimHost.Tests
             }
             finally { t.Slot.EndRun(); }
         }
+
+        // ── ⭐ CE-3566 (§49 DM-2…DM-4) — File › Training management… ─────────────────────────────
+
+        /// <summary>⭐ DM-3 — not running ⇒ a click starts the HTTP host on the port over the published app and opens its URL; a second click reuses it (no second host).
+        /// 🔴 Mutation: StartAndOpen not opening the URL ⇒ the first row reds; a fresh start on every click ⇒ the "same host" row reds (the port is taken).</summary>
+        [Fact]
+        public void CE3566_TrainingManagement_StartsTheBackendOnce_AndOpensItsUrl()
+        {
+            string web = Path.Combine(_nas, "web"); Directory.CreateDirectory(web); File.WriteAllText(Path.Combine(web, "index.html"), "<html>training</html>");
+            Assert.Equal(Hrot.Training.Http.TrainingHttpComposition.DefaultPort,
+                Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, HostRole = "cgf" }).ManagementPort);   // no env port ⇒ 8180
+
+            int port = FreePort();
+            var t = Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, HostRole = "cgf", WebRoot = web, ManagementDefaultPort = port });
+            _live.Add(t);
+            Assert.Null(t.Http);                                                          // off until asked (§38)
+            Assert.Null(t.TrainingManagementDisabledReason());
+
+            var opened = new System.Collections.Generic.List<string>();
+            t.OpenTrainingManagement(opened.Add);                                         // a click: not running ⇒ start, then open
+            Assert.Equal(new[] { $"http://localhost:{port}/" }, opened);
+            Assert.NotNull(t.Http);
+            using (var client = new System.Net.Http.HttpClient())
+                Assert.Contains("training", client.GetStringAsync($"http://localhost:{port}/").GetAwaiter().GetResult());   // the app is served
+            var first = t.Http;
+            t.OpenTrainingManagement(opened.Add);                                         // a second click
+            Assert.Same(first, t.Http);                                                   // reused, never a second host
+            Assert.Equal(2, opened.Count);
+        }
+
+        /// <summary>⭐ DM-4 — neither a published app nor a source tree to publish from ⇒ greyed with the reason (never a click that does nothing silently).</summary>
+        [Fact]
+        public void CE3566_TrainingManagement_IsGreyed_WithoutAnAppOrASourceTree()
+        {
+            var t = Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, HostRole = "cgf", RepoRoot = _nas });
+            _live.Add(t);
+            Assert.Contains("not published", t.TrainingManagementDisabledReason());
+            Assert.True(Hrot.Training.Http.TrainingWebPublish.CanPublish(RepoRoot()));     // the repository CAN publish: there the item is enabled
+        }
+
+        /// <summary>⭐ the silent-default rule — both hosts that compose training pass the composition to the core (the item would be greyed "no training host" otherwise).</summary>
+        [Fact]
+        public void CE3566_BothHosts_PassTheCompositionToTheCore()
+        {
+            string root = RepoRoot();
+            Assert.Contains("Composition: () => _trainingComposition", File.ReadAllText(Path.Combine(root, "Hrot", "Subsystems", "Hrot.Editor", "EditorSubsystem.cs")));
+            Assert.Contains("Composition: () => composition", File.ReadAllText(Path.Combine(root, "Hrot", "Subsystems", "Hrot.CGF", "CgfSubsystem.cs")));
+        }
     }
 }

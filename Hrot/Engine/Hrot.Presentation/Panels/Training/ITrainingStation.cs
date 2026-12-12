@@ -50,7 +50,9 @@ public interface ITrainingStation
     string? LogIn(string militaryId, string pin, string[] replicas) => LogIn(militaryId, pin);
     /// <summary>⭐ RP-1 — the station's rack (the replicas normally kept there; inactive or unknown entries skipped), built once per bound station; null when there is no station or no catalogue.</summary>
     RackItem[]? Rack => null;
-    /// <summary>The bound station's id (the T1 rack header); null when unbound.</summary>
+    /// <summary>⭐ CE-3566 (training §49 DM-1) — T1's hint naming the DEV accounts and their PIN; null when the host's roster holds none.</summary>
+    string? DevAccountsHint => null;
+        /// <summary>The bound station's id (the T1 rack header); null when unbound.</summary>
     string? StationId => null;
     /// <summary>⭐ RP-4 — the first replica he picked at log-in (T4's weapon line); null when none.</summary>
     RackItem? Weapon => null;

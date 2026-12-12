@@ -40,11 +40,16 @@ namespace Hrot.Training.Station
         /// <param name="world">⭐ U-2 — the world the run's records are read from; null = no debrief controller is made (the screen draws the old body).</param>
         /// <param name="controllers">⭐ U-2 — the debrief controllers by kind; null = none (as above).</param>
         public StationSession(TrainingSeats seats, int n, Func<ITrainingService?> service, Action<string, Action>? post = null, Func<Hrot.UI.Common.Facades.ITimeTransportFacade?>? transport = null,
-                                     Func<Fdp.Core.EntityRepository?>? world = null, DebriefControllers? controllers = null)
+                                     Func<Fdp.Core.EntityRepository?>? world = null, DebriefControllers? controllers = null, Func<string?>? devAccountsHint = null)
         {
             _seats = seats ?? throw new ArgumentNullException(nameof(seats)); _n = n; _service = service ?? throw new ArgumentNullException(nameof(service)); _post = post; _transport = transport;
-            _world = world; _controllers = controllers;
+            _world = world; _controllers = controllers; _devAccountsHint = devAccountsHint;
         }
+
+        private readonly Func<string?>? _devAccountsHint;   // ⭐ CE-3566 (§49 DM-1) — the host's dev roster, as one line (null = none)
+
+        /// <summary>⭐ CE-3566 (training §49 DM-1) — T1's hint line naming the DEV accounts and their PIN; null when the host's roster holds none (a site's real roster never prints).</summary>
+        public string? DevAccountsHint => _devAccountsHint?.Invoke();
 
         /// <summary>⭐ U-2 (§5e) — the debrief controller of the attempt: begun on entering Debriefing, KEPT through the review (the state stays Debriefing), dropped once the flow leaves Debriefing / Saving.</summary>
         public IDebriefController? Debrief { get { _ = Snapshot; return _debrief; } }

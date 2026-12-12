@@ -17,6 +17,8 @@ public sealed class TrainingStationProbe
     public (Vector2 Min, Vector2 Max) IdField, PinField, LogInButton, ErrorBox;
     /// <summary>⭐ CE-4814 ST-6 — T1's "Close the station" button (bottom-left); drawn whenever T1 draws.</summary>
     public (Vector2 Min, Vector2 Max) CloseStationButton;
+    /// <summary>⭐ CE-3566 (training §49 DM-1) — T1's dev-account hint as drawn (bottom centre); empty when the host's roster has no dev trainee.</summary>
+    public string DevHint = ""; public (Vector2 Min, Vector2 Max) DevHintRect;
     /// <summary>⭐ RP-1 — the T1 rack rows as drawn (id, tick box rectangle, kind icon + colour, name, ticked), reused each frame; <see cref="RackCount"/> of them.</summary>
     public readonly List<RackRowProbe> Rack = new(16); public int RackCount; public string RackHeader = "";
     /// <summary>⭐ RP-4 — T4's weapon line: its text, whether it is the amber "none" warning, the icon (a picked replica) and where the line sits.</summary>
@@ -239,6 +241,7 @@ public sealed partial class TrainingStationScreens : IDisposable
         if (click || enterId || enterPin) { Submit(); _focusId = false; }
         if (rackN > 0) { dl.AddText(new Vector2(fx, by + 38f), U32(Sub), RackNone); Say(RackNone); }
         DrawCloseStation(dl, vp);
+        DrawDevHint(dl, vp);
 
         // the error box — ONLY after a failed try: the flow's refusal text (tries left / locked until)
         string err = ErrorText(view);
@@ -272,6 +275,20 @@ public sealed partial class TrainingStationScreens : IDisposable
         dl.AddText(new Vector2(min.X + 12f, cy), U32(GlyphGrey), Fa.RightFromBracket);
         dl.AddText(new Vector2(min.X + 32f, cy), U32(Txt), CloseStationLabel); Say(CloseStationLabel);
         if (click) CloseStation();
+    }
+
+    /// <summary>⭐ CE-3566 (training §49 DM-1) — the dev accounts and their PIN, bottom centre on "Close the station"'s line (it never moves the form); nothing when the host's roster has no dev trainee.
+    /// The text is the station's (cached by the core — no store read per frame).</summary>
+    private void DrawDevHint(ImDrawListPtr dl, ImGuiViewportPtr vp)
+    {
+        Probe.DevHint = "";
+        if (_station()?.DevAccountsHint is not { Length: > 0 } hint) return;
+        float th = ImGui.GetFontSize(), tw = ImGui.CalcTextSize(hint).X;
+        float y = vp.Pos.Y + vp.Size.Y - CloseBottom - CloseH * 0.5f - th * 0.5f;
+        float x = vp.Pos.X + (vp.Size.X - tw) * 0.5f + 10f;
+        dl.AddText(new Vector2(x - 20f, y), U32(Blue), Fa.CircleInfo);
+        dl.AddText(new Vector2(x, y), U32(Sub), hint); Say(hint);
+        Probe.DevHint = hint; Probe.DevHintRect = (new Vector2(x - 20f, y), new Vector2(x + tw, y + th));
     }
 
     /// <summary>Asks the station to close (the one path the button and rails share). Null when accepted, else why not (kept as the station's answer, shown in the error box).</summary>
