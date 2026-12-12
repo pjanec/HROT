@@ -436,12 +436,18 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>… and the way he runs within this of it (degrees).</summary>
         public const float AssaultConeDegrees = 45f;
 
-        /// <summary>⭐ <c>CE-2538</c> (R-2156) — he runs AT the enemy, close: the assault fires on the move.</summary>
+        /// <summary>⭐ <c>CE-2538</c> — close quarters: an enemy this near (m), in ANY direction, is fought on the move — the rush rule is for running
+        /// between covers under fire from a distance, not for clearing a building. 📐 bc-house-clear: the clearing team held its fire moving between
+        /// rooms with the insurgents a few metres to the side, and they lived (passes with the rule off).</summary>
+        public const float CloseQuartersMetres = 15f;
+
+        /// <summary>⭐ <c>CE-2538</c> (R-2156) — he runs AT the enemy, close (the assault fires on the move), or the enemy is in close quarters.</summary>
         public static bool Closing(EntityRepository world, Entity self, Vector3 at, Vector3 destination)
         {
             if (!NearestThreat(world, self, at, out var threat)) return false;
             var toThreat = Flat(threat - at); var way = Flat(destination - at);
             float d = toThreat.Length();
+            if (d <= CloseQuartersMetres) return true;
             if (d > AssaultMetres || d < 1e-3f || way.LengthSquared() < 1e-6f) return false;
             return Vector3.Dot(toThreat / d, Vector3.Normalize(way)) >= MathF.Cos(AssaultConeDegrees * MathF.PI / 180f);
         }

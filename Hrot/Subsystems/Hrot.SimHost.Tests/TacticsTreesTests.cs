@@ -1569,6 +1569,9 @@ namespace Hrot.SimHost.Tests
 
             var assault = Man(friend: true, new Vector3(0f, 30f, 0f), new Vector3(0f, 25f, 0f));   // running at a close enemy
             Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(assault.Repo, assault.Unit));
+
+            var quarters = Man(friend: true, new Vector3(0f, 10f, 0f), new Vector3(20f, 0f, 0f));   // an enemy 10 m to his side: close quarters
+            Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(quarters.Repo, quarters.Unit));   // 📐 bc-house-clear
         }
 
         private static Fdp.Toolkit.Navigation.NavigationIntent Intent(World w) => w.Repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(w.Unit);
