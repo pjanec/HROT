@@ -110,7 +110,7 @@
 <rect x='1066' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
 <rect x='1078' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
 <rect x='1090' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
-<rect x='1102' y='418' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='1102' y='418' width='9' height='22' rx='2' fill='#38C48D'/>
 <text x='60' y='518' fill='#B77BD8' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>PEOPLE</text>
 <rect x='230' y='492' width='250' height='84' rx='10' fill='#12161D' stroke='#B77BD8' stroke-width='2'/>
 <text x='244' y='520' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Serious gaming</text>
@@ -122,8 +122,8 @@
 <rect x='304' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
 <rect x='316' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
 <rect x='328' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
-<rect x='340' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
-<rect x='352' y='536' width='9' height='22' rx='2' fill='#E8B53A'/>
+<rect x='340' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
+<rect x='352' y='536' width='9' height='22' rx='2' fill='#38C48D'/>
 <rect x='496' y='492' width='250' height='84' rx='10' fill='#12161D' stroke='#B77BD8' stroke-width='2'/>
 <text x='510' y='520' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Individual training</text>
 <rect x='510' y='536' width='9' height='22' rx='2' fill='#38C48D'/>

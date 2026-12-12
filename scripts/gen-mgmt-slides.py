@@ -109,8 +109,8 @@ def m04_coverage():
                                    ("Vehicles and armour", 7, 0, 0), ("Air and air defence", 6, 0, 0), ("Fires and obstacles", 6, 0, 0),
                                    ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3)]),
               ("THE EXERCISE", GREEN, [("Running an exercise", 8, 0, 0), ("Mission planning", 6, 1, 0), ("Evaluation and scoring", 5, 1, 0),
-                                      ("Authoring", 5, 1, 0)]),
-              ("PEOPLE", PURPLE, [("Serious gaming", 8, 2, 0), ("Individual training", 12, 4, 0)]),
+                                      ("Authoring", 6, 0, 0)]),
+              ("PEOPLE", PURPLE, [("Serious gaming", 10, 0, 0), ("Individual training", 12, 4, 0)]),
               ("PLATFORM", GREY, [("Integration", 8, 0, 0), ("Scale and determinism", 3, 0, 0), ("Quality", 5, 0, 0),
                                   ("LLM commanders", 0, 0, 9)])]
     y = 160
