@@ -9,6 +9,7 @@ known-conflict: DESIGN_Ownership_Groups_And_Grants.md F-6 says weapon-mount part
   registers WeaponMountInfo and CombatTkbTranslator.cs:92-122 creates them on CGF. DESIGN_Decision_Layer.md :1330 calls
   AimAndFireExecutor "the only weapon-channel executor" — stale since FireAtPointExecutor (DESIGN_Building_Interiors.md §3k).
 related-designs:
+  - designs/behaviours/DESIGN_Prone_Clearance.md — adds the prone lie's yaw as a facing rung BELOW W-14's aim and ABOVE the look (CE-3568)
   - UX/DESIGN_Initial_State.md — E15 S2: WeaponPosture saved and seeded as an authored start state
   - OVERVIEW_Rules_And_Demos.md — the INDEX of the rules and demos built across the behaviour designs (rule → what implements it → demo); this design OWNS the rows that cite it
   - designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md — poses its S2 turret and gun parts by TurretPose (W-9), so a round meets the turret where it is turned
