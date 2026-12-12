@@ -1537,7 +1537,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public unsafe void CE2538_ARushBetweenCovers_HoldsFire_AloneOrAssaulting_FiresUnaimed()
         {
-            World Man(bool friend, Vector3 enemy, Vector3 to)
+            World Man(bool friend, Vector3 enemy, Vector3 to, bool friendMoves = false, bool friendSees = true)
             {
                 var w = new World();
                 w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });
@@ -1547,6 +1547,14 @@ namespace Hrot.SimHost.Tests
                     w.Repo.AddComponent(f, new EntityInfo { ForceId = ForceId.Friend });
                     w.Repo.AddComponent(f, new SimTransform { Position = new Vector3(-10f, 0f, 0f), Rotation = Quaternion.Identity });
                     w.Repo.AddComponent(f, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                    // ⭐ covered = a STATIONARY friend (his channel runs no move); a moving one covers nobody
+                    w.Repo.AddComponent(f, friendMoves
+                        ? new LocomotionChannel { ActiveAction = Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveTo, ActionInstanceId = 7, Status = Fbt.NodeStatus.Running }
+                        : new LocomotionChannel());
+                    var tracks = new ActiveSensorTracks();
+                    if (friendSees) { tracks.Count = 1; tracks.EntityIds[0] = 1; tracks.Modalities[0] = (byte)SensorModality.Visual; }   // ⭐ he sees an enemy
+                    if (!w.Repo.IsComponentTypeRegistered<ActiveSensorTracks>()) w.Repo.RegisterComponent<ActiveSensorTracks>();
+                    w.Repo.AddComponent(f, tracks);
                 }
                 w.Contact(armed: true);
                 ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
@@ -1557,8 +1565,12 @@ namespace Hrot.SimHost.Tests
             }
             var covered = Man(friend: true, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f));   // to cover, sideways to the enemy
             Assert.Equal(1, Reflex(covered).Rushing);
-            Assert.Equal(0, Reflex(covered).FiresOnTheRush);   // covered: he would hold …
-            Assert.Equal(Fdp.Toolkit.Behavior.Components.RushFire.HoldOnTheRush, Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(covered.Repo, covered.Unit));   // … ⛔ the hold is switched off (CE-2538)
+            Assert.Equal(0, Reflex(covered).FiresOnTheRush);   // a stationary friend covers him: he holds
+            Assert.True(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(covered.Repo, covered.Unit));
+            var bothMove = Man(friend: true, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f), friendMoves: true);   // the friend is moving too
+            Assert.Equal(1, Reflex(bothMove).FiresOnTheRush);   // nobody covers: he fires on the move
+            var blind = Man(friend: true, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f), friendSees: false);   // the friend stands but sees nothing
+            Assert.Equal(1, Reflex(blind).FiresOnTheRush);   // he covers nobody (📐 bounding-overwatch)
             if (!covered.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) covered.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
             covered.Repo.AddComponent(covered.Unit, new Fdp.Toolkit.Combat.Components.WeaponPosture());
             Fdp.Toolkit.Combat.WeaponPostureOf.Report(covered.Repo, covered.Unit, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldMoving, Entity.Null, new Vector3(0f, 100f, 0f));

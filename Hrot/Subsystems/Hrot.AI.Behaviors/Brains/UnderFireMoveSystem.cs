@@ -183,7 +183,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (threatened && Keeps(gait))
                     {
                         u.Rushing = 1;
-                        u.FiresOnTheRush = !FriendNear(world, self, at, AloneMetres) || Closing(world, self, at, move.Destination) ? (byte)1 : (byte)0;
+                        u.FiresOnTheRush = !FriendCovering(world, self, at, AloneMetres) || Closing(world, self, at, move.Destination) ? (byte)1 : (byte)0;
                     }
                     return;
                 }
@@ -331,12 +331,49 @@ namespace Hrot.AI.Behaviors.Brains
         private struct FriendTest : Fdp.Toolkit.Spatial.FrameEntityGrid.ICandidateTest
         {
             public EntityRepository World; public Entity Self; public ForceId Force; public Vector3 At; public float R2;
+            public bool Stationary;   // ⭐ CE-2538 — only a friend who is NOT moving counts (he can cover)
             public bool Test(Entity e)
             {
                 if (e.Equals(Self) || !World.IsAlive(e) || World.GetComponentRO<EntityInfo>(e).ForceId != Force) return false;
                 if (Fdp.Toolkit.Combat.Injury.StateOf(World, e) >= Fdp.Toolkit.Combat.InjuryState.Incapacitated) return false;
+                if (Stationary && !StandsToCover(World, e)) return false;
                 return Flat(World.GetComponentRO<SimTransform>(e).Position - At).LengthSquared() < R2;
             }
+        }
+
+        /// <summary>⭐ <c>CE-2538</c> — a man who can cover a rush: his brain is here (a <see cref="LocomotionChannel"/>), he runs no move, and he sees an enemy. ⚠ A man whose
+        /// channel this node cannot see does NOT count — when unsure, the rusher fires rather than holds.</summary>
+        private static unsafe bool StandsToCover(EntityRepository world, Entity e)
+        {
+            if (!world.HasComponent<LocomotionChannel>(e)) return false;
+            ref readonly var ch = ref world.GetComponentRO<LocomotionChannel>(e);
+            if (ch.ActiveAction == NavigationConstants.ActionIdMoveTo && ch.Status == NodeStatus.Running) return false;
+            // ⭐ … and he SEES an enemy: a man who cannot see the threat covers nobody (📐 bounding-overwatch: the overwatch stood, blind to the
+            //   enemy the bounders met, and nobody fired for 15 s)
+            if (!world.HasComponent<ActiveSensorTracks>(e)) return false;
+            ref readonly var tr = ref world.GetComponentRO<ActiveSensorTracks>(e);
+            for (int i = 0; i < tr.Count; i++) if (tr.Modalities[i] == (byte)SensorModality.Visual) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2538</c> (R-2156, rebuilt `2026-12-12` — user: "rebuild it with 'covered = a stationary friend nearby'") — a living friend in the fight
+        /// within <paramref name="radius"/> who is NOT moving: someone who covers his rush. ⛔ Was: any friend near, moving or not, so a squad in contact on
+        /// the move held its fire entirely (📐 bounding-overwatch, ua-fire-distribution, uf-squad-under-fire). Serial (<see cref="UnderFireMoveSystem"/>
+        /// steps men one by one), so reading the friend's channel is safe.
+        /// </summary>
+        public static bool FriendCovering(EntityRepository world, Entity self, Vector3 at, float radius)
+        {
+            if (!world.IsComponentTypeRegistered<EntityInfo>() || !world.HasComponent<EntityInfo>(self)) return false;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() || !world.IsComponentTypeRegistered<LocomotionChannel>()) return false;
+            var men = Men.Of(world);
+            lock (men)
+            {
+                men.Query ??= world.Query().With<EntityInfo>().With<SimTransform>().With<Fdp.Toolkit.Combat.Components.Health>().Build();
+                men.Grid.EnsureFresh(world, men.Query, Men.Member);
+            }
+            var friend = new FriendTest { World = world, Self = self, Force = world.GetComponentRO<EntityInfo>(self).ForceId, At = at, R2 = radius * radius, Stationary = true };
+            return men.Grid.AnyCandidate(new Vector2(at.X, at.Y), radius + MovedSlackMetres, ref friend);
         }
 
         /// <summary>⭐ CE-2411 — how far a man may have moved within the frame and still be found where the frame's grid placed him.</summary>
