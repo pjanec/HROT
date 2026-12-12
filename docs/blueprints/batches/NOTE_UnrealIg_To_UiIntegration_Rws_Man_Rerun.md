@@ -26,24 +26,42 @@ We know D-150 / D-94 (the RWS is fired from its console; the gunner's own trigge
 station's gun through the console (as a console click on FIRE would), and the rifle is not offered in a seat that is not exposed. Your call —
 please answer either way, the user asked.
 
-## ③ The RWS keeps its WORLD heading while the vehicle drives (driver seat)
+## ③ The RWS does not follow the console's lay — so FIRE never fires (the main finding)
 
-User: *"when driving unit 1000 as a driver, the MG keeps maintaining its world orientation - why? should be aligned with the vehicle."*
-What the client draws: the gun entity's own heading (HROT's `SimTransform` of 1006 — measured equal to the vehicle's, 48.3°) **times** the
-gun's turret traverse from `Articulation` (your `TurretPose.Azimuth`, documented *"counter-clockwise from the hull's forward"*,
-`TurretPose.cs`). ⇒ a gun that holds its world heading means the traverse sent counter-turns as the hull turns.
-⚠ Inferred from the composition, the traverse values while driving not captured. Is that a stabilised lay (the AI gunner holding a sector)
-by design? The user expects an unmanned / idle RWS to stay aligned with the hull.
+User, second rerun: *"aiming with RWS overlay does not turn the gun - camera turns but the gun maintains its constant world orientation (does
+not follow the RWS aim cross)"* · *"pressing the FIRE button via mouse does not fire the attached weapon."*
+Measured: the lay reaches you — the console's `FireControl.LayDir` = (-0.42, 0.73, 0.54), the HUD shows `AZ 330 EL +28.3`; the FIRE clicks
+reach you — `FireControl.LaunchSeq` = 11 (our log: 11 presses of element 2). But **your own console HUD reads `GUN SLEWING — gun turning onto
+the cross` for minutes**, and the gun's `WeaponState.LastRequestId` stays 0. ⇒ HROT's own status says the gun never arrives on the lay, so
+the FIRE request is held. The picture agrees: we draw the gun as the gun entity's heading (1006's `SimTransform`, measured = the vehicle's,
+48.3°) times its `Articulation` traverse (your `TurretPose.Azimuth`, *"counter-clockwise from the hull's forward"*).
+⚠ We could not read the gun's `TurretPose` over HTTP (it is on a part child with no network id — `/entities` index 8); the next run logs the
+traverse as it arrives (`gun 1006 traverse: azimuth … (ccw from the hull) … carrier heading …`), a follow-up gives the numbers.
 
-## ④ Through the console (B): the camera is low in the middle of the vehicle — measuring
+## ④ The RWS keeps its WORLD heading while the vehicle drives (driver seat) — now at an odd angle
 
-The console's `DeviceView` is `WeaponSight` on the gun entity. Our camera goes exactly to `DeviceView.Position` / `Orientation`. The next run
-logs that pose as sent (`HROT device 1007 view: ENU (…) m, forward (…)`); a follow-up will say whether the pose is HROT's or our placing.
+User: *"when driving unit 1000 as a driver, the MG keeps maintaining its world orientation - why? should be aligned with the vehicle."* Second
+run: *"the attached gun (when driving the vehicle) now aims constantly in weird angle"* (the picture: the barrel ~45° off the hull, level).
+Same composition as ③ ⇒ the traverse sent counter-turns as the hull turns. Likely the same cause as ③ (the gun held where the AI gunner or
+an earlier lay put it). Is a world-held lay by design? The user expects an idle RWS to stay aligned with the hull.
 
-(The console HUD overflowing the screen was ours: the 1920 × 1080 window was larger than the user's 175 %-scaled display. HROT's primitives
-measured inside the 1280 × 720 canvas — `(0,0)–(1256,692)`.)
+## ⑤ Through the console (B): the camera is INSIDE the cab — HROT's view pose
 
-## ⑤ Follow-up: `File ▸ Layout ▸ Save current as default` wrote into the BUILD OUTPUT, not the source tree
+User: *"RWS camera still looking from inside the vehicle."* Measured, `DeviceView` as sent: **ENU (58.78, 31.74, 1.10) m**, forward
+(0.28, 0.90, -0.34), fov 12.5°. 1.10 m is the console entity's own height (1007 `SimTransform` z 1.10, seat 6 inside the cab) — not the
+gun's sight: the gun 1006 is at z 2.0 m on the roof, and the console's `DeviceView` says `Mode: WeaponSight` on `[7, v1]` (the gun). We put
+the camera exactly at the pose sent. Lean: a `WeaponSight` view sits at the weapon's sight (the gun's pivot + its sight offset), not at the
+console.
+
+## ⑥ F through the console — ours, fixed
+
+The console's FIRE hotkey is F; our hold-F (Get out) took it too, so F both fired and put the man out. Fixed in the client: a key the
+viewed device uses belongs to the device. (The other keys already worked that way.)
+
+(The console HUD overflowing the screen was ours too: the 1920 × 1080 window was larger than the user's 175 %-scaled display. HROT's
+primitives measured inside the 1280 × 720 canvas — `(0,0)–(1256,692)`. The user confirms the overlay now fits.)
+
+## ⑦ Follow-up: `File ▸ Layout ▸ Save current as default` wrote into the BUILD OUTPUT, not the source tree
 
 The user saved the editor's layout as the default from the running Release editor (`Hrot/Runner/Hrot.ClusterRunner/bin/Release/net8.0`).
 It landed in `bin/Release/net8.0/layout/Editor/` (10:16:47, identical to the user copy in `%LocalAppData%/HROT/layouts/Editor`); the

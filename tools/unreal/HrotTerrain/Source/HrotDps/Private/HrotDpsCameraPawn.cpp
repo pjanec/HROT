@@ -769,7 +769,7 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 		static const FKey Keys8[HrotDpsUseList::MaxRows] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
 		int32 Pick = -1; for (int32 K = 0; K < HrotDpsUseList::MaxRows; ++K) if (Pressed(Keys8[K])) Pick = K;
 		const int32 Wheel = Pressed(EKeys::MouseScrollDown) ? 1 : Pressed(EKeys::MouseScrollUp) ? -1 : 0;
-		const HrotDpsUseList::FOut Use = HrotDpsUseList::Step(UseList, Down(EKeys::F), FPlatformTime::Seconds(), UseRows, Wheel, Pick, Pressed(EKeys::Escape) || Pressed(EKeys::RightMouseButton));
+		const HrotDpsUseList::FOut Use = HrotDpsUseList::Step(UseList, KeyFree(EKeys::F) && Down(EKeys::F),   /* live 2026-12-12: F is the RWS console FIRE - it got the man out too */ FPlatformTime::Seconds(), UseRows, Wheel, Pick, Pressed(EKeys::Escape) || Pressed(EKeys::RightMouseButton));
 		if (Use.bPress) { ++UseSeq; UseVerb = Use.Verb; }
 		else if (TestUsePress) { ++UseSeq; UseVerb = TestUseVerb; }
 		if (Use.bPress || TestUsePress) UE_LOG(LogTemp, Display, TEXT("HROT player: use press %d verb %d on %d"), UseSeq, int32(UseVerb), AimTarget);
