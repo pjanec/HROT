@@ -42,3 +42,11 @@ logs that pose as sent (`HROT device 1007 view: ENU (…) m, forward (…)`); a 
 
 (The console HUD overflowing the screen was ours: the 1920 × 1080 window was larger than the user's 175 %-scaled display. HROT's primitives
 measured inside the 1280 × 720 canvas — `(0,0)–(1256,692)`.)
+
+## ⑤ Follow-up: `File ▸ Layout ▸ Save current as default` wrote into the BUILD OUTPUT, not the source tree
+
+The user saved the editor's layout as the default from the running Release editor (`Hrot/Runner/Hrot.ClusterRunner/bin/Release/net8.0`).
+It landed in `bin/Release/net8.0/layout/Editor/` (10:16:47, identical to the user copy in `%LocalAppData%/HROT/layouts/Editor`); the
+checkout's `layout/Editor/` was untouched. Cause, read from `LayoutPaths.TryFindSourceLayoutDirectory`: the walk-up starts at
+`AppContext.BaseDirectory`, and the build copies `layout/` next to the exe, so the first `layout/` it meets is the output's own copy.
+We committed the saved pair to `layout/Editor/` by hand. Lean: skip a `layout/` under the output directory (or require a `.git` beside it).
