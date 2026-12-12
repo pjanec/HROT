@@ -17,6 +17,7 @@
 #include "HrotExplosionFx.h"
 #include "HrotMissile.h"
 #include "HrotBuildingDamage.h"
+#include "HrotSky.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraDataInterfaceArrayFunctionLibrary.h"
@@ -923,6 +924,22 @@ void UHrotDpsWorld::OnWeather(const FHrotDpsSample& S)
 	for (uint32 I = 0; I < D.Outline._length; ++I) R.Outline.Add(FVector2D(D.Outline._buffer[I].X, D.Outline._buffer[I].Y));
 	Weather.Set(R);
 	Count(R.Outline.Num() >= 3 ? TEXT("weather region") : TEXT("weather global"));
+	if (R.Outline.Num() < 3)   // the visible sky: the global row (one sun, one sky for the scene - the thermal view's first cut too)
+	{
+		FHrotSkyIn Sky;
+		Sky.SunElevationDeg = D.SunElevationDeg; Sky.SunAzimuthDeg = D.SunAzimuthDeg;
+		Sky.MoonElevationDeg = D.MoonElevationDeg; Sky.MoonAzimuthDeg = D.MoonAzimuthDeg; Sky.MoonIllumination = D.MoonIllumination;
+		Sky.CloudOctasTotal = D.CloudOctasTotal; Sky.CloudOctasAbove = D.CloudOctasAbove; Sky.CloudBaseM = D.CloudBaseM;
+		Sky.VisibilityM = D.VisibilityM; Sky.FogTopM = D.FogTopM; Sky.FogVisibilityM = D.FogVisibilityM;
+		UHrotSky::Apply(this, Sky);
+		static double LoggedAt = -1e9;   // one line a minute of sim, so a log shows the sky HROT asked for
+		if (FMath::Abs(SimNow() - LoggedAt) > 60.0)
+		{
+			LoggedAt = SimNow();
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("sky: sun %.1f deg up at %.1f deg, moon %.1f up (%.2f lit), cloud %.1f/8 above, %.1f/8 total, base %.0f m, visibility %.0f m"),
+				D.SunElevationDeg, D.SunAzimuthDeg, D.MoonElevationDeg, D.MoonIllumination, D.CloudOctasAbove, D.CloudOctasTotal, D.CloudBaseM, D.VisibilityM);
+		}
+	}
 	ApplyWeather();
 }
 

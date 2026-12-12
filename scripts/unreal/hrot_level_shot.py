@@ -1,7 +1,8 @@
 """hrot_level_shot.py - CE-4651 (U-19h): pictures of an Unreal look level from given HROT-local viewpoints (a check a person reads; never in git).
 
     UnrealEditor.exe <project> -ExecutePythonScript=<this> -unattended -nosplash
-        HROT_SHOT_JOB = { "level", "shots" (folder), "views": [{ "name", "eye": [x, y, z] (HROT local m), "at": [x, y, z] (HROT local m) }],
+        HROT_SHOT_JOB = { "level", "shots" (folder), "views": [{ "name", "eye": [x, y, z] (HROT local m), "at": [x, y, z] (HROT local m),
+                                                                  "sky" (optional): {"sun_elevation_deg": .., "cloud_octas_above": .., ...} (HrotSkyIn) }],
                           "settle" (s, default 15), "out" }
 The client's mapping: Unreal (x, -y, z) * 100. One view per call of the tick: a camera placed, the level settles, a high-res shot.
 """
@@ -35,6 +36,10 @@ def tick(dt):
             v = S["queue"][0]
             eye, at = ue(v["eye"]), ue(v["at"]); d = at - eye
             rot = unreal.Rotator(0, math.degrees(math.atan2(d.z, math.hypot(d.x, d.y))), math.degrees(math.atan2(d.y, d.x)))
+            if v.get("sky"):   # the sky as HROT's weather would pose it (UHrotSky, the live client's own code): sun / moon / cloud / visibility
+                k = unreal.HrotSkyIn()
+                for f_, val in v["sky"].items(): k.set_editor_property(f_, float(val))
+                unreal.HrotSky.apply(unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), k)
             cam = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).spawn_actor_from_class(unreal.CameraActor, eye, rot)
             cam.camera_component.set_editor_property("field_of_view", 70.0)
             unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(eye, rot)

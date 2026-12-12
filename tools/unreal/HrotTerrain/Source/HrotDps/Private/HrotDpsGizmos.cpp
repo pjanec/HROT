@@ -8,7 +8,7 @@
 #include "HrotDpsSubsystem.h"
 #include "HrotDpsClient.h"
 #include "HrotDpsStation.h"
-#include "DpsTopics.h"
+#include "HrotDpsNative.h"   // the DDS headers inside THIRD_PARTY_INCLUDES (a bare include broke a unity chunk, 2026-12-12)
 
 #include "Components/LineBatchComponent.h"
 #include "ProceduralMeshComponent.h"

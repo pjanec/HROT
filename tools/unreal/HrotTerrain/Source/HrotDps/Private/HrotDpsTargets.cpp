@@ -2,7 +2,7 @@
 #include "HrotDpsTargets.h"
 #include "HrotDpsSubsystem.h"
 #include "HrotDpsClient.h"
-#include "DpsTopics.h"
+#include "HrotDpsNative.h"   // the DDS headers inside THIRD_PARTY_INCLUDES (a bare include broke a unity chunk, 2026-12-12)
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Engine/Canvas.h"
