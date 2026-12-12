@@ -50,3 +50,14 @@ The models are measurements (levels, times, frequencies), not audio; the Commons
 `drive.py` the drive; `texture.py` the crackle; `engine_texture.py` an engine loop; `measure_animals.py` + `voice.py` animal calls;
 `commons_dl.py` fetches Commons recordings (with their licences). The recordings' paths in these scripts point at the local
 library copies (`D:/Work/Unreal/sounds/…`) — they are tools for re-measuring, not part of a build.
+
+## The squad radio (TTS, for the Unreal client — `docs/designs/IG/DESIGN_IG_Squad_Radio.md` §9)
+
+| file | |
+|---|---|
+| `radio_lines.json` | every radio line: 73 meanings × 3 wordings, keyed by the client's sets, each with the HROT event that speaks it |
+| `radio_voices.py` | renders them with **Piper** (offline; Piper is GPL-3.0, its output is not), one voice per callsign, through `radio_fx.py`; `--demo` assembles whole transmissions |
+| `radio_fx.py` | makes any clean voice clip a radio transmission: band-pass, compression, clipping, grit, hiss; the key-up and the squelch tail generated |
+
+Voice: `en_US-libritts_r-medium` — LibriTTS-R, **CC BY 4.0** (credit it). ⛔ `en_US-ryan-*` is non-commercial: never.
+The rendered clips go to the client's private audio folder — not to git.
