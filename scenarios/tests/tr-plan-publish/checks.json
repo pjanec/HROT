@@ -1,0 +1,586 @@
+{
+  "$doc": "docs/designs/training/DESIGN_Training_Data_And_Rules.md section 50 (CE-3567): an Admin's instructor rows save a draft and publish it through the run host's service; the machine verdict is the expect rows. No golden: the station flow is live, so snapshot times jitter. Check: scripts/scenario-regression.sh tr-plan-publish",
+  "runFor": 14,
+  "live": true,
+  "do": [
+    {
+      "name": "save bad draft",
+      "at": 0.3,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "saveDraft",
+          "plan": "nav-basic",
+          "draft": {
+            "schemaVersion": 1,
+            "id": "nav-basic",
+            "version": 1,
+            "name": "Checkpoint navigation \u2014 basic course",
+            "recommend": {
+              "policy": "weakest-skill",
+              "rehearsalWhen": "ready",
+              "maxSuggestions": 3,
+              "staleDays": 21
+            },
+            "guided": false,
+            "parts": [
+              {
+                "id": "p1",
+                "name": "Level 1",
+                "unlock": {
+                  "always": true
+                },
+                "steps": [
+                  {
+                    "id": "N-1",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n1-three-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "N-2",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "rehearsal/navigation/nav-n2-three-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "anyOf": [
+                        {
+                          "proficiency": {
+                            "skillsOf": "N-1",
+                            "atLeast": "ready"
+                          }
+                        },
+                        {
+                          "released": true
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "N-5",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nope-not-there",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "name": "Level 2",
+                "unlock": {
+                  "levelHeld": {
+                    "area": "navigation",
+                    "level": 1
+                  }
+                },
+                "steps": [
+                  {
+                    "id": "N-3",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n3-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "N-4",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "rehearsal/navigation/nav-n4-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "anyOf": [
+                        {
+                          "proficiency": {
+                            "skillsOf": "N-3",
+                            "atLeast": "ready"
+                          }
+                        },
+                        {
+                          "released": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "not allowed",
+      "at": 0.6,
+      "training": {
+        "instructor": {
+          "as": "dev-instructor",
+          "call": "saveDraft",
+          "plan": "nav-basic",
+          "draft": {
+            "schemaVersion": 1,
+            "id": "nav-basic",
+            "version": 1,
+            "name": "Checkpoint navigation \u2014 basic course",
+            "recommend": {
+              "policy": "weakest-skill",
+              "rehearsalWhen": "ready",
+              "maxSuggestions": 3,
+              "staleDays": 21
+            },
+            "guided": false,
+            "parts": [
+              {
+                "id": "p1",
+                "name": "Level 1",
+                "unlock": {
+                  "always": true
+                },
+                "steps": [
+                  {
+                    "id": "N-1",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n1-three-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "N-2",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "rehearsal/navigation/nav-n2-three-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "anyOf": [
+                        {
+                          "proficiency": {
+                            "skillsOf": "N-1",
+                            "atLeast": "ready"
+                          }
+                        },
+                        {
+                          "released": true
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "N-5",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n3-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "name": "Level 2",
+                "unlock": {
+                  "levelHeld": {
+                    "area": "navigation",
+                    "level": 1
+                  }
+                },
+                "steps": [
+                  {
+                    "id": "N-3",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n3-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "N-4",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "rehearsal/navigation/nav-n4-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "anyOf": [
+                        {
+                          "proficiency": {
+                            "skillsOf": "N-3",
+                            "atLeast": "ready"
+                          }
+                        },
+                        {
+                          "released": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "publish bad",
+      "at": 0.9,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "publish",
+          "plan": "nav-basic"
+        }
+      }
+    },
+    {
+      "name": "bind",
+      "at": 1.2,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.5,
+      "training": {
+        "login": {
+          "militaryId": "DEV-001",
+          "pin": "000000"
+        }
+      }
+    },
+    {
+      "name": "choose the first step",
+      "at": 2.5,
+      "training": {
+        "choose": "N-1"
+      }
+    },
+    {
+      "name": "save good draft",
+      "at": 4.0,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "saveDraft",
+          "plan": "nav-basic",
+          "draft": {
+            "schemaVersion": 1,
+            "id": "nav-basic",
+            "version": 1,
+            "name": "Checkpoint navigation \u2014 basic course",
+            "recommend": {
+              "policy": "weakest-skill",
+              "rehearsalWhen": "ready",
+              "maxSuggestions": 3,
+              "staleDays": 21
+            },
+            "guided": false,
+            "parts": [
+              {
+                "id": "p1",
+                "name": "Level 1",
+                "unlock": {
+                  "always": true
+                },
+                "steps": [
+                  {
+                    "id": "N-1",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n1-three-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "N-2",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "rehearsal/navigation/nav-n2-three-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "anyOf": [
+                        {
+                          "proficiency": {
+                            "skillsOf": "N-1",
+                            "atLeast": "ready"
+                          }
+                        },
+                        {
+                          "released": true
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "N-5",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n3-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "name": "Level 2",
+                "unlock": {
+                  "levelHeld": {
+                    "area": "navigation",
+                    "level": 1
+                  }
+                },
+                "steps": [
+                  {
+                    "id": "N-3",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "training/navigation/nav-n3-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "N-4",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "rehearsal/navigation/nav-n4-five-checkpoints",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "anyOf": [
+                        {
+                          "proficiency": {
+                            "skillsOf": "N-3",
+                            "atLeast": "ready"
+                          }
+                        },
+                        {
+                          "released": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "publish good",
+      "at": 4.5,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "publish",
+          "plan": "nav-basic"
+        }
+      }
+    },
+    {
+      "name": "release the second step",
+      "at": 6.0,
+      "training": {
+        "instructor": {
+          "as": "dev-instructor",
+          "call": "releaseStep",
+          "plan": "nav-basic",
+          "trainee": "dev-trainee-1",
+          "step": "N-2",
+          "reason": "passed it on the live range"
+        }
+      }
+    },
+    {
+      "name": "start",
+      "at": 8.0,
+      "training": {
+        "start": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the bad draft is saved (a draft may carry errors)",
+      "on": "training",
+      "path": "instructor(save bad draft).result",
+      "op": "==",
+      "value": "ok",
+      "atEnd": true
+    },
+    {
+      "name": "the plan check counts the bad draft's one error",
+      "on": "training",
+      "path": "plan(nav-basic).errors",
+      "op": "==",
+      "value": 1,
+      "after": "save bad draft",
+      "before": "save good draft"
+    },
+    {
+      "name": "an instructor may not save a draft",
+      "on": "training",
+      "path": "instructor(not allowed).result",
+      "op": "==",
+      "value": "notAllowed",
+      "atEnd": true
+    },
+    {
+      "name": "a draft with an error is refused publish",
+      "on": "training",
+      "path": "instructor(publish bad).result",
+      "op": "==",
+      "value": "invalidInput",
+      "atEnd": true
+    },
+    {
+      "name": "nothing was published: the version is unchanged",
+      "on": "training",
+      "path": "plan(nav-basic).version",
+      "op": "==",
+      "value": 1,
+      "after": "publish bad",
+      "before": "publish good"
+    },
+    {
+      "name": "the new step is not in his offer before the publish",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-5).state",
+      "op": "==",
+      "value": null,
+      "before": "publish good"
+    },
+    {
+      "name": "the good draft publishes",
+      "on": "training",
+      "path": "instructor(publish good).result",
+      "op": "==",
+      "value": "ok",
+      "atEnd": true
+    },
+    {
+      "name": "the version rose by one",
+      "on": "training",
+      "path": "plan(nav-basic).version",
+      "op": "==",
+      "value": 2,
+      "after": "publish good",
+      "atEnd": true
+    },
+    {
+      "name": "the published plan has no errors",
+      "on": "training",
+      "path": "plan(nav-basic).errors",
+      "op": "==",
+      "value": 0,
+      "after": "publish good",
+      "atEnd": true
+    },
+    {
+      "name": "the new step is in his offer after the publish",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-5).state",
+      "op": "==",
+      "value": "open",
+      "after": "publish good",
+      "atEnd": true
+    },
+    {
+      "name": "N-2 is locked before the release",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-2).state",
+      "op": "==",
+      "value": "locked",
+      "before": "release the second step"
+    },
+    {
+      "name": "the release opens N-2",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(N-2).state",
+      "op": "==",
+      "value": "open",
+      "after": "release the second step",
+      "atEnd": true
+    },
+    {
+      "name": "the station's start of the step chosen BEFORE the publish is refused: the plan changed",
+      "on": "training",
+      "path": "flow(1).refusal.code",
+      "op": "==",
+      "value": "scenarioChanged",
+      "after": "start",
+      "atEnd": true
+    }
+  ]
+}

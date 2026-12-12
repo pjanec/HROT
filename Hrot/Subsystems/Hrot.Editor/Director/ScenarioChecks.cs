@@ -256,7 +256,15 @@ namespace Hrot.Editor.Director
         public bool Lost { get; init; }
         /// <summary>⭐ backend (CE-4728 / CE-4729 / CE-4732 / CE-4733 scenarios) — <c>deploy</c>: a request through station <see cref="FlowStation"/>'s deploy client (the raw wire the flow itself uses).</summary>
         public DeployAction? Deploy { get; init; }
+        /// <summary>⭐ CE-3567 (training §50) — <c>instructor</c>: a plan call made as a dev-seed instructor through the run host's service.</summary>
+        public InstructorAction? Instructor { get; init; }
     }
+
+    /// <summary>
+    /// ⭐ CE-3567 (training §50, backend; cross-lane: the checks grammar) — the <c>instructor</c> row: <c>{as, call, plan, draft?, on?, trainee?, step?, reason?}</c>. It logs in as <see cref="As"/> with the dev seed's password and makes
+    /// the ONE call through the run host's embedded service (the one the HTTP face forwards to); the answer (<c>ok</c> or the refusal code) is kept under the row's name (<c>instructor(&lt;row&gt;).result</c>).
+    /// </summary>
+    public sealed record InstructorAction(string As, string Call, string Plan, JsonObject? Draft, bool? On, string? Trainee, string? Step, string? Reason);
 
     /// <summary>
     /// ⭐ backend — the <c>deploy</c> row: <c>{station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}</c> or <c>{station, leave: true}</c>.
@@ -792,6 +800,7 @@ namespace Hrot.Editor.Director
         {
             if (a["training"] is not JsonObject t) { problems.Add($"{where}: training is {{checkIn: {{…}}}} or {{checkOut: \"<row name>\"}}"); return null; }
             if (t["history"] is not null) return HistoryActionOf(t, where, problems);
+            if (t["instructor"] is not null) return InstructorActionOf(a, t, where, problems);
             if (t["deploy"] is not null) return DeployActionOf(t, where, problems);
             if (t["stationLost"] is not null)
             {
@@ -902,8 +911,33 @@ namespace Hrot.Editor.Director
                 if (t["reason"] is { } rsn && !(rsn is JsonValue rv && rv.TryGetValue<string>(out _))) problems.Add($"{where}: checkOut reason is a string");
                 return new TrainingAction { Kind = "checkOut", CheckOutOf = cname, Reason = t["reason"]?.ToString() };
             }
-            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}}, {{history}}, {{offline}}, {{deploy}}, {{stationLost}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
+            problems.Add($"{where}: training is {{checkIn}}, {{checkOut}}, {{history}}, {{instructor}}, {{offline}}, {{deploy}}, {{stationLost}} or a station-flow row (login, logOut, choose, start, back, giveUp, closeDebrief, station)");
             return null;
+        }
+
+        public static readonly string[] InstructorCalls = { "saveDraft", "publish", "discard", "retire", "releaseStep" };
+
+        /// <summary>⭐ CE-3567 — <c>training: {instructor: {as, call, plan, draft?, on?, trainee?, step?, reason?}}</c> (a named row).</summary>
+        private static TrainingAction? InstructorActionOf(JsonObject a, JsonObject t, string where, List<string> problems)
+        {
+            foreach (var (k, _) in t) if (k != "instructor") problems.Add($"{where}: training: unknown key '{k}' beside instructor");
+            if (a["name"]?.ToString() is not { Length: > 0 }) problems.Add($"{where}: an instructor row needs a name (its answer is kept under it: instructor(<row>).result)");
+            if (t["instructor"] is not JsonObject io) { problems.Add($"{where}: instructor is {{as, call, plan, draft?, on?, trainee?, step?, reason?}}"); return null; }
+            foreach (var (k, _) in io) if (k is not ("as" or "call" or "plan" or "draft" or "on" or "trainee" or "step" or "reason")) problems.Add($"{where}: instructor: unknown key '{k}'");
+            string? S(string key) => io[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+            string? who = S("as"), call = S("call"), plan = S("plan");
+            if (who is null) problems.Add($"{where}: instructor.as is a dev-seed instructor login (dev-admin, dev-instructor)");
+            if (plan is null) problems.Add($"{where}: instructor.plan is a plan id");
+            if (call is null || !InstructorCalls.Contains(call)) { problems.Add($"{where}: instructor.call is one of {string.Join(" · ", InstructorCalls)} (got '{call}')"); call = null; }
+            JsonObject? draft = io["draft"] as JsonObject;
+            if (call == "saveDraft" && draft is null) problems.Add($"{where}: instructor.draft is the plan record (JSON) a saveDraft saves");
+            if (call != "saveDraft" && io["draft"] is not null) problems.Add($"{where}: instructor.draft goes with saveDraft only");
+            bool? on = io["on"] is JsonValue ov && ov.TryGetValue<bool>(out var ob) ? ob : null;
+            if (call == "retire" && on is null) problems.Add($"{where}: instructor.on is true (retire) or false (restore)");
+            string? trainee = S("trainee"), step = S("step"), reason = S("reason");
+            if (call == "releaseStep" && (trainee is null || step is null || reason is null)) problems.Add($"{where}: releaseStep needs trainee, step and reason");
+            if (who is null || call is null || plan is null) return null;
+            return new TrainingAction { Kind = "instructor", Instructor = new InstructorAction(who, call, plan, draft, on, trainee, step, reason) };
         }
 
         /// <summary>⭐ backend — <c>training: {deploy: {station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}}</c> or <c>{deploy: {station, leave: true}}</c>.</summary>

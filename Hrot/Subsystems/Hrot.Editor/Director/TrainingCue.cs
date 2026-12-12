@@ -82,6 +82,8 @@ namespace Hrot.Editor.Director
     {
         public Dictionary<string, Result<CheckInInfo>> CheckIns { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, Result<CheckOutResult>> CheckOuts { get; } = new(StringComparer.Ordinal);
+        /// <summary>⭐ CE-3567 — an <c>instructor</c> row's answer by the row's name: <c>ok</c> or the refusal code (camelCase).</summary>
+        public Dictionary<string, string> Instructor { get; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>One parsed <c>training</c> cue path (TG-3).</summary>
@@ -95,7 +97,7 @@ namespace Hrot.Editor.Director
     {
         public static readonly IReadOnlyList<string> Forms = new[]
         {
-            "clock.utc", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
+            "clock.utc", "instructor(<row>).result", "plan(<id>).version", "plan(<id>).errors", "checkIn(<n>).state", "refusal(<n>).code", "replica(<id>).heldBy", "replica(<id>).lost", "trainee(<key>).attempts", "trainee(<key>).lastAttempt.outcome", "trainee(<key>).step(<id>).state",
             "flow(<n>).state", "flow(<n>).review", "flow(<n>).review.state", "flow(<n>).review.at", "flow(<n>).review.lead", "flow(<n>).debrief.state", "flow(<n>).debrief.targets", "flow(<n>).debrief.rounds", "flow(<n>).debrief.hits", "flow(<n>).debrief.points", "flow(<n>).debrief.target(<i>).points", "flow(<n>).debrief.target(<i>).holes", "flow(<n>).debrief.target(<i>).hits", "flow(<n>).debrief.target(<i>).group", "flow(<n>).debrief.target(<i>).holeError", "flow(<n>).debrief.target(<i>).zoomed", "flow(<n>).debrief.kind", "flow(<n>).debrief.malfunctions", "flow(<n>).debrief.pathPoints", "flow(<n>).debrief.runLine", "flow(<n>).debrief.malfunction(<i>).number", "flow(<n>).debrief.malfunction(<i>).kind", "flow(<n>).debrief.malfunction(<i>).verdict", "flow(<n>).debrief.malfunction(<i>).reacted", "flow(<n>).debrief.malfunction(<i>).seconds", "flow(<n>).debrief.malfunction(<i>).title", "flow(<n>).debrief.openFigure", "flow(<n>).debrief.figure(<i>).name", "flow(<n>).debrief.figure(<i>).noShoot", "flow(<n>).debrief.figure(<i>).outcome", "flow(<n>).debrief.figure(<i>).rounds", "flow(<n>).debrief.figure(<i>).hits", "flow(<n>).debrief.figure(<i>).marks", "flow(<n>).debrief.figure(<i>).markError", "flow(<n>).debrief.figure(<i>).bursts", "flow(<n>).debrief.figure(<i>).trackMeanMrad", "flow(<n>).debrief.figure(<i>).windows", "flow(<n>).debrief.figure(<i>).exposureUsed", "flow(<n>).debrief.indicator(<id>).value", "flow(<n>).debrief.indicator(<id>).text", "flow(<n>).verdict", "flow(<n>).attempt", "flow(<n>).refusal.code", "lastAttempt.outcome", "lastAttempt.step", "lastAttempt.endReason", "lastAttempt.input", "lastAttempt.malfunctions", "lastAttempt.uncounted",
             "trainee(<key>).recommended", "trainee(<key>).step(<id>).proficiency", "trainee(<key>).level(<area>)", "flow(<n>).refusal.reason", "deploy(<n>).state", "deploy(<n>).refusal", "trainee(<key>).lastAttempt.indicator(<id>).score",
             "trainee(<key>).lastAttempt.indicator(<id>).value", "trainee(<key>).lastAttempt.indicator(<id>).state",   // ⭐ CH-1 (CE-4800, CH1-7): the indicator's measured Value (a group of 57 mm cannot be read from a ratio) and its state
@@ -109,6 +111,9 @@ namespace Hrot.Editor.Director
         private static readonly (string Kind, Regex Pattern)[] Patterns =
         {
             ("clock", new Regex(@"^clock\.utc$", RegexOptions.Compiled)),
+            ("instructorResult", new Regex(@"^instructor\((?<a>[^()]+)\)\.result$", RegexOptions.Compiled)),   // ⭐ CE-3567 (training §50) — an instructor do-row's answer
+            ("planVersion", new Regex(@"^plan\((?<a>[^()]+)\)\.version$", RegexOptions.Compiled)),
+            ("planErrors", new Regex(@"^plan\((?<a>[^()]+)\)\.errors$", RegexOptions.Compiled)),
             ("checkIn", new Regex(@"^checkIn\((?<a>[^()]+)\)\.state$", RegexOptions.Compiled)),
             ("refusal", new Regex(@"^refusal\((?<a>[^()]+)\)\.code$", RegexOptions.Compiled)),
             ("replica", new Regex(@"^replica\((?<a>[^()]+)\)\.heldBy$", RegexOptions.Compiled)),
@@ -223,6 +228,18 @@ namespace Hrot.Editor.Director
                     if (!int.TryParse(p.Arg2, out int ti) || ti < 1 || ti > sum.Targets.Length) return null;
                     var tr = sum.Targets[ti - 1];
                     return p.Arg3 switch { "points" => JsonValue.Create(tr.Points), "holes" => JsonValue.Create(tr.Rounds), "hits" => JsonValue.Create(tr.Hits), "holeError" => tr.HoleErrorPx < 0f ? null : JsonValue.Create(Math.Round(tr.HoleErrorPx, 2)), "zoomed" => tr.HoleErrorPx < 0f ? null : JsonValue.Create(tr.Zoomed), _ => JsonValue.Create(Math.Round(tr.GroupMm, 1)) };
+                }
+                case "instructorResult":
+                    return answers.Instructor.TryGetValue(p.Arg1, out var ir) ? JsonValue.Create(ir) : null;
+                case "planVersion":
+                    return JsonValue.Create(host.Store.Plan(p.Arg1).Value?.Version ?? 0);   // 0 = none published
+                case "planErrors":
+                {
+                    // the plan check's errors on what the grid shows (the draft when there is one, else the published plan) — the ONE check (PE-4), as PlanSummary counts them
+                    var published = host.Store.Plan(p.Arg1).Value; var draft = host.Store.Draft(p.Arg1).Value;
+                    var shown = draft ?? published;
+                    if (shown is null) return null;
+                    return JsonValue.Create(Hrot.Training.Rules.PlanCheck.Check(shown, host.Catalogue, host.Store.Areas().Value ?? new AreasRecord(), null, draft is null ? null : published).Count(x => x.IsError));
                 }
                 case "recommended":
                 {

@@ -1972,6 +1972,7 @@ namespace Hrot.Editor.Director
                 return;
             }
             if (tr.Kind == "deploy") { ApplyDeploy(a, tr.Deploy!, rel); return; }
+            if (tr.Kind == "instructor") { ApplyInstructor(a, tr.Instructor!, host, answers, rel); return; }
             if (tr.Kind == "stationLost")
             {
                 // ⭐ backend (CE-4733 TST-15) — the station's NODE departs, as ClusterCapabilityIngestSystem raises it when a node's heartbeat goes not-alive: the SAME event the deploy server reads
@@ -2049,6 +2050,39 @@ namespace Hrot.Editor.Director
                 var result = host.Service.CheckOutAsync(ci.Value!.CheckIn, tr.Reason ?? "scripted check-out").GetAwaiter().GetResult();
                 if (a.Name != null) answers.CheckOuts[a.Name] = result;
             }
+            if (a.Name != null) _book.Record(a.Name, rel);
+        }
+
+        /// <summary>
+        /// ⭐ CE-3567 (training §50; cross-lane: the checks grammar) — an <c>instructor</c> row: logs in as the dev-seed instructor (the seed PIN) and makes the ONE plan call through the host's service (the instance the HTTP face serves);
+        /// <c>publish</c> expects the CURRENT published version, <c>saveDraft</c> the CURRENT draft version. The answer (<c>ok</c> / the refusal code) is kept under the row's name — a refusal is a value the expect rows read, never a problem of the row.
+        /// </summary>
+        private void ApplyInstructor(CheckAction a, InstructorAction i, Hrot.Training.Hosting.TrainingHost host, TrainingAnswers answers, double rel)
+        {
+            string at = $"do at {rel:0.###} s: training.instructor ({i.As} {i.Call} {i.Plan})";
+            var svc = host.Service;
+            var login = svc.LogInInstructorAsync(i.As, "000000").GetAwaiter().GetResult();   // the dev seed's password is the seed PIN (SeedRails)
+            if (!login.Ok) { ActionProblems.Add($"{at}: log-in refused: {login.Refusal!.Message}"); return; }
+            var s = login.Value!;
+            try
+            {
+                var page = svc.GetPlanAsync(s, i.Plan).GetAwaiter().GetResult().Value;
+                Hrot.Training.Contracts.Refusal? refusal = null;
+                switch (i.Call)
+                {
+                    case "saveDraft":
+                        var record = Hrot.Training.Contracts.TrainingJson.FromBytes<Hrot.Training.Contracts.PlanRecord>(System.Text.Encoding.UTF8.GetBytes(i.Draft!.ToJsonString()));
+                        if (record is null) { ActionProblems.Add($"{at}: the draft is not a plan record"); return; }
+                        refusal = svc.SaveDraftAsync(s, record, page?.Draft?.Version ?? 0).GetAwaiter().GetResult().Refusal; break;
+                    case "publish": refusal = svc.PublishPlanAsync(s, i.Plan, page?.Published?.Version ?? 0).GetAwaiter().GetResult().Refusal; break;
+                    case "discard": refusal = svc.DiscardDraftAsync(s, i.Plan).GetAwaiter().GetResult().Refusal; break;
+                    case "retire": refusal = svc.RetirePlanAsync(s, i.Plan, i.On ?? true).GetAwaiter().GetResult().Refusal; break;
+                    default: refusal = svc.ReleaseStepAsync(s, i.Trainee!, i.Plan, i.Step!, i.Reason!).GetAwaiter().GetResult().Refusal; break;
+                }
+                if (a.Name != null) answers.Instructor[a.Name] = refusal is null ? "ok" : System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(refusal.Code.ToString());
+            }
+            catch (System.Text.Json.JsonException e) { ActionProblems.Add($"{at}: the draft is not a plan record ({e.Message})"); return; }
+            finally { svc.LogOutInstructorAsync(s).GetAwaiter().GetResult(); }
             if (a.Name != null) _book.Record(a.Name, rel);
         }
 
