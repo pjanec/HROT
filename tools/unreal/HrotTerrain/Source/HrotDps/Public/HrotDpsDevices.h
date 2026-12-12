@@ -103,7 +103,8 @@ struct HROTDPS_API FHrotDpsDevices
 	int32 Viewed = 0;
 	HrotDpsDevice::FPresses Presses;
 	uint32 HudRevision = 0;
-	int32 HudBoundsLoggedFor = 0;   // live 2026-12-12: the canvas extent of a newly bound HUD, logged once per device
+	int32 HudBoundsLoggedFor = 0;
+	int32 ViewLoggedFor = 0; FVector3d ViewLoggedAt = FVector3d::ZeroVector;   // live 2026-12-12: HROT's device view pose, logged on a bind or a 1 m move   // live 2026-12-12: the canvas extent of a newly bound HUD, logged once per device
 
 	void OnList(const void* Sample, bool bValid);
 	void OnView(const void* Sample, bool bValid, bool bAlive);
