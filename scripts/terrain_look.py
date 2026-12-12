@@ -289,6 +289,77 @@ def build_floors(mesh, ring_, levels, slot):
             mesh.T.append((bot[c_], bot[b_], bot[a_])); mesh.M.append(slot)
 
 
+def _slab(mesh, ring_, z, slot):
+    """A 20 cm slab under the walkable level z over one (simple) ring, both faces."""
+    import mapbox_earcut as earcut
+    ring_ = _ccw(np.asarray(ring_, dtype=float))
+    tri = earcut.triangulate_float64(ring_, np.array([len(ring_)], dtype=np.uint32)).reshape(-1, 3)
+    top = [mesh.v(x, y, z + 0.02) for x, y in ring_]; bot = [mesh.v(x, y, z - 0.18) for x, y in ring_]
+    for a_, b_, c_ in tri:
+        mesh.T.append((top[a_], top[b_], top[c_])); mesh.M.append(slot)
+        mesh.T.append((bot[c_], bot[b_], bot[a_])); mesh.M.append(slot)
+    n = len(ring_)
+    for i in range(n):   # the slab's edge (it shows in a stairwell)
+        (ax, ay), (bx, by) = ring_[i], ring_[(i + 1) % n]
+        mesh.quad(mesh.v(ax, ay, z - 0.18), mesh.v(bx, by, z - 0.18), mesh.v(bx, by, z + 0.02), mesh.v(ax, ay, z + 0.02), slot)
+
+
+def _box_face(mesh, pts, outward, slot):
+    """A quad of 3-D points (HROT frame), wound so its front faces `outward`."""
+    a, b, c = (np.asarray(q, dtype=float) for q in pts[:3])
+    if np.dot(np.cross(b - a, c - a), outward) < 0: pts = pts[::-1]
+    mesh.quad(*[mesh.v(*q) for q in pts], slot)
+
+
+def build_stair(mesh, frm, to, width, z0, z1, slot, rise=0.18):
+    """HROT's ramp (TerrainBuildingExpander: from (z0) -> to (z1), width) drawn as a solid flight of steps: each step a block from z0 up to
+    its tread, so the walking line - the ramp - runs along the steps' nosings."""
+    frm, to = np.asarray(frm, dtype=float), np.asarray(to, dtype=float)
+    run = to - frm; L = float(np.hypot(*run))
+    if L < 1e-3 or z1 <= z0: return
+    d = np.array([run[0] / L, run[1] / L, 0.0]); n = np.array([-d[1], d[0], 0.0]); hw = width / 2.0
+    steps = max(1, int(math.ceil((z1 - z0) / rise)))
+    P = lambda u, s_, z: (frm[0] + d[0] * u + n[0] * s_, frm[1] + d[1] * u + n[1] * s_, z)
+    up = np.array([0.0, 0.0, 1.0])
+    for i in range(steps):
+        u0, u1 = L * i / steps, L * (i + 1) / steps
+        zt = z0 + (z1 - z0) * (i + 1) / steps
+        _box_face(mesh, [P(u0, -hw, zt), P(u1, -hw, zt), P(u1, hw, zt), P(u0, hw, zt)], up, slot)                       # tread
+        zr = z0 + (z1 - z0) * i / steps
+        _box_face(mesh, [P(u0, -hw, zr), P(u0, hw, zr), P(u0, hw, zt), P(u0, -hw, zt)], -d, slot)                       # riser
+        _box_face(mesh, [P(u0, -hw, z0), P(u1, -hw, z0), P(u1, -hw, zt), P(u0, -hw, zt)], -n, slot)                     # side
+        _box_face(mesh, [P(u0, hw, z0), P(u1, hw, z0), P(u1, hw, zt), P(u0, hw, zt)], n, slot)                          # side
+        _box_face(mesh, [P(u0, -hw, z0), P(u1, -hw, z0), P(u1, hw, z0), P(u0, hw, z0)], -up, slot)                      # underside
+    _box_face(mesh, [P(L, -hw, z0), P(L, hw, z0), P(L, hw, z1), P(L, -hw, z1)], d, slot)                               # the back
+
+
+def build_interior(mesh, t, origin, rotation, base, slot, stair_slot):
+    """2026-12-12 (user: "the houses have floors and roof but they are missing the ramps and the holes in the ceiling"): the template's
+    WALKABLES exactly as HROT's TerrainBuildingExpander makes them - the ground slab, each upper storey's floor from its "floor" rings
+    (the stairwell left open; none = the whole footprint), each storey's "stairs" (from this floor to "toStorey"'s, or fromRise / toRise)
+    and "landings" (a slab at "rise"). Returns the storey floor heights."""
+    ang = math.radians(float(rotation)); ca, sa = math.cos(ang), math.sin(ang); ox, oy = origin
+    W = lambda q: (ox + q[0] * ca - q[1] * sa, oy + q[0] * sa + q[1] * ca)
+    storeys = t["storeys"]
+    zs = [base]
+    for st in storeys: zs.append(zs[-1] + float(st["height"]))
+    fp = [W(q) for q in t["footprint"]]
+    for k, st in enumerate(storeys):
+        floor = zs[k]
+        rings = st.get("floor") if k > 0 else None
+        for r in (rings or [t["footprint"]]):
+            _slab(mesh, [W(q) for q in r], floor, slot)
+        for sd in st.get("stairs", []) or []:
+            to_k = int(sd.get("toStorey", k + 1))
+            z0 = floor + float(sd["fromRise"]) if sd.get("fromRise") is not None else floor
+            z1 = floor + float(sd["toRise"]) if sd.get("toRise") is not None else zs[min(to_k, len(storeys))]
+            build_stair(mesh, W(sd["from"]), W(sd["to"]), float(sd.get("width", 1.0)), z0, z1, stair_slot)
+        for ld in st.get("landings", []) or []:
+            rs = ld["ring"]; rs = rs if (rs and isinstance(rs[0][0], (list, tuple))) else [rs]
+            for r in rs: _slab(mesh, [W(q) for q in r], floor + float(ld["rise"]), slot)
+    return zs
+
+
 def write_buildings(out, name, feats, template_of, ground_lowest, x0, y0, tile_m=500.0, panels=None):
     """UL-13 — OUR houses as meshes (tiles of tile_m m): a template placement is built from its template (walls by storey, openings,
     the footprint placed by the placement's point and rotation, exactly as HROT's TerrainBuildingExpander); an inline building as a
@@ -327,8 +398,12 @@ def write_buildings(out, name, feats, template_of, ground_lowest, x0, y0, tile_m
                 else:
                     ring_ = _ccw(np.array(f["geometry"]["coordinates"][0], dtype=float)[:-1])
                 top = build_panels(mesh, bid, hp["panels"], wall_slot)
-                levels = sorted({round(float(q["base"]), 3) for q in hp["panels"]})
-                build_floors(mesh, ring_, levels, SLOT_PLASTER)
+                if t and not t.get("solid") and pr.get("origin") is not None:   # the template's floors (stairwells open) and its stairs
+                    build_interior(mesh, t, pr["origin"], float(pr.get("rotation", 0)), base, SLOT_PLASTER, SLOT_OLD_PLASTER)
+                    kinds["stairs"] = kinds.get("stairs", 0) + sum(len(st.get("stairs", []) or []) for st in t["storeys"])
+                else:
+                    levels = sorted({round(float(q["base"]), 3) for q in hp["panels"]})
+                    build_floors(mesh, ring_, levels, SLOT_PLASTER)
                 kinds["fromPanels"] = kinds.get("fromPanels", 0) + 1
                 kinds["windows"] += sum(1 for q in hp["panels"] for o in q["openings"] if o["kind"] == "window")
                 kinds["doors"] += sum(1 for q in hp["panels"] for o in q["openings"] if o["kind"] == "door")
