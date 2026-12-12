@@ -7,6 +7,7 @@ stale-below: none
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../../blueprints/batches/HANDOFF_UnrealIg_To_Ui_Procedural_Sound_Models.md — the dispatch of PM-A..PM-E to the ui lane (2026-12-12)
   - DESIGN_FPS_Audio.md — OWNS HROT's playback: AudioLayer, SoundMixer, Spatializer, IAudioOutput, the TKB SoundDto / SoundSetDto, the SoundSynth placeholders (AU-8). This file adds a third clip source (a measured MODEL) beside Files and Synth; the mixer, the spatial rules and the budget are unchanged
   - DESIGN_Ambience.md — the ambient beds; untouched here (no bed was modelled)
   - ../IG/DESIGN_IG_Squad_Radio.md — the Unreal IG's voices; §9 there owns the TTS radio lines (radio_lines.json) - recorded speech, not a model, and not HROT's
