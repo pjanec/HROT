@@ -63,5 +63,29 @@ namespace Fdp.Toolkit.Behavior.Components
         public SimDuration SubSeconds;
         /// <summary>⭐ <c>CE-2363</c> — the scoots he has made on this drop (the side alternates, the seed moves on).</summary>
         public byte Scoots;
+        /// <summary>⭐ <c>CE-2538</c> (R-2156) — 1 = he is RUSHING: a threatened move under way, on his feet (the reflex's Moving phase). Set by
+        /// <c>UnderFireMoveSystem</c> each tick, cleared when the move ends or he goes down.</summary>
+        public byte Rushing;
+        /// <summary>⭐ <c>CE-2538</c> (R-2156) — 1 = he may fire on this rush: no friend near to cover him, or he is closing on the enemy (the
+        /// assault through). Unaimed: his body keeps facing where he runs.</summary>
+        public byte FiresOnTheRush;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-2538</c> (R-2156; user `2026-12-12`: "changing position in short fast runs not going slow like hell" · "unaimed shooting on the
+    /// move if not having anyone to cover him … but still he does not aim much as he would be killed if moving slowly") — the ONE rule a man's
+    /// weapon reads on a rush: between covers he does not fire (weapon down, full pace, he fires once there); a man with nobody to cover him,
+    /// or one closing on the enemy, fires UNAIMED — his posture reads Ready, so the gait keeps him facing his way at full speed.
+    /// </summary>
+    public static class RushFire
+    {
+        /// <summary>He is rushing (<see cref="UnderFireMove.Rushing"/>).</summary>
+        public static bool Rushing(Fdp.ModuleHost.Abstractions.ISimulationView view, Fdp.Core.Entity unit)
+            => (view is not Fdp.Core.EntityRepository repo || repo.IsComponentTypeRegistered<UnderFireMove>())
+               && view.HasComponent<UnderFireMove>(unit) && view.GetComponentRO<UnderFireMove>(unit).Rushing != 0;
+
+        /// <summary>He is rushing and may not fire on this rush.</summary>
+        public static bool HoldsFire(Fdp.ModuleHost.Abstractions.ISimulationView view, Fdp.Core.Entity unit)
+            => Rushing(view, unit) && view.GetComponentRO<UnderFireMove>(unit).FiresOnTheRush == 0;
     }
 }

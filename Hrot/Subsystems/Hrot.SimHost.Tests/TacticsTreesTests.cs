@@ -1528,6 +1528,49 @@ namespace Hrot.SimHost.Tests
         private static Fdp.Toolkit.Tkb.Domain.StanceId Stance(World w)
             => w.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(w.Unit).TargetStance;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2538</c> (R-2156; user `2026-12-12`: "short fast runs not going slow like hell" · "unaimed shooting on the move if not having
+        /// anyone to cover him") — a THREATENED move on his feet is a RUSH: with a friend near he HOLDS his fire (RushFire.HoldsFire); alone he may
+        /// fire, and so may a man running at a close enemy (the assault); either way an "aimed" weapon report reads READY on a rush, so the gait
+        /// never turns him to the aim (full pace). 🔴 Red-proof: no Rushing ⇒ nothing holds.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2538_ARushBetweenCovers_HoldsFire_AloneOrAssaulting_FiresUnaimed()
+        {
+            World Man(bool friend, Vector3 enemy, Vector3 to)
+            {
+                var w = new World();
+                w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });
+                if (friend)
+                {
+                    var f = w.Repo.CreateEntity();
+                    w.Repo.AddComponent(f, new EntityInfo { ForceId = ForceId.Friend });
+                    w.Repo.AddComponent(f, new SimTransform { Position = new Vector3(-10f, 0f, 0f), Rotation = Quaternion.Identity });
+                    w.Repo.AddComponent(f, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                }
+                w.Contact(armed: true);
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.PositionsX[0] = enemy.X; mem.PositionsY[0] = enemy.Y;
+                Mover(w, to);
+                StepAt(w, 5.0);
+                return w;
+            }
+            var covered = Man(friend: true, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f));   // to cover, sideways to the enemy
+            Assert.Equal(1, Reflex(covered).Rushing);
+            Assert.True(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(covered.Repo, covered.Unit));
+            if (!covered.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) covered.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
+            covered.Repo.AddComponent(covered.Unit, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            Fdp.Toolkit.Combat.WeaponPostureOf.Report(covered.Repo, covered.Unit, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Firing, Entity.Null, new Vector3(0f, 100f, 0f));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready, covered.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(covered.Unit).Kind);   // not shouldered: he keeps his pace
+
+            var alone = Man(friend: false, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f));
+            Assert.Equal(1, Reflex(alone).Rushing);
+            Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(alone.Repo, alone.Unit));   // nobody covers him: unaimed fire on the move
+
+            var assault = Man(friend: true, new Vector3(0f, 30f, 0f), new Vector3(0f, 25f, 0f));   // running at a close enemy
+            Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(assault.Repo, assault.Unit));
+        }
+
         private static Fdp.Toolkit.Navigation.NavigationIntent Intent(World w) => w.Repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(w.Unit);
 
         private static UnderFireMove Reflex(World w) => w.Repo.GetComponentRO<UnderFireMove>(w.Unit);

@@ -575,6 +575,8 @@ separate decisions.*
 
 #### 9.6a F1 amended — fire on the move *(user `2026-10-05`: "yes to be able to fire on the move - but where to say that? do we have some ROE component or setting?")*
 
+> ⛔ **NARROWED `2026-12-12` — [R-2156](blueprints/RULINGS.md) (CE-2538): a THREATENED man running on his feet does not fire on the way.** `FireWhileMoving` still asks for it, but the shared hold (`RushFire.HoldsFire` in `AimAndFireExecutor.HoldOf` / `FireAtPointExecutor`) holds the round until he is there — unless he is alone (no live friend within 30 m) or closing on an enemy within 40 m, who fire unaimed at full pace. As-built: [Squad Tactics §7.6.1](designs/group-maneuvers/DESIGN_Squad_Tactics.md).
+
 | | |
 |---|---|
 | ⭐ **lean** | a **behaviour param** `FireWhileMoving` (byte) on `EqsTacticsParams` (appended last), read by the one body: while moving it fires at the top threat through the SAME fire step `AdvanceAndAttack` uses (`PostureNodes.Fire`, made `internal` and shared — not copied). Tree defaults: `FiringPosition` = 1, `Flank` = 0 (a flanker that fires gives itself away); an order overrides it in its params JSON like any tunable |

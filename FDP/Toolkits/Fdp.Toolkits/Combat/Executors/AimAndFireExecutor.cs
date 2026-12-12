@@ -795,6 +795,8 @@ namespace Fdp.Toolkit.Combat.Executors
             // ⭐ CE-4621 PF-4 — and a man in a firing seat that fires only stopped (the motorcycle's rider: he drives) holds while it moves
             if ((!CombatTkb.FiresOnTheMove(mount) || Fdp.Toolkit.Behavior.Embarkation.FiresStoppedOnly(world, unit)) && HitModel.IsMoving(world, unit))
                 return ActionReason.HoldMoving;
+            // ⭐ CE-2538 (R-2156) — a man RUSHING between covers holds his fire (he fires once there), unless nobody covers him or he closes on the enemy
+            if (Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(world, unit)) return ActionReason.HoldMoving;
             // ⭐⭐ Air Ops slice 4 (DESIGN_Air_Operations §8, A6) — the RELEASE profile: a bomb leaves only when the cue says now (where a
             //   bomb dropped now lands has reached the target, within 10 m across the track). The behaviour flies the run-in; the
             //   weapon brain releases — the same gate for a player who holds the trigger (R-261).

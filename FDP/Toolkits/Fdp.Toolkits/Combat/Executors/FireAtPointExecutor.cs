@@ -195,6 +195,13 @@ namespace Fdp.Toolkit.Combat.Executors
                 Say(world, entity, p.Point, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.AwaitingRelease);
                 return;
             }
+            // ⭐ CE-2538 (R-2156) — blind fire too: a man rushing between covers holds it (he fires once there)
+            if (Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(world, entity))
+            {
+                channel.Status = NodeStatus.Running;
+                Say(world, entity, p.Point, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldMoving);
+                return;
+            }
             var reason = ShootAtPoint(world, entity, fireIndex, ref weapon, p.Point, p.CooldownSeconds, dt, obeyRoe: true, obeyArc: !bomb,
                                       ammo: loadedAmmo, weaponEntity: shooter, charge: charge, highArc: high,
                                       raisedAt: bomb ? AimAndFireExecutor.ReleaseAt(world, entity, p.Point) : 0d,   // ⭐ CE-2180

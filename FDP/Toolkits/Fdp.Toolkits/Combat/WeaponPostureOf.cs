@@ -51,6 +51,9 @@ namespace Fdp.Toolkit.Combat
         {
             if (For(reason) is not { } kind || !world.IsComponentTypeRegistered<WeaponPosture>() || !world.HasComponent<WeaponPosture>(unit))
                 return;
+            // ⭐ CE-2538 (R-2156) — on a rush he does not shoulder and point the weapon: an unaimed round (nobody covers him, the assault)
+            //   leaves from the Ready carry, so the gait (which turns only an AIMED body) keeps him facing his way at full pace
+            if (kind == WeaponPostureKind.Aimed && Fdp.Toolkit.Behavior.Components.RushFire.Rushing(world, unit)) kind = WeaponPostureKind.Ready;
             ref var p = ref world.GetComponentRW<WeaponPosture>(unit);
             p.Kind = kind;
             p.Target = target;

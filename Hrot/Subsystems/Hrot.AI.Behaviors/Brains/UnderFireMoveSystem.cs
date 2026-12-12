@@ -131,6 +131,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe void Step(EntityRepository world, Entity self, double now)
         {
             ref var u = ref world.GetComponentRW<UnderFireMove>(self);
+            u.Rushing = 0;   // ⭐ CE-2538 — re-earned below, only on a threatened move under way
             if (u.ActionInstanceId == 0 || !world.HasComponent<LocomotionChannel>(self)) return;
             ref readonly var ch = ref world.GetComponentRO<LocomotionChannel>(self);
             if (ch.ActiveAction != NavigationConstants.ActionIdMoveTo || ch.ActionInstanceId != u.ActionInstanceId || ch.Status != NodeStatus.Running)
@@ -175,6 +176,14 @@ namespace Hrot.AI.Behaviors.Brains
                             StanceRequest.Set(world, self, stance, TacticalGait.BlendSeconds);
                         float pace = Pace(u.AskedSpeed, threatened);
                         if (MathF.Abs(pace - move.Speed) > 0.01f) Repace(world, self, ref move, pace);
+                    }
+                    // ⭐⭐ CE-2538 (R-2156) — a threatened move on his feet is a RUSH: his weapon holds (RushFire) unless nobody covers him or he
+                    //   is closing on the enemy, and then it fires unaimed from the carry. 📐 uf-car-shootout: moving to cover while aiming he kept
+                    //   0.6 of his pace (the strafe), firing blind 0.75 m/s — "slow like hell" in the enemy's fire
+                    if (threatened && Keeps(gait))
+                    {
+                        u.Rushing = 1;
+                        u.FiresOnTheRush = !FriendNear(world, self, at, AloneMetres) || Closing(world, self, at, move.Destination) ? (byte)1 : (byte)0;
                     }
                     return;
                 }
@@ -420,6 +429,21 @@ namespace Hrot.AI.Behaviors.Brains
             if (facing.LengthSquared() < 1e-4f) return false;
             var off = Flat(destination - cover);
             return off.Length() <= StayNearMetres && off.X * facing.X + off.Y * facing.Y > PastCoverMetres;
+        }
+
+        /// <summary>⭐ <c>CE-2538</c> — closing on the enemy (the assault through): the nearest remembered threat within this (m)…</summary>
+        public const float AssaultMetres = 40f;
+        /// <summary>… and the way he runs within this of it (degrees).</summary>
+        public const float AssaultConeDegrees = 45f;
+
+        /// <summary>⭐ <c>CE-2538</c> (R-2156) — he runs AT the enemy, close: the assault fires on the move.</summary>
+        public static bool Closing(EntityRepository world, Entity self, Vector3 at, Vector3 destination)
+        {
+            if (!NearestThreat(world, self, at, out var threat)) return false;
+            var toThreat = Flat(threat - at); var way = Flat(destination - at);
+            float d = toThreat.Length();
+            if (d > AssaultMetres || d < 1e-3f || way.LengthSquared() < 1e-6f) return false;
+            return Vector3.Dot(toThreat / d, Vector3.Normalize(way)) >= MathF.Cos(AssaultConeDegrees * MathF.PI / 180f);
         }
 
         internal static unsafe bool NearestThreat(EntityRepository world, Entity self, Vector3 at, out Vector3 threat)
