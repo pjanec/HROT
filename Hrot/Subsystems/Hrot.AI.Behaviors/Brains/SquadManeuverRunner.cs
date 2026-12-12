@@ -833,6 +833,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2158</c> F-c — as above; <paramref name="liveOnly"/> also skips a pooled contact already out of the fight
         /// (<see cref="CombatLife.IsAlive"/>): the pool remembers the dead until they age out, and nobody suppresses a dead man.</summary>
         public static bool TopContact(in SquadPlayContext ctx, long keep, out SquadContact contact, bool liveOnly)
+            => TopContact(in ctx, keep, out contact, liveOnly, default, 0f);
+
+        /// <summary>⭐ <c>CE-2534</c> — as above, only contacts within <paramref name="radius"/> (flat) of <paramref name="near"/> (radius 0: anywhere).</summary>
+        public static bool TopContact(in SquadPlayContext ctx, long keep, out SquadContact contact, bool liveOnly, Vector3 near, float radius)
         {
             contact = default;
             ref readonly var squad = ref ctx.World.GetComponentRO<SquadCognitiveState>(ctx.Commander);
@@ -845,6 +849,11 @@ namespace Hrot.AI.Behaviors.Brains
                 var c = pool[i];
                 if ((c.Flags & SquadContact.AnonymousFlag) != 0 || c.EntityId <= 0) continue;
                 if (liveOnly && !Injury.IsInTheFight(ctx.World, new Entity((ulong)c.EntityId))) continue;
+                if (radius > 0f)
+                {
+                    float dx = c.PositionX - near.X, dy = c.PositionY - near.Y;
+                    if (dx * dx + dy * dy > radius * radius) continue;
+                }
                 if (keep != 0 && c.EntityId == keep) { contact = c; return true; }
                 if (!found || c.ThreatScore > contact.ThreatScore) { contact = c; found = true; }
             }

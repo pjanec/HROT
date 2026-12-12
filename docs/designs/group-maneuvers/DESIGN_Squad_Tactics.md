@@ -1870,6 +1870,7 @@ copy per row; and superiority is the SAME test R4 uses, so "press on" and "never
 | the care row | a new guard `NotPressingTheAttack` | `BasicSquadSop` (id c2467…a3) |
 | superiority lost | the guard opens: the reaction decides again (break contact / hold — R4, R5, §7.9) | — |
 | the lone man | unchanged — `PressesOn` (CE-2454) | — |
+| ⭐ carried through the POSITION (CE-2534, `2026-12-12`) | the drill's threat down (a named target or the top contact), the top identified contact still in the fight within `PositionMetres` 30 m of where he was becomes the threat and the orders go again — Success only when the position is down. 📐 uf-corner-assault (verifier): the named Red leader fell first, the attack read Success and the SOP held the squad while his rifleman fired on | `SuppressAndManeuverPlay.Update` |
 
 ⭐⭐ **The route half** *(user `2026-11-21`: "Yes.")* — 📐 the deterministic U2 run (`ddfbd8c65`) REVERSES the "routes went round" finding above for U2:
 the reaction's assault took the flank point (651, 392) — the junction mouth — straight up the enemy's street, a man stood there in Red's sight 98–108 s.
