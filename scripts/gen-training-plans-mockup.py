@@ -269,7 +269,7 @@ s.text(cx + 14, cy + 456, "Opens N-4 now; recorded as a release event (Audit).",
 mbtn(cx + 278, cy + 452, 86, "Cancel", False); mbtn(cx + 372, cy + 452, 90, "Release")
 y = legend(x, y + 600 + 14, "a PLANS tab on the trainee page: per assigned plan its version and the recommended next step, then every step with its STATE as the station computes it — passed (how), open (proficiency), locked or gated WITH THE REASON (the unlock evaluator's own sentence) — and RELEASE STEP on a shut step, RELEASE LEVEL for the part's level · the release dialog: a required reason; it writes a release event naming the PLAN and STEP",
            ["⭐ No second computation: the tab is the trainee's own offer (OffersOf) read through IInstructorService (PE-14).",
-            "PROPOSAL: a rehearsal step that is gated by its cool-down (§5.4) shows the time left; a release does not lift a cool-down."])
+            "PROPOSAL: a rehearsal step gated by its cool-down (§5.4) shows the time left; a release opens it at once, cool-down included (RE-5, §23)."])
 
 # ── W10 · the Audit page ───────────────────────────────────────────────────────────────────────────────────
 x, y = COL[1], 1540
