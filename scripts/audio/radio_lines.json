@@ -1,96 +1,716 @@
 {
-  "_about": "The squad radio's lines for TTS. A transmission = <addressee callsign>, this is <own callsign>, <body>, over|out. Each meaning has 3 wordings; the client picks without repeating until all were used. Keys are the client's sets (vox/<key>_NN). 'when' says which HROT event speaks it (DPS Report / Order, DD-026). Text only - no numbers or names that change at run time, so every clip can be rendered offline.",
-  "callsigns": {
-    "_about": "a unit's callsign for the whole session (the client assigns them in order); 'hq' = ToId 0 (the higher HQ nobody simulates)",
-    "hq": "Viper Six",
-    "units": ["Anvil", "Bulldog", "Cobra", "Dagger", "Eagle", "Falcon", "Granite", "Hammer", "Iron", "Javelin", "Kodiak", "Lancer"]
+ "_about": "The squad radio's lines for TTS. A transmission = <addressee callsign>, this is <own callsign>, <body>, over|out. Each meaning has 3 wordings; the client picks without repeating until all were used. Keys are the client's sets (vox/<key>_NN). 'when' says which HROT event speaks it (DPS Report / Order, DD-026). Text only - no numbers or names that change at run time, so every clip can be rendered offline.",
+ "callsigns": {
+  "_about": "a unit's callsign for the whole session (the client assigns them in order); 'hq' = ToId 0 (the higher HQ nobody simulates)",
+  "hq": "Viper Six",
+  "units": [
+   "Anvil",
+   "Bulldog",
+   "Cobra",
+   "Dagger",
+   "Eagle",
+   "Falcon",
+   "Granite",
+   "Hammer",
+   "Iron",
+   "Javelin",
+   "Kodiak",
+   "Lancer"
+  ]
+ },
+ "frame": {
+  "to": {
+   "when": "every transmission, first",
+   "text": [
+    "{callsign},"
+   ]
   },
-  "frame": {
-    "to":      {"when": "every transmission, first", "text": ["{callsign},"]},
-    "this_is": {"when": "every transmission, second (the speaker's own callsign)", "text": ["this is {callsign}."]},
-    "over":    {"when": "the end of a transmission that expects an answer (orders, requests, contact)", "text": ["Over.", "Over.", "Over."]},
-    "out":     {"when": "the end of a transmission that does not (an answer, a routine report)", "text": ["Out.", "Out.", "Out."]}
+  "this_is": {
+   "when": "every transmission, second (the speaker's own callsign)",
+   "text": [
+    "this is {callsign}."
+   ]
   },
-  "lines": {
-    "rep_contact":            {"when": "Report Contact, no equipment flag", "text": ["Contact! Taking fire!", "Contact, contact! Enemy in the open!", "Contact! Engaging now!"]},
-    "rep_contact_mg":         {"when": "Report Contact, Equipment MachineGun", "text": ["Contact! Enemy machine gun!", "Contact! We're pinned by a machine gun!", "Contact! Machine gun, engaging!"]},
-    "rep_contact_sniper":     {"when": "Report Contact, Equipment Sniper", "text": ["Contact! Sniper!", "Contact! We have a sniper on us!", "Sniper! Get down! Contact!"]},
-    "rep_contact_at":         {"when": "Report Contact, Equipment AntiTank", "text": ["Contact! Anti-tank team!", "Contact! RPG, RPG!", "Contact! Enemy anti-tank weapon!"]},
-    "rep_contact_vehicle":    {"when": "Report Contact, Equipment Vehicle", "text": ["Contact! Enemy vehicle!", "Contact! Armour, armour!", "Contact! Enemy vehicle engaging us!"]},
-    "rep_contact_indirect":   {"when": "Report Contact, Equipment IndirectFire", "text": ["Incoming! Incoming!", "We're taking indirect fire!", "Incoming rounds! Take cover!"]},
-    "rep_contact_air":        {"when": "Report Contact, Equipment AirDefence", "text": ["Contact! Enemy air defence!", "Contact! Anti-aircraft gun!", "Contact! Air defence, active!"]},
-
-    "rep_spot_single":        {"when": "Report Spot, Size Individual", "text": ["Spot report: single enemy.", "Spot report: one enemy soldier.", "Spot report: lone enemy."]},
-    "rep_spot_team":          {"when": "Report Spot, Size Team", "text": ["Spot report: enemy fire team.", "Spot report: three to four enemy.", "Spot report: small enemy team."]},
-    "rep_spot_squad":         {"when": "Report Spot, Size Squad", "text": ["Spot report: enemy squad.", "Spot report: squad-sized enemy element.", "Spot report: about ten enemy."]},
-    "rep_spot_platoon":       {"when": "Report Spot, Size Platoon", "text": ["Spot report: enemy platoon.", "Spot report: platoon-sized enemy force.", "Spot report: large enemy force."]},
-    "rep_spot_unknown":       {"when": "Report Spot, Size unknown", "text": ["Spot report: enemy element.", "Spot report: enemy presence, size unknown.", "Spot report: enemy activity."]},
-    "rep_spot_lost":          {"when": "Report Spot, Count 0 (the element is lost)", "text": ["Lost contact with the enemy.", "Enemy out of sight.", "Lost visual on the enemy."]},
-    "spot_eq_mg":             {"when": "after the spot size, Equipment MachineGun", "text": ["With a machine gun.", "They have a machine gun.", "Machine gun with them."]},
-    "spot_eq_sniper":         {"when": "Equipment Sniper", "text": ["With a sniper.", "Possible sniper.", "One sniper."]},
-    "spot_eq_at":             {"when": "Equipment AntiTank", "text": ["With anti-tank weapons.", "They have RPGs.", "Anti-tank team with them."]},
-    "spot_eq_vehicle":        {"when": "Equipment Vehicle", "text": ["With a vehicle.", "In vehicles.", "Vehicle with them."]},
-    "spot_eq_indirect":       {"when": "Equipment IndirectFire", "text": ["Mortar position.", "With a mortar.", "Indirect fire position."]},
-    "spot_eq_air":            {"when": "Equipment AirDefence", "text": ["With air defence.", "Anti-aircraft gun.", "Air defence team."]},
-    "spot_act_firing":        {"when": "after the size / equipment, Activity Firing", "text": ["Firing on us.", "Engaging us.", "They're shooting."]},
-    "spot_act_moving":        {"when": "Activity Moving", "text": ["Moving towards us.", "On the move.", "They're moving."]},
-    "spot_act_static":        {"when": "Activity Static", "text": ["Static.", "Dug in.", "Holding in place."]},
-    "spot_act_withdrawing":   {"when": "Activity Withdrawing", "text": ["Withdrawing.", "Pulling back.", "They're falling back."]},
-    "spot_act_surrendering":  {"when": "Activity Surrendering", "text": ["Surrendering.", "They're giving up.", "Hands up, surrendering."]},
-
-    "rep_sitrep_green":       {"when": "Report Sitrep, Strength Green", "text": ["Sitrep: all green, continuing the mission.", "Sitrep: status green, no change.", "Sitrep: we're good, all green."]},
-    "rep_sitrep_amber":       {"when": "Sitrep Amber", "text": ["Sitrep: status amber, still in the fight.", "Sitrep: amber, we've taken some hits.", "Sitrep: amber, holding on."]},
-    "rep_sitrep_red":         {"when": "Sitrep Red", "text": ["Sitrep: status red, we need help.", "Sitrep: red, we're in a bad way.", "Sitrep: red, we won't hold for long."]},
-    "rep_sitrep_black":       {"when": "Sitrep Black", "text": ["We're combat ineffective.", "We are black. Combat ineffective.", "We can't fight on. Combat ineffective."]},
-    "rep_ammo_low":           {"when": "any report with Ammo Red or Black (added after the body)", "text": ["Running low on ammo.", "Ammo is critical.", "We're nearly out of ammunition."]},
-
-    "rep_lace_none":          {"when": "Report Lace, Wia 0 and Kia 0", "text": ["LACE: no casualties.", "All personnel accounted for.", "No casualties."]},
-    "rep_lace_wounded":       {"when": "Report Lace, Wia > 0 and Kia 0", "text": ["We have wounded.", "LACE: we've got wounded.", "Casualties: wounded."]},
-    "rep_lace_killed":        {"when": "Report Lace, Kia > 0", "text": ["We have men down. Killed in action.", "LACE: we've lost men.", "Casualties: killed and wounded."]},
-    "rep_lace_heavy":         {"when": "Report Lace, Kia + Wia >= 3", "text": ["We're taking heavy losses!", "Heavy casualties!", "We've lost a lot of men!"]},
-
-    "rep_set":                {"when": "Progress Set", "text": ["In position.", "Set.", "We're in position."]},
-    "rep_phaseline":          {"when": "Progress PhaseLine", "text": ["Crossing the phase line.", "At the phase line.", "Phase line reached."]},
-    "rep_foothold":           {"when": "Progress Foothold", "text": ["Foothold established.", "We're in. Foothold.", "Foothold secured."]},
-    "rep_roomclear":          {"when": "Progress RoomClear", "text": ["Room clear.", "Clear!", "Room's clear."]},
-    "rep_roomblocked":        {"when": "Progress RoomBlocked", "text": ["Room's blocked, can't get in.", "Door's blocked.", "Blocked, finding another way in."]},
-    "rep_buildingclear":      {"when": "Progress BuildingClear", "text": ["Building clear.", "Building is clear.", "The building's clear."]},
-    "rep_objective":          {"when": "Progress ObjectiveSecure", "text": ["Objective secure.", "Objective taken.", "We have the objective."]},
-    "rep_detained":           {"when": "Progress Detained", "text": ["We have a detainee.", "One detained.", "Prisoner secured."]},
-    "rep_displacing":         {"when": "Progress Displacing", "text": ["Displacing to a new position.", "Moving to a better position.", "Relocating."]},
-    "rep_fallback":           {"when": "Progress FallingBack", "text": ["Falling back!", "Breaking contact, falling back.", "We're pulling back!"]},
-    "rep_firelifted":         {"when": "Progress FireLifted", "text": ["Fire lifted.", "Lifting fire.", "Ceasing fire on the entry."]},
-    "rep_failed":             {"when": "Progress TaskFailed", "text": ["Unable to complete the task.", "We can't do it.", "Task failed."]},
-    "rep_targetsdown":        {"when": "Progress TargetsDown", "text": ["No more targets.", "Targets down, holding.", "No movement out there."]},
-
-    "req_casevac":            {"when": "Request Casevac", "text": ["Request casevac, we have wounded.", "Need a medevac.", "Request casualty evacuation."]},
-    "req_fires":              {"when": "Request FireSupport", "text": ["Request fire mission on the enemy position.", "Need fire support.", "Request immediate suppression."]},
-    "req_smoke":              {"when": "Request FireSupport with Equipment Smoke", "text": ["Request smoke.", "Need a smoke screen.", "Request smoke on the enemy."]},
-    "req_resupply":           {"when": "Request Resupply", "text": ["Request ammo resupply.", "Need more ammunition.", "Request resupply."]},
-    "req_reinforce":          {"when": "Request Reinforce", "text": ["Request reinforcements.", "We need backup.", "Send reinforcements."]},
-    "req_permission":         {"when": "Request Permission", "text": ["Request permission to engage.", "Permission to open fire?", "Request clearance to engage."]},
-    "req_engineers":          {"when": "Request Engineers", "text": ["Request engineers, minefield ahead.", "We're blocked by mines, need engineers.", "Minefield. Request engineers."]},
-
-    "ord_move":               {"when": "Order AdvanceTo / MoveToLocation / FollowRoute / *Move / *March / UrbanMovement / ReachArea", "text": ["Move out to the next position.", "Advance to your objective.", "Move up."]},
-    "ord_bound":              {"when": "Order BoundingOverwatch / PlatoonBound / FireAndMovement", "text": ["Bound forward, I'll cover.", "Move by bounds.", "Bounding overwatch, go."]},
-    "ord_attack":             {"when": "Order CombatPosture / *Attack / ClearArea", "text": ["Attack the enemy position.", "Assault through.", "Engage and destroy."]},
-    "ord_clear":              {"when": "Order ClearBuilding / ClearRoom / BreachDoor / Breach", "text": ["Clear the building.", "Breach and clear.", "Go in and clear it."]},
-    "ord_suppress":           {"when": "Order Suppress / *SupportByFire / SuppressAndManeuver", "text": ["Suppress the enemy.", "Lay down suppressing fire.", "Keep their heads down."]},
-    "ord_hold":               {"when": "Order *Hold / *Defend / DefendArea / HoldArea / HoldTheLine", "text": ["Hold this position.", "Dig in and defend.", "Hold here."]},
-    "ord_fallback":           {"when": "Order BreakContact / FallBack", "text": ["Break contact, fall back.", "Pull back now.", "Fall back to the last position."]},
-    "ord_flank":              {"when": "Order Flank", "text": ["Move to flank them.", "Go around their flank.", "Flank left, I'll fix them."]},
-    "ord_recover":            {"when": "Order SquadRecover / AssembleAfterDrop", "text": ["Regroup on me.", "Consolidate and reorganise.", "Rally on my position."]},
-    "ord_casualty":           {"when": "Order CasualtyCare / CarryCasualty / LoadCasualty", "text": ["Get the wounded out.", "Treat the casualties.", "Move the wounded back."]},
-    "ord_mount":              {"when": "Order SquadEmbark / Embark / SquadRide", "text": ["Mount up.", "Get in the vehicles.", "Load up, we're moving."]},
-    "ord_dismount":           {"when": "Order SquadDismount / Disembark", "text": ["Dismount.", "Everybody out.", "Dismount and spread out."]},
-    "ord_takecover_air":      {"when": "Order ShelterFromAir / SquadShelterFromAir", "text": ["Air threat, take cover.", "Aircraft, get under cover.", "Hide from the aircraft."]},
-    "ord_crossing":           {"when": "Order DangerCrossing / SquadDangerCrossing", "text": ["Cross the danger area.", "Danger area ahead, cross by teams.", "Cover and cross."]},
-
-    "ack_move":               {"when": "the receiver's answer to ord_move / ord_bound / ord_crossing", "text": ["Roger, moving.", "Wilco, moving now.", "Roger, on the way."]},
-    "ack_attack":             {"when": "answer to ord_attack / ord_clear / ord_suppress / ord_flank", "text": ["Roger, engaging.", "Wilco.", "Roger, going in."]},
-    "ack_hold":               {"when": "answer to ord_hold", "text": ["Roger, holding.", "Wilco, we'll hold.", "Roger."]},
-    "ack_fallback":           {"when": "answer to ord_fallback / ord_takecover_air", "text": ["Roger, pulling back.", "Wilco, falling back.", "Roger, moving."]},
-    "ack_generic":            {"when": "answer to every other order", "text": ["Roger.", "Wilco.", "Copy."]},
-    "hq_ack":                 {"when": "HQ's answer to a request or a heavy-loss / red report (ToId 0)", "text": ["Roger, wait out.", "Copy, stand by.", "Roger, working on it."]}
+  "over": {
+   "when": "the end of a transmission that expects an answer (orders, requests, contact)",
+   "text": [
+    "Over.",
+    "Over.",
+    "Over."
+   ]
+  },
+  "out": {
+   "when": "the end of a transmission that does not (an answer, a routine report)",
+   "text": [
+    "Out.",
+    "Out.",
+    "Out."
+   ]
   }
+ },
+ "lines": {
+  "rep_contact": {
+   "when": "Report Contact, no equipment flag",
+   "text": [
+    "Contact! Taking fire!",
+    "Contact, contact! Enemy in the open!",
+    "Contact! Engaging now!",
+    "Contact front! Returning fire!",
+    "Shots fired, contact!",
+    "Contact! Enemy fire from the treeline!"
+   ]
+  },
+  "rep_contact_mg": {
+   "when": "Report Contact, Equipment MachineGun",
+   "text": [
+    "Contact! Enemy machine gun!",
+    "Contact! We're pinned by a machine gun!",
+    "Contact! Machine gun, engaging!",
+    "Machine gun, machine gun! Contact!",
+    "Contact! Heavy machine gun fire!"
+   ]
+  },
+  "rep_contact_sniper": {
+   "when": "Report Contact, Equipment Sniper",
+   "text": [
+    "Contact! Sniper!",
+    "Contact! We have a sniper on us!",
+    "Sniper! Get down! Contact!"
+   ]
+  },
+  "rep_contact_at": {
+   "when": "Report Contact, Equipment AntiTank",
+   "text": [
+    "Contact! Anti-tank team!",
+    "Contact! RPG, RPG!",
+    "Contact! Enemy anti-tank weapon!",
+    "Contact! Anti-tank, take cover!",
+    "RPG! Contact!"
+   ]
+  },
+  "rep_contact_vehicle": {
+   "when": "Report Contact, Equipment Vehicle",
+   "text": [
+    "Contact! Enemy vehicle!",
+    "Contact! Armour, armour!",
+    "Contact! Enemy vehicle engaging us!",
+    "Contact! Enemy armour!",
+    "Contact! Vehicle, vehicle!"
+   ]
+  },
+  "rep_contact_indirect": {
+   "when": "Report Contact, Equipment IndirectFire",
+   "text": [
+    "Incoming! Incoming!",
+    "We're taking indirect fire!",
+    "Incoming rounds! Take cover!"
+   ]
+  },
+  "rep_contact_air": {
+   "when": "Report Contact, Equipment AirDefence",
+   "text": [
+    "Contact! Enemy air defence!",
+    "Contact! Anti-aircraft gun!",
+    "Contact! Air defence, active!"
+   ]
+  },
+  "rep_spot_single": {
+   "when": "Report Spot, Size Individual",
+   "text": [
+    "Spot report: single enemy.",
+    "Spot report: one enemy soldier.",
+    "Spot report: lone enemy.",
+    "Spot report: one enemy.",
+    "Spot report: single hostile."
+   ]
+  },
+  "rep_spot_team": {
+   "when": "Report Spot, Size Team",
+   "text": [
+    "Spot report: enemy fire team.",
+    "Spot report: three to four enemy.",
+    "Spot report: small enemy team.",
+    "Spot report: enemy team.",
+    "Spot report: a few enemy."
+   ]
+  },
+  "rep_spot_squad": {
+   "when": "Report Spot, Size Squad",
+   "text": [
+    "Spot report: enemy squad.",
+    "Spot report: squad-sized enemy element.",
+    "Spot report: about ten enemy.",
+    "Spot report: enemy squad, about eight to ten.",
+    "Spot report: squad of hostiles."
+   ]
+  },
+  "rep_spot_platoon": {
+   "when": "Report Spot, Size Platoon",
+   "text": [
+    "Spot report: enemy platoon.",
+    "Spot report: platoon-sized enemy force.",
+    "Spot report: large enemy force.",
+    "Spot report: enemy platoon, thirty plus.",
+    "Spot report: a lot of enemy."
+   ]
+  },
+  "rep_spot_unknown": {
+   "when": "Report Spot, Size unknown",
+   "text": [
+    "Spot report: enemy element.",
+    "Spot report: enemy presence, size unknown.",
+    "Spot report: enemy activity.",
+    "Spot report: enemy element, unknown size.",
+    "Spot report: hostiles."
+   ]
+  },
+  "rep_spot_lost": {
+   "when": "Report Spot, Count 0 (the element is lost)",
+   "text": [
+    "Lost contact with the enemy.",
+    "Enemy out of sight.",
+    "Lost visual on the enemy."
+   ]
+  },
+  "spot_eq_mg": {
+   "when": "after the spot size, Equipment MachineGun",
+   "text": [
+    "With a machine gun.",
+    "They have a machine gun.",
+    "Machine gun with them."
+   ]
+  },
+  "spot_eq_sniper": {
+   "when": "Equipment Sniper",
+   "text": [
+    "With a sniper.",
+    "Possible sniper.",
+    "One sniper."
+   ]
+  },
+  "spot_eq_at": {
+   "when": "Equipment AntiTank",
+   "text": [
+    "With anti-tank weapons.",
+    "They have RPGs.",
+    "Anti-tank team with them."
+   ]
+  },
+  "spot_eq_vehicle": {
+   "when": "Equipment Vehicle",
+   "text": [
+    "With a vehicle.",
+    "In vehicles.",
+    "Vehicle with them."
+   ]
+  },
+  "spot_eq_indirect": {
+   "when": "Equipment IndirectFire",
+   "text": [
+    "Mortar position.",
+    "With a mortar.",
+    "Indirect fire position."
+   ]
+  },
+  "spot_eq_air": {
+   "when": "Equipment AirDefence",
+   "text": [
+    "With air defence.",
+    "Anti-aircraft gun.",
+    "Air defence team."
+   ]
+  },
+  "spot_act_firing": {
+   "when": "after the size / equipment, Activity Firing",
+   "text": [
+    "Firing on us.",
+    "Engaging us.",
+    "They're shooting.",
+    "Engaging our position.",
+    "They're firing on us."
+   ]
+  },
+  "spot_act_moving": {
+   "when": "Activity Moving",
+   "text": [
+    "Moving towards us.",
+    "On the move.",
+    "They're moving.",
+    "Moving our way.",
+    "Moving in the open."
+   ]
+  },
+  "spot_act_static": {
+   "when": "Activity Static",
+   "text": [
+    "Static.",
+    "Dug in.",
+    "Holding in place.",
+    "Not moving.",
+    "In a fixed position."
+   ]
+  },
+  "spot_act_withdrawing": {
+   "when": "Activity Withdrawing",
+   "text": [
+    "Withdrawing.",
+    "Pulling back.",
+    "They're falling back."
+   ]
+  },
+  "spot_act_surrendering": {
+   "when": "Activity Surrendering",
+   "text": [
+    "Surrendering.",
+    "They're giving up.",
+    "Hands up, surrendering."
+   ]
+  },
+  "rep_sitrep_green": {
+   "when": "Report Sitrep, Strength Green",
+   "text": [
+    "Sitrep: all green, continuing the mission.",
+    "Sitrep: status green, no change.",
+    "Sitrep: we're good, all green.",
+    "Sitrep: green across the board.",
+    "Sitrep: all good, proceeding."
+   ]
+  },
+  "rep_sitrep_amber": {
+   "when": "Sitrep Amber",
+   "text": [
+    "Sitrep: status amber, still in the fight.",
+    "Sitrep: amber, we've taken some hits.",
+    "Sitrep: amber, holding on.",
+    "Sitrep: amber, some casualties.",
+    "Sitrep: amber, we can continue."
+   ]
+  },
+  "rep_sitrep_red": {
+   "when": "Sitrep Red",
+   "text": [
+    "Sitrep: status red, we need help.",
+    "Sitrep: red, we're in a bad way.",
+    "Sitrep: red, we won't hold for long."
+   ]
+  },
+  "rep_sitrep_black": {
+   "when": "Sitrep Black",
+   "text": [
+    "We're combat ineffective.",
+    "We are black. Combat ineffective.",
+    "We can't fight on. Combat ineffective."
+   ]
+  },
+  "rep_ammo_low": {
+   "when": "any report with Ammo Red or Black (added after the body)",
+   "text": [
+    "Running low on ammo.",
+    "Ammo is critical.",
+    "We're nearly out of ammunition."
+   ]
+  },
+  "rep_lace_none": {
+   "when": "Report Lace, Wia 0 and Kia 0",
+   "text": [
+    "LACE: no casualties.",
+    "All personnel accounted for.",
+    "No casualties."
+   ]
+  },
+  "rep_lace_wounded": {
+   "when": "Report Lace, Wia > 0 and Kia 0",
+   "text": [
+    "We have wounded.",
+    "LACE: we've got wounded.",
+    "Casualties: wounded."
+   ]
+  },
+  "rep_lace_killed": {
+   "when": "Report Lace, Kia > 0",
+   "text": [
+    "We have men down. Killed in action.",
+    "LACE: we've lost men.",
+    "Casualties: killed and wounded."
+   ]
+  },
+  "rep_lace_heavy": {
+   "when": "Report Lace, Kia + Wia >= 3",
+   "text": [
+    "We're taking heavy losses!",
+    "Heavy casualties!",
+    "We've lost a lot of men!"
+   ]
+  },
+  "rep_set": {
+   "when": "Progress Set",
+   "text": [
+    "In position.",
+    "Set.",
+    "We're in position.",
+    "In position, ready.",
+    "Set and ready.",
+    "We're set."
+   ]
+  },
+  "rep_phaseline": {
+   "when": "Progress PhaseLine",
+   "text": [
+    "Crossing the phase line.",
+    "At the phase line.",
+    "Phase line reached."
+   ]
+  },
+  "rep_foothold": {
+   "when": "Progress Foothold",
+   "text": [
+    "Foothold established.",
+    "We're in. Foothold.",
+    "Foothold secured."
+   ]
+  },
+  "rep_roomclear": {
+   "when": "Progress RoomClear",
+   "text": [
+    "Room clear.",
+    "Clear!",
+    "Room's clear.",
+    "Room clear, moving on.",
+    "Clear, next room."
+   ]
+  },
+  "rep_roomblocked": {
+   "when": "Progress RoomBlocked",
+   "text": [
+    "Room's blocked, can't get in.",
+    "Door's blocked.",
+    "Blocked, finding another way in."
+   ]
+  },
+  "rep_buildingclear": {
+   "when": "Progress BuildingClear",
+   "text": [
+    "Building clear.",
+    "Building is clear.",
+    "The building's clear.",
+    "Building secure.",
+    "All rooms clear, building secure."
+   ]
+  },
+  "rep_objective": {
+   "when": "Progress ObjectiveSecure",
+   "text": [
+    "Objective secure.",
+    "Objective taken.",
+    "We have the objective.",
+    "Objective is ours.",
+    "Objective secured, consolidating."
+   ]
+  },
+  "rep_detained": {
+   "when": "Progress Detained",
+   "text": [
+    "We have a detainee.",
+    "One detained.",
+    "Prisoner secured."
+   ]
+  },
+  "rep_displacing": {
+   "when": "Progress Displacing",
+   "text": [
+    "Displacing to a new position.",
+    "Moving to a better position.",
+    "Relocating."
+   ]
+  },
+  "rep_fallback": {
+   "when": "Progress FallingBack",
+   "text": [
+    "Falling back!",
+    "Breaking contact, falling back.",
+    "We're pulling back!",
+    "Pulling back now!",
+    "Falling back to cover!"
+   ]
+  },
+  "rep_firelifted": {
+   "when": "Progress FireLifted",
+   "text": [
+    "Fire lifted.",
+    "Lifting fire.",
+    "Ceasing fire on the entry."
+   ]
+  },
+  "rep_failed": {
+   "when": "Progress TaskFailed",
+   "text": [
+    "Unable to complete the task.",
+    "We can't do it.",
+    "Task failed."
+   ]
+  },
+  "rep_targetsdown": {
+   "when": "Progress TargetsDown",
+   "text": [
+    "No more targets.",
+    "Targets down, holding.",
+    "No movement out there.",
+    "Enemy down, holding.",
+    "No more enemy in sight."
+   ]
+  },
+  "req_casevac": {
+   "when": "Request Casevac",
+   "text": [
+    "Request casevac, we have wounded.",
+    "Need a medevac.",
+    "Request casualty evacuation.",
+    "Need casevac, we have casualties.",
+    "Request medevac for our wounded."
+   ]
+  },
+  "req_fires": {
+   "when": "Request FireSupport",
+   "text": [
+    "Request fire mission on the enemy position.",
+    "Need fire support.",
+    "Request immediate suppression.",
+    "Request fire support on the enemy.",
+    "Need fires on that position."
+   ]
+  },
+  "req_smoke": {
+   "when": "Request FireSupport with Equipment Smoke",
+   "text": [
+    "Request smoke.",
+    "Need a smoke screen.",
+    "Request smoke on the enemy."
+   ]
+  },
+  "req_resupply": {
+   "when": "Request Resupply",
+   "text": [
+    "Request ammo resupply.",
+    "Need more ammunition.",
+    "Request resupply."
+   ]
+  },
+  "req_reinforce": {
+   "when": "Request Reinforce",
+   "text": [
+    "Request reinforcements.",
+    "We need backup.",
+    "Send reinforcements.",
+    "Request support, we're outnumbered.",
+    "Need more men here."
+   ]
+  },
+  "req_permission": {
+   "when": "Request Permission",
+   "text": [
+    "Request permission to engage.",
+    "Permission to open fire?",
+    "Request clearance to engage."
+   ]
+  },
+  "req_engineers": {
+   "when": "Request Engineers",
+   "text": [
+    "Request engineers, minefield ahead.",
+    "We're blocked by mines, need engineers.",
+    "Minefield. Request engineers."
+   ]
+  },
+  "ord_move": {
+   "when": "Order AdvanceTo / MoveToLocation / FollowRoute / *Move / *March / UrbanMovement / ReachArea",
+   "text": [
+    "Move out to the next position.",
+    "Advance to your objective.",
+    "Move up.",
+    "Move to the next position.",
+    "Push forward.",
+    "Advance now."
+   ]
+  },
+  "ord_bound": {
+   "when": "Order BoundingOverwatch / PlatoonBound / FireAndMovement",
+   "text": [
+    "Bound forward, I'll cover.",
+    "Move by bounds.",
+    "Bounding overwatch, go.",
+    "Bound up, we're covering.",
+    "Move up by bounds."
+   ]
+  },
+  "ord_attack": {
+   "when": "Order CombatPosture / *Attack / ClearArea",
+   "text": [
+    "Attack the enemy position.",
+    "Assault through.",
+    "Engage and destroy.",
+    "Attack, attack.",
+    "Take that position.",
+    "Go, assault the position."
+   ]
+  },
+  "ord_clear": {
+   "when": "Order ClearBuilding / ClearRoom / BreachDoor / Breach",
+   "text": [
+    "Clear the building.",
+    "Breach and clear.",
+    "Go in and clear it."
+   ]
+  },
+  "ord_suppress": {
+   "when": "Order Suppress / *SupportByFire / SuppressAndManeuver",
+   "text": [
+    "Suppress the enemy.",
+    "Lay down suppressing fire.",
+    "Keep their heads down.",
+    "Suppress that position.",
+    "Put fire on them."
+   ]
+  },
+  "ord_hold": {
+   "when": "Order *Hold / *Defend / DefendArea / HoldArea / HoldTheLine",
+   "text": [
+    "Hold this position.",
+    "Dig in and defend.",
+    "Hold here.",
+    "Hold your position.",
+    "Stay put and hold.",
+    "Defend where you are."
+   ]
+  },
+  "ord_fallback": {
+   "when": "Order BreakContact / FallBack",
+   "text": [
+    "Break contact, fall back.",
+    "Pull back now.",
+    "Fall back to the last position.",
+    "Fall back now.",
+    "Withdraw to the rear."
+   ]
+  },
+  "ord_flank": {
+   "when": "Order Flank",
+   "text": [
+    "Move to flank them.",
+    "Go around their flank.",
+    "Flank left, I'll fix them."
+   ]
+  },
+  "ord_recover": {
+   "when": "Order SquadRecover / AssembleAfterDrop",
+   "text": [
+    "Regroup on me.",
+    "Consolidate and reorganise.",
+    "Rally on my position.",
+    "Regroup and report.",
+    "Reorganise on my position."
+   ]
+  },
+  "ord_casualty": {
+   "when": "Order CasualtyCare / CarryCasualty / LoadCasualty",
+   "text": [
+    "Get the wounded out.",
+    "Treat the casualties.",
+    "Move the wounded back."
+   ]
+  },
+  "ord_mount": {
+   "when": "Order SquadEmbark / Embark / SquadRide",
+   "text": [
+    "Mount up.",
+    "Get in the vehicles.",
+    "Load up, we're moving."
+   ]
+  },
+  "ord_dismount": {
+   "when": "Order SquadDismount / Disembark",
+   "text": [
+    "Dismount.",
+    "Everybody out.",
+    "Dismount and spread out."
+   ]
+  },
+  "ord_takecover_air": {
+   "when": "Order ShelterFromAir / SquadShelterFromAir",
+   "text": [
+    "Air threat, take cover.",
+    "Aircraft, get under cover.",
+    "Hide from the aircraft."
+   ]
+  },
+  "ord_crossing": {
+   "when": "Order DangerCrossing / SquadDangerCrossing",
+   "text": [
+    "Cross the danger area.",
+    "Danger area ahead, cross by teams.",
+    "Cover and cross."
+   ]
+  },
+  "ack_move": {
+   "when": "the receiver's answer to ord_move / ord_bound / ord_crossing",
+   "text": [
+    "Roger, moving.",
+    "Wilco, moving now.",
+    "Roger, on the way.",
+    "Moving now.",
+    "Roger, moving out.",
+    "Copy, on the move."
+   ]
+  },
+  "ack_attack": {
+   "when": "answer to ord_attack / ord_clear / ord_suppress / ord_flank",
+   "text": [
+    "Roger, engaging.",
+    "Wilco.",
+    "Roger, going in.",
+    "Roger, attacking.",
+    "Copy, engaging now.",
+    "Wilco, going."
+   ]
+  },
+  "ack_hold": {
+   "when": "answer to ord_hold",
+   "text": [
+    "Roger, holding.",
+    "Wilco, we'll hold.",
+    "Roger.",
+    "Copy, holding.",
+    "Roger, we hold here."
+   ]
+  },
+  "ack_fallback": {
+   "when": "answer to ord_fallback / ord_takecover_air",
+   "text": [
+    "Roger, pulling back.",
+    "Wilco, falling back.",
+    "Roger, moving."
+   ]
+  },
+  "ack_generic": {
+   "when": "answer to every other order",
+   "text": [
+    "Roger.",
+    "Wilco.",
+    "Copy.",
+    "Roger that.",
+    "Understood.",
+    "Wilco, out."
+   ]
+  },
+  "hq_ack": {
+   "when": "HQ's answer to a request or a heavy-loss / red report (ToId 0)",
+   "text": [
+    "Roger, wait out.",
+    "Copy, stand by.",
+    "Roger, working on it.",
+    "Roger, copy all.",
+    "Copy, wait one.",
+    "Roger, understood."
+   ]
+  }
+ }
 }

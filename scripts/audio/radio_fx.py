@@ -17,10 +17,10 @@ SR = 48000
 PRESETS = {
     # a squad / platoon VHF set: clear, narrow, a little hiss, a crisp squelch tail
     "vhf": dict(lo=320, hi=3100, presence_hz=1900, presence_db=5, comp_db=14, drive=2.2, crush_hz=11025,
-                hiss_db=-34, hiss_wander_db=4, fades=0.0, keyup_ms=70, tail_ms=210, tail_db=-9),
+                hiss_db=-34, hiss_wander_db=4, fades=0.0, keyup_ms=70, tail_ms=170, tail_db=-1),
     # long range HF to a higher HQ: narrower, noisier, fading
     "hf": dict(lo=380, hi=2600, presence_db=4, presence_hz=1700, comp_db=16, drive=2.8, crush_hz=8000,
-               hiss_db=-26, hiss_wander_db=7, fades=0.25, keyup_ms=90, tail_ms=260, tail_db=-7),
+               hiss_db=-26, hiss_wander_db=7, fades=0.25, keyup_ms=90, tail_ms=200, tail_db=0),
     # the vehicle intercom: wider, almost no hiss, no squelch tail
     "intercom": dict(lo=200, hi=4200, presence_hz=2200, presence_db=3, comp_db=10, drive=1.6, crush_hz=16000,
                      hiss_db=-48, hiss_wander_db=2, fades=0.0, keyup_ms=0, tail_ms=0, tail_db=-60),
@@ -47,7 +47,7 @@ def _compress(x, amount_db, attack_ms=2, release_ms=60):
     return x * 10 ** (gain_db / 20)
 
 def _hiss(n, rng, db, wander_db):
-    h = _bp(rng.standard_normal(n), 400, 4200, 3)   # the hiss is heard through the same narrow receiver
+    h = _bp(rng.standard_normal(n), 300, 2200, 3)   # a dull hiss (heard 2026-12-12: the brighter 400-4200 one was "too high pitch")
     h /= h.std() + 1e-12
     w = np.interp(np.arange(n), np.linspace(0, n, max(2, n // (SR // 4))), rng.normal(0, wander_db / 2, max(2, n // (SR // 4))))
     return h * 10 ** ((db + w) / 20)
@@ -74,9 +74,15 @@ def transmit(voice, preset="vhf", seed=1, squelch=True):
         c = int(0.004 * SR); out[:c] += 0.5 * rng.standard_normal(c) * np.exp(-np.arange(c) / (c / 5))
         out[:ku] *= np.linspace(0.2, 1, ku)
     if tl:                                           # key-down: the squelch tail ("kshh")
-        s = _bp(rng.standard_normal(tl), 700, 7000, 2); s /= np.abs(s).max() + 1e-9
-        env = np.minimum(1, np.arange(tl) / (0.008 * SR)) * np.exp(-np.arange(tl) / (tl / 3.5))
+        # heard 2026-12-12: a soft decaying "kshh" was "too soft, need something sharper" => the hard squelch burst of a real set:
+        # an instant, LOUD, bright, flat roar of open-receiver noise, cut off abruptly with a click as the squelch shuts
+        s = _bp(rng.standard_normal(tl), 600, 6500, 4); s = np.tanh(2.5 * s / (np.abs(s).max() + 1e-9))   # clipped: a hard, dense roar
+        a, r = int(0.0015 * SR), int(0.004 * SR)
+        env = np.ones(tl); env[:a] = np.linspace(0, 1, a); env[-r:] = np.linspace(1, 0, r)
+        env *= 1 - 0.25 * np.arange(tl) / tl                                                             # barely falls: no fade-out
         out[ku + len(v):] += 10 ** (P["tail_db"] / 20) * s * env
+        c = int(0.003 * SR); k = ku + len(v) + tl - r                                                      # the squelch shutting: a click
+        out[k:k + c] += 0.6 * np.sign(rng.standard_normal()) * np.exp(-np.arange(min(c, n - k)) / (c / 4))
     return out / (np.abs(out).max() + 1e-9) * 0.89
 
 def load_mono48(path):

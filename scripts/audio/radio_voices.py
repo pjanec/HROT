@@ -102,13 +102,17 @@ def demo(out, calls, hq):
         return np.concatenate(y)
     pause = np.zeros(int(0.9 * radio_fx.SR))
     A, B = calls[0], calls[1]
-    ex = [
-        ("demo_1_order_and_answer", [tx(A, B, ["ord_move_01"], "over"), pause, tx(B, A, ["ack_move_02"], "out")]),
-        ("demo_2_spot", [tx(B, hq, ["rep_spot_squad_01", "spot_eq_mg_01", "spot_act_moving_01"], "over"), pause, tx(hq, B, ["hq_ack_01"], "out")]),
-        ("demo_3_contact_and_losses", [tx(A, hq, ["rep_contact_mg_01"], "over"), pause, tx(A, hq, ["rep_lace_heavy_01", "req_casevac_01"], "over"), pause, tx(hq, A, ["hq_ack_02"], "out")]),
-        ("demo_4_progress", [tx(B, A, ["rep_buildingclear_01"], "out"), pause, tx(calls[2], A, ["rep_set_03"], "out")]),
-    ]
+    def safe(f):
+        try: return f()
+        except FileNotFoundError: return None   # a quick render (--only) may lack an example's clips
+    ex = [(n, p) for n, p in ((n, safe(f)) for n, f in [
+        ("demo_1_order_and_answer", lambda: [tx(A, B, ["ord_move_01"], "over"), pause, tx(B, A, ["ack_move_02"], "out")]),
+        ("demo_2_spot", lambda: [tx(B, hq, ["rep_spot_squad_01", "spot_eq_mg_01", "spot_act_moving_01"], "over"), pause, tx(hq, B, ["hq_ack_01"], "out")]),
+        ("demo_3_contact_and_losses", lambda: [tx(A, hq, ["rep_contact_mg_01"], "over"), pause, tx(A, hq, ["rep_lace_heavy_01", "req_casevac_01"], "over"), pause, tx(hq, A, ["hq_ack_02"], "out")]),
+        ("demo_4_progress", lambda: [tx(B, A, ["rep_buildingclear_01"], "out"), pause, tx(calls[2], A, ["rep_set_03"], "out")]),
+    ]) if p]
     for name, parts in ex: save(f"{out}/{name}.wav", np.concatenate(parts))
+
 
 if __name__ == "__main__":
     main()
