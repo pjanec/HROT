@@ -242,6 +242,56 @@ public sealed class ModelRendererTests
         Assert.Equal(0L, delta);
     }
 
+    // ── the workers (parallel across cores) ───────────────────────────────────────────────────────────────────────────────────
+
+    private sealed class CaptureOutput : IAudioOutput
+    {
+        public readonly Dictionary<long, short[]> Clips = new();
+        public bool Open() => true;
+        public bool IsOpen => true;
+        public void Define(long clip, short[] samples, int sampleRate) => Clips[clip] = samples;
+        public bool DefineFile(long clip, string path) => false;
+        public bool Has(long clip) => Clips.ContainsKey(clip);
+        public int Play(long clip, float gain, float pan, float pitch) => -1;
+        public int Loop(long clip, float gain, float pan, float pitch) => -1;
+        public void Set(int voice, float gain, float pan, float pitch) { }
+        public bool IsPlaying(int voice) => false;
+        public void Stop(int voice) { }
+        public void StopAll() { }
+        public void Tick() { }
+        public float MasterVolume { get; set; } = 1f;
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public void TheWorkersShareTheJobs_AndTheClipsAreTheSameAsOneThreadRenders()
+    {
+        var one = new CaptureOutput(); var many = new CaptureOutput();
+        using (var a = new SoundModelLibrary(ModelFixtures.Folder) { Workers = 1, SharedCache = false })
+        using (var b = new SoundModelLibrary(ModelFixtures.Folder) { Workers = 3, SharedCache = false })
+        {
+            long t = 1;
+            foreach (var m in new[] { "single_rifle_m4", "single_pistol" }) { a.Define(one, t, m); b.Define(many, t, m); t++; }
+            Assert.True(a.WaitIdle(one) && b.WaitIdle(many));
+        }
+        Assert.Equal(8, many.Clips.Count);
+        foreach (var kv in one.Clips) Assert.Equal(kv.Value, many.Clips[kv.Key]);   // same seeds, same samples, whatever thread rendered them
+        var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), "single_pistol.json"));
+        Assert.Equal(ModelRenderer.Pcm16(ModelRenderer.Single(dto, 3)), many.Clips[SoundModelLibrary.ClipKey(2, 2)]);   // variant 2 = seed 3
+    }
+
+    [Fact]
+    public void SeveralModelsAndVariants_RenderOnMoreThanOneThread_AtOnce()
+    {
+        var ids = new System.Collections.Concurrent.ConcurrentDictionary<int, bool>();
+        var output = new CaptureOutput();
+        using var lib = new SoundModelLibrary(() => "", (m, s) => { ids[Environment.CurrentManagedThreadId] = true; System.Threading.Thread.Sleep(30); return Blip(m, s); }) { Workers = 3 };
+        for (int i = 0; i < 4; i++) lib.Define(output, 100 + i, "m" + i);
+        Assert.True(lib.WaitIdle(output));
+        Assert.True(ids.Count > 1, $"{ids.Count} render thread(s)");
+        Assert.Equal(16, output.Clips.Count);
+    }
+
     // ── the measurement (PM-A: does start-up need a disk cache?) ─────────────────────────────────────────────────────────────
 
     [Fact]

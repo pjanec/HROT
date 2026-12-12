@@ -8,7 +8,7 @@ using System.Threading;
 namespace Hrot.UI.Common.Audio
 {
     /// <summary>
-    /// ⭐ docs/designs/audio/DESIGN_Procedural_Sound_Models.md §1 (PM-A, R-1064) — the sound types whose TKB sound names a MODEL: each is rendered in memory on ONE worker thread
+    /// ⭐ docs/designs/audio/DESIGN_Procedural_Sound_Models.md §1 (PM-A, R-1064) — the sound types whose TKB sound names a MODEL: each is rendered in memory on worker threads (one per core but one, the variants and models share them)
     /// (<see cref="Variants"/> seeds per model) when the device opens, exactly as <c>SoundSynthesizer</c>'s clips are made; the FRAME thread only
     /// <see cref="Pump"/>s the finished clips into the output (<c>Define</c>) and <see cref="Pick"/>s a variant per play. A clip not ready yet is not defined, so the mixer's play
     /// finds nothing and it is SILENT — no placeholder, no fallback (R-1064). ⛔ No disk cache in this build; <see cref="Timings"/> measures the render so a later slice can tell whether one is needed.
@@ -28,7 +28,6 @@ namespace Hrot.UI.Common.Audio
         private readonly Func<string> _folder;
         private readonly Func<string, int, double[]>? _render;
         private readonly ConcurrentQueue<Done> _finished = new();
-        private readonly BlockingCollection<string> _work = new();
         private readonly HashSet<string> _requested = new(StringComparer.Ordinal);
         private readonly Dictionary<string, short[][]> _ready = new(StringComparer.Ordinal);
         private readonly Dictionary<string, List<long>> _types = new(StringComparer.Ordinal);   // model → the sound types that name it
@@ -38,7 +37,6 @@ namespace Hrot.UI.Common.Audio
         /// <summary>Rendered clips kept for the process (in memory — ⛔ not a disk cache, R-1064): a second layer or a restarted session of the same process does not render again. Keyed by file path + write time.</summary>
         private static readonly ConcurrentDictionary<string, short[][]> Shared = new(StringComparer.Ordinal);
         private IAudioOutput? _output;
-        private Thread? _worker;
         private int _pending;
         private readonly ConcurrentDictionary<string, double> _timings = new(StringComparer.Ordinal);
 
@@ -53,7 +51,7 @@ namespace Hrot.UI.Common.Audio
         /// <summary>The models that failed to render and why (a missing file, a kind this build cannot render) — rails and the log read it.</summary>
         public IReadOnlyList<(string Model, string Failure)> Failures => _failures;
 
-        /// <summary>Milliseconds the worker took per model (all variants) — what decides whether a cache is needed (PM-A's measurement).</summary>
+        /// <summary>CPU milliseconds the workers spent per model (all variants, summed over threads) — what decides whether a cache is needed (PM-A's measurement).</summary>
         public IReadOnlyDictionary<string, double> Timings => _timings;
 
         /// <summary>Models still being rendered.</summary>
@@ -67,7 +65,7 @@ namespace Hrot.UI.Common.Audio
             if (!_types.TryGetValue(model, out var list)) _types[model] = list = new List<long>();
             if (!list.Contains(type)) list.Add(type);
             if (_ready.TryGetValue(model, out var clips)) Install(output, type, clips);
-            else if (_requested.Add(model)) { Interlocked.Increment(ref _pending); Worker(); _work.Add(model); }
+            else if (_requested.Add(model)) { Interlocked.Increment(ref _pending); Start(model); }
         }
 
         /// <summary>The FRAME thread, once per frame: defines the models the worker has finished since. Allocation-free when nothing finished.</summary>
@@ -107,43 +105,73 @@ namespace Hrot.UI.Common.Audio
             _defined[type] = clips.Length;
         }
 
-        // ── the worker ───────────────────────────────────────────────────────────────────────────────────────────────────────
+        // ── the workers ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-        private void Worker()
+        /// <summary>One model being rendered: its <see cref="Variants"/> clips are separate jobs, so the cores share them.</summary>
+        private sealed class ModelJob
         {
-            if (_worker != null) return;
-            _worker = new Thread(Run) { IsBackground = true, Name = "SoundModelLibrary", Priority = ThreadPriority.BelowNormal };
-            _worker.Start();
+            public string Name = "";
+            public readonly short[][] Clips = new short[Variants][];
+            public int Remaining = Variants;
+            public string? Failed;
+            public long CpuTicks;
+            public Lazy<SoundModelDto> Dto = null!;
+            public string Path = "", Key = "";
+        }
+
+        private BlockingCollection<(ModelJob Job, int Variant)>? _jobs;
+        private Thread[]? _threads;
+
+        /// <summary>How many worker threads render: one per core but one (the frame keeps a core), at least one.</summary>
+        public static int WorkerCount => Math.Max(1, Environment.ProcessorCount - 1);
+
+        /// <summary>The worker count this library uses (tests set it before the first <see cref="Define"/>).</summary>
+        public int Workers { get; set; } = WorkerCount;
+
+        /// <summary>Whether finished clips are kept for the whole process (default); rails that measure rendering turn it off.</summary>
+        public bool SharedCache { get; set; } = true;
+
+        private void Start(string model)
+        {
+            if (_threads == null)
+            {
+                _jobs = new BlockingCollection<(ModelJob, int)>();
+                _threads = new Thread[Workers];
+                for (int i = 0; i < _threads.Length; i++)
+                {
+                    _threads[i] = new Thread(Run) { IsBackground = true, Name = "SoundModelLibrary-" + i, Priority = ThreadPriority.BelowNormal };
+                    _threads[i].Start();
+                }
+            }
+            var job = new ModelJob { Name = model };
+            if (_render == null)
+            {
+                job.Path = Path.Combine(_folder(), model + ".json");
+                job.Key = job.Path + "|" + File.GetLastWriteTimeUtc(job.Path).Ticks;
+                if (SharedCache && Shared.TryGetValue(job.Key, out var cached)) { _finished.Enqueue(new Done(model, cached, null)); return; }
+                job.Dto = new Lazy<SoundModelDto>(() => SoundModelDto.Load(job.Path), LazyThreadSafetyMode.ExecutionAndPublication);
+            }
+            for (int v = 0; v < Variants; v++) _jobs!.Add((job, v));
         }
 
         private void Run()
         {
-            foreach (var model in _work.GetConsumingEnumerable())
+            foreach (var (job, v) in _jobs!.GetConsumingEnumerable())
             {
                 try
                 {
                     var sw = Stopwatch.StartNew();
-                    var clips = new short[Variants][];
-                    if (_render != null) for (int v = 0; v < Variants; v++) clips[v] = ModelRenderer.Pcm16(_render(model, v + 1));
-                    else
-                    {
-                        string path = Path.Combine(_folder(), model + ".json");
-                        string key = path + "|" + File.GetLastWriteTimeUtc(path).Ticks;
-                        if (Shared.TryGetValue(key, out var cached)) clips = cached;
-                        else
-                        {
-                            var dto = SoundModelDto.Load(path);
-                            for (int v = 0; v < Variants; v++) clips[v] = ModelRenderer.Pcm16(ModelRenderer.Single(dto, v + 1));
-                            Shared[key] = clips;
-                        }
-                    }
-                    _timings[model] = sw.Elapsed.TotalMilliseconds;
-                    _finished.Enqueue(new Done(model, clips, null));
+                    job.Clips[v] = ModelRenderer.Pcm16(_render != null ? _render(job.Name, v + 1) : ModelRenderer.Single(job.Dto.Value, v + 1));
+                    Interlocked.Add(ref job.CpuTicks, sw.ElapsedTicks);
                 }
                 catch (Exception e) when (e is IOException or NotSupportedException or System.Text.Json.JsonException or InvalidDataException or UnauthorizedAccessException)
                 {
-                    _finished.Enqueue(new Done(model, Array.Empty<short[]>(), e.Message));
+                    job.Failed ??= e.Message;
                 }
+                if (Interlocked.Decrement(ref job.Remaining) != 0) continue;
+                _timings[job.Name] = job.CpuTicks * 1000.0 / Stopwatch.Frequency;
+                if (SharedCache && job.Failed == null && job.Key.Length > 0) Shared[job.Key] = job.Clips;
+                _finished.Enqueue(job.Failed != null ? new Done(job.Name, Array.Empty<short[]>(), job.Failed) : new Done(job.Name, job.Clips, null));
             }
         }
 
@@ -160,6 +188,6 @@ namespace Hrot.UI.Common.Audio
             return false;
         }
 
-        public void Dispose() { _work.CompleteAdding(); }
+        public void Dispose() { _jobs?.CompleteAdding(); }
     }
 }
