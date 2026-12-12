@@ -101,6 +101,17 @@ namespace Hrot.Editor.Director
         public (string Op, JsonNode? Value)? Count { get; init; }
         /// <summary>⭐ U-3 <c>gizmo</c>: <c>"inReview": true | false</c> — the cue holds only while the cluster IS (or is NOT) showing a review (the same read the <c>training</c> cue's <c>flow(n).review</c> makes), so a count is tied to the review frames, whose <c>rel</c> no <c>after</c> row can name.</summary>
         public bool? InReview { get; init; }
+        /// <summary>⭐ <c>CE-2539</c> (DESIGN_Combat_Realism_Pack §4) — <c>flicker</c>: what flickers, <c>stance</c> (the brain's <c>StanceIntent.TargetStance</c>) or
+        /// <c>heading</c> (the body's yaw reversing).</summary>
+        public string? What { get; init; }
+        /// <summary>⭐ CE-2539 <c>flicker</c>: how many changes (stance) or reversals (heading) within <see cref="Over"/> make a flicker.</summary>
+        public int Changes { get; init; }
+        /// <summary>⭐ CE-2539 <c>flicker</c>: the window (s) the changes are counted over.</summary>
+        public double Over { get; init; }
+        /// <summary>⭐ CE-2539 <c>flicker heading</c>: the smallest swing (degrees) that counts as a turn.</summary>
+        public double Deg { get; init; } = 45d;
+        /// <summary>⭐ CE-2539 <c>slow</c>: the pace (m/s) under which a moving man is slow.</summary>
+        public double Speed { get; init; }
 
         public string On => Spec.On;
 
@@ -109,7 +120,7 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -446,6 +457,7 @@ namespace Hrot.Editor.Director
 
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
+            json = RealismPack.Merge(json, problems);   // ⭐ CE-2539 — "realism": "combat" adds the shared pack's rows (every tier passes through here)
             foreach (var (k, _) in json)
                 if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
                     problems.Add($"unknown key '{k}'");
@@ -1318,6 +1330,7 @@ namespace Hrot.Editor.Director
             int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
             string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
             bool? inReview = null;   // ⭐ U-3 — gizmo
+            string? what = null; int changes = 0; double over = 0d, deg = 45d, speed = 0d;   // ⭐ CE-2539 — flicker / slow
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
             int elements = 1;
@@ -1354,6 +1367,11 @@ namespace Hrot.Editor.Director
                         tolGiven = true;
                         if (v is JsonValue tolv && tolv.TryGetValue<double>(out var td) && td >= 0d && td <= 180d) tol = td; else problems.Add($"{where}: tol is degrees, 0..180");
                         break;
+                    case "what": what = v?.ToString(); break;                     // ⭐ CE-2539 — flicker: stance | heading
+                    case "changes": changes = v is JsonValue chv && chv.TryGetValue<int>(out var chn) ? chn : -1; break;
+                    case "over": over = v is JsonValue ovv2 && ovv2.TryGetValue<double>(out var ovd) ? ovd : -1d; break;
+                    case "deg": deg = v is JsonValue dgv && dgv.TryGetValue<double>(out var dgd) ? dgd : -1d; break;
+                    case "speed": speed = v is JsonValue spv && spv.TryGetValue<double>(out var spd) ? spd : -1d; break;
                     case "frame": frame = v?.ToString(); break;                   // ⭐ CE-4774 — heading: mount | world
                     case "since": since = v?.ToString(); break;                   // ⭐ CE-4774 — heading: the named time the turn counts from
                     case "text" or "count":                                       // ⭐ S1e-2 — hud: [op, value]
@@ -1408,7 +1426,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure" or "flight" or "request") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure" or "flight" or "request" or "flicker" or "slow") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1487,6 +1505,22 @@ namespace Hrot.Editor.Director
                 if (parsed.Who == null) problems.Add($"{where}: an exposed cue needs who (the men judged)");
                 if (parsed.By == null) problems.Add($"{where}: an exposed cue needs by (the enemies whose eyes count)");
             }
+            if (on == "flicker")   // ⭐ CE-2539 (DESIGN_Combat_Realism_Pack §4)
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a flicker cue needs who");
+                if (what is not ("stance" or "heading")) problems.Add($"{where}: a flicker cue's what is stance or heading");
+                if (changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
+                if (!(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
+                if (!(deg > 0d && deg <= 180d)) problems.Add($"{where}: deg is degrees, 0..180");
+            }
+            else if (what != null || changes != 0 || over != 0d) problems.Add($"{where}: what, changes and over belong to a flicker cue");
+            if (on == "slow")   // ⭐ CE-2539 — moving slower than speed while an enemy sees him upright
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a slow cue needs who (the men judged)");
+                if (parsed.By == null) problems.Add($"{where}: a slow cue needs by (the enemies whose eyes count)");
+                if (!(speed > 0d)) problems.Add($"{where}: a slow cue needs speed (m/s > 0)");
+            }
+            else if (speed != 0d) problems.Add($"{where}: speed belongs to a slow cue");
             if (on == "perceives")   // ⭐ CE-2476 (Sensing §8.6e) — a unit's beliefs against the real enemies
             {
                 if (parsed.Who == null) problems.Add($"{where}: a perceives cue needs who (the men, or with squad: true the commanders, whose beliefs are judged)");
@@ -1504,7 +1538,7 @@ namespace Hrot.Editor.Director
                     if (!Enum.TryParse<Fdp.Toolkit.Squad.Command.ReportKind>(k, ignoreCase: true, out var rk) || rk == Fdp.Toolkit.Squad.Command.ReportKind.NoReport)
                         problems.Add($"{where}: a report cue's is is a report kind (Contact, Spot, Sitrep, Lace, Progress, Request), not '{k}'");
             }
-            if (fighting && on is not ("cover" or "still" or "field" or "bunched" or "exposed" or "close" or "far")) problems.Add($"{where}: fighting belongs to a cover, still, field, bunched, exposed, close or far cue");
+            if (fighting && on is not ("cover" or "still" or "field" or "bunched" or "exposed" or "close" or "far" or "flicker" or "slow")) problems.Add($"{where}: fighting belongs to a cover, still, field, bunched, exposed, close, far, flicker or slow cue");
             if (men != 2 && on != "bunched") problems.Add($"{where}: men belongs to a bunched cue");
             if (dead && on != "field") problems.Add($"{where}: dead belongs to a field cue");
             if (upright && on is not ("cover" or "exposed")) problems.Add($"{where}: upright belongs to a cover or exposed cue");
@@ -1563,7 +1597,7 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed };
         }
     }
 }

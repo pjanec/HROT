@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: READY-TO-BUILD
+build-state: BUILDING — pack + cues built (§6 1–2); the pilot and the sweep next
 updated: 2026-12-12 (first version — behaviors; R-2157)
 current-answer: §1 decision · §3 the pack · §4 the new cues · §5 diagrams · §6 build order and pilot
 stale-below: nothing
@@ -51,11 +51,11 @@ from disk** — the cluster tier reads checks from the source tree, a test host 
 | P3 ⭐ no man changes stance 4 times in 10 s | `flicker` what stance | after first contact |
 | P4 ⭐ no man swings his heading back and forth (4 reversals over 45° in 6 s) | `flicker` what heading | after first contact |
 | P5 ⭐ no man moves slower than 1.5 m/s for 3 s while an enemy sees him upright | `slow` | after first contact |
-| P6 nobody frozen in place 60 s while the enemy still fights (the ditch war) | `still` m 2, for 60, all | after first contact, while the other side fights |
 
-- **First contact** is a pack anchor: the first round by either side (`shot` by `side:*`).
+- **Each side's rows start once the OTHER side has fired** — pack anchors `R Friend fires` / `R Hostile fires` (`shot` by `side:<Force>`; the shot cue now reads a side selector, as `UnitsNamed` does).
+- ⛔ **The ditch war (`still` 60 s, all) stays a scenario row**: it must end when the enemy is beaten, an anchor only the scenario can name (as-built `2026-12-12`; the first draft had it as P6).
 - **Every row reads only men in the fight** (`fighting: true`); a downed man is not idle (rubric §1).
-- **A scenario can waive a row with a reason:** `"realismOff": {"P6": "a deliberate stand-off"}`. ⛔ A waiver with no reason is a load problem.
+- **A scenario can waive a row with a reason:** `"realismOff": {"P5": "a deliberate slow stalk"}`. ⛔ A waiver with no reason is a load problem.
 - **A pack row keeps its name prefix** (`R P3 …`), and a broken row names the man who broke it (CE-2458), as the scenario's own rows do.
 
 ## 4. The new cues (Scenario Regression grammar)
@@ -103,7 +103,7 @@ sequenceDiagram
   participant B as ConditionBook
   T->>P: checks.json
   P->>R: realism = combat?
-  R-->>P: rows P1–P6 × both sides (minus waivers)
+  R-->>P: rows P1–P5 × both sides (minus waivers)
   P-->>T: ScenarioChecks
   loop every sample (0.25 s)
     T->>B: Sample()
@@ -124,8 +124,8 @@ graph TD
 
 ## 6. Build order and pilot
 
-1. `RealismPack` + the `realism` / `realismOff` keys; move the 9 scenarios' L1 rows into it (their own copies deleted).
-2. `flicker` and `slow` cues, each with a rail (a stance flipping 4× in 10 s holds; once does not; a 1 m/s exposed walk holds; a 2.5 m/s rush does not).
+1. ✅ `RealismPack` + the `realism` / `realismOff` keys (built `2026-12-12`). ⏳ Move the 9 scenarios' L1 rows into it (their own copies deleted) once the pilot has tuned the thresholds.
+2. ✅ `flicker` and `slow` cues (built `2026-12-12`), each with a rail (a stance flipping 4× in 10 s holds; once does not; a 1 m/s exposed walk holds; a 2.5 m/s rush does not).
 3. **Pilot on `uf-car-shootout`**: tune the thresholds so the defects measured there (27 stance changes in 90 s before CE-2537, 0.75 m/s blind-fire walks before CE-2538) break P3 / P5 on the old build and not on the fixed one.
 4. Switch the pack on for the 58 combat scenarios, run the set, triage every red into a fix or a tracker row.
 
@@ -135,5 +135,5 @@ graph TD
 |---|---|---|
 | one parser for every tier | ✅ grep: `ScenarioChecks.Parse` is the only production parse | ✅ Scenario Regression §3 |
 | side selectors work for any cue that reads `UnitsNamed` | ✅ `ScenarioVerification.UnitsNamed` handles `SideRef` first | ✅ CE-2524 |
-| `shot` accepts `by: side:…` | ⛔ assumed — `shot` matches by name; checked in build step 1 (else the anchor is one row per side) | ⛔ not searched |
+| `shot` accepts `by: side:…` | ✅ as built: `ConditionBook.Is` resolves a side selector through `UnitsNamed` (it matched by name only before) — rail `CE2539_RealismPack_AddsTheSharedRows_ForBothSides` | ✅ this design |
 | the stance flips are visible as `StanceIntent` in the sampled components | ⛔ assumed for the cluster tier (the editor reads the live world) | ⛔ not searched |

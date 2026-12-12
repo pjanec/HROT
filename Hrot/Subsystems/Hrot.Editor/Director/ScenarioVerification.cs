@@ -431,6 +431,10 @@ namespace Hrot.Editor.Director
                     return StillHolds(c) ? _rel : null;      // ⭐ CE-2455 — per unit
                 case "exposed":
                     return ExposedHolds(c) ? _rel : null;    // ⭐ CE-2456 — per unit
+                case "flicker":
+                    return FlickerHolds(c) ? _rel : null;    // ⭐ CE-2539 — per unit (the realism pack)
+                case "slow":
+                    return SlowHolds(c) ? _rel : null;       // ⭐ CE-2539 — per unit
                 case "perceives":
                     return PerceivesHolds(c) ? _rel : null;  // ⭐ CE-2476 — per unit
                 case "bunched":
@@ -744,6 +748,105 @@ namespace Hrot.Editor.Director
                 bool settled = !_settledAt.TryGetValue((c, id), out var anchor) || System.Numerics.Vector2.Distance(anchor, at) <= c.M;
                 if (!_settledAt.ContainsKey((c, id)) || !settled) _settledAt[(c, id)] = at;
                 if (Lasted(c, id, settled)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>⭐ CE-2539 — what a <c>flicker</c> / <c>slow</c> cue remembers of one unit between samples.</summary>
+        private sealed class Track
+        {
+            public string? Stance;
+            public float Yaw; public bool HasYaw; public int Dir; public float Swing;
+            public readonly Queue<double> Changes = new();
+            public System.Numerics.Vector2 Was; public double WasAt = double.NaN; public bool Slow;
+        }
+        private readonly Dictionary<(CheckCue Cue, int Unit), Track> _tracks = new();
+        private Track TrackOf(CheckCue c, int id) { if (!_tracks.TryGetValue((c, id), out var t)) _tracks[(c, id)] = t = new Track(); return t; }
+
+        /// <summary>
+        /// ⭐ <c>CE-2539</c> (DESIGN_Combat_Realism_Pack §4) — <c>flicker</c>: for the LIVE units <see cref="AnchorSpec.Who"/> names, a unit holds when within the last
+        /// <see cref="CheckCue.Over"/> s his stance ORDER changed (<c>what: stance</c> — <c>StanceIntent.TargetStance</c>; 📐 the body's <c>StanceStatus</c> reads Standing in
+        /// the headless editor) or his yaw REVERSED direction after a swing of more than <see cref="CheckCue.Deg"/> (<c>what: heading</c>) at least
+        /// <see cref="CheckCue.Changes"/> times. 📌 The car shootout's crouch-stand-crouch and left-right turning (user, `2026-12-12`).
+        /// </summary>
+        private bool FlickerHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (HealthOf(id) is not > 0f) continue;
+                if (c.Fighting && !InTheFight(id)) continue;
+                var t = TrackOf(c, id);
+                if (c.What == "stance")
+                {
+                    if (Components(id)?["StanceIntent"]?["TargetStance"]?.ToString() is not { } stance) continue;
+                    if (t.Stance != null && t.Stance != stance) t.Changes.Enqueue(_rel);
+                    t.Stance = stance;
+                }
+                else
+                {
+                    if (YawOf(id, mount: false) is not { } yaw) continue;
+                    if (t.HasYaw)
+                    {
+                        float d = yaw - t.Yaw; d -= 360f * MathF.Round(d / 360f);
+                        int dir = d > 0.5f ? 1 : d < -0.5f ? -1 : 0;
+                        if (dir != 0)
+                        {
+                            if (dir == t.Dir) t.Swing += MathF.Abs(d);
+                            else { if (t.Dir != 0 && t.Swing >= c.Deg) t.Changes.Enqueue(_rel); t.Dir = dir; t.Swing = MathF.Abs(d); }
+                        }
+                    }
+                    t.Yaw = yaw; t.HasYaw = true;
+                }
+                while (t.Changes.Count > 0 && t.Changes.Peek() < _rel - c.Over) t.Changes.Dequeue();
+                units++;
+                if (Lasted(c, id, t.Changes.Count >= c.Changes)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2539</c> — <c>slow</c>: for the LIVE units <see cref="AnchorSpec.Who"/> names, a unit holds when he MOVED over the last second (≥ 0.3 m) but slower
+        /// than <see cref="CheckCue.Speed"/> m/s, upright (not prone), while a live enemy <see cref="AnchorSpec.By"/> names, in the fight, SEES him (the AI's own
+        /// <c>SightNow.Sees</c>, as <c>exposed</c>). 📌 The drill is a 3–5 s rush (R-2156); a man crawling forward in a crouch under the enemy's eyes is the sin.
+        /// ⚠ The editor tier only (live sight).
+        /// </summary>
+        private bool SlowHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Spec.By is not { } by || _w.World is not { } world) return false;
+            var eyes = new List<Entity>();
+            foreach (var oid in UnitsNamed(by))
+            {
+                if (!InTheFight(oid)) continue;
+                var o = new Fdp.Toolkit.Replication.EntityRef(oid).Resolve(world);
+                if (!o.IsNull && world.IsAlive(o)) eyes.Add(o);
+            }
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (HealthOf(id) is not > 0f || PositionOf(id) is not { } p) continue;
+                if (c.Fighting && !InTheFight(id)) continue;
+                var me = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (me.IsNull || !world.IsAlive(me)) continue;
+                units++;
+                var t = TrackOf(c, id);
+                var at = new System.Numerics.Vector2(p.X, p.Y);
+                if (double.IsNaN(t.WasAt)) { t.Was = at; t.WasAt = _rel; }
+                bool slow = false;
+                double span = _rel - t.WasAt;
+                if (span >= 1d - 1e-9)
+                {
+                    float moved = System.Numerics.Vector2.Distance(t.Was, at);
+                    t.Slow = moved >= 0.3f && moved / span < c.Speed;   // the last whole second's verdict, kept until the next
+                    t.Was = at; t.WasAt = _rel;
+                }
+                if (t.Slow)
+                {
+                    bool prone = Components(id)?["StanceIntent"]?["TargetStance"]?.ToString() == "Prone";
+                    if (!prone) foreach (var o in eyes) if (Fdp.Toolkit.Perception.SightNow.Sees(world, o, me)) { slow = true; break; }
+                }
+                if (Lasted(c, id, slow)) held++;
             }
             return Quantified(c.Quantifier, units, held);
         }
@@ -1148,6 +1251,13 @@ namespace Hrot.Editor.Director
                 // the row holds the unit's network id, or its NAME when the unit's table names it (ReadRows replaces an id by the name it knows): match either
                 foreach (int member in UnitsNamed(who))
                     if (Num(unit) is { } uid ? (int)uid == member : _nameOf.TryGetValue(member, out var nm) && string.Equals(nm, unit.ToString(), StringComparison.Ordinal)) return true;
+                return false;
+            }
+            // ⭐ CE-2539 — "side:<Force>[:<name>]" (the realism pack's rows): the round's unit is one of the side's units, by network id or by name
+            if (SideRef.Is(who))
+            {
+                foreach (int member in UnitsNamed(who))
+                    if (Num(unit) is { } sid ? (int)sid == member : _nameOf.TryGetValue(member, out var snm) && string.Equals(snm, unit.ToString(), StringComparison.Ordinal)) return true;
                 return false;
             }
             string? name = Num(unit) is { } id ? (_nameOf.TryGetValue((int)id, out var n) ? n : null) : unit.ToString();
