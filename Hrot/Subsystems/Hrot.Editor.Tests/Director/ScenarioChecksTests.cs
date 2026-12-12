@@ -1202,6 +1202,50 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-3567 (training §50) — the <c>instructor</c> do-row (saveDraft · publish · discard · retire · releaseStep) and its three cue paths parse; a missing name, an unknown key or call, a missing draft / trainee is named.</summary>
+    [Fact]
+    public void InstructorRow_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "save", "at": 1, "training": {"instructor": {"as": "dev-admin", "call": "saveDraft", "plan": "nav-basic", "draft": {"id": "nav-basic", "name": "x", "parts": []}}}},
+                     {"name": "pub", "at": 2, "training": {"instructor": {"as": "dev-admin", "call": "publish", "plan": "nav-basic"}}},
+                     {"name": "ret", "at": 3, "training": {"instructor": {"as": "dev-admin", "call": "retire", "plan": "nav-basic", "on": true}}},
+                     {"name": "rel", "at": 4, "training": {"instructor": {"as": "dev-instructor", "call": "releaseStep", "plan": "nav-basic", "trainee": "dev-trainee-1", "step": "N-2", "reason": "why"}}}],
+              "expect": [{"name": "r", "on": "training", "path": "instructor(pub).result", "value": "ok"},
+                         {"name": "v", "on": "training", "path": "plan(nav-basic).version", "value": 2},
+                         {"name": "e", "on": "training", "path": "plan(nav-basic).errors", "value": 0}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(("instructor", "dev-admin", "saveDraft", "nav-basic"), (c.Do[0].Training!.Kind, c.Do[0].Training!.Instructor!.As, c.Do[0].Training!.Instructor!.Call, c.Do[0].Training!.Instructor!.Plan));
+        Assert.NotNull(c.Do[0].Training!.Instructor!.Draft);
+        Assert.True(c.Do[2].Training!.Instructor!.On);
+        Assert.Equal(("dev-trainee-1", "N-2", "why"), (c.Do[3].Training!.Instructor!.Trainee, c.Do[3].Training!.Instructor!.Step, c.Do[3].Training!.Instructor!.Reason));
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("instructor(pub).result").Ok);
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("plan(nav-basic).version").Ok);
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("plan(nav-basic).errors").Ok);
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"instructor": {"as": "a", "call": "publish", "plan": "p"}}},
+                     {"name": "a", "at": 1, "training": {"instructor": {"as": "a", "call": "explode", "plan": "p"}}},
+                     {"name": "b", "at": 1, "training": {"instructor": {"as": "a", "call": "publish", "plan": "p", "oops": 1}}},
+                     {"name": "c", "at": 1, "training": {"instructor": {"as": "a", "call": "saveDraft", "plan": "p"}}},
+                     {"name": "d", "at": 1, "training": {"instructor": {"as": "a", "call": "releaseStep", "plan": "p"}}},
+                     {"name": "e", "at": 1, "training": {"instructor": {"as": "a", "call": "retire", "plan": "p"}}},
+                     {"name": "f", "at": 1, "training": {"instructor": {"call": "publish"}}},
+                     {"name": "g", "at": 1, "training": {"instructor": {"as": "a", "call": "publish", "plan": "p", "draft": {}}}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("an instructor row needs a name", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.call is one of", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.draft is the plan record", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("releaseStep needs trainee, step and reason", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.on is true", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.as is a dev-seed instructor login", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.draft goes with saveDraft only", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station, display (shared | own), source label, yawOf + tol (+ op) parse; a malformed row is named.</summary>
     [Fact]
     public void ViewCue_Parses()

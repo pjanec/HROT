@@ -146,4 +146,47 @@ public class CatalogRails
         using var bad = new Tree(ScenarioBlock(area: ""));
         Assert.Equal("dev-area", new CompositeStepCatalog(bad.Catalog, dev).Step("nav-basic", "N-1")!.Area);
     }
+
+    /// <summary>⭐ CE-3567 PE-5 — <c>Content()</c> lists the training scenarios and the course macros the plan editor may pick: from the SAME readers as <c>Step</c> / <c>Scenario</c>, the course's host = the one scenario whose header names it,
+    /// a header it cannot read listed with its refusal, a plain scenario absent, an edit seen (the cache is keyed by write times).
+    /// 🔴 Red-proof (compiles): <c>Content()</c> returning its cached array whatever the files say ⇒ the "sees a new file" row red; the host search dropped ⇒ the host row red.</summary>
+    [Fact]
+    public void Content_ListsTrainingScenariosAndCourses()
+    {
+        using var t = new Tree();
+        string Nas(params string[] p) => Path.Combine(new[] { t.Nas }.Concat(p).ToArray());
+        // a host scenario whose header names the course, a bad header, a plain scenario, and the course macro itself
+        Tree.Write(Nas("scenarios", "ranges", "flat-host", "scenario.json"), Scenario(ScenarioBlock()).Replace("Keep out of the minefield.", "Hosts the course courses/field."));
+        Tree.Write(Nas("scenarios", "bad", "area", "scenario.json"), Scenario(ScenarioBlock(area: "")));
+        Tree.Write(Nas("scenarios", "misc", "plain", "scenario.json"), """{ "header": { "subsystemType": "Hrot.Scenario", "description": "nothing to do with training" }, "entities": {} }""");
+        Tree.Write(Nas("macros", "courses", "field", "scenario.json"), """
+            { "header": { "subsystemType": "Hrot.Scenario", "Kind": "macro", "description": "What: the field course. Judge: GO on every indicator.",
+                          "training": { "area": "navigation", "level": 2, "kind": "rehearsal" } },
+              "entities": { "c0000000-0000-4000-8000-000000000001": { "Behavior": { "Name": "MemberEvaluation", "Params": { "library": "macros/evaluation/navigation" } } } } }
+            """);
+
+        var content = t.Catalog.Content();
+        Assert.Equal(new[] { "bad/area", "courses/field", "ranges/flat-host", "training/navigation/nav-n1-three-checkpoints" }, content.Select(c => c.Path).ToArray());
+
+        var nav = content.Single(c => c.Path == ScenarioPath);
+        Assert.Equal(("scenario", "navigation", 1, "training"), (nav.Kind, nav.Area, nav.Level, nav.ScenarioKind));
+        Assert.Equal("walk three checkpoints in order", nav.Title);
+        Assert.Equal(new[] { "navigation.route", "navigation.pace" }, nav.Skills);
+        Assert.Equal("the course reaches GO.", nav.Judge);
+        Assert.Null(nav.Problem);
+
+        var course = content.Single(c => c.Kind == "course");
+        Assert.Equal(("courses/field", "navigation", 2, "rehearsal"), (course.Path, course.Area, course.Level, course.ScenarioKind));
+        Assert.Equal(new[] { "navigation.route", "navigation.pace" }, course.Skills);   // the course's per-trainee evaluation macro
+        Assert.Equal("the field course", course.Title);
+        Assert.Equal("ranges/flat-host", course.Host);                                    // the one scenario whose header names the course
+
+        var bad = content.Single(c => c.Path == "bad/area");
+        Assert.Contains("training.area", bad.Problem);
+
+        // an edit is seen: a new scenario appears, the cache does not hide it
+        Tree.Write(Nas("scenarios", "training", "navigation", "nav-n9", "scenario.json"), Scenario(ScenarioBlock()));
+        File.SetLastWriteTimeUtc(Nas("scenarios", "training", "navigation", "nav-n9", "scenario.json"), DateTime.UtcNow.AddMinutes(5));
+        Assert.Contains(t.Catalog.Content(), c => c.Path == "training/navigation/nav-n9");
+    }
 }

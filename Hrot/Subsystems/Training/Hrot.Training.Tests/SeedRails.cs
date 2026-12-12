@@ -224,6 +224,41 @@ public class SeedRails
         Assert.True(store.VerifySecret("trainee:dev-trainee-1", Pin));
     }
 
+    /// <summary>⭐ CE-3567 PE-6 — the repo plans seed the NAS's PUBLISHED plan only when it is absent (the app owns it), and ALWAYS land in <c>plans/installed/</c> (the release's copy, replaced when different).
+    /// 🔴 Red-proof (compiles): the seed copying <c>plans/*.json</c> over an existing one again (<c>ReplaceIfDifferent</c> on the published path) ⇒ the in-app edit is wiped ⇒ red.</summary>
+    [Fact]
+    public void Seed_Plans_CopiedOnlyWhenAbsent_InstalledAlways()
+    {
+        using var d = WithRepoSource();
+        var first = ContentSeed.SeedTreeFrom(d.Source, d.Nas);
+        Assert.Contains("training/plans/nav-basic.json", first);
+        Assert.Contains("training/plans/installed/nav-basic.json", first);
+        var store = StoreOf(d);
+        int repoPlans = Directory.GetFiles(Path.Combine(RepoTraining(), "plans"), "*.json").Length;
+        Assert.Equal(repoPlans, store.Plans().Length);                                                  // the published folder holds the repo's plans, not the installed copies
+        Assert.Equal(TrainingJson.Serialize(store.Plan("nav-basic").Value!), TrainingJson.Serialize(store.Installed("nav-basic").Value!));   // identical on a fresh NAS
+
+        // an Admin edits a published plan in the app …
+        var live = store.Plan("nav-basic").Value!;
+        Assert.True(store.PutPlan(live with { Name = "Edited in the app" }, live.Version).Ok);
+        // … and the next release ships a changed nav-basic and a brand-new plan
+        string src = Path.Combine(d.Source, "training", "plans");
+        File.WriteAllText(Path.Combine(src, "nav-basic.json"), File.ReadAllText(Path.Combine(src, "nav-basic.json")).Replace("Checkpoint navigation — basic course", "The release's name"));
+        File.WriteAllText(Path.Combine(src, "nav-new.json"), File.ReadAllText(Path.Combine(src, "nav-basic.json")).Replace("\"id\": \"nav-basic\"", "\"id\": \"nav-new\""));
+
+        var second = ContentSeed.SeedTreeFrom(d.Source, d.Nas);
+        Assert.Equal("Edited in the app", store.Plan("nav-basic").Value!.Name);                         // never over an edit
+        Assert.Equal("The release's name", store.Installed("nav-basic").Value!.Name);                   // the release's copy is always current
+        Assert.DoesNotContain("training/plans/nav-basic.json", second);
+        Assert.Contains("training/plans/installed/nav-basic.json", second);
+        Assert.Contains("training/plans/nav-new.json", second);                                         // a plan the NAS does not have yet is published from the repo
+        Assert.Equal("nav-new", store.Plan("nav-new").Value!.Id);
+        Assert.Equal(repoPlans + 1, store.Plans().Length);
+
+        var third = ContentSeed.SeedTreeFrom(d.Source, d.Nas);                                          // idempotent
+        Assert.DoesNotContain(third, w => w.Contains("/plans/"));
+    }
+
     [Fact]
     public void Seed_NeverTouchesARealTrainee()
     {

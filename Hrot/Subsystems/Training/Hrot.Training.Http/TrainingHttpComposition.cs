@@ -43,6 +43,18 @@ public sealed class TrainingHostForwarder : ITrainingService, IInstructorService
         public Task<Result<bool>> AssignPlanAsync(InstructorSession s, string key, string plan, bool on, CancellationToken ct = default) => _current() is { } h ? h.Service.AssignPlanAsync(s, key, plan, on, ct) : Gone<bool>();
         public Task<Result<ScenarioStats>> GetScenarioStatsAsync(InstructorSession s, string plan, string step, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) => _current() is { } h ? h.Service.GetScenarioStatsAsync(s, plan, step, fromUtc, toUtc, ct) : Gone<ScenarioStats>();
         public Task<Result<ProgressEventRecord[]>> GetEventsAsync(InstructorSession s, string key, CancellationToken ct = default) => _current() is { } h ? h.Service.GetEventsAsync(s, key, ct) : Gone<ProgressEventRecord[]>();
+        // ⭐ CE-3567 (§50) — the plans half: forwarded like every other call (a call left out would answer on no host — the silent-default pattern)
+        public Task<Result<PlanSummary[]>> ListPlansAsync(InstructorSession s, bool includeRetired, CancellationToken ct = default) => _current() is { } h ? h.Service.ListPlansAsync(s, includeRetired, ct) : Gone<PlanSummary[]>();
+        public Task<Result<PlanPage>> GetPlanAsync(InstructorSession s, string id, CancellationToken ct = default) => _current() is { } h ? h.Service.GetPlanAsync(s, id, ct) : Gone<PlanPage>();
+        public Task<Result<PlanPage>> CreatePlanAsync(InstructorSession s, string id, string name, CancellationToken ct = default) => _current() is { } h ? h.Service.CreatePlanAsync(s, id, name, ct) : Gone<PlanPage>();
+        public Task<Result<PlanPage>> SaveDraftAsync(InstructorSession s, PlanRecord draft, int expectedDraftVersion, CancellationToken ct = default) => _current() is { } h ? h.Service.SaveDraftAsync(s, draft, expectedDraftVersion, ct) : Gone<PlanPage>();
+        public Task<Result<PlanPage>> PublishPlanAsync(InstructorSession s, string id, int expectedVersion, CancellationToken ct = default) => _current() is { } h ? h.Service.PublishPlanAsync(s, id, expectedVersion, ct) : Gone<PlanPage>();
+        public Task<Result<bool>> DiscardDraftAsync(InstructorSession s, string id, CancellationToken ct = default) => _current() is { } h ? h.Service.DiscardDraftAsync(s, id, ct) : Gone<bool>();
+        public Task<Result<bool>> RetirePlanAsync(InstructorSession s, string id, bool on, CancellationToken ct = default) => _current() is { } h ? h.Service.RetirePlanAsync(s, id, on, ct) : Gone<bool>();
+        public Task<Result<PlanPage>> TakeInstalledAsync(InstructorSession s, string id, CancellationToken ct = default) => _current() is { } h ? h.Service.TakeInstalledAsync(s, id, ct) : Gone<PlanPage>();
+        public Task<Result<ContentEntry[]>> ListContentAsync(InstructorSession s, CancellationToken ct = default) => _current() is { } h ? h.Service.ListContentAsync(s, ct) : Gone<ContentEntry[]>();
+        public Task<Result<bool>> ReleaseStepAsync(InstructorSession s, string key, string plan, string step, string reason, CancellationToken ct = default) => _current() is { } h ? h.Service.ReleaseStepAsync(s, key, plan, step, reason, ct) : Gone<bool>();
+        public Task<Result<ProgressEventRecord[]>> ListEventsAsync(InstructorSession s, DateTime fromUtc, DateTime toUtc, string? kind, string? by, CancellationToken ct = default) => _current() is { } h ? h.Service.ListEventsAsync(s, fromUtc, toUtc, kind, by, ct) : Gone<ProgressEventRecord[]>();
 }
 
 /// <summary>The started endpoint: the host, the forwarder it serves (a rail asserts on it, CLAUDE.md's silent-default rule), its port and the web root (null = no app).</summary>

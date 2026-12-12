@@ -89,6 +89,27 @@ public sealed class HttpTrainingServiceClient : ITrainingService, IInstructorSer
         Send<ScenarioStats>(HttpMethod.Get, $"/api/v1/stats/steps/{Uri.EscapeDataString(plan)}/{Uri.EscapeDataString(step)}?from={Uri.EscapeDataString(Iso(fromUtc))}&to={Uri.EscapeDataString(Iso(toUtc))}", null, s.Token, ct);
     public Task<Result<ProgressEventRecord[]>> GetEventsAsync(InstructorSession s, string key, CancellationToken ct = default) => Send<ProgressEventRecord[]>(HttpMethod.Get, $"/api/v1/trainees/{Uri.EscapeDataString(key)}/events", null, s.Token, ct);
 
+    // ⭐ CE-3567 (§50 PE-2) — the plans half
+    public Task<Result<PlanSummary[]>> ListPlansAsync(InstructorSession s, bool includeRetired, CancellationToken ct = default) =>
+        Send<PlanSummary[]>(HttpMethod.Get, "/api/v1/plans?includeRetired=" + (includeRetired ? "true" : "false"), null, s.Token, ct);
+    public Task<Result<PlanPage>> GetPlanAsync(InstructorSession s, string id, CancellationToken ct = default) => Send<PlanPage>(HttpMethod.Get, $"/api/v1/plans/{Uri.EscapeDataString(id)}", null, s.Token, ct);
+    public Task<Result<PlanPage>> CreatePlanAsync(InstructorSession s, string id, string name, CancellationToken ct = default) =>
+        Send<PlanPage>(HttpMethod.Post, $"/api/v1/plans/{Uri.EscapeDataString(id)}", new Wire.CreatePlanBody(name), s.Token, ct);
+    public Task<Result<PlanPage>> SaveDraftAsync(InstructorSession s, PlanRecord draft, int expectedDraftVersion, CancellationToken ct = default) =>
+        Send<PlanPage>(HttpMethod.Put, $"/api/v1/plans/{Uri.EscapeDataString(draft.Id)}/draft", new Wire.SaveDraftBody(draft, expectedDraftVersion), s.Token, ct);
+    public Task<Result<PlanPage>> PublishPlanAsync(InstructorSession s, string id, int expectedVersion, CancellationToken ct = default) =>
+        Send<PlanPage>(HttpMethod.Post, $"/api/v1/plans/{Uri.EscapeDataString(id)}/publish", new Wire.PublishBody(expectedVersion), s.Token, ct);
+    public Task<Result<bool>> DiscardDraftAsync(InstructorSession s, string id, CancellationToken ct = default) => Send<bool>(HttpMethod.Delete, $"/api/v1/plans/{Uri.EscapeDataString(id)}/draft", null, s.Token, ct);
+    public Task<Result<bool>> RetirePlanAsync(InstructorSession s, string id, bool on, CancellationToken ct = default) =>
+        Send<bool>(HttpMethod.Post, $"/api/v1/plans/{Uri.EscapeDataString(id)}/retire", new Wire.RetireBody(on), s.Token, ct);
+    public Task<Result<PlanPage>> TakeInstalledAsync(InstructorSession s, string id, CancellationToken ct = default) =>
+        Send<PlanPage>(HttpMethod.Post, $"/api/v1/plans/{Uri.EscapeDataString(id)}/take-installed", new { }, s.Token, ct);
+    public Task<Result<ContentEntry[]>> ListContentAsync(InstructorSession s, CancellationToken ct = default) => Send<ContentEntry[]>(HttpMethod.Get, "/api/v1/content", null, s.Token, ct);
+    public Task<Result<bool>> ReleaseStepAsync(InstructorSession s, string key, string plan, string step, string reason, CancellationToken ct = default) =>
+        Send<bool>(HttpMethod.Post, $"/api/v1/trainees/{Uri.EscapeDataString(key)}/release-step", new Wire.ReleaseStepBody(plan, step, reason), s.Token, ct);
+    public Task<Result<ProgressEventRecord[]>> ListEventsAsync(InstructorSession s, DateTime fromUtc, DateTime toUtc, string? kind, string? by, CancellationToken ct = default) =>
+        Send<ProgressEventRecord[]>(HttpMethod.Get, $"/api/v1/events?from={Uri.EscapeDataString(Iso(fromUtc))}&to={Uri.EscapeDataString(Iso(toUtc))}&kind={Uri.EscapeDataString(kind ?? "")}&by={Uri.EscapeDataString(by ?? "")}", null, s.Token, ct);
+
     private static string Iso(DateTime utc) => utc.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
 
     private async Task<Result<T>> Send<T>(HttpMethod method, string path, object? body, SessionToken? token, CancellationToken ct) => (await Exchange<T>(method, path, body, token, ct).ConfigureAwait(false)).Result;

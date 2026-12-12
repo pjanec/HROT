@@ -111,6 +111,7 @@ for the lanes, and the existing vehicle test area for the cabin.
 | **tr-nav-give-up** | start N-1 · walk 1 checkpoint · giveUp | ① `lastAttempt.outcome == "GaveUp"` ② the trainee's man is despawned ③ `step(N-2).unlocked == false` |
 | **tr-nav-spool** | the service is made unreachable (`training do: {"offline": true}`) before the run ends · back online 10 s later | ① the attempt is not lost: `lastAttempt` appears after reconnect ② exactly ONE attempt for the run (the `runKey` dedup, data-and-rules §11) |
 | **tr-nav-hud** | run N-1 | ① `hud` cue `hud.own-evaluation` shows *next checkpoint* and *time left* while running ② both clear at the end |
+| **tr-plan-publish** *(CE-3567, training §50)* | `instructor` rows (dev-admin): saveDraft adding N-5 with a MISSING scenario · publish · (dev-instructor) saveDraft · station: bind, log in, choose N-1 · saveDraft the corrected N-5 · publish · (dev-instructor) releaseStep N-2 · start | ① the bad draft saves (`instructor(…).result == "ok"`) and `plan(nav-basic).errors == 1` ② an instructor may not save: `notAllowed` ③ publish of the bad draft: `invalidInput`, `plan(nav-basic).version` still 1, `step(N-5).state` null ④ the corrected draft publishes: `ok`, version 2, errors 0, N-5 `open` in the offer ⑤ the release opens N-2 (locked before) ⑥ the start of N-1 chosen before the publish is refused: `flow(1).refusal.code == "scenarioChanged"` |
 
 ### 4.2 Check-in, check-out, sites and spawn points *(stations §4–§7, §10, §19 TST-1 / 2 / 6 / 7 / 8 / 15)*
 

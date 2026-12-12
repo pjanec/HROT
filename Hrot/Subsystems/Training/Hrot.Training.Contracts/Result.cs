@@ -32,4 +32,6 @@ public enum RefusalCode
     /// <summary>⭐ CE-4775 (§17 HC-3) — a SCENARIO check-in arrived after the exercise ENDED: nothing is left to run him in, so the station flow does not spawn him
     /// (no debrief of nothing) and checks him out with this refusal's sentence. ⛔ Never the episode path (E-68): an episode check-in spans every episode on its site.</summary>
     ExerciseEnded,
+    /// <summary>⭐ CE-3567 PE-8 — the call needs the Admin role (a plan is created, saved, published, retired or discarded by an Admin only).</summary>
+    NotAllowed,
 }

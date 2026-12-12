@@ -439,4 +439,167 @@ public sealed class FakeTrainingService : ITrainingService, IInstructorService
             return Done(Result<ProgressEventRecord[]>.Success(_events.TryGetValue(key, out var l) ? l.ToArray() : Array.Empty<ProgressEventRecord>()));
         }
     }
+
+    // ═══════════ ⭐ CE-3567 (§50) — the plans half, in memory: the same check (PlanCheck over the catalogue passed in), Admin-only writes, the published plan beside its draft ═══════════
+
+    private readonly Dictionary<string, PlanRecord> _publishedPlans = new(), _draftPlans = new();
+    /// <summary>What <see cref="ListContentAsync"/> lists and the plan check resolves against (rails fill it).</summary>
+    public InMemoryStepCatalog Catalogue { get; } = new();
+    /// <summary>A published plan the fake holds from the start (a seeded definition).</summary>
+    public FakeTrainingService WithPlan(PlanRecord plan) { lock (_gate) _publishedPlans[plan.Id] = plan; return this; }
+
+    private static bool IsAdminRole(FakeInstructor i) => string.Equals(i.Role, "admin", StringComparison.OrdinalIgnoreCase);
+
+    private Result<FakeInstructor> AdminInst(InstructorSession s)
+    {
+        var i = Inst(s); if (!i.Ok) return i;
+        return IsAdminRole(i.Value!) ? i : Result<FakeInstructor>.Fail(RefusalCode.NotAllowed, "Only an administrator can change plans.");
+    }
+
+    private PlanProblem[] FakeProblems(PlanRecord shown, PlanRecord? published) => Rules.PlanCheck.Check(shown, Catalogue, new AreasRecord(), null, published);
+
+    private PlanPage FakePage(string id, bool canEdit)
+    {
+        _publishedPlans.TryGetValue(id, out var p); _draftPlans.TryGetValue(id, out var d);
+        return new PlanPage(p, d, FakeProblems(d ?? p!, d is null ? null : p), Array.Empty<StepUse>(), canEdit);
+    }
+
+    public Task<Result<PlanSummary[]>> ListPlansAsync(InstructorSession s, bool includeRetired, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<PlanSummary[]>(i.Refusal!.Code, i.Refusal.Message);
+            var rows = _publishedPlans.Keys.Concat(_draftPlans.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal)
+                .Where(id => includeRetired || !(_publishedPlans.TryGetValue(id, out var q) && q.Retired))
+                .Select(id =>
+                {
+                    _publishedPlans.TryGetValue(id, out var p); _draftPlans.TryGetValue(id, out var d);
+                    var shown = d ?? p!; var problems = FakeProblems(shown, d is null ? null : p);
+                    return new PlanSummary(id, shown.Name, p?.Version ?? 0, (p ?? shown).Parts.Sum(x => x.Steps.Length), _plans.Count(kv => kv.Value.Contains(id)), d is not null,
+                                           problems.Count(x => x.IsError), problems.Count(x => !x.IsError), p?.Retired ?? false, false);
+                }).ToArray();
+            return Done(Result<PlanSummary[]>.Success(rows));
+        }
+    }
+
+    public Task<Result<PlanPage>> GetPlanAsync(InstructorSession s, string id, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<PlanPage>(i.Refusal!.Code, i.Refusal.Message);
+            if (!_publishedPlans.ContainsKey(id ?? "") && !_draftPlans.ContainsKey(id ?? "")) return Fail<PlanPage>(RefusalCode.NotFound, $"There is no plan '{id}'.");
+            return Done(Result<PlanPage>.Success(FakePage(id!, IsAdminRole(i.Value!))));
+        }
+    }
+
+    public Task<Result<PlanPage>> CreatePlanAsync(InstructorSession s, string id, string name, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = AdminInst(s); if (!i.Ok) return Fail<PlanPage>(i.Refusal!.Code, i.Refusal.Message);
+            if (string.IsNullOrWhiteSpace(id) || id.Any(c => char.IsWhiteSpace(c) || c is '/' or '\\' or ':' || c == '.') ) return Fail<PlanPage>(RefusalCode.InvalidInput, $"'{id}' is not a valid plan id.");
+            if (string.IsNullOrWhiteSpace(name)) return Fail<PlanPage>(RefusalCode.InvalidInput, "A plan needs a name.");
+            if (_publishedPlans.ContainsKey(id) || _draftPlans.ContainsKey(id)) return Fail<PlanPage>(RefusalCode.AlreadyExists, $"A plan '{id}' exists.");
+            _draftPlans[id] = new PlanRecord { Id = id, Name = name.Trim(), Version = 1 };
+            AddEvent(i.Value!, "-", "planCreate", new { plan = id, name = name.Trim() });
+            return Done(Result<PlanPage>.Success(FakePage(id, true)));
+        }
+    }
+
+    public Task<Result<PlanPage>> SaveDraftAsync(InstructorSession s, PlanRecord draft, int expectedDraftVersion, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = AdminInst(s); if (!i.Ok) return Fail<PlanPage>(i.Refusal!.Code, i.Refusal.Message);
+            if (!_publishedPlans.ContainsKey(draft.Id) && !_draftPlans.ContainsKey(draft.Id)) return Fail<PlanPage>(RefusalCode.NotFound, $"There is no plan '{draft.Id}'.");
+            int have = _draftPlans.TryGetValue(draft.Id, out var cur) ? cur.Version : 0;
+            if (have != expectedDraftVersion) return Fail<PlanPage>(RefusalCode.StaleWrite, $"Changed by another edit since you read it (now version {have}).");
+            _draftPlans[draft.Id] = draft with { Version = have + 1 };
+            return Done(Result<PlanPage>.Success(FakePage(draft.Id, true)));
+        }
+    }
+
+    public Task<Result<PlanPage>> PublishPlanAsync(InstructorSession s, string id, int expectedVersion, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = AdminInst(s); if (!i.Ok) return Fail<PlanPage>(i.Refusal!.Code, i.Refusal.Message);
+            if (!_draftPlans.TryGetValue(id ?? "", out var d)) return Fail<PlanPage>(RefusalCode.NotFound, $"Plan '{id}' has no draft to publish.");
+            _publishedPlans.TryGetValue(id!, out var p);
+            if ((p?.Version ?? 0) != expectedVersion) return Fail<PlanPage>(RefusalCode.StaleWrite, $"Changed by another edit since you read it (now version {p?.Version ?? 0}).");
+            var errors = FakeProblems(d, p).Where(x => x.IsError).ToArray();
+            if (errors.Length > 0) return Fail<PlanPage>(RefusalCode.InvalidInput, $"The draft has {errors.Length.ToString(CultureInfo.InvariantCulture)} error(s): " + string.Join(" ", errors.Take(3).Select(e => e.Text)));
+            _publishedPlans[id!] = d with { Version = (p?.Version ?? 0) + 1, Retired = p?.Retired ?? false };
+            _draftPlans.Remove(id!);
+            AddEvent(i.Value!, "-", "planPublish", new { plan = id, version = (p?.Version ?? 0) + 1 });
+            return Done(Result<PlanPage>.Success(FakePage(id!, true)));
+        }
+    }
+
+    public Task<Result<bool>> DiscardDraftAsync(InstructorSession s, string id, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = AdminInst(s); if (!i.Ok) return Fail<bool>(i.Refusal!.Code, i.Refusal.Message);
+            if (!_draftPlans.Remove(id ?? "")) return Fail<bool>(RefusalCode.NotFound, $"There is no draft of plan '{id}'.");
+            AddEvent(i.Value!, "-", "planDiscard", new { plan = id });
+            return Done(Result<bool>.Success(true));
+        }
+    }
+
+    public Task<Result<bool>> RetirePlanAsync(InstructorSession s, string id, bool on, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = AdminInst(s); if (!i.Ok) return Fail<bool>(i.Refusal!.Code, i.Refusal.Message);
+            if (!_publishedPlans.TryGetValue(id ?? "", out var p)) return Fail<bool>(RefusalCode.NotFound, $"There is no published plan '{id}' to retire.");
+            if (p.Retired == on) return Done(Result<bool>.Success(true));
+            _publishedPlans[id!] = p with { Retired = on, Version = p.Version + 1 };
+            AddEvent(i.Value!, "-", "planRetire", new { plan = id, version = p.Version + 1, retired = on });
+            return Done(Result<bool>.Success(true));
+        }
+    }
+
+    public Task<Result<PlanPage>> TakeInstalledAsync(InstructorSession s, string id, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = AdminInst(s); if (!i.Ok) return Fail<PlanPage>(i.Refusal!.Code, i.Refusal.Message);
+            return Fail<PlanPage>(RefusalCode.NotFound, $"There is no installed copy of plan '{id}'.");   // the fake has no installed folder
+        }
+    }
+
+    public Task<Result<ContentEntry[]>> ListContentAsync(InstructorSession s, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<ContentEntry[]>(i.Refusal!.Code, i.Refusal.Message);
+            return Done(Result<ContentEntry[]>.Success(Catalogue.Content()));
+        }
+    }
+
+    public Task<Result<bool>> ReleaseStepAsync(InstructorSession s, string key, string plan, string step, string reason, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<bool>(i.Refusal!.Code, i.Refusal.Message);
+            var t = Scoped(i.Value!, key); if (!t.Ok) return Fail<bool>(t.Refusal!.Code, t.Refusal.Message);
+            if (string.IsNullOrWhiteSpace(reason)) return Fail<bool>(RefusalCode.InvalidInput, "A reason is required to release a step.");
+            AddEvent(i.Value!, key, "release", new { plan, step, reason = reason.Trim() });
+            return Done(Result<bool>.Success(true));
+        }
+    }
+
+    public Task<Result<ProgressEventRecord[]>> ListEventsAsync(InstructorSession s, DateTime fromUtc, DateTime toUtc, string? kind, string? by, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var i = Inst(s); if (!i.Ok) return Fail<ProgressEventRecord[]>(i.Refusal!.Code, i.Refusal.Message);
+            var rows = _events.Values.SelectMany(l => l)
+                .Where(e => (e.Trainee == "-" || (_trainees.Values.FirstOrDefault(t => t.Key == e.Trainee) is { } t && InScope(i.Value!, t.Unit))) && e.Utc >= fromUtc && e.Utc <= toUtc
+                            && (string.IsNullOrEmpty(kind) || e.Kind == kind) && (string.IsNullOrEmpty(by) || e.By == by || e.By == "instructor:" + by))
+                .OrderByDescending(e => e.Utc).ThenByDescending(e => e.Id, StringComparer.Ordinal).ToArray();
+            return Done(Result<ProgressEventRecord[]>.Success(rows));
+        }
+    }
 }

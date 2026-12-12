@@ -1,0 +1,13 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: plans are published from drafts (CE-3567, training section 50). An Admin saves a draft that adds step N-5 to nav-basic: with a missing scenario it is refused publish and nothing changes; the corrected draft publishes (version 1 to 2) and N-5 enters the trainee's offer. A non-admin may not save a draft. An instructor's step release opens N-2. A trainee who chose N-1 BEFORE the publish is refused at start with 'the plan changed'. Judge: the expect rows (no golden: the flow is live). Check: scripts/scenario-regression.sh tr-plan-publish"
+  },
+  "entities": {}
+}

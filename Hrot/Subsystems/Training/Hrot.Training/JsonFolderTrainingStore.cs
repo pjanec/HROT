@@ -62,6 +62,61 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
         }
     }
 
+    // ⭐ CE-3567 (§50) — drafts and the installed copy
+
+    public Result<PlanRecord> Draft(string id)
+    {
+        lock (_gate)
+        {
+            if (!IsSafe(id)) return Bad<PlanRecord>("plan id", id);
+            return ReadOne<PlanRecord>(DraftPath(id), $"draft of plan '{id}'");
+        }
+    }
+
+    public PlanRecord[] Drafts()
+    {
+        lock (_gate) return ReadAll<PlanRecord>(Path.Combine(_root, "plans", "drafts"), SearchOption.TopDirectoryOnly).OrderBy(p => p.Id, StringComparer.Ordinal).ToArray();
+    }
+
+    public Result<int> PutDraft(PlanRecord draft, int expectedVersion)
+    {
+        lock (_gate)
+        {
+            if (!IsSafe(draft.Id)) return Bad<int>("plan id", draft.Id);
+            return PutVersioned(DraftPath(draft.Id), draft, expectedVersion, p => p.Version, (p, v) => p with { Version = v });
+        }
+    }
+
+    public Result<bool> DeleteDraft(string id)
+    {
+        lock (_gate)
+        {
+            if (!IsSafe(id)) return Bad<bool>("plan id", id);
+            string path = DraftPath(id);
+            if (!File.Exists(path)) return Result<bool>.Fail(RefusalCode.NotFound, $"There is no draft of plan '{id}'.");
+            File.Delete(path);
+            return Result<bool>.Success(true);
+        }
+    }
+
+    public DateTime? DraftSavedUtc(string id)
+    {
+        lock (_gate)
+        {
+            if (!IsSafe(id) || !File.Exists(DraftPath(id))) return null;
+            return DateTime.SpecifyKind(File.GetLastWriteTimeUtc(DraftPath(id)), DateTimeKind.Utc);
+        }
+    }
+
+    public Result<PlanRecord> Installed(string id)
+    {
+        lock (_gate)
+        {
+            if (!IsSafe(id)) return Bad<PlanRecord>("plan id", id);
+            return ReadOne<PlanRecord>(Path.Combine(_root, "plans", "installed", id + ".json"), $"installed copy of plan '{id}'");
+        }
+    }
+
     // ───────────────────────────── people ─────────────────────────────
 
     public Result<TraineeRecord> Trainee(string key)
@@ -266,6 +321,16 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
         }
     }
 
+    public Result<ProgressEventRecord[]> AllEvents()
+    {
+        lock (_gate)
+        {
+            string dir = Path.Combine(_root, "events");
+            var list = Directory.Exists(dir) ? JsonFiles(dir, SearchOption.AllDirectories).Select(Read<ProgressEventRecord>).ToList() : new List<ProgressEventRecord>();
+            return Result<ProgressEventRecord[]>.Success(list.OrderBy(e => e.Utc).ThenBy(e => e.Id, StringComparer.Ordinal).ToArray());
+        }
+    }
+
     // ───────────────────────────── the cache ─────────────────────────────
 
     public Result<ProgressCacheRecord> Progress(string traineeKey)
@@ -289,6 +354,7 @@ public sealed class JsonFolderTrainingStore : ITrainingStore
     // ───────────────────────────── paths ─────────────────────────────
 
     private string PlanPath(string id) => Path.Combine(_root, "plans", id + ".json");
+    private string DraftPath(string id) => Path.Combine(_root, "plans", "drafts", id + ".json");
     private string TraineePath(string key) => Path.Combine(_root, "trainees", key + ".json");
     private string InstructorPath(string login) => Path.Combine(_root, "instructors", login + ".json");
     private string ProgressPath(string key) => Path.Combine(_root, "progress", key + ".json");

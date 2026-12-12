@@ -1,0 +1,39 @@
+@page "/scenarios"
+@inherits InstructorPage
+
+<MudText Typo="Typo.h6" Class="page-title">Scenarios</MudText>
+<MudPaper Class="pa-4 mt-3" Elevation="1">
+    <MudText Typo="Typo.caption">A scenario's statistics: pick the plan and the step.</MudText>
+    @if (Error is not null) { <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert> }
+    <div class="d-flex mt-2">
+        <MudNativeSelect T="string" Value="_plan" ValueChanged="PlanChanged" Label="Plan" Class="s-plan">
+            <option value="">— plan —</option>
+            @foreach (var p in _plans) { <option value="@p.Id">@p.Name</option> }
+        </MudNativeSelect>
+        <MudNativeSelect T="string" @bind-Value="_step" Label="Step" Class="s-step ml-3">
+            <option value="">— step —</option>
+            @foreach (var s in _steps) { <option value="@s">@s</option> }
+        </MudNativeSelect>
+        <MudButton Class="ml-3 s-open" Disabled="@(string.IsNullOrWhiteSpace(_plan) || string.IsNullOrWhiteSpace(_step))"
+                   OnClick="@(() => Nav.NavigateTo($"/scenarios/{Uri.EscapeDataString(_plan)}/{Uri.EscapeDataString(_step)}"))">Open</MudButton>
+    </div>
+</MudPaper>
+
+@code {
+    private string _plan = "", _step = "";
+    private PlanSummary[] _plans = Array.Empty<PlanSummary>();
+    private string[] _steps = Array.Empty<string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session is not { } s) return;
+        _plans = Take(await Service.ListPlansAsync(s, false))?.Where(p => p.Version > 0).ToArray() ?? _plans;
+    }
+
+    private async Task PlanChanged(string id)
+    {
+        _plan = id; _step = ""; _steps = Array.Empty<string>();
+        if (id.Length == 0 || Session is not { } s) return;
+        if (Take(await Service.GetPlanAsync(s, id)) is { Published: { } p }) _steps = p.Parts.SelectMany(x => x.Steps).Select(x => x.Id).ToArray();
+    }
+}
