@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Fdp.Core;
 using Hrot.UI.Common.Map3D.Director;
+using Hrot.Training.Station;
 
 namespace Hrot.Editor.Director
 {
@@ -262,18 +263,6 @@ namespace Hrot.Editor.Director
     /// A GAME request when no <c>trainee</c> (the seat joins as a player); a TRAINEE request carries his key and a check-in (a row's, or a literal id the service does not know).
     /// </summary>
     public sealed record DeployAction(int Station, string? StationId, string? Role, long Implicit, string? Point, byte Kit, string? Side, string? Trainee, string? CheckInRow, string? CheckInId, bool Twice, bool Leave);
-
-    /// <summary>⭐ CE-4727 MR-1 — one attempt of a <c>history</c> row: <c>ago</c> is relative to the run's (frozen) training clock; <c>scores</c> are indicator id ⇒ score (default: 1 for a go, 0.3 otherwise).</summary>
-    public sealed record HistoryAttempt(string Step, string? Plan, Hrot.Training.Contracts.Outcome Outcome, TimeSpan Ago, IReadOnlyDictionary<string, double> Scores, IReadOnlyList<string>? Malfunctions = null);   // ⭐ CE-2515 C: the malfunction kinds the seeded attempt met
-
-    /// <summary>⭐ CE-4727 MR-1 — one progress event of a <c>history</c> row (levelSet · release · levelReset …).</summary>
-    public sealed record HistoryEvent(string Kind, string? Area, int? Level, string? Step, TimeSpan Ago);
-
-    /// <summary>⭐ CE-4727 MR-1 — a plan fixture: a copy of plan <see cref="From"/> under <see cref="Id"/> (guided or not) that the trainee follows ALONE from then on. Never edits a seeded plan.</summary>
-    public sealed record HistoryPlan(string Id, string From, bool Guided);
-
-    /// <summary>⭐ CE-4727 MR-1 — the <c>history</c> row: what the trainee has already done, written through <c>ITrainingStore</c> into the run's temp store.</summary>
-    public sealed record HistoryAction(string Trainee, HistoryPlan? Plan, IReadOnlyList<HistoryAttempt> Attempts, IReadOnlyList<HistoryEvent> Events);
 
     /// <summary>⭐ CE-4723 part 1 (TG-2) — a <c>clock</c> do-row: moves the training service's clock ONLY (the sim time is untouched).</summary>
     public sealed record ClockAction
@@ -959,81 +948,12 @@ namespace Hrot.Editor.Director
             return new TrainingAction { Kind = "deploy", FlowStation = station, Deploy = new DeployAction(station, Str("stationId"), role, implicitType, Str("point"), kit, Str("side"), trainee, checkInRow, checkInId, Flag("twice"), leave) };
         }
 
-        private static TimeSpan? AgoOf(JsonNode? n, string where, List<string> problems)
-        {
-            if (n is null) return TimeSpan.Zero;
-            try { if (n is JsonValue v && v.TryGetValue<string>(out var text)) return System.Xml.XmlConvert.ToTimeSpan(text); }
-            catch (Exception e) when (e is FormatException or OverflowException) { }
-            problems.Add($"{where}: ago '{n}' is not an ISO-8601 duration (PT1H, P60D)");
-            return null;
-        }
-
-        /// <summary>⭐ CE-4727 MR-1 — <c>training: {history: {trainee, plan?: {id, from, guided?}, attempts?: [{step, outcome, ago?, plan?, scores?}], events?: [{kind, area?, level?, step?, ago?}]}}</c>.</summary>
+        /// <summary>⭐ CE-4727 MR-1 — <c>training: {history: …}</c>: the row's one key, then the ONE history parser (<see cref="TrainingHistory.Parse"/>, shared with the demo seed — CE-3566).</summary>
         private static TrainingAction? HistoryActionOf(JsonObject t, string where, List<string> problems)
         {
             foreach (var (k, _) in t) if (k != "history") problems.Add($"{where}: training: unknown key '{k}' beside history");
-            if (t["history"] is not JsonObject h) { problems.Add($"{where}: history is {{trainee, plan?, attempts?, events?}}"); return null; }
-            foreach (var (k, _) in h) if (k is not ("trainee" or "plan" or "attempts" or "events")) problems.Add($"{where}: history: unknown key '{k}'");
-            string? trainee = h["trainee"] is JsonValue tv && tv.TryGetValue<string>(out var ts) && ts.Length > 0 ? ts : null;
-            if (trainee is null) problems.Add($"{where}: history.trainee is a trainee key");
-            HistoryPlan? plan = null;
-            if (h["plan"] is { } pn)
-            {
-                if (pn is JsonObject po && po["id"] is JsonValue pid && pid.TryGetValue<string>(out var pids) && pids.Length > 0 && po["from"] is JsonValue pf && pf.TryGetValue<string>(out var pfs) && pfs.Length > 0)
-                {
-                    foreach (var (k, _) in po) if (k is not ("id" or "from" or "guided")) problems.Add($"{where}: history.plan: unknown key '{k}'");
-                    plan = new HistoryPlan(pids, pfs, po["guided"] is JsonValue gv && gv.TryGetValue<bool>(out var g) && g);
-                }
-                else problems.Add($"{where}: history.plan is {{id, from, guided?}}");
-            }
-            var attempts = new List<HistoryAttempt>();
-            if (h["attempts"] is { } an)
-            {
-                if (an is not JsonArray aa) problems.Add($"{where}: history.attempts is a list");
-                else for (int i = 0; i < aa.Count; i++)
-                {
-                    string at = $"{where}: history.attempts[{i}]";
-                    if (aa[i] is not JsonObject ao) { problems.Add($"{at} is not an object"); continue; }
-                    foreach (var (k, _) in ao) if (k is not ("step" or "outcome" or "ago" or "plan" or "scores" or "malfunctions")) problems.Add($"{at}: unknown key '{k}'");
-                    string? step = ao["step"] is JsonValue sv && sv.TryGetValue<string>(out var ss) && ss.Length > 0 ? ss : null;
-                    if (step is null) problems.Add($"{at}: step is a plan step id");
-                    Hrot.Training.Contracts.Outcome outcome = default; bool okOutcome = ao["outcome"] is JsonValue ovv && ovv.TryGetValue<string>(out var os) && Enum.TryParse(os, ignoreCase: true, out outcome);
-                    if (!okOutcome) problems.Add($"{at}: outcome is go, noGo, aborted or abandoned");
-                    var ago = AgoOf(ao["ago"], at, problems);
-                    var scores = new Dictionary<string, double>(StringComparer.Ordinal);
-                    if (ao["scores"] is { } sn)
-                    {
-                        if (sn is JsonObject so) { foreach (var (k, v) in so) if (v is JsonValue vv && vv.TryGetValue<double>(out var d) && d is >= 0 and <= 1) scores[k] = d; else problems.Add($"{at}: scores.{k} is a number 0…1"); }
-                        else problems.Add($"{at}: scores is {{indicator id: 0…1}}");
-                    }
-                    var met = new List<string>();
-                    if (ao["malfunctions"] is { } mn)
-                    {
-                        if (mn is JsonArray ma && ma.All(x => x is JsonValue xv && xv.TryGetValue<string>(out var xs) && xs.Length > 0)) met.AddRange(ma.Select(x => x!.GetValue<string>()));
-                        else problems.Add($"{at}: malfunctions is a list of kind names");
-                    }
-                    if (step is not null && okOutcome && ago is { } agoV) attempts.Add(new HistoryAttempt(step, ao["plan"]?.ToString(), outcome, agoV, scores, met));
-                }
-            }
-            var events = new List<HistoryEvent>();
-            if (h["events"] is { } en)
-            {
-                if (en is not JsonArray ea) problems.Add($"{where}: history.events is a list");
-                else for (int i = 0; i < ea.Count; i++)
-                {
-                    string at = $"{where}: history.events[{i}]";
-                    if (ea[i] is not JsonObject eo) { problems.Add($"{at} is not an object"); continue; }
-                    foreach (var (k, _) in eo) if (k is not ("kind" or "area" or "level" or "step" or "ago")) problems.Add($"{at}: unknown key '{k}'");
-                    string? kind = eo["kind"] is JsonValue kv && kv.TryGetValue<string>(out var ks) && ks.Length > 0 ? ks : null;
-                    if (kind is null) problems.Add($"{at}: kind is an event kind (levelSet, release, levelReset …)");
-                    int? level = eo["level"] is JsonValue lv && lv.TryGetValue<int>(out var li) ? li : null;
-                    if (eo["level"] is not null && level is null) problems.Add($"{at}: level is a number");
-                    var ago = AgoOf(eo["ago"], at, problems);
-                    if (kind is not null && ago is { } agoV) events.Add(new HistoryEvent(kind, eo["area"]?.ToString(), level, eo["step"]?.ToString(), agoV));
-                }
-            }
-            if (trainee is null) return null;
-            return new TrainingAction { Kind = "history", History = new HistoryAction(trainee, plan, attempts, events) };
+            var history = TrainingHistory.Parse(t["history"], where, problems);
+            return history is null ? null : new TrainingAction { Kind = "history", History = history };
         }
 
         /// <summary>

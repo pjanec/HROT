@@ -1,0 +1,8 @@
+{
+  "trainee": "demo-trainee-2",
+  "attempts": [
+    { "step": "N-1", "plan": "nav-basic", "outcome": "go", "ago": "P95D" },
+    { "step": "N-1", "plan": "nav-basic", "outcome": "go", "ago": "P90D" },
+    { "step": "N-2", "plan": "nav-basic", "outcome": "noGo", "ago": "PT1H" }
+  ]
+}

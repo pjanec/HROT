@@ -96,5 +96,76 @@ namespace Hrot.SimHost.Tests
             training.Dispose();                                                                    // the node's shutdown stops it
             Assert.Equal(RefusalCode.Unavailable, (await ((IInstructorService)client).LogInInstructorAsync("nobody", "x")).Refusal!.Code);
         }
+
+        // ── ⭐ CE-3566 (DESIGN_Training_Data_And_Rules §49 DM-5…DM-7) — the demo trainees' history ─────────────────────────────
+
+        private static string RepoRoot()
+        {
+            string? dir = AppContext.BaseDirectory;
+            while (dir is not null && !File.Exists(Path.Combine(dir, "HROT.sln"))) dir = Path.GetDirectoryName(dir);
+            return dir ?? throw new InvalidOperationException("HROT.sln not found");
+        }
+
+        /// <summary>The repo's training tree seeded into this rail's NAS (the seed's own rule), the host over it reading the repo's scenarios.</summary>
+        private Hrot.Training.Hosting.TrainingHost SeededHost()
+        {
+            Fdp.Toolkit.Orchestration.ContentSeed.SeedTrainingTree(Path.Combine(RepoRoot(), "training"), Path.Combine(_nas, "training"));
+            return Hrot.Training.Hosting.TrainingHost.ForNas(_nas, stations: Hrot.Training.Http.TrainingEquipment.Read(Path.Combine(_nas, "training")), contentRoot: RepoRoot());
+        }
+
+        /// <summary>⭐ DM-6 — every demo file is written, completely (each attempt resolves in the catalogue), and ONCE: a second pass writes nothing.
+        /// 🔴 Red-proof: drop the "empty" check in <c>DemoHistory</c> ⇒ the second pass appends again ⇒ red.</summary>
+        [Fact]
+        public void CE3566_TheDemoHistory_IsWrittenCompletely_AndOnce()
+        {
+            var host = SeededHost();
+            var first = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
+            Assert.Empty(first.Problems);
+            Assert.Equal(new[] { "demo-trainee-1", "demo-trainee-2" }, first.Written);
+            Assert.Equal(15, host.Store.Attempts("demo-trainee-1").Value!.Length);
+            Assert.Equal(2, host.Store.Events("demo-trainee-1").Value!.Length);
+            Assert.Equal(3, host.Store.Attempts("demo-trainee-2").Value!.Length);
+
+            var second = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
+            Assert.Empty(second.Written);
+            Assert.Equal(15, host.Store.Attempts("demo-trainee-1").Value!.Length);
+
+            // ⭐ the history READS: the demo trainee logs in with the dev PIN and has progress in navigation
+            var session = host.Service.LogInAsync("DEMO-001", "000000", "desk-01").GetAwaiter().GetResult();
+            Assert.True(session.Ok, session.Refusal?.Message);
+            var progress = host.Service.GetProgressAsync(session.Value!.Token).GetAwaiter().GetResult();
+            Assert.True(progress.Ok, progress.Refusal?.Message);
+        }
+
+        /// <summary>⭐ DM-6 — a trainee under a demo key that is NOT a dev trainee is never written (a real person keeps his record).</summary>
+        [Fact]
+        public void CE3566_TheDemoHistory_NeverTouchesARealTrainee()
+        {
+            var host = SeededHost();
+            var t = host.Store.Trainee("demo-trainee-2").Value!;
+            Assert.True(host.Store.PutTrainee(t with { Dev = false }, t.Version).Ok);
+            var r = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
+            Assert.DoesNotContain("demo-trainee-2", r.Written);
+            Assert.Contains(r.Problems, p => p.Contains("not a dev trainee"));
+            Assert.Empty(host.Store.Attempts("demo-trainee-2").Value!);
+        }
+
+        /// <summary>⭐ DM-7 — the composition writes it into the node's OWN store; a verify run's fresh host (the editor's slot) never gets it.
+        /// 🔴 Red-proof: apply it in <c>TrainingHost.ForNas</c> instead ⇒ the run's host has the demo events ⇒ red.</summary>
+        [Fact]
+        public void CE3566_TheComposition_WritesTheDemoHistory_ToItsOwnHost_NeverToAVerifyRun()
+        {
+            Fdp.Toolkit.Orchestration.ContentSeed.SeedTrainingTree(Path.Combine(RepoRoot(), "training"), Path.Combine(_nas, "training"));
+            var t = Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, PerRunSlot = true });
+            _live.Add(t);
+            Assert.Equal(2, t.Host.Store.Events("demo-trainee-1").Value!.Length);   // the events need no catalogue: written even over a NAS without scenarios
+            var run = t.Slot!.BeginRun();
+            try
+            {
+                Assert.Empty(run.Store.Events("demo-trainee-1").Value!);
+                Assert.Empty(run.Store.Attempts("demo-trainee-1").Value!);
+            }
+            finally { t.Slot.EndRun(); }
+        }
     }
 }

@@ -67,7 +67,7 @@ namespace Fdp.Toolkit.Orchestration
 
         /// <summary>
         /// ⭐ <c>areas.json</c> and <c>plans/**</c> always (definitions, <see cref="ReplaceIfDifferent"/>); <c>trainees/</c>, <c>instructors/</c> and
-        /// <c>private/credentials/**</c> ONLY when the SOURCE record says <c>"dev": true</c> (a credential: its subject's record) AND the TARGET is absent or also dev.
+        /// <c>private/credentials/**</c> ONLY when the SOURCE record says <c>"dev": true</c> (⭐ CE-3566: and <c>demo/**</c>, the demo history SOURCE, always) (a credential: its subject's record) AND the TARGET is absent or also dev.
         /// ⛔ Nothing else — never <c>attempts/</c>, <c>events/</c>, <c>progress/</c>, <c>index/</c>, never a real trainee or a credential that is not provably dev.
         /// ⚠ Fdp.Toolkits must not reference Hrot.Training: the flag is read straight from the JSON.
         /// </summary>
@@ -92,6 +92,11 @@ namespace Fdp.Toolkit.Orchestration
 
             var plans = Path.Combine(source, "plans");
             if (Directory.Exists(plans)) CopyTree(plans, Path.Combine(target, "plans"), label + "/plans", written);
+
+            // ⭐ CE-3566 (training §49 DM-6) — the demo trainees' history SOURCE (definitions: replaced when different). ⛔ Not history itself: the training host writes it ONCE
+            //   into its own store (DemoHistory), and a verify run never applies it
+            var demo = Path.Combine(source, "demo");
+            if (Directory.Exists(demo)) CopyTree(demo, Path.Combine(target, "demo"), label + "/demo", written);
 
             // ⭐ CE-4730 (training data-and-rules §22 SD-6, stations §8 / §9) — the EQUIPMENT files are the INSTALLER'S (measured calibrations, the site's
             //   stations and replicas): the repo's dev files are copied ONLY when the target has none — ⛔ an existing one is never overwritten

@@ -130,6 +130,38 @@ public class SeedRails
         File.Delete(Path.Combine(root, "schema.json"));   // the store writes it on the NAS at the first write; it is not part of the seed
     }
 
+    /// <summary>
+    /// ⭐ CE-3566 (§49 DM-5) — ADDS the two DEMO trainees (unit <c>demo</c>, PIN 000000) and puts <c>demo</c> in the dev instructors' scope, THROUGH THE STORE (SD-3), without
+    /// touching anything else in <c>&lt;repo&gt;/training/</c> (⛔ unlike <see cref="Generate_RepoTrainingSeed"/>, which rewrites the tree). Their history is
+    /// <c>training/demo/*.history.json</c> (hand-written, the MR-1 row's JSON). Remove the Skip, run it once, restore it.
+    /// </summary>
+    [Fact(Skip = "generator — run by hand to add the demo trainees to <repo>/training/ (CE-3566)")]
+    public void Generate_DemoTrainees()
+    {
+        string root = RepoTraining();
+        var store = new JsonFolderTrainingStore(root, new FakeClock());
+        foreach (var (key, mil, first, last, plans) in DemoTrainees)
+        {
+            if (store.Trainee(key).Ok) continue;
+            Assert.Equal(1, store.PutTrainee(new TraineeRecord { Key = key, MilitaryId = mil, FirstName = first, LastName = last, Unit = "demo", Plans = plans, Active = true, Dev = true }, 0).Value);
+            Assert.Equal(1, store.SetSecret("trainee:" + key, Pin, 0).Value);
+        }
+        foreach (var login in Instructors)
+        {
+            var i = store.Instructor(login).Value!;
+            if (i.Units.Contains("demo")) continue;
+            Assert.True(store.PutInstructor(i with { Units = i.Units.Append("demo").ToArray() }, i.Version).Ok);
+        }
+        File.Delete(Path.Combine(root, "schema.json"));
+    }
+
+    /// <summary>⭐ CE-3566 — the demo trainees (key, military id, names, plans).</summary>
+    private static readonly (string Key, string MilitaryId, string First, string Last, string[] Plans)[] DemoTrainees =
+    {
+        ("demo-trainee-1", "DEMO-001", "Alex", "Morgan", new[] { "nav-basic", "mk-basic", "dr-basic" }),
+        ("demo-trainee-2", "DEMO-002", "Sam", "Rivera", new[] { "nav-basic" }),
+    };
+
     // ───────────────────────────── the rails ─────────────────────────────
 
     [Fact]
@@ -145,7 +177,9 @@ public class SeedRails
         Assert.Equal(new[] { "navigation", "marksmanship", "drone", "firecontrol" }, store.Areas().Value!.Areas.Select(a => a.Id).ToArray());   // four areas are intended (CE-4816; drone added by CE-2520; firecontrol by CE-4826 FC-1): the rails below name the one they test
         var plan = store.Plan("nav-basic").Value!;
         Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, plan.Parts.SelectMany(p => p.Steps).Select(s => s.Id).ToArray());
-        Assert.Equal(Trainees, store.Trainees(includeDeleted: false).Select(t => t.Key).ToArray());
+        Assert.Equal(Trainees.Concat(DemoTrainees.Select(d => d.Key)).OrderBy(x => x, StringComparer.Ordinal), store.Trainees(includeDeleted: false).Select(t => t.Key).OrderBy(x => x, StringComparer.Ordinal));   // ⭐ CE-3566 — and the two demo trainees
+        Assert.All(DemoTrainees, d => Assert.Equal("demo", store.Trainee(d.Key).Value!.Unit));   // never unit "dev": a unit view of dev does not move
+        Assert.Contains("training/demo/demo-trainee-1.history.json", written);                    // the demo history SOURCE is seeded (the host applies it once)
         Assert.Equal(new[] { "nav-basic", "mk-test", "mk-basic" }, store.Trainee("dev-trainee-1").Value!.Plans);   // the seeded plans per dev trainee (navigation, then the marksmanship pair)
         Assert.Equal(new[] { "nav-basic", "mk-basic", "fc-courses" }, store.Trainee("dev-trainee-2").Value!.Plans);   // ⭐ CE-4826 — the cabin GUNNER of the fire-control feature scenarios: his courses keep attempts
         Assert.Equal(new[] { "nav-basic", "mk-basic" }, store.Trainee("dev-trainee-3").Value!.Plans);
@@ -154,6 +188,8 @@ public class SeedRails
         Assert.Equal("instructor", store.Instructor("dev-instructor").Value!.Role);
 
         foreach (string t in Trainees) Assert.True(store.VerifySecret("trainee:" + t, Pin), t);
+        foreach (var d0 in DemoTrainees) Assert.True(store.VerifySecret("trainee:" + d0.Key, Pin), d0.Key);
+        foreach (string i in Instructors) Assert.Contains("demo", store.Instructor(i).Value!.Units);   // ⭐ CE-3566 — the dev instructors see the demo trainees
         foreach (string i in Instructors) Assert.True(store.VerifySecret("instructor:" + i, Pin), i);
         Assert.False(store.VerifySecret("trainee:dev-trainee-1", "111111"));
 
@@ -249,6 +285,7 @@ public class SeedRails
             Assert.False(Directory.Exists(Path.Combine(root, forbidden)), forbidden + " must not be in the repository");
 
         var devSubjects = new HashSet<string>(); var credentials = new List<(string Kind, string Key, byte[] Bytes)>();
+        var demoHistories = new List<(string Rel, byte[] Bytes)>();
         int files = 0;
         foreach (string f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         {
@@ -286,12 +323,20 @@ public class SeedRails
                 credentials.Add((rel.Split('/')[2], Path.GetFileNameWithoutExtension(rel), bytes));
             else if (rel == EquipmentCatalog.StationsPath) Same<StationsFile>(rel, bytes);          // ⭐ CE-4730 — the dev stations (EquipmentRails validates them)
             else if (rel == EquipmentCatalog.ReplicasPath) Same<ReplicasFile>(rel, bytes);          // ⭐ CE-4730 — the dev replicas
+            else if (rel.StartsWith("demo/") && rel.EndsWith(".history.json"))                       // ⭐ CE-3566 — a demo history: the MR-1 row's JSON, for a DEV trainee (checked below)
+                demoHistories.Add((rel, bytes));
             else Assert.Fail("unexpected file in the training seed: " + rel);
         }
         Assert.True(files >= 10);
 
         // credentials: the store's shape (PBKDF2, 600 000 iterations, salt + hash), named for a DEV subject that exists
-        Assert.Equal(5, credentials.Count);
+        Assert.Equal(7, credentials.Count);   // ⭐ CE-3566 — 3 dev trainees + 2 demo trainees + 2 instructors
+        Assert.Equal(2, demoHistories.Count);
+        foreach (var (rel, bytes) in demoHistories)
+        {
+            using var doc = JsonDocument.Parse(bytes);
+            Assert.Contains("trainee:" + doc.RootElement.GetProperty("trainee").GetString(), devSubjects);   // a demo history is only ever for a DEV trainee
+        }
         foreach (var (kind, key, bytes) in credentials)
         {
             using var doc = JsonDocument.Parse(bytes);

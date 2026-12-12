@@ -80,6 +80,10 @@ namespace Hrot.Training.Station
             if (string.IsNullOrWhiteSpace(_o.NasRoot)) throw new InvalidOperationException("TrainingCompositionOptions.NasRoot is required");
             _host = TrainingHost.ForNas(_o.NasRoot, new TrainingServiceOptions { HostRole = _o.HostRole },
                 stations: TrainingEquipment.Read(System.IO.Path.Combine(_o.NasRoot, "training")), sightings: TrainingHostSlot.SightingsOver(_o.DeviceClock));   // ⭐ CE-4730 — the installer's stations / replicas, the ONE reader
+            // ⭐ CE-3566 (§49 DM-6) — the demo trainees' history, ONCE, into this node's OWN store (a verify run's fresh host never gets it — DM-7)
+            var demo = DemoHistory.ApplyOnce(_host);
+            if (demo.Written.Count > 0) Console.WriteLine($"[Training] demo history written for {string.Join(", ", demo.Written)} (CE-3566)");
+            foreach (var problem in demo.Problems) Console.Error.WriteLine($"[Training] demo history: {problem}");
             if (_o.PerRunSlot) Slot = new TrainingHostSlot(_host, _o.DeviceClock);
             Http = TrainingHttpComposition.Start(() => CurrentHost, _o.HttpPort, _o.WebRoot, _o.RepoRoot);   // ⭐ CE-4761 (§38) — follows the slot's CURRENT host
             return this;

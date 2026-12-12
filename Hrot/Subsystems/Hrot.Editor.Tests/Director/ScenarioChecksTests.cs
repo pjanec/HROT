@@ -1,3 +1,4 @@
+using Hrot.Training.Station;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1050,7 +1051,7 @@ public sealed class ScenarioChecksTests
                 new HistoryAttempt("N-1", null, Hrot.Training.Contracts.Outcome.Go, TimeSpan.FromDays(60), new Dictionary<string, double>()),
                 new HistoryAttempt("N-2", null, Hrot.Training.Contracts.Outcome.NoGo, TimeSpan.FromHours(25), new Dictionary<string, double> { ["cp-reached"] = 0.6 }),
             }, new[] { new HistoryEvent("levelSet", "navigation", 1, null, TimeSpan.FromHours(2)) });
-            Assert.Empty(Hrot.Editor.Director.TrainingHistory.Apply(host, h));
+            Assert.Empty(Hrot.Training.Station.TrainingHistory.Apply(host, h));
 
             var attempts = host.Store.Attempts("dev-trainee-1").Value!;
             Assert.Equal(2, attempts.Length);
@@ -1079,8 +1080,8 @@ public sealed class ScenarioChecksTests
             Assert.Null(Read("trainee(dev-trainee-1).lastAttempt.indicator(nope).value"));            // an indicator the attempt does not have reads null, never a throw
 
             // a bad row is a named problem, never a throw
-            Assert.Contains(Hrot.Editor.Director.TrainingHistory.Apply(host, h with { Trainee = "nobody", Plan = null }), p => p.Contains("no trainee 'nobody'", StringComparison.Ordinal));
-            Assert.Contains(Hrot.Editor.Director.TrainingHistory.Apply(host, new HistoryAction("dev-trainee-1", null, new[] { new HistoryAttempt("N-9", null, Hrot.Training.Contracts.Outcome.Go, TimeSpan.Zero, new Dictionary<string, double>()) }, Array.Empty<HistoryEvent>())),
+            Assert.Contains(Hrot.Training.Station.TrainingHistory.Apply(host, h with { Trainee = "nobody", Plan = null }), p => p.Contains("no trainee 'nobody'", StringComparison.Ordinal));
+            Assert.Contains(Hrot.Training.Station.TrainingHistory.Apply(host, new HistoryAction("dev-trainee-1", null, new[] { new HistoryAttempt("N-9", null, Hrot.Training.Contracts.Outcome.Go, TimeSpan.Zero, new Dictionary<string, double>()) }, Array.Empty<HistoryEvent>())),
                 p => p.Contains("N-9", StringComparison.Ordinal));
         }
         finally { try { System.IO.Directory.Delete(nas, true); } catch (System.IO.IOException) { } }

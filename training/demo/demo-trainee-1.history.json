@@ -1,0 +1,24 @@
+{
+  "trainee": "demo-trainee-1",
+  "attempts": [
+    { "step": "N-1", "plan": "nav-basic", "outcome": "noGo", "ago": "P24D" },
+    { "step": "N-1", "plan": "nav-basic", "outcome": "go", "ago": "P23D" },
+    { "step": "N-1", "plan": "nav-basic", "outcome": "go", "ago": "P18D" },
+    { "step": "N-2", "plan": "nav-basic", "outcome": "go", "ago": "P17D" },
+    { "step": "N-3", "plan": "nav-basic", "outcome": "go", "ago": "P9D" },
+    { "step": "N-3", "plan": "nav-basic", "outcome": "noGo", "ago": "P6D" },
+    { "step": "N-3", "plan": "nav-basic", "outcome": "go", "ago": "P2D" },
+    { "step": "M-1", "plan": "mk-basic", "outcome": "go", "ago": "P15D" },
+    { "step": "M-2", "plan": "mk-basic", "outcome": "noGo", "ago": "P12D" },
+    { "step": "M-2", "plan": "mk-basic", "outcome": "go", "ago": "P11D" },
+    { "step": "M-2", "plan": "mk-basic", "outcome": "go", "ago": "P4D" },
+    { "step": "M-3", "plan": "mk-basic", "outcome": "noGo", "ago": "PT3H" },
+    { "step": "DR-BASIC-T", "plan": "dr-basic", "outcome": "go", "ago": "P8D" },
+    { "step": "DR-BASIC-Q", "plan": "dr-basic", "outcome": "go", "ago": "P7D" },
+    { "step": "DR-ROUTE-T", "plan": "dr-basic", "outcome": "noGo", "ago": "P1D" }
+  ],
+  "events": [
+    { "kind": "levelSet", "area": "navigation", "level": 1, "ago": "P17D" },
+    { "kind": "release", "area": "navigation", "step": "N-4", "ago": "P1D" }
+  ]
+}
