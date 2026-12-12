@@ -231,6 +231,35 @@ def _free_rects(L, z0, z1, holes):
     return out
 
 
+DOOR_STATES = {"closed": 0, "open": 1, "locked": 2, "destroyed": 3}   # = the DPS DoorStateKind order (DD-041)
+
+
+def door_index(house_key, panels, t, overrides, ring_):
+    """DD-041: every door leaf of a panel house, for the client to draw and swing: [key, panel rank, opening, initial state, into].
+    key = HROT's DoorKey (<terrain>/<building>/<doorId>) or '<house>#<panel>:<opening>' for a door HROT cannot change; initial = the template's
+    'initial' under the placement's 'doors' override (HROT's TerrainBuildingExpander: none = open); into = +1 / -1: the side of the panel
+    normal (e.y, -e.x) the leaf swings to - into the house (an inner wall: towards the footprint's centre too)."""
+    init = {}
+    for st in (t or {}).get("storeys", []):
+        for wl in st.get("walls", []):
+            for o in wl.get("openings", []):
+                if o.get("doorId"): init[o["doorId"]] = o.get("initial")
+    cx, cy = np.asarray(ring_, dtype=float).mean(0)
+    out = []
+    for rank, q in enumerate(sorted(panels, key=lambda q: q["panel"])):
+        A = np.array(q["a"], dtype=float); B = np.array(q["b"], dtype=float); e = B - A; L = float(np.hypot(*e))
+        if L < 1e-3: continue
+        e /= L; n = np.array([e[1], -e[0]])
+        for k, o in enumerate(q["openings"]):
+            if o["kind"] != "door": continue
+            did = o.get("doorId")
+            st = overrides.get(did, init.get(did)) if did else None
+            m = A + e * (float(o["at"]) + float(o["width"]) / 2)
+            into = 1 if float(np.dot(n, np.array([cx, cy]) - m)) >= 0 else -1
+            out.append([o.get("doorKey") or f"{house_key}#{rank}:{k}", rank, k, DOOR_STATES.get(st or "open", 1), into])
+    return out
+
+
 def build_panels(mesh, bid, panels, wall_slot):
     """U-20: a template house from HROT's OWN panels (hrot-building-panels, BuildingDamage's numbering): every panel a wall of its
     thickness with its openings CUT through (reveals at the cut), a window's frame and glass and a door's leaf in the opening's middle
@@ -266,7 +295,7 @@ def build_panels(mesh, bid, panels, wall_slot):
             mesh.id = (float(bid), float(int(p["panel"]) * 256 + int(o["opening"]) + 1))
             C = lambda u, z: (mesh.v(*P(u, 0), z))
             if o["kind"] == "door":
-                mesh.quad(C(u0, h0), C(u1, h0), C(u1, h1), C(u0, h1), SLOT_DOOR)
+                pass   # DD-041: the leaf is the CLIENT's - a hinged actor posed by HROT's door state (the index lists it, door_index)
             elif o["kind"] == "window":
                 f = 0.06
                 for (ua, ub, za, zb) in ((u0, u1, h0, h0 + f), (u0, u1, h1 - f, h1), (u0, u0 + f, h0 + f, h1 - f), (u1 - f, u1, h0 + f, h1 - f)):
@@ -436,6 +465,7 @@ def write_buildings(out, name, feats, template_of, ground_lowest, x0, y0, tile_m
                 index[key]["walls"] = [[q["a"][0], q["a"][1], q["b"][0], q["b"][1], q.get("thickness") or 0.2, q["base"], q["top"],
                                         [[o["at"], o["width"], o["sill"], o["head"], 1 if (o["kind"] == "window" and o.get("glazed", True)) else 0] for o in q["openings"]]]
                                        for q in sorted(hp["panels"], key=lambda q: q["panel"])]   # + base, top, openings (at, width, sill, head, glazed) by index
+                index[key]["doors"] = door_index(key, hp["panels"], t, pr.get("doors") or {}, ring_)
             rv = roofs.get(pr.get("name"))
             if rv is not None:
                 rr = np.array(rv["geometry"]["coordinates"][0], dtype=float)[:-1]

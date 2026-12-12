@@ -364,6 +364,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_Ambience"), &UHrotDpsWorld::OnAmbience);   // U-19d (DD-028): the war layers
 	Sub(TEXT("DPS_Weather"), &UHrotDpsWorld::OnWeather);
 	Sub(TEXT("DPS_BuildingDamage"), &UHrotDpsWorld::OnBuildingDamage);   // U-20
+	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
 	Sub(TEXT("DPS_Cloud"), &UHrotDpsWorld::OnCloud);   // DD-033: smoke and gas clouds
 	StartClock(C, Dps->GetClientId());
 	// U-18m — the player station's readers on this fresh client (the old client's went with it)
@@ -441,6 +442,7 @@ void UHrotDpsWorld::OnSession(const FHrotDpsSample& S)
 	{
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("DPS world: epoch %u -> %u, %d entities dropped"), Epoch, D.WorldEpoch, Ents.Num());
 		Clear();
+		if (BuildingDamage) BuildingDamage->ResetDoors();   // DD-041: the doors start again from the terrain
 		++Resets;
 	}
 	Epoch = D.WorldEpoch; bEpoch = true;
@@ -1742,6 +1744,15 @@ UHrotBuildingDamage* UHrotDpsWorld::Buildings()
 	return BuildingDamage;
 }
 
+void UHrotDpsWorld::OnDoorState(const FHrotDpsSample& S)
+{
+	// DD-041: only a door that differs from its terrain initial state is sent (and once when it goes back); never disposed while the world lives
+	if (!S.bValid || !S.bAlive) return;
+	const SimNetGateway_Protocol_DdsPlayer_DoorState& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_DoorState*>(S.Data);
+	Count(TEXT("door state"));
+	Buildings()->QueueDoor(UTF8_TO_TCHAR(D.Key), uint8(D.State), D.SimTime);
+}
+
 void UHrotDpsWorld::OnBuildingDamage(const FHrotDpsSample& S)
 {
 	// U-20: a copy (the sample is valid only here), applied on Tick
@@ -1996,7 +2007,7 @@ void UHrotDpsWorld::Tick(float)
 		TArray<int32> Waiting = DeferredSpawns.Array(); DeferredSpawns.Reset();
 		for (int32 Id : Waiting) if (FEnt* E = Ents.Find(Id)) if (!E->Actor.IsValid()) SpawnIfReady(Id, *E);
 	}
-	if (BuildingDamage) { CSV_SCOPED_TIMING_STAT(HrotDps, Buildings); BuildingDamage->Tick(GetWorld(), ShownTerrain, SimNow()); }   // U-20
+	if (BuildingDamage || !ShownTerrain.IsEmpty()) { CSV_SCOPED_TIMING_STAT(HrotDps, Buildings); Buildings()->Tick(GetWorld(), ShownTerrain, SimNow()); }   // U-20; DD-041 draws the doors at once
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)
 		TArray<int32> Cuts; Bursts.PollCuts(R, Cuts);

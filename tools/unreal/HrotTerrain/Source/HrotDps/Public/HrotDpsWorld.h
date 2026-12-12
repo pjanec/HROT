@@ -537,6 +537,7 @@ private:
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;
 	void GunOnCarrier(FEnt& E, FTransform& T);
 	void OnBuildingDamage(const FHrotDpsSample& S);
+	void OnDoorState(const FHrotDpsSample& S);   // DD-041
 	/** CE-12006: new people built per frame (a person's construction dresses him, 25-60 ms); 0 = no limit */
 	UPROPERTY(EditAnywhere, Category = "HROT|DPS") int32 MaxPersonSpawnsPerFrame = 2;
 	int32 PersonSpawnsThisFrame = 0;
