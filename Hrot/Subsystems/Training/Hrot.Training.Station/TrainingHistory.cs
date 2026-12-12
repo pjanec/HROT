@@ -138,11 +138,16 @@ namespace Hrot.Training.Station
                 var info = planId is null ? null : host.Catalogue.Step(planId, a.Step);
                 var plan = planId is null ? null : store.Plan(planId).Value;
                 if (info is null || plan is null) { problems.Add($"attempt {a.Step}: no plan of {h.Trainee} holds that step in the catalogue"); continue; }
-                string path = plan.Parts.SelectMany(p => p.Steps).First(s => s.Id == a.Step) is { } st ? st.Run?.Scenario ?? st.Scenario ?? "" : "";
+                var st = plan.Parts.SelectMany(p => p.Steps).First(s => s.Id == a.Step);
+                string path = st.Run?.Scenario ?? st.Scenario ?? "";
                 var catalogued = host.Catalogue.Scenario(path);
-                var macro = host.Headers.Resolve(path);
+                // ⭐ CE-3566 — an EPISODE step (run.episode, no scenario) is judged by its course's per-trainee evaluation, as a real episode attempt is (TrainingFlow.Episodes: MemberMacro);
+                //   🔴 before, it got no indicator at all, so a history of drone courses left every drone skill at 0
+                string? course = path.Length == 0 ? st.Run?.Episode : null;
+                var macro = course is not null ? host.Headers.EpisodeEvaluation(course) : host.Headers.Resolve(path) is { Ok: true } r ? Result<MacroTraining>.Success(r.Value!.Macro) : Result<MacroTraining>.Fail(RefusalCode.NotFound, path);
+                if (course is not null) path = course;
                 var indicators = new List<IndicatorValue>();
-                foreach (var ind in macro.Ok ? macro.Value!.Macro.Indicators : Array.Empty<MacroIndicator>())
+                foreach (var ind in macro.Ok ? macro.Value!.Indicators : Array.Empty<MacroIndicator>())
                 {
                     double score = a.Scores.TryGetValue(ind.Id, out var given) ? given : a.Outcome == Outcome.Go ? 1.0 : 0.3;
                     indicators.Add(new IndicatorValue { Id = ind.Id, Skill = ind.Skill, Score = score, Unit = ind.Unit, State = score >= 0.6 ? "Achieved" : "Failed" });
@@ -155,7 +160,7 @@ namespace Hrot.Training.Station
                 var rec = new AttemptRecord
                 {
                     Id = id, Trainee = h.Trainee, Unit = trainee.Value!.Unit, Station = "history", Plan = new PlanStamp { Id = plan.Id, Version = plan.Version, Step = a.Step },
-                    Run = new ScenarioRunStamp(id, new ContentRef(path, catalogued?.TrainingVersion ?? 0, catalogued?.ContentHash ?? "")), RunKey = id,
+                    Run = new ScenarioRunStamp(id, course is not null ? host.Headers.Course(course) : new ContentRef(path, catalogued?.TrainingVersion ?? 0, catalogued?.ContentHash ?? "")), RunKey = id,   // ⭐ CE-3566 — a course's own ref
                     Area = info.Area, Level = info.Level, Kind = info.Kind, StartedUtc = ended.AddMinutes(-2), EndedUtc = ended, Outcome = a.Outcome, EndReason = "history",
                     RootScore = indicators.Count == 0 ? (a.Outcome == Outcome.Go ? 1.0 : 0.3) : indicators.Average(i => i.Score), Indicators = indicators.ToArray(),
                     Malfunctions = a.Malfunctions?.ToArray() ?? Array.Empty<string>(),   // ⭐ CE-2515 C

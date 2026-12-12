@@ -92,9 +92,36 @@ public sealed class HeaderStepCatalog : IStepCatalog
             string area = TrainingBlocks.Prop(t, "area") is { ValueKind: JsonValueKind.String } a ? a.GetString() ?? "" : "";
             int level = TrainingBlocks.Prop(t, "level") is { ValueKind: JsonValueKind.Number } l && l.TryGetInt32(out int lv) ? lv : 0;
             string kind = TrainingBlocks.Prop(t, "kind") is { ValueKind: JsonValueKind.String } k ? k.GetString() ?? "training" : "training";
-            return area.Length == 0 ? null : new StepInfo(plan, step, area, level, kind, Array.Empty<string>());
+            // ⭐ CE-3566 — the skills a course trains are its per-trainee evaluation's indicators' (as a scenario step's are its evaluation library's). 🔴 They were always empty: a
+            //   "skillsOf" unlock on an episode step answered "trains no skills" (only a release could open M-6 / M-9 / M-11), the recommender saw no skill, and a history attempt had no indicator
+            var skills = EpisodeEvaluation(course) is { Ok: true } eval ? eval.Value!.Indicators.Select(i => i.Skill).Distinct(StringComparer.Ordinal).ToArray() : Array.Empty<string>();
+            return area.Length == 0 ? null : new StepInfo(plan, step, area, level, kind, skills);
         }
         catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// ⭐ CE-3566 — a COURSE's per-trainee evaluation: the library its <c>MemberEvaluation</c> entity names (<c>Behavior.Params.library</c>, the macro the episode inserts per trainee —
+    /// the flow reads the same macro's indicators from <c>MemberMacro</c>), read through the one macro reader. A refusal names the course file when it names no such library.
+    /// </summary>
+    public Result<MacroTraining> EpisodeEvaluation(string course)
+    {
+        string? file = MacroFile(course);
+        if (file is null) return Result<MacroTraining>.Fail(RefusalCode.NotFound, $"the course '{course}' has no macro file.");
+        var lib = Cached(file, ParseCourseLibrary);
+        return lib.Ok ? ReadMacro(lib.Value!, file) : Result<MacroTraining>.Fail(lib.Refusal!);
+    }
+
+    private static Result<string> ParseCourseLibrary(string file, byte[] bytes)
+    {
+        using var doc = ParseJson(file, bytes, out var fail);
+        if (doc is null) return Result<string>.Fail(fail!);
+        if (TrainingBlocks.Prop(doc.RootElement, "entities") is { ValueKind: JsonValueKind.Object } entities)
+            foreach (var e in entities.EnumerateObject())
+                if (TrainingBlocks.Prop(e.Value, "Behavior") is { } b && TrainingBlocks.Prop(b, "Name") is { ValueKind: JsonValueKind.String } n && n.GetString() == "MemberEvaluation"
+                    && LibraryOf(e.Value) is { Length: > 0 } lib)
+                    return Result<string>.Success(lib);
+        return Result<string>.Fail(RefusalCode.InvalidInput, $"{file}: the course names no MemberEvaluation entity with a Behavior.Params.library.");
     }
 
     private string? MacroFile(string macroPath)
