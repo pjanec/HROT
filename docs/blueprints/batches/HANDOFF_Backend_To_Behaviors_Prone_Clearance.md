@@ -10,6 +10,8 @@ related-designs:
 
 > ⛔ **WITHDRAWN `2026-12-12` before it was started — the user asked backend to build it ("goo build it"). Nothing for behaviors to do; the cross-lane files are named in the commits.**
 
+> ⛔ **WITHDRAWN `2026-12-12` before it was started — the user asked backend to build it ("goo build it"). Nothing for behaviors to do; the cross-lane files are named in the commits.**
+
 # HANDOFF backend → behaviors — PRONE CLEARANCE on the muscle (CE-3568, R-3126)
 
 **Dispatched at `8f4710498b`** (backend, plus this file's commit). Your scope is FROZEN at that sha; later documents are FYI — one that invalidates an item ⇒ stop that item and report it.
