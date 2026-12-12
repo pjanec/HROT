@@ -97,6 +97,9 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public EngageParams Engage;
         public EqsTacticsParams From;
+        /// <summary>⭐ <c>CE-2494</c> (AQ115 B, R-2154) — 1 = the task was ordered as an assault (<c>CombatPosture</c>'s <c>assault</c>): an
+        /// obedient man may fire from the stance that reaches although he is in the open (<see cref="PostureNodes.MustGoDown"/>).</summary>
+        public byte Assault;
     }
 
     /// <summary>⭐⭐ <c>CE-8311</c> (D-15) + <c>CE-8314</c> — a suppressor's PLACEMENT memory (<see cref="PostureNodes.PlaceSuppressor"/>, the ONE rule both
@@ -301,7 +304,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Suppress(ref SuppressParams p, ref SuppressRunState ws, Entity self, EntityRepository world)
         {
             if (!Fire(world, self, ref ws.Fire, p.Engage.CooldownSeconds, blind: true)) return NodeStatus.Failure;
-            PlaceSuppressor(ref p.From, ref ws.Place, self, world, ws.Fire.Threat, default);
+            PlaceSuppressor(ref p.From, ref ws.Place, self, world, ws.Fire.Threat, default, p.Assault != 0);
             return NodeStatus.Running;
         }
 
@@ -312,7 +315,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <see cref="SuppressSeekSeconds"/>, or with only a reported <paramref name="point"/> — the lowest stance whose line reaches the aim
         /// (<see cref="SuppressStance"/> / <see cref="StanceToReach"/>), re-picked every <see cref="SuppressStanceSeconds"/>. The caller fires.
         /// </summary>
-        public static void PlaceSuppressor(ref EqsTacticsParams from, ref SuppressPlacement st, Entity self, EntityRepository world, Entity threat, Vector3? point)
+        public static void PlaceSuppressor(ref EqsTacticsParams from, ref SuppressPlacement st, Entity self, EntityRepository world, Entity threat, Vector3? point, bool assault = false)
         {
             double now = world.SimulationTime;
             if (st.Phase == 0 && st.SeekSince == 0) st.SeekSince = now > 0 ? now : 1e-6;
@@ -334,7 +337,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (st.HasSpot == 1) ClaimSpot(ref st, self, world, now);
             if (st.Phase == 1 || (st.StanceAt != 0 && now - st.StanceAt < SuppressStanceSeconds)) return;
             st.StanceAt = now > 0 ? now : 1e-6;
-            var stance = !threat.IsNull ? SuppressStance(world, self, threat)
+            // ⭐ CE-2494 (R-2147 ③) — in the open he fires prone, for a reported point too
+            var stance = MustGoDown(world, self, assault) ? StanceId.Prone
+                       : !threat.IsNull ? SuppressStance(world, self, threat, assault)
                        : point is Vector3 at ? StanceToReach(world, self, at, null) : StanceId.Prone;
             StanceRequest.Set(world, self, stance, stance == StanceId.Prone ? GoProneSeconds : PeekAndFireNodes.StanceBlendSeconds);
         }
@@ -378,10 +383,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// reach it from here, so he does not stand in it). No world ⇒ every line is clear ⇒ prone. 📐 live ia-house-hunt: aimed at the spot + 0.5 m,
         /// a defender seen at an upstairs window sat below the sill — no stance cleared, the attacker lay behind his car and fired into it.
         /// </summary>
-        public static unsafe StanceId SuppressStance(EntityRepository world, Entity self, Entity threat)
+        public static unsafe StanceId SuppressStance(EntityRepository world, Entity self, Entity threat, bool assault = false)
         {
             if (threat.IsNull || !world.HasComponent<TargetMemory>(self)) return StanceId.Prone;
-            if (MustGoDown(world, self)) return StanceId.Prone;   // ⭐ CE-2494 (R-2147 ③) — in the open he fires prone, even if only a higher stance reaches
+            if (MustGoDown(world, self, assault)) return StanceId.Prone;   // ⭐ CE-2494 (R-2147 ③) — in the open he fires prone, even if only a higher stance reaches
             ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
             for (int i = 0; i < mem.Count; i++)
                 if (mem.EntityIds[i] == (long)threat.PackedValue)
@@ -395,11 +400,15 @@ namespace Hrot.AI.Behaviors.Brains
         /// with no cover at hand (<see cref="StressModel.InCover"/>), and not WILLING to take the exposure on his own (<see cref="TemperamentOf.Willing"/> on his
         /// own <c>RiskAcceptance</c>: the ordinary soldier, 0.5, is not; a brave or reckless man, ≥ 0.6, may stay up). Doctrine: "I'm up, he sees me,
         /// I'm down". 📐 OF1 / of-platoon-attack: a rush with no cover ahead ended in the open and the man fought crouched there 10 s+ in the enemy's
-        /// sight. ⏳ An ORDERED assault's exposure (AQ89's order side) is a design question, not this rule.
+        /// sight. ⭐ AQ115 (R-2154, user `2026-12-12` "approved") — the ONE other exception is an ORDER: with <paramref name="assault"/> (the
+        /// task's <c>assault</c> flag, counted only when someone above him gave it — <see cref="OrderedAssault"/>) an OBEDIENT man
+        /// (<c>Obedience</c> ≥ 0.6) may stay up to fire from the stance that reaches — ⛔ never a wounded one (the shared <c>Injury.StateOf</c>: anything but Ok).
+        /// It lasts as long as the ordered task. ⛔ Holding is not firing: the Hold callers pass no assault.
         /// </summary>
-        public static bool MustGoDown(EntityRepository world, Entity self)
+        public static bool MustGoDown(EntityRepository world, Entity self, bool assault = false)
         {
             if (TemperamentOf.Willing(world, self, orderedAssault: false) || !world.HasComponent<SimTransform>(self)) return false;
+            if (assault && OrderedAssault(world, self, true) && Injury.StateOf(world, self) == InjuryState.Ok && TemperamentOf.Willing(world, self, orderedAssault: true)) return false;
             var at = world.GetComponentRO<SimTransform>(self).Position;
             if (GrenadeRules.Indoors(world, at, out _) || StressModel.InCover(world, self, at)) return false;
             return TacticalGait.Threatened(world, self);
@@ -601,7 +610,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Frame == 0 || p.AnchorRadius <= 0f || ws.Failed == 1 || !world.HasComponent<SimTransform>(self))
             {
                 Straighten(ref ws, self, world);
-                if (ws.Moving == 0) StopMoving(world, self);
+                if (ws.Moving == 0)
+                {
+                    StopMoving(world, self);
+                    // ⭐ CE-2494 (R-2148 ④) — the posture's Hold: in the open while threatened he lies down (no order exception: holding is not firing)
+                    if (MustGoDown(world, self)) StanceRequest.Set(world, self, StanceId.Prone, GoProneSeconds);
+                }
                 return NodeStatus.Running;
             }
             if (ws.Moving == 1)

@@ -802,6 +802,32 @@ namespace Hrot.SimHost.Tests
             var calm = new World();
             calm.Repo.AddComponent(calm.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
             Assert.False(PostureNodes.MustGoDown(calm.Repo, calm.Unit));   // nobody known, nobody shooting: no reason to lie down
+
+            // ⭐ AQ115 (R-2154) — an ORDERED assault lets an obedient man (Obedience 0.8, the default) fire from the stance that reaches
+            var ordered = Range(out var e3);
+            Assert.False(PostureNodes.MustGoDown(ordered.Repo, ordered.Unit, assault: true));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, PostureNodes.SuppressStance(ordered.Repo, ordered.Unit, e3, assault: true));
+            //   ⛔ not a reluctant one (Obedience 0.3)
+            var reluctant = Range(out _);
+            reluctant.Repo.AddComponent(reluctant.Unit, new CombatTemperament { Obedience = 0.3f, Set = CombatTemperament.ObedienceSet });
+            Assert.True(PostureNodes.MustGoDown(reluctant.Repo, reluctant.Unit, assault: true));
+            //   ⛔ not a wounded one (the shared Injury.StateOf)
+            var hurt = Range(out _);
+            hurt.Repo.AddComponent(hurt.Unit, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            hurt.Repo.AddComponent(hurt.Unit, new Fdp.Toolkit.Combat.Components.Health { Current = 50f, Max = 100f });
+            Assert.True(PostureNodes.MustGoDown(hurt.Repo, hurt.Unit, assault: true));
+            //   ⛔ not an assault his own SOP started (AQ89 D: only an order from above counts)
+            var sop = Range(out _);
+            sop.Repo.GetComponentRW<BehaviorState>(sop.Unit).Origin = BehaviorOrigin.Sop;
+            Assert.True(PostureNodes.MustGoDown(sop.Repo, sop.Unit, assault: true));
+
+            // ⭐ R-2148 ④ — the posture's Hold (HoldWatch, no frame post): the ordinary man in the open lies down
+            var holding = Range(out _);
+            holding.Repo.AddComponent(holding.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            var hp = default(PeekAndFireParams); var hws = default(FrameWatchState);
+            PostureNodes.HoldWatch(ref hp, ref hws, holding.Unit, holding.Repo);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone,
+                holding.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(holding.Unit).TargetStance);
         }
 
         /// <summary>

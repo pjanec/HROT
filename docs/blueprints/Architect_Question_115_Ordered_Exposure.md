@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-11
-current-answer: §3 (recommended answers, awaiting the user)
+updated: 2026-12-12
+current-answer: §0 (RULED — A–E approved as recommended; built, CE-2494) · §3 the answers
 stale-below: none
 known-rot: none
 known-conflict: none
@@ -12,6 +12,13 @@ related-designs:
 -->
 
 # Architect Question 115 — when may an ORDER put a man in the open? *(behaviors, `2026-12-11`)*
+
+## 0. ⭐ RULED — R-2154 *(user `2026-12-12`: "approved")*
+
+All five recommended answers of §3 stand. ⭐ Built the same day (CE-2494): `PostureNodes.MustGoDown(world, self, assault)` — the task's
+`assault` flag (`CombatPosture` → `SuppressParams.Assault`), counted only as an ORDER (`OrderedAssault`), lets a man whose `Obedience` ≥ 0.6
+fire from the stance that reaches (D-15) in the open; ⛔ never a wounded man (the shared `Injury.StateOf` ≠ Ok); ⛔ never while holding (the
+posture's Hold, `HoldWatch`, passes no assault). Rail: `TacticsTreesTests.CE2494_InTheOpen_TheOrdinarySoldierSuppressesProne_ABraveOneMayCrouch`.
 
 🔒 User, `2026-12-11`: *"how do we know when the assault should be deliberately trading safety for better line of fire? that makes sense in
 some cases but it would need to be a very specific exception as i would like to treat people as precious resource. It could be also a
@@ -57,7 +64,7 @@ A man is DOWN when threatened, outdoors and without cover at hand — at the end
 willing **by his own character** (`RiskAcceptance` ≥ 0.6: brave or reckless). The ordinary soldier (0.5) goes down. Doctrine: *"I'm up, he
 sees me, I'm down."*
 
-## 3. Questions — with recommended answers
+## 3. Questions — with recommended answers *(✅ all approved, R-2154)*
 
 | | question | ⭐ recommended | why · blast radius |
 |---|---|---|---|
