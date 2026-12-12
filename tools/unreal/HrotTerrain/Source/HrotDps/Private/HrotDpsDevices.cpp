@@ -135,6 +135,14 @@ void FHrotDpsDevices::OnView(const void* Sample, bool bValid, bool bAlive)
 	View.Position = FVector3d(V.Position.X, V.Position.Y, V.Position.Z);
 	View.Orientation = FQuat4d(V.Orientation.X, V.Orientation.Y, V.Orientation.Z, V.Orientation.W).GetNormalized();
 	View.FovDeg = V.FovDeg; View.Sensor = uint8(V.Sensor); View.Magnification = V.Magnification;
+	// live 2026-12-12 (the RWS console looked from the ground under the HMMWV): HROT's pose as sent, to tell its data from our placing
+	if (View.bValid && (View.DeviceId != ViewLoggedFor || FVector3d::Dist(View.Position, ViewLoggedAt) > 1.0))
+	{
+		ViewLoggedFor = View.DeviceId; ViewLoggedAt = View.Position;
+		const FVector3d Fw = View.Orientation.RotateVector(FVector3d(1, 0, 0));
+		UE_LOG(LogTemp, Display, TEXT("HROT device %d view: ENU (%.2f, %.2f, %.2f) m, forward (%.2f, %.2f, %.2f), fov %.1f, sensor %d"),
+			View.DeviceId, View.Position.X, View.Position.Y, View.Position.Z, Fw.X, Fw.Y, Fw.Z, View.FovDeg, int32(View.Sensor));
+	}
 }
 
 void FHrotDpsDevices::OnHud(const void* Sample, bool bValid)

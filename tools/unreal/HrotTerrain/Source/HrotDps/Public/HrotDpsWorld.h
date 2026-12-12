@@ -332,6 +332,7 @@ private:
 		double LaunchedAt = 0;
 		float BurnSeconds = 0;
 		float TurretYaw = 0, GunPitch = 0;   // Unreal degrees (Articulation turret 0)
+		float ArtLoggedYaw = 1e9f, ArtLoggedPitch = 1e9f;   // live 2026-12-12: a gun traverse as sent, logged on a 5 deg change
 		double MainGunAt = -1;               // real seconds of its last main-gun shot (its flash stands for the Effect's)
 		FHrotDpsPose Shown;
 		FHrotDpsCorrection Blend;

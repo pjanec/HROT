@@ -68,7 +68,7 @@ public sealed class DemoInstructorService : IInstructorService
             return new TraineePage(new TraineeInfo(key, "CZ-104-88213", key == Adam ? "Pvt. Adam Král" : "Pvt. Tomáš Šimek", "2nd Coy"),
                 new ProgressSnapshot(new[] { new AreaProgress(Area, 1, new Dictionary<string, double> { ["marksmanship.hits"] = 0.68 }, 0.68, Readiness.Nearly, now.AddHours(5), 1) }),
                 new Dictionary<string, string?> { [Area] = "M-6 Qualification: NO-GO 27 Nov — opens after: cool-down 5 h · 1 more training run (T-56)" },
-                attempts, new Dictionary<string, AreaLabel> { [Area] = Label }, TraineePlans());
+                attempts, new Dictionary<string, AreaLabel> { [Area] = Label }, TraineePlans(), new[] { NavPlan, "mk-basic" });
         });
 
     /// <summary>W9 — Adam's navigation plan as his station shows it: two passed, one open, two shut with the evaluator's reasons.</summary>
@@ -110,7 +110,7 @@ public sealed class DemoInstructorService : IInstructorService
         return Authed(s, () => true);
     }
 
-    public Task<Result<bool>> AssignPlanAsync(InstructorSession s, string key, string plan, bool on, CancellationToken ct = default) => Authed(s, () => true);
+    public Task<Result<bool>> AssignPlanAsync(InstructorSession s, string key, string plan, bool on, CancellationToken ct = default) { Calls.Add($"assign {key} {plan} {on}"); return Authed(s, () => true); }
 
     public Task<Result<ScenarioStats>> GetScenarioStatsAsync(InstructorSession s, string plan, string step, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
     {

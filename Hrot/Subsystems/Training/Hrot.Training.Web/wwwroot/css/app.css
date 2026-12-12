@@ -52,3 +52,102 @@ body { font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #0F0F0F; 
 .ready-line { color: #4CAF50; }
 .weekly-chart path[stroke="#4CAF50"] { stroke-dasharray: 5 4; }   /* the ready line is the second palette colour */
 .mud-table-pagination-toolbar > .mud-select, .mud-table-pagination-toolbar > p.mud-table-pagination-caption:first-of-type { display: none; }
+
+/* ⭐ CE-3567 — plans (W5–W10), on the dark palette: theme colours only (Mud Color.*), status colours as the other pages use them */
+.plans-grid .mud-table-cell { padding: 6px 8px !important; font-size: 13px; cursor: pointer; }
+.plan-id { font-size: 11px; color: var(--mud-palette-text-secondary); }
+.plan-retired { color: var(--mud-palette-text-secondary); }
+.plans-foot { display: flex; align-items: center; padding: 4px 8px; }
+.plans-count { font-size: 11px; color: var(--mud-palette-text-secondary); }
+.plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.settings-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+.editor-cols { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.tree-card { flex: 0 0 280px; }
+.form-card { flex: 1 1 360px; min-width: 0; }
+.tree-part, .tree-step { position: relative; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.tree-step { margin-left: 18px; }
+.tree-part .tree-label { font-weight: 600; }
+.tree-sub { font-size: 11px; color: var(--mud-palette-text-secondary); }
+.tree-selected { background: var(--mud-palette-action-default-hover); outline: 1px solid var(--mud-palette-primary); }
+.tree-tools { position: absolute; right: 2px; top: 2px; }
+.tree-add { margin-top: 8px; }
+.id-locked { font-size: 11px; color: var(--mud-palette-text-secondary); }
+.step-content { border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; padding: 8px; margin: 8px 0; position: relative; }
+.content-missing { border-color: #E53935; }
+.content-sub { font-size: 11px; color: var(--mud-palette-text-secondary); }
+.content-change { position: absolute; right: 4px; top: 4px; }
+.rule-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; padding: 6px; margin: 6px 0; }
+.problem-row { display: flex; gap: 8px; align-items: center; font-size: 12px; padding: 2px 0; }
+.pick-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pick-grid th { text-align: left; color: var(--mud-palette-text-secondary); }
+.pick-row { cursor: pointer; border-top: 1px solid var(--mud-palette-lines-default); }
+.pick-selected { background: var(--mud-palette-action-default-hover); }
+.pick-path { font-size: 10px; color: var(--mud-palette-text-secondary); }
+.pick-filters, .audit-filters { display: flex; gap: 16px; flex-wrap: wrap; }
+.pick-detail { border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; padding: 8px; margin-top: 8px; font-size: 12px; }
+.plan-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.pstep-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--mud-palette-lines-default); }
+.pstep-text { flex: 1 1 0; min-width: 0; }
+.pstep-state { font-size: 11px; color: var(--mud-palette-text-secondary); }
+.audit-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.audit-table th { text-align: left; color: var(--mud-palette-text-secondary); padding: 6px 8px; }
+.audit-table td { padding: 6px 8px; border-top: 1px solid var(--mud-palette-lines-default); }
+
+/* ⭐ CE-3567 fidelity pass (R-4146) — the native select, the editor's columns, the compact tree and rule rows */
+.plain-select { display: flex; flex-direction: column; min-width: 96px; }
+.plain-label { font-size: 11px; color: var(--mud-palette-text-secondary); line-height: 1.4; }
+.plain-input { background: transparent; color: var(--mud-palette-text-primary); border: 0; border-bottom: 1px solid var(--mud-palette-lines-inputs); padding: 4px 18px 4px 0; font: inherit; font-size: 13px; outline: none; }
+.plain-input:focus { border-bottom-color: var(--mud-palette-primary); }
+.plain-input option { background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); }
+.plain-disabled .plain-input { color: var(--mud-palette-text-disabled); }
+.field-label { font-size: 11px; color: var(--mud-palette-text-secondary); display: block; }
+.plans-grid .mud-table-head .mud-table-cell { font-size: 11px; font-weight: 600; }
+.plan-open { color: var(--mud-palette-text-secondary); }
+.settings-row { flex-wrap: wrap; gap: 8px 20px; }
+.settings-row .set-name { flex: 1 1 220px; max-width: 320px; }
+.settings-row .set-suggest, .settings-row .set-stale { width: 84px; }
+.settings-row .mud-input-control { margin-top: 0; }
+.editor-cols { flex-wrap: nowrap; }
+.tree-card { flex: 0 0 40%; min-width: 0; }
+.form-card { flex: 1 1 0; }
+@media (max-width: 599px) { .editor-cols { flex-wrap: wrap; } .tree-card { flex: 1 1 100%; } }
+.tree-part, .tree-step { padding: 3px 6px; }
+.tree-label { font-size: 13px; }
+.tree-grip { color: var(--mud-palette-text-disabled); margin-right: 6px; font-size: 12px; }
+.tree-sub { margin-left: 18px; }
+.tree-step .tree-label { padding-right: 70px; }
+.tree-tools { opacity: 0; }
+.tree-part:hover .tree-tools, .tree-step:hover .tree-tools, .tree-selected .tree-tools { opacity: 1; }
+.tree-tools .mud-icon-button { padding: 2px; }
+.tree-tools .mud-icon-root { font-size: 14px; }
+.tree-selected { background: var(--mud-palette-table-hover); outline: none; }
+.tree-selected .tree-label { color: var(--mud-palette-primary); }
+.step-kind-row { margin: 6px 0; }
+.step-kind .mud-radio { margin: 0 8px 0 0; }
+.step-content { padding: 6px 10px; }
+.content-title { font-size: 13px; }
+.content-change { font-weight: 600; min-width: 0; }
+.rule-row { flex-wrap: nowrap; align-items: center; background: var(--mud-palette-surface); }
+.rule-row .plain-select { min-width: 110px; flex: 0 1 auto; }
+.rule-row .mud-input-control { flex: 1 1 80px; min-width: 70px; margin-top: 0; }
+.rule-head { display: flex; align-items: flex-end; gap: 12px; margin: 6px 0; }
+.rule-label { font-size: 11px; color: var(--mud-palette-text-secondary); }
+.problem-row { font-size: 12px; }
+.pick-grid th, .pick-grid td { padding: 4px 8px; vertical-align: top; }
+.pick-grid th { font-size: 11px; font-weight: 600; }
+.pick-selected .pick-title { color: var(--mud-palette-primary); }
+.pick-filters .plain-select { min-width: 130px; }
+.plan-chips .mud-chip { margin: 0; }
+.audit-filters .plain-select, .audit-filters .mud-input-control { min-width: 120px; flex: 0 0 130px; }
+.plan-level-line { font-size: 11px; padding-top: 8px; border-top: 1px solid var(--mud-palette-lines-default); }
+.pstep-title { font-size: 13px; }
+.tree-step .tree-label { padding-right: 0; }
+.tree-tools { background: var(--mud-palette-table-hover); border-radius: 4px; }
+.step-content { padding-right: 76px; }
+.rule-row { flex-wrap: wrap; }
+.settings-card .mud-input, .form-card .mud-input, .form-card .mud-radio .mud-typography, .form-card .mud-checkbox .mud-typography { font-size: 13px; }
+.plan-actions .mud-button-root, .tree-add .mud-button-root, .rule-add, .rule-edit-json { font-size: 12px; }
+.plan-actions .mud-button-root { padding: 3px 14px; }
+.tree-card, .form-card, .settings-card, .problems-card { font-size: 13px; }
+.tree-card .mud-typography-subtitle1, .form-card .mud-typography-subtitle1, .settings-card .mud-typography-subtitle1, .problems-card .mud-typography-subtitle1 { font-size: 14px; font-weight: 700; }
+.pick-detail-title { font-weight: 700; }

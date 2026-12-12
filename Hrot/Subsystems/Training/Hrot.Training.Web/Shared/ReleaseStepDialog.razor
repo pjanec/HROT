@@ -1,0 +1,38 @@
+@* ⭐ CE-3567 W9 / PE-14 — release ONE step of a plan for a trainee: a REQUIRED reason; the service writes a release event naming the plan and the step (T-57). *@
+@inject IInstructorService Service
+@inject InstructorState State
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption" Class="relstep-who">@Name · @StepTitle</MudText>
+        <MudTextField @bind-Value="_reason" Label="Reason (required)" Immediate="true" Class="relstep-reason" />
+        <MudText Typo="Typo.caption">Opens @Step now; recorded as a release event (Audit).</MudText>
+        @if (_error is not null) { <MudAlert Severity="Severity.Error" Class="dialog-error">@_error</MudAlert> }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => Dialog.Cancel())" Class="dialog-cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="dialog-release-step" Disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" OnClick="Release">Release</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private MudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public string Key { get; set; } = "";
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public string Plan { get; set; } = "";
+    [Parameter] public string Step { get; set; } = "";
+    [Parameter] public string StepTitle { get; set; } = "";
+
+    private string _reason = "";
+    private string? _error;
+    private bool _busy;
+
+    private async Task Release()
+    {
+        if (State.Session is not { } s) return;
+        _busy = true;
+        var r = await Service.ReleaseStepAsync(s, Key, Plan, Step, _reason.Trim());
+        _busy = false;
+        if (r.Ok) Dialog.Close(DialogResult.Ok(true)); else _error = r.Refusal!.Message;
+    }
+}

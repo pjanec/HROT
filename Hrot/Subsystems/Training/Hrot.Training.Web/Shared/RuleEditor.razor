@@ -1,0 +1,121 @@
+@* ⭐ CE-3567 PE-9 / W6 — the UNLOCK RULE form: a combinator over leaf rows (Always · Step passed · Proficiency · Level held · Part complete · Released · Met malfunctions), or EDIT AS JSON for anything deeper.
+   Both write the same clause; the plan check (the offer's own parser) judges either. *@
+
+<div class="rule-editor">
+    @if (Rule.AsJson)
+    {
+        <MudTextField T="string" @bind-Value="Rule.Json" Lines="6" Variant="Variant.Outlined" Label="Unlock (JSON)" Class="rule-json" Disabled="ReadOnly" Immediate="true" TextChanged="@(_ => Fire())" />
+        @if (!ReadOnly)
+        {
+            <MudButton Size="Size.Small" Class="rule-use-form" OnClick="UseForm">Use the form</MudButton>
+            @if (_formRefused) { <MudText Typo="Typo.caption" Color="Color.Error" Class="rule-form-refused">This clause is not one the form can show.</MudText> }
+        }
+    }
+    else
+    {
+        <div class="rule-head">
+            <span class="rule-label">Unlocks when</span>
+            <PlainSelect Value="@Rule.Model!.Combinator" ValueChanged="SetCombinator" Class="rule-combinator" Disabled="ReadOnly">
+                <option value="single">just one</option>
+                <option value="anyOf">any of</option>
+                <option value="allOf">all of</option>
+            </PlainSelect>
+        </div>
+        @for (int i = 0; i < Rule.Model!.Rows.Count; i++)
+        {
+            var row = Rule.Model.Rows[i]; int at = i;
+            <div class="rule-row" data-kind="@row.Kind">
+                <PlainSelect Value="@row.Kind.ToString()" ValueChanged="@(v => SetKind(row, v))" Class="rule-kind" Disabled="ReadOnly">
+                    @foreach (var k in Kinds) { <option value="@k.Value">@k.Label</option> }
+                </PlainSelect>
+                @switch (row.Kind)
+                {
+                    case RuleKind.StepPassed:
+                        <PlainSelect Value="@row.Step" ValueChanged="@(v => { row.Step = v; Fire(); })" Class="rule-step" Disabled="ReadOnly" Label="Step">
+                            <option value="">— step —</option>
+                            @foreach (var s in StepIds) { <option value="@s">@s</option> }
+                        </PlainSelect>
+                        break;
+                    case RuleKind.PartComplete:
+                        <PlainSelect Value="@row.Part" ValueChanged="@(v => { row.Part = v; Fire(); })" Class="rule-part" Disabled="ReadOnly" Label="Part">
+                            <option value="">— part —</option>
+                            @foreach (var s in PartIds) { <option value="@s">@s</option> }
+                        </PlainSelect>
+                        break;
+                    case RuleKind.Proficiency:
+                        <PlainSelect Value="@row.Step" ValueChanged="@(v => { row.Step = v; Fire(); })" Class="rule-skillsof" Disabled="ReadOnly" Label="Skills of">
+                            <option value="">— or name skills —</option>
+                            @foreach (var s in StepIds) { <option value="@s">@s</option> }
+                        </PlainSelect>
+                        @if (row.Step.Length == 0)
+                        {
+                            <MudTextField T="string" @bind-Value="row.Skills" Label="Skills (comma separated)" Class="rule-skills" Disabled="ReadOnly" Immediate="true" TextChanged="@(_ => Fire())" />
+                        }
+                        <MudTextField T="string" @bind-Value="row.AtLeast" Label="At least (ready, nearly or 0–1)" Class="rule-atleast" Disabled="ReadOnly" Immediate="true" TextChanged="@(_ => Fire())" />
+                        break;
+                    case RuleKind.LevelHeld:
+                        <MudTextField T="string" @bind-Value="row.Area" Label="Area" Class="rule-area" Disabled="ReadOnly" Immediate="true" TextChanged="@(_ => Fire())" />
+                        <MudNumericField T="int" Value="row.Level" Label="Level" Min="1" Class="rule-level" Disabled="ReadOnly" Immediate="true" ValueChanged="@(v => { row.Level = v; Fire(); })" />
+                        break;
+                    case RuleKind.MetMalfunctions:
+                        <MudTextField T="string" @bind-Value="row.Kinds" Label="Fault kinds (comma separated)" Class="rule-kinds" Disabled="ReadOnly" Immediate="true" TextChanged="@(_ => Fire())" />
+                        break;
+                }
+                @if (!ReadOnly)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Class="rule-remove" OnClick="@(() => Remove(at))" aria-label="Remove rule" />
+                }
+            </div>
+        }
+        @if (!ReadOnly)
+        {
+            <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Class="rule-add" OnClick="Add">Rule</MudButton>
+            <MudButton Size="Size.Small" Class="rule-edit-json" OnClick="EditJson">{ } Edit as JSON</MudButton>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RuleSet Rule { get; set; } = new();
+    [Parameter] public string[] StepIds { get; set; } = Array.Empty<string>();
+    [Parameter] public string[] PartIds { get; set; } = Array.Empty<string>();
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private bool _formRefused;
+
+    private static readonly (string Value, string Label)[] Kinds =
+    {
+        (nameof(RuleKind.Always), "Always"), (nameof(RuleKind.StepPassed), "Step passed"), (nameof(RuleKind.Proficiency), "Proficiency"), (nameof(RuleKind.LevelHeld), "Level held"),
+        (nameof(RuleKind.PartComplete), "Part complete"), (nameof(RuleKind.Released), "Released"), (nameof(RuleKind.MetMalfunctions), "Met malfunctions"),
+    };
+
+    private void Fire() => Changed.InvokeAsync();
+
+    private void SetCombinator(string v)
+    {
+        Rule.Model!.Combinator = v;
+        if (v == UnlockModel.Single && Rule.Model.Rows.Count > 1) Rule.Model.Rows.RemoveRange(1, Rule.Model.Rows.Count - 1);   // "just one" holds one row
+        Fire();
+    }
+
+    private void SetKind(RuleRow row, string v) { if (Enum.TryParse<RuleKind>(v, out var k)) row.Kind = k; Fire(); }
+
+    private void Add()
+    {
+        Rule.Model!.Rows.Add(new RuleRow());
+        if (Rule.Model.Combinator == UnlockModel.Single) Rule.Model.Combinator = UnlockModel.AnyOf;   // a second row needs a combinator
+        Fire();
+    }
+
+    private void Remove(int i)
+    {
+        Rule.Model!.Rows.RemoveAt(i);
+        if (Rule.Model.Rows.Count == 0) Rule.Model.Rows.Add(new RuleRow());
+        if (Rule.Model.Rows.Count == 1) Rule.Model.Combinator = UnlockModel.Single;
+        Fire();
+    }
+
+    private void EditJson() { Rule.ToJsonMode(); Fire(); }
+    private void UseForm() { _formRefused = !Rule.TryToForm(); Fire(); }
+}
