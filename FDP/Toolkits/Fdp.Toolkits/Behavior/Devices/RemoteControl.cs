@@ -95,6 +95,31 @@ namespace Fdp.Toolkit.Behavior.Devices
             return true;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-11109</c> (SD-S4c, DESIGN_Simulated_Devices D-152 / D-181) — THE pose of a <see cref="DeviceViewMode.WeaponSight"/> view, for every host (HROT's station, the gateway's player station; formerly
+        /// <c>FpsCameraDriver.WeaponSightPose</c>): the weapon's SIGHT HEAD - at the point its sight line leaves from (<see cref="Fdp.Toolkit.Combat.ShotOrigin.Eye"/>, the roof gun's sensor, NOT the console in the cab) -
+        /// looking along the console's commanded line (<see cref="FireControl.LayDir"/>), else along the barrel. False when <paramref name="device"/> has no WeaponSight view.
+        /// </summary>
+        public static bool WeaponSightPose(EntityRepository w, Entity device, out System.Numerics.Vector3 eye, out System.Numerics.Vector3 direction)
+        {
+            eye = default; direction = System.Numerics.Vector3.UnitX;
+            if (device.IsNull || !TryTarget(w, device, out var weapon, out var mode, out _) || mode != DeviceViewMode.WeaponSight) return false;
+            eye = Fdp.Toolkit.Combat.ShotOrigin.Eye(w, weapon, out _);
+            if (w.IsComponentTypeRegistered<FireControl>() && w.HasComponent<FireControl>(device)
+                && w.GetComponentRO<FireControl>(device).LayDir is var lay && lay.LengthSquared() > 0.25f) direction = System.Numerics.Vector3.Normalize(lay);
+            else if (Fdp.Toolkit.Combat.Muzzle.TryOf(w, weapon, 0, out _, out var barrel) && barrel.LengthSquared() > 0.25f) direction = System.Numerics.Vector3.Normalize(barrel);   // no lay yet: along the barrel
+            return true;
+        }
+
+        /// <summary>The world rotation of a view looking along <paramref name="direction"/> (HROT's frame: forward +X, up +Z): yaw about Z, then pitch.</summary>
+        public static System.Numerics.Quaternion LookRotation(System.Numerics.Vector3 direction)
+        {
+            float yaw = System.MathF.Atan2(direction.Y, direction.X);
+            float pitch = System.MathF.Asin(System.Math.Clamp(direction.Z, -1f, 1f));
+            return System.Numerics.Quaternion.Concatenate(System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY, -pitch),
+                                                          System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, yaw));
+        }
+
         /// <summary>Writes the device's own view on change (added WITH its value — the parallel rule).</summary>
         public static void Write(EntityRepository w, Entity self, in DeviceView next)
         {

@@ -1,0 +1,146 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-12
+build-state: DESIGN — the models and the reference renderer exist (scripts/audio, commit 977ee3a99b); the C# port is not built
+current-answer: the whole file — §1 diagrams, §2 the model → sound-type map, §3 decisions (leans for the user's approval), §4 slices and rails
+stale-below: none
+known-rot: none
+known-conflict: none
+related-designs:
+  - ../../blueprints/batches/HANDOFF_UnrealIg_To_Ui_Procedural_Sound_Models.md — the dispatch of PM-A..PM-E to the ui lane (2026-12-12)
+  - DESIGN_FPS_Audio.md — OWNS HROT's playback: AudioLayer, SoundMixer, Spatializer, IAudioOutput, the TKB SoundDto / SoundSetDto, the SoundSynth placeholders (AU-8). This file adds a third clip source (a measured MODEL) beside Files and Synth; the mixer, the spatial rules and the budget are unchanged
+  - DESIGN_Ambience.md — the ambient beds; untouched here (no bed was modelled)
+  - ../IG/DESIGN_IG_Squad_Radio.md — the Unreal IG's voices; §9 there owns the TTS radio lines (radio_lines.json) - recorded speech, not a model, and not HROT's
+  - ../../DESIGN_Thermal_And_Acoustic_Sensing.md — OWNS what the AI hears (AcousticSignatureDto ranges); the models change what the OPERATOR hears, never a range
+  - ../../blueprints/Architect_Question_95_Sound_Signatures_And_Lossless_Hearing.md — OPEN: a per-weapon SIM signature; a different consumer (the AI), may later read a model's band levels
+-->
+
+# Procedural sound models — HROT's sounds rendered from measured numbers *(unreal-ig, `2026-12-12`)*
+
+🔒 User, `2026-12-12`: *"the sound samples cannot be shared publicly"* — Unreal's effects ported to HROT as code. Judged by ear against the
+originals: automatic weapons *"almost cannot tell the difference"*; big bangs *"Amazing"*; explosions *"good enough"* (the C4 one); engines
+*"The sounds are good"*; jets *"great"*; animals *"quite okay … usable"*; the wall breach: one variant of three good.
+
+⭐ **What exists:** 38 models + the reference renderer in [`scripts/audio/`](../../../scripts/audio/README.md). A model is ~450–4 000 numbers
+(band levels over time, rhythms, filters) measured from a recording; `render_model.py` turns it back into sound. ⛔ No audio is stored.
+
+## 0. INVENTORY *(2026-12-12)*
+
+| query | total | finding |
+|---|---|---|
+| `search_graph` Class `.*(Sound\|Audio\|Synth).*` | 67 (incl. tests, perception) | playback: `AudioLayer`, `SoundMixer`, `SoundSources`, `SoundSynthesizer`, `SoundTrack`, `IAudioOutput` (`RaylibAudioOutput`, `NullAudioOutput`, `RecordingAudioOutput`), `AudioSettings`; data: `SoundDto`, `SoundSetDto`, `AnimalSoundCatalog`; the rest is AI perception |
+| `search_graph` `.*(Fft\|FFT\|Fourier\|Biquad\|Butterworth\|Lpc).*` + grep `class .*(Fft\|Fourier\|Biquad)` | 0 | ⛔ no FFT, no filter class in HROT — the port needs one small DSP kit |
+| read `AudioLayer.cs:228-257` | — | ⭐ a clip is `Define(type, short[] samples, sampleRate)` ONCE per sound type, then played by alias: the model renders into exactly that call |
+| read `SoundSources.Shot` (`SoundSources.cs:150-175`) | — | ⭐ a shot event arrives PER ROUND with `Automatic`; today an automatic weapon plays a burst clip at most every `BurstEvery` = 0.9 s |
+| read `SoundSynthesizer.Make` | — | the placeholders: 22 050 Hz mono, one deterministic seed per `SoundSynth` |
+
+## 1. The diagrams
+
+```mermaid
+classDiagram
+    direction LR
+    class SoundDto { <<existing TKB>> Files · Model NEW · Synth · VolumeDb · ReferenceM · Loop · Priority }
+    class AudioLayer { <<existing>> defines clips on first use }
+    class SoundSources { <<existing>> Shot · Burst · Movers }
+    class SoundMixer { <<existing>> 32 voices }
+    class SoundSynthesizer { <<existing>> placeholders }
+    class SoundModelLibrary { <<NEW>> Load(name) · Variants(name) · Ready }
+    class ModelRenderer { <<NEW pure>> Single · Auto · Engine · Voice · Jet }
+    class ModelDsp { <<NEW pure>> Fft · Butter band-pass · Drive · LSF to LPC }
+    class AutoFireVoice { <<NEW in SoundSources>> a round per shot event · the tail when firing stops }
+    class SoundModelDto { <<NEW, JSON in assets/audio/models>> kind · bands · envelope knots · texture · rhythm · voice frames }
+    AudioLayer ..> SoundModelLibrary : Model named ⇒ its rendered variants
+    AudioLayer ..> SoundSynthesizer : neither Files nor Model
+    SoundModelLibrary --> ModelRenderer
+    SoundModelLibrary ..> SoundModelDto : reads
+    ModelRenderer --> ModelDsp
+    SoundSources --> AutoFireVoice
+    SoundSources --> SoundMixer
+    AudioLayer ..> SoundDto
+```
+*What the picture shows that prose hid:* the model is a third CLIP SOURCE inside `AudioLayer`'s existing define step (`Files` > `Model` > `Synth`), so the
+mixer, the spatial rules, the budget and every host stay as they are. The only playback change is automatic fire (`AutoFireVoice`): it plays the model's
+ROUND per shot event instead of one burst clip per 0.9 s.
+
+```mermaid
+sequenceDiagram
+    participant L as AudioLayer
+    participant B as SoundModelLibrary
+    participant W as worker thread
+    participant R as ModelRenderer
+    participant O as IAudioOutput
+    L->>B: the device opened: Prepare(every sound type naming a Model)
+    B->>W: render each model, 4 seeds (variants)
+    W->>R: Render(model, seed) → short[] at 48 kHz
+    R-->>W: samples
+    W-->>B: done (per model)
+    Note over L,B: until a model is ready its type plays the Synth placeholder - never silence
+    L->>B: first use of type 7301: Ready?
+    B-->>L: 4 variants
+    L->>O: Define(7301#0..3, samples, 48000)
+```
+
+```mermaid
+graph TD
+    subgraph every map host - unchanged wiring
+      AL[AudioLayer] --> SS[SoundSources]
+      SS --> MX[SoundMixer]
+      MX --> OUT[IAudioOutput]
+      AL -->|device open| LIB[SoundModelLibrary NEW]
+      LIB -->|worker| REN[ModelRenderer NEW]
+    end
+    subgraph data
+      JS[assets/audio/models/*.json NEW - moved from scripts/audio/models] --> LIB
+      TKB[TKB SoundDto.Model NEW] --> AL
+    end
+    subgraph offline only - never in the build
+      REC[the purchased recordings - local] -.->|scripts/audio measure| JS
+      PY[render_model.py - the reference] -.->|golden band levels| RAIL[rails]
+    end
+```
+*Caption:* the dashed edges never run in a build: the recordings and Python are only how a model is MADE and how the C# port is CHECKED. A host
+without a sound device opens no device and so renders nothing (the `Silent` state of DESIGN_FPS_Audio §1).
+
+## 2. The model → sound-type map (the starting set; TKB ids of DESIGN_FPS_Audio §5)
+
+| sound type | model(s) | playback |
+|---|---|---|
+| 7301 shot small | `single_rifle_m4`, `single_rifle_ak`, `single_pistol` (by weapon, else rifle) | one-shot |
+| 7302 shot medium · 7303 large | `single_sniper` · `single_tank_gun`; a howitzer `single_howitzer` | one-shot |
+| 7307 burst | `auto_rifle_m4/ak`, `auto_mg_m240`, `auto_mg_heavy`, `auto_smg_mac10`, `auto_autocannon` | ⭐ a ROUND per shot event + the TAIL (PM-5) |
+| 7311–7313, huge | `single_grenade` · `single_expl_close` · `single_expl_c4` · `single_expl_massive` | one-shot |
+| rocket launch | `single_rocket_launch` | one-shot |
+| Crash (a wall / a building hit) | `single_wall_large` at pitch 0.92 + `rubble_rattle_1` at 0.6 | two clips together, as the Unreal client mixes them |
+| 7341 movers: wheeled · tracked · rotor | `engine_car_*`, `engine_truck_*` · `engine_tank_*` · `engine_heli_*`; a propeller plane `engine_prop_plane` | idle + run loops cross-faded by speed (PM-6) |
+| 7345 jet | `jet.py` presets: idle / cruise / full power | three loops cross-faded by speed (PM-7) |
+| animals 7800–7895 | `voice_dog_small/big`, `voice_cow`, `voice_crow`, `voice_raven`, `voice_duck`, `voice_goose`, `voice_rooster`, `voice_pig_grunt/squeal` | one call per play, pitch jitter |
+
+Sounds with no model keep their `Synth` placeholder (footsteps, doors, glass, wind, birds, insects, town, flame, dragon).
+
+## 3. Decisions — leans, for the user's approval
+
+| # | decision | lean | rejected — one line each |
+|---|---|---|---|
+| **PM-1** | where the models live | **`assets/audio/models/*.json`**, moved from `scripts/audio/models` (the scripts write there) — ONE copy | two copies (scripts + assets) — they drift · embedded resources — the TKB editor could not name them |
+| **PM-2** | how a sound names one | **`SoundDto.Model`** (a model name); the clip source order **Files > Model > Synth** | a new `SoundSynth` member per model — 38 enum values, and every new model would need code |
+| **PM-3** | sample rate | **48 kHz** for model clips (`Define` already takes the rate per clip) | 22 050 Hz like the placeholders — cuts everything above 11 kHz, where a shot's crack lives |
+| **PM-4** | when to render | **on device open, on a worker thread, 4 seed variants per model**; the placeholder plays until ready | at build time into WAV files — then audio files ship after all · on first use on the frame — a 50–300 ms render would hitch (hot-path rule) |
+| **PM-5** | automatic fire | **round by round**: each shot event plays one round clip (6 variants, the model's round + spacing jitter are baked per variant); when a shooter's shots stop for > 2 × its spacing, the TAIL clip plays once | the burst loop every 0.9 s (today) — the user judged round-by-round "almost cannot tell the difference"; a loop cannot follow the sim's real rate or stop when firing stops |
+| **PM-6** | engines | **two held loops per mover (idle, run), gains by speed share**; pitch as today (0.9 + 0.25 · speed) | one loop pitched — an idle pitched up does not sound like driving |
+| **PM-7** | the jet | **three pre-rendered loops** (idle, cruise, full power) cross-faded by speed / ReferenceSpeed; direction (from the nose) left for later | the full physical model at run time — its directivity needs the aircraft's heading relative to the ear, not yet passed |
+| **PM-8** | proof the port is right | a rail per kind renders the C# clip and compares its **1/3-octave band levels over time** with golden numbers written by `render_model.py` (≤ 3 dB median per band, same length ±5 %) | listening only — nothing would catch a regression · sample-exact — the noise is random; only its shape is the model |
+| **PM-9** | the voice budget | a gun's rounds share ONE budget slot per shooter (a new round steals the gun's previous round voice when the budget is full) | each round a voice — one MG at 900 rounds/min would hold 5 of the 32 |
+| **PM-10** | licences | the models are measurements and ours; AU-8's table gains a row per model naming its source recording and, for the Commons animals, the recordist (as `scripts/audio/README.md`) | treating a model like the recording — it holds no audio |
+
+## 4. Slices and rails
+
+| slice | builds | acceptance (rails red-proved by a mutation) |
+|---|---|---|
+| **PM-A** single | `ModelDsp` (radix-2 FFT, Butterworth band-pass as biquads, drive), `ModelRenderer.Single` (bands × knot envelope × roughness + texture + drive), `SoundModelDto`, `SoundDto.Model`, `SoundModelLibrary` (worker, variants), the move of the JSONs | ★ band-level rail for `single_tank_gun`, `single_expl_c4`, `single_rifle_m4` against goldens; ★ the placeholder plays until ready, then the model (null output records the clip ids); ★ zero allocation in a steady frame (`GC.GetAllocatedBytesForCurrentThread`) |
+| **PM-B** automatic | `ModelRenderer.Auto` (round + tail tables), `AutoFireVoice` in `SoundSources` (PM-5, PM-9) | ★ 10 shot events ⇒ 10 round plays + 1 tail after the gap; ★ budget: 3 MGs firing keep ≤ 3 round voices; ★ band rail for `auto_mg_m240` |
+| **PM-C** engines + jet | `ModelRenderer.Engine` (texture: pulse at the rhythm + shared / own swings by their modulation spectra + tones), the idle / run pair (PM-6), the jet loops (PM-7) | ★ loop seam: no step > 1 dB at the wrap; ★ band rail for `engine_heli_run` and the rhythm within 2 % (modulation spectrum peak) |
+| **PM-D** animals | `ModelRenderer.Voice` (glottal pulses + noise through LSF→LPC per 10 ms frame, the EQ curve) | ★ band rail for `voice_dog_big`, `voice_cow`; f0 contour within 5 % |
+| **PM-E** crash | the `Crash` type = `single_wall_large` + `rubble_rattle_1` | ★ two clips start together at the right gains |
+
+⚠ Live check (T-1 / the scenario rule): a scenario with a firefight, a tank and a helicopter is heard on the user's machine before each slice is called
+done; the band rails are the regression guard.

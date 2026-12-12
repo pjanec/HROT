@@ -224,6 +224,31 @@ public sealed class LayoutPathsTests : IDisposable
         Assert.EndsWith(Path.Combine(LayoutPaths.DefaultDirectoryName, "default"), found);
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-11105</c> (unreal-ig, `2026-12-12`) — <c>Save current as default</c> from a running build wrote into <c>bin/…/layout/Editor/</c>: the build copies
+    /// <c>layout/&lt;app&gt;/</c> next to the exe, and the walk up from <c>AppContext.BaseDirectory</c> met that copy first. ⭐ The source layout folder is a
+    /// CHECKOUT's (a <c>.git</c> beside it), never one under the output directory. Red-proof: drop the <c>.git</c> check ⇒ a test output that carries
+    /// <c>layout/Editor/</c> is found.
+    /// </summary>
+    [Fact]
+    public void CE11105_TheSourceLayoutFolder_IsTheCheckouts_NeverTheBuildOutputsCopy()
+    {
+        // the test's own output stands in for a build's: plant the copy the build makes (layout/Editor/imgui.ini beside the exe), removed after
+        var output = Path.GetFullPath(AppContext.BaseDirectory);
+        var plantedRoot = Path.Combine(output, LayoutPaths.DefaultDirectoryName);
+        bool hadRoot = Directory.Exists(plantedRoot);
+        var planted = Path.Combine(plantedRoot, "Editor");
+        Directory.CreateDirectory(planted);
+        File.WriteAllText(Path.Combine(planted, LayoutPaths.IniFileName), "[Window][x]\n");
+        string? found;
+        try { found = LayoutPaths.TryFindSourceLayoutDirectory("Editor"); }
+        finally { Directory.Delete(hadRoot ? Path.Combine(plantedRoot, "Editor") : plantedRoot, true); }
+        if (found is null) return;   // not running inside a checkout: nothing to find, nothing written
+        Assert.False(Path.GetFullPath(found).StartsWith(output, StringComparison.Ordinal), $"found the build output's copy: {found}");
+        var checkout = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(found)))!;
+        Assert.True(Directory.Exists(Path.Combine(checkout, ".git")) || File.Exists(Path.Combine(checkout, ".git")), $"no .git beside {found}");
+    }
+
     // ══ the order, which no headless rail can drive ══════════════════════════
 
     /// <summary>

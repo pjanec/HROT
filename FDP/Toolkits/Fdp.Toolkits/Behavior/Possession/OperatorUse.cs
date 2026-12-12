@@ -81,8 +81,9 @@ namespace Fdp.Toolkit.Behavior.Possession
     /// </summary>
     public readonly record struct UseAction(
         UseVerbKind Verb, string Label, ushort ActionId, bool Available, UseReason Reason,
-        Entity Target, float Reach, CarryMode Mode = CarryMode.Seated, SeatRole Role = SeatRole.Passenger, bool HoldOnly = false)
+        Entity Target, float Reach, CarryMode Mode = CarryMode.Seated, SeatRole Role = SeatRole.Passenger, bool HoldOnly = false, Entity Gun = default)
     {
+        // ⭐ CE-11106 — Gun: the crew weapon a Man entry mans (the label names IT, not the vehicle the embark targets)
         // ⭐ CE-1207 (§8m PK-6) — HoldOnly: offered on the hold list only, never sent by a tap (Drop must never be a stray tap).
     }
 
@@ -300,13 +301,19 @@ namespace Fdp.Toolkit.Behavior.Possession
             ref readonly var seats = ref world.GetComponentRO<CarrierSeats>(vehicle);
             EmbarkResult can = default;
             bool asked = false;
+            Span<bool> offered = stackalloc bool[PassengerBuffer.Capacity];   // ⭐ CE-11106 — ONE Man per gunner seat, however many stations it operates (a gun and its console)
             for (int i = 0; i < PassengerBuffer.Capacity && n < into.Length; i++)
             {
-                if (!stations.IsStation(i) || list.Passengers[i].IsNull) continue;                       // a station with no weapon in it is nothing to man
+                var gun = list.Passengers[i];
+                // ⭐ CE-11106 — only a WEAPON in the station is something to man: the RWS console (a device) shares the gun's gunner seat and was a second row
+                if (!stations.IsStation(i) || gun.IsNull || !Fdp.Toolkit.Combat.WeaponSystems.IsWeaponSystem(world, gun)) continue;
                 int g = stations.Seats[i].OperatedBy;
                 if (g < 0 || g >= PassengerBuffer.Capacity || seats.Roles[g] != SeatRole.Gunner || !list.Passengers[g].IsNull) continue;   // its gunner seat is taken (or not a gunner's)
+                if (offered[g]) continue;
+                offered[g] = true;
                 if (!asked) { can = Embarkation.CanEmbark(world, actor, vehicle, SeatRole.Gunner); asked = true; }
-                into[n++] = Seat(UseVerbKind.Man, "Man", vehicle, SeatRole.Gunner, can, reach, otherSide);
+                var action = Seat(UseVerbKind.Man, "Man", vehicle, SeatRole.Gunner, can, reach, otherSide);
+                into[n++] = action with { Gun = gun };
             }
             return n;
         }

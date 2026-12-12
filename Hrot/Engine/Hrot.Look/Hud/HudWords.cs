@@ -38,6 +38,9 @@ public static class HudWords
         return t.Name.EndsWith(" round", StringComparison.Ordinal) ? t.Name[..^6] : t.Name;
     }
 
+    /// <summary>A person's hands mount (CE-11107: one definition for HROT's HUD and the gateway's).</summary>
+    public const string HandsKind = "HANDS";
+
     /// <summary>⭐ CE-1158 — a unit's type name from the TKB (<c>BMP-2</c>, <c>ZU-23-2</c>), or null.</summary>
     public static string? TypeName(EntityRepository w, Entity e)
     {
@@ -50,7 +53,7 @@ public static class HudWords
     /// <summary>⭐ CE-1158 (§8h U-1) — an action as the HUD names it: <c>Open door</c>, <c>Drag</c>, <c>Drive BMP-2</c>, <c>Man ZU-23-2</c>.</summary>
     public static string Label(EntityRepository w, in UseAction a)
         => a.Verb is UseVerbKind.Drive or UseVerbKind.Pilot or UseVerbKind.Board or UseVerbKind.Man
-                 or UseVerbKind.Take or UseVerbKind.Drop or UseVerbKind.PickUpRound && TypeName(w, a.Target) is { } name   // ⭐ CE-1207
+                 or UseVerbKind.Take or UseVerbKind.Drop or UseVerbKind.PickUpRound && TypeName(w, a.Verb == UseVerbKind.Man && !a.Gun.IsNull ? a.Gun : a.Target) is { } name   // ⭐ CE-1207; ⭐ CE-11106 a crew weapon's Man names the GUN
             ? $"{a.Label} {name}" : a.Label;
 
     /// <summary>⭐ CE-1158 (§8h U-3) — why an action cannot be done, in the HUD's words.</summary>

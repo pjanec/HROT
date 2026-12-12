@@ -2124,6 +2124,8 @@ which already crosses nodes (`EntityOrders.Possess`).
 
 **MS-8 — *Man an empty crew weapon from the ground* (`CE-11103`, `2026-12-12`, unreal-ig; 🔒 user: *"yes, build both"* on the lean)** — found live by the DPS client: after *Get out* from a crewed RWS HMMWV, F on the vehicle offered only Drive / Board, so the empty gunner seat could never be reached again and `SeatCount` read 0.
 
+**MS-8 as-built update (`CE-11106`, `2026-12-12`)** — ⚠ the first build offered one `Man` per STATION whose gunner seat is empty, so the RWS HMMWV (gun in 4, console in 6, both operated by seat 3) listed two. Now: only a station holding a WEAPON SYSTEM counts, one `Man` per gunner seat, labelled with the GUN's name (`UseAction.Gun`). Rail `RwsGunnerSeatTests.CE11106_*` (real type 121).
+
 | rule (as built) | where |
 |---|---|
 | a man ON FOOT who uses a vehicle with a STATION that holds a weapon whose operating GUNNER seat is EMPTY is also offered `Man` — one entry per such station, after Drive / Board (O-4's order untouched), inside the 8-entry list | `OperatorUse.cs` `Vehicle` → `ManStations` (FDP possession — a cross-lane edit) |
