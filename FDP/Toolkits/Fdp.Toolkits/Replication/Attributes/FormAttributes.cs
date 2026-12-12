@@ -385,5 +385,6 @@ public static class FormAttributes
         status.AckVersion = intent.Version;
         status.Phase = StanceTransitionPhase.Idle;
         status.TransitionProgress = 0f;
+        status.ProneBlocked = 0;   // ⭐ CE-3568 — a seeded stance is the man's own; no refusal stands
     }
 }

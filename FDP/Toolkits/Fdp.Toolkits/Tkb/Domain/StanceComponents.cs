@@ -63,6 +63,11 @@ namespace Hrot.MuscleCharacter.Animation.Components
         /// <summary>Transition phase: Idle, Transitioning, Locked.</summary>
         public StanceTransitionPhase Phase;
 
+        /// <summary>⭐ <c>CE-3568</c> (docs/designs/behaviours/DESIGN_Prone_Clearance.md PC-8) — 1 when the muscle did NOT (or no longer does) perform the prone the brain
+        /// asked for because the lying body would not fit where he stands (<c>ProneClearance</c> found no push back / turn): he stays crouched, and every reader of the
+        /// LOGICAL stance (<see cref="LogicalStance"/>) sees him crouched. 0 otherwise. Sits in the padding after <see cref="Phase"/> (the struct stays 32 B); rides the wire in a byte of <c>DdsStanceStatus.Pad1</c>.</summary>
+        public byte ProneBlocked;
+
         /// <summary>Progress of active transition blend (0.0 = start, 1.0 = complete).</summary>
         public float TransitionProgress;
 
@@ -81,6 +86,41 @@ namespace Hrot.MuscleCharacter.Animation.Components
         /// <summary>⭐ CE-11014 — the blend's duration as the muscle APPLIES it: <see cref="StanceTiming.Effective"/> of the intent's BlendTime (an unset
         /// BlendTime takes the per-pair default). 0 = no transition has run.</summary>
         public SimDuration TransitionSeconds;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3568</c> (docs/designs/behaviours/DESIGN_Prone_Clearance.md PC-6, PC-7, PC-10) — how a man LIES where the terrain would not let his lying body lie
+    /// where he stood: the muscle's <c>StanceTransitionSystem</c> writes it when a prone request needs a push back or a turn; <c>ProneClearanceSystem</c> slides
+    /// the position from <see cref="From"/> to <see cref="To"/> over the transition; the two pose writers (<c>CarKinematicsSystem</c>, <c>BulletCharacterMotor</c>)
+    /// face <see cref="Yaw"/> while <see cref="Active"/> (below the aim, above the look). UNMANAGED and RECORDED (replay plays the recorded lie); muscle-owned and
+    /// never sent (the brain does not need it — measured: nothing off the muscle's node reads it; the position / yaw it produces travel in SimTransform).
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.ProneLie)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct ProneLie
+    {
+        /// <summary>The yaw he lies along (radians about +Z, counter-clockwise from +X).</summary>
+        public Angle Yaw;
+
+        /// <summary>Where he was when the prone began, and where the lying body fits (the slide's ends).</summary>
+        public System.Numerics.Vector3 From, To;
+
+        /// <summary>The synced sim time the slide began.</summary>
+        public SimInstant StartedAt;
+
+        /// <summary>The slide's length (s); 0 once it has finished (the final position written).</summary>
+        public SimDuration Seconds;
+
+        /// <summary>1 while he lies by this record (the facing rung applies); 0 = none (rises, or no clearance was needed).</summary>
+        public byte Active;
+
+        /// <summary>The yaw (radians) the lying body was last checked CLEAR for — a prone man whose aim turns more than <c>ReAimDegrees</c> off it re-resolves (PC-9).
+        /// Written on every prone request the muscle resolves (a Fits too, with <see cref="Active"/> 0).</summary>
+        public Angle ClearedYaw;
+
+        /// <summary>Where a prone request was BLOCKED (PC-8): the request is re-tried once he has moved more than <c>MoveRetryMetres</c> from here. Meaningful while <c>StanceStatus.ProneBlocked</c> is 1.</summary>
+        public System.Numerics.Vector3 BlockedAt;
     }
 
     /// <summary>
@@ -125,7 +165,13 @@ namespace Hrot.MuscleCharacter.Animation.Components
         {
             if (IsDown(view, e)) return Fdp.Toolkit.Tkb.Domain.StanceId.Prone;
             if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<StanceIntent>()) return Fdp.Toolkit.Tkb.Domain.StanceId.Standing;
-            return view.HasComponent<StanceIntent>(e) ? view.GetComponentRO<StanceIntent>(e).TargetStance : Fdp.Toolkit.Tkb.Domain.StanceId.Standing;
+            if (!view.HasComponent<StanceIntent>(e)) return Fdp.Toolkit.Tkb.Domain.StanceId.Standing;
+            var target = view.GetComponentRO<StanceIntent>(e).TargetStance;
+            // ⭐ CE-3568 (PC-8) — a prone the muscle REFUSED (the lying body would not fit) is a man still crouched: the hit boxes, the eye and the fire chain read the truth
+            if (target == Fdp.Toolkit.Tkb.Domain.StanceId.Prone && view is EntityRepository r && r.IsComponentTypeRegistered<StanceStatus>()
+                && view.HasComponent<StanceStatus>(e) && view.GetComponentRO<StanceStatus>(e).ProneBlocked != 0)
+                return Fdp.Toolkit.Tkb.Domain.StanceId.Crouched;
+            return target;
         }
 
         /// <summary>

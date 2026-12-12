@@ -98,7 +98,8 @@ public partial struct DdsStanceStatus
     public int EntityId;
     public byte CurrentStance;    // StanceId cast to byte
     public byte Phase;            // StanceTransitionPhase cast to byte
-    public ushort Pad1;
+    public byte ProneBlocked;     // ⭐ CE-3568 — StanceStatus.ProneBlocked: one byte of the former ushort Pad1 (the message size is unchanged)
+    public byte Pad1;
     public float TransitionProgress;
     public uint AckVersion;
     public double TransitionStartedAt;   // ⭐ CE-11014 — sim seconds the body's transition began (StanceStatus.TransitionStartedAt)

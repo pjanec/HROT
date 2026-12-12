@@ -90,6 +90,49 @@ public sealed class StanceTranslatorTests : IDisposable
         Assert.Equal(41.0, Assert.Single(writer.Written).TransitionStartedAt);
     }
 
+    /// <summary>The message as it was before <c>CE-3568</c> (a <c>ushort Pad1</c>), to prove the size did not move.</summary>
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct StanceStatusMessageBefore
+    {
+        public int EntityId; public byte CurrentStance; public byte Phase; public ushort Pad1; public float TransitionProgress; public uint AckVersion;
+        public double TransitionStartedAt; public byte FromStance; public float TransitionSeconds;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3568</c> (PC-8) — a prone the muscle REFUSED crosses the wire: <c>ProneBlocked</c> rides one byte of the former <c>Pad1</c> (the message keeps its
+    /// size), a change of it ALONE republishes (a refusal is not a phase change), and the ingress hands the brain's ghost the same flag. ✅ Red-proof: the egress dropping
+    /// the field ⇒ the other node reads 0; the dirty trigger dropping it ⇒ the second scan publishes nothing.
+    /// </summary>
+    [Fact]
+    public void CE3568_ProneBlocked_CrossesTheWire_InAByteOfThePad_AndRepublishesOnItsOwn()
+    {
+        Assert.Equal(System.Runtime.InteropServices.Marshal.SizeOf<StanceStatusMessageBefore>(), System.Runtime.InteropServices.Marshal.SizeOf<DdsStanceStatus>());
+
+        var writer = new CapturingWriter<DdsStanceStatus>();
+        var egress = new StanceStatusEgressTranslator(writer, _entityMap);
+        var body = SpawnEntity(710);
+        _world.AddComponent(body, new StanceStatus { Phase = StanceTransitionPhase.Locked, CurrentStance = StanceId.Crouched, AckVersion = 4 });
+        egress.ScanAndPublish(_world);
+        Assert.Equal(0, Assert.Single(writer.Written).ProneBlocked);
+
+        writer.Written.Clear();
+        var st = _world.GetComponentRO<StanceStatus>(body);
+        st.ProneBlocked = 1;   // nothing else changed
+        _world.SetComponent(body, st);
+        egress.ScanAndPublish(_world);
+        var sample = Assert.Single(writer.Written);
+        Assert.Equal(1, sample.ProneBlocked);
+
+        using var other = new EntityRepository();
+        other.RegisterComponent<StanceStatus>();
+        var otherMap = new NetworkEntityMap();
+        var replica = other.CreateEntity();
+        otherMap.Register(710, replica);
+        var ingress = new StanceStatusIngressTranslator(participant: null, otherMap);
+        using (var cmd = new EntityCommandBuffer()) { ingress.ProcessSample(in sample, cmd, other); cmd.Playback(other); }
+        Assert.Equal(1, other.GetComponentRO<StanceStatus>(replica).ProneBlocked);
+    }
+
     /// <summary>⭐ CE-11014 — the ONE timing rule: an explicit blend wins; unset ⇒ 0.35 s crouch ↔ stand, 0.8 s into or out of prone (the map's feel).</summary>
     [Fact]
     public void CE11014_TheBlendDuration_IsTheIntentsElseThePairsDefault()

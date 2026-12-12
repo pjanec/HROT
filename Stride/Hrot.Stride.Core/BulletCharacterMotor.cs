@@ -210,22 +210,29 @@ public sealed class BulletCharacterMotor
             float horizSpeed = MathF.Sqrt(hx * hx + hy * hy);
             // ⭐⭐ CE-3195 (R-3003, docs/DESIGN_Weapon_Layers.md W-14f) — an AIMED person faces his aim, not his travel: the same rule
             //   as the ECS gait (HumanGait.FacingTurn — snap beyond the twist, smooth inside it), whether or not he moves.
+            bool faced = false;
             if (Fdp.Toolkit.Combat.WeaponPostureOf.TryAimPoint(repo, entity, out var aimAt))
             {
                 var tfNow = repo.GetComponentRO<SimTransform>(entity);
                 var toAim = new Vector2(aimAt.X - tfNow.Position.X, aimAt.Y - tfNow.Position.Y);
                 if (toAim.LengthSquared() > 0.01f)
                 {
-                    // his heading = the body's yaw less the model offset (the inverse of what the travel facing below writes)
-                    var bodyFdp = FdpStrideTransform.ToFdpRotation(_bodyService.GetBodyState(bodyRef.BodyHandle).Rotation);
-                    var f3 = Vector3.Transform(Vector3.UnitX, bodyFdp);
-                    float headingNow = MathF.Atan2(f3.Y, f3.X) - FacingYawOffsetDeg * (MathF.PI / 180f);
-                    var fwd = new Vector2(MathF.Cos(headingNow), MathF.Sin(headingNow));
-                    global::CarKinem.Controllers.HumanGait.FacingTurn(ref fwd, Vector2.Normalize(toAim), deltaTime);
-                    float aimYaw = MathF.Atan2(fwd.Y, fwd.X) + FacingYawOffsetDeg * (MathF.PI / 180f);
-                    _bodyService.SetCharacterFacing(bodyRef.BodyHandle, FdpStrideTransform.ToStrideRotation(
-                        System.Numerics.Quaternion.CreateFromAxisAngle(new Vector3(0f, 0f, 1f), aimYaw)));
+                    TurnBodyTo(bodyRef.BodyHandle, Vector2.Normalize(toAim), deltaTime);
                     horizSpeed = 0f;   // handled: the travel facing below does not apply
+                    faced = true;
+                }
+            }
+            // ⭐⭐ CE-3568 (docs/designs/behaviours/DESIGN_Prone_Clearance.md PC-6) — a man LYING by a ProneLie (the muscle turned his lie along a wall) faces the yaw he lies
+            //   along: below the aim, above the travel facing (a man prone beside a wall must not swing back through it). The muscle's own SimTransform writes (the slide)
+            //   are honoured by the body — BulletPhysicsBodyService's external-pose detection teleports it (SyncBodyToExternalPose).
+            if (!faced && horizSpeed < FacingMinSpeed && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.ProneLie>()
+                && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.ProneLie>(entity))
+            {
+                ref readonly var lie = ref repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.ProneLie>(entity);
+                if (lie.Active != 0)
+                {
+                    TurnBodyTo(bodyRef.BodyHandle, new Vector2(MathF.Cos(lie.Yaw.Radians), MathF.Sin(lie.Yaw.Radians)), deltaTime);
+                    horizSpeed = 0f;
                 }
             }
             if (horizSpeed >= FacingMinSpeed)
@@ -274,6 +281,23 @@ public sealed class BulletCharacterMotor
             if (intent.Jump && _bodyService.IsGrounded(bodyRef.BodyHandle))
                 _bodyService.Jump(bodyRef.BodyHandle);
         }
+    }
+
+    /// <summary>
+    /// ⭐ CE-3195 (W-14f) / CE-3568 — turns the body toward <paramref name="target"/> (a unit FDP ground vector): the same rule as the ECS gait (<c>HumanGait.FacingTurn</c> —
+    /// snap beyond the twist, smooth inside it), whether the target is the aim or the yaw of a prone lie. His heading = the body's yaw less the model offset (the inverse
+    /// of what the travel facing writes).
+    /// </summary>
+    private void TurnBodyTo(object bodyHandle, Vector2 target, float deltaTime)
+    {
+        var bodyFdp = FdpStrideTransform.ToFdpRotation(_bodyService.GetBodyState(bodyHandle).Rotation);
+        var f3 = Vector3.Transform(Vector3.UnitX, bodyFdp);
+        float headingNow = MathF.Atan2(f3.Y, f3.X) - FacingYawOffsetDeg * (MathF.PI / 180f);
+        var fwd = new Vector2(MathF.Cos(headingNow), MathF.Sin(headingNow));
+        global::CarKinem.Controllers.HumanGait.FacingTurn(ref fwd, target, deltaTime);
+        float yaw = MathF.Atan2(fwd.Y, fwd.X) + FacingYawOffsetDeg * (MathF.PI / 180f);
+        _bodyService.SetCharacterFacing(bodyHandle, FdpStrideTransform.ToStrideRotation(
+            System.Numerics.Quaternion.CreateFromAxisAngle(new Vector3(0f, 0f, 1f), yaw)));
     }
 
     /// <summary>
