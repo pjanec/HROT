@@ -224,6 +224,10 @@ public static class LayoutPaths
     private static bool IsSourceLayoutRoot(string root)
     {
         if (!Directory.Exists(root) || File.Exists(Path.Combine(root, IniFileName))) return false;
+        // ⭐ CE-11105 — only a CHECKOUT's layout/ (a .git directory, or a worktree's .git file, beside it): the build copies layout/<app>/ next to the exe,
+        //   so the walk up from AppContext.BaseDirectory met the output's own copy first and "Save current as default" wrote into bin/ (unreal-ig, 2026-12-12)
+        var checkout = Path.GetDirectoryName(Path.GetFullPath(root));
+        if (checkout is null || !(Directory.Exists(Path.Combine(checkout, ".git")) || File.Exists(Path.Combine(checkout, ".git")))) return false;
         foreach (var sub in Directory.EnumerateDirectories(root))
             if (File.Exists(Path.Combine(sub, IniFileName)) || File.Exists(Path.Combine(sub, WindowSettingsFileName))) return true;
         return false;

@@ -150,6 +150,50 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal((false, UseReason.OtherSide), (refused.Available, refused.Reason));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-11106</c> (MS-8) — ONE Man per gunner seat, however many weapons that seat operates (two pintle stations of one seat), and a station that holds a DEVICE is no weapon to man.
+        /// 🔴 Mutations: the per-seat dedupe dropped ⇒ two rows; the weapon predicate dropped ⇒ the device-only vehicle offers one.
+        /// </summary>
+        [Fact]
+        public void CE11106_TwoGunsOfOneGunnerSeat_OfferOneMan_ADeviceStationOffersNone()
+        {
+            var me = Soldier(new Vector3(0, 0, 0));
+            var two = OfType(new Vector3(1, 0, 0), new CarrierDefDto
+            {
+                Exposure = PassengerExposure.Open,
+                Seats =
+                {
+                    new SeatDto { Role = SeatRole.Driver },
+                    new SeatDto { Role = SeatRole.Gunner },
+                    new SeatDto { Role = SeatRole.Station, Accepts = MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true },
+                    new SeatDto { Role = SeatRole.Station, Accepts = MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true },
+                },
+            });
+            var gunA = OfType(new Vector3(1, 0, 0), weapon: new WeaponSystemDto { MountKinds = MountKinds.Pintle, NeedsOperator = true });
+            var gunB = OfType(new Vector3(1, 0, 0), weapon: new WeaponSystemDto { MountKinds = MountKinds.Pintle, NeedsOperator = true });
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_world, gunA, two, 2));
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_world, gunB, two, 3));
+            var men = For(me, two).Where(a => a.Verb == UseVerbKind.Man).ToArray();
+            Assert.Single(men);
+            Assert.Equal(gunA, men[0].Gun);                                  // named after the first gun
+
+            var devOnly = OfType(new Vector3(2, 0, 0), new CarrierDefDto
+            {
+                Exposure = PassengerExposure.Open,
+                Seats =
+                {
+                    new SeatDto { Role = SeatRole.Driver },
+                    new SeatDto { Role = SeatRole.Gunner },
+                    new SeatDto { Role = SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 1 },
+                },
+            });
+            var device = _world.CreateEntity();
+            _world.AddComponent(device, new SimTransform { Position = new Vector3(2, 0, 0), Rotation = Quaternion.Identity });
+            _world.AddComponent(device, new Fdp.Toolkit.Combat.Mountable { MountKinds = (byte)Fdp.Toolkit.Tkb.Domain.MountKinds.Device });
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_world, device, devOnly, 2));
+            Assert.DoesNotContain(For(me, devOnly), a => a.Verb == UseVerbKind.Man);
+        }
+
         [Fact]
         public void CE1152_ADoor_ThePrimaryTogglesByItsState_ALockedDoorSaysLocked_AndReachIsTheDoorsOwn()
         {

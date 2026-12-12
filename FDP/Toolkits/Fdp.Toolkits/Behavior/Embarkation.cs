@@ -660,6 +660,8 @@ namespace Fdp.Toolkit.Behavior
             }
             if (Has<ActorCapabilityState>(repo, passenger) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, passenger))
                 repo.GetComponentRW<ActorCapabilityState>(passenger).Capabilities |= StrippedAboard;
+            // ⭐ CE-11108 — a possessed gunner who gets out stops operating his station weapon: its turret is released while he still controls it
+            if (Fdp.Toolkit.Combat.WeaponSystems.OperatesAStation(repo, passenger)) Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.ReleaseTurrets(repo, passenger);
             if (Has<IsEmbarkedTag>(repo, passenger)) repo.RemoveComponent<IsEmbarkedTag>(passenger);
         }
 

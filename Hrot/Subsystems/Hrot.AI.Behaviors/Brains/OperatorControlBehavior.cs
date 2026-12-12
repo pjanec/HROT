@@ -287,7 +287,8 @@ namespace Hrot.AI.Behaviors.Brains
             }
             // ⭐ CE-1155 (§8h U-5; Weapon Systems §6 WS-6) — a CONTROLLED index (32+k: the weapon whose gunner seat he holds) names
             //   that weapon's own mount 0: its type decides the fire mode and the per-press rule, and its WeaponState carries the ammo
-            var (platform, platformMount) = OperatedMount(world, self, input.Mount);
+            int mountIndex = OperatorSlots.Effective(world, self, input.Mount);   // ⭐ CE-11107 — a closed seat's station gunner fires the station's weapon whatever own-mount index was sent
+            var (platform, platformMount) = OperatedMount(world, self, mountIndex);
             var mountDto = CombatTkb.MountOf(world, platform, platformMount);
             // ⭐ CE-1127 (§8g F-1) — a thrown / arc or a guided weapon LOCKS; a rifle, a mount with no turret, an unguided rocket fires by
             //   SIGHT (the round goes where the crosshair is when it leaves). ⭐ CE-4143 (§8r) — a rapid-fire TURRET weapon is SIGHT too
@@ -425,7 +426,7 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     Operator = rifleFires ? AimAndFireParams.OperatorHuman   // ⭐ SD-S7 R-1 (D-193) - a human-aimed shot
                              : ws.Pending == 2 && alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143
-                    Trigger = 1, Mount = input.Mount, Target = ws.PendingTarget, Rounds = ws.Cap,
+                    Trigger = 1, Mount = (byte)mountIndex, Target = ws.PendingTarget, Rounds = ws.Cap,
                     Point = ws.Pending == 3 ? (hasBore ? borePoint : ws.PendingPoint)   // ⭐ SD-S7 R-1 - the rifle's shot: this tick's bore line
                           : ws.Pending == 2 ? (alongBarrel ? lookPoint : input.AimPoint)   // ⭐ CE-1127 — SIGHT: this tick's crosshair (CE-4143: a turret's look ray)
                           : ws.PendingTarget.IsNull ? ws.PendingPoint : AimPoint.FromUnitFrame(world, ws.PendingTarget, ws.PendingPoint),
@@ -434,7 +435,7 @@ namespace Hrot.AI.Behaviors.Brains
                 : new AimAndFireParams
                 {
                     Operator = rifleFires ? AimAndFireParams.OperatorHuman : alongBarrel ? AimAndFireParams.OperatorAlongBarrel : (byte)1,   // ⭐ CE-4143; SD-S7 R-1
-                    Trigger = held ? (byte)1 : (byte)0, Mount = input.Mount, Point = restPoint,
+                    Trigger = held ? (byte)1 : (byte)0, Mount = (byte)mountIndex, Point = restPoint,
                     CooldownSeconds = OperatorCooldownFor(mountDto),
                 };
             if (lineAim)

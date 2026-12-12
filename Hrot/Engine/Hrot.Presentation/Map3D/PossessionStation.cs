@@ -1383,32 +1383,13 @@ namespace Hrot.UI.Common.Map3D
             public const string LookFreeLine = "LOOK FREE (V)";
 
             /// <summary>The most weapon slots a unit has (its own mounts, then the weapons it controls).</summary>
-            public const int MaxSlots = 32;
+            public const int MaxSlots = Fdp.Toolkit.Combat.OperatorSlots.MaxSlots;
 
-            /// <summary>
-            /// ⭐ CE-1158 (§8h U-5, module graph GAP1) — the station's weapon list, in key order: the unit's own mounts (<see cref="WeaponAmmo"/>,
-            /// 0…n-1), then each weapon system it controls (<see cref="Fdp.Toolkit.Combat.WeaponSystems.Controlled"/>, mount index 32+k —
-            /// the index the operator's fire path already takes). A unit with neither keeps mount 0.
-            /// </summary>
-            public static int Slots(EntityRepository w, Entity unit, Span<int> into)
-            {
-                int n = 0;
-                int own = w.IsComponentTypeRegistered<WeaponAmmo>() && w.HasComponent<WeaponAmmo>(unit) ? w.GetComponentRO<WeaponAmmo>(unit).Count : 0;
-                for (int m = 0; m < own && n < into.Length; m++) into[n++] = m;
-                Span<Entity> weapons = stackalloc Entity[Fdp.Toolkit.Combat.WeaponSystems.MaxControlled];
-                int controlled = Fdp.Toolkit.Combat.WeaponSystems.Controlled(w, unit, weapons);
-                for (int k = 0; k < controlled && n < into.Length; k++) into[n++] = Fdp.Toolkit.Combat.WeaponSystems.ControlledMountBase + k;
-                if (n == 0 && into.Length > 0) into[n++] = 0;
-                return n;
-            }
+            /// <summary>⭐ CE-1158 (§8h U-5) / ⭐ CE-11107 — the station's weapon list: the ONE shared rule, <see cref="Fdp.Toolkit.Combat.OperatorSlots.Slots"/> (own mounts, then the weapons he controls; a closed seat's gunner has the latter only).</summary>
+            public static int Slots(EntityRepository w, Entity unit, Span<int> into) => Fdp.Toolkit.Combat.OperatorSlots.Slots(w, unit, into);
 
-            /// <summary>⭐ CE-1158 — the entity and its own mount a slot fires: a controlled weapon's mount 0, else the unit's mount.</summary>
-            public static (Entity Holder, int Mount) Resolve(EntityRepository w, Entity unit, int mount)
-            {
-                if (!Fdp.Toolkit.Combat.WeaponSystems.IsControlledIndex(mount)) return (unit, mount);
-                var weapon = Fdp.Toolkit.Combat.WeaponSystems.ControlledAt(w, unit, mount);
-                return weapon.IsNull ? (unit, mount) : (weapon, 0);
-            }
+            /// <summary>⭐ CE-1158 — the entity and its own mount a slot fires (<see cref="Fdp.Toolkit.Combat.OperatorSlots.Resolve"/>).</summary>
+            public static (Entity Holder, int Mount) Resolve(EntityRepository w, Entity unit, int mount) => Fdp.Toolkit.Combat.OperatorSlots.Resolve(w, unit, mount);
 
             /// <summary>⭐ CE-1158 — a unit's type name from the TKB (<c>BMP-2</c>, <c>ZU-23-2</c>), or null.</summary>
             public static string? TypeName(EntityRepository w, Entity e) => Hrot.Look.Hud.HudWords.TypeName(w, e);   // ⭐ CE-11005 (RR-5) — the shared words
@@ -1493,7 +1474,7 @@ namespace Hrot.UI.Common.Map3D
             /// <summary>⭐ CE-1079 — a weapon's kind, as the HUD names it.</summary>
             /// <summary>⭐ CE-1168 — a person's HANDS mount (backend's B-8, <c>PersonHands</c>: every person ends with one, empty until he picks
             ///   something up) is shown as his hands, not as the grenade category it throws on.</summary>
-            public const string HandsKind = "HANDS";
+            public const string HandsKind = Hrot.Look.Hud.HudWords.HandsKind;
 
             /// <summary>⭐ CE-1358 — the weapon line shows the barrel's heat from this percent (below it the barrel is not worth a word).</summary>
             public const int HeatShownFromPercent = 25;
@@ -1814,15 +1795,7 @@ namespace Hrot.UI.Common.Map3D
         /// looking along the console's commanded line (<c>FireControl.LayDir</c>) - SLAVED: the cross turns at once and the barrel (the HUD's GUN marker) follows with the drives' lag. True when placed.
         /// </summary>
         public static bool WeaponSightPose(EntityRepository w, Entity device, out Vector3 eye, out Vector3 direction)
-        {
-            eye = default; direction = Vector3.UnitX;
-            if (device.IsNull || !Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, device, out var weapon, out var mode, out _) || mode != Fdp.Toolkit.Behavior.Devices.DeviceViewMode.WeaponSight) return false;
-            eye = Fdp.Toolkit.Combat.ShotOrigin.Eye(w, weapon, out _);
-            if (w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>() && w.HasComponent<Fdp.Toolkit.Behavior.Devices.FireControl>(device)
-                && w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(device).LayDir is var lay && lay.LengthSquared() > 0.25f) direction = Vector3.Normalize(lay);
-            else if (Fdp.Toolkit.Combat.Muzzle.TryOf(w, weapon, 0, out _, out var barrel) && barrel.LengthSquared() > 0.25f) direction = Vector3.Normalize(barrel);   // no lay yet: along the barrel
-            return true;
-        }
+            => Fdp.Toolkit.Behavior.Devices.DeviceViews.WeaponSightPose(w, device, out eye, out direction);   // ⭐ CE-11109 — the one shared function (the gateway sends the same pose)
 
         /// <summary>⭐ CE-4751 (SV-5) — the cabin's SHARED display: the camera sits at the commander eyepoint, looking along the hull's heading (channel 0). True when shown.</summary>
         private bool SharedCabinView(MapCamera3D camera)
@@ -2314,9 +2287,7 @@ namespace Hrot.UI.Common.Map3D
             if (slots.Slice(0, slotCount).IndexOf(Mount) < 0) Mount = slots[0];   // ⭐ CE-1158 — a controlled weapon gone (he left the seat)
             // ⭐ CE-1307 — a man who takes a seat that works a weapon starts ON that weapon (a gunner's job is the gun): the first controlled
             //   index, once per seat; 1 still picks his own. 📌 Live: the APC gunner's frames said Mount 0, his rifle — the M2 never moved.
-            int controlled = -1;
-            for (int k = 0; k < slotCount && controlled < 0; k++)
-                if (Fdp.Toolkit.Combat.WeaponSystems.IsControlledIndex(slots[k])) controlled = slots[k];
+            int controlled = Fdp.Toolkit.Combat.OperatorSlots.SeatDefault(slots.Slice(0, slotCount));   // ⭐ CE-11107 — the shared rule (the gateway uses it too)
             if (controlled != _seatedGun) { if (controlled >= 0) Mount = controlled; _seatedGun = controlled; }
             if (UseListOpen)
             {

@@ -422,6 +422,9 @@ namespace Fdp.Toolkit.Behavior.Possession
 
         private static void Release(EntityRepository repo, Entity unit)
         {
+            // ⭐ CE-11108 (DESIGN_Simulated_Devices D-150 as-built) — a man who stops being possessed stops operating his station weapon: its turret is released (task Idle, the pose holds hull-relative)
+            //   NOW, while he still controls it — once PossessedBy is gone the gun's controller is the host and nobody's OnExit reaches its part, so the last world aim stayed for good
+            if (repo.HasComponent<PossessedBy>(unit)) Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.ReleaseTurrets(repo, unit);
             if (repo.HasComponent<PossessedBy>(unit)) repo.RemoveComponent<PossessedBy>(unit);
             if (repo.HasComponent<OperatorInput>(unit)) repo.RemoveComponent<OperatorInput>(unit);
             repo.Bus.Publish(new ClearBehaviorEvent { Entity = unit, Origin = BehaviorOrigin.Possession });
