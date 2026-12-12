@@ -245,7 +245,12 @@ namespace Hrot.UI.Common.Audio
             float d = Vector3.Distance(c.At, ear.Position);
             if (s.RangeM > 0f && d >= s.RangeM) return;
             CrashesHeard++;
-            _mixer.Request(SoundTkbCatalog.Crash, c.At, true, Spatializer.Gain(d, s.ReferenceM, s.RangeM) * Volume(s) * (c.Heavy ? 1f : 0.6f), Jitter(s), s.Priority, now, Spatializer.Delay(d));
+            float g = Spatializer.Gain(d, s.ReferenceM, s.RangeM) * Volume(s) * (c.Heavy ? 1f : 0.6f), pitch = Jitter(s);
+            double delay = Spatializer.Delay(d);
+            // ⭐ PM-E — two clips started together: the wall's roar a little low, and the rubble at 0.6 of its level
+            _mixer.Request(SoundTkbCatalog.Crash, c.At, true, g, SoundTkbCatalog.CrashPitch * pitch, s.Priority, now, delay);
+            if (SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.CrashRubble) is { } r)
+                _mixer.Request(SoundTkbCatalog.CrashRubble, c.At, true, g * SoundTkbCatalog.RubbleGain, pitch, r.Priority, now, delay);
         }
 
         /// <summary>⭐ CE-5034 (glass windows GW-3, D-8) — a pane shattered: the breaking glass, by distance.</summary>

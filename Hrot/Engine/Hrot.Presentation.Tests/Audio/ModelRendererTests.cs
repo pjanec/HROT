@@ -202,7 +202,7 @@ public sealed class ModelRendererTests
         // the shipped catalogue: the single-shot types name a model, the rest do not (R-1064: the sound IS its model, else its Synth sound)
         long[] models = { SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ExplosionSmall, SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.ExplosionHuge,
             SoundTkbCatalog.Burst, SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.BurstSmg, SoundTkbCatalog.BurstAutocannon,
-            SoundTkbCatalog.WheeledEngine, SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.Rotor, SoundTkbCatalog.Jet, SoundTkbCatalog.WheeledRun, SoundTkbCatalog.TrackedRun, SoundTkbCatalog.RotorRun, SoundTkbCatalog.JetCruise, SoundTkbCatalog.JetFull };
+            SoundTkbCatalog.WheeledEngine, SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.Rotor, SoundTkbCatalog.Jet, SoundTkbCatalog.WheeledRun, SoundTkbCatalog.TrackedRun, SoundTkbCatalog.RotorRun, SoundTkbCatalog.JetCruise, SoundTkbCatalog.JetFull, SoundTkbCatalog.Crash, SoundTkbCatalog.CrashRubble };
         foreach (var (type, (_, sound)) in SoundTkbCatalog.BuiltIn)
             Assert.Equal(models.Contains(type), sound.Model.Length > 0);
         foreach (var t in models)
@@ -969,6 +969,32 @@ public sealed class ModelRendererTests
         var played = output.Played.Where(v => v.Clip % 1_000_000 == 7800).ToList();
         Assert.Equal(6, played.Count);
         Assert.Equal(3, played.Select(v => v.Clip).Distinct().Count());     // the dog's 3 calls
+    }
+
+    // ── PM-E: the crash is two clips ──────────────────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void ACrash_StartsTheWallAtPitch092_AndTheRubbleAtSixTenthsOfItsLevel_InTheSameFrame()
+    {
+        var (world, tkb) = AudioTests.World();
+        world.RegisterEvent<Fdp.Toolkit.Terrain.ContactBreachEvent>();
+        var me = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero);
+        var tank = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, new System.Numerics.Vector3(30f, 0f, 0f));
+        var (layer, output) = AudioTests.Listening(world, tkb, me);
+        world.Bus.Publish(new Fdp.Toolkit.Terrain.ContactBreachEvent { Vehicle = tank, Kind = (byte)Fdp.Toolkit.Terrain.ContactBreachKind.Broke, X = 31f, Y = 0f, Z = 0.5f, Progress = 0f });
+        world.Bus.SwapBuffers();
+        new Hrot.UI.Common.Effects.EffectSpawnSystem().Execute(world, 0.016f);
+        ((EntityCommandBuffer)((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetCommandBuffer()).Playback(world);
+        int before = output.Played.Count;
+        layer.Update(0.016f);
+        layer.Update(0.2f);
+        var started = output.Played.Skip(before).ToList();
+        var wall = Assert.Single(started, v => v.Clip % 1_000_000 == SoundTkbCatalog.Crash);
+        var rubble = Assert.Single(started, v => v.Clip % 1_000_000 == SoundTkbCatalog.CrashRubble);
+        _out.WriteLine($"wall pitch {wall.Pitch:0.000} gain {wall.Gain:0.000}; rubble pitch {rubble.Pitch:0.000} gain {rubble.Gain:0.000}");
+        Assert.Equal(0.92, wall.Pitch / rubble.Pitch, 3);   // the mixer's own factor (distance, rate) is common to both
+        Assert.Equal(0.6, rubble.Gain / wall.Gain, 2);
+        Assert.Equal(output.Played.IndexOf(wall) + 1, output.Played.IndexOf(rubble));   // started back to back, in the same Update
     }
 
     // ── the measurement (PM-A: does start-up need a disk cache?) ─────────────────────────────────────────────────────────────

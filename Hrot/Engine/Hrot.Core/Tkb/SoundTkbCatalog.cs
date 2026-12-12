@@ -25,6 +25,9 @@ namespace Hrot.Core.Tkb
         public const long Reload = 7351, EmptyClick = 7352, Breathing = 7353, Door = 7354;
         /// <summary>⭐ CE-4600 (B-3b, V-17) — a wall / fence broken by a vehicle (heard as far as the AI hears it, 300 m).</summary>
         public const long Crash = 7355;
+        /// <summary>⭐ PM-E — the RUBBLE that falls with a <see cref="Crash"/> (the second clip of the pair; id 7376 checked free on every branch `2026-12-12`). The crash itself plays at <see cref="CrashPitch"/>, the rubble at <see cref="RubbleGain"/> of its level — as the Unreal client mixes them.</summary>
+        public const long CrashRubble = 7376;
+        public const float CrashPitch = 0.92f, RubbleGain = 0.6f;
         /// <summary>⭐ CE-5034 (glass windows GW-3, D-8) — a pane shattering (the AI hears it at 150 m, <c>SoundEmissionSystem</c>).</summary>
         public const long Glass = 7356;
         /// <summary>⭐ CE-4635 (flame weapons §8) — a flamethrower's roar, a LOOP held while its jet is lit (<c>SoundSources.Movers</c>); id checked free on every lane's catalogue.</summary>
@@ -80,7 +83,8 @@ namespace Hrot.Core.Tkb
                 [EmptyClick]      = ("Sound: empty click",      S(SoundSynth.EmptyClick,       1f, SoundCategory.Own,        PriorityOwn, -6f)),
                 [Breathing]       = ("Sound: breathing",        S(SoundSynth.Breathing,        1f, SoundCategory.Own,        PriorityOwn, -12f, loop: true)),
                 [Door]            = ("Sound: door",             S(SoundSynth.Door,             4f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 60f)),
-                [Crash]           = ("Sound: crash",            S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f)),   // ⭐ CE-4600 (B-3b)
+                [Crash]           = ("Sound: crash",            S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "single_wall_large")),   // ⭐ CE-4600 (B-3b); PM-E: the roar
+                [CrashRubble]     = ("Sound: crash rubble",     S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "rubble_rattle_1")),     // ⭐ PM-E: the rubble falling
                 [Glass]           = ("Sound: glass",            S(SoundSynth.Glass,            8f, SoundCategory.Impacts,    PriorityImpact, -2f, range: 150f)),   // ⭐ CE-5034
                 [FlameRoar]       = ("Sound: flame roar",       S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, loop: true)),   // ⭐ CE-4635 — like a heavy engine: 15 m reference
                 [DragonWhoosh]    = ("Sound: dragon wingbeat",  S(SoundSynth.DragonWhoosh,    20f, SoundCategory.Vehicles,   PriorityMoving, 0f, range: 400f)),       // ⭐ CE-4634

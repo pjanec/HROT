@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-12  (PM-F footsteps, glass, fire added; wind + thunder rejected)
-build-state: PM-A + R-1065 (files) + PM-B (automatic fire) + PM-C (engines, jet) + PM-D (animals) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); PM-E, PM-F not built
+build-state: PM-A + R-1065 (files) + PM-B (automatic fire) + PM-C (engines, jet) + PM-D (animals) + PM-E (crash) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); PM-F not built
 current-answer: the whole file — §1 diagrams, §2 the model → sound-type map, §3 decisions (leans for the user's approval), §4 slices and rails
 stale-below: §1 sequence diagram — SUPERSEDED by PM-A AS BUILT (R-1064: no placeholder while rendering, a model clip is silent until ready; Pump/Pick on the frame)
 known-rot: none
@@ -232,3 +232,10 @@ done; the band rails are the regression guard.
 | 5 | a play = ONE call: the library's variants round-robin the calls, the sound's own 6 % pitch jitter stays | |
 | 6 | rails: band levels of `voice_dog_big` and `voice_cow` vs the Python numbers (median per band ≤ 2.5 dB, same frame count); the cow's f0 contour within 5 % (median 0.8 %, 80th percentile 1.2 %) and the dog's first call (steady-pitch frames only, 2.0 % / 4.7 %); calls deterministic per seed, every shipped voice model renders at peak 0.89 | ⚠ the dog's analysis jumps by an octave between frames (112 → 516 Hz in two), so only frames whose neighbours agree within 10 % are compared (9 of 21 in call 0); call 1 measures 6.1 % median with the autocorrelation tracker (it follows the model's pulses by construction — the tracker, not the render, is the limit) and is not asserted |
 
+## PM-E AS BUILT — the crash *(ui, `2026-12-12`, CE-6535)*
+
+| # | as built | vs the design |
+|---|---|---|
+| 1 | `Crash` (7355) is the model `single_wall_large`, the new type `CrashRubble` (7376) the model `rubble_rattle_1` (a 6 s texture played once, not looped) | the rubble's 0.6 is read as a LEVEL (the Unreal client's volume), the wall's 0.92 as the pitch |
+| 2 | `SoundSources.Crash` requests both in one call: the wall at `CrashPitch` 0.92 × the sound's jitter, the rubble at `RubbleGain` 0.6 of the wall's level, the same delay and place | |
+| 3 | rail `ACrash_…`: one breach ⇒ both clips start in the same `layer.Update`, back to back, pitch ratio 0.92, gain ratio 0.6 (the mixer's own distance / rate factors are common to both) | red-proved with both constants at 1 |
