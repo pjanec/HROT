@@ -1,0 +1,121 @@
+{
+  "$doc": "CE-3568 \u00a75: a man going prone in an alley with no room behind TURNS along the wall (PC-5).",
+  "runFor": 45,
+  "golden": false,
+  "do": [
+    {
+      "name": "crouch",
+      "at": 0.5,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Crouched",
+          "BlendTime": 0.3,
+          "Version": 1
+        }
+      }
+    },
+    {
+      "name": "face the wall",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "SimTransform",
+        "patch": {
+          "Rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "go prone",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Prone",
+          "BlendTime": 0.8,
+          "Version": 2
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he is prone",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Prone",
+      "after": "go prone",
+      "atEnd": true
+    },
+    {
+      "name": "the muscle TURNED his lie (ProneLie active) - not a lie he happened to have",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "ProneLie.Active",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "he lies ALONG the wall: body yaw within 15 deg of the wall's line (north)",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "SimTransform.Rotation.2",
+      "op": ">",
+      "value": 0.6,
+      "atEnd": true
+    },
+    {
+      "name": "... and not past it",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "SimTransform.Rotation.2",
+      "op": "<",
+      "value": 0.8,
+      "atEnd": true
+    },
+    {
+      "name": "the prone was performed, not refused",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.ProneBlocked",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    },
+    {
+      "name": "the Far Rifleman fires at the wall (10 rounds)",
+      "on": "shot",
+      "by": "Far Rifleman",
+      "n": 10
+    },
+    {
+      "name": "not one round hits him",
+      "never": {
+        "on": "shot",
+        "by": "Far Rifleman",
+        "hit": "Prone Man"
+      }
+    },
+    {
+      "name": "he is unhurt",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "Health.Current",
+      "op": "==",
+      "value": 100,
+      "atEnd": true
+    }
+  ],
+  "sampleEvery": 0.1
+}
