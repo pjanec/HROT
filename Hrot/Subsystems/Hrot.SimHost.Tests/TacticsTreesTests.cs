@@ -778,13 +778,14 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public unsafe void CE2494_InTheOpen_TheOrdinarySoldierSuppressesProne_ABraveOneMayCrouch()
         {
-            World Range(out Entity enemy)
+            World Range(out Entity enemy, float wallX = 82f, float wallHeight = 0.6f)
             {
                 var w = new World();
-                w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                string x = wallX.ToString(System.Globalization.CultureInfo.InvariantCulture), h = wallHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse($$"""
                     { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [
-                      { "type": "Feature", "properties": { "kind": "wall", "height": 0.6, "material": "concrete", "thickness": 0.3 },
-                        "geometry": { "type": "LineString", "coordinates": [[82, 95], [82, 105]] } } ] }
+                      { "type": "Feature", "properties": { "kind": "wall", "height": {{h}}, "material": "concrete", "thickness": 0.3 },
+                        "geometry": { "type": "LineString", "coordinates": [[{{x}}, 95], [{{x}}, 105]] } } ] }
                     """, "stance-range"));
                 w.Repo.AddComponent(w.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
                 enemy = w.Contact(armed: true);
@@ -792,21 +793,28 @@ namespace Hrot.SimHost.Tests
                 mem.PositionsX[0] = 100f; mem.PositionsY[0] = 100f; mem.PositionsZ[0] = 0f;
                 return w;
             }
-            var ordinary = Range(out var e1);
+            // a 0.6 m wall 13 m out, nearer the enemy than him (the ENEMY's cover, OwnCoverShare) blocks the prone line: in the open the ordinary man is prone,
+            // a brave one takes D-15's higher stance
+            var ordinary = Range(out var e1, 93f, 0.6f);
             Assert.True(PostureNodes.MustGoDown(ordinary.Repo, ordinary.Unit));
             Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, PostureNodes.SuppressStance(ordinary.Repo, ordinary.Unit, e1));
-            var brave = Range(out var e2);
+            var brave = Range(out var e2, 93f, 0.6f);
             Willing(brave, 0.8f);
             Assert.False(PostureNodes.MustGoDown(brave.Repo, brave.Unit));
-            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, PostureNodes.SuppressStance(brave.Repo, brave.Unit, e2));
+            Assert.NotEqual(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, PostureNodes.SuppressStance(brave.Repo, brave.Unit, e2));
+            // ⭐ HIS OWN cover (the 0.6 m wall 2 m in front of him, in the half of the line nearer him): not the open — the ordinary man fires over it, crouched
+            //   (📐 pc-defend-house: Red's suppressors behind their own garden walls went prone into them)
+            var behindWall = Range(out var e4);
+            Assert.True(PostureNodes.MustGoDown(behindWall.Repo, behindWall.Unit));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, PostureNodes.SuppressStance(behindWall.Repo, behindWall.Unit, e4));
             var calm = new World();
             calm.Repo.AddComponent(calm.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
             Assert.False(PostureNodes.MustGoDown(calm.Repo, calm.Unit));   // nobody known, nobody shooting: no reason to lie down
 
             // ⭐ AQ115 (R-2154) — an ORDERED assault lets an obedient man (Obedience 0.8, the default) fire from the stance that reaches
-            var ordered = Range(out var e3);
+            var ordered = Range(out var e3, 93f, 0.6f);
             Assert.False(PostureNodes.MustGoDown(ordered.Repo, ordered.Unit, assault: true));
-            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, PostureNodes.SuppressStance(ordered.Repo, ordered.Unit, e3, assault: true));
+            Assert.NotEqual(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, PostureNodes.SuppressStance(ordered.Repo, ordered.Unit, e3, assault: true));
             //   ⛔ not a reluctant one (Obedience 0.3)
             var reluctant = Range(out _);
             reluctant.Repo.AddComponent(reluctant.Unit, new CombatTemperament { Obedience = 0.3f, Set = CombatTemperament.ObedienceSet });

@@ -337,10 +337,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (st.HasSpot == 1) ClaimSpot(ref st, self, world, now);
             if (st.Phase == 1 || (st.StanceAt != 0 && now - st.StanceAt < SuppressStanceSeconds)) return;
             st.StanceAt = now > 0 ? now : 1e-6;
-            // ⭐ CE-2494 (R-2147 ③) — in the open he fires prone, for a reported point too
-            var stance = MustGoDown(world, self, assault) ? StanceId.Prone
-                       : !threat.IsNull ? SuppressStance(world, self, threat, assault)
-                       : point is Vector3 at ? StanceToReach(world, self, at, null) : StanceId.Prone;
+            var stance = !threat.IsNull ? SuppressStance(world, self, threat, assault)
+                       : point is Vector3 at ? InTheOpen(world, self, at, null, StanceToReach(world, self, at, null), assault) : StanceId.Prone;
             StanceRequest.Set(world, self, stance, stance == StanceId.Prone ? GoProneSeconds : PeekAndFireNodes.StanceBlendSeconds);
         }
 
@@ -386,12 +384,48 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe StanceId SuppressStance(EntityRepository world, Entity self, Entity threat, bool assault = false)
         {
             if (threat.IsNull || !world.HasComponent<TargetMemory>(self)) return StanceId.Prone;
-            if (MustGoDown(world, self, assault)) return StanceId.Prone;   // ⭐ CE-2494 (R-2147 ③) — in the open he fires prone, even if only a higher stance reaches
             ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
             for (int i = 0; i < mem.Count; i++)
                 if (mem.EntityIds[i] == (long)threat.PackedValue)
-                    return StanceToReach(world, self, new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]), TargetMemory.StanceSeen(in mem, i));
+                {
+                    var feet = new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]);
+                    var seen = TargetMemory.StanceSeen(in mem, i);
+                    return InTheOpen(world, self, feet, seen, StanceToReach(world, self, feet, seen), assault);
+                }
             return StanceId.Prone;
+        }
+
+        /// <summary>⭐ <c>CE-2494</c> — his own cover: an obstacle in this share of the line nearest HIM that blocks his PRONE line is cover he
+        /// fires over (D-15), not open ground; one nearer the target is the ENEMY's cover.</summary>
+        public const float OwnCoverShare = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2494</c> (R-2147 ③) — D-15's <paramref name="reach"/> for a man in the OPEN (<see cref="MustGoDown"/>) is PRONE, even when only a
+        /// higher stance reaches — UNLESS what blocks his prone line lies in the half of the line nearer HIM (<see cref="OwnCoverShare"/>): then it is
+        /// HIS cover (a garden wall, a car, a fence), he is not in the open, and he fires over it as D-15 says. 📐 of-platoon-attack: the line was blocked by the ENEMY's
+        /// sandbags 20 m+ off ⇒ prone; 📐 pc-defend-house: Red's suppressors behind their own cover went prone into it and Red's fire fell from
+        /// ~60 rounds to under 20 (a fixed 4 m reach did not cover it).
+        /// </summary>
+        public static StanceId InTheOpen(EntityRepository world, Entity self, Vector3 feet, StanceId? seen, StanceId reach, bool assault)
+        {
+            if (reach == StanceId.Prone || !MustGoDown(world, self, assault)) return reach;
+            return ProneLineBlockedNear(world, self, feet, seen, OwnCoverShare) ? reach : StanceId.Prone;
+        }
+
+        /// <summary>⭐ <c>CE-2494</c> — is his prone line to <paramref name="feet"/> (the same aim as <see cref="StanceToReach"/>) blocked within the
+        /// <paramref name="share"/> of it nearest him?</summary>
+        public static bool ProneLineBlockedNear(EntityRepository world, Entity self, Vector3 feet, StanceId? seen, float share)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return false;
+            var query = Fdp.Toolkit.World.WorldQuery.Of(world);
+            if (query == null) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            var eye = at + new Vector3(0f, 0f, Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeHeightFor(world, self, StanceId.Prone));
+            var scratch = _aimScratch ??= new List<Vector3>(4);
+            var aim = seen is StanceId body
+                ? AimPoint.ForBodyAt(query, eye, feet, body, 0f, scratch)
+                : AimPoint.BlindAt(world, query, eye, feet, AimAndFireExecutor.BlindAimHeightMetres);
+            return query.SightBlocked(eye, eye + (aim - eye) * share);
         }
 
         /// <summary>
