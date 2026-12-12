@@ -340,26 +340,29 @@ def _box_face(mesh, pts, outward, slot):
     mesh.quad(*[mesh.v(*q) for q in pts], slot)
 
 
-def build_stair(mesh, frm, to, width, z0, z1, slot, rise=0.18):
-    """HROT's ramp (TerrainBuildingExpander: from (z0) -> to (z1), width) drawn as a solid flight of steps: each step a block from z0 up to
-    its tread, so the walking line - the ramp - runs along the steps' nosings."""
+def build_stair(mesh, frm, to, width, z0, z1, slot, rise=0.18, thick=0.15):
+    """HROT's ramp (TerrainBuildingExpander: from (z0) -> to (z1), width) drawn as a flight of steps ON the ramp: treads and risers on top, a
+    flat underside sloping with the ramp (a stair slab, `thick` below the top landing, meeting the floor at the foot). 2026-12-12 (user: "just
+    the stairs on top of the ramp - not with wall down the floor"): the space under the flight stays open, as HROT's navmesh has it."""
     frm, to = np.asarray(frm, dtype=float), np.asarray(to, dtype=float)
     run = to - frm; L = float(np.hypot(*run))
     if L < 1e-3 or z1 <= z0: return
     d = np.array([run[0] / L, run[1] / L, 0.0]); n = np.array([-d[1], d[0], 0.0]); hw = width / 2.0
     steps = max(1, int(math.ceil((z1 - z0) / rise)))
+    thick = min(thick, (z1 - z0) * 0.9)
     P = lambda u, s_, z: (frm[0] + d[0] * u + n[0] * s_, frm[1] + d[1] * u + n[1] * s_, z)
+    zb = lambda u: z0 + (z1 - thick - z0) * u / L   # the underside: from the foot to `thick` below the top
     up = np.array([0.0, 0.0, 1.0])
     for i in range(steps):
         u0, u1 = L * i / steps, L * (i + 1) / steps
-        zt = z0 + (z1 - z0) * (i + 1) / steps
+        zr, zt = z0 + (z1 - z0) * i / steps, z0 + (z1 - z0) * (i + 1) / steps
         _box_face(mesh, [P(u0, -hw, zt), P(u1, -hw, zt), P(u1, hw, zt), P(u0, hw, zt)], up, slot)                       # tread
-        zr = z0 + (z1 - z0) * i / steps
         _box_face(mesh, [P(u0, -hw, zr), P(u0, hw, zr), P(u0, hw, zt), P(u0, -hw, zt)], -d, slot)                       # riser
-        _box_face(mesh, [P(u0, -hw, z0), P(u1, -hw, z0), P(u1, -hw, zt), P(u0, -hw, zt)], -n, slot)                     # side
-        _box_face(mesh, [P(u0, hw, z0), P(u1, hw, z0), P(u1, hw, zt), P(u0, hw, zt)], n, slot)                          # side
-        _box_face(mesh, [P(u0, -hw, z0), P(u1, -hw, z0), P(u1, hw, z0), P(u0, hw, z0)], -up, slot)                      # underside
-    _box_face(mesh, [P(L, -hw, z0), P(L, hw, z0), P(L, hw, z1), P(L, -hw, z1)], d, slot)                               # the back
+        _box_face(mesh, [P(u0, -hw, zb(u0)), P(u1, -hw, zb(u1)), P(u1, -hw, zt), P(u0, -hw, zt)], -n, slot)             # side
+        _box_face(mesh, [P(u0, hw, zb(u0)), P(u1, hw, zb(u1)), P(u1, hw, zt), P(u0, hw, zt)], n, slot)                  # side
+    slope = np.array([(z1 - thick - z0) / L * d[0], (z1 - thick - z0) / L * d[1], -1.0])   # down, square to the slope
+    _box_face(mesh, [P(0, -hw, z0), P(L, -hw, z1 - thick), P(L, hw, z1 - thick), P(0, hw, z0)], slope, slot)          # the sloped underside
+    _box_face(mesh, [P(L, -hw, z1 - thick), P(L, hw, z1 - thick), P(L, hw, z1), P(L, -hw, z1)], d, slot)              # the top edge
 
 
 def build_interior(mesh, t, origin, rotation, base, slot, stair_slot):
