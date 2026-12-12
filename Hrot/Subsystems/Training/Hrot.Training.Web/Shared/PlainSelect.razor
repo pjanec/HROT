@@ -1,0 +1,21 @@
+@* ⭐ CE-3567 — a labelled NATIVE <select>, the mockup's underline-style picker (MudBlazor 7 has no native select). Theme colours only (app.css .plain-select). A native element: no popover, one change event. *@
+<div class="plain-select @Class @(Disabled ? "plain-disabled" : "")">
+    @if (Label is not null) { <label class="plain-label">@Label</label> }
+    <select class="plain-input" value="@Value" disabled="@Disabled" @onchange="OnChange">@ChildContent</select>
+</div>
+
+@code {
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        string v = e.Value?.ToString() ?? "";
+        Value = v;
+        await ValueChanged.InvokeAsync(v);
+    }
+}

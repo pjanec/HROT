@@ -50,6 +50,30 @@ namespace Fdp.Toolkit.Physics.BodyParts
         /// </summary>
         public static float HorizontalReach(PersonPose pose) => ReachLazy.Value[(int)pose];
 
+        /// <summary>⭐ <c>CE-3568</c> — the extent of a pose in its BODY frame (x forward, y left; reference size): how far the boxes reach ahead of the body
+        /// origin (<c>Front</c>), behind it (<c>Back</c>, positive) and to either side (<c>HalfWidth</c>). Computed from the SAME generated tables the round is
+        /// tested against — ONE source for the hit model and the prone-clearance footprint. Rotation about the up axis only is assumed (x/y of every corner).</summary>
+        public static (float Front, float Back, float HalfWidth) Extent(PersonPose pose) => ExtentLazy.Value[(int)pose];
+
+        private static readonly Lazy<(float, float, float)[]> ExtentLazy = new(BuildExtent);
+
+        private static (float, float, float)[] BuildExtent()
+        {
+            var ext = new (float, float, float)[Tables.Length];
+            Span<Vector3> corners = stackalloc Vector3[8];
+            for (int i = 0; i < Tables.Length; i++)
+            {
+                float front = float.MinValue, back = float.MinValue, half = 0f;
+                foreach (var box in Tables[i])
+                {
+                    Corners(box, corners);
+                    foreach (var c in corners) { front = MathF.Max(front, c.X); back = MathF.Max(back, -c.X); half = MathF.Max(half, MathF.Abs(c.Y)); }
+                }
+                ext[i] = (front, back, half);
+            }
+            return ext;
+        }
+
         private static float[] BuildReach()
         {
             var reach = new float[Tables.Length];

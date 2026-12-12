@@ -31,4 +31,10 @@ public static class Wire
     public sealed record ReleaseBody(string Area, int Level, string Reason);
     public sealed record PlanBody(string Plan, bool On);
     public sealed record NewTraineeBody(NewTrainee Trainee);
+    // ⭐ CE-3567 (§50 PE-2) — the plan routes' bodies
+    public sealed record CreatePlanBody(string Name);
+    public sealed record SaveDraftBody(PlanRecord Draft, int ExpectedDraftVersion);
+    public sealed record PublishBody(int ExpectedVersion);
+    public sealed record RetireBody(bool On);
+    public sealed record ReleaseStepBody(string Plan, string Step, string Reason);
 }

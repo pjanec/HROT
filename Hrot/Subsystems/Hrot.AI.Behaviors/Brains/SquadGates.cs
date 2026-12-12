@@ -112,6 +112,25 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2535</c> (R-2155: "a rush ends when MOST of the element is down") — <see cref="Set"/> for a RUSH: a strict majority of the live
+        /// movers is set (2 of 2, 2 of 3, 3 of 4). The slowest man of a bigger half does not hold the other half: 📐 of-platoon-attack, a 4 s rush's
+        /// phase lasted 5–13 s, waiting for one man or the 12 s timeout.
+        /// </summary>
+        public static unsafe bool SetMost(in SquadPlayState ws, in SquadPlayContext ctx, ushort movers, float metres)
+        {
+            int n = 0, set = 0;
+            for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
+            {
+                if ((movers & (1 << i)) == 0 || !ctx.Live(i, out var m)) continue;
+                n++;
+                var at = ctx.At(m);
+                float dx = at.X - ws.TargetX[i], dy = at.Y - ws.TargetY[i];
+                if (dx * dx + dy * dy <= metres * metres) set++;
+            }
+            return set >= n / 2 + 1 || (n == 0);
+        }
+
         /// <summary>The roster bits of the live members of <paramref name="element"/>.</summary>
         public static ushort Element(in SquadPlayContext ctx, byte element)
         {

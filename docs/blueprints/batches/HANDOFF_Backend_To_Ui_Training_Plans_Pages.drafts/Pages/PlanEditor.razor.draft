@@ -1,0 +1,302 @@
+@page "/plans/{Id}"
+@inherits InstructorPage
+
+@* ⭐ CE-3567 W6 — one plan: settings, parts and steps, a step's form with the unlock rule form, problems; edits go to the DRAFT (Save draft), trainees keep the published version until Publish (PE-3). *@
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert>
+}
+@if (_page is { } pg && _edit is { } plan)
+{
+    <div class="page-head">
+        <MudText Typo="Typo.h6" Class="page-title">@(plan.Name.Length > 0 ? plan.Name : plan.Id)</MudText>
+        <MudChip T="string" Size="Size.Small" Color="@(pg.Published is null ? Color.Default : Color.Success)" Class="chip-published ml-3">@(pg.Published is null ? "not published" : "v" + Fmt.Number(pg.Published.Version) + " published")</MudChip>
+        @if (pg.Draft is not null) { <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="chip-draft">draft@(pg.DraftUtc is { } du ? " · " + du.ToString("HH:mm", CultureInfo.InvariantCulture) : "")</MudChip> }
+        @if (pg.Published?.Retired == true) { <MudChip T="string" Size="Size.Small" Class="chip-retired">retired</MudChip> }
+        @if (pg.InstalledDiffers) { <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="chip-installed">newer installed</MudChip> }
+    </div>
+
+    @if (pg.CanEdit)
+    {
+        <div class="plan-actions">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" Class="act-save" Disabled="@(_busy || !Dirty)" OnClick="Save">Save draft</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Upload" Class="act-publish" Disabled="@(_busy || (!Dirty && pg.Draft is null))" OnClick="Publish">Publish</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Class="act-discard" Disabled="@(_busy || pg.Draft is null)" OnClick="Discard">Discard</MudButton>
+            @if (pg.InstalledDiffers) { <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.FileDownload" Class="act-take" Disabled="_busy" OnClick="TakeInstalled">Take installed</MudButton> }
+            @if (pg.Published is not null)
+            {
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Archive" Class="act-retire" Disabled="_busy" OnClick="Retire">@(pg.Published.Retired ? "Restore plan" : "Retire plan")</MudButton>
+            }
+        </div>
+    }
+
+    <MudPaper Class="pa-4 mt-3 settings-card" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Settings</MudText>
+        <div class="settings-row">
+            <MudTextField T="string" Value="plan.Name" ValueChanged="@(v => plan.Name = v)" Label="Name" Immediate="true" Class="set-name" Disabled="!pg.CanEdit" />
+            <MudNativeSelect T="string" Value="plan.Policy" ValueChanged="@(v => plan.Policy = v)" Label="Recommend" Class="set-policy" Disabled="!pg.CanEdit">
+                <option value="in-order">in order</option>
+                <option value="weakest-skill">weakest skill</option>
+            </MudNativeSelect>
+            <MudNativeSelect T="string" Value="plan.RehearsalWhen" ValueChanged="@(v => plan.RehearsalWhen = v)" Label="Rehearsal when" Class="set-rehearsal" Disabled="!pg.CanEdit">
+                <option value="ready">ready</option>
+                <option value="nearly">nearly</option>
+                <option value="unlocked">unlocked</option>
+            </MudNativeSelect>
+            <MudNumericField T="int" Value="plan.Suggest" ValueChanged="@(v => plan.Suggest = v)" Label="Suggest" Min="0" Class="set-suggest" Disabled="!pg.CanEdit" Immediate="true" />
+            <MudNumericField T="int" Value="plan.StaleDays" ValueChanged="@(v => plan.StaleDays = v)" Label="Stale days" Min="0" Class="set-stale" Disabled="!pg.CanEdit" Immediate="true" />
+            <MudCheckBox T="bool" Value="plan.Guided" ValueChanged="@(v => plan.Guided = v)" Label="Guided" Class="set-guided" Dense="true" Disabled="!pg.CanEdit" />
+        </div>
+    </MudPaper>
+
+    <div class="editor-cols mt-3">
+        <MudPaper Class="pa-4 tree-card" Elevation="1">
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Parts and steps</MudText>
+            @for (int pi = 0; pi < plan.Parts.Count; pi++)
+            {
+                var part = plan.Parts[pi]; int p = pi;
+                <div class="tree-part @(IsSel(p, -1) ? "tree-selected" : "")" data-part="@part.Id" @onclick="@(() => Select(p, -1))">
+                    <div class="tree-label">@(part.Name.Length > 0 ? part.Name : part.Id)</div>
+                    <div class="tree-sub">@part.Rule.Describe()</div>
+                    @if (pg.CanEdit)
+                    {
+                        <span class="tree-tools">
+                            <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Class="part-up" OnClick="@(() => Move(plan.Parts, p, -1))" aria-label="Move part up" />
+                            <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" Class="part-down" OnClick="@(() => Move(plan.Parts, p, 1))" aria-label="Move part down" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Class="part-remove" OnClick="@(() => RemovePart(p))" aria-label="Remove part" />
+                        </span>
+                    }
+                </div>
+                @for (int si = 0; si < part.Steps.Count; si++)
+                {
+                    var step = part.Steps[si]; int s = si;
+                    <div class="tree-step @(IsSel(p, s) ? "tree-selected" : "")" data-step="@step.Id" @onclick="@(() => Select(p, s))">
+                        <div class="tree-label">@step.Id @TitleOf(step)</div>
+                        <div class="tree-sub">@step.Rule.Describe()</div>
+                        @if (pg.CanEdit)
+                        {
+                            <span class="tree-tools">
+                                <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Class="step-up" OnClick="@(() => Move(part.Steps, s, -1))" aria-label="Move step up" />
+                                <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" Class="step-down" OnClick="@(() => Move(part.Steps, s, 1))" aria-label="Move step down" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Class="step-remove" OnClick="@(() => RemoveStep(p, s))" aria-label="Remove step" />
+                            </span>
+                        }
+                    </div>
+                }
+            }
+            @if (pg.CanEdit)
+            {
+                <div class="tree-add">
+                    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Class="add-part" OnClick="AddPart">Part</MudButton>
+                    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Class="add-step" Disabled="@(plan.Parts.Count == 0)" OnClick="AddStep">Step</MudButton>
+                </div>
+            }
+        </MudPaper>
+
+        @if (SelectedStep() is { } st)
+        {
+            var uses = pg.Attempts.FirstOrDefault(u => u.Step == st.Id);
+            bool locked = uses is { Attempts: > 0 } && pg.Published is not null && pg.Published.Parts.Any(x => x.Steps.Any(y => y.Id == st.Id));
+            var entry = _content.FirstOrDefault(c => c.Kind == st.Kind && c.Path == st.Path);
+            <MudPaper Class="pa-4 form-card step-form" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Step @st.Id</MudText>
+                @if (locked) { <div class="id-locked"><MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" /> id fixed: it has @Fmt.Number(uses!.Attempts) attempts</div> }
+                <MudTextField T="string" Value="st.Id" ValueChanged="@(v => st.Id = v)" Label="Id" Immediate="true" Class="step-id" Disabled="@(!pg.CanEdit || locked)" />
+                <MudNativeSelect T="string" Value="st.Kind" ValueChanged="@(v => { st.Kind = v; st.Path = ""; })" Label="Runs" Class="step-kind" Disabled="!pg.CanEdit">
+                    <option value="scenario">Scenario</option>
+                    <option value="course">Course (episode)</option>
+                </MudNativeSelect>
+                <div class="step-content @(entry is null && st.Path.Length > 0 ? "content-missing" : "")">
+                    @if (st.Path.Length == 0) { <div class="content-title">Nothing picked yet</div> }
+                    else if (entry is null) { <div class="content-title">@st.Path</div><div class="content-sub">not in the content</div> }
+                    else
+                    {
+                        <div class="content-title">@entry.Title</div>
+                        <div class="content-sub">@(entry.Area.Length == 0 ? "—" : entry.Area) · level @(entry.Level <= 0 ? "—" : Fmt.Number(entry.Level)) · @(entry.Kind == "course" ? "course" : entry.ScenarioKind) · @Fmt.Number(entry.Skills.Length) skills</div>
+                    }
+                    @if (pg.CanEdit) { <MudButton Size="Size.Small" Class="content-change" OnClick="Change">Change</MudButton> }
+                </div>
+                @if (st.Kind == "course")
+                {
+                    <MudNativeSelect T="string" Value="st.Host" ValueChanged="@(v => st.Host = v)" Label="Host scenario" Class="step-host" Disabled="!pg.CanEdit">
+                        <option value="">@(entry?.Host is { } eh ? "— the course's own (" + eh + ") —" : "— none —")</option>
+                        @if (st.Host.Length > 0 && !_content.Any(c => c.Kind == "scenario" && c.Path == st.Host)) { <option value="@st.Host">@st.Host</option> }
+                        @foreach (var h in _content.Where(c => c.Kind == "scenario")) { <option value="@h.Path">@h.Path</option> }
+                    </MudNativeSelect>
+                }
+                <RuleEditor Rule="st.Rule" StepIds="StepIds()" PartIds="PartIds()" ReadOnly="!pg.CanEdit" Changed="@(() => InvokeAsync(StateHasChanged))" />
+                <MudCheckBox T="bool" Value="st.NeedsSticks" ValueChanged="@(v => st.NeedsSticks = v)" Label="Needs sticks (a pad)" Class="step-sticks" Dense="true" Disabled="!pg.CanEdit" />
+                <MudText Typo="Typo.caption">a rehearsal also waits for its cool-down (§5.4)</MudText>
+            </MudPaper>
+        }
+        else if (SelectedPart() is { } pt)
+        {
+            <MudPaper Class="pa-4 form-card part-form" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Part @pt.Id</MudText>
+                <MudTextField T="string" Value="pt.Id" ValueChanged="@(v => pt.Id = v)" Label="Id" Immediate="true" Class="part-id" Disabled="!pg.CanEdit" />
+                <MudTextField T="string" Value="pt.Name" ValueChanged="@(v => pt.Name = v)" Label="Name" Immediate="true" Class="part-name" Disabled="!pg.CanEdit" />
+                <RuleEditor Rule="pt.Rule" StepIds="StepIds()" PartIds="PartIds()" ReadOnly="!pg.CanEdit" Changed="@(() => InvokeAsync(StateHasChanged))" />
+            </MudPaper>
+        }
+    </div>
+
+    <MudPaper Class="pa-4 mt-3 problems-card" Elevation="1">
+        <div class="d-flex">
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Problems in the @(pg.Draft is null ? "published plan" : "draft")</MudText>
+            <MudSpacer />
+            <MudText Typo="Typo.caption" Class="problems-note">@(Dirty ? "as of the last saved draft" : "Publish needs no errors")</MudText>
+        </div>
+        @foreach (var pr in pg.Problems)
+        {
+            <div class="problem-row @(pr.IsError ? "problem-error" : "problem-warning")">
+                <MudIcon Icon="@(pr.IsError ? Icons.Material.Filled.Cancel : Icons.Material.Filled.Warning)" Size="Size.Small" Style="@("color:" + (pr.IsError ? "#E53935" : "#FB8C00"))" />
+                <span>@(pr.Where.Length > 0 ? pr.Where + ": " : "")@pr.Text</span>
+            </div>
+        }
+        @if (pg.Problems.Length == 0) { <MudText Typo="Typo.caption" Class="problems-none">No problems found.</MudText> }
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private PlanPage? _page;
+    private EditPlan? _edit;
+    private ContentEntry[] _content = Array.Empty<ContentEntry>();
+    private int _draftVersion;
+    private string _loaded = "";
+    private int _selPart = -1, _selStep = -1;
+    private bool _busy;
+
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+
+    private bool Dirty => _edit is not null && Serialized(_edit) != _loaded;
+    private static string Serialized(EditPlan e) => TrainingJson.Serialize(e.ToRecord().Record);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Session is not { } s) return;
+        if (_content.Length == 0) _content = Take(await Service.ListContentAsync(s)) ?? Array.Empty<ContentEntry>();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        if (Session is not { } s) return;
+        var pg = Take(await Service.GetPlanAsync(s, Id));
+        if (pg is null) { _page = null; _edit = null; return; }
+        Apply(pg, fresh: true);
+    }
+
+    /// <summary>Takes the page; <paramref name="fresh"/> rebuilds the working copy from the draft (else the published plan), otherwise the user's edits are kept.</summary>
+    private void Apply(PlanPage pg, bool fresh)
+    {
+        _page = pg;
+        _draftVersion = pg.Draft?.Version ?? 0;
+        if (!fresh) return;
+        var source = pg.Draft ?? pg.Published;
+        if (source is null) { _edit = null; return; }
+        _edit = EditPlan.From(source);
+        _loaded = Serialized(_edit);
+        _selPart = _edit.Parts.Count > 0 ? 0 : -1; _selStep = -1;
+        if (_edit.Parts.Count > 0 && _edit.Parts[0].Steps.Count > 0) _selStep = 0;
+    }
+
+    private string TitleOf(EditStep s) => _content.FirstOrDefault(c => c.Kind == s.Kind && c.Path == s.Path)?.Title ?? (s.Path.Length > 0 ? s.Path : "");
+    private string[] StepIds() => _edit!.AllSteps.Select(s => s.Id).Where(i => i.Length > 0).ToArray();
+    private string[] PartIds() => _edit!.Parts.Select(p => p.Id).Where(i => i.Length > 0).ToArray();
+    private bool IsSel(int p, int s) => _selPart == p && _selStep == s;
+    private void Select(int p, int s) { _selPart = p; _selStep = s; }
+    private EditStep? SelectedStep() => _edit is not null && _selPart >= 0 && _selPart < _edit.Parts.Count && _selStep >= 0 && _selStep < _edit.Parts[_selPart].Steps.Count ? _edit.Parts[_selPart].Steps[_selStep] : null;
+    private EditPart? SelectedPart() => _edit is not null && _selPart >= 0 && _selPart < _edit.Parts.Count && _selStep < 0 ? _edit.Parts[_selPart] : null;
+
+    private static void Move<T>(List<T> list, int i, int by)
+    {
+        int j = i + by;
+        if (j < 0 || j >= list.Count) return;
+        (list[i], list[j]) = (list[j], list[i]);
+    }
+
+    private void AddPart()
+    {
+        var part = new EditPart { Id = _edit!.FreeId("p", _edit.Parts.Select(x => x.Id)), Name = "New part" };
+        _edit.Parts.Add(part);
+        Select(_edit.Parts.Count - 1, -1);
+    }
+
+    private void AddStep()
+    {
+        int p = _selPart >= 0 ? _selPart : _edit!.Parts.Count - 1;
+        var step = new EditStep { Id = _edit!.FreeId("S-", _edit.AllSteps.Select(x => x.Id)) };
+        _edit.Parts[p].Steps.Add(step);
+        Select(p, _edit.Parts[p].Steps.Count - 1);
+    }
+
+    private void RemovePart(int p) { _edit!.Parts.RemoveAt(p); _selPart = Math.Min(_selPart, _edit.Parts.Count - 1); _selStep = -1; }
+    private void RemoveStep(int p, int s) { _edit!.Parts[p].Steps.RemoveAt(s); if (_selPart == p) _selStep = Math.Min(_selStep, _edit.Parts[p].Steps.Count - 1); }
+
+    private async Task Change()
+    {
+        if (SelectedStep() is not { } st) return;
+        var p = new DialogParameters<StepPickerDialog> { { x => x.Content, _content }, { x => x.Kind, st.Kind }, { x => x.Current, st.Path } };
+        var r = await (await Dialogs.ShowAsync<StepPickerDialog>("Pick what the step runs", p)).Result;
+        if (r is { Canceled: false, Data: ContentEntry c })
+        {
+            st.Kind = c.Kind; st.Path = c.Path;
+            if (c.Kind == "course") st.Host = c.Host ?? st.Host; else st.Host = "";
+        }
+    }
+
+    private async Task<bool> SaveCore()
+    {
+        if (Session is not { } s || _edit is null) return false;
+        var (record, problems) = _edit.ToRecord();
+        if (problems.Length > 0) { Error = string.Join(" ", problems); return false; }
+        var pg = Take(await Service.SaveDraftAsync(s, record, _draftVersion));
+        if (pg is null) return false;
+        Apply(pg, fresh: false);
+        _loaded = TrainingJson.Serialize(record);
+        return true;
+    }
+
+    private async Task Save() { _busy = true; await SaveCore(); _busy = false; }
+
+    private async Task Publish()
+    {
+        if (Session is not { } s || _page is null) return;
+        _busy = true;
+        try
+        {
+            if (Dirty && !await SaveCore()) return;
+            var pg = Take(await Service.PublishPlanAsync(s, Id, _page.Published?.Version ?? 0));
+            if (pg is not null) Apply(pg, fresh: true);
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task Discard()
+    {
+        if (Session is not { } s) return;
+        _busy = true;
+        if (Take(await Service.DiscardDraftAsync(s, Id)) is true) await Load();
+        _busy = false;
+    }
+
+    private async Task Retire()
+    {
+        if (Session is not { } s || _page?.Published is not { } p) return;
+        _busy = true;
+        if (Take(await Service.RetirePlanAsync(s, Id, !p.Retired)) is true) await Load();
+        _busy = false;
+    }
+
+    private async Task TakeInstalled()
+    {
+        if (Session is not { } s) return;
+        _busy = true;
+        var pg = Take(await Service.TakeInstalledAsync(s, Id));
+        if (pg is not null) Apply(pg, fresh: true);
+        _busy = false;
+    }
+}

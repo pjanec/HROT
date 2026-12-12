@@ -14,6 +14,7 @@ known-rot: (2026-10-13, P7) the class diagram's `[BehaviorContract Infantry]` on
 known-conflict:
   - docs/DESIGN_Sensors_And_Doctrine.md §11.2b G2 ("a mission PHASE may name a doctrine") — superseded by §2 here: the mission is NOT changed (user, 2026-10-04).
 related-designs:
+  - designs/behaviours/DESIGN_Prone_Clearance.md — OWNS the muscle's prone CLEARANCE inside §3.3g's performance (push back · turn · stay crouched, `ProneBlocked`; CE-3568)
   - DESIGN_Peek_And_Fire.md — OWNS the blind aim (§11.6 a body seen; §11.6b `AimPoint.BlindAt`, CE-8315: through a building's opening) that §3.3g′'s suppressor stance is judged on
   - docs/DESIGN_Scenario_Rules.md — SR-18: a scenario director asset hosts a utility decision with self = the World Environment entity; the winner is an order down the chain
   - docs/blueprints/Architect_Question_102_Responsive_Fighting_Reflexes.md — (behaviors) A/E: UnderFire in the posture choice; RecentlyLostContact gates the approach options (G6/A1)
@@ -101,6 +102,14 @@ related-designs:
 
 A **utility behaviour** = a decision whose options are **behaviours (+ params)**. It scores, runs the winner as a hosted
 child, re-scores on events, switches with hysteresis. Combat posture is the first instance.
+
+> ⭐ **As built `2026-12-12` — the commitment gate ([R-2158](blueprints/RULINGS.md), CE-2540):** an option decision may declare `HoldSeconds`
+> (`[UtilityDecision(..., HoldSeconds = n)]`, carried to `UtilityDecisionDef.HoldSeconds`). After a SWITCH between two winners the new winner is kept
+> that long while its own score (without the hysteresis bonus) stays above 0 and no challenger beats it by `HoldBreakMargin` 0.25 — a sharp change is answered
+> at once, only a wobble waits (📐 bc-room-clear: with a plain hold the clearing men answered an insurgent a few metres off too late) (`UtilityScorer.ChooseOption(…, ref since)`; the switch time lives in the caller's `UtilityChoice.Since`,
+> like the winner). The first pick starts no hold. CombatPosture declares 3 s. 📐 Why: hysteresis alone (0.08) let CombatPosture switch 6 times in
+> 14 s in uf-car-shootout, each branch with its own spot and stance. ⚠ The blueprint bridge (`UtilityBlueprintBridge`) keeps no switch time, so the
+> gate does not apply there.
 
 ```mermaid
 sequenceDiagram

@@ -66,7 +66,7 @@ namespace Fdp.Toolkit.Orchestration
         // ── the training tree (CE-4719, DESIGN_Training_Data_And_Rules §22 SD-2) ─────────────────────────────
 
         /// <summary>
-        /// ⭐ <c>areas.json</c> and <c>plans/**</c> always (definitions, <see cref="ReplaceIfDifferent"/>); <c>trainees/</c>, <c>instructors/</c> and
+        /// ⭐ <c>areas.json</c> always (a definition, <see cref="ReplaceIfDifferent"/>); ⭐ CE-3567: <c>plans/*.json</c> ONLY when the target plan is absent, plus every repo plan always into <c>plans/installed/</c> (the app owns a published plan); <c>trainees/</c>, <c>instructors/</c> and
         /// <c>private/credentials/**</c> ONLY when the SOURCE record says <c>"dev": true</c> (⭐ CE-3566: and <c>demo/**</c>, the demo history SOURCE, always) (a credential: its subject's record) AND the TARGET is absent or also dev.
         /// ⛔ Nothing else — never <c>attempts/</c>, <c>events/</c>, <c>progress/</c>, <c>index/</c>, never a real trainee or a credential that is not provably dev.
         /// ⚠ Fdp.Toolkits must not reference Hrot.Training: the flag is read straight from the JSON.
@@ -90,8 +90,23 @@ namespace Fdp.Toolkit.Orchestration
             var areas = Path.Combine(source, "areas.json");
             if (File.Exists(areas) && ReplaceIfDifferent(areas, Path.Combine(target, "areas.json"))) written.Add(label + "/areas.json");
 
+            // ⭐ CE-3567 (training §50 PE-6) — the plans are MAINTAINED IN THE WEB APP now: a repo plan seeds the NAS's published plan ONLY when that is absent (as stations.json below) — ⛔ never over an in-app edit —
+            //   and ALWAYS lands in plans/installed/<id>.json (replaced when different): the release's copy, which the app offers as "newer installed" and loads as a DRAFT, never a trainee-visible plan
             var plans = Path.Combine(source, "plans");
-            if (Directory.Exists(plans)) CopyTree(plans, Path.Combine(target, "plans"), label + "/plans", written);
+            if (Directory.Exists(plans))
+                foreach (var file in Directory.EnumerateFiles(plans, "*.json", SearchOption.TopDirectoryOnly).OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    var name = Path.GetFileName(file);
+                    var published = Path.Combine(target, "plans", name);
+                    if (!File.Exists(published))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(published)!);
+                        if (ReplaceIfDifferent(file, published)) written.Add(label + "/plans/" + name);
+                    }
+                    var installed = Path.Combine(target, "plans", "installed", name);
+                    Directory.CreateDirectory(Path.GetDirectoryName(installed)!);
+                    if (ReplaceIfDifferent(file, installed)) written.Add(label + "/plans/installed/" + name);
+                }
 
             // ⭐ CE-3566 (training §49 DM-6) — the demo trainees' history SOURCE (definitions: replaced when different). ⛔ Not history itself: the training host writes it ONCE
             //   into its own store (DemoHistory), and a verify run never applies it

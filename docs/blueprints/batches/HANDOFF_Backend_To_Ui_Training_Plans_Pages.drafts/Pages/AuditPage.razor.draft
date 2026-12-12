@@ -1,0 +1,82 @@
+@page "/audit"
+@inherits InstructorPage
+
+@* ⭐ CE-3567 W10 / PE-15 — who did what, when, to whom: the events across the instructor's scope (every instructor action is an event, T-57), filtered; read-only. *@
+
+<MudText Typo="Typo.h6" Class="page-title">Audit</MudText>
+@if (Error is not null) { <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert> }
+<div class="audit-filters mt-3">
+    <MudTextField T="DateTime?" Value="_from" ValueChanged="@(v => { _from = v; return Load(); })" InputType="InputType.Date" Label="From" Class="f-from" />
+    <MudTextField T="DateTime?" Value="_to" ValueChanged="@(v => { _to = v; return Load(); })" InputType="InputType.Date" Label="To" Class="f-to" />
+    <MudNativeSelect T="string" Value="_kind" ValueChanged="@(v => { _kind = v; return Load(); })" Label="Kind" Class="f-kind">
+        <option value="">all</option>
+        @foreach (var k in Kinds) { <option value="@k.Key">@k.Value</option> }
+    </MudNativeSelect>
+    <MudNativeSelect T="string" Value="_by" ValueChanged="@(v => { _by = v; return Load(); })" Label="By" Class="f-by">
+        <option value="">anyone</option>
+        @foreach (var b in _people) { <option value="@b">@b</option> }
+    </MudNativeSelect>
+</div>
+<MudPaper Class="pa-2 mt-3 audit-grid" Elevation="1">
+    <table class="audit-table">
+        <thead><tr><th>When</th><th>By</th><th>Action</th><th>Subject</th></tr></thead>
+        <tbody>
+            @foreach (var e in _events)
+            {
+                <tr class="audit-row" data-kind="@e.Kind" title="@ReasonOf(e)">
+                    <td class="audit-when">@Fmt.When(e.Utc)</td>
+                    <td class="audit-by">@e.By.Replace("instructor:", "")</td>
+                    <td><MudChip T="string" Size="Size.Small" Color="@ColourOf(e.Kind)" Class="chip-action">@(Kinds.TryGetValue(e.Kind, out var l) ? l : e.Kind)</MudChip></td>
+                    <td class="audit-subject">@SubjectOf(e)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (_events.Length == 0) { <MudText Typo="Typo.caption" Class="audit-none">No events in this period.</MudText> }
+</MudPaper>
+
+@code {
+    private static readonly Dictionary<string, string> Kinds = new()
+    {
+        ["planPublish"] = "plan published", ["planCreate"] = "plan created", ["planRetire"] = "plan retired", ["planDiscard"] = "draft discarded", ["release"] = "released",
+        ["pinReset"] = "PIN reset", ["planAssign"] = "plan assigned", ["planUnassign"] = "plan unassigned", ["created"] = "trainee created", ["levelSet"] = "level set",
+    };
+
+    private DateTime? _from, _to;
+    private string _kind = "", _by = "";
+    private ProgressEventRecord[] _events = Array.Empty<ProgressEventRecord>();
+    private string[] _people = Array.Empty<string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _to = Now.Date; _from = Now.Date.AddDays(-30);
+        await Load();
+        _people = _events.Select(e => e.By.Replace("instructor:", "")).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
+    }
+
+    private async Task Load()
+    {
+        if (Session is not { } s) return;
+        var from = DateTime.SpecifyKind(_from ?? DateTime.MinValue.AddYears(1), DateTimeKind.Utc);
+        var to = DateTime.SpecifyKind((_to ?? Now.Date).AddDays(1).AddTicks(-1), DateTimeKind.Utc);   // the whole of the last day
+        _events = Take(await Service.ListEventsAsync(s, from, to, _kind.Length == 0 ? null : _kind, _by.Length == 0 ? null : _by)) ?? _events;
+    }
+
+    private static Color ColourOf(string kind) => kind switch
+    {
+        "planPublish" => Color.Primary, "release" => Color.Success, "pinReset" => Color.Warning, "planAssign" or "planUnassign" or "created" => Color.Info, _ => Color.Default,
+    };
+
+    private static string? Prop(ProgressEventRecord e, string name) => e.Payload is { ValueKind: System.Text.Json.JsonValueKind.Object } p && p.TryGetProperty(name, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ToString()) : null;
+    private static string ReasonOf(ProgressEventRecord e) => Prop(e, "reason") ?? "";
+
+    private static string SubjectOf(ProgressEventRecord e)
+    {
+        string plan = Prop(e, "plan") ?? "";
+        if (e.Trainee == "-") return plan + (Prop(e, "version") is { } v ? " v" + v : "");
+        var parts = new List<string> { e.Trainee };
+        if (plan.Length > 0) parts.Add(plan);
+        if (Prop(e, "step") is { } st) parts.Add(st);
+        return string.Join(" · ", parts);
+    }
+}

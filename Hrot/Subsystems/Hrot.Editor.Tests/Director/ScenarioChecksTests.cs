@@ -1202,6 +1202,50 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-3567 (training §50) — the <c>instructor</c> do-row (saveDraft · publish · discard · retire · releaseStep) and its three cue paths parse; a missing name, an unknown key or call, a missing draft / trainee is named.</summary>
+    [Fact]
+    public void InstructorRow_Parses()
+    {
+        var c = Parse("""
+            { "runFor": 10,
+              "do": [{"name": "save", "at": 1, "training": {"instructor": {"as": "dev-admin", "call": "saveDraft", "plan": "nav-basic", "draft": {"id": "nav-basic", "name": "x", "parts": []}}}},
+                     {"name": "pub", "at": 2, "training": {"instructor": {"as": "dev-admin", "call": "publish", "plan": "nav-basic"}}},
+                     {"name": "ret", "at": 3, "training": {"instructor": {"as": "dev-admin", "call": "retire", "plan": "nav-basic", "on": true}}},
+                     {"name": "rel", "at": 4, "training": {"instructor": {"as": "dev-instructor", "call": "releaseStep", "plan": "nav-basic", "trainee": "dev-trainee-1", "step": "N-2", "reason": "why"}}}],
+              "expect": [{"name": "r", "on": "training", "path": "instructor(pub).result", "value": "ok"},
+                         {"name": "v", "on": "training", "path": "plan(nav-basic).version", "value": 2},
+                         {"name": "e", "on": "training", "path": "plan(nav-basic).errors", "value": 0}] }
+            """, out var ok);
+        Assert.Empty(ok);
+        Assert.Equal(("instructor", "dev-admin", "saveDraft", "nav-basic"), (c.Do[0].Training!.Kind, c.Do[0].Training!.Instructor!.As, c.Do[0].Training!.Instructor!.Call, c.Do[0].Training!.Instructor!.Plan));
+        Assert.NotNull(c.Do[0].Training!.Instructor!.Draft);
+        Assert.True(c.Do[2].Training!.Instructor!.On);
+        Assert.Equal(("dev-trainee-1", "N-2", "why"), (c.Do[3].Training!.Instructor!.Trainee, c.Do[3].Training!.Instructor!.Step, c.Do[3].Training!.Instructor!.Reason));
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("instructor(pub).result").Ok);
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("plan(nav-basic).version").Ok);
+        Assert.True(Hrot.Editor.Director.TrainingPath.Parse("plan(nav-basic).errors").Ok);
+
+        Parse("""
+            { "runFor": 3,
+              "do": [{"at": 1, "training": {"instructor": {"as": "a", "call": "publish", "plan": "p"}}},
+                     {"name": "a", "at": 1, "training": {"instructor": {"as": "a", "call": "explode", "plan": "p"}}},
+                     {"name": "b", "at": 1, "training": {"instructor": {"as": "a", "call": "publish", "plan": "p", "oops": 1}}},
+                     {"name": "c", "at": 1, "training": {"instructor": {"as": "a", "call": "saveDraft", "plan": "p"}}},
+                     {"name": "d", "at": 1, "training": {"instructor": {"as": "a", "call": "releaseStep", "plan": "p"}}},
+                     {"name": "e", "at": 1, "training": {"instructor": {"as": "a", "call": "retire", "plan": "p"}}},
+                     {"name": "f", "at": 1, "training": {"instructor": {"call": "publish"}}},
+                     {"name": "g", "at": 1, "training": {"instructor": {"as": "a", "call": "publish", "plan": "p", "draft": {}}}}] }
+            """, out var bad);
+        Assert.Contains(bad, p => p.Contains("an instructor row needs a name", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.call is one of", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor: unknown key 'oops'", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.draft is the plan record", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("releaseStep needs trainee, step and reason", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.on is true", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.as is a dev-seed instructor login", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("instructor.draft goes with saveDraft only", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ CE-4751 (devices §3v-C SV-6) — the <c>view</c> cue: station, display (shared | own), source label, yawOf + tol (+ op) parse; a malformed row is named.</summary>
     [Fact]
     public void ViewCue_Parses()
@@ -2735,7 +2779,7 @@ public sealed class ScenarioChecksTests
         Parse("""{ "runFor": 1, "expect": [{"name": "a", "on": "still", "who": "A", "m": 1}, {"name": "b", "on": "shot", "by": "A", "for": 3}, {"name": "c", "on": "near", "who": "A", "point": [0,0], "fighting": true}] }""", out var bad);
         Assert.Contains(bad, p => p.Contains("a still cue needs for", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("for belongs to a state cue", StringComparison.Ordinal));
-        Assert.Contains(bad, p => p.Contains("fighting belongs to a cover, still, field, bunched, exposed, close or far cue", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("fighting belongs to a cover, still, field, bunched, exposed, close, far, flicker or slow cue", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -2786,6 +2830,169 @@ public sealed class ScenarioChecksTests
         var moving = new ConditionBook(checks, w, 0);
         moving.Observe(1);
         Assert.True(moving.Verdicts().Single(x => x.Name == "the man by the car is in the open").Ok);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-2539</c> (R-2157, DESIGN_Combat_Realism_Pack §3) — <c>"realism": "combat"</c> adds the pack's rows for BOTH sides, each after the other side's first
+    /// round; a waiver needs a reason; and the friendly-fire row (a side selector on a shot) breaks on a Friend round that hits a Friend, naming the side by
+    /// <c>EntityInfo.ForceId</c>. 🔴 Red-proof: <c>RealismPack.Merge</c> returning the json unchanged ⇒ no pack rows ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE2539_RealismPack_AddsTheSharedRows_ForBothSides()
+    {
+        var checks = Parse("""{ "runFor": 30, "realism": "combat", "realismOff": {"P4": "a test"}, "expect": [] }""", out var problems);
+        Assert.Empty(problems);
+        var names = checks.Expect.Select(e => e.Name).ToList();
+        Assert.Equal(8, names.Count);   // P1 P2 P3 P5 × Friend, Hostile (P4 waived)
+        Assert.Contains("R P2 no Friend round hits a Friend man", names);
+        Assert.Contains("R P3 no Hostile man in the fight changes stance 4 times in 10 s", names);
+        Assert.DoesNotContain(names, n => n.StartsWith("R P4", StringComparison.Ordinal));
+        Assert.All(checks.Expect, e => Assert.True(e.Never));
+
+        Parse("""{ "runFor": 1, "realism": "combat", "realismOff": {"P3": ""} }""", out var noReason);
+        Assert.Contains(noReason, p => p.Contains("'P3' needs a reason", StringComparison.Ordinal));
+        Parse("""{ "runFor": 1, "realism": "fancy" }""", out var badKind);
+        Assert.Contains(badKind, p => p.Contains("realism is \"combat\"", StringComparison.Ordinal));
+
+        var w = new FakeWorld();
+        void Man(string name, int id, string force) { w.U.Ids[name] = id; w.Comps[id] = new JsonObject {
+            ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 }, ["EntityInfo"] = new JsonObject { ["ForceId"] = force },
+            ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, 0) } }; }
+        Man("Blue 1", 1, "Friend"); Man("Blue 2", 2, "Friend"); Man("Red 1", 3, "Hostile");
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(0);
+        w.Shot(1, 1.0, shooter: 3, target: 1, penetration: 1);          // Red fires: the Friend rows start
+        book.Observe(1);
+        w.Shot(2, 2.0, shooter: 1, target: 3, penetration: 1, hit: 2);   // Blue 1's round strikes Blue 2
+        book.Observe(2);
+        book.Finish(3);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.False(v["R P2 no Friend round hits a Friend man"].Ok);
+        Assert.True(v["R P2 no Hostile round hits a Hostile man"].Ok);
+
+        // a round that strikes a man already DEAD (a body in the line) is no friendly fire (📐 uf-car-shootout, 23 s)
+        var w2 = new FakeWorld();
+        void Man2(string name, int id, string force, double hp) { w2.U.Ids[name] = id; w2.Comps[id] = new JsonObject {
+            ["Health"] = new JsonObject { ["Current"] = hp, ["Max"] = 100 }, ["EntityInfo"] = new JsonObject { ["ForceId"] = force },
+            ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, 0) } }; }
+        Man2("Blue 1", 1, "Friend", 100); Man2("Blue 2", 2, "Friend", 0); Man2("Red 1", 3, "Hostile", 100);
+        var book2 = new ConditionBook(checks, w2, 0);
+        book2.Observe(0);
+        w2.Shot(1, 1.0, shooter: 3, target: 1, penetration: 1);
+        book2.Observe(1);
+        w2.Shot(2, 2.0, shooter: 1, target: 3, penetration: 1, hit: 2);   // Blue 1's round strikes Blue 2's body
+        book2.Observe(2);
+        book2.Finish(3);
+        Assert.True(book2.Verdicts().Single(x => x.Name == "R P2 no Friend round hits a Friend man").Ok);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-2539</c> — <c>flicker</c>: a man whose stance ORDER flips 4 times in 10 s holds; one change (going prone at a post) does not; a man whose heading
+    /// swings back and forth by 60° four times in 6 s holds; one turn to a new threat does not. 🔴 Red-proof: no change counted ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE2539_Flicker_StanceAndHeading()
+    {
+        var checks = Parse("""
+            { "runFor": 30, "expect": [
+                {"name": "flipper flickers", "on": "flicker", "what": "stance", "who": "Flipper", "changes": 4, "over": 10},
+                {"name": "poster flickers", "on": "flicker", "what": "stance", "who": "Poster", "changes": 4, "over": 10},
+                {"name": "swinger swings", "on": "flicker", "what": "heading", "who": "Swinger", "changes": 4, "over": 6, "deg": 45},
+                {"name": "turner swings", "on": "flicker", "what": "heading", "who": "Turner", "changes": 4, "over": 6, "deg": 45}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<SimTransform>();
+        var w = new FakeWorld { World = world };
+        var bodies = new Dictionary<int, Entity>();
+        void Man(string name, int id, string stance, float yawDeg)
+        {
+            if (!bodies.TryGetValue(id, out var e)) { e = world.CreateEntity(); world.AddComponent(e, new NetworkIdentity { Value = id }); world.AddComponent(e, new SimTransform()); bodies[id] = e; }
+            world.SetComponent(e, new SimTransform { Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, yawDeg * MathF.PI / 180f) });
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 },
+                                           ["StanceIntent"] = new JsonObject { ["TargetStance"] = stance },
+                                           ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, 0) } };
+        }
+        var book = new ConditionBook(checks, w, 0);
+        for (int t = 0; t <= 8; t++)
+        {
+            Man("Flipper", 1, t % 2 == 0 ? "Crouching" : "Standing", 0f);   // flips every second
+            Man("Poster", 2, t < 3 ? "Crouching" : "Prone", 0f);            // goes prone once
+            Man("Swinger", 3, "Crouching", t % 2 == 0 ? 0f : 60f);           // left, right, left …
+            Man("Turner", 4, "Crouching", t < 3 ? 0f : 90f);                 // one turn
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["flipper flickers"].Ok);
+        Assert.False(v["poster flickers"].Ok);
+        Assert.True(v["swinger swings"].Ok);
+        Assert.False(v["turner swings"].Ok);
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "flicker", "who": "A", "what": "mood", "changes": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("what is stance or heading", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("needs changes", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("needs over", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-2539</c> — <c>slow</c>: a man an enemy sees who moves 0.8 m/s holds after 3 s; one rushing 2.5 m/s does not; a slow man prone does not; a slow man no
+    /// enemy sees does not; a man standing still (not moving) does not. 🔴 Red-proof: the sight test dropped ⇒ the unseen man holds ⇒ red.
+    /// </summary>
+    [Fact]
+    public unsafe void CE2539_Slow_IsAWalkUnderTheEnemysEyes()
+    {
+        var checks = Parse("""
+            { "runFor": 30, "expect": [
+                {"name": "creeper", "on": "slow", "who": "Creeper", "by": "*Red ", "speed": 1.5, "for": 3},
+                {"name": "rusher", "on": "slow", "who": "Rusher", "by": "*Red ", "speed": 1.5, "for": 3},
+                {"name": "crawler", "on": "slow", "who": "Crawler", "by": "*Red ", "speed": 1.5, "for": 3},
+                {"name": "unseen", "on": "slow", "who": "Unseen", "by": "*Red ", "speed": 1.5, "for": 3},
+                {"name": "sitter", "on": "slow", "who": "Sitter", "by": "*Red ", "speed": 1.5, "for": 3}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+        world.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        var w = new FakeWorld { World = world };
+        var ents = new Dictionary<int, Entity>();
+        void Unit(string name, int nid, double x, string stance = "Crouching")
+        {
+            if (!ents.ContainsKey(nid))
+            {
+                var e = world.CreateEntity();
+                world.AddComponent(e, new NetworkIdentity { Value = nid });
+                world.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                ents[nid] = e;
+            }
+            w.U.Ids[name] = nid;
+            w.Comps[nid] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 },
+                                            ["StanceIntent"] = new JsonObject { ["TargetStance"] = stance },
+                                            ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, 0, 0) } };
+        }
+        var book = new ConditionBook(checks, w, 0);
+        for (int t = 0; t <= 8; t++)
+        {
+            Unit("Creeper", 1, 0.8 * t); Unit("Rusher", 2, 100 + 2.5 * t); Unit("Crawler", 3, 200 + 0.8 * t, "Prone");
+            Unit("Unseen", 4, 300 + 0.8 * t); Unit("Sitter", 5, 400); Unit("Red Eye", 9, 1000);
+            if (t == 0)
+            {
+                var tr = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks { Count = 4 };
+                int i = 0;
+                foreach (var nid in new[] { 1, 2, 3, 5 }) { tr.EntityIds[i] = (long)ents[nid].PackedValue; tr.Modalities[i] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual; i++; }
+                world.AddComponent(ents[9], tr);
+            }
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["creeper"].Ok);
+        Assert.False(v["rusher"].Ok);
+        Assert.False(v["crawler"].Ok);
+        Assert.False(v["unseen"].Ok);
+        Assert.False(v["sitter"].Ok);
     }
 
     /// <summary>

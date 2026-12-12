@@ -1,0 +1,88 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1460' height='640' viewBox='0 0 1460 640'>
+<rect x='0' y='0' width='1460' height='640' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Prone clearance — the lying body vs the wall, and the muscle's three outcomes  (DESIGN_Prone_Clearance.md)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Top-down, 1 m = 120 px · body boxes = the PersonBody Prone table (PersonBody.Tables.g.cs:89) · red = through the wall</text>
+<rect x='20' y='70' width='340' height='470' fill='#141418' rx='6' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='32' y='94' fill='#E8E8EE' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>① today</text>
+<text x='32' y='112' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>crouched 0.3 m off the wall (navmesh edge), lies down facing it</text>
+<rect x='28' y='130' width='254' height='380' fill='#1C2433' rx='0' opacity='1'/>
+<rect x='318.0' y='130' width='30.0' height='380' fill='#6E6E80' rx='0' opacity='1'/>
+<text x='350' y='132' fill='#E65555' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>threat →</text>
+<polygon points='206.0,308.8 258.8,308.8 258.8,293.2 206.0,293.2' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='154.4,307.0 207.2,307.0 207.2,292.6 154.4,292.6' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='206.0,346.8 258.8,346.8 258.8,331.2 206.0,331.2' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='154.4,347.4 207.2,347.4 207.2,333.0 154.4,333.0' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='250.8,345.2 322.8,345.2 322.8,294.8 250.8,294.8' fill='#E65555' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='325.2,332.0 354.0,332.0 354.0,308.0 325.2,308.0' fill='#E65555' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='316.9,302.0 352.7,302.0 352.7,288.8 316.9,288.8' fill='#E65555' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='342.4,320.7 392.0,320.7 392.0,308.7 342.4,308.7' fill='#E65555' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='315.6,356.0 339.6,356.0 339.6,342.8 315.6,342.8' fill='#E65555' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='331.3,349.8 357.0,349.8 357.0,337.8 331.3,337.8' fill='#E65555' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='325.2,330.2 426.0,330.2 426.0,324.2 325.2,324.2' fill='#E65555' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<circle cx='282.0' cy='320.0' r='4' fill='none' stroke='#F2C033' stroke-width='2'/>
+<text x='282.0' y='342' fill='#F2C033' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>was here</text>
+<text x='32' y='490' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>head 0.60 m ahead, arms 0.92 m, rifle ~1.2 m —</text>
+<text x='32' y='505' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>all past the wall face 0.30 m away,</text>
+<text x='32' y='520' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>so seen and HIT from the far side</text>
+<rect x='375' y='70' width='340' height='470' fill='#141418' rx='6' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='387' y='94' fill='#E8E8EE' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>② PUSH BACK</text>
+<text x='387' y='112' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>slide back along his facing by the overlap</text>
+<rect x='383' y='130' width='254' height='380' fill='#1C2433' rx='0' opacity='1'/>
+<rect x='673.0' y='130' width='30.0' height='380' fill='#6E6E80' rx='0' opacity='1'/>
+<text x='705' y='132' fill='#E65555' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>threat →</text>
+<polygon points='443.4,308.8 496.2,308.8 496.2,293.2 443.4,293.2' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='391.8,307.0 444.6,307.0 444.6,292.6 391.8,292.6' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='443.4,346.8 496.2,346.8 496.2,331.2 443.4,331.2' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='391.8,347.4 444.6,347.4 444.6,333.0 391.8,333.0' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='488.2,345.2 560.2,345.2 560.2,294.8 488.2,294.8' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='562.6,332.0 591.4,332.0 591.4,308.0 562.6,308.0' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='554.3,302.0 590.1,302.0 590.1,288.8 554.3,288.8' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='579.8,320.7 629.4,320.7 629.4,308.7 579.8,308.7' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='553.0,356.0 577.0,356.0 577.0,342.8 553.0,342.8' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='568.7,349.8 594.4,349.8 594.4,337.8 568.7,337.8' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='562.6,330.2 663.4,330.2 663.4,324.2 562.6,324.2' fill='#C8C8D0' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<circle cx='637.0' cy='320.0' r='4' fill='none' stroke='#F2C033' stroke-width='2'/>
+<text x='637.0' y='342' fill='#F2C033' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>was here</text>
+<line x1='637' y1='320' x2='519.4' y2='320' stroke='#F2C033' stroke-width='2' stroke-dasharray='4 3'/>
+<text x='387' y='490' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>first choice: he keeps facing the threat</text>
+<text x='387' y='505' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>kept only where floor continues, nothing stands</text>
+<text x='387' y='520' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>and no wall lies between (SetBack's tests); ≤ 1.0 m</text>
+<rect x='730' y='70' width='340' height='470' fill='#141418' rx='6' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='742' y='94' fill='#E8E8EE' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>③ TURN</text>
+<text x='742' y='112' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>no room behind: lie ALONG the wall (not aiming)</text>
+<rect x='902.0' y='130' width='90.0' height='380' fill='#1C2433' rx='0' opacity='1'/>
+<rect x='1028.0' y='130' width='30.0' height='380' fill='#6E6E80' rx='0' opacity='1'/>
+<text x='1060' y='132' fill='#E65555' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>threat →</text>
+<rect x='888.0' y='130' width='14' height='380' fill='#6E6E80' rx='0' opacity='1'/>
+<polygon points='950.8,396.0 950.8,343.2 935.2,343.2 935.2,396.0' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='949.0,447.6 949.0,394.8 934.6,394.8 934.6,447.6' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='988.8,396.0 988.8,343.2 973.2,343.2 973.2,396.0' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='989.4,447.6 989.4,394.8 975.0,394.8 975.0,447.6' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='987.2,351.2 987.2,279.2 936.8,279.2 936.8,351.2' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='974.0,276.8 974.0,248.0 950.0,248.0 950.0,276.8' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='944.0,285.1 944.0,249.3 930.8,249.3 930.8,285.1' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='962.7,259.6 962.7,210.0 950.7,210.0 950.7,259.6' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='998.0,286.4 998.0,262.4 984.8,262.4 984.8,286.4' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='991.8,270.7 991.8,245.0 979.8,245.0 979.8,270.7' fill='#5AA9FF' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<polygon points='972.2,276.8 972.2,176.0 966.2,176.0 966.2,276.8' fill='#C8C8D0' fill-opacity='0.85' stroke='#0F0F0F' stroke-width='1'/>
+<circle cx='992.0' cy='320.0' r='4' fill='none' stroke='#F2C033' stroke-width='2'/>
+<text x='992.0' y='342' fill='#F2C033' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>was here</text>
+<line x1='992' y1='320' x2='962.0' y2='320' stroke='#F2C033' stroke-width='2' stroke-dasharray='4 3'/>
+<text x='742' y='490' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the side (±90°) whose footprint fits; the head</text>
+<text x='742' y='505' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>watches the threat (LookFollow), the body stays</text>
+<text x='742' y='520' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>turned (ProneLie.Yaw beats the look, never the aim)</text>
+<rect x='1085' y='70' width='340' height='470' fill='#141418' rx='6' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='1097' y='94' fill='#E8E8EE' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>④ STAY CROUCHED</text>
+<text x='1097' y='112' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>neither fits (alcove, aiming at the wall)</text>
+<rect x='1257.0' y='130' width='90.0' height='380' fill='#1C2433' rx='0' opacity='1'/>
+<rect x='1383.0' y='130' width='30.0' height='380' fill='#6E6E80' rx='0' opacity='1'/>
+<text x='1415' y='132' fill='#E65555' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>threat →</text>
+<rect x='1243.0' y='130' width='14' height='380' fill='#6E6E80' rx='0' opacity='1'/>
+<circle cx='1347.0' cy='320.0' r='33.6' fill='#5AA9FF' fill-opacity='0.85'/>
+<text x='1347.0' y='324' fill='#0F0F0F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>crouched</text>
+<circle cx='1347.0' cy='320.0' r='4' fill='none' stroke='#F2C033' stroke-width='2'/>
+<text x='1347.0' y='342' fill='#F2C033' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>was here</text>
+<text x='1097' y='490' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the muscle does not perform prone; StanceStatus</text>
+<text x='1097' y='505' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>reports Crouched + ProneBlocked, so the brain,</text>
+<text x='1097' y='520' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the eyes and the hit model agree with the picture</text>
+</svg>

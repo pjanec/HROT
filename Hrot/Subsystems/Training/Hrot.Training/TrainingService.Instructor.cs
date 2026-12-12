@@ -124,7 +124,7 @@ public sealed partial class TrainingService
             }
             return Result<TraineePage>.Success(new TraineePage(InfoOf(t.Value!), Snapshot(areas, attempts, events, now), gates,
                                                               attempts.OrderBy(a => a.EndedUtc).ThenBy(a => a.Id, StringComparer.Ordinal).ToArray(),
-                                                              areas.Areas.ToDictionary(a => a.Id, LabelOf)));
+                                                              areas.Areas.ToDictionary(a => a.Id, LabelOf), PlansOf(t.Value!, attempts, events, now), t.Value!.Plans));
         }
     }
 
@@ -180,7 +180,11 @@ public sealed partial class TrainingService
             if (!InScope(who.Value!.Who, n.Unit)) return No<TraineeInfo>(Outside($"Unit '{n.Unit}'"));
             if (ByMilitaryId(n.MilitaryId) is not null) return No<TraineeInfo>(RefusalCode.AlreadyExists, $"A trainee with military id '{n.MilitaryId}' exists.");
             foreach (string plan in n.Plans ?? Array.Empty<string>())
-                if (!_store.Plan(plan).Ok) return No<TraineeInfo>(RefusalCode.NotFound, $"There is no plan '{plan}'.");
+            {
+                var pr = _store.Plan(plan);
+                if (!pr.Ok) return No<TraineeInfo>(RefusalCode.NotFound, $"There is no plan '{plan}'.");
+                if (pr.Value!.Retired) return No<TraineeInfo>(RefusalCode.InvalidInput, $"Plan '{plan}' is retired and cannot be assigned.");   // ⭐ CE-3567 PE-11
+            }
 
             string key = n.MilitaryId.ToLowerInvariant();
             var rec = new TraineeRecord
@@ -236,9 +240,11 @@ public sealed partial class TrainingService
             Sweep();
             var who = AuthInstructor(s); if (!who.Ok) return No<bool>(who.Refusal!);
             var t = ScopedTrainee(who.Value!, key); if (!t.Ok) return No<bool>(t.Refusal!);
-            if (!_store.Plan(plan ?? "").Ok) return No<bool>(RefusalCode.NotFound, $"There is no plan '{plan}'.");
+            var pr = _store.Plan(plan ?? "");
+            if (!pr.Ok) return No<bool>(RefusalCode.NotFound, $"There is no plan '{plan}'.");
             bool has = t.Value!.Plans.Contains(plan!);
             if (has == on) return Result<bool>.Success(true);   // already so: nothing to write
+            if (on && pr.Value!.Retired) return No<bool>(RefusalCode.InvalidInput, $"Plan '{plan}' is retired and cannot be assigned.");   // ⭐ CE-3567 PE-11
             var plans = on ? t.Value.Plans.Append(plan!).ToArray() : t.Value.Plans.Where(p => p != plan).ToArray();
             var put = _store.PutTrainee(t.Value with { Plans = plans }, t.Value.Version);
             if (!put.Ok) return No<bool>(put.Refusal!);

@@ -1,0 +1,72 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject InstructorState State
+@inject IInstructorService Service
+@inject NavigationManager Nav
+
+<MudThemeProvider Theme="_theme" IsDarkMode="true" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Color="Color.Default" Dense="true">
+        @if (State.Session is not null)
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" Class="app-menu d-sm-none" OnClick="@(() => _drawerOpen = !_drawerOpen)" />
+        }
+        <MudIcon Icon="@Icons.Material.Filled.School" Class="mr-3" />
+        <MudText Typo="Typo.h6" Class="app-title">HROT Training</MudText>
+        <MudSpacer />
+        @if (State.Session is { } s)
+        {
+            <MudText Typo="Typo.body2" Class="app-who">@s.Name · @RoleName(s.Role)</MudText>
+            <MudButton Color="Color.Inherit" Class="ml-4 app-signout" OnClick="SignOut">Sign out</MudButton>
+        }
+    </MudAppBar>
+    @if (State.Session is not null)
+    {
+        <MudDrawer @bind-Open="_drawerOpen" Breakpoint="Breakpoint.Sm" Elevation="0" Variant="@DrawerVariant.Persistent" ClipMode="DrawerClipMode.Always" Width="150px" Class="app-drawer">
+            <MudNavMenu>
+                <MudNavLink Href="/units" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Groups">Units</MudNavLink>
+                <MudNavLink Href="/trainees" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Person">Trainees</MudNavLink>
+                <MudNavLink Href="/scenarios" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.TrackChanges">Scenarios</MudNavLink>
+                <MudNavLink Href="/plans" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Checklist">Plans</MudNavLink>
+                <MudNavLink Href="/audit" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.FactCheck">Audit</MudNavLink>
+            </MudNavMenu>
+        </MudDrawer>
+    }
+    <MudMainContent>
+        <div class="app-main">@Body</div>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen = true;   // a phone-width window closes it (Breakpoint.Sm); the menu button opens it
+    // ⭐ CE-6523 (user, 2026-12-12: "dark background to match the hrot ui style everywhere else") — the HROT UI's colours: the ImGui dark style the editor runs
+    //   (window #0F0F0F, title / app bar #294A7A, accent #4296FA) and the station page's (TrainingStationScreens: PageBg, TitleBg, BtnPrimary #3369AD, Blue #5AA9FF, Sub #C8C8D0).
+    private static readonly MudTheme _theme = new()
+    {
+        PaletteDark = new PaletteDark
+        {
+            Background = "#0F0F0F", Surface = "#1A1A1E", DrawerBackground = "#141416", DrawerText = "#E6E6EA", DrawerIcon = "#C8C8D0",
+            AppbarBackground = "#294A7A", AppbarText = "#FFFFFF",
+            Primary = "#5AA9FF", PrimaryContrastText = "#FFFFFF", Secondary = "#F2C033", Info = "#5AA9FF",
+            TextPrimary = "#FFFFFF", TextSecondary = "#C8C8D0", TextDisabled = "#808080", ActionDefault = "#C8C8D0", ActionDisabled = "#6A6A70",
+            LinesDefault = "#3A3A44", LinesInputs = "#6E6E80", TableLines = "#2C2C34", TableStriped = "#16161A", TableHover = "#20263A", Divider = "#3A3A44",
+        },
+    };
+
+    protected override void OnInitialized() => State.Changed += OnChanged;
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+    public void Dispose() => State.Changed -= OnChanged;
+
+    private static string RoleName(string role) => role.Length == 0 ? role : char.ToUpperInvariant(role[0]) + role[1..];
+
+    private async Task SignOut()
+    {
+        if (State.Session is { } s) await Service.LogOutInstructorAsync(s);
+        State.SignOut();
+        Nav.NavigateTo("/login");
+    }
+}

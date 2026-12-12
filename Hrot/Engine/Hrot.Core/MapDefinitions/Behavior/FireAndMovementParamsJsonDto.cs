@@ -39,5 +39,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// whole half at once.</summary>
         [JsonPropertyName("Pairs")]
         public bool Pairs;
+        /// <summary>⭐ <c>CE-2535</c> (R-2155) — the REPORTED enemy position the covering half fires at while the squad pools no contact of its
+        /// own (a platoon's assault knows the line by its reports); unset = the covering half holds until it has one.</summary>
+        [JsonPropertyName("SuppressAt")]
+        public PointLink SuppressAt;
     }
 }

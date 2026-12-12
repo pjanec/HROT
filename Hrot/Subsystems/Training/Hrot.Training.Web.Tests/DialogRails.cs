@@ -71,4 +71,42 @@ public sealed class DialogRails : PageRailBase
         p.Find("button.dialog-release").Click();
         p.WaitForAssertion(() => Assert.Equal(new[] { "release eva-mala marksmanship 3 qualified at the live range 12 Nov" }, Demo.Calls));   // the first level ABOVE the one held
     }
+
+    // ── ⭐ CE-3567 — new plan, the plan pick of a new trainee, release a step ──
+
+    [Fact]
+    public async Task NewPlan_NeedsAnIdAndAName_AndCreatesTheDraft()
+    {
+        SignInAdmin();
+        var p = Provider();
+        await Show(p, new DialogParameters<NewPlanDialog>());
+        Assert.True(p.Find("button.dialog-create").HasAttribute("disabled"));
+        p.Find(".f-plan-id input").Input("nav-adv");
+        p.Find(".f-plan-name input").Input("Checkpoint navigation — advanced");
+        Assert.False(p.Find("button.dialog-create").HasAttribute("disabled"));
+        p.Find("button.dialog-create").Click();
+        p.WaitForAssertion(() => Assert.Contains("createPlan nav-adv Checkpoint navigation — advanced", Demo.Calls));
+    }
+
+    [Fact]
+    public async Task NewTrainee_OffersTheAssignablePlans_AsAMultiSelect()
+    {
+        var p = Provider();
+        await Show(p, new DialogParameters<NewTraineeDialog> { { x => x.Unit, "2nd Company" } });
+        p.WaitForAssertion(() => Assert.Equal(4, p.FindAll(".plan-pick").Count));
+        Assert.Contains("Drone operator — basic", p.Find(".f-plans").TextContent);
+        Assert.DoesNotContain("test lane", p.Find(".f-plans").TextContent);                               // a retired plan cannot be assigned
+    }
+
+    [Fact]
+    public async Task ReleaseStep_RequiresAReason_AndNamesThePlanAndTheStep()
+    {
+        var p = Provider();
+        await Show(p, new DialogParameters<ReleaseStepDialog> { { x => x.Key, "adam-kral" }, { x => x.Name, "Pvt. Adam Král" }, { x => x.Plan, "nav-basic" }, { x => x.Step, "N-4" }, { x => x.StepTitle, "N-4 qualification" } });
+        Assert.Equal("Pvt. Adam Král · N-4 qualification", p.Find(".relstep-who").TextContent.Trim());
+        Assert.True(p.Find("button.dialog-release-step").HasAttribute("disabled"));
+        p.Find(".relstep-reason input").Input("live range");
+        p.Find("button.dialog-release-step").Click();
+        p.WaitForAssertion(() => Assert.Equal(new[] { "releaseStep adam-kral nav-basic N-4 live range" }, Demo.Calls));
+    }
 }
