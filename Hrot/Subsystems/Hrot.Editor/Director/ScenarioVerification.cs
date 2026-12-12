@@ -243,6 +243,7 @@ namespace Hrot.Editor.Director
             // ⚠ the logs live beside the world and outlast a load: only what happens from now on counts
             _headingCues = checks.Expect.Select(e => e.Cue).Concat(checks.Anchors.Values).Where(c => c.On == "heading").ToArray();
             _shotFloor = MaxSeq(world.Shots());
+            _hitCues = checks.Expect.Any(e => e.Cue.On == "shot" && e.Cue.Hit != null) || checks.Anchors.Values.Any(a => a.On == "shot" && a.Hit != null);
             _blastFloor = MaxSeq(world.Blasts());
         }
 
@@ -268,6 +269,8 @@ namespace Hrot.Editor.Director
             _vehiclePoints = null;
             _holder.Clear();
             _nameOf = _w.Named().GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            // ⭐ CE-2539 — when each named man was first seen dead (a round that strikes a BODY is not a hit on a man: no friendly fire)
+            if (_hitCues) foreach (var id in _nameOf.Keys) if (!_diedAt.ContainsKey(id) && HealthOf(id) is <= 0f) _diedAt[id] = rel;
             ReadRows();
             for (int i = 0; i < _headingCues.Length; i++) CaptureHeading(_headingCues[i]);
             foreach (var (name, cue) in _checks.Anchors)
@@ -346,7 +349,7 @@ namespace Hrot.Editor.Director
                 case "shot":
                 {
                     var rows = _shots.Values.Where(r => (a.By == null || Is(r["shooter"], a.By)) && (a.Target == null || Is(r["target"], a.Target))
-                                                        && (c.Hit == null || Is(r["hit"], c.Hit)) && WhereOk(r, c.Where))
+                                                        && (c.Hit == null || (Is(r["hit"], c.Hit) && !OnABody(r))) && WhereOk(r, c.Where))
                         .Select(r => Rel(r["firedAt"])).Where(t => from is null || t >= from - 1e-9).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
                 }
@@ -1240,6 +1243,18 @@ namespace Hrot.Editor.Director
             return side;
         }
         private readonly Dictionary<int, Fdp.Core.ForceId?> _sideOf = new();
+        private readonly bool _hitCues;
+        private readonly Dictionary<int, double> _diedAt = new();
+
+        /// <summary>⭐ <c>CE-2539</c> — the round struck a man already DEAD (seen dead at an earlier sample than it was fired): a body in the line, not a
+        /// hit on a man. 📐 uf-car-shootout: a Red round struck Red Rifleman 1 3 s after he died, and the friendly-fire rows broke.</summary>
+        private bool OnABody(JsonObject r)
+        {
+            if (r["hit"] is not { } hit || Num(r["firedAt"]) is null) return false;
+            int? id = Num(hit) is { } n ? (int)n : null;
+            if (id is null) foreach (var (k, v) in _nameOf) if (string.Equals(v, hit.ToString(), StringComparison.Ordinal)) { id = k; break; }
+            return id is { } i && _diedAt.TryGetValue(i, out var died) && died < Rel(r["firedAt"]) - 1e-9;
+        }
 
         /// <summary>A row's unit (a network id, or the name already resolved) against a name or <c>*part</c>.</summary>
         private bool Is(JsonNode? unit, string who)

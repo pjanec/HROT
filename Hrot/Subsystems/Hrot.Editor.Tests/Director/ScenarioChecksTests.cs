@@ -2824,6 +2824,21 @@ public sealed class ScenarioChecksTests
         var v = book.Verdicts().ToDictionary(x => x.Name);
         Assert.False(v["R P2 no Friend round hits a Friend man"].Ok);
         Assert.True(v["R P2 no Hostile round hits a Hostile man"].Ok);
+
+        // a round that strikes a man already DEAD (a body in the line) is no friendly fire (📐 uf-car-shootout, 23 s)
+        var w2 = new FakeWorld();
+        void Man2(string name, int id, string force, double hp) { w2.U.Ids[name] = id; w2.Comps[id] = new JsonObject {
+            ["Health"] = new JsonObject { ["Current"] = hp, ["Max"] = 100 }, ["EntityInfo"] = new JsonObject { ["ForceId"] = force },
+            ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, 0) } }; }
+        Man2("Blue 1", 1, "Friend", 100); Man2("Blue 2", 2, "Friend", 0); Man2("Red 1", 3, "Hostile", 100);
+        var book2 = new ConditionBook(checks, w2, 0);
+        book2.Observe(0);
+        w2.Shot(1, 1.0, shooter: 3, target: 1, penetration: 1);
+        book2.Observe(1);
+        w2.Shot(2, 2.0, shooter: 1, target: 3, penetration: 1, hit: 2);   // Blue 1's round strikes Blue 2's body
+        book2.Observe(2);
+        book2.Finish(3);
+        Assert.True(book2.Verdicts().Single(x => x.Name == "R P2 no Friend round hits a Friend man").Ok);
     }
 
     /// <summary>

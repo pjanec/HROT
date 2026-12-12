@@ -40,11 +40,12 @@
       "after": "Blue fires"
     },
     {
-      "name": "L1 Blue is no knot (all within 3 m) for 10 s after the first half minute",
+      "name": "L1 Blue is no knot (three or more men, all within 3 m) for 10 s after the first half minute (CE-2466: a buddy pair sharing cover is no knot)",
       "never": {
         "on": "bunched",
         "who": "*Blue Squad ",
         "m": 3,
+        "men": 3,
         "fighting": true,
         "for": 10
       },
@@ -78,11 +79,12 @@
       "after": "Blue fires"
     },
     {
-      "name": "L1 Red is no knot (all within 3 m) for 10 s after the first half minute",
+      "name": "L1 Red is no knot (three or more men, all within 3 m) for 10 s after the first half minute (CE-2466: a buddy pair sharing cover is no knot)",
       "never": {
         "on": "bunched",
         "who": "*Red Squad ",
         "m": 3,
+        "men": 3,
         "fighting": true,
         "for": 10
       },
