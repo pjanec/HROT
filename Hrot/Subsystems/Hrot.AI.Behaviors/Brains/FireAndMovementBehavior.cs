@@ -40,6 +40,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2436</c> AU-2 (A-7, DA-12's open half) — runtime: 0 = no crossing smoke yet, 1 = thrown at <see cref="SmokedAt"/>, 2 = done.</summary>
         public byte Smoked;
         public SimInstant SmokedAt;
+        /// <summary>⭐ <c>CE-2535</c> (R-2155) — the reported position the covering half suppresses while the squad pools no contact
+        /// (<see cref="HasSuppressAt"/> = 1).</summary>
+        public Vector3 SuppressAt;
+        public byte HasSuppressAt;
     }
 
     /// <summary>
@@ -97,7 +101,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             SquadDrillTrace.Gates(ctx.World, ctx.Commander,
                 SquadGates.Covering(in ws.Gate, in ctx, SquadGates.Element(in ctx, (byte)(1 - e))),
-                SquadGates.Set(in ws, in ctx, SquadGates.Element(in ctx, e), SquadGates.SetMetres));
+                SquadGates.SetMost(in ws, in ctx, SquadGates.Element(in ctx, e), SquadGates.SetMetres));   // the trace shows the gate the drill uses (CE-2535)
         }
 
         public NodeStatus Outcome(ref FireAndMovementParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
@@ -121,7 +125,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 evt = PhaseEventKind.DefiladeReached;   // "Set!"
                 ushort up = p.Pairs != 0 ? Buddies(in ctx, e, p.Buddy) : SquadGates.Element(in ctx, e);
-                bool set = SquadGates.Set(in ws, in ctx, up, SquadGates.SetMetres);
+                bool set = SquadGates.SetMost(in ws, in ctx, up, SquadGates.SetMetres);   // ⭐ CE-2535 (R-2155) — not the slowest
                 if (!set && ctx.Now - ws.IssuedAt < p.RushTimeoutSeconds) return false;
                 // ⭐ F-d — the A buddies are down: the B buddies go (a re-issue inside the phase, not a phase change)
                 if (p.Pairs != 0 && p.Buddy == 0 && Buddies(in ctx, e, 1) != 0) { p.Buddy = 1; ws.Reissue = 1; return false; }
@@ -175,7 +179,13 @@ namespace Hrot.AI.Behaviors.Brains
 
         private static MemberOrder Covering(in FireAndMovementParams p, in SquadPlayState ws)
         {
-            if (ws.ThreatId == 0) return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = FireAndMovementManeuver.RoleCovering };
+            // ⭐⭐ CE-2535 (R-2155) — no contact of the squad's own: the REPORTED position, if the order gave one, else hold. 📐 of-platoon-attack:
+            //   the assault knew the line only by the platoon's reports, its covering half held and fired not one round in 25 s, so "covering"
+            //   never came and every swap waited out CoveringSeconds
+            if (ws.ThreatId == 0)
+                return p.HasSuppressAt != 0
+                    ? new MemberOrder { Kind = MemberOrderKind.Suppress, Target = Entity.Null, Point = p.SuppressAt, Speed = p.Speed, RoleId = FireAndMovementManeuver.RoleCovering }
+                    : new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = FireAndMovementManeuver.RoleCovering };
             return new MemberOrder
             {
                 Kind = MemberOrderKind.Suppress, Target = new Entity((ulong)ws.ThreatId), Point = ws.ThreatPoint, Speed = p.Speed,
@@ -226,6 +236,8 @@ namespace Hrot.AI.Behaviors.Brains
                 CoveringSeconds    = 3f,
                 RushTimeoutSeconds = authored.RushTimeoutSeconds > 0f ? authored.RushTimeoutSeconds : 12f,
                 Pairs              = authored.Pairs ? (byte)1 : (byte)0,
+                SuppressAt         = authored.SuppressAt,
+                HasSuppressAt      = (Vector3)authored.SuppressAt != Vector3.Zero ? (byte)1 : (byte)0,
             };
             block.State = default;
         }

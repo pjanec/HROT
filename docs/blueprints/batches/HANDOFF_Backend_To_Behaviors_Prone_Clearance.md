@@ -1,11 +1,14 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
+superseded-by: backend builds it (user, `2026-12-12`: "goo build it") — see the design's AS BUILT
 updated: 2026-12-12
 current-answer: the whole file — a dispatch pointer to designs/behaviours/DESIGN_Prone_Clearance.md
 stale-below: nothing
 related-designs:
   - ../../designs/behaviours/DESIGN_Prone_Clearance.md — OWNS the design (PC-1…PC-12, the rails and the four feature scenarios)
 -->
+
+> ⛔ **WITHDRAWN `2026-12-12` before it was started — the user asked backend to build it ("goo build it"). Nothing for behaviors to do; the cross-lane files are named in the commits.**
 
 # HANDOFF backend → behaviors — PRONE CLEARANCE on the muscle (CE-3568, R-3126)
 
