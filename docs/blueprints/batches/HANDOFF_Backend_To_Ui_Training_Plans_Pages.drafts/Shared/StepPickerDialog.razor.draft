@@ -1,0 +1,76 @@
+@* ⭐ CE-3567 W7 / PE-5 — pick what a plan step runs: a training scenario or a course, from the CONTENT list (so a step can never name a path that is not there). A SEARCH box, KIND / AREA / LEVEL filters,
+   the content grid (title and path, area · level, kind, skills), the selected entry's What / Skills / Judge from its header. PICK returns the entry. *@
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField T="string" @bind-Value="_search" Label="Search" Immediate="true" Class="pick-search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        <div class="pick-filters">
+            <MudNativeSelect T="string" @bind-Value="_kind" Label="Kind" Class="pick-kind">
+                <option value="scenario">Scenarios</option>
+                <option value="course">Courses</option>
+            </MudNativeSelect>
+            <MudNativeSelect T="string" @bind-Value="_area" Label="Area" Class="pick-area">
+                <option value="">any</option>
+                @foreach (var a in Content.Select(c => c.Area).Where(a => a.Length > 0).Distinct().OrderBy(a => a, StringComparer.Ordinal)) { <option value="@a">@a</option> }
+            </MudNativeSelect>
+            <MudNativeSelect T="string" @bind-Value="_level" Label="Level" Class="pick-level">
+                <option value="">any</option>
+                @foreach (var l in Content.Select(c => c.Level).Where(l => l > 0).Distinct().OrderBy(l => l)) { <option value="@Fmt.Number(l)">@Fmt.Number(l)</option> }
+            </MudNativeSelect>
+        </div>
+        <table class="pick-grid">
+            <thead><tr><th>Title</th><th>Area · level</th><th>Kind</th><th>Skills</th></tr></thead>
+            <tbody>
+                @foreach (var c in Shown())
+                {
+                    <tr class="pick-row @(c.Path == _picked?.Path ? "pick-selected" : "")" data-path="@c.Path" @onclick="@(() => _picked = c)">
+                        <td><div class="pick-title">@c.Title</div><div class="pick-path">@c.Path</div></td>
+                        <td>@(c.Area.Length == 0 ? "—" : c.Area) · @(c.Level <= 0 ? "—" : Fmt.Number(c.Level))</td>
+                        <td>@(c.Kind == "course" ? "course" : c.ScenarioKind)</td>
+                        <td>@Fmt.Number(c.Skills.Length)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Shown().Length == 0) { <MudText Typo="Typo.caption" Class="pick-none">Nothing matches.</MudText> }
+        @if (_picked is { } p)
+        {
+            <div class="pick-detail">
+                <div class="pick-detail-title">@p.Title</div>
+                @if (p.Problem is not null) { <div class="pick-detail-problem">@p.Problem</div> }
+                <div>What: @p.What</div>
+                <div>Skills: @(p.Skills.Length == 0 ? "—" : string.Join(" · ", p.Skills))</div>
+                <div>Judge: @(p.Judge.Length == 0 ? "—" : p.Judge)</div>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())" Class="dialog-cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="dialog-pick" Disabled="@(_picked is null || _picked.Problem is not null)" OnClick="@(() => Dialog.Close(DialogResult.Ok(_picked!)))">Pick</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private MudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public ContentEntry[] Content { get; set; } = Array.Empty<ContentEntry>();
+    /// <summary>What the step runs now: <c>scenario</c> or <c>course</c> (the filter starts on it) and its path (preselected).</summary>
+    [Parameter] public string Kind { get; set; } = "scenario";
+    [Parameter] public string Current { get; set; } = "";
+
+    private string _search = "", _kind = "scenario", _area = "", _level = "";
+    private ContentEntry? _picked;
+    private bool _init;
+
+    protected override void OnParametersSet()
+    {
+        if (_init) return;
+        _init = true;
+        _kind = Kind == "course" ? "course" : "scenario";
+        _picked = Content.FirstOrDefault(c => c.Kind == _kind && c.Path == Current);
+    }
+
+    private ContentEntry[] Shown() => Content.Where(c => c.Kind == _kind
+        && (_area.Length == 0 || c.Area == _area)
+        && (_level.Length == 0 || Fmt.Number(c.Level) == _level)
+        && (_search.Length == 0 || c.Title.Contains(_search, StringComparison.OrdinalIgnoreCase) || c.Path.Contains(_search, StringComparison.OrdinalIgnoreCase))).ToArray();
+}

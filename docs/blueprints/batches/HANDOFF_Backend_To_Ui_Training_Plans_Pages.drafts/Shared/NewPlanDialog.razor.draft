@@ -1,0 +1,31 @@
+@* ⭐ CE-3567 W5 — a new plan: its id (fixed once created) and its name. Creates an empty DRAFT — nothing a trainee sees. *@
+@inject IInstructorService Service
+@inject InstructorState State
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="_id" Label="Id (fixed once created)" Immediate="true" Class="f-plan-id" />
+        <MudTextField @bind-Value="_name" Label="Name" Immediate="true" Class="f-plan-name" />
+        @if (_error is not null) { <MudAlert Severity="Severity.Error" Class="dialog-error">@_error</MudAlert> }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())" Class="dialog-cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="dialog-create" Disabled="@(_busy || string.IsNullOrWhiteSpace(_id) || string.IsNullOrWhiteSpace(_name))" OnClick="Create">Create</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private MudDialogInstance Dialog { get; set; } = default!;
+    private string _id = "", _name = "";
+    private string? _error;
+    private bool _busy;
+
+    private async Task Create()
+    {
+        if (State.Session is not { } s) return;
+        _busy = true;
+        var r = await Service.CreatePlanAsync(s, _id.Trim(), _name.Trim());
+        _busy = false;
+        if (r.Ok) Dialog.Close(DialogResult.Ok(r.Value!.Draft?.Id ?? _id.Trim())); else _error = r.Refusal!.Message;
+    }
+}

@@ -1,0 +1,66 @@
+@* W3 — a new trainee. The SAME TraineeRules the service runs (T-94, IA-4) validate it here, as you type. *@
+@inject IInstructorService Service
+@inject InstructorState State
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="_mil" Label="Military id" Immediate="true" Class="f-military" />
+        <MudTextField @bind-Value="_first" Label="First name" Immediate="true" Class="f-first" />
+        <MudTextField @bind-Value="_middle" Label="Middle name" Immediate="true" Class="f-middle" />
+        <MudTextField @bind-Value="_last" Label="Last name" Immediate="true" Class="f-last" />
+        <MudTextField @bind-Value="_unit" Label="Unit" Immediate="true" Class="f-unit" />
+        @if (_plans.Length > 0)
+        {
+            <MudText Typo="Typo.caption" Class="mt-2">Plans</MudText>
+            <div class="f-plans">
+                @foreach (var pl in _plans)
+                {
+                    string id = pl.Id;
+                    <MudCheckBox T="bool" Value="_picked.Contains(id)" ValueChanged="@(on => { if (on) _picked.Add(id); else _picked.Remove(id); })" Label="@pl.Name" Dense="true" Class="plan-pick" />
+                }
+            </div>
+        }
+        @foreach (var p in Problems())
+        {
+            <MudText Typo="Typo.caption" Color="Color.Error" Class="problem">@p</MudText>
+        }
+        @if (_error is not null) { <MudAlert Severity="Severity.Error" Class="dialog-error">@_error</MudAlert> }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="dialog-cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="dialog-create" Disabled="@(_busy || Problems().Length > 0)" OnClick="Create">Create</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private MudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public string Unit { get; set; } = "";
+
+    private string _mil = "", _first = "", _middle = "", _last = "", _unit = "";
+    private string? _error;
+    private bool _busy;
+
+    private PlanSummary[] _plans = Array.Empty<PlanSummary>();
+    private readonly HashSet<string> _picked = new(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (State.Session is { } s && (await Service.ListPlansAsync(s, false)) is { Ok: true } r) _plans = r.Value!.Where(p => p.Version > 0).ToArray();   // ⭐ CE-3567 PE-12 — only published, not-retired plans can be assigned
+    }
+
+    protected override void OnParametersSet() { if (_unit.Length == 0) _unit = Unit; }
+
+    private NewTrainee Current() => new(_mil.Trim(), _first.Trim(), string.IsNullOrWhiteSpace(_middle) ? null : _middle.Trim(), _last.Trim(), _unit.Trim(), _picked.Count == 0 ? null : _picked.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+    private string[] Problems() => _mil.Length + _first.Length + _last.Length == 0 ? new[] { "Fill in the military id and the names." } : TraineeRules.Validate(Current());
+
+    private async Task Create()
+    {
+        if (State.Session is not { } s) return;
+        _busy = true;
+        var r = await Service.CreateTraineeAsync(s, Current());
+        _busy = false;
+        if (r.Ok) Dialog.Close(DialogResult.Ok(r.Value!)); else _error = r.Refusal!.Message;
+    }
+
+    private void Cancel() => Dialog.Cancel();
+}

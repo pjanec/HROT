@@ -1,0 +1,192 @@
+@page "/trainees/{Key}"
+@inherits InstructorPage
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert>
+}
+@if (_page is { } p)
+{
+    <div class="page-head">
+        <MudText Typo="Typo.h6" Class="page-title">@p.Trainee.DisplayName · @p.Trainee.MilitaryId · @p.Trainee.Unit</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined" Class="reset-pin" OnClick="ResetPin">Reset PIN</MudButton>
+    </div>
+
+    @foreach (var a in p.Progress.Areas)
+    {
+        var label = p.Labels is not null && p.Labels.TryGetValue(a.Area, out var l) ? l : null;
+        p.RehearsalGate.TryGetValue(a.Area, out var gate);
+        <div class="area-row" data-area="@a.Area">
+            <MudPaper Class="pa-4 area-card" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">@(label?.Name ?? a.Area)</MudText>
+                <div class="mt-2"><MudChip T="string" Size="Size.Small" Color="Color.Success" Class="chip-level ma-0">@(a.Level <= 0 ? "no level yet" : "Level " + Fmt.Number(a.Level) + " · " + Fmt.Level(a.Level, label?.Levels))</MudChip></div>
+                <div class="mt-3"><MudText Typo="Typo.caption" Class="area-prof">proficiency @Fmt.Prof(a.Proficiency) · @Fmt.Readiness(a.Readiness)</MudText></div>
+                <div><MudButton Size="Size.Small" Class="release-level" OnClick="@(() => Release(a, label))">Release a level</MudButton></div>
+            </MudPaper>
+            <MudPaper Class="pa-4 rehearsal-card" Elevation="1">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Rehearsal</MudText>
+                @if (gate is null) { <MudText Typo="Typo.caption" Class="rehearsal-open">open</MudText> }
+                else { <MudText Typo="Typo.caption" Color="Color.Error" Class="rehearsal-gate">@gate</MudText> }
+            </MudPaper>
+        </div>
+        @if (_history.TryGetValue(a.Area, out var h))
+        {
+            <MudPaper Class="pa-4 mt-4 weekly-card" Elevation="1" data-area="@a.Area">
+                <div class="d-flex"><MudText Typo="Typo.subtitle1" Class="font-weight-bold">Proficiency (weekly)</MudText><MudSpacer /><MudText Typo="Typo.caption" Class="ready-line">ready @Fmt.Prof(label?.Ready ?? 0.8)</MudText></div>
+                @{ var chart = Chart(h, label?.Ready ?? 0.8); }
+                <MudChart ChartType="ChartType.Line" ChartSeries="chart.Series" XAxisLabels="chart.Labels" ChartOptions="_chartOptions" Width="100%" Height="200px" Class="weekly-chart" />
+            </MudPaper>
+        }
+    }
+
+    <MudPaper Class="pa-4 mt-4 plans-card" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Plans</MudText>
+        <div class="plan-chips">
+            @foreach (var id in p.Assigned ?? Array.Empty<string>())
+            {
+                string pid = id;
+                <MudChip T="string" Color="Color.Primary" Class="plan-chip" OnClose="@(_ => Assign(pid, false))" data-plan="@pid">@NameOf(pid)</MudChip>
+            }
+            @if ((p.Assigned ?? Array.Empty<string>()).Length == 0) { <MudText Typo="Typo.caption" Class="plans-none">No plan assigned.</MudText> }
+        </div>
+        <div class="d-flex mt-2">
+            <MudNativeSelect T="string" @bind-Value="_add" Label="Add a plan" Class="plan-add-select">
+                <option value="">— plan —</option>
+                @foreach (var o in AddOptions(p)) { <option value="@o.Id">@o.Name</option> }
+            </MudNativeSelect>
+            <MudButton Class="ml-3 plan-add" Disabled="@(_add.Length == 0)" OnClick="@(() => Assign(_add, true))">Add</MudButton>
+        </div>
+    </MudPaper>
+
+    @foreach (var tp in p.Plans ?? Array.Empty<TraineePlan>())
+    {
+        <MudPaper Class="pa-4 mt-4 planprog-card" Elevation="1" data-plan="@tp.Plan">
+            <div class="d-flex">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">@tp.Name · v@Fmt.Number(tp.Version)</MudText>
+                <MudSpacer />
+                @if (tp.Recommended.Length > 0) { <MudText Typo="Typo.caption" Color="Color.Primary" Class="plan-recommended">recommended next: @tp.Recommended</MudText> }
+            </div>
+            @foreach (var st in tp.Steps)
+            {
+                <div class="pstep-row" data-step="@st.Step">
+                    <MudIcon Icon="@(st.Passed ? Icons.Material.Filled.CheckCircle : st.Open ? Icons.Material.Filled.RadioButtonUnchecked : Icons.Material.Filled.Lock)" Size="Size.Small"
+                             Style="@("color:" + (st.Passed ? "#4CAF50" : st.Open ? "#5AA9FF" : st.Gated ? "#F5A623" : "#9E9E9E"))" Class="pstep-icon" />
+                    <div class="pstep-text">
+                        <div class="pstep-title">@st.Title</div>
+                        <div class="pstep-state">@StateText(st)</div>
+                    </div>
+                    @if (!st.Open && !st.Passed)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="release-step" OnClick="@(() => ReleaseStep(tp, st))">Release step</MudButton>
+                    }
+                </div>
+            }
+        </MudPaper>
+    }
+
+    <MudPaper Class="pa-4 mt-4 attempts-card" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Attempts</MudText>
+        <MudDataGrid T="AttemptRecord" Items="Attempts(p)" Dense="true" Class="attempts-grid">
+            <Columns>
+                <TemplateColumn Title="Date (UTC)" SortBy="r => r.EndedUtc"><CellTemplate>@Fmt.When(context.Item.EndedUtc)</CellTemplate></TemplateColumn>
+                <PropertyColumn Property="r => r.Plan.Step" Title="Scenario" />
+                <TemplateColumn Title="Kind"><CellTemplate>@Kind(context.Item.Kind)</CellTemplate></TemplateColumn>
+                <TemplateColumn Title="Result">
+                    <CellTemplate><MudChip T="string" Size="Size.Small" Color="@ResultColour(context.Item.Outcome)" Class="chip-result">@ResultText(context.Item.Outcome)</MudChip></CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="Score"><CellTemplate>@(context.Item.RootScore is { } sc ? Fmt.Number((int)Math.Round(sc * 100)) : "—")</CellTemplate></TemplateColumn>
+            </Columns>
+            <PagerContent><MudDataGridPager T="AttemptRecord" /></PagerContent>
+        </MudDataGrid>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+
+    // the chart draws percent (the axis ticks are whole numbers): 0–100 for proficiency 0–1
+    private static readonly ChartOptions _chartOptions = new() { YAxisTicks = 20, MaxNumYAxisTicks = 6, LineStrokeWidth = 2, ChartPalette = new[] { "#5AA9FF", "#4CAF50", "#8DB43E", "#F28A2E" }, ShowLegend = false };
+
+    private TraineePage? _page;
+    private string _add = "";
+    private PlanSummary[] _allPlans = Array.Empty<PlanSummary>();
+
+    private string NameOf(string id) => _allPlans.FirstOrDefault(x => x.Id == id)?.Name ?? id;
+    private IEnumerable<PlanSummary> AddOptions(TraineePage p) => _allPlans.Where(x => x.Version > 0 && !x.Retired && !(p.Assigned ?? Array.Empty<string>()).Contains(x.Id));
+
+    private static string StateText(TraineePlanStep st) =>
+        st.Passed ? "passed" + (st.Best is null ? "" : " · best " + st.Best)
+        : st.Open ? "open" + (st.Best is null ? "" : " · best " + st.Best)
+        : (st.Gated ? "gated" : "locked") + (string.IsNullOrEmpty(st.Reason) ? "" : " · " + st.Reason);
+
+    private async Task Assign(string plan, bool on)
+    {
+        if (Session is not { } s || plan.Length == 0) return;
+        if (Take(await Service.AssignPlanAsync(s, Key, plan, on)) is true) { _add = ""; await OnParametersSetAsync(); }
+    }
+
+    private async Task ReleaseStep(TraineePlan tp, TraineePlanStep st)
+    {
+        var p = new DialogParameters<ReleaseStepDialog>
+        {
+            { x => x.Key, Key }, { x => x.Name, _page?.Trainee.DisplayName ?? Key }, { x => x.Plan, tp.Plan }, { x => x.Step, st.Step }, { x => x.StepTitle, st.Title },
+        };
+        var r = await (await Dialogs.ShowAsync<ReleaseStepDialog>("Release a step", p)).Result;
+        if (r is { Canceled: false }) await OnParametersSetAsync();
+    }
+    private readonly Dictionary<string, ProgressHistory> _history = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Session is not { } s) return;
+        _page = Take(await Service.GetTraineeAsync(s, Key));
+        _allPlans = Take(await Service.ListPlansAsync(s, true)) ?? Array.Empty<PlanSummary>();
+        _history.Clear();
+        if (_page is null) return;
+        foreach (var a in _page.Progress.Areas)
+            if (Take(await Service.GetTraineeHistoryAsync(s, Key, a.Area, Now.AddDays(-7 * 12), Now, HistoryGrain.Week)) is { } h) _history[a.Area] = h;
+    }
+
+    private static AttemptRecord[] Attempts(TraineePage p) => p.Attempts.OrderByDescending(a => a.EndedUtc).ToArray();
+    private static string Kind(string k) => k.Length == 0 ? k : char.ToUpperInvariant(k[0]) + k[1..];
+    private static string ResultText(Outcome o) => o switch { Outcome.Go => "GO", Outcome.NoGo => "NO-GO", _ => o.ToString().ToUpperInvariant() };
+    private static Color ResultColour(Outcome o) => o switch { Outcome.Go => Color.Success, Outcome.NoGo => Color.Error, _ => Color.Default };
+
+    /// <summary>The weekly lines: one per skill on a shared week axis (a week without a point carries the previous value), plus the ready line.</summary>
+    private static (List<ChartSeries> Series, string[] Labels) Chart(ProgressHistory h, double ready)
+    {
+        var days = h.Skills.Values.SelectMany(v => v).Select(p => p.Utc.Date).Distinct().OrderBy(d => d).ToArray();
+        var series = new List<ChartSeries>();
+        foreach (var (skill, pts) in h.Skills.OrderBy(k => k.Key, StringComparer.Ordinal))
+        {
+            var data = new double[days.Length]; double last = pts.Length > 0 ? pts[0].Value : 0; int i = 0;
+            for (int d = 0; d < days.Length; d++)
+            {
+                while (i < pts.Length && pts[i].Utc.Date <= days[d]) last = pts[i++].Value;
+                data[d] = Math.Round(last * 100, 1);
+            }
+            series.Add(new ChartSeries { Name = skill, Data = data });
+        }
+        series.Add(new ChartSeries { Name = "ready", Data = Enumerable.Repeat(Math.Round(ready * 100, 1), days.Length).ToArray() });
+        return (series, days.Select(d => d.ToString("d MMM", CultureInfo.InvariantCulture)).ToArray());
+    }
+
+    private async Task ResetPin()
+    {
+        var p = new DialogParameters<ResetPinDialog> { { x => x.Key, Key }, { x => x.Name, _page?.Trainee.DisplayName ?? Key } };
+        await Dialogs.ShowAsync<ResetPinDialog>("Reset PIN", p);
+    }
+
+    private async Task Release(AreaProgress a, AreaLabel? label)
+    {
+        var p = new DialogParameters<ReleaseDialog>
+        {
+            { x => x.Key, Key }, { x => x.Name, _page?.Trainee.DisplayName ?? Key }, { x => x.Area, a.Area },
+            { x => x.AreaName, label?.Name ?? a.Area }, { x => x.Held, a.Level }, { x => x.Levels, label?.Levels ?? new Dictionary<int, string>() },
+        };
+        var r = await (await Dialogs.ShowAsync<ReleaseDialog>("Release a level", p)).Result;
+        if (r is { Canceled: false }) await OnParametersSetAsync();
+    }
+}
