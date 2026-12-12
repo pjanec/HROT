@@ -35,8 +35,11 @@ reach you — `FireControl.LaunchSeq` = 11 (our log: 11 presses of element 2). B
 the cross` for minutes**, and the gun's `WeaponState.LastRequestId` stays 0. ⇒ HROT's own status says the gun never arrives on the lay, so
 the FIRE request is held. The picture agrees: we draw the gun as the gun entity's heading (1006's `SimTransform`, measured = the vehicle's,
 48.3°) times its `Articulation` traverse (your `TurretPose.Azimuth`, *"counter-clockwise from the hull's forward"*).
-⚠ We could not read the gun's `TurretPose` over HTTP (it is on a part child with no network id — `/entities` index 8); the next run logs the
-traverse as it arrives (`gun 1006 traverse: azimuth … (ccw from the hull) … carrier heading …`), a follow-up gives the numbers.
+⚠ **Later measurement, after the run (09:38):** the traverse the gateway sends for 1006 is **azimuth 122.8° (ccw from the hull), elevation
+28.3°**; the hull's heading is -2.7° ENU ⇒ the gun points at compass 330, elevation 28.3 — **exactly the console's lay**. So the gun DID get
+there, at some point after the user's clicks (when, we do not know: our traverse log was added for this run). Open: how long the slew
+takes (the user saw `GUN SLEWING` the whole time he laid and clicked), and whether we draw every traverse as it arrives — the next run logs
+each one with its time, a follow-up will say which side.
 
 ## ④ The RWS keeps its WORLD heading while the vehicle drives (driver seat) — now at an odd angle
 
