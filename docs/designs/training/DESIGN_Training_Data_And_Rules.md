@@ -3881,6 +3881,11 @@ W5 list · W6 editor · W7 picker · W8 assignment and the Scenarios pickers · 
 | PE-14 | ⭐⭐ **the instructor sees the trainee's plans as the station does, and releases a STEP** (W9): `TraineePage` gains `PlanOffer[] Plans` — the trainee's own `OffersOf(t, attempts, events, now)` (`TrainingService.cs`, the station's offer), so every step's state and REASON is the evaluator's own; a new `ReleaseStepAsync(s, key, plan, step, reason)` writes a `release` event with `{plan, step, reason}` (reason required, scoped). ⭐ The rules already honour it: `UnlockEvaluator.Names` matches a release that names the step (`UnlockEvaluator.cs:60-65`); ⚠ it matches the step id only — the payload also carries the plan, and `Names` is tightened to check it when present (two plans may share a step id). A release never lifts a rehearsal cool-down (§5.4) | 🔒 user `2026-12-12`: *"instructor unlocking levels etc"*; measured: the rules support a step release, the API and the web did not |
 | PE-15 | ⭐ **the Audit page** (W10, the drawer item enabled): `ListEventsAsync(s, from, to, kind?, by?)` over the store's events — trainee events within scope, every plan event; read-only | T-57: every instructor action is an event; the page was a disabled placeholder |
 
+**Who builds what** (user, `2026-12-12`: *"shouldnt we give the web app to the ui lane?"* — yes): ⭐ **backend** builds the API half (contracts, store,
+`PlanCheck`, `Content()`, the service, the faces, the seed, the HTTP routes and client — PE-2…PE-8, PE-10, PE-11, PE-13…PE-15's calls); ⭐ **ui** builds the PAGES
+(W5–W10, PE-1, PE-9, PE-12, the pages of PE-14 / PE-15) against it, through `HANDOFF_Backend_To_Ui_Training_Plans_Pages.md`. The web app is dark (CE-6523); the
+mockup is drawn in that palette.
+
 **Done when** (rails + the feature-test scenario, R-4277):
 - the contract suite (embedded + HTTP faces): `Plans_List_ShowsVersionTraineesDraftProblems` · `Plans_Draft_IsNotOffered_UntilPublished` · `Plans_Publish_RefusedWithErrors_NothingWritten`
   · `Plans_Publish_NextOfferSeesTheNewStep` (judged through `ITrainingService.GetOfferAsync`) · `Plans_Publish_OldOfferStart_ScenarioChanged` · `Plans_Draft_StaleWrite`

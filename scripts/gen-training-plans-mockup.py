@@ -9,19 +9,19 @@ SCOPE (R-4151):
              · W7 the step picker (training scenarios and courses from the content) · W8 the trainee page's Plans card and the Scenarios page's pickers.
   CONTEXT    the app bar and the navigation drawer as built (§37, W1-W4) - unchanged except that Plans is now enabled.
   PROPOSAL   every layout and wording; the people and plan contents are invented examples (drawn after the seeded nav-basic and dr-basic).
-Drawn in MudBlazor's default Material look, the same helpers as W1-W4 (scripts/gen-training-mockups.py).
+Drawn in the web app's DARK palette (CE-6523, MainLayout.razor: the HROT UI colours), the same helpers as W1-W4 (scripts/gen-training-mockups.py).
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mockup_kit import Svg, C, FA, text_width
 
 GRAD = 0xf19d; CLIP = 0xf46c; CHEVRON_R = 0xf054; GRIP = 0xf58e; UPLOAD = 0xf093; FILE_IMPORT = 0xf56f; BOX_ARCHIVE = 0xf187
-MP = "#594AE2"; MBG = "#F5F5F5"; MCARD = "#FFFFFF"; MTX = "#424242"; MSUB = "#757575"; MLINE = "#E0E0E0"
+MP = "#5AA9FF"; MBAR = "#294A7A"; MBG = "#0F0F0F"; MCARD = "#1A1A1E"; MDRAWER = "#141416"; MSEL = "#20263A"; MTX = "#FFFFFF"; MSUB = "#C8C8D0"; MLINE = "#3A3A44"   # CE-6523 dark palette
 GOOD = "#43A047"; WARN = "#FB8C00"; BAD = "#E53935"; INFOC = "#1E88E5"
 
 W, H = 1460, 2220
 s = Svg(W, H, "Training web app — PLANS: list, edit, publish, assign  (DESIGN_Training_Data_And_Rules §50, CE-3567, R-3125)",
-        "Full colour = SPECIFIED · the app bar and drawer are CONTEXT, unchanged except Plans enabled · people and plan contents are invented examples.")
+        "Dark palette as built (CE-6523) · full colour = SPECIFIED · the app bar and drawer are CONTEXT, unchanged except Plans enabled · people and plan contents are invented examples.")
 COL = (30, 750)
 
 
@@ -48,13 +48,13 @@ def legend(x, y, specs, notes=()):
 
 
 def mpage(x, y, w, h, title, active, who="Maj. Jana Horáková · Admin"):
-    s.rect(x, y, w, h, MBG, stroke="#BDBDBD")
-    s.rect(x, y, w, 40, MP); s.glyph(GRAD, x + 14, y + 12, "#FFFFFF", 16); s.text(x + 40, y + 26, "HROT Training", "#FFFFFF", 14, weight="bold")
+    s.rect(x, y, w, h, MBG, stroke="#3A3A44")
+    s.rect(x, y, w, 40, MBAR); s.glyph(GRAD, x + 14, y + 12, "#FFFFFF", 16); s.text(x + 40, y + 26, "HROT Training", "#FFFFFF", 14, weight="bold")
     s.text(x + w - 16, y + 26, who, "#FFFFFF", 12, "end")
-    s.rect(x, y + 40, 150, h - 40, MCARD, stroke=MLINE)
+    s.rect(x, y + 40, 150, h - 40, MDRAWER, stroke=MLINE)
     for i, (nm, g) in enumerate((("Units", FA.USERS), ("Trainees", FA.USER), ("Scenarios", FA.TARGET), ("Plans", FA.LIST_CHECK), ("Audit", CLIP))):
         yy = y + 54 + i * 34
-        if nm == active: s.rect(x + 6, yy - 6, 138, 28, "#EDEBFC", rx=4)
+        if nm == active: s.rect(x + 6, yy - 6, 138, 28, MSEL, rx=4)
         dis = False
         s.glyph(g, x + 16, yy, MP if nm == active else ("#BDBDBD" if dis else MSUB), 13)
         s.text(x + 38, yy + 12, nm, MP if nm == active else ("#BDBDBD" if dis else MTX), 12.5)
@@ -63,7 +63,7 @@ def mpage(x, y, w, h, title, active, who="Maj. Jana Horáková · Admin"):
 
 
 def mcard(x, y, w, h, title=None):
-    s.rect(x + 1, y + 2, w, h, "#E3E3E3", rx=4); s.rect(x, y, w, h, MCARD, rx=4)
+    s.rect(x + 1, y + 2, w, h, "#000000", rx=4); s.rect(x, y, w, h, MCARD, rx=4)
     if title: s.text(x + 14, y + 22, title, MTX, 13, weight="bold")
 
 
@@ -82,7 +82,7 @@ def mbtn(x, y, w, label, primary=True, g=None, col=MP, dis=False):
 
 
 def mselect(x, y, w, label, value):
-    s.text(x, y, label, MSUB, 10.5); s.line(x, y + 24, x + w, y + 24, "#9E9E9E", 1.2); s.text(x, y + 19, value, MTX, 12)
+    s.text(x, y, label, MSUB, 10.5); s.line(x, y + 24, x + w, y + 24, "#6E6E80", 1.2); s.text(x, y + 19, value, MTX, 12)
     s.raw(f"<path d='M{x + w - 12} {y + 12} l5 5 l5 -5' stroke='{MSUB}' stroke-width='1.5' fill='none'/>")
 
 
@@ -148,7 +148,7 @@ items = [(0, "Level 1", "always"), (1, "N-1 three checkpoints", "always"), (1, "
 iy = cy + 44
 for depth, lab, sub in items:
     sel = lab.startswith("N-4")
-    if sel: s.rect(cx + 6, iy - 14, 184, 34, "#EDEBFC", rx=4)
+    if sel: s.rect(cx + 6, iy - 14, 184, 34, MSEL, rx=4)
     s.glyph(GRIP, cx + 12 + depth * 14, iy - 9, "#BDBDBD", 10)
     s.text(cx + 26 + depth * 14, iy, lab, MP if sel else MTX, 11.5 if depth else 12, weight="normal" if depth else "bold")
     s.text(cx + 26 + depth * 14, iy + 13, sub, MSUB, 10)
@@ -162,7 +162,7 @@ s.text(fx + 14, cy + 46, "Runs", MSUB, 10.5)
 s.raw(f"<circle cx='{fx + 22}' cy='{cy + 62}' r='6' fill='none' stroke='{MP}' stroke-width='2'/><circle cx='{fx + 22}' cy='{cy + 62}' r='3' fill='{MP}'/>")
 s.text(fx + 34, cy + 66, "Scenario", MTX, 12)
 s.raw(f"<circle cx='{fx + 112}' cy='{cy + 62}' r='6' fill='none' stroke='#757575' stroke-width='2'/>"); s.text(fx + 124, cy + 66, "Course (episode)", MTX, 12)
-s.rect(fx + 14, cy + 78, 242, 46, "#FAFAFA", rx=4, stroke=MLINE)
+s.rect(fx + 14, cy + 78, 242, 46, "#141418", rx=4, stroke=MLINE)
 s.text(fx + 22, cy + 96, "N-4 Five checkpoints — qualif.", MTX, 11.5)
 s.text(fx + 22, cy + 114, "navigation · level 2 · rehearsal · 3 skills", MSUB, 10.5)
 s.text(fx + 248, cy + 96, "CHANGE", MP, 10.5, "end", "bold")
@@ -171,7 +171,7 @@ mselect(fx + 96, cy + 132, 84, "", "any of")
 rules = [("Proficiency", "skills of N-3 ≥ ready"), ("Released", "by an instructor")]
 ry = cy + 176
 for kind, val in rules:
-    s.rect(fx + 14, ry - 14, 242, 30, "#FAFAFA", rx=4, stroke=MLINE)
+    s.rect(fx + 14, ry - 14, 242, 30, "#141418", rx=4, stroke=MLINE)
     s.text(fx + 22, ry + 5, kind, MTX, 11.5, weight="bold"); s.text(fx + 104, ry + 5, val, MTX, 11.5)
     s.glyph(FA.XMARK, fx + 240, ry - 4, MSUB, 11); ry += 36
 s.glyph(FA.PLUS, fx + 16, ry - 8, MP, 11); s.text(fx + 32, ry + 2, "RULE", MP, 11, weight="bold")
@@ -198,7 +198,7 @@ y = head(x, y, "W7 · PLANS ▸ nav-basic ▸ N-5 ▸ Change — pick a training
 cx, cy = mpage(x, y, PW, 520, "Checkpoint navigation — basic", "Plans")
 s.rect(cx - 10, cy - 40, 496, 470, "#000000", op=0.18)
 mcard(cx, cy - 26, 476, 446, "Pick what the step runs")
-s.rect(cx + 14, cy + 10, 448, 30, "#FAFAFA", rx=4, stroke=MLINE); s.glyph(FA.SEARCH, cx + 24, cy + 19, MSUB, 12); s.text(cx + 44, cy + 30, "night", MTX, 12)
+s.rect(cx + 14, cy + 10, 448, 30, "#141418", rx=4, stroke=MLINE); s.glyph(FA.SEARCH, cx + 24, cy + 19, MSUB, 12); s.text(cx + 44, cy + 30, "night", MTX, 12)
 mselect(cx + 14, cy + 50, 120, "Kind", "Scenarios"); mselect(cx + 150, cy + 50, 120, "Area", "navigation"); mselect(cx + 286, cy + 50, 80, "Level", "any")
 for nm, dx in [("Title", 0), ("Area · level", 236), ("Kind", 330), ("Skills", 396)]: s.text(cx + 14 + dx, cy + 110, nm, MSUB, 11.5, weight="bold")
 s.line(cx + 8, cy + 118, cx + 468, cy + 118, MLINE)
@@ -207,10 +207,10 @@ picks = [("N-5 Night navigation", "training/navigation/nav-n5-night-3cp", "nav �
          ("N-1 Three checkpoints", "training/navigation/nav-n1-three-checkpoints", "nav · 1", "training", "2", False)]
 py = cy + 140
 for t, p, al, k, sk, sel in picks:
-    if sel: s.rect(cx + 8, py - 16, 460, 40, "#EDEBFC", rx=4)
+    if sel: s.rect(cx + 8, py - 16, 460, 40, MSEL, rx=4)
     s.text(cx + 14, py, t, MP if sel else MTX, 12); s.text(cx + 14, py + 15, p, MSUB, 10)
     s.text(cx + 250, py, al, MTX, 11.5); s.text(cx + 344, py, k, MTX, 11.5); s.text(cx + 410, py, sk, MTX, 11.5); py += 46
-s.rect(cx + 14, cy + 282, 448, 80, "#FAFAFA", rx=4, stroke=MLINE)
+s.rect(cx + 14, cy + 282, 448, 80, "#141418", rx=4, stroke=MLINE)
 s.text(cx + 24, cy + 302, "N-5 Night navigation", MTX, 12, weight="bold")
 s.text(cx + 24, cy + 320, "What: three checkpoints after dusk, NVG allowed", MSUB, 11)
 s.text(cx + 24, cy + 338, "Skills: nav.route · nav.pace · nav.map-read", MSUB, 11)
@@ -225,7 +225,7 @@ x, y = COL[1], 840 + 160
 y = head(x, y, "W8 · TRAINEES ▸ Plans card · SCENARIOS ▸ the plan and step pickers",
          "Scope: two small changes to built pages (W2, W4): assign plans on the trainee page; pick a plan and step instead of typing ids.")
 cx, cy = mpage(x, y, PW, 360, "Pvt. Adam Král · CZ-104-88213 · 2nd Coy", "Trainees", who="Sgt. Petr Novák · Instructor")
-s.rect(cx, cy, 476, 40, "#FFFFFF", stroke="#BDBDBD", dash="4 3"); s.text(cx + 238, cy + 25, "levels · proficiency · rehearsal cards (W2, unchanged)", "#9E9E9E", 11, "middle")
+s.rect(cx, cy, 476, 40, MCARD, stroke="#3A3A44", dash="4 3"); s.text(cx + 238, cy + 25, "levels · proficiency · rehearsal cards (W2, unchanged)", "#9E9E9E", 11, "middle")
 mcard(cx, cy + 52, 476, 100, "Plans")
 xx = cx + 14
 for lab in ("Checkpoint navigation — basic", "Marksmanship — rifle, basic"):
