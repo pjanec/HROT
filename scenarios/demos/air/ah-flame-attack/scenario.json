@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "basic-desert",
-  "description": "What: the FLAME HELICOPTER (TKB 412 \u2014 the AH-64 airframe with a chin flame projector and its Hydra-70 pod; CE-3490 BA-9, docs/designs/air-attack/DESIGN_Breath_Attack.md \u00a77). On basic-desert 'Flame Helicopter', 60 m up at (100, 300), is ordered AirPlatformAttack on 'Squad Man 1' of a row of four hostile riflemen at x 400, y 288\u2026312; 'Armour Hunter', the same type 60 m up at (-1200, 560), on a hostile 'T-72' at (400, 560). Judge: the Flame Helicopter strafes low and breathes, two squad men burn and Squad Man 1 dies, and it climbs back above 50 m; the Armour Hunter never breathes on the tank (an armoured hull does not burn) and fires its rockets at it instead."
+  "description": "What: the FLAME HELICOPTER (TKB 412 \u2014 the AH-64 airframe with a chin flame projector and its Hydra-70 pod; CE-3490 BA-9, docs/designs/air-attack/DESIGN_Breath_Attack.md \u00a77). On basic-desert 'Flame Helicopter', 60 m up at (100, 300), is ordered AirPlatformAttack on 'Squad Man 1' of a row of four hostile riflemen at x 400, y 288\u2026312; 'Armour Hunter', the same type 60 m up at (-1200, 560), on a hostile 'T-72' at (400, 560). The T-72 holds its fire (ROE HoldFire, CE-4872): it is the Armour Hunter's target, and a live run showed its gun knocking the Flame Helicopter out at 29 s, before the squad man died. Judge: the Flame Helicopter strafes low and breathes, two squad men burn and Squad Man 1 dies, and it climbs back above 50 m; the Armour Hunter never breathes on the tank (an armoured hull does not burn) and fires its rockets at it instead."
  },
  "entities": {
   "d3490004-0000-4000-8000-000000000001": {
@@ -280,6 +280,12 @@
    "EntityInfo": {
     "Name": "T-72",
     "ForceId": "Hostile"
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   }
  }

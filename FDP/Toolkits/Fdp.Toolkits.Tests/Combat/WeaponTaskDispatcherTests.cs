@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Numerics;
 using Fdp.Core;
@@ -216,6 +217,7 @@ namespace Fdp.Toolkit.Combat.Tests
             _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Engage, Point = new Vector3(0, 100, 2), RoundsGranted = 3,
                                                      CooldownSeconds = 0.5f, Epoch = 1 });
             var frames = new System.Collections.Generic.List<int>();
+            var ids = new System.Collections.Generic.List<uint>();
             for (int f = 0; f < 60 * 8; f++)
             {
                 _muscle.Execute(_world, Dt);
@@ -225,9 +227,14 @@ namespace Fdp.Toolkit.Combat.Tests
                     Assert.Equal(hull, shot.Shooter);
                     Assert.True(shot.AtPoint && shot.IsRemote);
                     frames.Add(f);
+                    ids.Add(shot.RequestId);
                 }
             }
             Assert.Equal(3, frames.Count);
+            // ⭐ CE-6514 — each round names itself (a muscle-minted id: the top bit, so never a brain ask): on the split the brain's shot record matches the remote fire
+            //   and strike by it; with 0 it dropped every console round (fc-debrief-c6 read 0 rounds)
+            Assert.All(ids, id => Assert.True((id & 0x8000_0000u) != 0, $"a muscle-minted id: {id:X8}"));
+            Assert.Equal(3, ids.Distinct().Count());
             Assert.True(frames[0] >= 225 - 2, $"first round at frame {frames[0]}: not before the 90° slew at 24°/s ends (3.75 s)");
             // ⭐ CE-2323 (R-2063) — each gap is the task's cooldown scaled by this turret's own draw for that round, and the draws differ
             for (int r = 0; r < 2; r++)

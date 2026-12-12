@@ -83,6 +83,17 @@
       "op": "<=",
       "value": 0,
       "after": "the bomb bursts"
+    },
+    {
+      "name": "the Observer is never downed before he sees the second hostile (CE-4872: act (b) needs him)",
+      "never": {
+        "on": "field",
+        "who": "Observer",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 30
+      },
+      "before": "the Observer remembers a second hostile once the wall is open"
     }
   ]
 }

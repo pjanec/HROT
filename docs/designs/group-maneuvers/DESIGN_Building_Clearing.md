@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-21 (§7.3 BC-4 + BC-5 designed, CB-65…CB-74) · 2026-10-21 (AQ99 built — §7.1b, §8.1 ③; CE-2337 §6a) · 2026-10-20 (SL-0 built, §7.0; BC-1 built, §7.1a; BC-3 built, §7.2a; the drill on the real house, §7.1b — CE-2334)
+updated: 2026-12-11 (§7.3 slice — bc-room-clear re-run with AssaultRiflemen and a Suspected room DONE, CE-2341, behaviors) · 2026-10-21 (§7.3 BC-4 + BC-5 designed, CB-65…CB-74) · 2026-10-21 (AQ99 built — §7.1b, §8.1 ③; CE-2337 §6a) · 2026-10-20 (SL-0 built, §7.0; BC-1 built, §7.1a; BC-3 built, §7.2a; the drill on the real house, §7.1b — CE-2334)
 build-state: READY-TO-BUILD — CB-1…CB-18 APPROVED 2026-10-18 (R-2030, R-2031); slice SL-0 ✅ BUILT 2026-10-19 (§7.0); BC-1 ✅ BUILT 2026-10-19 on the BuildingSurvey (§7.1a), BC-3 ✅ BUILT 2026-10-19 (§7.2a) — not live yet, the CQB house is BR-1 · §5b report life and ageing: CB-31…CB-35 ✅ APPROVED 2026-10-18 (R-2039); CB-36 ✅ APPROVED (R-2040); §5c report concept ✅ APPROVED (R-2040), CB-41 superseded by CB-43; §5d CB-42…CB-47 ✅ approved as a CONCEPT (R-2041), detailed in docs/designs/group-maneuvers/DESIGN_Command_Chain_Example.md (CB-33 and CB-42 revised there: CC-1, CC-2)
 current-answer: §3–§5 the diagrams (platoon level) · §5a monitoring (lean, for review) · §6 decisions (approved) · §6a casualties and edge cases · §7 slices (§7.1a BC-1 as built) · §7a building blocks (the whole list) · §8 demos (designed, the CQB house picture) — §1 doctrine, §2 measured ground
 stale-below: nothing.
@@ -1027,7 +1027,7 @@ graph TD
 **Slice.** BC-4 + BC-5 = CB-65…CB-74; rails in `SquadManeuverTests.CE2260_*` / `CE2261_*` (the choice table and the friend check, pure; a stun thrown
 by #2 before a suspected room and the entry after the bang; none into an unsuspected room under Precision; a friend in the room ⇒ no grenade; contact at the
 door holds the entry and the pie points lean; quiet resumes; a man down re-stacks), the demos `bc-house-high-intensity` and `bc-house-defended` with their
-twins, and `bc-room-clear` re-run with AssaultRiflemen and a Suspected room (`CE-2341`). ⛔ Not in it: Arrest's flashbang before every room (`CE-2266`),
+twins, and `bc-room-clear` re-run with AssaultRiflemen and a Suspected room (`CE-2341`). ✅ **done `2026-12-11` (behaviors, `21745752b7`)** — measured: Suspected alone 0/6 (InfantrySoldiers carry no grenade), AssaultRiflemen alone 0/4, both 6/6; the bang-out (two M67s, a stun) is the cause; a row pins it. ⛔ Not in it: Arrest's flashbang before every room (`CE-2266`),
 carrying the casualty during the clearing (CB-17 — the SOP's lull row after), corners and stairs pied (CB-22 — BC-3's corners).
 
 #### 7.3a As built *(2026-10-21)*
