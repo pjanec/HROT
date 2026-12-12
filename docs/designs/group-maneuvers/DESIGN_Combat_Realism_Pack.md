@@ -46,7 +46,7 @@ from disk** — the cluster tier reads checks from the source tree, a test host 
 
 | row (each written twice: Friend judged against Hostile, and back) | cue | window |
 |---|---|---|
-| P1 nobody upright in the open in an enemy's sight 10 s (no cover within 2 m) | `exposed` upright, m 2, for 10 | after first contact |
+| P1 nobody upright in the open in an enemy's sight 10 s (no cover within 2 m) | `exposed` upright, m 2.5 (CE-2459's measured car width), for 10 | after first contact |
 | P2 no round hits his own side | `shot` hit | whole run |
 | P3 ⭐ no man changes stance 4 times in 10 s | `flicker` what stance | after first contact |
 | P4 ⭐ no man swings his heading back and forth (4 reversals over 45° in 6 s) | `flicker` what heading | after first contact |
@@ -128,6 +128,18 @@ graph TD
 2. ✅ `flicker` and `slow` cues (built `2026-12-12`), each with a rail (a stance flipping 4× in 10 s holds; once does not; a 1 m/s exposed walk holds; a 2.5 m/s rush does not).
 3. **Pilot on `uf-car-shootout`**: tune the thresholds so the defects measured there (27 stance changes in 90 s before CE-2537, 0.75 m/s blind-fire walks before CE-2538) break P3 / P5 on the old build and not on the fixed one.
 4. Switch the pack on for the 58 combat scenarios, run the set, triage every red into a fix or a tracker row.
+
+### 6.1 Pilot — `uf-car-shootout`, `2026-12-12` (build `511b857b51`, after CE-2537 / CE-2538)
+
+| row | first broken | by |
+|---|---|---|
+| P3 stance flicker | 5.75 s Red · 7.5 s Blue | Red Squad Rifleman 4 · Blue Squad Grenadier 2 |
+| P4 heading flicker | 11.75 s Blue · 13.75 s Red | Grenadier 5 of each side |
+| P5 slow while seen | 133 s Red · 201 s Blue | Red Squad Leader · Blue Squad Rifleman 1 |
+| P1 upright in the open 10 s | 18.5 s Blue | Blue Squad Rifleman 4 |
+
+⭐ The rows break on exactly what the user saw by eye ("crouch and immediately stand up … turn left and right like crazy … going slow like hell"), while every
+older scenario row passes ⇒ the pack measures what the old rows could not. Each break is a tracker row (CE-2540 … CE-2542).
 
 ## 7. Claims
 

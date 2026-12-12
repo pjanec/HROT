@@ -18,7 +18,7 @@ namespace Hrot.Editor.Director
         private static readonly (string Id, string Name, string Cue)[] Rows =
         {
             ("P1", "nobody of {side} in the fight stands upright in the OPEN in a {enemy} man's sight 10 s",
-                   """{"on": "exposed", "who": "{who}", "by": "{by}", "upright": true, "fighting": true, "m": 2, "for": 10}"""),
+                   """{"on": "exposed", "who": "{who}", "by": "{by}", "upright": true, "fighting": true, "m": 2.5, "for": 10}"""),
             ("P2", "no {side} round hits a {side} man",
                    """{"on": "shot", "by": "{who}", "hit": "{who}"}"""),
             ("P3", "no {side} man in the fight changes stance 4 times in 10 s",
