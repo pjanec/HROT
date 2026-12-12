@@ -43,23 +43,36 @@ def save(path, y):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     wavfile.write(path, radio_fx.SR, (y / (np.abs(y).max() + 1e-9) * 0.89 * 32767).astype(np.int16))
 
-def edges(out, n=4):
-    """the key-up and the squelch tail alone: transmit() of silence, cut at the voice"""
+def edges(out, n=4, squelch_dir="", squelch_db=-10.0):
+    """the key-up and the squelch tail alone: transmit() of silence, cut at the voice. ⭐ squelch_dir: real squelch clips (any WAVs) used instead
+    of the generated tail (user 2026-12-12: the generated one "too strong, unpleasant" - a recorded one, given by the user), set squelch_db below
+    the voice's peak"""
+    if squelch_dir:
+        import glob
+        fs = sorted(glob.glob(os.path.join(squelch_dir, "*.wav")))
+        for i, f in enumerate(fs):
+            y = radio_fx.load_mono48(f); y = y / (np.abs(y).max() + 1e-9) * 0.89 * 10 ** (squelch_db / 20)
+            os.makedirs(f"{out}/radio", exist_ok=True)
+            wavfile.write(f"{out}/radio/squelch_{i + 1:02d}.wav", radio_fx.SR, (y * 32767).astype(np.int16))
     P = radio_fx.PRESETS["vhf"]; ku, tl = int(P["keyup_ms"] / 1000 * radio_fx.SR), int(P["tail_ms"] / 1000 * radio_fx.SR)
     for i in range(n):
         y = radio_fx.transmit(np.full(int(0.05 * radio_fx.SR), 1e-4), "vhf", seed=100 + i)
-        save(f"{out}/radio/keyup_{i + 1:02d}.wav", y[:ku]); save(f"{out}/radio/squelch_{i + 1:02d}.wav", y[-tl:])
+        save(f"{out}/radio/keyup_{i + 1:02d}.wav", y[:ku])
+        if not squelch_dir: save(f"{out}/radio/squelch_{i + 1:02d}.wav", y[-tl:])
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--lines", default=os.path.join(HERE, "radio_lines.json"))
     ap.add_argument("--pick-speakers", type=int, default=40, help="how many of the model's speakers to audition for the lowest voices")
-    ap.add_argument("--demo", action="store_true"); ap.add_argument("--only", default="", help="comma list of line keys (a quick test)")
+    ap.add_argument("--demo", action="store_true"); ap.add_argument("--squelch-dir", default=""); ap.add_argument("--squelch-db", type=float, default=-10.0)
+    ap.add_argument("--demo-only", action="store_true", help="assemble the demos from clips already rendered"); ap.add_argument("--only", default="", help="comma list of line keys (a quick test)")
     a = ap.parse_args()
+    L = json.load(open(a.lines, encoding="utf-8"))
+    if a.demo_only:
+        edges(a.out, squelch_dir=a.squelch_dir, squelch_db=a.squelch_db); demo(a.out, L["callsigns"]["units"], L["callsigns"]["hq"]); return
     from piper import PiperVoice
     voice = PiperVoice.load(a.model)
-    L = json.load(open(a.lines, encoding="utf-8"))
     calls = L["callsigns"]["units"]; hq = L["callsigns"]["hq"]
     nspk = voice.config.num_speakers
     # one distinct, low (male, radio-operator) voice per callsign: audition speakers, keep the lowest-pitched
@@ -87,7 +100,7 @@ def main():
             for i, t in enumerate(row["text"]):
                 save(f"{d}/{key}_{i + 1:02d}.wav", radio_fx.transmit(tts(voice, t, spk[me]), "vhf", seed, False)[int(0.07 * radio_fx.SR):]); seed += 1
         print("rendered", me)
-    edges(a.out)
+    edges(a.out, squelch_dir=a.squelch_dir, squelch_db=a.squelch_db)
     if a.demo: demo(a.out, calls, hq)
 
 def demo(out, calls, hq):
@@ -97,9 +110,12 @@ def demo(out, calls, hq):
     def tx(me, to, parts, end):
         d = f"{out}/{me.lower().replace(' ', '_')}"
         seq = [clip(f"{out}/radio/keyup_01.wav"), clip(f"{d}/to_{to.lower().replace(' ', '_')}_01.wav"), clip(f"{d}/this_is_01.wav")]
-        seq += [clip(f"{d}/{p}.wav") for p in parts] + [clip(f"{d}/{end}_01.wav"), clip(f"{out}/radio/squelch_01.wav")]
+        seq += [clip(f"{d}/{p}.wav") for p in parts] + [clip(f"{d}/{end}_01.wav"), clip(f"{out}/radio/squelch_{1 + next(_sq) % _nsq:02d}.wav")]
         y = list(seq)   # back to back: every piece carries the channel hiss, so a gap would drop it
         return np.concatenate(y)
+    import itertools, glob as _g
+    global _sq, _nsq
+    _sq = itertools.count(); _nsq = max(1, len(_g.glob(f"{out}/radio/squelch_*.wav")))
     pause = np.zeros(int(0.9 * radio_fx.SR))
     A, B = calls[0], calls[1]
     def safe(f):
