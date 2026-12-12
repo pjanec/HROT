@@ -47,6 +47,9 @@ public sealed record PlanRecord
     /// <summary>§13 R-4: the station offers only the first recommendation.</summary>
     public bool Guided { get; init; }
     public PlanPart[] Parts { get; init; } = Array.Empty<PlanPart>();
+    /// <summary>⭐ CE-3567 PE-11 — a RETIRED plan is offered to nobody and cannot be assigned; its trainees keep the assignment and their history. Absent = false: no existing plan file changes.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Retired { get; init; }
 }
 
 public sealed record PlanPart

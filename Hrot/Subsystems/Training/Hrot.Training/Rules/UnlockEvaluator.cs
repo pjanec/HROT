@@ -60,7 +60,11 @@ public static class UnlockEvaluator
     private static bool Names(ProgressEventRecord e, StepInfo s)
     {
         string? step = EventPayload.Str(e, "step");
-        if (step is not null) return step == s.Step;
+        if (step is not null)
+        {
+            string? plan = EventPayload.Str(e, "plan");   // ⭐ CE-3567 PE-14 — a release that names its plan opens THAT plan's step only (two plans may share a step id); older events name none
+            return step == s.Step && (plan is null || plan == s.Plan);
+        }
         return EventPayload.Str(e, "area") == s.Area && EventPayload.Int(e, "level") == s.Level;
     }
 

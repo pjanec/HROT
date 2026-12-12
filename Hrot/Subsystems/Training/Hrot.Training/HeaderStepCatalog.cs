@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Hrot.Training.Contracts;
 
@@ -52,6 +53,111 @@ public sealed class HeaderStepCatalog : IStepCatalog
         var v = r.Value!;
         var ind = v.Macro.Indicators.Select(i => new IndicatorInfo(i.Id, i.Name, i.Icon, i.Unit, i.Good, i.Bad, i.Pass, i.Hud)).ToArray();
         return new ScenarioInfo(path, v.Title, v.What, "", ind, v.Block.Version, v.ContentHash);
+    }
+
+    // ───────────── ⭐ CE-3567 PE-5 — Content(): what the content holds ─────────────
+
+    private (string Key, ContentEntry[] Entries)? _content;
+
+    /// <summary>
+    /// ⭐ CE-3567 PE-5 — every scenario whose header carries a <c>training</c> block (path, title, area, level, kind, skills, what, judge) and every course macro with a <c>MemberEvaluation</c> (path, title, skills,
+    /// <c>Host</c> = the one scenario whose header names the course). Built from the SAME readers as <see cref="Step"/> / <see cref="Scenario"/> (<see cref="Resolve"/>, <see cref="EpisodeEvaluation"/>); cached
+    /// until a content file's write time or size changes. A header that cannot be read is listed with its refusal in <c>Problem</c> (the plan check names it).
+    /// </summary>
+    public ContentEntry[] Content()
+    {
+        var scenarioFiles = Files(_scenariosRoot); var macroFiles = Files(_macrosRoot);
+        var key = new StringBuilder();
+        foreach (var f in scenarioFiles.Concat(macroFiles)) key.Append(f.FullName).Append('|').Append(f.LastWriteTimeUtc.Ticks).Append('|').Append(f.Length).Append(';');
+        string fingerprint = key.ToString();
+        lock (_gate)
+            if (_content is { } c && c.Key == fingerprint) return c.Entries;
+
+        var list = new List<ContentEntry>();
+        var named = new List<(string Path, string Description)>();
+        foreach (var f in scenarioFiles)
+        {
+            string rel = Relative(_scenariosRoot, f.DirectoryName!);
+            if (!MentionsTraining(f.FullName)) continue;
+            var r = Resolve(rel);
+            if (!r.Ok)
+            {
+                if (r.Refusal!.Message.Contains("has no training block", StringComparison.Ordinal)) continue;   // not a training scenario
+                list.Add(new ContentEntry("scenario", rel, rel, "", 0, "training", Array.Empty<string>(), "", "", null, r.Refusal.Message));
+                continue;
+            }
+            var v = r.Value!;
+            list.Add(new ContentEntry("scenario", rel, v.Title, v.Block.Area, v.Block.Level, v.Block.Kind, v.Macro.Indicators.Select(i => i.Skill).Distinct(StringComparer.Ordinal).ToArray(), v.What, v.Judge, null));
+            named.Add((rel, v.What + " " + v.Judge));
+        }
+
+        foreach (var f in macroFiles)
+        {
+            string dir = Relative(_macrosRoot, f.DirectoryName!);
+            if (dir.EndsWith("/Default", StringComparison.Ordinal)) dir = dir.Substring(0, dir.Length - "/Default".Length);
+            if (dir.Length == 0 || !HasMemberEvaluation(f.FullName)) continue;
+            var eval = EpisodeEvaluation(dir);
+            var (title, what, judge, area, level, kind) = CourseHeader(f.FullName);
+            string[] skills = eval.Ok ? eval.Value!.Indicators.Select(i => i.Skill).Distinct(StringComparer.Ordinal).ToArray() : Array.Empty<string>();
+            string? host = null;
+            var hosts = named.Where(n => n.Description.Contains(dir, StringComparison.Ordinal)).Select(n => n.Path).Distinct().ToArray();
+            if (hosts.Length == 1) host = hosts[0];
+            list.Add(new ContentEntry("course", dir, title.Length > 0 ? title : dir, area, level, kind, skills, what, judge, host, eval.Ok ? null : eval.Refusal!.Message));
+        }
+
+        var entries = list.OrderBy(e => e.Path, StringComparer.Ordinal).ThenBy(e => e.Kind, StringComparer.Ordinal).ToArray();
+        lock (_gate) _content = (fingerprint, entries);
+        return entries;
+    }
+
+    private static FileInfo[] Files(string root) =>
+        Directory.Exists(root) ? new DirectoryInfo(root).EnumerateFiles("scenario.json", SearchOption.AllDirectories).OrderBy(f => f.FullName, StringComparer.Ordinal).ToArray() : Array.Empty<FileInfo>();
+
+    private static string Relative(string root, string dir)
+    {
+        string r = Path.GetRelativePath(root, dir).Replace('\\', '/');
+        return r == "." ? "" : r;
+    }
+
+    /// <summary>The header sits at the start of a scenario file: only the first 32 KB is read to rule a file out cheaply (the full read is the cached <see cref="Resolve"/>).</summary>
+    private static bool MentionsTraining(string file) => Prefix(file).Contains("\"training\"", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasMemberEvaluation(string file)
+    {
+        try { return File.ReadAllText(file).Contains("MemberEvaluation", StringComparison.Ordinal); }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static string Prefix(string file)
+    {
+        try
+        {
+            using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var buf = new byte[32 * 1024];
+            int n = fs.Read(buf, 0, buf.Length);
+            return Encoding.UTF8.GetString(buf, 0, n);
+        }
+        catch (IOException) { return ""; }
+        catch (UnauthorizedAccessException) { return ""; }
+    }
+
+    private (string Title, string What, string Judge, string Area, int Level, string Kind) CourseHeader(string file)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(file), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+            var h = TrainingBlocks.Prop(doc.RootElement, "header");
+            string desc = h is { } hh && TrainingBlocks.Prop(hh, "description") is { ValueKind: JsonValueKind.String } d ? d.GetString() ?? "" : "";
+            SplitDescription(desc, out string what, out string judge);
+            var t = h is { } h2 ? TrainingBlocks.Prop(h2, "training") : null;
+            string area = t is { } a && TrainingBlocks.Prop(a, "area") is { ValueKind: JsonValueKind.String } av ? av.GetString() ?? "" : "";
+            int level = t is { } l && TrainingBlocks.Prop(l, "level") is { ValueKind: JsonValueKind.Number } lv && lv.TryGetInt32(out int li) ? li : 0;
+            string kind = t is { } k && TrainingBlocks.Prop(k, "kind") is { ValueKind: JsonValueKind.String } kv ? kv.GetString() ?? "training" : "training";
+            return (TitleOf(what), what, judge, area, level, kind);
+        }
+        catch (JsonException) { return ("", "", "", "", 0, "training"); }
+        catch (IOException) { return ("", "", "", "", 0, "training"); }
     }
 
     /// <summary>The whole resolution with its refusal (the sentence names the file and the field) — what the catalogue interface cannot say.</summary>
@@ -204,12 +310,13 @@ public sealed class HeaderStepCatalog : IStepCatalog
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Result<T>.Fail(RefusalCode.Unavailable, $"{file}: {ex.Message}"); }
         lock (_gate)
         {
-            if (_cache.TryGetValue(file, out var c) && c.Ticks == fi.LastWriteTimeUtc.Ticks && c.Length == fi.Length) return (Result<T>)c.Parsed;
+            string ck = file + "|" + typeof(T).FullName;   // ⭐ CE-3567 — keyed by the parser's result type too: one file is read two ways (a course macro is also another course's evaluation library)
+            if (_cache.TryGetValue(ck, out var c) && c.Ticks == fi.LastWriteTimeUtc.Ticks && c.Length == fi.Length) return (Result<T>)c.Parsed;
             byte[] bytes;
             try { bytes = File.ReadAllBytes(file); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Result<T>.Fail(RefusalCode.Unavailable, $"{file}: {ex.Message}"); }
             var r = parse(file, bytes);
-            _cache[file] = (fi.LastWriteTimeUtc.Ticks, fi.Length, r);
+            _cache[ck] = (fi.LastWriteTimeUtc.Ticks, fi.Length, r);
             return r;
         }
     }

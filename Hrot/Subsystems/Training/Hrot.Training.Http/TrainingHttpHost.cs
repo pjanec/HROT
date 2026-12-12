@@ -214,7 +214,7 @@ public sealed class TrainingHttpHost : IDisposable
                 }
                 break;
 
-            case "instructor" or "units" or "trainees" or "stats" when _instructor is not null:
+            case "instructor" or "units" or "trainees" or "stats" or "plans" or "content" or "events" when _instructor is not null:
                 if (await InstructorRoute(ctx, req, method, r, token, ct).ConfigureAwait(false)) return;
                 break;
 
@@ -269,6 +269,12 @@ public sealed class TrainingHttpHost : IDisposable
                     await Reply(ctx, await svc.ReleaseLevelAsync(s, r[1], b.Area, b.Level, b.Reason, ct).ConfigureAwait(false)).ConfigureAwait(false);
                     return true;
                 }
+                if (r.Length == 3 && method == "POST" && r[2] == "release-step")
+                {
+                    var b = await Body<Wire.ReleaseStepBody>(req).ConfigureAwait(false);
+                    await Reply(ctx, await svc.ReleaseStepAsync(s, r[1], b.Plan, b.Step, b.Reason, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
                 if (r.Length == 3 && method == "POST" && r[2] == "plans")
                 {
                     var b = await Body<Wire.PlanBody>(req).ConfigureAwait(false);
@@ -276,6 +282,44 @@ public sealed class TrainingHttpHost : IDisposable
                     return true;
                 }
                 return false;
+
+            // ⭐ CE-3567 (§50 PE-2 / PE-15) — plans, the content list, the audit events
+            case "plans":
+                if (r.Length == 1 && method == "GET") { await Reply(ctx, await svc.ListPlansAsync(s, string.Equals(Query(req, "includeRetired"), "true", StringComparison.OrdinalIgnoreCase), ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                if (r.Length == 2 && method == "GET") { await Reply(ctx, await svc.GetPlanAsync(s, r[1], ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                if (r.Length == 2 && method == "POST")
+                {
+                    await Reply(ctx, await svc.CreatePlanAsync(s, r[1], (await Body<Wire.CreatePlanBody>(req).ConfigureAwait(false)).Name, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 3 && r[2] == "draft" && method == "PUT")
+                {
+                    var b = await Body<Wire.SaveDraftBody>(req).ConfigureAwait(false);
+                    if (b.Draft.Id != r[1]) throw new BadRequest("the plan id in the path and in the draft differ");
+                    await Reply(ctx, await svc.SaveDraftAsync(s, b.Draft, b.ExpectedDraftVersion, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 3 && r[2] == "draft" && method == "DELETE") { await Reply(ctx, await svc.DiscardDraftAsync(s, r[1], ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                if (r.Length == 3 && r[2] == "publish" && method == "POST")
+                {
+                    await Reply(ctx, await svc.PublishPlanAsync(s, r[1], (await Body<Wire.PublishBody>(req).ConfigureAwait(false)).ExpectedVersion, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 3 && r[2] == "retire" && method == "POST")
+                {
+                    await Reply(ctx, await svc.RetirePlanAsync(s, r[1], (await Body<Wire.RetireBody>(req).ConfigureAwait(false)).On, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                    return true;
+                }
+                if (r.Length == 3 && r[2] == "take-installed" && method == "POST") { await Reply(ctx, await svc.TakeInstalledAsync(s, r[1], ct).ConfigureAwait(false)).ConfigureAwait(false); return true; }
+                return false;
+
+            case "content" when r.Length == 1 && method == "GET":
+                await Reply(ctx, await svc.ListContentAsync(s, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                return true;
+
+            case "events" when r.Length == 1 && method == "GET":
+                await Reply(ctx, await svc.ListEventsAsync(s, Utc(Query(req, "from"), "from"), Utc(Query(req, "to"), "to"), Query(req, "kind"), Query(req, "by"), ct).ConfigureAwait(false)).ConfigureAwait(false);
+                return true;
 
             case "stats" when r.Length == 4 && r[1] == "steps" && method == "GET":
                 await Reply(ctx, await svc.GetScenarioStatsAsync(s, r[2], r[3], Utc(Query(req, "from"), "from"), Utc(Query(req, "to"), "to"), ct).ConfigureAwait(false)).ConfigureAwait(false);

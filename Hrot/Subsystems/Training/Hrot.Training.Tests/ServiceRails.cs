@@ -39,6 +39,12 @@ internal sealed class ServiceEnv : IDisposable
              .Add(new StepInfo("nav-basic", "N-4", "navigation", 2, "rehearsal", skills))
              .Add(new ScenarioInfo("training/navigation/nav-n1-three-checkpoints", "Three checkpoints", "Find three checkpoints.", "Stay out of the forbidden area.",
                                    new[] { new IndicatorInfo("cp", "Checkpoints", "flag", "count", 3, 0, "all", true) }, 1, "sha256:x"));
+        // ⭐ CE-3567 — the content the plan check resolves nav-basic's scenarios against (the in-memory catalogue's table), plus the night scenario a rail adds as N-5
+        foreach (var (path, level, kind) in new[] { ("training/navigation/nav-n1-three-checkpoints", 1, "training"), ("rehearsal/navigation/nav-n2-three-checkpoints", 1, "rehearsal"),
+                                                    ("training/navigation/nav-n3-five-checkpoints", 2, "training"), ("rehearsal/navigation/nav-n4-five-checkpoints", 2, "rehearsal"),
+                                                    ("training/navigation/nav-n5-night", 2, "training") })
+            Steps.Add(new ContentEntry("scenario", path, path, "navigation", level, kind, skills, "what " + path, "judge", null));
+        Steps.Add(new StepInfo("nav-basic", "N-5", "navigation", 2, "training", skills));
         Stations.Add(new StationDef("lane-3", true, "lane", Array.Empty<PositionDef>()))
                 .Add(new StationDef("lane-5", true, "lane", Array.Empty<PositionDef>()))
                 .Add(new StationDef("off", false, "lane", Array.Empty<PositionDef>()))
@@ -502,6 +508,346 @@ public abstract class TrainingServiceContract
         Assert.False(none.IsCompleted);                                                                                                  // nothing after the last one: it waits
         await svc.CheckOutAsync(a.CheckIn, "done");
         Assert.Equal(b.CheckIn, (await svc.WaitCheckInAsync("lane-5").WaitAsync(TimeSpan.FromSeconds(5))).Value!.CheckIn);            // a closed one is no longer offered
+    }
+
+    // ═══════════ ⭐ CE-3567 (§50) — PLANS maintained in the web app, run by the embedded service AND through HTTP ═══════════
+
+    private static PlanStep N5() => new() { Id = "N-5", Run = new PlanRun { Scenario = "training/navigation/nav-n5-night" }, Unlock = Samples.Json("""{ "always": true }""") };
+
+    /// <summary>The published plan with one step added to its last part (what an editor saves).</summary>
+    private static PlanRecord WithStep(PlanRecord p, PlanStep step) => p with { Parts = p.Parts.Take(p.Parts.Length - 1).Append(p.Parts[^1] with { Steps = p.Parts[^1].Steps.Append(step).ToArray() }).ToArray() };
+
+    private static async Task<string[]> NavSteps(ITrainingService svc, SessionToken tok) =>
+        (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps.Select(x => x.Step.Step).ToArray();
+
+    [Fact]
+    public async Task Plans_List_ShowsVersionTraineesDraftProblems()
+    {
+        using var env = new ServiceEnv();
+        var (admin, a) = await Instructor(Create(env), "dev-admin");
+        var made = await admin.CreatePlanAsync(a, "nav-adv", "Advanced navigation");
+        Assert.True(made.Ok, made.Refusal?.Message);
+        Assert.Null(made.Value!.Published);                                                       // an empty draft only: nothing a trainee sees
+        Assert.Equal(("nav-adv", "Advanced navigation", 1), (made.Value.Draft!.Id, made.Value.Draft.Name, made.Value.Draft.Version));
+        Assert.True(made.Value.CanEdit);
+        Assert.Equal(RefusalCode.AlreadyExists, (await admin.CreatePlanAsync(a, "nav-adv", "again")).Refusal!.Code);
+        Assert.Equal(RefusalCode.AlreadyExists, (await admin.CreatePlanAsync(a, "nav-basic", "published one")).Refusal!.Code);
+        Assert.Equal(RefusalCode.InvalidInput, (await admin.CreatePlanAsync(a, "a b", "spaces")).Refusal!.Code);
+        Assert.Equal(RefusalCode.InvalidInput, (await admin.CreatePlanAsync(a, "../x", "escape")).Refusal!.Code);
+        Assert.Equal(RefusalCode.InvalidInput, (await admin.CreatePlanAsync(a, "nav-none", " ")).Refusal!.Code);
+
+        // a hand-placed bad file is visible before a trainee hits it
+        Assert.True(env.Store.PutPlan(new PlanRecord { Id = "hand-made", Name = "Hand made", Parts = new[] { new PlanPart { Id = "a", Steps = new[] { new PlanStep { Id = "S", Scenario = "nowhere/at-all" } } } } }, 0).Ok);
+
+        var list = (await admin.ListPlansAsync(a, false)).Value!;
+        var nav = list.Single(r => r.Id == "nav-basic");
+        Assert.Equal((1, 4, false, 0, false), (nav.Version, nav.Steps, nav.HasDraft, nav.Errors, nav.Retired));
+        Assert.Equal(env.Store.Trainees(false).Count(t => t.Plans.Contains("nav-basic")), nav.Trainees);
+        Assert.True(nav.Trainees >= 3);
+        var adv = list.Single(r => r.Id == "nav-adv");
+        Assert.Equal((0, 0, true), (adv.Version, adv.Steps, adv.HasDraft));                       // listed as a draft, published nowhere
+        Assert.NotNull(adv.DraftUtc);
+        var bad = list.Single(r => r.Id == "hand-made");
+        Assert.True(bad.Errors >= 1);
+        Assert.Contains((await admin.GetPlanAsync(a, "hand-made")).Value!.Problems, p => p.IsError && p.Where == "S" && p.Text.Contains("nowhere/at-all"));
+        Assert.Equal(RefusalCode.NotFound, (await admin.GetPlanAsync(a, "no-such-plan")).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task Plans_Draft_IsNotOffered_UntilPublished()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, await NavSteps(svc, tok));
+
+        var published = (await admin.GetPlanAsync(a, "nav-basic")).Value!.Published!;
+        var saved = await admin.SaveDraftAsync(a, WithStep(published, N5()), 0);
+        Assert.True(saved.Ok, saved.Refusal?.Message);
+        Assert.Equal(5, saved.Value!.Draft!.Parts.Sum(p => p.Steps.Length));
+        Assert.Equal(1, saved.Value.Draft.Version);                                                // the DRAFT's own version
+        Assert.Equal(1, saved.Value.Published!.Version);                                           // the published plan is untouched
+        Assert.DoesNotContain(saved.Value.Problems, p => p.IsError);
+        Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4" }, await NavSteps(svc, tok));              // the station never reads a draft
+    }
+
+    /// <summary>The next offer after a publish lists the new step — judged through <see cref="ITrainingService.GetOfferAsync"/>, and the publish is ONE audit event.
+    /// 🔴 Red-proof (compiles): <c>PublishPlan</c> not writing the plan (only deleting the draft) ⇒ N-5 never offered ⇒ red.</summary>
+    [Fact]
+    public async Task Plans_Publish_NextOfferSeesTheNewStep()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        var published = (await admin.GetPlanAsync(a, "nav-basic")).Value!.Published!;
+        Assert.True((await admin.SaveDraftAsync(a, WithStep(published, N5()), 0)).Ok);
+
+        var done = await admin.PublishPlanAsync(a, "nav-basic", published.Version);
+        Assert.True(done.Ok, done.Refusal?.Message);
+        Assert.Equal(2, done.Value!.Published!.Version);
+        Assert.Null(done.Value.Draft);                                                              // the draft is gone
+        Assert.Equal(new[] { "N-1", "N-2", "N-3", "N-4", "N-5" }, await NavSteps(svc, tok));       // the station's next read IS the migration (R-2)
+        Assert.Equal(2, (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps.Single(x => x.Step.Step == "N-5").Step.PlanVersion);
+
+        var ev = (await admin.ListEventsAsync(a, env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1), "planPublish", null)).Value!.Single();
+        Assert.Equal(("-", "instructor:dev-admin"), (ev.Trainee, ev.By));
+        Assert.Equal(("nav-basic", 2), (ev.Payload!.Value.GetProperty("plan").GetString(), ev.Payload.Value.GetProperty("version").GetInt32()));
+        Assert.Equal(RefusalCode.NotFound, (await admin.PublishPlanAsync(a, "nav-basic", 2)).Refusal!.Code);   // nothing left to publish
+    }
+
+    /// <summary>Any error refuses Publish and NOTHING is written: the version, the draft and the audit trail stay as they were.
+    /// 🔴 Red-proof (compiles): <c>PublishPlan</c> without the error check ⇒ the plan with a missing scenario is published ⇒ red.</summary>
+    [Fact]
+    public async Task Plans_Publish_RefusedWithErrors_NothingWritten()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        var published = (await admin.GetPlanAsync(a, "nav-basic")).Value!.Published!;
+        var saved = await admin.SaveDraftAsync(a, WithStep(published, new PlanStep { Id = "N-5", Run = new PlanRun { Scenario = "training/navigation/nope" }, Unlock = Samples.Json("""{ "stepPassed": "N-9" }""") }), 0);
+        Assert.True(saved.Ok);                                                                      // a draft may be saved with errors (it is work in progress)
+        Assert.Equal(2, saved.Value!.Problems.Count(p => p.IsError));
+        Assert.Contains(saved.Value.Problems, p => p.Where == "N-5" && p.Text.Contains("training/navigation/nope was not found"));
+        Assert.Contains(saved.Value.Problems, p => p.Where == "N-5" && p.Text.Contains("stepPassed names N-9"));
+
+        var refused = await admin.PublishPlanAsync(a, "nav-basic", 1);
+        Assert.Equal(RefusalCode.InvalidInput, refused.Refusal!.Code);
+        Assert.Contains("2 errors", refused.Refusal.Message);
+        var after = (await admin.GetPlanAsync(a, "nav-basic")).Value!;
+        Assert.Equal(1, after.Published!.Version);
+        Assert.Equal(4, after.Published.Parts.Sum(p => p.Steps.Length));
+        Assert.NotNull(after.Draft);                                                                // the draft is kept
+        Assert.Empty((await admin.ListEventsAsync(a, env.Clock.UtcNow.AddDays(-1), env.Clock.UtcNow.AddDays(1), "planPublish", null)).Value!);
+    }
+
+    /// <summary>An offer shown before the publish is refused at START with the existing <c>ScenarioChanged</c> (PE-7).</summary>
+    [Fact]
+    public async Task Plans_Publish_OldOfferStart_ScenarioChanged()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        var shown = (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps[0].Step;               // the list the trainee is looking at: nav-basic v1
+        Assert.Equal(1, shown.PlanVersion);
+        var published = (await admin.GetPlanAsync(a, "nav-basic")).Value!.Published!;
+        Assert.True((await admin.SaveDraftAsync(a, WithStep(published, N5()), 0)).Ok);
+        Assert.True((await admin.PublishPlanAsync(a, "nav-basic", 1)).Ok);
+
+        var old = await svc.StartAttemptAsync(tok, shown, ServiceEnv.Run(), new AttemptId("att-old-1"));
+        Assert.Equal(RefusalCode.ScenarioChanged, old.Refusal!.Code);
+        Assert.Contains("plan changed", old.Refusal.Message);
+        var fresh = (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps[0].Step;               // choosing again works
+        Assert.Equal(2, fresh.PlanVersion);
+        Assert.True((await svc.StartAttemptAsync(tok, fresh, ServiceEnv.Run(), new AttemptId("att-new-1"))).Ok);
+    }
+
+    [Fact]
+    public async Task Plans_Draft_StaleWrite()
+    {
+        using var env = new ServiceEnv();
+        var (admin, a) = await Instructor(Create(env), "dev-admin");
+        var published = (await admin.GetPlanAsync(a, "nav-basic")).Value!.Published!;
+        var mine = WithStep(published, N5());
+        var first = await admin.SaveDraftAsync(a, mine, 0);
+        Assert.Equal(1, first.Value!.Draft!.Version);
+        var other = await admin.SaveDraftAsync(a, published with { Name = "someone else's edit" }, 0);   // a second Admin who read "no draft" saves
+        Assert.Equal(RefusalCode.StaleWrite, other.Refusal!.Code);
+        Assert.Equal(5, (await admin.GetPlanAsync(a, "nav-basic")).Value!.Draft!.Parts.Sum(p => p.Steps.Length));   // nothing of theirs was written
+        var second = await admin.SaveDraftAsync(a, mine with { Name = "renamed" }, 1);
+        Assert.Equal(2, second.Value!.Draft!.Version);
+        Assert.Equal(RefusalCode.NotFound, (await admin.SaveDraftAsync(a, published with { Id = "no-such-plan" }, 0)).Refusal!.Code);
+        Assert.True((await admin.DiscardDraftAsync(a, "nav-basic")).Ok);
+        Assert.Null((await admin.GetPlanAsync(a, "nav-basic")).Value!.Draft);
+        Assert.Equal(RefusalCode.NotFound, (await admin.DiscardDraftAsync(a, "nav-basic")).Refusal!.Code);
+    }
+
+    /// <summary>PE-8 — every signed-in instructor LISTS and READS; only an Admin writes.
+    /// 🔴 Red-proof (compiles): <c>AdminOf</c> answering ok for any role ⇒ the instructor's writes succeed ⇒ red.</summary>
+    [Fact]
+    public async Task Plans_InstructorReads_AdminWrites_NotAllowed()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        Assert.Contains((await inst.ListPlansAsync(i, false)).Value!, r => r.Id == "nav-basic");
+        var page = (await inst.GetPlanAsync(i, "nav-basic")).Value!;
+        Assert.False(page.CanEdit);
+        Assert.NotEmpty((await inst.ListContentAsync(i)).Value!);
+        var plan = page.Published!;
+        Assert.Equal(RefusalCode.NotAllowed, (await inst.CreatePlanAsync(i, "nav-x", "x")).Refusal!.Code);
+        Assert.Equal(RefusalCode.NotAllowed, (await inst.SaveDraftAsync(i, plan, 0)).Refusal!.Code);
+        Assert.Equal(RefusalCode.NotAllowed, (await inst.PublishPlanAsync(i, "nav-basic", 1)).Refusal!.Code);
+        Assert.Equal(RefusalCode.NotAllowed, (await inst.DiscardDraftAsync(i, "nav-basic")).Refusal!.Code);
+        Assert.Equal(RefusalCode.NotAllowed, (await inst.RetirePlanAsync(i, "nav-basic", true)).Refusal!.Code);
+        Assert.Equal(RefusalCode.NotAllowed, (await inst.TakeInstalledAsync(i, "nav-basic")).Refusal!.Code);
+        Assert.Null((await inst.GetPlanAsync(i, "nav-basic")).Value!.Draft);                            // nothing was written
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        Assert.True((await admin.GetPlanAsync(a, "nav-basic")).Value!.CanEdit);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        Assert.Equal(RefusalCode.SessionExpired, (await inst.ListPlansAsync(new InstructorSession(tok, "x", "x", "admin", Array.Empty<string>()), false)).Refusal!.Code);   // a trainee token is never an instructor's
+    }
+
+    /// <summary>PE-11 — a retired plan is offered to nobody and cannot be assigned; its trainees keep the assignment (un-retire restores it).
+    /// 🔴 Red-proof (compiles): <c>OffersOf</c> without the <c>Retired</c> skip ⇒ the retired plan is still offered ⇒ red.</summary>
+    [Fact]
+    public async Task Plans_Retire_NotOffered_NotAssignable()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        var login = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!;
+        Assert.Equal(4, (await NavSteps(svc, login.Token)).Length);
+
+        Assert.True((await admin.RetirePlanAsync(a, "nav-basic", true)).Ok);
+        Assert.Empty(await NavSteps(svc, login.Token));                                                // offered to nobody
+        Assert.DoesNotContain((await admin.ListPlansAsync(a, false)).Value!, r => r.Id == "nav-basic");   // hidden unless asked
+        var row = (await admin.ListPlansAsync(a, true)).Value!.Single(r => r.Id == "nav-basic");
+        Assert.True(row.Retired); Assert.Equal(2, row.Version);                                         // published as a version
+        Assert.True((await admin.RetirePlanAsync(a, "nav-basic", true)).Ok);                            // already so: nothing written
+        Assert.Equal(2, (await admin.GetPlanAsync(a, "nav-basic")).Value!.Published!.Version);
+
+        var made = (await admin.CreateTraineeAsync(a, new NewTrainee("NEW-060", "Eva", null, "Nova", "dev"))).Value!;
+        Assert.Equal(RefusalCode.InvalidInput, (await admin.AssignPlanAsync(a, made.Key, "nav-basic", true)).Refusal!.Code);   // not assignable
+        Assert.Equal(RefusalCode.InvalidInput, (await admin.CreateTraineeAsync(a, new NewTrainee("NEW-061", "Ivo", null, "Nova", "dev", new[] { "nav-basic" }))).Refusal!.Code);
+        var dev1 = (await svc.LogInAsync("DEV-002", "000000", "lane-5")).Value!;
+        Assert.Contains("nav-basic", dev1.Plans);                                                       // the assignment is kept …
+        Assert.True((await admin.AssignPlanAsync(a, "dev-trainee-1", "nav-basic", false)).Ok);          // … and may still be removed
+
+        Assert.True((await admin.RetirePlanAsync(a, "nav-basic", false)).Ok);                           // un-retire
+        Assert.True((await admin.AssignPlanAsync(a, made.Key, "nav-basic", true)).Ok);
+        Assert.Equal(RefusalCode.NotFound, (await admin.RetirePlanAsync(a, "nav-adv", true)).Refusal!.Code);   // only a published plan retires
+    }
+
+    /// <summary>PE-6 — the release's installed copy becomes the DRAFT; published like any edit, the plan no longer "differs".</summary>
+    [Fact]
+    public async Task Plans_TakeInstalled_BecomesTheDraft()
+    {
+        using var env = new ServiceEnv();
+        var (admin, a) = await Instructor(Create(env), "dev-admin");
+        Assert.False((await admin.ListPlansAsync(a, false)).Value!.Single(r => r.Id == "nav-basic").InstalledDiffers);   // seeded: the same
+        Assert.Equal(RefusalCode.NotFound, (await admin.TakeInstalledAsync(a, "nav-none")).Refusal!.Code);
+
+        string file = Path.Combine(env.Parent, "nas", "training", "plans", "installed", "nav-basic.json");     // a newer release lands its copy
+        var installed = TrainingJson.FromBytes<PlanRecord>(File.ReadAllBytes(file))!;
+        File.WriteAllBytes(file, TrainingJson.ToBytes(installed with { Name = "The release's name", Version = 2 }));
+
+        var row = (await admin.ListPlansAsync(a, false)).Value!.Single(r => r.Id == "nav-basic");
+        Assert.True(row.InstalledDiffers); Assert.False(row.HasDraft);
+        var page = (await admin.TakeInstalledAsync(a, "nav-basic")).Value!;
+        Assert.Equal("The release's name", page.Draft!.Name);
+        Assert.Equal("Checkpoint navigation — basic course", page.Published!.Name);                       // the published plan is untouched until Publish
+        Assert.True(page.InstalledDiffers);
+        var done = (await admin.PublishPlanAsync(a, "nav-basic", 1)).Value!;
+        Assert.Equal(("The release's name", 2), (done.Published!.Name, done.Published.Version));
+        Assert.False(done.InstalledDiffers);
+    }
+
+    /// <summary>PE-14 — a step release names the plan and the step, needs a reason, opens THAT step only, judged through the STATION's offer.
+    /// 🔴 Red-proof (compiles): <c>ReleaseStep</c> returning ok without appending the event ⇒ N-2 stays locked ⇒ red.</summary>
+    [Fact]
+    public async Task ReleaseStep_OpensThatStepOnly_ReasonRequired()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        async Task<Dictionary<string, StepOpen>> State() => (await svc.GetOfferAsync(tok, "navigation")).Value!.Steps.ToDictionary(x => x.Step.Step, x => x.Open);
+        var before = await State();
+        Assert.Equal(StepOpen.Locked, before["N-2"]); Assert.Equal(StepOpen.Locked, before["N-4"]);
+
+        Assert.Equal(RefusalCode.InvalidInput, (await inst.ReleaseStepAsync(i, "dev-trainee-1", "nav-basic", "N-2", "  ")).Refusal!.Code);   // the reason is required
+        Assert.Equal(RefusalCode.NotFound, (await inst.ReleaseStepAsync(i, "dev-trainee-1", "no-plan", "N-2", "x")).Refusal!.Code);
+        Assert.Equal(RefusalCode.UnknownStep, (await inst.ReleaseStepAsync(i, "dev-trainee-1", "nav-basic", "N-9", "x")).Refusal!.Code);
+        Assert.Equal(RefusalCode.InvalidInput, (await inst.ReleaseStepAsync(i, "dev-trainee-1", "dr-basic", "DR-BASIC-T", "x")).Refusal!.Code);   // a plan he is not on
+        Assert.Equal(RefusalCode.NotFound, (await inst.ReleaseStepAsync(i, "no-such-trainee", "nav-basic", "N-2", "x")).Refusal!.Code);
+        Assert.Equal(before, await State());                                                                                                      // refused ⇒ nothing written
+
+        Assert.True((await inst.ReleaseStepAsync(i, "dev-trainee-1", "nav-basic", "N-2", "passed it on the live range")).Ok);
+        var after = await State();
+        Assert.Equal(StepOpen.Open, after["N-2"]);
+        Assert.Equal(StepOpen.Locked, after["N-4"]); Assert.Equal(StepOpen.Locked, after["N-3"]);                                                 // that step ONLY
+        var ev = (await inst.GetEventsAsync(i, "dev-trainee-1")).Value!.Single(e => e.Kind == "release");
+        Assert.Equal("instructor:dev-instructor", ev.By);
+        Assert.Equal(("nav-basic", "N-2", "passed it on the live range"), (ev.Payload!.Value.GetProperty("plan").GetString(), ev.Payload.Value.GetProperty("step").GetString(), ev.Payload.Value.GetProperty("reason").GetString()));
+    }
+
+    /// <summary>PE-14 — the instructor's plan tab IS the station's offer (one computation): same steps, same state, the evaluator's own reason, his attempts and best.</summary>
+    [Fact]
+    public async Task TraineePage_PlansAreTheStationsOffer()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        var id = new AttemptId("att-lane-3-0001");
+        Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run(), id)).Ok);
+        Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(id.Value))).Ok);
+
+        var offer = (await svc.GetOfferAsync(tok, "navigation")).Value!;
+        var plan = (await inst.GetTraineeAsync(i, "dev-trainee-1")).Value!.Plans!.Single(p => p.Plan == "nav-basic");
+        Assert.Equal(("Checkpoint navigation — basic course", 1), (plan.Name, plan.Version));
+        Assert.Equal(offer.Steps.Select(s => s.Step.Step), plan.Steps.Select(s => s.Step));
+        for (int n = 0; n < offer.Steps.Length; n++)
+        {
+            var o = offer.Steps[n]; var p = plan.Steps[n];
+            Assert.Equal((o.Open == StepOpen.Open, o.Open == StepOpen.Gated, o.Why, o.Attempts, o.Best, o.Title), (p.Open, p.Gated, p.Reason, p.Attempts, p.Best, p.Title));
+        }
+        Assert.Equal(offer.Recommended[0].Step.Step, plan.Recommended);
+        Assert.Equal(new[] { "nav-basic", "mk-test", "mk-basic" }, (await inst.GetTraineeAsync(i, "dev-trainee-1")).Value!.Assigned);   // the assigned ids (a retired plan's too)
+        var n1 = plan.Steps[0];
+        Assert.True(n1.Passed); Assert.Equal(1, n1.Attempts); Assert.Equal("0.90", n1.Best);
+        Assert.False(plan.Steps.Single(s => s.Step == "N-4").Open);
+        Assert.False(string.IsNullOrEmpty(plan.Steps.Single(s => s.Step == "N-4").Reason));
+    }
+
+    /// <summary>PE-4 — a step the published plan has attempts for that the draft removes is WARNED about, with the numbers.</summary>
+    [Fact]
+    public async Task Plans_Draft_WarnsAboutARemovedStepWithAttempts()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        var tok = (await svc.LogInAsync("DEV-001", "000000", "lane-3")).Value!.Token;
+        var id = new AttemptId("att-lane-3-0001");
+        Assert.True((await svc.StartAttemptAsync(tok, ServiceEnv.N("N-1"), ServiceEnv.Run(), id)).Ok);
+        Assert.True((await svc.RecordAttemptAsync(tok, env.Draft(id.Value))).Ok);
+
+        var published = (await admin.GetPlanAsync(a, "nav-basic")).Value!;
+        Assert.Equal(new StepUse("N-1", 1, 1), published.Attempts.Single(u => u.Step == "N-1"));
+        var draft = published.Published! with { Parts = new[] { published.Published.Parts[0] with { Steps = published.Published.Parts[0].Steps.Skip(1).ToArray() }, published.Published.Parts[1] } };
+        var saved = (await admin.SaveDraftAsync(a, draft, 0)).Value!;
+        Assert.Contains(saved.Problems, p => !p.IsError && p.Where == "N-1" && p.Text == "Removing N-1 drops 1 attempts of 1 trainees from their progress.");
+    }
+
+    /// <summary>PE-15 — the Audit page's source: trainee events within the instructor's scope plus EVERY plan event; filtered by time, kind and who; newest first.</summary>
+    [Fact]
+    public async Task Audit_ListsScopedEvents()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (admin, a) = await Instructor(svc, "dev-admin");
+        var from = env.Clock.UtcNow.AddMinutes(-1);
+        Assert.True((await admin.CreateTraineeAsync(a, new NewTrainee("OTH-001", "Eva", null, "Other", "other-unit"))).Ok);      // an event of a unit the instructor does not see
+        env.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await admin.CreatePlanAsync(a, "nav-adv", "Advanced")).Ok);                                                  // a plan event
+        env.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.True((await admin.ResetPinAsync(a, "dev-trainee-1")).Ok);                                                          // an event of his unit
+        var to = env.Clock.UtcNow.AddMinutes(1);
+
+        var all = (await admin.ListEventsAsync(a, from, to, null, null)).Value!;
+        Assert.Equal(new[] { "pinReset", "planCreate", "created" }, all.Select(e => e.Kind).ToArray());                           // newest first
+        var (inst, i) = await Instructor(svc);
+        var mine = (await inst.ListEventsAsync(i, from, to, null, null)).Value!;
+        Assert.Equal(new[] { "pinReset", "planCreate" }, mine.Select(e => e.Kind).ToArray());                                     // not the other unit's trainee
+        Assert.Equal(new[] { "planCreate" }, (await inst.ListEventsAsync(i, from, to, "planCreate", null)).Value!.Select(e => e.Kind).ToArray());
+        Assert.Equal(3, (await admin.ListEventsAsync(a, from, to, null, "dev-admin")).Value!.Length);                             // by the login …
+        Assert.Equal(3, (await admin.ListEventsAsync(a, from, to, null, "instructor:dev-admin")).Value!.Length);                  // … or the stored form
+        Assert.Empty((await admin.ListEventsAsync(a, from, to, null, "dev-instructor")).Value!);
+        Assert.Empty((await admin.ListEventsAsync(a, to, to.AddDays(1), null, null)).Value!);                                     // outside the range
+        Assert.Equal(RefusalCode.SessionExpired, (await inst.ListEventsAsync(new InstructorSession(new SessionToken("x"), "x", "x", "admin", Array.Empty<string>()), from, to, null, null)).Refusal!.Code);
     }
 }
 

@@ -20,7 +20,8 @@ public static class RehearsalGate
         int done = mine.Count(a => Counted.IsCounted(a) && string.Equals(a.Kind, "training", StringComparison.OrdinalIgnoreCase) && a.StartedUtc > lastNoGo.EndedUtc);
         int owed = Math.Max(0, p.RetrainingRuns - done);
 
-        bool released = events.Any(e => e.Kind == "release" && e.Utc > lastNoGo.EndedUtc && EventPayload.Str(e, "step") == step.Step);
+        bool released = events.Any(e => e.Kind == "release" && e.Utc > lastNoGo.EndedUtc && EventPayload.Str(e, "step") == step.Step
+                                       && (EventPayload.Str(e, "plan") is not { } named || named == step.Plan));   // ⭐ CE-3567 PE-14 — a release that names its plan opens THAT plan's step
         if (released || (now >= opens && owed == 0)) return new GateState(true, opens, 0, "rehearsal open");
 
         var parts = new List<string>();
