@@ -190,6 +190,7 @@ namespace Hrot.SimHost.Tests
                 UseSeq = 6, UseVerb = 1, UseTarget = 777,   // ⭐ CE-1151
                 Lean = 2,                                    // ⭐ CE-1212
                 LookFrom = new System.Numerics.Vector3(1f, 2f, 3f), LookDir = new System.Numerics.Vector3(0f, 0.6f, 0.8f), FirePref = 2,   // ⭐ CE-4143
+                RoundPickSeq = 4, RoundPickSlot = 2, RoundPickIndex = 3,   // ⭐ CE-11100
             });
             station.Bus.Publish(new Fdp.Toolkit.Behavior.Possession.ReleasePossessionEvent { Unit = unit, StationNodeId = (Fdp.Core.StationId)(300) });
             station.Bus.SwapBuffers();
@@ -227,6 +228,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(((byte)6, (byte)1, 777L), (frame.UseSeq, frame.UseVerb, frame.UseTarget));   // ⭐ CE-1151 — the use press arrives unchanged
             Assert.Equal((byte)2, frame.Lean);                                                           // ⭐ CE-1212 — and the lean held
             Assert.Equal((new System.Numerics.Vector3(1f, 2f, 3f), new System.Numerics.Vector3(0f, 0.6f, 0.8f), (byte)2), (frame.LookFrom, frame.LookDir, frame.FirePref));   // ⭐ CE-4143 — the look ray and L preference cross
+            Assert.Equal(((byte)4, (byte)2, (byte)3), (frame.RoundPickSeq, frame.RoundPickSlot, frame.RoundPickIndex));   // ⭐ CE-11100 — the round pick crosses
             Assert.True(frame.IsRemote);
             var release = Assert.Single(brain.Bus.Read<Fdp.Toolkit.Behavior.Possession.ReleasePossessionEvent>().ToArray());
             Assert.Equal(300L, release.StationNodeId);

@@ -260,9 +260,21 @@ namespace
 			if (A.bOverheated) Line += TEXT("  OVERHEATED");
 			else if (A.HeatPercent > 0) Line += FString::Printf(TEXT("  heat %d%%"), A.HeatPercent);
 			L.Add({ Line, bSel ? Yellow : Grey });
+			if (bSel && A.RoundNames.Num() > 1)   // T-094: the selected weapon's rounds, by the digit that loads each
+			{
+				FString R = TEXT("     ");
+				for (int32 K = 0; K < A.RoundNames.Num(); ++K)
+					R += FString::Printf(TEXT("%s%d %s (%d)%s   "), K == A.LoadedIndex ? TEXT("[") : TEXT(""), K + 1, *A.RoundNames[K], A.RoundCounts[K], K == A.LoadedIndex ? TEXT("]") : TEXT(""));
+				L.Add({ R, Yellow });
+			}
 		}
+		if (Ammo.Num() == 0) L.Add({ TEXT("NO WEAPONS reported by HROT for this unit"), Grey });   // live 2026-12-11: say it, never an empty corner
+		if (!St->SeatName().IsEmpty()) L.Add({ FString::Printf(TEXT("SEAT %s%s"), *St->SeatName(), St->SeatCount() > 1 ? TEXT("   G: next seat") : TEXT("")), White });
 		if (Cam->PlayerScheme() == HrotCamera::EScheme::Person)
 			L.Add({ FString::Printf(TEXT("STANCE %s%s"), StanceName(Cam->StanceWanted()), Cam->IsRunning() ? TEXT("  RUN") : TEXT("")), White });
+		if (Dev.Viewed == 0 && Dev.Devices.Num())   // live 2026-12-12 (HROT D-150 / D-94): a console's gun is worked through the console, never his trigger
+			L.Add({ FString::Printf(TEXT("B: look through %s - click its buttons to work it (a console: POWER, ARM, then FIRE)"),
+				*(Dev.Devices[0].Short.IsEmpty() ? Dev.Devices[0].Label : Dev.Devices[0].Short).ToUpper()), Yellow });
 		if (Dev.Viewed != 0)   // CE-11079: through a device
 		{
 			const FHrotDpsDevices::FDevice* D = Dev.Find(Dev.Viewed);
@@ -271,6 +283,7 @@ namespace
 				V ? *FString::Printf(TEXT("  %s  x%.0f"), SensorWord(V->Sensor), V->Magnification) : TEXT("  (waiting for its view)")), Yellow });
 		}
 		L.Add({ FString::Printf(TEXT("AIM %s%s   unit %d   Esc: let go"), *St->FireMode(), Cam->IsZooming() ? TEXT("  ZOOM") : TEXT(""), Cam->PlayedId()), Grey });
+		if (Ammo.Num()) L.Add({ TEXT("1-6 round (one round only: weapon)   Shift+1-6 weapon   R next round"), Grey });   // live 2026-12-11, T-094
 		if (!St->TrainingLine().IsEmpty()) L.Add({ St->TrainingLine(), Yellow });   // CE-11089: a trainee seat
 		P.Lines(L, 16.f, H - 16.f);
 	}
@@ -380,17 +393,11 @@ static void DrawBody(UCanvas* Canvas, AHrotDpsCamera* Cam, APlayerController* PC
 		L.Add({ St->TrainingLine(), Yellow });
 		if (!St->SlotReason().IsEmpty()) L.Add({ St->SlotReason(), Grey });
 	}
-	else if (St && !Cam->PendingPossess())   // the playable units HROT offers this station (PlayerSlot.Offers) - a number possesses one
+	else if (St && !Cam->PendingPossess())   // the playable units HROT offers this station (PlayerSlot.Offers); live 2026-12-11: the digits no longer possess
 	{
-		const TArray<int32> Ids = St->OfferIds();
-		if (Ids.Num() == 0) L.Add({ St->SlotState() == TEXT("(no slot)") ? TEXT("No player slot from the station yet") : TEXT("No playable units offered to this station"), Grey });
-		else
-		{
-			L.Add({ TEXT("Playable units - press the number to possess:"), White });
-			for (int32 K = 0; K < Ids.Num() && K < 9; ++K)
-				L.Add({ FString::Printf(TEXT("  %d  %s  [unit %d]"), K + 1, *St->OfferName(Ids[K]), Ids[K]), White });
-			if (Ids.Num() > 9) L.Add({ FString::Printf(TEXT("  ... %d playable in all: click any of them and press P"), Ids.Num()), Grey });
-		}
+		const int32 N = St->OfferIds().Num();
+		if (N == 0) L.Add({ St->SlotState() == TEXT("(no slot)") ? TEXT("No player slot from the station yet") : TEXT("No playable units offered to this station"), Grey });
+		else L.Add({ FString::Printf(TEXT("%d playable units: click one and press P to possess it"), N), White });
 	}
 	if (Cam->SelectedId()) L.Add({ FString::Printf(TEXT("Selected unit %d   right-click: menu   F follow   P possess"), Cam->SelectedId()), White });
 	else L.Add({ TEXT("Click a unit to select it, right-click it for its menu"), Grey });

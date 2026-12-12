@@ -372,6 +372,25 @@ def write_buildings(out, name, feats, template_of, ground_lowest, x0, y0, tile_m
         mesh.write(path)
         written.append({"file": os.path.basename(path), "locationCm": [mesh.ox * 100.0, -mesh.oy * 100.0, mesh.oz * 100.0],
                         "buildings": len(items), "triangles": len(mesh.T), "tile": [tx, ty]})
+    # free-standing WALL LINES (a compound's walls, a low wall, sandbag posts - cqb-village, 2026-12-11): HROT's own panels, built like a
+    # house's (gaps cut), one tile per tile_m; a HEDGE or an EARTH BERM is not a mesh - write_look plants it (shrubs)
+    mat = {f["properties"].get("name"): (f["properties"].get("material") or "") for f in feats if f["properties"]["hrot_kind"] == "wall"}
+    wall_slot_of = {"brick": SLOT_BRICK}
+    wtiles = {}
+    for b_ in (panels or {}).get("buildings", []):
+        if b_.get("kind") != "wallLine" or not b_["panels"]: continue
+        wname = b_["key"].split("/wall:", 1)[-1]
+        if mat.get(wname, "") in ("hedge", "earth-berm"): continue   # planted by write_look, not built
+        a_ = b_["panels"][0]["a"]
+        wtiles.setdefault((int((a_[0] - x0) // tile_m), int((a_[1] - y0) // tile_m)), []).append((b_, mat.get(wname, "")))
+    for (tx, ty), items in wtiles.items():
+        mesh = Mesh(x0 + tx * tile_m, y0 + ty * tile_m, min(float(q["base"]) for b_, _m in items for q in b_["panels"]))
+        for wid, (b_, m_) in enumerate(items, start=1):
+            build_panels(mesh, 10000 + wid, b_["panels"], wall_slot_of.get(m_, SLOT_OLD_PLASTER))
+        path = os.path.join(out, f"{name}.walls_{tx}_{ty}.bin")
+        mesh.write(path)
+        written.append({"file": os.path.basename(path), "locationCm": [mesh.ox * 100.0, -mesh.oy * 100.0, mesh.oz * 100.0],
+                        "buildings": 0, "walls": len(items), "triangles": len(mesh.T), "tile": [tx, ty]})
     with open(os.path.join(out, f"{name}.buildings-mesh.json"), "w", encoding="utf-8") as f:
         json.dump({"tiles": written, "tileMetres": tile_m, "slots": SLOT_NAMES}, f, indent=1)
     # U-20: key -> tile + index (UV1.x) + footprint, for the client's damage (BuildingDamage keys)

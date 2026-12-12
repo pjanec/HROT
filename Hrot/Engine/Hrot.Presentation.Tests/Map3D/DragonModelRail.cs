@@ -16,6 +16,7 @@ using Hrot.Map.Common;
 using Hrot.UI.Common.Map3D;
 using Raylib_cs;
 using Xunit;
+using Hrot.Common.Orders;
 
 namespace Hrot.Presentation.Tests.Map3D;
 
@@ -358,7 +359,7 @@ public sealed class DragonModelRail
         for (int i = 0; i < 25; i++)
         {
             Clock(0.04); air += new Vector3(0.16f, 0f, 0.12f); Place(air); Look(air, 45f, Side + 0.5f, -0.35f); Render();
-            Assert.True(SeatSwitch.TryEye(world, flyer, tkb, bodies, out var drawnEye));
+            Assert.True(SeatEyes.TryEye(world, flyer, tkb, bodies, out var drawnEye));
             Assert.True(SeatSwitch.TryEye(world, flyer, tkb, out var simEye));
             float bob = bodies.SwayOf(dragon).Translation.Z;
             Assert.Equal(bob, drawnEye.Z - simEye.Z, 3);

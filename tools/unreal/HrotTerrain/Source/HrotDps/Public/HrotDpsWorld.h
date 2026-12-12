@@ -133,6 +133,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") double PlacedAt() const { return Placed; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") TArray<int32> EntityIds() const;
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") AActor* ActorOf(int32 EntityId) const;
+	/** live 2026-12-11: a man HROT seats where the drawn vehicle has no seat for him (hidden inside it), on a vehicle with a drawn mounted gun -
+	 *  the gun's world location (cm), so a possessed gunner looks from his gun, never from inside the stand-in's body */
+	bool MountedGunOfSeated(int32 PersonId, FVector& OutGunCm) const;
 	/** CE-11084: what the thermal view needs of an entity - its TKB type, its velocity (ENU m/s, the last EntityState), burning (PersonState) */
 	bool ThermalFacts(int32 EntityId, int64& OutType, FVector3d& OutVelocity, bool& bOutBurning) const;
 	/** U-19g: where an entity IS for a screen pick / mark (Unreal cm): a man's body centre (~1 m up), a vehicle's bounds centre, a body-less unit's anchor; false = not drawn / hidden */
@@ -266,6 +269,8 @@ private:
 		FHrotDpsTrackPoint Track;
 		float Bank = 0, MeshYaw = 0, MeshZ = 0;
 		bool bGunSaid = false;   // GunOnCarrier logged its numbers once
+		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
+		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
 		float StepPhase = 0;   // U-18n: the stride, a footstep at each whole number
 		uint8 Side = 0;
 		int32 ParentId = 0;   // Entity.ParentId: mounted on / part of another entity

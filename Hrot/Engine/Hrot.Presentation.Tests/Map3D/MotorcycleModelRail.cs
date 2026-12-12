@@ -16,6 +16,7 @@ using Hrot.Map.Common;
 using Hrot.UI.Common.Map3D;
 using Raylib_cs;
 using Xunit;
+using Hrot.Common.Orders;
 
 namespace Hrot.Presentation.Tests.Map3D;
 

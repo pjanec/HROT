@@ -241,6 +241,36 @@ namespace Fdp.Toolkit.Combat
             return load.SwitchRemaining > 0f;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-11097</c> (DESIGN_Entity_Control §8e D-8; user: "Load the general-purpose round when a person takes over a tank") — a person has taken over the weapon: load its GENERAL-PURPOSE round, the
+        /// loadout's high-explosive blast round (<see cref="Fdp.Toolkit.Tkb.Domain.WarheadKind.HighExplosive"/>: HE, HE-FRAG, HEI — ⛔ not a shaped charge, not a kinetic dart, not a grenade's
+        /// <c>Fragmentation</c>) when it carries one with rounds left; otherwise the loaded round stays. ⭐ NO reload delay (a takeover is not a combat switch) and <c>ChosenFor</c> is cleared, so an AI that
+        /// takes the weapon back chooses afresh. True when the loaded round changed. Called by the weapon task only (the weapon is its own entity's to write).
+        /// </summary>
+        public static bool LoadGeneralPurpose(EntityRepository world, Entity mountEntity)
+        {
+            int index = IndexOfKind(world, mountEntity, Fdp.Toolkit.Tkb.Domain.WarheadKind.HighExplosive);
+            if (index < 0) return false;
+            ref var load = ref world.GetComponentRW<AmmoLoadout>(mountEntity);
+            if (load.Loaded == index) return false;
+            load.Loaded = (byte)index;
+            load.ChosenFor = Entity.Null;
+            load.SwitchRemaining = 0f;
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11100</c> (DD-040 D-4) — the operator's round PICK by index: load loadout entry <paramref name="index"/> of <paramref name="mountEntity"/> at the cost of ONE reload (as <see cref="Cycle"/> / <see cref="LoadIndex"/>).
+        /// Ignored (false, nothing changes) when the index is out of range, the round is spent, it is already loaded, or the mount has no loadout. True while the switch it started runs.
+        /// </summary>
+        public static bool Pick(EntityRepository world, Entity mountEntity, int index, float reloadSeconds)
+        {
+            if (!world.IsComponentTypeRegistered<AmmoLoadout>() || !world.HasComponent<AmmoLoadout>(mountEntity)) return false;
+            ref readonly var load = ref world.GetComponentRO<AmmoLoadout>(mountEntity);
+            if (index < 0 || index >= load.Count || load.RoundsAt(index) <= 0 || load.Loaded == index) return false;
+            return LoadIndex(world, mountEntity, index, reloadSeconds);
+        }
+
         /// <summary>The munition type loaded in <paramref name="mountEntity"/> (0 = none: the mount's own <c>AmmoGuid</c> applies).</summary>
         public static long LoadedAmmo(EntityRepository world, Entity mountEntity)
             => world.IsComponentTypeRegistered<AmmoLoadout>() && world.HasComponent<AmmoLoadout>(mountEntity)

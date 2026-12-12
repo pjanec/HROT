@@ -72,6 +72,10 @@ void UHrotDpsStation::Connect()
 	{
 		Devs.OnLaser(S.Data, S.bValid, S.bAlive, S.Data ? static_cast<const SimNetGateway_Protocol_DdsPlayer_Laser*>(S.Data)->EmitterId : 0);
 	}) });
+	// live 2026-12-11: the station is per WORLD, the readers are the process's - after the switch to the terrain's level the new station only
+	// ADDED handlers to readers that had already taken HROT's retained slot, so it never heard its offers and "Possess" stayed grey ("no player
+	// slot"). A fresh reader per world replays every TransientLocal topic's state (the precedent: DPS_HitMarks, U-18r); a volatile one is untouched
+	for (const TPair<FString, int32>& S : Subs) if (C.IsTransientLocal(S.Key)) C.Refresh(S.Key);
 	UE_LOG(LogHrotDpsStation, Display, TEXT("player station: client %llx"), ClientId);
 }
 
@@ -124,6 +128,7 @@ void UHrotDpsStation::Send(const FHrotDpsControl& F)
 	C.Mount = F.Mount;
 	C.AimPoint = { F.AimPoint.X, F.AimPoint.Y, F.AimPoint.Z };
 	C.ShotSeq = F.ShotSeq; C.ShotTarget = F.ShotTarget; C.CancelSeq = F.CancelSeq; C.AmmoSeq = F.AmmoSeq;
+	C.SeatSeq = F.SeatSeq; C.RoundPickSeq = F.RoundPickSeq; C.RoundPick.Slot = F.RoundPickSlot; C.RoundPick.Index = F.RoundPickIndex;   // T-094
 	C.UseSeq = F.UseSeq; C.UseVerb = 0; C.UseTarget = F.UseTarget; C.Verb = SimNetGateway_Protocol_DdsPlayer_UseVerb(F.Verb);
 	C.Lean = F.Lean; C.Binoculars = 0; C.FirePref = F.FirePref;   // CE-11079: HROT removed the binoculars level - binoculars are a device (ViewedDevice)
 	// CE-11079 (DD-037): the device looked through and the element press counters (the 8 most recently pressed)
@@ -189,6 +194,8 @@ void UHrotDpsStation::OnOwnUnit(const FHrotDpsSample& S)
 	if (LastHealth >= 0 && D.Health < LastHealth) PendingDamage += LastHealth - D.Health;   // the arc's thickness: what the hit took
 	LastHealth = D.Health;
 	OwnHealth = D.Health; OwnMaxHealth = D.MaxHealth; OwnActiveSlot = D.ActiveSlot; OwnFireMode = uint8(D.FireMode); OwnSpread = D.SpreadRad;
+	if (uint8(D.Seat) != OwnSeat || D.SeatCount != OwnSeatCount) UE_LOG(LogHrotDpsStation, Display, TEXT("own unit %d seat %d of %d seats"), D.UnitId, int32(D.Seat), int32(D.SeatCount));
+	OwnSeat = uint8(D.Seat); OwnSeatCount = D.SeatCount;   // T-094
 	{   // what HROT offers on the crosshair's target and how a use went - logged on change (the drive check, 2026-11-23)
 		const FString Use = FString::Printf(TEXT("can %d target %d verb %d/%d '%s' seq %d outcome %d reason %d"), D.CanUse ? 1 : 0, D.UseTargetId, int32(D.Verb), int32(D.UseVerb),
 			UTF8_TO_TCHAR(D.UseLabel), int32(D.UseSeq), int32(D.UseOutcome), int32(D.UseReason));
@@ -213,7 +220,15 @@ void UHrotDpsStation::OnOwnUnit(const FHrotDpsSample& S)
 		FHrotDpsAmmoLine L;
 		L.Slot = A.Slot; L.Weapon = UTF8_TO_TCHAR(A.Weapon); L.AmmoType = UTF8_TO_TCHAR(A.AmmoType); L.Rounds = A.Rounds; L.Max = A.Max;
 		L.Magazine = A.Magazine; L.LoadedRounds = A.LoadedRounds; L.bBusy = A.Busy; L.bOverheated = A.Overheated; L.HeatPercent = A.HeatPercent;
+		for (uint32 R = 0; R < A.RoundList._length; ++R) { L.RoundNames.Add(UTF8_TO_TCHAR(A.RoundList._buffer[R].Name)); L.RoundCounts.Add(A.RoundList._buffer[R].Count); }
+		L.LoadedIndex = A.LoadedIndex;
 		OwnAmmo.Add(L);
+	}
+	{   // live 2026-12-11 (user: "nowhere to see what weapon is selected or what ammo is loaded"): what HROT reports, logged on change
+		FString W = FString::Printf(TEXT("active slot %d:"), int32(D.ActiveSlot));
+		for (const FHrotDpsAmmoLine& L : OwnAmmo) W += FString::Printf(TEXT(" [slot %d %s '%s' %d/%d, %d rounds listed, loaded %d]"), L.Slot, *L.Weapon, *L.AmmoType, L.Rounds, L.Max, L.RoundNames.Num(), L.LoadedIndex);
+		if (OwnAmmo.Num() == 0) W += TEXT(" no weapons");
+		if (W != LastAmmoLine) { LastAmmoLine = W; UE_LOG(LogHrotDpsStation, Display, TEXT("own unit %d weapons: %s"), D.UnitId, *W); }
 	}
 	if (PendingDamage > 0 && Hits.Num()) { Hits.Last().Damage += PendingDamage; PendingDamage = 0; }
 }

@@ -241,6 +241,7 @@ namespace Hrot.UI.Common.Adapters
                     if (!Hrot.UI.Common.AddEntity.TerrainBirth.ResolveEdit(TerrainContext?.Invoke()?.Base, new System.Numerics.Vector2(clickAt.X, clickAt.Y), cmd.InitialComponents)) return;
 
                     NameNew(ref cmd);
+                    Hrot.UI.Common.AddEntity.PlayableBirth.BornWith(_tkbDb, cmd.TkbType, cmd.InitialComponents!);   // ⭐ CE-11098 (Player Join D-9) — a person, ground vehicle or aircraft is born Playable (its side, its name as the slot); the author may untick it
 
                     Request(cmd);
                 },

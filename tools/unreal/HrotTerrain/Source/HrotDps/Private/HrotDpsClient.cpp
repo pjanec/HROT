@@ -147,6 +147,12 @@ void FHrotDpsClient::Refresh(const FString& Topic)
 	if (R->Handle < 0) { UE_LOG(LogHrotDps, Error, TEXT("reader %s (refresh): %hs"), *Topic, dds_strretcode(R->Handle)); Readers.Remove(Topic); }
 }
 
+bool FHrotDpsClient::IsTransientLocal(const FString& Topic) const
+{
+	const FHrotDpsTopicDef* Def = nullptr;
+	return const_cast<FHrotDpsClient*>(this)->TopicOf(Topic, Def) && Def && Def->bTransientLocal;
+}
+
 void FHrotDpsClient::Unsubscribe(const FString& Topic, int32 Id)
 {
 	if (FReader* R = Readers.Find(Topic)) R->Handlers.RemoveAll([Id](const TPair<int32, FHandler>& H) { return H.Key == Id; });

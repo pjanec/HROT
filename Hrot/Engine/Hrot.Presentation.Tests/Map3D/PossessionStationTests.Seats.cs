@@ -9,6 +9,7 @@ using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Tkb.Domain;
 using Hrot.UI.Common.Map3D;
 using Xunit;
+using Hrot.Common.Orders;
 
 namespace Hrot.Presentation.Tests.Map3D;
 
@@ -37,6 +38,62 @@ public sealed partial class PossessionStationTests
         Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(u.W, gunner, pickup, SeatRole.Gunner));
         Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(u.W, gun, pickup));
         return (pickup, gunner, gun);
+    }
+
+    /// <summary>
+    /// ⭐ CE-11103 (§8n MS-8) — an EMPTY crew weapon is manned from the ground: the pickup with no gunner offers Man; the man who takes it sits in the gunner seat, is the gun's controller, and G reaches the vehicle (the driver seat)
+    /// from him as for the template's gunner; while the gunner seat was EMPTY G skipped it (MS-4 is unchanged: the pickup alone has no next seat). 🔴 Mutation: the offer dropped ⇒ the first row red.
+    /// </summary>
+    [Fact]
+    public void CE11103_ManningAnEmptyStationFromTheGround_SeatsHimAsTheGunner_AndGReachesTheVehicle()
+    {
+        using var u = new UseWorld();
+        var pickup = u.OfType("Technical", Vector3.Zero, 610, new CarrierDefDto
+        {
+            Exposure = PassengerExposure.Open,
+            Seats =
+            {
+                new SeatDto { Role = SeatRole.Driver },
+                new SeatDto { Role = SeatRole.Gunner, X = -1.5f, Z = 1.4f, Pose = SeatPose.Stand },
+                new SeatDto { Role = SeatRole.Station, Accepts = MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, X = -1.5f, Z = 1.4f },
+            },
+        });
+        var gun = u.OfType("M2", Vector3.Zero, 612, weapon: new WeaponSystemDto { MountKinds = MountKinds.Pintle, NeedsOperator = true });
+        Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(u.W, gun, pickup));
+        var me = u.Soldier(new Vector3(1f, 0f, 0f), 100f, 620);
+        Assert.Equal(Entity.Null, SeatSwitch.Next(u.W, pickup));                                   // MS-4: the empty gunner seat is skipped by G
+        var offered = OperatorUseActions.For(u.W, me, pickup);
+        var man = Assert.Single(offered, a => a.Verb == UseVerbKind.Man);
+        Assert.True(man.Available);
+
+        Assert.False(Fdp.Toolkit.Combat.WeaponSystems.CanFire(u.W, gun, out var why)); Assert.Equal(Fdp.Toolkit.Combat.WeaponHold.NoGunner, why);   // nobody mans it yet
+        Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(u.W, me, pickup, SeatRole.Gunner));   // what the Man verb runs
+        Assert.Equal(new[] { pickup, me }, SeatSwitch.Seats(u.W, pickup));                          // the vehicle, then him - as for the template's gunner
+        Assert.Equal(pickup, SeatSwitch.Next(u.W, me));                                             // G from the gunner reaches the vehicle
+        Assert.Equal(pickup, Fdp.Toolkit.Combat.WeaponSystems.ControllerOf(u.W, gun));            // the vehicle controls its station gun; it fires only while a gunner is in the operating seat
+        Assert.True(Fdp.Toolkit.Combat.WeaponSystems.CanFire(u.W, gun));
+    }
+
+    /// <summary>
+    /// ⭐ CE-11099 follow-up — <c>SeatSwitch.HoldsASeatOf</c> (the deploy server keeps a Playing slot while its station holds ANY seat of the deployed vehicle): true for the pickup and for its gunner while the station holds
+    /// either; false while another station holds a seat, while nobody does, and for a unit in no vehicle. 🔴 Mutation: the rule always false ⇒ the first row red (the DPS seat switch dropped to Choosing).
+    /// </summary>
+    [Fact]
+    public void CE11099_HoldsASeatOf_IsTrueWhileTheStationHoldsAnySeatOfTheVehicle()
+    {
+        using var u = new UseWorld();
+        var (pickup, gunner, _) = Technical(u);
+        const int Me = 5, Other = 6;
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, pickup, Me));                                  // nobody holds a seat
+        u.W.AddComponent(gunner, new PossessedBy { StationNodeId = (StationId)Me, Mode = PossessionMode.Fps, Epoch = 1 });
+        Assert.True(SeatSwitch.HoldsASeatOf(u.W, pickup, Me));                                   // the gunner's seat: the deployed vehicle is still his
+        Assert.True(SeatSwitch.HoldsASeatOf(u.W, gunner, Me));
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, pickup, Other));                               // another station's: no
+        u.W.RemoveComponent<PossessedBy>(gunner);
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, pickup, Me));
+        var man = u.Soldier(new Vector3(50f, 0f, 0f), 100f, 620);
+        u.W.AddComponent(man, new PossessedBy { StationNodeId = (StationId)Me, Mode = PossessionMode.Fps, Epoch = 1 });
+        Assert.False(SeatSwitch.HoldsASeatOf(u.W, man, Me));                                     // in no vehicle there is no other seat
     }
 
     /// <summary>

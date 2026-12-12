@@ -799,6 +799,8 @@ on which the latch or the ammo switch could silently not tick.
 | **D-3 switch cost** | one reload — the AI's rule (D-I); the HUD says `LOADING` |
 | ⭐ **barrel heat** *(`CE-1358`, [Weapon Layers §5k](DESIGN_Weapon_Layers.md))* | the weapon line adds `HEAT n%` from 25 %, `OVERHEATED n%` while the gun is held cooling to half |
 | **D-4 crosshair** | picks units too (never the own body); the aim point is where the ray meets the unit's box |
+| ⭐ **D-8 a takeover loads the general-purpose round** *(`CE-11097`, ✅ user, `2026-12-11`: *"yes, build B, this is what players would expect"*; B = "Load the general-purpose round when a person takes over a tank: AI behaviour and every scenario stay exactly as they are; only a person in the gunner's seat starts on HE-FRAG, and switches to APFSDS himself for a tank." — measured: the M1's loadout is APFSDS 20 / HEAT-MP 10 / HE-FRAG 12 and `AmmoLoadout` loads the FIRST, a dart has no warhead ⇒ no burst ⇒ no breach of a wall)* | when a PERSON takes over the operation of a weapon, its loaded round becomes the loadout's high-explosive blast round (`WarheadKind.HighExplosive`: HE, HE-FRAG, HEI — ⛔ not a shaped charge, not a dart, not a grenade's `Fragmentation`) when it carries one with rounds left; else the loaded round stays. **Once per takeover**, **no reload delay** (a takeover is not a combat switch; `ChosenFor` cleared so an AI that takes the gun back chooses afresh). The player's own `F` (D-2/D-3) is unchanged and counts from there. AI-run weapons are untouched (no `PossessedBy` ⇒ no order). *As built, below.* |
+| ⭐ **D-9 a pick by index** *(`CE-11100`, DD-040 D-4 of the gateway, `2026-12-11`; 🔒 user: *"yes, build all three"*)* | a client that lists a weapon's rounds (the gateway's DPS `AmmoEntry.RoundList`) picks one by NUMBER: the control frame appends `RoundPickSeq` (press counter), `RoundPickSlot` (the weapon — the frame's `Mount` numbering, 0 = the main one) and `RoundPickIndex` (the loadout entry). `OperatorControlBehavior` orders it on himself (`OperatorWeaponOrders.PickSeq / PickSlot / PickIndex`, the newest wins); the weapon task applies it with `AmmoChoice.Pick` to the weapon it fires when that is the slot named — ONE reload, as a switch; an out-of-range index, a spent round and the round already loaded are ignored; a pick for another weapon is dropped, never carried to a weapon selected later. HROT's own station keeps `F`/`R` (no key needed). `AmmoSeq` (F) is unchanged; a pick is applied before it in the same frame |
 
 **Rejected — one line each:**
 - *A separate operator turret system* — the turret task already slews then fires (WL-3).
@@ -807,6 +809,20 @@ on which the latch or the ammo switch could silently not tick.
 - *The latch in the station* — the station cannot see when the round left; the brain can, by the executor's own round count.
 - *The AI's `AmmoChoice.Choose` for the operator* — the user chooses the round; `Cycle` shares the switch and its cost.
 - *A new params field* — 32 bytes are full; `Target` and `Rounds` already mean "who" and "how many".
+
+**D-8 as built (`CE-11097`, `2026-12-11`, unreal-ig)** — one brain order, one weapon-task application; no new system:
+
+| piece | where | why |
+|---|---|---|
+| ⭐ THE ONE HOOK — `OperatorControlBehavior.OperateWeaponWith`, on the first frame of every possession (and again whenever `PossessedBy.Epoch` moves): `ws.TakeoverEpoch != PossessedBy.Epoch` ⇒ `OrderWeapon(…, takeovers: 1)` | `OperatorControlBehavior.cs` (`ManualControlState.TakeoverEpoch`, appended) | `PossessionSystem.Possess` is the one place a possession starts for a unit — HROT's own station and the gateway's DPS seats both reach it as a `PossessRequestEvent` — and it stamps `PossessedBy.Epoch` (+1 on a take-over by another station, 1 on a fresh possession; the operator behaviour's state starts fresh with a new assignment). The brain reads its own unit's epoch: nothing cross-entity, no per-station code |
+| the ORDER: `OperatorWeaponOrders.Takeovers` (brain) / `AppliedTakeovers` (weapon task), appended to the CE-3511 component | `CombatComponents.cs` | the parallel rule: the brain never writes the weapon; a count, never a one-frame flag; one writer per field |
+| the APPLICATION: `AimAndFireExecutor.ApplyOrders` runs it BEFORE his own `AmmoSteps`, so his first `F` counts from the blast round | `AimAndFireExecutor.cs` | the weapon task claims the weapons he controls (Parallel Simulation §18.7) |
+| the LOAD: `AmmoChoice.LoadGeneralPurpose(world, mountEntity)` — `IndexOfKind(HighExplosive)`, `Loaded`, `ChosenFor = Null`, `SwitchRemaining = 0` | `AmmoChoice.cs` | an initial-load path (no delay) did not exist — `LoadIndex` / `Cycle` cost a reload; this is the takeover's own |
+| scope: the weapon the first frame's `Mount` names (the main gun by default); a later `F` / mount change is the player's | | a gunner who switches weapons is switching, not taking over |
+| not covered: an UNCREWED remote-operated weapon (`RemoteOperated`: its controller is the weapon itself, no `PossessedBy`) and the rifle device's man with no loadout | | no person possesses it; unchanged |
+| ⚠ the scenario grammar cannot script a gunner's shot (`do: body` frames carry walk / run / use only, no trigger, aim or `F`) nor read the loaded round, so no feature scenario proves this; rails: `TakeoverGeneralPurposeRoundTests` (SimHost), `AmmoChoiceTests.CE11097_*` (Fdp.Toolkits) | | R-4277's "scenario" is not expressible; extending the grammar is a separate piece |
+
+**D-9 as built (`CE-11100`, `2026-12-11`)** — `OperatorControlFrameEvent` / `OperatorInput` / the NED `ControlFrameInteractionPayload` carry the three bytes (appended; `InteractionTransport` both ways; `PossessionSystem.ApplyFrame` copies them); `ManualControlState.RoundPickSeq` is the press counter acted on (zeroed with the others when a new station's frames restart); `AimAndFireExecutor.ApplyOrders` takes the weapon's mount index (`p.Mount`; 0 and auto are the primary) and applies the order after the takeover and before the F steps; `AmmoChoice.Pick` = the guards + `LoadIndex`. ⭐ The control frame's recorded layout hash moved (`0x5F11007E565C7600` → `0x99F1525D5584FEB7`, `PossessionReplicationTests.CE11027_*` updated — R-4301: no recording compatibility). Rails: `TakeoverGeneralPurposeRoundTests.ARoundPick_*` / `TwoPicksInOneTick_*`, `AmmoChoiceTests.CE11100_*`, `InteractionTransportTests` (the pick crosses).
 
 ## 8f. S7 DETAIL — the pilot station: fly a plane by looking, the view banks, a flyer's HUD (`CE-1095`, air hand-off U3, designed `2026-10-14`, ui)
 
@@ -2087,6 +2103,8 @@ which already crosses nodes (`EntityOrders.Possess`).
 
 ### 8n.5 AS-BUILT (`2026-10-21`, ui) — build-state: BUILT
 
+> ⭐ **`CE-11099` (`2026-12-11`) — `SeatSwitch` lives in `Hrot.Common.Orders` now** (beside `DriveHandOver`, which already forwarded `VehicleOf` to it): ONE seat rule — `Seats`, `SeatsFor` (the seats ANOTHER live station holds are skipped), `Next`, `StationOf`, `TryEye`, `Clamp` — for HROT's own station (**G**) and the gateway's DPS seat switch (DD-040). Only the drawn-pose eye (`SeatEyes.TryEye`, it reads `EntityBodyLayer3D.SwayOf`) stayed in `Hrot.Presentation`. No behaviour change: `PossessionStationTests.Seats` (the G rails) are green.
+
 > ⭐ **`2026-10-23` (CE-1307) — a man who takes a seat that works a weapon starts ON that weapon** (the first controlled index `32+k`, once per
 > seat; 1 still picks his own). 📌 Measured live on the MilitaryAPC's gunner: his frames said `Mount 0`, his rifle, so the roof M2 never got an order
 > and "the turret doesn't follow". `FpsCameraDriver` `_seatedGun`; rail `CE1158_AMannedWeapon_JoinsTheKeys_AfterHisOwn_AsMount32`.
@@ -2102,6 +2120,17 @@ which already crosses nodes (`EntityOrders.Possess`).
 📐 **Rails:** `AimAndFireExecutorTests.CE1210_*` (FDP), `PossessionStationTests.CE1210_*` (`PossessionStationTests.Seats.cs`).
 
 > ⭐ **`2026-10-28` (R-4096, §8q) — MW-1 switches only into a seat NO OTHER player holds.** `SeatSwitch.Next` / `SeatsFor` drop the vehicle itself while another station drives it and a gun seat another station plays; a free seat (an AI gunner's, an empty driver's) switches as before. Rail `PossessionStationTests.R4096_G_NeverGoesToASeatAnotherPlayerHolds_…`.
+
+
+**MS-8 — *Man an empty crew weapon from the ground* (`CE-11103`, `2026-12-12`, unreal-ig; 🔒 user: *"yes, build both"* on the lean)** — found live by the DPS client: after *Get out* from a crewed RWS HMMWV, F on the vehicle offered only Drive / Board, so the empty gunner seat could never be reached again and `SeatCount` read 0.
+
+| rule (as built) | where |
+|---|---|
+| a man ON FOOT who uses a vehicle with a STATION that holds a weapon whose operating GUNNER seat is EMPTY is also offered `Man` — one entry per such station, after Drive / Board (O-4's order untouched), inside the 8-entry list | `OperatorUse.cs` `Vehicle` → `ManStations` (FDP possession — a cross-lane edit) |
+| it boards him into the gunner seat through the one embark path (`EmbarkExecutor`, role Gunner): he is then that seat's occupant as the template's gunner is — the vehicle controls the station gun and it fires while a gunner sits in the operating seat (`WeaponSystems.CanFire`), the RWS console is his seat's device (D-150), `SeatSwitch.Seats` lists the vehicle then him | rails `OperatorUseActionsTests.CE11103_*`, `PossessionStationTests.CE11103_*` |
+| reach, `OtherSideAboard` (an enemy player aboard ⇒ refused with `OtherSide`) and `CanEmbark` are the other verbs'; a seat that is not a Gunner seat (the passenger fallback), a station with no weapon, an occupied gunner seat, and a man already aboard offer nothing | same |
+| ⛔ **MS-4 unchanged**: the seat switch (G) still skips an EMPTY gunner seat - this is a boarding from the ground, not a mid-flight move; ⚠ one boarding by ROLE: with two empty stations the entries are identical (the executor takes the first free Gunner seat); the label is `Man` + the vehicle's type name (HudWords), not the gun's | — |
+| no per-station code: HROT's own station and the gateway (`OwnUnit.Actions` / `ControlFrame.Verb`) read the same offer list | gateway rail `PlayerStationDeployTests.A_man_who_got_out_can_man_the_empty_station_again_...` |
 
 ## 8o. First person in a vehicle — the vehicle drawn, from a crew eye (`CE-1200`, `2026-10-21`, ui) — build-state: BUILT
 

@@ -90,6 +90,66 @@ namespace Fdp.Toolkit.Behavior.Tests
 
         private UseAction[] For(Entity actor, Entity target) => OperatorUseActions.For(_world, actor, target);
 
+        /// <summary>A pickup with a driver seat 0, a gunner seat 1 and a pintle station 2 (operated by seat 1) holding an M2; <paramref name="crew"/> = a man in the gunner seat.</summary>
+        private (Entity Pickup, Entity Gun) Technical(Vector3 at, bool crew)
+        {
+            var pickup = OfType(at, new CarrierDefDto
+            {
+                Exposure = PassengerExposure.Open,
+                Seats =
+                {
+                    new SeatDto { Role = SeatRole.Driver },
+                    new SeatDto { Role = SeatRole.Gunner, X = -1.5f, Z = 1.4f, Pose = SeatPose.Stand },
+                    new SeatDto { Role = SeatRole.Station, Accepts = MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, X = -1.5f, Z = 1.4f },
+                },
+            });
+            var gun = OfType(at, weapon: new WeaponSystemDto { MountKinds = MountKinds.Pintle, NeedsOperator = true });
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, gun, pickup));
+            if (crew) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, Soldier(at), pickup, SeatRole.Gunner));
+            return (pickup, gun);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-11103 (DESIGN_Entity_Control §8n MS-8; user <c>2026-12-12</c>: "yes, build both") — a man on foot who uses a vehicle with an EMPTY crew weapon is also offered <c>Man</c> (one entry per empty station), after
+        /// Drive / Board; using it boards him into the gunner seat (the one embark path, role Gunner) and the gun is his to control; a CREWED station offers none; out of reach and an enemy aboard are refused with their reasons; a
+        /// vehicle with no station offers only Drive / Board. 🔴 Mutations: the Man entries dropped ⇒ the first row red; the occupied-seat test dropped ⇒ the crewed row red.
+        /// </summary>
+        [Fact]
+        public void CE11103_AnEmptyCrewWeapon_IsManFromTheGround_ACrewedOneIsNot()
+        {
+            var me = Soldier(new Vector3(0, 0, 0));
+            var (empty, gun) = Technical(new Vector3(1, 0, 0), crew: false);
+            var offers = For(me, empty);
+            Assert.Equal([UseVerbKind.Drive, UseVerbKind.Board, UseVerbKind.Man], offers.Select(a => a.Verb).ToArray());   // O-4's Drive / Board first, then the Man entries
+            var man = offers[2];
+            Assert.Equal((true, UseReason.Ok, SeatRole.Gunner, BehaviorConstants.ActionIdEmbark, empty), (man.Available, man.Reason, man.Role, man.ActionId, man.Target));
+
+            // using it: the gunner seat (not a passenger seat), and the weapon is his to control
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, me, empty, SeatRole.Gunner));
+            Assert.Equal(me, _world.GetComponentRO<PassengerBuffer>(empty).Passengers[1]);
+            Assert.Equal(empty, WeaponSystems.ControllerOf(_world, gun));                              // the vehicle controls it, and it fires now that a gunner sits in the operating seat
+            Assert.True(WeaponSystems.CanFire(_world, gun));
+
+            // a crewed station offers no Man; the vehicle with only Drive / Board is unchanged
+            var other = Soldier(new Vector3(0, 0, 0));
+            var (crewed, _) = Technical(new Vector3(2, 0, 0), crew: true);
+            Assert.DoesNotContain(For(other, crewed), a => a.Verb == UseVerbKind.Man);
+            Assert.DoesNotContain(For(other, Vehicle(new Vector3(1, 0, 0))), a => a.Verb == UseVerbKind.Man);
+
+            // too far, and an enemy aboard: offered, refused with the reason
+            var (far, _) = Technical(new Vector3(60, 0, 0), crew: false);
+            var tooFar = For(other, far).Single(a => a.Verb == UseVerbKind.Man);
+            Assert.Equal((false, UseReason.OutOfReach), (tooFar.Available, tooFar.Reason));
+            var (hostile, _) = Technical(new Vector3(3, 0, 0), crew: false);
+            var enemy = Soldier(new Vector3(3, 0, 0));
+            _world.AddComponent(enemy, new EntityInfo { Name = "Enemy", ForceId = ForceId.Hostile });
+            _world.AddComponent(other, new EntityInfo { Name = "Me", ForceId = ForceId.Friend });
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, enemy, hostile, SeatRole.Driver));
+            _world.AddComponent(enemy, new PossessedBy { StationNodeId = (StationId)9, Mode = PossessionMode.Fps, Epoch = 1 });
+            var refused = For(other, hostile).Single(a => a.Verb == UseVerbKind.Man);
+            Assert.Equal((false, UseReason.OtherSide), (refused.Available, refused.Reason));
+        }
+
         [Fact]
         public void CE1152_ADoor_ThePrimaryTogglesByItsState_ALockedDoorSaysLocked_AndReachIsTheDoorsOwn()
         {
