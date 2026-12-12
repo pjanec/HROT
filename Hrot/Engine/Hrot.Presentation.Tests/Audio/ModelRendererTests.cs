@@ -6,6 +6,8 @@ using System.Linq;
 using System.Text.Json;
 using Fdp.Core;
 using Hrot.Core.Tkb;
+using Hrot.Map.Common;
+using Fdp.Toolkit.Tkb.Domain;
 using Hrot.UI.Common.Audio;
 using Xunit;
 using Xunit.Abstractions;
@@ -168,8 +170,8 @@ public sealed class ModelRendererTests
     {
         var output = new NullAudioOutput(); output.Open();
         using var gate = new System.Threading.ManualResetEventSlim();
-        using var lib = new SoundModelLibrary(() => "", (m, s) => { gate.Wait(); return Blip(m, s); });
-        lib.Define(output, 7301, "m4");
+        using var lib = new SoundClipLibrary(() => "", (m, s) => { gate.Wait(); return Blip(m, s); });
+        lib.Define(output, 7301, SoundClipLibrary.Source.OfModel("m4", "m4"));
         lib.Pump(output);
         Assert.False(output.Has(7301));                                    // not ready ⇒ NOT defined ⇒ the mixer's play finds nothing: silent (R-1064)
         Assert.Equal(-1, output.Play(7301, 1f, 0f, 1f));
@@ -177,8 +179,8 @@ public sealed class ModelRendererTests
         gate.Set();
         Assert.True(lib.WaitIdle(output));
         Assert.True(output.Has(7301));
-        for (int v = 0; v < SoundModelLibrary.Variants; v++) Assert.True(output.Has(SoundModelLibrary.ClipKey(7301, v)));
-        Assert.Equal(new long[] { 7301, SoundModelLibrary.ClipKey(7301, 1), SoundModelLibrary.ClipKey(7301, 2), SoundModelLibrary.ClipKey(7301, 3), 7301 }, Enumerable.Range(0, 5).Select(_ => lib.Pick(7301)).ToArray());
+        for (int v = 0; v < SoundClipLibrary.Variants; v++) Assert.True(output.Has(SoundClipLibrary.ClipKey(7301, v)));
+        Assert.Equal(new long[] { 7301, SoundClipLibrary.ClipKey(7301, 1), SoundClipLibrary.ClipKey(7301, 2), SoundClipLibrary.ClipKey(7301, 3), 7301 }, Enumerable.Range(0, 5).Select(_ => lib.Pick(7301)).ToArray());
         Assert.Equal(7302, lib.Pick(7302));                                // a type with no model is untouched
         Assert.Equal(4800, output.SampleCount(7301));
     }
@@ -187,11 +189,11 @@ public sealed class ModelRendererTests
     public void ARenderThatFails_IsReportedNotHidden_AndLeavesTheTypeSilent()
     {
         var output = new NullAudioOutput(); output.Open();
-        using var lib = new SoundModelLibrary(() => "/no/such/folder");
-        lib.Define(output, 7301, "nothing");
+        using var lib = new SoundClipLibrary(() => "/no/such/folder");
+        lib.Define(output, 7301, SoundClipLibrary.Source.OfModel("nothing", "nothing"));
         Assert.True(lib.WaitIdle(output));
         Assert.False(output.Has(7301));
-        Assert.Contains(lib.Failures, f => f.Model == "nothing");
+        Assert.Contains(lib.Failures, f => f.Type == 7301);
     }
 
     [Fact]
@@ -209,11 +211,11 @@ public sealed class ModelRendererTests
     public void TheMixer_PlaysTheModelClipOnceItIsRendered_NullOutputRecordsIt_AndSynthTypesAreUnchanged()
     {
         var output = new NullAudioOutput(); output.Open();
-        using var lib = new SoundModelLibrary(() => "", Blip);
+        using var lib = new SoundClipLibrary(() => "", Blip);
         var mixer = new Hrot.UI.Common.Audio.SoundMixer { Models = lib };
         var ear = new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY);
         output.Define(7302, new short[100], 22050);                         // a Synth type, defined at once
-        lib.Define(output, 7301, "m4");
+        lib.Define(output, 7301, SoundClipLibrary.Source.OfModel("m4", "m4"));
         mixer.Request(7301, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 0, 0);
         mixer.Request(7302, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 0, 0);
         mixer.Update(output, 0, ear);
@@ -223,15 +225,15 @@ public sealed class ModelRendererTests
         mixer.Request(7301, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 1, 0);
         mixer.Request(7301, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 1, 0);
         mixer.Update(output, 1, ear);
-        Assert.Equal(new long[] { 7301, SoundModelLibrary.ClipKey(7301, 1) }, output.Played.Where(v => v.Clip != 7302).Select(v => v.Clip).ToArray());   // the model clip, then its next variant
+        Assert.Equal(new long[] { 7301, SoundClipLibrary.ClipKey(7301, 1) }, output.Played.Where(v => v.Clip != 7302).Select(v => v.Clip).ToArray());   // the model clip, then its next variant
     }
 
     [Fact]
     public void AFrameWithNothingNewToDefine_AllocatesNothing_InPumpAndPick()
     {
         var output = new NullAudioOutput(); output.Open();
-        using var lib = new SoundModelLibrary(() => "", Blip);
-        lib.Define(output, 7301, "m4");
+        using var lib = new SoundClipLibrary(() => "", Blip);
+        lib.Define(output, 7301, SoundClipLibrary.Source.OfModel("m4", "m4"));
         Assert.True(lib.WaitIdle(output));
         for (int i = 0; i < 64; i++) { lib.Pump(output); lib.Pick(7301); lib.Pick(7302); }   // warm
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -267,17 +269,18 @@ public sealed class ModelRendererTests
     public void TheWorkersShareTheJobs_AndTheClipsAreTheSameAsOneThreadRenders()
     {
         var one = new CaptureOutput(); var many = new CaptureOutput();
-        using (var a = new SoundModelLibrary(ModelFixtures.Folder) { Workers = 1, SharedCache = false })
-        using (var b = new SoundModelLibrary(ModelFixtures.Folder) { Workers = 3, SharedCache = false })
+        string da = ModelFixtures.FreshAudioFolder("single_rifle_m4", "single_pistol"), db = ModelFixtures.FreshAudioFolder("single_rifle_m4", "single_pistol");
+        using (var a = new SoundClipLibrary(() => da) { Workers = 1 })
+        using (var b = new SoundClipLibrary(() => db) { Workers = 3 })
         {
             long t = 1;
-            foreach (var m in new[] { "single_rifle_m4", "single_pistol" }) { a.Define(one, t, m); b.Define(many, t, m); t++; }
+            foreach (var m in new[] { "single_rifle_m4", "single_pistol" }) { a.Define(one, t, SoundClipLibrary.Source.OfModel(m, m)); b.Define(many, t, SoundClipLibrary.Source.OfModel(m, m)); t++; }
             Assert.True(a.WaitIdle(one) && b.WaitIdle(many));
         }
         Assert.Equal(8, many.Clips.Count);
         foreach (var kv in one.Clips) Assert.Equal(kv.Value, many.Clips[kv.Key]);   // same seeds, same samples, whatever thread rendered them
         var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), "single_pistol.json"));
-        Assert.Equal(ModelRenderer.Pcm16(ModelRenderer.Single(dto, 3)), many.Clips[SoundModelLibrary.ClipKey(2, 2)]);   // variant 2 = seed 3
+        Assert.Equal(ModelRenderer.Pcm16(ModelRenderer.Single(dto, 3)), many.Clips[SoundClipLibrary.ClipKey(2, 2)]);   // variant 2 = seed 3
     }
 
     [Fact]
@@ -285,12 +288,163 @@ public sealed class ModelRendererTests
     {
         var ids = new System.Collections.Concurrent.ConcurrentDictionary<int, bool>();
         var output = new CaptureOutput();
-        using var lib = new SoundModelLibrary(() => "", (m, s) => { ids[Environment.CurrentManagedThreadId] = true; System.Threading.Thread.Sleep(30); return Blip(m, s); }) { Workers = 3 };
-        for (int i = 0; i < 4; i++) lib.Define(output, 100 + i, "m" + i);
+        using var lib = new SoundClipLibrary(() => "", (m, s) => { ids[Environment.CurrentManagedThreadId] = true; System.Threading.Thread.Sleep(30); return Blip(m, s); }) { Workers = 3 };
+        for (int i = 0; i < 4; i++) lib.Define(output, 100 + i, SoundClipLibrary.Source.OfModel("m" + i, "m" + i));
         Assert.True(lib.WaitIdle(output));
         Assert.True(ids.Count > 1, $"{ids.Count} render thread(s)");
         Assert.Equal(16, output.Clips.Count);
     }
+
+    // ── the clip files (R-1065): the generated file IS the cache ────────────────────────────────────────────────────────────────
+
+    private sealed class FileRig : IDisposable
+    {
+        public readonly string Folder = ModelFixtures.FreshAudioFolder("single_rifle_m4", "single_pistol");
+        public (CaptureOutput Out, int Rendered, int Loaded, SoundClipLibrary Lib) Start(int rendererVersion = ModelRenderer.RendererVersion, int synthVersion = SoundSynthesizer.SynthVersion, bool synth = false)
+        {
+            var o = new CaptureOutput();
+            var lib = new SoundClipLibrary(() => Folder) { RendererVersion = rendererVersion, SynthVersion = synthVersion };
+            lib.Define(o, 1, SoundClipLibrary.Source.OfModel("rifle", "single_rifle_m4"));
+            lib.Define(o, 2, SoundClipLibrary.Source.OfModel("pistol", "single_pistol"));
+            if (synth) lib.Define(o, 3, SoundClipLibrary.Source.OfSynth("Sound_reload", "Reload", () => SoundSynthesizer.Make(SoundSynth.Reload)));
+            Assert.True(lib.WaitIdle(o));
+            lib.Dispose();
+            return (o, lib.Rendered, lib.Loaded, lib);
+        }
+        public string File_(string name) => Path.Combine(Folder, name);
+        public void Dispose() { try { Directory.Delete(Folder, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void ColdStart_WritesTheWavFilesAndTheirKeys_WarmStart_RendersNothing_AndTheClipsAreTheSame()
+    {
+        using var rig = new FileRig();
+        var (cold, r1, l1, _) = rig.Start(synth: true);
+        Assert.Equal((9, 0), (r1, l1));                                    // 2 models × 4 variants + 1 synth sound rendered
+        foreach (var f in new[] { "rifle_v1", "rifle_v4", "pistol_v2", "Sound_reload" })
+        {
+            Assert.True(File.Exists(rig.File_(f + ".wav")), f);
+            Assert.StartsWith(f.StartsWith("Sound") ? "synth s" : "model ", File.ReadAllText(rig.File_(f + ".wav.key")));
+        }
+        Assert.Empty(Directory.GetFiles(rig.Folder, "*.tmp"));
+        var (warm, r2, l2, _) = rig.Start(synth: true);
+        Assert.Equal((0, 9), (r2, l2));                                    // warm: everything read from the files, nothing rendered
+        foreach (var kv in cold.Clips) Assert.Equal(kv.Value, warm.Clips[kv.Key]);
+        Assert.Equal(ModelRenderer.SampleRate, WavRate(rig.File_("rifle_v1.wav")));
+        Assert.Equal(SoundSynthesizer.SampleRate, WavRate(rig.File_("Sound_reload.wav")));
+    }
+
+    private static int WavRate(string path) => BitConverter.ToInt32(File.ReadAllBytes(path), 24);
+
+    [Fact]
+    public void AChangedModelJson_RendersThatModelAgain_AndNoOtherOne()
+    {
+        using var rig = new FileRig();
+        rig.Start();
+        string json = Path.Combine(rig.Folder, "models", "single_rifle_m4.json");
+        File.WriteAllText(json, File.ReadAllText(json).Replace("\"crest_db\":13.3", "\"crest_db\":12.0"));
+        Assert.Contains("\"crest_db\":12.0", File.ReadAllText(json));
+        var (_, rendered, loaded, _) = rig.Start();
+        Assert.Equal((4, 4), (rendered, loaded));                          // the M4 again, the pistol from its files
+    }
+
+    [Fact]
+    public void ABumpedRendererVersion_RendersEveryModelAgain_AndABumpedSynthVersionEverySynthSound()
+    {
+        using var rig = new FileRig();
+        rig.Start(synth: true);
+        var (_, r1, l1, _) = rig.Start(rendererVersion: ModelRenderer.RendererVersion + 1, synth: true);
+        Assert.Equal((8, 1), (r1, l1));                                    // both models re-rendered; the synth sound untouched
+        var (_, r2, l2, _) = rig.Start(rendererVersion: ModelRenderer.RendererVersion + 1, synthVersion: SoundSynthesizer.SynthVersion + 1, synth: true);
+        Assert.Equal((1, 8), (r2, l2));                                    // now only the synth sound
+    }
+
+    [Fact]
+    public void AHandPlacedWavWithoutAKey_IsLoadedAsIs_NeverOverwritten_NorRenderedAgain()
+    {
+        using var rig = new FileRig();
+        var mine = Enumerable.Range(0, 2000).Select(i => (short)(8000 * Math.Sin(i * 0.1))).ToArray();
+        byte[] wav = SoundSynthesizer.Wav(mine, 44100);
+        File.WriteAllBytes(rig.File_("rifle_v2.wav"), wav);                // a person's file for ONE variant, no .key beside it
+        File.WriteAllBytes(rig.File_("pistol.wav"), wav);                  // and one recording that replaces a whole model sound
+        var (o, rendered, loaded, _) = rig.Start();
+        Assert.Equal(wav, File.ReadAllBytes(rig.File_("rifle_v2.wav")));
+        Assert.Equal(wav, File.ReadAllBytes(rig.File_("pistol.wav")));
+        Assert.False(File.Exists(rig.File_("rifle_v2.wav.key")) || File.Exists(rig.File_("pistol.wav.key")));
+        Assert.Equal(mine, o.Clips[SoundClipLibrary.ClipKey(1, 1)]);       // variant 2 of the rifle is the person's samples
+        Assert.Equal(mine, o.Clips[2]);                                    // the pistol is that one recording …
+        Assert.False(o.Clips.ContainsKey(SoundClipLibrary.ClipKey(2, 1))); // … and has no rendered variants
+        Assert.Equal((3, 2), (rendered, loaded));                          // the rifle's other 3 variants rendered; the two hand-placed files loaded
+    }
+
+    [Fact]
+    public void ACorruptKeyedWav_IsRenderedAgain_ACorruptHandPlacedOne_IsLeftAlone()
+    {
+        using var rig = new FileRig();
+        var (first, _, _, _) = rig.Start();
+        File.WriteAllBytes(rig.File_("rifle_v1.wav"), File.ReadAllBytes(rig.File_("rifle_v1.wav")).Take(100).ToArray());   // short, keyed
+        File.WriteAllBytes(rig.File_("rifle_v2.wav"), new byte[] { 1, 2, 3 });                                             // not a WAV, keyed
+        File.WriteAllBytes(rig.File_("pistol_v1.wav"), new byte[] { 9, 9, 9 });                                            // not a WAV …
+        File.Delete(rig.File_("pistol_v1.wav.key"));                                                                       // … and a person's (no key)
+        var (second, rendered, loaded, _) = rig.Start();
+        Assert.Equal(2, rendered);                                          // the two damaged keyed files
+        Assert.Equal(first.Clips[1], second.Clips[1]);                      // re-rendered = the same clip as before, not the damaged file
+        Assert.Equal(new byte[] { 9, 9, 9 }, File.ReadAllBytes(rig.File_("pistol_v1.wav")));   // never overwritten
+        Assert.False(second.Clips.ContainsKey(2));                          // and, unreadable, silent
+        Assert.Equal(6, loaded);
+    }
+
+    [Fact]
+    public void TheLayer_WritesEveryBuiltInAnimalAndVoiceSound_AsANamedWav_WithUniqueNames()
+    {
+        Assert.Equal("Sound_shot_small", AudioLayer.FileNameOf("Sound: shot small"));
+        Assert.Equal("Voice_X_Contact_left", AudioLayer.FileNameOf("Voice: X Contact left!"));
+        string dir = ModelFixtures.AudioFolder();
+        var (world, tkb) = AudioTests.World();
+        var layer = new AudioLayer(() => world, () => tkb, () => AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero), () => new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY), () => new NullAudioOutput(), audioFolder: () => dir);
+        layer.Update(0.016f);
+        Assert.True(layer.Models.WaitIdle(layer.Output!));
+        Assert.Empty(layer.Models.Failures);
+        var wavs = Directory.GetFiles(dir, "*.wav");
+        int expected = SoundTkbCatalog.BuiltIn.Count + 4 * 7 - 7 + Hrot.Core.Tkb.AnimalSoundCatalog.Count + Hrot.Core.Tkb.VoiceTkbCatalog.All.Count;   // models have 4 files each
+        Assert.Equal(expected, wavs.Length);
+        Assert.Equal(wavs.Length, Directory.GetFiles(dir, "*.wav.key").Length);
+        Assert.Equal(wavs.Length, wavs.Select(Path.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void ColdVersusWarmStart_IsMeasured_ForEveryClipTheLayerMakes()
+    {
+        string dir = ModelFixtures.FreshAudioFolder();   // models/ exists, empty
+        foreach (var f in Directory.GetFiles(ModelFixtures.Folder(), "*.json")) File.Copy(f, Path.Combine(dir, "models", Path.GetFileName(f)));
+        try
+        {
+            double Start(out int rendered, out int loaded, out int files)
+            {
+                var (world, tkb) = AudioTests.World();
+                var layer = new AudioLayer(() => world, () => tkb, () => AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero), () => new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY), () => new NullAudioOutput(), audioFolder: () => dir);
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                layer.Update(0.016f);
+                Assert.True(layer.Models.WaitIdle(layer.Output!, 600000));
+                sw.Stop();
+                rendered = layer.Models.Rendered; loaded = layer.Models.Loaded; files = Directory.GetFiles(dir, "*.wav").Length;
+                layer.Models.Dispose();
+                return sw.Elapsed.TotalMilliseconds;
+            }
+            double cold = Start(out int r1, out int l1, out int f1), warm = Start(out int r2, out int l2, out int f2);
+            _out.WriteLine($"START (this build is {(IsDebug ? "Debug" : "Release")}, {Environment.ProcessorCount} cores, {SoundClipLibrary_Workers} workers): COLD {cold:0} ms rendering {r1} clips, writing {f1} files; WARM {warm:0} ms loading {l2} files, rendering {r2}; {new FileInfo(Directory.GetFiles(dir, "*.wav")[0]).Directory!.GetFiles("*.wav").Sum(x => x.Length) / 1048576.0:0.0} MB on disk");
+            Assert.Equal(0, r2);
+            Assert.Equal(f1, l2);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    private static int SoundClipLibrary_Workers => Math.Max(1, Environment.ProcessorCount - 1);
+#if DEBUG
+    private const bool IsDebug = true;
+#else
+    private const bool IsDebug = false;
+#endif
 
     // ── the measurement (PM-A: does start-up need a disk cache?) ─────────────────────────────────────────────────────────────
 
@@ -302,9 +456,9 @@ public sealed class ModelRendererTests
         foreach (var file in Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal))
         {
             var dto = SoundModelDto.Load(file);
-            if (dto.Unsupported != null) { skipped++; continue; }
+            if (dto.Unsupported != null || dto.Kind != "single") { skipped++; continue; }
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            for (int s = 1; s <= SoundModelLibrary.Variants; s++) ModelRenderer.Single(dto, s);
+            for (int s = 1; s <= SoundClipLibrary.Variants; s++) ModelRenderer.Single(dto, s);
             sw.Stop();
             total += sw.ElapsedMilliseconds; rendered++;
             string name = Path.GetFileNameWithoutExtension(file);

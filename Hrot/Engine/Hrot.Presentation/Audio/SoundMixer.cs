@@ -18,7 +18,7 @@ namespace Hrot.UI.Common.Audio
         /// <summary>The most loops at once (engines, beds), inside <see cref="MaxVoices"/>.</summary>
         public const int MaxLoops = 12;
 
-        private readonly record struct Pending(long Clip, Vector3 At, bool Positional, float Gain, float Pitch, byte Priority, double PlayAt);
+        private readonly record struct Pending(long Clip, Vector3 At, bool Positional, float Gain, float Pitch, byte Priority, double PlayAt, long Slot);
 
         private sealed class Voice
         {
@@ -29,11 +29,13 @@ namespace Hrot.UI.Common.Audio
             public bool Loop;
             public long Key;
             public bool Touched;
+            public long Slot;
         }
 
         private readonly List<Pending> _pending = new();
         private readonly List<Voice> _voices = new();
         private readonly Dictionary<long, Voice> _loops = new();
+        private readonly Dictionary<long, Voice> _slots = new();   // ⭐ PM-9 — the one voice a slot holds
 
         /// <summary>Per category volume (AU-9), multiplied into every gain; the category's index is <c>SoundCategory</c>.</summary>
         public float[] CategoryVolume { get; } = NewVolumes();   // ⭐ CE-2372 — one per category, Voices included
@@ -54,14 +56,15 @@ namespace Hrot.UI.Common.Audio
         public int Voices => _voices.Count;
 
         /// <summary>⭐ PM-A — the model clips' variants: a play of a model type takes its next variant; null ⇒ every play is the clip itself.</summary>
-        public SoundModelLibrary? Models { get; set; }
+        public SoundClipLibrary? Models { get; set; }
 
         /// <summary>A one-shot: <paramref name="gain"/> already distance-scaled; it plays after <paramref name="delay"/> seconds, panned
         /// from where the ear is THEN (a positional sound) or centred.</summary>
-        public void Request(long clip, Vector3 at, bool positional, float gain, float pitch, byte priority, double now, double delay)
+        /// <param name="slot">⭐ PM-9 — non-zero: the sounds that share this slot hold ONE voice: a new one takes over the slot's previous voice (an automatic weapon's rounds: one MG at 900 rounds/min must not hold 5 of the 32 voices).</param>
+        public void Request(long clip, Vector3 at, bool positional, float gain, float pitch, byte priority, double now, double delay, long slot = 0)
         {
             if (clip == 0 || gain <= 1e-4f) { Dropped++; return; }
-            _pending.Add(new Pending(clip, at, positional, gain, pitch, priority, now + Math.Max(0.0, delay)));
+            _pending.Add(new Pending(clip, at, positional, gain, pitch, priority, now + Math.Max(0.0, delay), slot));
         }
 
         /// <summary>A loop held by <paramref name="key"/> this frame (an engine by its entity, a bed by its kind).</summary>
@@ -100,11 +103,14 @@ namespace Hrot.UI.Common.Audio
                 var p = _pending[i];
                 if (p.PlayAt > now) continue;
                 _pending.RemoveAt(i--);
+                if (p.Slot != 0 && _slots.TryGetValue(p.Slot, out var held)) { _slots.Remove(p.Slot); StopVoice(output, held); }   // ⭐ PM-9 — the slot's previous voice makes way
                 if (_voices.Count >= MaxVoices && !MakeRoom(output, p.Priority, p.Gain, loopsOnly: false)) { Dropped++; continue; }
                 float pan = p.Positional ? Spatializer.Pan(ear, p.At) : 0f;
                 int id = output.Play(Models?.Pick(p.Clip) ?? p.Clip, Math.Clamp(p.Gain, 0f, 1f), pan, p.Pitch);
                 if (id < 0) continue;
-                _voices.Add(new Voice { Id = id, Clip = p.Clip, Priority = p.Priority, Gain = p.Gain });
+                var started = new Voice { Id = id, Clip = p.Clip, Priority = p.Priority, Gain = p.Gain, Slot = p.Slot };
+                _voices.Add(started);
+                if (p.Slot != 0) _slots[p.Slot] = started;
                 Started++;
             }
             output.Tick();
@@ -116,6 +122,7 @@ namespace Hrot.UI.Common.Audio
             foreach (var v in _voices) output.Stop(v.Id);
             _voices.Clear();
             _loops.Clear();
+            _slots.Clear();
             _pending.Clear();
         }
 

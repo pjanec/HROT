@@ -18,8 +18,8 @@ namespace Hrot.UI.Common.Audio
 
     /// <summary>
     /// ⭐ docs/designs/audio/DESIGN_Procedural_Sound_Models.md §1 (PM-A) — one MODEL (<c>assets/audio/models/*.json</c>): numbers measured from a recording, never audio.
-    /// This build reads the <c>single</c> kind (a shot, a blast, a footstep: a level per 1/3-octave band over time from knots + echo bumps, a roughness per band,
-    /// an optional texture, a drive); the other kinds (<c>auto</c>, <c>engine</c>, <c>voice</c>, <c>burst</c>) keep their raw numbers out of it until their slice.
+    /// This build reads the <c>single</c> and <c>auto</c> kinds (a shot, a blast, a footstep: a level per 1/3-octave band over time from knots + echo bumps, a roughness per band,
+    /// an optional texture, a drive); the other kinds (<c>engine</c>, <c>voice</c>, <c>burst</c>) keep their raw numbers out of it until their slice.
     /// Parsed with the invariant culture (System.Text.Json never reads a decimal comma).
     /// </summary>
     public sealed class SoundModelDto
@@ -34,6 +34,14 @@ namespace Hrot.UI.Common.Audio
         [JsonPropertyName("bands")] public double[][] Bands { get; set; } = Array.Empty<double[]>();
         [JsonPropertyName("rough")] public double[] Rough { get; set; } = Array.Empty<double>();
         [JsonPropertyName("f")] public double[] F { get; set; } = Array.Empty<double>();
+        // the automatic-fire kind: a round (parameters per band) of W ms, the tail after the last round, the round spacing
+        [JsonPropertyName("spacing")] public double Spacing { get; set; }
+        [JsonPropertyName("jitter")] public double Jitter { get; set; }
+        [JsonPropertyName("W")] public int W { get; set; }
+        [JsonPropertyName("round")] public double[][] Round { get; set; } = Array.Empty<double[]>();
+        [JsonPropertyName("tail")] public double[][] Tail { get; set; } = Array.Empty<double[]>();
+        [JsonPropertyName("n_tail")] public int NTail { get; set; }
+        [JsonPropertyName("tail_step_ms")] public int TailStepMs { get; set; } = 10;
         [JsonPropertyName("crest_db")] public double CrestDb { get; set; }
         [JsonPropertyName("texture")] public ModelTextureDto? Texture { get; set; }
         /// <summary>Present on the modal models (glass, metal footsteps) — PM-F; this build does not render them.</summary>
@@ -47,7 +55,7 @@ namespace Hrot.UI.Common.Audio
             {
                 string kind = doc.RootElement.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() ?? "" : "";
                 // a kind this build does not render keeps only its name: its tables have other shapes (auto: rounds and a tail; voice: calls; engine: swings)
-                if (kind != "single") return new SoundModelDto { Kind = kind, Src = doc.RootElement.TryGetProperty("src", out var sr) && sr.ValueKind == JsonValueKind.String ? sr.GetString() ?? "" : "" };
+                if (kind != "single" && kind != "auto") return new SoundModelDto { Kind = kind, Src = doc.RootElement.TryGetProperty("src", out var sr) && sr.ValueKind == JsonValueKind.String ? sr.GetString() ?? "" : "" };
             }
             return JsonSerializer.Deserialize<SoundModelDto>(json, Options) ?? throw new InvalidDataException("empty model");
         }
@@ -56,8 +64,9 @@ namespace Hrot.UI.Common.Audio
 
         /// <summary>Why this build cannot render the model (null = it can).</summary>
         public string? Unsupported =>
-            Kind != "single" ? $"kind '{Kind}' is not built yet" :
+            Kind is not ("single" or "auto") ? $"kind '{Kind}' is not built yet" :
             Rings is { ValueKind: not JsonValueKind.Null } ? "rings (PM-F) are not built yet" :
+            Kind == "auto" ? (Round.Length == 0 || Round.Length != F.Length || Tail.Length != F.Length || Rough.Length != F.Length || W <= 0 || NTail <= 0 ? "the automatic-fire tables do not match" : null) :
             Bands.Length == 0 || Bands.Length != F.Length || Rough.Length != F.Length ? "the band tables do not match" : null;
 
         public string Describe() => string.Create(CultureInfo.InvariantCulture, $"{Kind} {Src} {Bands.Length} bands");

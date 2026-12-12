@@ -11,6 +11,9 @@ namespace Hrot.UI.Common.Audio
     {
         public const int SampleRate = ModelDsp.SampleRate;
 
+        /// <summary>⭐ R-1065 — the sidecar key's part for rendered model clips: bump it on ANY change to the DSP (this renderer, <see cref="ModelDsp"/>) so every written model WAV is rendered again.</summary>
+        public const int RendererVersion = 1;
+
         /// <summary>A small deterministic normal generator (splitmix64 + Box-Muller).</summary>
         private struct Rng
         {
@@ -150,6 +153,102 @@ namespace Hrot.UI.Common.Audio
                 double load = b < t.LoadDb.Length ? t.LoadDb[b] : 0, id = b < t.IndDb.Length ? t.IndDb[b] : 0;
                 for (int j = 0; j < nEnv; j++) level[b][att + j] += load * c[j] + id * ind[j];
             }
+        }
+
+        // ── automatic fire (PM-B) ────────────────────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>The round variants of an automatic weapon (PM-5); one more clip, the TAIL, follows them.</summary>
+        public const int AutoRounds = 6;
+
+        /// <summary>param.round_env: one round's level (dB) at <paramref name="t"/> ms — a rise to a peak, a fast then a slow decay, one bump (the second click).</summary>
+        private static double RoundEnv(double[] p, double t)
+        {
+            double pre = p[0], tp = p[1], lp = p[2], s1 = p[3], tk = p[4], s2 = p[5], tb = p[6], lb = p[7], wb = p[8];
+            double up = lp - 60 * Math.Clamp((tp - t) / Math.Max(tp - pre + 1e-3, 0.3), 0, 1);
+            double dn = t < tk ? lp - s1 * (t - tp) : lp - s1 * (tk - tp) - s2 * (t - tk);
+            double b = (t - tb) / Math.Max(wb, 0.5);
+            return 10 * Math.Log10(Math.Pow(10, (t < tp ? up : dn) / 10) + Math.Pow(10, (lb - b * b * 6) / 10));
+        }
+
+        /// <summary>param.tail_env: the decay after the last round, <paramref name="t"/> ms after the round window ends, plus one bump (the echo).</summary>
+        private static double TailEnv(double[] q, double t)
+        {
+            double l0 = q[0], s = q[1], tb = q[2], lb = q[3], wb = q[4];
+            double b = (t - tb) / Math.Max(wb, 5);
+            return 10 * Math.Log10(Math.Pow(10, (l0 - s * t) / 10) + Math.Pow(10, (lb - b * b * 6) / 10));
+        }
+
+        private static double Interp(double t, double[] xs, double[] ys)
+        {
+            if (t <= xs[0]) return ys[0];
+            if (t >= xs[^1]) return ys[^1];
+            int lo = 0, hi = xs.Length - 1;
+            while (hi - lo > 1) { int mid = (lo + hi) / 2; if (xs[mid] <= t) lo = mid; else hi = mid; }
+            return ys[lo] + (ys[hi] - ys[lo]) * (t - xs[lo]) / (xs[hi] - xs[lo]);
+        }
+
+        /// <summary>The unscaled render of one round (<paramref name="tail"/> false: W + 40 ms, its decay running on under the next round) or of the TAIL (the table from 2·W ms — where the layer starts it, twice the spacing after the last shot — to its end).</summary>
+        private static double[] AutoRaw(SoundModelDto m, int seed, bool tail)
+        {
+            int w = m.W, bands = m.F.Length, step = m.TailStepMs;
+            double startMs = tail ? 2.0 * w : 0.0, endMs = tail ? w + (double)m.NTail * step : w + 40.0;
+            int n = Math.Max(1, (int)((endMs - startMs) / 1000.0 * SampleRate));
+            var rng = new Rng((ulong)seed * 7919UL + (tail ? 104729UL : 0UL));
+            var outp = new double[n]; var z = new double[n + 4096]; var g = new double[n];
+            var rx = new double[w]; for (int k = 0; k < w; k++) rx[k] = k + 0.5;
+            var tx = new double[w + m.NTail]; var ry = new double[w]; var ty = new double[w + m.NTail];
+            for (int b = 0; b < bands; b++)
+            {
+                for (int k = 0; k < w; k++) { ry[k] = RoundEnv(m.Round[b], k + 0.5); tx[k] = k + 0.5; ty[k] = ry[k]; }
+                if (tail) for (int i = 0; i < m.NTail; i++) { tx[w + i] = w + (double)i * step + 0.5; ty[w + i] = TailEnv(m.Tail[b], i * 10.0 + 5); }
+                for (int i = 0; i < n; i++)
+                {
+                    double t = startMs + (double)i / SampleRate * 1000.0;
+                    g[i] = tail ? Interp(t, tx, ty) : t < w ? Interp(t, rx, ry) : ry[w - 1] - (t - w) * 0.5;
+                }
+                double jit = rng.Normal() * 0.7;
+                for (int i = 0; i < n; i++) g[i] += jit;
+                double r = Math.Min(m.Rough[b], 4.0);
+                if (r > 0.2)
+                {
+                    int kn = n / 48 + 2; var k0 = new double[kn]; var sm = new double[kn];
+                    for (int i = 0; i < kn; i++) k0[i] = rng.Normal();
+                    for (int i = 0; i < kn; i++) sm[i] = ((i > 0 ? k0[i - 1] : 0) + k0[i] + (i + 1 < kn ? k0[i + 1] : 0)) / 3.0;
+                    double mean = 0; foreach (var v in sm) mean += v; mean /= kn;
+                    double var_ = 0; foreach (var v in sm) var_ += (v - mean) * (v - mean);
+                    double sd = Math.Sqrt(var_ / kn) + 1e-9;
+                    for (int i = 0; i < n; i++)
+                    {
+                        double pos = i / 48.0; int i0 = (int)pos; double fr = pos - i0;
+                        g[i] += ((sm[i0] + (sm[Math.Min(i0 + 1, kn - 1)] - sm[i0]) * fr) / sd) * r;
+                    }
+                }
+                double f = m.F[b];
+                var sos = ModelDsp.ButterBandpass(3, f * Math.Pow(2, -1.0 / 6), Math.Min(f * Math.Pow(2, 1.0 / 6), SampleRate / 2 * 0.95), SampleRate);
+                for (int i = 0; i < z.Length; i++) z[i] = rng.Normal();
+                ModelDsp.Filter(sos, z);
+                double ss = 0; for (int i = 0; i < n; i++) ss += z[4096 + i] * z[4096 + i];
+                double norm = 1.0 / Math.Sqrt(ss / n);
+                for (int i = 0; i < n; i++) outp[i] += z[4096 + i] * norm * Math.Exp(g[i] * 0.11512925464970229);
+            }
+            return outp;
+        }
+
+        /// <summary>One variant of an automatic weapon's ROUND (seed 1…6), peak ≈ 0.8 — every variant and the tail share one scale, so their levels stay in the model's proportion.</summary>
+        public static double[] AutoRound(SoundModelDto m, int seed) => Scaled(m, AutoRaw(m, seed, false), false);
+
+        /// <summary>The TAIL clip (the decay and echo after the last round), on the same scale as the rounds.</summary>
+        public static double[] AutoTail(SoundModelDto m, int seed) => Scaled(m, AutoRaw(m, seed, true), true);
+
+        private static double[] Scaled(SoundModelDto m, double[] raw, bool trim)
+        {
+            double ref_ = 0; foreach (var v in AutoRaw(m, 1, false)) ref_ = Math.Max(ref_, Math.Abs(v));
+            double k = 0.8 / Math.Max(ref_, 1e-9);
+            int last = raw.Length - 1;
+            if (trim) { while (last > 0 && Math.Abs(raw[last]) * k <= 0.8e-3) last--; }
+            var y = new double[last + 1];
+            for (int i = 0; i < y.Length; i++) y[i] = raw[i] * k;
+            return y;
         }
 
         /// <summary>16-bit PCM of a rendered clip.</summary>

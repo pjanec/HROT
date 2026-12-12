@@ -8,11 +8,14 @@ namespace Hrot.UI.Common.Audio
     /// ⭐ CE-1120 (docs/designs/audio/DESIGN_FPS_Audio.md AU-8, §5) — the PLACEHOLDER sounds, generated in code: noise bursts and envelopes
     /// for shots and blasts, hums and pulses for engines and rotors, filtered noise for wind and rumble. Deterministic (a fixed seed per
     /// sound), mono 16-bit at <see cref="SampleRate"/>, peaks kept below full scale; a LOOP's end is cross-faded into its start so it
-    /// repeats without a click. No licence, no file — a CC0 recording named in the sound's <c>SoundDto.Files</c> replaces one.
+    /// repeats without a click. No licence, no audio in git — a generated clip is written as <c>&lt;sound name&gt;.wav</c> into the audio asset folder (R-1065) and a person may replace that file by one of their own (no <c>.key</c> beside it).
     /// </summary>
     public static class SoundSynthesizer
     {
         public const int SampleRate = 22050;
+
+        /// <summary>⭐ R-1065 — the sidecar key's part for generated synth clips: bump it on ANY change to a generator here, so every written synth WAV is made again.</summary>
+        public const int SynthVersion = 1;
 
         /// <summary>The highest sample, as a fraction of full scale.</summary>
         public const float Peak = 0.85f;
