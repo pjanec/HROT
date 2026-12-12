@@ -187,6 +187,18 @@ namespace Fdp.Toolkit.Utility
         /// </summary>
         public byte ChooseOption(EntityRepository repo, Entity self, int decisionId, byte lastWinner, ushort tick = 0)
         {
+            double noGate = double.NegativeInfinity;
+            return ChooseOption(repo, self, decisionId, lastWinner, ref noGate, tick);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2540</c> (R-2158) — <see cref="ChooseOption(EntityRepository, Entity, int, byte, ushort)"/> with the decision's COMMITMENT GATE: a winner
+        /// that switched at <paramref name="since"/> (SIM s) is kept for <see cref="UtilityDecisionDef.HoldSeconds"/> while it still scores above 0; the
+        /// time of a switch is written back to <paramref name="since"/>. 📐 uf-car-shootout: CombatPosture switched 6 times in 14 s, each branch with its
+        /// own spot and stance (the realism pack's P3).
+        /// </summary>
+        public byte ChooseOption(EntityRepository repo, Entity self, int decisionId, byte lastWinner, ref double since, ushort tick = 0)
+        {
             if (!_registry.TryGet(decisionId, out var def, out float hysteresis) || def == null) return 0;
             if (def.Kind != DecisionKind.PostureSelect) return 0;
             var local = new UtilityResultBuffer();
@@ -205,6 +217,12 @@ namespace Fdp.Toolkit.Utility
             var trace = TraceOf(repo, self);
             byte winner;
             winner = SelectPosture(repo, self, in def, lastWinner, lastWinner == 0 ? 0f : hysteresis, ref output, trace, tick);
+            if (winner != lastWinner)
+            {
+                double t = repo.SimulationTime;
+                if (def.HoldSeconds > 0 && lastWinner != 0 && t - since < def.HoldSeconds && Holds(in output, lastWinner, winner, hysteresis)) winner = lastWinner;
+                else since = lastWinner == 0 ? double.NegativeInfinity : t;   // the FIRST pick starts no hold: only a switch between two winners does
+            }
             LogDecision(repo, self, decisionId, in output, isOption: true);
             // ⭐ CE-1249 (BV-10) — always on, only on a SWITCH (a steady winner writes nothing; the caller holds the memory)
             if (lastWinner != 0 && winner != 0 && winner != lastWinner)
@@ -213,6 +231,25 @@ namespace Fdp.Toolkit.Utility
                     point: new System.Numerics.Vector3(output.Count > 0 ? output.GetSpanRO()[0].Score : 0f, 0f, 0f));
             cadence?.Store(self, def, decisionId, now, winner, false, default, 0f, in output);
             return winner;
+        }
+
+        /// <summary>⭐ <c>CE-2540</c> — how far a challenger must outscore the held option to break the hold at once: a sharp change in the situation is
+        /// answered now, only a wobble waits. 📐 bc-room-clear: with a plain 3 s hold the clearing men answered an insurgent a few metres off too late
+        /// and both lived.</summary>
+        public const float HoldBreakMargin = 0.25f;
+
+        /// <summary>⭐ <c>CE-2540</c> — whether the gate keeps <paramref name="held"/> against <paramref name="challenger"/>: it still scores above 0 (an option that
+        /// became impossible is never held) and the challenger does not beat it by <see cref="HoldBreakMargin"/>. <paramref name="bonus"/>: the hysteresis the ranking added to it.</summary>
+        private static bool Holds(in UtilityResultBuffer output, byte held, byte challenger, float bonus)
+        {
+            float heldScore = -1f, challengerScore = 0f;
+            var rows = output.GetSpanRO();
+            for (int i = 0; i < rows.Length; i++)
+            {
+                if (rows[i].WinningPostureId == held) heldScore = rows[i].Score - bonus;   // the ranking carries his hysteresis bonus: judge his own score
+                else if (rows[i].WinningPostureId == challenger) challengerScore = rows[i].Score;
+            }
+            return heldScore > 0f && challengerScore - heldScore < HoldBreakMargin;
         }
 
         /// <summary>

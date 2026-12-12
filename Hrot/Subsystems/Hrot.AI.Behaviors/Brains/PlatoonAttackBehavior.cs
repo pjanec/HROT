@@ -474,7 +474,19 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus EnterApproach(ref PlatoonAttackPlan p, Entity self, EntityRepository world)
         {
             SetPhase(ref p, PlatoonAttackPlan.PhaseApproach);
+            // ⏳ CE-2535 (A-7, R-2155) — contact should be read again here (the support phase began before the first round, so the flag says "no
+            //   contact" for the whole attack); NOT YET: with it, of-platoon-attack's rushing men's moves end at once without moving and the line
+            //   is not taken in time — that defect first (tracker CE-2535). ObjectiveReported below is the read, ready.
             return NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-2535</c> (A-7) — a fresh reported element within <see cref="PostMatchMetres"/> of the current objective: the attack is in contact.</summary>
+        private static bool ObjectiveReported(ref PlatoonAttackPlan p, EntityRepository world, Entity self)
+        {
+            var o = p.Objective(Math.Min(p.Current, Math.Max(0, p.Objectives - 1)));
+            foreach (var e in Elements(world, self, CommandPictureOps.Now(world)))
+                if (Flat(e, o) <= PostMatchMetres) return true;
+            return false;
         }
 
         /// <summary>⭐⭐ <c>CE-2436</c> AU-1 (A-3, replacing AT-6's lift) — the assault goes in and the base of fire SHIFTS to the objective's depth
@@ -749,7 +761,7 @@ namespace Hrot.AI.Behaviors.Brains
                     // ⭐⭐ CE-2436 AU-2 (A-7) — in contact the assault CLOSES by fire and movement (rushes between cover, its own half covering,
                     //   the crossing smoke) — bounding only before contact. 📌 measured: bounding under the line's fire ≈ 0.66 m/s over 113 m
                     if (role == PlatoonAttackPlan.Assault)
-                        return p.Contact != 0 ? Rush(p.AssaultAt, p.Speed, json, out behaviour, out order, out kind, out neutral) : Bound(p.AssaultAt, p.Speed, json, out behaviour, out order, out kind, out neutral);
+                        return p.Contact != 0 ? Rush(p.AssaultAt, o, p.Speed, json, out behaviour, out order, out kind, out neutral) : Bound(p.AssaultAt, p.Speed, json, out behaviour, out order, out kind, out neutral);
                     if (role == PlatoonAttackPlan.Reserve && p.Phase == PlatoonAttackPlan.PhaseApproach)
                         return Bound(p.ReserveAt, p.Speed, json, out behaviour, out order, out kind, out neutral);
                     return false;
@@ -766,10 +778,11 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ AU-2 (A-7) — fire and movement to <paramref name="at"/>.</summary>
-        private static bool Rush(Vector3 at, float speed, JsonSerializerOptions json, out string behaviour, out string order, out OrderKind kind, out string neutral)
+        private static bool Rush(Vector3 at, Vector3 enemy, float speed, JsonSerializerOptions json, out string behaviour, out string order, out OrderKind kind, out string neutral)
         {
             behaviour = BehaviorNames.FireAndMovement;
-            order = JsonSerializer.Serialize(new FireAndMovementParamsJsonDto { Objective = at, Speed = speed }, json);
+            // ⭐ CE-2535 (R-2155) — the objective (the reported line) is what the covering half fires at until the squad sees it itself
+            order = JsonSerializer.Serialize(new FireAndMovementParamsJsonDto { Objective = at, Speed = speed, SuppressAt = enemy }, json);
             kind = OrderKind.FireAndMovement; neutral = Attack(at, speed, json);
             return true;
         }

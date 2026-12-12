@@ -18,6 +18,9 @@ python scripts/audio/render_model.py scripts/audio/models/engine_heli_run.json o
 | `auto` | per 1/3-octave band: one round's envelope as 9 parameters (rise, peak, fast/slow decay, the second click), the tail after the last round (decay + echo bump), roughness; the measured round spacing and jitter | automatic fire, round by round, with the tail when fire stops |
 | `single` | per band: the level at 16 fixed times + two echo bumps; roughness; the **drive** (a soft saturation matched to the original's crest factor — what makes big guns sound big); optional **texture** (a shared crackle all bands follow + an own one per band) | single shots, cannons, explosions |
 | `engine` | a sound **texture** (after McDermott & Simoncelli 2011): band power; the log-envelope as a pulse at the engine/rotor rhythm + a shared and an own swing, each with a measured modulation spectrum; steady tones | engine / rotor / rubble loops |
+| `single` + rings | the modal part of an impact (`rings.py`): per ring frequency, level, start, decay — measured and removed first, the band noise from what is left | glass, metal footsteps |
+| `engine` + pops | the sparse clicks of a texture (`pops.py`): rate, loudness spread, decay, spectrum, and the gain they add per band — the bed measured without them | a wood fire |
+| `burst` | a sustained jet: the ignition (a `single`), the jet held (an `engine` texture over the whole burst, its surges kept), the cut-off | the flamethrower |
 | `voice` | a source-filter (LPC vocoder) model per call: per 10 ms frame the level, pitch, voicing and the vocal-tract filter (line spectral frequencies); a per-animal EQ curve | animal calls |
 | jet | `jet.py` — no recording: built from jet acoustics (large/fine-scale mixing noise, crackle, fan, buzz-saw and compressor tones); `jet_loops.py` renders idle / cruise / full-power loops | jets |
 
@@ -41,6 +44,13 @@ python scripts/audio/render_model.py scripts/audio/models/engine_heli_run.json o
 | `voice_duck` | mallard | Commons *Anas platyrhynchos - Mallard XC62258* — Jonathon Jongsma, CC BY-SA 3.0 |
 | `voice_pig_grunt` | pig grunt | Commons *Pig grunt - Erdie.ogg* — erdie, CC BY 3.0 |
 | `voice_pig_squeal/rooster/goose` | pig squeal, rooster, goose | Mechanical Wave *Farm Animals* (Sonniss GDC, purchased) |
+| `single_foot_<dirt/street/mud/sand/metal/glass>_01..04` | footsteps, 4 per surface (metal + rings) | GfxSounds pack ("Military boots single footstep on …") |
+| `single_glass_break_01..03` | glass breaking (+ rings: the pane's tones) | Mechanical Wave *Glass* ("Glass Break Hit", Sonniss GDC) |
+| `engine_fire_crackle` | a wood fire (texture + pops) | UberDuo *The Wood Stove Audio Prop Set* (Sonniss GDC) |
+| `burst_flamethrower` | ⭐ the flamethrower firing: ignition, the jet held (its surges), the cut-off — judged "sounds good" | GfxSounds pack ("Flamethrower burst", the whole take) |
+
+⛔ Tried and judged unusable (`2026-12-12`): wind (three beds, texture with slow gusts) and thunder (claps cut from storm recordings, rain
+subtracted). Not kept.
 
 The models are measurements (levels, times, frequencies), not audio; the Commons recordists are credited above all the same.
 
@@ -48,7 +58,7 @@ The models are measurements (levels, times, frequencies), not audio; the Commons
 
 `v2.py` / `v2auto.py` measure the detailed tables; `param_single.py` / `param.py` distil them into a model; `crest_lib.py` +
 `drive.py` the drive; `texture.py` the crackle; `engine_texture.py` an engine loop; `measure_animals.py` + `voice.py` animal calls;
-`commons_dl.py` fetches Commons recordings (with their licences). The recordings' paths in these scripts point at the local
+`measure_foley.py` the footsteps / glass / fire / flamethrower models; `commons_dl.py` fetches Commons recordings (with their licences). The recordings' paths in these scripts point at the local
 library copies (`D:/Work/Unreal/sounds/…`) — they are tools for re-measuring, not part of a build.
 
 ## The squad radio (TTS, for the Unreal client — `docs/designs/IG/DESIGN_IG_Squad_Radio.md` §9)

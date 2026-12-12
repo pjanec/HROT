@@ -110,14 +110,25 @@ int32 UHrotSoundscape::PreloadAll()
 	return N;
 }
 
-USoundBase* UHrotSoundscape::Pick(const FString& Set)
+int32 UHrotSoundscape::Variants(const FString& Set)
 {
-	// the variants _01 .. _NN of ONE library (never a mix of the two), one at random; the single <Set> when there are none
 	const TCHAR* Lib = LibraryOf(Set);
 	int32 N = 0;
 	while (N < 16 && LoadAt(Lib, FString::Printf(TEXT("%s_%02d"), *Set, N + 1))) ++N;
+	return N;
+}
+
+USoundBase* UHrotSoundscape::Variant(const FString& Set, int32 I)
+{
+	return LoadAt(LibraryOf(Set), FString::Printf(TEXT("%s_%02d"), *Set, I));
+}
+
+USoundBase* UHrotSoundscape::Pick(const FString& Set)
+{
+	// the variants _01 .. _NN of ONE library (never a mix of the two), one at random; the single <Set> when there are none
+	const int32 N = Variants(Set);
 	if (N == 0) return Load(Set, true);
-	return LoadAt(Lib, FString::Printf(TEXT("%s_%02d"), *Set, Rng.RandRange(1, N)));
+	return Variant(Set, Rng.RandRange(1, N));
 }
 
 void UHrotSoundscape::Step(const FVector& Foot, bool bRun, float Loud)

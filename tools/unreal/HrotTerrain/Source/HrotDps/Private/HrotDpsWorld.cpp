@@ -12,6 +12,7 @@
 #include "HrotShotRenderer.h"
 #include "HrotSoundscape.h"
 #include "HrotVoicePlayer.h"
+#include "HrotSoundLog.h"
 #include "HrotAmbience.h"
 #include "HrotDpsCameraPawn.h"
 #include "HrotExplosionFx.h"
@@ -858,7 +859,7 @@ void UHrotDpsWorld::SayCue(FVoiceCue Cue, int32 FromId, int32 ToId, bool bShout,
 	else { Count(TEXT("voice: speaker not placed")); return; }
 	Cue.ToId = ToId;
 	Cue.Why = Why.Replace(TEXT("{who}"), *FString::Printf(TEXT("%s %d"), E->bHasPerson || E->Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson ? TEXT("man") : TEXT("unit"), FromId));   // U-19f: the sound log's words
-	if (Cue.bRadio) Cue.Callsign = Callsigns.For(FromId);
+	if (Cue.bRadio) { Cue.Callsign = Callsigns.For(FromId); Cue.ToCallsign = Callsigns.ForAddressee(ToId); }   // §9: radio procedure, a voice per callsign
 	const bool bEar = FHrotVoiceSched::IsEarpiece(Cue, FromId, ListenerNet());
 	Count(FString::Printf(TEXT("voice %s%s"), *Cue.Set, bEar ? TEXT(" (earpiece)") : TEXT("")));
 	P->Play(Cue, bShout ? 0 : FromId, FromId, At, bEar);
@@ -882,10 +883,18 @@ void UHrotDpsWorld::OnReport(const FHrotDpsSample& S)
 	if (D.Synthetic && bSilentSynthetic) { Count(TEXT("voice: synthetic report silenced")); return; }
 	HrotVoiceLines::FReportFields R;
 	R.Kind = int32(D.Kind); R.Sub = D.Sub; R.Count = D.Count; R.Activity = int32(D.Activity); R.Strength = int32(D.Strength); R.Wia = D.Wia; R.Kia = D.Kia;
+	R.Size = int32(D.Size); R.Equipment = D.Equipment; R.Ammo = int32(D.Ammo);
 	const FVoiceCue Cue = HrotVoiceLines::ForReport(R);
 	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (report)")); return; }
 	static const TCHAR* const KindNames[] = { TEXT("None"), TEXT("Contact"), TEXT("Spot"), TEXT("Sitrep"), TEXT("Lace"), TEXT("Progress"), TEXT("Request") };
 	const int32 K = int32(D.Kind);
+	FString GKey, GSig; double GHold = 0;   // §9.3 R-1: HROT's sim time, so a replay gates the same way
+	HrotVoiceLines::ReportGate(R, GKey, GSig, GHold);
+	if (!VoiceGate.Allow(D.FromId, GKey, GSig, D.SimTime, GHold))
+	{
+		SayRepeatSilenced(FString::Printf(TEXT("Report %s from unit %d (the same as %.0f s ago or less)"), K >= 0 && K < 7 ? KindNames[K] : TEXT("?"), D.FromId, GHold));
+		return;
+	}
 	SayCue(Cue, D.FromId, D.ToId, false, FString::Printf(TEXT("Report %s from {who}%s"), K >= 0 && K < 7 ? KindNames[K] : TEXT("?"), D.ToId ? *FString::Printf(TEXT(" to %d"), D.ToId) : TEXT("")));
 }
 
@@ -894,7 +903,22 @@ void UHrotDpsWorld::OnOrder(const FHrotDpsSample& S)
 	if (!S.bValid) return;
 	const auto& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_Order*>(S.Data);
 	Clock.OnSample(D.SimTime, RealNow());
-	SayCue(HrotVoiceLines::ForOrder(UTF8_TO_TCHAR(D.Name)), D.FromId, D.ToId, false, FString::Printf(TEXT("Order %s {who} -> %d"), *FString(UTF8_TO_TCHAR(D.Name)), D.ToId));
+	const FString Name = UTF8_TO_TCHAR(D.Name);
+	const FVoiceCue Cue = HrotVoiceLines::ForOrder(Name);
+	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (order)")); FHrotSoundLog::Get().Add(EHrotSndChannel::Radio, TEXT("(none)"), FString::Printf(TEXT("Order %s unit %d -> %d: no line for this order"), *Name, D.FromId, D.ToId), -1.f); return; }
+	// §9.3 R-2: the same order family to the same receiver within OrderHold is not news (HROT re-orders; a flip-flop is logged, not hidden)
+	if (!VoiceGate.Allow(D.FromId, FString::Printf(TEXT("order>%d"), D.ToId), HrotVoiceLines::OrderFamily(Name), D.SimTime, HrotVoiceLines::OrderHold))
+	{
+		SayRepeatSilenced(FString::Printf(TEXT("Order %s unit %d -> %d (the same order family as within %.0f s)"), *Name, D.FromId, D.ToId, HrotVoiceLines::OrderHold));
+		return;
+	}
+	SayCue(Cue, D.FromId, D.ToId, false, FString::Printf(TEXT("Order %s {who} -> %d"), *Name, D.ToId));
+}
+
+void UHrotDpsWorld::SayRepeatSilenced(const FString& Why)
+{
+	Count(TEXT("voice: repeat silenced"));
+	FHrotSoundLog::Get().Add(EHrotSndChannel::Radio, TEXT("(silenced)"), TEXT("repeat silenced: ") + Why, -1.f);
 }
 
 // -- U-19d: ambience and weather --------------------------------------------------------------------------------------------------------

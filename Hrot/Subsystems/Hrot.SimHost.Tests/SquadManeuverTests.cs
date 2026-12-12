@@ -7783,6 +7783,42 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BoundingOverwatchManeuver.PhaseElement1Moving, s.Phase);   // both stopped short: the other element bounds now
         }
 
+        /// <summary>⭐⭐ <c>CE-2537</c> (user `2026-12-12`: "promenading in the middle of the street … I would expect them to seek cover … and shoot
+        /// from those") — IN CONTACT, a mover whose move ended (arrived) while his element's bound goes on is told to HOLD there — a CombatPosture
+        /// post at his point — once; the mover still under way keeps his move. Out of contact nothing changes (he just waits). 📐 uf-car-shootout:
+        /// a man arrived at 65.4 s and had no task for 25 s with five enemies in memory. 🔴 Red-proof: no HoldTheArrived ⇒ no CombatPosture.</summary>
+        [Fact]
+        public void CE2537_InContact_AMoverWhoArrived_HoldsThere_WhileHisElementStillMoves()
+        {
+            foreach (bool contact in new[] { true, false })
+            {
+                var s = new Squad(members: 4);
+                if (contact)
+                {
+                    var enemy = s.Repo.CreateEntity();
+                    s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(0f, 250f, 0f), Rotation = Quaternion.Identity });
+                    s.Pool(enemy, new Vector3(0f, 250f, 0f), reporters: 0);
+                }
+                s.Order("{\"Objective\":[0,100,0],\"BoundMetres\":20,\"BoundTimeoutSeconds\":60}");
+                for (int i = 0; i < 4; i++) s.Tick();
+                Assert.Equal(BoundingOverwatchManeuver.PhaseElement0Moving, s.Phase);
+                Nav(s, s.Members[0], Fdp.Toolkit.Navigation.NavigationResult.Arrived);
+                Nav(s, s.Members[1], Fdp.Toolkit.Navigation.NavigationResult.InProgress);
+                s.Orders.Clear();
+                for (int i = 0; i < 250; i++) s.Tick();   // past MoverSettleSeconds
+                Assert.Equal(BoundingOverwatchManeuver.PhaseElement0Moving, s.Phase);   // the bound goes on (member 1 still moving)
+                var last = s.LastOrders();
+                if (contact)
+                {
+                    Assert.Equal(BehaviorNames.CombatPosture, last[s.Members[0]].Intent);   // he holds where he arrived
+                    Assert.False(last.ContainsKey(s.Members[1]), "the mover still under way keeps his move");
+                    int n = 0; foreach (var o in s.Orders) if (o.Entity.Equals(s.Members[0])) n++;
+                    Assert.Equal(1, n);   // once
+                }
+                else Assert.False(last.ContainsKey(s.Members[0]), "out of contact he just waits");
+            }
+        }
+
         /// <summary>⭐ <c>CE-2461</c> — BREAK CONTACT's bound ends the same way: its movers all stopped short ⇒ the other element goes, not at the
         /// bound's timeout. 📐 Live before: <c>uf-corner-fight</c> (deterministic), Blue's element stood 60 s with no task after its bound.
         /// ✅ Red-proof: the stopped test removed from <c>BreakContactPlay.PhaseComplete</c> ⇒ red.</summary>
@@ -8102,6 +8138,51 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorNames.Suppress, LastIntent(s, s.Members[1]));
             Assert.Equal(BehaviorNames.CombatPosture, LastIntent(s, s.Members[2]));
             Assert.False(FmQuery(s).IsNull);                                         // cover for the next half
+        }
+
+        /// <summary>⭐ <c>CE-2535</c> (R-2155: "a rush ends when MOST of the element is down") — with THREE movers the halves swap once two are set:
+        /// the slowest man does not hold the other half (📐 of-platoon-attack: rush phases of 5–13 s for a 4 s rush). Two movers still both
+        /// (<c>CE2158_FireAndMovement_SetSwapsTheHalves…</c>). 🔴 Red-proof: every mover ⇒ still rushing.</summary>
+        [Fact]
+        public void CE2535_FireAndMovement_ThreeMovers_TwoSet_TheHalvesSwap()
+        {
+            var s = new Squad(members: 6);
+            foreach (var m in s.Members)
+                s.Repo.AddComponent(m, new Fdp.Toolkit.Combat.Components.WeaponState { Ammo = 100, MaxAmmo = 100, MagazineSize = 30, MagazineRounds = 30 });
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(6, 80, 0), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(6, 80, 0), reporters: 1);
+            s.Order(FmOrder, BehaviorNames.FireAndMovement);
+            s.Tick(); s.Tick(); s.Tick();
+            AnswerAll(s, FmQuery(s), AheadA, AheadB, new Vector3(9f, 12f, 0f));
+            Seconds(s, 4);   // > CoveringSeconds: they go
+            Assert.Equal(FireAndMovementManeuver.PhaseRush0, s.Phase);
+            var trace = SquadDrillTrace.Of(s.Repo, s.Commander);
+            int moved = 0;
+            for (int i = 0; i < 6 && moved < 2; i++)
+                if (LastIntent(s, s.Members[i]) == BehaviorNames.AdvanceTo) { s.Teleport(s.Members[i], trace.Orders[i].Point); moved++; }
+            Assert.Equal(2, moved);
+            s.Tick(); s.Tick();
+            Assert.Equal(FireAndMovementManeuver.PhaseCover1, s.Phase);   // two of three are down: the other half goes next
+        }
+
+        /// <summary>⭐ <c>CE-2535</c> (R-2155: "the covering half fires at the REPORTED position") — a squad that pools NO contact of its own
+        /// but was given a <c>SuppressAt</c> (a platoon's assault on a reported line) suppresses that point with its covering half; without it,
+        /// the covering half holds as before. 📐 of-platoon-attack: the covering half held and fired 0 rounds. 🔴 Red-proof: no SuppressAt
+        /// branch ⇒ CombatPosture.</summary>
+        [Fact]
+        public void CE2535_FireAndMovement_NoContactOfItsOwn_TheCoveringHalfSuppressesTheReportedPosition()
+        {
+            foreach (bool given in new[] { true, false })
+            {
+                var s = new Squad(members: 4);
+                foreach (var m in s.Members)
+                    s.Repo.AddComponent(m, new Fdp.Toolkit.Combat.Components.WeaponState { Ammo = 100, MaxAmmo = 100, MagazineSize = 30, MagazineRounds = 30 });
+                s.Order(given ? "{\"Objective\":[6,80,0],\"RushMetres\":15,\"SuppressAt\":[6,90,0]}" : FmOrder, BehaviorNames.FireAndMovement);
+                s.Tick(); s.Tick(); s.Tick();
+                Assert.Equal(given ? BehaviorNames.Suppress : BehaviorNames.CombatPosture, LastIntent(s, s.Members[2]));
+                Assert.Equal(given ? BehaviorNames.Suppress : BehaviorNames.CombatPosture, LastIntent(s, s.Members[3]));
+            }
         }
 
         /// <summary>⭐ <c>CE-2158</c> F-d (§7.6.4) — in PAIRS the moving half rushes one buddy at a time: the A man (member 0) goes while

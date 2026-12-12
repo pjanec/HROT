@@ -193,6 +193,9 @@ namespace Hrot.AI.Behaviors.Brains
         public FireGateMemory Gate;
         /// <summary>⭐ <c>CE-2372</c> (AQ105 B) — the leader's last command call (an <c>UtteranceKind</c>; said again only when it changes).</summary>
         public byte LastCall;
+        /// <summary>⭐ <c>CE-2537</c> — the members this issue sent MOVING (bit per roster slot), those whose point was a cover pick, and those
+        /// the runner has since told to HOLD on arrival (<see cref="SquadManeuverRunner.HoldTheArrived"/>).</summary>
+        public ushort MovedMask, CoverMask, ArrivedHeld;
     }
 
     /// <summary>
@@ -451,8 +454,37 @@ namespace Hrot.AI.Behaviors.Brains
                 if (outcome != NodeStatus.Running) return End<TPlay, TParams>(ref play, ref ws, world, self, now, outcome);
             }
             if (ctx.Squad.PhaseId != ws.IssuedPhase || ws.Reissue != 0) Issue<TPlay, TParams>(ref p, ref ws, in ctx);
+            HoldTheArrived(ref ws, in ctx);   // ⭐ CE-2537
             Remember(ref ws, in ctx.Squad);
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2537</c> (user `2026-12-12`: "promenading in the middle of the street exposed to enemy fire … I would expect them to seek
+        /// cover … and shoot from those") — a member SENT MOVING whose move has ended (arrived, or failed — his navigation no longer
+        /// <c>InProgress</c>, at least <see cref="SquadGates.MoverSettleSeconds"/> after the order) is told to HOLD at the point he was sent to,
+        /// as a post of <see cref="SquadGates.SetMetres"/> (so the phase's "set" still reads him there): from cover he fights there, on an open
+        /// point he lies down there (D-13). Once per issue. ⛔ Was: his <c>AdvanceTo</c> ended on arrival and he had NO task until the phase
+        /// changed. Only a THREATENED man (his contact, fire, or his squad in contact): out of contact he waits as before. 📐 uf-car-shootout (break contact): Rifleman 4 arrived at 65.4 s and had no task for 25 s, five enemies in memory, and
+        /// walked the street. No allocation; reads a member's <c>NavigationStatus</c> (a declared brain-phase read, CE-2439).
+        /// </summary>
+        internal static unsafe void HoldTheArrived(ref SquadPlayState ws, in SquadPlayContext ctx)
+        {
+            if (ws.MovedMask == 0 || ctx.Now - ws.IssuedAt < SquadGates.MoverSettleSeconds) return;
+            for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
+            {
+                ushort bit = (ushort)(1 << i);
+                if ((ws.MovedMask & bit) == 0 || (ws.ArrivedHeld & bit) != 0 || !ctx.Live(i, out var m) || IsUnit(ctx.World, m)) continue;
+                if (!TacticalGait.Threatened(ctx.World, m)) continue;   // out of contact a man who arrived early just waits (a march, a pre-contact bound)
+                if (!ctx.World.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(m)) continue;
+                if (ctx.World.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(m).Result == Fdp.Toolkit.Navigation.NavigationResult.InProgress) continue;
+                var point = new Vector3(ws.TargetX[i], ws.TargetY[i], ws.TargetZ[i]);
+                var at = ctx.At(m);
+                float dx = at.X - point.X, dy = at.Y - point.Y;
+                if (dx * dx + dy * dy > SquadGates.SetMetres * SquadGates.SetMetres) point = at;   // stopped short (blocked, unreachable): where he is
+                Hold(ctx.World, ctx.Commander, m, point, 3f, new MemberPost { Set = 1, Radius = SquadGates.SetMetres, Open = (ws.CoverMask & bit) != 0 ? (byte)0 : (byte)1 });
+                ws.ArrivedHeld |= bit;
+            }
         }
 
         /// <summary>The play is left: it releases what it owns, the trace records the end.</summary>
@@ -512,6 +544,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var play = default(TPlay);
             play.BeginIssue(ref p, ref ws, in ctx);
+            ws.MovedMask = ws.CoverMask = ws.ArrivedHeld = 0;   // ⭐ CE-2537
             ref var squad = ref ctx.Squad;
             var traced = new SquadDrillTrace.Order[ctx.Roster.Count];   // ⭐ CE-2157 (O-a) — once per issue, not per frame
             Span<byte> kinds = stackalloc byte[ctx.Roster.Count];   // ⭐ CE-2372 — what each man was told, for the calls
@@ -535,7 +568,11 @@ namespace Hrot.AI.Behaviors.Brains
                 else if (order.Kind == MemberOrderKind.CarryCasualty) Carry(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed, order.Keep != 0);
                 else if (order.Kind == MemberOrderKind.FireAtPoint) Fire(ctx.World, ctx.Commander, m, in order, at);
                 else if (order.Kind == MemberOrderKind.OperateDoor) OperateDoor(ctx.World, ctx.Commander, m, order.Door, order.Speed, at);
-                else Move(ctx.World, ctx.Commander, m, point, order.Speed, order.ArrivalRadius);
+                else
+                {
+                    Move(ctx.World, ctx.Commander, m, point, order.Speed, order.ArrivalRadius);
+                    if (i < 16) { ws.MovedMask |= (ushort)(1 << i); if (order.Cover != 0) ws.CoverMask |= (ushort)(1 << i); }   // ⭐ CE-2537
+                }
             }
             ws.IssuedPhase = squad.PhaseId;
             ws.IssuedAt = (SimInstant)ctx.Now;

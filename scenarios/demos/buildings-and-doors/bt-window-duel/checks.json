@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — P-8 peek-and-fire: a window duel, nothing scripted. Judge (1) both sides fire, (3) the Street Rifleman bounds to within 4 m of Van 2's cover (the take's proven cue, 30.5 s). Left out: (2) 'fires from at least two different windows' needs an OR over four window points, which one cue cannot say.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — P-8 peek-and-fire: a window duel, nothing scripted. Judge (1) both sides fire, (3) the duel is decided - one rifleman down (CE-5035, user 2026-12-12; was: the Street Rifleman bounds to Van 2's cover, the take's cue at 30.5 s - in the stepped run the window man kills him at 9.5 s first). Left out: (2) 'fires from at least two different windows' needs an OR over four window points, which one cue cannot say.",
   "runFor": 60,
   "golden": {
     "every": 10
@@ -31,14 +31,12 @@
       "by": "Street Rifleman"
     },
     {
-      "name": "the Street Rifleman bounds to Van 2's cover",
-      "on": "near",
-      "who": "Street Rifleman",
-      "point": [
-        113,
-        76
-      ],
-      "within": 4
+      "name": "the duel is decided: one of the two riflemen is down (health 30 or less) (CE-5035, user 2026-12-12: the window has the advantage, nothing is scripted)",
+      "on": "field",
+      "who": "* Rifleman",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 30
     }
   ]
 }

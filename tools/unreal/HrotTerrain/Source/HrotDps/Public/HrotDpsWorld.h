@@ -400,6 +400,9 @@ private:
 	/** Why: the HROT meaning shown in the sound log (U-19f); "{who}" in it becomes the speaker ("man 31" / "unit 9") */
 	void SayCue(FVoiceCue Cue, int32 FromId, int32 ToId, bool bShout, const FString& Why = FString());
 	FHrotCallsigns Callsigns;
+	FHrotVoiceGate VoiceGate;   // §9.3 R-1 / R-2: a repeat of the same report / order stays silent (logged)
+	/** a repeat the gate kept silent: counted and written to the sound log, so a flood (a flip-flop) stays visible */
+	void SayRepeatSilenced(const FString& Why);
 	// -- U-19c: bursts (DD-027): one held clip per burst, cut when the rounds stop --
 	FHrotBurstTracker Bursts;
 	// -- U-19d: ambience layers (-> UHrotAmbiencePlayer) and weather (-> the soundscape's RainAmount / WindAmount) --
