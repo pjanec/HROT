@@ -214,7 +214,7 @@ public abstract class TrainingServiceContract
         var ok = await inst.LogInInstructorAsync("dev-instructor", "000000");                                       // IA-7: the dev seed
         Assert.True(ok.Ok);
         Assert.Equal(("dev-instructor", "instructor"), (ok.Value!.Login, ok.Value.Role));
-        Assert.Equal(new[] { "dev" }, ok.Value.Units);
+        Assert.Equal(new[] { "demo", "dev" }, ok.Value.Units);   // ⭐ CE-3566 — the dev seed scopes the demo unit first (the web app opens on it)
         Assert.True((await inst.LogOutInstructorAsync(ok.Value)).Ok);
         Assert.Equal(RefusalCode.SessionExpired, (await inst.GetUnitAsync(ok.Value, "dev", "navigation")).Refusal!.Code);
     }
