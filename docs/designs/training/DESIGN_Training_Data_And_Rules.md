@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §48 the lane reset between two courses (CE-6512, BUILT — see its AS BUILT) · ⭐ §43 one check-in, many episodes — site members, the flow's episode path, run ids, the recording window (CE-4776/4743p2/4739/4768, READY-TO-BUILD) · ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §49 the way in for a tester — the dev-account hint, File › Training management…, the demo trainees (CE-3566, READY-TO-BUILD) · ⭐ §48 the lane reset between two courses (CE-6512, BUILT — see its AS BUILT) · ⭐ §43 one check-in, many episodes — site members, the flow's episode path, run ids, the recording window (CE-4776/4743p2/4739/4768, READY-TO-BUILD) · ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -3628,3 +3628,107 @@ sequenceDiagram
 
 **Rails (the feature's own suite first, T-1):** `TheTrainingFlowTests.SelfEpisode_StepRunsTheCourse_…` EXTENDED (he walks 10 m off and crouches between the courses; at the second course's first frame he is within 0.5 m, `Seq` 1, standing, no refusal) + NEW `SelfEpisode_TheLaneResetDeadline_NamesTheReason_AndTheCourseStartsAnyway` (the node does not own his `SimTransform` ⇒ nothing applies the request ⇒ Resetting waits, the reason names the lane point and 10 s, the course starts) — 5/5 plain AND under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`, red-proved (the request carrying `Seq` 0 ⇒ "Actual: 10 m"); `PlaceRequestSystemTests` (6: once per `Seq`, a repeated sample does nothing, velocity zero, a non-owner does nothing, adoption, **0 B** over 1000 steady passes) red-proved (the memo broken ⇒ red); `EntityGroundDamageTranslatorTests.CE6512_…RoundTripsByteForByte_OnOrdinal267`; the descriptor-map and role-group lists; the composition snapshots regenerated (additive: one system line per host and its renumbering, +1 component type, +2 translators). Scenario **`tr-episode-lane-reset`** (hand-authored, live, anchored on `onsite` / `debrief1` / `second`; host `tests/tr-episode-site-two-courses`, plan `ep-site` step E-1): the walk-off is a `set` row (10 m to (100, 110), crouched); at the first frame the second course exists he is within 0.5 m of (100, 100) and `StanceIntent.TargetStance` reads Standing, no refusal — **PASS in the editor, plain and under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`**. ⚠ The Resetting state itself lasts a frame or two, so no scenario row samples it; the flow rails do. ⛔ **Split (`cluster-verify-split.py`): NOT a proof.** The course runs there (CE-3526 does not block it), but the live driver's `set` cannot write a body's `SimTransform` on A (owned by the muscle — only the HTTP cluster tier retries through the owner), so he never walks off and the reset rows pass vacuously — **whether the request crosses the wire on a real split is therefore NOT proven** (only its byte round trip is: the 267 rail) ⇒ [CE-3551](../../blueprints/Blueprint_Issues_Tracker.md); the HTTP cluster tier has no training service. Editor tier only until CE-3551.
 
+
+## 49. CE-3566 — the way IN for a tester: the dev-account hint, File › Training management…, the DEMO trainees *(backend, `2026-12-12`; build-state: READY-TO-BUILD)*
+
+> 🔒 User, `2026-12-12` (R-3124): *"in self-training i have no idea how to log in to try it. also Hrot main screen is missing the menu item to open the trainee
+> management web page. I think HROT needs some example trainee with example data already existing as part of the seeding data so it is possible to test all the
+> features of self-training and training management."* · *"clicking the training management button on main menu should start the backend on some default port
+> if not yet running and open a web browser on the local url (if the menu is on the editor or cgf cluster node where the backend would run anyway)"*
+
+**INVENTORY** — `scripts/cbm.sh search_graph` `(TrainingHistory|TrainingHttpComposition|TrainingStationCore|ContentSeed|TrainingStationScreens|ScenarioMenuCommands|.*Seed.*Training.*)`
+Class ⇒ **3** (`ContentSeed`, `ScenarioMenuCommands`, a seed rail) — ⚠ the index is STALE for the training subsystem (it misses `TrainingHistory`, `TrainingComposition`), so the
+set below is grep's, and coverage could not be checked:
+
+| exists | file | used for |
+|---|---|---|
+| the dev roster + PBKDF2 credentials (PIN `000000`, SD-3/SD-4) | `training/trainees/dev-*.json`, `training/private/credentials/**` | ⭐ reused: the demo trainees join it the same way |
+| the seed rule for `training/` | `ContentSeed.SeedTraining` (`ContentSeed.cs:89`) | ⭐ extended: `demo/**` copied as a definition |
+| the HISTORY writer (MR-1, the `history` do-row) | `Hrot.Editor/Director/TrainingHistory.cs` + `ScenarioChecks.HistoryAction` | ⭐ reused, MOVED to `Hrot.Training.Station` so the CGF node has it too — one writer |
+| the ONE training composition (gate, host, slot, opt-in HTTP host) | `TrainingComposition.cs` | ⭐ extended: `EnsureHttp` and the demo history on the OWN host |
+| the HTTP host + web app composition | `TrainingHttpComposition.Start` (env-port only) | ⭐ extended: a start on a GIVEN port |
+| the three shared Self-training delegates, both hosts | `TrainingStationCore` (`:143`), `ScenarioMenuCommands.Register` | ⭐ mirrored: two delegates for the new item |
+| the T1 login page | `TrainingStationScreens.DrawLogIn` (`:169`), port `ITrainingStation` | ⭐ extended: one hint line |
+
+```mermaid
+classDiagram
+  class TrainingComposition { <<existing>> +Start() +Http +EnsureHttp(defaultPort) NEW }
+  class TrainingHttpComposition { <<existing>> +Start(host, portEnv, webRootEnv, repoRoot) +StartOn(host, port, webRoot) NEW +ResolveWebRoot() }
+  class TrainingWebPublish { <<NEW, Hrot.Training.Http>> +Ensure(repoRoot) Task~string?~ +State }
+  class DemoHistory { <<NEW, Hrot.Training.Station>> +ApplyOnce(host) : problems }
+  class TrainingHistory { <<existing, MOVED from Hrot.Editor.Director>> +Apply(host, HistoryAction) }
+  class HistoryAction { <<existing record, MOVED with it>> }
+  class TrainingStationCore { <<existing>> +OpenTrainingManagement() NEW +TrainingManagementDisabledReason() NEW +DevAccountsHint() NEW }
+  class ScenarioMenuCommands { <<existing>> File/Training management… NEW }
+  class ITrainingStation { <<existing port>> +DevAccountsHint NEW, default null }
+  class StationSession { <<existing>> }
+  class TrainingStationScreens { <<existing>> T1 hint line NEW }
+  class ContentSeed { <<existing>> SeedTraining copies demo/** NEW }
+  TrainingComposition --> DemoHistory : Start, OWN host only
+  DemoHistory --> TrainingHistory
+  TrainingHistory --> HistoryAction
+  TrainingStationCore --> TrainingComposition : EnsureHttp
+  TrainingComposition --> TrainingWebPublish : web root missing
+  TrainingComposition --> TrainingHttpComposition : StartOn
+  ScenarioMenuCommands --> TrainingStationCore : two delegates, both hosts
+  StationSession ..|> ITrainingStation
+  TrainingStationScreens --> ITrainingStation : DevAccountsHint
+  StationSession --> TrainingStationCore : DevAccountsHint
+```
+
+*What the picture shows that prose hid:* nothing here is a second implementation — the demo history is the MR-1 writer moved to where both hosts reach it; the menu item is
+two delegates on the core every host already gets; the HTTP start is the existing composition given a port. The only NEW logic is the publish-on-first-use and the "once" rule.
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant M as File menu / Start surface
+  participant C as TrainingStationCore
+  participant T as TrainingComposition
+  participant P as TrainingWebPublish
+  participant H as TrainingHttpComposition
+  participant B as Browser
+  U->>M: Training management…
+  M->>C: OpenTrainingManagement()
+  C->>T: EnsureHttp(8180)
+  alt the host already listens (env port, or an earlier click)
+    T-->>C: its URL
+  else no web root yet (a source checkout)
+    T->>P: Ensure(repoRoot) - dotnet publish to artifacts/training-web, background
+    Note over M: item greyed - "publishing the web app (first time, about a minute)"
+    P-->>T: wwwroot
+    T->>H: StartOn(host, port, wwwroot)
+  end
+  C->>B: open http://localhost:port/
+```
+
+*What it shows:* one click always ends in a browser at the running app; the port is the env var's when set, else 8180; the first click in a source checkout publishes once.
+
+```mermaid
+graph TD
+  ED[EditorSubsystem - File menu, Start surface] -->|ScenarioMenuCommands.Register| CORE[TrainingStationCore]
+  CGF[CgfSubsystem - File menu, brain node with UI] -->|ScenarioMenuCommands.Register| CORE
+  CORE --> COMP[TrainingComposition - the ONE per node]
+  COMP -->|Start: own host only| DEMO[DemoHistory.ApplyOnce]
+  SLOT[TrainingHostSlot.BeginRun - verify run] -.never.-> DEMO
+  COMP --> HTTP[TrainingHttpHost + web app]
+```
+
+*What it shows:* the demo history reaches the editor's and the CGF node's OWN store only — a verify run's fresh host never gets it (dotted), so no scenario verdict moves.
+
+| # | decision | why |
+|---|---|---|
+| DM-1 | ⭐⭐ **T1 shows ONE hint line under the PIN** while the host's roster holds active DEV trainees: *"Development accounts: DEV-001 · DEV-002 · DEMO-001 · DEMO-002 — PIN 000000"* (locked ones left out). A NAS without dev trainees shows nothing | the dev PIN is already public (SD-3); a site's real roster never prints |
+| DM-2 | ⭐⭐ **File › Training management…**, right after Self-training… (so the Start surface draws it as a button too), drawn in every cluster state; greyed with its reason on a node that does not host the training service (the CGF node: unless it is the elected deploy server, as Self-training…) | user: *"start the backend … if not yet running and open a web browser"* |
+| DM-3 | ⭐⭐ **the port: `HROT_TRAINING_HTTP_PORT` if set, else 8180** (measured free in the repo); a click is the explicit ask, so §38's "no port nobody asked for" holds | §38 rejected always-on, not on-demand |
+| DM-4 | ⭐ **no web root ⇒ publish once on first use** (`dotnet publish` of `Hrot.Training.Web` into `artifacts/training-web`, measured 40 s / 15 MB), in the background, the item greyed with the reason meanwhile; ⛔ never in the ordinary build (WA-3). No SDK / no source tree ⇒ greyed: *"the web app is not published (scripts/publish-training-web.sh)"* | WA-3's reason (a fast build) kept |
+| DM-5 | ⭐⭐ **two DEMO trainees**, `dev: true`, unit `demo` (never `dev`: a unit view of `dev` in a scenario does not move), PIN `000000` through the SD-3 helper: **`demo-trainee-1` (DEMO-001)** on nav-basic, mk-basic and dr-basic with a rich history; **`demo-trainee-2` (DEMO-002)** on nav-basic with an old history (faded proficiency) and a NO-GO an hour ago (the rehearsal cool-down) | user: *"test all the features"* |
+| DM-6 | ⭐⭐⭐ **their history is `training/demo/<key>.history.json` in the MR-1 do-row's own JSON** (`attempts` with `ago`, `events`), written by THE MR-1 writer, ONCE: at `TrainingComposition.Start`, for a demo file whose trainee is DEV and has NO attempt and NO event in the store. ⛔ SUPERSEDES SD-4's *"the seed writes no history"* for these two trainees only | SD-4's reason was *"a seed that wrote events would rewrite history at every start"* — "once, when empty" never rewrites; ⭐ times relative to the first start, so the cool-down and the fade look fresh |
+| DM-7 | ⭐ **verify runs never get it**: `TrainingHostSlot.BeginRun` builds its host without DemoHistory | the cues assume *"the run's host is fresh, so every attempt is the run's"* (`TrainingCue.cs:173`) |
+
+Rejected: **always-on HTTP host** — §38 · **publish in the ordinary build** — WA-3, +40 s per build · **a second history format or writer** — MR-1 exists · **demo history
+with fixed dates** — the cool-down and the fade would be stale on any later day · **demo trainees in unit `dev`** — would move a unit overview in a scenario.
+
+**Done when** (feature scenario + rails): the rails `Seed_DemoHistory_Once` (applied when empty, never twice, never on a non-dev, never in a verify run), `Menu_TrainingManagement_*`
+(registered on both hosts, the port rule, the greyed reasons), `T1_DevAccountsHint` (shown with dev trainees, absent without); the scenario `tr-demo-seeded` (a demo trainee's
+progress and the cool-down read through the service); the T1 and Start-surface frames compared with their mockups.
