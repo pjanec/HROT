@@ -190,6 +190,8 @@ namespace Fdp.Toolkit.Utility
         public System.Type?  OptionNames;
         /// <summary>⭐ <c>CE-4395</c> — <see cref="UtilityDecisionAttribute.CadenceSeconds"/>: 0 = scored on every call.</summary>
         public double        CadenceSeconds;
+        /// <summary>⭐ <c>CE-2540</c> (R-2158) — <see cref="UtilityDecisionAttribute.HoldSeconds"/>: 0 = no commitment gate.</summary>
+        public double        HoldSeconds;
 
         /// <summary>The option's name from <see cref="OptionNames"/>, else its number.</summary>
         public string OptionName(int optionId)

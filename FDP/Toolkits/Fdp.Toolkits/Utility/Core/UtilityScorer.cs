@@ -187,6 +187,18 @@ namespace Fdp.Toolkit.Utility
         /// </summary>
         public byte ChooseOption(EntityRepository repo, Entity self, int decisionId, byte lastWinner, ushort tick = 0)
         {
+            double noGate = double.NegativeInfinity;
+            return ChooseOption(repo, self, decisionId, lastWinner, ref noGate, tick);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2540</c> (R-2158) — <see cref="ChooseOption(EntityRepository, Entity, int, byte, ushort)"/> with the decision's COMMITMENT GATE: a winner
+        /// that switched at <paramref name="since"/> (SIM s) is kept for <see cref="UtilityDecisionDef.HoldSeconds"/> while it still scores above 0; the
+        /// time of a switch is written back to <paramref name="since"/>. 📐 uf-car-shootout: CombatPosture switched 6 times in 14 s, each branch with its
+        /// own spot and stance (the realism pack's P3).
+        /// </summary>
+        public byte ChooseOption(EntityRepository repo, Entity self, int decisionId, byte lastWinner, ref double since, ushort tick = 0)
+        {
             if (!_registry.TryGet(decisionId, out var def, out float hysteresis) || def == null) return 0;
             if (def.Kind != DecisionKind.PostureSelect) return 0;
             var local = new UtilityResultBuffer();
@@ -205,6 +217,12 @@ namespace Fdp.Toolkit.Utility
             var trace = TraceOf(repo, self);
             byte winner;
             winner = SelectPosture(repo, self, in def, lastWinner, lastWinner == 0 ? 0f : hysteresis, ref output, trace, tick);
+            if (winner != lastWinner)
+            {
+                double t = repo.SimulationTime;
+                if (def.HoldSeconds > 0 && lastWinner != 0 && t - since < def.HoldSeconds && StillScores(in output, lastWinner)) winner = lastWinner;
+                else since = lastWinner == 0 ? double.NegativeInfinity : t;   // the FIRST pick starts no hold: only a switch between two winners does
+            }
             LogDecision(repo, self, decisionId, in output, isOption: true);
             // ⭐ CE-1249 (BV-10) — always on, only on a SWITCH (a steady winner writes nothing; the caller holds the memory)
             if (lastWinner != 0 && winner != 0 && winner != lastWinner)
@@ -213,6 +231,14 @@ namespace Fdp.Toolkit.Utility
                     point: new System.Numerics.Vector3(output.Count > 0 ? output.GetSpanRO()[0].Score : 0f, 0f, 0f));
             cadence?.Store(self, def, decisionId, now, winner, false, default, 0f, in output);
             return winner;
+        }
+
+        /// <summary>⭐ <c>CE-2540</c> — whether <paramref name="option"/> still scores above 0 in this ranking (the gate never holds an option that became impossible).</summary>
+        private static bool StillScores(in UtilityResultBuffer output, byte option)
+        {
+            var rows = output.GetSpanRO();
+            for (int i = 0; i < rows.Length; i++) if (rows[i].WinningPostureId == option) return rows[i].Score > 0f;
+            return false;
         }
 
         /// <summary>

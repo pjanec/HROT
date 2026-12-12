@@ -32,6 +32,11 @@ namespace Fdp.Toolkit.Utility
         /// (<c>SensorChangedEvent</c>); between, the last result is returned (<see cref="DecisionCadence"/>). 0 = every call (the default).
         /// ⚠ A named property: the generated catalog (ctor arguments only) does not carry it — there the decision scores every call.</summary>
         public double CadenceSeconds { get; set; }
+        /// <summary>⭐ <c>CE-2540</c> (R-2158; user `2026-12-12`: "adding some time gate to avoid repeating the undesired changes … let's try it") — optional, option
+        /// decisions only: once the winner SWITCHES, the new winner is kept for at least this many SIM seconds while it still scores above 0 (a commitment
+        /// gate — the standard cure for a utility decision that flips each time its inputs wobble). 0 = no gate (the default). Needs a caller that keeps the
+        /// switch time (<c>UtilityChoice.Since</c>).</summary>
+        public double HoldSeconds { get; set; }
 
         public UtilityDecisionAttribute(string assetId, string displayName,
             DecisionKind kind, string category = "", float hysteresisBonus = 0f)
@@ -289,6 +294,7 @@ namespace Fdp.Toolkit.Utility
                 AssetId     = attr.AssetId,     // ⭐ CE-2068 — what a UtilityDecisionRef saves as
                 OptionNames = attr.OptionNames, // ⭐ CE-3069 G2 — names the options in the debug API
                 CadenceSeconds = attr.CadenceSeconds, // ⭐ CE-4395 — re-scored at a cadence (DecisionCadence)
+                HoldSeconds = attr.HoldSeconds,       // ⭐ CE-2540 (R-2158) — a new winner is kept this long
             };
         }
 

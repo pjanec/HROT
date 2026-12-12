@@ -102,6 +102,13 @@ related-designs:
 A **utility behaviour** = a decision whose options are **behaviours (+ params)**. It scores, runs the winner as a hosted
 child, re-scores on events, switches with hysteresis. Combat posture is the first instance.
 
+> ⭐ **As built `2026-12-12` — the commitment gate ([R-2158](blueprints/RULINGS.md), CE-2540):** an option decision may declare `HoldSeconds`
+> (`[UtilityDecision(..., HoldSeconds = n)]`, carried to `UtilityDecisionDef.HoldSeconds`). After a SWITCH between two winners the new winner is kept
+> that long while it still scores above 0 (`UtilityScorer.ChooseOption(…, ref since)`; the switch time lives in the caller's `UtilityChoice.Since`,
+> like the winner). The first pick starts no hold. CombatPosture declares 3 s. 📐 Why: hysteresis alone (0.08) let CombatPosture switch 6 times in
+> 14 s in uf-car-shootout, each branch with its own spot and stance. ⚠ The blueprint bridge (`UtilityBlueprintBridge`) keeps no switch time, so the
+> gate does not apply there.
+
 ```mermaid
 sequenceDiagram
   participant M as Mission task / SOP slot

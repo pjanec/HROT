@@ -515,6 +515,47 @@ namespace Fdp.Toolkit.Tests
             Assert.Equal(1, ws.Winner);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2540</c> (R-2158; user: "adding some time gate to avoid repeating the undesired changes … let's try it") — a decision with
+        /// <c>HoldSeconds</c> keeps a NEW winner that long after it switched: back past the hysteresis 1 s later it holds, 3.5 s later it moves; and it
+        /// never holds an option that dropped to 0. Without the gate the same scores flip at once. 🔴 Red-proof: no gate ⇒ the 1 s flip back ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2540_HoldSeconds_KeepsANewWinner_UntilItExpires_OrTheWinnerBecomesImpossible()
+        {
+            UtilityInputReaderStore.Register(2540, &OneReader);
+            UtilityInputReaderStore.Register(2541, &TwoReader);
+            var registry = new UtilityRegistry();
+            const int held = 0x25400001, free = 0x25400002;
+            UtilityDecisionDef Def(double hold) => new UtilityDecisionDef
+            {
+                DebugName = "CE2540Posture", Kind = DecisionKind.PostureSelect, HoldSeconds = hold,
+                Options = new[] { BuildSingleLinearOption(optionId: 1, inputId: 2540), BuildSingleLinearOption(optionId: 2, inputId: 2541) },
+            };
+            registry.Register(held, Def(3.0), hysteresisBonus: 0.08f);
+            registry.Register(free, Def(0.0), hysteresisBonus: 0.08f);
+            var scorer = new UtilityScorer(registry);
+            using var world = new EntityRepository();
+            var unit = world.CreateEntity();
+            byte At(int id, double t, float one, float two, byte last, ref double since)
+            {
+                world.SetSimulationTime((float)t); s_one = one; s_two = two;
+                return scorer.ChooseOption(world, unit, id, last, ref since);
+            }
+            double since = 0;
+            byte w = At(held, 1.0, 0.9f, 0.2f, 0, ref since);       Assert.Equal(1, w);
+            w = At(held, 2.0, 0.2f, 0.9f, w, ref since);            Assert.Equal(2, w);   // a real switch at 2 s
+            w = At(held, 3.0, 0.9f, 0.2f, w, ref since);            Assert.Equal(2, w);   // 1 s later: held
+            w = At(held, 5.5, 0.9f, 0.2f, w, ref since);            Assert.Equal(1, w);   // 3.5 s later: free to move
+            w = At(held, 6.0, 0.2f, 0.9f, w, ref since);            Assert.Equal(1, w);   // 0.5 s after that switch: held
+            w = At(held, 6.5, 0.9f, 0.0f, 1, ref since);            Assert.Equal(1, w);
+            double s2 = 0; byte v = At(held, 10.0, 0.9f, 0.2f, 0, ref s2);
+            v = At(held, 11.0, 0.0f, 0.9f, v, ref s2);               Assert.Equal(2, v);   // option 1 became impossible: never held
+            double s3 = 0; byte f = At(free, 1.0, 0.9f, 0.2f, 0, ref s3);
+            f = At(free, 2.0, 0.2f, 0.9f, f, ref s3);
+            f = At(free, 3.0, 0.9f, 0.2f, f, ref s3);                Assert.Equal(1, f);   // no gate: flips back at once
+        }
+
         private static UtilityScorer PostureScorer(out int id)
         {
             var registry = new UtilityRegistry();
