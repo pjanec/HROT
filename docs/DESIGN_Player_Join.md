@@ -885,3 +885,7 @@ Found live by the DPS client after `CE-11099` / `CE-11101`: deployed crewed HMMW
 
 Rails: HROT `GameplayDeployServerTests.ThePlayingSlot_IsReleased_WhenTheStationHoldsNothingOrAUnitItDidNotHold`; gateway `PlayerStationDeployTests.A_deploy_flow_seat_stays_playing_as_the_man_who_gets_out_and_still_ends_on_leave_new_deploy_and_death` (the real deploy server and possession system, a crewed pickup).
 
+### D-9c — AS BUILT: the crew of a PLAYABLE vehicle is playable (`CE-11104`, `2026-12-12`, unreal-ig; 🔒 user: *"yes, build both"*)
+
+The man HROT creates for a vehicle's seat (a seat preset of its TKB type — the RWS HMMWV's gunner) is not in the scenario file, so a scenario could never mark him `Playable`, and a crewman who got out and was let go could not be possessed again. `CreateEntityRequestSystem` step 4c (the seat presets) now creates a PERSON preset of a host that carries `Playable` WITH `Playable { Side = the host's Playable.Side, SlotName = "<vehicle name> — <seat role>" }` (the parallel rule: created with the value, in the spawn command's own component list); a device or a weapon in a seat (the RWS console, the ring gun) is no crewman; a vehicle without `Playable` has an unplayable crew. Rail: `CreateEntityRequestSystemTests.CE11104_*`; gateway: the crewman is offered again after he got out and was let go (`PlayerStationDeployTests.A_man_who_got_out_can_man_...`).
+

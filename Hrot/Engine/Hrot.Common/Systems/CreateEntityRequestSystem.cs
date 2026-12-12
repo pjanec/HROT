@@ -448,6 +448,16 @@ namespace Hrot.Common.Systems
                                 new Fdp.Core.EntityInfo { Name = presetTemplate?.Name ?? $"preset-{seat}", ForceId = force },
                                 new Fdp.Toolkit.Behavior.Components.PresetSeatIntent { HostNetworkId = pending.NetworkId, Seat = (byte)seat },
                             };
+                            // ⭐ CE-11104 (DESIGN_Player_Join D-9; user, 2026-12-12: "yes, build both") — the CREW of a PLAYABLE vehicle is playable: a PERSON created for a seat of a vehicle that carries Playable is created WITH
+                            //   Playable { the vehicle's side, "<vehicle name> — <seat role>" } (the parallel rule: with its value, never written after), so a crewman who got out and was let go can be possessed again.
+                            //   A vehicle without Playable has an unplayable crew; a device or a weapon in a seat (the RWS console, the ring gun) is no crewman.
+                            if (allComponents.Find(c => c is Hrot.Common.Playable) is Hrot.Common.Playable vehiclePlayable && Hrot.Core.Tkb.StochasticUnitFill.IsPerson(_tkbDb, (Fdp.Core.TkbTypeId)presetType))
+                            {
+                                string host = allComponents.Find(c => c is Fdp.Core.EntityInfo) is Fdp.Core.EntityInfo hi && !hi.Name.IsEmpty ? hi.Name.ToString() : parentTemplate?.Name ?? "vehicle";
+                                string role = parentTemplate?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>() is { } carrier && seat >= 0 && seat < carrier.Seats.Count ? carrier.Seats[seat].Role.ToString() : "crew";
+                                string slot = $"{host} — {role}";
+                                presetComponents.Add(new Hrot.Common.Playable { Side = vehiclePlayable.Side, SlotName = new Fdp.Core.FixedString32(slot.Length > 31 ? slot[..31] : slot) });
+                            }
                             int commanded = Hrot.Common.EntityCreation.SeatPresets.ControlsOf(parentTemplate, seat);
                             if (commanded >= 0 && presetIds.TryGetValue(commanded, out int commandedId))
                                 presetComponents.Add(Fdp.Toolkit.Behavior.Devices.ControlledEntities.Of(commandedId));

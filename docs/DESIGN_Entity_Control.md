@@ -2121,6 +2121,17 @@ which already crosses nodes (`EntityOrders.Possess`).
 
 > ⭐ **`2026-10-28` (R-4096, §8q) — MW-1 switches only into a seat NO OTHER player holds.** `SeatSwitch.Next` / `SeatsFor` drop the vehicle itself while another station drives it and a gun seat another station plays; a free seat (an AI gunner's, an empty driver's) switches as before. Rail `PossessionStationTests.R4096_G_NeverGoesToASeatAnotherPlayerHolds_…`.
 
+
+**MS-8 — *Man an empty crew weapon from the ground* (`CE-11103`, `2026-12-12`, unreal-ig; 🔒 user: *"yes, build both"* on the lean)** — found live by the DPS client: after *Get out* from a crewed RWS HMMWV, F on the vehicle offered only Drive / Board, so the empty gunner seat could never be reached again and `SeatCount` read 0.
+
+| rule (as built) | where |
+|---|---|
+| a man ON FOOT who uses a vehicle with a STATION that holds a weapon whose operating GUNNER seat is EMPTY is also offered `Man` — one entry per such station, after Drive / Board (O-4's order untouched), inside the 8-entry list | `OperatorUse.cs` `Vehicle` → `ManStations` (FDP possession — a cross-lane edit) |
+| it boards him into the gunner seat through the one embark path (`EmbarkExecutor`, role Gunner): he is then that seat's occupant as the template's gunner is — the vehicle controls the station gun and it fires while a gunner sits in the operating seat (`WeaponSystems.CanFire`), the RWS console is his seat's device (D-150), `SeatSwitch.Seats` lists the vehicle then him | rails `OperatorUseActionsTests.CE11103_*`, `PossessionStationTests.CE11103_*` |
+| reach, `OtherSideAboard` (an enemy player aboard ⇒ refused with `OtherSide`) and `CanEmbark` are the other verbs'; a seat that is not a Gunner seat (the passenger fallback), a station with no weapon, an occupied gunner seat, and a man already aboard offer nothing | same |
+| ⛔ **MS-4 unchanged**: the seat switch (G) still skips an EMPTY gunner seat - this is a boarding from the ground, not a mid-flight move; ⚠ one boarding by ROLE: with two empty stations the entries are identical (the executor takes the first free Gunner seat); the label is `Man` + the vehicle's type name (HudWords), not the gun's | — |
+| no per-station code: HROT's own station and the gateway (`OwnUnit.Actions` / `ControlFrame.Verb`) read the same offer list | gateway rail `PlayerStationDeployTests.A_man_who_got_out_can_man_the_empty_station_again_...` |
+
 ## 8o. First person in a vehicle — the vehicle drawn, from a crew eye (`CE-1200`, `2026-10-21`, ui) — build-state: BUILT
 
 🔒 User, live, `2026-10-19`: *"in FPS mode the vehicle model should not be turned off — once the camera looks from proper cockpit place,
