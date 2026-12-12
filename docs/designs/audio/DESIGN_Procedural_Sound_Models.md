@@ -120,17 +120,22 @@ without a sound device opens no device and so renders nothing (the `Silent` stat
 | 🆕 a fire burning (a wreck, a ground fire) — no type yet | `engine_fire_crackle` (texture + pops) | a held loop while the fire burns |
 | 7357 flame roar | ⭐ `burst_flamethrower` (ignition + the held jet's texture + the cut-off), from the pack's whole burst — user `2026-12-12`: "the first pair sounds good" (the steady 2.5 s loop Unreal plays "is just a flame fire") | ignition when the jet lights, the held jet, the cut-off when it stops |
 
-Sounds with no model keep their `Synth` placeholder (doors, birds, insects, town, dragon). ⛔ Wind and thunder were modelled and judged unusable
+Sounds with no model keep their `Synth` sound — the sound itself, not a placeholder (R-1064) — (doors, birds, insects, town, dragon). ⛔ Wind and thunder were modelled and judged unusable
 (user, `2026-12-12`) — the `Synth` wind stays.
 
-## 3. Decisions — leans, for the user's approval
+## 3. Decisions — ✅ approved by the user `2026-12-12` (R-1064), PM-2 and PM-4 as amended by them
+
+🔒 **User, `2026-12-12` (R-1064):** *"no bought pack anytmore. HROT shoudl use synthetized sounds. No priorities, no placeholder, just the synthetized sounds. The sound samples, if needed and not yet existing, should be generated on the first run and cached for next time."* · *"yes for sure let's use HROT synthetized sounds that the handoff does not replace with better versions."*
+⇒ a sound is EITHER a model OR (no model yet) a `SoundSynth` sound — that synth sound is the sound itself, not a stand-in; no `Files` source, no fallback order;
+a clip is rendered in memory on a worker at start, exactly as today's `SoundSynthesizer` clips are made at device open (`AudioLayer.cs:228`); ⭐ a disk cache (outside git, keyed by model + renderer version) is added ONLY if the measured C# render time of the whole set makes start-up noticeably slower (PM-A measures it — the user's *"if needed"*); a clip not yet ready is silent.
+
 
 | # | decision | lean | rejected — one line each |
 |---|---|---|---|
 | **PM-1** | where the models live | **`assets/audio/models/*.json`**, moved from `scripts/audio/models` (the scripts write there) — ONE copy | two copies (scripts + assets) — they drift · embedded resources — the TKB editor could not name them |
-| **PM-2** | how a sound names one | **`SoundDto.Model`** (a model name); the clip source order **Files > Model > Synth** | a new `SoundSynth` member per model — 38 enum values, and every new model would need code |
+| **PM-2** | how a sound names one | **`SoundDto.Model`** (a model name); ⛔ SUPERSEDED by R-1064: ~~the clip source order Files > Model > Synth~~ ⇒ a model when it names one, else its `Synth` sound; `Files` is no longer a source | a new `SoundSynth` member per model — 38 enum values, and every new model would need code |
 | **PM-3** | sample rate | **48 kHz** for model clips (`Define` already takes the rate per clip) | 22 050 Hz like the placeholders — cuts everything above 11 kHz, where a shot's crack lives |
-| **PM-4** | when to render | **on device open, on a worker thread, 4 seed variants per model**; the placeholder plays until ready | at build time into WAV files — then audio files ship after all · on first use on the frame — a 50–300 ms render would hitch (hot-path rule) |
+| **PM-4** | when to render | **on a worker thread, 4 seed variants per model**; ⛔ SUPERSEDED by R-1064: ~~at every device open, the placeholder until ready~~ ⇒ rendered in memory at start like the `SoundSynth` clips; a disk cache only if PM-A's measured render time needs one; silent until ready | at build time into WAV files — then audio files ship after all · on first use on the frame — a 50–300 ms render would hitch (hot-path rule) |
 | **PM-5** | automatic fire | **round by round**: each shot event plays one round clip (6 variants, the model's round + spacing jitter are baked per variant); when a shooter's shots stop for > 2 × its spacing, the TAIL clip plays once | the burst loop every 0.9 s (today) — the user judged round-by-round "almost cannot tell the difference"; a loop cannot follow the sim's real rate or stop when firing stops |
 | **PM-6** | engines | **two held loops per mover (idle, run), gains by speed share**; pitch as today (0.9 + 0.25 · speed) | one loop pitched — an idle pitched up does not sound like driving |
 | **PM-7** | the jet | **three pre-rendered loops** (idle, cruise, full power) cross-faded by speed / ReferenceSpeed; direction (from the nose) left for later | the full physical model at run time — its directivity needs the aircraft's heading relative to the ear, not yet passed |
