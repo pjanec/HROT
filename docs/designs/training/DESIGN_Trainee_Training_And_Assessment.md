@@ -743,7 +743,7 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 **INVENTORY (§19a.2):**
 - grep:
   - The end of a run is opened today by ONE watcher, `RulesBundle.WatchTheRun` (`Hrot.Editor.AiShared/Rules/RulesBundle.cs:117`), on every host that composes the bundle (editor `EditorSubsystem.cs:5845`, Player `PlayerSubsystem.cs:242`, CGF `CgfSubsystem.cs:1341`, Replay Browser `ReplayBrowserSubsystem.cs:1087`).
-  - A trainee-only host (the Player) gets `OpenPlayersSummary` (`:141`, the trainee debrief / game summary by profile, once per end). Every other host focuses Mission summary when Live starts and when it ends.
+  - A trainee-only host (the Player) gets `OpenPlayersSummary` (`:141`, the trainee debrief / game summary by profile, once per end). Every other host focuses Mission summary ~~when Live starts~~ (⛔ withdrawn `2026-12-12`, CE-6526: only at the end) and when it ends.
   - `IStationFlow` / `IDebriefController` / `OnEnded` → 0 hits in code (T-27 / T-47 / T-50 name them; nothing built).
 - Graph: does not cover `Hrot.Editor*` (§19a); grep only.
 - Coverage could not be checked.

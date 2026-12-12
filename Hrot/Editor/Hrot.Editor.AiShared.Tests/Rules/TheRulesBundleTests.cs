@@ -84,12 +84,12 @@ public sealed class TheRulesBundleTests
     }
 
     /// <summary>
-    /// ⭐ L-2 / CE-4320 (LC-15, R-4166) — the BUNDLE opens Mission summary when Live starts and again when the exercise ends (was the editor's alone,
-    /// CE-4240): never on first sight, never on a recording host, 0 B per steady frame. 🔴 Red-proof (compiles): the Live-start test dropped ⇒ the
-    /// Edit → Live row ⇒ red.
+    /// ⭐ L-2 / CE-4320 (LC-15) — the BUNDLE opens Mission summary when the exercise ends (was the editor's alone, CE-4240): ONCE per end, never on a recording host, 0 B per
+    /// steady frame. ⭐ CE-6526 (user, 2026-12-12: "must show only once when exercise ends") — Live STARTING (a scenario loaded live) opens NOTHING; LC-15's Live-start open is withdrawn.
+    /// 🔴 Red-proof (compiles): the Live-start open put back ⇒ the Edit → Live row opens it ⇒ red.
     /// </summary>
     [Fact]
-    public void L2_MissionSummaryOpensWhenLiveStarts_AndWhenTheExerciseEnds_OnEveryComposingHost()
+    public void L2_MissionSummaryOpensOnlyWhenTheExerciseEnds_NotWhenLiveStarts_OnEveryComposingHost()
     {
         var world = new EntityRepository();
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.ExerciseResult>();
@@ -104,16 +104,17 @@ public sealed class TheRulesBundleTests
         Assert.Equal(0, bundle.SummaryOpenings);                               // first sight of a running exercise: not "starting" it
         mode = Hrot.Common.Editing.EditingMode.Edit; bundle.WatchTheRun();
         mode = Hrot.Common.Editing.EditingMode.Live; bundle.WatchTheRun();
-        Assert.Equal(1, bundle.SummaryOpenings);                               // Edit → Live: it opens
-        Assert.True(bundle.MissionSummary.IsOpen);
+        Assert.Equal(0, bundle.SummaryOpenings);                               // Edit → Live (a scenario loaded live): nothing opens
+        Assert.False(bundle.MissionSummary.IsOpen);
 
         var result = world.CreateEntity();
         world.AddComponent(result, new Fdp.Toolkit.ScenarioRules.ExerciseResult { Phase = Fdp.Toolkit.ScenarioRules.ExercisePhase.Running });
         bundle.WatchTheRun();
-        Assert.Equal(1, bundle.SummaryOpenings);
+        Assert.Equal(0, bundle.SummaryOpenings);
         world.GetComponentRW<Fdp.Toolkit.ScenarioRules.ExerciseResult>(result).Phase = Fdp.Toolkit.ScenarioRules.ExercisePhase.Ended;
         bundle.WatchTheRun(); bundle.WatchTheRun();
-        Assert.Equal(2, bundle.SummaryOpenings);                               // Running → Ended: once
+        Assert.Equal(1, bundle.SummaryOpenings);                               // Running → Ended: once
+        Assert.True(bundle.MissionSummary.IsOpen);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 50; i++) bundle.WatchTheRun();
