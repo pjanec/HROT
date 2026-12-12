@@ -179,11 +179,11 @@ HROT is a serious-gaming engine as well as a CGF: the same simulation that runs 
 | ✅ **Play any unit** | take direct control of a soldier, a crew position or a vehicle, in first person or over the shoulder; the AI hands the unit over and takes it back when the trainee releases it |
 | ✅ **Join, deploy, rejoin** | a trainee joins a running exercise, picks a side and a unit and deploys; leaving and rejoining is supported |
 | ✅ **Client-server multiplayer** | one HROT server — the editor, running simulation, AI and deployment in one process — and several external presentation clients (a game engine such as Unreal) connected to it, each trainee with a seat of his own |
-| 🚧 **Peer multiplayer** | HROT's own player stations as full nodes of a distributed exercise (the acceptance run is open) |
+| ✅ **Peer multiplayer** | HROT's own player stations as full nodes of a distributed exercise: a server and two players play one scenario live — late join after a crash, a second player refused a held unit, a pause that reaches everyone (CE-4080) |
 | ✅ **Operate simulated equipment** | a trainee's devices are entities with their own logic and HUD — a laser rangefinder, binoculars, a laser target designator, a drone ground station that flies a drone (with a radio link, jamming and a failsafe); he works them from a clickable HUD, the keyboard, a gamepad, or a physical replica panel, even while the exercise is paused; devices can be linked and stacked, and the laser is seen by others under night vision ([CAPABILITIES §12a](docs/CAPABILITIES.md)) |
 | ✅ **Crew the weapons** | man a vehicle's heavy machine gun or an anti-aircraft gun; the rounds are the simulation's own ballistics and damage |
 | ✅ **Drive the vehicles** | a trainee's tank breaks through fences, hedges, garden walls and sandbags and fells lone trees — and the change is seen by everyone |
-| 🚧 **Set up the game** | playable units, deploy roles and kits, spawn areas and respawn delay per scenario (authoring of kits still basic) |
+| ✅ **Set up the game** | playable units, deploy roles and kits, spawn areas and respawn delay per scenario — kits and spawn facing are still edited as raw fields |
 | ✅ **Mixed teams** | a trainee who takes over a squad leader commands his AI squad from an order wheel; trainees fight AI opponents who see, hear and react to them exactly as to any other unit |
 | ✅ **One record for all** | a trainee's actions are recorded with everyone else's — every shot, hit and order — for the review and the score, and replayed from any point of view — the instructor's free camera or the trainee's own view; any moment can be played again live |
 
@@ -265,7 +265,7 @@ scenarios.
 | ✅ **Objectives and measures** | take, hold, keep a minimum of men, by a deadline — tracked live, and the **exercise result** computed from them |
 | ✅ **Rules that react** | triggers (*when* … with hold, delay, cooldown and repeat, *then* … orders, messages, objectives, end of exercise) drive the exercise and its scoring |
 | ✅ **The instructor's rules view** | every objective, measure and rule with its live state, the same data each trainee's display reads |
-| 🚧 **Per-trainee standards** | each training standard GO / NO-GO for each trainee against his group's mean, what went well and what to work on, and his own moments with a jump into the recording |
+| 🚧 **Per-trainee standards** | each training standard GO / NO-GO for each trainee against his group's mean, what went well and what to work on, and his own moments with a jump into the recording — built (the trainee debrief), no scenario judges it yet |
 | ✅ **Evidence for every judgement** | the event timeline indexes every shot, hit, casualty, order, report and decision with its time — each score traces back to the moment that earned it |
 | ✅ **Repeatable** | deterministic runs mean the same plan scores the same, so a difference in result is a difference in decisions |
 
@@ -278,7 +278,7 @@ scenarios.
 | ✅ **Scenario editor** | place units from a gallery, build the order of battle, draw routes, areas and zones, set weather and start time, save and run in one tool |
 | ✅ **Missions and orders** | tasks with parameters and triggers, SOPs and rules of engagement per unit, compositions reused across scenarios |
 | ✅ **Behaviour authoring** | behaviour trees, state machines and visual blueprint scripts, with breakpoints, stepping and live variable watch — and **changed in a running exercise without a restart** |
-| 🚧 **Equip trainees** | give a unit a device from its details or the map's right-click, place a device loose on the ground to be picked up, link, stack and pair devices — designed, being built ([CAPABILITIES §12a](docs/CAPABILITIES.md)) |
+| ✅ **Equip trainees** | give a unit a device from its details or the map's right-click, place a device loose on the ground to be picked up, link, stack and pair devices from the device's form ([CAPABILITIES §12a](docs/CAPABILITIES.md)) |
 | ✅ **Data-driven** | every entity type — weapons, vehicles, ammunition, sensors, signatures, dress — is data in a type catalogue, not code |
 | ✅ **See why** | for any unit: what it is doing, why, what it knows, its squad, its orders and reports |
 

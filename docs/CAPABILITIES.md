@@ -76,8 +76,8 @@ a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
 - **Scenarios are tests:** each scenario carries machine-checkable conditions; a verify run checks them and records the run; a night run
   covers all of them. ([DESIGN_Scenario_Regression](DESIGN_Scenario_Regression.md)) ✅ · Their documentation as stills per check ⏳ (the take
   builder is built, the rendering is not wired)
-- **Players:** a player in an image generator takes over a unit; the server and two players play one scenario. 🚧 (its acceptance run is being completed)
-  (CE-4080)
+- **Players:** a player in an image generator takes over a unit; the server and two players play one scenario. ✅ (CE-4080: every use case live
+  `2026-11-05`, the defect it found fixed, CE-3367)
 - *(added `2026-11-10`)* **The run mode switches at once** from one indicator button, which shows the mode the cluster IS in; the one **Save**
   button shows what Ctrl+S will do in that mode. ([AQ108 §0.A](blueprints/Architect_Question_108_Run_Mode_Picker.md); CE-3405…CE-3412) ✅
 - **Run to …** a chosen sim time from Edit or Preview (CE-4316) ✅ · **Review** beside ▶ in Live (CE-4321) ✅ · **End** always works for an
@@ -708,8 +708,9 @@ press **B** (Shift+B back) to bind your view to each device he operates, then cl
   near-infrared pointer bright under night vision, nothing in thermal, the eye-safe rangefinder by nobody; brighter in haze.
 
 **In progress / next**
-- 🚧 **Equip in the editor** *(SD-S5e)* — give a unit a device from its Details form or the map's right-click, place a device loose to be picked up,
-  link / stack / pair from a Device form (backend building on `coordinator`; the ui half handed to the ui lane).
+- ✅ **Equip in the editor** *(SD-S5e, built `2026-11-28`)* — give a unit a device from its Details form or the map's right-click, place a device loose to be picked up,
+  link / stack / pair from a Device form ▶ ✅ `dv-device-pickup` · rails `DeviceEquipTests`, `DeviceEquipUiTests`. ⏳ the editor round-trip scenario
+  `dv-equip-roundtrip` waits on a grammar verb ([CE-6505](blueprints/Blueprint_Issues_Tracker.md)).
 - 🚧 **Devices drawn as themselves** *(SD-S5d, ui)* — in his hands, at a vehicle station, stacked, lying on the ground.
 - 📐 designed: the launcher sight unit and steering a missile in flight by crosshair or by hand, with the view from the missile *(SD-S4, SD-S4b)*;
   a 9K11 box *(SD-S4c — the remote weapon station's console is ✅ built: `dv-rws-mg`, `dv-rws-modes`, `dv-rws-paused`)*; the
