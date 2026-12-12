@@ -54,7 +54,7 @@ namespace Hrot.UI.Common.Audio
         private readonly List<Entity> _autosOld = new();
         private readonly Dictionary<Entity, Vector3> _lastPos = new();
         private readonly RoundPasses _passes = new();   // ⭐ CE-1216 — the rounds passing the ear (was _lastRound / _cracked)
-        private readonly List<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop)> _movers = new();
+        private readonly List<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref)> _movers = new();
         private int _ownMagazines = -1;
         private float _rumble;
         private float _recentNear;
@@ -298,7 +298,7 @@ namespace Hrot.UI.Common.Audio
         private ITkbDatabase? _acousticTkb;
         private readonly Dictionary<long, AcousticSignatureDto?> _acoustic = new();
         private readonly List<Entity> _goneMovers = new();
-        private static readonly Comparison<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop)> LouderFirst = (x, y) => y.Gain.CompareTo(x.Gain);
+        private static readonly Comparison<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref)> LouderFirst = (x, y) => y.Gain.CompareTo(x.Gain);
 
         /// <summary>⭐ CE-4560 — the farthest a body of <paramref name="type"/> can be heard moving (m): the type's own range when it names one; else the widest its
         /// bodies' LOCOMOTION has given so far (a rifleman's steps: 60 m — measured: with the jet's 4 km for every man, a street ear searched the whole army);
@@ -384,7 +384,7 @@ namespace Hrot.UI.Common.Audio
                     && Fdp.Toolkit.Combat.FlameJets.TryGet(w, e, simNow, out _) && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.FlameRoar) is { } rs)
                 {
                     float rg = Spatializer.Gain(d, rs.ReferenceM, flameRange) * Volume(rs) * (e == own ? OwnMoverShare : 1f);
-                    if (rg > 1e-3f) _movers.Add((e, SoundTkbCatalog.FlameRoar, rg, at, vel, rs.Priority, LoopFlame));
+                    if (rg > 1e-3f) _movers.Add((e, SoundTkbCatalog.FlameRoar, rg, at, vel, rs.Priority, LoopFlame, 0f));
                 }
                 if (a == null) continue;
                 if (d >= a.MovingAudibleRange) continue;
@@ -394,7 +394,7 @@ namespace Hrot.UI.Common.Audio
                 {
                     float fg = Spatializer.Gain(d, fs.ReferenceM, a.MovingAudibleRange) * Volume(fs) * FlailLoudness * (e == own ? OwnMoverShare : 1f);
                     if (fg > 1e-3f)
-                        _movers.Add((e, SoundTkbCatalog.TrackedEngine, fg, at, vel, fs.Priority, LoopFlail));
+                        _movers.Add((e, SoundTkbCatalog.TrackedEngine, fg, at, vel, fs.Priority, LoopFlail, 0f));
                 }
                 float speed = vel.Length();
                 bool airborne = flight && w.HasComponent<Fdp.Toolkit.Motion.FlightState>(e) && w.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(e).Airborne != 0;
@@ -404,9 +404,11 @@ namespace Hrot.UI.Common.Audio
                 bool fixedWing = loco == LocomotionClass.FixedWing;
                 long clip = animalMover ? AnimalMoveClip(type, loco, speed) : SoundTkbCatalog.MovingFor(tkb, type, a.MovingClass, fixedWing);
                 if ((animalMover ? AnimalSoundCatalog.SoundOf(tkb, clip) : SoundTkbCatalog.SoundOf(tkb, clip)) is not { } s) continue;
-                float g = Spatializer.Gain(d, s.ReferenceM, a.MovingAudibleRange) * (0.35f + 0.65f * level) * Volume(s) * (e == own ? OwnMoverShare : 1f);
+                // ⭐ PM-6 / PM-7 — an engine made of LAYERS (idle + run, a jet's three) is cross-faded by the speed share every frame (HoldMovers); the others keep the one loop's 0.35…1 level
+                bool layered = !animalMover && SoundTkbCatalog.LayersOf(clip) != null;
+                float g = Spatializer.Gain(d, s.ReferenceM, a.MovingAudibleRange) * (layered ? 1f : 0.35f + 0.65f * level) * Volume(s) * (e == own ? OwnMoverShare : 1f);
                 if (g <= 1e-3f) continue;
-                _movers.Add((e, clip, g, at, vel, e == own ? SoundTkbCatalog.PriorityOwn : s.Priority, LoopEngine));
+                _movers.Add((e, clip, g, at, vel, e == own ? SoundTkbCatalog.PriorityOwn : s.Priority, LoopEngine, layered ? (airborne ? -1f : reference) : 0f));
             }
             // forget the gone
             if (_lastPos.Count > 4 * Math.Max(16, _movers.Count))
@@ -439,8 +441,18 @@ namespace Hrot.UI.Common.Audio
                 float doppler = m.E == own ? 1f : Spatializer.Doppler(ear, m.At, m.Vel);
                 float pitch = (m.Loop == LoopFlame ? 1f : 0.9f + 0.25f * MathF.Min(1f, m.Vel.Length() / 15f)) * doppler;   // ⭐ CE-4635 — the roar keeps its own pitch (+ Doppler)
                 // ⭐ CE-4624 — the flail loop: its own mixer key (FlailKey, beside the engine's), the engine clip a third higher and louder; ⭐ CE-4635 — the flame roar: FlameKey
+                float pan = m.E == own ? 0f : Spatializer.Pan(ear, m.At);
+                if (m.Ref != 0f && SoundTkbCatalog.LayersOf(m.Clip) is { } layers)
+                {
+                    // ⭐ PM-6 / PM-7 — the idle and run loops (a jet: idle, cruise, full power) are held TOGETHER, their gains the speed share's equal-power cross-fade
+                    float level = m.Ref < 0f ? 1f : MathF.Min(1f, m.Vel.Length() / m.Ref);
+                    for (int k = 0; k < layers.Length; k++)
+                        _mixer.Hold(output, k == 0 ? m.E.Index + 1L : LayerKey(m.E, k), layers[k], m.Gain * SoundTkbCatalog.LayerWeight(layers.Length, k, level), pan, pitch, m.Priority);
+                    MoversHeard++;
+                    continue;
+                }
                 long key = m.Loop == LoopFlail ? FlailKey(m.E) : m.Loop == LoopFlame ? FlameKey(m.E) : m.E.Index + 1L;
-                _mixer.Hold(output, key, m.Clip, m.Gain, m.E == own ? 0f : Spatializer.Pan(ear, m.At), m.Loop == LoopFlail ? pitch * FlailPitch : pitch, m.Priority);
+                _mixer.Hold(output, key, m.Clip, m.Gain, pan, m.Loop == LoopFlail ? pitch * FlailPitch : pitch, m.Priority);
                 MoversHeard++;
             }
         }
@@ -455,6 +467,9 @@ namespace Hrot.UI.Common.Audio
 
         /// <summary>The mixer key of an entity's flail loop (a key range apart from the engines' <c>Index + 1</c> and the beds' negatives).</summary>
         private static long FlailKey(Entity e) => (1L << 40) + e.Index;
+
+        /// <summary>⭐ PM-6 — the mixer key of a mover's k-th layer loop (k ≥ 1): one key space per layer, beside the engine's own key.</summary>
+        private static long LayerKey(Entity e, int k) => ((3L + k) << 40) + e.Index;
 
         /// <summary>⭐ CE-4635 — the mixer key of a flamer's roar loop (its own range, beside the engine's and the flail's).</summary>
         public static long FlameKey(Entity e) => (2L << 40) + e.Index;
@@ -485,13 +500,20 @@ namespace Hrot.UI.Common.Audio
 
         /// <summary>⭐ A2 — a round passing the ear cracks once (⭐ CE-1216 — the detection is <see cref="RoundPasses"/>, shared with the
         /// first-person station's edge darkening).</summary>
+        private double _roundsNow;
+        private Action<Vector3, float>? _onPass;
+
         private void Rounds(EntityRepository w, Entity own, in Ear ear, double now)
-            => _passes.Scan(w, own, ear.Position, (point, d) =>
+        {
+            _roundsNow = now;
+            _onPass ??= (point, d) =>   // one delegate for the layer's life (a lambda capturing `now` was one allocation per frame)
             {
                 if (SoundTkbCatalog.SoundOf(_tkb(), SoundTkbCatalog.BulletPass) is not { } s) return;
-                _mixer.Request(SoundTkbCatalog.BulletPass, point, true, Spatializer.Gain(d, s.ReferenceM, PassDistance * 6f) * Volume(s), Jitter(s), s.Priority, now, 0.0);
+                _mixer.Request(SoundTkbCatalog.BulletPass, point, true, Spatializer.Gain(d, s.ReferenceM, PassDistance * 6f) * Volume(s), Jitter(s), s.Priority, _roundsNow, 0.0);
                 Cracks++;
-            });
+            };
+            _passes.Scan(w, own, ear.Position, _onPass);
+        }
 
         private void Own(EntityRepository w, Entity own, double now, float dt, IAudioOutput output)
         {

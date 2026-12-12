@@ -108,7 +108,7 @@ public sealed partial class AudioTests
         var (layer, output) = Listening(world, tkb, me);
         void Frame() { if (!flamer) Move(world, tank, new Vector3(0.1f, 0f, 0f)); layer.Update(0.016f); }
         for (int i = 0; i < 40; i++) Frame();   // warm: the search, the caches, the lists' capacity
-        held = output.Looping.Any(v => v.Clip == (flamer ? SoundTkbCatalog.FlameRoar : SoundTkbCatalog.TrackedEngine));
+        held = output.Looping.Any(v => flamer ? v.Clip == SoundTkbCatalog.FlameRoar : TrackedLoop(v));
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 20; i++) Frame();
         return GC.GetAllocatedBytesForCurrentThread() - before;

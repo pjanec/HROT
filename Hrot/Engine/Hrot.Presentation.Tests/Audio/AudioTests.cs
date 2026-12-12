@@ -406,10 +406,10 @@ public sealed partial class AudioTests
         {
             var (layer, output) = Listening(world, tkb, me);
             for (int i = 0; i < 4; i++) { Move(world, tank, new Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }
-            var engine = Assert.Single(output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine));   // only the driving tank: the clearer's flail is off and it stands
+            var engine = Assert.Single(output.Looping.Where(TrackedLoop));   // only the driving tank: the clearer's flail is off and it stands
             on = true;
             for (int i = 0; i < 4; i++) { Move(world, tank, new Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }
-            var loops = output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine).ToList();
+            var loops = output.Looping.Where(TrackedLoop).ToList();
             Assert.Equal(2, loops.Count);
             var flail = loops.Single(v => v.Pan > 0f);   // the clearer is on the right
             var drive = loops.Single(v => v.Pan < 0f);
@@ -417,7 +417,7 @@ public sealed partial class AudioTests
             Assert.True(flail.Pitch > drive.Pitch * 1.3f, $"and higher: {flail.Pitch} vs {drive.Pitch}");
             on = false;
             for (int i = 0; i < 4; i++) { Move(world, tank, new Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }
-            Assert.Single(output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine));   // the flail stopped: its loop is released
+            Assert.Single(output.Looping.Where(TrackedLoop));   // the flail stopped: its loop is released
         }
         finally { Hrot.UI.Common.Map3D.FlailActivity.Override = null; }
     }
@@ -440,7 +440,7 @@ public sealed partial class AudioTests
             Move(world, going, new Vector3(-0.16f, 0f, 0f));    // 10 m/s away
             layer.Update(0.016f);
         }
-        var engines = output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine).ToList();
+        var engines = output.Looping.Where(TrackedLoop).ToList();
         Assert.Equal(2, engines.Count);
         Assert.True(engines.Max(v => v.Pitch) > engines.Min(v => v.Pitch), "Doppler: the one coming is higher");
         Assert.True(engines.Single(v => v.Pan > 0f).Pitch > engines.Single(v => v.Pan < 0f).Pitch);
@@ -487,12 +487,12 @@ public sealed partial class AudioTests
         {
             Move(world, tank, new Vector3(-0.16f, 0f, 0f));   // 10 m/s toward him
             layer.Update(1f / 60f);
-            if (output.Looping.Any(v => v.Clip == SoundTkbCatalog.TrackedEngine)) framesHeld++;
+            if (output.Looping.Any(TrackedLoop)) framesHeld++;
         }
         int searches = layer.Sources.MoverSearches - searchesBefore;
         Assert.InRange(searches, 15, 26);                      // ~20 a second (+ the follow-up when the tank was first heard)
         Assert.True(framesHeld >= 58, $"the engine is held every frame between searches ({framesHeld} of 60)");
-        var engine = output.Looping.Single(v => v.Clip == SoundTkbCatalog.TrackedEngine);
+        var engine = output.Looping.Single(TrackedLoop);
         Assert.True(engine.Pitch > 0.95f, $"and it keeps its Doppler (coming: pitch {engine.Pitch:0.000})");
     }
 
@@ -1025,13 +1025,16 @@ public sealed partial class AudioTests
         return e;
     }
 
-    private static void Move(EntityRepository world, Entity e, Vector3 by)
+    /// <summary>⭐ PM-6 — a tracked engine is two loops (idle + run, cross-faded by speed): either one is "the engine".</summary>
+    internal static bool TrackedLoop(NullAudioOutput.Voice v) => v.Clip is SoundTkbCatalog.TrackedEngine or SoundTkbCatalog.TrackedRun;
+
+    internal static void Move(EntityRepository world, Entity e, Vector3 by)
     {
         var tf = world.GetComponentRO<SimTransform>(e);
         world.SetComponent(e, tf with { Position = tf.Position + by });
     }
 
-    private static (AudioLayer, NullAudioOutput) Listening(EntityRepository world, ITkbDatabase tkb, Entity me)
+    internal static (AudioLayer, NullAudioOutput) Listening(EntityRepository world, ITkbDatabase tkb, Entity me)
     {
         var layer = new AudioLayer(() => world, () => tkb, () => me, () => North, () => new NullAudioOutput { OneShotTicks = 1000 }, audioFolder: ModelFixtures.AudioFolder);
         layer.Update(0.016f);

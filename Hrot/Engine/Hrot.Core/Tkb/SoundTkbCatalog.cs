@@ -34,6 +34,9 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ PM-B (R-1065 design §2) — the automatic weapons' ROUND + TAIL sounds, each a measured model (rounds played per shot event, the tail when the rounds stop): a weapon's <c>SoundSetDto.Burst</c> names one;
         /// ids 7366…7370 checked free on every branch's catalogue `2026-12-12`. 7307 (<see cref="Burst"/>) is the default (the M4).</summary>
         public const long BurstRifleAk = 7366, BurstMgM240 = 7367, BurstMgHeavy = 7368, BurstSmg = 7369, BurstAutocannon = 7370;
+        /// <summary>⭐ PM-C (PM-6, PM-7) — the RUN loops of the movers (a mover holds its idle loop and its run loop, gains by speed): wheeled, tracked, rotor; and the jet's cruise and full-power loops
+        /// (the jet's idle is <see cref="Jet"/>). Ids 7371…7375 checked free on every branch `2026-12-12`.</summary>
+        public const long WheeledRun = 7371, TrackedRun = 7372, RotorRun = 7373, JetCruise = 7374, JetFull = 7375;
         public const long Wind = 7361, Birds = 7362, Insects = 7363, Town = 7364, BattleRumble = 7365;
 
         /// <summary>The voice priorities (AU-7): higher keeps playing when the voices run out.</summary>
@@ -64,10 +67,15 @@ namespace Hrot.Core.Tkb
                 [ImpactSoft]      = ("Sound: impact soft",      S(SoundSynth.ImpactSoft,       5f, SoundCategory.Impacts,    PriorityImpact, -6f, range: 120f)),
                 [ImpactHard]      = ("Sound: impact hard",      S(SoundSynth.ImpactHard,       5f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 200f)),
                 [Footsteps]       = ("Sound: footsteps",        S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, loop: true)),   // ⭐ CE-1141 — was -6 dB: "way less loud … too close to the rifle shot"
-                [WheeledEngine]   = ("Sound: wheeled engine",   S(SoundSynth.WheeledEngine,   10f, SoundCategory.Vehicles,   PriorityMoving, -2f, loop: true)),
-                [TrackedEngine]   = ("Sound: tracked engine",   S(SoundSynth.TrackedEngine,   15f, SoundCategory.Vehicles,   PriorityMoving, 0f, loop: true)),
-                [Rotor]           = ("Sound: rotor",            S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true)),
-                [Jet]             = ("Sound: jet",              S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true)),
+                [WheeledEngine]   = ("Sound: wheeled engine",   S(SoundSynth.WheeledEngine,   10f, SoundCategory.Vehicles,   PriorityMoving, -2f, loop: true, model: "engine_car_idle")),   // ⭐ PM-C: the idle loop; the run loop is WheeledRun
+                [TrackedEngine]   = ("Sound: tracked engine",   S(SoundSynth.TrackedEngine,   15f, SoundCategory.Vehicles,   PriorityMoving, 0f, loop: true, model: "engine_tank_idle")),
+                [Rotor]           = ("Sound: rotor",            S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "engine_heli_idle")),
+                [Jet]             = ("Sound: jet",              S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_idle")),
+                [WheeledRun]      = ("Sound: wheeled engine run", S(SoundSynth.WheeledEngine, 10f, SoundCategory.Vehicles, PriorityMoving, -2f, loop: true, model: "engine_car_run")),
+                [TrackedRun]      = ("Sound: tracked engine run", S(SoundSynth.TrackedEngine, 15f, SoundCategory.Vehicles, PriorityMoving, 0f, loop: true, model: "engine_tank_run")),
+                [RotorRun]        = ("Sound: rotor run",        S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "engine_heli_run")),
+                [JetCruise]       = ("Sound: jet cruise",       S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_cruise")),
+                [JetFull]         = ("Sound: jet full power",   S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_full")),
                 [Reload]          = ("Sound: reload",           S(SoundSynth.Reload,           1f, SoundCategory.Own,        PriorityOwn, -4f)),
                 [EmptyClick]      = ("Sound: empty click",      S(SoundSynth.EmptyClick,       1f, SoundCategory.Own,        PriorityOwn, -6f)),
                 [Breathing]       = ("Sound: breathing",        S(SoundSynth.Breathing,        1f, SoundCategory.Own,        PriorityOwn, -12f, loop: true)),
@@ -128,6 +136,24 @@ namespace Hrot.Core.Tkb
                 _ => 0L,
             };
             return Pick(own?.Detonation, bang);
+        }
+
+        /// <summary>
+        /// ⭐ PM-6 / PM-7 — the loops a mover holds TOGETHER, by speed: its idle loop first, then its run loop (a jet: idle, cruise, full power). Null for a sound that is one loop. The layers are cross-faded
+        /// with equal power by the mover's speed share (<see cref="LayerWeight"/>).
+        /// </summary>
+        public static long[]? LayersOf(long idleType) => idleType switch
+        {
+            WheeledEngine => WheeledLayers, TrackedEngine => TrackedLayers, Rotor => RotorLayers, Jet => JetLayers, _ => null,
+        };
+        private static readonly long[] WheeledLayers = { WheeledEngine, WheeledRun }, TrackedLayers = { TrackedEngine, TrackedRun }, RotorLayers = { Rotor, RotorRun }, JetLayers = { Jet, JetCruise, JetFull };
+
+        /// <summary>The share (0…1 of amplitude, equal power) of layer <paramref name="i"/> of <paramref name="layers"/> at speed share <paramref name="level"/> (0 = idle … 1 = flat out).</summary>
+        public static float LayerWeight(int layers, int i, float level)
+        {
+            float pos = Math.Clamp(level, 0f, 1f) * (layers - 1);   // 0 … layers-1
+            float d = Math.Abs(pos - i);
+            return d >= 1f ? 0f : MathF.Cos(d * MathF.PI / 2f);
         }
 
         /// <summary>⭐ AU-5 — the loop a MOVER makes: the type's set first, else by its sound class (a fixed-wing flyer ⇒ the jet).</summary>

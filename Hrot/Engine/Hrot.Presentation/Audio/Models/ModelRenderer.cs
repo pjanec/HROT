@@ -7,7 +7,7 @@ namespace Hrot.UI.Common.Audio
     /// (param_single.to_v2 → texture.apply → v2.render → drive). Pure and deterministic per seed; the noise is random, so a clip matches the Python reference in its
     /// SHAPE (band levels over time), not sample for sample (PM-8). ⛔ Never on the frame — the library calls it on its worker.
     /// </summary>
-    public static class ModelRenderer
+    public static partial class ModelRenderer
     {
         public const int SampleRate = ModelDsp.SampleRate;
 
@@ -20,7 +20,7 @@ namespace Hrot.UI.Common.Audio
             private ulong _s;
             private double _spare; private bool _has;
             public Rng(ulong seed) { _s = seed * 0x9E3779B97F4A7C15UL + 0x1234567UL; _has = false; _spare = 0; }
-            private double Uniform()
+            public double Uniform()
             {
                 _s += 0x9E3779B97F4A7C15UL;
                 ulong z = _s; z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL; z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL; z ^= z >> 31;

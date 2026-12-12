@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-12  (PM-F footsteps, glass, fire added; wind + thunder rejected)
-build-state: PM-A + R-1065 (files) + PM-B (automatic fire) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); PM-C…PM-F not built
+build-state: PM-A + R-1065 (files) + PM-B (automatic fire) + PM-C (engines, jet) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); PM-D…PM-F not built
 current-answer: the whole file — §1 diagrams, §2 the model → sound-type map, §3 decisions (leans for the user's approval), §4 slices and rails
 stale-below: §1 sequence diagram — SUPERSEDED by PM-A AS BUILT (R-1064: no placeholder while rendering, a model clip is silent until ready; Pump/Pick on the frame)
 known-rot: none
@@ -205,3 +205,18 @@ done; the band rails are the regression guard.
 | 5 | rails (`ModelRendererTests`): `AutoMg_BandLevels_…` (8 rounds + tail assembled as the playback does vs the Python numbers: ≤ 1.3 dB per band, length +2.4 %), `TenShotEvents_…` (10 rounds, 1 tail after the gap, none again, a new burst a new tail), `ThreeMachineGuns_…` (≤ 3 round voices), `AutomaticFire_AllocatesNothingBeyondAPlainShot_…` (bursts and tails measured over 60 bursts) | `layer.Update` itself allocates in the mixer (a voice object per play, a list copy) — pre-existing, not changed; the rail measures what the SOURCES add |
 
 
+
+## PM-C AS BUILT — engines and the jet *(ui, `2026-12-12`, CE-6532, CE-6533; PM-6, PM-7)*
+
+| # | as built | vs the design |
+|---|---|---|
+| 1 | `ModelRenderer.Loops.cs`: kind `engine` = the texture model (per band a power, a log envelope of a periodic pulse at the rhythm plus a shared and an own swing from the modulation spectra, tones, optional pops) rendered as ONE 6 s clip; kind `jet` = the parameter set of `jet_loops.py` (JSON `jet_idle/cruise/full`), at a fixed 60° off-nose angle | a loop is a 6 s clip plus a 0.5 s equal-power cross-fade of the tail into the head |
+| 2 | wrap: after the cross-fade the head is gain-matched to the tail level (at most ±6 dB, eased over 1 s), then the peak is set to 0.89. Rail: no 200 ms window steps by more than 1 dB at the wrap (measured ≤ 0.15 dB, six loops) | the design only asked "seamless"; without the match a natural swing gave 4.6 dB (tank idle) |
+| 3 | catalogue: wheeled 7371 / tracked 7372 / rotor 7373 run loops beside the idle types; jet cruise 7374, full 7375. `SoundTkbCatalog.LayersOf(idleType)` lists a mover's loops and `LayerWeight` is an equal-power cosine cross-fade by the speed share. Mixer keys: layer 0 = `Index+1`, layer k = `((3+k)<<40)+Index`; `MaxLoops` 12 → 20 | wheeled maps to the car loops (nothing in the entity says truck); no propeller-plane type exists, so `engine_prop_plane` renders and is band/rhythm-railed but nothing plays it |
+| 4 | `SoundSources.HoldMovers` holds every layer of a mover; a layered engine's gain is the weight alone (the old 0.35 + 0.65·level is gone); the pitch stays 0.9 + 0.25·speed | |
+| 5 | rails: `EngineHeliRun_BandLevels_…` (≤ 2.3 dB median per band vs Python), the rhythm of heli and prop plane within 2 % (21.93 Hz vs 21.93; 29.46 vs 29.45), the loop wrap, the cross-fade, a tracked mover's idle/run gains by speed (1 m/s: 0.240 / 0.078; 10 m/s: 0 / 0.281) | `scripts/audio/render_model.py --bands` now peak-normalises like the C# renderer |
+| 6 | start (308 → 313 clips, 30.1 MB): Release cold 6.4 s, warm 0.45 s (was 3.7 / 0.33) | the six engine and three jet loops cost about 2.7 s on three workers |
+
+### Hot path (CE-6533)
+
+`SoundMixer` pools its voices and indexes instead of copying a list; `RoundPasses` reuses its sets and queries; `EffectTkbCatalog.DefaultFor/KineticFor` return cached instances (56 B per shot before). Rails: a moving engine and a whole `layer.Update` frame with shots and engines playing allocate 0 B (600 / 900 frames). This replaces the PM-B remark that the mixer allocates.

@@ -61,7 +61,7 @@ def band_power(y, sr=SR):
             out[f, b] = 2 * p[k0:k1].sum() / wsum ** 2
     return out
 def bands_json(M, seeds):
-    ys = [render(M, seed=s) for s in range(1, seeds + 1)]; ps = [band_power(y) for y in ys]; n = min(len(p) for p in ps)
+    ys = [render(M, seed=s) for s in range(1, seeds + 1)]; ys = [y / (np.abs(y).max() + 1e-9) * 0.89 for y in ys]; ps = [band_power(y) for y in ys]; n = min(len(p) for p in ps)
     mean = np.mean([p[:n] for p in ps], axis=0)
     return {"model": M.get("src", ""), "kind": M["kind"], "sr": SR, "frame": FR, "hop": HOP, "seeds": seeds, "samples": [len(y) for y in ys],
             "centres_hz": [round(25.0 * 2 ** (b / 3.0), 2) for b in range(30)], "power_db": [[round(float(10 * np.log10(v + 1e-12)), 1) for v in row] for row in mean]}

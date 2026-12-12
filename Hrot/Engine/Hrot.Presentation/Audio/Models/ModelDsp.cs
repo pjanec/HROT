@@ -92,6 +92,34 @@ namespace Hrot.UI.Common.Audio
             }
         }
 
+        // ── one-pole / second-order helpers (the engine and jet renderers) ────────────────────────────────────────────────────
+
+        /// <summary>scipy's <c>butter(1, fc, fs=fs)</c>: a one-pole low-pass (bilinear).</summary>
+        public static Biquad OnePoleLowpass(double fc, double fs)
+        {
+            double k = Math.Tan(Math.PI * fc / fs);
+            return new Biquad(k / (1 + k), k / (1 + k), 0, (k - 1) / (k + 1), 0);
+        }
+
+        /// <summary>scipy's <c>butter(2, fc, "high", fs=fs)</c>: a second-order Butterworth high-pass.</summary>
+        public static Biquad Highpass2(double fc, double fs)
+        {
+            double k = Math.Tan(Math.PI * fc / fs), q = 1.0 / Math.Sqrt(2.0), norm = 1.0 / (1 + k / q + k * k);
+            return new Biquad(norm, -2 * norm, norm, 2 * (k * k - 1) * norm, (1 - k / q + k * k) * norm);
+        }
+
+        /// <summary>The next power of two ≥ <paramref name="n"/>.</summary>
+        public static int NextPow2(int n) { int p = 1; while (p < n) p <<= 1; return p; }
+
+        /// <summary>Inverse of <see cref="Fft"/> (in place): conjugate, forward, conjugate, divide by N.</summary>
+        public static void Ifft(double[] re, double[] im)
+        {
+            for (int i = 0; i < im.Length; i++) im[i] = -im[i];
+            Fft(re, im);
+            double inv = 1.0 / re.Length;
+            for (int i = 0; i < re.Length; i++) { re[i] *= inv; im[i] = -im[i] * inv; }
+        }
+
         // ── drive ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
         /// <summary>The sample index of a shot's onset (render_model's <c>v2.onset</c>): the first 1 ms level within 10 dB of the peak, then the first sample past a quarter of the peak in the 20 ms around it.</summary>

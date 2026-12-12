@@ -1,0 +1,1 @@
+{"kind":"jet","what":"jet engine full (scripts/audio/jet.py FIGHTER presets; rendered as jet_loops.py)","jet":{"lss_hz":130,"fss_hz":550,"roar_swing_db":1.5,"crackle_rate":900,"n1_hz":160,"fan_blades":22,"buzzsaw":1,"hpc_hz":9200,"levels":{"roar":0,"hiss":-6,"rumble":-10,"crackle":-9,"fan":-14,"buzzsaw":-13,"whine":-24}}}

@@ -201,7 +201,8 @@ public sealed class ModelRendererTests
     {
         // the shipped catalogue: the single-shot types name a model, the rest do not (R-1064: the sound IS its model, else its Synth sound)
         long[] models = { SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ExplosionSmall, SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.ExplosionHuge,
-            SoundTkbCatalog.Burst, SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.BurstSmg, SoundTkbCatalog.BurstAutocannon };
+            SoundTkbCatalog.Burst, SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.BurstSmg, SoundTkbCatalog.BurstAutocannon,
+            SoundTkbCatalog.WheeledEngine, SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.Rotor, SoundTkbCatalog.Jet, SoundTkbCatalog.WheeledRun, SoundTkbCatalog.TrackedRun, SoundTkbCatalog.RotorRun, SoundTkbCatalog.JetCruise, SoundTkbCatalog.JetFull };
         foreach (var (type, (_, sound)) in SoundTkbCatalog.BuiltIn)
             Assert.Equal(models.Contains(type), sound.Model.Length > 0);
         foreach (var t in models)
@@ -407,7 +408,7 @@ public sealed class ModelRendererTests
         Assert.True(layer.Models.WaitIdle(layer.Output!));
         Assert.Empty(layer.Models.Failures);
         var wavs = Directory.GetFiles(dir, "*.wav");
-        int modelFiles = SoundTkbCatalog.BuiltIn.Values.Where(b => b.Sound.Model.Length > 0).Sum(b => SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), b.Sound.Model + ".json")).Kind == "auto" ? ModelRenderer.AutoRounds + 1 : SoundClipLibrary.Variants);
+        int modelFiles = SoundTkbCatalog.BuiltIn.Values.Where(b => b.Sound.Model.Length > 0).Sum(b => SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), b.Sound.Model + ".json")).Kind == "auto" ? ModelRenderer.AutoRounds + 1 : SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), b.Sound.Model + ".json")).Kind == "single" ? SoundClipLibrary.Variants : 1);
         int expected = SoundTkbCatalog.BuiltIn.Values.Count(b => b.Sound.Model.Length == 0) + modelFiles + Hrot.Core.Tkb.AnimalSoundCatalog.Count + Hrot.Core.Tkb.VoiceTkbCatalog.All.Count;   // a single model: 4 variant files; an automatic one: 6 rounds + a tail
         Assert.Equal(expected, wavs.Length);
         Assert.Equal(wavs.Length, Directory.GetFiles(dir, "*.wav.key").Length);
@@ -580,6 +581,239 @@ public sealed class ModelRendererTests
         Frames(40, false); Frames(40, true);                                // warm: the lists and dictionaries have their size
         long auto = Frames(60, true), plain = Frames(60, false);
         Assert.True(auto <= plain, $"automatic fire allocated {auto - plain} bytes more than plain shots over 60 bursts of 3 guns");
+    }
+
+    // ── engines and the jet (PM-C, PM-6, PM-7) ───────────────────────────────────────────────────────────────────────────────
+
+    private static double[] LoopOf(string model, int seed = 1) => ModelRenderer.EngineLoop(SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), model + ".json")), seed);
+
+    [Fact]
+    public void EngineHeliRun_BandLevels_MatchThePythonReference_WithinThreeDbMedian()
+    {
+        var g = LoadGolden("engine_heli_run");
+        var ps = new List<double[][]>();
+        for (int s = 1; s <= 6; s++) ps.Add(ModelDsp.BandPower(LoopOf("engine_heli_run", s), ModelDsp.SampleRate));
+        int n = ps.Min(p => p.Length);
+        var db = new double[n][];
+        for (int f = 0; f < n; f++) { db[f] = new double[ModelDsp.BandCount]; for (int b = 0; b < ModelDsp.BandCount; b++) db[f][b] = 10 * Math.Log10(ps.Average(p => p[f][b]) + 1e-12); }
+        var diffs = MedianDiffPerBand(db, g.PowerDb);
+        _out.WriteLine($"engine_heli_run: median |Δ| per band (dB) = {string.Join(' ', diffs.Select(x => x.ToString("0.0", CultureInfo.InvariantCulture)))}");
+        Assert.All(diffs, d => Assert.InRange(d, 0.0, 3.0));
+    }
+
+    /// <summary>The strongest rate of the broadband level's fluctuation within ±10 % of <paramref name="expectedHz"/> (a Hann-windowed FFT of the 1 kHz level, parabolic peak), and how far it stands above the median of the 3–120 Hz spectrum (dB).</summary>
+    private static (double Hz, double AboveMedianDb) Rhythm(double[] x, double expectedHz)
+    {
+        int ms = ModelDsp.SampleRate / 1000, n = x.Length / ms, size = 8192;
+        var re = new double[size]; var im = new double[size];
+        var env = new double[n]; double mean = 0;
+        for (int i = 0; i < n; i++) { double a = 0; for (int k = 0; k < ms; k++) a += Math.Abs(x[i * ms + k]); env[i] = a / ms; mean += env[i]; }
+        mean /= n;
+        for (int i = 0; i < n && i < size; i++) re[i] = (env[i] - mean) * (0.5 - 0.5 * Math.Cos(2 * Math.PI * i / n));
+        ModelDsp.Fft(re, im);
+        double bin = 1000.0 / size; var pw = new double[size / 2];
+        for (int k = 0; k < pw.Length; k++) pw[k] = re[k] * re[k] + im[k] * im[k];
+        int lo = (int)(expectedHz * 0.9 / bin), hi = (int)(expectedHz * 1.1 / bin), pk = lo;
+        for (int k = lo; k <= hi; k++) if (pw[k] > pw[pk]) pk = k;
+        double a0 = Math.Log(pw[pk - 1] + 1e-30), a1 = Math.Log(pw[pk] + 1e-30), a2 = Math.Log(pw[pk + 1] + 1e-30);
+        double off = 0.5 * (a0 - a2) / (a0 - 2 * a1 + a2);
+        var band = new List<double>(); for (int k = (int)(3 / bin); k < (int)(120 / bin); k++) band.Add(pw[k]);
+        band.Sort();
+        return ((pk + off) * bin, 10 * Math.Log10(pw[pk] / band[band.Count / 2]));
+    }
+
+    [Theory]
+    [InlineData("engine_heli_run")]
+    [InlineData("engine_prop_plane")]
+    public void TheRhythmOfAnEngine_IsTheModelsWithinTwoPercent_AndStandsOutOfTheNoise(string model)
+    {
+        var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), model + ".json"));
+        Assert.NotNull(dto.Periodic);
+        var (hz, above) = Rhythm(LoopOf(model), dto.Periodic!.F);
+        _out.WriteLine($"{model}: rhythm {hz:0.00} Hz vs the model's {dto.Periodic.F:0.00} Hz, {above:0.0} dB above the median");
+        Assert.InRange(Math.Abs(hz - dto.Periodic.F) / dto.Periodic.F, 0.0, 0.02);
+        Assert.True(above > 10, $"the rhythm is {above:0.0} dB above the median of the modulation spectrum");
+    }
+
+    private static double WindowDb(double[] x, int from, int len) { double s = 0; for (int i = from; i < from + len; i++) s += x[i] * x[i]; return 10 * Math.Log10(s / len + 1e-20); }
+
+    [Theory]
+    [InlineData("engine_heli_run")]
+    [InlineData("engine_tank_idle")]
+    [InlineData("engine_car_run")]
+    [InlineData("jet_idle")]
+    [InlineData("jet_cruise")]
+    [InlineData("jet_full")]
+    public void ALoop_HasNoStepOfMoreThanOneDbAtTheWrap(string model)
+    {
+        var y = LoopOf(model);
+        Assert.Equal(ModelRenderer.LoopSeconds * ModelRenderer.SampleRate, y.Length);
+        Assert.InRange(y.Max(Math.Abs), 0.88, 0.90);
+        int w = ModelRenderer.SampleRate / 5;                                  // 200 ms either side of the wrap
+        double step = Math.Abs(WindowDb(y, y.Length - w, w) - WindowDb(y, 0, w));
+        // and no click: the first and last samples are as close as two neighbouring samples are
+        double neighbour = Enumerable.Range(1, 2000).Select(i => Math.Abs(y[i] - y[i - 1])).Max();
+        _out.WriteLine($"{model}: level step at the wrap {step:0.00} dB, sample step {Math.Abs(y[0] - y[^1]):0.000} (largest neighbouring step in the first 2000 samples {neighbour:0.000})");
+        Assert.True(step <= 1.0, $"{model}: the wrap steps {step:0.00} dB");
+        Assert.True(Math.Abs(y[0] - y[^1]) <= Math.Max(neighbour * 3, 0.05), $"{model}: a click at the wrap");
+    }
+
+    [Fact]
+    public void TheLayers_AreCrossFadedByTheSpeedShare_WithEqualPower_AnEngineIdleThenRun_AJetIdleCruiseFull()
+    {
+        Assert.Equal(new[] { SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.TrackedRun }, SoundTkbCatalog.LayersOf(SoundTkbCatalog.TrackedEngine));
+        Assert.Equal(new[] { SoundTkbCatalog.Jet, SoundTkbCatalog.JetCruise, SoundTkbCatalog.JetFull }, SoundTkbCatalog.LayersOf(SoundTkbCatalog.Jet));
+        Assert.Null(SoundTkbCatalog.LayersOf(SoundTkbCatalog.Footsteps));
+        foreach (int layers in new[] { 2, 3 })
+            for (float level = 0f; level <= 1.0001f; level += 0.05f)
+            {
+                double power = Enumerable.Range(0, layers).Sum(i => Math.Pow(SoundTkbCatalog.LayerWeight(layers, i, level), 2));
+                Assert.InRange(power, 0.999, 1.001);                           // equal power: the mix does not dip between two loops
+            }
+        Assert.Equal((1f, 0f), (SoundTkbCatalog.LayerWeight(2, 0, 0f), SoundTkbCatalog.LayerWeight(2, 1, 0f)));
+        Assert.Equal((0f, 1f), (SoundTkbCatalog.LayerWeight(2, 0, 1f), SoundTkbCatalog.LayerWeight(2, 1, 1f)));
+        Assert.Equal((0f, 1f, 0f), (SoundTkbCatalog.LayerWeight(3, 0, 0.5f), SoundTkbCatalog.LayerWeight(3, 1, 0.5f), SoundTkbCatalog.LayerWeight(3, 2, 0.5f)));   // the jet at half speed is its cruise loop
+        Assert.True(SoundTkbCatalog.LayerWeight(3, 0, 0.25f) > 0f && SoundTkbCatalog.LayerWeight(3, 2, 0.25f) == 0f);
+    }
+
+    [Fact]
+    public void AMover_HoldsItsIdleAndRunLoopsTogether_TheIdleLoudAtACrawl_TheRunLoudFlatOut()
+    {
+        var (world, tkb) = AudioTests.World();
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        var me = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero);
+        var tank = AudioTests.Unit(world, TkbEntityTypes.Tank_T72, new System.Numerics.Vector3(-60f, 0f, 0f));
+        world.AddComponent(tank, new Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.Tracked });
+        var (layer, output) = AudioTests.Listening(world, tkb, me);
+        float Gain(long clip) => output.Looping.Where(v => v.Clip == clip).Select(v => v.Gain).DefaultIfEmpty(0f).Max();
+        for (int i = 0; i < 40; i++) { AudioTests.Move(world, tank, new System.Numerics.Vector3(0.016f, 0f, 0f)); layer.Update(0.016f); }   // 1 m/s
+        float idleSlow = Gain(SoundTkbCatalog.TrackedEngine), runSlow = Gain(SoundTkbCatalog.TrackedRun);
+        for (int i = 0; i < 40; i++) { AudioTests.Move(world, tank, new System.Numerics.Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }    // 10 m/s
+        float idleFast = Gain(SoundTkbCatalog.TrackedEngine), runFast = Gain(SoundTkbCatalog.TrackedRun);
+        _out.WriteLine($"tracked: 1 m/s idle {idleSlow:0.000} run {runSlow:0.000}; 10 m/s idle {idleFast:0.000} run {runFast:0.000}");
+        Assert.True(idleSlow > runSlow && runSlow > 0f, "at a crawl the idle loop dominates, the run loop is just coming in");
+        Assert.True(runFast > idleFast * 5f, "flat out the run loop dominates");
+        Assert.True(idleFast < idleSlow && runFast > runSlow);
+        Assert.Equal(2, output.Looping.Count(v => v.Clip is SoundTkbCatalog.TrackedEngine or SoundTkbCatalog.TrackedRun));   // one voice per layer
+    }
+
+    private sealed class QuietOutput : IAudioOutput
+    {
+        private int _next = 1;
+        public bool Open() => true;
+        public bool IsOpen => true;
+        public void Define(long clip, short[] samples, int sampleRate) { }
+        public bool DefineFile(long clip, string path) => false;
+        public bool Has(long clip) => true;
+        public int Play(long clip, float gain, float pan, float pitch) => _next++;
+        public int Loop(long clip, float gain, float pan, float pitch) => _next++;
+        public void Set(int voice, float gain, float pan, float pitch) { }
+        public bool IsPlaying(int voice) => true;
+        public void Stop(int voice) { }
+        public void StopAll() { }
+        public void Tick() { }
+        public float MasterVolume { get; set; } = 1f;
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public void AMovingEngine_AllocatesNothingInASteadyFrame()
+    {
+        var (world, tkb) = AudioTests.World();
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        var me = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero);
+        var tank = AudioTests.Unit(world, TkbEntityTypes.Tank_T72, new System.Numerics.Vector3(-60f, 0f, 0f));
+        world.AddComponent(tank, new Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.Tracked });
+        var sources = new SoundSources(() => tkb, new SoundMixer());
+        var quiet = new QuietOutput();
+        var ear = new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY);
+        SoundEvents.Listen(world);
+        double now = 0;
+        long Frames(int n, bool move)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < n; i++)
+            {
+                now += 0.016;
+                if (move) AudioTests.Move(world, tank, new System.Numerics.Vector3((i / 60) % 2 == 0 ? 0.16f : -0.16f, 0f, 0f));   // 10 m/s, back and forth
+                sources.Collect(world, Fdp.Core.Entity.Null, ear, now, 0.016f, quiet);
+            }
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        Frames(300, true);                                                       // warm: the searches, dictionaries and loops have their size
+        long moving = Frames(600, true);
+        Assert.True(sources.MoversHeard > 0, "the tank's engine is held");
+        long idleFrames = Frames(600, false);
+        _out.WriteLine($"600 frames with a moving tank: {moving} B; standing: {idleFrames} B");
+        Assert.True(moving == 0L, $"{moving} bytes over 600 frames of a moving engine ({idleFrames} standing)");
+    }
+
+    [Fact]
+    public void EveryShippedEngineAndJetModel_Renders_AsASixSecondLoop()
+    {
+        foreach (var name in new[] { "engine_car_idle", "engine_car_run", "engine_tank_idle", "engine_tank_run", "engine_heli_idle", "engine_heli_run", "engine_truck_idle", "engine_truck_run", "engine_prop_plane", "rubble_rattle_1", "engine_fire_crackle", "jet_idle", "jet_cruise", "jet_full" })
+        {
+            var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), name + ".json"));
+            Assert.Null(dto.Unsupported);
+            var y = ModelRenderer.EngineLoop(dto, 1);
+            Assert.Equal(ModelRenderer.LoopSeconds * ModelRenderer.SampleRate, y.Length);
+            Assert.All(y, v => Assert.True(double.IsFinite(v), name));
+            Assert.Equal(y, ModelRenderer.EngineLoop(dto, 1));                   // deterministic per seed
+        }
+    }
+
+    // ── the hot path: a steady frame of the whole layer (R-2084) ──────────────────────────────────────────────────────────────
+
+    /// <summary>An output that allocates nothing and lets one-shots end (odd ids live 60 plays; loops, even ids, never) — so the mixer's own steady-state work is what a rail measures.</summary>
+    private sealed class LiveOutput : IAudioOutput
+    {
+        private int _next = 2;
+        public bool Open() => true;
+        public bool IsOpen => true;
+        public void Define(long clip, short[] samples, int sampleRate) { }
+        public bool DefineFile(long clip, string path) => false;
+        public bool Has(long clip) => true;
+        public int Play(long clip, float gain, float pan, float pitch) { _next += 2; return _next - 1; }
+        public int Loop(long clip, float gain, float pan, float pitch) { _next += 2; return _next; }
+        public void Set(int voice, float gain, float pan, float pitch) { }
+        public bool IsPlaying(int voice) => voice % 2 == 0 || _next - voice < 120;
+        public void Stop(int voice) { }
+        public void StopAll() { }
+        public void Tick() { }
+        public float MasterVolume { get; set; } = 1f;
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public void ASteadyFrameOfTheLayer_WithShotsAndEnginesPlaying_AllocatesNothing()
+    {
+        var (world, tkb) = AudioTests.World();
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        var me = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero);
+        var tank = AudioTests.Unit(world, TkbEntityTypes.Tank_T72, new System.Numerics.Vector3(-60f, 0f, 0f));
+        world.AddComponent(tank, new Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.Tracked });
+        var guns = Enumerable.Range(0, 4).Select(i => AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, new System.Numerics.Vector3(20f + 5 * i, 10f, 0f))).ToArray();
+        var layer = new AudioLayer(() => world, () => tkb, () => me, () => new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY), () => new LiveOutput());
+        layer.Update(0.016f);
+        Assert.True(layer.Models.WaitIdle(layer.Output!), "the sounds were made");
+        int frame = 0;
+        long Frames(int n)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < n; i++, frame++)
+            {
+                AudioTests.Move(world, tank, new System.Numerics.Vector3((frame / 60) % 2 == 0 ? 0.16f : -0.16f, 0f, 0f));   // 10 m/s, back and forth
+                var ev = SoundEvents.Of(world)!;
+                for (int g = 0; g < guns.Length; g++)
+                    if (frame % 7 == g) ev.Add(new SoundEvents.Shot(guns[g], 0, System.Numerics.Vector3.UnitX * 25f, 0, 25f, g % 2 == 0, 0));   // two automatic guns, two semi-automatic: rounds, tails, shots
+                layer.Update(0.016f);
+            }
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        Frames(600);                                                        // warm: pools, lists and dictionaries have their size; the first plays, tails and loops have happened
+        long bytes = Frames(900);
+        Assert.True(layer.Mixer.Started > 50 && layer.Sources.MoversHeard > 0, $"shots played ({layer.Mixer.Started}) and the engine is held");
+        Assert.True(bytes == 0L, $"{bytes} bytes over 900 steady frames of layer.Update (≈ {bytes / 900.0:0.0} per frame)");
     }
 
     // ── the measurement (PM-A: does start-up need a disk cache?) ─────────────────────────────────────────────────────────────
