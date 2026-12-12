@@ -13,6 +13,8 @@
         <MudButton Variant="Variant.Outlined" Class="reset-pin" OnClick="ResetPin">Reset PIN</MudButton>
     </div>
 
+    <MudTabs Elevation="0" Rounded="false" ApplyEffectsToContainer="true" PanelClass="pt-3" KeepPanelsAlive="true" Class="trainee-tabs">
+    <MudTabPanel Text="Overview" Class="tab-overview">
     @foreach (var a in p.Progress.Areas)
     {
         var label = p.Labels is not null && p.Labels.TryGetValue(a.Area, out var l) ? l : null;
@@ -40,6 +42,60 @@
         }
     }
 
+    <MudPaper Class="pa-4 mt-4 plans-card" Elevation="1">
+        <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Plans</MudText>
+        <div class="plan-chips">
+            @foreach (var id in p.Assigned ?? Array.Empty<string>())
+            {
+                string pid = id;
+                <MudChip T="string" Size="Size.Small" Color="Color.Primary" Class="plan-chip" OnClose="@(_ => Assign(pid, false))" data-plan="@pid">@NameOf(pid)</MudChip>
+            }
+            @if ((p.Assigned ?? Array.Empty<string>()).Length == 0) { <MudText Typo="Typo.caption" Class="plans-none">No plan assigned.</MudText> }
+        </div>
+        <div class="d-flex mt-2">
+            <PlainSelect @bind-Value="@_add" Label="Add a plan" Class="plan-add-select">
+                <option value="">— plan —</option>
+                @foreach (var o in AddOptions(p)) { <option value="@o.Id">@o.Name</option> }
+            </PlainSelect>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="ml-3 plan-add" Disabled="@(_add.Length == 0)" OnClick="@(() => Assign(_add, true))">Add</MudButton>
+        </div>
+    </MudPaper>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Plans" Class="tab-plans">
+    @if ((p.Plans ?? Array.Empty<TraineePlan>()).Length == 0) { <MudText Typo="Typo.caption" Class="plans-none-progress">No plan assigned.</MudText> }
+    @foreach (var tp in p.Plans ?? Array.Empty<TraineePlan>())
+    {
+        <MudPaper Class="pa-4 mt-4 planprog-card" Elevation="1" data-plan="@tp.Plan">
+            <div class="d-flex">
+                <MudText Typo="Typo.subtitle1" Class="font-weight-bold">@(tp.Name + " · v" + Fmt.Number(tp.Version))</MudText>
+                <MudSpacer />
+                @if (tp.Recommended.Length > 0) { <MudText Typo="Typo.caption" Color="Color.Primary" Class="plan-recommended">recommended next: @tp.Recommended</MudText> }
+            </div>
+            @foreach (var st in tp.Steps)
+            {
+                <div class="pstep-row" data-step="@st.Step">
+                    <MudIcon Icon="@(st.Passed ? Icons.Material.Filled.CheckCircle : st.Open ? Icons.Material.Filled.FiberManualRecord : Icons.Material.Filled.Lock)" Size="Size.Small"
+                             Color="@(st.Passed ? Color.Success : st.Open ? Color.Primary : st.Gated ? Color.Warning : Color.Default)" Class="pstep-icon" />
+                    <div class="pstep-text">
+                        <div class="pstep-title">@st.Title</div>
+                        <div class="pstep-state">@StateText(st)</div>
+                    </div>
+                    @if (!st.Open && !st.Passed)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="release-step" OnClick="@(() => ReleaseStep(tp, st))">Release step</MudButton>
+                    }
+                </div>
+            }
+            @if (LevelGap(p, tp) is { } gap)
+            {
+                <div class="plan-level-line">Level @Fmt.Number(gap.Level) held: no — <MudLink Class="release-plan-level" Color="Color.Primary" OnClick="@(() => ReleaseLevel(p, gap))">Release level @Fmt.Number(gap.Level)</MudLink></div>
+            }
+        </MudPaper>
+    }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Attempts" Class="tab-attempts">
     <MudPaper Class="pa-4 mt-4 attempts-card" Elevation="1">
         <MudText Typo="Typo.subtitle1" Class="font-weight-bold">Attempts</MudText>
         <MudDataGrid T="AttemptRecord" Items="Attempts(p)" Dense="true" Class="attempts-grid">
@@ -55,6 +111,8 @@
             <PagerContent><MudDataGridPager T="AttemptRecord" /></PagerContent>
         </MudDataGrid>
     </MudPaper>
+    </MudTabPanel>
+    </MudTabs>
 }
 
 @code {
@@ -65,11 +123,65 @@
     private static readonly ChartOptions _chartOptions = new() { YAxisTicks = 20, MaxNumYAxisTicks = 6, LineStrokeWidth = 2, ChartPalette = new[] { "#5AA9FF", "#4CAF50", "#8DB43E", "#F28A2E" }, ShowLegend = false };
 
     private TraineePage? _page;
+    private string _add = "";
+    private PlanSummary[] _allPlans = Array.Empty<PlanSummary>();
+
+    private string NameOf(string id) => _allPlans.FirstOrDefault(x => x.Id == id)?.Name ?? id;
+    private IEnumerable<PlanSummary> AddOptions(TraineePage p) => _allPlans.Where(x => x.Version > 0 && !x.Retired && !(p.Assigned ?? Array.Empty<string>()).Contains(x.Id));
+
+    private static string StateText(TraineePlanStep st) =>
+        st.Passed ? "passed" + (st.Best is null ? "" : " · best " + st.Best)
+        : st.Open ? "open" + (st.Best is null ? "" : " · best " + st.Best)
+        : (st.Gated ? "gated" : "locked") + (string.IsNullOrEmpty(st.Reason) ? "" : " · " + st.Reason);
+
+    private async Task Assign(string plan, bool on)
+    {
+        if (Session is not { } s || plan.Length == 0) return;
+        if (Done(await Service.AssignPlanAsync(s, Key, plan, on))) { _add = ""; await OnParametersSetAsync(); }
+    }
+
+    /// <summary>The lowest level above the one held in the area of this plan's shut steps — what "Release level N" would give (the mockup's "Level 2 held: no").</summary>
+    private static (string Area, int Level)? LevelGap(TraineePage p, TraineePlan tp)
+    {
+        (string Area, int Level)? best = null;
+        foreach (var st in tp.Steps)
+        {
+            if (st.Open || st.Passed || st.Level <= 0) continue;
+            int held = p.Progress.Areas.FirstOrDefault(a => a.Area == st.Area)?.Level ?? 0;
+            if (st.Level > held && (best is null || st.Level < best.Value.Level)) best = (st.Area, st.Level);
+        }
+        return best;
+    }
+
+    private async Task ReleaseLevel(TraineePage p, (string Area, int Level) gap)
+    {
+        var a = p.Progress.Areas.FirstOrDefault(x => x.Area == gap.Area);
+        AreaLabel? label = p.Labels is not null && p.Labels.TryGetValue(gap.Area, out var l) ? l : null;
+        var levels = label?.Levels is { Count: > 0 } ls ? ls : new Dictionary<int, string> { [gap.Level] = "" };
+        var dp = new DialogParameters<ReleaseDialog>
+        {
+            { x => x.Key, Key }, { x => x.Name, p.Trainee.DisplayName }, { x => x.Area, gap.Area }, { x => x.AreaName, label?.Name ?? gap.Area },
+            { x => x.Held, a?.Level ?? 0 }, { x => x.Levels, levels },
+        };
+        var r = await (await Dialogs.ShowAsync<ReleaseDialog>("Release a level", dp)).Result;
+        if (r is { Canceled: false }) await OnParametersSetAsync();
+    }
+
+    private async Task ReleaseStep(TraineePlan tp, TraineePlanStep st)
+    {
+        var p = new DialogParameters<ReleaseStepDialog>
+        {
+            { x => x.Key, Key }, { x => x.Name, _page?.Trainee.DisplayName ?? Key }, { x => x.Plan, tp.Plan }, { x => x.Step, st.Step }, { x => x.StepTitle, st.Title },
+        };
+        var r = await (await Dialogs.ShowAsync<ReleaseStepDialog>("Release " + st.Step + " — " + (_page?.Trainee.DisplayName ?? Key), p)).Result;
+        if (r is { Canceled: false }) await OnParametersSetAsync();
+    }
     private readonly Dictionary<string, ProgressHistory> _history = new();
 
     protected override async Task OnParametersSetAsync()
     {
         if (Session is not { } s) return;
+        _allPlans = Take(await Service.ListPlansAsync(s, true)) ?? Array.Empty<PlanSummary>();
         _page = Take(await Service.GetTraineeAsync(s, Key));
         _history.Clear();
         if (_page is null) return;

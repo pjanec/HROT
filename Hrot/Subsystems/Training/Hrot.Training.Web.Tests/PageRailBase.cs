@@ -33,11 +33,17 @@ public abstract class PageRailBase : TestContext
         if (signedIn) State.SignIn(Demo.LogInInstructorAsync("novak", "dev").Result.Value!);
     }
 
+    /// <summary>The dialog provider of the last <see cref="Page{TComponent}"/> — a dialog's markup lives here, not in the page.</summary>
+    protected IRenderedComponent<MudDialogProvider> DialogHost { get; private set; } = default!;
+
+    /// <summary>Signs in as Maj. Jana Horáková, the Admin (the only role that edits plans, PE-8).</summary>
+    protected void SignInAdmin() => State.SignIn(Demo.LogInInstructorAsync("horakova", "dev").Result.Value!);
+
     /// <summary>The providers a MudBlazor page needs (popovers, dialogs), rendered once.</summary>
     protected IRenderedComponent<TComponent> Page<TComponent>(Action<Bunit.ComponentParameterCollectionBuilder<TComponent>>? parameters = null) where TComponent : Microsoft.AspNetCore.Components.IComponent
     {
         RenderComponent<MudPopoverProvider>();
-        RenderComponent<MudDialogProvider>();
+        DialogHost = RenderComponent<MudDialogProvider>();
         return parameters is null ? RenderComponent<TComponent>() : RenderComponent<TComponent>(parameters);
     }
 }

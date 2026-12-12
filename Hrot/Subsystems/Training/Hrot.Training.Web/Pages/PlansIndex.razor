@@ -1,0 +1,76 @@
+@page "/plans"
+@inherits InstructorPage
+
+@* ⭐ CE-3567 W5 — every plan, its version, how many trainees are on it, and what needs attention. Everyone signed in sees it; only an Admin sees New plan. A row opens the editor (W6). *@
+
+<div class="page-head">
+    <MudText Typo="Typo.h6" Class="page-title">Plans</MudText>
+    <MudSpacer />
+    @if (IsAdmin)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Class="new-plan" OnClick="NewPlan">New plan</MudButton>
+    }
+</div>
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="page-error">@Error</MudAlert>
+}
+@if (_rows is not null)
+{
+    <MudPaper Class="pa-2 plans-grid" Elevation="1">
+        <MudDataGrid T="PlanSummary" Items="_rows" Hover="true" Dense="true" Filterable="false" RowClick="@(a => Nav.NavigateTo("/plans/" + Uri.EscapeDataString(a.Item.Id)))" RowsPerPage="500">
+            <Columns>
+                <TemplateColumn Title="Plan" SortBy="r => r.Name">
+                    <CellTemplate>
+                        <div class="plan-name @(context.Item.Retired ? "plan-retired" : "")">@context.Item.Name</div>
+                        <div class="plan-id">@context.Item.Id</div>
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="Ver." SortBy="r => r.Version"><CellTemplate><span class="plan-version">@(context.Item.Version == 0 ? "—" : "v" + Fmt.Number(context.Item.Version))</span></CellTemplate></TemplateColumn>
+                <TemplateColumn Title="Steps" SortBy="r => r.Steps"><CellTemplate><span class="plan-steps">@Fmt.Number(context.Item.Steps)</span></CellTemplate></TemplateColumn>
+                <TemplateColumn Title="Trainees" SortBy="r => r.Trainees"><CellTemplate><span class="plan-trainees">@Fmt.Number(context.Item.Trainees)</span></CellTemplate></TemplateColumn>
+                <TemplateColumn Title="Status" Sortable="false">
+                    <CellTemplate>
+                        @if (context.Item.HasDraft) { <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="chip-draft" Icon="@Icons.Material.Filled.Edit">draft</MudChip> }
+                        @if (context.Item.Errors > 0) { <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="chip-problems" Icon="@Icons.Material.Filled.Warning">@Fmt.Number(context.Item.Errors) @(context.Item.Errors == 1 ? "problem" : "problems")</MudChip> }
+                        else if (context.Item.Warnings > 0) { <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="chip-warnings" Icon="@Icons.Material.Filled.Warning">@Fmt.Number(context.Item.Warnings) @(context.Item.Warnings == 1 ? "warning" : "warnings")</MudChip> }
+                        @if (context.Item.InstalledDiffers) { <MudChip T="string" Size="Size.Small" Color="Color.Info" Class="chip-installed" Icon="@Icons.Material.Filled.FileDownload">newer installed</MudChip> }
+                        @if (context.Item.Retired) { <MudChip T="string" Size="Size.Small" Color="Color.Default" Class="chip-retired" Icon="@Icons.Material.Filled.Archive">retired</MudChip> }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="" Sortable="false"><CellTemplate><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="plan-open" /></CellTemplate></TemplateColumn>
+            </Columns>
+        </MudDataGrid>
+        <div class="plans-foot">
+            <MudCheckBox T="bool" Value="_includeRetired" ValueChanged="SetRetired" Label="Show retired plans" Class="show-retired" Dense="true" Size="Size.Small" />
+            <MudSpacer />
+            <span class="plans-count">@Fmt.Number(_rows.Length) @(_rows.Length == 1 ? "plan" : "plans")</span>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+
+    private PlanSummary[]? _rows;
+    private bool _includeRetired;
+
+    private bool IsAdmin => State.Session is { } s && string.Equals(s.Role, "admin", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        if (Session is not { } s) return;
+        _rows = Take(await Service.ListPlansAsync(s, _includeRetired));
+    }
+
+    private async Task SetRetired(bool on) { _includeRetired = on; await Load(); }
+
+    private async Task NewPlan()
+    {
+        var r = await (await Dialogs.ShowAsync<NewPlanDialog>("New plan")).Result;
+        if (r is { Canceled: false, Data: string id }) Nav.NavigateTo("/plans/" + Uri.EscapeDataString(id));
+    }
+}

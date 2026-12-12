@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Hrot.Training.Web.Pages;
 
 namespace Hrot.Training.Web.Tests;
@@ -53,5 +54,25 @@ public sealed class ScenarioPageRails : PageRailBase
     {
         var cut = Page<ScenarioPage>(p => p.Add(x => x.Plan, "marksmanship").Add(x => x.Step, "M-99"));
         cut.WaitForAssertion(() => Assert.Contains("There is no step", cut.Find(".page-error").TextContent));
+    }
+
+    // ── ⭐ CE-3567 W8 — the Scenarios page picks a plan and a step instead of typing ids ──
+
+    [Fact]
+    public void ScenariosIndex_PicksThePlanThenTheStep_AndOpenNeedsBoth()
+    {
+        var cut = Page<Hrot.Training.Web.Pages.ScenariosIndex>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".s-plan option")));
+        var plans = cut.FindAll(".s-plan option").Select(o => o.GetAttribute("value")).Where(v => v!.Length > 0).ToArray();
+        Assert.Contains("nav-basic", plans); Assert.Contains("mk-basic", plans);
+        Assert.Equal(new[] { "" }, cut.FindAll(".s-step option").Select(o => o.GetAttribute("value")).ToArray());     // no steps before a plan
+        Assert.True(cut.Find("button.s-open").HasAttribute("disabled"));
+        cut.Find(".s-plan select").Change("nav-basic");
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".s-step option").Count > 1));
+        Assert.Equal("N-1", cut.FindAll(".s-step option")[1].GetAttribute("value"));
+        cut.Find(".s-step select").Change("N-3");
+        Assert.False(cut.Find("button.s-open").HasAttribute("disabled"));
+        cut.Find("button.s-open").Click();
+        Assert.EndsWith("/scenarios/nav-basic/N-3", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
 }

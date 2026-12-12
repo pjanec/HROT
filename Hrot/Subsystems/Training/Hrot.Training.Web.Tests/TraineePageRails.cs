@@ -62,4 +62,64 @@ public sealed class TraineePageRails : PageRailBase
         var cut = Page<TraineeDetail>(p => p.Add(x => x.Key, "nobody"));
         cut.WaitForAssertion(() => Assert.Contains("There is no trainee", cut.Find(".page-error").TextContent));
     }
+
+    // ── ⭐ CE-3567 W8 / W9 — the Plans card (assign / unassign) and the PLANS tab (the station's offer, release a step) ──
+
+    [Fact]
+    public void PlansCard_ShowsAChipPerAssignedPlan_AndUnassignCallsTheService()
+    {
+        var cut = Open();
+        var chips = cut.FindAll(".plans-card .plan-chip");
+        Assert.Equal(new[] { "Checkpoint navigation — basic", "Marksmanship — rifle, basic" }, chips.Select(c => c.TextContent.Trim()).ToArray());
+        cut.Find(".plans-card .plan-chip[data-plan=nav-basic] .mud-chip-close-button").Click();
+        cut.WaitForAssertion(() => Assert.Contains("assign adam-kral nav-basic False", Demo.Calls));
+    }
+
+    [Fact]
+    public void PlansCard_AddOffersOnlyThePlansNotYetAssigned_AndAddsThePicked()
+    {
+        var cut = Open();
+        var options = cut.FindAll(".plan-add-select option").Select(o => o.GetAttribute("value")).Where(v => v!.Length > 0).ToArray();
+        Assert.Equal(new[] { "dr-basic", "fc-courses" }, options);                                         // not the two assigned, not the retired one
+        Assert.True(cut.Find("button.plan-add").HasAttribute("disabled"));
+        cut.Find(".plan-add-select select").Change("dr-basic");
+        cut.Find("button.plan-add").Click();
+        cut.WaitForAssertion(() => Assert.Contains("assign adam-kral dr-basic True", Demo.Calls));
+    }
+
+    [Fact]
+    public void PlansTab_ShowsTheStationsOffer_EveryStepWithItsStateAndReason()
+    {
+        var cut = Open();
+        Assert.Equal("Checkpoint navigation — basic · v3", cut.Find(".planprog-card .font-weight-bold").TextContent.Trim());
+        Assert.Equal("recommended next: N-4", cut.Find(".plan-recommended").TextContent.Trim());
+        var rows = cut.FindAll(".planprog-card .pstep-row");
+        Assert.Equal(5, rows.Count);
+        Assert.Contains("passed", rows[0].QuerySelector(".pstep-state")!.TextContent);
+        Assert.StartsWith("open", rows[2].QuerySelector(".pstep-state")!.TextContent.Trim());
+        Assert.StartsWith("locked", rows[3].QuerySelector(".pstep-state")!.TextContent.Trim());
+        Assert.Contains("Pass N-4 first.", rows[4].QuerySelector(".pstep-state")!.TextContent);
+    }
+
+    [Fact]
+    public void PlansTab_ReleaseStep_IsOnShutStepsOnly_AndOffersReleasingTheLevel()
+    {
+        var cut = Open();
+        var rows = cut.FindAll(".planprog-card .pstep-row");
+        Assert.Equal(new[] { false, false, false, true, true }, rows.Select(r => r.QuerySelector("button.release-step") is not null).ToArray());   // passed and open steps need no release
+        Assert.Contains("Level 2 held: no", cut.Find(".plan-level-line").TextContent);
+        Assert.Contains("Release level 2", cut.Find(".release-plan-level").TextContent);
+    }
+
+    [Fact]
+    public void PlansTab_ReleaseStep_OpensTheDialog_AndTheReasonIsRequired()
+    {
+        var cut = Open();
+        cut.FindAll(".planprog-card button.release-step")[0].Click();
+        DialogHost.WaitForAssertion(() => Assert.NotEmpty(DialogHost.FindAll(".relstep-reason")));
+        Assert.True(DialogHost.Find("button.dialog-release-step").HasAttribute("disabled"));
+        DialogHost.Find(".relstep-reason input").Input("passed the same course on the live range 9 Dec");
+        DialogHost.Find("button.dialog-release-step").Click();
+        cut.WaitForAssertion(() => Assert.Contains("releaseStep adam-kral nav-basic N-4 passed the same course on the live range 9 Dec", Demo.Calls));
+    }
 }
