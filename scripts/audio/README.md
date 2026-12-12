@@ -47,6 +47,7 @@ python scripts/audio/render_model.py scripts/audio/models/engine_heli_run.json o
 | `single_foot_<dirt/street/mud/sand/metal/glass>_01..04` | footsteps, 4 per surface (metal + rings) | GfxSounds pack ("Military boots single footstep on …") |
 | `single_glass_break_01..03` | glass breaking (+ rings: the pane's tones) | Mechanical Wave *Glass* ("Glass Break Hit", Sonniss GDC) |
 | `engine_fire_crackle` | a wood fire (texture + pops) | UberDuo *The Wood Stove Audio Prop Set* (Sonniss GDC) |
+| `burst_flamethrower` | ⭐ the flamethrower firing: ignition, the jet held (its surges), the cut-off — judged "sounds good" | GfxSounds pack ("Flamethrower burst", the whole take) |
 
 ⛔ Tried and judged unusable (`2026-12-12`): wind (three beds, texture with slow gusts) and thunder (claps cut from storm recordings, rain
 subtracted). Not kept.

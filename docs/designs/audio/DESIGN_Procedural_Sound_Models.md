@@ -118,7 +118,7 @@ without a sound device opens no device and so renders nothing (the `Silent` stat
 | 7341 footsteps | `single_foot_<dirt/street/mud/sand/metal/glass>_01..04` (metal: + rings) — by the ground under the mover, 4 takes each | ⭐ a STEP per footfall at the gait's step rate (from speed), the takes round-robin — not a loop (as PM-5's rounds) |
 | 7356 glass | `single_glass_break_01..03` (+ rings: the pane's own tones) | one-shot |
 | 🆕 a fire burning (a wreck, a ground fire) — no type yet | `engine_fire_crackle` (texture + pops) | a held loop while the fire burns |
-| 7357 flame roar | ⏳ `burst` model from the pack's whole bursts — awaiting the user's ear (`2026-12-12`: the steady loop "is just a flame fire") | ignition when the jet lights, the held jet, the cut-off when it stops |
+| 7357 flame roar | ⭐ `burst_flamethrower` (ignition + the held jet's texture + the cut-off), from the pack's whole burst — user `2026-12-12`: "the first pair sounds good" (the steady 2.5 s loop Unreal plays "is just a flame fire") | ignition when the jet lights, the held jet, the cut-off when it stops |
 
 Sounds with no model keep their `Synth` placeholder (doors, birds, insects, town, dragon). ⛔ Wind and thunder were modelled and judged unusable
 (user, `2026-12-12`) — the `Synth` wind stays.
@@ -147,7 +147,7 @@ Sounds with no model keep their `Synth` placeholder (doors, birds, insects, town
 | **PM-C** engines + jet | `ModelRenderer.Engine` (texture: pulse at the rhythm + shared / own swings by their modulation spectra + tones), the idle / run pair (PM-6), the jet loops (PM-7) | ★ loop seam: no step > 1 dB at the wrap; ★ band rail for `engine_heli_run` and the rhythm within 2 % (modulation spectrum peak) |
 | **PM-D** animals | `ModelRenderer.Voice` (glottal pulses + noise through LSF→LPC per 10 ms frame, the EQ curve) | ★ band rail for `voice_dog_big`, `voice_cow`; f0 contour within 5 % |
 | **PM-E** crash | the `Crash` type = `single_wall_large` + `rubble_rattle_1` | ★ two clips start together at the right gains |
-| **PM-F** footsteps, glass, fire *(added `2026-12-12`)* | `ModelRenderer` gains **rings** (decaying sines over the band noise, `rings.py`) and **pops** (Poisson clicks scaled per band to the measured gain, `pops.py`); steps per footfall (7341); the glass one-shot (7356); a fire-burning type + loop; ⏳ the flamethrower `burst` (7357) once approved | ★ band rail for `single_glass_break_01` and the ring frequencies within 1 %; ★ `engine_fire_crackle`: pop rate within 20 %, band levels ≤ 3 dB median; ★ a walking mover plays one step clip per footfall |
+| **PM-F** footsteps, glass, fire *(added `2026-12-12`)* | `ModelRenderer` gains **rings** (decaying sines over the band noise, `rings.py`) and **pops** (Poisson clicks scaled per band to the measured gain, `pops.py`); steps per footfall (7341); the glass one-shot (7356); a fire-burning type + loop; the flamethrower `burst` (7357): ignition when the jet lights, the held texture, the cut-off when it stops | ★ band rail for `single_glass_break_01` and the ring frequencies within 1 %; ★ `engine_fire_crackle`: pop rate within 20 %, band levels ≤ 3 dB median; ★ a walking mover plays one step clip per footfall |
 
 ⚠ Live check (T-1 / the scenario rule): a scenario with a firefight, a tank and a helicopter is heard on the user's machine before each slice is called
 done; the band rails are the regression guard.
