@@ -71,10 +71,11 @@ namespace Hrot.UI.Common.Audio
         /// <param name="output">Makes the output on the first possess; default: raylib's when a window runs and
         /// <c>HROT_AUDIO</c> is not 0, else <see cref="NullAudioOutput"/> with no device.</param>
         /// <param name="keyPressed">The keyboard; default raylib's while a window runs.</param>
+        /// <param name="modelFolder">Where the sound models (<c>*.json</c>) are; default the NAS's <c>assets/audio/models</c> (PM-A).</param>
         /// <param name="settingsPath">Where the operator's settings file is; null (the default) keeps them for the process only.</param>
         public AudioLayer(Func<EntityRepository?> world, Func<ITkbDatabase?> tkb, Func<Entity> held, Func<Ear?> ear,
                           Func<IAudioOutput>? output = null, Func<KeyboardKey, bool>? keyPressed = null, Func<string?>? settingsPath = null,
-                          Func<bool>? cameraSound = null, Fdp.Toolkit.Input.Keymap? keymap = null)
+                          Func<bool>? cameraSound = null, Fdp.Toolkit.Input.Keymap? keymap = null, Func<string>? modelFolder = null)
         {
             _cameraSound = cameraSound ?? (() => false);
             _settingsPath = settingsPath ?? (() => null);
@@ -85,7 +86,8 @@ namespace Hrot.UI.Common.Audio
             _makeOutput = output ?? DefaultOutput;
             _keyPressed = keyPressed ?? (k => Raylib.IsWindowReady() && global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(k));
             _keys = DebugKeys.Reader(keymap ?? Fdp.Toolkit.Input.Keymap.Process, new PressedKeys(_keyPressed));
-            Mixer = new SoundMixer();
+            Models = new SoundModelLibrary(modelFolder ?? (() => System.IO.Path.Combine(AssetFolder, "models")));
+            Mixer = new SoundMixer { Models = Models };
             Sources = new SoundSources(tkb, Mixer);
         }
 
@@ -120,6 +122,8 @@ namespace Hrot.UI.Common.Audio
 
         public AudioState State { get; private set; }
         public SoundMixer Mixer { get; }
+        /// <summary>⭐ PM-A (R-1064) — the sounds that are a measured model: rendered on a worker at device open, silent until ready.</summary>
+        public SoundModelLibrary Models { get; }
         public SoundSources Sources { get; }
 
         /// <summary>The output once made (rails read the null output's record).</summary>
@@ -157,6 +161,7 @@ namespace Hrot.UI.Common.Audio
             // ⭐ CE-1305 TE-11 (§11v A2) — the director's playback rate rules what is heard; ⛔ not while a film is captured: then every sound is logged at its
             //   natural level and the offline track applies the same rule per pass (a captured frame takes ~0.8 s of wall time, so live hearing means nothing)
             Mixer.Rate = AudioDirector.Recorder != null ? 1d : AudioDirector.Rate ?? 1d;
+            Models.Pump(_output);   // ⭐ PM-A — the clips the worker finished since the last frame
             Sources.Collect(w, unit, ear, _now, dt, _output);
             Test(ear);
             Mixer.Update(_output, _now, ear);
@@ -181,7 +186,7 @@ namespace Hrot.UI.Common.Audio
         {
             if (AudioDirector.Recorder is { } track)
             {
-                track.CategoryOf ??= clip => SoundTkbCatalog.SoundOf(_tkb(), clip)?.Category;   // ⭐ CE-1305 TE-11 — the track's rule needs each cue's kind
+                track.CategoryOf ??= clip => SoundTkbCatalog.SoundOf(_tkb(), SoundModelLibrary.TypeOf(clip))?.Category;   // ⭐ CE-1305 TE-11 — the track's rule needs each cue's kind
                 if (_output is RecordingAudioOutput r && ReferenceEquals(r.Track, track)) return;
                 if (State == AudioState.Idle) return;
                 if (_output != null) Mixer.Clear(_output);
@@ -218,14 +223,9 @@ namespace Hrot.UI.Common.Audio
                 if (_output.Has(type) && (_output is not RecordingAudioOutput r || r.Track.HasClip(type))) continue;
                 var s = SoundTkbCatalog.SoundOf(tkb, type);
                 if (s == null) continue;
-                bool loaded = false;
-                foreach (var file in s.Files)
-                {
-                    var path = System.IO.Path.Combine(AssetFolder, file);
-                    if (_output.DefineFile(type, path)) { loaded = true; break; }
-                }
-                if (!loaded && s.Synth != SoundSynth.None)
-                    _output.Define(type, SoundSynthesizer.Make(s.Synth), SoundSynthesizer.SampleRate);
+                // ⭐ PM-A (R-1064) — a sound is its MODEL when its TKB sound names one (rendered on a worker, silent until ready), else its Synth sound; no Files, no fallback
+                if (s.Model.Length > 0) { Models.Define(_output, type, s.Model); continue; }
+                if (s.Synth != SoundSynth.None) _output.Define(type, SoundSynthesizer.Make(s.Synth), SoundSynthesizer.SampleRate);
             }
             // ⭐ CE-4623 (animals AU-8, AR-7) — the animal sounds 7800-7895: a recording named in the TKB sound, else the placeholder of (species, line)
             foreach (var (type, species, line) in AnimalSoundCatalog.All())
@@ -233,13 +233,7 @@ namespace Hrot.UI.Common.Audio
                 if (_output.Has(type) && (_output is not RecordingAudioOutput r || r.Track.HasClip(type))) continue;
                 var s = AnimalSoundCatalog.SoundOf(tkb, type);
                 if (s == null) continue;
-                bool loaded = false;
-                foreach (var file in s.Files)
-                {
-                    var path = System.IO.Path.Combine(AssetFolder, file);
-                    if (_output.DefineFile(type, path)) { loaded = true; break; }
-                }
-                if (!loaded) _output.Define(type, SoundSynthesizer.Animal(species, line), SoundSynthesizer.SampleRate);
+                _output.Define(type, SoundSynthesizer.Animal(species, line), SoundSynthesizer.SampleRate);   // ⭐ R-1064 — the synth sound; no Files
             }
             // ⭐ CE-2372 (AQ105 F) — the voice lines: a recording named in the line's TKB sound, else its words shouted in the speaker's voice
             foreach (var (type, line) in VoiceTkbCatalog.All)
@@ -247,14 +241,8 @@ namespace Hrot.UI.Common.Audio
                 if (_output.Has(type) && (_output is not RecordingAudioOutput r || r.Track.HasClip(type))) continue;
                 var s = VoiceTkbCatalog.SoundOf(tkb, type);
                 if (s == null) continue;
-                bool loaded = false;
-                foreach (var file in s.Files)
-                {
-                    var path = System.IO.Path.Combine(AssetFolder, file);
-                    if (_output.DefineFile(type, path)) { loaded = true; break; }
-                }
                 var voice = VoiceTkbCatalog.Voices[line.Voice];
-                if (!loaded) _output.Define(type, SoundSynthesizer.Voice(line.Text, voice.PitchHz, voice.Formant), SoundSynthesizer.SampleRate);
+                _output.Define(type, SoundSynthesizer.Voice(line.Text, voice.PitchHz, voice.Formant), SoundSynthesizer.SampleRate);
             }
         }
 

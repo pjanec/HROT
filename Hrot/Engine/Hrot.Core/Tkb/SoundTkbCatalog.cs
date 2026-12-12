@@ -41,17 +41,17 @@ namespace Hrot.Core.Tkb
         public static readonly IReadOnlyDictionary<long, (string Name, SoundDto Sound)> BuiltIn =
             new Dictionary<long, (string, SoundDto)>
             {
-                [ShotSmall]       = ("Sound: shot small",       S(SoundSynth.ShotSmall,       15f, SoundCategory.Weapons,    PriorityShotNear, 0f)),
-                [ShotMedium]      = ("Sound: shot medium",      S(SoundSynth.ShotMedium,      25f, SoundCategory.Weapons,    PriorityShotNear, 2f)),
-                [ShotLarge]       = ("Sound: shot large",       S(SoundSynth.ShotLarge,       40f, SoundCategory.Weapons,    PriorityShotNear, 4f)),
+                [ShotSmall]       = ("Sound: shot small",       S(SoundSynth.ShotSmall,       15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "single_rifle_m4")),   // ⭐ PM-A (§2)
+                [ShotMedium]      = ("Sound: shot medium",      S(SoundSynth.ShotMedium,      25f, SoundCategory.Weapons,    PriorityShotNear, 2f, model: "single_sniper")),
+                [ShotLarge]       = ("Sound: shot large",       S(SoundSynth.ShotLarge,       40f, SoundCategory.Weapons,    PriorityShotNear, 4f, model: "single_tank_gun")),
                 [ShotFarSmall]    = ("Sound: shot far small",   S(SoundSynth.ShotFarSmall,   120f, SoundCategory.Weapons,    PriorityShotFar, -4f)),
                 [ShotFarMedium]   = ("Sound: shot far medium",  S(SoundSynth.ShotFarMedium,  150f, SoundCategory.Weapons,    PriorityShotFar, -2f)),
                 [ShotFarLarge]    = ("Sound: shot far large",   S(SoundSynth.ShotFarLarge,   200f, SoundCategory.Weapons,    PriorityShotFar, 0f)),
                 [Burst]           = ("Sound: burst",            S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f)),
-                [ExplosionSmall]  = ("Sound: explosion small",  S(SoundSynth.ExplosionSmall,  25f, SoundCategory.Explosions, PriorityExplosion, 2f)),
-                [ExplosionMedium] = ("Sound: explosion medium", S(SoundSynth.ExplosionMedium, 40f, SoundCategory.Explosions, PriorityExplosion, 4f)),
-                [ExplosionLarge]  = ("Sound: explosion large",  S(SoundSynth.ExplosionLarge,  60f, SoundCategory.Explosions, PriorityExplosion, 6f)),
-                [ExplosionHuge]   = ("Sound: explosion huge",   S(SoundSynth.ExplosionHuge,   90f, SoundCategory.Explosions, PriorityExplosion, 8f)),   // ⭐ CE-1231
+                [ExplosionSmall]  = ("Sound: explosion small",  S(SoundSynth.ExplosionSmall,  25f, SoundCategory.Explosions, PriorityExplosion, 2f, model: "single_grenade")),
+                [ExplosionMedium] = ("Sound: explosion medium", S(SoundSynth.ExplosionMedium, 40f, SoundCategory.Explosions, PriorityExplosion, 4f, model: "single_expl_close")),
+                [ExplosionLarge]  = ("Sound: explosion large",  S(SoundSynth.ExplosionLarge,  60f, SoundCategory.Explosions, PriorityExplosion, 6f, model: "single_expl_c4")),
+                [ExplosionHuge]   = ("Sound: explosion huge",   S(SoundSynth.ExplosionHuge,   90f, SoundCategory.Explosions, PriorityExplosion, 8f, model: "single_expl_massive")),   // ⭐ CE-1231
                 [BulletPass]      = ("Sound: bullet pass",      S(SoundSynth.BulletPass,       3f, SoundCategory.Impacts,    PriorityBulletPass, -2f, range: 30f)),
                 [ImpactSoft]      = ("Sound: impact soft",      S(SoundSynth.ImpactSoft,       5f, SoundCategory.Impacts,    PriorityImpact, -6f, range: 120f)),
                 [ImpactHard]      = ("Sound: impact hard",      S(SoundSynth.ImpactHard,       5f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 200f)),
@@ -77,8 +77,8 @@ namespace Hrot.Core.Tkb
                 [BattleRumble]    = ("Sound: battle rumble",    S(SoundSynth.BattleRumble,     1f, SoundCategory.Ambient,    PriorityAmbient, -8f, loop: true)),
             };
 
-        private static SoundDto S(SoundSynth synth, float reference, SoundCategory category, byte priority, float db, bool loop = false, float range = 0f)
-            => new() { Synth = synth, ReferenceM = reference, Category = category, Priority = priority, VolumeDb = db, Loop = loop, RangeM = range };
+        private static SoundDto S(SoundSynth synth, float reference, SoundCategory category, byte priority, float db, bool loop = false, float range = 0f, string model = "")
+            => new() { Synth = synth, Model = model, ReferenceM = reference, Category = category, Priority = priority, VolumeDb = db, Loop = loop, RangeM = range };
 
         /// <summary>How a sound type sounds: its TKB <see cref="SoundDto"/>, else the built-in one of that id; null for a type that is no sound.</summary>
         public static SoundDto? SoundOf(ITkbDatabase? tkb, long soundType)

@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Fdp.Core;
+using Hrot.Core.Tkb;
+using Hrot.UI.Common.Audio;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Hrot.Presentation.Tests.Audio;
+
+/// <summary>
+/// ⭐ docs/designs/audio/DESIGN_Procedural_Sound_Models.md PM-A / PM-8 / R-1064 — the C# port of the model renderer against the Python reference's numbers: the 1/3-octave band levels
+/// over time of single_tank_gun, single_expl_c4 and single_rifle_m4 (≤ 3 dB median per band, length ± 5 %); the library's plumbing (a model type is silent until its worker has rendered it, then
+/// plays a variant; a sound with no model keeps its Synth sound); the frame-side define / pick path allocates nothing in a steady frame; the DSP kit. Every number-printing / parsing rail runs under cs-CZ too.
+/// 🔴 Red-proofs (each a compiling mutation): the model's band table skipped (a flat level) ⇒ <c>BandLevels</c>; <c>Pump</c> not defining the finished clips ⇒ <c>TheModelTypePlaysItsClip…</c>; <c>Pick</c> allocating ⇒ <c>…ZeroAllocation</c>.
+/// </summary>
+public sealed class ModelRendererTests
+{
+    private readonly ITestOutputHelper _out;
+    public ModelRendererTests(ITestOutputHelper output) => _out = output;
+
+    private static void Under(string culture, Action a)
+    {
+        var old = CultureInfo.CurrentCulture; var oldUi = CultureInfo.CurrentUICulture;
+        try { CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(culture); a(); }
+        finally { CultureInfo.CurrentCulture = old; CultureInfo.CurrentUICulture = oldUi; }
+    }
+
+    private sealed record Golden(int Samples, double[][] PowerDb);
+
+    private static Golden LoadGolden(string model)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Audio", "Goldens", model + ".bands.json")));
+        var r = doc.RootElement;
+        var samples = r.GetProperty("samples").EnumerateArray().Select(x => x.GetInt32()).ToArray();
+        var power = r.GetProperty("power_db").EnumerateArray().Select(f => f.EnumerateArray().Select(x => x.GetDouble()).ToArray()).ToArray();
+        return new Golden((int)samples.Average(), power);
+    }
+
+    /// <summary>The C# render of variants 1…4 (the golden's seeds) as the mean band power per frame in dB — the same quantity the Python dump holds — and the mean length.</summary>
+    private static (double[][] Db, int Samples) Measure(string model, int variants = 12)
+    {
+        var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), model + ".json"));
+        var ps = new List<double[][]>(); var lengths = new List<int>();
+        for (int s = 1; s <= variants; s++) { var y = ModelRenderer.Single(dto, s); lengths.Add(y.Length); ps.Add(ModelDsp.BandPower(y, ModelDsp.SampleRate)); }
+        int n = ps.Min(p => p.Length);
+        var db = new double[n][];
+        for (int f = 0; f < n; f++)
+        {
+            db[f] = new double[ModelDsp.BandCount];
+            for (int b = 0; b < ModelDsp.BandCount; b++) db[f][b] = 10 * Math.Log10(ps.Average(p => p[f][b]) + 1e-12);
+        }
+        return (db, (int)lengths.Average());
+    }
+
+    /// <summary>PM-8: per band, the median over the frames that matter (within 40 dB of the band's own peak) of |C# − Python| in dB; bands narrower than two analysis bins are not measured.</summary>
+    private static double[] MedianDiffPerBand(double[][] cs, double[][] py)
+    {
+        int n = Math.Min(cs.Length, py.Length);
+        var result = new List<double>();
+        for (int b = 0; b < ModelDsp.BandCount; b++)
+        {
+            double peak = Enumerable.Range(0, n).Max(f => py[f][b]);
+            if (peak < -100) continue;   // a band the analysis cannot resolve (reads 0 → -120 dB)
+            var d = new List<double>();
+            for (int f = 0; f < n; f++) if (py[f][b] >= peak - 40) d.Add(Math.Abs(cs[f][b] - py[f][b]));
+            d.Sort();
+            result.Add(d.Count == 0 ? 0 : d[d.Count / 2]);
+        }
+        return result.ToArray();
+    }
+
+    [Theory]
+    [InlineData("single_tank_gun", "en-US")]
+    [InlineData("single_expl_c4", "en-US")]
+    [InlineData("single_rifle_m4", "en-US")]
+    [InlineData("single_rifle_m4", "cs-CZ")]
+    public void BandLevels_MatchThePythonReference_WithinThreeDbMedian_AndTheLengthWithinFivePercent(string model, string culture) =>
+        Under(culture, () =>
+        {
+            var g = LoadGolden(model);
+            var (db, samples) = Measure(model);
+            var diffs = MedianDiffPerBand(db, g.PowerDb);
+            Assert.NotEmpty(diffs);
+            _out.WriteLine($"{model} [{culture}]: median |Δ| per band (dB) = {string.Join(' ', diffs.Select(x => x.ToString("0.0", CultureInfo.InvariantCulture)))}; length {samples} vs {g.Samples}");
+            Assert.All(diffs, d => Assert.InRange(d, 0.0, 3.0));
+            Assert.InRange((double)samples / g.Samples, 0.95, 1.05);
+        });
+
+    [Fact]
+    public void ADifferentModelIsMeasurablyDifferent_SoTheBandRailCanFail()
+    {
+        // the rail has teeth: the tank gun's numbers against the rifle's golden are far outside 3 dB
+        var (db, _) = Measure("single_tank_gun", 1);
+        var diffs = MedianDiffPerBand(db, LoadGolden("single_rifle_m4").PowerDb);
+        Assert.Contains(diffs, d => d > 3.0);
+    }
+
+    [Fact]
+    public void ARender_IsDeterministicPerSeed_AndVariantsDiffer()
+    {
+        var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), "single_rifle_m4.json"));
+        var a = ModelRenderer.Single(dto, 1); var b = ModelRenderer.Single(dto, 1); var c = ModelRenderer.Single(dto, 2);
+        Assert.Equal(a, b);
+        Assert.NotEqual(a, c);
+        Assert.InRange(a.Max(Math.Abs), 0.88, 0.90);   // the drive's peak
+    }
+
+    // ── the DSP kit ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Fft_FindsASine_AndTheBandPassPassesItsBandAndNotTheOthers()
+    {
+        int n = 4096; var re = new double[n]; var im = new double[n];
+        for (int i = 0; i < n; i++) re[i] = Math.Sin(2 * Math.PI * 100 * i / n);   // 100 cycles per frame
+        ModelDsp.Fft(re, im);
+        int peak = Enumerable.Range(0, n / 2).OrderByDescending(k => re[k] * re[k] + im[k] * im[k]).First();
+        Assert.Equal(100, peak);
+        Assert.Throws<ArgumentException>(() => ModelDsp.Fft(new double[100], new double[100]));
+
+        double Gain(double f)
+        {
+            var sos = ModelDsp.ButterBandpass(3, 1000 * Math.Pow(2, -1.0 / 6), 1000 * Math.Pow(2, 1.0 / 6), 48000);
+            var x = new double[48000];
+            for (int i = 0; i < x.Length; i++) x[i] = Math.Sin(2 * Math.PI * f * i / 48000);
+            ModelDsp.Filter(sos, x);
+            return Math.Sqrt(x.Skip(24000).Average(v => v * v)) * Math.Sqrt(2);
+        }
+        double centre = Gain(1000);
+        Assert.True(Gain(250) < centre * 0.01 && Gain(4000) < centre * 0.01, "off-band tones are cut");
+        Assert.True(Gain(1000 * Math.Pow(2, -1.0 / 6)) is > 0.0 && Math.Abs(20 * Math.Log10(Gain(1000 * Math.Pow(2, 1.0 / 6)) / centre) + 3.0) < 0.5, "−3 dB at the band edge");
+    }
+
+    [Fact]
+    public void TheModelJson_IsParsedWithTheInvariantCulture_UnderCsCz()
+    {
+        Under("cs-CZ", () =>
+        {
+            var dto = SoundModelDto.Parse("""{"kind":"single","pre_ms":5,"step_ms":10,"att_ms":20,"n_env":3,"knots_ms":[0,4.5],"bands":[[-1.5,-2.25]],"rough":[0.5],"f":[1000.5],"crest_db":9.25}""");
+            Assert.Equal((4.5, -2.25, 1000.5, 9.25), (dto.KnotsMs[1], dto.Bands[0][1], dto.F[0], dto.CrestDb));
+            Assert.Null(dto.Unsupported);
+        });
+        Assert.NotNull(SoundModelDto.Parse("""{"kind":"auto","f":[],"bands":[],"rough":[]}""").Unsupported);
+    }
+
+    [Fact]
+    public void EveryShippedSingleModelThatHasNoRings_Parses_AndTheRingedOnesSayTheyAreNotBuiltYet()
+    {
+        foreach (var file in Directory.GetFiles(ModelFixtures.Folder(), "single_*.json"))
+        {
+            var dto = SoundModelDto.Load(file);
+            string n = Path.GetFileName(file);
+            bool rings = n.Contains("foot_metal") || n.Contains("foot_glass") || n.Contains("glass_break");
+            Assert.Equal(rings, dto.Unsupported != null);
+        }
+    }
+
+    // ── the library (R-1064) ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private static double[] Blip(string model, int seed) => Enumerable.Range(0, 4800).Select(i => 0.5 * Math.Sin(i * 0.05 * (seed + 1))).ToArray();
+
+    [Fact]
+    public void TheModelTypePlaysItsClip_OnlyOnceRendered_SilentBefore_AndTheVariantsTakeTurns()
+    {
+        var output = new NullAudioOutput(); output.Open();
+        using var gate = new System.Threading.ManualResetEventSlim();
+        using var lib = new SoundModelLibrary(() => "", (m, s) => { gate.Wait(); return Blip(m, s); });
+        lib.Define(output, 7301, "m4");
+        lib.Pump(output);
+        Assert.False(output.Has(7301));                                    // not ready ⇒ NOT defined ⇒ the mixer's play finds nothing: silent (R-1064)
+        Assert.Equal(-1, output.Play(7301, 1f, 0f, 1f));
+        Assert.Equal(7301, lib.Pick(7301));                                // nothing to pick yet
+        gate.Set();
+        Assert.True(lib.WaitIdle(output));
+        Assert.True(output.Has(7301));
+        for (int v = 0; v < SoundModelLibrary.Variants; v++) Assert.True(output.Has(SoundModelLibrary.ClipKey(7301, v)));
+        Assert.Equal(new long[] { 7301, SoundModelLibrary.ClipKey(7301, 1), SoundModelLibrary.ClipKey(7301, 2), SoundModelLibrary.ClipKey(7301, 3), 7301 }, Enumerable.Range(0, 5).Select(_ => lib.Pick(7301)).ToArray());
+        Assert.Equal(7302, lib.Pick(7302));                                // a type with no model is untouched
+        Assert.Equal(4800, output.SampleCount(7301));
+    }
+
+    [Fact]
+    public void ARenderThatFails_IsReportedNotHidden_AndLeavesTheTypeSilent()
+    {
+        var output = new NullAudioOutput(); output.Open();
+        using var lib = new SoundModelLibrary(() => "/no/such/folder");
+        lib.Define(output, 7301, "nothing");
+        Assert.True(lib.WaitIdle(output));
+        Assert.False(output.Has(7301));
+        Assert.Contains(lib.Failures, f => f.Model == "nothing");
+    }
+
+    [Fact]
+    public void TheLayer_DefinesModelTypesFromTheirModel_AndEveryOtherTypeFromItsSynth()
+    {
+        // the shipped catalogue: the single-shot types name a model, the rest do not (R-1064: the sound IS its model, else its Synth sound)
+        long[] models = { SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ExplosionSmall, SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.ExplosionHuge };
+        foreach (var (type, (_, sound)) in SoundTkbCatalog.BuiltIn)
+            Assert.Equal(models.Contains(type), sound.Model.Length > 0);
+        foreach (var t in models)
+            Assert.True(File.Exists(Path.Combine(ModelFixtures.Folder(), SoundTkbCatalog.BuiltIn[t].Sound.Model + ".json")), $"{t}'s model exists");
+    }
+
+    [Fact]
+    public void TheMixer_PlaysTheModelClipOnceItIsRendered_NullOutputRecordsIt_AndSynthTypesAreUnchanged()
+    {
+        var output = new NullAudioOutput(); output.Open();
+        using var lib = new SoundModelLibrary(() => "", Blip);
+        var mixer = new Hrot.UI.Common.Audio.SoundMixer { Models = lib };
+        var ear = new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY);
+        output.Define(7302, new short[100], 22050);                         // a Synth type, defined at once
+        lib.Define(output, 7301, "m4");
+        mixer.Request(7301, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 0, 0);
+        mixer.Request(7302, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 0, 0);
+        mixer.Update(output, 0, ear);
+        Assert.DoesNotContain(output.Played, v => v.Clip == 7301);          // the model is not ready: silent
+        Assert.Contains(output.Played, v => v.Clip == 7302);
+        Assert.True(lib.WaitIdle(output));
+        mixer.Request(7301, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 1, 0);
+        mixer.Request(7301, System.Numerics.Vector3.Zero, false, 1f, 1f, 5, 1, 0);
+        mixer.Update(output, 1, ear);
+        Assert.Equal(new long[] { 7301, SoundModelLibrary.ClipKey(7301, 1) }, output.Played.Where(v => v.Clip != 7302).Select(v => v.Clip).ToArray());   // the model clip, then its next variant
+    }
+
+    [Fact]
+    public void AFrameWithNothingNewToDefine_AllocatesNothing_InPumpAndPick()
+    {
+        var output = new NullAudioOutput(); output.Open();
+        using var lib = new SoundModelLibrary(() => "", Blip);
+        lib.Define(output, 7301, "m4");
+        Assert.True(lib.WaitIdle(output));
+        for (int i = 0; i < 64; i++) { lib.Pump(output); lib.Pick(7301); lib.Pick(7302); }   // warm
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        long sum = 0;
+        for (int i = 0; i < 1000; i++) { lib.Pump(output); sum += lib.Pick(7301) + lib.Pick(7302); }
+        long delta = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(sum != 0);
+        Assert.Equal(0L, delta);
+    }
+
+    // ── the measurement (PM-A: does start-up need a disk cache?) ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void RenderTime_IsMeasured_ForTheThreeRailModels_AndTheWholeSet()
+    {
+        var dir = ModelFixtures.Folder();
+        long total = 0; int rendered = 0, skipped = 0; var per = new List<string>();
+        foreach (var file in Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal))
+        {
+            var dto = SoundModelDto.Load(file);
+            if (dto.Unsupported != null) { skipped++; continue; }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int s = 1; s <= SoundModelLibrary.Variants; s++) ModelRenderer.Single(dto, s);
+            sw.Stop();
+            total += sw.ElapsedMilliseconds; rendered++;
+            string name = Path.GetFileNameWithoutExtension(file);
+            if (name is "single_tank_gun" or "single_expl_c4" or "single_rifle_m4") per.Add($"{name} {sw.ElapsedMilliseconds} ms (4 variants)");
+        }
+        _out.WriteLine($"RENDER TIME: {string.Join("; ", per)}; all {rendered} supported single models x 4 variants = {total} ms ({skipped} models of other kinds / with rings not rendered yet)");
+        Assert.True(rendered > 20);
+    }
+}

@@ -63,8 +63,14 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>Files under the audio asset folder (OGG / WAV); one is picked per play. Empty ⇒ <see cref="Synth"/>.</summary>
         public List<string> Files { get; init; } = new();
 
-        /// <summary>The generated placeholder used while no file is named.</summary>
+        /// <summary>The generated sound used while no file is named.</summary>
         public SoundSynth Synth { get; init; }
+
+        /// <summary>
+        /// ⭐ docs/designs/audio/DESIGN_Procedural_Sound_Models.md PM-2 / R-1064 — a measured MODEL (<c>assets/audio/models/&lt;name&gt;.json</c>) this sound is rendered from: the sound IS its model when it names one,
+        /// else its <see cref="Synth"/> sound. Rendered in memory at device open, silent until ready.
+        /// </summary>
+        public string Model { get; init; } = "";
 
         /// <summary>Loudness relative to the others (dB; 0 = as authored).</summary>
         [EditUnit("dB")] public float VolumeDb { get; init; }

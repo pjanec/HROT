@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-12  (PM-F footsteps, glass, fire added; wind + thunder rejected)
-build-state: DESIGN — the models and the reference renderer exist (scripts/audio, commit 977ee3a99b); the C# port is not built
+build-state: PM-A BUILT (2026-12-12, ui — single shots + the plumbing, see "PM-A AS BUILT" at the end); PM-B…PM-F not built
 current-answer: the whole file — §1 diagrams, §2 the model → sound-type map, §3 decisions (leans for the user's approval), §4 slices and rails
-stale-below: none
+stale-below: §1 sequence diagram — SUPERSEDED by PM-A AS BUILT (R-1064: no placeholder while rendering, a model clip is silent until ready; Pump/Pick on the frame)
 known-rot: none
 known-conflict: none
 related-designs:
@@ -156,3 +156,20 @@ a clip is rendered in memory on a worker at start, exactly as today's `SoundSynt
 
 ⚠ Live check (T-1 / the scenario rule): a scenario with a firefight, a tank and a helicopter is heard on the user's machine before each slice is called
 done; the band rails are the regression guard.
+
+## PM-A AS BUILT *(ui, `2026-12-12`, CE-6528; R-1064 applied)*
+
+⭐ Built as §1 draws it, with R-1064's amendments. Files: `Hrot.Presentation/Audio/Models/` — `ModelDsp` (radix-2 FFT, Butterworth band-pass as 3 biquads, drive, the 1/3-octave band analysis) · `SoundModelDto` · `ModelRenderer.Single` · `SoundModelLibrary`; `SoundDto.Model`; `SoundMixer.Models`; `AudioLayer.DefineClips`; the JSON move (PM-1) to `assets/audio/models/`.
+
+| # | as built | vs the design above |
+|---|---|---|
+| 1 | a sound is its model when `SoundDto.Model` names one, else its `Synth` sound. `AudioLayer.DefineClips` calls `SoundModelLibrary.Define(output, type, model)` for a model type and defines nothing else for it; **no `Files` source in any of the three loops** (built-ins, animals, voice lines) | ⛔ SUPERSEDES the §1 sequence's *"until ready the Synth placeholder plays — never silence"*: a clip not ready is simply not defined, so the mixer's play finds nothing and it is silent (R-1064) |
+| 2 | ONE worker thread renders each model (4 seeds = variants) in memory; the frame thread only `Pump`s finished clips into `Define` and `Pick`s a variant per play (`SoundMixer.Update` → `Models?.Pick(clip)`). Variant 0 is the type's own clip key, variant v is `type + v·1 000 000` (`ClipKey` / `TypeOf`; the film recorder's category lookup uses `TypeOf`). Rendered clips are also kept in a process-wide in-memory table (a second layer does not render again) — ⛔ no disk cache | PM-4's disk cache is NOT built: see the measurement |
+| 3 | the catalogue maps 7301 → `single_rifle_m4`, 7302 → `single_sniper`, 7303 → `single_tank_gun`, 7311 → `single_grenade`, 7312 → `single_expl_close`, 7313 → `single_expl_c4`, 7314 → `single_expl_massive` | §2 lists the models per class, not per id; this is the order of its rows. ⚠ **no rocket-launch sound type exists in `SoundTkbCatalog`** (nothing plays `single_rocket_launch`); howitzer / pistol / AK are reachable only by a per-weapon `SoundSetDto` naming a type that names them (not wired) |
+| 4 | the PM-8 rail: `render_model.py --bands out.json --seeds N` writes 1/3-octave band POWER per frame (Hann 4096, hop 2048, bins [f·2^-1/6, f·2^1/6), a sine of amplitude 1 = 0.5, mean power over N seeds); `ModelDsp.BandPower` is the same definition. Goldens (numbers only, 12 seeds) in `Hrot.Presentation.Tests/Audio/Goldens/`. The rail averages 12 C# variants and checks per band the median over the frames within 40 dB of the band's peak of \|C# − Python\| ≤ 3 dB and the length ± 5 % | measured: tank gun ≤ 2.2 dB, c4 ≤ 2.1 dB, M4 ≤ 2.9 dB per band; ⚠ **the M4 clip is 4.3 % shorter than the reference** (48 203 vs 50 392 samples) and its 160–250 Hz bands are the closest to the limit — a small systematic bias in the tail level, inside the criterion, not chased |
+| 5 | rings (glass, metal footsteps — PM-F) and the kinds `auto`, `engine`, `burst`, `voice` are not rendered: `SoundModelDto.Unsupported` says so and the library reports the model in `Failures` | PM-B…PM-F |
+
+📐 **MEASURED render time** (the user's *"cached … if needed"*, PM-4), one core, this VM, **Release** build, 4 variants per model: `single_rifle_m4` 392 ms · `single_expl_c4` 676 ms · `single_tank_gun` 1 014 ms; the seven models the catalogue names: **6.3 s** in total on the worker; **all 28 single-shot models without rings: 12.0 s**. (A Debug build is 2–3× slower: 819 / 1 148 / 1 762 ms.) The 39 models of the other kinds and the ringed ones are not ported yet, so the total for all 67 is not measured; the engines are 6 s loops and the autos have rounds and tails, so expect 2–4× the singles' total (an extrapolation). ⇒ **PM-A alone needs no cache** (6 s on a background thread, the clips silent until then, the three big ones first in the catalogue order); ⭐ **decide the cache when PM-B / PM-C land**, with their own measured numbers.
+
+⚠ Existing rails that played a model type now wait for the worker (`Listening()` in `AudioTests` calls `layer.Models.WaitIdle`) and compare `SoundModelLibrary.TypeOf(clip)`.
+

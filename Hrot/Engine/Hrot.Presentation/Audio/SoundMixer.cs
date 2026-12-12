@@ -53,6 +53,9 @@ namespace Hrot.UI.Common.Audio
         public int Waiting => _pending.Count;
         public int Voices => _voices.Count;
 
+        /// <summary>⭐ PM-A — the model clips' variants: a play of a model type takes its next variant; null ⇒ every play is the clip itself.</summary>
+        public SoundModelLibrary? Models { get; set; }
+
         /// <summary>A one-shot: <paramref name="gain"/> already distance-scaled; it plays after <paramref name="delay"/> seconds, panned
         /// from where the ear is THEN (a positional sound) or centred.</summary>
         public void Request(long clip, Vector3 at, bool positional, float gain, float pitch, byte priority, double now, double delay)
@@ -99,7 +102,7 @@ namespace Hrot.UI.Common.Audio
                 _pending.RemoveAt(i--);
                 if (_voices.Count >= MaxVoices && !MakeRoom(output, p.Priority, p.Gain, loopsOnly: false)) { Dropped++; continue; }
                 float pan = p.Positional ? Spatializer.Pan(ear, p.At) : 0f;
-                int id = output.Play(p.Clip, Math.Clamp(p.Gain, 0f, 1f), pan, p.Pitch);
+                int id = output.Play(Models?.Pick(p.Clip) ?? p.Clip, Math.Clamp(p.Gain, 0f, 1f), pan, p.Pitch);
                 if (id < 0) continue;
                 _voices.Add(new Voice { Id = id, Clip = p.Clip, Priority = p.Priority, Gain = p.Gain });
                 Started++;
