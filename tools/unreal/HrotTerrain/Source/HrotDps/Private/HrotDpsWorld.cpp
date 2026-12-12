@@ -575,6 +575,15 @@ void UHrotDpsWorld::OnArticulation(const FHrotDpsSample& S)
 	E->TurretYaw = -FMath::RadiansToDegrees(D.Azimuth);
 	E->GunPitch = FMath::RadiansToDegrees(D.Elevation);
 	if (AHrotVehicle* V = Cast<AHrotVehicle>(E->Actor.Get())) { V->SetAim(E->TurretYaw, E->GunPitch); Count(TEXT("turret")); }
+	else if (E->bGun && (FMath::Abs(E->TurretYaw - E->ArtLoggedYaw) > 5.f || FMath::Abs(E->GunPitch - E->ArtLoggedPitch) > 5.f))
+	{
+		// live 2026-12-12 (the RWS held its world heading while the HMMWV drove, and did not follow the console's lay): HROT's traverse as sent
+		E->ArtLoggedYaw = E->TurretYaw; E->ArtLoggedPitch = E->GunPitch;
+		const FEnt* C = E->GunCarrier ? Ents.Find(E->GunCarrier) : nullptr;
+		const AActor* CA = C ? C->Actor.Get() : nullptr;
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("gun %d traverse: azimuth %.1f deg (ccw from the hull), elevation %.1f deg; carrier %d heading %.1f deg (Unreal yaw)"),
+			D.EntityId, -E->TurretYaw, E->GunPitch, E->GunCarrier, CA ? CA->GetActorRotation().Yaw : 0.0);
+	}
 }
 
 static void CrackNear(UObject* Ctx, const FVector& From, const FFire& D)
