@@ -84,8 +84,14 @@ namespace Fdp.Toolkit.Behavior.Components
             => (view is not Fdp.Core.EntityRepository repo || repo.IsComponentTypeRegistered<UnderFireMove>())
                && view.HasComponent<UnderFireMove>(unit) && view.GetComponentRO<UnderFireMove>(unit).Rushing != 0;
 
+        /// <summary>⛔ <c>CE-2538</c> — SWITCHED OFF `2026-12-12` (user: "Okay, we can turn it off, Then rebuild it with 'covered = a stationary friend
+        /// nearby'"): "covered" meant ANY friend within 30 m, moving or not, so a squad taking contact on the move held its fire entirely (📐 the final
+        /// run: bounding-overwatch, ua-fire-distribution, uf-squad-under-fire, ia-area-clear, uf-corner-assault red; green with it off). The flags are
+        /// still computed; the hold comes back when "covered" means a STATIONARY friend nearby.</summary>
+        public static readonly bool HoldOnTheRush = false;
+
         /// <summary>He is rushing and may not fire on this rush.</summary>
         public static bool HoldsFire(Fdp.ModuleHost.Abstractions.ISimulationView view, Fdp.Core.Entity unit)
-            => Rushing(view, unit) && view.GetComponentRO<UnderFireMove>(unit).FiresOnTheRush == 0;
+            => HoldOnTheRush && Rushing(view, unit) && view.GetComponentRO<UnderFireMove>(unit).FiresOnTheRush == 0;
     }
 }

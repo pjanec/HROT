@@ -1557,7 +1557,8 @@ namespace Hrot.SimHost.Tests
             }
             var covered = Man(friend: true, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f));   // to cover, sideways to the enemy
             Assert.Equal(1, Reflex(covered).Rushing);
-            Assert.True(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(covered.Repo, covered.Unit));
+            Assert.Equal(0, Reflex(covered).FiresOnTheRush);   // covered: he would hold …
+            Assert.Equal(Fdp.Toolkit.Behavior.Components.RushFire.HoldOnTheRush, Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(covered.Repo, covered.Unit));   // … ⛔ the hold is switched off (CE-2538)
             if (!covered.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) covered.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
             covered.Repo.AddComponent(covered.Unit, new Fdp.Toolkit.Combat.Components.WeaponPosture());
             Fdp.Toolkit.Combat.WeaponPostureOf.Report(covered.Repo, covered.Unit, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.HoldMoving, Entity.Null, new Vector3(0f, 100f, 0f));
@@ -1565,7 +1566,7 @@ namespace Hrot.SimHost.Tests
 
             var alone = Man(friend: false, new Vector3(0f, 100f, 0f), new Vector3(20f, 0f, 0f));
             Assert.Equal(1, Reflex(alone).Rushing);
-            Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(alone.Repo, alone.Unit));   // nobody covers him: unaimed fire on the move
+            Assert.Equal(1, Reflex(alone).FiresOnTheRush);   // nobody covers him: unaimed fire on the move
             // ⛔ a man ALLOWED to fire on the move stays Aimed: Ready would keep the gait from turning him to the target, and his aim would wait for ever (📐 bc-room-clear)
             if (!alone.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) alone.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
             alone.Repo.AddComponent(alone.Unit, new Fdp.Toolkit.Combat.Components.WeaponPosture());
@@ -1573,10 +1574,10 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, alone.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(alone.Unit).Kind);
 
             var assault = Man(friend: true, new Vector3(0f, 30f, 0f), new Vector3(0f, 25f, 0f));   // running at a close enemy
-            Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(assault.Repo, assault.Unit));
+            Assert.Equal(1, Reflex(assault).FiresOnTheRush);
 
             var quarters = Man(friend: true, new Vector3(0f, 10f, 0f), new Vector3(20f, 0f, 0f));   // an enemy 10 m to his side: close quarters
-            Assert.False(Fdp.Toolkit.Behavior.Components.RushFire.HoldsFire(quarters.Repo, quarters.Unit));   // 📐 bc-house-clear
+            Assert.Equal(1, Reflex(quarters).FiresOnTheRush);   // 📐 bc-house-clear
         }
 
         private static Fdp.Toolkit.Navigation.NavigationIntent Intent(World w) => w.Repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(w.Unit);
