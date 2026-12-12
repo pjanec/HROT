@@ -4,8 +4,8 @@
   "name": "Dev instructor",
   "role": "instructor",
   "units": [
-    "dev",
-    "demo"
+    "demo",
+    "dev"
   ],
   "active": true,
   "dev": true,

@@ -4,8 +4,8 @@
   "name": "Dev admin",
   "role": "admin",
   "units": [
-    "dev",
-    "demo"
+    "demo",
+    "dev"
   ],
   "active": true,
   "dev": true,
