@@ -200,7 +200,8 @@ public sealed class ModelRendererTests
     public void TheLayer_DefinesModelTypesFromTheirModel_AndEveryOtherTypeFromItsSynth()
     {
         // the shipped catalogue: the single-shot types name a model, the rest do not (R-1064: the sound IS its model, else its Synth sound)
-        long[] models = { SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ExplosionSmall, SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.ExplosionHuge };
+        long[] models = { SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ExplosionSmall, SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.ExplosionHuge,
+            SoundTkbCatalog.Burst, SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.BurstSmg, SoundTkbCatalog.BurstAutocannon };
         foreach (var (type, (_, sound)) in SoundTkbCatalog.BuiltIn)
             Assert.Equal(models.Contains(type), sound.Model.Length > 0);
         foreach (var t in models)
@@ -406,7 +407,8 @@ public sealed class ModelRendererTests
         Assert.True(layer.Models.WaitIdle(layer.Output!));
         Assert.Empty(layer.Models.Failures);
         var wavs = Directory.GetFiles(dir, "*.wav");
-        int expected = SoundTkbCatalog.BuiltIn.Count + 4 * 7 - 7 + Hrot.Core.Tkb.AnimalSoundCatalog.Count + Hrot.Core.Tkb.VoiceTkbCatalog.All.Count;   // models have 4 files each
+        int modelFiles = SoundTkbCatalog.BuiltIn.Values.Where(b => b.Sound.Model.Length > 0).Sum(b => SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), b.Sound.Model + ".json")).Kind == "auto" ? ModelRenderer.AutoRounds + 1 : SoundClipLibrary.Variants);
+        int expected = SoundTkbCatalog.BuiltIn.Values.Count(b => b.Sound.Model.Length == 0) + modelFiles + Hrot.Core.Tkb.AnimalSoundCatalog.Count + Hrot.Core.Tkb.VoiceTkbCatalog.All.Count;   // a single model: 4 variant files; an automatic one: 6 rounds + a tail
         Assert.Equal(expected, wavs.Length);
         Assert.Equal(wavs.Length, Directory.GetFiles(dir, "*.wav.key").Length);
         Assert.Equal(wavs.Length, wavs.Select(Path.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -445,6 +447,140 @@ public sealed class ModelRendererTests
 #else
     private const bool IsDebug = false;
 #endif
+
+    // ── automatic fire (PM-B, PM-5, PM-9) ────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>The playback's own picture of a burst: <paramref name="rounds"/> round clips one spacing apart, the tail where the layer starts it (twice the spacing after the last round) — mixed, peak 0.89.</summary>
+    private static double[] AssembleBurst(SoundModelDto dto, int rounds, int salt)
+    {
+        int w = dto.W, sr = ModelRenderer.SampleRate;
+        var tail = ModelRenderer.AutoTail(dto, salt + 1);
+        int tailAt = (rounds - 1) * w * sr / 1000 + 2 * w * sr / 1000;
+        var mix = new double[tailAt + tail.Length];
+        for (int k = 0; k < rounds; k++)
+        {
+            var r = ModelRenderer.AutoRound(dto, salt * rounds + k + 1);
+            int at = k * w * sr / 1000;
+            for (int i = 0; i < r.Length && at + i < mix.Length; i++) mix[at + i] += r[i];
+        }
+        for (int i = 0; i < tail.Length; i++) mix[tailAt + i] += tail[i];
+        double peak = mix.Max(Math.Abs);
+        for (int i = 0; i < mix.Length; i++) mix[i] = mix[i] / peak * 0.89;
+        return mix;
+    }
+
+    [Fact]
+    public void AutoMg_BandLevels_MatchThePythonReference_WithinThreeDbMedian_AndTheLengthWithinFivePercent()
+    {
+        var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), "auto_mg_m240.json"));
+        var g = LoadGolden("auto_mg_m240");
+        var ps = new List<double[][]>(); var lengths = new List<int>();
+        for (int s = 0; s < 12; s++) { var y = AssembleBurst(dto, 8, s); lengths.Add(y.Length); ps.Add(ModelDsp.BandPower(y, ModelDsp.SampleRate)); }
+        int n = ps.Min(p => p.Length);
+        var db = new double[n][];
+        for (int f = 0; f < n; f++) { db[f] = new double[ModelDsp.BandCount]; for (int b = 0; b < ModelDsp.BandCount; b++) db[f][b] = 10 * Math.Log10(ps.Average(p => p[f][b]) + 1e-12); }
+        var diffs = MedianDiffPerBand(db, g.PowerDb);
+        _out.WriteLine($"auto_mg_m240: median |Δ| per band (dB) = {string.Join(' ', diffs.Select(x => x.ToString("0.0", CultureInfo.InvariantCulture)))}; length {(int)lengths.Average()} vs {g.Samples}");
+        Assert.All(diffs, d => Assert.InRange(d, 0.0, 3.0));
+        Assert.InRange(lengths.Average() / g.Samples, 0.95, 1.05);
+    }
+
+    [Fact]
+    public void TheAutoModels_AreRendered_AsSixRoundsAndATail_OnTheSharedScale()
+    {
+        var dto = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), "auto_rifle_m4.json"));
+        Assert.Null(dto.Unsupported);
+        var r1 = ModelRenderer.AutoRound(dto, 1); var r2 = ModelRenderer.AutoRound(dto, 2); var tail = ModelRenderer.AutoTail(dto, 1);
+        Assert.Equal(r1, ModelRenderer.AutoRound(dto, 1));
+        Assert.NotEqual(r1, r2);
+        Assert.Equal((dto.W + 40) * 48, r1.Length);                                // a round is one spacing and its decay
+        Assert.InRange(r1.Max(Math.Abs), 0.7, 1.0);
+        Assert.True(tail.Max(Math.Abs) < r1.Max(Math.Abs) * 0.5, "the tail is far below the round");
+        Assert.NotEmpty(tail);
+        var mg = SoundModelDto.Load(Path.Combine(ModelFixtures.Folder(), "auto_mg_m240.json"));
+        Assert.True(ModelRenderer.AutoTail(mg, 1).Length > 48 * 100, "an MG's tail is the decay after its rounds (over 100 ms)");
+    }
+
+    private static (AudioLayer Layer, NullAudioOutput Out, Fdp.Core.EntityRepository World, Fdp.Core.Entity[] Guns) Gunnery(int guns)
+    {
+        var (world, tkb) = AudioTests.World();
+        var me = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero);
+        var shooters = Enumerable.Range(0, guns).Select(i => AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, new System.Numerics.Vector3(20f + 5 * i, 0f, 0f))).ToArray();
+        var layer = new AudioLayer(() => world, () => tkb, () => me, () => new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY), () => new NullAudioOutput { OneShotTicks = 100000 });
+        layer.Update(0.016f);
+        var output = (NullAudioOutput)layer.Output!;
+        Assert.True(layer.Models.WaitIdle(output), "the sounds were made");
+        layer.Update(0.016f);
+        return (layer, output, world, shooters);
+    }
+
+    private static void FireAuto(Fdp.Core.EntityRepository world, Fdp.Core.Entity shooter) =>
+        SoundEvents.Of(world)!.Add(new SoundEvents.Shot(shooter, 0, System.Numerics.Vector3.UnitX * 20f, 0, 25f, true, 0));
+
+    private static bool IsRound(NullAudioOutput.Voice v) => SoundClipLibrary.TypeOf(v.Clip) == SoundTkbCatalog.Burst && v.Clip != SoundClipLibrary.TailKey(SoundTkbCatalog.Burst);
+    private static bool IsTail(NullAudioOutput.Voice v) => v.Clip == SoundClipLibrary.TailKey(SoundTkbCatalog.Burst);
+
+    [Fact]
+    public void TenShotEvents_PlayTenRounds_AndOneTailAfterTheGap()
+    {
+        var (layer, output, world, guns) = Gunnery(1);
+        Assert.True(layer.Models.SpacingOf(SoundTkbCatalog.Burst) > 0f, "the burst sound is a model with a spacing");
+        for (int k = 0; k < 10; k++) { FireAuto(world, guns[0]); layer.Update(0.12f); }
+        layer.Update(0.1f);                                                 // the last round's sound is still travelling (20 m: 58 ms)
+        Assert.Equal(10, output.Played.Count(IsRound));
+        Assert.Empty(output.Played.Where(IsTail));                          // still firing: no tail
+        Assert.True(output.Played.Where(IsRound).Select(v => v.Clip).Distinct().Count() > 1, "the round variants take turns");
+        for (int k = 0; k < 8; k++) layer.Update(0.12f);                    // the gap: the rounds stop
+        Assert.Equal(1, output.Played.Count(IsTail));                       // ONE tail …
+        for (int k = 0; k < 8; k++) layer.Update(0.12f);
+        Assert.Equal(1, output.Played.Count(IsTail));                       // … and never again
+        Assert.Equal(10, output.Played.Count(IsRound));
+        FireAuto(world, guns[0]); layer.Update(0.12f);                      // firing again starts rounds again, and a new tail later
+        for (int k = 0; k < 8; k++) layer.Update(0.12f);
+        Assert.Equal((11, 2), (output.Played.Count(IsRound), output.Played.Count(IsTail)));
+    }
+
+    [Fact]
+    public void ThreeMachineGuns_KeepAtMostThreeRoundVoices_OnePerShooter()
+    {
+        var (layer, output, world, guns) = Gunnery(3);
+        int most = 0;
+        for (int k = 0; k < 30; k++)
+        {
+            foreach (var g in guns) FireAuto(world, g);
+            layer.Update(0.12f);
+            most = Math.Max(most, output.Played.Count(v => IsRound(v) && v.Playing));
+        }
+        layer.Update(0.1f);
+        Assert.Equal(90, output.Played.Count(IsRound));                     // every round was played …
+        Assert.InRange(most, 1, 3);                                         // … on at most one voice per gun (PM-9)
+    }
+
+    [Fact]
+    public void AutomaticFire_AllocatesNothingBeyondAPlainShot_RoundsAndTailsIncluded()
+    {
+        var (layer, _, world, guns) = Gunnery(3);
+        var quiet = new CaptureOutput();
+        var ear = new Ear(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitY);
+        double now = 100;
+        // bursts of 3 frames from each gun, then 7 frames of silence (the tail is requested in them): the rounds AND the tails are in the measurement
+        long Frames(int bursts, bool auto)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int c = 0; c < bursts; c++)
+                for (int i = 0; i < 10; i++)
+                {
+                    now += 0.12;
+                    if (i < 3) foreach (var g in guns) SoundEvents.Of(world)!.Add(new SoundEvents.Shot(g, 0, System.Numerics.Vector3.UnitX * 20f, 0, 25f, auto, 0));
+                    layer.Sources.Collect(world, Fdp.Core.Entity.Null, ear, now, 0.12f, quiet);
+                    layer.Mixer.Clear(quiet);                               // no voice is started: only what the SOURCES allocate is measured
+                }
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        Frames(40, false); Frames(40, true);                                // warm: the lists and dictionaries have their size
+        long auto = Frames(60, true), plain = Frames(60, false);
+        Assert.True(auto <= plain, $"automatic fire allocated {auto - plain} bytes more than plain shots over 60 bursts of 3 guns");
+    }
 
     // ── the measurement (PM-A: does start-up need a disk cache?) ─────────────────────────────────────────────────────────────
 

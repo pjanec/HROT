@@ -50,6 +50,8 @@ namespace Hrot.UI.Common.Audio
         private readonly SoundMixer _mixer;
         private readonly Random _jitter = new(7);
         private readonly Dictionary<Entity, double> _lastBurst = new();
+        private readonly Dictionary<Entity, AutoFireVoice> _autos = new();   // ⭐ PM-B — each automatic weapon heard: its last round and whether its tail has played
+        private readonly List<Entity> _autosOld = new();
         private readonly Dictionary<Entity, Vector3> _lastPos = new();
         private readonly RoundPasses _passes = new();   // ⭐ CE-1216 — the rounds passing the ear (was _lastRound / _cracked)
         private readonly List<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop)> _movers = new();
@@ -100,6 +102,7 @@ namespace Hrot.UI.Common.Audio
                 foreach (var g in events.Glasses) Glass(tkb, ear, now, g);   // ⭐ CE-5034 (GW-3)
                 events.Clear();
             }
+            AutoTails(now);   // ⭐ PM-B (PM-5) — a weapon whose rounds stopped plays its tail once
             Movers(world, tkb, own, ear, dt, output);
             Rounds(world, own, ear, now);
             Own(world, own, now, dt, output);
@@ -115,7 +118,7 @@ namespace Hrot.UI.Common.Audio
         /// <summary>Forget everything per-entity (the unit lost).</summary>
         public void Reset()
         {
-            _lastBurst.Clear(); _lastPos.Clear(); _passes.Clear();
+            _lastBurst.Clear(); _autos.Clear(); _lastPos.Clear(); _passes.Clear();
             _said.Clear(); _saidKnown = false;
             _animalSeen.Clear(); _herdSpoke.Clear(); _animalWorld = null; PerchedNear = 0;
             _ownMagazines = -1; _rumble = 0f; _recentNear = 0f;
@@ -160,24 +163,79 @@ namespace Hrot.UI.Common.Audio
             _recentNear = MathF.Min(1f, _recentNear + 0.3f);
 
             long nearClip = near;
+            bool rounds = false;
             if (s.Automatic)
             {
-                if (_lastBurst.TryGetValue(s.Shooter, out var last) && now - last < BurstEvery) return;
-                _lastBurst[s.Shooter] = now;
                 nearClip = burst != 0 ? burst : near;
+                // ⭐ PM-B (PM-5) — an automatic weapon whose sound is a MODEL plays ONE ROUND per shot event (the spacing is the model's), and its TAIL once the rounds stop;
+                //   any other automatic sound keeps the burst clip, restarted at most every BurstEvery
+                rounds = _mixer.Models is { } lib && lib.SpacingOf(nearClip) > 0f;
+                if (!rounds)
+                {
+                    if (_lastBurst.TryGetValue(s.Shooter, out var last) && now - last < BurstEvery) return;
+                    _lastBurst[s.Shooter] = now;
+                }
             }
             double delay = mine ? 0.0 : Spatializer.Delay(d);
             float share = Spatializer.NearShare(d);
             if (SoundTkbCatalog.SoundOf(tkb, nearClip) is { } n && share > 0f)
             {
                 float g = Spatializer.Gain(d, n.ReferenceM, range) * share * Volume(n) * (mine ? 1.2f : 1f);
-                _mixer.Request(nearClip, s.At, !mine, g, Jitter(n), mine ? SoundTkbCatalog.PriorityOwn : n.Priority, now, delay);
+                byte prio = mine ? SoundTkbCatalog.PriorityOwn : n.Priority;
+                float pitch = Jitter(n);
+                if (rounds)
+                {
+                    long slot = ((long)s.Shooter.Index << 16 | s.Shooter.Generation) + 1;   // ⭐ PM-9 — all this weapon's rounds share ONE voice
+                    _mixer.Request(nearClip, s.At, !mine, g, pitch, prio, now, delay, slot);
+                    bool known = _autos.TryGetValue(s.Shooter, out var voice);
+                    if (!known) _autos[s.Shooter] = voice = new AutoFireVoice();
+                    voice!.Interval = known && !voice.Tailed ? now - voice.Last : 0.0;   // the sim's own cadence: the tail waits for twice the longer of it and the model's spacing
+                    voice.Clip = nearClip; voice.At = s.At; voice.Positional = !mine; voice.Gain = g; voice.Pitch = pitch; voice.Priority = prio; voice.Last = now; voice.Delay = delay; voice.Slot = slot;
+                    voice.SpacingS = _mixer.Models!.SpacingOf(nearClip); voice.Tailed = false;
+                }
+                else _mixer.Request(nearClip, s.At, !mine, g, pitch, prio, now, delay);
             }
             if (!mine && SoundTkbCatalog.SoundOf(tkb, far) is { } f && share < 1f)
             {
                 float g = Spatializer.Gain(d, f.ReferenceM, range) * (1f - share) * Volume(f);
                 _mixer.Request(far, s.At, true, g, Jitter(f), f.Priority, now, delay);
             }
+        }
+
+        /// <summary>⭐ PM-B — what an automatic weapon last fired (its round's clip, gain, place) and whether its tail has played; one per shooter, reused.</summary>
+        private sealed class AutoFireVoice
+        {
+            public long Clip, Slot;
+            public Vector3 At;
+            public bool Positional, Tailed;
+            public float Gain, Pitch, SpacingS;
+            public byte Priority;
+            public double Last, Delay, Interval;
+        }
+
+        /// <summary>The longest a stopped weapon is remembered (s).</summary>
+        private const double AutoForget = 30.0;
+
+        /// <summary>
+        /// ⭐ PM-B (PM-5) — when a weapon's rounds stop for more than twice its spacing, its TAIL plays once (the decay and echo the model measured after the last round, starting where that decay is at that moment),
+        /// at the last round's place and level, taking over the weapon's voice slot (PM-9). Allocation-free: a struct enumerator over a dictionary, a reused list.
+        /// </summary>
+        private void AutoTails(double now)
+        {
+            if (_autos.Count == 0) return;
+            foreach (var kv in _autos)
+            {
+                var v = kv.Value;
+                if (!v.Tailed && now - v.Last > 2.0 * Math.Max(v.SpacingS, v.Interval))
+                {
+                    v.Tailed = true;
+                    _mixer.Request(SoundClipLibrary.TailKey(v.Clip), v.At, v.Positional, v.Gain, v.Pitch, v.Priority, now, v.Delay, v.Slot);
+                }
+                else if (v.Tailed && now - v.Last > AutoForget) _autosOld.Add(kv.Key);
+            }
+            if (_autosOld.Count == 0) return;
+            foreach (var e in _autosOld) _autos.Remove(e);
+            _autosOld.Clear();
         }
 
         /// <summary>⭐ CE-4600 (B-3b, V-17) — a barrier broken by a vehicle: the crash, by distance (a bump open a little quieter).</summary>

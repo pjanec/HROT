@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-12  (PM-F footsteps, glass, fire added; wind + thunder rejected)
-build-state: PM-A BUILT (2026-12-12, ui — single shots + the plumbing, see "PM-A AS BUILT" at the end); PM-B…PM-F not built
+build-state: PM-A + R-1065 (files) + PM-B (automatic fire) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); PM-C…PM-F not built
 current-answer: the whole file — §1 diagrams, §2 the model → sound-type map, §3 decisions (leans for the user's approval), §4 slices and rails
 stale-below: §1 sequence diagram — SUPERSEDED by PM-A AS BUILT (R-1064: no placeholder while rendering, a model clip is silent until ready; Pump/Pick on the frame)
 known-rot: none
@@ -179,4 +179,29 @@ done; the band rails are the regression guard.
 📐 **MEASURED render time** (the user's *"cached … if needed"*, PM-4), one core, this VM, **Release** build, 4 variants per model: `single_rifle_m4` 392 ms · `single_expl_c4` 676 ms · `single_tank_gun` 1 014 ms; the seven models the catalogue names: **6.3 s** in total on the worker; **all 28 single-shot models without rings: 12.0 s**. (A Debug build is 2–3× slower: 819 / 1 148 / 1 762 ms.) The 39 models of the other kinds and the ringed ones are not ported yet, so the total for all 67 is not measured; the engines are 6 s loops and the autos have rounds and tails, so expect 2–4× the singles' total (an extrapolation). ⇒ **PM-A alone needs no cache** (6 s on a background thread, the clips silent until then, the three big ones first in the catalogue order); ⭐ **decide the cache when PM-B / PM-C land**, with their own measured numbers.
 
 ⚠ Existing rails that played a model type now wait for the worker (`Listening()` in `AudioTests` calls `layer.Models.WaitIdle`) and compare `SoundModelLibrary.TypeOf(clip)`.
+
+## R-1065 AS BUILT — the files *(ui, `2026-12-12`, CE-6530)*
+
+⭐ ONE path for every clip of `AudioLayer` (the built-in effects, the animals, the voice lines): `SoundClipLibrary` (was `SoundModelLibrary`; ⛔ SUPERSEDES PM-A row 2's "in-memory, no cache"). `AudioLayer.DefineClips` gives it a `Source` per sound type; the library's workers do all the disk work.
+
+| # | as built | note |
+|---|---|---|
+| 1 | file = `AudioLayer.AssetFolder/<name>.wav` (a model: `<name>_v1…_v4.wav`; automatic fire: `_v1…_v6` + `<name>_tail.wav`); `<name>` = `AudioLayer.FileNameOf(sound name)`: ASCII letters and digits, any other run becomes one `_` (`Sound: shot small` → `Sound_shot_small`); **names come from the TKB sound's name** — the built-ins' `BuiltIn[type].Name`, the voice lines' `Voice: …` names, and for the animals (whose TKB sounds carry no name) `Animal s<species> l<line>`. A name used twice gets `_<type id>` appended (none collide today). `HROT_AUDIO_ASSETS` overrides `AssetFolder` (the tests) and `new AudioLayer(…, audioFolder:)` does too | |
+| 2 | present + `.key` matching ⇒ loaded; absent / stale key / unreadable keyed file ⇒ rendered on a worker, written (temp file + `File.Move(overwrite)`), then defined; a file with NO `.key` ⇒ a person's, loaded as is, ⛔ never overwritten (and, if unreadable, left alone and silent). A model sound may also be replaced as a whole by a hand-placed `<name>.wav` | the WAV is written before its key, so a crash between leaves a valid unkeyed file (used as is) |
+| 3 | `.key` = `model <sha256-8 of the model JSON bytes> r<ModelRenderer.RendererVersion>` / `synth s<SoundSynthesizer.SynthVersion> <enum or species+line or voice+text>`; **bump the constant on any DSP / generator change** | a damaged WAV is only noticed when it cannot be read (short / bad header); a flipped sample inside a valid file is not |
+| 4 | loading happens on the workers too: `WavReader` decodes 16-bit PCM there and the frame `Define`s the samples; only a hand-placed WAV that is not 16-bit PCM goes through `IAudioOutput.DefineFile` on the frame — which stays as the loader | `SoundDto.Files` is REMOVED (nothing reads it); CE-6529's leftovers are settled: `DefineFile` and `AssetFolder` stay in use |
+| 5 | `.gitignore`: `assets/audio/*.wav`, `*.key`, `*.tmp` | |
+
+📐 **MEASURED start** (the whole catalogue = 267 clips: 35 effects, 128 animal calls, the voice lines, the 7 single-shot models × 4 variants and — PM-B — the 6 automatic models × 7; 3 workers on 4 cores): **Release: cold 3.7 s (308 clips rendered and written, 25.5 MB), warm 0.33 s (308 files read); Debug: 6.0 s / 0.48 s** — 4 cores, 3 workers, all off the frame thread; the 28 ring-free single models alone took 12.4 s on one worker and 4.8 s on three before the files existed.
+
+## PM-B AS BUILT — automatic fire *(ui, `2026-12-12`, CE-6531; PM-5, PM-9)*
+
+| # | as built | vs the design |
+|---|---|---|
+| 1 | `ModelRenderer.AutoRound(dto, seed)` (one round: its table for W ms + 40 ms of decay running on under the next round, a random gain ±0.7 dB, roughness) and `AutoTail(dto, seed)` (the tail table from 2·W ms — where the layer starts it — to its end, trimmed at −60 dB), on ONE scale (the reference round's peak = 0.8) so a round and its tail keep the model's proportion. A model sound of kind `auto` makes `AutoRounds` = 6 round variants + 1 tail | the rounds' spacing jitter is NOT baked into the clips: the shot events' own timing is the spacing |
+| 2 | catalogue: 7307 `Burst` → `auto_rifle_m4`; new types 7366 `BurstRifleAk` → `auto_rifle_ak`, 7367 `BurstMgM240` → `auto_mg_m240`, 7368 `BurstMgHeavy` → `auto_mg_heavy`, 7369 `BurstSmg` → `auto_smg_mac10`, 7370 `BurstAutocannon` → `auto_autocannon` (ids checked free on every branch); a weapon picks one by `SoundSetDto.Burst` | the design §2 lists the weapons, not ids; nothing names 7366–7370 yet (a TKB weapon's sound set does) |
+| 3 | `SoundSources.Shot`: an automatic shot whose burst sound is a model with a spacing plays ONE ROUND per event (`SoundClipLibrary.Pick` = the next of 6 variants); `AutoFireVoice` (one per shooter, reused) remembers the last round; `AutoTails` (once a frame) requests the TAIL once when no round came for twice the longer of the model's spacing and the sim's own observed interval. A sound that is not a model keeps today's burst clip every `BurstEvery` | the observed-interval term is new: a gun slower than the model's spacing must not get a tail between rounds |
+| 4 | PM-9: `SoundMixer.Request(…, slot)` — sounds sharing a slot (the shooter) hold ONE voice: a new one stops the slot's previous voice, always (not only when the budget is full) | the design said "when the budget is full"; always is simpler and a round's decay is covered by the next crack |
+| 5 | rails (`ModelRendererTests`): `AutoMg_BandLevels_…` (8 rounds + tail assembled as the playback does vs the Python numbers: ≤ 1.3 dB per band, length +2.4 %), `TenShotEvents_…` (10 rounds, 1 tail after the gap, none again, a new burst a new tail), `ThreeMachineGuns_…` (≤ 3 round voices), `AutomaticFire_AllocatesNothingBeyondAPlainShot_…` (bursts and tails measured over 60 bursts) | `layer.Update` itself allocates in the mixer (a voice object per play, a list copy) — pre-existing, not changed; the rail measures what the SOURCES add |
+
 

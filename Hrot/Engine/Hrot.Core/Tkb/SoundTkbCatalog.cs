@@ -31,6 +31,9 @@ namespace Hrot.Core.Tkb
         public const long FlameRoar = 7357;
         /// <summary>⭐ CE-4634 (DESIGN_Dragon §8.2 S) — a dragon's wingbeat whoosh, its roar, its dying roar (one-shots, <c>SoundSources.Dragons</c>); ids checked free on every lane's catalogue `2026-11-19`.</summary>
         public const long DragonWhoosh = 7358, DragonRoar = 7359, DragonDeathRoar = 7360;
+        /// <summary>⭐ PM-B (R-1065 design §2) — the automatic weapons' ROUND + TAIL sounds, each a measured model (rounds played per shot event, the tail when the rounds stop): a weapon's <c>SoundSetDto.Burst</c> names one;
+        /// ids 7366…7370 checked free on every branch's catalogue `2026-12-12`. 7307 (<see cref="Burst"/>) is the default (the M4).</summary>
+        public const long BurstRifleAk = 7366, BurstMgM240 = 7367, BurstMgHeavy = 7368, BurstSmg = 7369, BurstAutocannon = 7370;
         public const long Wind = 7361, Birds = 7362, Insects = 7363, Town = 7364, BattleRumble = 7365;
 
         /// <summary>The voice priorities (AU-7): higher keeps playing when the voices run out.</summary>
@@ -47,7 +50,12 @@ namespace Hrot.Core.Tkb
                 [ShotFarSmall]    = ("Sound: shot far small",   S(SoundSynth.ShotFarSmall,   120f, SoundCategory.Weapons,    PriorityShotFar, -4f)),
                 [ShotFarMedium]   = ("Sound: shot far medium",  S(SoundSynth.ShotFarMedium,  150f, SoundCategory.Weapons,    PriorityShotFar, -2f)),
                 [ShotFarLarge]    = ("Sound: shot far large",   S(SoundSynth.ShotFarLarge,   200f, SoundCategory.Weapons,    PriorityShotFar, 0f)),
-                [Burst]           = ("Sound: burst",            S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f)),
+                [Burst]           = ("Sound: burst",            S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "auto_rifle_m4")),   // ⭐ PM-B
+                [BurstRifleAk]    = ("Sound: burst AK",         S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "auto_rifle_ak")),
+                [BurstMgM240]     = ("Sound: burst MG M240",    S(SoundSynth.Burst,           20f, SoundCategory.Weapons,    PriorityShotNear, 2f, model: "auto_mg_m240")),
+                [BurstMgHeavy]    = ("Sound: burst heavy MG",   S(SoundSynth.Burst,           30f, SoundCategory.Weapons,    PriorityShotNear, 3f, model: "auto_mg_heavy")),
+                [BurstSmg]        = ("Sound: burst SMG",        S(SoundSynth.Burst,           10f, SoundCategory.Weapons,    PriorityShotNear, -2f, model: "auto_smg_mac10")),
+                [BurstAutocannon] = ("Sound: burst autocannon", S(SoundSynth.Burst,           40f, SoundCategory.Weapons,    PriorityShotNear, 4f, model: "auto_autocannon")),
                 [ExplosionSmall]  = ("Sound: explosion small",  S(SoundSynth.ExplosionSmall,  25f, SoundCategory.Explosions, PriorityExplosion, 2f, model: "single_grenade")),
                 [ExplosionMedium] = ("Sound: explosion medium", S(SoundSynth.ExplosionMedium, 40f, SoundCategory.Explosions, PriorityExplosion, 4f, model: "single_expl_close")),
                 [ExplosionLarge]  = ("Sound: explosion large",  S(SoundSynth.ExplosionLarge,  60f, SoundCategory.Explosions, PriorityExplosion, 6f, model: "single_expl_c4")),
