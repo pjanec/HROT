@@ -2,9 +2,9 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §49 the way in for a tester — the dev-account hint, File › Training management…, the demo trainees (CE-3566, BUILT) · ⭐ §48 the lane reset between two courses (CE-6512, BUILT — see its AS BUILT) · ⭐ §43 one check-in, many episodes — site members, the flow's episode path, run ids, the recording window (CE-4776/4743p2/4739/4768, READY-TO-BUILD) · ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §50 plans maintained in the web app — draft, one check, publish, retire, the installed copy, assignment (CE-3567, R-3125, READY-TO-BUILD) · ⭐ §49 the way in for a tester — the dev-account hint, File › Training management…, the demo trainees (CE-3566, BUILT) · ⭐ §48 the lane reset between two courses (CE-6512, BUILT — see its AS BUILT) · ⭐ §43 one check-in, many episodes — site members, the flow's episode path, run ids, the recording window (CE-4776/4743p2/4739/4768, READY-TO-BUILD) · ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
-known-rot: ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
+known-rot: ⛔ SUPERSEDED by §50 (R-3125) — §13's "DEFINED — data, authored in git, seeded" for PLANS and §22's "plans/** always replaced": plans are edited in the web app, the repo copy seeds only an absent plan · ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
 related-designs:
   - DESIGN_Drone_Operator_Training.md — §9.10 OWNS the `metMalfunctions` clause, `AttemptRecord.Malfunctions` / `Uncounted`, `PlanStep.NeedsSticks` and the drone plan `dr-basic` (CE-2515 C / CE-2514 DT4-6); §9.9 OWNS the meaning of EpisodeRunStamp.Variant / DrawSeed (the random draw a course attempt RAN) and "Repeat — same" (CE-2515 B)
@@ -3742,3 +3742,148 @@ progress and the cool-down read through the service); the T1 and Start-surface f
 - **No `tr-demo-seeded` scenario**: a verify run's host never gets the demo history (DM-7), so a scenario cannot see it — the rails `CgfTrainingRails.CE3566_*` (written completely and once, never over a real trainee, never into a verify run's host) carry it, with the end-to-end run below.
 - 📐 **End to end** (Release editor, windowed under Xvfb; the menu command through `POST /editor/commands/training.management/invoke`, the seam a click uses): the item enabled; the first invoke published the app and the backend answered on 8180; a second invoke reused it; Playwright signed in as `dev-instructor` and read the demo unit (levels held, proficiency, trends), DEMO-001 (navigation Level 1, marksmanship's rehearsal in its cool-down "opens in 21 h · 2 more training runs", 15 attempts), DEMO-002 (its N-2 rehearsal in cool-down) and M-2's statistics (pass rate 67 % of 3, the most-failed indicators). ⚠ A HEADLESS editor has no shell command dispatcher: the menu item is a windowed (or CGF-with-UI) feature, as every menu item.
 - ⚠ **Known gap**: the drone steps are episode steps whose course macros name no indicator, so DEMO-001 holds drone Level 1 with proficiency 0.00 (no indicator ⇒ no skill score). Scoring the demo's drone attempts needs the drone courses' indicator ids — the drone design's (`DESIGN_Drone_Operator_Training.md`).
+
+## 50. CE-3567 — PLANS ARE MAINTAINED IN THE WEB APP: list, edit as a draft, check, publish, retire, assign *(backend, `2026-12-12`; R-3125; build-state: READY-TO-BUILD)*
+
+> 🔒 **User, `2026-12-12`:** *"No way of maintaining plans by hand"* — then, on the seven leans below: *"Leans accepted"*.
+> ⛔ This SUPERSEDES trainee design Q-2 (*"JSON on the NAS by hand first; an instructor's plan editor in HROT later"*) and T-58's *"Plans stay JSON files authored
+> in git"*, and §22 / `ContentSeed`'s *"`plans/**` always replaced"*.
+
+**INVENTORY (§50)** — graph (`search_graph name_pattern ".*(Plan|StepCatalog|Unlock).*"`, after a re-index: the first query returned 0 for `HeaderStepCatalog`, the
+index was stale) + grep; ⚠ coverage could not be checked (no `check_index_coverage` through the CLI):
+
+| what exists | where | used by the editor as |
+|---|---|---|
+| `PlanRecord { Id, Version, Name, Recommend, Guided, Parts[] }`, `PlanPart { Id, Name, Unlock, Steps[] }`, `PlanStep { Id, Scenario, Run, Unlock, NeedsSticks }` | `Contracts/Definitions.cs:39-70` | ⭐ the edited shape — no second plan model |
+| `ITrainingStore.Plans()` (reads `plans/*.json`, TOP DIRECTORY ONLY) · `Plan(id)` · `PutPlan(plan, expectedVersion)` (versioned) | `ITrainingStore.cs:16-17`, `JsonFolderTrainingStore.cs:51-62` | ⭐ publish = `PutPlan`; a sub-folder is invisible to trainees |
+| `UnlockParser.Parse` · `UnlockEvaluator` · `Recommender` | `Rules/` | ⭐ the check parses every unlock with the SAME parser the offer uses |
+| `HeaderStepCatalog.Resolve(scenario)` · `EpisodeEvaluation(course)` · `IStepCatalog { Step, Scenario }` | `HeaderStepCatalog.cs:58,107`, `IStepCatalog.cs:12` | ⭐ the check resolves every step; ⛔ there is NO list of content — added here (PE-5) |
+| `IInstructorService` — 11 calls; for plans only `AssignPlanAsync`; scope `Instructor`/`Admin` (`InScope`) | `IInstructorService.cs:27`, `TrainingService.Instructor.cs:64,240` | ⭐ extended (PE-2); ⛔ no call lists or reads a plan |
+| `StartAttempt` refuses an offer of an older plan version: `ScenarioChanged` *"The plan changed since the list was shown"* | `TrainingService.cs:347` | ⭐ already the publish-while-training answer (PE-7) |
+| the web app: Plans and Audit drawer items `Disabled="true"`; Scenarios page = two TYPED fields; no `.razor` calls `AssignPlanAsync` | `Shared/MainLayout.razor:34`, `Pages/ScenariosIndex.razor:8-11` | W5–W8 |
+| `ContentSeed.SeedTraining`: `plans/**` copied by `CopyTree` (replace when different) on every seed | `FDP/Toolkits/Fdp.Toolkits/Orchestration/ContentSeed.cs:69,94` | ⛔ would wipe every in-app edit — changed (PE-6) |
+| the seeded plans: 11 files, unlock nesting ≤ 1 level (`any/allOf` of leaf clauses) | `training/plans/*.json` (measured) | ⭐ the flat rule form covers all of them (PE-9) |
+
+**Decision:** plans live in the NAS store and are edited in the web app's Plans page — a DRAFT beside the published plan, ONE check in the service, Publish makes the
+next version. The repo's plan files become the INSTALLED copy: they seed a plan that does not exist yet, and are otherwise only offered for review.
+
+**Rejected:**
+- *Editing the published plan in place* — a trainee mid-list would see half an edit, and every save would be a version.
+- *A plan editor in the HROT editor (ImGui)* — instructors already work in the web app; two editors for one record (ruling 9).
+- *Keeping git as the source, the app writing back to the repo* — the NAS has no repo; the user ruled git authoring out.
+- *A full visual rule builder with nesting* — no seeded plan nests deeper than one level; JSON covers the rest through the same parser.
+- *Deleting a plan* — attempts and events keep its id; retire hides it instead.
+
+**Design docs checked:**
+- trainee design Q-2, T-58 — ⛔ superseded by R-3125 (known-rot added there).
+- §4.2 / §13 R-1, R-2 *apply*: criteria are data; unlocks re-evaluated on every read ⇒ a publish takes effect at the next offer.
+- §36 IA-1..IA-3 *apply*: one `TrainingService` behind `IInstructorService`; scope; every write an event.
+- §37 / §25 W1-W4 *apply*: the pages and their look; the mockup is the spec (R-4138).
+- §22 SD-6 *applies as the precedent*: stations.json is already "copy only when absent".
+- trainee design G-16 *applies*: progress against a new version is re-derived (R-2 makes it automatic).
+
+```mermaid
+classDiagram
+  class IInstructorService {
+    <<Contracts, existing + NEW calls>>
+    +ListPlansAsync(s, includeRetired) Result~PlanSummary[]~
+    +GetPlanAsync(s, id) Result~PlanPage~
+    +CreatePlanAsync(s, id, name) Result~PlanPage~
+    +SaveDraftAsync(s, PlanRecord draft, expectedDraftVersion) Result~PlanPage~
+    +PublishPlanAsync(s, id, expectedVersion) Result~PlanPage~
+    +DiscardDraftAsync(s, id) Result~bool~
+    +RetirePlanAsync(s, id, on) Result~bool~
+    +TakeInstalledAsync(s, id) Result~PlanPage~
+    +ListContentAsync(s) Result~ContentEntry[]~
+    +AssignPlanAsync(s, key, plan, on) existing
+  }
+  class PlanSummary { <<Contracts NEW>> Id Name Version Steps Trainees HasDraft Errors Retired InstalledDiffers }
+  class PlanPage { <<Contracts NEW>> PlanRecord Published  PlanRecord Draft  PlanProblem[] Problems  StepUse[] Attempts  bool CanEdit }
+  class PlanProblem { <<Contracts NEW>> Severity Where Text }
+  class ContentEntry { <<Contracts NEW>> Kind Path Title Area Level ScenarioKind Skills What Judge Host }
+  class PlanRecord { <<Contracts existing>> +bool Retired NEW }
+  class PlanCheck { <<Hrot.Training/Rules NEW, pure>> +Check(plan, IStepCatalog, AreasRecord, attemptsByStep) PlanProblem[] }
+  class IStepCatalog { <<existing>> +Step() +Scenario() +Content() ContentEntry[] NEW }
+  class HeaderStepCatalog { <<existing>> +Resolve() +EpisodeEvaluation() +Content() NEW }
+  class ITrainingStore { <<existing>> +Plans() +PutPlan() +Draft(id) NEW +PutDraft() NEW +DeleteDraft() NEW +Installed(id) NEW }
+  class TrainingService { <<existing>> plans half NEW in TrainingService.Plans.cs }
+  class ContentSeed { <<Fdp.Toolkits existing>> plans: copy-if-absent + installed/ always }
+  TrainingService ..> PlanCheck
+  TrainingService ..> ITrainingStore
+  TrainingService ..> IStepCatalog
+  PlanCheck ..> UnlockParser : the offer's parser
+  HeaderStepCatalog ..|> IStepCatalog
+  IInstructorService ..> PlanPage
+  PlanPage --> PlanProblem
+```
+
+*What the class diagram shows that prose hid:* nothing new owns a plan — the store keeps it, the service is the only writer, and the CHECK is one pure function used
+by the list, the editor and Publish alike; the content list is the station's own catalogue, not a second index.
+
+```mermaid
+sequenceDiagram
+  participant W as web app (Admin)
+  participant S as TrainingService
+  participant C as PlanCheck
+  participant St as ITrainingStore
+  participant T as a station (trainee)
+  W->>S: SaveDraftAsync(draft, expectedDraftVersion)
+  S->>St: PutDraft (plans/drafts/id.json, versioned)
+  S->>C: Check(draft, catalogue, areas, attempts per step)
+  S-->>W: PlanPage (Problems: errors + warnings)
+  W->>S: PublishPlanAsync(id, expectedVersion)
+  S->>C: Check(draft) — any error ⇒ refused InvalidInput, nothing written
+  S->>St: PutPlan(draft with Version = v+1, expected v)
+  S->>St: DeleteDraft · AppendEvent {kind: planPublish, by: instructor:login, trainee: -, payload {plan, version}}
+  S-->>W: PlanPage (v+1, no draft)
+  T->>S: GetOffer — re-evaluated against v+1 (R-2)
+  T->>S: StartAttempt(step stamped v) ⇒ ScenarioChanged "choose again" (existing)
+```
+
+*What the sequence shows:* publishing needs no migration — the station's next read IS the migration (R-2), and the one race (a list shown before the publish) already has
+its answer at `TrainingService.cs:347`.
+
+```mermaid
+graph TD
+  REPO[repo training/plans/*.json] -->|seed: copy ONLY if absent| NAS[NAS plans/id.json — published, the app owns it]
+  REPO -->|seed: ALWAYS replace when different| INST[NAS plans/installed/id.json — the release's copy]
+  DR[NAS plans/drafts/id.json] -->|Publish| NAS
+  INST -->|Take installed ⇒ becomes the DRAFT| DR
+  NAS --> OFF[station offer · recommender · web app]
+  DR -.never read by.-> OFF
+  INST -.never read by.-> OFF
+```
+
+*What the module diagram shows:* the three folders and who reads each — only the published file reaches a trainee (`Plans()` reads the top directory only); a
+release's new plan content arrives as a reviewable "newer installed" draft, never silently over an edit.
+
+📄 Mockup (the acceptance spec, R-4138): [`mockups/training-web-plans.svg`](mockups/training-web-plans.svg) — generated by `scripts/gen-training-plans-mockup.py`;
+W5 list · W6 editor · W7 picker · W8 assignment and the Scenarios pickers.
+
+| # | decision | why |
+|---|---|---|
+| PE-1 | ⭐⭐⭐ **the web app's Plans page** (W5 list, W6 editor, W7 picker) — the drawer item is enabled | 🔒 lean 1 accepted; instructors already work there |
+| PE-2 | ⭐⭐ **`IInstructorService` gains the plan calls** (class diagram), implemented by `TrainingService` (a new `TrainingService.Plans.cs` partial), the embedded face, the HTTP host + client, and the fake; routes `GET /api/v1/plans` · `GET/POST /api/v1/plans/{id}` · `PUT /api/v1/plans/{id}/draft` · `DELETE …/draft` · `POST …/publish` · `POST …/retire` · `POST …/take-installed` · `GET /api/v1/content` | one contract, four faces (IA-1) |
+| PE-3 | ⭐⭐⭐ **edits go to a DRAFT** `plans/drafts/<id>.json` (versioned put, so two Admins cannot overwrite each other: `StaleWrite`); **Publish** = check ⇒ `PutPlan(draft, Version = v + 1)` ⇒ delete the draft ⇒ one `planPublish` audit event; **Discard** deletes the draft; **Create** writes an empty draft only (a plan with no published version is listed as *draft* and offered to nobody) | 🔒 lean 3; trainees never see a half edit |
+| PE-4 | ⭐⭐⭐ **ONE check, `PlanCheck.Check`** (pure, `Hrot.Training/Rules`). ERRORS: ids empty / unsafe / duplicated (plan, part, step); a step with neither or both of scenario and run; a scenario that `Resolve` refuses; a course that `EpisodeEvaluation` refuses, or its host that `Resolve` refuses; an unlock `UnlockParser` refuses; a clause naming a step or part not in the plan (`stepPassed`, `skillsOf`, `partComplete`); `levelHeld` / `skills` naming an area or skill `areas.json` lacks; recommend values outside their sets. WARNINGS: a removed step or a changed step id that has attempts (*"drops N attempts of M trainees from their progress"*); an episode step whose course names no evaluation library (no skills ⇒ `skillsOf` never opens). Run on every `GetPlan` / `ListPlans` (published + draft) and in Publish (errors refuse) | 🔒 lean 7; a seeded or hand-placed bad file is visible before a trainee hits it |
+| PE-5 | ⭐⭐ **`IStepCatalog.Content()`** lists the training content: every scenario whose header carries a `training` block (path, title, area, level, kind, skills, what, judge) and every course macro with a `MemberEvaluation` (path, title, skills, and the host = the one scenario whose header names the course, when exactly one does); `HeaderStepCatalog` builds it once and caches by the folders' write times; `InMemoryStepCatalog` answers from its table | 🔒 lean 6 — pick, never type; one catalogue |
+| PE-6 | ⭐⭐⭐ **the seed: `plans/*.json` copied ONLY when the target is absent; every repo plan ALSO always into `plans/installed/<id>.json`** (replace when different). A published plan whose installed copy differs shows *newer installed*; **Take installed** loads it as the DRAFT (reviewed, then published like any edit) | 🔒 lean 4; ⚠ refined: "only when absent" alone would stop a release's plan updates reaching an existing NAS for good — the installed copy keeps them visible without ever overwriting an edit |
+| PE-7 | ⭐⭐ **versions and running trainees**: nothing migrates — progress is re-derived on every read (R-2, G-16); an offer shown before the publish is refused at start with `ScenarioChanged` (existing); attempts keep their `PlanStamp` (plan, version, step) | measured `TrainingService.cs:347` |
+| PE-8 | ⭐⭐ **who**: ONLY an `Admin` creates, saves, publishes, discards, retires, takes installed (else the new refusal `NotAllowed`); every signed-in instructor LISTS and READS every plan (definitions, not personal data) and ASSIGNS within his scope (existing `AssignPlanAsync`) | 🔒 lean 2 |
+| PE-9 | ⭐⭐ **the unlock rule form**: a combinator (any of / all of / just one) over leaf rule rows — Always · Step passed (step select) · Proficiency (skills of a step, or skills; at least ready / nearly / a number) · Level held (area, level) · Part complete · Released · Met malfunctions; **Edit as JSON** for anything the form cannot show (nesting), checked by the same parser through PE-4 | 🔒 lean 5; covers every seeded plan (measured depth ≤ 1) |
+| PE-10 | ⭐⭐ **step ids are the identity across versions**: the id field is read-only once the step has attempts (its attempts and the `stepPassed` clauses of other steps name it) | a renamed step would silently lose its history |
+| PE-11 | ⭐ **retire**: `PlanRecord.Retired = true`, published as a version; a retired plan is offered to nobody (the offer skips it), cannot be assigned, and is hidden from W5 unless asked; its trainees keep the assignment (un-retire restores it) and their history | ids stay valid for attempts and events |
+| PE-12 | ⭐ **W8**: the trainee page's Plans card (assign / unassign with `AssignPlanAsync`), the New trainee dialog's plan multi-select (`NewTrainee.Plans`, already in the contract), the Scenarios page's plan + step selects (from `ListPlans` / `GetPlan`) | closes the read-only gaps of the earlier answer |
+| PE-13 | ⭐ **audit**: `planCreate` · `planPublish` · `planRetire` · `planDiscard` events with `By = instructor:<login>` and `TraineeKey = "-"` (the existing `AppendEvent`), the Audit page's future source | T-57 — every instructor action is an event |
+
+**Done when** (rails + the feature-test scenario, R-4277):
+- the contract suite (embedded + HTTP faces): `Plans_List_ShowsVersionTraineesDraftProblems` · `Plans_Draft_IsNotOffered_UntilPublished` · `Plans_Publish_RefusedWithErrors_NothingWritten`
+  · `Plans_Publish_NextOfferSeesTheNewStep` (judged through `ITrainingService.GetOfferAsync`) · `Plans_Publish_OldOfferStart_ScenarioChanged` · `Plans_Draft_StaleWrite`
+  · `Plans_InstructorReads_AdminWrites_NotAllowed` · `Plans_Retire_NotOffered_NotAssignable` · `Plans_TakeInstalled_BecomesTheDraft`;
+- pure: `PlanCheck_*` (one per error and warning above, plus `AllSeededPlansPass` over `training/plans/*.json`);
+- seed: `Seed_Plans_CopiedOnlyWhenAbsent_InstalledAlways`;
+- catalogue: `Content_ListsTrainingScenariosAndCourses` (with the drone course's host);
+- bUnit: one class per page (`PlansPage`, `PlanEditor`, `StepPicker`, the trainee Plans card, the Scenarios selects); the W5–W8 frames rendered and compared with the mockup;
+- the scenario **`tr-plan-publish`** (`scenarios/tests/`): an Admin publishes a draft adding a step; `expect` rows: the trainee's offer lists the new step after the
+  publish and not before; the old version's start is refused `ScenarioChanged`; the publish event is in the store. ⚠ If `checks.json` has no instructor do-action,
+  the grammar is extended (a `trainingInstructor` do-row over the same embedded face), never judged from a log.
