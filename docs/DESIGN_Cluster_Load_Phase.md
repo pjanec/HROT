@@ -1348,6 +1348,8 @@ it clears, other requests still rejected · `L2` one text for names and roles. F
 🔒 **User, `2026-10-05`:** *"unload terrain when scenario names none. the terrain only stays untouched if scenario load
 requests same terrain as already loaded."* (R-211)
 
+⭐ **`CE-3569` (`2026-12-13`, backend) — "no navmesh" holds AFTER an obstacle bake too.** A terrain with no world file (`berlin`, CE-3139) and static obstacles (scenario booths) got a navmesh from the bake built over a world holding ONLY the obstacles — it covered their footprint, so every vehicle elsewhere planned no route and stood still (measured on `dv-lock-lost`). `TerrainResidency` now remembers whether the base has a world (`_baseHasWorld`); without one (and no overlay) the bake builds no navmesh: routes keep the straight-line fallback, the obstacles stay in the baked world for sight and cover. Rail `BuildingDamageBakeTests.CE3569_…`.
+
 📐 **The defect** (found once §9 made a second load in one process real): `TerrainResidency.Prepare(null)` answered
 "nothing to do", so a terrain-less scenario INHERITED the previous one — `hill-attack-close` after `test-town` ran its
 platoon on test-town's buildings and the mission halted.
