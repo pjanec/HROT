@@ -173,6 +173,7 @@ bool UHrotBuildingDamage::LoadIndex(const FString& Terrain)
 		H.Tile = FIntPoint(int32(T[0]->AsNumber()), int32(T[1]->AsNumber()));
 		H.Index = int32(O->GetNumberField(TEXT("index")));
 		H.bPanels = O->GetBoolField(TEXT("panels"));
+		O->TryGetBoolField(TEXT("wallTile"), H.bWallTile);   // a free-standing wall line (cqb-village's compound, the low wall)
 		H.Base = float(O->GetNumberField(TEXT("base"))); H.Top = float(O->GetNumberField(TEXT("top")));
 		for (const TSharedPtr<FJsonValue>& P : O->GetArrayField(TEXT("footprint")))
 		{
@@ -208,11 +209,11 @@ bool UHrotBuildingDamage::LoadIndex(const FString& Terrain)
 	return Index.Num() > 0;
 }
 
-UHrotBuildingDamage::FTile* UHrotBuildingDamage::TileOf(UWorld* World, const FString& Terrain, FIntPoint T)
+UHrotBuildingDamage::FTile* UHrotBuildingDamage::TileOf(UWorld* World, const FString& Terrain, FIntPoint T, bool bWallTile)
 {
-	FTile& Tile = Tiles.FindOrAdd(T);
+	FTile& Tile = Tiles.FindOrAdd(FIntVector(T.X, T.Y, bWallTile ? 1 : 0));
 	if (Tile.Static.IsValid()) return &Tile;
-	const FString Want = FString::Printf(TEXT("SM_%s_%d_%d"), *Terrain.Replace(TEXT("-"), TEXT("_")), T.X, T.Y);
+	const FString Want = FString::Printf(TEXT("SM_%s_%s%d_%d"), *Terrain.Replace(TEXT("-"), TEXT("_")), bWallTile ? TEXT("walls_") : TEXT(""), T.X, T.Y);
 	for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
 		if (const UStaticMesh* SM = It->GetStaticMeshComponent()->GetStaticMesh(); SM && SM->GetName() == Want) { Tile.Static = *It; return &Tile; }
 	UE_LOG(LogHrotBuildings, Warning, TEXT("buildings: no tile mesh %s in the level"), *Want);
@@ -236,12 +237,24 @@ void UHrotBuildingDamage::RebuildTile(UWorld* World, FTile& Tile)
 UHrotBuildingDamage::FHouse* UHrotBuildingDamage::TakeOut(UWorld* World, const FString& Terrain, const FString& Key, const FIndexed& H)
 {
 	if (FHouse* Have = Houses.Find(Key)) return Have;
-	FTile* Tile = TileOf(World, Terrain, H.Tile);
+	FTile* Tile = TileOf(World, Terrain, H.Tile, H.bWallTile);
 	AStaticMeshActor* S = Tile ? Cast<AStaticMeshActor>(Tile->Static.Get()) : nullptr;
-	if (!S) return nullptr;
+	if (!S) { UE_LOG(LogHrotBuildings, Warning, TEXT("buildings: %s - no tile actor for tile %d,%d"), *Key, H.Tile.X, H.Tile.Y); return nullptr; }
 	const UStaticMesh* SM = S->GetStaticMeshComponent()->GetStaticMesh();
 	FDynamicMesh3 M; int32 Wall = 0;
-	if (!ToDynamic(SM, [&](int32 X) { return X == H.Index; }, M, &Wall) || M.TriangleCount() == 0) return nullptr;
+	if (!ToDynamic(SM, [&](int32 X) { return X == H.Index; }, M, &Wall))
+	{
+		UE_LOG(LogHrotBuildings, Warning, TEXT("buildings: %s - tile mesh %s has no CPU data / house ids, not taken out"), *Key, SM ? *SM->GetName() : TEXT("(none)"));
+		return nullptr;
+	}
+	if (M.TriangleCount() == 0)
+	{
+		TMap<int32, int32> Ids;   // which house ids the tile DOES hold (a stale or rebuilt asset shows here)
+		ToDynamic(SM, [&](int32 X) { Ids.FindOrAdd(X)++; return false; }, M);
+		FString List; for (const TPair<int32, int32>& P : Ids) List += FString::Printf(TEXT(" %d:%d"), P.Key, P.Value);
+		UE_LOG(LogHrotBuildings, Warning, TEXT("buildings: %s - house %d has no triangles in %s (ids:triangles%s)"), *Key, H.Index, *SM->GetName(), *List);
+		return nullptr;
+	}
 	FHouse& House = Houses.Add(Key);
 	House.WallMaterial = Wall;
 	House.WallMat = SM->GetMaterial(Wall);
@@ -428,7 +441,7 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 {
 	House.bCollapsed = true;
 	const UStaticMesh* SM = nullptr;
-	if (FTile* T = Tiles.Find(H.Tile)) if (AStaticMeshActor* S = Cast<AStaticMeshActor>(T->Static.Get())) SM = S->GetStaticMeshComponent()->GetStaticMesh();
+	if (FTile* T = Tiles.Find(FIntVector(H.Tile.X, H.Tile.Y, H.bWallTile ? 1 : 0))) if (AStaticMeshActor* S = Cast<AStaticMeshActor>(T->Static.Get())) SM = S->GetStaticMeshComponent()->GetStaticMesh();
 	if (AActor* A = House.Actor.Get()) A->Destroy();
 	if (H.Footprint.Num() < 3) return;
 	// HROT's own rubble rule (RubbleMound): a heap whose top is 55 % of the footprint, blocks on it
