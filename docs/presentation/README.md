@@ -5,6 +5,7 @@ current-answer: the whole file — the index of every presentation material
 stale-below: none
 related-designs:
   - SCREENPLAY_HROT.md — the video, take by take, with subtitles (the storyboard)
+  - TUTORIAL_Editor_House_Defence.md — the editor tutorial video (a house defence), take by take, with subtitles
   - PITCH_HROT.md — the message, the evidence for each claim, the open gaps
   - mgmt/README.md — the management deck, one sentence per slide
   - ../CAPABILITIES.md — OWNS every capability and the scenario that proves it
@@ -21,6 +22,7 @@ This is for anyone building the final presentation or video, a person or an auth
 | **Detailed deck**: 34 infographics | engineers: integrators and CGF developers | architecture, interfaces, behaviour library, data model, capabilities | [`diagrams/`](diagrams/) |
 | **Management deck**: 9 infographics | technical managers | the [README](../../README.md) told visually, one idea per slide | [`mgmt/`](mgmt/), indexed in [`mgmt/README.md`](mgmt/README.md) |
 | **Screenplay / storyboard** for the video | engineers (the detailed story) | every take in order: its type, what is on screen, and the subtitle cards | [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md) |
+| **Editor tutorial** — a house defence on demo-city-green | military authors (technical, not developers) | the takes, the exact gestures and the subtitles for T1 / T1b / T2; which takes are blocked and by what | [`TUTORIAL_Editor_House_Defence.md`](TUTORIAL_Editor_House_Defence.md) |
 | **Narration** | a TTS voice for the video | one spoken paragraph per slide, in the page's order, machine-readable (`###` id, `slide:` line, text) | [`NARRATION.md`](NARRATION.md) |
 | **Narrated videos** | anyone, offline | the overview and the deep dive, each slide shown while its narration speaks (Piper TTS + ffmpeg); not in git | [`scripts/make-presentation-video.py`](../../scripts/make-presentation-video.py) |
 | **Pitch brief** | the presenter | the three messages, the evidence behind each claim, the gaps to close first | [`PITCH_HROT.md`](PITCH_HROT.md) (its §2 is superseded by the screenplay) |
