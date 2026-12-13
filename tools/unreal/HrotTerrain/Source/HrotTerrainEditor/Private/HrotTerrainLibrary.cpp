@@ -211,9 +211,14 @@ AActor* UHrotTerrainLibrary::BuildMesh(const FString& BinPath, const FString& As
 		Params.PerLODOverrides.Add(Lod);
 	}
 	Mesh->BuildFromMeshDescriptions({ &MD }, Params);
-	if (Ids && Mesh->GetNumSourceModels() > 0 && !Mesh->GetSourceModel(0).BuildSettings.bUseFullPrecisionUVs)
+	if (Ids && Mesh->GetNumSourceModels() > 0)
 	{   // the normal build reads the source model's settings (the LOD override above serves only the fast path)
-		Mesh->GetSourceModel(0).BuildSettings.bUseFullPrecisionUVs = true;
+		// ⛔ 2026-12-13: the default build GENERATES LIGHTMAP UVs INTO CHANNEL 1 - over the ids: every id read 0 or 1 (a lightmap coordinate), so
+		// only "house 1" could be taken out (and the wrong triangles at that) and every other house had none - no hole in any of them, live
+		FMeshBuildSettings& BS = Mesh->GetSourceModel(0).BuildSettings;
+		BS.bUseFullPrecisionUVs = true;
+		BS.bGenerateLightmapUVs = false;
+		Mesh->SetLightMapCoordinateIndex(0);
 		Mesh->Build(true);
 	}
 	UE_LOG(LogHrotTerrain, Log, TEXT("%s: %d triangles in the saved mesh"), *AssetName, Mesh->GetNumTriangles(0));

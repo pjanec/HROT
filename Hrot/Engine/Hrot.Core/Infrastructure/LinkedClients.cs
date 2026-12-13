@@ -27,6 +27,12 @@ public interface ILinkedClient
     /// </summary>
     bool IsWorldReady(Guid loadId, out string? failure, out string? step);
 
+    /// <summary>
+    /// ⭐ T-097 — does ANY part of the client ask to be waited for right now (is a client actually connected)? <see cref="IsWorldReady"/> answers true when none does, which by design lets the load go on; this says so, so the
+    /// load's log reads "no linked client is connected - not waiting" instead of "the linked client's world is ready". Default true: a client that cannot tell keeps the old wording.
+    /// </summary>
+    bool WaitsForAnyone => true;
+
     // ── ⭐ CE-11018 (§2b, §2c) — the film: Begin, every Frame in order, End. All on the frame thread; each call returns at once with a task the director waits on. ──
 
     /// <summary>
