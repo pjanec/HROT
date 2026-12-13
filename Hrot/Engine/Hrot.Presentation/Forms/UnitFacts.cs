@@ -44,6 +44,23 @@ public static class UnitFacts
         => (w.IsComponentTypeRegistered<UnitRoster>() && w.HasComponent<UnitRoster>(e))
         || (w.IsComponentTypeRegistered<UnitEntity>() && w.HasComponent<UnitEntity>(e));
 
+    /// <summary>
+    /// ⭐ CE-4964 (V-3, LC-37) — THE side rule of the chain of command, the one the ORBAT's drop (<c>CommandHierarchyAdapter.ReparentRefusal</c>) and the Unit form's <i>Commander…</i> (which asks that) share: a man is never put
+    /// under a unit of ANOTHER side — <i>"Rifleman 2 is Hostile — Infantry Squad 2 is Friendly"</i>. Friendly and Hostile are the sides; a Neutral (civilian, a graphic) mixes with either.
+    /// </summary>
+    public static string? SideRefusal(EntityRepository w, Entity child, Entity parent)
+    {
+        var a = Hrot.Look.People.PersonLook.SideOf(w, child);
+        var b = Hrot.Look.People.PersonLook.SideOf(w, parent);
+        if (a == b || a == Fdp.Core.ForceId.Neutral || b == Fdp.Core.ForceId.Neutral) return null;
+        return $"{NameText(w, child)} is {SideWord(a)} — {NameText(w, parent)} is {SideWord(b)}";
+    }
+
+    private static string SideWord(Fdp.Core.ForceId f) => f == Fdp.Core.ForceId.Friend ? "Friendly" : f.ToString();
+
+    private static string NameText(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Core.EntityInfo>() && w.HasComponent<Fdp.Core.EntityInfo>(e) ? w.GetComponentRO<Fdp.Core.EntityInfo>(e).Name.ToString() : "(a unit)";
+
     /// <summary>"26 / 30 men · Green" — present (whole men, rounded down) of authorized, and the SITREP colour.</summary>
     public static FixedString64 StrengthText(EntityRepository w, Entity e)
     {

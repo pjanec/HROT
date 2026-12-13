@@ -575,6 +575,26 @@ public sealed class TheUnitFormDrawsTests
         Assert.False(world.HasComponent<Hrot.Common.Playable>(e));
     }
 
+    /// <summary>⭐ CE-4958 (U-7, LC-30) — a rifleman has a passenger buffer too (he carries a wounded comrade) but no seat an author can fill: the form that said
+    /// "8 seats free" on him is not offered for a person carrier. 🔴 Red-proof (compiles): drop the <c>!IsPersonCarrier</c> from <c>Offers</c> ⇒ red.</summary>
+    [Fact]
+    public void CE4958_TheCrewAndCargoForm_IsNotOfferedForAManWhoCarries()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+        var man = world.CreateEntity();
+        world.AddComponent(man, new EntityInfo { Name = new FixedString64("Rifleman") });
+        world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+        world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PersonCarrier());
+        var truck = world.CreateEntity();
+        world.AddComponent(truck, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+
+        HrotForms.EnsureRegistered();
+        Assert.False(HrotForms.CrewAndCargo.OffersFor(world, man));
+        Assert.True(HrotForms.CrewAndCargo.OffersFor(world, truck));
+    }
+
     /// <summary>⭐ U-23 / D4 — the <b>Crew &amp; cargo</b> form in a real frame: offered for a carrier, not for a man; one row per OCCUPIED seat (role, who), the free
     /// seats as a count; <i>Put aboard…</i> picks through the one pick context and a vehicle picking itself is refused with the reason.
     /// 🔴 Red-proof (compiles): <c>FillSeats</c> skipping the seat-role lookup (always Passenger) ⇒ "Driver" missing ⇒ red.</summary>
@@ -614,6 +634,18 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(new[] { "Driver", "Alpha 1-1" }, view.ListRows);
         Assert.Equal("a vehicle cannot board itself", view.ListProblem(0));   // the pick came back through the one context and was refused with the reason
+        // ⭐ CE-4958 (U-7) — the refusal was said for THAT selection: another vehicle's form does not wear it. 🔴 Red-proof: drop the Array.Clear(_listProblem) in FormView.Draw ⇒ red.
+        var other = world.CreateEntity();
+        world.AddComponent(other, new EntityInfo { Name = new FixedString64("BMP 2") });
+        world.AddComponent(other, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+        frame.StepN(2, () =>
+        {
+            ImGui.SetNextWindowPos(new System.Numerics.Vector2(10, 10)); ImGui.SetNextWindowSize(new System.Numerics.Vector2(460, 300));
+            ImGui.Begin("Details##crew-form");
+            view.Draw(HrotForms.CrewAndCargo, world, new[] { other }, editable: true);
+            ImGui.End();
+        });
+        Assert.Null(view.ListProblem(0));
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "crew-form.png"));
     }
 
@@ -938,6 +970,40 @@ public sealed class TheUnitFormDrawsTests
         var decl = HrotForms.Unit.Lists[ListIdx("Commander")];
         Assert.Null(decl.Add!(world, rifleman, squad));   // accepted: the first man of an empty squad
         Assert.Equal("only a unit commands (a platoon, a squad, an HQ)", decl.Add!(world, squad, rifleman));
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4964 (V-3, LC-37) — a man is never put under a unit of ANOTHER side, and BOTH surfaces say it with the one rule's words: the Unit form's <i>Commander…</i> row and the ORBAT's drop
+    /// (<c>CommandHierarchyAdapter.ReparentRefusal</c>, which the form asks) — <i>"Rifleman 2 is Hostile — Infantry Squad 2 is Friendly"</i>. Same side and a Neutral still go through.
+    /// 🔴 Red-proof (compiles): <c>ReparentRefusal</c> without the <c>SideRefusal</c> line ⇒ both asserts get null / the add succeeds ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4964_AManIsNeverPutUnderAUnitOfAnotherSide_TheFormAndTheOrbatDropSayTheSame()
+    {
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>();
+        Entity Make(string name, Fdp.Core.ForceId side, bool unit)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
+            if (unit) world.AddComponent(e, new Fdp.Core.CommandHierarchy.UnitEntity());
+            return e;
+        }
+        var squad = Make("Infantry Squad 2", Fdp.Core.ForceId.Friend, unit: true);
+        var enemy = Make("Rifleman 2", Fdp.Core.ForceId.Hostile, unit: false);
+        var own = Make("Rifleman 1", Fdp.Core.ForceId.Friend, unit: false);
+        var civilian = Make("Civilian", Fdp.Core.ForceId.Neutral, unit: false);
+
+        HrotForms.EnsureRegistered();
+        var decl = HrotForms.Unit.Lists[ListIdx("Commander")];
+        const string Words = "Rifleman 2 is Hostile — Infantry Squad 2 is Friendly";
+        Assert.Equal(Words, decl.Add!(world, enemy, squad));                                                                              // the form's Commander…
+        Assert.Equal(Words, ((Fdp.Toolkit.Vis2D.Abstractions.IHierarchyAdapter)new Hrot.UI.Common.Adapters.CommandHierarchyAdapter()).ReparentRefusal(world, enemy, squad));   // the ORBAT's drop
+        Assert.Null(decl.Add!(world, own, squad));                                                                                         // same side
+        Assert.Null(decl.Add!(world, civilian, squad));                                                                                    // a Neutral mixes
     }
 
     /// <summary>

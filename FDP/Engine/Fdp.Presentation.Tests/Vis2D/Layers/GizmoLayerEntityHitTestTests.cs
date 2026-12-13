@@ -126,6 +126,28 @@ namespace Fdp.Toolkit.Vis2D.Tests.Layers
             Assert.Equal(GizmoMap.Presentation.DebugGizmoLayer.ToolCaptureIdForTests(1), GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorId(new[] { squad, handle }, click, Zoom)!.Value);
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-4965 (V-4, LC-38) — in 3-D the pick ray stops at the first body: a plan marker on the ground BEHIND a car, at the same pixel, was never tested (the ray point is the car's own position) and the car's box won. An ACTIVE tool's handle
+        /// (a disjoint tool id) beats an entity box — Tool Model §4.7g, and the 2-D rule — so when the camera also gives the TERRAIN point under the pixel the handles are tested there and win. A unit with no handle behind it is still the car.
+        /// 🔴 Red-proof (compiles): <c>FindTopmostWithHandles</c> returning the ray pick only ⇒ the car wins ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4965_In3D_APlanMarkerBehindACarBox_IsThePick_NotTheCar()
+        {
+            var car = EntityBox(networkId: 20, x: 100f, y: 50f, size: 3f);
+            var marker = EntityBox(networkId: 0, x: 130f, y: 80f, size: 1f);                // the plan's handle, 40 m behind it on the ground
+            marker.BoxAnchorId = GizmoMap.Presentation.DebugGizmoLayer.ToolCaptureIdForTests(2); marker.DebugLayer = 20;
+            var prims = new[] { car, marker };
+            var ray = new Vector2(100f, 50f);      // the ray stopped on the car
+            var ground = new Vector2(130f, 80f);   // the terrain under the same pixel
+            Func<long, bool> notRayOnly = _ => false;
+
+            Assert.Equal(GizmoMap.Presentation.DebugGizmoLayer.ToolCaptureIdForTests(2),
+                GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorIdIn3D(prims, ray, Zoom, notRayOnly, ground)!.Value);
+            Assert.Equal(20L, GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorIdIn3D(new[] { car }, ray, Zoom, notRayOnly, ground)!.Value);   // nothing behind it: the car
+            Assert.Equal(20L, GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorIdIn3D(prims, ray, Zoom, notRayOnly)!.Value);                  // the 2-D-style call (no terrain point) is unchanged
+        }
+
         /// <summary>⭐⭐⭐ THE claim: a click over an entity's drawn primitive resolves that entity.</summary>
         [Fact]
         public void AClickOverAnEntitysPrimitiveResolvesThatEntity()
