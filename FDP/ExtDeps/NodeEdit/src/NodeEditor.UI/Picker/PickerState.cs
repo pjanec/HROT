@@ -205,6 +205,29 @@ internal sealed class PickerState
     }
     private List<int>? _recentCache; private int _recentCacheVersion = -1;
 
+    /// <summary>
+    /// ⭐ CE-4958 (U-7, LC-30) — indices into <see cref="Filtered"/> in a STABLE order: score, then the entry order / name — NOT favourites and
+    /// recents first. A gallery group's tiles use it, so picking a tile never moves it (Recent &amp; favourites is its own group and keeps the
+    /// <see cref="Filtered"/> order). Cached per <see cref="FilteredVersion"/> (HOT PATH: the gallery asks every frame).
+    /// </summary>
+    public List<int> StableIndices()
+    {
+        if (_stableCache is not null && _stableCacheVersion == FilteredVersion) return _stableCache;
+        var idx = new List<int>(Filtered.Count);
+        for (int i = 0; i < Filtered.Count; i++) idx.Add(i);
+        idx.Sort((x, y) =>
+        {
+            var a = Filtered[x]; var b = Filtered[y];
+            int scoreCmp = b.Score.CompareTo(a.Score);
+            if (scoreCmp != 0) return scoreCmp;
+            int c = KeepEntryOrder ? a.Order.CompareTo(b.Order) : string.Compare(a.Entry.Name, b.Entry.Name, StringComparison.OrdinalIgnoreCase);
+            return c != 0 ? c : x.CompareTo(y);
+        });
+        _stableCache = idx; _stableCacheVersion = FilteredVersion;
+        return idx;
+    }
+    private List<int>? _stableCache; private int _stableCacheVersion = -1;
+
     public void Refilter()
     {
         LastQuery = SearchText;

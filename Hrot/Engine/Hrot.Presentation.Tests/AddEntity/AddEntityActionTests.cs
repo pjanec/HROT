@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using Fdp.Core;
 using Fdp.Toolkit.Tkb;
@@ -177,6 +178,11 @@ public sealed class AddEntityActionTests
         Assert.Contains(("Placed as", "Friendly"), rows);
         Assert.Contains(rows, r => r.Label == "DIS" && r.Value.StartsWith("1.1.222.1."));
         Assert.Empty(AddEntityPane.Rows(rig.Tkb, new PickerEntry("x", "x", null, null, null, null, null), null));   // not a type ⇒ nothing
+
+        // ⭐ CE-4958 (U-7) — a squad's preview says it comes EMPTY (until CE-4953 gives it its men); a tank's says nothing of the kind. 🔴 Red-proof: drop the AutoCreateChildren row in EntityRoleLine.Facts ⇒ red.
+        var squad = rig.Request!.ItemsProvider().FirstOrDefault(e => e.Name.StartsWith("Infantry Squad", StringComparison.Ordinal));
+        Assert.NotNull(squad); Assert.Contains(AddEntityPane.Rows(rig.Tkb, squad, eForceIdentifier.FORCE_FRIENDLY), r => r.Label == "Men" && r.Value.Contains("comes empty"));
+        Assert.DoesNotContain(rows, r => r.Label == "Men");
     }
 
     [Fact]

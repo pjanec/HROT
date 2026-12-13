@@ -766,6 +766,9 @@ public static class HrotForms
     {
         Id = "form.crew", Title = "Crew & cargo", Order = 20,
         Requires = new[] { typeof(Fdp.Toolkit.Behavior.Components.PassengerBuffer) },
+        // ⭐ CE-4958 (U-7, LC-30) — a MAN has a passenger buffer too (he carries a wounded comrade) but no seat an author can fill: "8 seats free" on a rifleman
+        //   was the undeclared default. His carrying is the Unit form's Kit / Carried by rows, so this form is for a carrier that is not a person.
+        Offers = (w, e) => w.IsAlive(e) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e) && !IsPersonCarrier(w, e),
         Fields = Array.Empty<FormField>(),
         Lists = new[]
         {

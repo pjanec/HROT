@@ -3636,7 +3636,7 @@ namespace Hrot.Editor
                         if (_behaviorRegistry != null && _behaviorRegistry.TryGetName(ds.ActiveBehaviorHash, out string? name))
                             docName = name;
 
-                        sb.AppendLine($"Behavior: {docName} (Tier {ds.BrainTier})");
+                        sb.AppendLine($"Behavior: {docName}");   // ⭐ CE-4958 (U-7): the brain tier is an engine detail, not a word for the person
                     }
 
                     if (sb.Length > 0)

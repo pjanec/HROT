@@ -140,8 +140,12 @@ internal static class GridLayout
         bool chipFilter = chip.Length > 0 && !searching && state.SelectedCategory.Length > 0 && state.SelectedCategory != groups.RecentGroup;
 
         int col = 0;
-        for (int i = 0; i < state.Filtered.Count; i++)
+        // ⭐ CE-4958 (U-7) — a real group lists its tiles in a STABLE order (a pick never moves one); Recent & favourites and a search keep the ranked order
+        var stable = !searching && state.SelectedCategory.Length > 0 && state.SelectedCategory != groups.RecentGroup ? state.StableIndices() : null;
+        int n = stable?.Count ?? state.Filtered.Count;
+        for (int k = 0; k < n; k++)
         {
+            int i = stable is null ? k : stable[k];
             var re = state.Filtered[i];
             if (!CategorySidebar.Matches(re, state.SelectedCategory, groups, searching)) continue;
             if (chipFilter && CategorySidebar.ChipOf(re.Entry.Category) != chip) continue;

@@ -54,6 +54,20 @@ public sealed class PickerRecentTests : IDisposable
     }
 
     [Fact]
+    public void CE4958_A_groups_tiles_keep_their_order_when_one_is_picked()
+    {
+        var recent = RecentStore.Load(FilePath);
+        var state = StateWith(recent, "ctx", E("a"), E("b"), E("c"));
+        state.KeepEntryOrder = true;
+        state.Refilter();
+        recent.Push("ctx", "c");
+        state.Refilter();
+
+        state.Filtered[0].Entry.Id.Should().Be("c", "the ranked list still puts the last pick first (Recent & favourites and a search use it)");
+        state.StableIndices().Select(i => state.Filtered[i].Entry.Id).Should().Equal(new[] { "a", "b", "c" }, "a group's tiles do not reorder by recency (CE-4958)");
+    }
+
+    [Fact]
     public void Move_to_front_and_the_cap_hold_through_a_restart()
     {
         var store = RecentStore.Load(FilePath);

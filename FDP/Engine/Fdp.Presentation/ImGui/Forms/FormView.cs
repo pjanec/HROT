@@ -102,7 +102,7 @@ public sealed class FormView
         _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear();
         _trailerOn = Trailer != null && Trailer.Available(selection);
         int stamp = Stamp(selection);
-        if (stamp != _selectionStamp) { _selectionStamp = stamp; _editing = -1; foreach (var s in _state) { s.Known = false; s.Tickets.Clear(); s.Refusal = null; s.Problem = null; } }
+        if (stamp != _selectionStamp) { _selectionStamp = stamp; _editing = -1; foreach (var s in _state) { s.Known = false; s.Tickets.Clear(); s.Refusal = null; s.Problem = null; } Array.Clear(_listProblem); }   // ⭐ CE-4958 (U-7): a list's refusal (Put aboard / Commander) belongs to the selection it was said for
         Refresh(world, selection);
 
         if (!editable) ImGui.BeginDisabled();

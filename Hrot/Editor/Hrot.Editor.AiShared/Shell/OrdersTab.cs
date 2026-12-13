@@ -7,6 +7,7 @@ using Hrot.Core.Mission;
 using MissionTask = Hrot.Core.Mission.MissionTask;
 using MissionPlan = Hrot.Core.Mission.MissionPlan;
 using Hrot.UI.Common.Facades;
+using Hrot.Editor.AiShared.Variables;
 using ImGuiNET;
 using NodeEditor.Core.Widgets;
 
@@ -154,6 +155,9 @@ public sealed class OrdersTab : IDetailsViewInstance
         return Apply();
     }
 
+    /// <summary>⭐ CE-4958 (U-7, LC-30) — <i>Jump</i> restarts a running plan at a task: only while the exercise runs (Live, running or paused), never in Edit or a replay.</summary>
+    internal static bool JumpOffered(VariableRunState mode) => mode is VariableRunState.Running or VariableRunState.Paused;
+
     public void Draw(DetailsContext context, string idScope)
     {
         if (context.Entities.Count != 1 || _world() is not { } w) return;
@@ -205,7 +209,7 @@ public sealed class OrdersTab : IDetailsViewInstance
             var task = draft.Tasks[i];
             bool open = ListBlock.ItemBegin(i, new IconGlyph(GlyphOf(r.State), ColourOf(r.State)));   // a dot in the task's state colour (⭐ CE-3494: an hourglass when held, a cross when faulted)
             if (r.Problem is { } why) { ImGui.TextColored(new System.Numerics.Vector4(1f, 0.55f, 0.2f, 1f), "⚠ " + why); }
-            if (!_dirty && r.State is OrdersTaskState.Planned && svc != null && queue != null)
+            if (!_dirty && r.State is OrdersTaskState.Planned && svc != null && queue != null && JumpOffered(context.Mode))   // ⭐ CE-4958 (U-7): Jump moves a RUNNING plan — in Edit nothing runs
             {
                 if (ImGui.SmallButton("Jump")) _ = svc.SendControlCommandAsync(net, eMissionCommandType.CMD_JUMP_TO_TASK, r.TaskId);
             }
