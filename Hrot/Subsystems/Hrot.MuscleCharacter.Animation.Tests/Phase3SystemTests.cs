@@ -296,6 +296,159 @@ namespace Hrot.MuscleCharacter.Animation.Tests
             Assert.NotEqual(StanceTransitionPhase.Transitioning, status.Phase);
         }
 
+        // ─── ⭐ CE-3568 — PRONE CLEARANCE (docs/designs/behaviours/DESIGN_Prone_Clearance.md §5): a man lying down at a wall ────────
+
+        /// <summary>A wall (2 m high, 0.3 m thick, along Y) whose near face is x = <paramref name="faceX"/>.</summary>
+        private static Fdp.Toolkit.Terrain.TerrainPrism ProneWall(float faceX)
+            => Fdp.Toolkit.Terrain.TerrainObstacles.PrismOf(new System.Numerics.Vector3(faceX + 0.15f, 0f, 0f), MathF.PI / 2f,
+                new Fdp.Toolkit.Terrain.ObstacleShape { Length = 20f, Width = 0.3f, Height = 2f },
+                Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared.Get("concrete", "test"));
+
+        /// <summary>A crouched man at <paramref name="at"/> facing +X who asks for PRONE (version 1), on a terrain of <paramref name="walls"/>.</summary>
+        private static Entity ProneAsker(EntityRepository repo, System.Numerics.Vector3 at, params Fdp.Toolkit.Terrain.TerrainPrism[] walls)
+        {
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<ProneLie>();
+            repo.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld
+            { BoundsMin = new System.Numerics.Vector2(-30, -30), BoundsMax = new System.Numerics.Vector2(30, 30), Prisms = new List<Fdp.Toolkit.Terrain.TerrainPrism>(walls) });
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new StanceIntent { TargetStance = StanceId.Prone, BlendTime = 0.8f, Version = 1 });
+            repo.AddComponent(e, new StanceStatus { CurrentStance = StanceId.Crouched, AckVersion = 0 });
+            repo.AddComponent(e, new CharacterAnimationDefRuntime { BackendHandle = ClassId, StanceCount = 2, SlotCount = 2 });
+            repo.AddComponent(e, new ActorCapabilityState { Capabilities = ActorCapabilities.CanChangeStance });
+            repo.AddComponent(e, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3568</c> PC-1 / PC-4 / PC-7 — a man crouched 0.3 m off a 2 m wall who goes prone is PUSHED BACK keeping his facing, and his real position SLIDES
+        /// there over the transition's 0.8 s (half way at 0.4 s, there at 0.8 s; nothing written afterwards). ✅ Red-proof: the prone branch dropped from
+        /// <c>StanceTransitionSystem</c> ⇒ no <c>ProneLie</c>; the slide dropped from <c>ProneClearanceSystem</c> ⇒ he never moves.
+        /// </summary>
+        [Fact]
+        public void CE3568_StanceTransition_Prone_AtWall_ShiftsAndSlides()
+        {
+            var (repo, backend, cache) = CreateFixture();
+            var transition = new StanceTransitionSystem(backend);
+            var slide = new ProneClearanceSystem(backend);
+            var start = new System.Numerics.Vector3(-0.3f, 0f, 0f);
+            var e = ProneAsker(repo, start, ProneWall(0f));
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 10.0 });
+
+            transition.Execute(repo, 0.016f);
+
+            var lie = repo.GetComponent<ProneLie>(e);
+            Assert.Equal(1, lie.Active);
+            Assert.Equal(0f, lie.Yaw.Radians);                                   // pushed back, facing kept
+            Assert.True(lie.To.X < start.X - 0.3f, $"pushed back past the overlap: {lie.To.X}");
+            Assert.Equal(start, lie.From);
+            var status = repo.GetComponent<StanceStatus>(e);
+            Assert.Equal((StanceTransitionPhase.Transitioning, (byte)0, 1u), (status.Phase, status.ProneBlocked, status.AckVersion));
+
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 10.4 });
+            slide.Execute(repo, 0.016f);
+            float mid = repo.GetComponent<SimTransform>(e).Position.X;
+            Assert.InRange(mid, lie.To.X + 0.01f, start.X - 0.01f);               // on the way
+
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 11.0 });
+            slide.Execute(repo, 0.016f);
+            Assert.Equal(lie.To.X, repo.GetComponent<SimTransform>(e).Position.X, 4);
+            repo.GetComponentRW<SimTransform>(e).Position = new System.Numerics.Vector3(5f, 5f, 0f);   // later movement is nobody's to undo
+            slide.Execute(repo, 0.016f);
+            Assert.Equal(5f, repo.GetComponent<SimTransform>(e).Position.X);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3568</c> PC-8 — an alcove he cannot lie in: the muscle does NOT perform prone — he stays CROUCHED (the backend is asked for it from standing),
+        /// <c>ProneBlocked</c> is 1, the version is acked and nothing is re-tried while he stands there (≤ 1 transition); the LOGICAL stance every reader sees is Crouched.
+        /// Once he has moved more than 0.5 m into the open the request is re-tried and he goes prone. ✅ Red-proof: the retry's un-ack dropped ⇒ he stays crouched
+        /// for ever; the status write dropped ⇒ <c>ProneBlocked</c> reads 0.
+        /// </summary>
+        [Fact]
+        public void CE3568_Blocked_ReportsCrouchedAndProneBlocked_NoThrash()
+        {
+            var (repo, backend, cache) = CreateFixture();
+            var transition = new StanceTransitionSystem(backend);
+            var slide = new ProneClearanceSystem(backend);
+            // 0.9 m wide, 0.8 m deep: front wall face x = 0, back wall face x = −0.8, side walls at y = ±0.45
+            var side = Fdp.Toolkit.Terrain.TerrainObstacles.PrismOf(new System.Numerics.Vector3(-0.4f, 0.6f, 0f), 0f,
+                new Fdp.Toolkit.Terrain.ObstacleShape { Length = 2f, Width = 0.3f, Height = 2f }, Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared.Get("concrete", "test"));
+            var side2 = Fdp.Toolkit.Terrain.TerrainObstacles.PrismOf(new System.Numerics.Vector3(-0.4f, -0.6f, 0f), 0f,
+                new Fdp.Toolkit.Terrain.ObstacleShape { Length = 2f, Width = 0.3f, Height = 2f }, Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared.Get("concrete", "test"));
+            var inAlcove = new System.Numerics.Vector3(-0.4f, 0f, 0f);
+            var e = ProneAsker(repo, inAlcove, ProneWall(0f), ProneWall(-1.1f), side, side2);
+            repo.GetComponentRW<StanceStatus>(e).CurrentStance = StanceId.Standing;
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 3.0 });
+
+            transition.Execute(repo, 0.016f);
+
+            var status = repo.GetComponent<StanceStatus>(e);
+            Assert.Equal((StanceId.Crouched, (byte)1, 1u), (status.CurrentStance, status.ProneBlocked, status.AckVersion));
+            Assert.Equal(StanceId.Crouched, LogicalStance.Of(repo, e));   // the hit model, the eye and the fire chain see a crouched man
+            double firstStart = status.TransitionStartedAt.Seconds;
+            Assert.Equal(0, repo.GetComponent<ProneLie>(e).Active);
+
+            for (int i = 0; i < 30; i++)   // no thrash: nothing changes while he stays
+            {
+                repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 3.0 + 0.1 * (i + 1) });
+                transition.Execute(repo, 0.016f); slide.Execute(repo, 0.016f);
+            }
+            var held = repo.GetComponent<StanceStatus>(e);
+            Assert.Equal((StanceId.Crouched, (byte)1, 1u, firstStart), (held.CurrentStance, held.ProneBlocked, held.AckVersion, held.TransitionStartedAt.Seconds));
+
+            repo.GetComponentRW<SimTransform>(e).Position = new System.Numerics.Vector3(9f, 4f, 0f);   // moved into the open
+            slide.Execute(repo, 0.016f);                                                              // un-acks
+            transition.Execute(repo, 0.016f);                                                         // resolves it again: fits
+            var after = repo.GetComponent<StanceStatus>(e);
+            Assert.Equal(((byte)0, StanceTransitionPhase.Transitioning, 1u), (after.ProneBlocked, after.Phase, after.AckVersion));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3568</c> HOT PATH — both stance systems run EVERY frame: with nothing to do (a man lying, his slide finished, no aim, no new request) a steady frame
+        /// allocates 0 bytes (<c>GC.GetAllocatedBytesForCurrentThread</c>, after a warm-up) — the query is cached, nothing is built per frame.
+        /// </summary>
+        [Fact]
+        public void CE3568_TheStanceSystems_AllocateNothingInASteadyFrame()
+        {
+            var (repo, backend, cache) = CreateFixture();
+            var transition = new StanceTransitionSystem(backend);
+            var slide = new ProneClearanceSystem(backend);
+            var e = ProneAsker(repo, new System.Numerics.Vector3(-0.3f, 0f, 0f), ProneWall(0f));
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 10.0 });
+            transition.Execute(repo, 0.016f);
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 12.0 });
+            repo.GetComponentRW<StanceStatus>(e).CurrentStance = StanceId.Prone;
+            repo.GetComponentRW<StanceStatus>(e).Phase = StanceTransitionPhase.Idle;
+            for (int i = 0; i < 20; i++) { transition.Execute(repo, 0.016f); slide.Execute(repo, 0.016f); }   // warm: the slide finished, the queries built
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) { transition.Execute(repo, 0.016f); slide.Execute(repo, 0.016f); }
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.Equal(0L, bytes);
+        }
+
+        /// <summary>⭐ <c>CE-3568</c> PC-10 — a REPLAY plays the recorded lie: neither system touches the position, the lie or the status while the world is a replay.</summary>
+        [Fact]
+        public void CE3568_Replay_PlaysTheRecordedLie()
+        {
+            var (repo, backend, cache) = CreateFixture();
+            var transition = new StanceTransitionSystem(backend);
+            var slide = new ProneClearanceSystem(backend);
+            var start = new System.Numerics.Vector3(-0.3f, 0f, 0f);
+            var e = ProneAsker(repo, start, ProneWall(0f));
+            repo.AddComponent(e, new ProneLie { Active = 1, From = start, To = new System.Numerics.Vector3(-1.5f, 0f, 0f), Seconds = new SimDuration(0.8f) });
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = 10.4 });
+            Fdp.Toolkit.Replay.ReplayState.Enter(repo);
+
+            transition.Execute(repo, 0.016f);
+            slide.Execute(repo, 0.016f);
+
+            Assert.Equal(start, (System.Numerics.Vector3)repo.GetComponent<SimTransform>(e).Position);
+            Assert.Equal(0u, repo.GetComponent<StanceStatus>(e).AckVersion);   // the recording owns the world: no request was performed
+            Assert.Equal(-1.5f, repo.GetComponent<ProneLie>(e).To.X);
+        }
+
         // ─── AnimationRuntimeBridgeSystem tests (ANC-P3-05) ──────────────────
 
         [Fact]
@@ -866,7 +1019,7 @@ namespace Hrot.MuscleCharacter.Animation.Tests
 
             module.RegisterSystems(registry);
 
-            Assert.Equal(9, registry.Systems.Count);   // ⭐ CE-2121: + StanceTransitionSystem, after the bridge
+            Assert.Equal(10, registry.Systems.Count);   // ⭐ CE-2121: + StanceTransitionSystem, after the bridge · ⭐ CE-3568: + ProneClearanceSystem, right after it
 
             // Verify order matches DD-1 §17
             Assert.IsType<AnimationCapabilityChangeReactorSystem>(registry.Systems[0]);
@@ -875,9 +1028,10 @@ namespace Hrot.MuscleCharacter.Animation.Tests
             Assert.IsType<MontageQueueAdvanceSystem>(registry.Systems[3]);
             Assert.IsType<AnimationRuntimeBridgeSystem>(registry.Systems[4]);
             Assert.IsType<StanceTransitionSystem>(registry.Systems[5]);
-            Assert.IsType<NotifyEventEmitterSystem>(registry.Systems[6]);
-            Assert.IsType<AnimationStateReporterSystem>(registry.Systems[7]);
-            Assert.IsType<AnimationBackendCleanupSystem>(registry.Systems[8]);
+            Assert.IsType<ProneClearanceSystem>(registry.Systems[6]);   // ⭐ CE-3568
+            Assert.IsType<NotifyEventEmitterSystem>(registry.Systems[7]);
+            Assert.IsType<AnimationStateReporterSystem>(registry.Systems[8]);
+            Assert.IsType<AnimationBackendCleanupSystem>(registry.Systems[9]);
         }
 
         // ─── Integration tests ────────────────────────────────────────────────

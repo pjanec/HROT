@@ -404,6 +404,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   ▶ `ua-revive` ✅
 - **Under fire:** a soldier moving under fire runs crouched, drops prone at a near miss, stays down while pinned, and rushes on when the
   fire stops. ▶ `uf-alone-under-fire` ✅ · 🚧 crawling from the open to the nearest cover (`rf-pinned-in-open`)
+- **Lying down at a wall (CE-3568):** a man who goes prone where his lying body (head, forearms, rifle ~1.2 m ahead, legs ~1 m behind) would lie through a wall is pushed back (keeping his facing), else turned along the wall (not when aiming), else kept crouched and reported (`StanceStatus.ProneBlocked`). ▶ ✅ `bt-prone-wall-push-back` · ✅ `bt-prone-wall-turn` · ✅ `bt-prone-alcove-stays-crouched` · ✅ `bt-prone-berm-post` (a post behind a berm lower than his eye is not shifted: his arms and rifle rest on it — [DESIGN_Prone_Clearance §7 A-16](designs/behaviours/DESIGN_Prone_Clearance.md))
 - **Who breaks and who holds:** militia break under fire, regulars hold (▶ ✅ `ts-fire-discipline`); the Coward breaks, the Waverer gives up, the Fanatic never does (▶ ✅ `ts-house-defenders`) — both re-run `2026-12-07`.
 - 🚧 **Being hardened:** an area's guard firing first at a man closing in (`ia-area-defend`) · defenders grenading a man who hugs their wall (`rf-wall-hugger`)
 - **Reflexes without orders:** a soldier with no task still reacts to fire by his type's standing orders (SOP); one stamped inert does

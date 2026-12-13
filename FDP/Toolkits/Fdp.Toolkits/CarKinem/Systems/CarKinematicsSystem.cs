@@ -557,7 +557,22 @@ namespace CarKinem.Systems
             //   ends with the body facing it; the head leads, LookFollowSystem). ⛔ Walking he keeps his way: the head only glances.
             //   The aim wins by construction — this is only reached when he does not aim.
             bool lookingPerson = false;
+            // ⭐⭐ CE-3568 (docs/designs/behaviours/DESIGN_Prone_Clearance.md PC-6) — a man LYING by a ProneLie (the muscle turned his lie along a wall) faces the yaw he lies
+            //   along: BELOW the aim (an aiming man faces his aim — the muscle only pushed him back), ABOVE the look (the look rung would undo the turn, and his body would
+            //   swing back through the wall; the head still follows the look, LookFollowSystem). Same gait path as the look: he stands still, turns smoothly.
             if (!aimedPerson && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed <= 0.01f
+                && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.ProneLie>()
+                && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.ProneLie>(entity))
+            {
+                ref readonly var lie = ref repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.ProneLie>(entity);
+                if (lie.Active != 0)
+                {
+                    float lieYaw = lie.Yaw.Radians;
+                    toAim = new Vector2(MathF.Cos(lieYaw), MathF.Sin(lieYaw)) * 10f;
+                    lookingPerson = true;
+                }
+            }
+            if (!aimedPerson && !lookingPerson && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed <= 0.01f
                 && repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Look.LookState>()
                 && repo.HasComponent<Fdp.Toolkit.Perception.Look.LookState>(entity))
             {

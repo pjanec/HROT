@@ -163,6 +163,9 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.FrustrationTicks);
         // Animation statuses (dormant, as above).
         muscle.SetBit(GlobalComponentIds.StanceStatus);
+        // ⭐ CE-3568 (Prone Clearance PC-10) — how he lies at a wall: the muscle's StanceTransitionSystem / ProneClearanceSystem write it on the muscle node; never sent
+        //   (the position and yaw it produces travel in SimTransform — dtWorldPos), like FrustrationTicks / WeaponMuscleState.
+        muscle.SetBit(GlobalComponentIds.ProneLie);
         muscle.SetBit(GlobalComponentIds.AnimationMontageQueueState);
         // ⭐ CE-513 / R-180 — …and the Muscle owns the REPORT (Architect_Question_80 §0 A).
         muscle.SetBit(GlobalComponentIds.AnimationChannelStatus);
