@@ -109,7 +109,29 @@ public sealed class EntityAiEditModel
             });
         if (!Fdp.Toolkit.Blueprints.Partitioning.OccurrenceStoreAccess.TryFindSlot(world, entity, blueprintId, out byte* memory, out int off, out _))
             return false;   // ⭐ CE-3137 U-0: any block
+        // ⭐ CE-4952 (LC-24's sibling) — on the threaded editor this world is A: the params are written into S's instance memory on the sim thread
+        //   (SimJobs, N-1), as the intent is. The JSON is judged against A's copy first (the same definition), so a bad edit is still refused here.
+        if (Fdp.Core.Threading.SimJobs.IsThreaded(world))
+        {
+            string text = Json(json);
+            Fdp.Core.Threading.SimJobs.Run(world, sim =>
+            {
+                if (sim.IsAlive(entity) && Fdp.Toolkit.Blueprints.Partitioning.OccurrenceStoreAccess.TryFindSlot(sim, entity, blueprintId, out byte* simMemory, out int simOff, out _))
+                    Fdp.Toolkit.Blueprints.BlueprintInstanceService.ApplyParams(simMemory + simOff, def, text, sim, entity);
+            }, "Brain tab: blueprint params");
+            return ParamsAccepted(def, text, world, entity);
+        }
         return Fdp.Toolkit.Blueprints.BlueprintInstanceService.ApplyParams(memory + off, def, Json(json), world, entity) == null;
+    }
+
+    /// <summary>⭐ CE-4952 — would <paramref name="json"/> parse into <paramref name="def"/>'s params? Parsed into a scratch buffer against this world (the
+    /// same parse <c>BlueprintInstanceService.ApplyParams</c> runs, nothing written), so the threaded apply refuses a bad edit as the direct one does.</summary>
+    private static unsafe bool ParamsAccepted(Fdp.Toolkit.Blueprints.BlueprintDefinition def, string json, EntityRepository world, Entity entity)
+    {
+        if (def.ParseParams == null || def.ParamsSize <= 0) return true;
+        var scratch = new byte[def.ParamsSize];
+        try { fixed (byte* p = scratch) def.ParseParams(json, p, def.ParamsSize, world, entity); return true; }
+        catch (Exception) { return false; }
     }
 
     /// <summary>What a unit runs now — names and JSON from the start records, never a hash.</summary>
@@ -245,14 +267,33 @@ public sealed class EntityAiEditModel
     private bool Author(Entity entity, string label, Func<UnitIntent, UnitIntent> edit)
     {
         if (_world() is not { } w || !w.IsAlive(entity) || !w.HasComponent<BehaviorState>(entity) || !w.TryGetTable(typeof(UnitIntent), out _)) return false;
-        var before = PendingIntent(entity);
-        var after = edit(before ?? new UnitIntent());
-        SetIntent(w, entity, after);
-        _history?.Push(label, () => SetIntent(w, entity, after), () => SetIntent(w, entity, before));
+        // ⭐ CE-4952 — the edit is made against the world that RUNS the brain (S on the threaded editor; here otherwise): the record it replaces and the
+        //   record it writes are read THERE, inside the job, so the undo entry restores S's own previous intent — ⛔ not A's copy, which lags S by a pull
+        //   (two edits in one frame would otherwise undo to a stale record and wipe the other slots).
+        var record = new IntentEdit();
+        Fdp.Core.Threading.SimJobs.Run(w, sim =>
+        {
+            if (!sim.IsAlive(entity)) return;
+            record.Before = UnitIntents.Pending(sim, entity);
+            record.After = edit(record.Before ?? new UnitIntent());
+            UnitIntents.Replace(sim, entity, record.After);
+        }, "Brain tab: " + label);
+        _history?.Push(label, () => SetIntent(w, entity, record.After), () => SetIntent(w, entity, record.Before));
         return true;
     }
 
-    private static void SetIntent(EntityRepository w, Entity entity, UnitIntent? intent) => UnitIntents.Replace(w, entity, intent);   // the one store (R-3119)
+    /// <summary>⭐ CE-4952 — one Assign's records as the brain's world saw them (filled by the job, read by its undo / redo).</summary>
+    private sealed class IntentEdit { public UnitIntent? Before; public UnitIntent? After; }
+
+    /// <summary>The one store (R-3119), on the world that RUNS the brain. ⭐ CE-4952 (LC-24) — on the threaded editor the section's world is the
+    /// presentation world A (<c>EditorSubsystem</c>: <c>_world = ctx.PresentationWorld</c>): a <see cref="UnitIntents.Replace"/> there was overwritten
+    /// by the next staging pull and never reached S (measured: <i>"Applied SquadDefend."</i>, then <i>Runs: (none)</i> and a saved file with no task).
+    /// ⇒ the write goes through the ONE UI→simulation path (<see cref="Fdp.Core.Threading.SimJobs.Run(EntityRepository, Action{EntityRepository}, string)"/>,
+    /// the threaded work inventory's N-1, CE-11060's precedent): posted to S's job queue when threaded, now on this world otherwise (unchanged).
+    /// Unit Intent §10 P1: <i>"becomes that unit's UnitIntent on the node that runs its brain"</i>. The undo entries and the rule editor's apply
+    /// come here too, so they cross the same way.</summary>
+    private static void SetIntent(EntityRepository w, Entity entity, UnitIntent? intent)
+        => Fdp.Core.Threading.SimJobs.Run(w, sim => { if (sim.IsAlive(entity)) UnitIntents.Replace(sim, entity, intent); }, "Brain tab: the unit's intent");
 
     /// <summary>⭐ CE-2084 — a behaviour KNOWN to drive a channel is never an SOP (the ingress refuses it at apply; edit mode refuses it here).</summary>
     private bool SopAllowed(string behaviour)
