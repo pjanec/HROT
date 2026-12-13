@@ -2937,3 +2937,8 @@ generic attack (where the table routes a stochastic unit's Bound) already reads,
 | rail | `BehaviorParamsValidationTests.CE4686_OneBoundOrder_MeansTheSameToAPhysicalAndAStochasticSubordinate` (red-proved) |
 | ⚠ not done | the order MENU: `OrderMenu.OfferedFor` offers an `[Order]` kind only where the `<Class><Order>` name rule resolves it (§14) — `InfantryPlatoonBound` does not exist, so the menu's offer is unchanged; the platoon's Bound reaches it through the routing table's fallback row |
 
+
+
+### 14.2 FINDING — a lone man is offered no *Defend* *(ui, `2026-12-13`, CE-4959 / LC-31; STOPPED — behaviours' code)*
+
+`Defend` is fulfilled only by `SquadDefend`, `PlatoonDefend`, `CompanyDefend`, `StochasticUnitDefend` (class Unit). `OrderResolver` builds `<Class>Defend` along the DIS chain; a rifleman has no `PersonDefend`, so `OrderMenu.OfferedFor` omits it. `DefendArea` (the mapper that makes a lone man a one-man squad, CE-2375) is an intent mapper, not a registered brain, so `ScenarioMissionService.FittingBehaviours` never lists it either. Needs a Person-class behaviour `[Behavior(Fulfils = Defend, Classes = {Person})]` that calls `OneManCommand.Request` (behaviors lane).
