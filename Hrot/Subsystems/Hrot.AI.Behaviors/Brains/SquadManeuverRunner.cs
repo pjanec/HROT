@@ -645,7 +645,9 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-2282 DA-27 — the squad's sector (its commander's Allow, DA-24's squad level): a contact outside it is not suppressed;
             //   the member holds instead (TopContact is unchanged: the play still hides and moves from it)
             if (!Fdp.Toolkit.Behavior.Components.EngagementAreas.AllowsUnit(world, commander, reported)) { Hold(world, commander, member, at, speed); return; }
-            Publish(world, commander, member, BehaviorNames.Suppress, JsonSerializer.Serialize(new SuppressParamsJsonDto
+            // ⭐ CE-4877 ③ — Keep, not Publish: an UNCHANGED suppress (same target, same reported spot) is not re-sent on every re-issue (📐 uf-car-shootout:
+            //   the same Suppress to every man every ~5 s, heard on the IG radio); a moved target or spot still differs and goes out
+            Keep(world, commander, member, BehaviorNames.Suppress, JsonSerializer.Serialize(new SuppressParamsJsonDto
             {
                 Target = Fdp.Toolkit.Replication.EntityRef.Of(world, target), X = reported.X, Y = reported.Y, Z = reported.Z,
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));

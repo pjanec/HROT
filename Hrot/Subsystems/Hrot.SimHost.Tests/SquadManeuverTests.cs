@@ -3564,6 +3564,34 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-4877</c> ③ (the order flip-flop heard on the IG radio) — an UNCHANGED suppress order is not re-sent: the man runs the suppress the play
+        /// gave him, the same target and spot again sends nothing; a moved spot goes out. 📐 uf-car-shootout: the same Suppress to every man every ~5 s.
+        /// 🔴 Red-proof: Suppress through Publish ⇒ the repeat is sent ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4877_AnUnchangedSuppress_IsNotResent_AMovedSpotIs()
+        {
+            var s = new Squad(members: 3);
+            var m = PostedAndRunning(s);
+            var enemy = s.Repo.CreateEntity();
+            int Sent() => s.Orders.Count(o => o.Entity.Equals(m) && o.IntentId == BehaviorNames.Suppress);   // (the orders reach the log on the next tick)
+            s.Orders.Clear();
+            SquadManeuverRunner.Suppress(s.Repo, s.Commander, m, enemy, new Vector3(4f, 120f, 0f), new Vector3(0f, 5f, 0f), 2f);
+            s.Tick();
+            Assert.Equal(1, Sent());
+            RunsHisOrder(s, m);
+            ref var runs = ref s.Repo.GetComponentRW<BehaviorState>(m);
+            runs.ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.Suppress);
+            runs.Origin = BehaviorOrigin.Superior;
+            SquadManeuverRunner.Suppress(s.Repo, s.Commander, m, enemy, new Vector3(4f, 120f, 0f), new Vector3(0f, 5f, 0f), 2f);
+            s.Tick();
+            Assert.Equal(1, Sent());   // the same suppress: nothing sent
+            SquadManeuverRunner.Suppress(s.Repo, s.Commander, m, enemy, new Vector3(9f, 120f, 0f), new Vector3(0f, 5f, 0f), 2f);
+            s.Tick();
+            Assert.Equal(2, Sent());   // the spot moved: sent
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2304</c> (DA-58) — PROGRESS Set once every man has REACHED his post, not once all stand on them in one frame: the
         /// first man gets there and then fights 6 m out (a hide point, a peek); the others arrive later ⇒ Set. Not before the last arrives.
         /// 📌 Live, without it: every man at his post, and no frame in 4½ minutes with all seven within 4 m. ✅ Red-proof: "within
