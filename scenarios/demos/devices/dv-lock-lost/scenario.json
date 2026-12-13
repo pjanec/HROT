@@ -114,7 +114,9 @@
             630,
             228,
             0
-          ]
+          ],
+          "speed": 4,
+          "arrivalRadius": 3
         },
         "Origin": "Superior"
       },

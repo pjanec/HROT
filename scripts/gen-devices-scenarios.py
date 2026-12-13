@@ -1683,7 +1683,7 @@ def lock_lost_world():
         "Health": {"Current": 350, "Max": 350},
         "EntityInfo": {"Name": "Target Truck", "ForceId": "Hostile"},
         "TargetMemory": {"Entries": []},
-        "Behavior": {"Name": "MoveToLocation", "Params": {"target": [630, 228, 0]}, "Origin": "Superior"},
+        "Behavior": {"Name": "MoveToLocation", "Params": {"target": [630, 228, 0], "speed": 4, "arrivalRadius": 3}, "Origin": "Superior"},
         "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
     }
     for k in range(9):
