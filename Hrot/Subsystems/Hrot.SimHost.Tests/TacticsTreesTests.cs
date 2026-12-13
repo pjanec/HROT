@@ -1723,6 +1723,57 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2550</c> (R-2162) — a man HOLDING WHERE HE STANDS, in cover there, with an enemy he knows of, fights from the cover (the
+        /// peek cycle's branch): at his hold in cover ⇒ yes; in the open, with no enemy, or on a hold that is not "here" ⇒ no; once the cycle
+        /// runs it holds within <see cref="PostureNodes.HoldCoverMetres"/>, not before it and not further. 📐 rf-pinned-in-open: at the wreck he
+        /// "advanced" onto his own spot and never fired. 🔴 Red-proof: the condition answers Failure ⇒ the first case reds.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2550_AManHoldingAtCover_WithAKnownEnemy_FightsFromIt()
+        {
+            World Setup(bool enemy)
+            {
+                var w = new World();
+                w.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new Fdp.Toolkit.Spatial.Eqs.ManualCoverProvider(new[]
+                {
+                    new Fdp.Toolkit.Spatial.Eqs.CoverPoint { PositionX = 0f, PositionY = 0.5f, DirectionX = 0f, DirectionY = 1f, Quality = 1f, StanceHeight = 1 },
+                }));
+                w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                if (enemy)
+                {
+                    w.Contact(armed: true);
+                    ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                    mem.PositionsX[0] = 0f; mem.PositionsY[0] = 100f;   // the enemy, north: the cover faces him
+                }
+                return w;
+            }
+            var w = Setup(enemy: true);
+            void At(float x) => w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(x, 0f, 0f);
+            var hold = new AdvanceParams { Objective = Vector3.Zero, Stay = 1, Here = 1 };
+            var peek = new PeekAndFireState();
+            Assert.True(PostureNodes.HoldingAtCover(ref hold, ref peek, w.Unit, w.Repo));   // at his hold, in cover
+
+            var notHere = hold; notHere.Here = 0;
+            Assert.False(PostureNodes.HoldingAtCover(ref notHere, ref peek, w.Unit, w.Repo));
+
+            At(4f);   // 4 m off: not yet at it — unless the cycle already runs (its hide / step out)
+            Assert.False(PostureNodes.HoldingAtCover(ref hold, ref peek, w.Unit, w.Repo));
+            peek.Phase = Fdp.Toolkit.Combat.PeekPhase.Hidden;
+            Assert.True(PostureNodes.HoldingAtCover(ref hold, ref peek, w.Unit, w.Repo));
+            At(8f);
+            Assert.False(PostureNodes.HoldingAtCover(ref hold, ref peek, w.Unit, w.Repo));
+
+            // in the open: a hold 30 m off any cover
+            peek = default; At(30f);
+            var open = new AdvanceParams { Objective = new Vector3(30f, 0f, 0f), Stay = 1, Here = 1 };
+            Assert.False(PostureNodes.HoldingAtCover(ref open, ref peek, w.Unit, w.Repo));
+
+            // no enemy he knows of
+            var calm = Setup(enemy: false);
+            Assert.False(PostureNodes.HoldingAtCover(ref hold, ref peek, calm.Unit, calm.Repo));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2376</c> (AQ104 C, Temperament §7.6 DS-1/DS-2) — the attack order's hunt asks his DISPOSITION about a target he cannot see:
         /// with no temperament (Unset) he goes after him as before; an obedient man ordered to assault (Willing) goes; a man the order cannot
         /// move (obedience 0.3 ⇒ Hold) keeps his place — no move is issued. 🔴 Red-proof: the disposition check dropped ⇒ the holding man moves.

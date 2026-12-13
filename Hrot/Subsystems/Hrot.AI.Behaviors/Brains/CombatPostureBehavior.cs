@@ -225,6 +225,11 @@ namespace Hrot.AI.Behaviors.Brains
                         .Sequence(watch => watch
                             .Condition(bb => bb.Peek, PostureNodes.AtFramePost)
                             .StatefulAction(bb => bb.Peek, bb => bb.FrameWatchState, PostureNodes.HoldWatch))
+                        // ⭐⭐ CE-2550 (R-2162) — a man holding where he stands, in cover there, with an enemy he knows of, fights from that cover
+                        //   (the peek cycle) whatever the decision says — ⛔ was: AdvanceAndAttack "advanced" onto the spot he held, and never fired
+                        .Sequence(holdCover => holdCover
+                            .StatefulCondition(bb => bb.Advance, bb => bb.PeekState, PostureNodes.HoldingAtCover)
+                            .StatefulAction(bb => bb.Peek, bb => bb.PeekState, PeekAndFireNodes.PeekAndFire))
                         .Sequence(advance => advance
                             .StatefulCondition(bb => bb.IsAdvance, bb => bb.Choice, UtilityNodes.IsOption)
                             .ObserverSelector(approach => approach
