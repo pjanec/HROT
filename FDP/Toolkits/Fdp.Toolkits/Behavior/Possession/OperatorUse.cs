@@ -81,8 +81,9 @@ namespace Fdp.Toolkit.Behavior.Possession
     /// </summary>
     public readonly record struct UseAction(
         UseVerbKind Verb, string Label, ushort ActionId, bool Available, UseReason Reason,
-        Entity Target, float Reach, CarryMode Mode = CarryMode.Seated, SeatRole Role = SeatRole.Passenger, bool HoldOnly = false)
+        Entity Target, float Reach, CarryMode Mode = CarryMode.Seated, SeatRole Role = SeatRole.Passenger, bool HoldOnly = false, Entity Gun = default)
     {
+        // ⭐ CE-11106 — Gun: the crew weapon a Man entry mans (the label names IT, not the vehicle the embark targets)
         // ⭐ CE-1207 (§8m PK-6) — HoldOnly: offered on the hold list only, never sent by a tap (Drop must never be a stray tap).
     }
 
@@ -283,6 +284,37 @@ namespace Fdp.Toolkit.Behavior.Possession
             // O-4 — a second human boards as a passenger: the free seat goes first
             if (driveAction.Available || !boardAction.Available) { into[n++] = driveAction; if (n < into.Length) into[n++] = boardAction; }
             else { into[n++] = boardAction; if (n < into.Length) into[n++] = driveAction; }
+            return ManStations(world, actor, vehicle, reach, otherSide, into, n);   // ⭐ CE-11103 — then the empty crew weapons
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11103</c> (DESIGN_Entity_Control §8n MS-8; user, <c>2026-12-12</c>: <i>"yes, build both"</i>) — MAN an empty crew weapon of the vehicle from the ground: for each STATION of <paramref name="vehicle"/> that holds a weapon
+        /// whose operating GUNNER seat is EMPTY, one <see cref="UseVerbKind.Man"/> entry (the Drive / Board order of O-4 stays first). It boards him into a free gunner seat through the one embark path (<c>EmbarkExecutor</c>, role
+        /// Gunner), so he is that station's operator as the template's gunner is (<c>WeaponSystems.ControllerOf</c>, the RWS console). Reach, the other-side rule and <c>CanEmbark</c> are the other verbs'. ⛔ MS-4 is unchanged: the seat
+        /// switch (<c>SeatSwitch.Next</c>) still skips an empty gunner seat - this is a boarding from the ground, not a mid-flight move. A seat that is not a Gunner seat (the role fallback to a passenger seat) is no entry.
+        /// </summary>
+        private static int ManStations(EntityRepository world, Entity actor, Entity vehicle, bool reach, bool otherSide, Span<UseAction> into, int n)
+        {
+            if (Has<IsEmbarkedTag>(world, actor) || !Has<CarrierStations>(world, vehicle) || !Has<PassengerBuffer>(world, vehicle) || !Has<CarrierSeats>(world, vehicle)) return n;
+            ref readonly var stations = ref world.GetComponentRO<CarrierStations>(vehicle);
+            ref readonly var list = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            ref readonly var seats = ref world.GetComponentRO<CarrierSeats>(vehicle);
+            EmbarkResult can = default;
+            bool asked = false;
+            Span<bool> offered = stackalloc bool[PassengerBuffer.Capacity];   // ⭐ CE-11106 — ONE Man per gunner seat, however many stations it operates (a gun and its console)
+            for (int i = 0; i < PassengerBuffer.Capacity && n < into.Length; i++)
+            {
+                var gun = list.Passengers[i];
+                // ⭐ CE-11106 — only a WEAPON in the station is something to man: the RWS console (a device) shares the gun's gunner seat and was a second row
+                if (!stations.IsStation(i) || gun.IsNull || !Fdp.Toolkit.Combat.WeaponSystems.IsWeaponSystem(world, gun)) continue;
+                int g = stations.Seats[i].OperatedBy;
+                if (g < 0 || g >= PassengerBuffer.Capacity || seats.Roles[g] != SeatRole.Gunner || !list.Passengers[g].IsNull) continue;   // its gunner seat is taken (or not a gunner's)
+                if (offered[g]) continue;
+                offered[g] = true;
+                if (!asked) { can = Embarkation.CanEmbark(world, actor, vehicle, SeatRole.Gunner); asked = true; }
+                var action = Seat(UseVerbKind.Man, "Man", vehicle, SeatRole.Gunner, can, reach, otherSide);
+                into[n++] = action with { Gun = gun };
+            }
             return n;
         }
 

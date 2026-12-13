@@ -17,7 +17,7 @@ public sealed class LayoutRails : PageRailBase
         var links = cut.FindAll(".app-drawer .mud-nav-link").Select(l => l.TextContent.Trim()).ToArray();
         Assert.Equal(new[] { "Units", "Trainees", "Scenarios", "Plans", "Audit" }, links);
         var disabled = cut.FindAll(".app-drawer .mud-nav-link-disabled").Select(l => l.TextContent.Trim()).ToArray();
-        Assert.Equal(new[] { "Plans", "Audit" }, disabled);
+        Assert.Empty(disabled);   // ⭐ CE-3567 PE-1 / PE-15 — Plans and Audit are enabled
     }
 
     [Fact]

@@ -67,7 +67,7 @@ public sealed class MapStatsOverlay : IMapLayer
             fps ? p!.Unit : Entity.Null, fps ? p!.AimTarget : 0L, fps ? p!.ZoomFovDegrees : null,
             world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d,
             // ⭐ CE-1451 — the 3-D map's build state, for GET /view (what "Building 3-D map…" says on screen)
-            _view.Pending3D, _view.Pending3DFailure, _view.Build?.IsBuilt, _view.Build?.Step));
+            _view.Pending3D, _view.Pending3DFailure, _view.Build?.IsBuilt, _view.Build?.Step, _view.Build?.IsSettled));
     }
 
     /// <summary>The counter's text.</summary>

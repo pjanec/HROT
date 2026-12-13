@@ -129,7 +129,7 @@ namespace Fdp.Toolkits.Tests.Replay
         }
 
         /// <summary>⭐ A type that is not world state says so BY ITS OWN FLAG (<c>[DataPolicy(Transient)]</c>): its churn while paused never makes a quiet
-        /// world "changed" — no second list anywhere. 🔴 Mutation: <c>DefaultOptions</c> = <c>CaptureOptions.EditorDryRun</c> (every type) ⇒ this fails.</summary>
+        /// world "changed" — no second list anywhere. 🔴 Mutation: <c>DefaultOptions</c> = <c>CaptureOptions.DryRun</c> (every type) ⇒ this fails.</summary>
         [Fact]
         public void ATransientTypesChurn_IsNotAChange_ButARealComponentsEditIs()
         {

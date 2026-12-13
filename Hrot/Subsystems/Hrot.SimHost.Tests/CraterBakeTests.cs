@@ -153,6 +153,61 @@ namespace Hrot.SimHost.Tests
             Assert.True(wasStaleFwd); Assert.True(bakery.Current);
         }
 
+        /// <summary>
+        /// ⭐ CE-4863 (Windows re-check, `2026-12-10`) — the same seek BACK in a REVIEW held on one frame (a director still): Deterministic mode, the clock frozen at 27.9 s with
+        /// <c>IsAdvancing</c> still set, replay active. The bake's quiet period counts in WALL time there, so the bowl leaves the drawn ground. 📐 Measured before: the bake was due
+        /// every second and never started (the quiet period counted in a sim time that never moved). 🔴 Red-proof: drop the <c>!ReplayState.IsActive</c> term ⇒ never baked ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4863_InAReviewHeldOnOneFrame_TheBowlStillLeavesTheDrawnGround()
+        {
+            var mode = Fdp.Core.Jobs.ParallelEntities.Mode;
+            try
+            {
+                Node(muscle: true);
+                var sys = Sys();
+                var bakery = _world.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>()!;
+                var rec = Record(Hole);
+                Bake(sys, 1);
+                Assert.NotNull(Resident.HeightCraters);
+                Fdp.Core.Jobs.ParallelEntities.Mode = Fdp.Core.Jobs.SimulationMode.Deterministic;
+                Fdp.Toolkit.Replay.ReplayState.Enter(_world);
+                _world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 27.9, DeltaTime = 1f / 60f, FrameNumber = 1000 });   // held: the time does not move, the delta is the last one
+                _world.DestroyEntity(rec);
+                int lag = Frames(sys, () => Resident.HeightCraters == null, bakery, out _);
+                _out.WriteLine($"review held at 27.9 s: the bowl left the drawn ground after {lag} frames at 60 Hz");
+                Assert.True(bakery.Current);
+            }
+            finally { Fdp.Core.Jobs.ParallelEntities.Mode = mode; }
+        }
+
+        /// <summary>
+        /// ⭐ CE-4863 (Windows re-check, `2026-12-10`) — a view that draws a MIRROR of the baking world (the editor's shown world in a review) is current only once it holds the
+        /// world the last bake PUBLISHED: 📐 measured, the bake committed the crater-free world into the node's world while the shown world still held the crater world, and the
+        /// director's still was taken on it. 🔴 Red-proof: <c>CurrentIn</c> answering <c>Current</c> alone ⇒ the stale mirror reads current ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4863_AMirrorIsCurrent_OnlyOnceItHoldsTheWorldTheBakePublished()
+        {
+            Node(muscle: true);
+            var sys = Sys();
+            var bakery = _world.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>()!;
+            Record(Hole);
+            Bake(sys, 1);
+            var withCrater = Resident;
+            using var mirror = new EntityRepository();
+            mirror.RegisterManagedComponent<TerrainWorld>();
+            mirror.SetSingletonManaged(withCrater);
+            Assert.True(bakery.CurrentIn(_world)); Assert.True(bakery.CurrentIn(mirror));
+            // the crater record goes (a seek back) and the node re-bakes; the mirror has not caught up
+            foreach (var e in _world.Query().With<GroundDamage>().Build()) { _world.DestroyEntity(e); break; }
+            Frames(sys, () => Resident.HeightCraters == null, bakery, out _);
+            Assert.True(bakery.CurrentIn(_world));
+            Assert.False(bakery.CurrentIn(mirror));                      // still the crater world
+            mirror.SetSingletonManaged(Resident);                         // the mirror syncs
+            Assert.True(bakery.CurrentIn(mirror));
+        }
+
         /// <summary>Frames (60 Hz of wall time) until <paramref name="done"/>; <paramref name="stale"/>: <c>Current</c> was false on every frame before it.</summary>
         private int Frames(StaticObstacleBakeSystem sys, Func<bool> done, Hrot.Map.Common.Services.StaticObstacleBakery bakery, out bool stale)
         {

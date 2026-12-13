@@ -657,6 +657,7 @@ public sealed class EntityTypeCatalogTests
         120 HMMWV (observer, rangefinder) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         121 HMMWV (RWS) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         122 HMMWV (cabin) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        123 HMMWV (cabin, RWS) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         200 Rifleman | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
         201 Officer | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry (HROT) | icon _person
@@ -731,6 +732,7 @@ public sealed class EntityTypeCatalogTests
         648 Lock-on missile unit (auto-view) | dis - | family Device | folder Devices | icon -
         649 Rifle device | dis - | family Device | folder Devices | icon -
         650 Driver controls | dis - | family Device | folder Devices | icon -
+        651 Heart-rate belt | dis - | family Device | folder Devices | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
@@ -816,6 +818,7 @@ public sealed class EntityTypeCatalogTests
         8851 SUMO car | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         8860 Objective | dis - | family Unknown | folder Other | icon -
         8861 Trigger | dis - | family Unknown | folder Other | icon -
+        8870 Course | dis - | family Unknown | folder Other | icon -
         """;
 
     /// <summary>⭐ The DIS names as <c>DisNames.json</c> held them — the class table must name exactly these levels; ⭐ C3 adds the

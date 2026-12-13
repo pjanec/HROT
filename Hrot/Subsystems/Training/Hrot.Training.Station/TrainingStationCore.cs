@@ -42,7 +42,8 @@ namespace Hrot.Training.Station
         Func<EntityRepository, Guid, bool>? CourseInstanceGone = null,
         Action<ManageEpisodeIntent>? ManageEpisode = null,
         Func<string>? InputKind = null, Action? ResetInput = null,
-        Func<bool>? PadConnected = null);   // ⭐ CE-2514 DT4-6 (drone §9.10 DC-7): whether the station has a pad — a stick step is locked while it has none
+        Func<bool>? PadConnected = null,
+        Func<TrainingComposition?>? Composition = null);   // ⭐ CE-3566 (§49 DM-2): the node's ONE training composition (File › Training management… starts its HTTP host); a host that has it must pass it   // ⭐ CE-2514 DT4-6 (drone §9.10 DC-7): whether the station has a pad — a stick step is locked while it has none
 
     /// <summary>What the debug routes need of a host's training station (CF-3): the host and the seats.</summary>
     public interface ITrainingStationHost
@@ -112,7 +113,7 @@ namespace Hrot.Training.Station
         public StationSession? StationOf1()
         {
             if (_seats.ExistingFlow(1) is null) return null;
-            return _session1 ??= new StationSession(_seats, 1, _s.Service, _s.Staged() ? _s.PostToSim : null, _s.TimeTransport, _s.UiWorld, Debriefs);   // ⭐ U-4 the ONE time facade · U-2 the world and the debrief controllers
+            return _session1 ??= new StationSession(_seats, 1, _s.Service, _s.Staged() ? _s.PostToSim : null, _s.TimeTransport, _s.UiWorld, Debriefs, DevAccountsHint);   // ⭐ U-4 the ONE time facade · U-2 the world and the debrief controllers
         }
 
         private readonly Dictionary<int, StationSession> _sessions = new();
@@ -122,7 +123,7 @@ namespace Hrot.Training.Station
         {
             if (n == 1) return StationOf1();
             if (_seats.ExistingFlow(n) is null) return null;
-            if (!_sessions.TryGetValue(n, out var s)) _sessions[n] = s = new StationSession(_seats, n, _s.Service, _s.Staged() ? _s.PostToSim : null, _s.TimeTransport, _s.UiWorld, Debriefs);
+            if (!_sessions.TryGetValue(n, out var s)) _sessions[n] = s = new StationSession(_seats, n, _s.Service, _s.Staged() ? _s.PostToSim : null, _s.TimeTransport, _s.UiWorld, Debriefs, DevAccountsHint);
             return s;
         }
 
@@ -158,5 +159,60 @@ namespace Hrot.Training.Station
 
         /// <summary>The tooltip text (desk id, name, source); null when there is no desk.</summary>
         public string? SelfTrainingDeskLabel() => SelfTrainingDesk() is { } d ? $"{d.Id}\n{d.Name} (training/stations.json)" : null;
+
+        // ── ⭐ CE-3566 (training §49 DM-2) — File › Training management…'s two delegates: ONE implementation for every host's File menu and Start surface ──
+
+        /// <summary>Starts the training backend if it is not running (the composition's HTTP host + web app) and opens the browser on it.</summary>
+        public void OpenTrainingManagement() => _s.Composition?.Invoke()?.OpenTrainingManagement(OpenBrowser);
+
+        /// <summary>Why Training management… is greyed (null = enabled).</summary>
+        public string? TrainingManagementDisabledReason()
+            => _s.Composition?.Invoke() is { } c ? c.TrainingManagementDisabledReason() : "no training host (no NAS training store)";
+
+        /// <summary>The tooltip: the URL it opens, and the last problem when there was one.</summary>
+        public string? TrainingManagementTooltip()
+            => _s.Composition?.Invoke() is { } c
+                ? $"Open the training web app at {Hrot.Training.Http.TrainingHttpComposition.UrlOf(c.ManagementPort)}" + (c.ManagementNote is { } note ? $"\n⚠ {note}" : "")
+                : null;
+
+        /// <summary>The URL the last click opened (rails); null before one.</summary>
+        public string? LastOpenedUrl { get; private set; }
+
+        /// <summary>Opens <paramref name="url"/> in the system's browser (the shell's handler); a desktop without one records why.</summary>
+        private void OpenBrowser(string url)
+        {
+            LastOpenedUrl = url;
+            if (BrowserOverride is { } over) { over(url); return; }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+            {
+                Console.Error.WriteLine($"[Training] could not open a browser on {url}: {e.Message}");
+            }
+        }
+
+        // ── ⭐ CE-3566 (training §49 DM-1) — T1's dev-account hint: read from the host's store at most every few seconds (the page draws every frame — no store read per frame) ──
+
+        /// <summary>The dev PIN the seed sets (SD-3); printed only beside dev accounts.</summary>
+        public const string DevPin = "000000";
+        private TrainingHost? _hintHost; private long _hintAt; private string? _hint;
+
+        /// <summary>"Development accounts: DEV-001 · DEMO-001 … — PIN 000000" over the host's ACTIVE, unlocked DEV trainees; null when there is none.</summary>
+        public string? DevAccountsHint()
+        {
+            var host = Host;
+            if (host is null) return null;
+            long now = Environment.TickCount64;
+            if (ReferenceEquals(host, _hintHost) && now - _hintAt < 5000) return _hint;
+            _hintHost = host; _hintAt = now;
+            var ids = new List<string>();
+            var utc = host.Clock.UtcNow;
+            foreach (var t in host.Store.Trainees(includeDeleted: false))
+                if (t.Dev && t.Active && !(host.Store.Lockout("trainee:" + t.Key).Value?.LockedUntil is { } until && until > utc)) ids.Add(t.MilitaryId);
+            ids.Sort(StringComparer.Ordinal);
+            return _hint = ids.Count == 0 ? null : $"Development accounts: {string.Join(" · ", ids)} — PIN {DevPin}";
+        }
+
+        /// <summary>A rail's browser (null = the system's).</summary>
+        public Action<string>? BrowserOverride { get; set; }
     }
 }

@@ -133,6 +133,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") double PlacedAt() const { return Placed; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") TArray<int32> EntityIds() const;
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") AActor* ActorOf(int32 EntityId) const;
+	/** live 2026-12-11: a man HROT seats where the drawn vehicle has no seat for him (hidden inside it), on a vehicle with a drawn mounted gun -
+	 *  the gun's world location (cm), so a possessed gunner looks from his gun, never from inside the stand-in's body */
+	bool MountedGunOfSeated(int32 PersonId, FVector& OutGunCm) const;
 	/** CE-11084: what the thermal view needs of an entity - its TKB type, its velocity (ENU m/s, the last EntityState), burning (PersonState) */
 	bool ThermalFacts(int32 EntityId, int64& OutType, FVector3d& OutVelocity, bool& bOutBurning) const;
 	/** U-19g: where an entity IS for a screen pick / mark (Unreal cm): a man's body centre (~1 m up), a vehicle's bounds centre, a body-less unit's anchor; false = not drawn / hidden */
@@ -266,6 +269,8 @@ private:
 		FHrotDpsTrackPoint Track;
 		float Bank = 0, MeshYaw = 0, MeshZ = 0;
 		bool bGunSaid = false;   // GunOnCarrier logged its numbers once
+		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
+		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
 		float StepPhase = 0;   // U-18n: the stride, a footstep at each whole number
 		uint8 Side = 0;
 		int32 ParentId = 0;   // Entity.ParentId: mounted on / part of another entity
@@ -327,6 +332,7 @@ private:
 		double LaunchedAt = 0;
 		float BurnSeconds = 0;
 		float TurretYaw = 0, GunPitch = 0;   // Unreal degrees (Articulation turret 0)
+		float ArtLoggedYaw = 1e9f, ArtLoggedPitch = 1e9f;   // live 2026-12-12: a gun traverse as sent, logged on a 5 deg change
 		double MainGunAt = -1;               // real seconds of its last main-gun shot (its flash stands for the Effect's)
 		FHrotDpsPose Shown;
 		FHrotDpsCorrection Blend;
@@ -531,6 +537,7 @@ private:
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;
 	void GunOnCarrier(FEnt& E, FTransform& T);
 	void OnBuildingDamage(const FHrotDpsSample& S);
+	void OnDoorState(const FHrotDpsSample& S);   // DD-041
 	/** CE-12006: new people built per frame (a person's construction dresses him, 25-60 ms); 0 = no limit */
 	UPROPERTY(EditAnywhere, Category = "HROT|DPS") int32 MaxPersonSpawnsPerFrame = 2;
 	int32 PersonSpawnsThisFrame = 0;

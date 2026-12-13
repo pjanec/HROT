@@ -216,9 +216,6 @@ namespace Hrot.SimHost
         /// <param name="mapBuildStatus">
         /// ⭐ CE-4078 — where the 3-D map step reads the map's build status from (<see cref="Fdp.Toolkit.Orchestration.IMapBuildStatus"/>), resolved on every poll. Null result = nothing to build.
         /// </param>
-        /// <param name="dryRunIncludesTransient">
-        /// ⭐ CE-1446 B2 — the dry run (preview) copies Transient components too (the editor's did, HN-016).
-        /// </param>
         /// <param name="ghostCreationSystem">
         /// Optional <see cref="Fdp.Toolkit.Replication.Systems.GhostCreationSystem"/> whose
         /// <see cref="Fdp.Toolkit.Replication.Systems.GhostCreationSystem.BypassLifecycle"/>
@@ -265,7 +262,6 @@ namespace Hrot.SimHost
             Fdp.Toolkit.Behavior.ScenarioBehaviorRemapper? behaviorRemapper = null,
             bool offline = false,
             Fdp.Toolkit.Replication.Services.NetworkEntityMap? entityMap = null,
-            bool dryRunIncludesTransient = false,
             IReadOnlyList<LoadPart>? profileLoadParts = null,
             Func<Fdp.Toolkit.Orchestration.IMapBuildStatus?>? mapBuildStatus = null,
             // ⭐ CE-3354 ② — the node's name for the slave built here (only when no slave is passed; a caller with a context passes ITS slave, which carries it).
@@ -376,7 +372,6 @@ namespace Hrot.SimHost
                 EventAccumulator   = eventAccumulator,
                 IdAllocator        = scenarioIdAllocator,
                 EntityMap          = entityMap,
-                DryRunIncludesTransient = dryRunIncludesTransient,
                 ProfileLoadParts   = profileLoadParts ?? Array.Empty<LoadPart>(),
                 MapBuildStatus     = mapBuildStatus,
                 LinkedClients      = linkedClients,   // ⭐ CE-11026 — the load waits for the node's linked client (silent-default rule: HostOrchestration passes the context's)

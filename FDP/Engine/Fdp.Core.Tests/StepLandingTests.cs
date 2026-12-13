@@ -73,4 +73,44 @@ public class StepLandingTests
         }
         finally { ParallelEntities.Mode = SimulationMode.Deterministic; }
     }
+
+    /// <summary>
+    /// ⭐ CE-3564 — while a Deterministic step WAITS for a result, the world's node progress is ACTIVE and work started through <see cref="StepLanding.Start{T}"/>
+    /// reports into it (so the heartbeat pump beats); no binding ⇒ the wait is unchanged.
+    /// </summary>
+    [Fact]
+    public void Deterministic_AWait_KeepsTheBoundProgressActive_AndTheWorkReportsIntoIt()
+    {
+        try
+        {
+            ParallelEntities.Mode = SimulationMode.Deterministic;
+            using var submit = WorldAt(10, 0.0167f);
+            var progress = new LoadProgress();
+            LoadProgress.Bind(submit, progress);
+            var go = new ManualResetEventSlim(false);
+            var reported = new ManualResetEventSlim(false);
+            bool activeSeenByWork = false;
+            var task = StepLanding.Start(submit, () =>
+            {
+                go.Wait();
+                LoadProgress.Report();                     // a stage done — reaches the node's progress through the flowed ambient
+                activeSeenByWork = progress.IsActive;      // the step is waiting on us
+                reported.Set();
+                return 3;
+            });
+            long before = progress.Value;
+            Assert.False(progress.IsActive);
+            // the next step waits; the work runs during the wait
+            ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(30); go.Set(); });
+            submit.SetSingletonUnmanaged(new GlobalTime { FrameNumber = 11, DeltaTime = 0.0167f, TotalTime = 11 * 0.0167 });
+            Assert.True(StepLanding.MayLand(task, 10, submit));
+            Assert.True(reported.IsSet);
+            Assert.True(activeSeenByWork, "the progress was not active while the step waited");
+            Assert.True(progress.Value >= before + 2, $"the wait (+1) and the work's report (+1) did not advance the progress: {before} -> {progress.Value}");
+            Assert.False(progress.IsActive);               // the scope closes with the wait
+            Assert.Same(progress, LoadProgress.Of(submit));
+            Assert.Null(LoadProgress.Of(null));
+        }
+        finally { ParallelEntities.Mode = SimulationMode.Deterministic; }
+    }
 }

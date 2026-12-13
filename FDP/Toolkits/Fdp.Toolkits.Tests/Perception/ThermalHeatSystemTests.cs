@@ -35,7 +35,7 @@ namespace Fdp.Toolkit.Perception.Tests
         private sealed class Driven
         {
             public readonly EntityRepository W = new();
-            public readonly HeatSourceSystem Sys = new();
+            public HeatSourceSystem Sys = new();   // ⭐ CE-3565 — replaceable: a restore runs on with a FRESH system
             public double T;
             public readonly Entity E;
 
@@ -104,6 +104,28 @@ namespace Fdp.Toolkit.Perception.Tests
             var stood = HeatSource.Of(HeatSourceState.Standing, (SimInstant)double.NegativeInfinity, (SimInstant)double.NegativeInfinity);
             Assert.True(ThermalDriversOps.Signature(in type, d.Source, 0f, d.T) > ThermalDriversOps.Signature(in type, stood, 0f, d.T) + 0.2f);
             Assert.Equal(ThermalDriversOps.Signature(in type, stood, 0f, d.T + 400), ThermalDriversOps.Signature(in type, d.Source, 0f, d.T + 400), 3);
+        }
+
+        /// <summary>
+        /// ⭐ CE-3565 (R-3039 S1) — the system's memory is on the ENTITY (<see cref="HeatTrack"/>), so a fresh system — what every system is to a restored
+        /// world — carries on exactly: a crewed engine that stopped 1 s ago still idles 3 s after it STOPPED, stamped then. 🔴 Before, the timers were in the
+        /// system (<c>_tracks</c>): a fresh one saw the tank for the first time and the stop was never decided; a dry run's second Play found the abandoned
+        /// future's track instead and started from where the first Play had got to.
+        /// </summary>
+        [Fact]
+        public void CE3565_AFreshSystem_CarriesOnFromTheEntitysTrack()
+        {
+            var d = new Driven(engine: true, crewed: true);
+            d.Run(1.0, 0f);
+            d.Run(10.0, 8f);
+            Assert.Equal(HeatSourceState.Running, d.Source.State);
+            d.Run(1.0, 0f);                                          // stopped at 11.1, still Running (the debounce)
+            Assert.Equal(HeatSourceState.Running, d.Source.State);
+
+            d.Sys = new HeatSourceSystem();                          // the restored world's view: a system with no memory of its own
+            d.Run(2.5, 0f);
+            Assert.Equal(HeatSourceState.Idle, d.Source.State);
+            Assert.Equal(11.1, d.Source.Since.Seconds, 3);           // stamped when it stopped — the track came with the entity
         }
 
         /// <summary>

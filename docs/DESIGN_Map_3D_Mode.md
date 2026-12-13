@@ -4443,6 +4443,8 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | ⚠ fast review | at a review speed where ONE frame steps the clock by more than `JumpSeconds` (0.25 s) the snap fires every frame (the trackers never blend): accepted — a fast-forward is not read for its animation |
 | rail | `Map3DFrameRail.CE4862_*` (xvfb): the same man and time after 5.3 s vs 22.0 s ⇒ the same stance (prone, T 1); a dead man lying right after a seek 0.5 s from his last alive frame; a plain frame still falls part-way |
 
+> ⭐ **As built, Windows re-check (`2026-12-10`, `3beb5e0990`) — SUPERSEDES the snap rule above.** 📐 Reproduced on Linux with unreal-ig's flow (load live → play → review at 1 s → `POST /director/stills` 22.4 s): the prone Runner was drawn crouched. The rule required a world restore AND a clock jump in ONE drawn frame, and both premises failed: a review seek FORWARD rolls on without a keyframe (no `WorldEpoch` move), and a restore can land a frame before its clock. Now: a step back always snaps; a restore ARMS the snap for `RestoreArmFrames` (10) at `JumpSeconds`; a forward move over `SeekSeconds` (1 s) snaps with no restore; a layer's first frame only learns the epoch. And `StanceBlend` draws a body SETTLED in the stance (the muscle idle in it) there at once: a held frame never moved the blend. Rails `Map3DFrameRail.CE4862_*` (+ forward seek, + restore a frame early), `Map3DTests.CE4862_ABodySettledInTheStance_*`.
+
 ### 6al.6 CE-4865 — the smoke obscurant IS drawn (unreal-ig note §5 `va-pop-smoke`) — MEASURED, no defect at HEAD *(ui, `2026-12-10`)*
 
 | | |
@@ -4451,6 +4453,8 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | drawing | the ONE cloud drawing (`EffectLayer.ResolveCloudsInto` → `Draw3D` puffs, `CloudsDrawn`; the 2-D map draws the same list) reads exactly that component; nothing about the salvo needs a second renderer. A review still at 40 s shows the chain of clouds on the ground (rendered to the scratchpad, never committed) |
 | rail | `Map3DFrameRail.CE4865_*` (xvfb): cloud counter 0 → 1 and the frame differs from the bare frame (noise 0); red-proved by `ResolveCloudsInto` returning nothing. ⚠ the pixel row alone is not discriminating (a cloud entity changes ~100 000 px even with the puffs not drawn — another contributor, not found); the counter carries the proof, and the existing `CE1165_V_GasAndSmokeClouds` covers 3-D and 2-D |
 | open | the report ("never drawn, live or in stills") was not reproduced; the build it was taken on (`d220eb8872`) has the same drawing code. If it recurs, the lead is the host (a linked client draws its own clouds) or a run whose burst made no `AreaEffectCloud` |
+
+> ⭐ **Windows re-check (`2026-12-10`, ui): still not reproduced on Linux with the exact flow** (`va-pop-smoke` live to 40 s, review at 1 s, the reported fixed overhead camera at 24 / 30 s: the cloud is drawn). Each still now carries `facts` — `layersOff3d` (the 3-D rows off in the set in force, a take's override first: `LayerControlSets.FactsOf`), `override`, and the scene state `mapBuilt` / `mapSettled` / `groundCurrent` — so the Windows run itself says what differs.
 
 ### 6al.7 CE-4864 — roads "as plain grass" on test-town / cqb-village: one was an authoring fact, one a stale-road bug *(ui, `2026-12-10`)*
 
@@ -4461,6 +4465,72 @@ Owner of the TYPE and the behaviour: [DESIGN_Minefields.md](designs/minefields/D
 | the leak | `TerrainResidency.Commit` published a road graph only when the NEW terrain had one | ⛔ **found**: cqb-village loaded AFTER test-town drew test-town's strip across it (the holder and `ZoneEnvironmentData` kept the old graph, which routing read too) |
 
 2-D and 3-D already read ONE source (`RoadMeshBuild` / the road holder) — nothing to unify. ✅ FIX: a terrain with no road network retires the previous graph in `Commit` (the holder's own generation swap, as `Unload` does). Rail: `TerrainRoadResidencyTests` (SimHost.Tests; red-proved by removing the branch). Pictures: scratchpad `roads/` (never committed).
+
+### 6al.8 — Štěchovice: the road gizmo is 80 % of the 3-D frame *(unreal-ig, `2026-12-11`; build-state: BUILT — CE-11095, as-built below)*
+
+📐 **Measured** (user: *"on Stechovice the 3D map in HROT is very slow"*) — HROT-live `1df0607032` (coordinator `b75d780163`), Release, hidden, uncapped
+(`--target-fps 0`), `showcases/stechovice-battle` loaded in edit mode (5 204 entities), viewport 2200 × 1200, Ryzen 7 6800H / Radeon 680M:
+
+| | frame |
+|---|---|
+| 2-D whole terrain | 11.6 ms |
+| 3-D — whole 4 km · mid 400 m · street 30 m · horizon | **93.5 · 92.8 · 93.6 · 91.9 ms** — the same at every pose: not geometry (terrain 1.5 M tris, 64 meshes) |
+| 3-D street, `Map.Roads` OFF (every other default layer on) | **20.1 ms** — the roads cost **77 ms** |
+| 3-D street, every layer off | 11.7 ms; each other default layer costs ≤ 3 ms alone |
+
+CPU profile (UI thread, 10 s, street pose): `DebugGizmoLayer.Draw3D` 80 % of the frame, of it `RaylibGizmoSink3D.Flush` 66.5 % (native time), `RoadNetworkGizmo.Draw` 3.6 %,
+`GizmoRenderer3D.EmitRibbon` 3.3 %. ⭐ **The mechanism, three facts:** ① `IGizmoViewFilter.Overlaps` is true in 3-D ⇒ `RoadPolylineCache.Draw` emits the WHOLE net every
+frame (every segment × 8 curve samples × 2 lines: the band + the centre line); ② each band ≥ 0.5 m wide becomes a draped ribbon, two triangles per sample
+(`GizmoRenderer3D.DrawLine` → `EmitRibbon`); ③ `RaylibGizmoSink3D.Flush` draws each fill triangle in immediate mode TWICE (both windings) and each line as its own
+`Rlgl.Begin/End` ⇒ the whole static net is re-sent to the GPU vertex by vertex every frame. ⚠ The SUMO asphalt is already a retained mesh (`TrafficLayer3D`, `Map.Traffic`,
+2.7 ms) — `Map.Roads` is the road GRAPH (`roads.json`) drawn over it.
+
+**Lean (not built):** the 3-D road band and centre line become a RETAINED mesh — built once per (net, terrain) on a worker exactly when `RoadPolylineCache` rebuilds, from the
+same cached samples and the same drape, drawn with one `DrawMesh` (the `TrafficLayer3D` / `RoadFill2D` pattern; `RoadFill2D` already did this for 2-D: *"three draw calls,
+whatever the net's size"*). The road gizmo then emits nothing in 3-D (a `PipelineTarget.FlatOnly` primitive, as AQ93 R-4058 did for the SUMO road symbol) — the 2-D map is
+unchanged. Expected: the 77 ms → ~1 draw call. ⭐ Separately, the immediate-mode `Flush` costs every OTHER 3-D gizmo too (double winding, per-line Begin/End) — a smaller,
+general fix. Workaround until then: Tactical Map Layers ▸ Map ▸ Roads off in 3-D.
+
+✅ **AS-BUILT `2026-12-11` (CE-11095, unreal-ig — the user: *"please take it yourself"*).** `RoadNetworkLayer3D` (`Hrot.Presentation/Map3D`, registered in
+`MapInteractionPack` just before the gizmo layer, gated by the same `Roads` row and film mask) owns a `RoadPolylineCache` and turns its samples into TWO retained meshes —
+the band (two triangles per sample, `LitShader.Flat`, ground depth bias, depth mask off — the fill path the gizmo used) and the edge/centre lines (a hair-thin triangle
+per line in wire mode, the wire-sphere technique). It rebuilds only when the cache rebuilds (or the GL context changes). `RoadPolylineCache.Draw` skips the band and centre
+line when the view is 3-D; the 2-D map and the `RoadNodes` spheres are unchanged. ⭐ The geometry is SHARED, not copied: `GizmoRenderer3D.RibbonCorners` /
+`StoredWorldWidth` are what `EmitRibbon` and the mesh builder both call, and the rail `CE11095_TheRetainedRoadMesh_IsTheGizmoRenderersPicture` asserts the mesh equals
+the gizmo renderer's output triangle for triangle (positions and colours, 1e-3).
+
+| deviation from the lean | why |
+|---|---|
+| the 3-D skip is `IGizmoViewFilter.Is3D` in `RoadPolylineCache.Draw`, not `PipelineTarget.FlatOnly` | the cache already holds the view filter; one flag, no per-primitive target |
+| the mesh is built on the frame thread when the cache rebuilds, not on a worker | it is a one-off on load / terrain change (the cache's samples are already computed); a worker build is the next step if the hitch shows |
+
+📐 **Measured after** (same machine, data, scenario and poses; build `unreal-ig` + this change, Release): 2-D 12.2 ms · 3-D whole 16.3 · mid 20.7 · street **20.6**
+(was 93.6) · horizon 20.6 ms — the street pose now equals the old "Roads OFF" number (20.1). Picture: a pixel diff of the street view before / after differs only under
+the unit cards; Roads on vs off in the fixed build differs exactly on the road edges and centre lines (the toggle still works). CE-11096 (the immediate-mode `Flush` for
+the other gizmos) is not built — the remaining 3-D overhead over 2-D is ~8 ms across all layers.
+
+### 6al.9 — the Cover layer: ≈ 46 000 spheres a frame *(ui, `2026-12-11`; build-state: BUILT — CE-6522)*
+
+🔒 User, `2026-12-11`: *"why does enabling the cover checkbox on the layer dialog drop the 3d map FPS dramatically … what makes the cover rendering so slow?"* → *"how do we know that cover data changed, there can be so many inputs (building destruction, obstacle move, wall breach …)"* → *"ok do it"*.
+
+📐 **Measured** (city-battle, `demos/air/sam-site`, edit mode, the editor on Xvfb, software GL — ratios only): the terrain's cover database holds **45 755 points** (6 782 window firing positions).
+
+| frame | Cover off | Cover on, before | Cover on, after |
+|---|---|---|---|
+| 3-D, the whole town | ≈ 140 ms | 1 100 – 11 000 ms | **≈ 205 ms** |
+| 2-D, the whole town | ≈ 71 ms | ≈ 860 ms | **≈ 215 ms** (≈ 450 before the thinning below) |
+
+| ⭐ cause | fix |
+|---|---|
+| `CoverPointsGizmo` emitted EVERY point EVERY frame (a sphere + a tick), wherever the camera looked | — |
+| in 3-D each sphere was `DrawSphereEx` (≈ 1 150 vertices, trig, immediate mode) PLUS a wire-sphere `DrawMesh` (its own draw call, a batch flush, wire / cull state toggles) ⇒ ≈ 53 M vertices and ≈ 90 000 draw calls a frame | ⭐ **`CoverLayer3D`** (`Hrot.Presentation/Map3D`): ONE retained mesh per database — an octahedron per point at the gizmo's radius and colour + the tick as a wire-mode hair triangle — built on a worker (`BackgroundMeshBuild`), drawn with two calls; the gizmo emits the database in 2-D only |
+| in 2-D a circle + a 2 px line per point, all batched | only the points in view (`IGizmoViewFilter.Overlaps`), and the tick only up to 0.1 m/px (`TickUpToMetresPerPixel`, under ~6 px beyond); an index loop (the `foreach` over the `IReadOnlyList` boxed an enumerator every frame); ⭐ beyond 0.35 m/px (a standing dot under ~2 px) **one point per cell of the smallest band ≥ a pixel** (`ThinnedOf`: bands 0.5 m · 2^k, a window firing position first so the blue still shows), cached per database and band — a steady frame allocates nothing |
+
+⭐ **"Has cover changed?" = the provider's IDENTITY.** Every committed static-obstacle bake — breach, crater, tree, minefield, deck, obstacle placed / moved, building edit — runs `TerrainResidency.Bake` (`TerrainResidency.cs:690-707`), which builds a NEW immutable `TerrainCoverProvider` from the baked world (`:706`) and `CommitObstacles` publishes it (`:738`). Nothing edits a provider in place (*"immutable after build ⇒ safe to read from the EQS solver's background thread"*). ⇒ the mesh is rebuilt exactly when a different provider object is published, and follows every input without knowing any of them; the previous mesh draws until the new one is uploaded.
+
+⚠ **Not changed:** the points beside STANDING vehicles (CE-3143, live, a handful) stay gizmos in both views. ⚠ The breach-removes-cover link is inferred (the damage is in the baked world the cover is built from), not asserted by a rail.
+
+Rails (`CoverPointsGizmoTests`, the feature's suite): `CE6522_In3D_TheDatabaseIsTheMeshLayers_In2DTheGizmoDrawsIt` · `CE6522_In2D_OnlyThePointsInView_AndNoTickWhenZoomedOut` · `CE6522_ASteady2DFrame_AllocatesNothing` · `CE6522_TheCoverMesh_IsTheGizmosDotsAndTicks` (the mesh = the gizmo's centres, radii, colours, tick ends) · `CE6522_ZoomedOut_OnePointPerPixelCell_AWindowFirst`.
 
 ## 7. NOT VERIFIED — say so before it is built on
 

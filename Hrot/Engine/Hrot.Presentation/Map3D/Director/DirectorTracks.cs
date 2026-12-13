@@ -42,8 +42,7 @@ public static class PilotCamera
     {
         if (unit is null || unitAt is not { } at)
             return new CameraSpec { LookAt = pose.LookAt, Distance = pose.Distance, Yaw = pose.Yaw * Deg, Pitch = pose.Pitch * Deg, Fov = fov };
-        var forward = new Vector3(MathF.Cos(pose.Pitch) * MathF.Cos(pose.Yaw), MathF.Cos(pose.Pitch) * MathF.Sin(pose.Yaw), MathF.Sin(pose.Pitch));
-        var eye = pose.LookAt - forward * pose.Distance;
+        var eye = pose.Eye;   // ⭐ CE-6518 — CameraPose's ONE formula
         var toUnit = at + new Vector3(0f, 0f, lift) - eye;
         float distance = toUnit.Length();
         if (!(distance > 1e-3f)) return new CameraSpec { Follow = unit, Distance = pose.Distance, Yaw = pose.Yaw * Deg, Pitch = pose.Pitch * Deg, Lift = lift, Fov = fov };

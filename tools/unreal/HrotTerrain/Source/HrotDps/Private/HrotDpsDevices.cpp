@@ -135,6 +135,14 @@ void FHrotDpsDevices::OnView(const void* Sample, bool bValid, bool bAlive)
 	View.Position = FVector3d(V.Position.X, V.Position.Y, V.Position.Z);
 	View.Orientation = FQuat4d(V.Orientation.X, V.Orientation.Y, V.Orientation.Z, V.Orientation.W).GetNormalized();
 	View.FovDeg = V.FovDeg; View.Sensor = uint8(V.Sensor); View.Magnification = V.Magnification;
+	// live 2026-12-12 (the RWS console looked from the ground under the HMMWV): HROT's pose as sent, to tell its data from our placing
+	if (View.bValid && (View.DeviceId != ViewLoggedFor || FVector3d::Dist(View.Position, ViewLoggedAt) > 1.0))
+	{
+		ViewLoggedFor = View.DeviceId; ViewLoggedAt = View.Position;
+		const FVector3d Fw = View.Orientation.RotateVector(FVector3d(1, 0, 0));
+		UE_LOG(LogTemp, Display, TEXT("HROT device %d view: ENU (%.2f, %.2f, %.2f) m, forward (%.2f, %.2f, %.2f), fov %.1f, sensor %d"),
+			View.DeviceId, View.Position.X, View.Position.Y, View.Position.Z, Fw.X, Fw.Y, Fw.Z, View.FovDeg, int32(View.Sensor));
+	}
 }
 
 void FHrotDpsDevices::OnHud(const void* Sample, bool bValid)
@@ -165,6 +173,16 @@ void FHrotDpsDevices::OnHud(const void* Sample, bool bValid)
 		const auto& B = H.Buttons._buffer[I];
 		HrotDpsDevice::FButton& O = Buttons.AddDefaulted_GetRef();
 		O.Kind = uint8(B.Kind); O.Element = B.Element; O.State = uint8(B.State); O.X = B.X; O.Y = B.Y; O.W = B.W; O.H = B.H; O.Hotkey = B.Hotkey;
+	}
+	if (HudDevice != HudBoundsLoggedFor && Hud.Num())
+	{
+		// the HUD's extent on HROT's 1280 x 720 canvas (live 2026-12-12: the RWS console drew past the screen's right and bottom edges)
+		HudBoundsLoggedFor = HudDevice;
+		FBox2f Pts(ForceInit), Zones(ForceInit);
+		for (const FHudPrim& P : Hud) for (const FVector2f& V : P.Points) Pts += V;
+		for (const HrotDpsDevice::FButton& B : Buttons) { Zones += FVector2f(B.X, B.Y); Zones += FVector2f(B.X + B.W, B.Y + B.H); }
+		UE_LOG(LogTemp, Display, TEXT("HROT device %d HUD: %d primitives within (%.0f, %.0f) - (%.0f, %.0f), %d zones within (%.0f, %.0f) - (%.0f, %.0f) on the 1280 x 720 canvas"),
+			HudDevice, Hud.Num(), Pts.Min.X, Pts.Min.Y, Pts.Max.X, Pts.Max.Y, Buttons.Num(), Zones.Min.X, Zones.Min.Y, Zones.Max.X, Zones.Max.Y);
 	}
 	++HudRevision;
 }

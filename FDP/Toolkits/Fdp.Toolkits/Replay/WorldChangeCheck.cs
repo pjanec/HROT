@@ -52,7 +52,7 @@ namespace Fdp.Toolkit.Replay
         /// What counts as the world: every type the flight recorder records (<see cref="KeyframeTypes.Recorded"/> — a type's own <c>NoReplay</c> /
         /// <c>Transient</c> flag takes it out), the singleton tables OFF.
         /// <para>📐 <b>Measured on <c>uc-urban-battle</c>, 2026-10-28</b> — both choices are forced by data, not taste: ① the SNAPSHOTABLE set
-        /// (<see cref="CaptureOptions.NodeDryRun"/>'s) leaves out the managed authoring types — <c>RoutePlan</c>, <c>ActiveMissionPlan</c>,
+        /// (the cluster nodes' dry run's, until CE-3565) leaves out the managed authoring types — <c>RoutePlan</c>, <c>ActiveMissionPlan</c>,
         /// <c>SimCombatDef</c>, <c>TkbCompositionDef</c>, <c>SensorConfigPayload</c> (<c>NoPreview</c>: not shared with background threads) — so a user's route or
         /// mission edit would read "unchanged"; ② the singleton tables hold the clock (<c>GlobalTime</c> moves every frame, paused or not) and runtime machinery
         /// (<c>RaycastBatchData</c>, <c>PathfindingBatchData</c>, <c>EqsResultPool</c>, <c>RunTokenMark</c>, <c>NavigationHandleMark</c>) — none is authored state.</para>

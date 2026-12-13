@@ -155,7 +155,7 @@ public static class EntityTypeCatalog
         {
             if (e.HasSide != sideBearing) continue;
             yield return new PickerEntry(
-                Id: e.TkbType.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Id: EntryId(e),
                 Name: e.Name,
                 Description: e.DisabledReason ?? (gallery ? e.RoleLine : null) ?? (e.DisText is null ? null : "DIS " + e.DisText),
                 Category: gallery ? e.GalleryCategory : e.Category,
@@ -167,6 +167,17 @@ public static class EntityTypeCatalog
                 ImageKey: gallery ? e.Thumbnail : null,
                 GlyphKey: gallery ? e.Terrain?.GlyphKey : null);
         }
+    }
+
+    /// <summary>⭐ CE-6520 — a picker row's id, UNIQUE per row: a TKB type's own id (a ui row's tile path names it, U-1c); a terrain pick or a macro shares one TKB type
+    /// (TerrainBlock / TerrainFeature / ScenarioMacro) with all its siblings, so it adds what tells it apart — ⛔ one id for many tiles is an ImGui id conflict, and the
+    /// favourites, recents and pre-selection, all keyed by id, cannot tell the tiles apart.</summary>
+    public static string EntryId(EntityTypeEntry e)
+    {
+        string type = e.TkbType.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (e.Terrain is { } t) return $"{type}:{t.Kind.ToString().ToLowerInvariant()}/{t.Id}";
+        if (e.MacroPath is { Length: > 0 } m) return $"{type}:{m}";
+        return type;
     }
 
     /// <summary>⭐ S4 — the side-bearing, pickable types as the spawner panel's fallback list (used only when the host

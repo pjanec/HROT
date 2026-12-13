@@ -53,9 +53,15 @@ def find_assets(project):
         return [game(h) for h in hits]
     found["grassMeshes"] = plant("Rough_Meadow_Grass") + plant("Wild_Grass") + plant("Tall_Grass")[:2]
     found["fernMeshes"] = plant("Fern")
+    found["tallGrassMeshes"] = plant("Tall_Grass") + plant("Rough_Meadow_Grass") + plant("Wild_Grass")   # look "tall-grass" meadows (scaled to knee height, PLANT_SCALE)
     # the beech pack ships each tree twice (PivotPainter / SimpleWind wind setups): one set only, and the realistic forest sizes —
     # Forest_01 / 02 are 45-48 m giants (measured: their bounds), Forest_03 … 08 are 8-33 m
     found["trees"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Forest_0[3-8].uasset"), recursive=True))]
+    # lone trees (park / street, HROT "tree" points): the free-standing field beech and three forest shapes; shrubs (HROT "scrub": hedges,
+    # shrub beds): the young beeches - a beech hedge is the common Central European hedge. Each scaled to HROT's height (hrot_look).
+    found["loneTrees"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Field_01.uasset"), recursive=True))
+                          + sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Forest_0[3-5].uasset"), recursive=True))]
+    found["shrubs"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Sapling_0[1-4].uasset"), recursive=True))]
     return found
 
 
@@ -83,7 +89,9 @@ def main():
            "out": fwd(os.path.join(folder, "look-result.json")), "settleSeconds": a.settle, "width": a.width, "height": a.height,
            "treeMesh": a.tree_mesh, "treeMaterial": a.tree_material, "wallMaterial": a.wall_material, "roofMaterial": a.roof_material,
            "exportDir": fwd(folder), "roads": fwd(os.path.join(folder, f"{name}.roads.png")),
-           "grass": fwd(os.path.join(folder, f"{name}.grass.bin")), "ferns": fwd(os.path.join(folder, f"{name}.ferns.bin"))}
+           "grass": fwd(os.path.join(folder, f"{name}.grass.bin")), "ferns": fwd(os.path.join(folder, f"{name}.ferns.bin")),
+           "loneTrees": fwd(os.path.join(folder, f"{name}.lonetrees.bin")), "shrubs": fwd(os.path.join(folder, f"{name}.shrubs.bin")),
+           "tallGrass": fwd(os.path.join(folder, f"{name}.tallgrass.bin"))}
     if not a.placeholders:
         job["assets"] = find_assets(a.project)
         print("assets:", json.dumps({k: (v if not isinstance(v, dict) else v["B"]) for k, v in job["assets"].items()}, indent=1))
@@ -92,6 +100,18 @@ def main():
     # 2026-11-25 put it back because the removal lived only in a later edit of the level)
     opts_path = os.path.join(folder, f"{name}.look-options.json")
     opts = json.load(open(opts_path, encoding="utf-8")) if os.path.exists(opts_path) else {}
+    # {"views": [...]}: extra camera views in HROT metres (a filming terrain's parks / streets), the same shape as views.json's -
+    # "eye" + yaw/pitch, or "target" + yaw/pitch/distance (the camera behind the target, at least minAboveGround over the target's z)
+    import math
+    for vw in opts.get("views") or []:
+        vw = dict(vw)
+        if "eye" not in vw:
+            tx, ty, tz = vw["target"]; d = vw["distance"]; yr, pr = math.radians(vw["yaw"]), math.radians(vw["pitch"])
+            vw["eye"] = [tx - d * math.cos(pr) * math.sin(yr), ty - d * math.cos(pr) * math.cos(yr),
+                         max(tz - d * math.sin(pr), tz + vw.get("minAboveGround", 2.0))]
+        ex, ey, ez = vw["eye"]
+        vw["unreal"] = {"locationCm": [ex * 100, -ey * 100, ez * 100], "pitch": vw["pitch"], "yaw": vw["yaw"] - 90.0}
+        job["views"] = [w for w in job["views"] if w["name"] != vw["name"]] + [vw]
     rm = os.path.join(folder, "roads", f"{name}.roads-mesh.json")   # hrot-roadscene: HROT's own TrafficRoadScene (UL-14)
     if os.path.exists(rm) and opts.get("roadMeshes", True):
         job["roadMeshes"] = json.load(open(rm, encoding="utf-8")); job["roadMeshDir"] = fwd(os.path.join(folder, "roads"))

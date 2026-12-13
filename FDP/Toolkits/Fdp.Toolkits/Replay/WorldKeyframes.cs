@@ -40,9 +40,9 @@ namespace Fdp.Toolkit.Replay
     {
         /// <summary>What a recording carries: no <c>NoReplay</c> (checkpoints, replays).</summary>
         Recorded,
-        /// <summary>What a world snapshot carries: no <c>NoSnapshot</c> / <c>Transient</c> (the cluster nodes' dry run).</summary>
+        /// <summary>What a world snapshot carries: no <c>NoSnapshot</c> / <c>Transient</c>.</summary>
         Snapshotable,
-        /// <summary>Every registered type (the editor's dry run — it copied <c>Transient</c> too, HN-016).</summary>
+        /// <summary>Every registered type (the dry run on every host — CE-3565).</summary>
         All,
         /// <summary>⭐ Edit-mode undo U1 (📄 docs/UX/DESIGN_Edit_Mode_Undo.md §1.1 A) — what an AUTHOR edits: every type saved with the scenario (no
         /// <c>NoScenario</c>), including the saved <c>NoPreview</c> ones a dry run's mask leaves out.</summary>
@@ -51,14 +51,19 @@ namespace Fdp.Toolkit.Replay
 
     /// <summary>⭐ B2 — what <see cref="WorldKeyframes.Capture(EntityRepository, CaptureOptions, long)"/> writes.</summary>
     /// <param name="Types">The component types.</param>
-    /// <param name="Singletons">Write the singletons too. ⛔ A dry run's never are: its rewind never touched a singleton (the content
-    /// a scenario loaded stays, R-3043).</param>
+    /// <param name="Singletons">Write the singletons too (recorded ones only; loaded content that is not recorded stays, R-3043). ⭐ CE-3565: a dry run's
+    /// are written too; only the undo ring's are not.</param>
+    /// <param name="SingletonsRecordedOnly">⭐ CE-3565 — the singletons a RECORDING carries, whatever <paramref name="Types"/> says (the dry run: every component type,
+    /// the checkpoint's singletons — a Transient singleton such as <c>UnitDebugSettings</c> survives Stop).</param>
     /// <param name="EntityFilter">⭐ CE-4199 — when set, only the entities it accepts are captured (the recorder's own <c>EntityFilter</c>: a rejected entity reads as dead in every chunk).</param>
-    public sealed record CaptureOptions(KeyframeTypes Types = KeyframeTypes.Recorded, bool Singletons = true, Predicate<Entity>? EntityFilter = null)
+    public sealed record CaptureOptions(KeyframeTypes Types = KeyframeTypes.Recorded, bool Singletons = true, Predicate<Entity>? EntityFilter = null,
+                                        bool SingletonsRecordedOnly = false)
     {
         public static readonly CaptureOptions Recording = new();
-        public static readonly CaptureOptions NodeDryRun = new(KeyframeTypes.Snapshotable, Singletons: false);
-        public static readonly CaptureOptions EditorDryRun = new(KeyframeTypes.All, Singletons: false);
+        // ⭐⭐ CE-3565 (restore design §1n) — ONE dry-run capture on every host: the whole ECS — every type (Transient included) and the singletons, as
+        //   a checkpoint carries them. Measured: without the singletons the navigation handle counter never resumed; with the nodes' narrower set
+        //   (no Transient, HN-016) ReportLifecycleOnActive came back from the abandoned run on SimHost.
+        public static readonly CaptureOptions DryRun = new(KeyframeTypes.All, SingletonsRecordedOnly: true);
         /// <summary>⭐ Undo U1 — one undo step's before-state: the authored types, no singletons (the header's edits are document steps, §1.1 A).</summary>
         public static readonly CaptureOptions Undo = new(KeyframeTypes.Authored, Singletons: false);
 
@@ -125,7 +130,7 @@ namespace Fdp.Toolkit.Replay
             using var ms = new MemoryStream();
             using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
             {
-                new RecorderSystem { ComponentTypeFilter = options.Filter, RecordSingletonTables = options.Singletons, EntityFilter = options.EntityFilter }
+                new RecorderSystem { ComponentTypeFilter = options.Filter, RecordSingletonTables = options.Singletons, EntityFilter = options.EntityFilter, SingletonsRecordedOnly = options.SingletonsRecordedOnly }
                     .RecordKeyframe(repo, writer, wallClockTicks, eventBus: null);
                 writer.Flush();
             }

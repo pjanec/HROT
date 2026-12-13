@@ -36,7 +36,9 @@ namespace Hrot.Common.Systems
     {
         // Literal ordinal for EntityInfo descriptor; avoids referencing Hrot.Network.NED
         // from Hrot.Common (which would create a circular dependency).
-        private const long EntityInfoDescriptorOrdinal = 1L;
+        /// <summary>The <c>EntityInfo</c> descriptor's ordinal — it carries the subordinate's <c>CommanderId</c> on the wire, so EVERY hierarchy write marks
+        /// it (here, and <c>GenesisMaterializationSystem</c> for scenario-loaded hierarchies — CE-3565).</summary>
+        public const long EntityInfoDescriptorOrdinal = 1L;
 
         /// <inheritdoc/>
         public void Execute(ISimulationView view, float deltaTime)

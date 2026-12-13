@@ -388,7 +388,11 @@ public sealed class DeployFlowSystem : IEcsModuleSystem, IDeployFlow
         switch (State)
         {
             case DeployFlowState.Playing:
-                if (slot.State == (byte)PlayerSlotState.Playing) _slotSeenPlaying = true;
+                if (slot.State == (byte)PlayerSlotState.Playing)
+                {
+                    _slotSeenPlaying = true;
+                    if (slot.UnitNetId != 0 && slot.UnitNetId != _pendingUnit) _pendingUnit = slot.UnitNetId;   // ⭐ CE-11102 — the server's slot follows the station's possession inside the deployment (a Get out): this life is now that man, so his death reads as ours
+                }
                 else if (slot.State == (byte)PlayerSlotState.Dead && slot.UnitNetId == _pendingUnit) {   // the Dead slot names THIS life's man, so a fast death (Playing never read) still counts
                      _respawnAt = slot.RespawnAtSim; _lastSecs = -1; State = DeployFlowState.Dead; }
                 else if (_slotSeenPlaying && slot.State == (byte)PlayerSlotState.Choosing) { _pendingUnit = 0; State = DeployFlowState.Choosing; }

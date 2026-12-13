@@ -253,7 +253,7 @@ public sealed class EditorHarness : IDisposable
             Hrot.Editor.EditorCapabilities.DefaultRole);
         _physicsModule = new PhysicsToolkitModule();
         _physicsModule.Initialize(Repo);
-        _previewHandler = new Fdp.Toolkit.Orchestration.Handlers.ReferencePreviewHandler(Repo, includeTransient: true);
+        _previewHandler = new Fdp.Toolkit.Orchestration.Handlers.ReferencePreviewHandler(Repo);
 
         // MasterSyncController in Deterministic mode — no DDS sync, starts paused.
         // LookaheadWallTicks=0 ensures SwitchToDeterministic sets a barrier at "now" so Step()

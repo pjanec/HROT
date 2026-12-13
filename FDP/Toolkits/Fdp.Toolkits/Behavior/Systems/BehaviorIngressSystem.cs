@@ -96,10 +96,6 @@ namespace Fdp.Toolkit.Behavior.Systems
             return _shadow.AsSpan(0, need);
         }
 
-        [Fdp.Core.ProtocolCache("protocol — the world carries a recorded copy and the counter RESUMES from it on a restore's first step (CE-3318/CE-3337, restore design §1m); that resume IS the re-derive")]
-        private readonly Fdp.Toolkit.Replay.ResumableCounter<RunTokenMark> _runTokens = new(
-            () => RunTokens.Last, RunTokens.ResumeAt, m => (m.Last, m.At), (last, at) => new RunTokenMark { Last = last, At = (SimInstant)at });
-
         public unsafe void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo)
@@ -107,8 +103,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     $"{nameof(BehaviorIngressSystem)} requires direct EntityRepository access " +
                     $"and cannot run on a read-only snapshot ({view.GetType().Name}).");
 
-            // ⭐ CE-3337 — the run-token counter follows the world across a restore (the ONE shared protocol), before this frame mints any
-            _runTokens.Step(repo, deltaTime);
+            // ⭐ CE-3337 / CE-3565 — the run-token counter follows the world across a restore: RunTokenMarkSystem keeps it, every frame, just before this
 
             _startedByNameThisFrame.Clear();
             ApplyIntents(repo);   // ⭐⭐ CE-3494 (R-3114) — the unit's AUTHORED intent first, then this window's requests in order

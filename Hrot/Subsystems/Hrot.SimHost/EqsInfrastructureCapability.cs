@@ -96,6 +96,8 @@ public static class EqsSolverStartup
         // ⭐ CE-4658 — the drivers the thermal template computes the heat from. Idempotent.
         if (!context.World.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.HeatSource>())
             context.World.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatSource>();
+        if (!context.World.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.HeatTrack>())
+            context.World.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatTrack>();   // ⭐ CE-3565 — HeatSourceSystem's memory, beside its state
         if (!context.World.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.FireState>())
             context.World.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();
         // ⭐ CE-4617 (RS-2, RS-10) — what the radar template reads: its targets' cross-section and its carrier's emission. Idempotent.

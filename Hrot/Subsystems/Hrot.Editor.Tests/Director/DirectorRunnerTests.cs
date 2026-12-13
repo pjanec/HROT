@@ -600,7 +600,7 @@ public sealed class DirectorRunnerTests : IDisposable
     /// ⭐ CE-4267 — an editor whose load goes through the scenario DOOR: <see cref="Answer"/> decides each load — it goes (the fake's 3-frame load), it is refused for
     /// good (the user's unsaved edits / a run), it is "not ready" for <see cref="NotReadyAsks"/> asks first, or it never goes (a question nobody answers — today's defect).
     /// </summary>
-    private sealed class DoorEditor : FakeEditor, IDirectorHost, IDirectorLoadOutcome
+    private sealed class DoorEditor : FakeEditor, IDirectorHost, IVerifyHost, IDirectorLoadOutcome
     {
         public enum DoorAnswer { Goes, Refuses, NeverGoes }
         public DoorAnswer Answer = DoorAnswer.Goes;
@@ -622,6 +622,34 @@ public sealed class DirectorRunnerTests : IDisposable
                 default: base.LoadScenario(scenario); LoadWent = true; return;
             }
         }
+        /// <summary>⭐ CE-6508 — the LIVE load through the same door answers (the editor's <c>EditorDirectorHost.LoadLive</c> reports the debug service's refusal the same way).</summary>
+        public new void LoadLive(string scenario, int variant = 0)
+        {
+            Asks++;
+            LoadWent = false; LoadRefusal = null; LoadMayRetry = false;
+            if (NotReadyAsks > 0) { NotReadyAsks--; LoadRefusal = "no cluster state has reached this node yet"; LoadMayRetry = true; return; }
+            base.LoadLive(scenario, variant); LoadWent = true;
+        }
+    }
+
+    /// <summary>
+    /// ⭐ CE-6508 — a LIVE verify item whose load the door refuses while no cluster state has reached the editor yet (📐 a windowed editor's first frames) is asked AGAIN until it
+    /// goes, and the item then passes — ⛔ was: the refusal was dropped, the load never went, and the item failed "made no progress for 30 s". 🔴 Red-proof (compiles): the runner's
+    /// door loop limited to <c>!LiveRun</c> again ⇒ one ask, never loaded ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6508_ALiveLoadTheDoorRefusesAtFirst_IsAskedAgain_AndTheItemPasses()
+    {
+        const string checks = """{ "runFor": 2, "live": true, "expect": [{"name": "ends east", "on": "field", "who": "Runner", "path": "SimTransform.Position.X", "op": ">", "value": 1.5, "atEnd": true}] }""";
+        var store = Store();
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "s-a", ChecksJson.FileName), checks);
+        var rec = Path.Combine(_root, "rec-live-door");
+        Directory.CreateDirectory(rec);
+        var host = new DoorEditor(store) { RecordDir = rec, NotReadyAsks = 2 };
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), extension: new ScenarioVerifyRun(host, u => host.Verifier = new FakeVerifyWorld(host, u)));
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "_verify"), Plan: new VerifyOptions())));
+        Run(runner, host);
+        Assert.Equal(("pass", 1, 3), (runner.Reports.Single().Status, host.LiveLoads, host.Asks));   // two waits, then it went — loaded live once
     }
 
     /// <summary>

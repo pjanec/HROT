@@ -4,9 +4,10 @@
   "name": "Dev admin",
   "role": "admin",
   "units": [
+    "demo",
     "dev"
   ],
   "active": true,
   "dev": true,
-  "version": 1
+  "version": 2
 }

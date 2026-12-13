@@ -210,6 +210,40 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ CE-11104 (DESIGN_Player_Join D-9; user <c>2026-12-12</c>: "yes, build both") — the CREW of a PLAYABLE vehicle is playable: the HMMWV's (102, the real catalogue) rifleman is created WITH <c>Playable { the vehicle's
+        /// side, "&lt;vehicle&gt; — &lt;seat role&gt;" }</c>; the M2 in its ring is no crewman and gets none; the crew of a vehicle WITHOUT <c>Playable</c> is not playable. 🔴 Mutations: the preset ignoring the host's
+        /// Playable ⇒ the first row red; every preset playable (no person test) ⇒ the gun row red.
+        /// </summary>
+        [Fact]
+        public void CE11104_TheCrewOfAPlayableVehicle_IsCreatedPlayable_AndTheCrewOfAnotherVehicleIsNot()
+        {
+            var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            List<SpawnEntityCommand> Spawn(bool playable, Fdp.Core.ForceId side)
+            {
+                var repo = CreateWorld();
+                var source = new StubRequestSource();
+                var comps = new List<object> { new EntityInfo { Name = "H1", ForceId = side } };
+                if (playable) comps.Add(new Hrot.Common.Playable { Side = side, SlotName = new Fdp.Core.FixedString32("Technical") });
+                source.Enqueue(new EntityCreationRequest { RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV, DisType = ValidDisType, InitialComponents = comps });
+                var (system, _, _) = BuildSystem(tkb, source);
+                system.Execute(repo, 0f);
+                repo.Bus.SwapBuffers();
+                return ((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>().Where(c => c.TkbType != Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV).ToList();
+            }
+
+            var crewed = Spawn(true, Fdp.Core.ForceId.Hostile);
+            var man = Assert.Single(crewed, c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+            var p = Assert.Single(man.InitialComponents!.OfType<Hrot.Common.Playable>());
+            Assert.Equal(Fdp.Core.ForceId.Hostile, p.Side);                                             // the vehicle's side
+            Assert.StartsWith("H1 — ", p.SlotName.ToString());                                          // its name, then the seat's role
+            Assert.DoesNotContain(crewed.Where(c => (long)c.TkbType != Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman), c => c.InitialComponents!.Any(i => i is Hrot.Common.Playable));   // the ring gun is no crewman
+
+            var plain = Spawn(false, Fdp.Core.ForceId.Friend);
+            Assert.NotEmpty(plain);
+            Assert.All(plain, c => Assert.DoesNotContain(c.InitialComponents!, i => i is Hrot.Common.Playable));
+        }
+
+        /// <summary>
         /// ⭐⭐ ui handoff P1 (DESIGN_Weapon_Systems §5a; the twin of the 104 rails above, on the REAL catalogue) — a placed armed variant
         /// spawns its weapon and its gunner into the seats its type names: the HMMWV (102) its rifleman into the roof-ring gunner seat 3
         /// and an M2 into the ring station 4 (its three passenger seats 0–2 stay free); the new technicals 108 / 109 a DShK / an M134 into
@@ -346,6 +380,31 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(operatesItself ? gun : vehicle, Fdp.Toolkit.Combat.WeaponSystems.ControllerOf(w, gun));
             Assert.Equal(operatesItself, (w.GetComponentRO<Fdp.Toolkit.Behavior.Components.ActorCapabilityState>(gun).Capabilities
                                           & Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanShoot) != 0);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11107</c> — the link the RWS HMMWV's gunner relies on: type 121's console is CREATED with <c>ControlledEntities</c> naming the ring gun's network id (<c>SeatDto.ControlsSeat</c>), so
+        /// <c>FireControls.Of(gun)</c> finds it (the possessed man fires through it). 🔴 Mutation: <c>ControlsSeat</c> unread in <c>SeatPresets.ControlsOf</c> ⇒ no <c>ControlledEntities</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE11107_Type121_TheConsoleIsCreatedNamingTheRingGun()
+        {
+            var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            var repo = CreateWorld();
+            var source = new StubRequestSource();
+            source.Enqueue(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_Rws, DisType = ValidDisType, PreAllocatedNetworkId = 900,
+                InitialComponents = new List<object> { new EntityInfo { Name = "V1", ForceId = ForceId.Friend } },
+            });
+            var (system, _, _) = BuildSystem(tkb, source);
+            system.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var commands = ((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>().ToArray();
+            var gun = commands.Single(c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.WeaponSystem_RwsMg);
+            var console = commands.Single(c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole);
+            var named = console.InitialComponents!.OfType<Fdp.Toolkit.Behavior.Devices.ControlledEntities>().Single();
+            Assert.Equal(gun.NetworkId, named.Entity0.Ref.NetworkId);
         }
 
         /// <summary>

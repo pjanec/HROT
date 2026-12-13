@@ -140,7 +140,7 @@ namespace Fdp.Toolkit.Vis3D
             bool drape = !t.Anchored && p.LineStart.Z == 0f && p.LineEnd.Z == 0f;
             _path.Clear();
             AppendEdge(_path, p.LineStart, p.LineEnd, drape, includeFirst: true);
-            float width = p.SizeMode == SizeMode.WorldMeters ? p.ThicknessU16 / 10f : 0f;
+            float width = p.SizeMode == SizeMode.WorldMeters ? p.ThicknessU16 / 10f : 0f;   // = StoredWorldWidth(the metres asked)
             if (width >= RibbonFromMetres && p.LineStyle == LineStyle.Solid)
             {
                 EmitRibbon(_path, width, p.Color, drape);   // ⭐ CE-1033 S4 — a road at its true width, draped over the relief
@@ -159,18 +159,29 @@ namespace Fdp.Toolkit.Vis3D
         {
             for (int i = 1; i < path.Count; i++)
             {
-                var a = path[i - 1];
-                var b = path[i];
-                var d = new Vector2(b.X - a.X, b.Y - a.Y);
-                if (d.LengthSquared() < 1e-8f) continue;
-                d = Vector2.Normalize(d);
-                var side = new Vector3(-d.Y, d.X, 0f) * (width / 2f);
-                Vector3 al = a + side, ar = a - side, bl = b + side, br = b - side;
+                if (!RibbonCorners(path[i - 1], path[i], width, out var al, out var ar, out var bl, out var br)) continue;
                 if (drape) { al = Drape(al with { Z = 0f }); ar = Drape(ar with { Z = 0f }); bl = Drape(bl with { Z = 0f }); br = Drape(br with { Z = 0f }); }
                 Tri(al, ar, br, colour);
                 Tri(al, br, bl, colour);
             }
         }
+
+        /// <summary>⭐ CE-11095 — one piece of a ribbon <paramref name="width"/> wide from <paramref name="a"/> to <paramref name="b"/> (HROT space): its four corners, left / right
+        /// of each end; false for a piece too short to have a direction. Drawn as the triangles (al, ar, br) and (al, br, bl). The ONE copy of the ribbon's shape:
+        /// <see cref="EmitRibbon"/> and the 3-D road mesh (<c>RoadNetworkLayer3D</c>) both build from it.</summary>
+        public static bool RibbonCorners(Vector3 a, Vector3 b, float width, out Vector3 al, out Vector3 ar, out Vector3 bl, out Vector3 br)
+        {
+            var d = new Vector2(b.X - a.X, b.Y - a.Y);
+            if (d.LengthSquared() < 1e-8f) { al = ar = bl = br = default; return false; }
+            d = Vector2.Normalize(d);
+            var side = new Vector3(-d.Y, d.X, 0f) * (width / 2f);
+            al = a + side; ar = a - side; bl = b + side; br = b - side;
+            return true;
+        }
+
+        /// <summary>⭐ CE-11095 — the width a <see cref="SizeMode.WorldMeters"/> line is drawn at: the primitive keeps it in tenths of a metre, truncated
+        /// (<c>DebugPrimitiveBuffer</c>: <c>(ushort)(thickness * 10)</c>), and <see cref="DrawLine"/> reads it back.</summary>
+        public static float StoredWorldWidth(float metres) => (ushort)(metres * 10f) / 10f;
 
         private void DrawArrow(in TriagedPrimitive3D t)
         {

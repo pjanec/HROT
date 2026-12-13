@@ -153,6 +153,7 @@ namespace Hrot.Map.Common.Replication.Interactions
                     Lean = e.Lean,                                                     // ⭐ CE-1212
                     LookFromX = e.LookFrom.X, LookFromY = e.LookFrom.Y, LookFromZ = e.LookFrom.Z,   // ⭐ CE-4143
                     LookDirX = e.LookDir.X, LookDirY = e.LookDir.Y, LookDirZ = e.LookDir.Z, FirePref = e.FirePref,
+                    RoundPickSeq = e.RoundPickSeq, RoundPickSlot = e.RoundPickSlot, RoundPickIndex = e.RoundPickIndex,   // ⭐ CE-11100
                 },
             },
             fromPayload: static (Entity target, Entity actor, in InteractionPayload p) => new OperatorControlFrameEvent
@@ -168,6 +169,7 @@ namespace Hrot.Map.Common.Replication.Interactions
                 LookFrom = new System.Numerics.Vector3(p.ControlFrame.LookFromX, p.ControlFrame.LookFromY, p.ControlFrame.LookFromZ),   // ⭐ CE-4143
                 LookDir = new System.Numerics.Vector3(p.ControlFrame.LookDirX, p.ControlFrame.LookDirY, p.ControlFrame.LookDirZ),
                 FirePref = p.ControlFrame.FirePref,
+                RoundPickSeq = p.ControlFrame.RoundPickSeq, RoundPickSlot = p.ControlFrame.RoundPickSlot, RoundPickIndex = p.ControlFrame.RoundPickIndex,   // ⭐ CE-11100
             });
 
         /// <summary>⭐ CE-3110 I-2a (R-224, 📄 docs/DESIGN_Entity_Interactions.md §7) — a passenger boards; the VEHICLE's owner applies it.</summary>

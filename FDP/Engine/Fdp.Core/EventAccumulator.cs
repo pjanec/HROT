@@ -497,6 +497,75 @@ namespace Fdp.Core
             }
         }
 
+        /// <summary>⭐ <c>CE-3565</c> — a copy of what this history still owes its readers (<see cref="TakeOwed"/>), for <see cref="RestoreOwed"/>.</summary>
+        public sealed class OwedEvents
+        {
+            internal readonly List<(EventStreamHistory History, object Data)> Items = new();
+            /// <summary>Nothing owed.</summary>
+            public bool IsEmpty => Items.Count == 0;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3565</c> (restore design §1n) — a COPY of every event this history holds now, oldest first: at a dry run's Play, in a paused Edit, that is
+        /// what the first step's readers are owed since the load (a unit's SOP and default behaviour arrive as events at spawn). Allocates (a user action).
+        /// </summary>
+        public OwedEvents TakeOwed()
+        {
+            var owed = new OwedEvents();
+            lock (_lock)
+            {
+                if (_count == 0) return owed;
+                var slots = new int[_count];
+                for (int k = 0; k < _count; k++) slots[k] = _ring[(_head + k) % _capacity];
+                for (int i = 0; i < _nativeKnown; i++) if (_native[i].Collect(slots, _count) is { } d) owed.Items.Add((_native[i], d));
+                for (int i = 0; i < _managedKnown; i++) if (_managed[i].Collect(slots, _count) is { } d) owed.Items.Add((_managed[i], d));
+            }
+            return owed;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3565</c> (restore design §1n) — after a restore's <see cref="Restart"/>: <paramref name="owed"/> back into the history as ONE slot every registered
+        /// reader is owed once — the step windows and the slow modules read it at their next run, as they would have after the load. ⛔ Never into the bus: a
+        /// system that reads the bus every frame (a paused one) had those events already and would act on them twice (📐 measured: the animation backend
+        /// re-registered every unit — CharacterAnimationDefRuntime's handle changed at the second Play's start).
+        /// </summary>
+        public void RestoreOwed(OwedEvents owed)
+        {
+            if (owed is null || owed.IsEmpty) return;
+            lock (_lock)
+            {
+                uint key = _currentKey;
+                int slot = -1;
+                foreach (var (history, data) in owed.Items)
+                {
+                    if (!IsKnown(history)) continue;   // a rebind replaced the history: its stream is not this bus's
+                    if (slot < 0) slot = OpenSlot(key);
+                    if (!history.InSlot[slot])
+                    {
+                        history.InSlot[slot] = true;
+                        ref var touched = ref _touched[slot];
+                        if (_touchedCount[slot] == touched.Length) { Array.Resize(ref touched, touched.Length * 2); Growth++; }
+                        touched[_touchedCount[slot]++] = history;
+                    }
+                    int count = history.AppendCollected(slot, data);
+                    _events[slot] += count;
+                    _retained     += count;
+                }
+                if (slot < 0) return;
+                for (int r = 0; r < _readerSlots; r++)
+                    if (_state[r] != ReaderFree) { _seen[r] = key - 1; _state[r] = ReaderActive; }   // every reader is owed this slot once
+                _previousKey = key - 1;
+                _stamp++;
+            }
+        }
+
+        private bool IsKnown(EventStreamHistory history)
+        {
+            for (int i = 0; i < _nativeKnown; i++) if (ReferenceEquals(_native[i], history)) return true;
+            for (int i = 0; i < _managedKnown; i++) if (ReferenceEquals(_managed[i], history)) return true;
+            return false;
+        }
+
         /// <summary>
         /// Appends every event captured AFTER <paramref name="lastSeenTick"/> to <paramref name="replicaBus"/>'s READ buffers.
         /// Stateless: nothing holds the history for this caller — use a registered reader for that.

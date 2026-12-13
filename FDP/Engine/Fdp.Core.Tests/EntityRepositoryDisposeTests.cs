@@ -92,5 +92,21 @@ namespace Fdp.Tests
             // Test passes if no OutOfMemoryException
             Assert.True(true);
         }
+    
+        /// <summary>⭐ CE-6517 — a world frees its last-tick view (the shadow world <c>CaptureLastTick</c> makes) with itself. 📐 It was never disposed: one leaked
+        /// world per node (found by the training-flow tests' memory). 🔴 Red-proof: drop the <c>_lastTick?.Dispose()</c> ⇒ red.</summary>
+        [Fact]
+        public void CE6517_Dispose_AlsoDisposesTheLastTickView()
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<RecorderDeltaLogicTests.Position>();
+            repo.CaptureLastTick();
+            var view = repo.LastTickWorld;
+            Assert.NotNull(view);
+            repo.Dispose();
+            Assert.True(view!.IsDisposed);
+            Assert.False(repo.HasLastTickView);
+        }
     }
+
 }

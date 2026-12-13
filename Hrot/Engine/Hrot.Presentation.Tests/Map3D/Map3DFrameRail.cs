@@ -630,6 +630,23 @@ public sealed class Map3DFrameRail
         world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
         At(7.0 + 1d / 60d); frame.Step(c4.Draw); At(7.3); frame.Step(c4.Draw);
         Assert.InRange(l4.Falls.Dead(faller, 7.3).T, 0.2f, 0.8f);
+
+        // ⭐ CE-4862 (Windows re-check) — the two seeks the stills flow makes and the first rule missed:
+        //   ① a FORWARD review seek rolls on with no keyframe (no WorldEpoch move): 1.0 s → 22.4 s snaps
+        var l5 = NewLayer(out var c5);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+        At(1.0); frame.Step(c5.Draw); frame.Step(c5.Draw);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+        At(22.4); frame.Step(c5.Draw);
+        Assert.Equal(1, l5.Snaps); Assert.Equal(1f, l5.Falls.Dead(faller, 22.4).T);
+        //   ② the restore lands one frame BEFORE its clock (the keyframe, then the time): still a snap
+        var l6 = NewLayer(out var c6);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+        At(22.4); frame.Step(c6.Draw); frame.Step(c6.Draw);
+        world.SetComponent(faller, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+        Fdp.Toolkit.Replication.Services.WorldEpoch.Restored(world); frame.Step(c6.Draw);       // the restore's frame: the clock not moved yet
+        At(22.4 + 0.5); frame.Step(c6.Draw);                                                    // a half-second forward, next frame
+        Assert.Equal(1, l6.Snaps); Assert.Equal(1f, l6.Falls.Dead(faller, 22.9).T);
     }
 
     /// <summary>

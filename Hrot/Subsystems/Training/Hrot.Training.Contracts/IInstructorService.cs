@@ -30,4 +30,29 @@ public interface IInstructorService
     Task<Result<ScenarioStats>> GetScenarioStatsAsync(InstructorSession s, string plan, string step, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
     /// <summary>The trainee's events (release, levelSet, pinReset, planAssign …), oldest first.</summary>
     Task<Result<ProgressEventRecord[]>> GetEventsAsync(InstructorSession s, string key, CancellationToken ct = default);
+
+    // ⭐ CE-3567 (§50 PE-2) — plans maintained in the web app. Reads: any signed-in instructor. Writes: an Admin only (PE-8, <see cref="RefusalCode.NotAllowed"/>).
+
+    /// <summary>W5 — every plan (retired ones only when asked); each row carries the check's counts.</summary>
+    Task<Result<PlanSummary[]>> ListPlansAsync(InstructorSession s, bool includeRetired, CancellationToken ct = default);
+    /// <summary>W6 — one plan: published, draft, problems, step use.</summary>
+    Task<Result<PlanPage>> GetPlanAsync(InstructorSession s, string id, CancellationToken ct = default);
+    /// <summary>W5 — an EMPTY draft (nothing a trainee sees, PE-3); the id is fixed once created.</summary>
+    Task<Result<PlanPage>> CreatePlanAsync(InstructorSession s, string id, string name, CancellationToken ct = default);
+    /// <summary>W6 — save the draft (a versioned put: <c>StaleWrite</c> when another Admin saved since <paramref name="expectedDraftVersion"/>; 0 = no draft yet).</summary>
+    Task<Result<PlanPage>> SaveDraftAsync(InstructorSession s, PlanRecord draft, int expectedDraftVersion, CancellationToken ct = default);
+    /// <summary>W6 — check the draft (any error refuses, nothing written), then make it the next published version and delete the draft. <paramref name="expectedVersion"/> is the published version read (0 = none).</summary>
+    Task<Result<PlanPage>> PublishPlanAsync(InstructorSession s, string id, int expectedVersion, CancellationToken ct = default);
+    /// <summary>W6 — delete the draft; the published plan is untouched.</summary>
+    Task<Result<bool>> DiscardDraftAsync(InstructorSession s, string id, CancellationToken ct = default);
+    /// <summary>PE-11 — retire (<paramref name="on"/>) or un-retire: published as the next version with <c>Retired</c> set.</summary>
+    Task<Result<bool>> RetirePlanAsync(InstructorSession s, string id, bool on, CancellationToken ct = default);
+    /// <summary>PE-6 — load the release's installed copy as the DRAFT (reviewed, then published like any edit).</summary>
+    Task<Result<PlanPage>> TakeInstalledAsync(InstructorSession s, string id, CancellationToken ct = default);
+    /// <summary>W7 — the training content the picker lists (PE-5).</summary>
+    Task<Result<ContentEntry[]>> ListContentAsync(InstructorSession s, CancellationToken ct = default);
+    /// <summary>W9 / PE-14 — open one STEP of a plan for a trainee: a <c>release</c> event <c>{plan, step, reason}</c> (the reason is required; scoped). A release never lifts a rehearsal cool-down (§5.4).</summary>
+    Task<Result<bool>> ReleaseStepAsync(InstructorSession s, string key, string plan, string step, string reason, CancellationToken ct = default);
+    /// <summary>W10 / PE-15 — the events in <c>[fromUtc, toUtc]</c> (newest first), optionally of one <paramref name="kind"/> and one <paramref name="by"/>: the trainee events within scope and every plan event.</summary>
+    Task<Result<ProgressEventRecord[]>> ListEventsAsync(InstructorSession s, DateTime fromUtc, DateTime toUtc, string? kind, string? by, CancellationToken ct = default);
 }

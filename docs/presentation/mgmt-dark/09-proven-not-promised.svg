@@ -1,0 +1,34 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — proven, not promised</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Proven, not promised</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Every capability ships with scenarios the machine judges, run as regression tests</text>
+<rect x='60' y='160' width='355' height='330' rx='16' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<text x='237' y='320' fill='#38C48D' font-size='66' text-anchor='middle' font-weight='bold' opacity='1'>500+</text>
+<text x='237' y='380' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>scenarios judged</text>
+<text x='237' y='410' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>by machine</text>
+<rect x='435' y='160' width='355' height='330' rx='16' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<text x='612' y='320' fill='#F0954A' font-size='66' text-anchor='middle' font-weight='bold' opacity='1'>25 000+</text>
+<text x='612' y='380' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>automated</text>
+<text x='612' y='410' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>tests</text>
+<rect x='810' y='160' width='355' height='330' rx='16' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='987' y='320' fill='#5B95F5' font-size='66' text-anchor='middle' font-weight='bold' opacity='1'>1 · 4 · 8</text>
+<text x='987' y='380' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>threads — the</text>
+<text x='987' y='410' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>same result</text>
+<rect x='1185' y='160' width='355' height='330' rx='16' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<text x='1362' y='320' fill='#B77BD8' font-size='66' text-anchor='middle' font-weight='bold' opacity='1'>100+</text>
+<text x='1362' y='380' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>capabilities built</text>
+<text x='1362' y='410' fill='#E8ECF2' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>and proven</text>
+<circle cx='100' cy='560' r='24' fill='#0B2218' stroke='#38C48D' stroke-width='2.5'/>
+<text x='100' y='568.64' fill='#E8ECF2' font-size='24' text-anchor='middle' font-weight='normal' opacity='1'>🎯</text>
+<text x='145' y='568' fill='#E8ECF2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>a scenario states what must happen — the machine checks it, every night</text>
+<circle cx='100' cy='628' r='24' fill='#0B2218' stroke='#38C48D' stroke-width='2.5'/>
+<text x='100' y='636.64' fill='#E8ECF2' font-size='24' text-anchor='middle' font-weight='normal' opacity='1'>🎞️</text>
+<text x='145' y='636' fill='#E8ECF2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>a misbehaving run is a recording anyone can open and replay — no cluster needed</text>
+<circle cx='100' cy='696' r='24' fill='#0B2218' stroke='#38C48D' stroke-width='2.5'/>
+<text x='100' y='704.64' fill='#E8ECF2' font-size='24' text-anchor='middle' font-weight='normal' opacity='1'>🤖</text>
+<text x='145' y='704' fill='#E8ECF2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>built to be driven by AI agents: design, build, test and judge over one API</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>lower bounds — they only grow · .NET on Windows and Linux · docs/CAPABILITIES.md</text>
+</svg>

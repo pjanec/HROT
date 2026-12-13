@@ -241,6 +241,12 @@ namespace Hrot.SimHost.Systems
                 roster.Count++;
                 repo.SetComponent(commander, roster);
 
+                // ⭐⭐ CE-3565 — the hierarchy goes on the WIRE too, as UnitHierarchySystem's assign does: the subordinate's EntityInfo carries its
+                //   CommanderId. 🔴 Measured on the brain/muscle split: EntityInfo went out at spawn with no commander and was never sent again, so
+                //   SimHost never learned the hierarchy after a load (no UnitSubordinate, no roster, no squad state) — only a restore's full
+                //   republish delivered it, and the second Play after Stop differed from the first.
+                Fdp.Toolkit.Replication.Utilities.SmartEgressUtil.MarkDirty(repo, entity, Hrot.Common.Systems.UnitHierarchySystem.EntityInfoDescriptorOrdinal);
+
                 cmd.RemoveManagedComponent<InitialUnitSubordinateIntent>(entity);
             }
         }

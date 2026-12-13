@@ -1,0 +1,67 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — people in the loop</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>People in the loop — in the exercise, or alone at a station</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>The same world, the same rules, the same record</text>
+<rect x='60' y='145' width='700' height='470' rx='16' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<circle cx='120' cy='205' r='34' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2.5'/>
+<text x='120' y='217.24' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>🎮</text>
+<text x='170' y='215' fill='#8E44AD' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>SERIOUS GAMING</text>
+<circle cx='100' cy='284' r='4' fill='#8E44AD'/>
+<text x='115' y='290' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>join a running exercise, pick a side and a unit</text>
+<circle cx='100' cy='334' r='4' fill='#8E44AD'/>
+<text x='115' y='340' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>fight in first person or over the shoulder</text>
+<circle cx='100' cy='384' r='4' fill='#8E44AD'/>
+<text x='115' y='390' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>drive, gun, lead an AI squad from an order wheel</text>
+<circle cx='100' cy='434' r='4' fill='#8E44AD'/>
+<text x='115' y='440' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>the AI takes the unit back when he leaves</text>
+<circle cx='100' cy='484' r='4' fill='#8E44AD'/>
+<text x='115' y='490' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>same physics, damage and rules as the AI</text>
+<circle cx='100' cy='534' r='4' fill='#8E44AD'/>
+<text x='115' y='540' fill='#1B2430' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>one record for all — replayed from his own view</text>
+<rect x='800' y='145' width='740' height='470' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='860' cy='205' r='34' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='860' y='217.24' fill='#1B2430' font-size='34' text-anchor='middle' font-weight='normal' opacity='1'>🎯</text>
+<text x='910' y='215' fill='#1E9E6A' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>SELF-TRAINING, MANAGED</text>
+<rect x='1104' y='258' width='132' height='48' rx='24' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='1170.0' y='289.0' fill='#1E9E6A' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>Plan</text>
+<rect x='1242' y='317' width='132' height='48' rx='24' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='1307.957846822861' y='348.0' fill='#1E9E6A' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>Brief</text>
+<rect x='1242' y='435' width='132' height='48' rx='24' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='1307.957846822861' y='466.0' fill='#1E9E6A' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>Run</text>
+<rect x='1104' y='494' width='132' height='48' rx='24' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='1170.0' y='525.0' fill='#1E9E6A' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>Judge</text>
+<rect x='966' y='435' width='132' height='48' rx='24' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='1032.042153177139' y='466.00000000000006' fill='#1E9E6A' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>Debrief</text>
+<rect x='966' y='317' width='132' height='48' rx='24' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='1032.042153177139' y='348.0' fill='#1E9E6A' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>Next step</text>
+<text x='1170' y='394' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>at a station, with</text>
+<text x='1170' y='416' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>real weapon replicas</text>
+<text x='830' y='600' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>proficiency fades with time — the weakest skill comes next</text>
+<text x='60' y='665' fill='#1B2430' font-size='18' text-anchor='start' font-weight='bold' opacity='1'>COURSES</text>
+<rect x='180' y='645' width='157' height='30' rx='15' fill='#E7F6EF' stroke='#1E9E6A'/>
+<text x='194' y='666' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>✅ marksmanship</text>
+<rect x='349.2' y='645' width='286' height='30' rx='15' fill='#E7F6EF' stroke='#1E9E6A'/>
+<text x='363.2' y='666' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>✅ observation and designation</text>
+<rect x='647.4' y='645' width='183' height='30' rx='15' fill='#E7F6EF' stroke='#1E9E6A'/>
+<text x='661.4' y='666' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>✅ land navigation</text>
+<rect x='842.4' y='645' width='174' height='30' rx='15' fill='#E7F6EF' stroke='#1E9E6A'/>
+<text x='856.4' y='666' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>✅ drone operator</text>
+<rect x='1028.8' y='645' width='226' height='30' rx='15' fill='#E7F6EF' stroke='#1E9E6A'/>
+<text x='1042.8' y='666' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>✅ emergency procedures</text>
+<rect x='1266.8' y='645' width='149' height='30' rx='15' fill='#E7F6EF' stroke='#1E9E6A'/>
+<text x='1280.8' y='666' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>✅ crew cabins</text>
+<rect x='180' y='690' width='217' height='30' rx='15' fill='#FBF3DC' stroke='#D9A21B'/>
+<text x='194' y='711' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>🚧 drone flying course</text>
+<rect x='409.4' y='690' width='235' height='30' rx='15' fill='#FBF3DC' stroke='#D9A21B'/>
+<text x='423.4' y='711' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>🚧 remote weapon station</text>
+<rect x='656.0' y='690' width='235' height='30' rx='15' fill='#FBF3DC' stroke='#D9A21B'/>
+<text x='670.0' y='711' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>🚧 guided missile firing</text>
+<rect x='902.6' y='690' width='192' height='30' rx='15' fill='#FBF3DC' stroke='#D9A21B'/>
+<text x='916.6' y='711' fill='#1B2430' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>🚧 forward observer</text>
+<rect x='60' y='740' width='1480' height='55' rx='10' fill='#F2F4F8' stroke='#5B6B82' stroke-width='2'/>
+<text x='800' y='775' fill='#1B2430' font-size='18' text-anchor='middle' font-weight='bold' opacity='1'>Instructors follow trainees, plans and progress in a web app</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>README.md — &#x27;Serious gaming&#x27;, &#x27;Individual training and self-training&#x27;</text>
+</svg>

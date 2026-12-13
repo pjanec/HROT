@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using Fdp.Presentation.Icons;
 using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Diagnostics.Gizmos.Systems;
@@ -115,6 +116,34 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
         // a host that passes no terrain source (CGF, SimHost, IG) lists no terrain entry
         var none = EntityTypeCatalog.Build(tkb, gallery: EntityTypeCatalogTests.ShippedGallery());
         Assert.DoesNotContain(none, e => e.Terrain is not null);
+    }
+
+    /// <summary>⭐ CE-6520 — every gallery row has its OWN id: the terrain picks and the macros each share one TKB type (TerrainBlock / TerrainFeature / ScenarioMacro), and their tiles
+    /// all pushed that one number as their ImGui id ("10 visible items with conflicting ID" on Buildings, Blocks, Vegetation, Walls &amp; fences). A TKB type keeps its bare id (a ui row's tile path, U-1c).
+    /// 🔴 Red-proof: <c>EntryId</c> back to the bare type ⇒ the distinct count drops.</summary>
+    [Fact]
+    public void CE6520_EveryGalleryRowHasItsOwnId_ATkbTypeKeepsItsBareNumber()
+    {
+        var tkb = new TkbDatabase(); NedTkbCatalog.RegisterAll(tkb);
+        var macros = new[] { "drills/a", "drills/b" };
+        var catalog = EntityTypeCatalog.Build(tkb, gallery: EntityTypeCatalogTests.ShippedGallery(), macros: macros, terrain: Shipped());
+        var rows = EntityTypeCatalog.ToPickerEntries(catalog, sideBearing: true, gallery: true).Concat(EntityTypeCatalog.ToPickerEntries(catalog, sideBearing: false, gallery: true)).ToList();
+        Assert.True(rows.Count(r => ((EntityTypeEntry)r.Tag!).Terrain is not null) >= 10);
+        var dupes = rows.GroupBy(r => r.Id).Where(g => g.Count() > 1).Select(g => $"{g.Key} ×{g.Count()}").ToList();
+        Assert.True(dupes.Count == 0, "shared ids: " + string.Join(", ", dupes));
+        var plain = rows.First(r => ((EntityTypeEntry)r.Tag!) is { Terrain: null, MacroPath: null });
+        Assert.Equal(((EntityTypeEntry)plain.Tag!).TkbType.ToString(System.Globalization.CultureInfo.InvariantCulture), plain.Id);
+    }
+
+    /// <summary>⭐ CE-6521 — a block / house tile shows its model render from the atlas when the atlas holds <c>terrain-&lt;kind&gt;-&lt;id&gt;</c>, else the drawn footprint.</summary>
+    [Fact]
+    public void CE6521_ATileTakesItsAtlasPicture_WhenTheAtlasHoldsIt()
+    {
+        var index = AtlasIndex.Parse("""{"version":1,"cell":[320,180],"page":[2048,2048],"pages":["p.jpg"],"items":{"terrain-house-barn":[0,0,0]}}""");
+        var atlas = new ThumbnailAtlas(index, _ => null);
+        var picks = TerrainPickCatalog.Build(new[] { ContentLayout.TerrainRecipeAssets(_src) }, new[] { ContentLayout.BuildingAssets(_src) }, Path.Combine(_tmp, "thumbs"), atlas);
+        Assert.Equal(ThumbnailAtlas.KeyOf("terrain-house-barn"), picks.Single(p => p.Kind == TerrainPickKind.House && p.Id == "barn").Picture);
+        Assert.EndsWith(".png", picks.Single(p => p.Kind == TerrainPickKind.House && p.Id == "shed").Picture);
     }
 
     // ── U-2: born with, and the ghost ──────────────────────────────────────

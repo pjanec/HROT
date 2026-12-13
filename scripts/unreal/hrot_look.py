@@ -286,6 +286,14 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
     link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, n2, c1(0.76, -1300, 700), -1250, 600), c1(3.0, -1250, 720), -1150, 600), soil_a, "")
     soil_a = op(unreal.MaterialExpressionMultiply, soil_a, c1(0.7, -1100, 700), -1050, 600)
     meadow_tint = c3((0.82, 1.0, 0.72), -1300, -1250)   # the Megascans grass reads dry from the air: pulled toward green
+    # the uncut meadow: on where cover B > 0.25; its patch value (B - 0.5) * 2 picks a tint between lush (darker, greener) and straw
+    meadow_on = E(unreal.MaterialExpressionSaturate, -1300, -1500)
+    link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, ts, c1(0.25, -1500, -1450), -1450, -1500, out_a="B"),
+            c1(8.0, -1450, -1420), -1400, -1500), meadow_on, "")
+    patch_v = E(unreal.MaterialExpressionSaturate, -1300, -1600)
+    link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, ts, c1(0.5, -1500, -1650), -1450, -1600, out_a="B"),
+            c1(2.0, -1450, -1620), -1400, -1600), patch_v, "")
+    meadow_patch = lerp(c3((0.48, 0.64, 0.36), -1250, -1700), c3((1.55, 1.25, 0.55), -1250, -1650), patch_v, -1200, -1650)
     def mix(a_, b_, alpha, ch, x, y, out_alpha=""):
         return lerp(a_[ch] if isinstance(a_, dict) else a_, b_[ch] if isinstance(b_, dict) else b_, alpha, x, y, out_alpha)
     res = {}
@@ -293,6 +301,8 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
         y = -1200 + k * 500
         v = mix(g1, g2, noise, ch, -1200, y)
         if ch == "B": v = op(unreal.MaterialExpressionMultiply, v, meadow_tint, -1150, y + 60)
+        if ch == "B":   # the uncut meadow (cover B, 128..255 = its patch field): straw-dry vs dark lush blotches, seen from the air
+            v = lerp(v, op(unreal.MaterialExpressionMultiply, v, meadow_patch, -1130, y + 120), meadow_on, -1120, y)
         if soil is not None: v = mix(v, soil, soil_a, ch, -1100, y)
         v = mix(v, ff, ts, ch, -1000, y, out_alpha="R")
         v = mix(v, rk, steep, ch, -800, y)
@@ -391,8 +401,9 @@ def step_buildings():
     n = 0
     for t in spec["tiles"]:
         a = unreal.HrotTerrainLibrary.build_mesh(os.path.join(JOB["exportDir"], t["file"]).replace("\\", "/"),
-                                                 f"/Game/Hrot/Buildings/SM_{JOB['terrain'].replace('-', '_')}_{t['tile'][0]}_{t['tile'][1]}",
-                                                 mats, unreal.Vector(*t["locationCm"]), f"Buildings_{t['tile'][0]}_{t['tile'][1]}")
+                                                 f"/Game/Hrot/Buildings/SM_{JOB['terrain'].replace('-', '_')}_{'walls_' if t.get('walls') else ''}{t['tile'][0]}_{t['tile'][1]}",
+                                                 mats, unreal.Vector(*t["locationCm"]), f"{'Walls' if t.get('walls') else 'Buildings'}_{t['tile'][0]}_{t['tile'][1]}")
+        # (a free-standing wall tile shares its tile's coordinates with the houses' tile: its own asset and actor, or it REPLACES the houses)
         if a: n += t["buildings"]
     log(f"buildings: {n} shapes in {len(spec['tiles'])} tiles")
 
@@ -400,7 +411,12 @@ def step_buildings():
 PLANT_SCALE = {"Rough_Meadow_Grass": 0.5, "Tall_Grass": 0.55, "Fern": 0.7}
 
 
-def scatter_split(bin_path, meshes, label, cull_cm):
+# an uncut MEADOW (look "tall-grass", cqb-village-green 2026-12-11: "It shouldn't look like a golf court") stands higher than the cut
+# grass round the cameras: knee to thigh high
+MEADOW_SCALE = {"Rough_Meadow_Grass": 0.8, "Tall_Grass": 1.0, "Wild_Grass": 1.6}
+
+
+def scatter_split(bin_path, meshes, label, cull_cm, scale=None):
     data = open(bin_path, "rb").read(); rec = 24; n = len(data) // rec; k = len(meshes)
     total = 0
     for i, path in enumerate(meshes):
@@ -409,7 +425,7 @@ def scatter_split(bin_path, meshes, label, cull_cm):
         fn = bin_path[:-4] + f".v{i}.bin"; open(fn, "wb").write(part)
         # live 2026-11-25 (Stechovice): the Megascans meadow grass is up to 1.7 m tall and the tall grass / ferns about 1 m - drawn at full size it stood
         # as high as a soldier ("the grass is giant"); scaled to knee / waist height. The short wild grass keeps its size.
-        k_ = next((v for key, v in PLANT_SCALE.items() if key in path), 1.0)
+        k_ = next((v for key, v in (scale or PLANT_SCALE).items() if key in path), 1.0)
         a = unreal.HrotTerrainLibrary.scatter_instances(fn, unreal.load_asset(path), None, f"{label}_{i}", cull_cm, unreal.Vector(k_, k_, k_), 0.0)
         if not a: raise RuntimeError("ScatterInstances failed: " + path)
         total += len(part) // rec
@@ -502,12 +518,45 @@ def two_sided_instance_of(parent_path, name):
     return mi
 
 
+def scatter_to_height(bin_path, meshes, label, cull_cm):
+    """Records whose field 5 is a target HEIGHT in metres (lone trees, shrubs): split round-robin over the meshes, each record's scale = its
+    height over the mesh's own height (its bounds), the width scale kept as a ratio of that."""
+    import struct
+    data = open(bin_path, "rb").read(); rec = 24; n = len(data) // rec; k = len(meshes); total = 0
+    for i, path in enumerate(meshes):
+        mesh = unreal.load_asset(path)
+        native = max(1.0, mesh.get_bounds().box_extent.z * 2.0 / 100.0)
+        out = bytearray()
+        for j in range(i, n, k):
+            x, y, z, yaw, w, h = struct.unpack_from("<6f", data, j * rec)
+            sc = h / native
+            out += struct.pack("<6f", x, y, z, yaw, w * sc, sc)
+        if not out: continue
+        fn = bin_path[:-4] + f".v{i}.bin"; open(fn, "wb").write(bytes(out))
+        if not unreal.HrotTerrainLibrary.scatter_instances(fn, mesh, None, f"{label}_{i}", cull_cm, unreal.Vector(1, 1, 1), 0.0):
+            raise RuntimeError("ScatterInstances failed: " + path)
+        total += len(out) // rec
+    return total
+
+
+def step_lone_trees():
+    A = JOB.get("assets") or {}
+    msg = []
+    if A.get("loneTrees") and JOB.get("loneTrees") and os.path.exists(JOB["loneTrees"]):
+        msg.append(f"{scatter_to_height(JOB['loneTrees'], A['loneTrees'], 'LoneTrees', 800000.0)} lone trees")
+    if A.get("shrubs") and JOB.get("shrubs") and os.path.exists(JOB["shrubs"]):
+        msg.append(f"{scatter_to_height(JOB['shrubs'], A['shrubs'], 'Shrubs', 30000.0)} shrubs")
+    log("park / street greenery: " + (", ".join(msg) or "none"))
+
+
 def step_grass():
     A = JOB.get("assets") or {}
     msg = []
     if state.get("landscape_grass"): msg.append(f"meadow grass by the landscape ({state['landscape_grass']} varieties), no scattered clumps")
     elif A.get("grassMeshes") and JOB.get("grass") and os.path.exists(JOB["grass"]):
         msg.append(f"{scatter_split(JOB['grass'], A['grassMeshes'], 'Grass', 9000.0)} grass clumps ({len(A['grassMeshes'])} meshes)")
+    if A.get("tallGrassMeshes") and JOB.get("tallGrass") and os.path.exists(JOB["tallGrass"]):
+        msg.append(f"{scatter_split(JOB['tallGrass'], A['tallGrassMeshes'], 'TallGrass', 15000.0, MEADOW_SCALE)} tall-grass clumps")
     if A.get("fernMeshes") and JOB.get("ferns") and os.path.exists(JOB["ferns"]):
         msg.append(f"{scatter_split(JOB['ferns'], A['fernMeshes'], 'Ferns', 12000.0)} ferns")
     log("ground cover: " + (", ".join(msg) or "none (no plant assets)"))
@@ -556,7 +605,7 @@ def step_save():
     log(f"saved the map and every new asset ({'ok' if ok else 'some packages FAILED to save'})")
 
 
-STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_buildings, step_bridges, step_roads, step_grass, step_shots, None, step_save]
+STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_lone_trees, step_buildings, step_bridges, step_roads, step_grass, step_shots, None, step_save]
 
 
 def tick(dt):

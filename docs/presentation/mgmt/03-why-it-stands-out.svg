@@ -1,0 +1,57 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — why it stands out</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Why HROT stands out</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Eight reasons, from the README</text>
+<rect x='60' y='150' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<circle cx='237' cy='225' r='44' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='237' y='240.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>🎖️</text>
+<text x='237' y='315' fill='#2F6FDB' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>AI that fights like soldiers</text>
+<text x='237' y='355' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>driven by what each man</text>
+<text x='237' y='380' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>sees and his stress — not scripts</text>
+<rect x='435' y='150' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<circle cx='612' cy='225' r='44' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='612' y='240.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>🧱</text>
+<text x='612' y='315' fill='#E07A1F' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>A world that changes</text>
+<text x='612' y='355' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>breaches, craters, bridges —</text>
+<text x='612' y='380' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>every station sees it at once</text>
+<rect x='810' y='150' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<circle cx='987' cy='225' r='44' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='987' y='240.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>🗺️</text>
+<text x='987' y='315' fill='#E07A1F' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>Real places on demand</text>
+<text x='987' y='355' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>OpenStreetMap or your terrain,</text>
+<text x='987' y='380' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>every house enterable</text>
+<rect x='1185' y='150' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1362' cy='225' r='44' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2.5'/>
+<text x='1362' y='240.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>🎮</text>
+<text x='1362' y='315' fill='#8E44AD' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>Trainees in the loop</text>
+<text x='1362' y='355' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>play any soldier, crew or</text>
+<text x='1362' y='380' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>vehicle beside the AI</text>
+<rect x='60' y='470' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='237' cy='545' r='44' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='237' y='560.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>⏪</text>
+<text x='237' y='635' fill='#1E9E6A' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>Review without stopping</text>
+<text x='237' y='675' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>rewind, show, resume live —</text>
+<text x='237' y='700' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>branch a what-if from any moment</text>
+<rect x='435' y='470' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<circle cx='612' cy='545' r='44' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='612' y='560.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>🪖</text>
+<text x='612' y='635' fill='#2F6FDB' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>Team to battalion</text>
+<text x='612' y='675' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>whole units fought as numbers,</text>
+<text x='612' y='700' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>split into soldiers on contact</text>
+<rect x='810' y='470' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='987' cy='545' r='44' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='987' y='560.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>🎯</text>
+<text x='987' y='635' fill='#1E9E6A' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>Objective scoring</text>
+<text x='987' y='675' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>measurable standards, each</text>
+<text x='987' y='700' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>traced to the moment that earned it</text>
+<rect x='1185' y='470' width='355' height='295' rx='16' fill='#FFFFFF' stroke='#5B6B82' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1362' cy='545' r='44' fill='#F2F4F8' stroke='#5B6B82' stroke-width='2.5'/>
+<text x='1362' y='560.84' fill='#1B2430' font-size='44' text-anchor='middle' font-weight='normal' opacity='1'>🔌</text>
+<text x='1362' y='635' fill='#5B6B82' font-size='21' text-anchor='middle' font-weight='bold' opacity='1'>Fits your systems</text>
+<text x='1362' y='675' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>your image generator, DIS, HLA —</text>
+<text x='1362' y='700' fill='#4A5566' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>even your own sensors and physics</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>README.md — &#x27;Why HROT stands out&#x27;</text>
+</svg>

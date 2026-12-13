@@ -290,30 +290,12 @@ public sealed class APreviewLeavesNoTraceTests
         => new EntityLifecycleModule(null!, System.Array.Empty<int>());
 
     /// <summary>
-    /// ⛔⛔ THE MECHANICAL DETAIL THE WHOLE FIX HANGS ON. PreviewStateBracket.Capture adds a participant
-    /// whose token is null to UnrestorableParticipants, and Restore then SKIPS it — so a null capture here
-    /// would make the clear-and-re-derive silently never run, and would falsely report the node as unable
-    /// to guarantee reproducibility on every single preview.
-    /// </summary>
-    [Fact]
-    public void TheLifecycleParticipantCapturesNonNull_OrItsRestoreWouldNeverRun()
-    {
-        var participant = PreviewParticipants.LifecycleModule(NewElm());
-
-        Assert.NotNull(participant.Capture());
-
-        var bracket = new PreviewStateBracket(new[] { participant });
-        bracket.Capture();
-        Assert.DoesNotContain(participant.Name, bracket.UnrestorableParticipants);
-    }
-
-    /// <summary>
     /// ⭐⭐ A world replacement DISCARDS in-flight bookkeeping. Left stale, CheckTimeouts' unsigned
     /// frame subtraction wraps once the counter is rewound behind a recorded StartFrame and destroys the
     /// entity at that index — with no generation guard in a Release build (CE-259ar).
     /// </summary>
     [Fact]
-    public void RestoringTheBracket_ClearsTheElmsPendingQueues()
+    public void AWorldReplacement_ClearsTheElmsPendingQueues()   // ⭐ CE-3565 — through OnWorldReplaced, the ONE put-back's ELM step (the bracket participant is gone)
     {
         var repo = new EntityRepository();
         var elm = NewElm();
@@ -323,9 +305,7 @@ public sealed class APreviewLeavesNoTraceTests
         elm.BeginConstruction(entity, blueprintId: 1, currentFrame: 500, cmd);
         Assert.Equal(1, elm.GetStatistics().pending);
 
-        var bracket = new PreviewStateBracket(new[] { PreviewParticipants.LifecycleModule(elm) });
-        bracket.Capture();
-        bracket.Restore();
+        elm.OnWorldReplaced(resumingToLive: true);
 
         Assert.Equal(0, elm.GetStatistics().pending);
     }
@@ -348,9 +328,7 @@ public sealed class APreviewLeavesNoTraceTests
         repo.AddComponent(restored, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(4242) });
         repo.SetLifecycleState(restored, EntityLifecycle.Constructing);
 
-        var bracket = new PreviewStateBracket(new[] { PreviewParticipants.LifecycleModule(elm) });
-        bracket.Capture();
-        bracket.Restore();
+        elm.OnWorldReplaced(resumingToLive: true);   // ⭐ CE-3565 — the ONE put-back's ELM step
         Assert.Equal(0, elm.GetStatistics().pending);   // cleared, and nothing drives the entity yet
 
         new Fdp.Toolkit.Lifecycle.Systems.LifecycleSystem(elm).Execute(repo, 0f);

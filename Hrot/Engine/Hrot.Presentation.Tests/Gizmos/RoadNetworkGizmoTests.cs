@@ -277,4 +277,85 @@ public sealed class RoadNetworkGizmoTests : IDisposable
         Assert.InRange(gizmo.Cache.LastSegmentsDrawn, 0, all - 1);
         Assert.Equal(1, gizmo.Cache.Rebuilds);                       // culling never rebuilds
     }
+
+    private sealed class View3D : Fdp.Toolkit.Diagnostics.Gizmos.IGizmoViewFilter
+    {
+        public bool ThreeD;
+        public bool Active => true; public float MetresPerPixel => 1f; public bool Is3D => ThreeD;
+        public bool InView(ISimulationView view, Entity entity) => true;
+        public bool Overlaps(Vector2 min, Vector2 max) => true;   // what the 3-D map answers (CE-4388)
+    }
+
+    /// <summary>⭐ CE-11095 (DESIGN_Map_3D_Mode §6al.8) — in 3-D the road gizmo emits NO band and NO centre line (RoadNetworkLayer3D's retained meshes draw them); in 2-D it
+    /// emits them as before. 📐 Emitted in 3-D they were 77 of 93 ms a frame on Štěchovice. 🔴 Red-proof: drop the 3-D test in <c>RoadPolylineCache.Draw</c> ⇒ the 3-D frame has bands.</summary>
+    [Fact]
+    public void CE11095_In3D_TheGizmo_EmitsNoBandsOrCentreLines_In2DItDoes()
+    {
+        _blob = SeededNet(7, 20);
+        _w.SetSingleton(new ZoneEnvironmentData { RoadNetwork = _blob });
+        var view = new View3D { ThreeD = true };
+        Fdp.Toolkit.Diagnostics.Gizmos.GizmoViews.Register(_draw, view);
+        var gizmo = new RoadNetworkGizmo();
+        gizmo.Draw(_w, _draw);
+        Assert.Empty(Roads());
+        view.ThreeD = false;
+        _draw.Clear(); gizmo.Draw(_w, _draw);
+        Assert.Equal(20 * RoadNetworkGizmo.CurveSamples * 2, Roads().Length);
+    }
+
+    private sealed class RecordingSink : Fdp.Toolkit.Vis3D.IGizmoSink3D
+    {
+        public readonly System.Collections.Generic.List<(Vector3 A, Vector3 B, Vector3 C, Rgba32 Colour)> Tris = new();
+        public readonly System.Collections.Generic.List<(Vector3 A, Vector3 B, Rgba32 Colour)> Lines = new();
+        public void Line(Vector3 a, Vector3 b, Rgba32 ca, Rgba32 cb) => Lines.Add((a, b, ca));
+        public void Triangle(Vector3 a, Vector3 b, Vector3 c, Rgba32 colour) => Tris.Add((a, b, c, colour));
+        public void Sphere(Vector3 centre, float radius, Rgba32 colour, Rgba32 fill) { }
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-11095 — the 3-D road meshes ARE the picture the gizmo renderer drew: the 2-D emission of the same net on the same ground, run through
+    /// <see cref="Fdp.Toolkit.Vis3D.GizmoRenderer3D"/>, gives the same band triangles (corners, order, colour) and the same centre lines as
+    /// <see cref="Hrot.UI.Common.Map3D.RoadNetworkLayer3D.BuildStreams"/>. 🔴 Red-proof: the band at half its width (or the centre line left out) in <c>BuildStreams</c>.
+    /// </summary>
+    [Theory]
+    [InlineData(11, 30, 123f)]
+    [InlineData(5, 60, 40f)]
+    public void CE11095_TheRetainedRoadMesh_IsTheGizmoRenderersPicture(int seed, int segments, float groundZ)
+    {
+        _blob = SeededNet(seed, segments);
+        _w.SetSingleton(new ZoneEnvironmentData { RoadNetwork = _blob });
+        var terrain = Terrain(groundZ, "ce11095-" + seed);
+        _w.SetSingletonManaged(terrain);
+        new RoadNetworkGizmo().Draw(_w, _draw);   // no view: everything, as before CE-11095 in 3-D
+        var triaged = Roads().Select(p => new TriagedPrimitive3D { Primitive = p }).ToList();
+        var sink = new RecordingSink();
+        new Fdp.Toolkit.Vis3D.GizmoRenderer3D().Draw(triaged, _ => 1f, sink);
+
+        var cache = new RoadPolylineCache();
+        Assert.True(cache.Refresh(in _blob, terrain));
+        Hrot.UI.Common.Map3D.RoadNetworkLayer3D.BuildStreams(cache, out var bandPos, out var bandCol, out var linePos, out var lineCol);
+
+        Assert.True(sink.Tris.Count > 0);
+        Assert.Equal(sink.Tris.Count * 3, bandPos.Length);
+        for (int i = 0; i < sink.Tris.Count; i++)
+        {
+            var (a, b, c, colour) = sink.Tris[i];
+            Near(Fdp.Toolkit.Vis3D.HrotToRaylib.Position(a), bandPos[i * 3]);
+            Near(Fdp.Toolkit.Vis3D.HrotToRaylib.Position(b), bandPos[i * 3 + 1]);
+            Near(Fdp.Toolkit.Vis3D.HrotToRaylib.Position(c), bandPos[i * 3 + 2]);
+            Assert.Equal((colour.R, colour.G, colour.B, colour.A), (bandCol[i * 3].R, bandCol[i * 3].G, bandCol[i * 3].B, bandCol[i * 3].A));
+        }
+        Assert.Equal(sink.Lines.Count * 3, linePos.Length);
+        for (int i = 0; i < sink.Lines.Count; i++)
+        {
+            var (a, b, colour) = sink.Lines[i];
+            Near(Fdp.Toolkit.Vis3D.HrotToRaylib.Position(a), linePos[i * 3]);
+            Near(Fdp.Toolkit.Vis3D.HrotToRaylib.Position(b), linePos[i * 3 + 1]);
+            Assert.True(Vector3.Distance(linePos[i * 3 + 1], linePos[i * 3 + 2]) < 1e-3f, "the third corner hugs B: the wire triangle rasterises as the A-B line");
+            Assert.Equal((colour.R, colour.G, colour.B, colour.A), (lineCol[i * 3].R, lineCol[i * 3].G, lineCol[i * 3].B, lineCol[i * 3].A));
+        }
+    }
+
+    private static void Near(Vector3 expected, Vector3 actual)
+        => Assert.True(Vector3.Distance(expected, actual) < 1e-3f, $"expected {expected}, got {actual}");
 }

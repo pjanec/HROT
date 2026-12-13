@@ -224,6 +224,9 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>⭐ <c>CE-4771</c> — the cabin man Esc stepped out of: not re-entered until his seat stops naming this station (Esc is the operator's way back to the map).</summary>
         private Entity _operateDismissed = Entity.Null;
+        /// <summary>⭐ CE-6524 — the man whose first-person view Esc left during a REVIEW (a replaying world): not re-entered while the recording plays (its recorded
+        /// <c>PossessedBy</c> still names this station — a release is an edit, and a recording is read-only), forgotten when the replay ends.</summary>
+        private Entity _reviewDismissed = Entity.Null;
 
         /// <summary>The unit driven now (<see cref="Entity.Null"/> when not in FPS).</summary>
         public Entity Unit => _driver?.Unit ?? Entity.Null;
@@ -289,7 +292,9 @@ namespace Hrot.UI.Common.Map3D
                 else Leave(restore: !handing);
             }
             else _releasedAt = -1f;
-            if (_driver == null && !held.IsNull && w is not null) Enter(w, held);
+            bool replaying = w is not null && Fdp.Toolkit.Replay.ReplayState.IsActive(w);
+            if (!replaying) _reviewDismissed = Entity.Null;   // ⭐ CE-6524 — live again: the station follows its possession as before
+            if (_driver == null && !held.IsNull && w is not null && !(replaying && held == _reviewDismissed)) Enter(w, held);
             // ⭐ CE-4771 — no body held: the man whose cabin seat names this station is OPERATED (his seat's eye, his seat's devices)
             if (_driver == null && held.IsNull && w is not null && Fall == null && !MapPeek && CabinMan(w) is { IsNull: false } man)
             {
@@ -415,6 +420,20 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>The operator lets the unit go (Esc); the view leaves FPS when <see cref="PossessedBy"/> says so.</summary>
         internal void Release(int netId) => Orders()?.Unpossess(netId);
+
+        /// <summary>⭐ CE-6524 — the world replays a recording (a review, the training debrief's Watch replay): nothing the operator does can change who holds whom.</summary>
+        internal bool Replaying => _world() is { } w && Fdp.Toolkit.Replay.ReplayState.IsActive(w);
+
+        /// <summary>
+        /// ⭐ CE-6524 — Esc in a REVIEW: leaves the first-person view HERE (the cursor freed, the view the operator had) without asking the world to release him — a release is an
+        /// edit and a recording refuses every edit (<c>Edits.ReplayRefusal</c>), so Esc used to change nothing and the captured mouse could not reach the review's own buttons.
+        /// The man is not re-entered until the replay ends (<see cref="_reviewDismissed"/>).
+        /// </summary>
+        internal void LeaveInReview()
+        {
+            if (_driver is { } d) _reviewDismissed = d.Unit;
+            Leave();
+        }
 
         // ── ⭐⭐ Simulated devices S1d-3 — the view's SOURCE (docs/designs/devices/DESIGN_Simulated_Devices.md §3.6 D-38 / D-66, "S1d-3 AS BUILT") ──────────
         //   The view is bound to ONE source: the plain eye, or a device the possessed man operates (the replicated Operated rows naming his station —
@@ -1383,32 +1402,13 @@ namespace Hrot.UI.Common.Map3D
             public const string LookFreeLine = "LOOK FREE (V)";
 
             /// <summary>The most weapon slots a unit has (its own mounts, then the weapons it controls).</summary>
-            public const int MaxSlots = 32;
+            public const int MaxSlots = Fdp.Toolkit.Combat.OperatorSlots.MaxSlots;
 
-            /// <summary>
-            /// ⭐ CE-1158 (§8h U-5, module graph GAP1) — the station's weapon list, in key order: the unit's own mounts (<see cref="WeaponAmmo"/>,
-            /// 0…n-1), then each weapon system it controls (<see cref="Fdp.Toolkit.Combat.WeaponSystems.Controlled"/>, mount index 32+k —
-            /// the index the operator's fire path already takes). A unit with neither keeps mount 0.
-            /// </summary>
-            public static int Slots(EntityRepository w, Entity unit, Span<int> into)
-            {
-                int n = 0;
-                int own = w.IsComponentTypeRegistered<WeaponAmmo>() && w.HasComponent<WeaponAmmo>(unit) ? w.GetComponentRO<WeaponAmmo>(unit).Count : 0;
-                for (int m = 0; m < own && n < into.Length; m++) into[n++] = m;
-                Span<Entity> weapons = stackalloc Entity[Fdp.Toolkit.Combat.WeaponSystems.MaxControlled];
-                int controlled = Fdp.Toolkit.Combat.WeaponSystems.Controlled(w, unit, weapons);
-                for (int k = 0; k < controlled && n < into.Length; k++) into[n++] = Fdp.Toolkit.Combat.WeaponSystems.ControlledMountBase + k;
-                if (n == 0 && into.Length > 0) into[n++] = 0;
-                return n;
-            }
+            /// <summary>⭐ CE-1158 (§8h U-5) / ⭐ CE-11107 — the station's weapon list: the ONE shared rule, <see cref="Fdp.Toolkit.Combat.OperatorSlots.Slots"/> (own mounts, then the weapons he controls; a closed seat's gunner has the latter only).</summary>
+            public static int Slots(EntityRepository w, Entity unit, Span<int> into) => Fdp.Toolkit.Combat.OperatorSlots.Slots(w, unit, into);
 
-            /// <summary>⭐ CE-1158 — the entity and its own mount a slot fires: a controlled weapon's mount 0, else the unit's mount.</summary>
-            public static (Entity Holder, int Mount) Resolve(EntityRepository w, Entity unit, int mount)
-            {
-                if (!Fdp.Toolkit.Combat.WeaponSystems.IsControlledIndex(mount)) return (unit, mount);
-                var weapon = Fdp.Toolkit.Combat.WeaponSystems.ControlledAt(w, unit, mount);
-                return weapon.IsNull ? (unit, mount) : (weapon, 0);
-            }
+            /// <summary>⭐ CE-1158 — the entity and its own mount a slot fires (<see cref="Fdp.Toolkit.Combat.OperatorSlots.Resolve"/>).</summary>
+            public static (Entity Holder, int Mount) Resolve(EntityRepository w, Entity unit, int mount) => Fdp.Toolkit.Combat.OperatorSlots.Resolve(w, unit, mount);
 
             /// <summary>⭐ CE-1158 — a unit's type name from the TKB (<c>BMP-2</c>, <c>ZU-23-2</c>), or null.</summary>
             public static string? TypeName(EntityRepository w, Entity e) => Hrot.Look.Hud.HudWords.TypeName(w, e);   // ⭐ CE-11005 (RR-5) — the shared words
@@ -1493,7 +1493,7 @@ namespace Hrot.UI.Common.Map3D
             /// <summary>⭐ CE-1079 — a weapon's kind, as the HUD names it.</summary>
             /// <summary>⭐ CE-1168 — a person's HANDS mount (backend's B-8, <c>PersonHands</c>: every person ends with one, empty until he picks
             ///   something up) is shown as his hands, not as the grenade category it throws on.</summary>
-            public const string HandsKind = "HANDS";
+            public const string HandsKind = Hrot.Look.Hud.HudWords.HandsKind;
 
             /// <summary>⭐ CE-1358 — the weapon line shows the barrel's heat from this percent (below it the barrel is not worth a word).</summary>
             public const int HeatShownFromPercent = 25;
@@ -1814,15 +1814,7 @@ namespace Hrot.UI.Common.Map3D
         /// looking along the console's commanded line (<c>FireControl.LayDir</c>) - SLAVED: the cross turns at once and the barrel (the HUD's GUN marker) follows with the drives' lag. True when placed.
         /// </summary>
         public static bool WeaponSightPose(EntityRepository w, Entity device, out Vector3 eye, out Vector3 direction)
-        {
-            eye = default; direction = Vector3.UnitX;
-            if (device.IsNull || !Fdp.Toolkit.Behavior.Devices.DeviceViews.TryTarget(w, device, out var weapon, out var mode, out _) || mode != Fdp.Toolkit.Behavior.Devices.DeviceViewMode.WeaponSight) return false;
-            eye = Fdp.Toolkit.Combat.ShotOrigin.Eye(w, weapon, out _);
-            if (w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.FireControl>() && w.HasComponent<Fdp.Toolkit.Behavior.Devices.FireControl>(device)
-                && w.GetComponentRO<Fdp.Toolkit.Behavior.Devices.FireControl>(device).LayDir is var lay && lay.LengthSquared() > 0.25f) direction = Vector3.Normalize(lay);
-            else if (Fdp.Toolkit.Combat.Muzzle.TryOf(w, weapon, 0, out _, out var barrel) && barrel.LengthSquared() > 0.25f) direction = Vector3.Normalize(barrel);   // no lay yet: along the barrel
-            return true;
-        }
+            => Fdp.Toolkit.Behavior.Devices.DeviceViews.WeaponSightPose(w, device, out eye, out direction);   // ⭐ CE-11109 — the one shared function (the gateway sends the same pose)
 
         /// <summary>⭐ CE-4751 (SV-5) — the cabin's SHARED display: the camera sits at the commander eyepoint, looking along the hull's heading (channel 0). True when shown.</summary>
         private bool SharedCabinView(MapCamera3D camera)
@@ -1872,7 +1864,7 @@ namespace Hrot.UI.Common.Map3D
             bool vehicle = IsVehicle;
             _hullYaw = hullYaw;
             if (HullLocked && (vehicle || IsFlyer)) _yaw = hullYaw + _hullLook;   // ⭐ CE-1351 — V: the view turns with the hull, the mouse looks off it
-            _eye = SeatSwitch.TryEye(w, Unit, Tkb(w), _station.Bodies, out var seatEye) ? seatEye : EyeOf(w, tf, vehicle);   // ⭐ CE-1210 (MS-5) — at his seat
+            _eye = SeatEyes.TryEye(w, Unit, Tkb(w), _station.Bodies, out var seatEye) ? seatEye : EyeOf(w, tf, vehicle);   // ⭐ CE-1210 (MS-5) — at his seat
             _eyeKnown = true;
             _centre = new Vector3(_eye.X, _eye.Y, (tf.Position.Z + _eye.Z) * 0.5f);   // ⭐ CE-1293 — the far end of the continuum
             StepKick(w, dt);   // ⭐ CE-1216 (§8k S-3)
@@ -1963,7 +1955,7 @@ namespace Hrot.UI.Common.Map3D
             bool vehicle = IsVehicle;
             _hullYaw = HullYaw(tf.Rotation);
             if (HullLocked && (vehicle || IsFlyer)) _yaw = _hullYaw + _hullLook;
-            _eye = SeatSwitch.TryEye(w, Unit, Tkb(w), _station.Bodies, out var seatEye) ? seatEye : EyeOf(w, tf, vehicle);
+            _eye = SeatEyes.TryEye(w, Unit, Tkb(w), _station.Bodies, out var seatEye) ? seatEye : EyeOf(w, tf, vehicle);
             _centre = new Vector3(_eye.X, _eye.Y, (tf.Position.Z + _eye.Z) * 0.5f);
             _roll = IsFlyer ? Fdp.Toolkit.Motion.RotorcraftModel.TiltOf(tf.Rotation).Roll : 0f;
             float dt = _dt;
@@ -2198,6 +2190,7 @@ namespace Hrot.UI.Common.Map3D
             if (_locked == null) { input.SetCursorLocked(true); _locked = input; }
             Bind(input);
             if (OperateOnly) return OperateInput(camera, input);   // ⭐ CE-4771 — a cabin seat: the device half of this method only
+            if (_keys.Pressed(EmbodiedKeys.Release) && _station.Replaying) { _station.LeaveInReview(); return true; }   // ⭐ CE-6524 — a review: leave the view here, never an edit
             if (_keys.Pressed(EmbodiedKeys.Release))
             {
                 // ⭐ CE-1158 (§8h U-4) — Esc in a vehicle with a rider is Get out (back into him), not a release that strands him aboard
@@ -2314,9 +2307,7 @@ namespace Hrot.UI.Common.Map3D
             if (slots.Slice(0, slotCount).IndexOf(Mount) < 0) Mount = slots[0];   // ⭐ CE-1158 — a controlled weapon gone (he left the seat)
             // ⭐ CE-1307 — a man who takes a seat that works a weapon starts ON that weapon (a gunner's job is the gun): the first controlled
             //   index, once per seat; 1 still picks his own. 📌 Live: the APC gunner's frames said Mount 0, his rifle — the M2 never moved.
-            int controlled = -1;
-            for (int k = 0; k < slotCount && controlled < 0; k++)
-                if (Fdp.Toolkit.Combat.WeaponSystems.IsControlledIndex(slots[k])) controlled = slots[k];
+            int controlled = Fdp.Toolkit.Combat.OperatorSlots.SeatDefault(slots.Slice(0, slotCount));   // ⭐ CE-11107 — the shared rule (the gateway uses it too)
             if (controlled != _seatedGun) { if (controlled >= 0) Mount = controlled; _seatedGun = controlled; }
             if (UseListOpen)
             {

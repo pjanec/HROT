@@ -25,14 +25,15 @@ namespace Hrot.SimHost.Tests
         /// (<c>SchemaValidator</c> refuses a recording whose recorded hash differs): the hashes below were computed at the base, BEFORE the retype, and are hard-coded.
         /// 🔴 Mutation: the hasher ignores <c>[LayoutHashAs]</c> ⇒ all four differ.
         /// ⭐ R-4301 (user, `2026-11-27`: no recording compatibility) — the control frame's hash is UPDATED when its layout changes, never routed around:
-        /// devices S1d-3 dropped CE-1219's <c>Binoculars</c> byte (D-75) ⇒ <c>0x353FF5AEC55DF7B8</c> → <c>0x5F11007E565C7600</c>.
+        /// devices S1d-3 dropped CE-1219's <c>Binoculars</c> byte (D-75) ⇒ <c>0x353FF5AEC55DF7B8</c> → <c>0x5F11007E565C7600</c>;
+        /// ⭐ CE-11100 (DD-040) appended <c>RoundPickSeq</c> / <c>RoundPickSlot</c> / <c>RoundPickIndex</c> ⇒ <c>0x5F11007E565C7600</c> → <c>0x99F1525D5584FEB7</c>.
         /// </summary>
         [Fact]
         public void CE11027_TheRetypeKeepsTheRecordedLayoutHashes_OfTheThreeEventsAndTheComponent()
         {
             Assert.Equal(0xEDB181D40B5C0FA7UL, Fdp.Core.FlightRecorder.ComponentLayoutHasher.ComputeHash(typeof(PossessRequestEvent)));
             Assert.Equal(0x6A8A8992039E9D2FUL, Fdp.Core.FlightRecorder.ComponentLayoutHasher.ComputeHash(typeof(ReleasePossessionEvent)));
-            Assert.Equal(0x5F11007E565C7600UL, Fdp.Core.FlightRecorder.ComponentLayoutHasher.ComputeHash(typeof(OperatorControlFrameEvent)));
+            Assert.Equal(0x99F1525D5584FEB7UL, Fdp.Core.FlightRecorder.ComponentLayoutHasher.ComputeHash(typeof(OperatorControlFrameEvent)));
             Assert.Equal(0x32AEB11D78EBE82BUL, Fdp.Core.FlightRecorder.ComponentLayoutHasher.ComputeHash(typeof(PossessedBy)));
         }
 
@@ -54,7 +55,7 @@ namespace Hrot.SimHost.Tests
                 {
                     [PossessionEventIds.PossessRequest] = new() { Name = typeof(PossessRequestEvent).FullName!, Size = Fdp.Core.TypeLayout.SizeOf(typeof(PossessRequestEvent)), LayoutHash = 0xEDB181D40B5C0FA7UL, IsManaged = false },
                     [PossessionEventIds.ReleasePossession] = new() { Name = typeof(ReleasePossessionEvent).FullName!, Size = Fdp.Core.TypeLayout.SizeOf(typeof(ReleasePossessionEvent)), LayoutHash = 0x6A8A8992039E9D2FUL, IsManaged = false },
-                    [PossessionEventIds.ControlFrame] = new() { Name = typeof(OperatorControlFrameEvent).FullName!, Size = Fdp.Core.TypeLayout.SizeOf(typeof(OperatorControlFrameEvent)), LayoutHash = 0x5F11007E565C7600UL, IsManaged = false },
+                    [PossessionEventIds.ControlFrame] = new() { Name = typeof(OperatorControlFrameEvent).FullName!, Size = Fdp.Core.TypeLayout.SizeOf(typeof(OperatorControlFrameEvent)), LayoutHash = 0x99F1525D5584FEB7UL, IsManaged = false },
                 },
             };
             Assert.Empty(Fdp.Core.FlightRecorder.SchemaValidator.Validate(meta));

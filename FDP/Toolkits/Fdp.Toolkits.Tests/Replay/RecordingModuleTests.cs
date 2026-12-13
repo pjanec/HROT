@@ -593,7 +593,7 @@ namespace Fdp.Toolkit.Replay.Tests
             string parentPath = controller.Module.FilePath!;
 
             var handler = new Fdp.Toolkit.Orchestration.Handlers.ReferenceCheckpointHandler(
-                () => controller.Module, controller, world, accumulator: null, worldReplaced: null, storageDirectory: _tempDir);
+                () => controller.Module, controller, world, restore: null, storageDirectory: _tempDir);
             var exercise = Guid.NewGuid();
             Fdp.Toolkit.Orchestration.ExecuteNodeOpIntent Op(Fdp.Toolkit.Orchestration.NodeOpType op, Guid tx, string label = "x") => new()
             {

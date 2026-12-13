@@ -2724,6 +2724,10 @@ namespace Fdp.Core
                 table?.Dispose();
             }
             _componentTables.Clear();
+
+            // ⭐ CE-6517 — the last-tick view (CaptureLastTick) is this world's own shadow world: freed with it (it was never disposed: one leaked world per node)
+            _lastTick?.Dispose();
+            _lastTick = null;
             
             // Dispose singletons
             for (int i = 0; i < _singletons.Length; i++)

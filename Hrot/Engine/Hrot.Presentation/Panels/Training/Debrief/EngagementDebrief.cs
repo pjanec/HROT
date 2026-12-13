@@ -16,7 +16,7 @@ public enum EngagementOutcome { Down, Hit, Unhurt }
 public sealed record EngagementShotRow(int Figure, double FiredAt, bool Hit, byte Part = PersonPart.None, Vector3 Local = default, Facing Face = Facing.Front, string? MissText = null, float Steadiness = -1f);
 
 /// <summary>One figure of the engagement as a plain INPUT row: its key, name, whether it must NOT be shot, whether it was put down, its range and when it was first exposed (sim s).</summary>
-public sealed record EngagementFigureRow(int Key, string Name, bool NoShoot, bool Down, float RangeM, double ExposedAt, Entity Entity = default, string? Kind = null);
+public sealed record EngagementFigureRow(int Key, string Name, bool NoShoot, bool Down, float RangeM, double ExposedAt, Entity Entity = default, string? Kind = null, int Net = 0);
 
 /// <summary>One hit mark on the figure: the part, the point in the part's unit box, the face it entered, its number (the round's number among this figure's rounds, firing order) and the round's index.</summary>
 public readonly record struct EngagementMark(byte Part, Vector3 Local, Facing Face, int Order, int ShotIndex);
@@ -25,7 +25,7 @@ public readonly record struct EngagementMark(byte Part, Vector3 Local, Facing Fa
 public sealed record EngagementShot(double FiredAt, bool Hit, string Where, int Order, float Steadiness);
 
 /// <summary>One figure of the engagement with its aggregates (§9a).</summary>
-public sealed record EngagementFigure(Entity Entity, string Name, bool NoShoot, EngagementOutcome Outcome, float RangeM, double ExposedAt, int Rounds, int Hits, EngagementMark[] Marks, EngagementShot[] Shots, string? Kind = null)
+public sealed record EngagementFigure(Entity Entity, string Name, bool NoShoot, EngagementOutcome Outcome, float RangeM, double ExposedAt, int Rounds, int Hits, EngagementMark[] Marks, EngagementShot[] Shots, string? Kind = null, int Net = 0)
 {
     /// <summary>The time of the first round that struck, or −1.</summary>
     public double FirstHitAt { get { foreach (var s in Shots) if (s.Hit) return s.FiredAt; return -1d; } }
@@ -97,7 +97,7 @@ public sealed class EngagementDebrief
                 shots[i] = new EngagementShot(r.FiredAt, r.Hit, where, i + 1, r.Steadiness);
             }
             var outcome = f.Down ? EngagementOutcome.Down : h > 0 ? EngagementOutcome.Hit : EngagementOutcome.Unhurt;
-            var fig = new EngagementFigure(f.Entity, f.Name, f.NoShoot, outcome, f.RangeM, f.ExposedAt, mine.Count, h, marks.ToArray(), shots, f.Kind);
+            var fig = new EngagementFigure(f.Entity, f.Name, f.NoShoot, outcome, f.RangeM, f.ExposedAt, mine.Count, h, marks.ToArray(), shots, f.Kind, f.Net);
             list.Add(fig);
             rounds += mine.Count; hits += h;
             if (f.NoShoot) nsHits += h;
@@ -126,37 +126,37 @@ public sealed class EngagementDebrief
     public static EngagementDebrief FromWorld(EntityRepository? world, Entity man, double runStart, Guid episode = default, string title = "")
     {
         if (world is null || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EngagementFigure>()) return Build(Array.Empty<EngagementShotRow>(), Array.Empty<EngagementFigureRow>(), runStart, title);
-        var figs = new List<(string Name, bool NoShoot, bool Down, bool Seen, double SeenAt, Entity Figure)>();
+        var figs = new List<(string Name, bool NoShoot, bool Down, bool Seen, double SeenAt, Entity Figure, int Net)>();
         foreach (var e in world.Query().With<Fdp.Toolkit.Combat.EngagementFigure>().Build())
         {
             ref readonly var r = ref world.GetComponentRO<Fdp.Toolkit.Combat.EngagementFigure>(e);
             if ((Guid)r.Episode != episode) continue;   // ⭐ BR-7 — only the rows of THIS run (Empty with Empty on the scenario path)
-            figs.Add((r.Name.ToString(), r.NoShoot != 0, r.Down, r.Seen, r.FirstSeenAt.Seconds, r.Figure));
+            figs.Add((r.Name.ToString(), r.NoShoot != 0, r.Down, r.Seen, r.FirstSeenAt.Seconds, r.Figure, r.FigureNet));
         }
         figs.Sort((a, b) => a.NoShoot != b.NoShoot ? (a.NoShoot ? 1 : -1) : string.CompareOrdinal(a.Name, b.Name));
-        var records = new List<(Entity Target, double At, Entity Rec)>();
+        var records = new List<(Entity Target, int TargetNet, double At, Entity Rec)>();
         if (world.IsComponentTypeRegistered<AimedShot>())
             foreach (var e in world.Query().With<AimedShot>().Build())
             {
                 ref readonly var s = ref world.GetComponentRO<AimedShot>(e);
                 if (!TakesRecord(in s, man, runStart, episode)) continue;
-                records.Add((s.Target, (double)s.FiredAt, e));
+                records.Add((s.Target, s.TargetNet, (double)s.FiredAt, e));
             }
         records.Sort((a, b) => { int c = a.At.CompareTo(b.At); return c != 0 ? c : a.Rec.Index.CompareTo(b.Rec.Index); });
         var figureRows = new List<EngagementFigureRow>(figs.Count); var shotRows = new List<EngagementShotRow>(records.Count);
         for (int i = 0; i < figs.Count; i++)
         {
             var f = figs[i]; float range = -1f; bool first = true;
-            foreach (var (target, at, rec) in records)
+            foreach (var (target, targetNet, at, rec) in records)
             {
-                if (target != f.Figure) continue;
+                if (!Fdp.Toolkit.Combat.EngagementFigure.Names(target, targetNet, f.Figure, f.Net)) continue;   // ⭐ CE-6514 — the measures' ONE rule
                 ref readonly var s = ref world.GetComponentRO<AimedShot>(rec);
                 if (first) { first = false; range = s.Range > 0f ? s.Range : -1f; }
                 if (s.Outcome == (byte)AimedShotOutcome.Hit)
                     shotRows.Add(new EngagementShotRow(i, at, true, s.HitPart, new Vector3(HitMarks.Unquantise(s.HitX), HitMarks.Unquantise(s.HitY), HitMarks.Unquantise(s.HitZ)), (Facing)s.HitFace, Steadiness: s.Steadiness));
                 else shotRows.Add(new EngagementShotRow(i, at, false, MissText: MissText(in s), Steadiness: s.Steadiness));
             }
-            figureRows.Add(new EngagementFigureRow(i, f.Name, f.NoShoot, f.Down, range, f.Seen ? f.SeenAt : runStart, f.Figure));
+            figureRows.Add(new EngagementFigureRow(i, f.Name, f.NoShoot, f.Down, range, f.Seen ? f.SeenAt : runStart, f.Figure, Net: f.Net));
         }
         return Build(shotRows, figureRows, runStart, title);
     }

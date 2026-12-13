@@ -221,6 +221,46 @@ public sealed partial class PossessionStationTests
     }
 
     /// <summary>
+    /// ⭐ CE-6524 (user, 2026-12-12: "when the marksmanship self training session finishes and i run the debriefing, i am stuck with the mouse captured … EsC key press says that
+    /// debriefing is read only … so i have to close the whole app") — in a REVIEW the recorded <c>PossessedBy</c> puts the station back in first person, and Esc asked the world to
+    /// release him: an edit, which a recording refuses. Now Esc in a replaying world leaves the view HERE (no release event, the cursor unlocked) and the man is not re-entered while
+    /// the recording plays; live again, the station follows him as before. 🔴 Red-proof: drop the <c>Replaying</c> branch in <c>HandleInput</c> ⇒ Esc publishes a release and the view stays.
+    /// </summary>
+    [Fact]
+    public void CE6524_EscInAReview_LeavesTheViewHere_WithNoEdit_AndDoesNotReEnterUntilLive()
+    {
+        var (w, unit, _) = World();
+        using (w)
+        {
+            w.AddComponent(unit, new PossessedBy { StationNodeId = (Fdp.Core.StationId)(0), Mode = PossessionMode.Fps, Epoch = 1 });
+            Fdp.Toolkit.Replay.ReplayState.Enter(w);   // the debrief's Watch replay: the world plays the recording
+            var (_, sw, _) = Map();
+            var station = new PossessionStation(sw, () => w);
+            station.Update(0.016f);
+            Assert.IsType<FpsCameraDriver>(sw.Camera3D.Driver);   // the recorded possession: first person, as before
+
+            var look = new Input { MouseDelta = new Vector2(10f, 0f) };
+            sw.Camera3D.HandleInput(look);
+            Assert.True(look.Locked);
+
+            var esc = new Input();
+            esc.Pressed.Add((int)MapKeyboardKey.Escape);
+            sw.Camera3D.HandleInput(esc);
+            w.Bus.SwapBuffers();
+            Assert.Empty(w.Bus.Read<ReleasePossessionEvent>().ToArray());   // no edit: a recording is read-only
+            Assert.Null(sw.Camera3D.Driver);                                  // the view left here
+            Assert.False(look.Locked);                                        // the cursor is free: the review bar's buttons can be reached
+
+            station.Update(0.016f);
+            Assert.Null(sw.Camera3D.Driver);                                  // still held in the recording, but not re-entered
+
+            Fdp.Toolkit.Replay.ReplayState.Leave(w);                         // back to live
+            station.Update(0.016f);
+            Assert.IsType<FpsCameraDriver>(sw.Camera3D.Driver);              // the station follows its possession again
+        }
+    }
+
+    /// <summary>
     /// ⭐⭐ CE-1464 (§8d) — a unit possessed over HTTP: the station still FOLLOWS it (first person) but sends NO control frame — the HTTP client drives
     /// it, and our per-rendered-frame seq would outrun every HTTP frame (newest seq wins). When the station leaves the unit the mark is gone, so the
     /// operator's own possess drives it again. 🔴 Mutation: the <c>IsMarked</c> gate in <c>PossessionStation.Send</c> removed ⇒ a frame is sent ⇒ red.

@@ -106,17 +106,15 @@ public sealed class RulesBundle : IUiBundle
 
     // ── ⭐ L-2 / CE-4320 (Scenario lifecycle LC-15, R-4166) — Mission summary opens when Live STARTS and again when the exercise ENDS, on EVERY host that composes
     //    this bundle (was the editor's alone, CE-4240). Never on first sight (a host joining a running exercise is not "starting" it); 0 B per frame. ──
-    private Hrot.Common.Editing.EditingMode? _lastMode;
     private Fdp.Toolkit.ScenarioRules.ExercisePhase _lastPhase = Fdp.Toolkit.ScenarioRules.ExercisePhase.Running;
     private Fdp.Core.EntityRepository? _resultWorld;
     private Fdp.Core.EntityQuery? _results;
 
-    private int _startOpenings;
     private EndOfRunSummaries? _summaries;
     private EndOfRunSummaries Summaries => _summaries ??= new EndOfRunSummaries(() => _windows, MissionSummary, TraineeDebrief, GameSummary, _host.TraineeOnly, _host.FeatureOn);
 
-    /// <summary>How many times the watcher opened a summary (Mission summary on Live start, the end's summaries — a rail reads it). ⭐ CE-4755: an end owned by a station flow opens none.</summary>
-    public int SummaryOpenings => _startOpenings + Summaries.Openings;
+    /// <summary>How many times the watcher opened a summary (the end's summaries — a rail reads it). ⭐ CE-4755: an end owned by a station flow opens none. ⭐ CE-6526: Live starting opens nothing.</summary>
+    public int SummaryOpenings => Summaries.Openings;
 
     /// <summary>⭐ CE-4815 C-2b (RV-3) — whether the host PASSED its station flow (a forwarding rail on the constructed bundle: a host that has a station must hand it over, the silent-default rule).</summary>
     public bool PassesStationFlow => _host.StationFlow is not null;
@@ -124,18 +122,15 @@ public sealed class RulesBundle : IUiBundle
     /// <summary>⭐ CE-4755 (§19a.2) — who owns the end: the host's station flow when it composed one, else today's summaries.</summary>
     private IStationFlow EndOwner => _host.StationFlow?.Invoke() ?? Summaries;
 
-    /// <summary>The per-frame watch (a frame overlay that draws nothing): the station entering Live, the exercise going Running → Ended.</summary>
+    /// <summary>The per-frame watch (a frame overlay that draws nothing): the exercise going Running → Ended.</summary>
     public void WatchTheRun()
     {
         if (_host.World() is not { } w) return;
-        var mode = Hrot.Common.Editing.StationMode.Of(w);
         var phase = PhaseOf(w);
-        bool started = _lastMode is { } was && was != Hrot.Common.Editing.EditingMode.Live && mode == Hrot.Common.Editing.EditingMode.Live;
         bool ended = phase == Fdp.Toolkit.ScenarioRules.ExercisePhase.Ended && _lastPhase != Fdp.Toolkit.ScenarioRules.ExercisePhase.Ended;
         if (_host.TraineeOnly) { if (RisingPlayersEnd(w)) EndOwner.OnEnded(); return; }   // the Player: its own summary, at the end only (R-6)
-        if (started && !ended) { _windows?.FocusWindow(MissionSummary.Id); _startOpenings++; }   // Live STARTING is not an end: it stays here
+        // ⭐ CE-6526 (user, 2026-12-12: "the Mission Summary window after loading a scenario … is a nonsense — must show only once when exercise ends") — Live STARTING opens nothing (was LC-15's Live-start open)
         if (ended) EndOwner.OnEnded();
-        _lastMode = mode;
         _lastPhase = phase;
     }
 

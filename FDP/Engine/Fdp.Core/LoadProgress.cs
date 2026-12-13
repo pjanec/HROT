@@ -29,6 +29,19 @@ namespace Fdp.Core
         /// <summary>⭐ The node's progress — the one instance for this <paramref name="owner"/> (the node's event bus).</summary>
         public static LoadProgress For(object owner) => ByOwner.GetValue(owner ?? throw new ArgumentNullException(nameof(owner)), static _ => new LoadProgress());
 
+        private static readonly ConditionalWeakTable<EntityRepository, LoadProgress> ByWorld = new();
+
+        /// <summary>
+        /// ⭐ <c>CE-3564</c> — the node's progress is also the progress of the WORLD its load committed into, so work that runs mid-run on that world
+        /// (a step-landing wait, <see cref="Jobs.StepLanding"/>) can report into the node's heartbeat. Bound by the load phase's commit (every loading
+        /// host passes through it); the last binding wins. Weak on the world: it never roots it.
+        /// </summary>
+        public static void Bind(EntityRepository world, LoadProgress progress)
+            => ByWorld.AddOrUpdate(world ?? throw new ArgumentNullException(nameof(world)), progress ?? throw new ArgumentNullException(nameof(progress)));
+
+        /// <summary>⭐ <c>CE-3564</c> — the progress bound to <paramref name="world"/> (<see cref="Bind"/>), or <see langword="null"/>.</summary>
+        public static LoadProgress? Of(EntityRepository? world) => world != null && ByWorld.TryGetValue(world, out var p) ? p : null;
+
         /// <summary>⭐ The progress of the node whose handler is running here (set by the slave; flows into awaits and workers), or <see langword="null"/>.</summary>
         public static LoadProgress? Current
         {

@@ -1,0 +1,79 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — standing operating procedures</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Standing orders — what a unit does when nobody tells it</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Four sources start a behaviour; one gate ranks them. The SOP fills every gap — so units are never brain-dead.</text>
+<rect x='60' y='145' width='560' height='640' rx='14' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='190' fill='#2F6FDB' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>WHO DECIDES</text>
+<rect x='90' y='220' width='500' height='74' rx='10' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2'/>
+<text x='112' y='252' fill='#2F6FDB' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Operator order</text>
+<text x='112' y='278' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the instructor or a player</text>
+<rect x='90' y='312' width='500' height='74' rx='10' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2'/>
+<text x='112' y='344' fill='#2F6FDB' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Superior&#x27;s order</text>
+<text x='112' y='370' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>down the command chain</text>
+<rect x='90' y='404' width='500' height='74' rx='10' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='112' y='436' fill='#1E9E6A' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>Standing orders (SOP)</text>
+<text x='112' y='462' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the unit&#x27;s own default</text>
+<text x='590' y='190' fill='#8A94A6' font-size='15' text-anchor='end' font-weight='normal' opacity='1'>highest first</text>
+<text x='90' y='530' fill='#E07A1F' font-size='18' text-anchor='start' font-weight='bold' opacity='1'>REACTIONS interrupt any of them</text>
+<rect x='90' y='618' width='78' height='22' rx='6' fill='#E07A1F' opacity='0.35'/>
+<text x='129' y='660' fill='#1B2430' font-size='13' text-anchor='middle' font-weight='normal' opacity='1'>Alert</text>
+<rect x='174' y='606' width='78' height='34' rx='6' fill='#E07A1F' opacity='0.47'/>
+<text x='213' y='660' fill='#1B2430' font-size='13' text-anchor='middle' font-weight='normal' opacity='1'>Contact</text>
+<rect x='258' y='594' width='78' height='46' rx='6' fill='#E07A1F' opacity='0.59'/>
+<text x='297' y='660' fill='#1B2430' font-size='13' text-anchor='middle' font-weight='normal' opacity='1'>Under fire</text>
+<rect x='342' y='582' width='78' height='58' rx='6' fill='#E07A1F' opacity='0.71'/>
+<text x='381' y='660' fill='#1B2430' font-size='13' text-anchor='middle' font-weight='normal' opacity='1'>Hit</text>
+<rect x='426' y='570' width='78' height='70' rx='6' fill='#E07A1F' opacity='0.83'/>
+<text x='465' y='660' fill='#1B2430' font-size='13' text-anchor='middle' font-weight='normal' opacity='1'>Grenade</text>
+<rect x='510' y='558' width='78' height='82' rx='6' fill='#E07A1F' opacity='0.95'/>
+<text x='549' y='660' fill='#1B2430' font-size='13' text-anchor='middle' font-weight='normal' opacity='1'>Break</text>
+<text x='90' y='692' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>more urgent replaces less urgent</text>
+<text x='90' y='718' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>the task pauses — and resumes after</text>
+<text x='90' y='746' fill='#2F6FDB' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>+ rules of engagement per unit: hold fire · return fire · fire at will</text>
+<rect x='660' y='145' width='880' height='640' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='690' y='190' fill='#1E9E6A' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>EXAMPLE — BasicInfantrySop</text>
+<text x='690' y='220' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>rows in order · the first true row wins · each row a condition and a reaction</text>
+<text x='700' y='262' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>WHEN</text>
+<text x='1155' y='262' fill='#8A94A6' font-size='14' text-anchor='start' font-weight='bold' opacity='1'>DO</text>
+<rect x='690' y='280' width='820' height='64' rx='10' fill='#FFFFFF' stroke='#C9D1DD'/>
+<circle cx='718' cy='312' r='15' fill='#1E9E6A'/>
+<text x='718' y='318' fill='#FFFFFF' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>1</text>
+<text x='745' y='318' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>under a live commander, or aboard</text>
+<line x1='1120' y1='312' x2='1145' y2='312' stroke='#1E9E6A' stroke-width='2.5' marker-end='url(#ar)'/>
+<text x='1155' y='318' fill='#1E9E6A' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>nothing — his leader or vehicle decides</text>
+<rect x='690' y='356' width='820' height='64' rx='10' fill='#FFFFFF' stroke='#C9D1DD'/>
+<circle cx='718' cy='388' r='15' fill='#1E9E6A'/>
+<text x='718' y='394' fill='#FFFFFF' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>2</text>
+<text x='745' y='394' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>hit (fresh)</text>
+<line x1='1120' y1='388' x2='1145' y2='388' stroke='#1E9E6A' stroke-width='2.5' marker-end='url(#ar)'/>
+<text x='1155' y='394' fill='#1E9E6A' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>FightFromCover — urgency Hit</text>
+<rect x='690' y='432' width='820' height='64' rx='10' fill='#FFFFFF' stroke='#C9D1DD'/>
+<circle cx='718' cy='464' r='15' fill='#1E9E6A'/>
+<text x='718' y='470' fill='#FFFFFF' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>3</text>
+<text x='745' y='470' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>a near miss</text>
+<line x1='1120' y1='464' x2='1145' y2='464' stroke='#1E9E6A' stroke-width='2.5' marker-end='url(#ar)'/>
+<text x='1155' y='470' fill='#1E9E6A' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>FightFromCover — urgency Under fire</text>
+<rect x='690' y='508' width='820' height='64' rx='10' fill='#FFFFFF' stroke='#C9D1DD'/>
+<circle cx='718' cy='540' r='15' fill='#1E9E6A'/>
+<text x='718' y='546' fill='#FFFFFF' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>4</text>
+<text x='745' y='546' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>first threat, and rules say hold fire</text>
+<line x1='1120' y1='540' x2='1145' y2='540' stroke='#1E9E6A' stroke-width='2.5' marker-end='url(#ar)'/>
+<text x='1155' y='546' fill='#1E9E6A' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>FallBack — withdraw</text>
+<rect x='690' y='584' width='820' height='64' rx='10' fill='#FFFFFF' stroke='#C9D1DD'/>
+<circle cx='718' cy='616' r='15' fill='#1E9E6A'/>
+<text x='718' y='622' fill='#FFFFFF' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>5</text>
+<text x='745' y='622' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>first threat</text>
+<line x1='1120' y1='616' x2='1145' y2='616' stroke='#1E9E6A' stroke-width='2.5' marker-end='url(#ar)'/>
+<text x='1155' y='622' fill='#1E9E6A' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>FightFromCover — urgency Contact</text>
+<rect x='690' y='660' width='820' height='64' rx='10' fill='#FFFFFF' stroke='#C9D1DD'/>
+<circle cx='718' cy='692' r='15' fill='#1E9E6A'/>
+<text x='718' y='698' fill='#FFFFFF' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>6</text>
+<text x='745' y='698' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>nothing happening</text>
+<line x1='1120' y1='692' x2='1145' y2='692' stroke='#1E9E6A' stroke-width='2.5' marker-end='url(#ar)'/>
+<text x='1155' y='698' fill='#1E9E6A' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>Idle</text>
+<text x='690' y='765' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>also: BasicSquadSop · BasicPlatoonSop · BasicVehicleSop · CivilianSop · PilotSop · InertSop</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>An SOP is itself a behaviour tree — edited like any other · Hrot/Subsystems/Hrot.AI.Behaviors/Brains/BasicInfantrySop.cs</text>
+</svg>

@@ -60,6 +60,9 @@ public static class FileMenuLayout
     /// <summary>⭐ CE-4814 S-1 (§19a.5 ST-4) — Self-training…: starts a self-training at this editor's desk. 📐 In the File group, right after Open Exercise Recording…, because the Start surface draws its buttons in MENU order and the approved mockup puts it there
     /// (a <c>Run/…</c> path draws after Exit); ⭐ drawn only while the cluster is Idle — a loaded scenario's File menu is unchanged.</summary>
     public const string SelfTraining = "File/Self-training…";
+    /// <summary>⭐ CE-3566 (training §49 DM-2) — Training management…: starts the training backend if it is not running and opens the browser on the instructor web app. Right after
+    /// Self-training… (so the Start surface draws it as a button too), drawn in EVERY cluster state.</summary>
+    public const string TrainingManagement = "File/Training management…";
 
     /// <summary>Exit — registered by the window controller.</summary>
     public const string Exit = "File/Exit";
@@ -82,7 +85,7 @@ public static class FileMenuLayout
     {
         // ⭐ CE-4255 — the New submenu takes New Scenario…'s place, its children right after it in the order they are drawn (Scenario… · Asset… · Behavior… · Action… · Condition… · Macro…) — so this
         //   list IS the depth-first draw order. ⚠ NewMacro is not in EditingGroup: its visibility is today's (Idle-disallowed, drawn otherwise).
-        var l = new List<string> { LoadScenario, NewMenu, NewScenario, NewTerrainFromOsm, NewRandomTerrain, NewAsset, NewBehavior, NewAction, NewCondition, NewMacro, LoadCheckpoint, OpenExerciseRecording, SelfTraining, SeparatorAfterLoads, SaveCheckpoint };
+        var l = new List<string> { LoadScenario, NewMenu, NewScenario, NewTerrainFromOsm, NewRandomTerrain, NewAsset, NewBehavior, NewAction, NewCondition, NewMacro, LoadCheckpoint, OpenExerciseRecording, SelfTraining, TrainingManagement, SeparatorAfterLoads, SaveCheckpoint };
         foreach (var item in EditingGroup) if (!l.Contains(item)) l.Add(item);
         l.Add(SeparatorBeforeClose); l.Add(Close); l.Add(Exit);
         return l.ToArray();

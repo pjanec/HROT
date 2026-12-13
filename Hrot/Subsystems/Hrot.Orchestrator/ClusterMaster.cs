@@ -354,6 +354,7 @@ public sealed partial class ClusterMaster : IDisposable
 
     public void Tick()
     {
+        ForgiveOwnStall();      // ⭐ CE-3564 — before the beats and the ejection check: a stall of the MASTER is not a node's silence
         IngestCapabilities();   // CE-285: gather static capability tokens BEFORE heartbeats derive roles from them.
         IngestHeartbeats();
         ProcessNodeIdRequests();   // ⭐ C1 — master-assigned node ids
@@ -743,6 +744,35 @@ public sealed partial class ClusterMaster : IDisposable
     /// If a mandatory-node ejection re-engages the bootstrap latch, processing stops so that
     /// remaining nodes stay in the roster and receive the <c>PrepareState(Standby)</c> broadcast.
     /// </summary>
+    /// <summary>⭐ <c>CE-3565</c> — called the moment the master accepts a dry run's exit (OperatingPreview → … UnloadingPreview → OperatingEdit), before
+    /// any node rewinds: the clock's put-back (<c>PreviewClockProcessManager.OnExitAccepted</c>, wired by <c>OrchestratorCore</c>).</summary>
+    public Action? DryRunExitAccepted { get; set; }
+
+    /// <summary>⭐ <c>CE-3564</c> — a gap between two master ticks longer than this is the master's own stall, not a frame.</summary>
+    public const double MasterStallSeconds = 1.0;
+
+    private double _lastTickAt = double.NaN;
+
+    /// <summary>
+    /// ⭐ <c>CE-3564</c> — <b>a master that did not tick could not hear its nodes</b>, so the time it stood still is not counted as their silence. 📐 Measured:
+    /// the editor hosts its master on the frame that its own node runs on; a Deterministic verify waits 5.1–6.3 s on that frame for an obstacle bake
+    /// (StepLanding, Time Architecture §17.y.1), and the master's first tick after it ejected the editor's node 80–90 ms after the bake ended — the node
+    /// left the in-sync set and every later load was refused. ⭐ A gap longer than <see cref="MasterStallSeconds"/> moves every active node's last beat
+    /// forward by the gap; a node that stays silent across the master's normal ticks is still ejected by the 5 s rule.
+    /// </summary>
+    private void ForgiveOwnStall()
+    {
+        double now = UtcNowSeconds();
+        double gap = double.IsNaN(_lastTickAt) ? 0d : now - _lastTickAt;
+        _lastTickAt = now;
+        if (gap <= MasterStallSeconds) return;
+        foreach (var kv in _roster.ActiveNodes)
+            kv.Value.LastHeartbeatUtcSeconds += gap;
+        if (_roster.ActiveNodes.Count > 0)
+            FdpLog<ClusterMaster>.Info("[Orchestrator] the master did not tick for {0:0.0} s: that stall is not counted against {1} node(s)' heartbeats (CE-3564).",
+                gap, _roster.ActiveNodes.Count);
+    }
+
     private void DetectAndEjectTimedOutNodes()
     {
         var now          = UtcNowSeconds();
@@ -1618,6 +1648,13 @@ public sealed partial class ClusterMaster : IDisposable
 
         // ⚠ §7.2a — the optimistic advance belongs HERE, not at planning time.
         _currentDsmState = resolvedTarget;
+        // ⭐⭐ CE-3565 — a dry run's exit is ACCEPTED: the clock goes back NOW, before any node rewinds its world (the nodes restore at their
+        //   commit, frames later), so the first system to run on the restored world reads the restored clock (restore design §1k: the sound
+        //   ring tells the abandoned future's count by comparing it with that clock). ⛔ Was snapped when OperatingEdit was announced, after
+        //   the restore: the second preview then heard the first one's sounds and played differently (user, 2026-12-11).
+        if (capturedSourceState == ClusterState.OperatingPreview
+            && trajectory.OfType<TransitionStep>().Any(t => t.TargetState == ClusterState.UnloadingPreview))
+            DryRunExitAccepted?.Invoke();
         NoteLoadForUnsavedCheck(resolvedTarget, intent.ScenarioId, intent.RecoverAutosave);   // ⭐ CE-4093 — a new scenario (or none): the old save failure / answer no longer apply
         // ⭐ CE-3329 §12n — a new session starts unlooped: a stale bracket from the last exercise is never enforced.
         if (!ClusterStates.IsReplaying((FdpClusterState)(int)resolvedTarget)) _replayLoop = null;

@@ -369,21 +369,19 @@ namespace Fdp.Toolkits.Tests.Scenario
         }
 
         /// <summary>
-        /// ⭐ CE-4326 (P3) — the authored forms survive a dry run's keyframe round trip on BOTH dry-run capture sets (a node's and the editor's): an entity a
+        /// ⭐ CE-4326 (P3) — the authored forms survive a dry run's keyframe round trip (CE-3565: one dry-run capture on every host): an entity a
         /// Preview removed comes back with its <see cref="VariantForms"/> WHOLE (the nullable <c>Presence</c>, the JSON lists, the choices) — else a save after
         /// the Preview would write the scenario without them.
         /// </summary>
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void CE4326_VariantForms_SurviveTheDryRunKeyframe(bool editor)
+        [Fact]
+        public void CE4326_VariantForms_SurviveTheDryRunKeyframe()
         {
             using var repo = new EntityRepository();
             repo.RegisterManagedComponent<VariantForms>();
             var e = repo.CreateEntity();
             var authored = new VariantForms { Variant = 0, Presence = 0.5, PositionsJson = "[[1,2,0]]", PositionChosen = 0, MacroChoicesJson = "[\"a\",\"b\"]", MacroChosen = 1 };
             repo.SetManagedComponent(e, authored);
-            var key = Fdp.Toolkit.Replay.WorldKeyframes.Capture(repo, editor ? Fdp.Toolkit.Replay.CaptureOptions.EditorDryRun : Fdp.Toolkit.Replay.CaptureOptions.NodeDryRun);
+            var key = Fdp.Toolkit.Replay.WorldKeyframes.Capture(repo, Fdp.Toolkit.Replay.CaptureOptions.DryRun);
             repo.DestroyEntity(e);
             Fdp.Toolkit.Replay.WorldKeyframes.Apply(repo, key);
             VariantForms? back = null;

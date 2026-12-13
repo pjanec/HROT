@@ -76,6 +76,8 @@ namespace Fdp.Toolkit.Vis3D
         string IMeshLayer3D.BuildName => "terrain";
         bool IMeshLayer3D.HasSource => _source() != null;
         bool IMeshLayer3D.IsBuilt => _source() is { } g && (ChunksFor(g) is { } c ? c.CoarseBuilt : _build.IsBuiltFor(g.Identity));
+        /// <summary>⭐ CE-4863 — built for the CURRENT geometry (a new bake adopted) and no chunk rebuild waiting.</summary>
+        bool IMeshLayer3D.IsSettled => _source() is { } g && (ChunksFor(g) is { } c ? c.CoarseBuilt && c.Settled : _build.IsBuiltFor(g.Identity));
         string? IMeshLayer3D.BuildFailure => _chunks?.Failure ?? _build.Failure;
 
         /// <summary>The build state of the mesh (for the rails).</summary>

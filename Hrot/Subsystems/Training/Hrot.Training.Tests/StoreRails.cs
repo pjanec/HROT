@@ -348,4 +348,44 @@ public class StoreRails
         Assert.Equal(1, t.Store.PutProgress(Samples.Progress(tr), 0).Value);
         Assert.Equal(RefusalCode.StaleWrite, t.Store.PutProgress(Samples.Progress(tr), 0).Refusal!.Code);
     }
+
+    /// <summary>⭐ CE-3567 PE-3 / PE-6 — a plan's DRAFT lives beside the published plan, versioned on its own (two Admins cannot overwrite each other), invisible to <c>Plans()</c>; the installed copy is read-only; plan events (key <c>-</c>) are listed with all the others.
+    /// 🔴 Red-proof (compiles): <c>Plans()</c> reading the sub-folders too ⇒ the draft shows as a plan ⇒ red.</summary>
+    [Fact]
+    public void Store_Draft_VersionedBesideThePlan_InstalledReadOnly()
+    {
+        using var t = new TempStore();
+        var s = t.Store;
+        Assert.Equal(RefusalCode.NotFound, s.Draft("nav-basic").Refusal!.Code);
+        Assert.Null(s.DraftSavedUtc("nav-basic"));
+
+        Assert.Equal(1, s.PutDraft(Samples.Plan(), 0).Value);
+        Assert.Equal(RefusalCode.StaleWrite, s.PutDraft(Samples.Plan(), 0).Refusal!.Code);              // a second writer that read nothing
+        Assert.Equal(2, s.PutDraft(Samples.Plan() with { Name = "second" }, 1).Value);
+        Assert.Equal("second", s.Draft("nav-basic").Value!.Name);
+        Assert.Equal(2, s.Draft("nav-basic").Value!.Version);
+        Assert.NotNull(s.DraftSavedUtc("nav-basic"));
+        Assert.Empty(s.Plans());                                                                         // a draft is not a published plan
+        Assert.Single(s.Drafts());
+
+        Assert.Equal(1, s.PutPlan(Samples.Plan(), 0).Value);
+        Assert.Single(s.Plans());
+        Assert.Equal(RefusalCode.InvalidInput, s.PutDraft(Samples.Plan("../x"), 0).Refusal!.Code);
+
+        Assert.True(s.DeleteDraft("nav-basic").Ok);
+        Assert.Equal(RefusalCode.NotFound, s.DeleteDraft("nav-basic").Refusal!.Code);
+        Assert.Single(s.Plans());                                                                        // the published plan is untouched
+
+        Assert.Equal(RefusalCode.NotFound, s.Installed("nav-basic").Refusal!.Code);
+        string dir = Path.Combine(t.Root, "plans", "installed"); Directory.CreateDirectory(dir);
+        File.WriteAllBytes(Path.Combine(dir, "nav-basic.json"), TrainingJson.ToBytes(Samples.Plan() with { Name = "installed" }));
+        Assert.Equal("installed", s.Installed("nav-basic").Value!.Name);
+        Assert.Single(s.Plans());                                                                        // …and never listed as a plan
+
+        // plan events belong to no trainee: key "-", listed with the rest
+        Assert.True(s.AppendEvent(new ProgressEventRecord { Id = "pe-1", Trainee = "-", Utc = Samples.T0, By = "instructor:admin", Kind = "planPublish" }).Ok);
+        Assert.True(s.AppendEvent(new ProgressEventRecord { Id = "te-1", Trainee = "k1", Utc = Samples.T0.AddMinutes(1), By = "instructor:admin", Kind = "release" }).Ok);
+        Assert.Equal(new[] { "pe-1", "te-1" }, s.AllEvents().Value!.Select(e => e.Id).ToArray());
+        Assert.Equal(new[] { "pe-1" }, s.Events("-").Value!.Select(e => e.Id).ToArray());
+    }
 }

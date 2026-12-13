@@ -96,5 +96,145 @@ namespace Hrot.SimHost.Tests
             training.Dispose();                                                                    // the node's shutdown stops it
             Assert.Equal(RefusalCode.Unavailable, (await ((IInstructorService)client).LogInInstructorAsync("nobody", "x")).Refusal!.Code);
         }
+
+        // ── ⭐ CE-3566 (DESIGN_Training_Data_And_Rules §49 DM-5…DM-7) — the demo trainees' history ─────────────────────────────
+
+        private static string RepoRoot()
+        {
+            string? dir = AppContext.BaseDirectory;
+            while (dir is not null && !File.Exists(Path.Combine(dir, "HROT.sln"))) dir = Path.GetDirectoryName(dir);
+            return dir ?? throw new InvalidOperationException("HROT.sln not found");
+        }
+
+        /// <summary>The repo's training tree seeded into this rail's NAS (the seed's own rule), the host over it reading the repo's scenarios.</summary>
+        private Hrot.Training.Hosting.TrainingHost SeededHost()
+        {
+            Fdp.Toolkit.Orchestration.ContentSeed.SeedTrainingTree(Path.Combine(RepoRoot(), "training"), Path.Combine(_nas, "training"));
+            return Hrot.Training.Hosting.TrainingHost.ForNas(_nas, stations: Hrot.Training.Http.TrainingEquipment.Read(Path.Combine(_nas, "training")), contentRoot: RepoRoot());
+        }
+
+        /// <summary>⭐ DM-6 — every demo file is written, completely (each attempt resolves in the catalogue), and ONCE: a second pass writes nothing.
+        /// 🔴 Red-proof: drop the "empty" check in <c>DemoHistory</c> ⇒ the second pass appends again ⇒ red.</summary>
+        [Fact]
+        public void CE3566_TheDemoHistory_IsWrittenCompletely_AndOnce()   // 🔴 also: no indicator on the drone attempt when the writer ignores run.episode
+        {
+            var host = SeededHost();
+            var first = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
+            Assert.Empty(first.Problems);
+            Assert.Equal(new[] { "demo-trainee-1", "demo-trainee-2" }, first.Written);
+            Assert.Equal(15, host.Store.Attempts("demo-trainee-1").Value!.Length);
+            Assert.Equal(2, host.Store.Events("demo-trainee-1").Value!.Length);
+            Assert.Equal(3, host.Store.Attempts("demo-trainee-2").Value!.Length);
+            // ⭐ an EPISODE step's attempt is scored by its course's per-trainee evaluation (the drone courses: route, battery, link, landing, reaction)
+            var drone = host.Store.Attempts("demo-trainee-1").Value!.First(x => x.Plan.Step == "DR-BASIC-T");
+            Assert.Contains(drone.Indicators, i => i.Skill == "drone.fly");
+            Assert.Equal("training/drone/dr-basic-t-course", Assert.IsType<Hrot.Training.Contracts.ScenarioRunStamp>(drone.Run).Scenario.Path);
+
+            var second = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
+            Assert.Empty(second.Written);
+            Assert.Equal(15, host.Store.Attempts("demo-trainee-1").Value!.Length);
+
+            // ⭐ the history READS: the demo trainee logs in with the dev PIN and has progress in navigation
+            var session = host.Service.LogInAsync("DEMO-001", "000000", "desk-01").GetAwaiter().GetResult();
+            Assert.True(session.Ok, session.Refusal?.Message);
+            var progress = host.Service.GetProgressAsync(session.Value!.Token).GetAwaiter().GetResult();
+            Assert.True(progress.Ok, progress.Refusal?.Message);
+        }
+
+        /// <summary>⭐ CE-3566 — an EPISODE step trains the skills of its course's per-trainee evaluation (the library its MemberEvaluation names), as a scenario step trains its evaluation
+        /// library's. 🔴 Before: always none — a "skillsOf" unlock on an episode step answered "trains no skills" (only a release opened M-6 / M-9 / M-11). Mutation: EpisodeStep with no skills ⇒ red.</summary>
+        [Fact]
+        public void CE3566_AnEpisodeStep_TrainsItsCoursesEvaluationSkills()
+        {
+            var host = SeededHost();
+            var info = host.Headers.Step("dr-basic", "DR-BASIC-T");
+            Assert.NotNull(info);
+            Assert.Equal("drone", info!.Area);
+            Assert.Contains("drone.fly", info.Skills);
+            Assert.Contains("drone.manage", info.Skills);
+            var eval = host.Headers.EpisodeEvaluation("training/drone/dr-basic-t-course");
+            Assert.True(eval.Ok, eval.Refusal?.Message);
+            Assert.Equal(new[] { "route", "batt", "link", "land", "react" }, eval.Value!.Indicators.Select(i => i.Id).ToArray());
+            Assert.False(host.Headers.EpisodeEvaluation("training/drone/no-such-course").Ok);
+        }
+
+        /// <summary>⭐ DM-6 — a trainee under a demo key that is NOT a dev trainee is never written (a real person keeps his record).</summary>
+        [Fact]
+        public void CE3566_TheDemoHistory_NeverTouchesARealTrainee()
+        {
+            var host = SeededHost();
+            var t = host.Store.Trainee("demo-trainee-2").Value!;
+            Assert.True(host.Store.PutTrainee(t with { Dev = false }, t.Version).Ok);
+            var r = Hrot.Training.Station.DemoHistory.ApplyOnce(host);
+            Assert.DoesNotContain("demo-trainee-2", r.Written);
+            Assert.Contains(r.Problems, p => p.Contains("not a dev trainee"));
+            Assert.Empty(host.Store.Attempts("demo-trainee-2").Value!);
+        }
+
+        /// <summary>⭐ DM-7 — the composition writes it into the node's OWN store; a verify run's fresh host (the editor's slot) never gets it.
+        /// 🔴 Red-proof: apply it in <c>TrainingHost.ForNas</c> instead ⇒ the run's host has the demo events ⇒ red.</summary>
+        [Fact]
+        public void CE3566_TheComposition_WritesTheDemoHistory_ToItsOwnHost_NeverToAVerifyRun()
+        {
+            Fdp.Toolkit.Orchestration.ContentSeed.SeedTrainingTree(Path.Combine(RepoRoot(), "training"), Path.Combine(_nas, "training"));
+            var t = Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, PerRunSlot = true });
+            _live.Add(t);
+            Assert.Equal(2, t.Host.Store.Events("demo-trainee-1").Value!.Length);   // the events need no catalogue: written even over a NAS without scenarios
+            var run = t.Slot!.BeginRun();
+            try
+            {
+                Assert.Empty(run.Store.Events("demo-trainee-1").Value!);
+                Assert.Empty(run.Store.Attempts("demo-trainee-1").Value!);
+            }
+            finally { t.Slot.EndRun(); }
+        }
+
+        // ── ⭐ CE-3566 (§49 DM-2…DM-4) — File › Training management… ─────────────────────────────
+
+        /// <summary>⭐ DM-3 — not running ⇒ a click starts the HTTP host on the port over the published app and opens its URL; a second click reuses it (no second host).
+        /// 🔴 Mutation: StartAndOpen not opening the URL ⇒ the first row reds; a fresh start on every click ⇒ the "same host" row reds (the port is taken).</summary>
+        [Fact]
+        public void CE3566_TrainingManagement_StartsTheBackendOnce_AndOpensItsUrl()
+        {
+            string web = Path.Combine(_nas, "web"); Directory.CreateDirectory(web); File.WriteAllText(Path.Combine(web, "index.html"), "<html>training</html>");
+            Assert.Equal(Hrot.Training.Http.TrainingHttpComposition.DefaultPort,
+                Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, HostRole = "cgf" }).ManagementPort);   // no env port ⇒ 8180
+
+            int port = FreePort();
+            var t = Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, HostRole = "cgf", WebRoot = web, ManagementDefaultPort = port });
+            _live.Add(t);
+            Assert.Null(t.Http);                                                          // off until asked (§38)
+            Assert.Null(t.TrainingManagementDisabledReason());
+
+            var opened = new System.Collections.Generic.List<string>();
+            t.OpenTrainingManagement(opened.Add);                                         // a click: not running ⇒ start, then open
+            Assert.Equal(new[] { $"http://localhost:{port}/" }, opened);
+            Assert.NotNull(t.Http);
+            using (var client = new System.Net.Http.HttpClient())
+                Assert.Contains("training", client.GetStringAsync($"http://localhost:{port}/").GetAwaiter().GetResult());   // the app is served
+            var first = t.Http;
+            t.OpenTrainingManagement(opened.Add);                                         // a second click
+            Assert.Same(first, t.Http);                                                   // reused, never a second host
+            Assert.Equal(2, opened.Count);
+        }
+
+        /// <summary>⭐ DM-4 — neither a published app nor a source tree to publish from ⇒ greyed with the reason (never a click that does nothing silently).</summary>
+        [Fact]
+        public void CE3566_TrainingManagement_IsGreyed_WithoutAnAppOrASourceTree()
+        {
+            var t = Hrot.Training.Station.TrainingComposition.Compose(new Hrot.Training.Station.TrainingCompositionOptions { NasRoot = _nas, HostRole = "cgf", RepoRoot = _nas });
+            _live.Add(t);
+            Assert.Contains("not published", t.TrainingManagementDisabledReason());
+            Assert.True(Hrot.Training.Http.TrainingWebPublish.CanPublish(RepoRoot()));     // the repository CAN publish: there the item is enabled
+        }
+
+        /// <summary>⭐ the silent-default rule — both hosts that compose training pass the composition to the core (the item would be greyed "no training host" otherwise).</summary>
+        [Fact]
+        public void CE3566_BothHosts_PassTheCompositionToTheCore()
+        {
+            string root = RepoRoot();
+            Assert.Contains("Composition: () => _trainingComposition", File.ReadAllText(Path.Combine(root, "Hrot", "Subsystems", "Hrot.Editor", "EditorSubsystem.cs")));
+            Assert.Contains("Composition: () => composition", File.ReadAllText(Path.Combine(root, "Hrot", "Subsystems", "Hrot.CGF", "CgfSubsystem.cs")));
+        }
     }
 }

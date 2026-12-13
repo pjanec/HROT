@@ -19,4 +19,14 @@ public sealed class CompositeStepCatalog : IStepCatalog
         foreach (var p in _parts) if (p.Scenario(path) is { } s) return s;
         return null;
     }
+
+    /// <summary>⭐ CE-3567 PE-5 — the parts' content unioned by path, the FIRST part that lists a path wins (as <see cref="Step"/> / <see cref="Scenario"/>).</summary>
+    public ContentEntry[] Content()
+    {
+        var seen = new Dictionary<string, ContentEntry>(StringComparer.Ordinal);
+        foreach (var p in _parts)
+            foreach (var e in p.Content())
+                seen.TryAdd(e.Kind + ":" + e.Path, e);
+        return seen.Values.OrderBy(e => e.Path, StringComparer.Ordinal).ThenBy(e => e.Kind, StringComparer.Ordinal).ToArray();
+    }
 }

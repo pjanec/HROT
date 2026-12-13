@@ -38,7 +38,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         var host = new EditorDirectorHost(
             world: () => null, load: _ => { }, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
             paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: master, state: () => ClusterState.OperatingLive,
+            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => null, master: master, state: () => ClusterState.OperatingLive,
             recordingPath: () => null, openRecording: _ => throw new NotSupportedException());
 
         host.StopLive();
@@ -53,7 +53,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
     private static EditorDirectorHost Host(Func<string?> loaded) => new(
         world: () => null, load: _ => { }, operatingEdit: () => true, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
         paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-        writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: new Master(), state: () => ClusterState.OperatingEdit,
+        writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => null, master: new Master(), state: () => ClusterState.OperatingEdit,
         recordingPath: () => null, openRecording: _ => throw new NotSupportedException(), loadedScenario: loaded);
 
     private static Hrot.UI.Common.RunMode.DoorQuestion Q(Hrot.UI.Common.RunMode.DoorQuestionKind kind, Action? discard = null) =>
@@ -107,7 +107,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         var host = new EditorDirectorHost(
             world: () => null, load: loads.Add, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
             paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: master, state: () => state,
+            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => null, master: master, state: () => state,
             recordingPath: () => null, openRecording: _ => throw new NotSupportedException(),
             canSeek: () => cursorSeeks, verifyRunning: () => verifying);
         Hrot.UI.Common.Map3D.Director.IDirectorHost director = host;
@@ -168,7 +168,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
         var host = new EditorDirectorHost(
             world: () => null, load: _ => { }, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
             paused: () => true, pause: () => { }, stepBy: _ => { }, behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: new Master(), state: () => state,
+            writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => null, master: new Master(), state: () => state,
             recordingPath: () => null, openRecording: _ => throw new NotSupportedException(),
             door: () => door, gate: () => gate, replayExercise: () => replayed);
         Hrot.Presentation.DebugApi.IRecordingOpener opener = host;
@@ -247,7 +247,7 @@ public sealed class TheDirectorsStopIsTheOneIdleIntentTests
     private static EditorDirectorHost GridHost(GridMaster m, Func<bool> canSeek, Action<float>? stepBy = null)
         => new(world: () => m.World, load: _ => { }, operatingEdit: () => false, inPreview: () => false, enterPreview: _ => { }, exitPreview: () => { },
                paused: () => true, pause: () => { }, stepBy: stepBy ?? (_ => { }), behaviourName: _ => null, takes: null!, slotRunInFlight: () => false,
-               writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => { }, master: m, state: () => ClusterState.OperatingReview,
+               writeCheckpoint: (_, _) => { }, restoreCheckpoint: _ => 0d, loadLive: (_, _) => null, master: m, state: () => ClusterState.OperatingReview,
                recordingPath: () => null, openRecording: _ => throw new NotSupportedException(),
                canSeek: canSeek, seekOutcome: id => m.Outcomes.TryGetValue(id, out var o) ? o : null);
 

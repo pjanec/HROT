@@ -158,6 +158,16 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>Builds running or waiting for upload (0 = everything the eye wants is in).</summary>
         public int Pending => _inFlight;
 
+        /// <summary>⭐ CE-4863 — caught up: no build in flight and no slot marked for a rebuild (a live bake's adopted chunks, a damage change). The eye's wanted chunks are
+        /// scheduled in the same frame they are reset, so a frame with nothing in flight and nothing stale shows the current geometry.</summary>
+        public bool Settled => _inFlight == 0 && !AnyStale(_ground) && !AnyStale(_objects) && !AnyStale(_canopy) && !AnyStale(_trees);
+
+        private static bool AnyStale(Slot[] slots)
+        {
+            for (int i = 0; i < slots.Length; i++) if (slots[i].Stale) return true;
+            return false;
+        }
+
         /// <summary>L-7 — the load's "built": the outside, and every chunk's COARSEST ground and its objects.</summary>
         public bool CoarseBuilt
         {

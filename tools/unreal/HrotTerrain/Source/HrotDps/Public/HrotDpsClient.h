@@ -49,6 +49,8 @@ public:
 	 *  world needs) WITHOUT restarting the participant — ⚠ a restart deletes our writers, which the station reads as the client gone
 	 *  (ClientWorld's waiter lets a load go on without us). Not from a handler */
 	void Refresh(const FString& Topic);
+	/** the topic keeps its last samples for a late reader (TransientLocal) - a Refresh replays them */
+	bool IsTransientLocal(const FString& Topic) const;
 	/** takes everything waiting on every subscribed reader and calls its handlers (game thread). Returns the number of samples. */
 	int32 Poll();
 	/** writes one sample (the generated C struct) of `Topic` (the player topics: JoinRequest, ControlFrame, Leave, GizmoView) */

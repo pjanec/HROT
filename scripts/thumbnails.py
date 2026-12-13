@@ -6,6 +6,7 @@
   scripts/thumbnails.py --terrains                       ⭐ B-9 N6 — every terrain folder under assets/terrain that has no still yet (writes assets/terrain/<name>/preview.jpg IN THE REPOSITORY)
   scripts/thumbnails.py --terrains berlin test-town --force
   scripts/thumbnails.py --types 1001 1101                these TKB type ids (GET /tkb/types lists them); --types with no ids = every type
+  scripts/thumbnails.py --terrain-picks --pack           ⭐ CE-6521 — the Add Entity Blocks / Buildings tiles (each recipe / template placed on the flat desert and shot), packed as terrain-<kind>-<id>
   scripts/thumbnails.py --scenarios a b --types 1001 --port 5195
   scripts/thumbnails.py --attach --port 5195 ...         use an editor already listening there (do not launch or stop one)
 
@@ -609,6 +610,79 @@ def do_types(ids, nas, studio, rows):
         udc.call("POST", "/preview/exit", {})
 
 
+TERRAIN_STUDIO = "tr-mk-plan-unlock"          # basic-desert, no entities: a flat plain
+TERRAIN_SPOT = [220.0, 470.0, 0.0]             # clear of basic-desert's features, its track (y 295) and its ridge (y 210)
+TKB_TERRAIN_BLOCK, TKB_TERRAIN_FEATURE, FEATURE_HOUSE, FIT_ALL = 8817, 8818, 1, 15
+
+
+def terrain_pick_ids(requested):
+    """⭐ CE-6521 — every block recipe and building template of the repo (the Add Entity Blocks / Buildings tiles): [(kind, id, box)], box = (height, length, width) to frame.
+    A scatter-only recipe is placed by the scatter tool, not a tile (TerrainPicks.Build) — skipped."""
+    out = []
+    rdir, bdir = os.path.join(REPO, "assets", "terrain-recipes"), os.path.join(REPO, "assets", "buildings")
+    for f in sorted(os.listdir(rdir)):
+        if not f.endswith(".recipe.json"):
+            continue
+        r = json.load(open(os.path.join(rdir, f), encoding="utf-8"))
+        rid = r.get("id") or f[:-len(".recipe.json")]
+        if r.get("scatter") and not r.get("houses") and not r.get("woods") and not r.get("elements"):
+            continue
+        d = 2.0 * float(r.get("radius") or 40.0)
+        out.append(("block", rid, (8.0, d, d), (0.0, 0.0)))
+    for f in sorted(os.listdir(bdir)):
+        if not f.endswith(".building.json"):
+            continue
+        b = json.load(open(os.path.join(bdir, f), encoding="utf-8"))
+        xs = [p[0] for p in b.get("footprint") or [[0, 0]]]; ys = [p[1] for p in b.get("footprint") or [[0, 0]]]
+        h = sum(float(s.get("height") or 3.0) for s in b.get("storeys") or []) + 2.5     # + the roof
+        out.append(("house", f[:-len(".building.json")], (h, max(xs) - min(xs), max(ys) - min(ys)), ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)))   # local metres from the placed point (its south-west corner)
+    return [p for p in out if not requested or p[1] in requested]
+
+
+def do_terrain_picks(ids, nas, rows):
+    """⭐ CE-6521 — the Blocks / Buildings tiles' pictures: each pick placed the way its tile places it (TerrainBirth.BornWith: a TerrainBlock at seed 1, heading 0 /
+    a TerrainFeature house) on the flat desert, the bake left to build it, a three-quarter view captured, the entity removed. Stem terrain-<kind>-<id> (TerrainPickCatalog.AtlasStem)."""
+    good, why = load_edit(TERRAIN_STUDIO)
+    if not good:
+        rows.append(("terrain picks", "failed", f"studio {TERRAIN_STUDIO}: {why}")); return
+    out_dir = os.path.join(nas, "assets", "thumbnails", "generated")
+    try:   # ⭐ in EDIT: the bake builds a placed house / block there (measured: in a paused preview nothing was built)
+        for kind, pid, (hgt, ln, wd), (ox, oy) in terrain_pick_ids(ids):
+            stem = f"terrain-{kind}-{pid}"
+            path = os.path.join(out_dir, stem + ".png")
+            comps = ([{"type": "TerrainBlock", "data": {"Recipe": pid, "Seed": 1, "HeadingDeg": 0, "Fit": FIT_ALL}}] if kind == "block"
+                     else [{"type": "TerrainFeature", "data": {"Kind": FEATURE_HOUSE, "Template": pid, "HeadingDeg": 0}}])
+            before = {r["networkId"] for r in (body_of(udc.call("GET", "/entities")) or [])}
+            r = udc.call("POST", "/entities/spawn", {"tkbType": TKB_TERRAIN_BLOCK if kind == "block" else TKB_TERRAIN_FEATURE, "components": comps,
+                                                     "transform": {"position": {"x": TERRAIN_SPOT[0], "y": TERRAIN_SPOT[1], "z": 0}, "rotation": {"x": 0, "y": 0, "z": 0.7071068, "w": 0.7071068}}})
+            if not ok(r):
+                rows.append((stem, "failed", "spawn: " + say(r))); continue
+            for _ in range(8):                                  # served, then the bake's quiet period and its landing
+                udc.call("POST", "/sim/step", {"count": 10}); time.sleep(0.5)
+            time.sleep(2.0)
+            eye, target = frame_entity([TERRAIN_SPOT[0] + ox, TERRAIN_SPOT[1] + oy, 0.0], hgt, ln, wd, facing_deg=0.0, off_front_deg=-35.0, pitch_deg=-30.0 if kind == "house" else -40.0, fill=0.8)
+            # a block: shot large, then the same view EMPTY, cropped to what it built (a recipe's radius is far bigger than its houses — measured: specks); a house fills its frame as it is
+            good, why = shoot(path + ".big.png" if kind == "block" else path, eye, target, *((BIG_W, BIG_H) if kind == "block" else ()))
+            added = [x["networkId"] for x in (body_of(udc.call("GET", "/entities")) or []) if x["networkId"] not in before]
+            for nid in added:
+                udc.call("DELETE", f"/entities/{nid}")
+            wait_gone(added)
+            for _ in range(4):
+                udc.call("POST", "/sim/step", {"count": 10}); time.sleep(0.5)
+            time.sleep(2.0)
+            if good and kind == "block":
+                good, why = shoot(path + ".bg.png", eye, target, BIG_W, BIG_H)
+                if good:
+                    verdict = crop_to_drawn(path + ".big.png", path + ".bg.png", path, accept_small=True)
+                    good, why = verdict[0] == "ok", verdict[1]
+                for f in (path + ".big.png", path + ".bg.png"):
+                    try: os.remove(f)
+                    except OSError: pass
+            rows.append((stem, "ok" if good else "failed", path if good else why))
+    finally:
+        pass
+
+
 def positions_near(origin, radius=60.0):
     return [p for p in positions() if math.hypot(p[0] - origin[0], p[1] - origin[1]) <= radius]
 
@@ -787,6 +861,7 @@ def main():
     ap.add_argument("--scenarios", nargs="*", default=None, metavar="NAME", help="scenario names (none given = every repository scenario)")
     ap.add_argument("--terrains", nargs="*", default=None, metavar="NAME", help="⭐ B-9 N6 — terrain names under assets/terrain (none given = every terrain folder); needs a running editor like --scenarios")
     ap.add_argument("--terrain-height", type=float, default=TERRAIN_EYE_HEIGHT_M, help="the camera height (m) over a terrain's origin for --terrains")
+    ap.add_argument("--terrain-picks", nargs="*", default=None, metavar="ID", help="⭐ CE-6521 — the Add Entity Blocks / Buildings tiles: these recipe / template ids (none given = all), captured as terrain-<kind>-<id>; with --pack folded into the atlas")
     ap.add_argument("--types", nargs="*", type=int, default=None, metavar="ID", help="TKB type ids (none given = every type)")
     ap.add_argument("--port", type=int, default=8111)
     ap.add_argument("--force", action="store_true", help="⭐ CE-4271 — with --scenarios: re-shoot a scenario that already has a preview.jpg/.png (the repo file is overwritten; commit it only on purpose)")
@@ -800,8 +875,8 @@ def main():
     ap.add_argument("--atlas-remove", metavar="TypeName", help="⭐ CE-4271 — free a type's slot (its cell goes black, the next add reuses it)")
     ap.add_argument("--atlas-dir", default=ATLAS_DIR, help=f"the atlas directory (default {ATLAS_DIR}); a test passes a temp one")
     args = ap.parse_args()
-    atlas_only = args.atlas_list or args.atlas_remove or args.add_image or (args.pack and args.types is None and args.scenarios is None and args.terrains is None)
-    if args.scenarios is None and args.types is None and args.terrains is None and not atlas_only:
+    atlas_only = args.atlas_list or args.atlas_remove or args.add_image or (args.pack and args.types is None and args.scenarios is None and args.terrains is None and args.terrain_picks is None)
+    if args.scenarios is None and args.types is None and args.terrains is None and args.terrain_picks is None and not atlas_only:
         sys.exit("say what: --scenarios [names] and/or --terrains [names] and/or --types [ids], or --pack · --add-image F --name T · --atlas-list · --atlas-remove T")
     nas = os.path.abspath(args.nas)
     if os.path.commonpath([nas, REPO]) == REPO:
@@ -821,11 +896,13 @@ def main():
             do_terrains(terrain_names(args.terrains), rows, nas, args.force, args.terrain_height)
         if args.types is not None:
             do_types(args.types, nas, args.studio, rows)
+        if args.terrain_picks is not None:
+            do_terrain_picks(args.terrain_picks, nas, rows)
     finally:
         if proc is not None:
             udc.stop(proc)
     print_table(rows)
-    if args.pack and args.types is not None:        # capture then pack: just the stems this run captured
+    if args.pack and (args.types is not None or args.terrain_picks is not None):        # capture then pack: just the stems this run captured
         stems = {os.path.basename(r[2])[:-4] for r in rows if r[1] == "ok" and r[2].endswith(".png")}
         pack_rows(args, nas, loose_generated(nas, stems))
     sys.exit(1 if any(r[1] == "failed" for r in rows) else 0)

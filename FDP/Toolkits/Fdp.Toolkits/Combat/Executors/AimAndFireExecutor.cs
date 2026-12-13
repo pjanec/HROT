@@ -372,7 +372,7 @@ namespace Fdp.Toolkit.Combat.Executors
             WeaponPostureOf.SetActiveMount(world, entity, mountIndex);   // ⭐ CE-1222 — the weapon the OPERATOR picked, on the wire (as the AI path, :102)
             if (!world.HasComponent<WeaponState>(mountEntity)) return;
             ref var weapon = ref world.GetComponentRW<WeaponState>(mountEntity);
-            ApplyOrders(world, entity, mountEntity, ref weapon);   // ⭐ CE-3511 (training §22 RW-7) — his reload / ammo-switch orders, on the weapon he fires
+            ApplyOrders(world, entity, mountEntity, ref weapon, p.Mount);   // ⭐ CE-3511 (training §22 RW-7) — his reload / ammo-switch orders, on the weapon he fires
             // ⭐ WS-3 — an operator firing a controlled weapon system fires it as itself (its mount 0, turret, muzzle), when it may fire
             Entity platform = entity;
             if (WeaponSystems.IsControlledIndex(mountIndex)) { platform = mountEntity; mountIndex = 0; }
@@ -439,12 +439,22 @@ namespace Fdp.Toolkit.Combat.Executors
         /// ammo-switch steps ⇒ <see cref="AmmoChoice.Cycle"/> once for their sum. This task claims the weapons he controls (Parallel Simulation §18.7), so it is the one
         /// writer of that weapon's state — the brain never is. 0 B.
         /// </summary>
-        private static void ApplyOrders(EntityRepository world, Entity operatorUnit, Entity mountEntity, ref WeaponState weapon)
+        private static void ApplyOrders(EntityRepository world, Entity operatorUnit, Entity mountEntity, ref WeaponState weapon, int pickMount)
         {
             if (!world.IsComponentTypeRegistered<OperatorWeaponOrders>() || !world.HasComponent<OperatorWeaponOrders>(operatorUnit)) return;
             ref readonly var seen = ref world.GetComponentRO<OperatorWeaponOrders>(operatorUnit);
-            if (seen.ReloadSeq == seen.AppliedReloadSeq && seen.AmmoSteps == seen.AppliedAmmoSteps) return;
+            if (seen.ReloadSeq == seen.AppliedReloadSeq && seen.AmmoSteps == seen.AppliedAmmoSteps && seen.Takeovers == seen.AppliedTakeovers && seen.PickSeq == seen.AppliedPickSeq) return;
             ref var o = ref world.GetComponentRW<OperatorWeaponOrders>(operatorUnit);
+            // ⭐ CE-11097 (§8e D-8) — a person took over this weapon: its general-purpose round, once, BEFORE any press of his own is applied (his F counts from it)
+            if (o.Takeovers != o.AppliedTakeovers) { o.AppliedTakeovers = o.Takeovers; AmmoChoice.LoadGeneralPurpose(world, mountEntity); }
+            // ⭐ CE-11100 (DD-040 D-4) — a round PICK by index, for the weapon it names: this one (the action's mount, 0 / auto = the primary) loads it after one reload; one aimed at another weapon is dropped
+            //   (never carried to a weapon he selects later). The newest pick is the one ordered; his own F presses below count from it.
+            if (o.PickSeq != o.AppliedPickSeq)
+            {
+                o.AppliedPickSeq = o.PickSeq;
+                bool mine = (o.PickSlot == AimAndFireParams.MountAuto ? 0u : o.PickSlot) == (pickMount == AimAndFireParams.MountAuto ? 0u : (uint)pickMount);
+                if (mine) AmmoChoice.Pick(world, mountEntity, (int)o.PickIndex, weapon.ReloadSeconds);
+            }
             if (o.ReloadSeq != o.AppliedReloadSeq) { o.AppliedReloadSeq = o.ReloadSeq; Magazine.Reload(ref weapon); }
             int steps = unchecked((int)(o.AmmoSteps - o.AppliedAmmoSteps));
             if (steps != 0) { o.AppliedAmmoSteps = o.AmmoSteps; if (steps > 0) AmmoChoice.Cycle(world, mountEntity, steps, weapon.ReloadSeconds); }

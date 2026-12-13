@@ -362,7 +362,6 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
                 ScenarioHandlers        = episodeHandlers,   // ⭐ CE-4764 — the SAME handler the CGF node registers (one factory); was an empty list
                 BehaviorRemapper        = behaviorRemapper,
                 Offline                 = true,
-                DryRunIncludesTransient = true,   // the editor's dry run copied Transient components (HN-016)
                 MapBuildStatus          = MapBuildStatus,   // ⭐ CE-3354 ③ — the editor HAS a map (EditorSubsystem wires it)
             });
     }
@@ -393,7 +392,7 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
                 JsonAttributeCompiler = Fdp.Toolkit.Replication.Attributes.AttributeCompilerFactory.Build(),
                 Macros = new Hrot.Common.Macros.MacroExpander(
                     Fdp.Toolkit.Scenario.FileMacroLibrary.ForNode(_isolatedTempRoot),
-                    new StagingEntityExtractor(reuseStagingWorld: true),   // ⭐ CE-2396 one staging world, emptied per expansion
+                    OwnUntilTeardown(new StagingEntityExtractor(reuseStagingWorld: true)),   // ⭐ CE-2396 one staging world, emptied per expansion; ⭐ CE-6517 freed at teardown
                     ScenarioSerializer,
                     Hrot.CGF.Configuration.CgfBehaviorSetup.CreateBehaviorRemapper(BehaviorRegistry)),
             },

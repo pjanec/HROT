@@ -1,0 +1,50 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — three ways to write behaviour</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Behaviour as graphs — three forms, one runtime</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Edited graphically, compiled to native code, swapped into a running exercise</text>
+<rect x='60' y='150' width='470' height='380' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='295' y='200' fill='#5B95F5' font-size='26' text-anchor='middle' font-weight='bold' opacity='1'>Behaviour tree</text>
+<text x='295' y='232' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>sequences, selectors, decorators</text>
+<rect x='245' y='268' width='100' height='44' rx='8' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='125' y='358' width='100' height='44' rx='8' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='245' y='358' width='100' height='44' rx='8' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='365' y='358' width='100' height='44' rx='8' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<line x1='295' y1='312' x2='175' y2='358' stroke='#5B95F5' stroke-width='2'/>
+<line x1='295' y1='312' x2='295' y2='358' stroke='#5B95F5' stroke-width='2'/>
+<line x1='295' y1='312' x2='415' y2='358' stroke='#5B95F5' stroke-width='2'/>
+<text x='295' y='490' fill='#E8ECF2' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>what to do next</text>
+<rect x='560' y='150' width='470' height='380' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='795' y='200' fill='#5B95F5' font-size='26' text-anchor='middle' font-weight='bold' opacity='1'>State machine (HSM)</text>
+<text x='795' y='232' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>nested states, transitions</text>
+<rect x='615' y='270' width='360' height='160' rx='16' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='650' y='310' width='110' height='40' rx='20' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<rect x='830' y='310' width='110' height='40' rx='20' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<rect x='740' y='375' width='110' height='40' rx='20' fill='#12161D' stroke='#5B95F5' stroke-width='2'/>
+<line x1='761' y1='330' x2='825' y2='330' stroke='#5B95F5' stroke-width='2' marker-end='url(#arB)'/>
+<line x1='865' y1='352' x2='825' y2='378' stroke='#5B95F5' stroke-width='2' marker-end='url(#arB)'/>
+<text x='795' y='490' fill='#E8ECF2' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>which mode am I in</text>
+<rect x='1060' y='150' width='470' height='380' rx='14' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='1295' y='200' fill='#5B95F5' font-size='26' text-anchor='middle' font-weight='bold' opacity='1'>Blueprint</text>
+<text x='1295' y='232' fill='#A9B3C2' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>visual data flow</text>
+<rect x='1110' y='276' width='110' height='48' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='1110' y='366' width='110' height='48' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='1250' y='321' width='110' height='48' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='1380' y='321' width='110' height='48' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<path d='M 1220 300 C 1240 300, 1230 340, 1250 340' fill='none' stroke='#F0954A' stroke-width='3'/>
+<path d='M 1220 390 C 1240 390, 1230 350, 1250 350' fill='none' stroke='#F0954A' stroke-width='3'/>
+<path d='M 1360 345 C 1380 345, 1360 345, 1380 345' fill='none' stroke='#F0954A' stroke-width='3'/>
+<text x='1295' y='490' fill='#E8ECF2' font-size='20' text-anchor='middle' font-weight='bold' opacity='1'>compute and decide</text>
+<rect x='60' y='580' width='1480' height='160' rx='14' fill='#0B2218' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<circle cx='105' cy='624' r='4' fill='#38C48D'/>
+<text x='120' y='630' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>combine them: a tree calls a state machine calls a blueprint</text>
+<circle cx='105' cy='654' r='4' fill='#38C48D'/>
+<text x='120' y='660' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>utility decisions score the choices — inputs you can see and tune</text>
+<circle cx='105' cy='684' r='4' fill='#38C48D'/>
+<text x='120' y='690' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>edit while it runs — the new behaviour takes over without a restart</text>
+<circle cx='105' cy='714' r='4' fill='#38C48D'/>
+<text x='120' y='720' fill='#E8ECF2' font-size='19' text-anchor='start' font-weight='normal' opacity='1'>inspect live: the current node, its inputs, the history of choices</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>A library of tested behaviours ships ready: infantry, vehicles, aircraft, air defence, civilians, house clearing and defence</text>
+</svg>

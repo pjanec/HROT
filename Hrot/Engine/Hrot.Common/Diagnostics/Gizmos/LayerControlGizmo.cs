@@ -339,6 +339,18 @@ namespace Hrot.Common.Diagnostics.Gizmos
         /// <summary>The setting key of one row in one view's set.</summary>
         public static string Key(bool is3D, string group, string row) => $"map.layers.{(is3D ? "3d" : "2d")}.{group}.{row}";
 
+        /// <summary>⭐ CE-4864 / CE-4865 — what a picture of the map was drawn with: the view, whether a take's override is in force, and the 3-D rows OFF in the set
+        /// in force (the override, else the 3-D set) — the facts a still carries (<c>DirectorStills.FrameFacts</c>). Null with no layer control.</summary>
+        public static System.Text.Json.Nodes.JsonObject? FactsOf(LayerControlGizmo? lc)
+        {
+            if (lc is null) return null;
+            var set = lc.Override ?? lc.SetOf(true);
+            var off = new System.Text.Json.Nodes.JsonArray();
+            foreach (var (name, _, _) in RowNames)
+                if (TryGet(set, name, out var on) && !on) off.Add(name);
+            return new System.Text.Json.Nodes.JsonObject { ["view"] = lc.Shows3D ? "3d" : "2d", ["override"] = lc.Override != null, ["layersOff3d"] = off };
+        }
+
         /// <summary>The number of rows a set remembers (the rail reads it).</summary>
         public static int RowCount => Rows.Length;
 

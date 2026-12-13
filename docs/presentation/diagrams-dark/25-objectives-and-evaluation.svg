@@ -1,0 +1,52 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — objectives, measures, evaluation</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Judged by measurable conditions — not by impression</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>The same machinery scores an exercise, a trainee, and the engine&#x27;s own test scenarios</text>
+<rect x='60' y='145' width='470' height='470' rx='14' fill='#0E1C33' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='188' fill='#5B95F5' font-size='23' text-anchor='start' font-weight='bold' opacity='1'>OBJECTIVES</text>
+<text x='90' y='216' fill='#A9B3C2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>what must happen</text>
+<circle cx='95' cy='256' r='4' fill='#5B95F5'/>
+<text x='110' y='262' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>take an area</text>
+<circle cx='95' cy='296' r='4' fill='#5B95F5'/>
+<text x='110' y='302' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>hold it until a deadline</text>
+<circle cx='95' cy='336' r='4' fill='#5B95F5'/>
+<text x='110' y='342' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>keep a minimum of men</text>
+<circle cx='95' cy='376' r='4' fill='#5B95F5'/>
+<text x='110' y='382' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>destroy the targets</text>
+<circle cx='95' cy='416' r='4' fill='#5B95F5'/>
+<text x='110' y='422' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>composites: all of · any of · weighted</text>
+<text x='90' y='540' fill='#5B95F5' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>tracked live → the exercise result</text>
+<rect x='565' y='145' width='470' height='470' rx='14' fill='#27180A' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<text x='595' y='188' fill='#F0954A' font-size='23' text-anchor='start' font-weight='bold' opacity='1'>MEASURES</text>
+<text x='595' y='216' fill='#A9B3C2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how well — from a library of measures</text>
+<text x='595' y='262' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">HitRatio</text>
+<text x='595' y='300' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">FirstRoundHitRatio</text>
+<text x='595' y='338' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">TimeToFirstHit</text>
+<text x='595' y='376' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ReactionTime</text>
+<text x='595' y='414' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BurstDiscipline</text>
+<text x='595' y='452' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">RouteAdherence</text>
+<text x='595' y='490' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">MuzzleSafety</text>
+<text x='595' y='528' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">HoldArea · ReachArea</text>
+<text x='595' y='580' fill='#F0954A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>a standard per measure: GO / NO-GO</text>
+<rect x='1070' y='145' width='470' height='470' rx='14' fill='#0B2218' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<text x='1100' y='188' fill='#38C48D' font-size='23' text-anchor='start' font-weight='bold' opacity='1'>RULES THAT REACT</text>
+<text x='1100' y='216' fill='#A9B3C2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>when … then …</text>
+<rect x='1100' y='240' width='410' height='92' rx='10' fill='#12161D' stroke='#38C48D'/>
+<text x='1120' y='272' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>WHEN Blue reaches the bridge</text>
+<text x='1120' y='298' fill='#A9B3C2' font-size='14' text-anchor='start' font-weight='normal' opacity='1'>  hold 10 s · delay · cooldown · repeat</text>
+<text x='1120' y='320' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>THEN send the reserve · message · score</text>
+<circle cx='1105' cy='374' r='4' fill='#38C48D'/>
+<text x='1120' y='380' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>drive the exercise and the scoring</text>
+<circle cx='1105' cy='412' r='4' fill='#38C48D'/>
+<text x='1120' y='418' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>the instructor sees every rule live</text>
+<circle cx='1105' cy='450' r='4' fill='#38C48D'/>
+<text x='1120' y='456' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>each trainee&#x27;s display reads the same data</text>
+<rect x='60' y='640' width='1480' height='155' rx='14' fill='#12161D' stroke='#8C9AB0' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='682' fill='#E8ECF2' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>EVIDENCE FOR EVERY JUDGEMENT</text>
+<text x='90' y='716' fill='#A9B3C2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>the timeline indexes every shot, hit, casualty, order, report and decision — click a score, jump to the moment that earned it</text>
+<text x='90' y='750' fill='#A9B3C2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>deterministic runs: the same plan scores the same — a different result means different decisions</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Library/Objectives in the behaviour registry · the scenario checks (checks.json) use the same conditions</text>
+</svg>

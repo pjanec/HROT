@@ -1598,4 +1598,45 @@ public sealed class ClusterMasterBootstrapTests
         Assert.Equal((101, "film-cam"), (conflict.NodeId, conflict.Name));
         Assert.Contains("100", conflict.NameConflict);
     }
+
+    /// <summary>
+    /// ⭐ CE-3564 — a master that did not tick (its frame held, e.g. the editor's master during a Deterministic obstacle-bake wait) does not count that
+    /// stall against its nodes; a node that then stays silent across the master's normal ticks is still ejected.
+    /// </summary>
+    [Fact(Timeout = 15_000)]
+    public void AStallOfTheMasterItself_IsNotANodesSilence_ButASilentNodeIsStillEjected()
+    {
+        var config = new ClusterConfiguration
+        {
+            MandatoryRoles = Fdp.Core.NodeRole.None,
+            Mandatory = Array.Empty<string>(),
+            HeartbeatTimeoutSeconds = 0.5f,
+        };
+        var bus = new FdpEventBus();
+        using var master = new ClusterMaster(bus, config);
+        bus.PublishManaged(new NodeHeartbeatEvent
+        {
+            NodeId = (Fdp.Core.NodeId)(1), SubsystemName = "Editor",
+            LocalStateId = (int)Fdp.Toolkit.Orchestration.ClusterState.Idle, WallTicksUtc = DateTimeOffset.UtcNow.Ticks,
+        });
+        bus.SwapBuffers();
+        master.Tick();
+        bus.SwapBuffers();
+        Assert.True(master.NodeRoster.ActiveNodes.ContainsKey((Fdp.Core.NodeId)(1)));
+
+        Thread.Sleep(1600);   // the master's frame is held (> MasterStallSeconds, > the timeout): its node could not be heard
+        master.Tick();
+        bus.SwapBuffers();
+        Assert.True(master.NodeRoster.ActiveNodes.ContainsKey((Fdp.Core.NodeId)(1)), "the master's own stall was counted as the node's silence");
+
+        // now the master ticks normally and the node stays silent ⇒ the 5 s rule (here 0.5 s) still ejects it
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < deadline && master.NodeRoster.ActiveNodes.ContainsKey((Fdp.Core.NodeId)(1)))
+        {
+            Thread.Sleep(50);
+            master.Tick();
+            bus.SwapBuffers();
+        }
+        Assert.False(master.NodeRoster.ActiveNodes.ContainsKey((Fdp.Core.NodeId)(1)), "a silent node was never ejected");
+    }
 }

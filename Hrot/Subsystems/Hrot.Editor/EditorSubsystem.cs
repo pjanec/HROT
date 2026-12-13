@@ -498,7 +498,8 @@ namespace Hrot.Editor
                 InputKind: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } scripted ? scripted.InputKind : Hrot.UI.Common.Map3D.StationInput.KindOf(_world),
                 ResetInput: () => Hrot.UI.Common.Map3D.StationInput.Reset(_world),
                 // ⭐ CE-2514 DT4-6 — a scripted station that drives a device has no pad (the keyboard); else the possession's / the process's gamepad
-                PadConnected: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } ? false : Hrot.UI.Common.Map3D.StationInput.HasPad(_world)));
+                PadConnected: () => _debugApiService?.ScriptedStationAt(1) is { Controlling: true } ? false : Hrot.UI.Common.Map3D.StationInput.HasPad(_world),
+                Composition: () => _trainingComposition));   // ⭐ CE-3566 (§49 DM-2) — the editor HAS its composition, so it passes it (the silent-default rule)
         }
         internal Hrot.Editor.DebugApi.DebugApiService? DebugApiServiceForTest => _debugApiService;
         /// <summary>⭐ U-2 — seat 1's station port as the editor wires it (the world and the debrief controllers it was given): a rail asserts the forwarding.</summary>
@@ -544,6 +545,7 @@ namespace Hrot.Editor
 
         // ── Universal breakpoints (UBP-P10T1) ────────────────────────────────────
         private EntityRepository?       _bpPreTickSnapshot;
+        private EntityRepository?       _bpChangeBaseline;
         private DebugSnapshotProvider?  _bpSnapshotProvider;
         private DataBreakpointManager?  _bpManager;
         private DataBreakpointSystem?   _bpSystem;
@@ -1843,9 +1845,7 @@ namespace Hrot.Editor
                         var (keyframe, mark) = Fdp.Toolkit.Replay.CheckpointFile.Read(path);
                         void PutBack()
                         {
-                            Fdp.Toolkit.Orchestration.Handlers.ReferenceCheckpointHandler.PutBack(
-                                Staged ? _nodeWorld! : _world!, keyframe, _node!.EventAccumulator, elm == null ? null : elm.OnWorldReplaced,
-                                _kernel!.ResumeAfterRestore);   // ⭐ CE-3316
+                            Fdp.Toolkit.Replay.WorldPutBack.Run(Staged ? _nodeWorld! : _world!, keyframe, _clusterHandlers!.Restore);   // ⭐ CE-3565 — the node's ONE restore set
                             _timeCommands!.SnapTo(mark.ToGlobalTime());
                         }
                         if (Staged) PostToSim("director: restore checkpoint", PutBack); else PutBack();
@@ -1854,9 +1854,9 @@ namespace Hrot.Editor
                     // ⭐ CE-4045 H1a (Scenario Regression §10-1, R-4085) — a LIVE run and its recording: loaded by the SAME load as
                     //   POST /scenario/load/live (the debug service, late-bound as the verify world is), stopped through the editor's master,
                     //   its file named by the ONE recorder, and played back in this process by the product's player
-                    loadLive: (name, variant) => (_debugApiService ?? throw new InvalidOperationException(
+                    loadLive: (name, variant) => ((_debugApiService ?? throw new InvalidOperationException(
                         "a live verify run loads through the debug service — set HROT_DEBUG_API_PORT (--verify sets one)")).LoadScenarioLive(name, startPaused: true, forceRecording: true,
-                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":" + variant.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}"),   // ⭐ CE-2511 — a checks' "variant" (else 0)   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
+                            scenarioArgsJson: "{\"" + ScenarioVariants.ArgName + "\":" + variant.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}"))["refused"]?.GetValue<string>(),   // ⭐ CE-6508 — the door's refusal, or null   // ⭐ CE-2511 — a checks' "variant" (else 0)   // ⭐ CE-4090 D14 — a verify run always records · ⭐ AQ108 D24 — and judges the scenario AS AUTHORED (variant 0), never the live default's random draw
                     master: new Hrot.Presentation.DebugApi.OrchestrationBusMasterControl(() => _orchestrationBus),   // ⭐ H5 — stop and review
                     state: () => _editorApp?.CurrentClusterState ?? Fdp.Toolkit.Orchestration.ClusterState.Idle,
                     recordingPath: () => _clusterHandlers!.RecordReplayController?.ActiveRecordingModule?.FilePath,
@@ -2558,7 +2558,8 @@ namespace Hrot.Editor
             _kernel.RegisterGlobalSystem(_bpSnapshotProvider);
             _kernel.RegisterGlobalSystem(_bpSystem);
             // ⭐ CE-1284 (DBG-8) — "changed" compares against a copy taken BEFORE Input (where a task change lands), not the BeforeSync one
-            _kernel.RegisterGlobalSystem(new ChangeBaselineSystem(_bpManager, MirrorWorld()));
+            _bpChangeBaseline = MirrorWorld();   // ⭐ CE-6517 — kept, so Shutdown disposes it (it was never disposed: one leaked world per editor)
+            _kernel.RegisterGlobalSystem(new ChangeBaselineSystem(_bpManager, _bpChangeBaseline));
             // ⭐⭐ CE-1291 (DBG-7) — a breakpoint marked on a BTree node in an open document BREAKS: after the tick the armed units' trace
             //   rings are read and a marked node that ran is a hit through the manager (one breakpoint per marked node, in the one list)
             Hrot.Editor.AiShared.Shell.BrainStopWhen.Manager = () => _bpManager;
@@ -5135,6 +5136,10 @@ namespace Hrot.Editor
                 startSelfTraining: () => TrainingCore.StartSelfTraining(),   // ⭐ CE-4815 C-2a — the core's: the same three delegates every host's Start surface gets
                 selfTrainingDisabledReason: () => TrainingCore.SelfTrainingDisabledReason(),
                 selfTrainingDeskLabel: () => TrainingCore.SelfTrainingDeskLabel(),
+                // ⭐ CE-3566 (training §49 DM-2) — File › Training management…: the core's (starts this editor's training backend if not running, opens the browser)
+                openTrainingManagement: () => TrainingCore.OpenTrainingManagement(),
+                trainingManagementDisabledReason: () => TrainingCore.TrainingManagementDisabledReason(),
+                trainingManagementTooltip: () => TrainingCore.TrainingManagementTooltip(),
                 openRecordingPicker: recordingPickerLauncher is null ? null : recordingPickerLauncher.Open,   // ⭐ CE-4098 (File › Load Scenario / Open Recording end in the session's guarded door — CE-4101)
                 // ⭐ CE-1443 — Save Checkpoint is the run choice's (the session's checkpoint + the toast, and ITS reason when it cannot); the host HAS the choice, so it passes it
                 takeCheckpoint:      () => _timeTransport?.RunChoice?.TakeCheckpoint(),
@@ -6358,6 +6363,8 @@ namespace Hrot.Editor
             _bpManager = null;
             _bpPreTickSnapshot?.Dispose();
             _bpPreTickSnapshot = null;
+            _bpChangeBaseline?.Dispose();   // ⭐ CE-6517
+            _bpChangeBaseline = null;
             _editorLogic = null;
             _editorApp   = null;
             _timeController = null;

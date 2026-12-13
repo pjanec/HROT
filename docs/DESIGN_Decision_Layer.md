@@ -14,6 +14,7 @@ known-rot: (2026-10-13, P7) the class diagram's `[BehaviorContract Infantry]` on
 known-conflict:
   - docs/DESIGN_Sensors_And_Doctrine.md §11.2b G2 ("a mission PHASE may name a doctrine") — superseded by §2 here: the mission is NOT changed (user, 2026-10-04).
 related-designs:
+  - designs/behaviours/DESIGN_Prone_Clearance.md — OWNS the muscle's prone CLEARANCE inside §3.3g's performance (push back · turn · stay crouched, `ProneBlocked`; CE-3568)
   - DESIGN_Peek_And_Fire.md — OWNS the blind aim (§11.6 a body seen; §11.6b `AimPoint.BlindAt`, CE-8315: through a building's opening) that §3.3g′'s suppressor stance is judged on
   - docs/DESIGN_Scenario_Rules.md — SR-18: a scenario director asset hosts a utility decision with self = the World Environment entity; the winner is an order down the chain
   - docs/blueprints/Architect_Question_102_Responsive_Fighting_Reflexes.md — (behaviors) A/E: UnderFire in the posture choice; RecentlyLostContact gates the approach options (G6/A1)

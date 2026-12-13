@@ -48,8 +48,11 @@ public sealed class RoadPolylineCache
         if (!IsCurrent(in network, terrain)) Rebuild(in network, terrain);
 
         var view = GizmoViews.Of(draw);   // null (a headless host, a rail): everything in view
+        // ⭐ CE-11095 (docs/DESIGN_Map_3D_Mode.md §6al.8) — in 3-D the bands and centre lines are RoadNetworkLayer3D's retained meshes, built from this cache:
+        //   📐 emitted here they were the WHOLE net every frame (Overlaps is true in 3-D), re-sent in immediate mode — 77 of 93 ms on Štěchovice.
+        bool lines = view is not { Active: true, Is3D: true };
         var road = RoadNetworkGizmo.RoadColor; var centre = RoadNetworkGizmo.CentreColor;
-        for (int s = 0; s < _segCount; s++)
+        for (int s = 0; lines && s < _segCount; s++)
         {
             if (view != null && !view.Overlaps(_min[s], _max[s])) continue;
             LastSegmentsDrawn++;
@@ -72,6 +75,24 @@ public sealed class RoadPolylineCache
             draw.DrawSphere(p, 2f, RoadNetworkGizmo.NodeColor, layer: DebugTraceLayers.RoadNodes, fillColor: RoadNetworkGizmo.NodeColor);
         }
     }
+
+    /// <summary>⭐ CE-11095 — brings the cache up to <paramref name="network"/> on <paramref name="terrain"/> without drawing (the 3-D road mesh's source);
+    /// false (and nothing cached) when the net holds no roads. A rebuild moves <see cref="Rebuilds"/>.</summary>
+    public bool Refresh(in RoadNetworkBlob network, Fdp.Toolkit.Terrain.TerrainWorld? terrain)
+    {
+        if (!network.Segments.IsCreated || !network.Nodes.IsCreated) { _valid = false; return false; }
+        if (!IsCurrent(in network, terrain)) Rebuild(in network, terrain);
+        return true;
+    }
+
+    /// <summary>⭐ CE-11095 — segments in the cache (after <see cref="Refresh"/>).</summary>
+    public int SegmentCount => _valid ? _segCount : 0;
+
+    /// <summary>⭐ CE-11095 — segment <paramref name="s"/>'s curve samples on the ground (<see cref="RoadNetworkGizmo.CurveSamples"/> + 1 points, HROT space).</summary>
+    public ReadOnlySpan<Vector3> SamplesOf(int s) => new(_pts, s * Pts, Pts);
+
+    /// <summary>⭐ CE-11095 — segment <paramref name="s"/>'s full width (lane width × lanes, metres), as the band is drawn.</summary>
+    public float WidthOf(int s) => _width[s];
 
     private void Rebuild(in RoadNetworkBlob n, Fdp.Toolkit.Terrain.TerrainWorld? terrain)
     {

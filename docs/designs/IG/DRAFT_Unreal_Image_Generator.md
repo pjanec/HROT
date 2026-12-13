@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — a DRAFT (recorded direction, not a buildable design)
-updated: 2026-11-24
+updated: 2026-12-11
 current-answer: the whole file; the measured results in "Measured on Windows `2026-11-17`"
 stale-below: none
 known-rot: none
@@ -382,6 +382,41 @@ for rubble. ⚠ Unmeasured, to measure on bt-range first: the cost of the tile s
 
 **Steps:** ① the converter: houses from panels, openings cut, floors, UV1 ids, the index (bt-range, flat copy) · ② `BuildMesh` UV1 + CPU access ·
 ③ the client reader + take-out + holes + glass · ④ collapse + rubble · ⑤ live effects · ⑥ demo-city · ⑦ Stechovice.
+
+## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
+
+🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat
+empty areas … likely also in the original HROT terrain so the data are consistent (that might need second copy of the HROT terrain as some scenario
+might rely on unlimited visibility)"* → *"no need to add houses. i just need some parks in big empty areas (needs walking paths there) and some
+vegetation in other areas"*.
+
+```mermaid
+graph TD
+  DC["assets/terrain/demo-city (28 scenarios, unchanged)"] --> G["scripts/demo-city-green.py (NEW)"]
+  G --> DG["assets/terrain/demo-city-green"]
+  DG -->|"SUMO net + 35 footway edges"| NET["SumoNetTerrainLoader → Sim.Scene (HROT map) · hrot-roadscene (Unreal roads)"]
+  DG -->|"tree Points"| TR["TerrainWorldParser: trunk prisms (sight, cover, navmesh)"]
+  DG -->|"surface scrub / open / water / forest"| SF["surfaces: walked, drawn; forest = woods grid (hides units)"]
+  DG --> X["scripts/terrain-to-unreal.py --look (flat grid copy, UL-9)"]
+  X -->|"lonetrees.bin · shrubs.bin (NEW)"| L["hrot_look.step_lone_trees (NEW): field / forest beech, young beech hedges, scaled to HROT heights"]
+  X -->|"trees.bin (forest)"| F["hrot_look.step_trees"]
+  UF["uf-car-shootout"] -->|"terrainName"| DG
+```
+
+*What the picture shows that prose hid:* nothing about the greenery lives only in Unreal — every tree, path, hedge and pond is a HROT terrain feature
+first, so the sim (sight, cover, movement) and the picture agree; the one look-only layer is the grass. The original terrain is untouched.
+
+| decision | why (measured) |
+|---|---|
+| a NEW terrain, not an edit of demo-city | 28 scenarios use demo-city; some rely on its open sight lines (premises.json) |
+| paths = pedestrian-only edges APPENDED to the net (own dead-end junctions) | a netconvert round trip of demo-city's net moved 9 lanes and added 8 — appending keeps every existing lane byte-identical |
+| trees = lone `tree` Points; woods only > 300 m from the fight; nothing within 110 m of it | a lone tree is a 0.3 m trunk; a wood hides units (§11 Terrain World) — `uf-car-shootout` stays 12/12 PASS on the new terrain |
+| hedges / shrub beds = `scrub` (walked through, seen over) | HROT's existing low-brush surface (T-2); in Unreal young beeches — a beech hedge is the common Central European hedge |
+| species: the field beech + beech forest shapes for every lone tree | the project's Megaplant oak / birch are SKELETAL (U-14) — lime / plane / chestnut (the Central European street and park trees: Berlin's inventory is ~⅓ lime) need assets |
+
+The layout follows the Central European city park: a perimeter walk with an avenue, paths (straight in a square, curving in the landscape park) to a central
+round, a pond, lawns with free-standing clumps, shrub beds at the corners; street trees beside the pavements every ~11 m; garden trees and hedges by the
+houses. ⚠ HROT's ground is 800 × 800 m (the SUMO net is 4.75 km): the parks fill four empty blocks of that box.
 
 ## ⛔ HISTORY — the first open list
 

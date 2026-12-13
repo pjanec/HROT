@@ -1175,6 +1175,14 @@ its own (`Take` is right, the boundary clear is right); only the order on a node
 | **K6** | ⭐⭐⭐ **ONE principle for every gate: a best-effort node never gates, a node not in sync never participates.** The reliable-init wait-set = advertises `fdp.reliable-init` ∩ `InSync` ∩ authoritative (§4-A′). Same predicate as the 2PC rounds (P2) and the step barrier (P3). Supersedes J3′ |
 | **K7** | ⭐ **one catch-up attempt per instance and per cluster commit.** A failure is shown on the panel with its code and message; the operator retries the node, or a restart (a new instance, K1) retries it |
 
+⭐ **`CE-4873` (`2026-12-10`, backend) — K5′'s premise needs ANOTHER holder of the world.** *"The world arrives by replication"* is true only while some
+other in-sync node may simulate. 📐 Measured on Windows (unreal-ig): the editor's OWN node was ejected mid-load; C7 reset it to Idle (R-4019 empties the world),
+loaded KB + terrain only, and reported it *in sync* with **0** entities (1591 before) — nothing could replicate the world back. ⭐ As built
+(`ClusterMaster.InSync.cs`, `HoldsTheOnlyWorld` / `ReadmitOrFail`): when the joiner may simulate and no other in-sync node may, it is **never reset** —
+still loading ⇒ wait; reporting the cluster's operating state, `PlayReady` ⇒ **re-admitted as it is**; anything else ⇒ the cluster ERROR (CE-3345, world kept,
+Close is the way out). ⭐ K5′ itself is unchanged (no catch-up ever reads the scenario); a restarted sole Brain now lands in the error instead of an empty
+"in sync" world. Rails: `ClusterMasterCatchUpTests.CE4873_*`.
+
 ⚠ **Not examined:** a joiner arriving during a REPLAY (the catch-up path into `OperatingReplay`); what a late joiner's
 partial recording means for an archive export (R-4003); DDS discovery cost with many Players.
 ⭐ *(Replay is answered in §4-L3; DDS discovery is out of scope — 🔒 user: "ignore dds discovery costs, our number are

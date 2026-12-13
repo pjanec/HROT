@@ -589,7 +589,7 @@ namespace Fdp.Toolkit.Lifecycle
         /// <para>⭐ Call at EVERY world replacement: <c>PrepareReplay</c> *(<c>resumingToLive: false</c>)*,
         /// every <b>seek</b> *(<c>false</c> — a seek stays inside the replay)*, and
         /// <c>FinalizeReplay</c>/<c>PrepareLive</c> *(<c>true</c>)*. ⭐ The editor preview goes through
-        /// <c>PreviewParticipants.LifecycleModule</c> instead, which does the same two things.</para>
+        /// ⭐ CE-3565 — and every restore of a world (the dry run included) through <c>WorldPutBack</c>, the ONE put-back.</para>
         ///
         /// <para>⭐⭐ <b>Why ONE method taking the intent, rather than exposing the two internals.</b> The
         /// pair is <c>internal</c> on purpose — ⛔ only a world-replacement boundary may legitimately

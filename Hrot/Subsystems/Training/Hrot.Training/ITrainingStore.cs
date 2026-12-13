@@ -15,6 +15,14 @@ public interface ITrainingStore
     Result<PlanRecord> Plan(string id);
     PlanRecord[] Plans();
     Result<int> PutPlan(PlanRecord plan, int expectedVersion);
+    // ⭐ CE-3567 (§50 PE-3 / PE-6) — a plan's DRAFT (plans/drafts/<id>.json: versioned like PutPlan, its own concurrency version; never read by a station) and the release's INSTALLED copy (plans/installed/<id>.json: read-only here)
+    Result<PlanRecord> Draft(string id);
+    PlanRecord[] Drafts();
+    Result<int> PutDraft(PlanRecord draft, int expectedVersion);
+    Result<bool> DeleteDraft(string id);
+    /// <summary>When the draft was last written (UTC); null = no draft.</summary>
+    DateTime? DraftSavedUtc(string id);
+    Result<PlanRecord> Installed(string id);
 
     // people
     Result<TraineeRecord> Trainee(string key);
@@ -37,6 +45,8 @@ public interface ITrainingStore
     Result<AttemptRecord[]> Attempts(string traineeKey);
     Result<int> AppendEvent(ProgressEventRecord evt);
     Result<ProgressEventRecord[]> Events(string traineeKey);
+    /// <summary>⭐ CE-3567 PE-15 — every event of every subject (the trainees' and the plan events of key <c>-</c>), oldest first: the Audit page's source.</summary>
+    Result<ProgressEventRecord[]> AllEvents();
 
     // the rebuildable cache
     Result<ProgressCacheRecord> Progress(string traineeKey);

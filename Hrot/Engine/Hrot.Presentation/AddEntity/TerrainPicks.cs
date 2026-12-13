@@ -137,13 +137,16 @@ public static class TerrainPickCatalog
     }
 
     /// <summary>The terrain group a name belongs to; false for any other group.</summary>
+    /// <summary>⭐ CE-6521 — the atlas stem of a block / house pick's picture: <c>terrain-block-&lt;id&gt;</c> / <c>terrain-house-&lt;id&gt;</c> (<c>scripts/thumbnails.py --terrain-picks</c> writes the same).</summary>
+    public static string AtlasStem(TerrainPick p) => "terrain-" + (p.Kind == TerrainPickKind.Block ? "block" : "house") + "-" + p.Id;
+
     public static bool IsTerrainGroup(string group) { foreach (var g in Groups) if (g == group) return true; return false; }
 
     /// <summary>
     /// The picks of the recipes found in <paramref name="recipeRoots"/> and the templates found in <paramref name="buildingRoots"/> (the first root holding an id wins — the rule <see cref="TerrainRecipe.Find"/> has).
     /// A file that does not parse is skipped. Sorted by group, then name.
     /// </summary>
-    public static IReadOnlyList<TerrainPick> Build(IEnumerable<string?> recipeRoots, IEnumerable<string?> buildingRoots, string? pictureDir = null)
+    public static IReadOnlyList<TerrainPick> Build(IEnumerable<string?> recipeRoots, IEnumerable<string?> buildingRoots, string? pictureDir = null, ThumbnailAtlas? atlas = null)
     {
         var recipeRootList = recipeRoots.ToList(); var buildingRootList = buildingRoots.ToList();
         var list = new List<TerrainPick>();
@@ -185,7 +188,7 @@ public static class TerrainPickCatalog
                 if (list[i].FeatureKind == TerrainFeature.Scatter) list[i] = list[i] with { Disabled = null, Template = scatter[0].Id };
         if (pictureDir is not null)
             for (int i = 0; i < list.Count; i++)
-                if (list[i].Kind != TerrainPickKind.Feature) list[i] = list[i] with { Picture = TerrainThumbnails.EnsureFor(list[i], recipeRootList, buildingRootList, pictureDir) };
+                if (list[i].Kind != TerrainPickKind.Feature) list[i] = list[i] with { Picture = atlas is { } a && a.Contains(AtlasStem(list[i])) ? ThumbnailAtlas.KeyOf(AtlasStem(list[i])) : TerrainThumbnails.EnsureFor(list[i], recipeRootList, buildingRootList, pictureDir) };   // ⭐ CE-6521 — a model render from the atlas (scripts/thumbnails.py --terrain-picks) first; the drawn footprint for a pick it does not hold yet
         list.Sort((a, b) =>
         {
             int c = Rank(a.Group).CompareTo(Rank(b.Group));
@@ -202,7 +205,7 @@ public static class TerrainPickCatalog
         try
         {
             string nas = ContentLayout.NasRoot;
-            return Build(new[] { ContentLayout.TerrainRecipeAssets(nas) }, new[] { ContentLayout.BuildingAssets(nas) }, TerrainThumbnails.DefaultCacheDir);
+            return Build(new[] { ContentLayout.TerrainRecipeAssets(nas) }, new[] { ContentLayout.BuildingAssets(nas) }, TerrainThumbnails.DefaultCacheDir, ThumbnailAtlas.Shared);   // ⭐ CE-6521 — the production caller HAS the atlas, so it passes it
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException) { return Array.Empty<TerrainPick>(); }
     }

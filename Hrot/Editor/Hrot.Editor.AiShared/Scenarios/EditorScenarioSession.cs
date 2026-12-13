@@ -197,12 +197,41 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
     private void HearTheClustersLoad()
     {
         var view = _clusterView();
+        HearTheClustersReplay(view);
         if (view is null || view.LastLoadRequestId == _heardLoadRequest) return;
         _heardLoadRequest = view.LastLoadRequestId;
         if (view.LastLoadScenario is not { Length: > 0 } name) return;
         bool changed = !string.Equals(_loadedScenarioName, name, StringComparison.Ordinal);
         _loadedScenarioName = name;
         if (changed) Opened?.Invoke();
+    }
+
+    private Guid _heardReplayExercise;   // ⭐ CE-4875 — the last replayed exercise this session took its name from
+
+    /// <summary>
+    /// ⭐ <c>CE-4875</c> — a REPLAY is no scenario load (the master's load broadcast keeps the previous one), so the shown name followed nothing and
+    /// <c>/status</c> kept naming the PREVIOUS scenario after <c>POST /replay</c> to another recording (unreal-ig). ⇒ in a replay the name is the replayed
+    /// exercise's scenario, from the cluster's own inventory (the master's broadcast of the exercise + the inventory item's <c>ScenarioId</c>) — the same
+    /// one place (CE-4857). Not found yet (the inventory still on its way) ⇒ asked again next frame.
+    /// </summary>
+    private void HearTheClustersReplay(ClusterView? view)
+    {
+        if (view is null || view.State != ClusterState.OperatingReplay) return;
+        var exercise = (Guid)view.ExerciseId;
+        if (exercise == Guid.Empty || exercise == _heardReplayExercise) return;
+        if (ScenarioOfExercise(view, exercise) is not { Length: > 0 } name) return;
+        _heardReplayExercise = exercise;
+        bool changed = !string.Equals(_loadedScenarioName, name, StringComparison.Ordinal);
+        _loadedScenarioName = name;
+        if (changed) Opened?.Invoke();
+    }
+
+    private static string? ScenarioOfExercise(ClusterView view, Guid exercise)
+    {
+        foreach (var list in new[] { view.AvailableExercises, view.UnarchivedLocalExercises, view.ArchivedExercises })
+            for (int i = 0; i < list.Length; i++)
+                if ((Guid)list[i].ExerciseId == exercise && list[i].ScenarioId is { Length: > 0 } s) return s;
+        return null;
     }
 
     /// <inheritdoc/>

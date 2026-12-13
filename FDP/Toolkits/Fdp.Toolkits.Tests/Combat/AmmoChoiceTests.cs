@@ -110,6 +110,65 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(-1, AmmoChoice.IndexOfKind(_w, mortar, WarheadKind.Smoke)); // no smoke left
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-11097</c> (§8e D-8) — <see cref="AmmoChoice.LoadGeneralPurpose"/>: the tank gun's HE round is loaded at once (NO reload: <c>SwitchRemaining</c> stays 0, <c>ChosenFor</c> cleared); the round already
+        /// loaded is no change; a loadout with no high-explosive round (APFSDS + HEAT only), a spent HE, a shaped charge or a dart never count as general-purpose; a mount with no loadout is false.
+        /// 🔴 Mutations: picking the first round whose cost is lowest / the shaped charge ⇒ the HEAT test; setting a reload ⇒ the delay row.
+        /// </summary>
+        [Fact]
+        public void CE11097_LoadGeneralPurpose_LoadsTheBlastRoundAtOnce_AndLeavesAnyOtherLoadoutAlone()
+        {
+            _w.RegisterComponent<AmmoLoadout>();
+            var gun = _w.CreateEntity();
+            _w.AddComponent(gun, AmmoLoadout.From(M8Rounds.TankGun().Loadout));
+            Assert.Equal(M8Rounds.Apfsds, AmmoChoice.LoadedAmmo(_w, gun));
+            _w.GetComponentRW<AmmoLoadout>(gun).ChosenFor = Spawn(Tank, new Vector3(100, 0, 0), 2500, 3f);
+            Assert.True(AmmoChoice.LoadGeneralPurpose(_w, gun));
+            Assert.Equal(M8Rounds.He, AmmoChoice.LoadedAmmo(_w, gun));
+            Assert.Equal(0f, _w.GetComponentRO<AmmoLoadout>(gun).SwitchRemaining);
+            Assert.Equal(Entity.Null, _w.GetComponentRO<AmmoLoadout>(gun).ChosenFor);
+            Assert.False(AmmoChoice.LoadGeneralPurpose(_w, gun));                    // already loaded: no change
+
+            var noHe = _w.CreateEntity();                                              // APFSDS + HEAT only
+            _w.AddComponent(noHe, AmmoLoadout.From(new System.Collections.Generic.List<AmmoLoadDto>
+                { new() { AmmoGuid = M8Rounds.Apfsds, Rounds = 20 }, new() { AmmoGuid = M8Rounds.Heat, Rounds = 10 } }));
+            Assert.False(AmmoChoice.LoadGeneralPurpose(_w, noHe));
+            Assert.Equal(M8Rounds.Apfsds, AmmoChoice.LoadedAmmo(_w, noHe));
+
+            var spent = _w.CreateEntity();                                             // HE listed but none left
+            _w.AddComponent(spent, AmmoLoadout.From(M8Rounds.TankGun().Loadout));
+            int he = AmmoChoice.IndexOfKind(_w, spent, WarheadKind.HighExplosive);
+            _w.GetComponentRW<AmmoLoadout>(spent).SetRounds(he, 0);
+            Assert.False(AmmoChoice.LoadGeneralPurpose(_w, spent));
+            Assert.Equal(M8Rounds.Apfsds, AmmoChoice.LoadedAmmo(_w, spent));
+
+            var rifle = _w.CreateEntity();
+            Assert.False(AmmoChoice.LoadGeneralPurpose(_w, rifle));                    // no loadout
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11100</c> (DD-040 D-4) — <see cref="AmmoChoice.Pick"/>: the named loadout entry is loaded at the cost of ONE reload (true while it runs); an out-of-range index, a spent round, the round already loaded and a
+        /// mount with no loadout are ignored (false, nothing changes); the AI's choice is forgotten. 🔴 Mutation: no spent-round guard ⇒ the spent row loads.
+        /// </summary>
+        [Fact]
+        public void CE11100_Pick_LoadsTheNamedRoundForOneReload_AndIgnoresSpentUnknownAndLoaded()
+        {
+            _w.RegisterComponent<AmmoLoadout>();
+            var gun = _w.CreateEntity();
+            _w.AddComponent(gun, AmmoLoadout.From(M8Rounds.TankGun().Loadout));          // APFSDS, HEAT-MP, HE-FRAG
+            Assert.False(AmmoChoice.Pick(_w, gun, 0, 6f));                              // already loaded
+            Assert.True(AmmoChoice.Pick(_w, gun, 2, 6f));                               // HE-FRAG: one reload
+            Assert.Equal(M8Rounds.He, AmmoChoice.LoadedAmmo(_w, gun));
+            Assert.Equal(6f, _w.GetComponentRO<AmmoLoadout>(gun).SwitchRemaining);
+            Assert.Equal(Entity.Null, _w.GetComponentRO<AmmoLoadout>(gun).ChosenFor);
+            _w.GetComponentRW<AmmoLoadout>(gun).SwitchRemaining = 0f;
+            Assert.False(AmmoChoice.Pick(_w, gun, 3, 6f)); Assert.False(AmmoChoice.Pick(_w, gun, 99, 6f)); Assert.False(AmmoChoice.Pick(_w, gun, -1, 6f));   // unknown
+            _w.GetComponentRW<AmmoLoadout>(gun).SetRounds(1, 0);
+            Assert.False(AmmoChoice.Pick(_w, gun, 1, 6f));                              // spent
+            Assert.Equal((M8Rounds.He, 0f), (AmmoChoice.LoadedAmmo(_w, gun), _w.GetComponentRO<AmmoLoadout>(gun).SwitchRemaining));
+            Assert.False(AmmoChoice.Pick(_w, _w.CreateEntity(), 0, 6f));                // no loadout
+        }
+
         private static TkbTemplate Target(string name, long type, CombatPlatformDefDto platform)
         {
             var t = new TkbTemplate(name, type);

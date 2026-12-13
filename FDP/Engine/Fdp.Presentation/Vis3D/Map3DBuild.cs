@@ -27,6 +27,10 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>The layer's build failure message, or <see langword="null"/>.</summary>
         string? BuildFailure { get; }
 
+        /// <summary>⭐ CE-4863 (Windows re-check) — built AND caught up: no rebuild of a changed part waits (a live bake's chunks, a damage change). A layer that never
+        /// rebuilds part of itself is settled when built.</summary>
+        bool IsSettled => IsBuilt;
+
         /// <summary>Starts the CPU build for the current source's identity on a worker (idempotent).</summary>
         void RequestBuild();
 
@@ -83,6 +87,18 @@ namespace Fdp.Toolkit.Vis3D
 
         /// <inheritdoc/>
         public bool IsBuilt => !_available() || _layers.All(l => !l.HasSource || l.IsBuilt);
+
+        /// <summary>⭐ CE-4863 (Windows re-check, `2026-12-10`) — every layer built AND caught up (<see cref="IMeshLayer3D.IsSettled"/>): what a still waits for after a seek moved the
+        /// baked ground (📐 a crater rebaked away 4 ms before the capture was still in the drawn mesh — its chunks rebuild off the frame).</summary>
+        public bool IsSettled
+        {
+            get
+            {
+                if (!_available()) return true;
+                foreach (var l in _layers) if (l.HasSource && !l.IsSettled) return false;
+                return true;
+            }
+        }
 
         /// <inheritdoc/>
         public string? Failure => _layers.Select(l => l.BuildFailure).FirstOrDefault(f => f != null);

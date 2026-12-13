@@ -2,6 +2,10 @@
   "ActivePerspective": "Scenario",
   "UiScale": 1,
   "Windows": {
+    "shell_keyboard_shortcuts": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
     "fdp_message_log": {
       "IsOpen": true,
       "IsPinned": false
@@ -190,6 +194,58 @@
       "IsOpen": true,
       "IsPinned": false
     },
+    "editor_rules": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_game_master": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_mission_summary": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_trainee_debrief": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_game_summary": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "rb_recording_info": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "rb_json_export": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_review_diff": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_review_search": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "edit_history": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "problems": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_marks": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_mark_popup": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
     "editor_spawner": {
       "IsOpen": false,
       "IsPinned": false
@@ -203,6 +259,14 @@
       "IsPinned": false
     },
     "editor_waypoint_editor": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_event_timeline": {
+      "IsOpen": true,
+      "IsPinned": false
+    },
+    "editor_feature_grid": {
       "IsOpen": false,
       "IsPinned": false
     },
@@ -226,12 +290,16 @@
       "IsOpen": false,
       "IsPinned": false
     },
+    "editor_save_selection_macro": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
     "editor_fdp_inspector": {
-      "IsOpen": true,
+      "IsOpen": false,
       "IsPinned": false
     },
     "editor_fdp_events": {
-      "IsOpen": true,
+      "IsOpen": false,
       "IsPinned": false
     },
     "editor_architecture_diagnostics": {
@@ -239,6 +307,18 @@
       "IsPinned": false
     },
     "editor_system_profiler": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "editor_wire_entities": {
+      "IsOpen": false,
+      "IsPinned": false
+    },
+    "fdp_start_surface": {
+      "IsOpen": true,
+      "IsPinned": false
+    },
+    "shell_drone_controls": {
       "IsOpen": false,
       "IsPinned": false
     }

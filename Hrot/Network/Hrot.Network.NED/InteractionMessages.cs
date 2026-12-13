@@ -117,6 +117,10 @@ namespace Hrot.NED.Messages
         public float LookDirX, LookDirY, LookDirZ;
         /// <summary>⭐ CE-4143 (R-2) — the fire-mode preference: 0 default, 1 SIGHT, 2 LOCK.</summary>
         public byte FirePref;
+        /// <summary>⭐ CE-11100 (appended after FirePref; DD-040 D-4) — the round pick: its press counter, the weapon (the frame's Mount numbering) and the loadout entry.</summary>
+        public byte RoundPickSeq;
+        public byte RoundPickSlot;
+        public byte RoundPickIndex;
     }
 
     /// <summary>⭐ CE-3110 I-2a — the <see cref="EInteractionKind.Embark"/> case. Nothing beyond the header (target = the vehicle, actor =

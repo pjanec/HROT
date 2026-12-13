@@ -322,6 +322,7 @@ public sealed class StartSurfaceWindow : ManagedWindow
         "scenario.load" => ("Open scenario...", Fonts.IconsFontAwesome6.FolderOpen),
         "scenario.openRecording" => ("Open recording...", Fonts.IconsFontAwesome6.ClockRotateLeft),
         "training.self" => ("Self-training...", Fonts.IconsFontAwesome6.PersonRifle),   // ⭐ CE-4814 S-1 — drawn blue, as on T1 (DrawActionButton)
+        "training.management" => ("Training management...", Fonts.IconsFontAwesome6.Users),   // ⭐ CE-3566 (training §49 DM-2) — the trainees and their progress, in the web app; blue as Self-training…
         "scenario.loadCheckpoint" => ("Load checkpoint...", Fonts.IconsFontAwesome6.Flag),
         "scenario.close" => ("Close", Fonts.IconsFontAwesome6.RightFromBracket),
         "shell.exit" => ("Exit", Fonts.IconsFontAwesome6.Xmark),
@@ -332,8 +333,8 @@ public sealed class StartSurfaceWindow : ManagedWindow
         },
     };
 
-    /// <summary>⭐ CE-4814 S-1 — an action's glyph colour: grey, except Self-training… (blue, as the person-rifle on T1).</summary>
-    internal static Vector4 GlyphColour(StartButton b) => b.CommandId == "training.self" ? NodeEditor.Core.Widgets.IconPalette.Blue : NodeEditor.Core.Widgets.IconPalette.Grey;
+    /// <summary>⭐ CE-4814 S-1 — an action's glyph colour: grey, except the training pair Self-training… and (CE-3566) Training management… (blue, as the person-rifle on T1).</summary>
+    internal static Vector4 GlyphColour(StartButton b) => b.CommandId is "training.self" or "training.management" ? NodeEditor.Core.Widgets.IconPalette.Blue : NodeEditor.Core.Widgets.IconPalette.Grey;   // ⭐ CE-3566 — the training pair
     /// <summary>⭐ CE-4814 S-1 rail probe: the colour action <paramref name="i"/>'s glyph was drawn in.</summary>
     public Vector4 ActionGlyphColour(int i) => GlyphColour(Model().Buttons[i]);
 

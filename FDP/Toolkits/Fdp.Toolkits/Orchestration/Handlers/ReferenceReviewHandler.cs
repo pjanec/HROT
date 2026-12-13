@@ -23,7 +23,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
     /// (§12 W2) → install the replay of the open recording through the SAME controller an ordinary replay uses. Commit: the SAME gates
     /// (<see cref="ReferenceReplayLoadHandler.EnterReplayGates"/>, F9).</para>
     /// <para>⭐ <c>FinalizeReview</c>: remove the replay (awaited, F8) → Commit, on the frame thread: hold egress, put the checkpoint back
-    /// with the CHECKPOINT restore's semantics (<see cref="ReferenceCheckpointHandler.PutBack"/>: <c>AfterRestore</c> — which republishes,
+    /// with the CHECKPOINT restore's semantics (<see cref="Fdp.Toolkit.Replay.WorldPutBack"/>: <c>AfterRestore</c> — which republishes,
     /// W4 —, the ELM's re-derive, <c>ResumeAfterRestore</c>, CE-3316), the gates off, the recorder resumed (a keyframe, the review's
     /// destructions dropped — F11). The master puts the clock back to L. The cleanup's sweep retracts what the review showed and live
     /// lacks (W1); the egress hold is released by the master's next broadcast (W2).</para>
@@ -41,9 +41,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         private readonly Func<IEnumerable<Fdp.Toolkit.Replay.IReviewSuspendable>>? _episodeRecorders;
         private readonly ReferenceReplayLoadHandler _gates;
         private readonly EntityRepository _world;
-        private readonly Fdp.Core.EventAccumulator? _accumulator;
-        private readonly Action<bool>? _worldReplaced;
-        private readonly Action<FdpEventBus>? _resumeSchedule;
+        private readonly Fdp.Toolkit.Replay.RestoreParticipants _restore;   // ⭐ CE-3565 — the node's ONE restore set
         private readonly string _storageDirectory;
 
         private WorldKeyframe? _livePoint;           // the FULL checkpoint of L — in RAM for the review's duration
@@ -65,8 +63,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
 
         public ReferenceReviewHandler(
             IRecordReplayController controller, Func<RecordingModule?> recording, ReferenceReplayLoadHandler gates,
-            EntityRepository world, Fdp.Core.EventAccumulator? accumulator, Action<bool>? worldReplaced,
-            Action<FdpEventBus>? resumeSchedule, string storageDirectory,
+            EntityRepository world, Fdp.Toolkit.Replay.RestoreParticipants? restore, string storageDirectory,
             Func<IEnumerable<Fdp.Toolkit.Replay.IReviewSuspendable>>? episodeRecorders = null)
         {
             _episodeRecorders = episodeRecorders;
@@ -74,9 +71,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             _recording = recording ?? throw new ArgumentNullException(nameof(recording));
             _gates = gates ?? throw new ArgumentNullException(nameof(gates));
             _world = world ?? throw new ArgumentNullException(nameof(world));
-            _accumulator = accumulator;
-            _worldReplaced = worldReplaced;
-            _resumeSchedule = resumeSchedule;
+            _restore = restore ?? Fdp.Toolkit.Replay.RestoreParticipants.None;
             _storageDirectory = storageDirectory ?? throw new ArgumentNullException(nameof(storageDirectory));
         }
 
@@ -150,7 +145,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
 
             EgressHold.Hold(_world, "review exit");   // W2
             _awaitingCommit = true;
-            ReferenceCheckpointHandler.PutBack(_world, live, _accumulator, _worldReplaced, _resumeSchedule);   // D-B: the checkpoint's return
+            Fdp.Toolkit.Replay.WorldPutBack.Run(_world, live, _restore);   // D-B: the checkpoint's return
             _gates.LeaveReplayGates();
             _recording()?.ResumeAfterReview(_liveSimSeconds);   // records again once the master's clock is back at L
             foreach (var episode in _episodeRecorders?.Invoke() ?? Array.Empty<Fdp.Toolkit.Replay.IReviewSuspendable>())

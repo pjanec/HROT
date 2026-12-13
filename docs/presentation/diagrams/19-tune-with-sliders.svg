@@ -1,0 +1,68 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — tune a unit without programming</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Tune a unit — with five sliders, no programming</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Per unit, in the editor&#x27;s Brain tab: temperament and combat skill. Every behaviour reads them.</text>
+<rect x='60' y='145' width='900' height='520' rx='14' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='190' fill='#2F6FDB' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>TEMPERAMENT</text>
+<text x='90' y='238' fill='#1B2430' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Bravery</text>
+<text x='920' y='238' fill='#2F6FDB' font-size='22' text-anchor='end' font-weight='bold' opacity='1'>0.50</text>
+<rect x='90' y='256' width='830' height='10' rx='5' fill='#C9D1DD'/>
+<rect x='90' y='256' width='415.0' height='10' rx='5' fill='#2F6FDB'/>
+<circle cx='505.0' cy='261' r='13' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='4'/>
+<text x='90' y='290' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how much exposure he accepts on his own initiative</text>
+<text x='90' y='314' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>→ advances more · takes cover, goes prone and flees less</text>
+<text x='90' y='350' fill='#1B2430' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Obedience</text>
+<text x='920' y='350' fill='#2F6FDB' font-size='22' text-anchor='end' font-weight='bold' opacity='1'>0.80</text>
+<rect x='90' y='368' width='830' height='10' rx='5' fill='#C9D1DD'/>
+<rect x='90' y='368' width='664.0' height='10' rx='5' fill='#2F6FDB'/>
+<circle cx='754.0' cy='373' r='13' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='4'/>
+<text x='90' y='402' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how far he follows an order that exposes him</text>
+<text x='90' y='426' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>→ holds his men to the trained standard</text>
+<text x='90' y='462' fill='#1B2430' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Nerve</text>
+<text x='920' y='462' fill='#2F6FDB' font-size='22' text-anchor='end' font-weight='bold' opacity='1'>0.50</text>
+<rect x='90' y='480' width='830' height='10' rx='5' fill='#C9D1DD'/>
+<rect x='90' y='480' width='415.0' height='10' rx='5' fill='#2F6FDB'/>
+<circle cx='505.0' cy='485' r='13' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='4'/>
+<text x='90' y='514' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how much danger before he goes to ground or breaks</text>
+<text x='90' y='538' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>→ stress builds slower · breaks later</text>
+<text x='90' y='574' fill='#1B2430' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Resolve</text>
+<text x='920' y='574' fill='#2F6FDB' font-size='22' text-anchor='end' font-weight='bold' opacity='1'>0.50</text>
+<rect x='90' y='592' width='830' height='10' rx='5' fill='#C9D1DD'/>
+<rect x='90' y='592' width='415.0' height='10' rx='5' fill='#2F6FDB'/>
+<circle cx='505.0' cy='597' r='13' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='4'/>
+<text x='90' y='626' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how unwilling he is to give up</text>
+<text x='90' y='650' fill='#2F6FDB' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>→ 0 surrenders at once · 1 fights to the end</text>
+<rect x='1000' y='145' width='540' height='520' rx='14' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='1030' y='190' fill='#E07A1F' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>COMBAT SKILL</text>
+<text x='1030' y='260' fill='#1B2430' font-size='24' text-anchor='start' font-weight='bold' opacity='1'>Proficiency</text>
+<text x='1510' y='260' fill='#E07A1F' font-size='22' text-anchor='end' font-weight='bold' opacity='1'>0.60</text>
+<rect x='1030' y='278' width='480' height='10' rx='5' fill='#C9D1DD'/>
+<rect x='1030' y='278' width='288.0' height='10' rx='5' fill='#E07A1F'/>
+<circle cx='1318.0' cy='283' r='13' fill='#FFFFFF' stroke='#E07A1F' stroke-width='4'/>
+<line x1='1078.0' y1='294' x2='1078.0' y2='304' stroke='#8A94A6' stroke-width='2'/>
+<text x='1078.0' y='322' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>Untrained</text>
+<line x1='1198.0' y1='294' x2='1198.0' y2='304' stroke='#8A94A6' stroke-width='2'/>
+<text x='1198.0' y='322' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>Militia</text>
+<line x1='1318.0' y1='294' x2='1318.0' y2='304' stroke='#8A94A6' stroke-width='2'/>
+<text x='1318.0' y='322' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>Regular</text>
+<line x1='1414.0' y1='294' x2='1414.0' y2='304' stroke='#8A94A6' stroke-width='2'/>
+<text x='1414.0' y='322' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>Veteran</text>
+<line x1='1486.0' y1='294' x2='1486.0' y2='304' stroke='#8A94A6' stroke-width='2'/>
+<text x='1486.0' y='322' fill='#8A94A6' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>Elite</text>
+<text x='1030' y='344' fill='#4A5566' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how well he fights</text>
+<text x='1030' y='368' fill='#E07A1F' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>→ spread, bursts, reaction time</text>
+<circle cx='1035' cy='424' r='4' fill='#E07A1F'/>
+<text x='1050' y='430' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how fast he spots and identifies</text>
+<circle cx='1035' cy='456' r='4' fill='#E07A1F'/>
+<text x='1050' y='462' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>how he shoots from cover</text>
+<circle cx='1035' cy='488' r='4' fill='#E07A1F'/>
+<text x='1050' y='494' fill='#1B2430' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>regulars under orders do not flee</text>
+<text x='1030' y='620' fill='#4A5566' font-size='16' text-anchor='start' font-weight='normal' opacity='1'>each slider shows the type&#x27;s value · reset</text>
+<rect x='60' y='690' width='1480' height='110' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='90' y='735' fill='#1B2430' font-size='20' text-anchor='start' font-weight='bold' opacity='1'>The same behaviour, different soldiers:</text>
+<text x='90' y='770' fill='#4A5566' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>militia break and run · regulars hold · a fanatic never surrenders — demo ts-fire-discipline, ts-house-defenders</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Hrot/Editor/Hrot.Editor.AiShared/Shell/BrainSettings.cs · the traits feed the utility decisions and the stress model</text>
+</svg>

@@ -1,0 +1,94 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the entity components, by family</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Hundreds of component types, in families — the data every system shares</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>All declared in one id catalogue (FDP/Engine/Fdp.Core/GlobalComponentIds.cs) · bar length shows each family&#x27;s relative size</text>
+<rect x='60' y='136' width='355' height='156' rx='12' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='78' y='170' fill='#5B95F5' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Movement &amp; navigation</text>
+<rect x='78' y='184' width='293' height='7' rx='3' fill='#5B95F5' opacity='0.55'/>
+<text x='78' y='220' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SimTransform · NavigationIntent / Status</text>
+<text x='78' y='244' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">FormationFollower · FlightState</text>
+<text x='78' y='268' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PassengerBuffer · TrafficCar</text>
+<rect x='435' y='136' width='355' height='156' rx='12' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<text x='453' y='170' fill='#38C48D' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Scenario, rules &amp; missions</text>
+<rect x='453' y='184' width='274' height='7' rx='3' fill='#38C48D' opacity='0.55'/>
+<text x='453' y='220' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ScenarioClock · ObjectiveStatus</text>
+<text x='453' y='244' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">RuleControl · MacroInstance</text>
+<text x='453' y='268' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">InitialRouteIntent · ExerciseResult</text>
+<rect x='810' y='136' width='355' height='156' rx='12' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<text x='828' y='170' fill='#B77BD8' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Training, devices &amp; players</text>
+<rect x='828' y='184' width='230' height='7' rx='3' fill='#B77BD8' opacity='0.55'/>
+<text x='828' y='220' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">DeviceInput · LaserSpot · DroneLink</text>
+<text x='828' y='244' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CourseProgress · FigureScoring</text>
+<text x='828' y='268' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PossessedBy · TraineeOf</text>
+<rect x='1185' y='136' width='355' height='156' rx='12' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<text x='1203' y='170' fill='#F0954A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Terrain, world &amp; weather</text>
+<rect x='1203' y='184' width='216' height='7' rx='3' fill='#F0954A' opacity='0.55'/>
+<text x='1203' y='220' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">TerrainWorld · DoorState</text>
+<text x='1203' y='244' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BuildingDamage · Minefield</text>
+<text x='1203' y='268' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">WeatherConditions · Wind</text>
+<rect x='60' y='306' width='355' height='156' rx='12' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='78' y='340' fill='#5B95F5' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Perception &amp; knowledge</text>
+<rect x='78' y='354' width='178' height='7' rx='3' fill='#5B95F5' opacity='0.55'/>
+<text x='78' y='390' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">TargetMemory · SensorContactList</text>
+<text x='78' y='414' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">UnderFire · HostileAct</text>
+<text x='78' y='438' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EqsResultPool · RadarSignature</text>
+<rect x='435' y='306' width='355' height='156' rx='12' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<text x='453' y='340' fill='#F0954A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Weapons, damage &amp; air combat</text>
+<rect x='453' y='354' width='178' height='7' rx='3' fill='#F0954A' opacity='0.55'/>
+<text x='453' y='390' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">WeaponTask / Status · AmmoLoadout</text>
+<text x='453' y='414' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">PartDamage · MobilityKill</text>
+<text x='453' y='438' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">GuidedRound · Countermeasure…</text>
+<rect x='810' y='306' width='355' height='156' rx='12' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<text x='828' y='340' fill='#5B95F5' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>AI: brains, squads, command</text>
+<rect x='828' y='354' width='168' height='7' rx='3' fill='#5B95F5' opacity='0.55'/>
+<text x='828' y='390' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BehaviorState · SopState · Roe</text>
+<text x='828' y='414' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SquadLeadership · SubordinateOrders</text>
+<text x='828' y='438' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Stress · BlueprintBlackboard…</text>
+<rect x='1185' y='306' width='355' height='156' rx='12' fill='#12161D' stroke='#8C9AB0' stroke-width='2' filter='url(#sh)'/>
+<text x='1203' y='340' fill='#8C9AB0' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Network &amp; replication</text>
+<rect x='1203' y='354' width='158' height='7' rx='3' fill='#8C9AB0' opacity='0.55'/>
+<text x='1203' y='390' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NetworkIdentity · NetworkOwnership</text>
+<text x='1203' y='414' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">NetworkTransform · GhostStateTracker</text>
+<text x='1203' y='438' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">DescriptorOwnership · ReplicaOf</text>
+<rect x='60' y='476' width='355' height='156' rx='12' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<text x='78' y='510' fill='#B77BD8' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Debug &amp; traces</text>
+<rect x='78' y='524' width='115' height='7' rx='3' fill='#B77BD8' opacity='0.55'/>
+<text x='78' y='560' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BrainJournal · UtilityDecisionLog</text>
+<text x='78' y='584' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">BTreeTraceWorkingMemory</text>
+<text x='78' y='608' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">ShotTraces · PathTrace</text>
+<rect x='435' y='476' width='355' height='156' rx='12' fill='#12161D' stroke='#8C9AB0' stroke-width='2' filter='url(#sh)'/>
+<text x='453' y='510' fill='#8C9AB0' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Map &amp; presentation</text>
+<rect x='453' y='524' width='115' height='7' rx='3' fill='#8C9AB0' opacity='0.55'/>
+<text x='453' y='560' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EntityAppearance · VehicleLights</text>
+<text x='453' y='584' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">EffectState · HitMarks</text>
+<text x='453' y='608' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">SelectionState · MapOverlayStyle</text>
+<rect x='810' y='476' width='355' height='156' rx='12' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<text x='828' y='510' fill='#38C48D' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Civilians, crowds &amp; animals</text>
+<rect x='828' y='524' width='67' height='7' rx='3' fill='#38C48D' opacity='0.55'/>
+<text x='828' y='560' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">CivilianState · Crowd · Demeanour</text>
+<text x='828' y='584' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Fear · HerdState · FlockState</text>
+<rect x='1185' y='476' width='355' height='156' rx='12' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<text x='1203' y='510' fill='#F0954A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Aggregate units</text>
+<rect x='1203' y='524' width='62' height='7' rx='3' fill='#F0954A' opacity='0.55'/>
+<text x='1203' y='560' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">AggregateUnit · UnitSlotTable</text>
+<text x='1203' y='584' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">UnitHoldings · FireAllocation</text>
+<text x='1203' y='608' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">UnitDetections · AggregateChild</text>
+<rect x='60' y='646' width='355' height='156' rx='12' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<text x='78' y='680' fill='#38C48D' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>Animation &amp; posture</text>
+<rect x='78' y='694' width='62' height='7' rx='3' fill='#38C48D' opacity='0.55'/>
+<text x='78' y='730' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">StanceIntent / Status</text>
+<text x='78' y='754' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">LookAtChannel · AnimationChannel</text>
+<text x='78' y='778' fill='#E8ECF2' font-size='13' text-anchor='start' font-weight='normal' opacity='1' font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">Lean · TurretPose</text>
+<rect x='435' y='646' width='1105' height='156' rx='12' fill='#0B2218' stroke='#38C48D' stroke-width='2'/>
+<text x='460' y='686' fill='#38C48D' font-size='18' text-anchor='start' font-weight='bold' opacity='1'>WHAT A FAMILY BUYS YOU</text>
+<circle cx='465' cy='718' r='4' fill='#38C48D'/>
+<text x='480' y='724' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>every type is inspected, edited, recorded and breakpointed by the same generic tools — no per-type code</text>
+<circle cx='465' cy='748' r='4' fill='#38C48D'/>
+<text x='480' y='754' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>a new type is a struct, an id and one registration line — the editor, recorder and debug API pick it up</text>
+<circle cx='465' cy='778' r='4' fill='#38C48D'/>
+<text x='480' y='784' fill='#E8ECF2' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>explicit ids, the same in every process, recording and save — no load-order surprises</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>names are the real type names · the full list: GET /components on any node (with field schemas)</text>
+</svg>

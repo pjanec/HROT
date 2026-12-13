@@ -218,6 +218,7 @@ private:
 	bool bPlayerArmPlaced = false, bZooming = false, bRunning = false, bCrouchHeld = false;
 	HrotCamera::EScheme PScheme = HrotCamera::EScheme::Person;
 	uint8 Stance = 0, ShotSeq = 0, CancelSeq = 0, AmmoSeq = 0, UseSeq = 0, FirePref = 0, Mount = 0;
+	uint8 SeatSeq = 0, RoundPickSeq = 0, RoundPickSlot = 0, RoundPickIndex = 0;   // T-094: G (the next seat), a digit (a round)
 	int32 ShotTarget = 0, UseTarget = 0, AimTarget = 0;
 	FVector3d AimPoint = FVector3d::ZeroVector;
 	// test input (no player controller)
