@@ -866,6 +866,38 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("only a unit commands (a platoon, a squad, an HQ)", decl.Add!(world, man, other));   // a man is not a commander
     }
 
+    /// <summary>⭐ CE-4950 (LC-22) — an EMPTY squad takes its FIRST man. The squad is placed the production way (the Add Entity path injects the TKB composite translator: it stamps
+    /// <c>UnitEntity</c> and gives NO <c>UnitRoster</c>), then <i>Commander…</i> must accept it — the roster is made by the assignment itself. A rifleman (no UnitEntity) is still refused.
+    /// 🔴 Red-proof (compiles): <c>UnitFacts.TakesMembers</c> testing the roster only ⇒ "only a unit commands" ⇒ red.</summary>
+    [Fact]
+    public void CE4950_AnEmptySquadPlacedFromAddEntity_TakesItsFirstMan_ByTheCommanderRow()
+    {
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, out var squadTemplate));
+        Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman, out var manTemplate));
+        var squad = world.CreateEntity();
+        world.AddComponent(squad, new EntityInfo { Name = new FixedString64("Alpha squad") });
+        new Hrot.Map.Definitions.Tkb.CompositeUnitTkbTranslator().Inject(world, squad, squadTemplate!);   // what placing it does: UnitEntity, no roster
+        var rifleman = world.CreateEntity();
+        world.AddComponent(rifleman, new EntityInfo { Name = new FixedString64("Rifleman 1") });
+        new Hrot.Map.Definitions.Tkb.CompositeUnitTkbTranslator().Inject(world, rifleman, manTemplate!);
+        Assert.False(world.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(squad));            // the measured shape of LC-22
+        Assert.True(world.HasComponent<Fdp.Core.CommandHierarchy.UnitEntity>(squad));
+
+        HrotForms.EnsureRegistered();
+        Assert.True(UnitFacts.TakesMembers(world, squad));
+        Assert.False(UnitFacts.TakesMembers(world, rifleman));
+        var decl = HrotForms.Unit.Lists[ListIdx("Commander")];
+        Assert.Null(decl.Add!(world, rifleman, squad));   // accepted: the first man of an empty squad
+        Assert.Equal("only a unit commands (a platoon, a squad, an HQ)", decl.Add!(world, squad, rifleman));
+    }
+
     /// <summary>
     /// ⭐ CE-8615 (DESIGN_Stochastic_Unit_UI UI-9, mockup ⑤'s Details rows) — while an aggregate unit SPLITS, its Unit tab shows the change: stochastic → physical
     /// (the instructor's pin), the stage strip with Planning and Materialising done (blue) and Handover not, and the men created so far; settled, nothing.

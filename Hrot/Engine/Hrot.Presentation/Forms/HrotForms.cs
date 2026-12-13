@@ -545,11 +545,11 @@ public static class HrotForms
         if (!c.IsNull) into.Add(new FormListItem("Commander", NameOf(w, c, "(a unit)"), e));
     }
 
-    /// <summary>⭐ L-13 — <i>Commander…</i>: a unit that takes subordinates (a <c>UnitRoster</c> — the ORBAT's drop rule), refused by the ORBAT's own rule, sent through the ONE write path.</summary>
+    /// <summary>⭐ L-13 — <i>Commander…</i>: a unit that takes subordinates (<see cref="UnitFacts.TakesMembers"/> — the ORBAT's drop rule, one predicate), refused by the ORBAT's own rule, sent through the ONE write path.</summary>
     public static string? AssignCommander(EntityRepository w, Entity unit, Entity commander)
     {
         if (unit == commander) return "he cannot command himself";
-        if (!w.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitRoster>() || !w.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(commander)) return "only a unit commands (a platoon, a squad, an HQ)";
+        if (!UnitFacts.TakesMembers(w, commander)) return "only a unit commands (a platoon, a squad, an HQ)";
         if (((Fdp.Toolkit.Vis2D.Abstractions.IHierarchyAdapter)new Hrot.UI.Common.Adapters.CommandHierarchyAdapter()).ReparentRefusal(w, unit, commander) is { } why) return why;
         Fdp.Toolkit.Replication.Edits.Edits.Submit(w, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(unit, commander, "Assign to a commander"));
         return null;

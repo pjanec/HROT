@@ -171,7 +171,7 @@ namespace Hrot.UI.Common.Adapters
                         Depth:          depth,
                         HasChildren:    hasChildren,
                         IsPendingDelete: false,
-                        CanAcceptSubordinates: Relation == EntityTreeRelation.Command && _world.HasComponent<UnitRoster>(entity),   // ⭐ CE-4213: Structure has no drop targets
+                        CanAcceptSubordinates: Relation == EntityTreeRelation.Command && Hrot.Presentation.Forms.UnitFacts.TakesMembers(_world, entity),   // ⭐ CE-4213 / CE-4950: one predicate with the Commander… row: Structure has no drop targets
                         NetworkId:      NetworkIdOf(entity),
                         IsDestroyed:    IsDestroyed(entity),   // ⭐ CE-1350
                         IconKey:        IconKeyOf(entity)));   // ⭐ U-4 (CE-4334)
