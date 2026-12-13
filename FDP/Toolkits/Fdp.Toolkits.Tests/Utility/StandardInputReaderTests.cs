@@ -438,6 +438,30 @@ namespace Fdp.Toolkit.Tests.Utility
             Assert.Equal(0f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3464</c> (R-2160) — UNDER FIRE, a remembered identified enemy is his engagement although not sensed for long (Suppress then fires
+        /// blind at the last-known spot); out of fire the same memory is not. 📐 rf-pinned-in-open: the window gunman, heard and remembered, unseen
+        /// ⇒ Pinned held fire. 🔴 Red-proof: the under-fire clause dropped ⇒ the shot-at case reads 0.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3464_UnderFire_ARememberedEnemyIsEngaged_UnseenOrNot()
+        {
+            var repo = _world.Repo;
+            if (!repo.HasSingletonUnmanaged<Fdp.Core.GlobalTime>())
+                repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            if (!repo.IsComponentTypeRegistered<RecentSenses>()) repo.RegisterComponent<RecentSenses>();
+            var self    = _world.SpawnAgent(1f, 1f);
+            var contact = _world.Repo.CreateEntity();
+            _world.SeedContact(self, contact, 50f, 0.05f, -1f, false);   // heard, faded, never seen
+            repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 0;
+            Assert.Equal(0f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));                          // out of fire: not engaged
+            repo.SetSingleton(new GlobalTime { TotalTime = 20.0, DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            var senses = new RecentSenses();
+            senses.Record(Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, 19.5);
+            repo.AddComponent(self, senses);
+            Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));                          // shot at: he returns fire
+        }
+
         /// <summary>⭐ <c>CE-2233</c> (CIV-0, 📄 docs/DESIGN_Civilians_And_Crowd_Control.md §5b) — the two inputs that gate the FIRING
         /// postures do not count a NEUTRAL contact: one seen now and remembered is no live target and no threat in sight, until its
         /// side flips to Hostile.</summary>
