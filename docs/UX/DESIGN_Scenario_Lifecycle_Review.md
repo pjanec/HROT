@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: READY-TO-BUILD — ✅ Q1–Q13 APPROVED (R-4166; Q9 revised); dispatched in HANDOFF_Coordinator_To_Lanes_Lifecycle_Fixes.md
-updated: 2026-12-13 (§2.9 the tutorial walk — a REAL walk of the editor, driven by injected input: LC-22…LC-33, CE-4950…CE-4959) · 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
-current-answer: §2 the walkthrough (findings by step) · ⭐ §2.9 the tutorial walk (2026-12-13, measured in the running editor) · §3 the leans needing the user
+updated: 2026-12-13 (§2.10 the same walk in the 3-D MAP, prioritised P1/P2/P3: LC-34…LC-42, CE-4961…CE-4967) · 2026-12-13 (§2.9 the tutorial walk — a REAL walk of the editor, driven by injected input: LC-22…LC-33, CE-4950…CE-4959) · 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
+current-answer: §2 the walkthrough (findings by step) · ⭐ §2.9 the tutorial walk (2026-12-13, measured in the running editor) · ⭐ §2.10 the 3-D map walk with priorities · §3 the leans needing the user
 stale-below: nothing
 known-rot: none
 known-conflict: AQ108 D20 ("no dirty indicator", on purpose) vs DESIGN_Edit_Mode_Undo U5 (a dirty flag) — LC-12 · R-4162 ("Save in Preview takes a checkpoint") vs a Preview is never recorded — LC-8
@@ -300,6 +300,25 @@ or the saved file. Script: [`TUTORIAL_Editor_House_Defence.md`](../presentation/
 | LC-31 | a lone defender | ⛔ the DESIGNED path is not reachable: a lone man's area order makes him a one-man squad (`CE-2375`, AQ104 A-1 R-2081, wired into `DefendAreaMapper`) — but his task picker offers no *Defend* (searched *defend*: nothing; `SquadDefend` / `CompanyDefend` only on the Brain tab's raw combo) ⇒ today the tutorial wraps him in a one-man squad by hand (as `bt-window-duel`) | ⛔ **STOPPED `2026-12-13` — behaviours' code:** Defend is fulfilled only by Unit-class plays (`SquadDefend`/`PlatoonDefend`/`CompanyDefend`); `OrderResolver` finds `<Class>Defend`, no `PersonDefend`; `DefendArea` is a mapper, not a picker brain. Needs a Person-class Defend behaviour (→ `OneManCommand`) | CE-4959 · ui (the offer) |
 | LC-32 | orders in Edit | ✅ by design (Editing UX D15): the unit menu offers no Move / Attack in Edit; the Orders tab's *+ Add task* does — a plan of *Move* then *Attack* (target from a named list with side and distance) was saved and RAN: at 50 s the attacker had cleared the house | — |
 | LC-33 | what works well | ✅ *New ▸ Blank, on a terrain* · the floor hint *level 1 of 2 · PgUp / PgDn* · the status bar's cursor x / y / lat-lon · the task picker's preview · the target list · Save | — |
+
+### 2.10 The tutorial walk in the 3-D MAP — panels, menus, flow *(coordinator, `2026-12-13`; R-4391)*
+
+🔒 User, `2026-12-13`: *"most users would use the HROT's 3d map for editing the scenario … focus the authoring on the 3d map mainly · 3d map
+positioning and navigation are quite OK … focus on the UI panels, context menus and the overall flow · record the findings as tracked items …
+prioritize the important stuff like ability to author the scenario at all — cosmetic stuff can wait"*. ⭐ Walked with the new drag (`CE-4960`).
+**Priority:** **P1** = a step of authoring cannot be done · **P2** = it can, but a person stumbles or gets a wrong result · **P3** = looks / words.
+
+| # | step | measured in 3-D | P | tracker · lane |
+|---|---|---|---|---|
+| LC-34 | ⭐⭐⭐ a man INSIDE a building | ⛔ in 3-D the placement takes the surface under the cursor — the ROOF (*Rifleman 3* placed at z 6.0 on a house-2f); PgUp / PgDn do nothing in 3-D and no *level n of m* hint shows ([Map Interaction](DESIGN_Map_Interaction.md) D16: *"in 3-D the click IS the level"*). ⇒ a defender at an upper window cannot be placed from the 3-D map. ⭐ Fix (R-4392): PgUp / PgDn choose the floor while placing AND move a selected man a floor up / down (Add Entity D6c) — ⛔ no cutaway, the renderer untouched | P1 | CE-4961 · ui |
+| LC-35 | ⭐⭐ opening a scenario | ⛔ start screen ▸ *Recent ▸ Edit* (twice) and *Open scenario… ▸ Recent ▸ Open* loaded NOTHING; `POST /scenario/load/edit` loaded it at once — and only THEN a *"Recover unsaved changes from 10:07?"* modal appeared. ⚠ Likely the recovery question is asked where the Start screen does not draw it, so the open waits unseen — confirm | P1 | CE-4962 · ui |
+| LC-36 | ⭐⭐ the world after Recover + Undo | ⛔ after *Recover* and one Ctrl+Z, the squad and Rifleman 1 had LOST their `MissionPlanQueue` and `GET /entities` threw *"Entity(7) missing MissionPlanQueue"* on every call. Which of the two did it is not measured | P1 | CE-4963 · backend |
+| LC-37 | the ORBAT drop | ✅ the drag attaches (and Ctrl+Z undoes it) — ⛔ but a HOSTILE soldier was attached to a FRIENDLY squad with no question, role `Undefined` | P2 | CE-4964 · ui |
+| LC-38 | a plan marker in 3-D | ⛔ *Edit plan on the map* arms in 3-D, but a marker standing by an entity (a Move behind *Car 1*) cannot be grabbed: the hover is the car's (*"Car 1 · Health 150/150"*), the drag moves nothing | P2 | CE-4965 · ui |
+| LC-39 | ⭐ the agent's map points in 3-D | ⛔ `GET /view`'s 3-D screen points (and so `POST /ui/map/menu {unit}`) are off by a constant (−102, −56) px — projected for the whole window, not the map's dock panel; the 2-D Y-flip is `CE-1998` | P2 | CE-1998 (extended) · ui |
+| LC-40 | the debug API | ⛔ one entity missing a component makes `GET /entities` fail as a whole — it should list the rest and name the broken one | P2 | CE-4966 · backend |
+| LC-41 | the picker's pictures | ⛔ **309 of 424** entity types have no atlas picture (pins, dashed boxes: aircraft, HMMWV variants, devices, units, …) · animals listed under *Soldiers* (rows in CE-4958) | P3 | CE-4967 · ui |
+| LC-42 | what works in 3-D | ✅ the unit and ground menus are the 2-D ones · *Center View* from the ORBAT · *Edit plan on the map* arms · the ORBAT drag · Ctrl+Z · the ghost box and the status bar's x / y / z while placing | — | — |
 
 ## 3. For the user — the decisions — ✅ ALL APPROVED (R-4166, user `2026-11-07`: *"Otherwise, all approved."*), Q9 as revised
 

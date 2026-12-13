@@ -71,17 +71,30 @@ namespace Hrot.Editor.DebugApi
             {
                 foreach (var e in events)
                 {
-                    if (One(f, e, delay, ref queued) is { } err) return UiFail(400, err);
-                    delay += 3;   // the next event after this one has landed (a click spans three frames)
+                    if (One(f, e, delay, ref queued, out int span) is { } err) return UiFail(400, err);
+                    delay += Math.Max(3, span);   // the next event after this one has landed (a click spans three frames, a drag its steps + 3)
                 }
             }
-            else if (One(f, body, 0, ref queued) is { } err) return UiFail(400, err);
+            else if (One(f, body, 0, ref queued, out _) is { } err) return UiFail(400, err);
             return UiOk(new JsonObject { ["queued"] = queued, ["frame"] = f.Frame, ["note"] = "applied from the next frame; GET /ui/input shows what landed" });
         }
 
-        private static string? One(InputFrame f, JsonNode? e, int delay, ref int queued)
+        private static string? One(InputFrame f, JsonNode? e, int delay, ref int queued, out int span)
         {
+            span = 3;
             if (e is null) return "A null event.";
+            // ⭐ CE-4960 — the gestures a person has that a click cannot say: a DRAG (the ORBAT drop, a plan marker, a gizmo handle) and a button HELD at the pointer
+            if (e["drag"] is JsonObject drag)
+            {
+                if (drag["from"] is not JsonObject fo || Point(fo) is not { } a || drag["to"] is not JsonObject to || Point(to) is not { } b)
+                    return "drag needs {from:{x,y}, to:{x,y}, button?, steps?} (window pixels).";
+                span = f.Drag(a, b, drag["button"]?.GetValue<int>() ?? 0, drag["steps"]?.GetValue<int>() ?? 10, delay);
+                queued += span; return null;
+            }
+            if (e["buttonDown"] is JsonValue bd && bd.TryGetValue<int>(out var bdn))
+            { f.Enqueue(new SyntheticInput(SyntheticInputKind.ButtonDown, bdn, Delay: delay)); queued++; span = 1; return null; }
+            if (e["buttonUp"] is JsonValue bu && bu.TryGetValue<int>(out var bun))
+            { f.Enqueue(new SyntheticInput(SyntheticInputKind.ButtonUp, bun, Delay: delay)); queued++; span = 1; return null; }
             if (e["key"]?.GetValue<string>() is { } k) { if (KeyCode(k) is not { } c) return UnknownKey(k); f.PressKey(c, delay); queued += 2; return null; }
             if (e["keyDown"]?.GetValue<string>() is { } kd) { if (KeyCode(kd) is not { } c) return UnknownKey(kd); f.HoldKey(c, delay); queued++; return null; }
             if (e["keyUp"]?.GetValue<string>() is { } ku) { if (KeyCode(ku) is not { } c) return UnknownKey(ku); f.ReleaseKey(c, delay); queued++; return null; }
@@ -98,7 +111,7 @@ namespace Hrot.Editor.DebugApi
             if (e["wheel"] is JsonValue w && w.TryGetValue<float>(out var notches))
             { f.Enqueue(new SyntheticInput(SyntheticInputKind.Wheel, Wheel: notches, Delay: delay)); queued++; return null; }
             if (e["text"]?.GetValue<string>() is { } text) { f.Type(text, delay); queued += text.Length; return null; }
-            return "An event is one of: key · keyDown · keyUp · click · move · wheel · text.";
+            return "An event is one of: key · keyDown · keyUp · click · drag · buttonDown · buttonUp · move · wheel · text.";
         }
 
         private static Vector2? Point(JsonObject o)
