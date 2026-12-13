@@ -16,18 +16,17 @@ namespace Hrot.Map.Common.Tests
     {
         private static TkbDatabase Db()
         {
-            var db = new TkbDatabase();
-            NedTkbCatalog.RegisterAll(db);
-            return db;
+            // ⭐ CE-4953 — the production catalogue (every host runs it): the squad's grenadier (2004) lives in the UrbanCombat set, not in NedTkbCatalog alone
+            return HrotEnvironment.CreateTkb();
         }
 
         [Fact]
-        public void APlatoon_Flattens_ToThirtyMen_ThreeLeaders_EachSlotKeyedByItsLeaf_AndChildTypeInvertsIt()
+        public void APlatoon_Flattens_ToTwentySevenMen_NineLeaders_EachSlotKeyedByItsLeaf_AndChildTypeInvertsIt()
         {
             var db = Db();
             int dropped = StochasticUnitFill.Build(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon, out var slots, out var holdings);
             Assert.Equal(0, dropped);
-            Assert.Equal(30, slots.Count);
+            Assert.Equal(27, slots.Count);   // ⭐ CE-4953 — a squad is a leader and two fire teams of four: 9 men (was 1 + 9 = 10)
             Assert.Equal(0, holdings.Count);
             int leaders = 0;
             for (int i = 0; i < slots.Count; i++)
@@ -36,11 +35,18 @@ namespace Hrot.Map.Common.Tests
                 if (s.Role == SlotRole.Leader) leaders++;
                 Assert.True(slots.IsUp(i));
                 Assert.Equal(i + 1, s.CompositeSlot);   // every leaf is a man here, so leaf index = slot index
-                var expected = i % 10 == 0 ? TkbEntityTypes.Infantry_Officer : TkbEntityTypes.Infantry_Rifleman;
+                // ⭐ CE-4953 — the squad's roster (DESIGN_Add_Entity_Picker §2k K-2): leader, then per team TL / AR / Grenadier / Rifleman
+                long expected = (i % 9) switch
+                {
+                    0 => TkbEntityTypes.Infantry_Officer,
+                    2 or 6 => TkbEntityTypes.Infantry_AutomaticRifleman,
+                    3 or 7 => Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier,
+                    _ => TkbEntityTypes.Infantry_Rifleman,
+                };
                 Assert.Equal((TkbTypeId)expected, StochasticUnitFill.ChildType(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon, s.CompositeSlot));
                 Assert.Equal(UnitAmmunition.BasicLoad(db, (TkbTypeId)expected), s.Ammo);
             }
-            Assert.Equal(3, leaders);
+            Assert.Equal(9, leaders);   // each squad's leader and its two team leaders
             Assert.True(slots.Slots[1].Ammo > 0, "a rifleman carries his basic load");
         }
 
@@ -61,11 +67,11 @@ namespace Hrot.Map.Common.Tests
         }
 
         [Fact]
-        public void ACompany_IsNinetyMen_AndItsEchelonIsCompany()
+        public void ACompany_IsEightyOneMen_AndItsEchelonIsCompany()
         {
             var db = Db();
             StochasticUnitFill.Build(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryCompany, out var slots, out _);
-            Assert.Equal(90, slots.Count);
+            Assert.Equal(81, slots.Count);   // ⭐ CE-4953 — 3 × 3 squads of 9
             Assert.Equal(2, StochasticUnitFill.EchelonOf("Company"));
             Assert.Equal(1, StochasticUnitFill.EchelonOf("Platoon"));
             Assert.Equal(0, StochasticUnitFill.EchelonOf("Squad"));
@@ -92,7 +98,7 @@ namespace Hrot.Map.Common.Tests
                 var sys = new StochasticUnitFillSystem();
                 sys.Execute(w, 0.1f);
 
-                Assert.Equal(30, w.GetComponentRO<UnitSlotTable>(stoch).Count);
+                Assert.Equal(27, w.GetComponentRO<UnitSlotTable>(stoch).Count);
                 Assert.Equal(1, w.GetComponentRO<AggregateUnit>(stoch).Echelon);
                 Assert.False(w.HasComponent<UnitSlotTable>(phys));
                 // ⭐ CE-8021 (F-11) — its own contact pool, so its sensing reports somewhere; a physical unit is left alone
@@ -110,9 +116,9 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>⭐⭐ CE-8307 (R-8382 / R-8385; DESIGN_Split_One_Level.md) — the split's DIRECT children: a platoon (305) gives its 3 SQUADS, each a
-        /// unit (302, echelon 0) over leaves 1–10 / 11–20 / 21–30 (the ranges tile the flattened leaves exactly); a squad (302) gives its 10 men,
-        /// key == leaf (so a squad's split keys its men as before); a company (306) gives 3 platoons of 30. The share of a platoon's table for squad 2
-        /// is its slots 11–20 renumbered 1–10 — the squad's OWN leaves. ✅ Red-proofs: <c>leaf += leaves</c> dropped ⇒ every squad starts at 1 ⇒ red ·
+        /// unit (302, echelon 0) over leaves 1–9 / 10–18 / 19–27 (the ranges tile the flattened leaves exactly); a squad (302) gives its 9 men,
+        /// key == leaf (so a squad's split keys its men as before); a company (306) gives 3 platoons of 27. The share of a platoon's table for squad 2
+        /// is its slots 10–18 renumbered 1–9 — the squad's OWN leaves. ✅ Red-proofs: <c>leaf += leaves</c> dropped ⇒ every squad starts at 1 ⇒ red ·
         /// <c>SplitsIntoUnits</c> true for a squad ⇒ red.</summary>
         [Fact]
         public void CE8307_ThePlatoonsComposition_IsItsThreeSquads_OverTheirLeafRanges_ASquadsIsItsMen()
@@ -126,16 +132,16 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal((TkbTypeId)TkbEntityTypes.Unit_InfantrySquad, platoon[s].Type);
                 Assert.True(platoon[s].IsUnit);
                 Assert.Equal(0, platoon[s].Echelon);
-                Assert.Equal(1 + 10 * s, platoon[s].FirstSlot);
-                Assert.Equal(10, platoon[s].Slots);
+                Assert.Equal(1 + 9 * s, platoon[s].FirstSlot);
+                Assert.Equal(9, platoon[s].Slots);
             }
             Assert.True(StochasticUnitFill.SplitsIntoUnits(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon));
             Assert.Equal(3, StochasticUnitFill.DirectChildren(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon));
 
             var squad = StochasticUnitFill.Composition(db, (TkbTypeId)TkbEntityTypes.Unit_InfantrySquad);
-            Assert.Equal(10, squad.Count);
+            Assert.Equal(9, squad.Count);
             var leaves = StochasticUnitFill.Leaves(db, (TkbTypeId)TkbEntityTypes.Unit_InfantrySquad);
-            for (int k = 0; k < 10; k++)
+            for (int k = 0; k < 9; k++)
             {
                 Assert.False(squad[k].IsUnit);
                 Assert.Equal(k + 1, squad[k].Key);
@@ -147,17 +153,17 @@ namespace Hrot.Map.Common.Tests
 
             var company = StochasticUnitFill.Composition(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryCompany);
             Assert.Equal(3, company.Count);
-            Assert.Equal(61, company[2].FirstSlot);
-            Assert.Equal(30, company[2].Slots);
+            Assert.Equal(55, company[2].FirstSlot);
+            Assert.Equal(27, company[2].Slots);
             Assert.Equal(1, company[2].Echelon);
 
             StochasticUnitFill.Build(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon, out var slots, out _);
             var share = BusResolutionSwitch.ShareOf(in slots, platoon[1]);
-            Assert.Equal(10, share.Count);
-            for (int j = 0; j < 10; j++)
+            Assert.Equal(9, share.Count);
+            for (int j = 0; j < 9; j++)
             {
                 Assert.Equal(j + 1, share.Slots[j].CompositeSlot);
-                Assert.Equal(slots.Slots[10 + j].Role, share.Slots[j].Role);
+                Assert.Equal(slots.Slots[9 + j].Role, share.Slots[j].Role);
             }
         }
     }

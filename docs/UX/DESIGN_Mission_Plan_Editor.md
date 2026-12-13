@@ -751,3 +751,8 @@ surrender 2 · Reactions 3 — the re-filing list is part of the build (each cur
 - ⚠ no coloured row icons yet (the picker's rows draw the label only); *Wait* is a root leaf after the folders; empty folders (*My behaviours* with no authored asset) are not drawn; *Recent* is the picker's own `↻ Recent` section, not a folder row.
 - ⚠ *Fits* shows the behaviour's declared entity classes, else its category words (*All military*), not a unit-type list.
 - ⚠ the harness `UiFrameHarness.OpenOrBind` now retries a window that is not ready (the first window of a process failed about one run in two).
+
+
+### 5.13a AS BUILT — the Brain tab reuses the picker *(ui, `2026-12-13`, CE-4954 / LC-26, `15485c00b4`)*
+
+The Brain tab's *Assign* section (*What he does* ▸ *Choose…*) calls `TaskPicker.OpenFor(registry, world, entity, missionService, onPick)` — the one entry *+ Add task* also calls. An *Order* pick is resolved to the unit's behaviour (`OrderMenu.Resolve`); *Wait* is a plan step and is refused there. Hosts with no picker registry keep the plain folder tree. No mockup of the Brain tab exists (only `unit-intent-mockup.svg`, the Intent section): the existing look is kept.

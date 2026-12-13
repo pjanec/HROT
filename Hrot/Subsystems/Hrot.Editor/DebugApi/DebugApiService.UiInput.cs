@@ -53,6 +53,7 @@ namespace Hrot.Editor.DebugApi
                 {
                     ["wantCaptureMouse"] = ImGuiNET.ImGui.GetIO().WantCaptureMouse,
                     ["wantCaptureKeyboard"] = ImGuiNET.ImGui.GetIO().WantCaptureKeyboard,
+                    ["mapHasKeyboard"] = Fdp.Presentation.Input.KeyboardFocus.MapHasKeyboard,   // ⭐ CE-4956 — the map reads keys only while it has the keyboard (a click on it takes it; an armed tool asks for it)
                     ["windowAtPointer"] = ImGuiElements.WindowAt(pos),
                     ["panelOverPointer"] = ImGuiElements.PanelOver(pos),
                 },
@@ -71,17 +72,30 @@ namespace Hrot.Editor.DebugApi
             {
                 foreach (var e in events)
                 {
-                    if (One(f, e, delay, ref queued) is { } err) return UiFail(400, err);
-                    delay += 3;   // the next event after this one has landed (a click spans three frames)
+                    if (One(f, e, delay, ref queued, out int span) is { } err) return UiFail(400, err);
+                    delay += Math.Max(3, span);   // the next event after this one has landed (a click spans three frames, a drag its steps + 3)
                 }
             }
-            else if (One(f, body, 0, ref queued) is { } err) return UiFail(400, err);
+            else if (One(f, body, 0, ref queued, out _) is { } err) return UiFail(400, err);
             return UiOk(new JsonObject { ["queued"] = queued, ["frame"] = f.Frame, ["note"] = "applied from the next frame; GET /ui/input shows what landed" });
         }
 
-        private static string? One(InputFrame f, JsonNode? e, int delay, ref int queued)
+        private static string? One(InputFrame f, JsonNode? e, int delay, ref int queued, out int span)
         {
+            span = 3;
             if (e is null) return "A null event.";
+            // ⭐ CE-4960 — the gestures a person has that a click cannot say: a DRAG (the ORBAT drop, a plan marker, a gizmo handle) and a button HELD at the pointer
+            if (e["drag"] is JsonObject drag)
+            {
+                if (drag["from"] is not JsonObject fo || Point(fo) is not { } a || drag["to"] is not JsonObject to || Point(to) is not { } b)
+                    return "drag needs {from:{x,y}, to:{x,y}, button?, steps?} (window pixels).";
+                span = f.Drag(a, b, drag["button"]?.GetValue<int>() ?? 0, drag["steps"]?.GetValue<int>() ?? 10, delay);
+                queued += span; return null;
+            }
+            if (e["buttonDown"] is JsonValue bd && bd.TryGetValue<int>(out var bdn))
+            { f.Enqueue(new SyntheticInput(SyntheticInputKind.ButtonDown, bdn, Delay: delay)); queued++; span = 1; return null; }
+            if (e["buttonUp"] is JsonValue bu && bu.TryGetValue<int>(out var bun))
+            { f.Enqueue(new SyntheticInput(SyntheticInputKind.ButtonUp, bun, Delay: delay)); queued++; span = 1; return null; }
             if (e["key"]?.GetValue<string>() is { } k) { if (KeyCode(k) is not { } c) return UnknownKey(k); f.PressKey(c, delay); queued += 2; return null; }
             if (e["keyDown"]?.GetValue<string>() is { } kd) { if (KeyCode(kd) is not { } c) return UnknownKey(kd); f.HoldKey(c, delay); queued++; return null; }
             if (e["keyUp"]?.GetValue<string>() is { } ku) { if (KeyCode(ku) is not { } c) return UnknownKey(ku); f.ReleaseKey(c, delay); queued++; return null; }
@@ -98,7 +112,7 @@ namespace Hrot.Editor.DebugApi
             if (e["wheel"] is JsonValue w && w.TryGetValue<float>(out var notches))
             { f.Enqueue(new SyntheticInput(SyntheticInputKind.Wheel, Wheel: notches, Delay: delay)); queued++; return null; }
             if (e["text"]?.GetValue<string>() is { } text) { f.Type(text, delay); queued += text.Length; return null; }
-            return "An event is one of: key · keyDown · keyUp · click · move · wheel · text.";
+            return "An event is one of: key · keyDown · keyUp · click · drag · buttonDown · buttonUp · move · wheel · text.";
         }
 
         private static Vector2? Point(JsonObject o)
@@ -200,7 +214,7 @@ namespace Hrot.Editor.DebugApi
             if (body?["unit"] is not JsonValue uv || !uv.TryGetValue<int>(out int unit)) return UiFail(400, "A body {unit: networkId}.");
             if (ViewTelemetry.Of(ShownWorld) is not { } view) return UiFail(501, "No map canvas draws the shown world.");
             Vector2? at = null;
-            foreach (var u in ViewReader.InView(ShownWorld, view, 500)) if (u.NetworkId == unit) { at = u.Screen; break; }
+            foreach (var u in ViewReader.InView(ShownWorld, view, 500, MapProjector())) if (u.NetworkId == unit) { at = u.Screen; break; }
             if (at is not { } p) return UiFail(409, $"Unit {unit} is not in the map's view (GET /view lists what is) — frame it first (POST /view/follow, or pan).");
             if (ImGuiElements.PanelOver(p) is { } cover) return UiFail(409, $"Unit {unit} is under the panel '{cover}' at ({p.X:0}, {p.Y:0}) — the map would not get the click.");
             WindowInput.Current.Click(p, button: 1);
@@ -340,12 +354,17 @@ namespace Hrot.Editor.DebugApi
             return PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = px.X, ["y"] = px.Y, ["button"] = ui.MapButton == "right" ? 1 : 0 } });
         }
 
+        /// <summary>⭐ CE-1998 (V-5) — the shown map's OWN world → window-pixel projection (<see cref="MapViewModeLayer.TryWorldToScreen"/>, as <c>mapClick</c> uses), or null where no map draws the world: <c>GET /view</c>'s
+        /// screen points and <c>POST /ui/map/menu {unit}</c>'s aim both go through it, in 2-D and 3-D.</summary>
+        private Func<Vector3, Vector2?>? MapProjector()
+            => ViewControl.Of(ShownWorld) is { } layer ? p => layer.TryWorldToScreen(new Vector2(p.X, p.Y), p.Z, out var px) ? px : null : null;
+
         /// <summary>Where a person's right-click on <paramref name="unit"/> would be: his screen point when the map shows him uncovered, else the map's centre.</summary>
         private Vector2 MapPointFor(int unit)
         {
             if (ViewTelemetry.Of(ShownWorld) is { } view)
             {
-                foreach (var u in ViewReader.InView(ShownWorld, view, 500))
+                foreach (var u in ViewReader.InView(ShownWorld, view, 500, MapProjector()))
                     if (u.NetworkId == unit && ImGuiElements.PanelOver(u.Screen) is null) return u.Screen;
                 return view.Viewport * 0.5f;
             }

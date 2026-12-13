@@ -50,9 +50,11 @@ namespace Hrot.UI.Common.Audio
         private readonly SoundMixer _mixer;
         private readonly Random _jitter = new(7);
         private readonly Dictionary<Entity, double> _lastBurst = new();
+        private readonly Dictionary<Entity, AutoFireVoice> _autos = new();   // ⭐ PM-B — each automatic weapon heard: its last round and whether its tail has played
+        private readonly List<Entity> _autosOld = new();
         private readonly Dictionary<Entity, Vector3> _lastPos = new();
         private readonly RoundPasses _passes = new();   // ⭐ CE-1216 — the rounds passing the ear (was _lastRound / _cracked)
-        private readonly List<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop)> _movers = new();
+        private readonly List<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref)> _movers = new();
         private int _ownMagazines = -1;
         private float _rumble;
         private float _recentNear;
@@ -92,20 +94,23 @@ namespace Hrot.UI.Common.Audio
         public void Collect(EntityRepository world, Entity own, in Ear ear, double now, float dt, IAudioOutput output)
         {
             var tkb = _tkb();
-            if (SoundEvents.Of(world) is { } events)
+            _now = now; _stamp++;
+            if (SoundEvents.Of(world) is { } queue)
             {
+                var events = queue.Drain();   // ⭐ R-4277 — what the (possibly other-thread) spawner queued since the last frame
                 foreach (var s in events.Shots) Shot(world, tkb, own, ear, now, s);
                 foreach (var b in events.Bursts) Burst(tkb, ear, now, b);
                 foreach (var c in events.Crashes) Crash(tkb, ear, now, c);   // ⭐ CE-4600 (B-3b)
                 foreach (var g in events.Glasses) Glass(tkb, ear, now, g);   // ⭐ CE-5034 (GW-3)
-                events.Clear();
             }
+            AutoTails(now);   // ⭐ PM-B (PM-5) — a weapon whose rounds stopped plays its tail once
             Movers(world, tkb, own, ear, dt, output);
             Rounds(world, own, ear, now);
             Own(world, own, now, dt, output);
             Doors(world, ear, now);
             Voices(world, own, ear, now);
             Animals(world, ear, now);   // ⭐ CE-4623 AU-8
+            Fires(world, ear, output);   // ⭐ PM-F — a burning wreck / building / ground fire's crackle
             Dragons(world, ear, now);   // ⭐ CE-4634 (DESIGN_Dragon §8.2 S)
             Boarding(world, own, ear, now);
             Town(world, ear);
@@ -115,7 +120,7 @@ namespace Hrot.UI.Common.Audio
         /// <summary>Forget everything per-entity (the unit lost).</summary>
         public void Reset()
         {
-            _lastBurst.Clear(); _lastPos.Clear(); _passes.Clear();
+            _lastBurst.Clear(); _autos.Clear(); _lastPos.Clear(); _passes.Clear();
             _said.Clear(); _saidKnown = false;
             _animalSeen.Clear(); _herdSpoke.Clear(); _animalWorld = null; PerchedNear = 0;
             _ownMagazines = -1; _rumble = 0f; _recentNear = 0f;
@@ -160,24 +165,79 @@ namespace Hrot.UI.Common.Audio
             _recentNear = MathF.Min(1f, _recentNear + 0.3f);
 
             long nearClip = near;
+            bool rounds = false;
             if (s.Automatic)
             {
-                if (_lastBurst.TryGetValue(s.Shooter, out var last) && now - last < BurstEvery) return;
-                _lastBurst[s.Shooter] = now;
                 nearClip = burst != 0 ? burst : near;
+                // ⭐ PM-B (PM-5) — an automatic weapon whose sound is a MODEL plays ONE ROUND per shot event (the spacing is the model's), and its TAIL once the rounds stop;
+                //   any other automatic sound keeps the burst clip, restarted at most every BurstEvery
+                rounds = _mixer.Models is { } lib && lib.SpacingOf(nearClip) > 0f;
+                if (!rounds)
+                {
+                    if (_lastBurst.TryGetValue(s.Shooter, out var last) && now - last < BurstEvery) return;
+                    _lastBurst[s.Shooter] = now;
+                }
             }
             double delay = mine ? 0.0 : Spatializer.Delay(d);
             float share = Spatializer.NearShare(d);
             if (SoundTkbCatalog.SoundOf(tkb, nearClip) is { } n && share > 0f)
             {
                 float g = Spatializer.Gain(d, n.ReferenceM, range) * share * Volume(n) * (mine ? 1.2f : 1f);
-                _mixer.Request(nearClip, s.At, !mine, g, Jitter(n), mine ? SoundTkbCatalog.PriorityOwn : n.Priority, now, delay);
+                byte prio = mine ? SoundTkbCatalog.PriorityOwn : n.Priority;
+                float pitch = Jitter(n);
+                if (rounds)
+                {
+                    long slot = ((long)s.Shooter.Index << 16 | s.Shooter.Generation) + 1;   // ⭐ PM-9 — all this weapon's rounds share ONE voice
+                    _mixer.Request(nearClip, s.At, !mine, g, pitch, prio, now, delay, slot);
+                    bool known = _autos.TryGetValue(s.Shooter, out var voice);
+                    if (!known) _autos[s.Shooter] = voice = new AutoFireVoice();
+                    voice!.Interval = known && !voice.Tailed ? now - voice.Last : 0.0;   // the sim's own cadence: the tail waits for twice the longer of it and the model's spacing
+                    voice.Clip = nearClip; voice.At = s.At; voice.Positional = !mine; voice.Gain = g; voice.Pitch = pitch; voice.Priority = prio; voice.Last = now; voice.Delay = delay; voice.Slot = slot;
+                    voice.SpacingS = _mixer.Models!.SpacingOf(nearClip); voice.Tailed = false;
+                }
+                else _mixer.Request(nearClip, s.At, !mine, g, pitch, prio, now, delay);
             }
             if (!mine && SoundTkbCatalog.SoundOf(tkb, far) is { } f && share < 1f)
             {
                 float g = Spatializer.Gain(d, f.ReferenceM, range) * (1f - share) * Volume(f);
                 _mixer.Request(far, s.At, true, g, Jitter(f), f.Priority, now, delay);
             }
+        }
+
+        /// <summary>⭐ PM-B — what an automatic weapon last fired (its round's clip, gain, place) and whether its tail has played; one per shooter, reused.</summary>
+        private sealed class AutoFireVoice
+        {
+            public long Clip, Slot;
+            public Vector3 At;
+            public bool Positional, Tailed;
+            public float Gain, Pitch, SpacingS;
+            public byte Priority;
+            public double Last, Delay, Interval;
+        }
+
+        /// <summary>The longest a stopped weapon is remembered (s).</summary>
+        private const double AutoForget = 30.0;
+
+        /// <summary>
+        /// ⭐ PM-B (PM-5) — when a weapon's rounds stop for more than twice its spacing, its TAIL plays once (the decay and echo the model measured after the last round, starting where that decay is at that moment),
+        /// at the last round's place and level, taking over the weapon's voice slot (PM-9). Allocation-free: a struct enumerator over a dictionary, a reused list.
+        /// </summary>
+        private void AutoTails(double now)
+        {
+            if (_autos.Count == 0) return;
+            foreach (var kv in _autos)
+            {
+                var v = kv.Value;
+                if (!v.Tailed && now - v.Last > 2.0 * Math.Max(v.SpacingS, v.Interval))
+                {
+                    v.Tailed = true;
+                    _mixer.Request(SoundClipLibrary.TailKey(v.Clip), v.At, v.Positional, v.Gain, v.Pitch, v.Priority, now, v.Delay, v.Slot);
+                }
+                else if (v.Tailed && now - v.Last > AutoForget) _autosOld.Add(kv.Key);
+            }
+            if (_autosOld.Count == 0) return;
+            foreach (var e in _autosOld) _autos.Remove(e);
+            _autosOld.Clear();
         }
 
         /// <summary>⭐ CE-4600 (B-3b, V-17) — a barrier broken by a vehicle: the crash, by distance (a bump open a little quieter).</summary>
@@ -187,7 +247,12 @@ namespace Hrot.UI.Common.Audio
             float d = Vector3.Distance(c.At, ear.Position);
             if (s.RangeM > 0f && d >= s.RangeM) return;
             CrashesHeard++;
-            _mixer.Request(SoundTkbCatalog.Crash, c.At, true, Spatializer.Gain(d, s.ReferenceM, s.RangeM) * Volume(s) * (c.Heavy ? 1f : 0.6f), Jitter(s), s.Priority, now, Spatializer.Delay(d));
+            float g = Spatializer.Gain(d, s.ReferenceM, s.RangeM) * Volume(s) * (c.Heavy ? 1f : 0.6f), pitch = Jitter(s);
+            double delay = Spatializer.Delay(d);
+            // ⭐ PM-E — two clips started together: the wall's roar a little low, and the rubble at 0.6 of its level
+            _mixer.Request(SoundTkbCatalog.Crash, c.At, true, g, SoundTkbCatalog.CrashPitch * pitch, s.Priority, now, delay);
+            if (d < SoundTkbCatalog.RubbleRangeM && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.CrashRubble) is { } r)   // the client plays the rattle only within 60 m of the view
+                _mixer.Request(SoundTkbCatalog.CrashRubble, c.At, true, g * SoundTkbCatalog.RubbleGain, pitch, r.Priority, now, delay);
         }
 
         /// <summary>⭐ CE-5034 (glass windows GW-3, D-8) — a pane shattered: the breaking glass, by distance.</summary>
@@ -240,7 +305,7 @@ namespace Hrot.UI.Common.Audio
         private ITkbDatabase? _acousticTkb;
         private readonly Dictionary<long, AcousticSignatureDto?> _acoustic = new();
         private readonly List<Entity> _goneMovers = new();
-        private static readonly Comparison<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop)> LouderFirst = (x, y) => y.Gain.CompareTo(x.Gain);
+        private static readonly Comparison<(Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref)> LouderFirst = (x, y) => y.Gain.CompareTo(x.Gain);
 
         /// <summary>⭐ CE-4560 — the farthest a body of <paramref name="type"/> can be heard moving (m): the type's own range when it names one; else the widest its
         /// bodies' LOCOMOTION has given so far (a rifleman's steps: 60 m — measured: with the jet's 4 km for every man, a street ear searched the whole army);
@@ -326,7 +391,7 @@ namespace Hrot.UI.Common.Audio
                     && Fdp.Toolkit.Combat.FlameJets.TryGet(w, e, simNow, out _) && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.FlameRoar) is { } rs)
                 {
                     float rg = Spatializer.Gain(d, rs.ReferenceM, flameRange) * Volume(rs) * (e == own ? OwnMoverShare : 1f);
-                    if (rg > 1e-3f) _movers.Add((e, SoundTkbCatalog.FlameRoar, rg, at, vel, rs.Priority, LoopFlame));
+                    if (rg > 1e-3f) _movers.Add((e, SoundTkbCatalog.FlameRoar, rg, at, vel, rs.Priority, LoopFlame, 0f));
                 }
                 if (a == null) continue;
                 if (d >= a.MovingAudibleRange) continue;
@@ -336,7 +401,7 @@ namespace Hrot.UI.Common.Audio
                 {
                     float fg = Spatializer.Gain(d, fs.ReferenceM, a.MovingAudibleRange) * Volume(fs) * FlailLoudness * (e == own ? OwnMoverShare : 1f);
                     if (fg > 1e-3f)
-                        _movers.Add((e, SoundTkbCatalog.TrackedEngine, fg, at, vel, fs.Priority, LoopFlail));
+                        _movers.Add((e, SoundTkbCatalog.TrackedEngine, fg, at, vel, fs.Priority, LoopFlail, 0f));
                 }
                 float speed = vel.Length();
                 bool airborne = flight && w.HasComponent<Fdp.Toolkit.Motion.FlightState>(e) && w.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(e).Airborne != 0;
@@ -346,9 +411,12 @@ namespace Hrot.UI.Common.Audio
                 bool fixedWing = loco == LocomotionClass.FixedWing;
                 long clip = animalMover ? AnimalMoveClip(type, loco, speed) : SoundTkbCatalog.MovingFor(tkb, type, a.MovingClass, fixedWing);
                 if ((animalMover ? AnimalSoundCatalog.SoundOf(tkb, clip) : SoundTkbCatalog.SoundOf(tkb, clip)) is not { } s) continue;
-                float g = Spatializer.Gain(d, s.ReferenceM, a.MovingAudibleRange) * (0.35f + 0.65f * level) * Volume(s) * (e == own ? OwnMoverShare : 1f);
+                // ⭐ PM-6 / PM-7 — an engine made of LAYERS (idle + run, a jet's three) is cross-faded by the speed share every frame (HoldMovers); the others keep the one loop's 0.35…1 level
+                bool layered = !animalMover && SoundTkbCatalog.LayersOf(clip) != null;
+                float g = Spatializer.Gain(d, s.ReferenceM, a.MovingAudibleRange) * (layered ? 1f : 0.35f + 0.65f * level) * Volume(s) * (e == own ? OwnMoverShare : 1f);
                 if (g <= 1e-3f) continue;
-                _movers.Add((e, clip, g, at, vel, e == own ? SoundTkbCatalog.PriorityOwn : s.Priority, LoopEngine));
+                bool stepper = !animalMover && clip == SoundTkbCatalog.Footsteps && s.Model.Length > 0 && !s.Loop;   // ⭐ PM-F — a footfall per step, not a loop
+                _movers.Add((e, clip, g, at, vel, e == own ? SoundTkbCatalog.PriorityOwn : s.Priority, stepper ? LoopSteps : LoopEngine, layered ? (airborne ? -1f : reference) : 0f));
             }
             // forget the gone
             if (_lastPos.Count > 4 * Math.Max(16, _movers.Count))
@@ -370,7 +438,9 @@ namespace Hrot.UI.Common.Audio
             {
                 var m = _movers[i];
                 // ⭐ CE-4635 — the roar follows the JET, not the search: the moment it goes out (≤ 0.25 s after the last fuel shot) the loop is no longer held
-                if (m.Loop == LoopFlame && !Fdp.Toolkit.Combat.FlameJets.TryGet(w, m.E, simNow, out _)) continue;
+                Fdp.Toolkit.Combat.FlameJets.Jet jetNow = default;
+                if (m.Loop == LoopFlame && !Fdp.Toolkit.Combat.FlameJets.TryGet(w, m.E, simNow, out jetNow)) continue;
+                if (m.Loop == LoopSteps) { Footfalls(w, ear, m); continue; }
                 // between searches the held few follow their source: where it is now and how fast it moves (pan, Doppler) — at most MaxMovers reads
                 if (dt > 0f && w.IsAlive(m.E) && w.HasComponent<SimTransform>(m.E))
                 {
@@ -381,11 +451,139 @@ namespace Hrot.UI.Common.Audio
                 float doppler = m.E == own ? 1f : Spatializer.Doppler(ear, m.At, m.Vel);
                 float pitch = (m.Loop == LoopFlame ? 1f : 0.9f + 0.25f * MathF.Min(1f, m.Vel.Length() / 15f)) * doppler;   // ⭐ CE-4635 — the roar keeps its own pitch (+ Doppler)
                 // ⭐ CE-4624 — the flail loop: its own mixer key (FlailKey, beside the engine's), the engine clip a third higher and louder; ⭐ CE-4635 — the flame roar: FlameKey
+                float pan = m.E == own ? 0f : Spatializer.Pan(ear, m.At);
+                if (m.Ref != 0f && SoundTkbCatalog.LayersOf(m.Clip) is { } layers)
+                {
+                    // ⭐ PM-6 / PM-7 — the idle and run loops (a jet: idle, cruise, full power) are held TOGETHER, their gains the speed share's equal-power cross-fade
+                    float level = m.Ref < 0f ? 1f : MathF.Min(1f, m.Vel.Length() / m.Ref);
+                    for (int k = 0; k < layers.Length; k++)
+                        _mixer.Hold(output, k == 0 ? m.E.Index + 1L : LayerKey(m.E, k), layers[k], m.Gain * SoundTkbCatalog.LayerWeight(layers.Length, k, level), pan, pitch, m.Priority);
+                    MoversHeard++;
+                    continue;
+                }
                 long key = m.Loop == LoopFlail ? FlailKey(m.E) : m.Loop == LoopFlame ? FlameKey(m.E) : m.E.Index + 1L;
-                _mixer.Hold(output, key, m.Clip, m.Gain, m.E == own ? 0f : Spatializer.Pan(ear, m.At), m.Loop == LoopFlail ? pitch * FlailPitch : pitch, m.Priority);
+                float hold = m.Gain;
+                if (m.Loop == LoopFlame) hold *= FlameSequence(m, simNow, jetNow.BurstStartedAt);   // ⭐ PM-F — the ignition plays as the jet lights; the held jet fades in under its end
+                _mixer.Hold(output, key, m.Clip, hold, pan, m.Loop == LoopFlail ? pitch * FlailPitch : pitch, m.Priority);
                 MoversHeard++;
             }
+            FlameEnds();
         }
+
+        // ── PM-F: footfalls, the flamethrower's ignition → hold → cut-off, the fires ───────────────────────────────────────────────────────────────────────────────────────────
+
+        private double _now;
+        private int _stamp;
+        private readonly Dictionary<Entity, (float Phase, double At)> _stepPhase = new();
+        private readonly record struct FlameVoice(double LitAt, Vector3 At, float Gain, int Stamp);
+        private readonly Dictionary<Entity, FlameVoice> _flames = new();
+        private readonly List<Entity> _flameEnded = new();
+
+        /// <summary>⭐ PM-F — the steps per second of a man moving at <paramref name="speed"/> (m/s): 1.2 + 0.45·v (a walk at 1.4 m/s ≈ 1.8 steps/s with a 0.8 m step, a run at 5 m/s ≈ 3.5 with 1.4 m), at most 4.</summary>
+        public static float StepRate(float speed) => MathF.Min(4f, 1.2f + 0.45f * speed);
+
+        /// <summary>⭐ PM-F — the footsteps sound of the ground under a point: the road is street, water mud, the rest dirt. ⚠ The surface-class grid knows no sand, metal or glass ground, so those three sounds exist but nothing selects them yet.</summary>
+        public static long StepClipOf(Fdp.Toolkit.Terrain.GroundClass ground) => ground switch
+        {
+            Fdp.Toolkit.Terrain.GroundClass.Road => SoundTkbCatalog.FootStreet,
+            Fdp.Toolkit.Terrain.GroundClass.Water => SoundTkbCatalog.FootMud,
+            _ => SoundTkbCatalog.Footsteps,
+        };
+
+        /// <summary>Footfalls played (a rail).</summary>
+        public int FootfallsHeard { get; private set; }
+
+        private void Footfalls(EntityRepository w, in Ear ear, in (Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref) m)
+        {
+            // the phase advances by the audio time since this man was last seen (a frame, or the few of a search): it never depends on which frames held him
+            float speed = m.Vel.Length();
+            double rate = _mixer.Rate;
+            bool known = _stepPhase.TryGetValue(m.E, out var st);
+            if (!known) st = ((m.E.Index * 0.6180339f) % 1f, _now);   // men do not all step on the same frame
+            double gap = Math.Min(0.25, Math.Max(0.0, _now - st.At));
+            if (speed <= 0.5f || !(rate > 1e-9) || !double.IsFinite(rate)) { _stepPhase[m.E] = (st.Phase, _now); return; }
+            float phase = st.Phase + StepRate(speed) * (float)(gap * rate);
+            int steps = 0;
+            while (phase >= 1f && steps < 2) { phase -= 1f; steps++; }
+            if (phase >= 1f) phase = 0f;
+            if (_stepPhase.Count > 512 && !known) _stepPhase.Clear();
+            _stepPhase[m.E] = (phase, _now);
+            if (steps == 0) return;
+            var ground = Fdp.Toolkit.Terrain.GroundSurfaces.Of(w)?.ClassAt(m.At.X, m.At.Y) ?? Fdp.Toolkit.Terrain.GroundClass.Open;
+            long clip = StepClipOf(ground);
+            var tkb = _tkb();
+            if (SoundTkbCatalog.SoundOf(tkb, clip) is not { } s) return;
+            float d = Vector3.Distance(m.At, ear.Position);
+            float pitch = Jitter(s);
+            for (int i = 0; i < steps; i++) { _mixer.Request(clip, m.At, true, m.Gain, pitch, m.Priority, _now, Spatializer.Delay(d)); FootfallsHeard++; }
+        }
+
+        /// <summary>⭐ PM-F — the held jet's level factor: 0 until the ignition has played to its end less the cross-fade, then up over the fade. Starts the ignition on the first frame the jet is lit.</summary>
+        private float FlameSequence(in (Entity E, long Clip, float Gain, Vector3 At, Vector3 Vel, byte Priority, byte Loop, float Ref) m, double simNow, double burstStartedAt)
+        {
+            if (!_flames.TryGetValue(m.E, out var f))
+            {
+                f = new FlameVoice(burstStartedAt, m.At, m.Gain, _stamp);
+                if (simNow - burstStartedAt < SoundTkbCatalog.FlameHoldDelayS + SoundTkbCatalog.FlameHoldFadeS)   // a jet seen already burning (a late join, a seek) has missed its ignition
+                    _mixer.Request(SoundTkbCatalog.FlameIgnition, m.At, true, m.Gain, 1f, m.Priority, _now, 0.0);
+            }
+            else f = new FlameVoice(f.LitAt, m.At, m.Gain, _stamp);
+            _flames[m.E] = f;
+            double since = simNow - f.LitAt;
+            return (float)Math.Clamp((since - SoundTkbCatalog.FlameHoldDelayS) / SoundTkbCatalog.FlameHoldFadeS, 0.0, 1.0);
+        }
+
+        /// <summary>⭐ PM-F — a jet that was lit and is not held any more (it went out, or left the ear's reach): its cut-off plays once, at the place and level it last had.</summary>
+        private void FlameEnds()
+        {
+            if (_flames.Count == 0) return;
+            _flameEnded.Clear();
+            foreach (var kv in _flames) if (kv.Value.Stamp != _stamp) _flameEnded.Add(kv.Key);
+            foreach (var e in _flameEnded)
+            {
+                var f = _flames[e];
+                _mixer.Request(SoundTkbCatalog.FlameCutoff, f.At, true, f.Gain, 1f, SoundTkbCatalog.PriorityMoving, _now, 0.0);
+                _flames.Remove(e);
+            }
+        }
+
+        private readonly List<Hrot.Look.Effects.FlameSpec> _fireSpecs = new();
+        private readonly Hrot.Look.Effects.FlameLook _fireRule = new();
+        private readonly List<(float D2, int Index)> _fireOrder = new();
+        public const int MaxFires = 3;
+        public int FiresHeard { get; private set; }
+
+        /// <summary>⭐ PM-F — the crackle of the nearest burning spots (<see cref="MaxFires"/>): the SAME rule the picture draws them by (<c>FlameLook</c>: a wreck, a wagon, a building, a ground-fire cell), each held as a loop under its own key.</summary>
+        private void Fires(EntityRepository w, in Ear ear, IAudioOutput output)
+        {
+            FiresHeard = 0;
+            var tkb = _tkb();
+            if (SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.FireBurning) is not { } s) return;
+            _fireSpecs.Clear();
+            _fireRule.Resolve(w, Fdp.Toolkit.Time.SimClock.TotalTimeOf(w), _fireSpecs, null, null, 1 << (int)Hrot.Look.Effects.FlameKind.Spot);
+            if (_fireSpecs.Count == 0) return;
+            _fireOrder.Clear();
+            for (int i = 0; i < _fireSpecs.Count; i++)
+            {
+                float d2 = Vector3.DistanceSquared(_fireSpecs[i].At, ear.Position);
+                if (d2 < s.RangeM * s.RangeM) _fireOrder.Add((d2, i));
+            }
+            _fireOrder.Sort(NearestFirst);
+            for (int k = 0; k < _fireOrder.Count && k < MaxFires; k++)
+            {
+                var f = _fireSpecs[_fireOrder[k].Index];
+                float d = MathF.Sqrt(_fireOrder[k].D2);
+                float g = Spatializer.Gain(d, s.ReferenceM + f.Size, s.RangeM) * Volume(s) * MathF.Max(0.3f, f.Intensity);
+                if (g <= 1e-3f) continue;
+                _mixer.Hold(output, FireKey(k), SoundTkbCatalog.FireBurning, g, Spatializer.Pan(ear, f.At), 1f, s.Priority);
+                FiresHeard++;
+            }
+        }
+
+        private static readonly Comparison<(float D2, int Index)> NearestFirst = (a, b) => a.D2.CompareTo(b.D2);
+
+        /// <summary>The mixer key of the k-th nearest fire's loop.</summary>
+        public static long FireKey(int k) => (8L << 40) + k;
 
         /// <summary>
         /// ⭐ CE-1120 (AU-4) — a type that names no moving sound (most built-in vehicles and soldiers today) is heard by its LOCOMOTION:
@@ -398,11 +596,14 @@ namespace Hrot.UI.Common.Audio
         /// <summary>The mixer key of an entity's flail loop (a key range apart from the engines' <c>Index + 1</c> and the beds' negatives).</summary>
         private static long FlailKey(Entity e) => (1L << 40) + e.Index;
 
+        /// <summary>⭐ PM-6 — the mixer key of a mover's k-th layer loop (k ≥ 1): one key space per layer, beside the engine's own key.</summary>
+        private static long LayerKey(Entity e, int k) => ((3L + k) << 40) + e.Index;
+
         /// <summary>⭐ CE-4635 — the mixer key of a flamer's roar loop (its own range, beside the engine's and the flail's).</summary>
         public static long FlameKey(Entity e) => (2L << 40) + e.Index;
 
         /// <summary>The kind of a held mover loop: its body's engine / steps, a mine clearer's flail (CE-4624), a flamethrower's roar (CE-4635).</summary>
-        private const byte LoopEngine = 0, LoopFlail = 1, LoopFlame = 2;
+        private const byte LoopEngine = 0, LoopFlail = 1, LoopFlame = 2, LoopSteps = 3;
 
         public static AcousticSignatureDto? MovingDefault(LocomotionClass loco) => loco switch
         {
@@ -427,13 +628,20 @@ namespace Hrot.UI.Common.Audio
 
         /// <summary>⭐ A2 — a round passing the ear cracks once (⭐ CE-1216 — the detection is <see cref="RoundPasses"/>, shared with the
         /// first-person station's edge darkening).</summary>
+        private double _roundsNow;
+        private Action<Vector3, float>? _onPass;
+
         private void Rounds(EntityRepository w, Entity own, in Ear ear, double now)
-            => _passes.Scan(w, own, ear.Position, (point, d) =>
+        {
+            _roundsNow = now;
+            _onPass ??= (point, d) =>   // one delegate for the layer's life (a lambda capturing `now` was one allocation per frame)
             {
                 if (SoundTkbCatalog.SoundOf(_tkb(), SoundTkbCatalog.BulletPass) is not { } s) return;
-                _mixer.Request(SoundTkbCatalog.BulletPass, point, true, Spatializer.Gain(d, s.ReferenceM, PassDistance * 6f) * Volume(s), Jitter(s), s.Priority, now, 0.0);
+                _mixer.Request(SoundTkbCatalog.BulletPass, point, true, Spatializer.Gain(d, s.ReferenceM, PassDistance * 6f) * Volume(s), Jitter(s), s.Priority, _roundsNow, 0.0);
                 Cracks++;
-            });
+            };
+            _passes.Scan(w, own, ear.Position, _onPass);
+        }
 
         private void Own(EntityRepository w, Entity own, double now, float dt, IAudioOutput output)
         {

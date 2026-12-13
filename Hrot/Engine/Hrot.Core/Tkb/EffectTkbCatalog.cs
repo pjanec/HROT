@@ -73,19 +73,28 @@ namespace Hrot.Core.Tkb
         /// <summary>The default effect set of a calibre class.</summary>
         public static MunitionEffectsDto DefaultFor(CalibreClass c) => c switch
         {
-            CalibreClass.Huge => new MunitionEffectsDto { MuzzleFlash = MuzzleFlashLarge, Explosion = ExplosionHuge, Decal = DecalLarge, Tracer = Tracer },   // the crater
-            CalibreClass.Large => new MunitionEffectsDto { MuzzleFlash = MuzzleFlashLarge, Explosion = ExplosionLarge, Decal = DecalLarge, Tracer = Tracer },
-            CalibreClass.Medium => new MunitionEffectsDto { MuzzleFlash = MuzzleFlashMedium, Explosion = ExplosionMedium, Decal = DecalMedium, Tracer = Tracer },
-            _ => new MunitionEffectsDto { MuzzleFlash = MuzzleFlashSmall, Explosion = ExplosionSmall, Decal = DecalSmall },
+            CalibreClass.Huge => DefaultHuge,   // the crater
+            CalibreClass.Large => DefaultLarge,
+            CalibreClass.Medium => DefaultMedium,
+            _ => DefaultSmall,
         };
+
+        // ⭐ hot path (R-2084): the sets are immutable records, built ONCE — every shot asks for one (the sound's size, the flash, the decal), and a `new` per call was 56 bytes per shot
+        private static readonly MunitionEffectsDto
+            DefaultHuge = new() { MuzzleFlash = MuzzleFlashLarge, Explosion = ExplosionHuge, Decal = DecalLarge, Tracer = Tracer },
+            DefaultLarge = new() { MuzzleFlash = MuzzleFlashLarge, Explosion = ExplosionLarge, Decal = DecalLarge, Tracer = Tracer },
+            DefaultMedium = new() { MuzzleFlash = MuzzleFlashMedium, Explosion = ExplosionMedium, Decal = DecalMedium, Tracer = Tracer },
+            DefaultSmall = new() { MuzzleFlash = MuzzleFlashSmall, Explosion = ExplosionSmall, Decal = DecalSmall },
+            KineticLarge = DefaultLarge with { Explosion = ImpactPuffLarge, Decal = DecalGouge },
+            KineticMedium = DefaultMedium with { Explosion = ImpactPuffMedium, Decal = DecalHoleMedium };
 
         /// <summary>⭐ <c>CE-4145</c> (§12 K-2, K-3) — the set of an INERT round of calibre class <paramref name="c"/>: the class's muzzle flash and tracer
         /// (K-3), but dust and a hole instead of its fireball and crater. Small is the rifle default, already dust.</summary>
         public static MunitionEffectsDto KineticFor(CalibreClass c) => c switch
         {
-            CalibreClass.Large or CalibreClass.Huge => DefaultFor(CalibreClass.Large) with { Explosion = ImpactPuffLarge, Decal = DecalGouge },
-            CalibreClass.Medium => DefaultFor(CalibreClass.Medium) with { Explosion = ImpactPuffMedium, Decal = DecalHoleMedium },
-            _ => DefaultFor(CalibreClass.Small),
+            CalibreClass.Large or CalibreClass.Huge => KineticLarge,
+            CalibreClass.Medium => KineticMedium,
+            _ => DefaultSmall,
         };
 
         /// <summary>⭐ <c>CE-4145</c> (§12 K-1) — a round whose ammo type the TKB KNOWS and whose warhead carries no explosive.</summary>

@@ -81,7 +81,12 @@ public sealed record InViewUnit(Entity Entity, int NetworkId, string? Name, floa
 /// </summary>
 public static class ViewReader
 {
-    public static IReadOnlyList<InViewUnit> InView(EntityRepository world, ViewSnapshot view, int limit = 50)
+    /// <summary>
+    /// ⭐ CE-1998 (V-5, LC-39) — <paramref name="project"/>: the map's OWN world → window-pixel projection (<c>MapViewModeLayer.TryWorldToScreen</c>, the one the <c>mapClick</c> row uses). The published snapshot's viewport is the
+    /// whole WINDOW while the map draws in its dock panel, so the snapshot's own math is off by the panel's offset (3-D: a constant, 2-D: the rectangle's stretch) — when given, the screen point comes from the map, and the snapshot only
+    /// decides what is IN view.
+    /// </summary>
+    public static IReadOnlyList<InViewUnit> InView(EntityRepository world, ViewSnapshot view, int limit = 50, Func<Vector3, Vector2?>? project = null)
     {
         var list = new List<InViewUnit>();
         if (!world.IsComponentTypeRegistered<SimTransform>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) return list;
@@ -107,6 +112,7 @@ public static class ViewReader
                     : default;
             }
             else if (!TryProject(view, p, out distance, out screen)) continue;
+            if (project?.Invoke(p) is { } onMap) screen = onMap;   // ⭐ CE-1998 — where the MAP draws him
 
             string? name = names && world.HasComponent<EntityInfo>(e) && !world.GetComponentRO<EntityInfo>(e).Name.IsEmpty
                 ? world.GetComponentRO<EntityInfo>(e).Name.ToString() : null;

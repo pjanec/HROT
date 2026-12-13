@@ -31,9 +31,7 @@ public static class EntityRoleLine
         if (t.DisType.Value == 0) return null;
         var c = classes.MostSpecific(t.DisType);
         if (c is null) return null;
-        string n = c.DisplayName;
-        const string tag = " (HROT)";
-        return n.EndsWith(tag, StringComparison.Ordinal) ? n[..^tag.Length] : n;
+        return c.ShownName;
     }
 
     /// <summary>The first mount's weapon category in words (<c>Tank gun</c>), or null when it has none.</summary>
@@ -63,6 +61,10 @@ public static class EntityRoleLine
         var carrier = t.GetDescriptor<CarrierDefDto>();
         if (carrier is { Person: null } && carrier.Seats.Count > 0)   // a person-carrier seat is a carry slot, not crew
             facts.Add(("Seats", carrier.Seats.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        // ⭐ CE-4958 (U-7, LC-30) — a composite that does not create its men (AutoCreateChildren = false: every echelon today) says so in its preview, so a squad is not
+        //   expected to arrive with its men. Keyed on the flag, so it retires by itself when CE-4953 (a squad with its men) turns the creation on.
+        if (t.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { AutoCreateChildren: false, Subordinates.Count: > 0 })
+            facts.Add(("Men", "none - it comes empty; attach its men after placing it"));
         var weapons = Weapons(t);
         if (weapons.Count > 0) facts.Add(("Weapons", string.Join(", ", weapons)));
         if (disText is not null) facts.Add(("DIS", disText));

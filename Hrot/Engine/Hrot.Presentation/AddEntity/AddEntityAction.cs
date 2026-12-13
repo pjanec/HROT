@@ -280,6 +280,7 @@ public sealed class AddEntityAction
         ["Weapon systems"] = new("\uf05b", NodeEditor.Core.Widgets.IconPalette.Blue),
         ["Units"] = new(Fdp.Presentation.Fonts.IconsFontAwesome6.Users, NodeEditor.Core.Widgets.IconPalette.Blue),
         ["Civilians"] = new("\uf007", NodeEditor.Core.Widgets.IconPalette.Blue),
+        ["Animals"] = new("\uf1b0", NodeEditor.Core.Widgets.IconPalette.Blue),   // CE-4958 (U-7): the paw — animals are not Soldiers
         ["Tactical symbols"] = new(Fdp.Presentation.Fonts.IconsFontAwesome6.Flag, NodeEditor.Core.Widgets.IconPalette.Teal),
         ["Areas & routes"] = new(Fdp.Presentation.Fonts.IconsFontAwesome6.DrawPolygon, NodeEditor.Core.Widgets.IconPalette.Teal),
         ["Props"] = new(Fdp.Presentation.Fonts.IconsFontAwesome6.Cubes, NodeEditor.Core.Widgets.IconPalette.Grey),

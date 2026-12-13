@@ -492,6 +492,43 @@ namespace Hrot.Presentation.Tests.Tools
         /// unserviceable would mislead the operator; treating it as armed would leave a dismissed tool on
         /// the stack. ⇒ the controller must succeed, arm NOTHING, and say nothing.
         /// </summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-4956</c> (U-5, LC-28) — an ARMED modal tool is the MAP's: it asks for the keyboard (<c>KeyboardFocus.RequestMap</c>), so after the click on a window that armed it (the picker's <i>Place on map</i>, a menu row)
+        /// Esc / PgUp reach the tool without a click on the map first. 🔴 Red-proof: <c>NotifyActiveModalChanged</c> without the request ⇒ the assert stays false.
+        /// ⚠ The flag is process-wide (like ImGui's focus): the rail only ever asserts the arming SET it, never that nothing did, so a parallel class's arm cannot redden it.
+        /// </summary>
+        [Fact]
+        public void AnArmedModalTool_TakesTheKeyboardForTheMap_AfterTheClickThatArmedIt()
+        {
+            var fx = new Fixture();
+            var entity = NetworkedEntity();
+            fx.Controller.Register(new ToolDescriptor("rotate", "Rotate", ToolModality.Modal, ToolArbiter.EntityScoped),
+                target => { fx.DataDriven.ActivateGizmo(target, new ProbeGizmo()); return ToolActivationOutcome.Armed; });
+            var router = new Fdp.Presentation.Input.KeyRouter(new NoKeys());
+
+            router.Dispatch(new Fdp.Presentation.Input.KeyFrame(false, false, null));           // a request left by another test is spent
+            Fdp.Presentation.Input.KeyboardFocus.MapHasKeyboard = false;                          // the click on the window took the keyboard
+            fx.Controller.Activate("rotate", entity);
+            router.Dispatch(new Fdp.Presentation.Input.KeyFrame(false, false, null, MouseClicked: true, ClickOnUi: true));   // … in the frame of that click
+            Assert.True(Fdp.Presentation.Input.KeyboardFocus.MapHasKeyboard);
+        }
+
+        private sealed class NoKeys : NodeEditor.Core.Interfaces.IInputSource
+        {
+            public NodeEditor.Primitives.KeyModifiers Modifiers => default;
+            public System.Numerics.Vector2 MousePosition => System.Numerics.Vector2.Zero;
+            public System.Numerics.Vector2 MouseDelta => System.Numerics.Vector2.Zero;
+            public float WheelDelta => 0f;
+            public bool IsMouseDown(NodeEditor.Primitives.MouseButton btn) => false;
+            public bool IsMousePressed(NodeEditor.Primitives.MouseButton btn) => false;
+            public bool IsMouseReleased(NodeEditor.Primitives.MouseButton btn) => false;
+            public bool IsMouseDoubleClicked(NodeEditor.Primitives.MouseButton btn) => false;
+            public bool IsKeyDown(NodeEditor.Primitives.EditorKey k) => false;
+            public bool IsKeyPressed(NodeEditor.Primitives.EditorKey k, bool allowRepeat = false) => false;
+            public bool IsKeyReleased(NodeEditor.Primitives.EditorKey k) => false;
+            public ReadOnlySpan<char> TextThisFrame => ReadOnlySpan<char>.Empty;
+        }
+
         [Fact]
         public void ADismissedActivationSucceedsButArmsNothing()
         {

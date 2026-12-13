@@ -11,14 +11,14 @@ namespace Fdp.Toolkit.Physics.BodyParts
     /// <summary>The answer of <see cref="ProneClearance.Resolve"/>: where and how he lies (position / yaw are the START's when <see cref="Kind"/> is Fits or Blocked).</summary>
     public readonly record struct ProneFit(ProneFitKind Kind, Vector3 Position, float Yaw, float Shift);
 
-    /// <summary>The lying body's footprint in its body frame (x forward, y left): metres ahead of the position, behind it, and to either side.</summary>
-    public readonly record struct BodyExtent(float Front, float Back, float HalfWidth);
+    /// <summary>The lying body's footprint in its body frame (x forward, y left): metres ahead of the position, behind it, and to either side; <c>RestFrom</c> = where the forearms + rifle begin (the front of the head box) — that part may REST on something lower than his eye (rest rule, §7 A-16).</summary>
+    public readonly record struct BodyExtent(float Front, float Back, float HalfWidth, float RestFrom = float.MaxValue);
 
     /// <summary>Tunables of <see cref="ProneClearance"/> (engine defaults, TKB-overridable later).</summary>
-    public readonly record struct ProneClearanceParams(float MaxShift, float Step, float BandLow, float BandHigh, float ReAimDegrees, float MoveRetryMetres)
+    public readonly record struct ProneClearanceParams(float MaxShift, float Step, float BandLow, float BandHigh, float ReAimDegrees, float MoveRetryMetres, float RestHeight)
     {
         /// <summary>PC-4 / PC-3 / PC-9 / PC-8 — the design's defaults.</summary>
-        public static readonly ProneClearanceParams Default = new(MaxShift: 1.0f, Step: 0.05f, BandLow: 0.05f, BandHigh: 0.45f, ReAimDegrees: 20f, MoveRetryMetres: 0.5f);
+        public static readonly ProneClearanceParams Default = new(MaxShift: 1.0f, Step: 0.05f, BandLow: 0.05f, BandHigh: 0.45f, ReAimDegrees: 20f, MoveRetryMetres: 0.5f, RestHeight: Fdp.Toolkit.Tkb.Parameters.EngineFallbacks.EyeHeightProne);
     }
 
     /// <summary>
@@ -50,13 +50,21 @@ namespace Fdp.Toolkit.Physics.BodyParts
             if (!armed)
             {
                 var (cf, cb, cw) = PersonBody.Extent(PersonPose.CivilianProne);
-                return new BodyExtent(cf, cb, cw);
+                return new BodyExtent(cf, cb, cw, HeadFront(PersonPose.CivilianProne));
             }
             var (front, back, half) = PersonBody.Extent(PersonPose.Prone);
             foreach (var box in PersonBody.Boxes(PersonPose.Prone))
                 if (box.Part == PersonPart.UpperArmR)
                     front = MathF.Max(front, box.Centre.X + RifleLength - RifleStockInset);
-            return new BodyExtent(front, back, half);
+            return new BodyExtent(front, back, half, HeadFront(PersonPose.Prone));
+        }
+
+        /// <summary>The front of the head box of <paramref name="pose"/> (body frame): the forearms and the rifle lie beyond it.</summary>
+        private static float HeadFront(PersonPose pose)
+        {
+            foreach (var box in PersonBody.Boxes(pose))
+                if (box.Part == PersonPart.Head) return box.Centre.X + box.Half.X;
+            return float.MaxValue;
         }
 
         /// <summary>
@@ -66,19 +74,23 @@ namespace Fdp.Toolkit.Physics.BodyParts
         public static bool Clear(TerrainWorld world, Vector3 at, float floorZ, float yaw, in BodyExtent extent, in ProneClearanceParams p)
         {
             float c = MathF.Cos(yaw), s = MathF.Sin(yaw);
-            float zLo = floorZ + p.BandLow, zHi = floorZ + p.BandHigh;
+            float zLo = floorZ + p.BandLow, zHi = floorZ + p.BandHigh, zRest = floorZ + p.RestHeight;
             float length = extent.Front + extent.Back;
             int steps = System.Math.Max(1, (int)MathF.Ceiling(length / SampleSpacing));
             for (int i = 0; i <= steps; i++)
             {
                 float x = -extent.Back + length * i / steps;
-                if (Hit(world, at, c, s, x, 0f, zLo, zHi)
-                    || Hit(world, at, c, s, x, extent.HalfWidth, zLo, zHi)
-                    || Hit(world, at, c, s, x, -extent.HalfWidth, zLo, zHi)) return false;
+                float lo = x >= extent.RestFrom ? MathF.Min(zRest, zHi) : zLo;   // the forearms + rifle REST on anything lower than his eye and aim over it
+                if (Hit(world, at, c, s, x, 0f, lo, zHi)
+                    || Hit(world, at, c, s, x, extent.HalfWidth, lo, zHi)
+                    || Hit(world, at, c, s, x, -extent.HalfWidth, lo, zHi)) return false;
             }
             var tail = new Vector3(at.X - c * extent.Back, at.Y - s * extent.Back, floorZ + 0.25f);
-            var head = new Vector3(at.X + c * extent.Front, at.Y + s * extent.Front, floorZ + 0.25f);
-            return !world.SegmentBlocked(tail, head);
+            float restX = MathF.Min(extent.RestFrom, extent.Front);
+            var mid = new Vector3(at.X + c * restX, at.Y + s * restX, floorZ + 0.25f);
+            var head = new Vector3(at.X + c * extent.Front, at.Y + s * extent.Front, zRest);
+            var midRest = new Vector3(mid.X, mid.Y, zRest);
+            return !world.SegmentBlocked(tail, mid) && !world.SegmentBlocked(midRest, head);
         }
 
         private static bool Hit(TerrainWorld world, Vector3 at, float c, float s, float x, float y, float zLo, float zHi)

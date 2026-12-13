@@ -98,7 +98,7 @@ related-designs:
 | **D5** | multi-placement | 🔒 **physical entities only; areas, routes, zones single** (they keep their finish-then-end behaviour). 🔒 **APPROVED `2026-10-07`: always multi** for physical entities: each click places, **right-click / Esc ends**; a cursor hint reads *"click: place · right-click/Esc: done"*. ⭐ The ghost shows the type's icon + name (not the numeric `tkbType`) | Shift+click keeps the tool armed (+ a "+" badge) — a modifier the user must discover and hold; always-multi costs at most one Esc · Shift+Enter arms the tool — moot once every pick arms one (D4) · a "count" field — the user places, not counts |
 | **D6** | sides | 🔒 **no Unknown.** ⭐ Menu: **`Add Entity ▸ Friendly… · Hostile… · Neutral… · ─ · Map Graphics…`**. The three side items open the picker filtered to side-bearing types and pass the side to the tool; **`Map Graphics…`** opens it filtered to side-less types. `HasSide` comes from `PlacementToolRegistry` (graphics and point symbols: false; everything else: true) | Friendly / Hostile / Neutral only — areas have no side (the user: *"they might need extra submenu"*) · a side toggle in the picker — `PickerWindow` has no header controls · one picker with a per-row side question — a second dialog after every pick |
 | **D6b** | landing pose | 🔒 **face north**: `Rotation` = yaw **+90°** about Z (the transform's yaw 0 is EAST). 🔒 **height: the request carries a LEVEL INTENT `SpawnHeight { Mode, Level }` (§2b, §2c) and the CREATING node resolves it** from its own `TerrainWorld`, ignoring the sent Z; Add Entity sends `OnLevel`, level 0 = the ground; with no terrain the sent Z stays. Wire + in-process shapes: §2e. Applies to every point placement, the spawn panels' included | `Quaternion.Identity` — measured to face east · the issuer snaps `Z = SurfaceZ(x, y, zHint: 0)` — fails issuers without terrain (MCP / debug-API lat-lon spawns, `CreateEntityCommand` with an unreferenced `Altitude`, hand-written scenarios) and splits the level vocabulary from "move to level", which MUST run on the owner · a continuous clamp step — contradicts W8 (a second writer of `Position`) · `SurfacePlacement { Top \| Index n (0 = lowest) }` with default `Top` — replaced by the user's level scheme (0 = ground, ±n, explicit modes; §2b) |
-| **D6c** | "move to level" (later) | ⭐ an owner-routed entity command `MoveToSurfaceLevel(n)` using `SurfacesAt`, offered in the entity's Details as a list *"0 Ground 0.0 m · +1 Deck 3.2 m · +2 Roof 9.6 m · −1 Basement −3.0 m"*; the movement model then keeps it there (zHint = new Z) | a free Z field — the user wants floors, not metres |
+| **D6c** | "move to level" — ✅ **BUILT `2026-12-13`** (ui, CE-4961 · `7e18db6614`; as built: [Map Interaction "AS BUILT — D16 in 3-D"](UX/DESIGN_Map_Interaction.md)) | ⭐ an owner-routed entity command `MoveToSurfaceLevel(n)` using `SurfacesAt` (`EditKind.MoveToLevel` → `SpawnLevels.MoveToLevel`, the one body; a non-owner asks the owner with the `{"$level":n}` patch), offered in the entity's Details as a **Level** list (State section; only where > 1 level stands at his feet; top first) — ⚠ worded by `LevelWording` *"Roof  9.6 m · 2nd floor above ground  6.4 m · 1st floor above ground  3.2 m · Ground  0.0 m · Basement  −3.0 m"* (not the `+1 Deck` form drafted here) — and by PgUp / PgDn on the map's selection (one undo step for a multi-selection); the movement model then keeps it there (zHint = new Z) | a free Z field — the user wants floors, not metres |
 | **D7** | which types | ⭐ **built from the TKB**: templates carrying a `TkbMasterDto`, minus **`TkbMasterDto.HideFromPalette`** (sensor children, internal parts), **plus** the `PlacementToolRegistry` graphics (they carry no master). Replaces the two hand-written catalogs | keep the hand-written lists — they disagree (14 vs 9) and list `Infantry_Officer`, which has no template |
 | **D8** | search | ⭐ fuzzy match over `Category/Name` + keywords (DIS numbers and names, `CustomName`, model name); Recent first | name substring (today's panel) |
 | **D9** | where the picker is used | 🔒 **the spawn panels stay and call this picker** instead of their combos: `SpawnerPanel` (Editor, CGF, ExCon — its side radio gains *Neutral*, its Draw Area/Route/Zone buttons stay), ExCon ORBAT *New Unit* (opened rooted at `Units`), IG `MiniExConPanel` (replaces the typed number). 🔒 **APPROVED `2026-10-07`: the map menu is offered by CAPABILITY, not the `Map2D` bit** (TKB + terrain + the creation pack + the shared spawn adapter + a `PickerRegistry`), **installed by `MapInteractionPack` on every ECS map host at once** — Editor, CGF, IG, SimHost (§2b); Stride mode 2 deferred (`CE-1030`, §2c); ExCon keeps its remote route through an IG; ReplayBrowser gets none. ⭐ **Enabled in Preview** (R-1012, §5 S3). `SimHostSpawnPanel` picks a `VehicleClass`, not a TKB type — unchanged | retire the panels (UXI-12) — overruled: *"Existing spawn panels should not go away"* · the literal `Map2D` role — would offer it on IG only, not on Editor/CGF · Editor + CGF first, the other hosts "later" — the user: *"sooner, not later"* (§2b) · greyed in Preview — the user: *"When preview, adding new entities is diabled.in the menu, i need it enabled"* (R-1012) |
@@ -400,7 +400,7 @@ graph TD
 
 | decision | as built | deviation |
 |---|---|---|
-| **G1** groups | `assets/thumbnails/groups.json` → `GalleryGroups` (`Hrot.Presentation/AddEntity/GalleryGroups.cs`): a side-bearing type lands in the group of the MOST SPECIFIC matching mask (`DisTypeMask.Specificity`; tie ⇒ first listed), a graphic in the group listing its tool, else *Other*. Shipped masks: Soldiers `3` · Civilians `3.1.*.2` · Ground vehicles `1.1` · Weapon systems `1.1.*.50` · Aircraft `1.2` · Units `11.1`,`11` · Props `2,4-9` · Tactical symbols tool `None` · Areas & routes tools `Area,Route,Zone`. Rail: every type of the shipped TKB is in exactly one group, none in *Other* | ➕ `groups.json` carries an optional `"chips"` level per group (`next`·`kind`·`domain`·`category`·`none`); a broken file is REFUSED (`GalleryData.TryLoad` → null ⇒ Add Entity offers the old DIS tree, never a one-group gallery) |
+| **G1** groups | `assets/thumbnails/groups.json` → `GalleryGroups` (`Hrot.Presentation/AddEntity/GalleryGroups.cs`): a side-bearing type lands in the group of the MOST SPECIFIC matching mask (`DisTypeMask.Specificity`; tie ⇒ first listed), a graphic in the group listing its tool, else *Other*. Shipped masks: Soldiers `3` · Civilians `3.1.*.2` · Ground vehicles `1.1` · Weapon systems `1.1.*.50` · Aircraft `1.2` · Units `11.1`,`11` · Props `2,4-9` · Tactical symbols tool `None` · Areas & routes tools `Area,Route,Zone`. Rail: every type of the shipped TKB is in exactly one group, none in *Other* | ➕ `groups.json` carries an optional `"chips"` level per group (`next`·`kind`·`domain`·`category`·`none`); a broken file is REFUSED (`GalleryData.TryLoad` → null ⇒ Add Entity offers the old DIS tree, never a one-group gallery) · ⭐ CE-4958 (U-7, LC-30): an **Animals** group (`3.1.*.200-209`, `3.2.*.205-209`; chips by species) sits after Civilians — animals no longer list under Soldiers; group / chip NAMES come from `EntityClass.ShownName` (the table's " (HROT)" tag is a maintainer's note, never shown); a real group's tiles keep a STABLE order (`PickerState.StableIndices`) — only *Recent & favourites* and a search rank by recency |
 | **G2** chips | `GalleryGroups.ChipOf`: the first NAMED level (Domain, Category — a country is never a chip) below the winning mask, named by `DisNameTable`; the picker shows the chip row when a group has ≥ 2 chips | Soldiers chips are the category names *Infantry (HROT)* / *Security Force (HROT)* — the class table's own names |
 | **G3** tile line | `EntityRoleLine`: `TkbMasterDto.ShortDescription` (➕ new, empty = compose) else *class · main weapon* (class from `EntityClassTable`, weapon = first mount's category in words) | the weapon is the mount's CATEGORY (*Tank gun*), not the weapon template's name — a mount holds a GUID, not a name |
 | **G4** thumbnail | `ThumbnailMap` (`map.json`): explicit `ThumbnailName` (➕ on `IgVisualDef` and `VisualDefinitionDto`, copied by `NedTkbBuilder`) → most specific mask → null (glyph on a dashed tile); decided once in `EntityTypeCatalog.Build`; `PickerEntry.ImageKey` = the full path | an explicit name whose file is missing falls through to the mask. `map.json` ships EMPTY, no PNGs |
@@ -630,6 +630,85 @@ encoder; the app never writes build inputs) · an atlas for scenarios (user) · 
 ⭐ **Rails:** `IconAtlasTests` (UV rectangle, index lookup, 8 malformed rows) · `PickerExtensionsTests` (resident: no budget, never evicted/unloaded) · `EntityTypeCatalogTests` (step ④ after ③ and through the mask; `ThumbnailAtlas` uploads a page once, serves the cell UV and allocates 0 bytes afterwards; `CE4271_EveryProductionCaller_PassesTheSharedAtlas`; the SHIPPED atlas round trip: 75 sorted stems, slot == position, embedded JPEG pages < 1 MB) · `AddEntityActionTests` (④) · `ThumbnailAtlasTileFrameRail` (xvfb: a tile draws its own cell, 0 px of the page background) · `AssetPickerLauncherTests` (`preview.jpg` then `.png`) · `StorageGatewayTests` (a `preview.jpg` prefetches and lands in the node's staging) · `scripts/test_thumbnails_atlas.py` (packer: round trip, slot kept, only the changed page re-encoded, sorted keys, slot reuse, page overflow, `..` refused).
 🔴 **Red-proofs:** whole-page UVs ⇒ the atlas rail and the frame rail red · step ④ before ③ ⇒ the order rail red · `resident:` dropped from `CreatePickers` ⇒ the forwarding rail red.
 ⚠ ~~**Not done:** CE-4273 (Car drives off between the two captures; the hold-still belongs in the script) — left open.~~ ⭐ **U-12 (ui `2026-11-08`) — the script half is built:** `thumbnails.py` `hold_still` (order cancelled, `SimVelocity` zeroed, pose back at the spawn x, y — BEFORE the entity is framed and shot) and `wait_gone` (steps until the entity is really gone before the empty-view shot, not a fixed 3 steps); rail `scripts/test_thumbnails_hold_still.py` (a fake debug API). ~~⚠ The Car's picture itself still needs a run against a live editor~~ ⭐ **DONE (ui `2026-11-09`, Next_2 A-10) — the Car is in the atlas (page 1, col 3, row 1), captured headless (`xvfb-run`, the script's own launch). 📐 Measured: the Car (8806) does NOT drive off — it is `Obstacle_Car`, a STATIC OBSTACLE (`StaticObstacle` + `ObstacleShape`, terrain baked into the world). The ground is re-made round it, so the shot with it and the shot without it differ in a band across the whole frame; the crop read that as "runs off the view", zoomed out four times and packed a speck.** Fix in the script, not the type: for a subject carrying `StaticObstacle` the crop counts only the subject's own projected box, padded by 25 % (`project_box_px`, `crop_to_drawn(within=…)`). Every other subject is cropped as before. `entity_size` reads `ObstacleShape` (4.5 × 1.8 × 1.5 m, tighter than the collider radius). `hold_still` reads the GET's `[x, y, z]` position. Rails: `scripts/test_thumbnails_hold_still.py` (`CropWithinSubjectTests`, red-proven). ⚠ The packer writes its designed one-item-a-line index, so this first pack re-indented the seeded `entities.atlas.json` (one name added: `Car`).
+
+## 2k. A UNIT WITH ITS MEN — *with its men* places the composite and its composition — CE-4953 *(backend, `2026-12-13`; build-state: BUILT; LC-25, tutorial T2; ui adds the toggle)*
+
+⭐ **The planned *with crew* (G6) for an ECHELON composite** (a squad, …): placed from *Add Entity* it comes EMPTY (`NedTkbCatalog.cs:1789`,
+`AutoCreateChildren = false`). ⇒ *with its men* asks the ONE creation tail (`CreateEntityRequestSystem`, R-145) to spawn one man per composition slot,
+each **attached with his role and fire team**, laid out around the click — exactly as its step 5 already spawns a composite's CHILD blueprints
+(`InitialUnitSubordinateIntent { CommanderNetworkId = the unit, Designation }`, same owner / init type / derived GUID), and as step 4c spawns a vehicle's
+seat presets. 🔒 Handoff ruling: *"one spawn path — B-2's children through the placement's creation tail; ⛔ a second spawner."*
+
+**INVENTORY** (graph `search_graph .*(MacroPreview|MacroLayout|SquadLayout|FormationLayout|PlaceComposite|CompositePlacement).*`; grep `TkbCompositionDef`,
+`.Subordinates`, `AutoCreateChildren`, `InitialUnitSubordinateIntent`; ⚠ coverage not checkable): the tail's step 5 (`CreateEntityRequestSystem.cs` ~:503)
+spawns `ChildBlueprints` (filled only when `AutoCreateChildren`, `NedTkbBuilder.cs:637`) at the parent's own transform, named *"<parent>-<n>"*;
+`GenesisMaterializationSystem.cs:177` turns the intent into `UnitSubordinate` (+ roster, fire team). The slots are read by `StochasticUnitFill`
+(unit resolution, `MemberRoles`, `PlayableBirth`) and the catalogue — so a real roster ALSO improves those (roles instead of 9 × Wingman).
+⛔ Rejected path, measured first: the paste tool with a generated slice (`EntityClipboard.CopyScenario` + `ArmPaste`) — a second spawner (the handoff's ⛔).
+
+```mermaid
+classDiagram
+  class TkbChildSlot { +TkbTypeId TkbType +int Count +TacticalDesignation Designation +FireTeam FireTeam ⭐ }
+  class TkbCompositionDef { +IReadOnlyList~TkbChildSlot~ Subordinates +bool AutoCreateChildren }
+  class MembersBirth { <<static ⭐ beside MacroBirth>> +string Mark(json) +(string, bool) Split(json) }
+  class SpawnEntityCommand { +bool WithMembers ⭐ }
+  class EntityCreationRequest { +bool WithMembers ⭐ +bool IsScenarioLoad }
+  class EntityCreationRequestFlags { +WithMembers = 1 << 2 ⭐ +ScenarioLoad +Transient }
+  class CreateEntityRequestSystem { step 5: children ⭐ + composition members when WithMembers }
+  class CompositeMembers { <<static ⭐ pure>> +List~Member~ Of(TkbCompositionDef, parentName) · layout · names }
+  class GenesisMaterializationSystem { InitialUnitSubordinateIntent → UnitSubordinate }
+  TkbCompositionDef *-- TkbChildSlot
+  MembersBirth ..> SpawnEntityCommand : ArmPlacement sets
+  SpawnEntityCommand ..> EntityCreationRequest : ScenarioSpawnAdapter.Request
+  EntityCreationRequest ..> EntityCreationRequestFlags : forwarded (egress / ingress)
+  CreateEntityRequestSystem ..> CompositeMembers
+  CompositeMembers ..> TkbCompositionDef
+  CreateEntityRequestSystem ..> GenesisMaterializationSystem : InitialUnitSubordinateIntent
+```
+*What the picture shows that prose hid:* no new spawner — the flag rides the existing affordance and wire, and the members are step 5's children
+from a second source (the composition slots), so ownership, init type, transience and GUID derivation are the children's by construction.
+
+```mermaid
+sequenceDiagram
+  participant UI as Add Entity (ui toggle "with its men")
+  participant A as ScenarioSpawnAdapter.ArmPlacement
+  participant T as CreateEntityRequestSystem (creating node)
+  participant M as CompositeMembers
+  participant G as GenesisMaterializationSystem
+  UI->>A: pending JSON marked (MembersBirth.Mark)
+  A->>A: Split ⇒ cmd.WithMembers = true
+  A->>T: EntityCreationRequest { WithMembers } (forwarded: Flags bit 2)
+  T->>T: spawn the squad (as today)
+  T->>M: Of(composition, "Squad 1")
+  M-->>T: 10 members: type, designation, fire team, name, offset
+  T->>T: one SpawnEntityCommand each (step 5's shape), at click + offset·heading
+  T->>G: each carries InitialUnitSubordinateIntent { the squad, role, team }
+  G-->>G: UnitSubordinate + roster
+```
+
+| ⭐ decision | lean (built) | why / rejected |
+|---|---|---|
+| K-1 the path | the creation tail's step 5, fed the composition slots when the request says `WithMembers` (and the template makes no child blueprints, and it is not a scenario load) | 🔒 the handoff; ⛔ the paste tool (a second spawner); ⛔ `AutoCreateChildren = true` (every squad from any source would arrive with men, and a scenario load already holds them) |
+| K-2 the roster (`Unit_InfantrySquad`) | Squad Leader (Officer 201) + team A and team B, each: Team Leader (Rifleman 200), Automatic Rifleman (207), Grenadier (2004), Rifleman (200, Wingman) — **10 men** | the plays read these roles (`SquadSensing` the team leader, `SquadRoles` the AR as support, `MemberRoles` CE-4951); ⛔ 1 + 9 Wingman |
+| K-3 the layout | the leader 2 m ahead of the click; team A a column 3 m left, team B 3 m right, 3 m apart, turned by the placement's heading | readable; the plays re-form it once time runs. ⛔ all on one spot (step 5 today) |
+| K-4 names | *"<unit> Leader"*, *"<unit> A Team Leader"*, *"<unit> A Automatic Rifleman"*, *"<unit> A Grenadier"*, *"<unit> A Rifleman"* … | the ORBAT and the Brain tab name them; ⛔ *"Squad 1-7"* |
+| K-5 the carrier | `MembersBirth` in the pending JSON (as `MacroBirth`) → `SpawnEntityCommand.WithMembers` → `EntityCreationRequest.WithMembers` → wire `Flags` bit 2 | the existing per-placement carrier and the field the wire keeps for per-request booleans; ⛔ a marker component (would be created on the entity) |
+| K-6 save / reload | nothing new: the men are ordinary entities with `UnitSubordinate` (the save keeps it); a reload is a scenario load ⇒ no second set of men | — |
+
+### 2k.1 AS BUILT *(backend, `2026-12-13`, CE-4953 — the diagrams above are TRUE as built, with the deviations below)*
+
+| ⭐ | as built |
+|---|---|
+| carrier | `MembersBirth` (`Hrot.Presentation/AddEntity/MembersBirth.cs`, key `$members`) → `SpawnEntityCommand.WithMembers` → `EntityCreationRequest.WithMembers` (`RequestEntityCreation(…, withMembers)`) → wire `Flags` bit 2 (`EntityCreationRequestFlags.WithMembers`, `IsWithMembers`, `Encode(…, withMembers)`; ingress in `NedCgfEntityLifecycleAdapters`) |
+| the tail | `CreateEntityRequestSystem` step 5's loop body is ONE private method, `SpawnChild`, called by step 5 (child blueprints) and by new step 5b (the composition's men, `else if` of step 5: `WithMembers && !IsScenarioLoad` + a `TkbCompositionDef` + no child blueprints). Nothing else of step 5 changed (the tank platoon rail is unchanged) |
+| pure layout | `CompositeMembers.Of(comp, parentName)` (`Hrot.Core/MapDefinitions/Tkb/CompositeMembers.cs`); the tail turns each body-frame offset by the unit's rotation and adds it to the unit's position |
+| roster | `TkbChildSlot.FireTeam` (carried through `Build()`); `Unit_InfantrySquad` = `Infantry_Officer` (SquadLeader) + per team A / B: `Infantry_Rifleman` TeamLeader, `Infantry_AutomaticRifleman`, `TkbGrenadier` (2004) Grenadier, `Infantry_Rifleman` Wingman. `AutoCreateChildren` stays `false` |
+
+| ⛔ deviation | why |
+|---|---|
+| ⭐ **9 men, not 10** | K-2's own list is 1 leader + 2 teams × 4 = **9**; the text said "10 men" (the old roster was 1 + 9 = 10 soldiers). Built to the LIST. ⇒ a stochastic platoon of 3 squads flattens to **27** slots, not 30 (`StochasticUnitFillTests` updated to the new roster) |
+| ⭐ **"ahead" is the body +X, not +Y** | the body frame's forward is +X (`WorldRotation`: body-forward +X, yaw 0 = east); the handoff's "+Y in the unit's frame" is the MAP's north when the unit faces north (the placement default). Left of the unit is body +Y. K-3 as drawn (leader 2 m ahead, A left, B right, 3 m apart) holds at every heading; team columns run BACK from the team leader (who stands level with the unit) |
+| names | K-4 exactly; a slot with `Count > 1` and no team numbers its men (*"P Member 1"*) so generic composites get unique names too |
 
 ## 3. Diagrams
 

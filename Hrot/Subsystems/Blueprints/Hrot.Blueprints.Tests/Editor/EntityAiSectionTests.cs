@@ -275,6 +275,43 @@ public sealed class EntityAiSectionTests
         Assert.NotEqual(StructEdit.Core.EditNodeKind.Struct, node.Kind);
     }
 
+    /// <summary>⭐⭐ <c>CE-4952</c> (LC-24) — on the THREADED editor the section's world is the presentation world A (it carries a
+    /// <see cref="Fdp.Core.Threading.SimLink"/>): an Assign — task, SOP, ROE — and its undo are WRITTEN ON S, through the ONE UI→simulation path
+    /// (<c>SimJobs.Run</c>), never into A, whose copy the next staging pull overwrites (measured: "Applied SquadDefend.", then Runs: (none) and a
+    /// saved file with no task). 🔴 Red-proof: <c>SetIntent</c> writing <c>UnitIntents.Replace(w, …)</c> on the section's own world ⇒ A holds the
+    /// intent and S has none.</summary>
+    [Fact]
+    public void CE4952_Threaded_AnAssignAndItsUndo_AreWrittenOnTheSimulationWorld_NotTheUiCopy()
+    {
+        var history = new Hrot.Presentation.Edits.EditHistory();
+        var sim = new Fixture();                                   // S: the world that runs the brain
+        var ui = new Fixture();                                    // A: the presentation world (the same entity id — A mirrors S)
+        Assert.Equal(sim.Unit, ui.Unit);
+        var jobs = new Fdp.Core.Threading.SimJobQueue();
+        ui.World.SetSingletonManaged(new Fdp.Core.Threading.SimLink(jobs, sim.World));
+        var model = new EntityAiEditModel(() => ui.World, () => ui.Registry, null, history);
+
+        Assert.True(model.ApplyTask(ui.Unit, "Idle", "{}", running: false));
+        Assert.True(model.ApplySop(ui.Unit, "BasicInfantrySop", "{}", running: false));
+        Assert.True(model.ApplyRoe(ui.Unit, RoeFire.HoldFire, RoeReactions.StayOnTask, running: false));
+
+        Assert.False(ui.World.HasManagedComponent<UnitIntent>(ui.Unit));   // ⛔ never the UI's copy
+        Assert.Equal(3, jobs.Pending);                                       // posted, one job per edit
+        jobs.Drain(sim.World);                                               // the sim thread, between two ticks
+        var onS = UnitIntents.Pending(sim.World, sim.Unit)!;
+        Assert.Equal("Idle", onS.Behavior!.Name);
+        Assert.Equal(BehaviorOrigin.Superior, onS.Behavior.Origin);
+        Assert.Equal("BasicInfantrySop", onS.Sop!.Name);
+        Assert.Equal(RoeFire.HoldFire, onS.Roe!.Fire);
+
+        // undo crosses the same way (the ROE entry first): S's ROE goes back, A is still untouched
+        Assert.True(history.Undo());
+        Assert.False(ui.World.HasManagedComponent<UnitIntent>(ui.Unit));
+        jobs.Drain(sim.World);
+        Assert.Null(UnitIntents.Pending(sim.World, sim.Unit)!.Roe);
+        Assert.Equal("Idle", UnitIntents.Pending(sim.World, sim.Unit)!.Behavior!.Name);
+    }
+
     private static StructEdit.Core.EditNode? Find(StructEdit.Core.EditNode n, string path)
         => n.JsonPath == path ? n : n.Children.Select(c => Find(c, path)).FirstOrDefault(x => x != null);
 }

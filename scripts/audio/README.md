@@ -5,8 +5,8 @@ set of numbers (a *model*) and **render** the sound back from the numbers alone.
 live here — ⛔ never the recordings (the purchased packs must not be published).
 
 ```bash
-python scripts/audio/render_model.py scripts/audio/models/auto_mg_m240.json out.wav --rounds 8
-python scripts/audio/render_model.py scripts/audio/models/engine_heli_run.json out.wav --secs 6
+python scripts/audio/render_model.py assets/audio/models/auto_mg_m240.json out.wav --rounds 8
+python scripts/audio/render_model.py assets/audio/models/engine_heli_run.json out.wav --secs 6
 ```
 
 `render_model.py` is the reference renderer — the spec a C# port in HROT must match.

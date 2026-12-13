@@ -5,6 +5,7 @@
 // Rules (the guide): no view, no work; one view per seat; the view is VOLATILE ⇒ resent every 2 s (and so after a world boundary).
 // ⚠ First cut, unverified live (the gateway says gizmos were never checked live either). Entity cards (DD-024) will be one more kind here.
 #include "HrotDpsWorld.h"
+#include "LandscapeProxy.h"
 #include "HrotDpsSubsystem.h"
 #include "HrotDpsClient.h"
 #include "HrotDpsStation.h"
@@ -187,7 +188,11 @@ void UHrotDpsWorld::DrawGizmos()
 		FHitResult Hit; float Z = float(OriginCm.Z);
 		const FCollisionObjectQueryParams Obj(ECC_WorldStatic);
 		const FCollisionQueryParams Q(SCENE_QUERY_STAT(HrotGizmoDrape), false);
-		if (W->LineTraceSingleByObjectType(Hit, FVector(Ue.X, Ue.Y, OriginCm.Z + 50000.0), FVector(Ue.X, Ue.Y, OriginCm.Z - 50000.0), Obj, Q)) Z = float(Hit.ImpactPoint.Z);
+		if (W->LineTraceSingleByObjectType(Hit, FVector(Ue.X, Ue.Y, OriginCm.Z + 50000.0), FVector(Ue.X, Ue.Y, OriginCm.Z - 50000.0), Obj, Q))
+		{
+			Z = float(Hit.ImpactPoint.Z);
+			if (Cast<ALandscapeProxy>(Hit.GetActor())) Z += GroundChangeCmAt(Hit.ImpactPoint);   // U-21: the drawn ground is moved in its material, not its collision
+		}
 		const float D = float(FVector::Dist(FVector(Ue.X, Ue.Y, Z), Cam));
 		return FVector(Ue.X, Ue.Y, Z + FMath::Max(6.f, 0.5f * 2.f * D * TanHalf / ViewW));
 	};

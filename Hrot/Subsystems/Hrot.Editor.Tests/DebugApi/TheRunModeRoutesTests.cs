@@ -143,6 +143,38 @@ public sealed class TheRunModeRoutesTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-6545</c> — <c>GET /status.door</c> says why a Start-screen click may do nothing: <c>busy</c>, <c>checkingUnsaved</c>, <c>confirmationPending</c> and <c>liveDisabledReason</c>; a host with no run choice reports null.
+    /// 🔴 Red-proof: drop <c>["door"]</c> from <c>GetStatus</c> ⇒ red; <c>confirmationPending</c> read from the wrong slot ⇒ the pending cell reds.
+    /// </summary>
+    [Fact]
+    public void CE6545_Status_CarriesTheDoorsState()
+    {
+        var bus = new FdpEventBus();
+        var view = new ClusterView(bus);
+        var facade = new ClusterTimeTransportAdapter(bus, () => view, () => 0);
+        facade.AttachRunChoice(new Control(), new Unchanged());
+        DebugApiService Service() => new(new PerspectiveScopedDispatcher(
+            new ISubsystemDebugProvider[] { new SubsystemDebugProvider("Editor", "Editor", drive: () => facade, clusterView: () => view) },
+            currentPerspective: () => "Editor", acksPending: null), clusterState: () => ClusterState.Idle);
+
+        var idle = Service().GetStatus()["door"]!;
+        Assert.False(idle["busy"]!.GetValue<bool>());
+        Assert.False(idle["confirmationPending"]!.GetValue<bool>());
+        Assert.False(idle["checkingUnsaved"]!.GetValue<bool>());
+        Assert.Equal(facade.RunChoice!.OpenAndGoLiveDisabledReason, idle["liveDisabledReason"]?.GetValue<string>());   // the gate's words (this rig has heard no cluster state), else null
+
+        facade.RunChoice!.Confirm("Question", "an answer is wanted", "Cancel", new Hrot.UI.Common.RunMode.RunModeConfirmation.Button("Go", null));
+        var asked = Service().GetStatus()["door"]!;
+        Assert.True(asked["busy"]!.GetValue<bool>());
+        Assert.True(asked["confirmationPending"]!.GetValue<bool>());
+
+        var bare = new DebugApiService(new PerspectiveScopedDispatcher(
+            new ISubsystemDebugProvider[] { new SubsystemDebugProvider("SimHost", "SimHost", drive: () => new ClusterTimeTransportAdapter(new FdpEventBus(), () => null, () => 0)) },
+            currentPerspective: () => "SimHost", acksPending: null), clusterState: () => ClusterState.Idle).GetStatus();
+        Assert.Null(bare["door"]);
+    }
+
+    /// <summary>
     /// ⭐⭐ CE-1451 — a Player host (the IG) offers NO time drive, and its <c>/status.runGate</c> / <c>loadingScreen</c> still report: the run choice comes from the provider's own
     /// <c>runChoice</c>, not through the drive. 🔴 Red-proof: <c>RunChoiceOrNull</c> ignoring the provider's choice ⇒ both read null here.
     /// </summary>

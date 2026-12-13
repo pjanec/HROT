@@ -44,6 +44,21 @@ namespace Fdp.Toolkit.Diagnostics
         }
 
         /// <inheritdoc/>
+        /// <summary>⭐ CE-4966 — the plain reflection read of every registered component an entity has (each read guarded), the fallback for an entity whose
+        /// translator path threw.</summary>
+        private Dictionary<string, object> ReflectedComponents(Entity entity, IReadOnlyDictionary<Type, IComponentTable> registeredTypes)
+        {
+            var components = new Dictionary<string, object>();
+            foreach (var kvp in registeredTypes)
+            {
+                if (!_repo.HasComponentByTypeId(entity, kvp.Value.ComponentTypeId)) continue;
+                object? raw = null;
+                try { raw = kvp.Value.GetRawObject(entity.Index); } catch { /* not readable for this slot — skip */ }
+                if (raw != null) components[kvp.Key.Name] = raw;
+            }
+            return components;
+        }
+
         public IReadOnlyList<EntityStateDumpDto> ExtractEntities(IReadOnlyList<long>? networkIds = null)
         {
             // Build a fast lookup set when filtering is requested.
@@ -83,8 +98,12 @@ namespace Fdp.Toolkit.Diagnostics
                 if (filterSet != null && !filterSet.Contains(networkId)) continue;
 
                 Dictionary<string, object> components;
+                string? error = null;
 
+                // ⭐ CE-4966 (LC-40) — the translator path can THROW for one entity (a translator expecting a component it lacks); that entity is listed with
+                //   its error and what reflection reads, ⛔ never the whole list failed (measured: GET /entities threw on every call for one broken entity)
                 if (_serializer != null)
+                    try
                 {
                     // Unified path: route through the translator pipeline so custom
                     // translators (BrainDiagnosticsTranslator — a historical name, §30.28)
@@ -108,6 +127,11 @@ namespace Fdp.Toolkit.Diagnostics
 
                         if (raw != null) components[name] = raw;
                     }
+                }
+                catch (Exception ex)
+                {
+                    error = $"{ex.GetType().Name}: {ex.Message}";
+                    components = ReflectedComponents(entity, registeredTypes!);
                 }
                 else
                 {
@@ -135,6 +159,7 @@ namespace Fdp.Toolkit.Diagnostics
                     EntityId   = new[] { entity.Index, entity.Generation },
                     NetworkId  = networkId,
                     Components = components,
+                    Error      = error,
                 });
             }
 

@@ -393,7 +393,7 @@ def fc_procedure():
 def fc_debrief_c6():
     """fc-debrief-c6 (§8 / F7): FC-C6 (a REHEARSAL: C4's two movers + C5's two faces) run on cabin-fc and recorded; when the course stops the GUNNER's flow (station 3)
     opens the FIRE-CONTROL debrief on it: its kind, its overview, a figure per target with its rounds / hits."""
-    do = burst(1, "Window 1", 3.0) + burst(2, "Truck 1", 8.0, off=[1750, 0])
+    do = burst(1, "Window 1", 3.0) + burst(2, "Truck 1", 8.0, off=[5000, 0])
     after = {"after": "c1 halt+3"}
     ex = [{"name": "Window 1 is hit", "on": "shot", "n": "1", "hit": "Window 1", "after": "burst 1", "before": "burst 1+2"},
           {"name": "Truck 1 is hit (laid with its lead)", "on": "shot", "n": "1", "hit": "Truck 1", "after": "burst 2", "before": "burst 2+2.5"},

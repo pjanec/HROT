@@ -937,6 +937,9 @@ the picker a handle resolving to the wrong object, or to a live entity that mere
 — and ⭐ the 3 that stay green are the *"resolves nothing"* cases, which is what proves the rails are not
 vacuously passing.
 
+
+⭐ **AS BUILT `2026-12-13` (CE-4965, V-4) — in 3-D an active tool's handles also win over a BODY.** The 3-D press tests the primitives at the ray's point, which is the first body's own position; a handle on the terrain behind it (a plan marker) at the same pixel was never tested. `DebugGizmoLayer.FindTopmostWithHandles` now tests the handles (tool capture ids, sub-element handles — the U-6 rank 2) at the TERRAIN point as well and a handle beats the ray pick unless that was one; 2-D is unchanged. Rail `GizmoLayerEntityHitTestTests.CE4965_*`.
+
 ### 4.7f 🔴🔴 A RAW RELEASE WITHOUT ITS PRESS — **a panel right-click destroyed a map gizmo** *(`CE-259n`, `2026-09-09`)*
 
 📌 **Operator, running `T1`:** *"vertex handle appeared. right clicking targetmemory entity opens context

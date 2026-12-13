@@ -528,86 +528,39 @@ namespace Hrot.Common.Systems
                                 childNetworkId = _idAllocator.AllocateId();
                             }
 
-                            // Try to get child template to retrieve its DisType
-                            ulong childDisType = 0;
-                            if (_tkbDb.TryGetByType(childDef.ChildTkbType, out var childTemplate))
+                            SpawnChild(repo, pending, assignedOwner, parentGuid, initialTransform, initialVelocity,
+                                childDef.ChildTkbType, childNetworkId,
+                                name: $"{parentInfo!.Value.Name}-{childDef.InstanceId}",
+                                force: parentInfo.Value.ForceId,
+                                designation: childDef.Designation, fireTeam: FireTeam.None,
+                                overrideComponents: hasOverride ? overrideEntry.Components : null,
+                                guidSlot: $"child:{childDef.InstanceId}");
+                        }
+                    }
+                    // 5b. ⭐⭐ CE-4953 (DESIGN_Add_Entity_Picker §2k, K-1) — a composite placed WITH ITS MEN: the SAME per-child spawn, fed from a SECOND source — the composition slots.
+                    //   Only when the placement asks (WithMembers), the template makes no child blueprints (step 5 owns those), it is not a scenario load (the file already holds the men)
+                    //   and it has a composition. ⛔ Not a second spawner: ownership, init type, transience, height and GUID derivation are step 5's, by construction.
+                    else if (pending.Request.WithMembers && !pending.Request.IsScenarioLoad
+                             && parentTemplate?.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { } composition)
+                    {
+                        string unitName = ParentNameOf(fallbackComponents, parentTemplate);
+                        var force = ForceOf(fallbackComponents);
+                        var members = Hrot.Map.Definitions.Tkb.CompositeMembers.Of(composition, unitName);
+                        for (int mi = 0; mi < members.Count; mi++)
+                        {
+                            var man = members[mi];
+                            // The man stands at the unit's place + his offset turned by the unit's heading; with no transform on the request there is no place to lay out around.
+                            SimTransform? at = null;
+                            if (initialTransform is { } ut)
                             {
-                                childDisType = childTemplate.DisType.Value;
+                                var rotated = System.Numerics.Vector3.Transform(man.Offset, (System.Numerics.Quaternion)ut.Rotation);
+                                at = new SimTransform { Position = ut.Position + rotated, Rotation = ut.Rotation };
                             }
-
-                            var childComponents = new List<object>
-                            {
-                                new Fdp.Core.EntityInfo
-                                {
-                                    Name = $"{parentInfo!.Value.Name}-{childDef.InstanceId}",
-                                    ForceId = parentInfo.Value.ForceId,
-                                }
-                            };
-
-                            // Attach subordinate intent when the blueprint slot carries a designation
-                            if (childDef.Designation != TacticalDesignation.Undefined)
-                            {
-                                childComponents.Add(new Hrot.Common.Serializers.InitialUnitSubordinateIntent
-                                {
-                                    CommanderNetworkId = new Fdp.Toolkit.Replication.EntityRef(pending.NetworkId),
-                                    Designation        = childDef.Designation,
-                                });
-                            }
-
-                            // Merge component overrides for this child instance
-                            if (hasOverride)
-                            {
-                                childComponents.AddRange(overrideEntry.Components!);
-                            }
-
-                            // ⭐ CE-4153 (S2) — a child gets its GUID DERIVED from the parent's and its slot (the file's own key, carried in
-                            //   its override, wins): the same parent gives the same child GUID on every load and node.
-                            childComponents.WithDerivedGuid(parentGuid, $"child:{childDef.InstanceId}");
-
-                            repo.Bus.PublishManaged(new SpawnEntityCommand
-                            {
-                                NetworkId         = childNetworkId,
-                                TkbType           = childDef.ChildTkbType,
-                                OwnerNodeId       = (Fdp.Core.NodeId)(assignedOwner),
-                                DisType           = childDisType,
-                                // ⭐ CE-143 — children INHERIT the parent's InitType, decided explicitly
-                                //   rather than left implicit (Q65 §5.5's open line): a drawing's children
-                                //   are exactly as local as the drawing. ⛔ If a child ever needs to differ,
-                                //   that is a per-child override on the request, not a second hardcode here.
-                                InitType          = pending.Request.InitType,
-                                ReliableInitTimeout = pending.Request.ReliableInitTimeout,   // CE-515 ③ — inherited like InitType
-                                // ⭐ D2 — children INHERIT the parent's transience: a sketch's
-                                //   auto-spawned TKB children are part of the same sketch.
-                                IsTransient       = pending.Request.IsTransient,
-                                SpawnHeight       = pending.Request.SpawnHeight,   // CE-1017 S2 — each child resolves the same level at its own x,y
-                                InitialTransform  = initialTransform, 
-                                InitialVelocity   = initialVelocity,
-                                InitialComponents = childComponents.Count > 0 ? childComponents : null,
-                                RequestId         = Guid.NewGuid(), 
-                            });
-
-                            // Broadcast pre-genesis routing table for auto-spawned children.
-                            // ⭐ CE-271 — same gate change as the parent above: any local owner hands off
-                            //   its children's non-role components, not only the arbiter. A child inherits
-                            //   its parent's owner (assignedOwner), so the same "exactly one servicer"
-                            //   argument makes double-grant impossible.
-                            if (_ownershipStrategy != null)
-                            {
-                                var childGrants = _ownershipStrategy.GetInitialGrants(new GrantRequest(
-                                    new Fdp.Core.DISEntityType { Value = childDisType },
-                                    childTemplate,
-                                    assignedOwner));
-
-                                if (childGrants != null && childGrants.Count > 0)
-                                {
-                                    var childDtoCmd = new Fdp.Toolkit.NetworkSpawning.Events.DeferredTakeOwnershipCommand
-                                    {
-                                        NetworkId = childNetworkId,
-                                    };
-                                    childDtoCmd.Grants.AddRange(childGrants);
-                                    repo.Bus.PublishManaged(childDtoCmd);
-                                }
-                            }
+                            SpawnChild(repo, pending, assignedOwner, parentGuid, at, initialVelocity,
+                                man.TkbType, _idAllocator.AllocateId(),
+                                name: man.Name, force: force,
+                                designation: man.Designation, fireTeam: man.FireTeam,
+                                overrideComponents: null, guidSlot: $"member:{mi}");
                         }
                     }
 
@@ -623,6 +576,116 @@ namespace Hrot.Common.Systems
                     $"[Node-{_localNodeId}] SpawnEntityCommand creation failed for request " +
                     $"{pending.Request.RequestId}: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// ⭐ The ONE per-child spawn of step 5 (a template's child blueprints) and step 5b (a composite's men, CE-4953): the child inherits the parent's owner, init type, transience and
+        /// birth height, carries a GUID derived from the parent's and its slot, and — when it has a role or a fire team — an <c>InitialUnitSubordinateIntent</c> naming the parent as commander.
+        /// </summary>
+        private void SpawnChild(EntityRepository repo, in PendingRequest pending, int assignedOwner, Guid parentGuid,
+            SimTransform? at, SimVelocity? initialVelocity, TkbTypeId childType, int childNetworkId,
+            string name, ForceId force, TacticalDesignation designation, FireTeam fireTeam,
+            IReadOnlyList<object>? overrideComponents, string guidSlot)
+        {
+            // Try to get child template to retrieve its DisType
+            ulong childDisType = 0;
+            if (_tkbDb.TryGetByType(childType, out var childTemplate))
+            {
+                childDisType = childTemplate.DisType.Value;
+            }
+
+            var childComponents = new List<object>
+            {
+                new Fdp.Core.EntityInfo
+                {
+                    Name = name,
+                    ForceId = force,
+                }
+            };
+
+            // Attach subordinate intent when the slot carries a designation (or a fire team)
+            if (designation != TacticalDesignation.Undefined || fireTeam != FireTeam.None)
+            {
+                childComponents.Add(new Hrot.Common.Serializers.InitialUnitSubordinateIntent
+                {
+                    CommanderNetworkId = new Fdp.Toolkit.Replication.EntityRef(pending.NetworkId),
+                    Designation        = designation,
+                    FireTeam           = fireTeam,
+                });
+            }
+
+            // Merge component overrides for this child instance
+            if (overrideComponents != null)
+            {
+                childComponents.AddRange(overrideComponents);
+            }
+
+            // ⭐ CE-4153 (S2) — a child gets its GUID DERIVED from the parent's and its slot (the file's own key, carried in
+            //   its override, wins): the same parent gives the same child GUID on every load and node.
+            childComponents.WithDerivedGuid(parentGuid, guidSlot);
+
+            repo.Bus.PublishManaged(new SpawnEntityCommand
+            {
+                NetworkId         = childNetworkId,
+                TkbType           = childType,
+                OwnerNodeId       = (Fdp.Core.NodeId)(assignedOwner),
+                DisType           = childDisType,
+                // ⭐ CE-143 — children INHERIT the parent's InitType, decided explicitly
+                //   rather than left implicit (Q65 §5.5's open line): a drawing's children
+                //   are exactly as local as the drawing. ⛔ If a child ever needs to differ,
+                //   that is a per-child override on the request, not a second hardcode here.
+                InitType          = pending.Request.InitType,
+                ReliableInitTimeout = pending.Request.ReliableInitTimeout,   // CE-515 ③ — inherited like InitType
+                // ⭐ D2 — children INHERIT the parent's transience: a sketch's
+                //   auto-spawned TKB children are part of the same sketch.
+                IsTransient       = pending.Request.IsTransient,
+                SpawnHeight       = pending.Request.SpawnHeight,   // CE-1017 S2 — each child resolves the same level at its own x,y
+                InitialTransform  = at,
+                InitialVelocity   = initialVelocity,
+                InitialComponents = childComponents.Count > 0 ? childComponents : null,
+                RequestId         = Guid.NewGuid(),
+            });
+
+            // Broadcast pre-genesis routing table for auto-spawned children.
+            // ⭐ CE-271 — same gate change as the parent above: any local owner hands off
+            //   its children's non-role components, not only the arbiter. A child inherits
+            //   its parent's owner (assignedOwner), so the same "exactly one servicer"
+            //   argument makes double-grant impossible.
+            if (_ownershipStrategy != null)
+            {
+                var childGrants = _ownershipStrategy.GetInitialGrants(new GrantRequest(
+                    new Fdp.Core.DISEntityType { Value = childDisType },
+                    childTemplate,
+                    assignedOwner));
+
+                if (childGrants != null && childGrants.Count > 0)
+                {
+                    var childDtoCmd = new Fdp.Toolkit.NetworkSpawning.Events.DeferredTakeOwnershipCommand
+                    {
+                        NetworkId = childNetworkId,
+                    };
+                    childDtoCmd.Grants.AddRange(childGrants);
+                    repo.Bus.PublishManaged(childDtoCmd);
+                }
+            }
+        }
+
+        /// <summary>CE-4953 — the placed unit's name (the request's own <c>EntityInfo</c>, else its template's), the stem of its men's names.</summary>
+        private static string ParentNameOf(List<object>? components, TkbTemplate template)
+        {
+            if (components != null)
+                foreach (var c in components)
+                    if (c is Fdp.Core.EntityInfo info && !info.Name.IsEmpty) return info.Name.ToString();
+            return string.IsNullOrWhiteSpace(template.Name) ? "Unit" : template.Name;
+        }
+
+        /// <summary>CE-4953 — the placed unit's force (its men fight on its side); neutral when the request names none.</summary>
+        private static ForceId ForceOf(List<object>? components)
+        {
+            if (components != null)
+                foreach (var c in components)
+                    if (c is Fdp.Core.EntityInfo info) return info.ForceId;
+            return ForceId.Neutral;
         }
 
         /// <summary>

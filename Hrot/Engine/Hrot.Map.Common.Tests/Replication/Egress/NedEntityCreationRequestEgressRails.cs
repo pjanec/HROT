@@ -213,6 +213,36 @@ public class NedEntityCreationRequestEgressRails
         Assert.Equal(isTransient, EntityCreationRequestFlags.IsTransient(sample.Flags));
     }
 
+    /// <summary>
+    /// ⭐ CE-4953 — the with-its-men claim (<c>EntityCreationRequest.WithMembers</c>) survives the wire as bit 2 of <c>Flags</c>, independent of the other two claims;
+    /// the decode is the one the ingress adapter calls. ✅ Red-proof: drop the <c>withMembers</c> argument at the egress's <c>Encode</c> ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(true,  false, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true,  true,  true)]
+    [InlineData(true,  false, true)]
+    public void CE4953_TheWithMembersClaim_SurvivesTheWireRoundTrip_IndependentlyOfTheOtherFlags(bool withMembers, bool isScenarioLoad, bool isTransient)
+    {
+        var (egress, writer) = NewEgress();
+
+        egress.Send(new EntityCreationRequest
+        {
+            RequestId          = Guid.NewGuid(),
+            OwnerAppInstanceId = 9,
+            TkbType            = (Fdp.Core.TkbTypeId)(42L),
+            WithMembers        = withMembers,
+            IsScenarioLoad     = isScenarioLoad,
+            IsTransient        = isTransient,
+        });
+
+        var sample = Assert.Single(writer.Publishes);
+        Assert.Equal(withMembers,    EntityCreationRequestFlags.IsWithMembers(sample.Flags));
+        Assert.Equal(isScenarioLoad, EntityCreationRequestFlags.IsScenarioLoad(sample.Flags));
+        Assert.Equal(isTransient,    EntityCreationRequestFlags.IsTransient(sample.Flags));
+        Assert.Equal(1L << 2, EntityCreationRequestFlags.WithMembers);   // the bit the design names (§2k K-5)
+    }
+
     /// <summary>The TKB type must survive — it is what the receiving node looks the template up by.</summary>
     [Fact]
     public void Send_CarriesTheTkbType()

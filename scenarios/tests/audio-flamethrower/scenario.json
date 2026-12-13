@@ -1,0 +1,205 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: a flamethrower's burst is heard as a sequence made from the procedural flame model. On basic-desert 'Flamer' (a FlamethrowerSoldier, friend, ordered FireAtTarget but holding fire until 8 s) fires east at 'Target', an unarmed hostile 20 m away; the jet lights, burns the target and goes out. The map's sound listens 5 m from the flamer. Judge (30 s, windowed): (1) the flamer spends fuel once released, (2) the IGNITION (sound 7382) plays when the jet lights, (3) the held jet (7357) then roars, after the ignition, (4) the CUT-OFF (7383) plays when the jet goes out, after the held jet; (5) all three come from the `burst_flamethrower` model, none from the synth."
+  },
+  "entities": {
+    "c4635000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2022
+      },
+      "EntityInfo": {
+        "Name": "Flamer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      },
+      "Behavior": {
+        "Name": "FireAtTarget",
+        "Params": {
+          "targetNetworkId": "c4635000-0000-4000-8000-000000000002"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "c4635000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          320,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2008
+      },
+      "EntityInfo": {
+        "Name": "Target",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "HoldStance",
+        "Params": {
+          "stance": "Standing"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "c4635000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          336,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2008
+      },
+      "EntityInfo": {
+        "Name": "Hidden",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "HoldStance",
+        "Params": {
+          "stance": "Standing"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "c4635000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          320,
+          312,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2008
+      },
+      "EntityInfo": {
+        "Name": "Aside",
+        "ForceId": "Neutral"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Behavior": {
+        "Name": "HoldStance",
+        "Params": {
+          "stance": "Standing"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "c4635000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          330,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 500,
+        "Max": 500
+      }
+    }
+  }
+}

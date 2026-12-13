@@ -403,6 +403,106 @@ then `hrot_rebuild_building_tiles.py`, which now also ADDS a tile with no asset 
 `/Game/Maps/<terrain>_look`, the level saved): **93 tiles rebuilt, 15 of them new**, both levels saved; no old index key lost. demo-city-green (no
 free-standing walls) and city-battle (hedges only) were not re-exported.
 
+## ⭐ U-21 Reshaped ground and dug soil in Unreal *(unreal-ig, `2026-12-13`; build-state: BUILT)*
+
+🔒 User: *"craters and trench digging? HROT changes the ground profile; could we publish this so Unreal can show it too? … for trenches the ground
+stays green but it should become soil-colored (brown or something) where dug"*; `2026-12-13`: *"order is ok"* (ground first). Wire: gateway
+[DD-036](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-036-Dps-Scenario-Terrain-Parts.md) `HeightPatch` (the scenario's
+reshaped ground: absolute heights + `Soil` 0–255 on the terrain's grid, ≤ 64 × 64 per tile) and the older `GroundDamage` (craters per 64 m cell);
+the request: [NOTE_UiIntegration_To_UnrealIg_Scenario_Terrain_And_Dug_Soil](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Scenario_Terrain_And_Dug_Soil.md).
+HROT's rules copied, not re-derived: the crater profile `Crater.TryOffset` and soil `GroundSoil.At`
+(`FDP/Toolkits/Fdp.Toolkits/Terrain/GroundDamage.cs`, `GroundSoil.cs`): bowl parabola −Depth → +Rim at `Radius`, rim falls linearly to 0 at
+1.4 × `Radius`; soil 255 in the bowl, linear to 0 across the rim.
+
+```mermaid
+classDiagram
+    class UHrotDpsWorld {
+        existing: subscribes DPS topics, owns the station
+        OnHeightPatch(sample)
+        OnGroundDamage(sample)
+        Clear() on a new WorldEpoch
+    }
+    class UHrotGroundChange {
+        NEW
+        Patches: map PatchId to heights+soil
+        Craters: map cell key to crater list
+        Delta[] Soil[]: one value per landscape vertex
+        Tick(): rebuild dirty rects, upload
+        ChangeCmAt(Unreal xy) float
+    }
+    class ALandscapeProxy {
+        engine
+        GetHeightAtLocation()
+        SetLandscapeMaterialTextureParameterValue()
+    }
+    class M_HrotGround {
+        hrot_look.py
+        WPO z += R x 100
+        colour, grass lerp by G to soil
+    }
+    class UHrotBuildingDamage {
+        existing U-20: same queue then Tick shape
+    }
+    UHrotDpsWorld *-- UHrotGroundChange
+    UHrotDpsWorld *-- UHrotBuildingDamage
+    UHrotGroundChange --> ALandscapeProxy : base height, texture params
+    ALandscapeProxy --> M_HrotGround : renders with
+```
+*What the picture shows that prose hid: the ground is NOT re-meshed — the existing Landscape is moved in its material, so one texture is the only
+new GPU state, and the owner is the DPS world beside U-20's damage (the same queue → Tick shape).*
+
+```mermaid
+sequenceDiagram
+    participant GW as gateway (DDS)
+    participant W as UHrotDpsWorld
+    participant G as UHrotGroundChange
+    participant L as Landscape + M_HrotGround
+    GW->>W: HeightPatch / GroundDamage (or disposed key)
+    W->>G: Queue(patch / cell craters / removal)
+    Note over W,G: a new WorldEpoch: G.Reset() (forget all, texture back to zero)
+    W->>G: Tick (each frame)
+    G->>G: dirty rect: delta = patch height (else base) - landscape height, + crater offsets; soil = max
+    G->>L: first change: create the R16G16F texture, set HrotGroundChange + origin/extent params
+    G->>L: UpdateTextureRegions(dirty rect)
+    L-->>L: vertex: z += delta; pixel: lerp to soil by soil; grass x (1 - soil)
+```
+
+| decision | why (measured / read) |
+|---|---|
+| ⭐ the Landscape's **material moves its vertices** (World Position Offset) from one runtime texture: R = height change (m), G = soil (0–1), one texel per landscape vertex | ⛔ a Landscape's heightmap cannot be edited outside the editor; ⛔ a runtime hole is a per-component painted visibility layer. People and vehicles are placed at HROT's Z (no ground trace — `HrotDpsWorld.cpp`, the traces are gizmo drape `HrotDpsGizmos.cpp:185`, obstacle corners `HrotDpsWorld.cpp:2563`, the camera's height) ⇒ drawing the ground lower is enough; those three traces add `ChangeCmAt` |
+| the resolution is HROT's own: the landscape vertex = the terrain's grid post (`terrain-to-unreal.py`, `scaleCm = cell × 100`) | HROT's patch is on the same grid; a crater is sampled at the posts as HROT's bake does (`CraterTable.Bake`) |
+| a crater's offset is ADDED on top of a patch | a crater made in play is never in a patch (note); ⚠ a crater SAVED in the scenario may already be in a patch's heights (the patch is cut from `merged.Height`, which can hold baked craters) — asked of HROT |
+| UE 5.8 runtime APIs: `SetLandscapeMaterialTextureParameterValue`, `GetHeightAtLocation` (`LandscapeProxy.h:1044, :1101`) | ⚠ `FlushGrassComponents` re-generates grass maps only in the editor (`:1163`) — fine for PIE filming; a packaged game keeps grass on dug soil until noted otherwise |
+| ⛔ not drawn here: `TerrainPart` (the scenario's walls, water, woods, houses, removals) | a separate step |
+
+**Acceptance (live, HROT-live + gateway `231c268`):** `tt-ground-shaping` (bt-range): the 2 m raise, the 1 m hollow and the ditch at y = 60 drawn at
+HROT's heights (the three riflemen stand on the drawn ground, not floating or buried), soil-brown in the hollow and the ditch, green on the raise;
+a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `morale-barrage-green` is on cqb-village, which has no Unreal map).
+
+### U-21 as built `2026-12-13`
+
+- **Code:** `UHrotGroundChange` (`HrotDps/Public/HrotGroundChange.h`, `Private/HrotGroundChange.cpp`), owned and ticked by `UHrotDpsWorld`
+  (`Ground()`, `OnHeightPatch`, `OnGroundDamage`, reset on a new `WorldEpoch`); the gizmo drape and a deck's corner traces add `GroundChangeCmAt`.
+  Materials: `hrot_look.py` `ground_change()` for new looks; ⭐ `scripts/unreal/hrot_ground_change_material.py` adds the same to the EXISTING
+  `M_HrotGround*` in place (idempotent; repairs its own first version). Check: `scripts/unreal/hrot_ground_check.py` (`HROT_GROUND_JOB`).
+- ⚠ **Measured, the trap:** the landscape's parameter setters act only on per-component dynamic instances, made at registration only when
+  `bUseDynamicMaterialInstance` (`LandscapeBlueprintSupport.cpp:49`, `Landscape.cpp:2498`). Our looks are saved without it ⇒ the first live run
+  had the RIGHT texture values and an unchanged ground. ⭐ The client switches it on and re-registers the components (16 instances on bt-range).
+- ⚠ **Measured:** a `VectorParameter`'s default output is RGB — masking its B, A did not compile (the default material was drawn); the extent is
+  `AppendVector(B, A)` from its own pins.
+- ✅ **Live, `tt-ground-shaping`:** 6 patches arrived (the ditch in 4 tiles of 64 × 5 posts, the raise and the hollow 39 × 39); drawn change +2.0 m
+  (raise), −1.0 m (hollow, soil 1.0), −1.0 m (ditch, soil 1.0), 0 untouched; each rifleman's actor 0.9 m above the drawn ground (his origin) on
+  the raise, in the hollow, in the ditch. Pictured: a trench with a brown floor and the man in it, the brown hollow, the raise.
+- ⭐ **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
+  crater (a few m across) moved ONE vertex: −1.5 m at the impact (HROT sank the technical by the same 1.53 m) and nothing to see. ⭐ Each crater
+  also gets a permanent deferred decal `/Game/Hrot/Fx/M_HrotCrater` (`hrot_shotfx_assets.py crater()`): dug soil darker to the centre, a ragged
+  edge, lit by a normal from HROT's own profile (`DepthRatio`, `RimRatio` per decal); one per crater, held per cell, rebuilt when the cell
+  changes. ⚠ A decal paints everything in its box: vehicles no longer receive decals (`AHrotVehicle`, `bReceivesDecals = false` — the blast
+  soot no longer stains them either), and the crater fades above the ground + rim + 30 cm (`TopZ`), so a man in it gets muddy boots at most.
+  ⇒ bullet holes on vehicles (next) are small hole meshes on the body, not decals.
+- ⚠ `tt-ground-shaping` has no landscape grass (bt-range), so the grass rule (`HrotGcGrass`, weight × (1 − soil)) is wired in the four looks that
+  have grass but not yet seen live.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

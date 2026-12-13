@@ -2551,6 +2551,64 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3568</c> (docs/designs/behaviours/DESIGN_Prone_Clearance.md PC-6) — the facing order of a man LYING by a <c>ProneLie</c>: the AIM wins; else the yaw he
+        /// lies along (the muscle turned his lie along a wall) — ⛔ NOT the look, which would turn his body back through the wall; with no active lie the look applies again.
+        /// ✅ Red-proof: the lie rung dropped ⇒ he turns to the look (north) instead of lying south.
+        /// </summary>
+        [Fact]
+        public void CE3568_ProneLie_BeatsLook_NotAim()
+        {
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.None });
+            repo.RegisterComponent<Fdp.Toolkit.Perception.Look.LookState>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.ProneLie>();
+            repo.AddComponent(e, new Fdp.Toolkit.Perception.Look.LookState { Target = new Vector3(0f, 20f, 0f), HasTarget = 1 });   // the look: north
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.ProneLie { Active = 1, Yaw = new Angle(-MathF.PI / 2f) });   // the lie: south
+            Run(repo, 4f);
+            Assert.True(Off(repo, e, -MathF.PI / 2f) < 10f * MathF.PI / 180f, $"he lies along his lie, not the look: {Off(repo, e, -MathF.PI / 2f) * 180f / MathF.PI:F1}° off south");
+
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
+            repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponPosture
+                { Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, Point = new Vector3(20f, 0f, 1f) });   // east
+            Run(repo, 4f);
+            Assert.True(Off(repo, e, 0f) < 10f * MathF.PI / 180f, $"the aim wins over the lie: {Off(repo, e, 0f) * 180f / MathF.PI:F1}° off east");
+
+            repo.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponPosture>(e).Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase;
+            repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.ProneLie>(e).Active = 0;
+            Run(repo, 4f);
+            Assert.True(Off(repo, e, MathF.PI / 2f) < 10f * MathF.PI / 180f, "no active lie: the look turns him again");
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3568</c> HOT PATH — the lie rung adds NO allocation to a steady frame: the pose writer stepping a man lying by an active <c>ProneLie</c> allocates exactly
+        /// what it allocates for the same man with none (measured on this thread, after a warm-up) — and that is 0 bytes.
+        /// </summary>
+        [Fact]
+        public void CE3568_ProneLieFacing_AllocatesNothingInASteadyFrame()
+        {
+            long Steady(bool withLie)
+            {
+                var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+                repo.SetComponent(e, new NavState { Mode = KinematicsMode.None });
+                repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.ProneLie>();
+                if (withLie) repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.ProneLie { Active = 1, Yaw = new Angle(0f) });
+                var spatial = new SpatialHashSystem();
+                var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+                for (int i = 0; i < 240; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }   // warm: facing settled, caches built
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                repo.Dispose();
+                return bytes;
+            }
+            long without = Steady(false), with = Steady(true);
+            Assert.Equal(without, with);   // the rung costs nothing
+            // and a steady frame allocates nothing — ⚠ except under the strict world guard (HROT_WORLD_GUARD=1), whose own per-frame bookkeeping allocates (measured 56 B / frame, with or without the lie)
+            if (Environment.GetEnvironmentVariable("HROT_WORLD_GUARD") != "1") Assert.Equal(0L, with);
+        }
+
         /// <summary>⭐ <c>CE-3255</c> (BR-2; DESIGN_Building_Clearing CB-6) — a STUNNED soldier on his path stands still until the stun ends,
         /// then walks on (path and progress kept). ✅ Red-proof: drop the stun line in <c>CarKinematicsSystem</c> ⇒ he walks while stunned.</summary>
         [Fact]

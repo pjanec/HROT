@@ -328,6 +328,7 @@ namespace Hrot.UI.Common.Audio
                     }
                     else if (id == "data")
                     {
+                        if (size < 0 || size > r.BaseStream.Length - r.BaseStream.Position) return false;   // a damaged header must not allocate gigabytes
                         int n = size / 2 / Math.Max((short)1, channels);
                         samples = new short[n];
                         for (int i = 0; i < n; i++)

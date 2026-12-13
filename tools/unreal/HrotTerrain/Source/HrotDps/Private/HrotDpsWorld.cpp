@@ -18,6 +18,8 @@
 #include "HrotExplosionFx.h"
 #include "HrotMissile.h"
 #include "HrotBuildingDamage.h"
+#include "HrotGroundChange.h"
+#include "LandscapeProxy.h"
 #include "HrotSky.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
@@ -367,6 +369,8 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_Weather"), &UHrotDpsWorld::OnWeather);
 	Sub(TEXT("DPS_BuildingDamage"), &UHrotDpsWorld::OnBuildingDamage);   // U-20
 	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
+	Sub(TEXT("DPS_HeightPatch"), &UHrotDpsWorld::OnHeightPatch);   // U-21 (DD-036): the scenario's reshaped ground + dug soil
+	Sub(TEXT("DPS_GroundDamage"), &UHrotDpsWorld::OnGroundDamage);   // U-21: the craters
 	Sub(TEXT("DPS_Cloud"), &UHrotDpsWorld::OnCloud);   // DD-033: smoke and gas clouds
 	StartClock(C, Dps->GetClientId());
 	// U-18m — the player station's readers on this fresh client (the old client's went with it)
@@ -445,6 +449,7 @@ void UHrotDpsWorld::OnSession(const FHrotDpsSample& S)
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("DPS world: epoch %u -> %u, %d entities dropped"), Epoch, D.WorldEpoch, Ents.Num());
 		Clear();
 		if (BuildingDamage) BuildingDamage->ResetDoors();   // DD-041: the doors start again from the terrain
+		if (GroundChange) GroundChange->Reset();   // U-21: the ground back to the terrain's; the new world's patches and craters re-arrive
 		++Resets;
 	}
 	Epoch = D.WorldEpoch; bEpoch = true;
@@ -1785,6 +1790,49 @@ UHrotBuildingDamage* UHrotDpsWorld::Buildings()
 	return BuildingDamage;
 }
 
+UHrotGroundChange* UHrotDpsWorld::Ground()
+{
+	if (!GroundChange) GroundChange = NewObject<UHrotGroundChange>(this);
+	return GroundChange;
+}
+
+float UHrotDpsWorld::GroundChangeCmAt(const FVector& Unreal) const { return GroundChange ? GroundChange->ChangeCmAt(Unreal) : 0.f; }
+
+void UHrotDpsWorld::OnHeightPatch(const FHrotDpsSample& S)
+{
+	// U-21: a copy (the sample is valid only here), applied on Tick; a disposed key carries only PatchId
+	const SimNetGateway_Protocol_DdsPlayer_HeightPatch& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_HeightPatch*>(S.Data);
+	FHrotHeightPatchIn In;
+	In.Id = UTF8_TO_TCHAR(D.PatchId);
+	In.bAlive = S.bValid && S.bAlive;
+	if (In.bAlive)
+	{
+		In.OriginX = D.OriginX; In.OriginY = D.OriginY; In.Cell = D.Cell; In.Columns = D.Columns; In.Rows = D.Rows;
+		In.Heights.Append(D.Heights._buffer, int32(D.Heights._length));
+		In.Soil.Append(D.Soil._buffer, int32(D.Soil._length));
+	}
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("height patch %s: alive %d, %d x %d posts of %.2f m at (%.1f, %.1f), soil %d"), *In.Id, In.bAlive, In.Columns, In.Rows, In.Cell,
+		In.OriginX, In.OriginY, In.Soil.Num());
+	Count(In.bAlive ? TEXT("height patch") : TEXT("height patch removed"));
+	Ground()->QueuePatch(MoveTemp(In));
+}
+
+void UHrotDpsWorld::OnGroundDamage(const FHrotDpsSample& S)
+{
+	// U-21: one 64 m cell's whole crater list
+	const SimNetGateway_Protocol_DdsPlayer_GroundDamage& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_GroundDamage*>(S.Data);
+	TArray<FHrotCraterIn> Craters;
+	if (S.bValid && S.bAlive)
+		for (uint32 I = 0; I < D.Craters._length; ++I)
+		{
+			const SimNetGateway_Protocol_DdsPlayer_Crater& C = D.Craters._buffer[I];
+			FHrotCraterIn K; K.X = C.Centre.X; K.Y = C.Centre.Y; K.Z = C.Centre.Z; K.Radius = C.Radius; K.Depth = C.Depth; K.Rim = C.Rim;
+			Craters.Add(K);
+		}
+	Count(FString::Printf(TEXT("crater cell (%d craters)"), Craters.Num()));
+	Ground()->QueueCell(UTF8_TO_TCHAR(D.Cell), MoveTemp(Craters));
+}
+
 void UHrotDpsWorld::OnDoorState(const FHrotDpsSample& S)
 {
 	// DD-041: only a door that differs from its terrain initial state is sent (and once when it goes back); never disposed while the world lives
@@ -2049,6 +2097,7 @@ void UHrotDpsWorld::Tick(float)
 		for (int32 Id : Waiting) if (FEnt* E = Ents.Find(Id)) if (!E->Actor.IsValid()) SpawnIfReady(Id, *E);
 	}
 	if (BuildingDamage || !ShownTerrain.IsEmpty()) { CSV_SCOPED_TIMING_STAT(HrotDps, Buildings); Buildings()->Tick(GetWorld(), ShownTerrain, SimNow()); }   // U-20; DD-041 draws the doors at once
+	if (GroundChange) { CSV_SCOPED_TIMING_STAT(HrotDps, Ground); GroundChange->Tick(GetWorld(), OriginCm); }   // U-21
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)
 		TArray<int32> Cuts; Bursts.PollCuts(R, Cuts);
@@ -2562,7 +2611,11 @@ void UHrotDpsWorld::OnDeck(const FHrotDpsSample& S)
 		FHitResult Hit; double Z = OriginCm.Z;
 		const FCollisionObjectQueryParams Obj(ECC_WorldStatic);
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(HrotDeckLay), false); Q.AddIgnoredActor(A);
-		if (W->LineTraceSingleByObjectType(Hit, FVector(Flat.X, Flat.Y, OriginCm.Z + 50000.0), FVector(Flat.X, Flat.Y, OriginCm.Z - 50000.0), Obj, Q)) Z = Hit.ImpactPoint.Z;
+		if (W->LineTraceSingleByObjectType(Hit, FVector(Flat.X, Flat.Y, OriginCm.Z + 50000.0), FVector(Flat.X, Flat.Y, OriginCm.Z - 50000.0), Obj, Q))
+		{
+			Z = Hit.ImpactPoint.Z;
+			if (Cast<ALandscapeProxy>(Hit.GetActor())) Z += GroundChangeCmAt(Hit.ImpactPoint);   // U-21
+		}
 		return FVector(Flat.X, Flat.Y, Z + C.Z * 100.0);
 	};
 	TArray<FVector> V; TArray<int32> T; TArray<FVector> N;

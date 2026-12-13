@@ -361,6 +361,34 @@ public sealed class Map3DGizmoTests
     private static readonly Func<string, float, float> MeasureFn = Measure;
     private static readonly Func<long, Vector2?> AnchorFn = static id => new Vector2(100f + id, 300f);
 
+    /// <summary>
+    /// ⭐ CE-4957 (LC-29) — labels of units a few metres apart do not pile on one another: five cards whose units' points are 5 px apart are laid out with NO two rectangles overlapping (the later ones rise above
+    /// the earlier, the leader to the unit's point grows), while a card with room keeps its place exactly. 🔴 Red-proof (compiles): <c>Declutter</c> returning its input ⇒ the rectangles overlap ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4957_FiveCardsAtNearPoints_DoNotOverlap_AndALoneCardStaysPut()
+    {
+        var prims = new List<DebugPrimitive>();
+        for (int id = 1; id <= 5; id++)
+            prims.AddRange(CardFrame(id, d => { var c = d.Card(id); c.Row(20).Text("Rifleman " + id, Blue); c.Row(0).Frame(Red); }));
+        prims.AddRange(CardFrame(9, d => { var c = d.Card(9); c.Row(20).Text("Lone", Blue); c.Row(0).Frame(Red); }));
+        Vector2? At(long id) => id == 9 ? new Vector2(900f, 300f) : new Vector2(400f + 5f * id, 300f);
+
+        var cards = new GizmoMap.Presentation.EntityCardRenderer().Layout(prims, At, Measure);
+
+        Assert.Equal(6, cards.Count);
+        for (int i = 0; i < cards.Count; i++)
+            for (int j = i + 1; j < cards.Count; j++)
+            {
+                var a = cards[i].Rect; var b = cards[j].Rect;
+                bool overlap = a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
+                Assert.False(overlap, $"cards {cards[i].NetworkId} and {cards[j].NetworkId} overlap: {a.X},{a.Y},{a.Width},{a.Height} vs {b.X},{b.Y},{b.Width},{b.Height}");
+            }
+        var lone = cards.Single(c => c.NetworkId == 9);
+        Assert.Equal(300f - GizmoMap.Presentation.EntityCardRenderer.Leader, lone.Rect.Y + lone.Rect.Height, 3);   // nothing near it: where it always sat
+        Assert.Equal(new Vector2(405f, 300f), cards.Single(c => c.NetworkId == 1).Anchor);                         // the leader still ends at the unit's own point
+    }
+
     [Fact]
     public void P4_Layout_OfAThousandCards_AllocatesNothingOnceWarm_AndKeepsTheRowOrder()
     {

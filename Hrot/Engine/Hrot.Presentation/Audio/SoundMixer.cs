@@ -15,10 +15,10 @@ namespace Hrot.UI.Common.Audio
     {
         public const int MaxVoices = 32;
 
-        /// <summary>The most loops at once (engines, beds), inside <see cref="MaxVoices"/>.</summary>
-        public const int MaxLoops = 12;
+        /// <summary>The most loops at once (engines' layers, beds), inside <see cref="MaxVoices"/>.</summary>
+        public const int MaxLoops = 20;   // ⭐ PM-6 — a mover holds two (a jet three) loops: was 12
 
-        private readonly record struct Pending(long Clip, Vector3 At, bool Positional, float Gain, float Pitch, byte Priority, double PlayAt);
+        private readonly record struct Pending(long Clip, Vector3 At, bool Positional, float Gain, float Pitch, byte Priority, double PlayAt, long Slot);
 
         private sealed class Voice
         {
@@ -29,11 +29,24 @@ namespace Hrot.UI.Common.Audio
             public bool Loop;
             public long Key;
             public bool Touched;
+            public long Slot;
         }
 
         private readonly List<Pending> _pending = new();
         private readonly List<Voice> _voices = new();
+        // ⭐ hot path (R-2084): a voice is taken from a pool and given back, never allocated per play (a frame of the layer allocates nothing)
+        private readonly Stack<Voice> _pool = new();
+
+        private Voice NewVoice(int id, long clip, byte priority, float gain, bool loop, long key, long slot)
+        {
+            var v = _pool.Count > 0 ? _pool.Pop() : new Voice();
+            v.Id = id; v.Clip = clip; v.Priority = priority; v.Gain = gain; v.Loop = loop; v.Key = key; v.Touched = loop; v.Slot = slot;
+            return v;
+        }
+
+        private static readonly Comparison<Pending> StrongestFirst = (a, b) => b.Priority != a.Priority ? b.Priority.CompareTo(a.Priority) : b.Gain.CompareTo(a.Gain);
         private readonly Dictionary<long, Voice> _loops = new();
+        private readonly Dictionary<long, Voice> _slots = new();   // ⭐ PM-9 — the one voice a slot holds
 
         /// <summary>Per category volume (AU-9), multiplied into every gain; the category's index is <c>SoundCategory</c>.</summary>
         public float[] CategoryVolume { get; } = NewVolumes();   // ⭐ CE-2372 — one per category, Voices included
@@ -53,12 +66,16 @@ namespace Hrot.UI.Common.Audio
         public int Waiting => _pending.Count;
         public int Voices => _voices.Count;
 
+        /// <summary>⭐ PM-A — the model clips' variants: a play of a model type takes its next variant; null ⇒ every play is the clip itself.</summary>
+        public SoundClipLibrary? Models { get; set; }
+
         /// <summary>A one-shot: <paramref name="gain"/> already distance-scaled; it plays after <paramref name="delay"/> seconds, panned
         /// from where the ear is THEN (a positional sound) or centred.</summary>
-        public void Request(long clip, Vector3 at, bool positional, float gain, float pitch, byte priority, double now, double delay)
+        /// <param name="slot">⭐ PM-9 — non-zero: the sounds that share this slot hold ONE voice: a new one takes over the slot's previous voice (an automatic weapon's rounds: one MG at 900 rounds/min must not hold 5 of the 32 voices).</param>
+        public void Request(long clip, Vector3 at, bool positional, float gain, float pitch, byte priority, double now, double delay, long slot = 0)
         {
             if (clip == 0 || gain <= 1e-4f) { Dropped++; return; }
-            _pending.Add(new Pending(clip, at, positional, gain, pitch, priority, now + Math.Max(0.0, delay)));
+            _pending.Add(new Pending(clip, at, positional, gain, pitch, priority, now + Math.Max(0.0, delay), slot));
         }
 
         /// <summary>A loop held by <paramref name="key"/> this frame (an engine by its entity, a bed by its kind).</summary>
@@ -78,31 +95,39 @@ namespace Hrot.UI.Common.Audio
             if ((loops >= MaxLoops || _voices.Count >= MaxVoices) && !MakeRoom(output, priority, gain, loopsOnly: loops >= MaxLoops)) { Dropped++; return; }
             int id = output.Loop(clip, gain, pan, pitch);
             if (id < 0) return;
-            var nv = new Voice { Id = id, Clip = clip, Priority = priority, Gain = gain, Loop = true, Key = key, Touched = true };
+            var nv = NewVoice(id, clip, priority, gain, loop: true, key, 0);
             _voices.Add(nv);
             _loops[key] = nv;
+            if (SoundVerifyLog.Enabled) SoundVerifyLog.Record(SoundClipLibrary.TypeOf(clip), Models?.IsModel(SoundClipLibrary.TypeOf(clip)) ?? false, true, gain);
         }
 
         /// <summary>Once a frame, after the sources asked: due one-shots start, loops nobody held stop, finished voices are freed.</summary>
         public void Update(IAudioOutput output, double now, in Ear ear)
         {
-            _voices.RemoveAll(v => !v.Loop && !output.IsPlaying(v.Id));
-            foreach (var v in new List<Voice>(_loops.Values))
-                if (!v.Touched || !output.IsPlaying(v.Id)) StopVoice(output, v);
+            for (int i = _voices.Count - 1; i >= 0; i--)
+            {
+                var v = _voices[i];
+                if (!v.Loop) { if (!output.IsPlaying(v.Id)) { _voices.RemoveAt(i); Release(v); } }                 // a finished one-shot is freed
+                else if (!v.Touched || !output.IsPlaying(v.Id)) StopVoice(output, v);                              // a loop nobody held stops
                 else v.Touched = false;
+            }
 
-            _pending.Sort((a, b) => b.Priority != a.Priority ? b.Priority.CompareTo(a.Priority) : b.Gain.CompareTo(a.Gain));
+            _pending.Sort(StrongestFirst);
             for (int i = 0; i < _pending.Count; i++)
             {
                 var p = _pending[i];
                 if (p.PlayAt > now) continue;
                 _pending.RemoveAt(i--);
+                if (p.Slot != 0 && _slots.TryGetValue(p.Slot, out var held)) { _slots.Remove(p.Slot); StopVoice(output, held); }   // ⭐ PM-9 — the slot's previous voice makes way
                 if (_voices.Count >= MaxVoices && !MakeRoom(output, p.Priority, p.Gain, loopsOnly: false)) { Dropped++; continue; }
                 float pan = p.Positional ? Spatializer.Pan(ear, p.At) : 0f;
-                int id = output.Play(p.Clip, Math.Clamp(p.Gain, 0f, 1f), pan, p.Pitch);
+                int id = output.Play(Models?.Pick(p.Clip) ?? p.Clip, Math.Clamp(p.Gain, 0f, 1f), pan, p.Pitch);
                 if (id < 0) continue;
-                _voices.Add(new Voice { Id = id, Clip = p.Clip, Priority = p.Priority, Gain = p.Gain });
+                var started = NewVoice(id, p.Clip, p.Priority, p.Gain, loop: false, 0, p.Slot);
+                _voices.Add(started);
+                if (p.Slot != 0) _slots[p.Slot] = started;
                 Started++;
+                if (SoundVerifyLog.Enabled) SoundVerifyLog.Record(SoundClipLibrary.TypeOf(p.Clip), Models?.IsModel(SoundClipLibrary.TypeOf(p.Clip)) ?? false, false, p.Gain);
             }
             output.Tick();
         }
@@ -110,9 +135,10 @@ namespace Hrot.UI.Common.Audio
         /// <summary>Everything stops (the unit is lost).</summary>
         public void Clear(IAudioOutput output)
         {
-            foreach (var v in _voices) output.Stop(v.Id);
+            foreach (var v in _voices) { output.Stop(v.Id); _pool.Push(v); }
             _voices.Clear();
             _loops.Clear();
+            _slots.Clear();
             _pending.Clear();
         }
 
@@ -133,7 +159,15 @@ namespace Hrot.UI.Common.Audio
         {
             output.Stop(v.Id);
             _voices.Remove(v);
+            Release(v);
+        }
+
+        /// <summary>A voice leaves the mixer: nothing may still point at it (the loop key, the slot), then it goes back to the pool.</summary>
+        private void Release(Voice v)
+        {
             if (v.Loop && _loops.TryGetValue(v.Key, out var held) && held == v) _loops.Remove(v.Key);
+            if (v.Slot != 0 && _slots.TryGetValue(v.Slot, out var slotted) && slotted == v) _slots.Remove(v.Slot);
+            _pool.Push(v);
         }
     }
 }

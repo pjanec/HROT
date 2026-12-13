@@ -7,6 +7,7 @@ using Hrot.Core.Mission;
 using MissionTask = Hrot.Core.Mission.MissionTask;
 using MissionPlan = Hrot.Core.Mission.MissionPlan;
 using Hrot.UI.Common.Facades;
+using Hrot.Editor.AiShared.Variables;
 using ImGuiNET;
 using NodeEditor.Core.Widgets;
 
@@ -154,6 +155,9 @@ public sealed class OrdersTab : IDetailsViewInstance
         return Apply();
     }
 
+    /// <summary>⭐ CE-4958 (U-7, LC-30) — <i>Jump</i> restarts a running plan at a task: only while the exercise runs (Live, running or paused), never in Edit or a replay.</summary>
+    internal static bool JumpOffered(VariableRunState mode) => mode is VariableRunState.Running or VariableRunState.Paused;
+
     public void Draw(DetailsContext context, string idScope)
     {
         if (context.Entities.Count != 1 || _world() is not { } w) return;
@@ -205,7 +209,7 @@ public sealed class OrdersTab : IDetailsViewInstance
             var task = draft.Tasks[i];
             bool open = ListBlock.ItemBegin(i, new IconGlyph(GlyphOf(r.State), ColourOf(r.State)));   // a dot in the task's state colour (⭐ CE-3494: an hourglass when held, a cross when faulted)
             if (r.Problem is { } why) { ImGui.TextColored(new System.Numerics.Vector4(1f, 0.55f, 0.2f, 1f), "⚠ " + why); }
-            if (!_dirty && r.State is OrdersTaskState.Planned && svc != null && queue != null)
+            if (!_dirty && r.State is OrdersTaskState.Planned && svc != null && queue != null && JumpOffered(context.Mode))   // ⭐ CE-4958 (U-7): Jump moves a RUNNING plan — in Edit nothing runs
             {
                 if (ImGui.SmallButton("Jump")) _ = svc.SendControlCommandAsync(net, eMissionCommandType.CMD_JUMP_TO_TASK, r.TaskId);
             }
@@ -296,12 +300,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     private bool OpenTaskPicker()
     {
         if (_pickers?.Invoke() is not { } registry || _pickFor is not { } at || _missions() is not { } svc) return false;
-        if (!at.World.HasComponent<NetworkIdentity>(at.Entity)) return false;
-        int net = at.World.GetComponentRO<NetworkIdentity>(at.Entity).Value;
-        string title = at.World.IsComponentTypeRegistered<EntityInfo>() && at.World.HasComponent<EntityInfo>(at.Entity) ? at.World.GetComponentRO<EntityInfo>(at.Entity).Name.ToString() : "unit " + net;
-        registry.OpenPicker(Hrot.Presentation.Orders.TaskPicker.Request(title, at.World.GetDisType(at.Entity), svc.GetAvailableBehaviorChoices(net), Hrot.Map.Definitions.Behavior.ParamsDtoRegistry.Default),
-            result => { if (Hrot.Presentation.Orders.TaskPicker.PickOf(result) is { } pick) _picked = pick; });
-        return true;
+        return Hrot.Presentation.Orders.TaskPicker.OpenFor(registry, at.World, at.Entity, svc, pick => _picked = pick);   // ⭐ CE-4954 — the ONE entry (the Brain tab's Assign calls it too)
     }
 
     /// <summary>⭐ CE-4359 — the picked task joins the draft through the SAME edits the plain popup uses.</summary>
@@ -388,7 +387,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         if (!_forms.TryGetValue(task.TaskId, out var form)) _forms[task.TaskId] = form = new Hrot.Presentation.Behavior.BehaviorParamsEditor(_editService);
         form.Sync(type, task.BehaviorParams);
         if (form.Session is not { } session) return false;
-        Hrot.Presentation.Behavior.BehaviorParamsForm.DrawFields(session, PickFor(task.TaskId, then: false), "fields");
+        Hrot.Presentation.Behavior.BehaviorParamsForm.DrawFields(session, PickFor(task.TaskId, then: false), "fields", unit: _pickFor is { } at && at.World.IsAlive(at.Entity) ? at.World.GetDisType(at.Entity) : null);
         if (form.Edited() is not { } json) return false;
         task.BehaviorParams = json;
         return true;

@@ -221,5 +221,41 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.Equal("Order.Attack", tab.Draft.Tasks[^1].BehaviorId);
         Assert.True(tab.Dirty);
     }
+
+    // ── the Brain tab's Assign = the Orders tab's list (CE-4954, LC-26) ────────────────────
+
+    /// <summary>⭐ CE-4954 (LC-26) — a rifleman's Brain-tab <i>What he does ▸ Choose…</i> and the Orders tab's <i>+ Add task</i> open the SAME picker model: row for row the same folders and tasks
+    /// (one <c>TaskPicker.OpenFor</c>). 🔴 Red-proof (compiles): the Brain tab's <c>ChooseTask</c> returning false ⇒ no picker ⇒ red.</summary>
+    [SkippableFact]
+    public void CE4954_TheBrainTabsTaskPicker_ListsWhatTheOrdersTabLists()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var u = Unit(TkbEntityTypes.Infantry_Rifleman);
+        PickerRegistry NewRegistry() { var r = new PickerRegistry(); r.SetServices(new NoIcons(), new NodeEditor.Core.DefaultTheme()); return r; }
+        var ordersReg = NewRegistry(); var brainReg = NewRegistry();
+        var tab = new OrdersTab(() => u.Svc, () => _repo, pickers: () => ordersReg);
+        var ctx = new DetailsContext(SelectionOrigin.Unknown, Array.Empty<IAssetSubSelection>(), new[] { u.Entity }, null, "Scenario", VariableRunState.Planning);
+        var brain = Assert.IsType<Hrot.Editor.Scenario.EntityAiDetailsView>(Hrot.Editor.Scenario.EntityAiDetailsViewDescriptor.For(
+            () => _repo, () => _registry, () => null, missions: () => u.Svc, pickers: () => brainReg).Create());
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Draw() => frame.Step(() =>
+        {
+            ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10), ImGuiNET.ImGuiCond.Always);
+            ImGuiNET.ImGui.SetNextWindowSize(new Vector2(620, 480), ImGuiNET.ImGuiCond.Always);
+            ImGuiNET.ImGui.Begin("Orders");
+            tab.Draw(ctx, "t");
+            ImGuiNET.ImGui.End();
+            ordersReg.DrawFrame(); brainReg.DrawFrame();
+        });
+        Draw(); Draw();
+        tab.ApplyTaskOp(tab.Draft!, new NodeEditor.Core.Widgets.ListOp(NodeEditor.Core.Widgets.ListOpKind.Add));
+        Assert.True(brain.ChooseTask(u.Entity));
+        Draw(); Draw();
+        var fromOrders = ordersReg.TreeRows(); var fromBrain = brainReg.TreeRows();
+        Assert.NotEmpty(fromOrders);
+        Assert.Equal(fromOrders.Count, fromBrain.Count);
+        for (int i = 0; i < fromOrders.Count; i++) Assert.Equal(fromOrders[i], fromBrain[i]);
+    }
 }
 

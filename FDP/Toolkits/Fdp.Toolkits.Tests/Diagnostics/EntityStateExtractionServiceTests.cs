@@ -58,6 +58,38 @@ namespace Fdp.Toolkit.Diagnostics.Tests
 
         // ── Tests ─────────────────────────────────────────────────────────────
 
+        /// <summary>A translator that throws for ONE entity — as a real one did on a component an undo had stripped ("missing MissionPlanQueue").</summary>
+        private sealed class ThrowsFor : Fdp.Toolkit.Scenario.IEntityScenarioTranslator
+        {
+            private readonly Entity _broken;
+            public ThrowsFor(Entity broken) => _broken = broken;
+            public BitMask512 GetConsumedComponentsMask() => default;
+            public bool CanTranslate(EntityRepository repo, Entity entity) => entity == _broken;
+            public Dictionary<string, object> Extract(EntityRepository repo, Entity entity, Fdp.Toolkit.Scenario.IGuidResolver guidResolver)
+                => throw new InvalidOperationException($"{entity} missing MissionPlanQueue");
+            public void Inject(EntityRepository repo, Entity entity, Dictionary<string, object> data, Fdp.Toolkit.Scenario.IGuidResolver guidResolver) { }
+        }
+
+        /// <summary>⭐ <c>CE-4966</c> (LC-40) — ONE entity whose translator path throws is listed WITH its error (and what reflection reads); the others are listed
+        /// as usual — ⛔ never the whole list failed (measured: <c>GET /entities</c> threw on every call after CE-4963's undo). 🔴 Red-proof: the per-entity catch
+        /// removed ⇒ the call throws.</summary>
+        [Fact]
+        public void CE4966_ABrokenEntity_IsListedWithItsError_TheRestAsUsual()
+        {
+            CreateLiveEntity(networkId: 1, pos: new TestPosition { X = 1f });
+            var broken = CreateLiveEntity(networkId: 2, pos: new TestPosition { X = 2f });
+            var serializer = new Fdp.Toolkit.Scenario.ScenarioSerializerBuilder("test").RegisterTranslator(new ThrowsFor(broken)).Build();
+            var svc = new EntityStateExtractionService(_repo, serializer: serializer);
+
+            var result = svc.ExtractEntities();
+
+            Assert.Equal(2, result.Count);
+            var bad = result.Single(d => d.NetworkId == 2);
+            Assert.Contains("missing MissionPlanQueue", bad.Error);
+            Assert.True(bad.Components.ContainsKey(nameof(TestPosition)));   // what reflection could read
+            Assert.Null(result.Single(d => d.NetworkId == 1).Error);
+        }
+
         [Fact]
         public void Constructor_NullRepo_Throws()
         {

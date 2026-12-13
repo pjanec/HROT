@@ -16,6 +16,12 @@ public static class NumberInput
     /// <summary>What an open bound reads as.</summary>
     public const string NoLimit = "no limit";
 
+    /// <summary>⭐ CE-4955 (LC-27) — what a ZERO reads as in the row being drawn (a params form: <i>default</i> — the DTOs say "0 = the play's default"); null ⇒ the number. Set by the drawer around one row, UI thread only.</summary>
+    public static string? ZeroReads;
+
+    /// <summary>The ImGui format of a number: <see cref="ZeroReads"/> for a zero where one is set, else the unit's format.</summary>
+    public static string FormatOf(double v, string? unit) => v == 0d && ZeroReads != null ? ZeroReads : FormatFor(unit);
+
     private static readonly Dictionary<string, string> Formats = new(StringComparer.Ordinal);
     private static string _typed = string.Empty;
 
@@ -32,13 +38,13 @@ public static class NumberInput
     public static bool Float(ref float v, string? unit)
     {
         if (v == float.MaxValue) return OpenBound(out var typed) && float.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out v);
-        return ImGui.InputFloat("##v", ref v, 0f, 0f, FormatFor(unit));
+        return ImGui.InputFloat("##v", ref v, 0f, 0f, FormatOf(v, unit));
     }
 
     public static bool Double(ref double v, string? unit)
     {
         if (v == double.MaxValue) return OpenBound(out var typed) && double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out v);
-        return ImGui.InputDouble("##v", ref v, 0d, 0d, FormatFor(unit));
+        return ImGui.InputDouble("##v", ref v, 0d, 0d, FormatOf(v, unit));
     }
 
     public static bool Int(ref int v, string? unit)

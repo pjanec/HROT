@@ -124,7 +124,7 @@ public sealed partial class ComponentEditDrawer
             st.Buf.Set(TextOf(type, node.Binding?.GetBoxed(), editor, st));
             st.Epoch = _epoch;
         }
-        string? unit = type == typeof(string) ? null : UnitOf(node);
+        string? unit = type == typeof(string) ? null : UnitOfRow(node);
         float w = unit == null ? width : Math.Max(width - ImGuiApi.CalcTextSize(unit).X - ImGuiApi.GetStyle().ItemSpacing.X, 40f);
         bool refused = st.Error != null;
         if (refused) { ImGuiApi.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 1f); ImGuiApi.PushStyleColor(ImGuiCol.Border, IconPalette.Error); }   // the red frame of the mockup's error row

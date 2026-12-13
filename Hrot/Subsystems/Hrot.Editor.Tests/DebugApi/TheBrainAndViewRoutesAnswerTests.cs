@@ -249,4 +249,26 @@ public sealed class TheBrainAndViewRoutesAnswerTests : IDisposable
         Assert.Null(_svc.FollowUnit(null, null).Error);                                       // entity: null — let go
         Assert.Null(sw.Camera3D.Driver);
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-1998</c> (V-5, LC-39) — <c>GET /view</c>'s screen point for a unit is where the MAP draws him: the map's own projection (<c>MapViewModeLayer.TryWorldToScreen</c>, as the <c>mapClick</c> row aims), not the snapshot's
+    /// own math over the whole-WINDOW viewport (off by the dock panel's offset). <c>POST /ui/map/menu {unit}</c> aims through the same projector.
+    /// 🔴 Red-proof (compiles): <c>GetView</c> not passing <c>MapProjector()</c> ⇒ the snapshot's point (80, 855) ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE1998_TheViewsScreenPoint_IsTheMapsOwnProjection()
+    {
+        var unit = Unit(5000, new Vector3(5, 5, 0), brain: false);
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var sw = new Fdp.Toolkit.Vis3D.MapViewSwitch(canvas, new Fdp.Toolkit.Vis2D.Components.MapCamera());
+        var layer = new MapViewModeLayer(sw, _world.Bus) { World = () => _world };
+        layer.Update(0.016f);                                                                  // the map registers itself
+        ViewTelemetry.Publish(_world, new ViewSnapshot("2D", new Vector3(50, 50, 0), Vector3.UnitY, 90f, -90f, 100f, 45f, new Vector2(1600, 900),
+            new Vector2(0, 0), new Vector2(100, 100), Entity.Null, AimTarget: 0, ZoomFovDeg: null, PublishedAtSeconds: 0));
+
+        Assert.True(layer.TryWorldToScreen(new Vector2(5, 5), null, out var onMap));
+        var listed = Assert.Single(_svc.GetView(50)["inView"]!.AsArray())!["screen"]!.AsArray();
+        Assert.Equal(new[] { MathF.Round(onMap.X), MathF.Round(onMap.Y) }, new[] { listed[0]!.GetValue<float>(), listed[1]!.GetValue<float>() });
+        Assert.NotEqual(80f, listed[0]!.GetValue<float>());                                     // not the snapshot's whole-window stretch
+    }
 }

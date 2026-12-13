@@ -114,6 +114,7 @@ void AHrotVehicle::Build()
 		SkinnedComp->SetRelativeTransform(Kit->SkinnedTransform);
 		SkinnedComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		SkinnedComp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		SkinnedComp->bReceivesDecals = false;   // (as the parts: ground decals stay on the ground)
 		SkinnedComp->RegisterComponent();
 	}
 	for (int32 PartIndex = 0; PartIndex < Kit->Parts.Num(); ++PartIndex)
@@ -141,6 +142,7 @@ void AHrotVehicle::Build()
 		C->SetRelativeTransform(P.Parent == EHrotVehicleParent::MainRotor ? P.Transform.GetRelativeTransform(Kit->MainRotorPivot)
 			: P.Parent == EHrotVehicleParent::TailRotor ? P.Transform.GetRelativeTransform(Kit->TailRotorPivot) : P.Transform);
 		C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);   // a hit test may need it; no physics
+		C->bReceivesDecals = false;   // ⭐ a ground decal (a crater, a blast's soot) projects through its box: measured, it painted soil on the technical in the crater
 		C->RegisterComponent();
 		PartComps.Add(C); PartOfComp.Add(PartIndex);
 	}
