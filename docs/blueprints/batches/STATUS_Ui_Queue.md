@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-▶ **STARTED `2026-12-13`** — two notes, merged `unreal-ig`/`behaviors`/`coordinator`/`backend` at `1ab0608087`: ① [NOTE unreal-ig](NOTE_UnrealIg_To_Ui_Start_Screen_And_Linked_Client_Loads.md) item 1 (Recent clicks swallowed after a stopped exercise — reproducing; items 2–4 fixed by unreal-ig's gateway T-097) · ② [NOTE behaviors](NOTE_Behaviors_To_Ui_Console_Records_On_Split.md) (re-run `cluster-verify-split.py fc-debrief-c6` on ui's tip — running).
+✅ **BOTH NOTES DONE `2026-12-13`** — ① unreal-ig item 1: CE-6545 `5409ecb940` (the busy door drawn on Start, says why, `/status` door), trigger not reproduced → CE-6546 open; [NOTE → unreal-ig](NOTE_Ui_To_UnrealIg_Start_Screen_Busy_Door.md) · ② behaviors: `fc-debrief-c6` on ui's tip makes the records (31/31); the truck-lead row is a behaviors regression since `eb067f3a9d` — [NOTE → behaviors](NOTE_Ui_To_Behaviors_Console_Records_On_Split_Rerun.md). ⏸ idle — waiting for a handoff.
 
 ✅ **PROCEDURAL SOUND MODELS DONE `2026-12-13`** ([HANDOFF](HANDOFF_UnrealIg_To_Ui_Procedural_Sound_Models.md) + [(2)](HANDOFF_UnrealIg_To_Ui_Procedural_Sound_Models_2.md)) — R-1064 (synthesized only) · R-1065 (the generated file is the cache) · PM-A CE-6528 · R-1065 CE-6530 · PM-B CE-6531 · PM-C CE-6532/6533 · PM-D CE-6534 · PM-E CE-6535 · PM-F CE-6536/6537 · the audio cue + 9 windowed scenarios CE-6539 · threaded silence CE-6540 + RecentShots CE-6543 fixed; open CE-6538, 6541, 6542, 6544; [NOTE → unreal-ig](NOTE_Ui_To_UnrealIg_Procedural_Sound_Models.md). ⏸ idle — waiting for a handoff.
 
