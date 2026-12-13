@@ -503,6 +503,33 @@ a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `mo
 - ⚠ `tt-ground-shaping` has no landscape grass (bt-range), so the grass rule (`HrotGcGrass`, weight × (1 − soil)) is wired in the four looks that
   have grass but not yet seen live.
 
+## ⭐ U-22 Worn parked cars, wrecks and the bulldozer *(unreal-ig, `2026-12-13`; build-state: BUILT)*
+
+> 🔒 **User, `2026-12-13`:** *"parked cars that are now the "obstacles" … they are nice and shiny. in this rural terrain i would like to have them
+> ugly and worn"* · *"added wrecks which are good as replacements for the "parked car obstacle""* · *"how could we have a bulldozer"* · (the JCB)
+> *"JCP dozer model from cgtrader … clarkair comes form Fab … i guess it can be used"*
+
+| HROT | before | now | where |
+|---|---|---|---|
+| parked car, obstacle `8806` | a City traffic car, as made (shiny) | the same kit, **worn 0.6..1 by id**: the City paint's own weathering pushed (dust, matte, clearcoat off, edges to primer and rusty metal), the colour faded toward dust | `AHrotVehicle::Wear` → `SetPaint`; `UHrotDpsWorld` obstacle `8806` |
+| wreck, obstacle `8819` | a black box | **a burnt junkyard chassis** (two Megascans, by id), or the **rusty cement mixer** for a short high box; one scale fitted to HROT's box length | obstacle `8819` |
+| bulldozer, TKB `112` | a grey box | **the JCB backhoe loader** (the user's model), 8 m long, weathered JCB yellow | `DA_Dozer_JCB`, `KitsByType[112]`; `hrot_jcb_materials.py` |
+
+- ⭐ **Wear needs no new material — measured:** the City car paint (`M_Veh_CarPaint`, via `MI_HrotPaint_*`) already has run-time weathering
+  parameters (`Dust Amt PI`, `Min/Max Roughness`, `ClearcoatIntensity`, `Primer/Metal Threshold PI`, …; static switches Dirt / Dust / Damage on).
+  ⚠ A wear with threshold 0.45 / 0.6 showed no worn edge at filming distance — pushed to 0.3 / 0.4, and the paint's own dents (`Dent Params`)
+  pushed with the wear.
+- ⭐ **No HROT field:** an obstacle car is an abandoned one, so it is always worn; the traffic cars stay as made. ⚠ If a scenario ever needs a clean
+  parked car, that is a field on the obstacle (a condition), asked of HROT then — not now.
+- ⛔ **The Fab "Clarkair Bulldozer" is not usable** — measured in the vehicle lab: a photoscan of a derelict WWII airborne dozer (olive, white
+  star) lying on its side, half in the ground, 967k triangles.
+- ⭐ **The JCB:** OBJ, Y-up, 56 groups ⇒ 56 static meshes in `/Game/Hrot/Vehicles/JCB/` sharing one origin; the kit places all 56 with roll +90
+  (⚠ measured: −90 put the machine under the floor) and yaw 180 (⚠ measured: the backhoe is at the model's +X, so without it the dozer drove
+  backhoe-first), at (133.6, 0, 1.4) cm, scale 4.79 (167 units ⇒ HROT's 8 m; 3.9 m wide, 3.45 m high against HROT's 4.3 × 4.0).
+  Its .mtl is all grey ⇒ each OBJ material was painted a debug colour and pictured to map it (body / tyres / buckets / exhaust); the cab has no
+  glass. ⚠ A backhoe loader, not a D9 — it pushes with its front bucket, which reads right on film.
+- ⚠ Wrecks are drawn only — HROT's `8819` box is what blocks; nothing of the mesh collides.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

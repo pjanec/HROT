@@ -2275,6 +2275,10 @@ void UHrotDpsWorld::DefaultLife()
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
 	if (!KitsByType.Contains(115)) KitsByType.Add(115, Kit(TEXT("DA_Motorcycle")));
+	// U-22 — HROT's BULLDOZER (TKB 112, NedTkbCatalog DefineBulldozer: a D9-class dozer, 8.0 x 4.3 x 4.0 m, no weapon) was a grey box. The user's JCB
+	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
+	// unusable (a photoscanned WWII wreck lying on its side)
+	if (!KitsByType.Contains(112)) KitsByType.Add(112, Kit(TEXT("DA_Dozer_JCB")));
 	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16")));   // any other aircraft
 	if (CarKits.Num() == 0)
 		for (const TCHAR* N : { TEXT("DA_City_vehicle02_Car"), TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle06_Car") })
@@ -2794,13 +2798,48 @@ AActor* UHrotDpsWorld::SpawnObstacle(int32 Id, FEnt& E, const FTransform& At)
 			C->SetupAttachment(Body);
 			C->SetChildActorClass(AHrotVehicle::StaticClass());
 			C->RegisterComponent();
-			C->CreateChildActor([Kit, Col](AActor* Child) { if (AHrotVehicle* V = Cast<AHrotVehicle>(Child)) { V->Kit = Kit; V->bPainted = true; V->Paint = Col; } });
-			if (C->GetChildActor()) { E.DrawnAs = TEXT("car (traffic kit)"); break; }
+			// U-22 — the user, 2026-12-13: parked "obstacle" cars "are nice and shiny. in this rural terrain i would like to have them ugly and worn" ⇒ an
+			// obstacle car is an abandoned one: worn, 0.6..1 by id (HROT has no condition for it; the traffic cars stay as made)
+			const float Wear = 0.6f + 0.4f * float(uint32(Id * 2246822519u) % 1000u) / 999.f;
+			const FLinearColor Faded = FMath::Lerp(Col, FLinearColor(0.16f, 0.14f, 0.11f), 0.35f * Wear);   // sun-faded toward dust
+			C->CreateChildActor([Kit, Faded, Wear](AActor* Child) { if (AHrotVehicle* V = Cast<AHrotVehicle>(Child)) { V->Kit = Kit; V->bPainted = true; V->Paint = Faded; V->Wear = Wear; } });
+			if (C->GetChildActor()) { E.DrawnAs = FString::Printf(TEXT("car (traffic kit, worn %.2f)"), Wear); break; }
 			C->DestroyComponent();
 		}
 		Part(Cube, FVector(Cm.X, Cm.Y, Cm.Z * 0.55), FVector(0, 0, Cm.Z * 0.3), FLinearColor(0.18f, 0.22f, 0.28f));
 		Part(Cube, FVector(Cm.X * 0.5, Cm.Y * 0.9, Cm.Z * 0.4), FVector(-Cm.X * 0.05, 0, Cm.Z * 0.78), FLinearColor(0.12f, 0.14f, 0.16f));
 		E.DrawnAs = TEXT("car");
+		break;
+	}
+	case 8819:   // a wreck: a burnt junkyard chassis (or, for a short high box, the rusty cement mixer), fitted to HROT's box
+	{
+		// U-22 — the user, 2026-12-13: the junkyard wrecks are "good as replacements for the parked car obstacle". Measured sizes: chassis 01 / 02
+		// 4.1 x 1.6 x 1.2 m and the mixer 2.6 x 1.2 x 1.5 m, their LENGTH along Y (turned 90 to HROT's X); one scale, fitted to the box's length
+		static const TCHAR* Paths[] = {
+			TEXT("/Game/Fab/Megascans/3D/Industrial_Junkyard_Vehicle_Chassis_Burned_01_wkrvdciaw/Medium/SM_wkrvdciaw_tier_2/StaticMeshes/SM_wkrvdciaw_tier_2.SM_wkrvdciaw_tier_2"),
+			TEXT("/Game/Fab/Megascans/3D/Industrial_Junkyard_Vehicle_Chassis_Burned_02_wktgcbmaw/Medium/SM_wktgcbmaw_tier_2/StaticMeshes/SM_wktgcbmaw_tier_2.SM_wktgcbmaw_tier_2"),
+			TEXT("/Game/Fab/Megascans/3D/Industrial_Junkyard_Equipment_Mixer_Cement_Rusty_xgxnebl/Medium/SM_xgxnebl_tier_2/StaticMeshes/SM_xgxnebl_tier_2.SM_xgxnebl_tier_2") };
+		const bool bShortHigh = Cm.X < 300.0 && Cm.Z > Cm.X * 0.45;
+		const int32 Pick = bShortHigh ? 2 : int32(uint32(Id * 2654435761u) % 2u);
+		UStaticMesh* Mesh = HrotLoadRooted<UStaticMesh>(Paths[Pick]);
+		if (Mesh)
+		{
+			const FBox B = Mesh->GetBoundingBox();
+			const double Len = FMath::Max(1.0, B.GetSize().Y);
+			const double K = FMath::Clamp(Cm.X / Len, 0.6, 1.8);
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("Wreck"));
+			C->SetStaticMesh(Mesh);
+			C->SetupAttachment(Body);
+			const FRotator R(0, 90.0, 0);
+			C->SetRelativeTransform(FTransform(R, -R.RotateVector(FVector(B.GetCenter().X, B.GetCenter().Y, B.Min.Z)) * K, FVector(K)));   // centred, on the ground
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->bReceivesDecals = false;
+			C->RegisterComponent();
+			E.DrawnAs = FString::Printf(TEXT("wreck (%s, x%.2f)"), Pick == 2 ? TEXT("mixer") : Pick ? TEXT("chassis 02") : TEXT("chassis 01"), K);
+			break;
+		}
+		Part(Cube, Cm, FVector(0, 0, Cm.Z * 0.5), FLinearColor(0.08f, 0.07f, 0.06f));
+		E.DrawnAs = TEXT("wreck (box)");
 		break;
 	}
 	default:
