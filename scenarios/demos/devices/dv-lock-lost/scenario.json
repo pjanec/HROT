@@ -130,7 +130,7 @@
       "SimTransform": {
         "Position": [
           575,
-          212.0,
+          202.4,
           0
         ],
         "Rotation": [
@@ -152,7 +152,7 @@
       "SimTransform": {
         "Position": [
           575,
-          214.4,
+          204.8,
           0
         ],
         "Rotation": [
@@ -174,7 +174,7 @@
       "SimTransform": {
         "Position": [
           575,
-          216.8,
+          207.20000000000002,
           0
         ],
         "Rotation": [
@@ -196,7 +196,7 @@
       "SimTransform": {
         "Position": [
           575,
-          219.2,
+          209.6,
           0
         ],
         "Rotation": [
@@ -218,7 +218,7 @@
       "SimTransform": {
         "Position": [
           575,
-          221.6,
+          212.0,
           0
         ],
         "Rotation": [
@@ -240,7 +240,7 @@
       "SimTransform": {
         "Position": [
           575,
-          224.0,
+          214.4,
           0
         ],
         "Rotation": [
@@ -262,7 +262,7 @@
       "SimTransform": {
         "Position": [
           575,
-          226.4,
+          216.8,
           0
         ],
         "Rotation": [
@@ -284,7 +284,7 @@
       "SimTransform": {
         "Position": [
           575,
-          228.8,
+          219.20000000000002,
           0
         ],
         "Rotation": [
@@ -306,7 +306,7 @@
       "SimTransform": {
         "Position": [
           575,
-          231.2,
+          221.6,
           0
         ],
         "Rotation": [
@@ -321,6 +321,94 @@
       },
       "EntityInfo": {
         "Name": "Cover 9",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000029": {
+      "SimTransform": {
+        "Position": [
+          575,
+          224.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 10",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000030": {
+      "SimTransform": {
+        "Position": [
+          575,
+          226.4,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 11",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000031": {
+      "SimTransform": {
+        "Position": [
+          575,
+          228.8,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 12",
+        "ForceId": "Neutral"
+      }
+    },
+    "d5e10022-0000-4000-8000-000000000032": {
+      "SimTransform": {
+        "Position": [
+          575,
+          231.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8822
+      },
+      "EntityInfo": {
+        "Name": "Cover 13",
         "ForceId": "Neutral"
       }
     }
