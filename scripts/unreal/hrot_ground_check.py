@@ -3,7 +3,7 @@
     HROT_GROUND_JOB = { "domain", "partition", "map", "out" (result json), "shots" (dir), "ready" (written once joined),
                         "go" (the orchestrator writes it once the scenario plays), "settle" (s to wait after go, default 20), "spec" (a file with probes / acts),
                         "probes": [ {"name", "x", "y"} ]   HROT m - the drawn change / soil there, and the landscape under it,
-                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z]} ]   HROT m, a picture each }
+                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround"} ]   HROT m, a picture each (z above the ground with aboveGround) }
 
 The editor plays (PIE, AHrotDpsGameMode) the live station's map and joins; after "go" + settle it reads, per probe, the texture's change (m)
 and soil (0..1), the landscape's own height (a trace) and the drawn ground (the two added); per HROT entity, its actor's Z and the drawn
@@ -95,7 +95,11 @@ def measure():
 
 
 def aim(act):
-    e, l = act["eye"], act["look"]
+    e, l = list(act["eye"]), list(act["look"])
+    if act.get("aboveGround"):   # z given above the ground at that x, y (a terrain whose heights we do not know by heart)
+        for p in (e, l):
+            g = landscape_z(p[0], p[1])
+            if g: p[2] += S["w"].unreal_to_enu_m(unreal.Vector(0, 0, g[0])).z
     dx, dy, dz = l[0] - e[0], l[1] - e[1], l[2] - e[2]
     yaw = math.degrees(math.atan2(-dy, dx)); pitch = math.degrees(math.atan2(dz, math.hypot(dx, dy)))
     cam = unreal.GameplayStatics.get_player_pawn(gw(), 0)
