@@ -1518,6 +1518,8 @@ namespace Hrot.NED.Descriptors
         public short Z;
         public byte Face;
         public byte Kind;
+        /// <summary>⭐ CE-11113 — APPENDED: the kit part (box) entered, PLUS ONE; 0 = unknown (a person, or an older sender).</summary>
+        public byte Box;
     }
 
     // ⭐ CE-3210 (HL-8; user: "owned by muscle") — where rounds struck a body, the Muscle (MuscleGround group) → every node, keyed by the

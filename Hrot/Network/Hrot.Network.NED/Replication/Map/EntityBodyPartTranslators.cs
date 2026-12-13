@@ -146,7 +146,7 @@ namespace Hrot.Map.Common.Replication.Egress
                 list.Add(new DdsHitMark
                 {
                     Seq = (ushort)seq, Part = part, X = HitMarks.Quantise(local.X), Y = HitMarks.Quantise(local.Y), Z = HitMarks.Quantise(local.Z),
-                    Face = face, Kind = (byte)kind,
+                    Face = face, Kind = (byte)kind, Box = m.BoxOf(seq),
                 });
             }
             return new EntityHitMarks { EntityId = netId, NextSeq = m.NextSeq, Marks = list };
@@ -264,7 +264,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 {
                     m.NextSeq = k.Seq;
                     m.Add(k.Part, new System.Numerics.Vector3(HitMarks.Unquantise(k.X), HitMarks.Unquantise(k.Y), HitMarks.Unquantise(k.Z)),
-                          k.Face, (HitMarkKind)k.Kind);
+                          k.Face, (HitMarkKind)k.Kind, k.Box);
                 }
             }
             m.NextSeq = d.NextSeq;

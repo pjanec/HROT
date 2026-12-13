@@ -227,6 +227,9 @@ namespace Fdp.Toolkit.Physics.Components
 
         /// <summary>Where it entered, in the part's own unit box (−0.5 … 0.5).</summary>
         public Vector3 LocalPoint;
+
+        /// <summary>⭐ CE-11113 — APPENDED: the kit part (the posed box's index in the vehicle kit's Parts) the round entered, PLUS ONE; 0 = unknown, and always 0 for a person. The hit's local point is relative to THAT box.</summary>
+        public byte BodyBox;
     }
 
     // ── RaycastBatchData ──────────────────────────────────────────────────────────

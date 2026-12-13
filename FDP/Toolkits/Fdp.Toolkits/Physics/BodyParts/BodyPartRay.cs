@@ -45,12 +45,16 @@ namespace Fdp.Toolkit.Physics.BodyParts
             float shift = lean != 0 ? Leans.ShiftOf(world, e) : 0f;   // ⭐ AQ104 G — his own depth
             if (!BodyPartHit.SegmentTouchesSphere(a, b, sphereCentre, br * scale + shift)) return BodyPartTest.SphereMiss;
             if (lean == 0)
-                return BodyPartHit.Segment(PersonBody.Boxes(pose), tf.Position, tf.Rotation, scale, a, b, out hit) ? BodyPartTest.Hit : BodyPartTest.Miss;
+            {
+                bool seen = BodyPartHit.Segment(PersonBody.Boxes(pose), tf.Position, tf.Rotation, scale, a, b, out hit);
+                hit = hit with { Box = 0 };   // ⭐ CE-11113 — a person's marks follow his parts: no box ordinal
+                return seen ? BodyPartTest.Hit : BodyPartTest.Miss;
+            }
             // ⭐ LN-5 — a LEANING man: the segment in his upright frame, clipped to the half he shows; the hit's t back on the original segment
             float eye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeHeightFor(world, e, stance);
             if (!Leans.Upright(tf, lean, eye, ref a, ref b, out float t0, out float t1, shift)) return BodyPartTest.Miss;
             if (!BodyPartHit.Segment(PersonBody.Boxes(pose), tf.Position, tf.Rotation, scale, a, b, out hit)) return BodyPartTest.Miss;
-            hit = hit with { T = t0 + hit.T * (t1 - t0) };
+            hit = hit with { T = t0 + hit.T * (t1 - t0), Box = 0 };
             return BodyPartTest.Hit;
         }
 

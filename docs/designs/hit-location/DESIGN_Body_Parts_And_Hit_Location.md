@@ -717,3 +717,18 @@ temporary log in `MandatoryComponentResolver.Derive`: `perInstance=[0,1,164,346,
 ⇒ every replica is promoted at the origin until its WorldPos lands — the "origin flash" `tkb-1/DESIGN.md` §6.6a names as the failure the gate exists to
 prevent. Not changed here: restoring the requirement makes every `TkbMaster` entity WAIT for a pose, and §6.6b says over-declaring is FATAL (a ghost whose
 owner never publishes a pose never promotes) — a design call with a large blast radius.
+
+## 15. HL-8 as built, amended - the ring also holds the BOX the round entered, `CE-11113` *(`2026-12-13`; build-state: BUILT)*
+
+`HitMarks` (HL-8) now carries a per-mark `Boxes` byte: the kit part index + 1 of the box the ray entered (0 = unknown: a person, an older sender, an unrecorded mark). Reason: a vehicle part can have several kit boxes (a car's cabin and lower hull, two boxes per running-gear side, several per aircraft part) and the stored point is relative to the entered box, so (part, point) alone is ambiguous - the first `HitMarkPlace` took the largest box and placed a cabin hole in the lower body.
+Prior state (the ring held part, point, face, kind, sequence only; placement by the largest box) is SUPERSEDED by this.
+
+| where | what |
+|---|---|
+| `BodyPartHit.Segment` / `BodyPartHitResult.Box` | the ordinal, counted as the loop visits the kit's boxes (`VehicleBody.Pose` writes one box per kit part, so span index = kit part index); a person's hit (`BodyPartRay.Person`) clears it to 0 |
+| `RaycastResult.BodyBox` | appended; set in `RaycastSolverSystem` |
+| `HitMarksWriter.Mark(..., byte box = 0)` / `HitMarks.Boxes`, `BoxOf(seq)` | written by `HitResolutionSystem`; the fragment path writes 0 |
+| NED `DdsHitMark.Box` + `EntityHitMarksEgressTranslator` / `EntityHitMarksIngressTranslator` | appended on the wire; an old sender reads as 0 = unknown |
+| `HitMarkPlace.Of(..., ordinal)` / `TryBoxOf` | places in the recorded box when it is consistent with the part (an Engine mark: the engine box), else the largest box of the part |
+
+Rails: `HitMarkPlaceTests` (a real wheeled car: cabin vs lower hull, front vs rear wheel, each within 3 cm; the UH-60; the tank; mutation: ordinal ignored -> car and aircraft rows red), `BodyPartReplicationTests.CE3210_HitMarks_TheRingCrosses...` (the ordinal survives the translator round trip).
