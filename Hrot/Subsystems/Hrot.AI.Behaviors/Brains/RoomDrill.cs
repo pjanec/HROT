@@ -71,6 +71,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ CB-72 (as built) — 1 once this room's contact hold ran its <see cref="RoomDrill.HoldLimitSeconds"/>: the entry goes, under
         /// fire or not, and the hold is not taken again for this room.</summary>
         public byte HoldSpent;
+        /// <summary>⭐ <c>CE-2545</c> — the seconds this room's contact hold has already held the entry, over its earlier closes (the one in hand
+        /// counts from <see cref="ContactSince"/>): the limit is the room's, not one close's.</summary>
+        public float HeldSeconds;
         /// <summary>CB-73 — the turn the stack was placed with · the roster slots that were live when it was.</summary>
         public int Turn;
         public ushort Placed;
@@ -287,6 +290,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// kept firing at the stack, every round renewed the hold, the pie men never got him, and the house was never cleared.</summary>
         public const float HoldLimitSeconds = 20f;
 
+        /// <summary>⭐ <c>CE-2545</c> — how long this room's contact hold has held the entry so far (s): its earlier closes and the one in hand.</summary>
+        public static float HeldFor(ref RoomDrillState d, double now)
+            => d.HeldSeconds + (d.Contact != 0 ? (float)(now - d.ContactSince) : 0f);
+
         private static int PieStep(ref RoomDrillState d, double now)
             => Math.Min(8, (int)((now - d.ContactSince) / PieStepSeconds));
 
@@ -312,11 +319,15 @@ namespace Hrot.AI.Behaviors.Brains
             //   until the pie is sliced: 📐 live (bc-house-defended), a defender down the hallway's axis was unseen from behind the wall,
             //   the 3 s "quiet" came, the next man went in and was shot. ⛔ Not for as long as he is known: 📐 live (bc-room-clear), the
             //   pie men were shot, nobody else could see in, and the stack waited at the door for ever
-            if (d.Contact != 0 && ctx.Now - d.ContactSince >= HoldLimitSeconds) d.HoldSpent = 1;   // the hold ran out: in, under fire or not
+            // ⭐ CE-2545 — the limit counts every close of this room's hold, not the one in hand: 📐 live (ia-area-clear), a defender upstairs
+            //   was seen from the stair each time the entry flowed, the gate closed again and its clock restarted; the stack went up and back
+            //   down the stair every ~10 s for 3 min and the hold never ran out (a stair has no threshold, so nobody is ever "through")
+            if (HeldFor(ref d, ctx.Now) >= HoldLimitSeconds) d.HoldSpent = 1;   // the hold ran out: in, under fire or not
             if (d.HoldSpent == 0 && (know.HostileSeen || firedOn || (d.Contact != 0 && know.HostileKnown && !PieSliced(ref d, ctx.Now))))
             {
                 if (d.Contact == 0 || d.GateOpen != 0)
                 {
+                    d.HeldSeconds = HeldFor(ref d, ctx.Now);   // ⭐ CE-2545 — a close while one is in hand banks it first
                     d.ContactSince = (SimInstant)ctx.Now;
                     d.PieStepIssued = 0;
                     d.Contact = 1;
@@ -334,6 +345,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 if (d.HoldSpent == 0 && d.QuietSince == 0) { d.QuietSince = (SimInstant)ctx.Now; return false; }
                 if (d.HoldSpent == 0 && ctx.Now - d.QuietSince < QuietSeconds) return false;
+                d.HeldSeconds = HeldFor(ref d, ctx.Now);   // ⭐ CE-2545 — this close is added to the room's hold
                 d.Contact = 0;
                 if (d.Thrown == 0) d.GrenadeStep = GrenadeUndecided;   // the room is suspected now: decide again
                 ws.Reissue = 1;
