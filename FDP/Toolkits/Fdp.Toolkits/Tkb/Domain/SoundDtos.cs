@@ -102,5 +102,21 @@ namespace Fdp.Toolkit.Tkb.Domain
         public long Burst { get; init; }
         public long Detonation { get; init; }
         public long Moving { get; init; }
+
+        /// <summary>
+        /// ⭐ R-1066 (DESIGN_Procedural_Sound_Models §2a) — on a WEAPON's set: the sounds of one particular ROUND fired from it (a subsonic or suppressed round of the same gun),
+        /// matched by the round's TKB type; a zero field takes the weapon's own value. Empty = the weapon sounds the same with every round (almost every weapon). Read only for a shot.
+        /// </summary>
+        public List<SoundByAmmoDto> ByAmmo { get; init; } = new();
+    }
+
+    /// <summary>⭐ R-1066 — one per-ammunition entry of a weapon's <see cref="SoundSetDto"/>: this round (<see cref="Ammo"/>, its TKB type) fired from this weapon sounds as named; a zero field takes the weapon's own.</summary>
+    public record SoundByAmmoDto
+    {
+        /// <summary>The round's TKB type.</summary>
+        public long Ammo { get; init; }
+        public long Shot { get; init; }
+        public long ShotFar { get; init; }
+        public long Burst { get; init; }
     }
 }

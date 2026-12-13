@@ -152,14 +152,26 @@ namespace Hrot.UI.Common.Audio
             return Fdp.Toolkit.Combat.WeaponSystems.IsWeaponSystem(w, shooter) && Fdp.Toolkit.Combat.WeaponSystems.ControllerOf(w, shooter) == own;
         }
 
+        private ITkbDatabase? _shotTkb;
+        private readonly Dictionary<(long Weapon, long Ammo, long Shooter, int Damage), (long Near, long Far, long Burst)> _shotSounds = new();
+
+        /// <summary>⭐ R-1066 — which sounds a shot makes (<see cref="SoundTkbCatalog.ShotFor"/>), remembered per (weapon, round, shooter type, damage): the steady frame walks no TKB and allocates nothing (HOT PATH). Forgotten when the database is another.</summary>
+        private (long Near, long Far, long Burst) ShotSoundsOf(ITkbDatabase? tkb, in SoundEvents.Shot s)
+        {
+            if (!ReferenceEquals(tkb, _shotTkb)) { _shotSounds.Clear(); _shotTkb = tkb; }
+            var key = (s.WeaponType, s.Ammo, s.ShooterType, BitConverter.SingleToInt32Bits(s.DamagePerHit));
+            if (_shotSounds.TryGetValue(key, out var known)) return known;
+            return _shotSounds[key] = SoundTkbCatalog.ShotFor(tkb, s.Ammo, s.DamagePerHit, s.ShooterType, s.WeaponType);
+        }
+
         private void Shot(EntityRepository w, ITkbDatabase? tkb, Entity own, in Ear ear, double now, in SoundEvents.Shot s)
         {
-            var (near, far, burst) = SoundTkbCatalog.ShotFor(tkb, s.Ammo, s.DamagePerHit, s.ShooterType);
+            var (near, far, burst) = ShotSoundsOf(tkb, in s);
             if (near == 0 && far == 0) return;
             bool mine = IsOwn(w, s.Shooter, own);
             float d = mine ? 0f : Vector3.Distance(s.At, ear.Position);
             float range = Acoustic(tkb, s.ShooterType)?.FiringAudibleRange is > 0f and var r ? r
-                : near == SoundTkbCatalog.ShotLarge ? ShotRangeLarge : near == SoundTkbCatalog.ShotMedium ? ShotRangeMedium : ShotRangeSmall;
+                : near is SoundTkbCatalog.ShotLarge or SoundTkbCatalog.ShotHowitzer ? ShotRangeLarge : near == SoundTkbCatalog.ShotMedium ? ShotRangeMedium : ShotRangeSmall;
             if (d >= range) { _rumble = MathF.Min(1f, _rumble + 0.04f); return; }   // out of earshot: it feeds the distant battle
             ShotsHeard++;
             _recentNear = MathF.Min(1f, _recentNear + 0.3f);

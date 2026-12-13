@@ -422,13 +422,13 @@ namespace Hrot.Core.Tkb
             // Insurgent (2003) + the Middle-East fighters (2010-2012, CE-4648 OF-10) — ONE helper builds them all from the insurgent template
             //   (⛔ no second copy of its descriptors); ⭐ OF-12: the Insurgent himself wears the fighter wardrobe now (a camouflaged soldier read as a
             //   soldier of the hostile side). Behaviour, body, senses and the RPG + rifle of the 2003 are unchanged.
-            Insurgent(tkb, "Insurgent", TkbInsurgent, OutfitCatalog.MiddleEastFighter, RpgLauncher(), Rifle());
-            Insurgent(tkb, "MiddleEastFighter", TkbMiddleEastFighter, OutfitCatalog.MiddleEastFighter, Rifle());
-            Insurgent(tkb, "MiddleEastFighterRpg", TkbMiddleEastFighterRpg, OutfitCatalog.MiddleEastFighter, RpgLauncher(), Rifle());
+            Insurgent(tkb, "Insurgent", TkbInsurgent, OutfitCatalog.MiddleEastFighter, RpgLauncher(), AkRifle());
+            Insurgent(tkb, "MiddleEastFighter", TkbMiddleEastFighter, OutfitCatalog.MiddleEastFighter, AkRifle());
+            Insurgent(tkb, "MiddleEastFighterRpg", TkbMiddleEastFighterRpg, OutfitCatalog.MiddleEastFighter, RpgLauncher(), AkRifle());
             Insurgent(tkb, "MiddleEastMachineGunner", TkbMiddleEastMachineGunner, OutfitCatalog.MiddleEastFighter, MachineGun());
             // ⭐ CE-4648 (R-1066) — the Afghan fighters: the SAME helper, the Afghan wardrobe
-            Insurgent(tkb, "AfghanFighter", TkbAfghanFighter, OutfitCatalog.AfghanFighter, Rifle());
-            Insurgent(tkb, "AfghanFighterRpg", TkbAfghanFighterRpg, OutfitCatalog.AfghanFighter, RpgLauncher(), Rifle());
+            Insurgent(tkb, "AfghanFighter", TkbAfghanFighter, OutfitCatalog.AfghanFighter, AkRifle());
+            Insurgent(tkb, "AfghanFighterRpg", TkbAfghanFighterRpg, OutfitCatalog.AfghanFighter, RpgLauncher(), AkRifle());
             Insurgent(tkb, "AfghanMachineGunner", TkbAfghanMachineGunner, OutfitCatalog.AfghanFighter, MachineGun());
             // ⭐ CE-4649 (BW-12) — the Archer and the Crossbowman: the same template, everyday clothes (OutfitCatalog.Archer), their silent weapon
             Insurgent(tkb, "Archer", TkbArcher, OutfitCatalog.Archer, Bow());
@@ -596,7 +596,11 @@ namespace Hrot.Core.Tkb
             InitialAmmunition = 500, MagazineSize = 100, ReloadSeconds = 7f, MuzzleVelocity = RifleMuzzleVelocity, Range = 1000f, RateOfFire = 650f, Penetration = 8f,
             DamagePerHit = 30f, DispersionMils = RifleDispersionMils, AmmoGuid = MunitionTkbCatalog.Tkb762Ball, TracerAmmoGuid = MunitionTkbCatalog.Tkb762Tracer,
             TracerEvery = 5, Category = WeaponCategory.MachineGun,
+            WeaponType = "PKM_LMG",   // ⭐ R-1066 — the PKM class: its burst is the M240 model's (SoundTkbCatalog.WeaponMgM240)
         };
+
+        /// <summary>⭐ R-1066 (DESIGN_Procedural_Sound_Models §2a) — the insurgents' rifle: the infantry rifle's numbers, named an AK-class rifle so a shot plays the AK's sound (<c>SoundTkbCatalog.WeaponAk</c>); nothing else about it differs.</summary>
+        private static WeaponMountDto AkRifle() => Rifle() with { WeaponType = "AK_Rifle" };
 
         /// <summary>⭐ M5 — the infantry rifle (the InfantrySoldier's mount), as a second mount.</summary>
         private static WeaponMountDto Rifle() => new()
