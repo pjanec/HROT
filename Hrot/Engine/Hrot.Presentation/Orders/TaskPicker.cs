@@ -157,6 +157,18 @@ public static class TaskPicker
             Actions = new[] { new PickerAction("add", "Add", IsDefault: true) },
         };
 
+    /// <summary>⭐ CE-4954 (LC-26) — THE entry that opens the task picker for a unit, called by the Orders tab's <i>+ Add task</i> AND the Brain tab's <i>Assign</i> (one picker for one concept, ruling 9):
+    /// the unit's title, its DIS type, what FITS it (<c>GetAvailableBehaviorChoices</c>, CE-4350). The answer arrives later through <paramref name="onPick"/> (a confirmed pick only). False when the entity has no network id.</summary>
+    public static bool OpenFor(PickerRegistry registry, EntityRepository world, Entity entity, Hrot.UI.Common.Facades.IMissionEditorService svc, Action<TaskPick> onPick)
+    {
+        if (!world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(entity)) return false;
+        int net = world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(entity).Value;
+        string title = world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(entity) ? world.GetComponentRO<EntityInfo>(entity).Name.ToString() : "unit " + net;
+        registry.OpenPicker(Request(title, world.GetDisType(entity), svc.GetAvailableBehaviorChoices(net), ParamsDtoRegistry.Default),
+            result => { if (PickOf(result) is { } pick) onPick(pick); });
+        return true;
+    }
+
     /// <summary>The answer of a confirmed picker, or null (cancelled).</summary>
     public static TaskPick? PickOf(PickerResult result) => result.First?.Tag is TaskInfo info ? info.Pick : null;
 

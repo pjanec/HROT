@@ -34,13 +34,21 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
     private Type? _taskType, _sopType;
     private readonly Dictionary<int, IEditSession> _instanceForms = new();   // CE-2086: one form per instance row
     private string _status = "";
+    // ⭐ CE-4954 (LC-26) — the task row asks the ONE task picker (the Orders tab's), which answers by callback on a later frame
+    private readonly Func<Hrot.UI.Common.Facades.IMissionEditorService?> _missions;
+    private readonly Func<NodeEditor.UI.Picker.PickerRegistry?> _pickers;
+    private volatile Hrot.Presentation.Orders.TaskPick? _taskPicked;
 
     /// <param name="picks">⭐ CE-1023 — the map picks a param field of type <c>EntityRef</c> / <c>PickableGeoPoint</c> asks;
     /// ⛔ a host that holds a pick service must pass it (the silent-default rule); null ⇒ no Pick buttons.</param>
     public EntityAiDetailsView(EntityAiEditModel model, Func<IComponentEditService?> editService,
                                Func<Fdp.Presentation.Editing.IMapPickContext?>? picks = null,
-                               Func<EntityRepository?>? world = null)
+                               Func<EntityRepository?>? world = null,
+                               Func<Hrot.UI.Common.Facades.IMissionEditorService?>? missions = null,
+                               Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null)
     {
+        _missions    = missions ?? (() => null);
+        _pickers     = pickers ?? (() => null);
         _world       = world ?? (() => null);
         _model       = model ?? throw new ArgumentNullException(nameof(model));
         _editService = editService ?? throw new ArgumentNullException(nameof(editService));
@@ -77,19 +85,10 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         bool pending = _model.PendingIntent(entity) != null;
         if (pending) ImGui.TextColored(PendingColour, running ? "Pending — applies when time next advances." : "Starts when time first advances.");
         bool planDrives = !running && _model.DrivenByPlan(entity);
-        // ── SOP ─────────────────────────────────────────────────────────────────────────
-        ImGui.Separator();
-        ImGui.TextUnformatted("SOP — standard operating procedure");
-        ImGui.TextUnformatted($"Runs: {now.Sop ?? "(none)"}{(now.Sop != null ? $"  ({now.SopOrigin}{(now.SopFaulted ? ", FAULTED" : "")})" : "")}");
-        Row("sop", _model.SopChoices(), ref _sopPick, ref _sopForm, ref _sopType, now.Sop, now.SopParams,
-            apply: (name, json) => _model.ApplySop(entity, name, json, running),
-            clear: () => _model.ClearSop(entity, running),
-            note: "Only behaviours known to drive no channel are offered (an SOP must not move or fire the unit).");
-
         // ── task ────────────────────────────────────────────────────────────────────────
         ImGui.Separator();
-        ImGui.TextUnformatted("Current behaviour (task)");
-        ImGui.TextUnformatted($"Runs: {now.Task ?? "(none)"}{(now.Task != null ? $"  ({now.TaskOrigin})" : "")}");
+        ImGui.TextUnformatted("What he does");
+        ImGui.TextUnformatted($"Runs: {now.Task ?? "(none)"}{(now.Task != null ? OriginWords(now.TaskOrigin, false) : "")}");
         if (now.PausedTask != null) ImGui.TextUnformatted($"Paused by a reaction: {now.PausedTask}");
         if (planDrives)
             // ⭐ CE-3494 (R8, R-3117) — edit mode: a unit with a mission plan takes its task from the plan; one source for the task
@@ -99,6 +98,15 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
                 apply: (name, json) => _model.ApplyTask(entity, name, json, running),
                 clear: () => _model.ClearTask(entity, running),
                 note: running && _model.DrivenByPlan(entity) ? "An order here HOLDS the unit's mission plan — resume it on the Orders tab." : null);
+
+        // ── SOP ─────────────────────────────────────────────────────────────────────────
+        ImGui.Separator();
+        ImGui.TextUnformatted("Standing procedure (SOP)");
+        ImGui.TextUnformatted($"Runs: {now.Sop ?? "(none)"}{(now.Sop != null ? OriginWords(now.SopOrigin, now.SopFaulted) : "")}");
+        Row("sop", _model.SopChoices(), ref _sopPick, ref _sopForm, ref _sopType, now.Sop, now.SopParams,
+            apply: (name, json) => _model.ApplySop(entity, name, json, running),
+            clear: () => _model.ClearSop(entity, running),
+            note: "Only procedures that never move or fire the unit are offered.");
 
         // ── ROE ─────────────────────────────────────────────────────────────────────────
         ImGui.Separator();
@@ -115,7 +123,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         }
         if (changed)
             _status = _model.ApplyRoe(entity, (RoeFire)fire, (RoeReactions)reactions, running) ? "ROE set — applies when time advances." : "ROE not set.";
-        ImGui.TextDisabled($"Set by: {now.RoeSetBy}");
+        if (now.RoeSetBy != BehaviorOrigin.Unmarked) ImGui.TextDisabled($"Set by: {OriginWord(now.RoeSetBy)}");
 
         // ── instance blueprints (CE-2086, §7.6a) ────────────────────────────────────────
         var instances = _model.InstanceRows(entity);
@@ -132,6 +140,26 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         ImGui.PopID();
     }
 
+    /// <summary>⭐ CE-4954 (LC-26) — opens THE task picker for <paramref name="entity"/> (what the <i>Choose…</i> button does; a rail calls it too); false when the host has no picker or mission service.</summary>
+    public bool ChooseTask(Entity entity)
+        => _pickers() is { } registry && _missions() is { } svc && _world() is { } w && !entity.IsNull
+           && Hrot.Presentation.Orders.TaskPicker.OpenFor(registry, w, entity, svc, p => _taskPicked = p);
+
+    /// <summary>⭐ CE-4954 — who gave the order, in words an author reads; an unmarked origin says nothing (it is not information).</summary>
+    private static string OriginWord(BehaviorOrigin o) => o switch
+    {
+        BehaviorOrigin.Operator => "you / the operator",
+        BehaviorOrigin.Superior => "his commander (or the scenario)",
+        BehaviorOrigin.Unmarked => "",
+        _ => o.ToString(),
+    };
+    private static string OriginWords(BehaviorOrigin o, bool faulted)
+    {
+        string who = OriginWord(o);
+        if (who.Length == 0 && !faulted) return "";
+        return "  (" + (who.Length > 0 ? "set by " + who : "") + (faulted ? (who.Length > 0 ? ", " : "") + "FAULTED" : "") + ")";
+    }
+
     private static readonly string[] RoeLabels = { "Fire", "Reactions" };
     private static readonly System.Numerics.Vector4 PendingColour = new(0.95f, 0.75f, 0.2f, 1f);   // ⭐ CE-3494 — C.PEND
     private static readonly System.Numerics.Vector4 InfoColour = new(0.42f, 0.69f, 1f, 1f);        // ⭐ CE-3494 — C.INFO
@@ -143,7 +171,31 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         if (pick.Length == 0 && current != null) pick = current;
         // ⭐ CE-3164 (R-268) — the shared folder-tree picker
         string? pickedBehaviour = null;
-        if (FormGrid.Begin("ai.behaviour"))
+        // ⭐ CE-4954 (LC-26) — the TASK row asks the ONE task picker (fit-filtered, words, description, params — the Orders tab's); the SOP row stays the folder tree (an SOP is not a task)
+        if (id == "task" && _pickers() is { } registry && _missions() is { } missionSvc && _world() is { } w && !_entity.IsNull)
+        {
+            if (_taskPicked is { } tp)
+            {
+                _taskPicked = null;
+                string? name = tp.Kind switch
+                {
+                    Hrot.Presentation.Orders.TaskPickKind.Behaviour => tp.Name,
+                    Hrot.Presentation.Orders.TaskPickKind.Order => Hrot.Common.Orders.OrderMenu.Resolve(w.GetDisType(_entity), tp.Name) is { Outcome: Hrot.Core.Tkb.OrderResolution.Resolved } r ? r.Behaviour : null,
+                    _ => null,   // Wait is a plan step, not a standing task
+                };
+                if (name != null) pickedBehaviour = name; else _status = "That is a plan step (Orders tab), not a task to assign here.";
+            }
+            if (FormGrid.Begin("ai.behaviour"))
+            {
+                FormGrid.Row("Task");
+                ImGui.TextUnformatted(pick.Length == 0 ? "(none chosen)" : Hrot.Presentation.Orders.TaskNames.Words(pick));
+                ImGui.SameLine();
+                if (ImGui.Button("Choose…")) ChooseTask(_entity);
+                if (ImGui.IsItemHovered()) ImGui.SetTooltip("The same task list as the Orders tab: what fits this unit, in words.");
+                FormGrid.End();
+            }
+        }
+        else if (FormGrid.Begin("ai.behaviour"))
         {
             FormGrid.Row("Behaviour");
             if (Hrot.Presentation.Behavior.BehaviorPickerTree.Combo("##behaviour", pick.Length == 0 ? "(choose)" : pick,
@@ -208,12 +260,14 @@ public static class EntityAiDetailsViewDescriptor
                                             Func<IComponentEditService?> editService,
                                             Func<Fdp.Toolkit.Blueprints.BlueprintRegistry?>? blueprints = null,
                                             Func<Fdp.Presentation.Editing.IMapPickContext?>? picks = null,
-                                            Hrot.Presentation.Edits.EditHistory? history = null)   // ⭐ CE-4219 ① — the editor's shared history
+                                            Hrot.Presentation.Edits.EditHistory? history = null,
+                                            Func<Hrot.UI.Common.Facades.IMissionEditorService?>? missions = null,   // ⭐ CE-4954 — the task picker's two inputs (both or the plain tree)
+                                            Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null)   // ⭐ CE-4219 ① — the editor's shared history
     {
-        var instance = new EntityAiDetailsView(new EntityAiEditModel(world, registry, blueprints, history), editService, picks, world);
+        var instance = new EntityAiDetailsView(new EntityAiEditModel(world, registry, blueprints, history), editService, picks, world, missions, pickers);
         return new DetailsViewDescriptor(
             Id:        ViewId,
-            Title:     "Assign: task, SOP, ROE",   // ⭐ CE-1314 — a section of the Brain tab now
+            Title:     "Assign: what he does, SOP, ROE",   // ⭐ CE-1314 — a section of the Brain tab now
             Rank:      Rank,
             AppliesTo: DetailsViewPredicates.OneEntityWithBrain(
                            e => world() is { } w && w.IsAlive(e) && w.HasComponent<BehaviorState>(e)),

@@ -296,12 +296,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     private bool OpenTaskPicker()
     {
         if (_pickers?.Invoke() is not { } registry || _pickFor is not { } at || _missions() is not { } svc) return false;
-        if (!at.World.HasComponent<NetworkIdentity>(at.Entity)) return false;
-        int net = at.World.GetComponentRO<NetworkIdentity>(at.Entity).Value;
-        string title = at.World.IsComponentTypeRegistered<EntityInfo>() && at.World.HasComponent<EntityInfo>(at.Entity) ? at.World.GetComponentRO<EntityInfo>(at.Entity).Name.ToString() : "unit " + net;
-        registry.OpenPicker(Hrot.Presentation.Orders.TaskPicker.Request(title, at.World.GetDisType(at.Entity), svc.GetAvailableBehaviorChoices(net), Hrot.Map.Definitions.Behavior.ParamsDtoRegistry.Default),
-            result => { if (Hrot.Presentation.Orders.TaskPicker.PickOf(result) is { } pick) _picked = pick; });
-        return true;
+        return Hrot.Presentation.Orders.TaskPicker.OpenFor(registry, at.World, at.Entity, svc, pick => _picked = pick);   // ⭐ CE-4954 — the ONE entry (the Brain tab's Assign calls it too)
     }
 
     /// <summary>⭐ CE-4359 — the picked task joins the draft through the SAME edits the plain popup uses.</summary>
