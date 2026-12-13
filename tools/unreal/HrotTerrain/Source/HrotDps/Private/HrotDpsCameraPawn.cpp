@@ -608,6 +608,7 @@ void AHrotDpsCamera::EnterPlayer()
 	}
 	PlayerPitch = 0; PlayerDistance = HrotCamera::DefaultDistance(PScheme); PlayerArm = 0; LookIdle = 0;
 	Stance = 0; Mount = 0; ShoulderSide = 1; HeldHeading.Reset();
+	bHullLocked = false; HullLookYaw = HullLookPitch = 0;
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetShowMouseCursor(false);
@@ -670,6 +671,17 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 		DYaw -= Mx * MouseScale * Sens; DPitch += My * MouseScale * Sens;
 	}
 	TestLookYaw = TestLookPitch = 0;
+	// V - lock the view to the hull's nose (HROT's EmbodiedKeys.LookLock, PossessionStation CE-1351: a vehicle or a flyer; the keys still steer, the mouse
+	// still looks off the nose, V again frees it). User 2026-12-13: "when possessed a vehicle, i need a way how to lock the view to the front direction
+	// of the vehicle so that (for example for a helicopter or dive attacking plane) i know where the rockets or bullets from a fixed cannon will go".
+	// The client locks the PITCH to the hull's too (HROT's lock is yaw only) - a fixed gun points along the nose, and in a dive that is far below level.
+	if ((PScheme == EScheme::Vehicle || PScheme == EScheme::Flyer) && ((KeyFree(EKeys::V) && Pressed(EKeys::V)) || TestHullLock))
+	{
+		bHullLocked = !bHullLocked; HullLookYaw = HullLookPitch = 0;
+		UE_LOG(LogTemp, Display, TEXT("HROT player: V -> %s"), bHullLocked ? TEXT("hull view (locked to the nose)") : TEXT("free look"));
+	}
+	TestHullLock = false;
+	if (bHullLocked) { HullLookYaw = Wrap(HullLookYaw + DYaw); HullLookPitch = FMath::Clamp(HullLookPitch + DPitch, -1.4, 1.4); }
 	PlayerYaw = Wrap(PlayerYaw + DYaw);
 	PlayerPitch = FMath::Clamp(PlayerPitch + DPitch, -1.4, 1.4);
 	LookIdle = (DYaw != 0 || DPitch != 0) ? 0.f : LookIdle + Dt;
@@ -679,13 +691,18 @@ void AHrotDpsCamera::TickPlayer(float Dt, APlayerController* PC)
 	const FVector3d P(PosM);
 	const FVector3d HullFwd = FQuat4d(Rot).RotateVector(FVector3d(1, 0, 0));
 	const double HullYaw = FMath::Atan2(HullFwd.Y, HullFwd.X);
+	if (bHullLocked)   // the look follows the nose: yaw AND pitch, plus the mouse's offset from it
+	{
+		PlayerYaw = Wrap(HullYaw + HullLookYaw);
+		PlayerPitch = FMath::Clamp(FMath::Asin(FMath::Clamp(HullFwd.Z, -1.0, 1.0)) + HullLookPitch, -1.4, 1.4);
+	}
 	const bool bVehicle = PScheme == EScheme::Vehicle, bFlyer = PScheme == EScheme::Flyer, bPerson = PScheme == EScheme::Person && !bAnimal;
 
 	// a vehicle's look left alone eases back behind the hull (RecentreAfter, RecentreRate) - ⛔ never while he lays a weapon (HROT's
 	// PossessionStation.Recentres: !LaysATurret; live 2026-12-11, user: the tank's turret swung back to the hull while it was still slewing)
 	const UHrotDpsStation* LookSt = UHrotDpsStation::Get(this);
 	const bool bLaysAWeapon = LookSt && LookSt->HasAWeapon();
-	if (bVehicle && !bLaysAWeapon && LookIdle > RecentreAfter) PlayerYaw = TurnToward(PlayerYaw, HullYaw, FMath::DegreesToRadians(RecentreRateDeg) * Dt);
+	if (bVehicle && !bLaysAWeapon && !bHullLocked && LookIdle > RecentreAfter) PlayerYaw = TurnToward(PlayerYaw, HullYaw, FMath::DegreesToRadians(RecentreRateDeg) * Dt);
 
 	// ── the keys (HROT's EmbodiedKeys): W/S forward, A/D side (A = +1, left) ──
 	float Forward = FMath::Clamp((Down(EKeys::W) ? 1.f : 0.f) - (Down(EKeys::S) ? 1.f : 0.f) + TestForward, -1.f, 1.f);

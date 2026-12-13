@@ -30,6 +30,33 @@ namespace Fdp.Toolkits.Tests.Replay
             public void Restore(object snapshot) => Value = (int)snapshot;
         }
 
+        /// <summary>⭐ <c>CE-4963</c> (LC-36) probe — an undo restores an entity the step CHANGED (the ORBAT drag re-parents it: its <c>UnitSubordinate</c>) while it
+        /// also carries a component the undo keyframe does NOT capture (<c>MissionPlanQueue</c> is <c>NoScenario</c>, outside the authored mask): measured in the
+        /// running editor, the dragged soldier and the squad lost their queue after Ctrl+Z and <c>GET /entities</c> threw.</summary>
+        [Fact]
+        public void CE4963_AnUndo_KeepsAnUncapturedComponent_OnAnEntityTheStepChanged()
+        {
+            using var repo = NewWorld();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>();
+            repo.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+            var ring = new WorldSnapshotRing();
+            var squad = repo.CreateEntity(); repo.AddComponent(squad, new Fdp.Toolkit.Behavior.Components.MissionPlanQueue { TaskCount = 0 });
+            var man = repo.CreateEntity(); repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.MissionPlanQueue { TaskCount = 0 });
+            repo.AddComponent(man, new Fdp.Core.CommandHierarchy.UnitSubordinate());
+            var still = repo.CreateEntity(); repo.AddComponent(still, new Fdp.Toolkit.Behavior.Components.MissionPlanQueue { TaskCount = 0 });
+            repo.Tick();
+
+            long before = ring.Capture(repo);
+            repo.SetComponent(man, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad, Designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman });   // the drag
+            repo.Tick();
+
+            Assert.True(ring.Restore(repo, before));
+            Assert.True(repo.HasComponent<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>(still), "an entity the step did not change keeps its queue");
+            Assert.True(repo.HasComponent<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>(squad), "the squad keeps its queue");
+            Assert.True(repo.HasComponent<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>(man), "the dragged man keeps his queue");
+            Assert.True(repo.GetComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(man).Commander.IsNull);   // and the drag is undone
+        }
+
         /// <summary>✅ Red-proof: Restore without the bracket's restore ⇒ the participant keeps 7 ⇒ red.</summary>
         [Fact]
         public void B13_ARestore_PutsTheWorldAndTheParticipantsBack_AndAdvancesTheEpoch()

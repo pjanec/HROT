@@ -30,6 +30,7 @@ public sealed class CommandHierarchyAdapter : IHierarchyAdapter
     /// next re-expansion, so it is refused with the macro named (the path the instance expands).</remarks>
     public string? ReparentRefusal(ISimulationView view, Entity child, Entity newParent)
     {
+        if (view is EntityRepository w && Hrot.Presentation.Forms.UnitFacts.SideRefusal(w, child, newParent) is { } side) return side;   // ⭐ CE-4964 (V-3) — never under another side's unit; the Unit form's Commander… asks THIS
         if (!HierarchyProbe.Has<Fdp.Toolkit.Scenario.MacroOrigin>(view, child)) return null;
         var instance = view.GetComponentRO<Fdp.Toolkit.Scenario.MacroOrigin>(child).Instance.Resolve(view);
         string path = !instance.IsNull && view.IsAlive(instance) && view.HasManagedComponent<Fdp.Toolkit.Scenario.MacroInstance>(instance)

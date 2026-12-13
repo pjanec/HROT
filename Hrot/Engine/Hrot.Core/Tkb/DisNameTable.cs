@@ -30,9 +30,9 @@ namespace Hrot.Core.Tkb
                 int kind = m.ExactValue(0)!.Value;
                 switch (m.DeepestPinned)
                 {
-                    case 0: _kinds[kind] = c.DisplayName; break;
-                    case 1: _domains[(kind, m.ExactValue(1)!.Value)] = c.DisplayName; break;
-                    default: _categories[(kind, m.ExactValue(1)!.Value, m.ExactValue(3)!.Value)] = c.DisplayName; break;
+                    case 0: _kinds[kind] = c.ShownName; break;
+                    case 1: _domains[(kind, m.ExactValue(1)!.Value)] = c.ShownName; break;
+                    default: _categories[(kind, m.ExactValue(1)!.Value, m.ExactValue(3)!.Value)] = c.ShownName; break;
                 }
             }
         }

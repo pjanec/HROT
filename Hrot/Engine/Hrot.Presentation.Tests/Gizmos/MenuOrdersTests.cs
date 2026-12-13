@@ -144,6 +144,55 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Contains(typeof(MenuShortcuts), mi.RequiredSystems);
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-4961 (LC-34, docs/UX/DESIGN_Map_Interaction.md "D16 in 3-D") — PgUp / PgDn typed on the map with two men selected inside a building (ground · 3 m · 6 m) move EACH of them one floor (z 3), post the 2 s line at each marker
+    /// (<i>1st floor above ground (1 of 2) · Ctrl+Z undoes</i>) and do nothing while another tool holds the map's keys (a placement owns them) or with Ctrl held. ✅ Red-proof (compiles): <c>MenuShortcuts</c> without the PageUp / PageDown arm ⇒ the
+    /// key resolves no menu item ⇒ nobody moves ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4961_PgUpPgDn_OnTheSelection_MoveEachManAFloor_NotWhileAToolHoldsTheKeys()
+    {
+        var (mi, _) = Live();
+        _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+            { "type": "FeatureCollection", "features": [
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,3],[10,0,3],[10,10,3],[0,10,3],[0,0,3]]] } },
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,6],[10,0,6],[10,10,6],[0,10,6],[0,0,6]]] } } ] }
+            """, "range"));
+        if (!_w.IsComponentTypeRegistered<Hrot.Map.Common.Components.SelectionState>()) _w.RegisterComponent<Hrot.Map.Common.Components.SelectionState>();
+        _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        var second = Add(99);
+        foreach (var e in new[] { _unit, second })
+        {
+            _w.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
+            _w.SetAuthority<SimTransform>(e, true);
+        }
+        mi.Selection.PrimarySelected = _unit; mi.Selection.Add(second);
+        Hrot.ScenarioEditor.Gizmos.FloorNotices.Clear();
+        float Z(Entity e) => _w.GetComponentRO<SimTransform>(e).Position.Z;
+        void Type(int key, bool modified = false)
+        {
+            mi.InteractionBus.Publish(new Hrot.Common.Interactions.MapShortcutKeyEvent { Key = key, Modified = modified });
+            mi.InteractionBus.SwapBuffers();
+            mi.MenuShortcuts.Execute(_w, 0.016f);
+        }
+
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageUp, modified: true);
+        Assert.Equal((0f, 0f), (Z(_unit), Z(second)));                                 // Ctrl+PgUp is the application's
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageUp);
+        Assert.Equal((3f, 3f), (Z(_unit), Z(second)));
+        Assert.Equal("1st floor above ground (1 of 2) · Ctrl+Z undoes", Hrot.ScenarioEditor.Gizmos.FloorNotices.TextOf(_unit));
+        Assert.Equal("1st floor above ground (1 of 2) · Ctrl+Z undoes", Hrot.ScenarioEditor.Gizmos.FloorNotices.TextOf(second));
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageDown);
+        Assert.Equal((0f, 0f), (Z(_unit), Z(second)));
+
+        mi.Tools.Register(new Hrot.ScenarioEditor.Tools.ToolDescriptor("test.tool", "Busy", Hrot.ScenarioEditor.Tools.ToolModality.Modal,
+            Hrot.ScenarioEditor.Tools.ToolArbiter.None), _ => Hrot.ScenarioEditor.Tools.ToolActivationOutcome.Armed);
+        Assert.True(mi.Tools.Activate("test.tool"));
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageUp);
+        Assert.Equal((0f, 0f), (Z(_unit), Z(second)));                                 // a tool (the placement) holds PgUp / PgDn
+        Hrot.ScenarioEditor.Gizmos.FloorNotices.Clear();
+    }
+
     /// <summary>⭐ CE-1076 — the canvas' key layer hands every typed key on, with Ctrl / Alt marked, and none in first person (where
     /// W, A, S, D and C drive the unit).</summary>
     [Fact]
@@ -546,6 +595,33 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Equal(OrderRefusal.DrivenByPlan, refused.Refusal);
         Assert.False(_w.HasManagedComponent<UnitIntent>(_unit));
         Assert.Contains("mission plan", refused.Detail);
+    }
+
+    /// <summary>⭐⭐ <c>CE-4952</c> (LC-24) — on the THREADED editor the orders' world is the presentation world A (it carries a <c>SimLink</c>): an edit-mode
+    /// order and its release are POSTED to the simulation thread (<c>SimJobs.Run</c>, the one UI→simulation path) and land only when the job runs there —
+    /// ⛔ never a direct write into A, which the next staging pull overwrites. 🔴 Red-proof: <c>EntityOrders.Author</c> writing <c>_world</c> directly ⇒
+    /// the intent is there before the drain.</summary>
+    [Fact]
+    public void CE4952_Threaded_AnEditModeOrderAndItsRelease_AreRunOnTheSimThread()
+    {
+        Hrot.Common.Editing.StationMode.Install(_w, () => Hrot.Common.Editing.EditingMode.Edit);
+        if (!_w.IsComponentTypeRegistered<BehaviorState>()) _w.RegisterComponent<BehaviorState>();
+        _w.AddComponent(_unit, new BehaviorState());
+        _w.SetAuthority<BehaviorState>(_unit, true);
+        var jobs = new Fdp.Core.Threading.SimJobQueue();
+        _w.SetSingletonManaged(new Fdp.Core.Threading.SimLink(jobs, _w));   // the job's world: one repository stands in for S, so only the ROUTE is under test
+        var orders = new EntityOrders(_w, _map, geo: null);
+
+        Assert.True(orders.Hold(UnitId).Accepted);
+        Assert.False(_w.TryGetTable(typeof(UnitIntent), out _) && _w.HasManagedComponent<UnitIntent>(_unit));   // posted, not written
+        Assert.Equal(1, jobs.Pending);
+        jobs.Drain(_w);
+        Assert.Equal("Order.Hold", ((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<UnitIntent>(_unit).Behavior!.Name);
+
+        Assert.True(orders.Release(UnitId).Accepted);
+        Assert.True(_w.HasManagedComponent<UnitIntent>(_unit));   // the release waits for its job too
+        jobs.Drain(_w);
+        Assert.False(_w.HasManagedComponent<UnitIntent>(_unit));
     }
 
     /// <summary>⭐⭐ CE-3494 §10 (R-3119) — LIVE, a person's order is the unit's INTENT where its brain runs (origin Operator, the request id in the

@@ -32,6 +32,9 @@ public static class KitProbe
     /// <summary>77 = the last list / grid's <i>Add</i> chip.</summary>
     public const int ListAdd = 77;
 
+    /// <summary>⭐ CE-4955 — 78 = the last location row's <i>Pick Map</i> button (a rail reads that it is not clipped at the panel's edge).</summary>
+    public const int PickMap = 78;
+
     private static readonly Vector4[] Rects = new Vector4[80];
     private static readonly bool[] Has = new bool[80];
 

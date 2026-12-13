@@ -78,6 +78,9 @@ public sealed class TerrainResidency
     // ⭐ CE-3136 P-7a (R-243) — the terrain WITHOUT static obstacles (what Commit/Unload published), and its version: the obstacle
     //   bake derives every world from it, and a new terrain re-bakes the obstacles over the new one.
     private volatile TerrainWorld _baseWorld = new();
+    /// <summary>⭐ CE-3569 — the resident terrain HAS a world (a world file was loaded). False for a terrain with none (<c>berlin</c>, CE-3139) and after an unload: R-211 —
+    /// <i>"empty world = flat ground, no definition, no cover, no navmesh"</i>; routes take the straight-line fallback.</summary>
+    private volatile bool _baseHasWorld;
     private StaticObstacleBakery? _bakery;
 
     /// <summary>⭐ <c>CE-3136</c> P-7a — bumped by every terrain commit / unload: an obstacle bake made over an older base is stale.</summary>
@@ -390,6 +393,7 @@ public sealed class TerrainResidency
         world.RegisterManagedComponent<TerrainWorld>();
         world.SetSingletonManaged(staged.World ?? staged.PreparedEmptyWorld ?? new TerrainWorld { Name = staged.TerrainName });   // CE-3028: named even when it has no world file
         _baseWorld = world.GetSingletonManaged<TerrainWorld>() ?? new TerrainWorld();   // ⭐ CE-3136 P-7a — the base the obstacle bake builds on
+        _baseHasWorld = staged.World != null;   // ⭐ CE-3569 — a terrain with no world file bakes no navmesh (R-211)
         BaseVersion++;
         // ⭐ O-7 A — the load's bake is the baseline of the incremental obstacle bake: no obstacles, no damage, this base version
         lock (_dirtyGate) { _lastPrisms = new List<TerrainPrism>(); _lastDamage = new Dictionary<int, ulong>(); _lastParts = System.Array.Empty<OverlayPart>(); _lastBakeBase = BaseVersion; _committedSerial = staged.Navmesh != null ? staged.BakeSerial : -1; }
@@ -504,6 +508,7 @@ public sealed class TerrainResidency
         if (world != null && world.HasSingletonManaged<TerrainWorld>())
             world.SetSingletonManaged(new TerrainWorld());
         _baseWorld = new TerrainWorld();   // ⭐ CE-3136 P-7a — obstacles re-bake over flat ground
+        _baseHasWorld = false;   // ⭐ CE-3569 — no terrain: no navmesh (R-211)
         BaseVersion++;
         PublishBakery(world);
         if (world != null && world.HasSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>())
@@ -694,7 +699,11 @@ public sealed class TerrainResidency
         bake.Dirty = diffed ? dirty : null;
         bake.World = Indexed(TerrainObstacles.With(terrain, obstacles, damage, craters, trees, minefields, decks));   // ⭐ CE-3279 (a) — a derived world gets its own index
         Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
-        if (_navmeshFactory is Fdp.Toolkit.Navigation.IIncrementalNavmeshFactory inc)
+        // ⭐⭐ CE-3569 — a terrain with NO world (flat ground, R-211: "no navmesh") gets no navmesh from its obstacles either. 📐 Measured (dv-lock-lost on berlin): a
+        //   navmesh built over a world that holds ONLY the baked obstacles covers just their footprint, so every vehicle elsewhere planned nothing and stood still
+        //   (removed the nine booths ⇒ the truck drove). The straight-line fallback stays; sight and cover still see the obstacles (bake.World, bake.Cover).
+        if (!_baseHasWorld && overlay == null) { }
+        else if (_navmeshFactory is Fdp.Toolkit.Navigation.IIncrementalNavmeshFactory inc)
         {
             // ⭐ CE-4427 R-6 — the factory checks "its last bake is the one I committed" UNDER its own lock and hands back THIS bake's serial
             long committed;

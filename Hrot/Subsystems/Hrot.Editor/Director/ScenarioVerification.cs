@@ -446,6 +446,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, HudHolds(c)) ? _rel : null;   // ⭐ S1e-2
                 case "gizmo":
                     return Lasted(c, -1, c.Path is { } gp && GizmoCue.TryParse(gp, out byte gl, out int gs) && c.Count is { } gc && (c.InReview is not { } wantReview || _w.InReview == wantReview) && _w.GizmoCount(gl, gs) is var gn && gn >= 0 && Compare(JsonValue.Create(gn), gc.Op, gc.Value)) ? _rel : null;   // ⭐ U-3
+                case "audio":
+                    return Lasted(c, -1, c.Path is { } ap && AudioCue.TryParse(ap, out long audioType) && c.Count is { } ac && Compare(JsonValue.Create(Hrot.UI.Common.Audio.SoundVerifyLog.Count(audioType, c.Source)), ac.Op, ac.Value)) ? _rel : null;   // ⭐ R-4277 — the mixer's log of what STARTED
                 case "face":
                     return Lasted(c, -1, c.Path is { } fp && FaceCue.TryParse(fp, out int faceType) && Compare(JsonValue.Create(Hrot.UI.Common.Map3D.TargetFacePictures.Loaded(faceType)), c.Op, c.Value)) ? _rel : null;   // ⭐ U-1c
                 case "view":
@@ -1874,6 +1876,7 @@ namespace Hrot.Editor.Director
             _capture = capture;
             _w = world ?? throw new ArgumentNullException(nameof(world));
             _book = new ConditionBook(checks, world, t0);
+            if (checks.Listener is { } listener && checks.Expect.Any(e => e.Cue.On == "audio")) Hrot.UI.Common.Audio.SoundVerifyLog.Begin(listener);   // ⭐ R-4277 — the map's sound listens (into a recording output) for the run
             _every = snapshotEvery ?? checks.GoldenEvery;
             _run = _every is null ? null : new ScenarioGolden(world, checks.GoldenFull || snapshotEvery != null, checks.Paths());
             _nextSample = FirstAtOrAfter(startAt, checks.SampleEvery);
@@ -2339,6 +2342,7 @@ namespace Hrot.Editor.Director
         {
             if (_clockFixed) { Fdp.Toolkit.Behavior.Devices.DeviceClock.RunPausedStep = null; _clockFixed = false; }   // ⭐ DCP-5 — a live session after the run steps on the wall again
             _book.Finish(rel);
+            Hrot.UI.Common.Audio.SoundVerifyLog.End();   // ⭐ R-4277
             var r = new VerifyResult();
             if (_w.SimWorld is { } hashed) r.WorldHash = HashOf(hashed);   // ⭐ CE-4746 B-4 — at runFor, before the live stop, by the ONE function /world/hash uses
             r.Verdicts.AddRange(_book.Verdicts());

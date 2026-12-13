@@ -322,6 +322,7 @@ public sealed partial class ComponentEditDrawer
         if (element.Children.Count > 0 && element.Kind is EditNodeKind.Struct or EditNodeKind.Class or EditNodeKind.Record)
         {
             _containers.Push(_bindCtx is null ? null : element.Binding?.GetBoxed());
+            _ownerTypes.Push(element.ClrType);
             try
             {
                 object? parentValue = element.Binding?.GetBoxed();
@@ -331,7 +332,7 @@ public sealed partial class ComponentEditDrawer
                     DrawEditNode(element.Children[i]);
                 }
             }
-            finally { _containers.Pop(); }
+            finally { _containers.Pop(); _ownerTypes.Pop(); }
         }
         else if (element.Binding?.GetBoxed() == null && (element.ClrType.IsAbstract || element.ClrType.IsInterface))
         {

@@ -1,0 +1,87 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 80,
+  "golden": false,
+  "listener": [
+    45,
+    98,
+    1.7
+  ],
+  "expect": [
+    {
+      "name": "the dozer reaches the wall",
+      "on": "near",
+      "who": "Dozer",
+      "point": [
+        47.0,
+        98.25
+      ],
+      "within": 3
+    },
+    {
+      "name": "the dozer's idle loop plays from the tracked model",
+      "on": "audio",
+      "path": "7343",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the dozer's run loop plays from the tracked model",
+      "on": "audio",
+      "path": "7372",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the tracked idle never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7343",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the tracked run never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7372",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the car's idle loop plays from the car model",
+      "on": "audio",
+      "path": "7342",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the car's run loop plays from the car model",
+      "on": "audio",
+      "path": "7371",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    }
+  ]
+}

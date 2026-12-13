@@ -1,0 +1,360 @@
+{
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "te-osm-bridge",
+    "description": "What: a man's footsteps are heard from the procedural footstep models, the clip chosen by the ground under him. On te-osm-bridge (a road along y 100 crossing a river at x 90-110) 'Roader' walks east along the road and 'Dryman' walks on open ground west of the river; the squad marching over the bridge adds more of both. The map's sound listens at (95, 92). Judge (30 s, windowed): (1) the road's steps are the STREET takes (sound 7377) and the open ground's the DIRT takes (7341), each at least 10 times, all from the models, none from the synth. \u26a0 The MUD takes (7378, water) are NOT judged here: a man never walks into water (measured: a 'Wader' ordered down the river did not move) \u2014 the rail `TheGroundUnderTheMan_SelectsTheFootstepSound` judges them (open CE-6538)."
+  },
+  "entities": {
+    "b5057000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          30.0,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 100
+      },
+      "EntityInfo": {
+        "Name": "Tank",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1000,
+        "Max": 1000
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "b5057000-0000-4000-9000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Standing"
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "5"
+                }
+              ]
+            },
+            {
+              "taskId": "b5057000-0000-4000-9000-000000000002",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 5,
+                "arrivalRadius": 5,
+                "target": [
+                  170.0,
+                  100.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "b5057000-0000-4000-9000-000000000003",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Standing"
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "b5057000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          18.0,
+          100.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Squad",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "SquadMarch",
+        "Params": {
+          "Objective": [
+            180.0,
+            100.0,
+            0
+          ],
+          "Shape": 0,
+          "Spacing": 4
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "BasicSquadSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "b5057000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          14.0,
+          94.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Leader",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b5057000-0000-4000-8000-000000000002",
+        "Designation": "SquadLeader"
+      }
+    },
+    "b5057000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          14.0,
+          98.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 1",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b5057000-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "b5057000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          14.0,
+          102.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 2",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b5057000-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "b5057000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          14.0,
+          106.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 3",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b5057000-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "b5057000-0000-4000-8000-000000000020": {
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "Squad reaches the far bank",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "ReachArea",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Squad reaches the far bank",
+            "subject": "b5057000-0000-4000-8000-000000000002",
+            "deadlineSeconds": 170
+          },
+          "area": {
+            "circle": {
+              "center": [
+                180.0,
+                100.0,
+                0
+              ],
+              "radius": 15
+            }
+          },
+          "minMen": 4
+        }
+      }
+    },
+    "b5057000-0000-4000-8000-0000000000a2": {
+      "SimTransform": {
+        "Position": [
+          80,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Roader",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "b5057000-0000-4000-8000-0000000000a3": {
+      "SimTransform": {
+        "Position": [
+          82,
+          90,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Dryman",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    }
+  }
+}

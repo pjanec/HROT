@@ -26,6 +26,24 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The index of <paramref name="world"/>'s water (built on first ask, then shared by every world with the same surface list).</summary>
         public static TerrainWater Of(TerrainWorld world) => Cache.GetValue(world.Surfaces, static s => new TerrainWater(s));
 
+        /// <summary>⭐ CE-11074 (gateway DD-036 P-3, R-157) — how far below the lowest bank a water surface lies (m).</summary>
+        public const float BelowBank = 0.15f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11074</c> — THE water level: a water polygon's surface is flat at the LOWEST ground height round its edge, a little (<see cref="BelowBank"/>) below the bank; the ground is cut out under it,
+        /// water never lowers it. The drawn mesh (<see cref="TerrainWorldMesh.AppendWater"/>) and the parts the gateway sends to a client both call this, so a client's water agrees with HROT's by construction.
+        /// </summary>
+        public static float LevelOf(TerrainWorld world, TerrainSurface surface) => LevelOf(world, surface.Polygon);
+
+        /// <summary>The level of a water polygon (terrain-local ring); NaN for fewer than three points.</summary>
+        public static float LevelOf(TerrainWorld world, Vector2[] polygon)
+        {
+            if (polygon.Length < 3) return float.NaN;
+            float level = float.MaxValue;
+            foreach (var p in polygon) level = MathF.Min(level, world.GroundHeightAt(p.X, p.Y));
+            return level - BelowBank;
+        }
+
         private TerrainWater(IReadOnlyList<TerrainSurface> surfaces)
         {
             var water = new List<TerrainSurface>();

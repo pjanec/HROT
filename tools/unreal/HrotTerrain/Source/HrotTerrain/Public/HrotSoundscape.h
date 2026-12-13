@@ -43,6 +43,10 @@ public:
 
 	/** a one-shot of the set (<Set>_01 .. _NN, one at random), or the loop <Set> itself; null when the library lacks it */
 	USoundBase* Pick(const FString& Set);
+	/** how many variants <Set>_01.._NN the set has (0 = none, the single <Set> may still exist) - the voice player's no-repeat bag (radio §9.3 R-3) */
+	int32 Variants(const FString& Set);
+	/** variant `I` (1-based) of the set */
+	USoundBase* Variant(const FString& Set, int32 I);
 	/** U-19h: ONE-SHOT, at join - loads EVERY sound of both libraries (/Game/Hrot/AudioPro, /Game/Hrot/Audio) into the (strong) cache, so no first-time sound loads
 	 *  mid-play (measured: 1-3 s FlushAsyncLoading hitches at the first rifle / body / dirt / beep). Returns the number loaded; logs it and the seconds. */
 	int32 PreloadAll();

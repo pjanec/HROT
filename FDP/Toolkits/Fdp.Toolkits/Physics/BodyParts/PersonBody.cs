@@ -112,15 +112,20 @@ namespace Fdp.Toolkit.Physics.BodyParts
         public static PersonPose PoseOf(EntityRepository world, Entity e)
         {
             var stance = LogicalStance.Of(world, e);
-            bool armed = world.IsComponentTypeRegistered<WeaponState>() && world.HasComponent<WeaponState>(e)
-                         && !Fdp.Toolkit.Combat.PersonHands.HandsOnly(world, e)   // ⭐ CE-3230 (H-3) — a civilian's hands are no rifle
-                         && !Fdp.Toolkit.Combat.WeaponLaying.AllLaidDown(world, e);   // ⭐ CE-3232 (B-10) — every weapon on the ground
+            bool armed = IsArmed(world, e);
             var posture = world.IsComponentTypeRegistered<WeaponPosture>() && world.HasComponent<WeaponPosture>(e)
                 ? world.GetComponentRO<WeaponPosture>(e).Kind : WeaponPostureKind.AtEase;
             bool down = world.IsComponentTypeRegistered<Health>() && world.HasComponent<Health>(e)
                         && Injury.StateOf(world, e) is InjuryState.Incapacitated or InjuryState.Dead;
             return PoseOf(stance, armed, posture, down);
         }
+
+        /// <summary>⭐ <c>CE-3568</c> — <paramref name="e"/> carries a weapon he holds (the rule <see cref="PoseOf(EntityRepository, Entity)"/> reads; also the prone clearance's
+        /// footprint: an armed man's lie reaches to his rifle's muzzle).</summary>
+        public static bool IsArmed(EntityRepository world, Entity e)
+            => world.IsComponentTypeRegistered<WeaponState>() && world.HasComponent<WeaponState>(e)
+               && !Fdp.Toolkit.Combat.PersonHands.HandsOnly(world, e)   // ⭐ CE-3230 (H-3) — a civilian's hands are no rifle
+               && !Fdp.Toolkit.Combat.WeaponLaying.AllLaidDown(world, e);   // ⭐ CE-3232 (B-10) — every weapon on the ground
 
         /// <summary>A person's scale against the reference figure: its collider height when it has one, else 1.</summary>
         public static float ScaleOf(float colliderHeight)

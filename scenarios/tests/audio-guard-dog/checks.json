@@ -1,0 +1,78 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 60,
+  "golden": false,
+  "listener": [
+    40,
+    100,
+    1.7
+  ],
+  "later": [
+    "Farm dog 1"
+  ],
+  "expect": [
+    {
+      "name": "the dog barks",
+      "on": "field",
+      "who": "Farm dog 1",
+      "path": "AnimalState.Flags",
+      "op": "contains",
+      "value": "Calling"
+    },
+    {
+      "name": "the bark plays from the dog model",
+      "on": "audio",
+      "path": "7842",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the bark never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7842",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the patrol's footfalls play from the dirt takes (at least 20)",
+      "on": "audio",
+      "path": "7341",
+      "count": [
+        ">=",
+        20
+      ],
+      "source": "model"
+    },
+    {
+      "name": "a footfall never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7341",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the dog's paws keep the synth (no model yet)",
+      "on": "audio",
+      "path": "7843",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "synth"
+    }
+  ]
+}

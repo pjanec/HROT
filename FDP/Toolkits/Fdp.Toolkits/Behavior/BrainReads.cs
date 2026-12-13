@@ -64,6 +64,8 @@ namespace Fdp.Toolkit.Behavior
             // ⭐ CE-8336 — a device CARRIED by a man is used at his EYE (DevicePoses.TryWorld, D-170: THE eye rule over his LOGICAL stance): the device tick reads its
             //   carrier's StanceIntent, which his own brain writes in its phase ⇒ a tick-start read. 📐 measured: dv-rws-remote / -two-guns / fc-static aborted under HROT_READ_CHECK=1 (red at base too)
             ParallelReadCheck.DeclareUnmanaged<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            // ⭐ CE-3568 — LogicalStance.Of reads the target's StanceStatus.ProneBlocked (a refused prone is a crouched man): written by the muscle's own stance systems, never in this phase ⇒ a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
             // ⭐ devices SD-S2c (§3.13c D-104 / D-106) — the drone flown through a ground station reads its station's command (RemoteControl: written by the
             //   device tick, its own system; the station's place is its SimTransform); the station reads its drone's link + telemetry (DroneLink: written by
             //   the drone's brain on itself) — tick-start reads across the brain and device phases. ⚠ Both exist from CREATION (DeviceTkbTranslator /

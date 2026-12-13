@@ -118,3 +118,8 @@ assets/terrain-input/*
 !assets/terrain-input/Stechovice/
 !assets/terrain-input/village-street/
 !assets/terrain-input/te-osm-bridge/
+
+# R-1065 — generated sounds (and their sidecar keys) are written here on first use; never audio in git
+assets/audio/*.wav
+assets/audio/*.key
+assets/audio/*.tmp

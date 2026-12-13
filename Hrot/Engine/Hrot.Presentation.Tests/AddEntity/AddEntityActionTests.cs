@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using Fdp.Core;
 using Fdp.Toolkit.Tkb;
@@ -177,6 +178,13 @@ public sealed class AddEntityActionTests
         Assert.Contains(("Placed as", "Friendly"), rows);
         Assert.Contains(rows, r => r.Label == "DIS" && r.Value.StartsWith("1.1.222.1."));
         Assert.Empty(AddEntityPane.Rows(rig.Tkb, new PickerEntry("x", "x", null, null, null, null, null), null));   // not a type ⇒ nothing
+
+        // ⭐ CE-4958 (U-7) — a squad's preview says it comes EMPTY (until CE-4953 gives it its men); a tank's says nothing of the kind. 🔴 Red-proof: drop the AutoCreateChildren row in EntityRoleLine.Facts ⇒ red.
+        var squad = rig.Request!.ItemsProvider().FirstOrDefault(e => e.Name.StartsWith("Infantry Squad", StringComparison.Ordinal));
+        Assert.NotNull(squad); Assert.Contains(AddEntityPane.Rows(rig.Tkb, squad, eForceIdentifier.FORCE_FRIENDLY), r => r.Label == "Men" && r.Value.Contains("comes empty"));   // no switch (the tree / a type chooser): as before
+        // ⭐ CE-4953 (W-1) — with the picker's switch the fact FOLLOWS it (default ON)
+        Assert.Contains(AddEntityPane.Rows(rig.Tkb, squad, eForceIdentifier.FORCE_FRIENDLY, rig.Action.WithItsMen), r => r.Label == "Men" && r.Value.StartsWith("9 - a squad leader and two fire teams of four"));
+        Assert.DoesNotContain(rows, r => r.Label == "Men");
     }
 
     [Fact]
@@ -319,5 +327,70 @@ public sealed class AddEntityActionTests
         rig.HasPicker = true;   // the host builds its picker shell after the map
 
         Assert.Contains("Add Entity", sys.CurrentJson());
+    }
+
+    // ── ⭐ CE-4953 (W-1) — the picker's *with its men* switch (DESIGN_Add_Entity_Picker §2k.2) ─────────────────────────────
+
+    private static PickerEntry SquadEntry(Rig rig) => rig.Request!.ItemsProvider().First(e => e.Name.StartsWith("Infantry Squad", StringComparison.Ordinal));
+
+    [Fact]
+    public void CE4953_W1_SwitchOn_TheMarkReachesTheArmedPointTool_Off_NothingDoes()
+    {
+        var rig = new Rig(EntityTypeCatalogTests.ShippedGallery());
+        rig.Action.Open(GlobalActionIds.AddEntityFriendly);
+        Assert.True(rig.Action.WithItsMen.On);   // default ON
+        rig.OnChosen!(new PickerResult(new[] { SquadEntry(rig) }));
+        var on = Assert.Single(rig.Spawn.Calls);
+        Assert.Contains("\"$members\":true", on);
+        Assert.Contains("FORCE_FRIENDLY", on);   // the side still rides with it
+
+        rig.Spawn.Calls.Clear();
+        rig.Action.WithItsMen.On = false;
+        rig.Action.Open(GlobalActionIds.AddEntityFriendly);
+        rig.OnChosen!(new PickerResult(new[] { SquadEntry(rig) }));
+        Assert.DoesNotContain("$members", Assert.Single(rig.Spawn.Calls));   // OFF ⇒ placed empty, as today
+
+        // a type that cannot have men never carries the mark, whatever the switch says
+        rig.Action.WithItsMen.On = true; rig.Spawn.Calls.Clear();
+        rig.Action.Open(GlobalActionIds.AddEntityFriendly);
+        rig.Pick("T-72");
+        Assert.DoesNotContain("$members", Assert.Single(rig.Spawn.Calls));
+    }
+
+    [Fact]
+    public void CE4953_W1_TheSwitchIsOfferedForASquad_NotForAPerson_NotForATypeWithChildBlueprints()
+    {
+        var rig = new Rig();
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Unit_InfantrySquad, out var squad));
+        Assert.True(WithItsMenSwitch.Offered(squad));
+        Assert.Equal(9, WithItsMenSwitch.MenCount(squad.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>()!));
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Infantry_Rifleman, out var person));
+        Assert.False(WithItsMenSwitch.Offered(person));
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Tank_T72, out var tank));
+        Assert.False(WithItsMenSwitch.Offered(tank));
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Unit_TankPlatoon_Auto, out var platoon));
+        Assert.True(platoon.ChildBlueprints.Count > 0);
+        Assert.False(WithItsMenSwitch.Offered(platoon));
+        Assert.False(WithItsMenSwitch.Offered(null));
+
+        // and the gallery request carries the footer hook the switch is drawn from
+        var g = new Rig(EntityTypeCatalogTests.ShippedGallery());
+        g.Action.Open(GlobalActionIds.AddEntityFriendly);
+        Assert.NotNull(g.Request!.DrawFooterExtra);
+        Assert.Null(AddEntityAction.BuildRequest(g.Tkb, null, null, EntityTypeCatalog.UnitsFolder, EntityTypeCatalogTests.ShippedGallery()).DrawFooterExtra);   // the tree has no switch
+    }
+
+    [Fact]
+    public void CE4953_W1_TheMenFact_FollowsTheSwitch_AndOnlyForAMenCapableType()
+    {
+        var rig = new Rig(EntityTypeCatalogTests.ShippedGallery());
+        rig.Action.Open(GlobalActionIds.AddEntityFriendly);
+        var squad = SquadEntry(rig);
+        var men = rig.Action.WithItsMen;
+        Assert.Contains(AddEntityPane.Rows(rig.Tkb, squad, null, men), r => r == ("Men", "9 - a squad leader and two fire teams of four, with their roles"));
+        men.On = false;
+        Assert.Contains(AddEntityPane.Rows(rig.Tkb, squad, null, men), r => r == ("Men", WithItsMenSwitch.OffText));
+        men.On = true;
+        Assert.DoesNotContain(AddEntityPane.Rows(rig.Tkb, rig.Request!.ItemsProvider().Single(e => e.Name == "T-72"), null, men), r => r.Label == "Men");
     }
 }

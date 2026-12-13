@@ -1,0 +1,50 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 20,
+  "golden": false,
+  "listener": [
+    110,
+    96,
+    1.7
+  ],
+  "expect": [
+    {
+      "name": "the Street Rifleman fires",
+      "on": "shot",
+      "by": "Street Rifleman"
+    },
+    {
+      "name": "the rifle shots play from the model",
+      "on": "audio",
+      "path": "7301",
+      "count": [
+        ">=",
+        3
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the broken pane is heard as breaking glass, from the models",
+      "on": "audio",
+      "path": "7356",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the glass never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7356",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    }
+  ]
+}

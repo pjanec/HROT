@@ -42,6 +42,7 @@ public sealed class PickerWindow
     private PickerPaneContext? _paneCtx;
     private PickerEntry? _paneEntryCached;
     private Func<PickerEntry?, object?>? _capturePaneState;
+    private Action<PickerEntry?>? _drawFooterExtra;   // ⭐ CE-4953 — the footer extra: a row above the action buttons
     private IReadOnlyList<PickerAction>? _actions;
     private IReadOnlyList<PickerLayout>? _layoutChoices;
 
@@ -121,6 +122,7 @@ public sealed class PickerWindow
         _drawPaneAfterDefault = request.DrawPaneAfterDefault;
         _drawUnderHeader = request.DrawUnderHeader;
         _capturePaneState = request.CapturePaneState;
+        _drawFooterExtra = request.DrawFooterExtra;
         _actions        = request.Actions is { Count: > 0 } ? request.Actions : null;
         _actionLabels   = null;
         _requestEntries = request.ItemsProvider().ToArray();
@@ -180,6 +182,7 @@ public sealed class PickerWindow
         _requestSize    = null;
         _drawPane       = null;
         _capturePaneState = null;
+        _drawFooterExtra = null;
         _actions        = null;
         _layoutChoices  = null;
         _requestEntries = null;
@@ -364,7 +367,7 @@ public sealed class PickerWindow
         // so the layout inside reserves nothing more (PickerState.InSidePane).
         var style = ImGui.GetStyle();
         var avail = ImGui.GetContentRegionAvail();
-        float height = Math.Max(avail.Y - ImGui.GetFrameHeightWithSpacing(), 40f);
+        float height = Math.Max(avail.Y - ImGui.GetFrameHeightWithSpacing() * (_drawFooterExtra is not null && _actions is not null ? 2f : 1f), 40f);   // ⭐ CE-4953 — a footer extra is a second row
         const float splitterW = 6f;
         _paneWidth = ClampPaneWidth(_paneWidth, avail.X, splitterW);
         float leftW = Math.Max(avail.X - _paneWidth - splitterW, 40f);
@@ -484,6 +487,7 @@ public sealed class PickerWindow
     private void DrawFooter()
     {
         HandleKeyboardNavigation();
+        if (_actions is not null) _drawFooterExtra?.Invoke(_state.CurrentEntry());   // ⭐ CE-4953 — its OWN row above the buttons (the body reserved it)
 
         bool enterPressed = ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter);
 

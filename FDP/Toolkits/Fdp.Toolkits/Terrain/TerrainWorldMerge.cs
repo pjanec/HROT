@@ -258,6 +258,7 @@ namespace Fdp.Toolkit.Terrain
                 Walkables = walkables,
                 Surfaces = surfaces,
                 GroundShapes = Concat(@base.GroundShapes, shapes),   // ⭐ CE-4593 — the ditches' navmesh areas read them
+                OverlayWorld = overlay,   // ⭐ CE-11074 (DD-036 P-4) — the scenario's own parts stay known beside the merge
                 Panels = panels,
                 Buildings = buildings,
                 Doors = doors,

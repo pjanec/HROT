@@ -110,7 +110,7 @@ namespace Fdp.Toolkits.Tests.Physics
         {
             var civ = ProneClearance.Footprint(armed: false);
             var (front, back, half) = PersonBody.Extent(PersonPose.CivilianProne);
-            Assert.Equal(new BodyExtent(front, back, half), civ);   // the unarmed man's lie IS the table's extent
+            Assert.Equal((front, back, half), (civ.Front, civ.Back, civ.HalfWidth));   // the unarmed man's lie IS the table's extent
 
             var armed = ProneClearance.Footprint(armed: true);
             var (pf, pb, ph) = PersonBody.Extent(PersonPose.Prone);
@@ -142,6 +142,34 @@ namespace Fdp.Toolkits.Tests.Physics
             var w = World(WallAlongY(0.4f, 0.03f));
             var extent = ProneClearance.Footprint(armed: true);
             Assert.False(ProneClearance.Clear(w, new Vector3(0f, 0f, 0f), 0f, 0f, in extent, in P));
+        }
+
+        private static TerrainWorld WorldWithBerm(float height)
+            => World(TerrainObstacles.PrismOf(new Vector3(0.3f, 0f, 0f), MathF.PI / 2f, new ObstacleShape { Length = 20f, Width = 0.6f, Height = height },
+                TerrainMaterialLibrary.Shared.Get("concrete", "test")));
+
+        /// <summary>
+        /// ⭐ <c>CE-3568</c> PC-3 / PC-12 (the rest rule, design §7 A-16) — a prone firing post 0.75 m behind a berm lower than his eye (0.35 m): his forearms and rifle
+        /// REST on it and he aims over it, so only that part of the footprint overlaps it and he FITS, unshifted. ✅ Red-proof: the rest band removed ⇒ pushed back 0.5 m.
+        /// </summary>
+        [Theory]
+        [InlineData(0.10f)]
+        [InlineData(0.25f)]
+        public void RestsOnABermBelowHisEye_Fits(float height)
+        {
+            var at = new Vector3(-0.75f, 0f, 0f);
+            var fit = Resolve(WorldWithBerm(height), at, aiming: true);
+            Assert.Equal(ProneFitKind.Fits, fit.Kind);
+            Assert.Equal(at, fit.Position);
+        }
+
+        /// <summary>⭐ <c>CE-3568</c> — a berm ABOVE his eye (0.45 m) is where the rifle would lie INSIDE it: pushed back, as before the rest rule.</summary>
+        [Fact]
+        public void ABermAboveHisEye_PushesBack()
+        {
+            var fit = Resolve(WorldWithBerm(0.45f), new Vector3(-0.75f, 0f, 0f), aiming: true);
+            Assert.Equal(ProneFitKind.Pushed, fit.Kind);
+            Assert.True(fit.Shift > 0.3f);
         }
     }
 }

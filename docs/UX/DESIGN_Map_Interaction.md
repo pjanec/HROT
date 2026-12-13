@@ -803,3 +803,37 @@ OS cursor would be set by the process that runs the gizmo, which is not always t
 | **Q6** | right-click on a route edit | **the menu** (D11); Enter / ✓ commits — ROUTES1 §11.1's right-click commit is superseded | keep ROUTES1's right-click commit: a fourth convention |
 | **Q7** | the centre handle on routes | **yes: dragging it moves every waypoint** (one edit) | only polyline shapes: routes would be the exception users trip on |
 | **Q8** | the gizmo look | **reviewed per gizmo with images in the chat, approved by you before it is built** (§2.6) | the lane picks the looks unreviewed |
+
+
+## AS BUILT — ONE pick rule: the nearest unit POINT *(ui, `2026-12-13`, CE-4957 / LC-29)*
+
+The 2-D terminal's hit test (`DebugGizmoLayer.FindTopmostInteractivePrimitive`) ranks what is under a click: **2** a tool's handle / capture (a disjoint tool id) or an entity's own sub-element handle (an area's vertex) — by layer, then distance, as before (CE-259r) · **1** a unit's POINT (its invisible pick box, `PrimitiveKind.IsPickTarget`) — **nearest wins, never by layer** · **0** anything else that merely carries an anchor id (a drawn label box, a ring) — only when no point is under the click. ⛔ SUPERSEDES the layer-first comparison (CE-3147's nearest-wins held only among EQUAL layers): a neighbour's higher-layer decoration beat the nearer unit's point, so a click at a squad's point selected the soldier next to it. Every pick that goes through the map (selection, *Commander…*, a target, a position) asks this one function. Rail: `GizmoLayerEntityHitTestTests.CE4957_…`.
+
+## D16 in 3-D — a FLOOR inside a building *(ui, `2026-12-13`; CE-4961, Lifecycle Review LC-34, tutorial 3-D batch V-1)*
+
+![floor in 3-D](floor-3d-visual.svg) — `scripts/gen-floor-3d-mockup.py`. ⭐ Specifies the hint, the on-top marker and the Details *Level* row only.
+🔒 R-4392: **no cutaway** — the building renderer and its batching are untouched.
+
+| | |
+|---|---|
+| ⭐ one level model | the 2-D choice (`PlacementSession.Level` over `SurfacesAt`, PgUp / PgDn) is used in 3-D too; ⛔ no second 3-D placement path. A 3-D click no longer forces the level it hit (`levelOf3D`) when the author chose one with PgUp / PgDn — the click still gives x, y |
+| the hint, worded | *Ground · 1st / 2nd … floor above ground · Roof · Basement* + *(n of m)*; the 2-D hint uses the same words (one wording function) |
+| the marker | the 3-D card's own on-top drawing with a dashed drop line to the chosen height — shows where a man hidden by walls will stand |
+| a placed man | PgUp / PgDn on the SELECTION ⇒ `MoveToSurfaceLevel(n)` (Add Entity D6c — built here), owner-routed through the edit framework, ONE undo step; a 2 s line at his marker names the new floor; top / bottom ⇒ "already on the top floor"; outside a building ⇒ nothing |
+| the Level row | Unit form, State section, only when `SurfacesAt` stacks > 1 level at his feet; top floor first; picking one = the same `MoveToSurfaceLevel` |
+| done when | 3-D: *Add Entity ▸ Rifleman* over a house-3f ▸ PgUp ▸ click ⇒ z ≈ 3 inside; select a ground-floor man ▸ PgUp ⇒ z ≈ 3, Ctrl+Z ⇒ back; a frame rail reads the hint |
+
+### ⭐ AS BUILT — D16 in 3-D *(ui, `2026-12-13`, CE-4961 · `7e18db6614`)*
+
+Built as specified except where marked ⚠. Classes and sequence: the diagram-first rule is met by the mockup above plus this table — no new class family: three small seams.
+
+| piece | as built |
+|---|---|
+| one level model | `PlacementSession` (`Hrot.ScenarioEditor.Gizmos`): `Hover` re-reads `SurfacesAt` from the cursor's x, y in **both** views (it used to stop at Z ≠ 0); a 3-D cursor follows the level its own pick lands on until the author presses PgUp / PgDn — then `Chosen` wins over `levelOf3D` in `Resolve`, and a key re-reads the level's height at once (`LevelZ`, the mouse need not move); `Chosen` clears over open ground. ⚠ extension: PgDn now also reaches **basements** (`Below`), as the wording names them — 2-D stopped at the ground before |
+| the wording | `Fdp.Toolkit.World.LevelWording` — `Name` (*Ground · 1st / 2nd / 3rd … floor above ground · Roof = the top level above the ground · Basement / 2nd basement*), `Hint` (+ *(n of m)* for a level above the ground), `Rows` (top first, with heights). ONE function for the placement hint, the floor line and the Details row. ⛔ SUPERSEDES the 2-D *"level 1 of 3"* words |
+| the hint / ghost / marker | `EntityPlacementGizmo`: the hint lines use `GizmoTextStyle.Cursor` (the 3-D map never hides it behind a wall); in 3-D the ghost stands at `LevelZ`; `DrawFloorMarker` draws the green ring, dashed drop line and floor dot (`Viewport3D` only). ⚠ **deviation:** the marker's LINES are depth-tested like every 3-D gizmo line — visible through a window or door opening (measured frame `placement-floor-1st.png`), hidden behind a solid wall. The gizmo line pass has no no-depth flag and the card's on-top path (`Cards.AlwaysOnTop`) is for text cards; a true always-on-top marker is **CE-6551** |
+| `MoveToSurfaceLevel(n)` | `EditKind.MoveToLevel` + `EditOp.MoveToSurfaceLevel(target, level)`; `Edits.Submit` applies it where the position is owned (`SpawnLevels.MoveToLevel` — the ONE body: Z = the level's surface; the motion model reads Z as its `zHint`, so he stays) else asks the owner with the `{"$level":n}` patch (`LevelEdits`), intercepted in `UpdateEntityAttributeRequestSystem` (the Revive shape); refusals: *no such level here · it has no position · the entity is gone* |
+| PgUp / PgDn on the selection | `MenuShortcuts.StepFloor` → `FloorOps.Step` (`Hrot.UI.Common.AddEntity`): each selected **body** (has `Health`) in a building moves one floor, ONE `EditSteps` bracket for the selection ⇒ one undo step; top / bottom ⇒ no move and *already on the top / bottom floor*; outside a building ⇒ skipped. Blocked while a modal tool holds the map (the placement owns the keys) and with Ctrl / Alt. No other map binding uses PageUp / PageDown (grep) |
+| the 2 s line | `FloorNotices` + `FloorNoticeGizmo` — a CARD row (30; 31 for *Ctrl+Z undoes*) at the man's marker, 2-D and 3-D alike. ⚠ **deviation:** a card line holds 31 characters, so the mockup's one line *"Rifleman 3 → 1st floor … · Ctrl+Z undoes"* is two rows (the card already shows his name) |
+| the Level row | new generic `FieldKind.ListChoice` (`FormField.ListChoices` / `ListChoiceApply`; items read only while the combo is open); `LevelFacts` (Unit form, State section, after Posture): shown only where `SurfacesAt` stacks > 1 level at his feet, text *"1st floor above ground  3.2 m"*, top first, a pick = `FloorOps.MoveTo` = the same command; 0 B steady (cached per man / 5 cm) |
+| rails | `EntityPlacementGizmoTests.CE4961_*` (3-D choice, wording) · `TheFloorMoveTests` (move + undo + refusal, multi-selection one step, the Level row facts) · `EditOutcomeOwnerTests.CE4961_*` (non-owner asks the owner, bystander silent) · `MenuOrdersTests.CE4961_*` (the keys) · `PlacementFloorFrameRail` (real 3-D frame: the hint text, the green marker) · `TheUnitFormDrawsTests.CE4961_*` (the Level row in a frame) |

@@ -581,4 +581,15 @@ public sealed class TheOrdersTabEditsTests
         Assert.Equal(OrdersTaskState.Held, tab.LastRows[1].State);
         Assert.Equal(OrdersTaskState.Done, tab.LastRows[0].State);
     }
+
+    /// <summary>⭐ CE-4958 (U-7, LC-30) — <i>Jump</i> restarts a RUNNING plan: offered Live (running or paused), never in Edit or a replay.
+    /// 🔴 Red-proof (compiles): <c>JumpOffered</c> returning true ⇒ the Edit row fails.</summary>
+    [Fact]
+    public void CE4958_Jump_IsOfferedOnlyWhileTheExerciseRuns()
+    {
+        Assert.True(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Running));
+        Assert.True(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Paused));
+        Assert.False(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Planning));
+        Assert.False(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Replay));
+    }
 }

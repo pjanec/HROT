@@ -12,11 +12,14 @@
 #include "HrotShotRenderer.h"
 #include "HrotSoundscape.h"
 #include "HrotVoicePlayer.h"
+#include "HrotSoundLog.h"
 #include "HrotAmbience.h"
 #include "HrotDpsCameraPawn.h"
 #include "HrotExplosionFx.h"
 #include "HrotMissile.h"
 #include "HrotBuildingDamage.h"
+#include "HrotGroundChange.h"
+#include "LandscapeProxy.h"
 #include "HrotSky.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
@@ -366,6 +369,8 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_Weather"), &UHrotDpsWorld::OnWeather);
 	Sub(TEXT("DPS_BuildingDamage"), &UHrotDpsWorld::OnBuildingDamage);   // U-20
 	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
+	Sub(TEXT("DPS_HeightPatch"), &UHrotDpsWorld::OnHeightPatch);   // U-21 (DD-036): the scenario's reshaped ground + dug soil
+	Sub(TEXT("DPS_GroundDamage"), &UHrotDpsWorld::OnGroundDamage);   // U-21: the craters
 	Sub(TEXT("DPS_Cloud"), &UHrotDpsWorld::OnCloud);   // DD-033: smoke and gas clouds
 	StartClock(C, Dps->GetClientId());
 	// U-18m — the player station's readers on this fresh client (the old client's went with it)
@@ -444,6 +449,7 @@ void UHrotDpsWorld::OnSession(const FHrotDpsSample& S)
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("DPS world: epoch %u -> %u, %d entities dropped"), Epoch, D.WorldEpoch, Ents.Num());
 		Clear();
 		if (BuildingDamage) BuildingDamage->ResetDoors();   // DD-041: the doors start again from the terrain
+		if (GroundChange) GroundChange->Reset();   // U-21: the ground back to the terrain's; the new world's patches and craters re-arrive
 		++Resets;
 	}
 	Epoch = D.WorldEpoch; bEpoch = true;
@@ -858,7 +864,7 @@ void UHrotDpsWorld::SayCue(FVoiceCue Cue, int32 FromId, int32 ToId, bool bShout,
 	else { Count(TEXT("voice: speaker not placed")); return; }
 	Cue.ToId = ToId;
 	Cue.Why = Why.Replace(TEXT("{who}"), *FString::Printf(TEXT("%s %d"), E->bHasPerson || E->Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson ? TEXT("man") : TEXT("unit"), FromId));   // U-19f: the sound log's words
-	if (Cue.bRadio) Cue.Callsign = Callsigns.For(FromId);
+	if (Cue.bRadio) { Cue.Callsign = Callsigns.For(FromId); Cue.ToCallsign = Callsigns.ForAddressee(ToId); }   // §9: radio procedure, a voice per callsign
 	const bool bEar = FHrotVoiceSched::IsEarpiece(Cue, FromId, ListenerNet());
 	Count(FString::Printf(TEXT("voice %s%s"), *Cue.Set, bEar ? TEXT(" (earpiece)") : TEXT("")));
 	P->Play(Cue, bShout ? 0 : FromId, FromId, At, bEar);
@@ -882,10 +888,18 @@ void UHrotDpsWorld::OnReport(const FHrotDpsSample& S)
 	if (D.Synthetic && bSilentSynthetic) { Count(TEXT("voice: synthetic report silenced")); return; }
 	HrotVoiceLines::FReportFields R;
 	R.Kind = int32(D.Kind); R.Sub = D.Sub; R.Count = D.Count; R.Activity = int32(D.Activity); R.Strength = int32(D.Strength); R.Wia = D.Wia; R.Kia = D.Kia;
+	R.Size = int32(D.Size); R.Equipment = D.Equipment; R.Ammo = int32(D.Ammo);
 	const FVoiceCue Cue = HrotVoiceLines::ForReport(R);
 	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (report)")); return; }
 	static const TCHAR* const KindNames[] = { TEXT("None"), TEXT("Contact"), TEXT("Spot"), TEXT("Sitrep"), TEXT("Lace"), TEXT("Progress"), TEXT("Request") };
 	const int32 K = int32(D.Kind);
+	FString GKey, GSig; double GHold = 0;   // §9.3 R-1: HROT's sim time, so a replay gates the same way
+	HrotVoiceLines::ReportGate(R, GKey, GSig, GHold);
+	if (!VoiceGate.Allow(D.FromId, GKey, GSig, D.SimTime, GHold))
+	{
+		SayRepeatSilenced(FString::Printf(TEXT("Report %s from unit %d (the same as %.0f s ago or less)"), K >= 0 && K < 7 ? KindNames[K] : TEXT("?"), D.FromId, GHold));
+		return;
+	}
 	SayCue(Cue, D.FromId, D.ToId, false, FString::Printf(TEXT("Report %s from {who}%s"), K >= 0 && K < 7 ? KindNames[K] : TEXT("?"), D.ToId ? *FString::Printf(TEXT(" to %d"), D.ToId) : TEXT("")));
 }
 
@@ -894,7 +908,22 @@ void UHrotDpsWorld::OnOrder(const FHrotDpsSample& S)
 	if (!S.bValid) return;
 	const auto& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_Order*>(S.Data);
 	Clock.OnSample(D.SimTime, RealNow());
-	SayCue(HrotVoiceLines::ForOrder(UTF8_TO_TCHAR(D.Name)), D.FromId, D.ToId, false, FString::Printf(TEXT("Order %s {who} -> %d"), *FString(UTF8_TO_TCHAR(D.Name)), D.ToId));
+	const FString Name = UTF8_TO_TCHAR(D.Name);
+	const FVoiceCue Cue = HrotVoiceLines::ForOrder(Name);
+	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (order)")); FHrotSoundLog::Get().Add(EHrotSndChannel::Radio, TEXT("(none)"), FString::Printf(TEXT("Order %s unit %d -> %d: no line for this order"), *Name, D.FromId, D.ToId), -1.f); return; }
+	// §9.3 R-2: the same order family to the same receiver within OrderHold is not news (HROT re-orders; a flip-flop is logged, not hidden)
+	if (!VoiceGate.Allow(D.FromId, FString::Printf(TEXT("order>%d"), D.ToId), HrotVoiceLines::OrderFamily(Name), D.SimTime, HrotVoiceLines::OrderHold))
+	{
+		SayRepeatSilenced(FString::Printf(TEXT("Order %s unit %d -> %d (the same order family as within %.0f s)"), *Name, D.FromId, D.ToId, HrotVoiceLines::OrderHold));
+		return;
+	}
+	SayCue(Cue, D.FromId, D.ToId, false, FString::Printf(TEXT("Order %s {who} -> %d"), *Name, D.ToId));
+}
+
+void UHrotDpsWorld::SayRepeatSilenced(const FString& Why)
+{
+	Count(TEXT("voice: repeat silenced"));
+	FHrotSoundLog::Get().Add(EHrotSndChannel::Radio, TEXT("(silenced)"), TEXT("repeat silenced: ") + Why, -1.f);
 }
 
 // -- U-19d: ambience and weather --------------------------------------------------------------------------------------------------------
@@ -1761,6 +1790,49 @@ UHrotBuildingDamage* UHrotDpsWorld::Buildings()
 	return BuildingDamage;
 }
 
+UHrotGroundChange* UHrotDpsWorld::Ground()
+{
+	if (!GroundChange) GroundChange = NewObject<UHrotGroundChange>(this);
+	return GroundChange;
+}
+
+float UHrotDpsWorld::GroundChangeCmAt(const FVector& Unreal) const { return GroundChange ? GroundChange->ChangeCmAt(Unreal) : 0.f; }
+
+void UHrotDpsWorld::OnHeightPatch(const FHrotDpsSample& S)
+{
+	// U-21: a copy (the sample is valid only here), applied on Tick; a disposed key carries only PatchId
+	const SimNetGateway_Protocol_DdsPlayer_HeightPatch& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_HeightPatch*>(S.Data);
+	FHrotHeightPatchIn In;
+	In.Id = UTF8_TO_TCHAR(D.PatchId);
+	In.bAlive = S.bValid && S.bAlive;
+	if (In.bAlive)
+	{
+		In.OriginX = D.OriginX; In.OriginY = D.OriginY; In.Cell = D.Cell; In.Columns = D.Columns; In.Rows = D.Rows;
+		In.Heights.Append(D.Heights._buffer, int32(D.Heights._length));
+		In.Soil.Append(D.Soil._buffer, int32(D.Soil._length));
+	}
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("height patch %s: alive %d, %d x %d posts of %.2f m at (%.1f, %.1f), soil %d"), *In.Id, In.bAlive, In.Columns, In.Rows, In.Cell,
+		In.OriginX, In.OriginY, In.Soil.Num());
+	Count(In.bAlive ? TEXT("height patch") : TEXT("height patch removed"));
+	Ground()->QueuePatch(MoveTemp(In));
+}
+
+void UHrotDpsWorld::OnGroundDamage(const FHrotDpsSample& S)
+{
+	// U-21: one 64 m cell's whole crater list
+	const SimNetGateway_Protocol_DdsPlayer_GroundDamage& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_GroundDamage*>(S.Data);
+	TArray<FHrotCraterIn> Craters;
+	if (S.bValid && S.bAlive)
+		for (uint32 I = 0; I < D.Craters._length; ++I)
+		{
+			const SimNetGateway_Protocol_DdsPlayer_Crater& C = D.Craters._buffer[I];
+			FHrotCraterIn K; K.X = C.Centre.X; K.Y = C.Centre.Y; K.Z = C.Centre.Z; K.Radius = C.Radius; K.Depth = C.Depth; K.Rim = C.Rim;
+			Craters.Add(K);
+		}
+	Count(FString::Printf(TEXT("crater cell (%d craters)"), Craters.Num()));
+	Ground()->QueueCell(UTF8_TO_TCHAR(D.Cell), MoveTemp(Craters));
+}
+
 void UHrotDpsWorld::OnDoorState(const FHrotDpsSample& S)
 {
 	// DD-041: only a door that differs from its terrain initial state is sent (and once when it goes back); never disposed while the world lives
@@ -2025,6 +2097,7 @@ void UHrotDpsWorld::Tick(float)
 		for (int32 Id : Waiting) if (FEnt* E = Ents.Find(Id)) if (!E->Actor.IsValid()) SpawnIfReady(Id, *E);
 	}
 	if (BuildingDamage || !ShownTerrain.IsEmpty()) { CSV_SCOPED_TIMING_STAT(HrotDps, Buildings); Buildings()->Tick(GetWorld(), ShownTerrain, SimNow()); }   // U-20; DD-041 draws the doors at once
+	if (GroundChange) { CSV_SCOPED_TIMING_STAT(HrotDps, Ground); GroundChange->Tick(GetWorld(), OriginCm); }   // U-21
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)
 		TArray<int32> Cuts; Bursts.PollCuts(R, Cuts);
@@ -2202,6 +2275,10 @@ void UHrotDpsWorld::DefaultLife()
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
 	if (!KitsByType.Contains(115)) KitsByType.Add(115, Kit(TEXT("DA_Motorcycle")));
+	// U-22 — HROT's BULLDOZER (TKB 112, NedTkbCatalog DefineBulldozer: a D9-class dozer, 8.0 x 4.3 x 4.0 m, no weapon) was a grey box. The user's JCB
+	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
+	// unusable (a photoscanned WWII wreck lying on its side)
+	if (!KitsByType.Contains(112)) KitsByType.Add(112, Kit(TEXT("DA_Dozer_JCB")));
 	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16")));   // any other aircraft
 	if (CarKits.Num() == 0)
 		for (const TCHAR* N : { TEXT("DA_City_vehicle02_Car"), TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle06_Car") })
@@ -2538,7 +2615,11 @@ void UHrotDpsWorld::OnDeck(const FHrotDpsSample& S)
 		FHitResult Hit; double Z = OriginCm.Z;
 		const FCollisionObjectQueryParams Obj(ECC_WorldStatic);
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(HrotDeckLay), false); Q.AddIgnoredActor(A);
-		if (W->LineTraceSingleByObjectType(Hit, FVector(Flat.X, Flat.Y, OriginCm.Z + 50000.0), FVector(Flat.X, Flat.Y, OriginCm.Z - 50000.0), Obj, Q)) Z = Hit.ImpactPoint.Z;
+		if (W->LineTraceSingleByObjectType(Hit, FVector(Flat.X, Flat.Y, OriginCm.Z + 50000.0), FVector(Flat.X, Flat.Y, OriginCm.Z - 50000.0), Obj, Q))
+		{
+			Z = Hit.ImpactPoint.Z;
+			if (Cast<ALandscapeProxy>(Hit.GetActor())) Z += GroundChangeCmAt(Hit.ImpactPoint);   // U-21
+		}
 		return FVector(Flat.X, Flat.Y, Z + C.Z * 100.0);
 	};
 	TArray<FVector> V; TArray<int32> T; TArray<FVector> N;
@@ -2717,13 +2798,48 @@ AActor* UHrotDpsWorld::SpawnObstacle(int32 Id, FEnt& E, const FTransform& At)
 			C->SetupAttachment(Body);
 			C->SetChildActorClass(AHrotVehicle::StaticClass());
 			C->RegisterComponent();
-			C->CreateChildActor([Kit, Col](AActor* Child) { if (AHrotVehicle* V = Cast<AHrotVehicle>(Child)) { V->Kit = Kit; V->bPainted = true; V->Paint = Col; } });
-			if (C->GetChildActor()) { E.DrawnAs = TEXT("car (traffic kit)"); break; }
+			// U-22 — the user, 2026-12-13: parked "obstacle" cars "are nice and shiny. in this rural terrain i would like to have them ugly and worn" ⇒ an
+			// obstacle car is an abandoned one: worn, 0.6..1 by id (HROT has no condition for it; the traffic cars stay as made)
+			const float Wear = 0.6f + 0.4f * float(uint32(Id * 2246822519u) % 1000u) / 999.f;
+			const FLinearColor Faded = FMath::Lerp(Col, FLinearColor(0.16f, 0.14f, 0.11f), 0.35f * Wear);   // sun-faded toward dust
+			C->CreateChildActor([Kit, Faded, Wear](AActor* Child) { if (AHrotVehicle* V = Cast<AHrotVehicle>(Child)) { V->Kit = Kit; V->bPainted = true; V->Paint = Faded; V->Wear = Wear; } });
+			if (C->GetChildActor()) { E.DrawnAs = FString::Printf(TEXT("car (traffic kit, worn %.2f)"), Wear); break; }
 			C->DestroyComponent();
 		}
 		Part(Cube, FVector(Cm.X, Cm.Y, Cm.Z * 0.55), FVector(0, 0, Cm.Z * 0.3), FLinearColor(0.18f, 0.22f, 0.28f));
 		Part(Cube, FVector(Cm.X * 0.5, Cm.Y * 0.9, Cm.Z * 0.4), FVector(-Cm.X * 0.05, 0, Cm.Z * 0.78), FLinearColor(0.12f, 0.14f, 0.16f));
 		E.DrawnAs = TEXT("car");
+		break;
+	}
+	case 8819:   // a wreck: a burnt junkyard chassis (or, for a short high box, the rusty cement mixer), fitted to HROT's box
+	{
+		// U-22 — the user, 2026-12-13: the junkyard wrecks are "good as replacements for the parked car obstacle". Measured sizes: chassis 01 / 02
+		// 4.1 x 1.6 x 1.2 m and the mixer 2.6 x 1.2 x 1.5 m, their LENGTH along Y (turned 90 to HROT's X); one scale, fitted to the box's length
+		static const TCHAR* Paths[] = {
+			TEXT("/Game/Fab/Megascans/3D/Industrial_Junkyard_Vehicle_Chassis_Burned_01_wkrvdciaw/Medium/SM_wkrvdciaw_tier_2/StaticMeshes/SM_wkrvdciaw_tier_2.SM_wkrvdciaw_tier_2"),
+			TEXT("/Game/Fab/Megascans/3D/Industrial_Junkyard_Vehicle_Chassis_Burned_02_wktgcbmaw/Medium/SM_wktgcbmaw_tier_2/StaticMeshes/SM_wktgcbmaw_tier_2.SM_wktgcbmaw_tier_2"),
+			TEXT("/Game/Fab/Megascans/3D/Industrial_Junkyard_Equipment_Mixer_Cement_Rusty_xgxnebl/Medium/SM_xgxnebl_tier_2/StaticMeshes/SM_xgxnebl_tier_2.SM_xgxnebl_tier_2") };
+		const bool bShortHigh = Cm.X < 300.0 && Cm.Z > Cm.X * 0.45;
+		const int32 Pick = bShortHigh ? 2 : int32(uint32(Id * 2654435761u) % 2u);
+		UStaticMesh* Mesh = HrotLoadRooted<UStaticMesh>(Paths[Pick]);
+		if (Mesh)
+		{
+			const FBox B = Mesh->GetBoundingBox();
+			const double Len = FMath::Max(1.0, B.GetSize().Y);
+			const double K = FMath::Clamp(Cm.X / Len, 0.6, 1.8);
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("Wreck"));
+			C->SetStaticMesh(Mesh);
+			C->SetupAttachment(Body);
+			const FRotator R(0, 90.0, 0);
+			C->SetRelativeTransform(FTransform(R, -R.RotateVector(FVector(B.GetCenter().X, B.GetCenter().Y, B.Min.Z)) * K, FVector(K)));   // centred, on the ground
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->bReceivesDecals = false;
+			C->RegisterComponent();
+			E.DrawnAs = FString::Printf(TEXT("wreck (%s, x%.2f)"), Pick == 2 ? TEXT("mixer") : Pick ? TEXT("chassis 02") : TEXT("chassis 01"), K);
+			break;
+		}
+		Part(Cube, Cm, FVector(0, 0, Cm.Z * 0.5), FLinearColor(0.08f, 0.07f, 0.06f));
+		E.DrawnAs = TEXT("wreck (box)");
 		break;
 	}
 	default:

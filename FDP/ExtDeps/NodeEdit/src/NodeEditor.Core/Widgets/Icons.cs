@@ -72,6 +72,19 @@ public static class Icons
             case "orbat/truck": icon = new("\uf0d1", IconPalette.Teal); return true;   // Truck — a utility vehicle
             case "orbat/aircraft": icon = new("\uf533", IconPalette.Teal); return true;   // Helicopter — anything in the air domain
             case "orbat/weapon": icon = new("\uf05b", IconPalette.Orange); return true;   // Crosshairs — a crew-served weapon (a mortar, a tripod)
+            // ⭐ CE-4951 (LC-23, docs/UX/unit-role-visual.svg) — a man's ROLE in his squad (the Unit form's Role row): each in the colour of its meaning
+            case "role/squad-leader": icon = new("\uf005", IconPalette.Amber); return true;    // Star
+            case "role/team-leader": icon = new("\uf005", IconPalette.Grey); return true;      // Star — the lesser leader, the same star in grey
+            case "role/commander": icon = new("\uf521", IconPalette.Amber); return true;       // Crown (as the ORBAT's leader key)
+            case "role/rifleman": icon = new("\ue54e", IconPalette.Grey); return true;         // PersonRifle
+            case "role/automatic-rifleman": icon = new("\uf05b", IconPalette.Orange); return true;   // Crosshairs
+            case "role/machine-gunner": icon = new("\uf05b", IconPalette.Orange); return true;       // Crosshairs
+            case "role/grenadier": icon = new("\uf06d", IconPalette.Orange); return true;      // Fire
+            case "role/marksman": icon = new("\uf140", IconPalette.Blue); return true;         // Bullseye
+            case "role/anti-tank": icon = new("\uf3ed", IconPalette.Violet); return true;      // ShieldHalved
+            case "role/medic": icon = new("\uf21e", IconPalette.Red); return true;             // HeartPulse
+            case "role/wingman": icon = new("\uf007", IconPalette.Grey); return true;          // User
+            case "role/support": icon = new("\uf007", IconPalette.Grey); return true;          // User
             case "orbat/down": icon = new("\uf54c", IconPalette.Red); return true;   // Skull — dead or destroyed
             // ⭐ CE-4325 (E7, recording-marks-visual.svg) — a MARK (a checkpoint, blue flag) and a NOTE at a bare time (an AAR note, amber sticky note)
             case "mark/flag": icon = new("\uf024", IconPalette.Blue); return true;   // Flag
@@ -173,6 +186,14 @@ public static class Icons
             case "node/player": icon = new("\uf11b", IconPalette.Green); return true;   // Gamepad
             case "node/other": icon = new("\uf233", IconPalette.Grey); return true;   // Server
             // ⭐ Terrain authoring (docs/UX/terrain-authoring-2-blocks.svg) — the six terrain groups of the Add Entity gallery and the rows of a placed block's menu
+            // ⭐ CE-4967 (W-2) — the Add Entity gallery's tiles for what has nothing to photograph: the map graphics (the tools' own teal) and the abstract devices
+            case "graphic/area": icon = new("\uf5ee", IconPalette.Teal); return true;   // DrawPolygon
+            case "graphic/route": icon = new("\uf4d7", IconPalette.Teal); return true;   // Route
+            case "graphic/zone": icon = new("\uf0ac", IconPalette.Teal); return true;   // Globe
+            case "graphic/point": icon = new("\uf3c5", IconPalette.Teal); return true;   // LocationDot
+            case "graphic/airarena": icon = new("\uf072", IconPalette.Teal); return true;   // Plane
+            case "graphic/fireline": icon = new("\uf06d", IconPalette.Red); return true;   // Fire
+            case "gallery/device": icon = new("\uf2db", IconPalette.Blue); return true;   // Microchip
             case "terrain/block": icon = new("\uf64f", IconPalette.Orange); return true;   // City
             case "terrain/buildings": icon = new("\ue3af", IconPalette.Orange); return true;   // HouseChimney
             case "terrain/vegetation": icon = new("\uf1bb", IconPalette.Green); return true;   // Tree
@@ -261,6 +282,18 @@ public static class Icons
         "orbat/truck",
         "orbat/aircraft",
         "orbat/weapon",
+        "role/squad-leader",
+        "role/team-leader",
+        "role/commander",
+        "role/rifleman",
+        "role/automatic-rifleman",
+        "role/machine-gunner",
+        "role/grenadier",
+        "role/marksman",
+        "role/anti-tank",
+        "role/medic",
+        "role/wingman",
+        "role/support",
         "orbat/down",
         "details/layout-stacked",
         "details/layout-tabs",

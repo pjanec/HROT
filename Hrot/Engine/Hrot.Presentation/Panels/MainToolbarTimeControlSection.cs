@@ -763,29 +763,12 @@ public sealed class MainToolbarTimeControlSection
 
         // ── [Axis] S / W — ⭐ CE-4325 (E7, R-4177 Q3): MOVED to the Event Timeline's title-bar corner (TimelineCornerBinding), beside the ⚑; it still sets the axis for the whole session ──
 
-        // ── ⭐ CE-4097 — the note after ■ in Live, and the one confirmation shape (R3) ─────────────────────────────────
-        if (_choice?.Toast is { } toast)
-        {
-            ImGui.SameLine();
-            if (toast.Actions is { Count: > 0 }) { if (ImGui.SmallButton(toast.Title + "##mt_toast")) _choice.ReplayLastExercise(); }
-            else ImGui.TextDisabled(toast.Title);
-        }
-        // ⭐ R-4001 — the unsaved round has no timeout: it is shown while it runs, and the operator may cancel it
-        if (_choice?.IsCheckingUnsaved == true)
-        {
-            ImGui.SameLine();
-            ImGui.TextDisabled(CheckingUnsavedText);
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Cancel##mt_check_cancel")) _choice.CancelCheck();
-        }
-        DrawConfirmation();
+        // ── ⭐ CE-4097 — the note after ■ in Live, the running unsaved check and the one confirmation shape (R3): ⭐ CE-6545 — the ONE draw, shared with the Start surface
+        RunBusyView.Draw(_choice, inline: true);
     }
 
     /// <summary>⭐ R-4001 — what the toolbar shows while the unsaved-changes round runs.</summary>
-    public const string CheckingUnsavedText = "Checking every node for unsaved edits…";
-
-    /// <summary>⭐ CE-4097 — draws <see cref="RunModeChoice.Pending"/> through the ONE modal helper (CE-1438): its text and buttons; closing it (Esc / ✕) is Cancel, the last button.</summary>
-    private void DrawConfirmation() => ConfirmationModal.Draw(_choice?.Pending);
+    public const string CheckingUnsavedText = RunBusyView.CheckingUnsavedText;
 
     /// <summary>
     /// ⭐ CE-3406 (AQ108 §0 D1′ + D29) — the mode indicator, drawn as a BUTTON through the ONE icon-button chrome (<see cref="IconButtonChrome"/>: transparent at rest, a white frame on hover) with a small ▾ (it opens the mode menu), the hand cursor and the

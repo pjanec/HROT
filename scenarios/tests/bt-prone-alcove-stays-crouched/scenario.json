@@ -1,0 +1,216 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "bt-range",
+    "description": "What: as bt-prone-wall-push-back, but he crouches in a 0.8 m deep, 0.9 m wide alcove (the wall in front, a wall 0.8 m behind, a wall at each side) - no push back, no turn can fit his lying body (1.9 m long). At 3 s his brain asks for PRONE. Judge: the muscle does not perform it - he stays CROUCHED, StanceStatus.ProneBlocked is 1 (the brain reads the truth), no transition ever runs and the request is acknowledged once (no thrash), and he is unhurt."
+  },
+  "entities": {
+    "3568a001-0000-4000-8000-000000000101": {
+      "SimTransform": {
+        "Position": [
+          150.15,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071067811865476,
+          0.7071067811865476
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8808
+      },
+      "EntityInfo": {
+        "Name": "Wall"
+      },
+      "ObstacleShape": {
+        "Length": 24,
+        "Width": 0.3,
+        "Height": 2.0
+      }
+    },
+    "3568a001-0000-4000-8000-000000000102": {
+      "SimTransform": {
+        "Position": [
+          149.04999999999998,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071067811865476,
+          0.7071067811865476
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8808
+      },
+      "EntityInfo": {
+        "Name": "Wall behind"
+      },
+      "ObstacleShape": {
+        "Length": 24,
+        "Width": 0.3,
+        "Height": 2.0
+      }
+    },
+    "3568a001-0000-4000-8000-000000000103": {
+      "SimTransform": {
+        "Position": [
+          149.6,
+          60.6,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8808
+      },
+      "EntityInfo": {
+        "Name": "Side wall N"
+      },
+      "ObstacleShape": {
+        "Length": 2.0,
+        "Width": 0.3,
+        "Height": 2.0
+      }
+    },
+    "3568a001-0000-4000-8000-000000000104": {
+      "SimTransform": {
+        "Position": [
+          149.6,
+          59.4,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8808
+      },
+      "EntityInfo": {
+        "Name": "Side wall S"
+      },
+      "ObstacleShape": {
+        "Length": 2.0,
+        "Width": 0.3,
+        "Height": 2.0
+      }
+    },
+    "3568a001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          149.6,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Prone Man",
+        "ForceId": "Friend"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanPlayAnimations, CanChangeStance"
+      },
+      "LookState": {
+        "Target": [
+          156.0,
+          60.0,
+          0
+        ],
+        "HasTarget": 1
+      },
+      "Behavior": {
+        "Name": "Idle",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "3568a001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          156.0,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Far Rifleman",
+        "ForceId": "Hostile"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanShoot, CanAim"
+      },
+      "TargetMemory": {
+        "Entries": [
+          {
+            "Entity": "3568a001-0000-4000-8000-000000000001",
+            "PosX": 149.6,
+            "PosY": 60.0,
+            "PosZ": 0,
+            "Score": 500,
+            "Tick": 0,
+            "Modality": 1
+          }
+        ]
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {
+          "target": "3568a001-0000-4000-8000-000000000001",
+          "assault": false
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

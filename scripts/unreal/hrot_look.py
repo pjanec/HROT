@@ -100,7 +100,41 @@ def step_sky():
     log("sky, sun, clouds, fog")
 
 
+# ⭐ U-21 (DRAFT_Unreal_Image_Generator.md "U-21"): HROT's reshaped ground and craters move THIS material's vertices - a Landscape cannot be
+# re-shaped outside the editor. One runtime texture (UHrotGroundChange, set by the client): R = the change of height (m), G = the dug soil (0..1),
+# one texel per landscape vertex over the area HrotGcArea (x, y, width, height in cm). Default: black = no change anywhere.
+def ground_change(m, E, link, op, c1):
+    wpx = E(unreal.MaterialExpressionWorldPosition, -2600, 2600)
+    try: wpx.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    except Exception: pass   # (the WPO input must not read the offset it makes)
+    xy = E(unreal.MaterialExpressionComponentMask, -2450, 2600)
+    for p_, v in (("r", True), ("g", True), ("b", False), ("a", False)): xy.set_editor_property(p_, v)
+    link(wpx, xy, "")
+    area = E(unreal.MaterialExpressionVectorParameter, -2600, 2750)
+    area.set_editor_property("parameter_name", "HrotGcArea"); area.set_editor_property("default_value", unreal.LinearColor(0.0, 0.0, 1.0, 1.0))
+    def ch(src, pins, x, y):
+        k = E(unreal.MaterialExpressionComponentMask, x, y)
+        for p_ in ("r", "g", "b", "a"): k.set_editor_property(p_, p_ in pins)
+        link(src, k, ""); return k
+    ext = E(unreal.MaterialExpressionAppendVector, -2450, 2850)   # (a VectorParameter's default output is RGB: its B, A from their own pins)
+    MEL.connect_material_expressions(area, "B", ext, "A"); MEL.connect_material_expressions(area, "A", ext, "B")
+    uv = op(unreal.MaterialExpressionDivide, op(unreal.MaterialExpressionSubtract, xy, ch(area, "rg", -2450, 2750), -2300, 2650), ext, -2150, 2650)
+    t = E(unreal.MaterialExpressionTextureSampleParameter2D, -2000, 2650)
+    t.set_editor_property("parameter_name", "HrotGroundChange")
+    t.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    t.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    t.set_editor_property("sampler_source", unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+    link(uv, t, "UVs")
+    r = ch(t, "r", -1800, 2600); g = ch(t, "g", -1800, 2700)
+    up = E(unreal.MaterialExpressionConstant3Vector, -1800, 2800); up.set_editor_property("constant", unreal.LinearColor(0.0, 0.0, 100.0, 1.0))
+    MEL.connect_material_property(op(unreal.MaterialExpressionMultiply, r, up, -1650, 2650), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    soil = E(unreal.MaterialExpressionSaturate, -1650, 2750); link(g, soil, "")
+    state["ground_soil"] = soil
+    return soil
+
+
 def step_ground_material():
+    state["ground_soil"] = None   # U-21: set by ground_change() for THIS material
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", JOB["cover"]); task.set_editor_property("destination_path", "/Game/Hrot")
     task.set_editor_property("destination_name", tname("T_HrotCover")); task.set_editor_property("replace_existing", True)
@@ -168,7 +202,8 @@ def step_ground_material():
             rs = E(unreal.MaterialExpressionTextureSample, -800, 700)
             rs.set_editor_property("texture", state["roads_tex"]); rs.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
             link(uv, rs, "UVs")
-        bc, nrm_, rough_, ao_ = textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, rs)
+        dug = ground_change(m, E, link, op, c1)   # U-21
+        bc, nrm_, rough_, ao_ = textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, rs, dug)
         landscape_grass(m, E, link, op, c1, ts, steep, rs)
         MEL.connect_material_property(bc, "", unreal.MaterialProperty.MP_BASE_COLOR)
         MEL.connect_material_property(nrm_, "", unreal.MaterialProperty.MP_NORMAL)
@@ -185,6 +220,7 @@ def step_ground_material():
     col = lerp(grass, forest, ts, -200, -400, out_alpha="R")
     col = lerp(col, water, ts, 0, -350, out_alpha="G")
     col = lerp(col, rock, steep, 200, -300)
+    col = lerp(col, c3((0.20, 0.13, 0.07), 200, -200), ground_change(m, E, link, op, c1), 300, -300)   # U-21: dug soil
     MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = lerp(c1(0.92, 0, 100), c1(0.06, 0, 160), ts, 200, 100, out_alpha="G")
     MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
@@ -242,6 +278,8 @@ def landscape_grass(m, E, link, op, c1, ts, steep, roads):
         if roads is not None:
             w = op(unreal.MaterialExpressionMultiply, w, inv(roads, "R", -800, 2200), -500, 2050)
             w = op(unreal.MaterialExpressionMultiply, w, inv(roads, "G", -800, 2300), -400, 2100)
+        if state.get("ground_soil") is not None:   # U-21: no grass on HROT's dug soil
+            w = op(unreal.MaterialExpressionMultiply, w, op(unreal.MaterialExpressionSubtract, one, state["ground_soil"], -450, 2200), -350, 2150)
         sat = E(unreal.MaterialExpressionSaturate, -300, 2100); link(w, sat, "")
         out = E(unreal.MaterialExpressionLandscapeGrassOutput, -100, 2100)
         gi = unreal.GrassInput()   # (the struct takes no constructor arguments in Python)
@@ -254,7 +292,7 @@ def landscape_grass(m, E, link, op, c1, ts, steep, roads):
         log("landscape grass FAILED: " + traceback.format_exc().replace(chr(10), " | ")[-600:])
 
 
-def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, roads=None):
+def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, roads=None, dug=None):
     """Pass 3: the real Megascans surfaces, placed by OUR cover mask (R forest, G water) and the slope; world-aligned, two scales of
     meadow mixed by a large noise so the tiling does not show. Returns (base colour, normal, roughness, AO) expressions."""
     A = JOB["assets"]
@@ -313,6 +351,12 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
             if ch == "B": rv = op(unreal.MaterialExpressionMultiply, rv, c1(0.28, -700, y + 80), -680, y + 40)
             v = mix(v, rv, roads, ch, -650, y, out_alpha="R")
         res[ch] = v
+    if dug is not None:   # U-21: HROT's dug soil (a trench, a foxhole, a crater's bowl) - fresh earth: the soil layer darkened and browned, else a brown
+        for k, ch in enumerate(("B", "N", "ORM")):
+            dv = soil[ch] if soil is not None else (c3((0.20, 0.13, 0.07), -560, -1250) if ch == "B" else None)
+            if dv is None: continue
+            if ch == "B": dv = op(unreal.MaterialExpressionMultiply, dv, c3((0.62, 0.50, 0.40), -580, -1300 + k * 40), -560, -1290 + k * 40)
+            res[ch] = lerp(res[ch], dv, dug, -540, -1200 + k * 500)
     water = c3((0.02, 0.05, 0.06), -800, 900)
     res["B"] = lerp(res["B"], water, ts, -600, -1200, out_alpha="G")
     rough = E(unreal.MaterialExpressionComponentMask, -600, -200)

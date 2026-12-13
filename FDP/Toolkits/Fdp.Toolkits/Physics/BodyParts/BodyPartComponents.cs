@@ -81,17 +81,21 @@ namespace Fdp.Toolkit.Physics.BodyParts
         public fixed byte Faces[Capacity];
         public fixed byte Kinds[Capacity];
 
+        /// <summary>⭐ CE-11113 — APPENDED: per mark the kit part (box) it entered, PLUS ONE (0 = unknown: a person, or an older sender); the point is relative to THAT box.</summary>
+        public fixed byte Boxes[Capacity];
+
         /// <summary>How many slots hold a mark.</summary>
         public readonly int Count => System.Math.Min((int)NextSeq, Capacity);
 
         /// <summary>Writes a mark over the oldest: <paramref name="local"/> is the point in the part's unit box (−0.5 … 0.5).</summary>
-        public void Add(byte part, Vector3 local, byte face, HitMarkKind kind)
+        public void Add(byte part, Vector3 local, byte face, HitMarkKind kind, byte box = 0)
         {
             int i = NextSeq % Capacity;
             Parts[i] = part;
             X[i] = Quantise(local.X); Y[i] = Quantise(local.Y); Z[i] = Quantise(local.Z);
             Faces[i] = face;
             Kinds[i] = (byte)kind;
+            Boxes[i] = box;
             NextSeq = (ushort)(NextSeq + 1);
         }
 
@@ -105,6 +109,9 @@ namespace Fdp.Toolkit.Physics.BodyParts
             return true;
         }
 
+        /// <summary>⭐ CE-11113 — the box ordinal (kit part index + 1; 0 unknown) of the mark with sequence <paramref name="seq"/>, or 0 when it is not in the ring.</summary>
+        public readonly byte BoxOf(int seq) => seq < 0 || seq >= NextSeq || seq < NextSeq - Capacity ? (byte)0 : Boxes[seq % Capacity];
+
         public static short Quantise(float v) => (short)System.Math.Clamp((int)MathF.Round(v * 65534f), short.MinValue, short.MaxValue);
         public static float Unquantise(short q) => q / 65534f;
     }
@@ -112,18 +119,18 @@ namespace Fdp.Toolkit.Physics.BodyParts
     /// <summary>⭐ <c>CE-3210</c> (HL-8) — the one writer of <see cref="HitMarks"/>: adds the component on a body's first mark.</summary>
     public static class HitMarksWriter
     {
-        public static void Mark(EntityRepository repo, Entity body, byte part, Vector3 local, byte face, HitMarkKind kind)
+        public static void Mark(EntityRepository repo, Entity body, byte part, Vector3 local, byte face, HitMarkKind kind, byte box = 0)
         {
             if (part == PersonPart.None || !repo.IsAlive(body) || !repo.IsComponentTypeRegistered<HitMarks>()) return;
             if (!repo.HasComponent<HitMarks>(body))
             {
                 // N-11 (CE-4473) — added with its final value: inside the brains' parallel phase an add is deferred
                 var fresh = new HitMarks();
-                fresh.Add(part, local, face, kind);
+                fresh.Add(part, local, face, kind, box);
                 repo.AddComponent(body, fresh);
                 return;
             }
-            repo.GetComponentRW<HitMarks>(body).Add(part, local, face, kind);
+            repo.GetComponentRW<HitMarks>(body).Add(part, local, face, kind, box);
         }
     }
 }

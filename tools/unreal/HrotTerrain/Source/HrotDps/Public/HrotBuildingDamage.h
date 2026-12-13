@@ -62,7 +62,7 @@ private:
 	struct FOpening { float At = 0, Width = 0, Sill = 0, Head = 0; bool bGlazed = false; };
 	struct FWall { FVector2D A, B; float Thickness = 0.2f, Base = 0, Top = 0; TArray<FOpening> Openings; };
 	struct FDoorRef { FString Key; int32 Panel = 0, Opening = 0; uint8 Initial = 1; int32 Into = 1; };
-	struct FIndexed { FIntPoint Tile; int32 Index = 0; bool bPanels = false; float Base = 0, Top = 0; TArray<FVector2D> Footprint; TArray<FWall> Walls; TArray<FDoorRef> Doors; };
+	struct FIndexed { FIntPoint Tile; int32 Index = 0; bool bPanels = false; bool bWallTile = false; float Base = 0, Top = 0; TArray<FVector2D> Footprint; TArray<FWall> Walls; TArray<FDoorRef> Doors; };
 	/** DD-041: one door leaf - a hinged actor; Angle 0 = closed in the opening, 90 = swung into the house */
 	struct FDoor { FString House; uint8 Initial = 1, State = 1; float Angle = 0, Target = 0; FVector Hinge = FVector::ZeroVector, Along = FVector::ForwardVector, Into = FVector::RightVector;
 	               float Width = 0, Height = 0; TWeakObjectPtr<AActor> Leaf; };
@@ -82,7 +82,7 @@ private:
 	void TickDebris(UWorld* World);
 
 	bool LoadIndex(const FString& Terrain);
-	FTile* TileOf(UWorld* World, const FString& Terrain, FIntPoint T);
+	FTile* TileOf(UWorld* World, const FString& Terrain, FIntPoint T, bool bWallTile = false);   // a free-standing wall line's tile: SM_<terrain>_walls_<x>_<y>
 	FHouse* TakeOut(UWorld* World, const FString& Terrain, const FString& Key, const FIndexed& H);
 	void Apply(UWorld* World, const FString& Terrain, const FHrotBuildingDamageIn& In, double SimNow);
 	void Cut(FHouse& House, const FIndexed& H, const FHrotBreachIn& B, bool bLive, UWorld* World);
@@ -96,6 +96,6 @@ private:
 	TArray<FHrotBuildingDamageIn> Pending;
 	FString IndexTerrain;
 	TMap<FString, FIndexed> Index;
-	TMap<FIntPoint, FTile> Tiles;
+	TMap<FIntVector, FTile> Tiles;   // (x, y, 1 = the walls tile)
 	TMap<FString, FHouse> Houses;
 };

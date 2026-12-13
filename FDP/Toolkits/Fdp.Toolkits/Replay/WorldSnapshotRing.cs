@@ -18,8 +18,10 @@ namespace Fdp.Toolkit.Replay
     /// </summary>
     public sealed class WorldSnapshotRing
     {
-        /// <summary>The design's budget (Q5, R-4133): 256 MB.</summary>
-        public const long DefaultBudgetBytes = 256L * 1024 * 1024;
+        /// <summary>The ring's memory budget: ⭐ 640 MiB (user, <c>2026-12-13</c>, CE-4963: <i>"make full snapshot, we have enough memory to keep even 10 levels of undo in such a huge
+        /// scenario"</i>). A step now captures EVERY component type (<c>CaptureOptions.Undo</c>) — measured 49 MiB on <c>perf-stress</c> (5 604 entities) ⇒ ~13 steps there; the showcases keep the
+        /// 100-step cap. ⛔ HISTORY: 256 MB (Q5, R-4133), sized for the authored-only capture.</summary>
+        public const long DefaultBudgetBytes = 640L * 1024 * 1024;
 
         /// <summary>The design's depth cap (Q5): 100 steps.</summary>
         public const int DefaultMaxDepth = 100;

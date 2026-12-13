@@ -11,34 +11,52 @@
 DEFINE_LOG_CATEGORY_STATIC(LogHrotVoice, Log, All);
 
 // ---- the pure rules ---------------------------------------------------------------------------------------------------------------
-int32 FHrotVoiceSched::Offer(int32 Net, int32 Token)
+int32 FHrotVoiceSched::Offer(int32 Net, int32 Token, int32 Priority)
 {
 	FNet& N = Nets.FindOrAdd(Net);
-	N.Waiting.Add(Token);
+	N.Waiting.Add({ Token, Priority });
 	if (N.Waiting.Num() <= MaxWaiting) return -1;
-	const int32 Old = N.Waiting[0];
-	N.Waiting.RemoveAt(0);
+	int32 Drop = 0;   // R-4: the least urgent, the oldest of them (the waiting list is in arrival order)
+	for (int32 i = 1; i < N.Waiting.Num(); ++i) if (N.Waiting[i].Priority < N.Waiting[Drop].Priority) Drop = i;
+	const int32 Old = N.Waiting[Drop].Token;
+	N.Waiting.RemoveAt(Drop);
 	++Dropped;
 	return Old;
 }
 
-bool FHrotVoiceSched::PopStartable(int32 ActiveVoices, int32& OutNet, int32& OutToken)
+bool FHrotVoiceSched::PopStartable(int32 ActiveVoices, double Now, int32& OutNet, int32& OutToken)
 {
 	if (ActiveVoices >= MaxVoices) return false;
 	for (TPair<int32, FNet>& KV : Nets)
 	{
 		FNet& N = KV.Value;
-		if (N.bBusy || N.Waiting.IsEmpty()) continue;
-		OutNet = KV.Key; OutToken = N.Waiting[0];
-		N.Waiting.RemoveAt(0);
+		if (N.bBusy || N.Waiting.IsEmpty() || Now < N.FreeAt) continue;
+		int32 Best = 0;   // the most urgent waiting one, the oldest of them
+		for (int32 i = 1; i < N.Waiting.Num(); ++i) if (N.Waiting[i].Priority > N.Waiting[Best].Priority) Best = i;
+		OutNet = KV.Key; OutToken = N.Waiting[Best].Token;
+		N.Waiting.RemoveAt(Best);
 		N.bBusy = true;
 		return true;
 	}
 	return false;
 }
 
-void FHrotVoiceSched::Finish(int32 Net) { if (FNet* N = Nets.Find(Net)) N->bBusy = false; }
+void FHrotVoiceSched::Finish(int32 Net, double Now) { if (FNet* N = Nets.Find(Net)) { N->bBusy = false; N->FreeAt = Now + NetGap; } }
 int32 FHrotVoiceSched::Waiting(int32 Net) const { const FNet* N = Nets.Find(Net); return N ? N->Waiting.Num() : 0; }
+
+FString FHrotVoiceSched::Folder(const FString& Callsign) { return Callsign.ToLower().Replace(TEXT(" "), TEXT("_")); }
+
+int32 FHrotVoiceSched::NextFromBag(TArray<int32>& Bag, int32 N, int32 Last, FRandomStream& Rng)
+{
+	if (N <= 1) return 1;
+	if (Bag.IsEmpty())
+	{
+		for (int32 i = 1; i <= N; ++i) Bag.Add(i);
+		for (int32 i = N - 1; i > 0; --i) Bag.Swap(i, Rng.RandRange(0, i));
+		if (Bag.Last() == Last) Bag.Swap(Bag.Num() - 1, 0);   // a new round never starts with the one just played
+	}
+	return Bag.Pop(EAllowShrinking::No);
+}
 bool FHrotVoiceSched::Busy(int32 Net) const { const FNet* N = Nets.Find(Net); return N && N->bBusy; }
 
 bool FHrotVoiceSched::AllowShout(int32 Speaker, double Now, int32 ActiveVoices)
@@ -49,20 +67,26 @@ bool FHrotVoiceSched::AllowShout(int32 Speaker, double Now, int32 ActiveVoices)
 	return true;
 }
 
-TArray<FString> FHrotVoiceSched::BuildChain(const FVoiceCue& Cue, bool bOver)
+TArray<FString> FHrotVoiceSched::BuildChain(const FVoiceCue& Cue)
 {
 	TArray<FString> C;
 	if (Cue.IsEmpty()) return C;
 	if (!Cue.bRadio) { C.Add(Cue.Set); return C; }
-	C.Add(TEXT("radio/beep"));
-	if (!Cue.Callsign.IsEmpty()) C.Add(TEXT("vox/sgt_") + Cue.Callsign.ToLower());
-	C.Add(Cue.Set);
-	if (bOver) C.Add(TEXT("vox/over"));
+	const FString Me = Folder(Cue.Callsign) + TEXT("/"), To = Folder(Cue.ToCallsign) + TEXT("/");
+	C.Add(TEXT("radio/keyup"));
+	C.Add(Me + TEXT("to_") + Folder(Cue.ToCallsign));
+	C.Add(Me + TEXT("this_is"));
+	C.Add(Me + Cue.Set);
+	for (const FString& M : Cue.More) C.Add(Me + M);
+	C.Add(Me + (Cue.bOver ? TEXT("over") : TEXT("out")));
 	C.Add(TEXT("radio/squelch"));
 	if (!Cue.AnswerSet.IsEmpty())
 	{
-		C.Add(TEXT("+1.5/radio/beep"));
-		C.Add(Cue.AnswerSet);
+		C.Add(TEXT("+0.8/radio/keyup"));
+		C.Add(To + TEXT("to_") + Folder(Cue.Callsign));
+		C.Add(To + TEXT("this_is"));
+		C.Add(To + Cue.AnswerSet);
+		C.Add(To + TEXT("out"));
 		C.Add(TEXT("radio/squelch"));
 	}
 	return C;
@@ -98,17 +122,16 @@ void UHrotVoicePlayer::Play(const FVoiceCue& Cue, int32 NetId, int32 SpeakerId, 
 	if (!Cue.bRadio)
 	{
 		if (!Sched.AllowShout(SpeakerId, Now, Active.Num())) { Sync(); return; }
-		T.Chain = FHrotVoiceSched::BuildChain(Cue, false);
+		T.Chain = FHrotVoiceSched::BuildChain(Cue);
 		T.NextAt = Now;
 		Pending.Add(Token, MoveTemp(T));
 		Active.Add(Token);
 		StartTx(Token, Now);
 		return;
 	}
-	T.bOver = (RadioCount++ % 2) == 1;   // "over" on every second transmission
-	T.Chain = FHrotVoiceSched::BuildChain(Cue, T.bOver);
+	T.Chain = FHrotVoiceSched::BuildChain(Cue);
 	Pending.Add(Token, MoveTemp(T));
-	const int32 Dropped1 = Sched.Offer(NetId, Token);
+	const int32 Dropped1 = Sched.Offer(NetId, Token, Cue.Priority);
 	if (Dropped1 >= 0) Pending.Remove(Dropped1);
 	Sync();
 	Pump(Now);
@@ -117,9 +140,9 @@ void UHrotVoicePlayer::Play(const FVoiceCue& Cue, int32 NetId, int32 SpeakerId, 
 void UHrotVoicePlayer::Pump(double Now)
 {
 	int32 Net, Token;
-	while (Sched.PopStartable(Active.Num(), Net, Token))
+	while (Sched.PopStartable(Active.Num(), Now, Net, Token))
 	{
-		if (!Pending.Contains(Token)) { Sched.Finish(Net); continue; }
+		if (!Pending.Contains(Token)) { Sched.Finish(Net, Now); continue; }
 		Pending[Token].NextAt = Now;
 		Active.Add(Token);
 		StartTx(Token, Now);
@@ -141,7 +164,7 @@ void UHrotVoicePlayer::PlayClip(const FTx& T, const FString& Set, double& OutSec
 {
 	OutSeconds = 0;
 	UHrotSoundscape* Snd = UHrotSoundscape::Get(this);
-	USoundBase* S = Snd ? Snd->Pick(Set) : nullptr;   // a miss is counted by the soundscape (LibraryMissing)
+	USoundBase* S = Snd ? PickNoRepeat(Snd, Set) : nullptr;   // a miss is counted by the soundscape (LibraryMissing)
 	if (!S) return;
 	// world speech: full to 5 m, -30 dB at 40 m (HROT's VoiceRange), held there by the natural-sound curve, CUT at 50 m
 	// (heard 2026-11-22: "the faint at 50 was ok but so weak that we can cut it there")
@@ -153,8 +176,8 @@ void UHrotVoicePlayer::PlayClip(const FTx& T, const FString& Set, double& OutSec
 	else if (!bCut) UGameplayStatics::PlaySoundAtLocation(GetWorld(), S, T.At, 1.f, 1.f, 0.f, Snd->Falloff(5.f, 40.f, -30.f, true));
 	OutSeconds = S->GetDuration();
 	{   // U-19f: the sound log - the line (and the answer) carry the HROT meaning, the framing clips (beep, sgt, over, squelch) their set
-		const bool bAnswer = !T.Cue.AnswerSet.IsEmpty() && Set == T.Cue.AnswerSet && Set != T.Cue.Set;
-		const bool bLine = Set == T.Cue.Set || bAnswer;
+		const bool bAnswer = !T.Cue.AnswerSet.IsEmpty() && Set.EndsWith(TEXT("/") + T.Cue.AnswerSet);
+		const bool bLine = !bAnswer && (Set == T.Cue.Set || Set.EndsWith(TEXT("/") + T.Cue.Set));
 		FString Detail = bLine ? (bAnswer ? TEXT("answer: ") + T.Cue.Why : T.Cue.Why) : Set;
 		if (bCut) Detail += TEXT(" (not played, beyond 50 m)");
 		else if (DistM > 40.f) Detail += TEXT(" (faint, beyond 40 m)");
@@ -187,15 +210,24 @@ void UHrotVoicePlayer::Tick(float)
 			}
 			double Secs = 0;
 			PlayClip(*T, Step, Secs);
-			T->NextAt = Now + Secs + 0.05;
+			T->NextAt = Now + Secs + (T->Cue.bRadio ? 0.0 : 0.05);   // radio pieces back to back: each carries the channel hiss
 			++T->Next;
 		}
 		if (T->Next >= T->Chain.Num() && Now >= T->NextAt)
 		{
-			if (T->Cue.bRadio) Sched.Finish(T->NetId);
+			if (T->Cue.bRadio) Sched.Finish(T->NetId, Now);
 			Pending.Remove(Token);
 			Active.RemoveAt(i);
 		}
 	}
 	Pump(Now);
+}
+
+USoundBase* UHrotVoicePlayer::PickNoRepeat(UHrotSoundscape* Snd, const FString& Set)
+{
+	const int32 N = Snd->Variants(Set);
+	if (N <= 1) return Snd->Pick(Set);   // a single clip (or a miss, counted by the soundscape)
+	int32& Last = LastVariant.FindOrAdd(Set);
+	Last = FHrotVoiceSched::NextFromBag(Bags.FindOrAdd(Set), N, Last, BagRng);
+	return Snd->Variant(Set, Last);
 }

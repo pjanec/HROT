@@ -48,10 +48,23 @@ namespace Hrot.ScenarioEditor.Map
             foreach (ref readonly var k in _bus.Read<MapShortcutKeyEvent>())
             {
                 if (Blocked()) continue;
+                if (!k.Modified && (k.Key == Gizmos.PlacementSession.KeyPageUp || k.Key == Gizmos.PlacementSession.KeyPageDown)) { StepFloor(k.Key == Gizmos.PlacementSession.KeyPageUp ? 1 : -1); continue; }   // ⭐ CE-4961
                 if (Resolve(k.Key, k.Modified) is not { } hit) continue;   // ⭐ A5 — a modified press matches only a "Ctrl+X" shortcut; a plain one only a plain letter
                 _bus.Publish(new GizmoMenuActionEvent { AnchorId = hit.NetworkId, ActionId = hit.ActionId });
                 Fired++;
             }
+        }
+
+        /// <summary>
+        /// ⭐ CE-4961 (LC-34, docs/UX/DESIGN_Map_Interaction.md "D16 in 3-D") — PgUp / PgDn with units selected and NO tool armed: each selected unit that stands in a building moves one floor up / down
+        /// (<c>FloorOps.Step</c>: <c>MoveToSurfaceLevel</c>, owner-routed, ONE undo step) and a 2 s line at its marker names the floor; outside a building nothing happens. 2-D and 3-D alike (the key layer is both).
+        /// </summary>
+        private void StepFloor(int delta)
+        {
+            if (_selection.SelectedEntities.Count == 0) return;
+            foreach (var r in Hrot.UI.Common.AddEntity.FloorOps.Step(_world, _selection.SelectedEntities, delta))
+                if (r.Notice != null) Gizmos.FloorNotices.Post(r.Unit, r.Notice);
+            Fired++;
         }
 
         /// <summary>A tool holds the map's keys — every armed modal tool but the RTS command tool (its gestures are clicks).</summary>

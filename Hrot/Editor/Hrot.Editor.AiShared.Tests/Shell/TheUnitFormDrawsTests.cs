@@ -61,6 +61,48 @@ public sealed class TheUnitFormDrawsTests
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form.png"));
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-4961 (LC-34, Add Entity D6c; mockup docs/UX/floor-3d-visual.svg) (rail d) — the Unit form's <b>Level</b> row, in a real frame: a man standing INSIDE a building (the terrain stacks ground · 3 m · 6 m under him) reads
+    /// <i>Level = Ground  0.0 m</i>; the same form for a man on open ground has NO Level row. 🔴 Red-proof (compiles): <c>LevelFacts.Has</c> always true ⇒ the open-ground form shows the row ⇒ red; the field dropped from <c>HrotForms.Unit</c> ⇒ no row inside either.
+    /// </summary>
+    [SkippableFact]
+    public void CE4961_TheUnitForm_ShowsTheLevelRow_OnlyForAManInsideABuilding()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Core.SimTransform>(); world.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+            { "type": "FeatureCollection", "features": [
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,3],[10,0,3],[10,10,3],[0,10,3],[0,0,3]]] } },
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,6],[10,0,6],[10,10,6],[0,10,6],[0,0,6]]] } } ] }
+            """, "range"));
+        Entity Man(string name, float x, float y)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = ForceId.Friend });
+            world.AddComponent(e, new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(x, y, 0), Rotation = System.Numerics.Quaternion.Identity });
+            world.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
+            return e;
+        }
+        var inside = Man("Rifleman 3", 5, 5); var outside = Man("Rifleman 4", 50, 50);
+        HrotForms.EnsureRegistered();
+        var view = new FormView();
+        using var frame = UiFrameHarness.Begin(700, 420);
+        void Draw(Entity e) => frame.StepN(3, () =>
+        {
+            ImGui.SetNextWindowPos(new System.Numerics.Vector2(10, 10)); ImGui.SetNextWindowSize(new System.Numerics.Vector2(460, 300));
+            ImGui.Begin("Details##unit-level");
+            view.Draw(HrotForms.Unit, world, new[] { e }, editable: true);
+            ImGui.End();
+        });
+        Draw(inside);
+        Assert.Contains("Level = Ground  0.0 m", view.Rows);
+        if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form-level.png"));
+        Draw(outside);
+        Assert.DoesNotContain(view.Rows, r => r.StartsWith("Level"));
+    }
+
     /// <summary>⭐ U-23 / D5 — the <b>Shape</b> form is offered for a spawn area OR a weather region (an any-of), and a spawn area's rows read the world.
     /// 🔴 Red-proof (compiles): <c>FormDecl.OffersFor</c> ignoring <c>Offers</c> ⇒ not offered (no Requires) ⇒ red.</summary>
     [Fact]
@@ -533,6 +575,26 @@ public sealed class TheUnitFormDrawsTests
         Assert.False(world.HasComponent<Hrot.Common.Playable>(e));
     }
 
+    /// <summary>⭐ CE-4958 (U-7, LC-30) — a rifleman has a passenger buffer too (he carries a wounded comrade) but no seat an author can fill: the form that said
+    /// "8 seats free" on him is not offered for a person carrier. 🔴 Red-proof (compiles): drop the <c>!IsPersonCarrier</c> from <c>Offers</c> ⇒ red.</summary>
+    [Fact]
+    public void CE4958_TheCrewAndCargoForm_IsNotOfferedForAManWhoCarries()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+        var man = world.CreateEntity();
+        world.AddComponent(man, new EntityInfo { Name = new FixedString64("Rifleman") });
+        world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+        world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PersonCarrier());
+        var truck = world.CreateEntity();
+        world.AddComponent(truck, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+
+        HrotForms.EnsureRegistered();
+        Assert.False(HrotForms.CrewAndCargo.OffersFor(world, man));
+        Assert.True(HrotForms.CrewAndCargo.OffersFor(world, truck));
+    }
+
     /// <summary>⭐ U-23 / D4 — the <b>Crew &amp; cargo</b> form in a real frame: offered for a carrier, not for a man; one row per OCCUPIED seat (role, who), the free
     /// seats as a count; <i>Put aboard…</i> picks through the one pick context and a vehicle picking itself is refused with the reason.
     /// 🔴 Red-proof (compiles): <c>FillSeats</c> skipping the seat-role lookup (always Passenger) ⇒ "Driver" missing ⇒ red.</summary>
@@ -572,6 +634,18 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(new[] { "Driver", "Alpha 1-1" }, view.ListRows);
         Assert.Equal("a vehicle cannot board itself", view.ListProblem(0));   // the pick came back through the one context and was refused with the reason
+        // ⭐ CE-4958 (U-7) — the refusal was said for THAT selection: another vehicle's form does not wear it. 🔴 Red-proof: drop the Array.Clear(_listProblem) in FormView.Draw ⇒ red.
+        var other = world.CreateEntity();
+        world.AddComponent(other, new EntityInfo { Name = new FixedString64("BMP 2") });
+        world.AddComponent(other, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+        frame.StepN(2, () =>
+        {
+            ImGui.SetNextWindowPos(new System.Numerics.Vector2(10, 10)); ImGui.SetNextWindowSize(new System.Numerics.Vector2(460, 300));
+            ImGui.Begin("Details##crew-form");
+            view.Draw(HrotForms.CrewAndCargo, world, new[] { other }, editable: true);
+            ImGui.End();
+        });
+        Assert.Null(view.ListProblem(0));
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "crew-form.png"));
     }
 
@@ -864,6 +938,72 @@ public sealed class TheUnitFormDrawsTests
 
         Assert.Equal("he cannot command himself", decl.Add!(world, man, man));
         Assert.Equal("only a unit commands (a platoon, a squad, an HQ)", decl.Add!(world, man, other));   // a man is not a commander
+    }
+
+    /// <summary>⭐ CE-4950 (LC-22) — an EMPTY squad takes its FIRST man. The squad is placed the production way (the Add Entity path injects the TKB composite translator: it stamps
+    /// <c>UnitEntity</c> and gives NO <c>UnitRoster</c>), then <i>Commander…</i> must accept it — the roster is made by the assignment itself. A rifleman (no UnitEntity) is still refused.
+    /// 🔴 Red-proof (compiles): <c>UnitFacts.TakesMembers</c> testing the roster only ⇒ "only a unit commands" ⇒ red.</summary>
+    [Fact]
+    public void CE4950_AnEmptySquadPlacedFromAddEntity_TakesItsFirstMan_ByTheCommanderRow()
+    {
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, out var squadTemplate));
+        Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman, out var manTemplate));
+        var squad = world.CreateEntity();
+        world.AddComponent(squad, new EntityInfo { Name = new FixedString64("Alpha squad") });
+        new Hrot.Map.Definitions.Tkb.CompositeUnitTkbTranslator().Inject(world, squad, squadTemplate!);   // what placing it does: UnitEntity, no roster
+        var rifleman = world.CreateEntity();
+        world.AddComponent(rifleman, new EntityInfo { Name = new FixedString64("Rifleman 1") });
+        new Hrot.Map.Definitions.Tkb.CompositeUnitTkbTranslator().Inject(world, rifleman, manTemplate!);
+        Assert.False(world.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(squad));            // the measured shape of LC-22
+        Assert.True(world.HasComponent<Fdp.Core.CommandHierarchy.UnitEntity>(squad));
+
+        HrotForms.EnsureRegistered();
+        Assert.True(UnitFacts.TakesMembers(world, squad));
+        Assert.False(UnitFacts.TakesMembers(world, rifleman));
+        var decl = HrotForms.Unit.Lists[ListIdx("Commander")];
+        Assert.Null(decl.Add!(world, rifleman, squad));   // accepted: the first man of an empty squad
+        Assert.Equal("only a unit commands (a platoon, a squad, an HQ)", decl.Add!(world, squad, rifleman));
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4964 (V-3, LC-37) — a man is never put under a unit of ANOTHER side, and BOTH surfaces say it with the one rule's words: the Unit form's <i>Commander…</i> row and the ORBAT's drop
+    /// (<c>CommandHierarchyAdapter.ReparentRefusal</c>, which the form asks) — <i>"Rifleman 2 is Hostile — Infantry Squad 2 is Friendly"</i>. Same side and a Neutral still go through.
+    /// 🔴 Red-proof (compiles): <c>ReparentRefusal</c> without the <c>SideRefusal</c> line ⇒ both asserts get null / the add succeeds ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4964_AManIsNeverPutUnderAUnitOfAnotherSide_TheFormAndTheOrbatDropSayTheSame()
+    {
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>();
+        Entity Make(string name, Fdp.Core.ForceId side, bool unit)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
+            if (unit) world.AddComponent(e, new Fdp.Core.CommandHierarchy.UnitEntity());
+            return e;
+        }
+        var squad = Make("Infantry Squad 2", Fdp.Core.ForceId.Friend, unit: true);
+        var enemy = Make("Rifleman 2", Fdp.Core.ForceId.Hostile, unit: false);
+        var own = Make("Rifleman 1", Fdp.Core.ForceId.Friend, unit: false);
+        var civilian = Make("Civilian", Fdp.Core.ForceId.Neutral, unit: false);
+
+        HrotForms.EnsureRegistered();
+        var decl = HrotForms.Unit.Lists[ListIdx("Commander")];
+        const string Words = "Rifleman 2 is Hostile — Infantry Squad 2 is Friendly";
+        Assert.Equal(Words, decl.Add!(world, enemy, squad));                                                                              // the form's Commander…
+        Assert.Equal(Words, ((Fdp.Toolkit.Vis2D.Abstractions.IHierarchyAdapter)new Hrot.UI.Common.Adapters.CommandHierarchyAdapter()).ReparentRefusal(world, enemy, squad));   // the ORBAT's drop
+        Assert.Null(decl.Add!(world, own, squad));                                                                                         // same side
+        Assert.Null(decl.Add!(world, civilian, squad));                                                                                    // a Neutral mixes
     }
 
     /// <summary>
@@ -1173,5 +1313,213 @@ public sealed class TheUnitFormDrawsTests
         var g = UnitFacts.VehiclesGauge(world, plt);
         Assert.Equal(4, g.Icons); Assert.Equal(3, g.IconsOk);
     }
-}
+    // ── ⭐ CE-4951 (Lifecycle Review LC-23; Details Forms §7; mockup docs/UX/unit-role-visual.svg) — a man's ROLE in his squad ──────────────────────────────────────────────
 
+    private static EntityRepository RoleWorld()
+    {
+        ComponentTypeRegistry.Clear();
+        var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<NetworkIdentity>(); world.RegisterComponent<TkbIdentity>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(); world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>(); world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>();
+        world.RegisterEvent<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>(); world.RegisterEvent<Fdp.Core.CommandHierarchy.CmdRemoveSubordinate>();
+        return world;
+    }
+
+    private static int _roleNet = 500;
+    private static Entity Named(EntityRepository w, string name, long tkb = 0)
+    {
+        var e = w.CreateEntity();
+        w.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = ForceId.Friend });
+        w.AddComponent(e, new NetworkIdentity(++_roleNet));
+        if (tkb != 0) w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)tkb });
+        return e;
+    }
+
+    /// <summary>⭐ CE-4951 — the Role row: absent for a man with no commander, there once he has one; reads <i>Rifleman (no special role)</i> for Undefined; a change goes through the ONE op — it re-sends the SAME commander with the new role (the
+    /// published assignment carries it, never a hard-coded Undefined); a man with no commander refuses. 🔴 Red-proof (compiles): <c>Edits.WriteCommander</c> publishing <c>Designation = Undefined</c> again ⇒ the event's role is 0 ⇒ red.</summary>
+    [Fact]
+    public void CE4951_TheRoleRow_ShowsOnlyWithACommander_AndResendsTheSameCommanderWithTheNewRole()
+    {
+        using var world = RoleWorld();
+        var squad = Named(world, "Alpha 1"); world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var man = Named(world, "Rifleman 3");
+        HrotForms.EnsureRegistered();
+        var role = HrotForms.Unit.Fields[FieldIdx("Role")];
+        Assert.Equal(("Commander", FieldKind.Choice), (role.AfterList, role.Kind));       // right under the Commander list
+        Assert.False(role.Has!(world, man));                                              // no commander: nothing to have a role in
+        Assert.NotNull(role.Apply!(world, man, 8, null));                                 // and nothing to set
+
+        world.AddComponent(man, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad });
+        Assert.True(role.Has!(world, man));
+        Assert.Equal(0.0, Num(role, world, man));
+        Assert.Equal("Rifleman (no special role)", role.Choices![(int)Num(role, world, man)]);
+        Assert.Equal("Machine gunner", role.Choices![(int)Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner]);
+
+        Assert.Null(role.Apply!(world, man, (double)(ushort)Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner, null));
+        world.Bus.SwapBuffers();
+        var sent = Assert.Single(world.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (sent.Subordinate, sent.Commander, sent.Designation));
+    }
+
+    /// <summary>⭐ CE-4951 — the menu is the mockup's: three groups (Leads · Fights as · a rule, then Medic and Wingman), every entry a glyph in its own colour (the <c>role/…</c> keys), every word the squad plays read; Support (nothing reads it) is not offered,
+    /// but a saved Support still READS as its word. 🔴 Red-proof (compiles): the Menu's Marksman entry dropped ⇒ red.</summary>
+    [Fact]
+    public void CE4951_TheRoleMenu_IsGroupedAndGlyphed_AsTheMockup()
+    {
+        var words = MemberRoles.Menu.Select(m => MemberRoles.Words[m.Choice]).ToArray();
+        Assert.Equal(new[] { "Squad leader", "Team leader", "Commander", "Rifleman (no special role)", "Automatic rifleman", "Machine gunner", "Grenadier", "Marksman", "Anti-tank", "Medic", "Wingman" }, words);
+        Assert.Equal(new string?[] { "Leads", null, null, "Fights as", null, null, null, null, null, "", null }, MemberRoles.Menu.Select(m => m.Group).ToArray());
+        Assert.Equal(MemberRoles.Menu.Count, MemberRoles.Menu.Select(m => (m.Icon.Glyph, m.Icon.Color)).Distinct().Count() + 1);   // every entry its own glyph + colour, but the two leaders / MG & automatic rifle share one glyph — only one pair repeats
+        Assert.DoesNotContain(MemberRoles.Menu, m => m.Choice == (int)Fdp.Core.CommandHierarchy.TacticalDesignation.Support);
+        Assert.Equal("Support", MemberRoles.Words[(int)Fdp.Core.CommandHierarchy.TacticalDesignation.Support]);
+        Assert.Equal(12, MemberRoles.Words.Length);   // one word per TacticalDesignation value
+    }
+
+    /// <summary>⭐ CE-4951 — the role a man ARRIVES with, read from his kit by ONE function (the Unit form's Commander… and the ORBAT drop both call it): a PKM man ⇒ Machine gunner, the M249 man ⇒ Automatic rifleman, a scoped rifle ⇒ Marksman, a man
+    /// carrying a Javelin ⇒ Anti-tank, else a rifleman; the first man into a unit with none ⇒ Squad leader, a second plain man ⇒ Rifleman; a man already under THIS commander keeps his role; a squad dropped into a platoon ⇒ none.
+    /// 🔴 Red-proof (compiles): <c>OfType</c> returning Undefined for the machine-gun case ⇒ red.</summary>
+    [Fact]
+    public void CE4951_TheRoleOnAttach_IsReadFromHisKit()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, out var squadTemplate));
+        var squad = Named(world, "Alpha 1");
+        new Hrot.Map.Definitions.Tkb.CompositeUnitTkbTranslator().Inject(world, squad, squadTemplate!);   // a squad placed from Add Entity: UnitEntity, no roster
+        var platoon = Named(world, "1st Platoon"); world.AddComponent(platoon, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var D = Fdp.Core.CommandHierarchy.TacticalDesignation.Undefined;
+        Fdp.Core.CommandHierarchy.TacticalDesignation Role(long tkb, Entity into) => MemberRoles.DefaultFor(world, Named(world, "man", tkb), into);
+
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner, Role(Hrot.Map.Common.TkbEntityTypes.Infantry_MachineGunnerPkm, squad));
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.AutomaticRifleman, Role(Hrot.Map.Common.TkbEntityTypes.Infantry_AutomaticRifleman, squad));
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.Marksman, Role(Hrot.Map.Common.TkbEntityTypes.Infantry_Marksman, squad));
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.Marksman, Role(Hrot.Map.Common.TkbEntityTypes.Infantry_Sniper, squad));
+        // a plain rifleman: the FIRST man of a unit with none leads it …
+        var first = Named(world, "Rifleman 1", Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.SquadLeader, MemberRoles.DefaultFor(world, first, squad));
+        // … once the unit has a man, the next plain one is a rifleman
+        var roster = new Fdp.Core.CommandHierarchy.UnitRoster { Count = 1 }; roster.SubordinateEntities[0] = first;
+        world.AddComponent(squad, roster);
+        Assert.Equal(D, Role(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman, squad));
+        // his kit beats "first man": an MG man into an empty platoon is still the machine gunner
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner, Role(Hrot.Map.Common.TkbEntityTypes.Infantry_MachineGunnerPkm, platoon));
+        // a man carrying a Javelin (a weapon entity in his station) is the anti-tank man
+        var at = Named(world, "AT man", Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        var javelin = Named(world, "Javelin", Hrot.Map.Common.TkbEntityTypes.WeaponSystem_Javelin);
+        var st = new Fdp.Toolkit.Behavior.Components.CarrierStations { StationMask = 0b1 }; world.AddComponent(at, st);
+        var buf = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 1 }; buf.Passengers[0] = javelin; world.AddComponent(at, buf);
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.AntiTank, MemberRoles.DefaultFor(world, at, squad));
+        // re-dropping a man onto the commander he already has changes nothing — his chosen role stays
+        var medic = Named(world, "Medic 1", Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        world.AddComponent(medic, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad, Designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Medic });
+        Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, MemberRoles.DefaultFor(world, medic, squad));
+        // a squad dropped into a platoon has no personal role
+        Assert.Equal(D, MemberRoles.DefaultFor(world, squad, platoon));
+    }
+
+    /// <summary>⭐ CE-4951 — <i>Commander…</i> sends the role his kit gives him (the same function as the ORBAT's drop): an MG man attached from the Unit form arrives as Machine gunner. 🔴 Red-proof (compiles): <c>AssignCommander</c> passing no role ⇒ Undefined ⇒ red.</summary>
+    [Fact]
+    public void CE4951_TheCommanderRow_AttachesWithHisKitsRole()
+    {
+        using var world = RoleWorld();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var squad = Named(world, "Alpha 1"); world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var gunner = Named(world, "Gunner", Hrot.Map.Common.TkbEntityTypes.Infantry_MachineGunnerPkm);
+        HrotForms.EnsureRegistered();
+        Assert.Null(HrotForms.AssignCommander(world, gunner, squad));
+        world.Bus.SwapBuffers();
+        var sent = Assert.Single(world.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        Assert.Equal((gunner, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (sent.Subordinate, sent.Commander, sent.Designation));
+    }
+
+    /// <summary>
+    /// ⭐ CE-4951 (mockup unit-role-visual.svg; R-4143 fidelity) — the Role row on a REAL frame, MEASURED: its combo starts at the form's ONE control column (the Name field's left edge) with the one frame height, sits BELOW the Commander list,
+    /// its preview carries the Machine-gunner glyph in orange (R-4139), and the ⓘ after it is drawn in the info colour. With the combo OPEN the menu draws the grouped entries — the anti-tank shield (violet) and the medic heart (red) are on
+    /// screen. Renders <c>unit-form-role.png</c> / <c>unit-form-role-open.png</c> under <c>HROT_RAIL_SHOTS</c>. 🔴 Red-proofs (compile): <c>AfterList</c> dropped (the row falls into the fields, above the lists) ⇒ not below Commander ⇒ red; the preview glyph not drawn ⇒ no
+    /// orange ⇒ red; the info glyph not drawn ⇒ red.
+    /// </summary>
+    [SkippableFact]
+    public void CE4951_TheRoleRow_OnARealFrame_AlignsWithTheFormsControls_DrawsItsGlyphsInColour_AndOpensGrouped()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var world = RoleWorld();
+        var squad = Named(world, "Alpha 1 (Squad)"); world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var man = Named(world, "Rifleman 3");
+        world.AddComponent(man, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad, Designation = Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner });
+        HrotForms.EnsureRegistered();
+        var view = new FormView { CaptureLayout = true };
+        using var frame = UiFrameHarness.Begin(640, 760);   // tall: the open menu (≈ 290 px) fits UNDER the combo, as the mockup draws it
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Draw() => frame.StepN(3, () =>
+        {
+            ImGui.SetNextWindowPos(new System.Numerics.Vector2(10, 10)); ImGui.SetNextWindowSize(new System.Numerics.Vector2(480, 520));
+            ImGui.Begin("Details##unit-role");
+            view.Draw(HrotForms.Unit, world, new[] { man }, editable: true);
+            ImGui.End();
+        });
+        Draw();
+        Assert.Contains("Role = Machine gunner", view.Rows);
+        (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) R(string label) { foreach (var r in view.ItemRects) if (r.Field == FieldIdx(label)) return (r.Min, r.Max); throw new Xunit.Sdk.XunitException("not drawn: " + label); }
+        var name = R("Name"); var role = R("Role");
+        Assert.Equal(name.Min.X, role.Min.X, 1);                                    // one control column, as every other row
+        Assert.Equal(name.Max.Y - name.Min.Y, role.Max.Y - role.Min.Y, 1);          // one frame height
+        Assert.True(role.Min.Y > name.Min.Y + 40, "the Role row is under the Commander list, not up with the fields");
+        Assert.Single(view.InfoRects);
+        var info = view.InfoRects[0];
+        Assert.True(info.Min.X >= role.Max.X - 1 && Math.Abs(info.Min.Y - role.Min.Y) < 8, "the ⓘ follows the combo on its row");
+
+        var shot = Raylib_cs.Raylib.LoadImageFromScreen();
+        try
+        {
+            int Count(System.Numerics.Vector2 min, System.Numerics.Vector2 max, System.Numerics.Vector4 c)
+            {
+                int n = 0;
+                for (int y = (int)min.Y; y < (int)max.Y; y++)
+                    for (int x = (int)min.X; x < (int)max.X; x++)
+                    {
+                        var p = Raylib_cs.Raylib.GetImageColor(shot, x, y);
+                        if (Math.Abs(p.R - c.X * 255f) < 40 && Math.Abs(p.G - c.Y * 255f) < 40 && Math.Abs(p.B - c.Z * 255f) < 40) n++;
+                    }
+                return n;
+            }
+            Assert.True(Count(role.Min, new System.Numerics.Vector2(role.Min.X + 30, role.Max.Y), NodeEditor.Core.Widgets.IconPalette.Orange) >= 6, "the preview's machine-gunner glyph is drawn in orange");
+            Assert.True(Count(info.Min, info.Max, NodeEditor.Core.Widgets.IconPalette.Info) >= 6, "the ⓘ is drawn in the info colour");
+        }
+        finally { Raylib_cs.Raylib.UnloadImage(shot); }
+        Shoot(frame, "unit-form-role.png");
+
+        // OPEN the combo (a click on it): the grouped menu draws under it — the anti-tank shield (violet) and the medic heart (red) are on screen
+        var at = new System.Numerics.Vector2(role.Min.X + 60, (role.Min.Y + role.Max.Y) * 0.5f);
+        Fdp.Presentation.Raylib.WindowInput.Current.Click(at);   // the product's own input injection (CE-1994): move, press, release over the combo
+        Draw(); Draw();
+        Shoot(frame, "unit-form-role-open.png");
+        var open = Raylib_cs.Raylib.LoadImageFromScreen();
+        try
+        {
+            int below(System.Numerics.Vector4 c)
+            {
+                int n = 0;
+                for (int y = (int)role.Max.Y + 4; y < open.Height; y++)
+                    for (int x = (int)role.Min.X; x < (int)role.Min.X + 40; x++)
+                    {
+                        var p = Raylib_cs.Raylib.GetImageColor(open, x, y);
+                        if (Math.Abs(p.R - c.X * 255f) < 40 && Math.Abs(p.G - c.Y * 255f) < 40 && Math.Abs(p.B - c.Z * 255f) < 40) n++;
+                    }
+                return n;
+            }
+            Assert.True(below(NodeEditor.Core.Widgets.IconPalette.Violet) >= 6, "the open menu draws the anti-tank shield (violet)");
+            Assert.True(below(NodeEditor.Core.Widgets.IconPalette.Red) >= 6, "the open menu draws the medic heart (red)");
+        }
+        finally { Raylib_cs.Raylib.UnloadImage(open); }
+    }
+
+    private static void Shoot(UiFrameSession frame, string name)
+    {
+        if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, name));
+    }
+}

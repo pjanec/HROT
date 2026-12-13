@@ -5,7 +5,7 @@ from scipy.optimize import least_squares
 from scipy.io import wavfile
 from v2 import render, SR
 from drive import drive
-KN=[0,4,6,8,12,20,35,60,100,170,300,520,900,1600,2800,4500]   # ms after the window start (the onset is at pre=5 ms)
+KN=[0,4,6,8,12,20,35,60,100,170,300,520,900,1600,2800,4500,7000,10000,14000]   # ms after the window start (the onset is at pre=5 ms); the last three only for long sounds (thunder) - a model stores its own knots
 def table_times(m):
     pre=m["pre_ms"]; A=pre+m["att_ms"]
     return np.concatenate([np.arange(A)+0.5, A+np.arange(len(m["env"][0]))*m["step_ms"]])

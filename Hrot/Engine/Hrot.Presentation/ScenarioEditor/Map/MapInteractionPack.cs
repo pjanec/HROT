@@ -717,7 +717,8 @@ namespace Hrot.ScenarioEditor.Map
             canvas.AddLayer(new Hrot.UI.Common.Map2D.TerrainFramingLayer(worldProvider, () => viewSwitch.Camera2D,
                 leaveAlone: () => viewSwitch.Is3D || viewSwitch.Camera3D.Driver != null || possession.InFps, switching: () => viewSwitch.IsSwitching));
             // ⭐ L-12 / CE-4311 (LC-1) — an empty scenario says what to do next, on EVERY map host (here, beside the framing)
-            canvas.AddLayer(new Hrot.UI.Common.Map2D.EmptyScenarioHintLayer(worldProvider));
+            canvas.AddLayer(new Hrot.UI.Common.Map2D.EmptyScenarioHintLayer(worldProvider,
+                toolArmed: () => MapUiStates.ToolsOf(worldProvider())?.ActiveModal is { } armed && armed.Id != Hrot.ScenarioEditor.Tools.ScenarioToolIds.RtsCommand));   // ⭐ CE-4958 (U-7) — steps aside while a tool is armed (the placement tooltip)
             viewMode.Possession = possession;   // ⭐ CE-1994 — the /ui/hud routes find the station through the view layer (ViewControl), on every map host
             viewMode.ToggleShoulder = () => possession.OverShoulder = !possession.OverShoulder;   // ⭐ CE-1201 (§8p OS-1)
             // ⭐ CE-1293 (UC-2, UC-10) — watching a unit: the 3-D camera follows it (menu and POST /view/follow; not while possessing)

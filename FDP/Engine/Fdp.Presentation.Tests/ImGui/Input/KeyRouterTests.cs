@@ -116,6 +116,25 @@ public sealed class KeyRouterTests : IDisposable
         Assert.True(KeyboardFocus.MapHasKeyboard);
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-4956</c> (U-5, LC-28) — a tool armed BY A CLICK ON A WINDOW (the picker's <i>Place on map</i>, a menu row) hands the map the keyboard back in the SAME frame, after that click is judged: PgUp / Esc reach the tool without a click on
+    /// the map first. The request is used ONCE — a later click on a panel takes the keyboard again. ⛔ Before: the click on the window gave the keyboard to the UI and the armed tool read nothing.
+    /// 🔴 Red-proof: <c>Dispatch</c> not calling <c>TakeMapRequest</c> ⇒ the first assertion stays false; <c>RequestMap</c> not once-only ⇒ the last assertion stays true.
+    /// </summary>
+    [Fact]
+    public void AToolArmedByAClickOnAWindow_GivesTheMapTheKeyboardBack_Once()
+    {
+        var router = new KeyRouter(new Pressing());
+        KeyboardFocus.RequestMap();                                                                   // the picker's callback arms the tool …
+        router.Dispatch(new KeyFrame(false, false, null, MouseClicked: true, ClickOnUi: true));        // … in the frame of the click on its button
+        Assert.True(KeyboardFocus.MapHasKeyboard);
+        router.Dispatch(new KeyFrame(false, false, null, MouseClicked: true, ClickOnUi: true));        // a later click on a panel: the keyboard is the UI's again
+        Assert.False(KeyboardFocus.MapHasKeyboard);
+        KeyboardFocus.RequestMap();                                                                   // a tool armed from the debug API / a key: no click at all
+        router.Dispatch(new KeyFrame(false, false, null));
+        Assert.True(KeyboardFocus.MapHasKeyboard);
+    }
+
     /// <summary>⛔ Hot path (R-2084) — a steady frame (a focused window, keys bound, nothing pressed) allocates nothing.</summary>
     [Fact]
     public void ASteadyFrame_AllocatesNothing()

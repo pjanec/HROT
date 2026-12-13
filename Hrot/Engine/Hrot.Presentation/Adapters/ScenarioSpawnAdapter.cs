@@ -222,6 +222,8 @@ namespace Hrot.UI.Common.Adapters
             var (initialPropertiesJson, macroPath) = Hrot.UI.Common.AddEntity.MacroBirth.Split(_pendingPropertiesJson);
             // ⭐ Terrain authoring U-2 — a block / house placement rides its spec the same way; its placement state (the seed the next click uses, R's turn, the cached ghost) lives for this armed tool
             (initialPropertiesJson, var terrainSpec) = Hrot.UI.Common.AddEntity.TerrainBirth.Split(initialPropertiesJson);
+            // ⭐ CE-4953 — a composite placed WITH ITS MEN rides the marker the same way (DESIGN_Add_Entity_Picker §2k, K-5)
+            (initialPropertiesJson, bool withMembers) = Hrot.UI.Common.AddEntity.MembersBirth.Split(initialPropertiesJson);
             var terrainPick = Hrot.UI.Common.AddEntity.TerrainBirth.Parse(terrainSpec);
             var terrainPlacement = terrainPick is { } tp ? new Hrot.UI.Common.AddEntity.TerrainPlacement(tp.Kind, tp.Id, TerrainContext) : null;
             _pendingPropertiesJson    = null;
@@ -232,6 +234,7 @@ namespace Hrot.UI.Common.Adapters
                 onEntityCreated: cmd =>
                 {
                     cmd.InitialComponents ??= new System.Collections.Generic.List<object>();
+                    if (withMembers) cmd.WithMembers = true;   // ⭐ CE-4953 — the creation tail spawns the composition's men
                     Hrot.UI.Common.AddEntity.MacroBirth.BornWith(cmd.TkbType, macroPath, cmd.InitialComponents);   // ⭐ CE-4210 MA-7 — the instance is born with its MacroInstance
                     Hrot.UI.Common.AddEntity.GameplayBirth.BornWith(cmd.TkbType, cmd.InitialComponents, cmd.InitialTransform?.Position);          // ⭐ Player Join S2-a — a Deploy Role is born with its DeployRole
                     if (terrainPlacement is not null)                                                              // ⭐ Terrain authoring U-2 — a block / house is born with its TerrainBlock / TerrainFeature: the seed its ghost showed, the heading the drag and R gave
@@ -672,7 +675,8 @@ namespace Hrot.UI.Common.Adapters
                 disType:               cmd.DisType,
                 requestId:             id,
                 reliableInitTimeout:   cmd.ReliableInitTimeout,
-                spawnHeight:           cmd.SpawnHeight);
+                spawnHeight:           cmd.SpawnHeight,
+                withMembers:           cmd.WithMembers);   // ⭐ CE-4953
             if (cmd.RequestId != System.Guid.Empty) { Send(cmd.RequestId); return; }
             Fdp.Toolkit.Replication.Edits.Edits.Submit(_creation.World, Fdp.Toolkit.Replication.Edits.EditOp.Create(Send, "Place an entity"));
         }

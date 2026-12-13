@@ -56,6 +56,28 @@ namespace Hrot.Core.Tkb
             return Placeholders[(int)(type - Base)];
         }
 
+        /// <summary>
+        /// ⭐ PM-D (docs/designs/audio/DESIGN_Procedural_Sound_Models.md §2) — the voice MODEL of a species' call line (0 call · 1 alarm · 2 special), or "" when the species has none and keeps its
+        /// <c>SoundSynthesizer.Animal</c> sound: cattle the cow; the guard dog the big dog's bark, the hunting dog the small dog's; a bird the crow, a flock the raven; the hen the rooster; the duck and its flock the duck;
+        /// the pig a grunt at rest and a squeal for an alarm or its special. (No species is a goose, so <c>voice_goose</c> is rendered by no sound.)
+        /// </summary>
+        public static string ModelOf(int species, int line)
+        {
+            if (line > Special) return "";
+            return (AnimalSpecies)species switch
+            {
+                AnimalSpecies.Cattle => "voice_cow",
+                AnimalSpecies.Dog => "voice_dog_big",
+                AnimalSpecies.HuntingDog => "voice_dog_small",
+                AnimalSpecies.Bird => "voice_crow",
+                AnimalSpecies.BirdFlock => "voice_raven",
+                AnimalSpecies.Hen => "voice_rooster",
+                AnimalSpecies.Duck or AnimalSpecies.DuckFlock => "voice_duck",
+                AnimalSpecies.Pig => line == Call ? "voice_pig_grunt" : "voice_pig_squeal",
+                _ => "",
+            };
+        }
+
         private static readonly SoundDto[] Placeholders = BuildPlaceholders();
 
         private static SoundDto[] BuildPlaceholders()
@@ -65,23 +87,25 @@ namespace Hrot.Core.Tkb
                 for (int l = 0; l < Lines; l++)
                 {
                     float call = CallRange(s);
+                    string model = ModelOf(s, l);
                     all[s * Lines + l] = l switch
                     {
-                        Call => New(call * 0.5f, call, -8f, PriorityCall, false, 6f),
-                        Alarm => New(call * 0.75f, call * 1.5f, -4f, PriorityAlarm, false, 6f),
-                        Special => New(call * 0.75f, call * (s == 5 || s == 15 ? 1.75f : 1.5f), -3f, PriorityAlarm, false, 6f),   // a bark carries
+                        Call => New(call * 0.5f, call, -8f, PriorityCall, false, 6f, model),
+                        Alarm => New(call * 0.75f, call * 1.5f, -4f, PriorityAlarm, false, 6f, model),
+                        Special => New(call * 0.75f, call * (s == 5 || s == 15 ? 1.75f : 1.5f), -3f, PriorityAlarm, false, 6f, model),   // a bark carries
                         HoovesWalk => New(8f, 45f, -22f, PriorityMoving, true, 0f),
                         HoovesTrot => New(10f, 60f, -19f, PriorityMoving, true, 0f),
                         HoovesGallop => New(14f, 90f, -15f, PriorityMoving, true, 0f),
                         Wings => New(10f, 100f, -16f, PriorityMoving, true, 0f),
                         _ => New(6f, 40f, -12f, PriorityMoving, false, 0f),
                     };
+
                 }
             return all;
         }
 
-        private static SoundDto New(float reference, float range, float db, byte priority, bool loop, float jitterPct)
-            => new() { Synth = SoundSynth.Animal, ReferenceM = reference, RangeM = range, Category = SoundCategory.Ambient, Priority = priority, VolumeDb = db, Loop = loop, PitchJitter = jitterPct / 100f };
+        private static SoundDto New(float reference, float range, float db, byte priority, bool loop, float jitterPct, string model = "")
+            => new() { Model = model, Synth = SoundSynth.Animal, ReferenceM = reference, RangeM = range, Category = SoundCategory.Ambient, Priority = priority, VolumeDb = db, Loop = loop, PitchJitter = jitterPct / 100f };
 
         // ── the closed-form call timing (the operator's side; backend's AB-8 gives the AI the same rule) ────────────────────────────────────────────────────────────
 

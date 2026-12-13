@@ -1683,12 +1683,14 @@ def lock_lost_world():
         "Health": {"Current": 350, "Max": 350},
         "EntityInfo": {"Name": "Target Truck", "ForceId": "Hostile"},
         "TargetMemory": {"Entries": []},
-        "Behavior": {"Name": "MoveToLocation", "Params": {"target": [630, 228, 0]}, "Origin": "Superior"},
+        "Behavior": {"Name": "MoveToLocation", "Params": {"target": [630, 228, 0], "speed": 4, "arrivalRadius": 3}, "Origin": "Superior"},
         "Sop": {"Name": "InertSop", "Params": {}, "Origin": "Superior"},
     }
-    for k in range(9):
+    # CE-3508 (2026-12-13) — the wall starts at y 202.4 (13 booths, 202.4 … 231.2): with its south end at 210.8 the lost missile, flying to the last seen point (y ~212),
+    #   grazed the wall's tip at y 210.8 and re-acquired the truck behind it (probed). At the lock (t 5.2 s) the line to the truck still crosses x 575 near y 196 — open.
+    for k in range(13):
         ents[guid(34, 20 + k)] = {
-            "SimTransform": {"Position": [575, 212.0 + k * 2.4, 0], "Rotation": [0, 0, 0, 1]},
+            "SimTransform": {"Position": [575, 202.4 + k * 2.4, 0], "Rotation": [0, 0, 0, 1]},
             "TkbIdentity": {"TkbType": GUARD_BOOTH},
             "EntityInfo": {"Name": f"Cover {k + 1}", "ForceId": "Neutral"},
         }

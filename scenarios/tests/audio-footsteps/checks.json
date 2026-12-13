@@ -1,0 +1,95 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 30,
+  "golden": false,
+  "listener": [
+    95,
+    92,
+    1.7
+  ],
+  "do": [
+    {
+      "name": "Roader walks",
+      "at": 3,
+      "order": {
+        "who": "Roader",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 2,
+          "arrivalRadius": 2,
+          "target": [
+            125,
+            100,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "Dryman walks",
+      "at": 3,
+      "order": {
+        "who": "Dryman",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 2,
+          "arrivalRadius": 2,
+          "target": [
+            82,
+            78,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "steps on the road play the street takes (at least 10)",
+      "on": "audio",
+      "path": "7377",
+      "count": [
+        ">=",
+        10
+      ],
+      "source": "model"
+    },
+    {
+      "name": "steps on open ground play the dirt takes (at least 10)",
+      "on": "audio",
+      "path": "7341",
+      "count": [
+        ">=",
+        10
+      ],
+      "source": "model"
+    },
+    {
+      "name": "a street step never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7377",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "a dirt step never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7341",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    }
+  ]
+}

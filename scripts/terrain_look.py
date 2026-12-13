@@ -495,6 +495,16 @@ def write_buildings(out, name, feats, template_of, ground_lowest, x0, y0, tile_m
         mesh = Mesh(x0 + tx * tile_m, y0 + ty * tile_m, min(float(q["base"]) for b_, _m in items for q in b_["panels"]))
         for wid, (b_, m_) in enumerate(items, start=1):
             build_panels(mesh, 10000 + wid, b_["panels"], wall_slot_of.get(m_, SLOT_OLD_PLASTER))
+            # U-20: the line in the damage index too (HROT's BuildingDamage names it "<terrain>/wall:<label>"), cut in its OWN tile mesh
+            # (SM_<terrain>_walls_<x>_<y>: "wallTile"); its footprint is the line's posts
+            ps = sorted(b_["panels"], key=lambda q: q["panel"])
+            index[b_["key"]] = {"tile": [tx, ty], "index": 10000 + wid, "panels": True, "wallTile": True,
+                                "base": min(float(q["base"]) for q in ps), "top": max(float(q["top"]) for q in ps),
+                                "footprint": [[round(float(ps[0]["a"][0]), 3), round(float(ps[0]["a"][1]), 3)]]
+                                             + [[round(float(q["b"][0]), 3), round(float(q["b"][1]), 3)] for q in ps],
+                                "walls": [[q["a"][0], q["a"][1], q["b"][0], q["b"][1], q.get("thickness") or 0.2, q["base"], q["top"],
+                                           [[o["at"], o["width"], o["sill"], o["head"], 1 if (o["kind"] == "window" and o.get("glazed", True)) else 0]
+                                            for o in q["openings"]]] for q in ps]}
         path = os.path.join(out, f"{name}.walls_{tx}_{ty}.bin")
         mesh.write(path)
         written.append({"file": os.path.basename(path), "locationCm": [mesh.ox * 100.0, -mesh.oy * 100.0, mesh.oz * 100.0],
