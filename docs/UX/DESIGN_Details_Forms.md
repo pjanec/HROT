@@ -497,3 +497,14 @@ reads them too.
 | ② | the same icons in the same colours: the glyph and colour token §6.2 names, never a monochrome glyph | the rail asserts the glyph and colour drawn per state |
 | ③ | the same states: every state in the mockup has a rail that renders it (`xvfb-run`, `HROT_RAIL_SHOTS=<dir>`) | — |
 | ④ | ⭐ **the builder checks the side-by-side ITSELF** (R-4146, revising the first wording *"to the user before the slice is called done"*): the real frame of each state next to the mockup, read by the builder, every deviation fixed and re-rendered; the pair goes to the report and the chat as an FYI (never into git) | ⛔ no pause for the user's sign-off; a deviation ImGui cannot draw is built the closest way and the mockup updated to the as-built (obligation ⑤), named in the report — [UI conventions §6.1](DESIGN_UI_Conventions.md) |
+
+## 7. A man's ROLE in his squad — the Role row *(ui, `2026-12-13`; CE-4951, Lifecycle Review LC-23)*
+
+![unit role](unit-role-visual.svg) — `scripts/gen-unit-role-mockup.py`. ⭐ It specifies the Role row ONLY; the rest of the Unit form is context, unchanged (R-4151).
+
+| | |
+|---|---|
+| the row | ⭐ **Role** under the Commander list, shown only while he HAS a commander; a combo of the `TacticalDesignation` words the squad plays read (Undefined reads *Rifleman (no special role)*), grouped Leads · Fights as · support, each with its glyph in its colour (R-4139); ⓘ says what the plays read the role for |
+| the write | the ONE path: the role rides `EditOp.SetCommander` (today `Edits.cs:230` writes `Undefined`); changing the row re-sends the same op with the same commander |
+| on attach | ⛔ no new dialog — *Commander…* and an ORBAT drop stay one step; the default role is read from his kit (MG → Machine gunner · automatic rifle → Automatic rifleman · medkit → Medic · AT launcher → Anti-tank · grenade launcher → Grenadier · DMR → Marksman, else Rifleman; a unit's first man → Squad leader only when it has none) |
+| done when | set a man's role in the UI, save, reload: the role is in the file (handoff U-2) |
