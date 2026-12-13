@@ -1552,6 +1552,29 @@ public sealed class TheOneTimeFacadeTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-6545</c> — a move that meets a BUSY door is not swallowed in silence: the ONE toast says why — a question waiting for a button, or the running unsaved check (and the check is not started twice).
+    /// ⛔ Before this <c>Admit</c> just returned: a Start-screen click did nothing, with no word, while a check or a question stood where no toolbar draws it.
+    /// 🔴 Mutation: <c>Admit</c>'s busy return without the <c>Notify</c> ⇒ both toast cells are null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6545_ABusyDoor_SaysWhyOnTheOneToast_WhateverMadeItBusy()
+    {
+        var q = With(ClusterState.Idle, withDoor: true);
+        q.Choice.Confirm("Question", "an answer is wanted", "Cancel", new RunModeConfirmation.Button("Go", null));
+        q.Choice.Door!.LoadLive("hill-attack");
+        Assert.Empty(q.C.Calls);                                                    // nothing went out …
+        Assert.Equal(ScenarioDoor.BusyQuestionText, q.Choice.Toast?.Title);         // … and the click said why
+
+        var chk = WithCheckRound(ClusterState.OperatingEdit);
+        chk.Choice.Door!.Open("a-scenario");
+        Assert.True(chk.Choice.IsCheckingUnsaved);
+        Assert.Null(chk.Choice.Toast);                                              // the first move is not refused
+        chk.Choice.Door.Open("b-scenario");
+        Assert.Equal(ScenarioDoor.BusyCheckingText, chk.Choice.Toast?.Title);
+        Assert.Single(Sent<CheckUnsavedIntent>(chk));                               // no second round over the first
+    }
+
+    /// <summary>
     /// ⭐ S4 — Cancel on the loading screen asks the host's slave (the <c>cancelLoad</c> the host gave the adapter) to cancel, with a reason; a host that gave none does nothing; the screen is up only while the gate says Loading; the error section shows the reason only in error.
     /// 🔴 Mutations: <c>IRunTransport.CancelLoad</c> not forwarding ⇒ the call list is empty; <c>LoadingScreen.Cancel</c> passing a null reason ⇒ the reason cell reds; <c>Visible</c> = <c>!Gate.Open</c> ⇒ the error / waiting cells red; <c>TextNow</c> always non-null ⇒ the last cell reds.
     /// </summary>
