@@ -410,6 +410,7 @@ Each runs a real course on `cabin-fc`, with the console scripted. They are gener
 
 ⭐ **Measured facts these rows rest on:**
 - **A MOVER NEEDS LEAD.** Laid on its centre at 300 m and 5 m/s, every round passes behind the HMMWV hull. This is gunnery, not a defect.
+- **THE LEAD IS LONGER ON THE SPLIT (CE-6547, measured `2026-12-13`, `fc-debrief-c6`, Truck 1 at 5 m/s, 298 m, round trip ≈ 0.6 s).** Rounds cross the truck's plane 4.4 m behind it with `offsetMm [1750, 0]` on the split (all-in-one editor: 1.9 m behind): the round's own trip is 3.1 m, and the brain-to-muscle lay lags the truck by ≈ 0.55 s on the split (≈ 0.1 s in the editor). The scenario lays **5000 mm** — the one value that hits in both runs (editor 2/2, split 4/4 runs that fired); 5400 mm centres the split (15 / 15 rounds on the truck) but kills the truck in the editor and the debrief's *hits* row then reads 0.
 - **A cabin course keeps an attempt only for a trainee ENROLLED in its plan.** `FindEpisodeStep` reads his plans, and otherwise the episode is free and nothing is kept. The gunner, dev-trainee-2, is enrolled in `fc-courses`; `SeedRails` pins it.
 - **A miss's shot-row `outcome` is how the round ended** (`StoppedByTerrain`, …), never `Miss`. A cue filters misses as `outcome != Hit`.
 - **A console's shot names no `target`**, because it fires along a laid line. Cue hits with `hit:`, never `at:`.
