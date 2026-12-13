@@ -175,7 +175,7 @@ namespace Hrot.UI.Common.Audio
             Sources.Collect(w, unit, ear, _now, dt, _output);
             Test(ear);
             Mixer.Update(_output, _now, ear);
-            if (SoundVerifyLog.Enabled) SoundVerifyLog.Diagnostics = $"state {State}, shots heard {Sources.ShotsHeard} (queued {SoundEvents.Of(w)?.ShotsQueued}), crashes heard {Sources.CrashesHeard} (queued {SoundEvents.Of(w)?.CrashesQueued}), glass heard {Sources.GlassHeard} (queued {SoundEvents.Of(w)?.GlassesQueued}), footfalls {Sources.FootfallsHeard}, fires {Sources.FiresHeard}";
+            if (SoundVerifyLog.Enabled) SoundVerifyLog.Diagnostics = $"state {State}, shots heard {Sources.ShotsHeard} (queued {SoundEvents.Of(w)?.ShotsQueued}), crashes heard {Sources.CrashesHeard} (queued {SoundEvents.Of(w)?.CrashesQueued}), glass heard {Sources.GlassHeard} (queued {SoundEvents.Of(w)?.GlassesQueued}), recent shots on this world {Hrot.UI.Common.Effects.RecentShots.Of(w)?.Count}, footfalls {Sources.FootfallsHeard}, fires {Sources.FiresHeard}";
         }
 
         private void Activate(EntityRepository w)

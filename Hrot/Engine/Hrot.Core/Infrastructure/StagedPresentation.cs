@@ -25,6 +25,9 @@ public sealed class StagedPresentation : IDisposable
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EntityRepository, EntityRepository> PresentationBySim = new();
 
     /// <summary>⭐ R-4277 — the presentation world (A) a simulation world (S) feeds, or null when S has none (a single-threaded host: S IS what the layers read). The node-side presentation systems (the effect spawner) find the UI's queues through it.</summary>
+    /// <summary>The ONE place the S → A link is made (<see cref="Compose"/> calls it; a rail that composes the two worlds by hand does too).</summary>
+    public static void Link(EntityRepository sim, EntityRepository presentation) => PresentationBySim.AddOrUpdate(sim, presentation);
+
     public static EntityRepository? PresentationOf(EntityRepository sim) => PresentationBySim.TryGetValue(sim, out var a) ? a : null;
 
     /// <summary>World S — the node's (set by <see cref="Compose"/>).</summary>
@@ -99,7 +102,7 @@ public sealed class StagedPresentation : IDisposable
         _composed = true;
         var a = World; var s = node.World;
         Sim = s;
-        PresentationBySim.AddOrUpdate(s, a);
+        Link(s, a);
         SimMap = s.HasSingletonManaged<NetworkEntityMap>() ? s.GetSingletonManaged<NetworkEntityMap>() : null;
         a.SyncFrom(s, s.GetSnapshotableMask(true), includeTransient: true);
         a.CopySingletonsFrom(s, default);

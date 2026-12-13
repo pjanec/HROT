@@ -469,6 +469,36 @@ public sealed partial class EffectTests
         Assert.NotEmpty(EffectLayer.Puffs(drawn));                                                              // its smoke trail
     }
 
+    /// <summary>⭐ CE-6543 — the threaded editor: the effect spawner runs on the SIMULATION world S, every reader (the possessed weapon's firing, the bodies' pose, the projectile streams) reads the PRESENTATION world A. A shot the spawner records on S must be seen on A — and a one-world host keeps its own. 📐 Measured before the fix: 136 shots queued, `RecentShots.Of(A)` null for the whole run.
+    /// ✅ Red-proof (compiles): `RecentShots.Key` returning the world itself ⇒ `Of(A)` is null ⇒ red.</summary>
+    [Fact]
+    public void CE6543_AShotRecordedOnTheSimWorld_IsSeenOnThePresentationWorld_AndAllocatesNothingOnceWarm()
+    {
+        var (world, _) = World();
+        var a = new Fdp.Core.EntityRepository();
+        Hrot.Common.Infrastructure.StagedPresentation.Link(world, a);   // what StagedPresentation.Compose does
+        At(world, 5.0);
+        var man = Unit(world, Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman, new Vector3(0, 0, 0));
+        world.Bus.Publish(new WeaponFireNotification { Shooter = man, WeaponIndex = 0, AmmoGuid = MunitionTkbCatalog.Tkb556Ball, Quantity = 1 });
+        Tick(world, new EffectSpawnSystem(), 0.016f);
+        Assert.NotNull(RecentShots.Of(a));
+        Assert.True(RecentShots.Of(a)!.FiredWithin(man, 5.0, 1.0, out _), "the shot the spawner recorded on S is seen on A");
+        Assert.Single(RecentShots.Of(a)!.Recent(5.1, 1.0));
+        Assert.Same(RecentShots.Of(a), RecentShots.In(world));   // one rule for the writer and the reader
+        // a host with no presentation world (single-threaded) keeps its shots under itself
+        var alone = new Fdp.Core.EntityRepository();
+        RecentShots.In(alone).Record(man, 0, 1.0);
+        Assert.NotNull(RecentShots.Of(alone));
+        Assert.Null(RecentShots.Of(new Fdp.Core.EntityRepository()));
+        // steady state: recording, asking and listing allocate nothing
+        var shots = RecentShots.In(world);
+        for (int i = 0; i < 200; i++) { shots.Record(man, 0, 5.0 + i * 0.01); shots.TryGet(man, out _, out _); foreach (var r in shots.Recent(6.0, 5.0)) _ = r.At; }
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) { shots.Record(man, 0, 5.0 + i * 0.001); shots.FiredWithin(man, 6.0, 5.0, out _); foreach (var r in shots.Recent(6.0, 5.0)) _ = r.At; }
+        long bytes = System.GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(bytes == 0, $"{bytes} bytes over 1000 record + ask + list rounds");
+    }
+
     /// <summary>⭐⭐ CE-3248 (Civilians §7.17a TC-6) — a stone THROWN from a man's hands draws no muzzle flash (📐 before: a stone has no
     /// effects of its own, so it drew the default small flash), yet is recorded as his last shot (his pose reads it); a rifle shot still
     /// flashes. ✅ Red-proof: <c>Threw</c> dropped from <c>EffectSpawnSystem</c> ⇒ a flash at his hand ⇒ red.</summary>
