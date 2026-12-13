@@ -803,3 +803,8 @@ OS cursor would be set by the process that runs the gizmo, which is not always t
 | **Q6** | right-click on a route edit | **the menu** (D11); Enter / ✓ commits — ROUTES1 §11.1's right-click commit is superseded | keep ROUTES1's right-click commit: a fourth convention |
 | **Q7** | the centre handle on routes | **yes: dragging it moves every waypoint** (one edit) | only polyline shapes: routes would be the exception users trip on |
 | **Q8** | the gizmo look | **reviewed per gizmo with images in the chat, approved by you before it is built** (§2.6) | the lane picks the looks unreviewed |
+
+
+## AS BUILT — ONE pick rule: the nearest unit POINT *(ui, `2026-12-13`, CE-4957 / LC-29)*
+
+The 2-D terminal's hit test (`DebugGizmoLayer.FindTopmostInteractivePrimitive`) ranks what is under a click: **2** a tool's handle / capture (a disjoint tool id) or an entity's own sub-element handle (an area's vertex) — by layer, then distance, as before (CE-259r) · **1** a unit's POINT (its invisible pick box, `PrimitiveKind.IsPickTarget`) — **nearest wins, never by layer** · **0** anything else that merely carries an anchor id (a drawn label box, a ring) — only when no point is under the click. ⛔ SUPERSEDES the layer-first comparison (CE-3147's nearest-wins held only among EQUAL layers): a neighbour's higher-layer decoration beat the nearer unit's point, so a click at a squad's point selected the soldier next to it. Every pick that goes through the map (selection, *Commander…*, a target, a position) asks this one function. Rail: `GizmoLayerEntityHitTestTests.CE4957_…`.
