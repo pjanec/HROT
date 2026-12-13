@@ -121,9 +121,14 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void CE2537_ASuppressorInCoverWhoReaches_FiresFromThere_NoSearch()
         {
-            foreach (bool inCover in new[] { true, false })
+            foreach (var (inCover, brave) in new[] { (true, false), (false, false), (true, true) })
             {
                 using var c = new Coverer(remembers: true, sees: false);
+                if (brave)   // ⭐ CE-2544 — a man WILLING to take the exposure still pushes to a better firing position (ts-aggression's bold man)
+                {
+                    if (!c.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CombatTemperament>()) c.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>();
+                    c.Repo.AddComponent(c.Self, new Fdp.Toolkit.Behavior.Components.CombatTemperament { RiskAcceptance = 0.9f, Set = Fdp.Toolkit.Behavior.Components.CombatTemperament.RiskAcceptanceSet });
+                }
                 c.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
                     { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [
                       { "type": "Feature", "properties": { "kind": "wall", "height": 1.2, "material": "concrete", "thickness": 0.3 },
@@ -143,8 +148,8 @@ namespace Hrot.SimHost.Tests
                 c.P.Point = enemyAt;
                 c.P.From.SearchRadius = 20f;   // he COULD look for a firing position
                 c.Tick();
-                if (inCover) Assert.Equal(2, c.Ws.Place.Phase);   // he fires from where he is
-                else Assert.NotEqual(2, c.Ws.Place.Phase);        // out of cover: the search runs
+                if (inCover && !brave) Assert.Equal(2, c.Ws.Place.Phase);   // he fires from where he is
+                else Assert.NotEqual(2, c.Ws.Place.Phase);                  // out of cover, or a bold man: the search runs
             }
         }
 
