@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: READY-TO-BUILD — ✅ Q1–Q13 APPROVED (R-4166; Q9 revised); dispatched in HANDOFF_Coordinator_To_Lanes_Lifecycle_Fixes.md
-updated: 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
-current-answer: §2 the walkthrough (findings by step) · §3 the leans needing the user
+updated: 2026-12-13 (§2.9 the tutorial walk — a REAL walk of the editor, driven by injected input: LC-22…LC-33, CE-4950…CE-4959) · 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
+current-answer: §2 the walkthrough (findings by step) · ⭐ §2.9 the tutorial walk (2026-12-13, measured in the running editor) · §3 the leans needing the user
 stale-below: nothing
 known-rot: none
 known-conflict: AQ108 D20 ("no dirty indicator", on purpose) vs DESIGN_Edit_Mode_Undo U5 (a dirty flag) — LC-12 · R-4162 ("Save in Preview takes a checkpoint") vs a Preview is never recorded — LC-8
@@ -18,7 +18,10 @@ related-designs:
   - ../DESIGN_Replay_Time_Axis_And_Review.md — OWNS DAR / AAR (steps 9–12)
   - DESIGN_Seats_And_Hats.md — the window layout per seat (LC-15)
   - DESIGN_Replay_Browser_UX.md — LC-19
+  - ../presentation/TUTORIAL_Editor_House_Defence.md — the video tutorial whose walk produced §2.9; each blocked take names its LC row
+  - ../DESIGN_Unit_Intent.md — §10 P1 (a person's request becomes the intent on the brain's node) — the rule LC-24 breaks on the threaded editor
 -->
+
 
 # DESIGN — the scenario lifecycle, walked end to end for usability
 
@@ -274,6 +277,29 @@ Rails: `RunToControllerTests.W4_*` (from Edit: Preview asked once, nothing steps
 starting; the refusals; give-up after `EnterPreviewFrames`; the time parse) · `MainToolbarTimeControlTests.W4_*` (offered in Edit / Preview
 only, under a separator, the violet hourglass; from Edit the dry-run Enter is `Deterministic`, armed Live stays Live, no Live load; the
 status + *Stop Run to*; the time checked against the clock; the presets; the menu and the popup on a real frame — `HROT_RAIL_SHOTS`).
+
+### 2.9 The tutorial walk — measured in the RUNNING editor *(coordinator, `2026-12-13`; R-4390)*
+
+🔒 User, `2026-12-13`: *"the scenarios were authored by AI agents only so there will be lots of stuff not exposed to human operator or implemented
+in some user unfriendly way … the audit of how UI offers editing of stuff (especially the behavior editing) is advisable"*. ⭐ Unlike §2 (read from
+code), this walk DROVE the editor: `--mode editor` under Xvfb, every gesture an injected mouse / key event (`POST /ui/input`), every claim a frame
+or the saved file. Script: [`TUTORIAL_Editor_House_Defence.md`](../presentation/TUTORIAL_Editor_House_Defence.md) T1 on `demo-city-green`.
+⚠ Injected input cannot DRAG (the ORBAT drop and the map's middle-drag were not walked).
+
+| # | step | measured | tracker · lane |
+|---|---|---|---|
+| LC-22 | ⭐⭐ squad gets a member | ⛔ a squad placed from *Add Entity* (or *New group…*) comes with NO `UnitRoster` ⇒ *Commander…* refuses it *"only a unit commands"* (`HrotForms.cs:552`) and the ORBAT offers it as no drop target (`ScenarioOrbatAdapter.cs:174`) — **an empty squad can never take its first man**. `CmdAssignSubordinate` itself creates the roster (measured), so only the UI rule is wrong. The rail hand-adds a roster (`TheUnitFormDrawsTests.cs:845`) — blind | CE-4950 · ui |
+| LC-23 | ⭐⭐ a member's role | ⛔ no UI sets leader / machine gunner / wingman: an attach writes `Undefined` (`Edits.cs:230`); the Unit form has no role row | CE-4951 · ui |
+| LC-24 | ⭐⭐⭐ Brain tab ▸ Assign (task, SOP, ROE) | ⛔ *Apply* says *"Applied SquadDefend."*, the panel still says *Runs: (none)*, no pending marker, the picked position resets to 0, and the SAVED FILE has no task. The section edits the presentation world A (`EditorSubsystem.cs:2296`) by a direct `UnitIntents.Replace`, and nothing carries `UnitIntent` to S — against [Unit Intent §10 P1](../DESIGN_Unit_Intent.md) (*"becomes that unit's `UnitIntent` on the node that runs its brain"*). The threaded editor is the default (R-4224). ⚠ Not yet re-run with `HROT_THREADED_KERNEL=0` | CE-4952 · backend |
+| LC-25 | a squad with its men | ⛔ composite unit types are `AutoCreateChildren = false` (`NedTkbCatalog.cs:1789`) and no macro places a plain squad (picker ▸ Macros ▸ *squad*: only an evaluation `SquadLeader`) ⇒ a squad = ten placements and ten attaches. Add Entity §2's planned *with crew* is the hook | CE-4953 · backend + ui |
+| LC-26 | ⭐⭐ choosing a task | ⛔ the Brain tab's task / SOP combo is a RAW tree — *Animals*, *Demos*, *Operator*, *Sop* folders, *Engineer* and *Engineers*, `[BTree]` / `[HSM]` tags, code names (`SquadDefend`), `CompanyDefend` offered to a lone rifleman — while the Orders tab's task picker (R-4184) filters by fit, hides demos, shows words, a description and the params. Two pickers for one concept (ruling 9); SOP drawn above the task; *"drive no channel"*, *"Set by: Unmarked"* | CE-4954 · ui |
+| LC-27 | the params form | ⛔ unset numbers shown as `0` (Search radius, Speed, Arrival radius) with no unit and no help on hover; *Pick on map* clipped at the panel edge; *Lights* on a soldier's Move; Attack shows Target AND Position with no "one or the other"; *Hold the line*'s *Reach* / *Hold* unexplained | CE-4955 · ui |
+| LC-28 | keys after a picker / menu | ⚠ after *Place on map* PgUp did not change the level and Esc did not end the tool until the map was clicked (middle button); Esc did not cancel *Rotate* — right-click did. ⚠ Injected keys — confirm with a person before fixing | CE-4956 · ui |
+| LC-29 | clicking near units | ⛔ labels of five entities within 50 m overlap; a click at one unit's point selects a NEIGHBOUR whose label covers it (a click at the squad's point selected the soldier) — the picks (Commander…, target) inherit it | CE-4957 · ui |
+| LC-30 | polish (each small) | the empty-scenario hint draws `▸` as `?` (already `CE-5005`) and overlaps the placement tooltip · `(HROT)` in names and filter chips · animals under *Soldiers* · tiles reorder by recency inside a group · a refusal stays on the form after the selection changes · *Jump* on a task in Edit · *Crew & cargo: 8 seats free* on a rifleman · the open dialog titled *Open Asset* · the saved map view not restored on reopen · tooltip *Behavior: Idle (Tier 2)* · the squad's preview does not say it comes empty | CE-4958 · ui |
+| LC-31 | a lone defender | ⛔ the DESIGNED path is not reachable: a lone man's area order makes him a one-man squad (`CE-2375`, AQ104 A-1 R-2081, wired into `DefendAreaMapper`) — but his task picker offers no *Defend* (searched *defend*: nothing; `SquadDefend` / `CompanyDefend` only on the Brain tab's raw combo) ⇒ today the tutorial wraps him in a one-man squad by hand (as `bt-window-duel`) | CE-4959 · ui (the offer) |
+| LC-32 | orders in Edit | ✅ by design (Editing UX D15): the unit menu offers no Move / Attack in Edit; the Orders tab's *+ Add task* does — a plan of *Move* then *Attack* (target from a named list with side and distance) was saved and RAN: at 50 s the attacker had cleared the house | — |
+| LC-33 | what works well | ✅ *New ▸ Blank, on a terrain* · the floor hint *level 1 of 2 · PgUp / PgDn* · the status bar's cursor x / y / lat-lon · the task picker's preview · the target list · Save | — |
 
 ## 3. For the user — the decisions — ✅ ALL APPROVED (R-4166, user `2026-11-07`: *"Otherwise, all approved."*), Q9 as revised
 

@@ -1,0 +1,98 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-13 (first version — coordinator; T1 walked in the running editor, T1b walked, T2 blocked)
+current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-key scenarios · §6 what blocks filming
+stale-below: nothing
+known-rot: none
+related-designs:
+  - ../UX/DESIGN_Scenario_Lifecycle_Review.md — OWNS the findings this walk produced (§2.9, LC-22…LC-33); a blocked take names its LC row
+  - SCREENPLAY_HROT.md — the product video's screenplay; this file uses its take format (type · on screen · subtitles)
+  - ../RUNBOOK_Filming.md — filming a scenario in the editor and in Unreal
+  - ../designs/IG/DRAFT_Unreal_Image_Generator.md — demo-city-green as a filming terrain (the Unreal side)
+  - ../UX/DESIGN_Mission_Plan_Editor.md — the Orders tab and the task picker T1b teaches; the map's *Add task ▸* (M3) is NOT built
+  - ../DESIGN_Add_Entity_Picker.md — the picker T1 teaches (Recent, groups, search, the floor hint)
+  - ../designs/group-maneuvers/DESIGN_Urban_Fight_Suite.md — U3 (house defence v clearing) is T2's grown-up form
+  - ../TUTORIAL_Universal_Soldier.md — how CombatPosture and a plan of legs fight (T1b's narration source)
+-->
+# Tutorial — a house defence in the editor, for a video with subtitles
+
+🔒 User, `2026-12-13`: *"prepare some scenario editing tutorial for a small infantry combat scene in urban environment … on a demo city terrain
+(the green one prepared for nice unreal visuals) … one defender already in the house and one attacker … picking and placing the entities to a terrain,
+giving them the instructions how they should behave, maybe using mission plan … Another tutorial is an extension, using squad on both sides."* ·
+*"split works · gaps need to be fixed before"* (R-4390).
+
+## 1. The plan
+
+| # | story | teaches | model scenario | state |
+|---|---|---|---|---|
+| **T1** | one defender upstairs in a house · one attacker in the street | new scenario on a terrain · pick and place · upper floor · cover cars · a squad of one · a task · Preview | `bt-window-duel` | ⏳ blocked by LC-22, LC-24 |
+| **T1b** | the same attacker follows a PLAN: move to cover → attack | the Orders tab · *+ Add task* · map picks · the target list | `TUTORIAL_Universal_Soldier` §4 | ✅ walkable today |
+| **T2** | a squad defends the house · a squad attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
+
+**Stage** (walked): `demo-city-green`, the residential "battle street" (x ≈ 650, north–south). Defender in `res-bw-05` (house-3f, west side,
+door to the street), floor 1 of 0–2 → z 3 m, at (635.5, 70). Attacker 50 m north in the street (650, 118). Cars at (657, 92) and (645, 108).
+[`premises.json`](../../assets/terrain/demo-city-green/premises.json) already promises the upper windows on this street see down it.
+
+Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip · 🎬 3-D / Unreal clip. Subtitles: one card ≈ 3 s.
+
+## 2. T1 — one defender, one attacker
+
+| # | type | on screen — the exact gesture | subtitles | walked |
+|---|---|---|---|---|
+| 1.1 | 🖥 | start screen ▸ *New scenario…* ▸ *Blank, on a terrain* ▸ `demo-city-green` (the preview: origin, "the terrain is fixed from now on") ▸ OK ▸ name `tut-1-house-duel` ▸ Create | Every scenario starts on a terrain. · Pick it once — it stays. | ✅ |
+| 1.2 | 🖥 | the empty map with its hint; zoom to the street (wheel) — the status bar shows x / y | The status bar shows where you point. | ✅ (LC-30: the hint's `?`) |
+| 1.3 | 🖥 | right-click a house ▸ *Add Entity* ▸ *Friendly…* ▸ search *rifle* ▸ *Rifleman* ▸ *Place on map* | Right-click the map to add anything. · Search by name. | ✅ |
+| 1.4 | 🖥 | hover the house: *level 0 of 2 · PgUp / PgDn* — PgUp to *level 1* — click | Inside a building, choose the floor. | ✅ (LC-28: a click on the map first) |
+| 1.5 | 🖥 | *Terrain* toolbar ▸ *Place a car* — two clicks in the street | Cars give the attacker cover. | ✅ |
+| 1.6 | 🖥 | ⭐ target: the rifleman ▸ Orders ▸ *+ Add task* ▸ *Defend* ▸ *Pick on map* the house (he becomes a one-man squad by himself, CE-2375) · today: *Add Entity ▸ Units ▸ Infantry Squad*, the rifleman ▸ Unit ▸ *Commander…* ▸ the squad | Tell him what to hold. · He finds the windows himself. | ⛔ LC-31 (target) · LC-22 (today) |
+| 1.7 | 🖥 | today only: the squad ▸ Brain ▸ task *Defend a building* (SquadDefend) ▸ *Pick on map* the house ▸ Apply | — | ⛔ LC-24, LC-26 |
+| 1.8 | 🖥 | right-click the street ▸ *Add Entity ▸ Hostile…* ▸ *Rifleman* ▸ place | Now the enemy. | ✅ (LC-30: named *Rifleman 2*) |
+| 1.9 | 🖥 | select him ▸ Orders ▸ *+ Add task* ▸ *Attack* ▸ Target: *Rifleman 1* (the list shows side and distance) ▸ Apply | An order is a task in his plan. | ✅ |
+| 1.10 | 🖥 | Save (Ctrl+S) ▸ ▶ (Preview) ▸ 4× | Save, then press play. | ✅ |
+| 1.11 | 🎬 | the duel from the street (Unreal) | The defender shoots from the window. · The attacker uses the cars. | ⏳ after LC-24 |
+| 1.12 | 🖥 | ■ — back to the authored start | Stop — and you are back at the start. | ✅ |
+
+## 3. T1b — the attacker's plan
+
+| # | type | on screen | subtitles | walked |
+|---|---|---|---|---|
+| 2.1 | 🖥 | the attacker ▸ Orders ▸ *+ Add task* ▸ *Move* (the picker: Orders first, a description, the params) ▸ Add | A plan is a list of tasks. · Each starts when the last is done. | ✅ |
+| 2.2 | 🖥 | expand *Move* ▸ Location *Pick* ▸ click behind car 1 | Pick the place on the map. | ✅ (LC-27: the clipped *Pick*) |
+| 2.3 | 🖥 | *+ Add task* ▸ *Attack* ▸ Target *Rifleman 1* ▸ Apply | Then attack. | ✅ |
+| 2.4 | 🖥 | the plan drawn on the map: numbered markers; right-click the unit ▸ *Edit plan on the map* ▸ drag marker 1 | Drag a marker to change the route. | ⚠ not walked (no drag injection) |
+| 2.5 | 🖥 / 🎬 | ▶ — he runs to the car, then assaults | — | ✅ (at 50 s the house was cleared) |
+
+⚠ The design's *right-click the ground ▸ Add task ▸ Move here* ([Mission Plan Editor §2.1](../UX/DESIGN_Mission_Plan_Editor.md)) is NOT built
+(§5.12: waits for the action catalogue's ground target, ui A5) — the takes use the Orders tab.
+
+## 4. T2 — squad against squad
+
+| # | type | on screen | subtitles | walked |
+|---|---|---|---|---|
+| 3.1 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* — **with its men** — placed in the house | A squad comes with its men. | ⛔ LC-25 |
+| 3.2 | 🖥 | ORBAT: the squad's men; set the machine gunner's role | Give each man his role. | ⛔ LC-23 |
+| 3.3 | 🖥 | the squad ▸ *Defend a building* — sector left / right on the dials | The squad posts its men at the windows. | ⛔ LC-24 |
+| 3.4 | 🖥 | the hostile squad 150 m north ▸ Orders ▸ *Move* to the assembly point ▸ *Attack* the house | They gather, then assault. | ✅ (the Orders tab) |
+| 3.5 | 🎬 | the fight (Unreal) | — | ⏳ |
+
+## 5. The answer-key scenarios — the tutorial's regression tests (R-4277)
+
+Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutorials/`, each with `checks.json`:
+
+| scenario | expect rows |
+|---|---|
+| `tut-1-house-duel` | the defender fires · the attacker fires · the defender fires from z ≥ 3 · the duel is decided (one health ≤ 30) |
+| `tut-1b-house-duel-plan` | the attacker is near car 1 (≤ 2 m) before he fires · then he fires · the duel is decided |
+| `tut-2-squad-house` | ≥ 2 defenders fire · the defenders' posts cover two floors · the attacking squad reaches the house or breaks contact |
+
+## 6. What blocks filming — dispatched
+
+| LC | gap | lane | handoff |
+|---|---|---|---|
+| LC-22 | an empty squad cannot take a member | ui | [ui](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) |
+| LC-23 | no role choice | ui | ui |
+| LC-24 | the Brain tab's Assign is lost on the threaded editor | backend | [backend](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_Authoring.md) |
+| LC-25 | no squad with its men | backend (+ ui's toggle) | backend |
+| LC-26, LC-27 | the Brain tab's raw picker · the params forms | ui | ui |
+| LC-28 … LC-30 | keys · label hit-test · polish | ui | ui |
+| LC-31 | a lone defender: the designed *Defend* order (a one-man squad, CE-2375) is not offered | ui | ui |
