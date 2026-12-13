@@ -282,7 +282,9 @@ namespace
 			L.Add({ FString::Printf(TEXT("THROUGH %s%s   click its buttons, hold RMB to look   B next   Esc: the eye"), D ? *D->Label.ToUpper() : TEXT("?"),
 				V ? *FString::Printf(TEXT("  %s  x%.0f"), SensorWord(V->Sensor), V->Magnification) : TEXT("  (waiting for its view)")), Yellow });
 		}
-		L.Add({ FString::Printf(TEXT("AIM %s%s   unit %d   Esc: let go"), *St->FireMode(), Cam->IsZooming() ? TEXT("  ZOOM") : TEXT(""), Cam->PlayedId()), Grey });
+		const bool bHullScheme = Cam->PlayerScheme() != HrotCamera::EScheme::Person;
+		L.Add({ FString::Printf(TEXT("AIM %s%s   unit %d%s   Esc: let go"), *St->FireMode(), Cam->IsZooming() ? TEXT("  ZOOM") : TEXT(""), Cam->PlayedId(),
+			!bHullScheme ? TEXT("") : Cam->IsHullLocked() ? TEXT("   HULL VIEW (V: free look)") : TEXT("   V: hull view")), Cam->IsHullLocked() ? Yellow : Grey });
 		if (Ammo.Num()) L.Add({ TEXT("1-6 round (one round only: weapon)   Shift+1-6 weapon   R next round"), Grey });   // live 2026-12-11, T-094
 		if (!St->TrainingLine().IsEmpty()) L.Add({ St->TrainingLine(), Yellow });   // CE-11089: a trainee seat
 		P.Lines(L, 16.f, H - 16.f);
