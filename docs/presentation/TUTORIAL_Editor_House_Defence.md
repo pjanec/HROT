@@ -47,7 +47,7 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 | 1.4 | 🖥 | hover the house: *level 0 of 2 · PgUp / PgDn* — PgUp to *level 1* — click | Inside a building, choose the floor. | ⛔ in 3-D (LC-34: the roof only) · ✅ in 2-D |
 | 1.5 | 🖥 | *Terrain* toolbar ▸ *Place a car* — two clicks in the street | Cars give the attacker cover. | ✅ |
 | 1.6 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* beside the house · the rifleman ▸ Unit ▸ *Commander…* ▸ the squad (or drag him onto it in the ORBAT) — the window-duel way: a defender is a SQUAD OF ONE, because defending a house (window posts) is a squad play (`SquadDefend`) | One man is still a squad. · The squad gives him his windows. | ✅ LC-22 fixed (CE-4950) |
-| 1.7 | 🖥 | the squad ▸ Brain (or Orders ▸ *+ Add task*) ▸ task *Defend a building* (SquadDefend) ▸ *Pick on map* the house ▸ Apply | — | ⛔ LC-24, LC-26 |
+| 1.7 | 🖥 | the squad ▸ Brain (or Orders ▸ *+ Add task*) ▸ task *Defend a building* (SquadDefend) ▸ *Pick on map* the house ▸ Apply | — | ⛔ LC-24 (CE-4952, backend) · ✅ LC-26 fixed |
 | 1.8 | 🖥 | right-click the street ▸ *Add Entity ▸ Hostile…* ▸ *Rifleman* ▸ place | Now the enemy. | ✅ (LC-30: named *Rifleman 2*) |
 | 1.9 | 🖥 | select him ▸ Orders ▸ *+ Add task* ▸ *Attack* ▸ Target: *Rifleman 1* (the list shows side and distance) ▸ Apply | An order is a task in his plan. | ✅ |
 | 1.10 | 🖥 | Save (Ctrl+S) ▸ ▶ (Preview) ▸ 4× | Save, then press play. | ✅ |
