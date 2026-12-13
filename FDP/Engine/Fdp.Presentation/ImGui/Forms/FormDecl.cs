@@ -9,6 +9,12 @@ namespace Fdp.Presentation.Forms;
 /// <summary>⭐ SD-S5e — the candidates of an <see cref="FieldKind.EntityChoice"/> row for <paramref name="entity"/>, into <paramref name="into"/>; returns how many (0 B).</summary>
 public delegate int EntityCandidates(EntityRepository world, Entity entity, Span<Entity> into);
 
+/// <summary>
+/// ⭐ CE-4951 (LC-23, docs/UX/unit-role-visual.svg) — one entry of a GROUPED, GLYPHED choice menu (<see cref="FormField.ChoiceMenu"/>): the choice index it writes, its glyph in its colour
+/// (Colour Icons — an <c>Icons.Get</c> key's glyph), and — when not null — the group caption drawn before it (<c>""</c> = just the rule between groups; the first entry's is the first caption).
+/// </summary>
+public readonly record struct ChoiceMenuItem(int Choice, NodeEditor.Core.Widgets.IconGlyph Icon, string? Group = null);
+
 /// <summary>How a field's value is read, shown and edited.</summary>
 public enum FieldKind : byte { Number, Text, Choice, Toggle, Pick, Gauge,
     /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175 / D-182) — a combo of ENTITIES computed for the entity (<see cref="FormField.EntityChoices"/>): the candidates a
@@ -69,6 +75,13 @@ public sealed class FormField
     public Func<int, AttributeValue>? ChoiceValue { get; init; }
     /// <summary>⭐ CE-8614 (DESIGN_Stochastic_Unit_UI UI-1) — a choice drawn as GLYPH TOGGLES (one per choice, the chosen word after them) instead of a combo; null = a combo.</summary>
     public IReadOnlyList<NodeEditor.Core.Widgets.IconGlyph>? ChoiceIcons { get; init; }
+    /// <summary>⭐ CE-4951 (LC-23) — a <see cref="FieldKind.Choice"/> drawn as ONE combo whose open menu is GROUPED and GLYPHED: these entries, in this order (a choice index in <see cref="Choices"/> that no entry names is
+    /// not offered — it still READS as its word when the world holds it, so a saved value is never hidden); the combo's preview carries the chosen entry's glyph. Null = the plain combo.</summary>
+    public IReadOnlyList<ChoiceMenuItem>? ChoiceMenu { get; init; }
+    /// <summary>⭐ CE-4951 — an ⓘ after the control with this hover text (what the value is READ for), drawn in the row's control column; null = none.</summary>
+    public string? InfoTip { get; init; }
+    /// <summary>⭐ CE-4951 — this field is drawn right AFTER the list of this label (the Role row under the Commander list), in its own grid on the form's label column; null = with the other rows.</summary>
+    public string? AfterList { get; init; }
     /// <summary>⭐ CE-8614 — a dim note after the choice (e.g. what an unset value reads as); null = none.</summary>
     public Func<EntityRepository, Entity, string?>? ChoiceNote { get; init; }
     /// <summary>A row for experts: drawn inside <i>Details for experts</i> (§2.3).</summary>

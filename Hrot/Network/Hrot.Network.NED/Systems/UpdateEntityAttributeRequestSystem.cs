@@ -363,7 +363,7 @@ namespace Hrot.Map.Common.Systems
                     FdpLog<UpdateEntityAttributeRequestSystem>.Debug(
                         "[UpdAttrReq] Not authoritative for the hierarchy of entity {0}; bystander, ignoring CommanderId.",
                         entityNetId);
-                    return RebuildJsonWithout(root, "CommanderId");
+                    return RebuildJsonWithout(root, "CommanderId", RoleKey);
                 }
 
                 intercepted = true;
@@ -372,11 +372,14 @@ namespace Hrot.Map.Common.Systems
                 {
                     if (_entityMap.TryGetEntity(commanderNetId, out var commander))
                     {
+                        // ⭐ CE-4951 (LC-23) — his role rides the same patch ("CommanderRole"); absent ⇒ Undefined (an older sender)
+                        var role = root.TryGetProperty(RoleKey, out var roleProp) && roleProp.TryGetInt32(out int r) && r >= 0 && r <= ushort.MaxValue
+                            ? (TacticalDesignation)r : TacticalDesignation.Undefined;
                         repo.Bus.Publish(new CmdAssignSubordinate
                         {
                             Subordinate = entity,
                             Commander   = commander,
-                            Designation = TacticalDesignation.Undefined,
+                            Designation = role,
                         });
                     }
                     else
@@ -393,8 +396,8 @@ namespace Hrot.Map.Common.Systems
                         repo.Bus.Publish(new CmdRemoveSubordinate { Subordinate = entity });
                 }
 
-                // Rebuild JSON without "CommanderId".
-                return RebuildJsonWithout(root, "CommanderId");
+                // Rebuild JSON without "CommanderId" (and its role).
+                return RebuildJsonWithout(root, "CommanderId", RoleKey);
             }
             catch (JsonException ex)
             {
@@ -404,7 +407,9 @@ namespace Hrot.Map.Common.Systems
             }
         }
 
-        private static string RebuildJsonWithout(JsonElement root, string excludeProperty)
+        private const string RoleKey = Fdp.Toolkit.Replication.Edits.Edits.CommanderRoleKey;
+
+        private static string RebuildJsonWithout(JsonElement root, string excludeProperty, string? alsoExclude = null)
         {
             using var ms = new MemoryStream();
             using (var writer = new Utf8JsonWriter(ms))
@@ -412,7 +417,7 @@ namespace Hrot.Map.Common.Systems
                 writer.WriteStartObject();
                 foreach (var prop in root.EnumerateObject())
                 {
-                    if (prop.Name == excludeProperty) continue;
+                    if (prop.Name == excludeProperty || prop.Name == alsoExclude) continue;
                     prop.WriteTo(writer);
                 }
                 writer.WriteEndObject();

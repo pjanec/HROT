@@ -414,7 +414,7 @@ namespace Hrot.UI.Common.Adapters
             if (Refused(sub, cmd)) return;
             // ⭐ CE-4275 (edit framework F1) — the owner of the subordinate's hierarchy applies it; a non-owner asks it ("CommanderId"), with an outcome.
             //   ⛔ HISTORY: a local CmdAssignSubordinate, which wrote the REPLICA on a non-owner.
-            Fdp.Toolkit.Replication.Edits.Edits.Submit(_world, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(sub, cmd, "Assign to a commander"));
+            Fdp.Toolkit.Replication.Edits.Edits.Submit(_world, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(sub, cmd, "Assign to a commander", Hrot.Presentation.Forms.MemberRoles.DefaultFor(_world, sub, cmd)));   // ⭐ CE-4951 — he arrives with the role his kit gives him (the Unit form's Commander… calls the same function)
         }
 
         /// <inheritdoc/>

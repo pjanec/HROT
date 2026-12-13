@@ -41,6 +41,7 @@ def unit_form(x, y, has_commander, open_combo=False):
 # ---------- panel A: a man in a squad — the Role row, the combo open ----------
 ax, ay, aw, cx, cw, ry = unit_form(20, 70, True)
 roles = [("#", "Leads"), ("Squad leader", None, FA.STAR, "#E8C060"), ("Team leader", None, FA.STAR, "#C8C8D0"),
+         ("Commander", None, 0xf521, "#FFB333"),   # as built (CE-4951): offered because HeldItems / the slot table read it; Crown, as the ORBAT's leader key
          "---", ("#", "Fights as"), ("Rifleman (no special role)", None, FA.PERSON_RIFLE, "#C8C8D0"),
          ("Automatic rifleman", None, FA.CROSSHAIRS, "#F29B38"), ("Machine gunner", None, FA.CROSSHAIRS, "#F29B38"),
          ("Grenadier", None, FA.FIRE, "#F07850"), ("Marksman", None, FA.TARGET, "#7FB5E6"), ("Anti-tank", None, FA.SHIELD, "#C890E0"),
@@ -52,8 +53,9 @@ s.callout(cx + cw + 22, ry + 10, 540, ry - 40, ["ROLE — shown only while he HA
 s.callout(cx + cw + 4, ry + 60, 540, ry + 60, ["the menu groups leaders / fighting roles / support;",
                                                 "each glyph in the colour of its meaning (R-4139)"])
 s.callout(ax + aw - 28, ry + 10, 540, ry + 160, ["ⓘ hover: \"What the squad's plays read: the machine",
-                                                  "gunner goes first into the base of fire, the team",
-                                                  "leader takes over when the squad leader falls.\""])
+                                                  "gunner goes first into the base of fire, the team leader",
+                                                  "takes over when the squad leader falls, the medic is",
+                                                  "sent for a man who is down.\""])   # as built
 
 # ---------- panel B: no commander — no Role row ----------
 unit_form(1030, 70, False)
