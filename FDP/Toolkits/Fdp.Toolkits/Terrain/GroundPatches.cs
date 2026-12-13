@@ -47,6 +47,12 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>G-3 — the deepest a pad cuts into a slope (m): a steeper site stays partly cut into it.</summary>
         public const float DefaultMaxCut = 3f;
 
+        /// <summary>
+        /// ⭐ <c>CE-11111</c> (G-39) — the DUG SOIL at a point of <paramref name="world"/>, 0 (untouched ground) … 255 (bare dug soil): a ditch's or foxhole's footprint and spoil, a lowered area's cut, a crater's bowl and rim
+        /// (<see cref="GroundSoil"/> says how). THE rule HROT's 3-D map colours the ground by and the gateway sends with its height patches (DD-036 P-9).
+        /// </summary>
+        public static byte SoilOf(TerrainWorld world, float x, float y) => GroundSoil.Of(world)?.At(x, y) ?? 0;
+
         /// <summary>⭐ V-16 — a skirt is at least this many times the cut it blends out: the smoothstep's steepest slope is 1.5 × depth ÷ width, so 1.5 keeps
         /// it at ≤ 45° (infantry walk 60°). ⛔ A 4 m skirt under a 3 m cut was 48° — and 72° under a 6 m corridor.</summary>
         public const float SkirtPerMetreOfCut = 1.5f;
@@ -484,10 +490,16 @@ namespace Fdp.Toolkit.Terrain
         };
 
         /// <summary>The shape's skirt over <paramref name="grid"/>: ≥ 4 m and 1.5 × the largest change inside it.</summary>
-        public static float SkirtOf(in GroundShape s, TerrainHeightGrid grid)
+        /// <summary>⭐ CE-11111 — the skirt of a shape whose depth is its own value (every mode but <see cref="GroundShapeMode.Level"/>, which needs the ground under it): ONE rule for the height and the soil mask.</summary>
+        public static float SkirtOf(in GroundShape s)
         {
             if (s.Mode == GroundShapeMode.Ditch) return 0.6f * MathF.Abs(s.Value) + 0.3f;   // ⭐ CE-4593 — steep banks
-            if (s.Mode != GroundShapeMode.Level) return MathF.Max(GroundPatches.MinSkirt, GroundPatches.SkirtPerMetreOfCut * MathF.Abs(s.Value));
+            return MathF.Max(GroundPatches.MinSkirt, GroundPatches.SkirtPerMetreOfCut * MathF.Abs(s.Value));
+        }
+
+        public static float SkirtOf(in GroundShape s, TerrainHeightGrid grid)
+        {
+            if (s.Mode != GroundShapeMode.Level) return SkirtOf(s);
             var (min, max) = Box(s.Polygon);
             float change = 0f;
             for (float y = min.Y; y <= max.Y; y += grid.CellSize)
@@ -647,7 +659,7 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>1 inside the polygon, a smoothstep down to 0 over <paramref name="skirt"/> outside it.</summary>
-        private static float Weight(Vector2[] poly, Vector2 p, float skirt)
+        internal static float Weight(Vector2[] poly, Vector2 p, float skirt)
         {
             if (PolygonMath.Contains(poly, p)) return 1f;
             float d = DistanceToPolygon(poly, p);
@@ -669,7 +681,7 @@ namespace Fdp.Toolkit.Terrain
             return best;
         }
 
-        private static (Vector2 Min, Vector2 Max) Box(Vector2[] poly)
+        internal static (Vector2 Min, Vector2 Max) Box(Vector2[] poly)
         {
             var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
             foreach (var v in poly) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }

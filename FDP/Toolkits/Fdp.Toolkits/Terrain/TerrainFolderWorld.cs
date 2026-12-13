@@ -55,6 +55,7 @@ namespace Fdp.Toolkit.Terrain
             if (variant != 0 && OverlayPresence.Mentions(text) && JsonNode.Parse(text) is JsonObject doc && OverlayPresence.Filter(doc, variant) > 0)
                 text = doc.ToJsonString();   // ⭐ CE-11071 — this run's absent features dropped before the parse
             var world = TerrainWorldParser.Parse(text, terrainName, TerrainAssets.ForFolder(folder, sharedBuildingsRoot), groundOf);
+            world.AttachOverlayJson(text);   // ⭐ CE-11074 (DD-036 P-4) — the scenario's parts are read from this document by ScenarioTerrain
             return new TerrainOverlay(header, world, folder);
         }
     }

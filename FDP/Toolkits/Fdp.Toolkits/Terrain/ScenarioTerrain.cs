@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Text.Json.Nodes;
+
+namespace Fdp.Toolkit.Terrain
+{
+    /// <summary>What a scenario part is (the world file's feature kinds, expanded): gateway DD-036 §3.2.</summary>
+    public enum ScenarioPartKind : byte { Wall = 1, Fence, Water, Forest, Scrub, Open, Slab, Ramp, Building, Tree, RemovedBuilding }
+
+    /// <summary>
+    /// ⭐ <c>CE-11074</c> (gateway DD-036 P-1 / P-2) — one EXPANDED part of a scenario's own terrain, as the world file carries it, typed: <paramref name="Label"/> is its stable key (<c>&lt;entity guid&gt;/&lt;i&gt;</c>,
+    /// the key a breach record names); <paramref name="Points"/> a line's vertices, a ring, a slab's corners (Z = above the ground when <paramref name="GroundRelative"/>) or a tree's point.
+    /// </summary>
+    public sealed record ScenarioPart(string Label, ScenarioPartKind Kind, Vector3[] Points, bool GroundRelative, float Height, float Thickness, float BaseZ, int Floors, string Material,
+                                      string Template, string Structure, float Density, float Canopy, float WaterLevel, string Target);
+
+    /// <summary>⭐ <c>CE-11074</c> (DD-036 P-5 / P-9) — one tile of RESOLVED ground heights (and the dug soil, <see cref="GroundPatches.SoilOf"/>) on the terrain's own grid: <c>Heights[row * Columns + col]</c>.</summary>
+    public sealed record ScenarioHeightPatch(string PatchId, float OriginX, float OriginY, float Cell, int Columns, int Rows, float[] Heights, byte[] Soil);
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-11074</c> (gateway DD-036 P-4, P-5; R-157 — one rule per derived fact) — what a scenario ADDS to its terrain, stated once for every client of HROT's world: its parts (<see cref="PartsOf"/>) and the
+    /// ground its shapes reshaped (<see cref="HeightPatches"/>). Both read the overlay the merged world kept beside the merge (<see cref="TerrainWorld.OverlayWorld"/>): the compiled overlay (the scenario's
+    /// saved features) and the editor's live overlay arrive through the SAME merge, so they cannot disagree. A world without an overlay has none.
+    /// </summary>
+    public static class ScenarioTerrain
+    {
+        /// <summary>The widest a height patch tile is, in samples.</summary>
+        public const int MaxTile = 64;
+
+        /// <summary>The scenario's parts in label order (empty when the world has no overlay). Water carries <see cref="TerrainWater.LevelOf(TerrainWorld, Vector2[])"/> of the MERGED world; houses come from the overlay world's buildings (their resolved footprint).</summary>
+        public static IReadOnlyList<ScenarioPart> PartsOf(TerrainWorld merged)
+        {
+            var overlay = merged.OverlayWorld;
+            var parts = new List<ScenarioPart>();
+            if (overlay == null) return parts;
+            if (overlay.OverlayJson is { } json && JsonNode.Parse(json) is JsonObject doc && doc["features"] is JsonArray features)
+                foreach (var node in features)
+                    if (node is JsonObject f && PartOf(f, merged) is { } part) parts.Add(part);
+            foreach (var b in overlay.Buildings)
+            {
+                if (b.Structure || b.Footprint.Length < 3) continue;   // a bridge is its slab and ramps; a footprint-less record draws nothing
+                float top = b.StoreyZ.Count > 0 ? b.StoreyZ[^1] : b.BaseZ;
+                parts.Add(new ScenarioPart(b.Label, ScenarioPartKind.Building, Ring3(b.Footprint, 0f), false, MathF.Max(0f, top - b.BaseZ), 0f, b.BaseZ, b.Storeys, "", b.Template ?? "", "", 0f, 0f, 0f, ""));
+            }
+            parts.Sort((a, c) => string.CompareOrdinal(a.Label, c.Label));
+            return parts;
+        }
+
+        private static ScenarioPart? PartOf(JsonObject f, TerrainWorld merged)
+        {
+            if (f["properties"] is not JsonObject p || f["geometry"] is not JsonObject g) return null;
+            string kind = (string?)p["kind"] ?? "", label = (string?)p["label"] ?? "";
+            if (label.Length == 0) return null;
+            string material = (string?)p["material"] ?? "";
+            float Num(string key, float fallback = 0f) => p[key] is JsonValue v && v.TryGetValue<float>(out var n) ? n : fallback;
+            var coords = g["coordinates"];
+            switch (kind)
+            {
+                case "wall": case "fence":
+                    return new ScenarioPart(label, kind == "wall" ? ScenarioPartKind.Wall : ScenarioPartKind.Fence, Line(coords), false, Num("height"), Num("thickness"), 0f, 0, material, "", "", 0f, 0f, 0f, "");
+                case "surface":
+                {
+                    string surface = (string?)p["surface"] ?? "";
+                    var ring = Ring(coords);
+                    var k = surface switch { "water" => ScenarioPartKind.Water, "forest" => ScenarioPartKind.Forest, "scrub" => ScenarioPartKind.Scrub, "open" => ScenarioPartKind.Open, _ => (ScenarioPartKind)0 };
+                    if (k == 0) return null;
+                    float level = k == ScenarioPartKind.Water ? TerrainWater.LevelOf(merged, Flat(ring)) : 0f;
+                    return new ScenarioPart(label, k, ring, false, 0f, 0f, 0f, 0, "", "", "", Num("density", TerrainWoods.DefaultDensity), Num("canopy", TerrainWoods.DefaultCanopy), level, "");
+                }
+                case "slab": case "ramp":
+                    return new ScenarioPart(label, kind == "slab" ? ScenarioPartKind.Slab : ScenarioPartKind.Ramp, Ring(coords), (string?)p["zRef"] == "ground", 0f, 0f, 0f, 0, "", "", (string?)p["structure"] ?? "", 0f, 0f, 0f, "");
+                case "tree":
+                    return new ScenarioPart(label, ScenarioPartKind.Tree, Line(coords), false, 0f, 0f, 0f, 0, "", "", "", 0f, 0f, 0f, "");
+                case "prism":   // clutter: an extruded footprint (DD-036 P-7)
+                    return new ScenarioPart(label, ScenarioPartKind.Building, Ring(coords), false, Num("height"), 0f, 0f, 0, material, "", "", 0f, 0f, 0f, "");
+                case "remove":
+                    return new ScenarioPart(label, ScenarioPartKind.RemovedBuilding, g["type"]?.ToString() == "Polygon" ? Ring(coords) : Array.Empty<Vector3>(), false, 0f, 0f, 0f, 0, "", "", "", 0f, 0f, 0f, (string?)p["target"] ?? "");
+                default:
+                    return null;   // building (the overlay world's records, above) · ground (patches) · corridor
+            }
+        }
+
+        private static Vector2[] Flat(Vector3[] ring)
+        {
+            int n = ring.Length;
+            var r = new Vector2[n];
+            for (int i = 0; i < n; i++) r[i] = new Vector2(ring[i].X, ring[i].Y);
+            return r;
+        }
+
+        private static Vector3[] Ring3(Vector2[] ring, float z)
+        {
+            var r = new Vector3[ring.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = new Vector3(ring[i], z);
+            return r;
+        }
+
+        private static Vector3[] Line(JsonNode? coords)
+        {
+            if (coords is not JsonArray a || a.Count == 0) return Array.Empty<Vector3>();
+            if (a[0] is JsonValue) return new[] { Pt(a) };   // a Point
+            var r = new Vector3[a.Count];
+            for (int i = 0; i < r.Length; i++) r[i] = Pt((JsonArray)a[i]!);
+            return r;
+        }
+
+        private static Vector3[] Ring(JsonNode? coords)
+        {
+            if (coords is not JsonArray a || a.Count == 0 || a[0] is not JsonArray ring) return Array.Empty<Vector3>();
+            int n = ring.Count;
+            if (n > 1 && Pt((JsonArray)ring[0]!) == Pt((JsonArray)ring[n - 1]!)) n--;   // GeoJSON closes the ring; the part does not
+            var r = new Vector3[n];
+            for (int i = 0; i < n; i++) r[i] = Pt((JsonArray)ring[i]!);
+            return r;
+        }
+
+        private static Vector3 Pt(JsonArray c) => new(c[0]!.GetValue<float>(), c[1]!.GetValue<float>(), c.Count > 2 ? c[2]!.GetValue<float>() : 0f);
+
+        /// <summary>
+        /// The ground the scenario's OWN shapes reshaped, as the merged world resolves it: for each shape (draw order) the rectangle of its polygon plus its skirt, cut into tiles of at most
+        /// <see cref="MaxTile"/> × <see cref="MaxTile"/> samples on the terrain's grid, with the merged heights and the dug soil (<see cref="GroundPatches.SoilOf"/>). Empty when the overlay shapes nothing or the
+        /// world has no height grid. ⛔ Never the shapes themselves: their skirt, order and pad rules stay HROT's (R-157).
+        /// </summary>
+        public static IReadOnlyList<ScenarioHeightPatch> HeightPatches(TerrainWorld merged)
+        {
+            var list = new List<ScenarioHeightPatch>();
+            var grid = merged.Height;
+            var overlay = merged.OverlayWorld;
+            if (grid == null || overlay == null || overlay.GroundShapes.Count == 0) return list;
+            var shapes = new List<GroundShape>(overlay.GroundShapes);
+            shapes.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : string.CompareOrdinal(a.Label, b.Label));
+            float cell = grid.CellSize; var origin = grid.Origin;
+            foreach (var s in shapes)
+            {
+                var (min, max) = GroundShapes.Box(s.Polygon);
+                float skirt = GroundShapes.SkirtOf(s, grid);
+                int c0 = Math.Max(0, (int)MathF.Floor((min.X - skirt - origin.X) / cell)), r0 = Math.Max(0, (int)MathF.Floor((min.Y - skirt - origin.Y) / cell));
+                int c1 = Math.Min(grid.Cols - 1, (int)MathF.Ceiling((max.X + skirt - origin.X) / cell)), r1 = Math.Min(grid.Rows - 1, (int)MathF.Ceiling((max.Y + skirt - origin.Y) / cell));
+                if (c1 < c0 || r1 < r0) continue;
+                int tile = 0;
+                for (int tr = r0; tr <= r1; tr += MaxTile)
+                    for (int tc = c0; tc <= c1; tc += MaxTile)
+                    {
+                        int cols = Math.Min(MaxTile, c1 - tc + 1), rows = Math.Min(MaxTile, r1 - tr + 1);
+                        var h = new float[cols * rows]; var soil = new byte[cols * rows];
+                        for (int r = 0; r < rows; r++)
+                            for (int c = 0; c < cols; c++)
+                            {
+                                h[r * cols + c] = grid[tc + c, tr + r];
+                                soil[r * cols + c] = GroundPatches.SoilOf(merged, origin.X + (tc + c) * cell, origin.Y + (tr + r) * cell);
+                            }
+                        list.Add(new ScenarioHeightPatch($"{s.Label}#{tile++}", origin.X + tc * cell, origin.Y + tr * cell, cell, cols, rows, h, soil));
+                    }
+            }
+            return list;
+        }
+    }
+}

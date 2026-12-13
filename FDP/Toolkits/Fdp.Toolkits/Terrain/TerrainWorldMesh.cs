@@ -358,13 +358,18 @@ namespace Fdp.Toolkit.Terrain
             t.Add(b); t.Add(b + 1); t.Add(b + 2);
             t.Add(b); t.Add(b + 2); t.Add(b + 3);
             if (g == null) return;
-            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground,
-                excl.InForest(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f)) ? ForestMaterial : null);
+            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.GroundMaterialAt(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f)));
             g.Add(tag); g.Add(tag);
         }
 
         /// <summary>The material tag of ground under a forest surface.</summary>
         public const string ForestMaterial = "forest";
+
+        /// <summary>⭐ CE-11111 (G-39) — the ground-material prefix of dug soil: <c>soil-1</c> … <c>soil-4</c> = a quarter … all of the way from grass to bare soil (the 3-D layer blends the colour by it).</summary>
+        public const string SoilMaterialPrefix = "soil-";
+
+        /// <summary>The soil material of a soil value (<see cref="GroundPatches.SoilOf"/>), or null when it is too little to show (below 32).</summary>
+        public static string? SoilMaterialOf(byte soil) => soil < 32 ? null : soil < 96 ? "soil-1" : soil < 160 ? "soil-2" : soil < 224 ? "soil-3" : "soil-4";
 
         /// <summary>
         /// ⭐ CE-4363 — what the ground mesh asks per cell, answered from bins: a cell is cut where a SOLID prism (a block building; a wall
@@ -393,8 +398,11 @@ namespace Fdp.Toolkit.Terrain
             private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _cutPolys = new(), _forestPolys = new();
             private readonly TerrainWater _water;   // ⭐ CE-4695 — the ONE water index (it was a second copy of these bins)
 
+            private readonly GroundSoil? _soil;
+
             public GroundBins(TerrainWorld world)
             {
+                _soil = GroundSoil.Of(world);   // ⭐ CE-11111 — null when nothing is dug: no cost per cell
                 foreach (var prism in world.Prisms)
                     if (prism.Panel < 0 && !prism.DrawnByEntity && !Overhead(world, prism)) _cutPolys.Add((prism.Min, prism.Max, prism.Footprint));   // ⭐ CE-4656 — no hole under a self-drawn entity
                 foreach (var s in world.Surfaces)
@@ -439,6 +447,13 @@ namespace Fdp.Toolkit.Terrain
 
             public bool Excluded(Vector2 p) => Any(_cut[Row(p.Y) * _nx + Col(p.X)], _cutPolys, p);
             public bool InForest(Vector2 p) => Any(_forest[Row(p.Y) * _nx + Col(p.X)], _forestPolys, p);
+
+            /// <summary>⭐ CE-11111 (G-39) — the ground's material at <paramref name="p"/>: dug soil (<see cref="SoilMaterialOf"/>) where the ground was dug, else forest floor under a forest surface, else plain (null).</summary>
+            public string? GroundMaterialAt(Vector2 p)
+            {
+                if (_soil != null && SoilMaterialOf(_soil.At(p.X, p.Y)) is { } soil) return soil;
+                return InForest(p) ? ForestMaterial : null;
+            }
             /// <summary>⭐ CE-3423 L-3 — under water only (a coarse level cuts nothing else).</summary>
             public bool InWater(Vector2 p) => _water.Contains(p);
         }
