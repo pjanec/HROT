@@ -71,6 +71,25 @@ public sealed class WindowInputTests
     }
 
     [Fact]
+    public void CE4960_ADrag_PressesAtTheStart_HoldsWhileThePointerTravels_ReleasesAtTheEnd()
+    {
+        var f = new InputFrame(new FakeHardware());
+        int span = f.Drag(new Vector2(100, 100), new Vector2(200, 300), button: 0, steps: 4);
+        Assert.Equal(7, span);
+        f.BeginFrame();
+        Assert.Equal(new Vector2(100, 100), f.MousePosition); Assert.False(f.IsButtonDown(0));
+        f.BeginFrame();
+        Assert.True(f.IsButtonPressed(0)); Assert.Equal(new Vector2(100, 100), f.MousePosition);   // pressed where the drag starts
+        var seen = new System.Collections.Generic.List<Vector2>();
+        for (int i = 0; i < 4; i++) { f.BeginFrame(); Assert.True(f.IsButtonDown(0)); seen.Add(f.MousePosition); }   // held while it travels
+        Assert.Equal(new Vector2(125, 150), seen[0]);
+        Assert.Equal(new Vector2(200, 300), seen[3]);
+        f.BeginFrame();
+        Assert.True(f.IsButtonReleased(0)); Assert.False(f.IsButtonDown(0));
+        Assert.Equal(new Vector2(200, 300), f.MousePosition);                                    // released at the end
+    }
+
+    [Fact]
     public void HardwareAndInjected_Merge_NeitherHidesTheOther()
     {
         var hw = new FakeHardware();

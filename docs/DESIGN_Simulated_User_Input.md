@@ -495,3 +495,11 @@ a session of B + a click + text written and replayed at the same frame offsets (
 ⚠ Person events cannot be exercised live in a hidden window (no hardware) — the rail's fake hardware covers them.
 
 **TI-1 follow-up — the five more goldens (`2026-12-01`, measured at `9dc158fdc4`; settled).** `dv-ltd-guided-bomb`, `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-manual`, `dv-steer-view-toggle` each differ by TWO independent things. ① **Environmental, not code:** every one shows `blasts: 1 difference` (a blast/burst position one float step off — `-76.560455` vs `-76.56046`, `1.002695` vs `1.0026953` — and the `GuidedFlight` / component hashes with it). It is ALSO there at backend's pre-TI-1 `4b8b0101f0` (built in a clean worktree: 5 of 5 `GOLDEN different`, `blasts: 1 difference` and nothing else) and at `e35be54f26`, and backend's machine reproduces the goldens: the same code gives a 1-ulp different missile on this VM's CPU. ② **TI-1's one tick (4 of 5):** `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-manual` (`firedAt` 2.5833 → 2.6, 41.0833 → 41.1), `dv-steer-view-toggle` also show the shot `firedAt` + 1 tick (and a gunner aim point at t=4 / 13 s, the knock-on). `dv-ltd-guided-bomb` shows ① only. ⛔ NOT re-captured here: a capture on this VM would bake its float noise into goldens that match on backend's machine (and a hand edit cannot move the hashes). ⭐ Owner: backend re-captures the four with the tick on the machine that reproduces the goldens; `dv-ltd-guided-bomb` needs nothing from TI-1.
+## 13. AS BUILT — the DRAG and the held button *(coordinator, `2026-12-13`, CE-4960; user: "if there is something you can't do as the human could … feel free to extend the control")*
+
+| built | file |
+|---|---|
+| `InputFrame.Drag(from, to, button, steps)` — the move to the start, the button down, `steps` moves one frame apart, the button up; returns the frames it spans | `GizmoMap.Presentation/Input/InputFrame.cs` |
+| `POST /ui/input` takes `{drag:{from:{x,y}, to:{x,y}, button?, steps?}}`, `{buttonDown:n}`, `{buttonUp:n}`; in `events` the next event waits the drag's span | `DebugApiService.UiInput.cs`, `DebugApiRouteDocs.cs` |
+
+⭐ It closes what the tutorial walk could not do (Lifecycle Review §2.9: the ORBAT drop, a plan marker, a gizmo handle). Rail: `WindowInputTests.CE4960_ADrag_*`.
