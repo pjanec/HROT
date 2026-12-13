@@ -46,6 +46,7 @@ public sealed class LinkedClientLoadStep : ILoadPartProvider
             FdpLog<LinkedClientLoadStep>.Info("[LoadPhase] no linked client is offered on this node: this load does not wait for one.");
             return;
         }
+        ResolutionNote = null;
         _loadId = context.TransactionId;
         _asked = client;
         _waitStarted = Stopwatch.StartNew();
@@ -73,7 +74,11 @@ public sealed class LinkedClientLoadStep : ILoadPartProvider
         if (done && _waitStarted is { } waited)
         {
             _waitStarted = null;
-            FdpLog<LinkedClientLoadStep>.Info("[LoadPhase] the linked client's world is {0} after {1:F1} s.", _failure is { } f ? "FAILED (" + f + ")" : "ready", waited.Elapsed.TotalSeconds);
+            // ⭐ T-097 (the Unreal lane's live run: "ready" with no client running) — ready because nobody asked to be waited for is NOT "the client's world is ready"
+            ResolutionNote = _failure is null && !client.WaitsForAnyone
+                ? $"no linked client is connected ('{client.Name}' has no part that asks to be waited for) - the load did not wait (after {waited.Elapsed.TotalSeconds:F1} s)"
+                : $"the linked client's world is {(_failure is { } f ? "FAILED (" + f + ")" : "ready")} after {waited.Elapsed.TotalSeconds:F1} s";
+            FdpLog<LinkedClientLoadStep>.Info("[LoadPhase] {0}.", ResolutionNote);
         }
         return done;
     }
@@ -88,6 +93,9 @@ public sealed class LinkedClientLoadStep : ILoadPartProvider
             return _failure;
         }
     }
+
+    /// <summary>What the wait ended with, as logged (null while waiting, or when no client was asked).</summary>
+    public string? ResolutionNote { get; private set; }
 
     public string? ProgressStep => _asked != null && !string.IsNullOrEmpty(_step) ? _step : null;
 }
