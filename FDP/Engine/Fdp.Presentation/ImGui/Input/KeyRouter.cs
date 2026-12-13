@@ -30,6 +30,23 @@ public static class KeyboardFocus
 {
     /// <summary>Whether the map has the keyboard.</summary>
     public static bool MapHasKeyboard { get; set; } = true;
+
+    private static bool _mapRequested;
+
+    /// <summary>
+    /// ⭐ CE-4956 (U-5, LC-28) — a MAP TOOL was just armed: the map takes the keyboard from the next <see cref="KeyRouter.Dispatch"/>, AFTER that frame's click is judged. ⛔ A tool is started by a click ON A WINDOW
+    /// (the Add Entity picker's <i>Place on map</i>, a context-menu row) and that click gives the keyboard back to the UI — so Esc / PgUp reached nothing until the map was clicked. Set once, applied once.
+    /// </summary>
+    public static void RequestMap() => _mapRequested = true;
+
+    /// <summary>Applies a pending <see cref="RequestMap"/> (the router calls it once a frame, after the click); true when it did.</summary>
+    internal static bool TakeMapRequest()
+    {
+        if (!_mapRequested) return false;
+        _mapRequested = false;
+        MapHasKeyboard = true;
+        return true;
+    }
 }
 
 /// <summary>What the router needs to know about one frame (read from ImGui in production; built by hand in rails).</summary>
@@ -87,6 +104,7 @@ public sealed class KeyRouter
     {
         FiredLastFrame = 0;
         if (frame.MouseClicked) KeyboardFocus.MapHasKeyboard = !frame.ClickOnUi;
+        KeyboardFocus.TakeMapRequest();   // ⭐ CE-4956 — a tool armed this frame (by that very click) gives the map the keyboard back
 
         // ⭐ §10.3 — the struct table that has the keyboard this frame: a focused SUB-scope, run BEFORE the focused window's
         var table = StructTableFocus.Take();

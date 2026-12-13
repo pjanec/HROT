@@ -406,7 +406,12 @@ namespace Hrot.ScenarioEditor.Tools
             }
         }
 
-        private void NotifyActiveModalChanged() { _hintOverride = null; _titleOverride = null; CursorHintClaimed = false; ActiveModalChanged?.Invoke(ActiveModal); }
+        private void NotifyActiveModalChanged()
+        {
+            _hintOverride = null; _titleOverride = null; CursorHintClaimed = false;
+            if (ActiveModal is not null) Fdp.Presentation.Input.KeyboardFocus.RequestMap();   // ⭐ CE-4956 (U-5, LC-28) — an armed tool is the MAP's: Esc / PgUp reach it without a click on the map first
+            ActiveModalChanged?.Invoke(ActiveModal);
+        }
 
         // ── PushModal internals ───────────────────────────────────────────────────
 

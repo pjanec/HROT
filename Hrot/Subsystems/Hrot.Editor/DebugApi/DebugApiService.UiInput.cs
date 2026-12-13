@@ -53,6 +53,7 @@ namespace Hrot.Editor.DebugApi
                 {
                     ["wantCaptureMouse"] = ImGuiNET.ImGui.GetIO().WantCaptureMouse,
                     ["wantCaptureKeyboard"] = ImGuiNET.ImGui.GetIO().WantCaptureKeyboard,
+                    ["mapHasKeyboard"] = Fdp.Presentation.Input.KeyboardFocus.MapHasKeyboard,   // ⭐ CE-4956 — the map reads keys only while it has the keyboard (a click on it takes it; an armed tool asks for it)
                     ["windowAtPointer"] = ImGuiElements.WindowAt(pos),
                     ["panelOverPointer"] = ImGuiElements.PanelOver(pos),
                 },
