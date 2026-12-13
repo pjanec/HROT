@@ -53,6 +53,8 @@ namespace Hrot.SimHost.Tests
             public readonly List<Entity> AimedAt = new();
             /// <summary>⭐ <c>CE-2228</c> — a command-guided round is in flight: the aimed fire stays Running and says <c>Guiding</c>.</summary>
             public bool Guiding;
+            /// <summary>⭐ <c>CE-2545</c> — a move does not arrive while true (he is still on his way).</summary>
+            public bool Slow;
             private uint _moveInst, _fireInst;
             private int _fired;
             private long _frame;
@@ -135,6 +137,7 @@ namespace Hrot.SimHost.Tests
                     fixed (byte* src = loco.Params) Moves.Add(((MoveToParams*)src)->Destination);
                     return;   // arrives on the next step
                 }
+                if (Slow) return;   // ⭐ CE-2545 — still on his way
                 loco.Status = Unreachable.Contains(Moves[^1]) ? NodeStatus.Failure : NodeStatus.Success;
             }
 
@@ -279,6 +282,48 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Combat.LeanSide.LeanNone, LeanOf(d));
             Assert.Equal(3, d.AimedRounds);
             Assert.Single(d.Moves);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2545</c> — on his way to a hide, within 3 s of a HIT on him, he FIRES at an enemy he sees within close quarters (15 m),
+        /// aimed; at 20 m, unseen, or not hit, he holds; on arrival the move's fire stops. 📐 ia-area-clear: hit at 2 m in a room, TakeCover walked him to a hide silent and he
+        /// died without a round. ✅ Red-proof: the fire on the way dropped ⇒ no aimed action while moving at 4 m.
+        /// </summary>
+        [Fact]
+        public void CE2545_OnTheWayToAHide_AnEnemySeenInCloseQuarters_IsFiredAt()
+        {
+            Duel Moving(float metres, bool seen, bool hit = true)
+            {
+                var d = new Duel(Rifleman(), seen);
+                d.Repo.AddComponent(d.Self, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                d.Repo.AddComponent(d.Enemy, new SimTransform { Position = new Vector3(metres, 0f, 0f), Rotation = Quaternion.Identity });
+                d.Slow = true;
+                d.Step();
+                d.Answer(PeekAndFireNodes.CoverSite, 5, (-3f, 2f, StanceId.Crouched));
+                Assert.Equal(PeekPhase.MoveToHide, d.RunUntil(PeekPhase.MoveToHide));
+                if (hit) d.Repo.GetComponentRW<RecentSenses>(d.Self).Record(Fdp.Toolkit.Perception.Events.SensorChange.Hit, d.Time);
+                d.Run(1.0);
+                return d;
+            }
+            var near = Moving(4f, seen: true);
+            Assert.Equal(PeekPhase.MoveToHide, near.Ws.Phase);
+            Assert.True(near.AimedAt.Count > 0 && near.AimedAt[^1] == near.Enemy, "seen at 4 m: he fires on the way");
+            Assert.Equal(CombatConstants.ActionIdAimAndFire, near.Repo.GetComponentRO<WeaponChannel>(near.Self).ActiveAction);
+            near.Slow = false;
+            near.RunUntil(PeekPhase.Hidden, 3);
+            Assert.Equal(0, near.Ws.MoveFire);
+
+            var far = Moving(20f, seen: true);
+            Assert.Equal(PeekPhase.MoveToHide, far.Ws.Phase);
+            Assert.Empty(far.AimedAt);
+
+            var unseen = Moving(4f, seen: false);
+            Assert.Equal(PeekPhase.MoveToHide, unseen.Ws.Phase);
+            Assert.Empty(unseen.AimedAt);
+
+            var unhit = Moving(4f, seen: true, hit: false);   // seen at 4 m, but not hit: the move stays silent (bc-room-clear's defenders)
+            Assert.Equal(PeekPhase.MoveToHide, unhit.Ws.Phase);
+            Assert.Empty(unhit.AimedAt);
         }
 
         /// <summary>
