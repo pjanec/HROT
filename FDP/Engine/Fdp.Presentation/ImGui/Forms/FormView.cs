@@ -78,7 +78,7 @@ public sealed class FormView
     private string _editText = "";
     private int _selectionStamp;
     private string _expertId = "", _expertGridId = "";
-    private string[] _gridIds = Array.Empty<string>(), _pickIds = Array.Empty<string>();
+    private string[] _gridIds = Array.Empty<string>(), _pickIds = Array.Empty<string>(), _afterGridIds = Array.Empty<string>();
     private string[] _listIds = Array.Empty<string>(), _listGridIds = Array.Empty<string>();
     private string?[] _listProblem = Array.Empty<string?>();
     private List<string>[] _listSums = Array.Empty<List<string>>();
@@ -99,10 +99,10 @@ public sealed class FormView
     public void Draw(FormDecl decl, EntityRepository world, IReadOnlyList<Entity> selection, bool editable)
     {
         if (!ReferenceEquals(decl, _decl)) Bind(decl);
-        _itemRects.Clear(); _trailerRects.Clear();
+        _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear();
         _trailerOn = Trailer != null && Trailer.Available(selection);
         int stamp = Stamp(selection);
-        if (stamp != _selectionStamp) { _selectionStamp = stamp; _editing = -1; foreach (var s in _state) { s.Known = false; s.Tickets.Clear(); s.Refusal = null; s.Problem = null; } }
+        if (stamp != _selectionStamp) { _selectionStamp = stamp; _editing = -1; foreach (var s in _state) { s.Known = false; s.Tickets.Clear(); s.Refusal = null; s.Problem = null; } Array.Clear(_listProblem); }   // ⭐ CE-4958 (U-7): a list's refusal (Put aboard / Commander) belongs to the selection it was said for
         Refresh(world, selection);
 
         if (!editable) ImGui.BeginDisabled();
@@ -113,7 +113,7 @@ public sealed class FormView
         for (int i = 0; i < decl.Fields.Count; i++)
         {
             var f = decl.Fields[i];
-            if (f.Expert) continue;
+            if (f.Expert || f.AfterList != null) continue;   // ⭐ CE-4951 — a field with an AfterList is drawn right after that list, not here
             if (!_state[i].Has) { pending = f.Section ?? pending; continue; }
             if (IsInlineChild(i)) continue;   // drawn on the previous field's row
             string? section = f.Section ?? pending;
@@ -140,10 +140,24 @@ public sealed class FormView
         }
         _listRows.Clear();
         if (selection.Count == 1)
-            for (int li = 0; li < decl.Lists.Count; li++) DrawList(li, decl.Lists[li], world, selection[0], editable);
+            for (int li = 0; li < decl.Lists.Count; li++) { DrawList(li, decl.Lists[li], world, selection[0], editable); DrawAfterList(decl.Lists[li].Label, world, selection, editable); }
         if (selection.Count == 1) decl.After?.Invoke(world, selection[0], editable);   // ⭐ CE-4346 — the form's own block (the weather layers)
         if (_trailerOn) Trailer!.Footer(decl, selection);
         if (!editable) ImGui.EndDisabled();
+    }
+
+    /// <summary>⭐ CE-4951 (LC-23) — the fields declared <see cref="FormField.AfterList"/> this list's label, each in its own grid on the form's label column (the Role row under the Commander list), only while the entity has the value.</summary>
+    private void DrawAfterList(string listLabel, EntityRepository world, IReadOnlyList<Entity> selection, bool editable)
+    {
+        var fields = _decl!.Fields;
+        for (int i = 0; i < fields.Count; i++)
+        {
+            if (fields[i].AfterList != listLabel) continue;
+            if (!_state[i].Has) continue;
+            if (!FormGrid.Begin(_afterGridIds[i], _decl.Labels, statusSlot: true, trailerSlot: _trailerOn)) continue;
+            DrawField(i, world, selection, editable);
+            FormGrid.End();
+        }
     }
 
     // ── ⭐ U-23 / D4 — a list with actions (the seats): rows, a per-row action, an add through the one pick context ───────────────────────────
@@ -225,6 +239,8 @@ public sealed class FormView
         for (int i = 0; i < _state.Length; i++) _state[i] = new FieldState { Id = decl.Id + "." + i };
         _gridIds = new string[decl.Fields.Count]; _pickIds = new string[decl.Fields.Count];
         for (int i = 0; i < _pickIds.Length; i++) _pickIds[i] = decl.Id + ".pick" + i;
+        _afterGridIds = new string[decl.Fields.Count];
+        for (int i = 0; i < _afterGridIds.Length; i++) _afterGridIds[i] = decl.Id + "/after" + i;
         for (int i = 0, sec = 0; i < _gridIds.Length; i++) { if (decl.Fields[i].Section != null) sec++; _gridIds[i] = decl.Id + "/s" + sec; }
         _listIds = new string[decl.Lists.Count]; _listProblem = new string?[decl.Lists.Count];
         _listGridIds = new string[decl.Lists.Count];
@@ -267,7 +283,7 @@ public sealed class FormView
             {
                 var e = sel[i];
                 if (!world.IsAlive(e) || (field.Has != null && !field.Has(world, e))) { has = false; break; }   // a row common to ALL the selection only
-                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice)   // ⭐ SD-S5e — a choice row SHOWS a text (the chosen entity's name)
+                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice or FieldKind.ListChoice)   // ⭐ SD-S5e — a choice row SHOWS a text (the chosen entity's name)
                 {
                     if (!field.TryReadText(world, e, out var t)) { has = false; break; }   // ⭐ R-2: the explicit delegate, else the vocabulary's reader (false = the entity has no such value)
                     if (!has) text = t; else if (!t.Equals(text)) mixed = true;
@@ -283,7 +299,7 @@ public sealed class FormView
             if (!s.Has) continue;
             if (field.TypeValue != null) RefreshType(field, s, world, sel);
             double max = field.MaxOf != null && sel.Count == 1 && !mixed ? field.MaxOf(world, sel[0]) : double.NaN;
-            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
+            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice or FieldKind.ListChoice ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
             s.Known = true; s.Mixed = mixed; s.Number = num; s.Text = text; s.Max = max;
             s.NumberFormat = double.IsNaN(max) ? null : NumberInput.FormatFor(field.Unit) + " / " + max.ToString("0.##", CultureInfo.InvariantCulture).Replace("%", "%%");
             s.Shown = mixed ? "mixed" : Format(field, num, text) + (double.IsNaN(max) ? "" : " / " + max.ToString("0.##", CultureInfo.InvariantCulture));
@@ -306,7 +322,7 @@ public sealed class FormView
     public static string Format(FormField field, double number, in FixedString64 text) => field.Kind switch
     {
         FieldKind.EntityChoice => text.Length == 0 ? field.NoneWord ?? "" : text.ToString(),   // ⭐ SD-S5e — nothing chosen reads as its none word
-        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge => text.ToString(),
+        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.ListChoice => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
         _ => number.ToString("0.##", CultureInfo.InvariantCulture) + (field.Unit == null ? "" : " " + field.Unit),
@@ -330,9 +346,11 @@ public sealed class FormView
         FormRow.Begin(s.Id, label, in rowState);
         bool act = editable && field.Action is { } fa && OfferedFor(fa, world, sel);   // ⭐ CE-11061 — the row's trailing action (Revive)
         float actW = act ? GlyphWidgets.WidthOf(field.Action!.Icon) + ImGui.GetStyle().ItemSpacing.X : 0f;
+        if (field.InfoTip != null) actW += InfoWidth();   // ⭐ CE-4951 — room for the row's ⓘ
         if (last > i) ImGui.SetNextItemWidth(Math.Max(60f, ImGui.GetContentRegionAvail().X * InlineShare));
-        else ImGui.SetNextItemWidth(act ? -actW : -1f);
+        else ImGui.SetNextItemWidth(actW > 0f ? -actW : -1f);
         DrawControl(i, world, sel, editable);
+        if (field.InfoTip != null) DrawInfo(field.InfoTip);
         for (int k = i + 1; k <= last; k++)
         {
             var child = _decl.Fields[k];
@@ -355,6 +373,23 @@ public sealed class FormView
         if (clicked == FormMark.Refused) for (int k = i; k <= last; k++) { _state[k].Refusal = null; _state[k].Tickets.Clear(); }
         else if (clicked == FormMark.DiffersFromType && editable) Commit(i, world, sel, field.ResetValue, null);   // ⭐ U-24 / S6 — back to the type: the attribute's reset value, never range-checked
     }
+
+    private static NodeEditor.Core.Widgets.IconGlyph InfoIcon => NodeEditor.Core.Widgets.Icons.Get("form/info");
+    private static float InfoWidth() => ImGui.CalcTextSize(InfoIcon.Glyph).X + ImGui.GetStyle().ItemSpacing.X;
+
+    /// <summary>⭐ CE-4951 — the ⓘ after a row's control: the info glyph in its colour, the hover text what the value is READ for. Drawn as text (no item id, no allocation).</summary>
+    private void DrawInfo(string tip)
+    {
+        ImGui.SameLine();
+        ImGui.AlignTextToFramePadding();
+        var icon = InfoIcon;
+        ImGui.TextColored(icon.Color, icon.Glyph);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tip);
+        if (CaptureLayout) _infoRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+    }
+    private readonly List<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> _infoRects = new();
+    /// <summary>The last frame's ⓘ glyph rectangles (only while <see cref="CaptureLayout"/>) — the fidelity rail measures them.</summary>
+    public IReadOnlyList<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> InfoRects => _infoRects;
 
     private void DrawTrailer(int i, FormField field, IReadOnlyList<Entity> sel)
     {
@@ -409,6 +444,7 @@ public sealed class FormView
                 if (sel.Count == 1 && field.ChoiceNote?.Invoke(world, sel[0]) is { } note) { ImGui.SameLine(); ImGui.TextDisabled(note); }
                 break;
             }
+            case FieldKind.Choice when field.ChoiceMenu is { } menu: DrawChoiceMenu(i, field, menu, s, world, sel); break;   // ⭐ CE-4951
             case FieldKind.Choice:
                 if (ImGui.BeginCombo("##c", s.Shown))
                 {
@@ -424,6 +460,7 @@ public sealed class FormView
                 break;
             case FieldKind.Pick: DrawPick(i, field, s, world, sel, editable); break;
             case FieldKind.EntityChoice: DrawEntityChoice(field, s, world, sel); break;   // ⭐ SD-S5e
+            case FieldKind.ListChoice: DrawListChoice(field, s, world, sel); break;       // ⭐ CE-4961
             case FieldKind.Gauge: ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f); DrawGauge(field, s, world, sel); ImGui.PopStyleVar(); break;   // ⭐ CE-8612 — a gauge is a reading: never faded by a read-only (live) form
         }
         if (CaptureLayout) _itemRects.Add((i, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
@@ -487,6 +524,55 @@ public sealed class FormView
         ImGui.Dummy(new System.Numerics.Vector2(avail, h));
     }
 
+    /// <summary>
+    /// ⭐ CE-4951 (LC-23, docs/UX/unit-role-visual.svg) — a choice as ONE combo with a GROUPED, GLYPHED menu: the preview is the chosen word behind its glyph; the open menu lists
+    /// <see cref="FormField.ChoiceMenu"/> in order, a caption (or just a rule) before each group, every entry its glyph in its colour. Drawn on the draw lists over empty
+    /// item labels, with the words the declaration already holds: nothing is allocated, open or closed.
+    /// </summary>
+    private void DrawChoiceMenu(int i, FormField field, IReadOnlyList<ChoiceMenuItem> menu, FieldState s, EntityRepository world, IReadOnlyList<Entity> sel)
+    {
+        var choices = field.Choices ?? Array.Empty<string>();
+        float pad = ImGui.GetStyle().FramePadding.X;
+        int shownChoice = s.Mixed ? -1 : (int)s.Number;
+        int shownEntry = -1;
+        for (int m = 0; m < menu.Count; m++) if (menu[m].Choice == shownChoice) { shownEntry = m; break; }
+        var dl = ImGui.GetWindowDrawList();   // the ROW's list — once the combo is open, GetWindowDrawList() is the popup's …
+        var min = ImGui.GetCursorScreenPos(); var max = new System.Numerics.Vector2(min.X + ImGui.CalcItemWidth(), min.Y + ImGui.GetFrameHeight());   // … and so is the "last item" — the combo's frame is read BEFORE it opens
+        ImGui.SetNextWindowSizeConstraints(new System.Numerics.Vector2(0f, 0f), new System.Numerics.Vector2(float.MaxValue, 28f * menu.Count + 40f));   // the whole menu shows, not ImGui's 8-item scroll
+        bool open = ImGui.BeginCombo("##c", "");
+        {
+            float x = min.X + pad, y = min.Y + (max.Y - min.Y - ImGui.GetTextLineHeight()) * 0.5f;
+            if (shownEntry >= 0)
+            {
+                var icon = menu[shownEntry].Icon;
+                dl.AddText(new System.Numerics.Vector2(x, y), ImGui.GetColorU32(icon.Color), icon.Glyph);
+                x += ImGui.CalcTextSize(icon.Glyph).X + 6f;
+            }
+            dl.AddText(new System.Numerics.Vector2(x, y), ImGui.GetColorU32(ImGuiCol.Text), s.Shown);
+        }
+        if (!open) return;
+        for (int m = 0; m < menu.Count; m++)
+        {
+            var it = menu[m];
+            if (it.Group != null)
+            {
+                if (m > 0) ImGui.Separator();
+                if (it.Group.Length > 0) { ImGui.PushStyleColor(ImGuiCol.Text, new System.Numerics.Vector4(0.55f, 0.55f, 0.60f, 1f)); ImGui.TextUnformatted(it.Group); ImGui.PopStyleColor(); }
+            }
+            string word = it.Choice >= 0 && it.Choice < choices.Count ? choices[it.Choice] : "?";
+            ImGui.PushID(m);
+            bool pick = ImGui.Selectable("##m", it.Choice == shownChoice, ImGuiSelectableFlags.None, new System.Numerics.Vector2(0f, ImGui.GetTextLineHeight() + 2f));
+            var p0 = ImGui.GetItemRectMin();
+            var d = ImGui.GetWindowDrawList();
+            float gx = p0.X + 4f;
+            d.AddText(new System.Numerics.Vector2(gx, p0.Y + 1f), ImGui.GetColorU32(it.Icon.Color), it.Icon.Glyph);
+            d.AddText(new System.Numerics.Vector2(gx + 22f, p0.Y + 1f), ImGui.GetColorU32(ImGuiCol.Text), word);
+            ImGui.PopID();
+            if (pick) Commit(i, world, sel, it.Choice, null);
+        }
+        ImGui.EndCombo();
+    }
+
     /// <summary>⭐ U-24 / S5 — a picked entity as ONE button: its name (or <i>Pick on map…</i>), a pick through the form's one context, <i>List…</i> where the context offers a list, <i>Clear</i> while one is set.</summary>
     private void DrawPick(int i, FormField field, FieldState s, EntityRepository world, IReadOnlyList<Entity> sel, bool editable)
     {
@@ -532,6 +618,23 @@ public sealed class FormView
                     ? world.GetComponentRO<Fdp.Core.EntityInfo>(e).Name.ToString() : "#" + e.Index);
             ImGui.PushID(c);
             if (ImGui.Selectable(name, name == s.Shown) && field.EntityChoiceApply != null) { s.Refusal = field.EntityChoiceApply(world, sel[0], e); s.Known = false; }
+            ImGui.PopID();
+        }
+        ImGui.EndCombo();
+    }
+
+    /// <summary>⭐ CE-4961 (D6c) — a LIST CHOICE: a combo whose preview is the row's text (the current floor and its height) and whose items — read only while it is OPEN — are <see cref="FormField.ListChoices"/> for the entity,
+    /// top first; a pick applies through <see cref="FormField.ListChoiceApply"/> (the same command as PgUp / PgDn), its refusal shown like any row's.</summary>
+    private void DrawListChoice(FormField field, FieldState s, EntityRepository world, IReadOnlyList<Entity> sel)
+    {
+        if (sel.Count != 1 || field.ListChoices == null) { ImGui.AlignTextToFramePadding(); ImGui.TextDisabled(s.Mixed ? "mixed" : s.Shown.Length > 0 ? s.Shown : "-"); return; }
+        ImGui.SetNextItemWidth(-1f);
+        if (!ImGui.BeginCombo("##l", s.Shown)) return;
+        var items = field.ListChoices(world, sel[0]);
+        for (int c = 0; c < items.Count; c++)
+        {
+            ImGui.PushID(c);
+            if (ImGui.Selectable(items[c].Label, items[c].Label == s.Shown) && field.ListChoiceApply != null) { s.Refusal = field.ListChoiceApply(world, sel[0], items[c].Value); s.Known = false; }
             ImGui.PopID();
         }
         ImGui.EndCombo();

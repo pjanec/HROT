@@ -24,6 +24,20 @@ public sealed class EmptyScenarioHintLayerTests
         return w;
     }
 
+    /// <summary>⭐ CE-5005 / CE-4958 — the hint is plain ASCII (raylib's default font drew <c>—</c> and <c>▸</c> as <c>?</c>) and steps aside while a tool is armed.
+    /// 🔴 Red-proof (compiles): <c>Shows</c> ignoring <c>_toolArmed</c> ⇒ the armed row fails.</summary>
+    [Fact]
+    public void CE5005_TheHintIsAscii_AndStepsAsideWhileAToolIsArmed()
+    {
+        Assert.All(EmptyScenarioHintLayer.Text, c => Assert.True(c < 128, $"'{c}' is not in raylib's default font"));
+        var w = WithTerrain();
+        bool armed = false;
+        var layer = new EmptyScenarioHintLayer(() => w, () => armed);
+        Assert.True(layer.Shows());
+        armed = true;
+        Assert.False(layer.Shows());
+    }
+
     [Fact]
     public void L12_TheHintShowsOnAnEmptyEditedScenario_AndGoesWithTheFirstEntity()
     {

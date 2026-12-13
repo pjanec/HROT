@@ -44,6 +44,12 @@ public static class EntityCreationRequestFlags
     public const long ScenarioLoad = 1L << 1;
 
     /// <summary>
+    /// ⭐ <c>CE-4953</c> — the placement asks for a composite WITH ITS MEN (<c>EntityCreationRequest.WithMembers</c>): the servicing node
+    /// spawns one man per composition slot. ⛔ Without it a forwarded placement (IG addressing a persisting node) would arrive empty.
+    /// </summary>
+    public const long WithMembers = 1L << 2;
+
+    /// <summary>
     /// Decodes the transient claim from a wire sample's flags. ⭐ Both ends go through this, so the
     /// encode/decode pair can be railed rather than asserted twice in prose.
     /// </summary>
@@ -52,9 +58,12 @@ public static class EntityCreationRequestFlags
     /// <summary>⭐ <c>CE-3324</c> — decodes the scenario-load claim.</summary>
     public static bool IsScenarioLoad(long flags) => (flags & ScenarioLoad) != 0;
 
-    /// <summary>Encodes a request's transient and scenario-load claims into the wire flags word.</summary>
-    public static long Encode(bool isTransient, bool isScenarioLoad = false)
-        => (isTransient ? Transient : None) | (isScenarioLoad ? ScenarioLoad : None);
+    /// <summary>⭐ <c>CE-4953</c> — decodes the with-its-men claim.</summary>
+    public static bool IsWithMembers(long flags) => (flags & WithMembers) != 0;
+
+    /// <summary>Encodes a request's transient, scenario-load and with-its-men claims into the wire flags word.</summary>
+    public static long Encode(bool isTransient, bool isScenarioLoad = false, bool withMembers = false)
+        => (isTransient ? Transient : None) | (isScenarioLoad ? ScenarioLoad : None) | (withMembers ? WithMembers : None);
 }
 
 /// <summary>
@@ -113,7 +122,7 @@ public sealed class NedEntityCreationRequestEgress : IEntityCreationRequestEgres
 
         // ⭐ The address travels: the builder is owner-agnostic, so the routing fields are applied here.
         sample.Owner = new Hrot.NED.Common.NodeId { AppDomainId = 0, AppInstanceId = request.OwnerAppInstanceId };
-        sample.Flags = EntityCreationRequestFlags.Encode(request.IsTransient, request.IsScenarioLoad);   // ⭐ CE-3324
+        sample.Flags = EntityCreationRequestFlags.Encode(request.IsTransient, request.IsScenarioLoad, request.WithMembers);   // ⭐ CE-3324
         // ⭐ CE-1017 S2 — the birth-height request: explicit fields, 0 = Absolute = every sender before them.
         sample.SpawnHeightMode = (byte)(request.SpawnHeight?.Mode ?? Fdp.Toolkit.NetworkSpawning.SpawnHeightMode.Absolute);
         sample.SpawnLevel      = request.SpawnHeight?.Level ?? 0;

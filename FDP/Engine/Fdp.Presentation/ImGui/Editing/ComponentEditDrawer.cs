@@ -25,6 +25,10 @@ public sealed partial class ComponentEditDrawer
     private readonly IServiceProvider? _services;                    // ⭐ S3 — what a domain type's cell reads (the asset, the registry), instead of a per-host drawer constructor
     private readonly ReferenceLeafDrawers.State _refState = new();   // ⭐ CE-4206 — the form a person switched a link field to, the key being typed
     private readonly IParamBindContext? _bindCtx;                    // ⭐ CE-4210 MA-1 — the params in scope, null ⇒ no bind affordance anywhere
+    /// <summary>⭐ CE-4955 — the host's notes on fields (unit, help, label, applicability, 0 = default); null ⇒ the drawer's own rules.</summary>
+    public IFieldNotes? Notes { get; set; }
+    private readonly Stack<Type> _ownerTypes = new();   // ⭐ CE-4955 — the types whose fields are being drawn (the row's owner)
+    private Type? _rowOwner;   // the type that owns the leaf row being drawn (its parent container's value)
     private readonly Stack<object?> _containers = new();             // ⭐ CE-4210 MA-2 — the values of the containers being drawn: the nearest one decides the home
     private readonly HashSet<int> _hoveredRows = new();              // ⭐ CE-4210 MA-1 — last frame's hovered bindable rows (the label tint reads it before the row is drawn)
 
@@ -83,7 +87,11 @@ public sealed partial class ComponentEditDrawer
         try
         {
             if (FieldsOwner(root) is { } owner)
-                for (int i = 0, n = owner.Children.Count; i < n; i++) DrawEditNode(owner.Children[i]);   // R-2084: an index loop (foreach over the interface boxes an enumerator)
+            {
+                _ownerTypes.Push(owner.ClrType);
+                try { for (int i = 0, n = owner.Children.Count; i < n; i++) DrawEditNode(owner.Children[i]); }
+                finally { _ownerTypes.Pop(); }
+            }   // R-2084: an index loop (foreach over the interface boxes an enumerator)
             else
                 DrawEditNode(root);
         }
@@ -302,6 +310,7 @@ public sealed partial class ComponentEditDrawer
         {
             // ⭐ CE-4210 MA-2 — the container's VALUE is on the stack while its children draw: a property of a BindableNode binds through the node's Bind map
             _containers.Push(_bindCtx is null ? null : node.Binding?.GetBoxed());
+            _ownerTypes.Push(node.ClrType);
             try
             {
                 int i = 0;
@@ -313,7 +322,7 @@ public sealed partial class ComponentEditDrawer
                     i++;
                 }
             }
-            finally { _containers.Pop(); }
+            finally { _containers.Pop(); _ownerTypes.Pop(); }
             ImGuiApi.TreePop();
         }
 
@@ -334,6 +343,8 @@ public sealed partial class ComponentEditDrawer
 
     private void DrawLeafNodeCore(EditNode node, IContainerBinding? parentContainer, int elementIndex)
     {
+        _rowOwner = Notes != null && _ownerTypes.Count > 0 ? _ownerTypes.Peek() : null;
+        if (_rowOwner != null && Notes!.Hidden(_rowOwner, node.Name)) { _rowOwner = null; return; }   // ⭐ CE-4955 — a field that does not apply to this unit is not offered
         ImGuiApi.TableNextRow();
         // ⭐ N-3 — a refused value tints its row (the mockup's error row)
         if (_cells.TryGetValue(node.Id.Value, out var errCell) && errCell.Error != null)
@@ -347,12 +358,14 @@ public sealed partial class ComponentEditDrawer
         bool hoverTint = bind.Bindable && _hoveredRows.Contains(node.Id.Value);
         if (hoverTint) ImGuiApi.PushStyleColor(ImGuiCol.Text, BindTint);
         ImGuiApi.TreeNodeEx(
-            _rowLabel ?? LabelOf(node),   // ⭐ U-7 ① — the display name ([EditDisplayName], else the humanized field name); a fixed buffer's element rows are named "Slot 1" (N-2 B4)
+            _rowLabel ?? (_rowOwner != null ? Notes!.Label(_rowOwner, node.Name) : null) ?? LabelOf(node),   // ⭐ CE-4955 notes' label · ⭐ U-7 ① — the display name ([EditDisplayName], else the humanized field name); a fixed buffer's element rows are named "Slot 1" (N-2 B4)
             ImGuiTreeNodeFlags.Leaf |
             ImGuiTreeNodeFlags.NoTreePushOnOpen |
             ImGuiTreeNodeFlags.SpanAvailWidth);
         if (hoverTint) ImGuiApi.PopStyleColor();
         float rowTop = ImGuiApi.GetItemRectMin().Y, rowBottom = ImGuiApi.GetItemRectMax().Y;
+        string? help = _rowOwner != null ? Notes!.Help(_rowOwner, node.Name) : null;   // ⭐ CE-4955 — one line on hover, label or value
+        if (help != null && ImGuiApi.IsItemHovered()) ImGuiApi.SetTooltip(help);
         bool labelRightClicked = bind.Bindable && ImGuiApi.IsItemClicked(ImGuiMouseButton.Right);   // a SHORTCUT to the popup, never the only way
 
         ImGuiApi.TableSetColumnIndex(1);
@@ -374,8 +387,11 @@ public sealed partial class ComponentEditDrawer
         inputWidth -= buttonReserve;
         if (changedFromDefault && !ro) inputWidth -= ImGuiApi.GetFrameHeight() + 8f;   // room for the ↺
 
+        NumberInput.ZeroReads = _rowOwner != null && Notes!.ZeroReadsDefault(_rowOwner, node.Name) ? "default" : null;   // ⭐ CE-4955
         bool changed = DrawValueControl(node, inputWidth, (canDelete ? 30f : 0f) + buttonReserve + (changedFromDefault && !ro ? ImGuiApi.GetFrameHeight() + 8f : 0f), changedFromDefault, ro, in bind);
 
+        NumberInput.ZeroReads = null;
+        if (help != null && ImGuiApi.IsItemHovered()) ImGuiApi.SetTooltip(help);
         // ⭐ N-4 — ↺: write the default back (ONE Set ⇒ one undo step where the host has undo)
         if (changedFromDefault && !ro && NodeEditor.Core.Widgets.RowMarks.ResetButton("##reset")) ResetToDefault(node);
 
@@ -409,6 +425,7 @@ public sealed partial class ComponentEditDrawer
         }
 
         ImGuiApi.PopID();
+        _rowOwner = null;
     }
 
     /// <summary>
@@ -617,7 +634,7 @@ public sealed partial class ComponentEditDrawer
             float v = value is float f ? f : 0f;
             bool ok = (meta.Min.HasValue && meta.Max.HasValue)
                 ? ImGuiApi.SliderFloat("##v", ref v, (float)meta.Min.Value, (float)meta.Max.Value)
-                : NumberInput.Float(ref v, UnitOf(node));   // ⭐ U-7 ⑤ — shortest form + unit; MaxValue = "no limit"
+                : NumberInput.Float(ref v, UnitOfRow(node));   // ⭐ U-7 ⑤ — shortest form + unit; MaxValue = "no limit"
             if (ok) value = v;
             return ok;
         }
@@ -627,7 +644,7 @@ public sealed partial class ComponentEditDrawer
             int v = value is int i ? i : 0;
             bool ok = (meta.Min.HasValue && meta.Max.HasValue)
                 ? ImGuiApi.SliderInt("##v", ref v, (int)meta.Min.Value, (int)meta.Max.Value)
-                : NumberInput.Int(ref v, UnitOf(node));   // ⭐ U-7 ⑤
+                : NumberInput.Int(ref v, UnitOfRow(node));   // ⭐ U-7 ⑤
             if (ok) value = v;
             return ok;
         }
@@ -635,7 +652,7 @@ public sealed partial class ComponentEditDrawer
         if (type == typeof(double))
         {
             double v = value is double d ? d : 0.0;
-            bool ok = NumberInput.Double(ref v, UnitOf(node));   // ⭐ U-7 ⑤
+            bool ok = NumberInput.Double(ref v, UnitOfRow(node));   // ⭐ U-7 ⑤
             if (ok) value = v;
             return ok;
         }
@@ -842,6 +859,9 @@ public sealed partial class ComponentEditDrawer
     }
 
     /// <summary>The unit a number shows after it: <c>[EditUnit]</c>, else a unit word the field's name ended with; null for none.</summary>
+    /// <summary>⭐ CE-4955 — the unit of the row being drawn: the field's <c>[EditUnit]</c>, else the host's notes, else the name's unit word.</summary>
+    private string? UnitOfRow(EditNode node) => node.Metadata.Unit ?? (_rowOwner != null ? Notes!.Unit(_rowOwner, node.Name) : null) ?? FieldEntry(node.Name).Unit;
+
     internal static string? UnitOf(EditNode node) => node.Metadata.Unit ?? FieldEntry(node.Name).Unit;
 
     private static (string Label, string? Unit) FieldEntry(string name)

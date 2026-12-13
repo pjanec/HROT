@@ -39,5 +39,6 @@
   <!-- ⭐ CE-1239 — a 0.25 s 440 Hz OGG Vorbis tone (3.7 KB) the film's track decodes -->
   <ItemGroup>
     <None Include="Audio/Fixtures/*.ogg" CopyToOutputDirectory="PreserveNewest" LinkBase="Audio/Fixtures" />
+    <None Include="Audio/Goldens/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Audio/Goldens" />   <!-- PM-8: the Python reference's band-level numbers (numbers only, never audio) -->
   </ItemGroup>
 </Project>

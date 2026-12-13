@@ -26,7 +26,7 @@ internal sealed class StanceStatusEgressTranslator : INetworkTranslator
     private readonly IAnimDdsWriter<DdsStanceStatus> _writer;
     private readonly NetworkEntityMap _entityMap;
     [Fdp.Core.ProtocolCache("last-published value for egress change detection; empty republishes")]
-    private readonly Dictionary<Entity, (StanceTransitionPhase, StanceId, uint, double)> _lastPublished = new();   // ⭐ CE-11014 — a new transition start republishes
+    private readonly Dictionary<Entity, (StanceTransitionPhase, StanceId, uint, double, byte)> _lastPublished = new();   // ⭐ CE-11014 — a new transition start republishes
     private int _worldEpoch;
 
     public string TopicName { get; } = CycloneDDS.Schema.DdsTopicName.Of<DdsStanceStatus>();
@@ -73,7 +73,8 @@ internal sealed class StanceStatusEgressTranslator : INetworkTranslator
                 && last.Item1 == status.Phase
                 && last.Item2 == status.CurrentStance
                 && last.Item3 == status.AckVersion
-                && last.Item4 == status.TransitionStartedAt.Seconds)
+                && last.Item4 == status.TransitionStartedAt.Seconds
+                && last.Item5 == status.ProneBlocked)   // ⭐ CE-3568 — a refused prone republishes
             {
                 DirtyFalsePositiveCount++;
                 continue;
@@ -86,6 +87,7 @@ internal sealed class StanceStatusEgressTranslator : INetworkTranslator
                 EntityId = netId.Value,
                 CurrentStance = (byte)status.CurrentStance,
                 Phase = (byte)status.Phase,
+                ProneBlocked = status.ProneBlocked,   // ⭐ CE-3568
                 TransitionProgress = status.TransitionProgress,
                 AckVersion = status.AckVersion,
                 TransitionStartedAt = status.TransitionStartedAt.Seconds,   // ⭐ CE-11014
@@ -93,7 +95,7 @@ internal sealed class StanceStatusEgressTranslator : INetworkTranslator
                 TransitionSeconds = status.TransitionSeconds.Seconds,
             });
             SentSampleCount++;
-            _lastPublished[entity] = (status.Phase, status.CurrentStance, status.AckVersion, status.TransitionStartedAt.Seconds);
+            _lastPublished[entity] = (status.Phase, status.CurrentStance, status.AckVersion, status.TransitionStartedAt.Seconds, status.ProneBlocked);
         }
     }
 }

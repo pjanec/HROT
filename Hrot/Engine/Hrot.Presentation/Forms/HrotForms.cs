@@ -191,6 +191,13 @@ public static class HrotForms
                 Label = "Posture", Section = "State", Kind = FieldKind.Choice, Attribute = "Stance", Choices = Stances,
                 ChoiceValue = i => AttributeValue.FromInt(i),
             },
+            // ⭐ CE-4961 (LC-34, Add Entity D6c; mockup docs/UX/floor-3d-visual.svg) — Level: the floors of the building a man stands in, top first; ONLY while the terrain stacks more than one level at his feet.
+            //   A pick is the SAME command as PgUp / PgDn on the map (FloorOps.MoveTo → EditOp.MoveToSurfaceLevel, owner-routed, one undo step).
+            new FormField
+            {
+                Label = "Level", Kind = FieldKind.ListChoice,
+                Has = LevelFacts.Has, ReadText = LevelFacts.Text, ListChoices = LevelFacts.Items, ListChoiceApply = LevelFacts.Apply,
+            },
             // ⭐ U-24 / S5 (DESIGN_Initial_State §3) — the weapon's start state: posture and what is in hand (B-5 S2 attributes 70 / 73; the brain's owner applies them)
             new FormField
             {
@@ -267,6 +274,16 @@ public static class HrotForms
                 Has = IsCarried,
                 ReadNumber = (w, e) => CarriedAsIndex(w, e),   // derived: the carry mode of the carrier's seat — no attribute
                 Apply = (w, e, v, _) => CarriedAs(w, e, (int)v),
+            },
+            // ⭐ CE-4951 (LC-23, docs/UX/DESIGN_Details_Forms.md §7, mockup unit-role-visual.svg) — the ROLE row, drawn right under the Commander list and only while he HAS a commander: a combo of the TacticalDesignation
+            //   words the squad's plays read (grouped Leads · Fights as · support, each glyph in its colour), the ⓘ says what they read it for. Not an attribute: it re-sends the SAME commander with the new role
+            //   through the ORBAT's one write (EditOp.SetCommander) — the owner re-assigns in place.
+            new FormField
+            {
+                Label = "Role", Kind = FieldKind.Choice, Choices = MemberRoles.Words, ChoiceMenu = MemberRoles.Menu, InfoTip = MemberRoles.InfoTip, AfterList = "Commander",
+                Has = (w, e) => !CommanderOf(w, e).IsNull,
+                ReadNumber = (w, e) => (double)(ushort)MemberRoles.RoleOf(w, e),   // derived: UnitSubordinate.Designation — no attribute
+                Apply = (w, e, v, _) => MemberRoles.SetRole(w, e, (Fdp.Core.CommandHierarchy.TacticalDesignation)(ushort)v),
             },
             // ⭐ U-24 / S6 (DESIGN_Initial_State §4.2) — the Character section: the EFFECTIVE value shown, a blue reset arrow when an authored value differs from the type's (a NEGATIVE write clears the authored bit)
             Character("Skill", "Proficiency", "Character",
@@ -545,13 +562,13 @@ public static class HrotForms
         if (!c.IsNull) into.Add(new FormListItem("Commander", NameOf(w, c, "(a unit)"), e));
     }
 
-    /// <summary>⭐ L-13 — <i>Commander…</i>: a unit that takes subordinates (a <c>UnitRoster</c> — the ORBAT's drop rule), refused by the ORBAT's own rule, sent through the ONE write path.</summary>
+    /// <summary>⭐ L-13 — <i>Commander…</i>: a unit that takes subordinates (<see cref="UnitFacts.TakesMembers"/> — the ORBAT's drop rule, one predicate), refused by the ORBAT's own rule, sent through the ONE write path.</summary>
     public static string? AssignCommander(EntityRepository w, Entity unit, Entity commander)
     {
         if (unit == commander) return "he cannot command himself";
-        if (!w.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitRoster>() || !w.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(commander)) return "only a unit commands (a platoon, a squad, an HQ)";
+        if (!UnitFacts.TakesMembers(w, commander)) return "only a unit commands (a platoon, a squad, an HQ)";
         if (((Fdp.Toolkit.Vis2D.Abstractions.IHierarchyAdapter)new Hrot.UI.Common.Adapters.CommandHierarchyAdapter()).ReparentRefusal(w, unit, commander) is { } why) return why;
-        Fdp.Toolkit.Replication.Edits.Edits.Submit(w, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(unit, commander, "Assign to a commander"));
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(w, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(unit, commander, "Assign to a commander", MemberRoles.DefaultFor(w, unit, commander)));   // ⭐ CE-4951 — he arrives with the role his kit gives him
         return null;
     }
 
@@ -749,6 +766,9 @@ public static class HrotForms
     {
         Id = "form.crew", Title = "Crew & cargo", Order = 20,
         Requires = new[] { typeof(Fdp.Toolkit.Behavior.Components.PassengerBuffer) },
+        // ⭐ CE-4958 (U-7, LC-30) — a MAN has a passenger buffer too (he carries a wounded comrade) but no seat an author can fill: "8 seats free" on a rifleman
+        //   was the undeclared default. His carrying is the Unit form's Kit / Carried by rows, so this form is for a carrier that is not a person.
+        Offers = (w, e) => w.IsAlive(e) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e) && !IsPersonCarrier(w, e),
         Fields = Array.Empty<FormField>(),
         Lists = new[]
         {

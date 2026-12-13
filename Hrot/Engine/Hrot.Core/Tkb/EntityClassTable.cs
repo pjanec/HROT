@@ -12,6 +12,11 @@ namespace Hrot.Core.Tkb
     /// <param name="Mask">The DIS types it covers.</param>
     public sealed record EntityClass(string Name, string DisplayName, DisTypeMask Mask)
     {
+        /// <summary>⭐ CE-4958 (U-7, LC-30) — <see cref="DisplayName"/> without the table's <c>" (HROT)"</c> tag (it marks OUR name for a level SISO
+        /// leaves generic — a maintainer's note, never a word for the person). ONE owner: the picker's folders and chips and the role line read this.</summary>
+        public string ShownName => DisplayName.EndsWith(HrotTag, StringComparison.Ordinal) ? DisplayName.Substring(0, DisplayName.Length - HrotTag.Length) : DisplayName;
+        private const string HrotTag = " (HROT)";
+
         /// <summary>True when this class NAMES one DIS level — Kind, Domain or Category — exactly, with every other segment
         /// <c>*</c>: <c>1.*</c>, <c>1.1</c>, <c>1.1.*.1</c>. These are the picker's folder levels; a grouping class with a list
         /// or a range (<c>Armor = 1.1.*.1,2</c>) is a class but never a folder.</summary>

@@ -143,3 +143,8 @@ classDiagram
 | **deviation from the handoff's wording** | it asked for "a transform + a TKB type that is not a rule" — a transform is NOT required: a body-less unit commander has one only by accident of authoring and must stay in the ORBAT; the rule is the exclusion list above |
 
 Rails: `RunnableRulesTests.ARuleIsNotSeeable_AUnitIs` · `AMacroInstanceIsSeeableOnlyThroughASeeableMember_NestedToo` · `AnInstanceStillExpandingOrFailedStaysSeeable_SoItIsFoundAndItsReasonShows` · `TheCommandAndStructureOrbat_AskTheSameRuleAsTheMap_TheScenarioViewStillListsTheVirtualOnes`.
+
+
+## 7. AS BUILT — the drop-target rule *(ui, `2026-12-13`, CE-4950 / LC-22, `9d0fd3cffc`)*
+
+The Command view's `CanAcceptSubordinates` is `UnitFacts.TakesMembers` (a `UnitRoster` OR a `UnitEntity`), the same predicate the Unit form's *Commander…* row asks — ⛔ SUPERSEDES the roster-only test (CE-4213): an empty squad placed from Add Entity has no roster until `CmdAssignSubordinate` makes it. Rail: `CE4950_AnEmptySquadIsADropTarget_AManIsNot`.

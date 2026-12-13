@@ -28,22 +28,41 @@ namespace Hrot.UI.Common.Audio
         /// <summary>The most of each kept between two frames.</summary>
         public const int Cap = 256;
 
-        public List<Shot> Shots { get; } = new();
-        public List<Burst> Bursts { get; } = new();
-        public List<Crash> Crashes { get; } = new();
-        public List<Glass> Glasses { get; } = new();
+        private readonly object _gate = new();
+        private SoundEvents? _taken;
+        public List<Shot> Shots { get; private set; } = new();
+        public List<Burst> Bursts { get; private set; } = new();
+        public List<Crash> Crashes { get; private set; } = new();
+        public List<Glass> Glasses { get; private set; } = new();
 
-        public void Add(in Shot s) { if (Shots.Count < Cap) Shots.Add(s); }
-        public void Add(in Burst b) { if (Bursts.Count < Cap) Bursts.Add(b); }
-        public void Add(in Crash c) { if (Crashes.Count < Cap) Crashes.Add(c); }
-        public void Add(in Glass g) { if (Glasses.Count < Cap) Glasses.Add(g); }
+        /// <summary>⭐ R-4277 — what was queued since the last call, as a queue of its own; the writer (the effect spawner on the NODE's thread in the threaded editor) goes on into fresh lists. Reused: no allocation once warm.</summary>
+        public SoundEvents Drain()
+        {
+            lock (_gate)
+            {
+                var t = _taken ??= new SoundEvents();
+                t.Shots.Clear(); t.Bursts.Clear(); t.Crashes.Clear(); t.Glasses.Clear();
+                (t.Shots, Shots) = (Shots, t.Shots); (t.Bursts, Bursts) = (Bursts, t.Bursts); (t.Crashes, Crashes) = (Crashes, t.Crashes); (t.Glasses, Glasses) = (Glasses, t.Glasses);
+                return t;
+            }
+        }
 
-        public void Clear() { Shots.Clear(); Bursts.Clear(); Crashes.Clear(); Glasses.Clear(); }
+        /// <summary>⭐ R-4277 — how many of each the spawner ever queued (the verify run's diagnostics).</summary>
+        public int ShotsQueued, CrashesQueued, GlassesQueued;
+
+        public void Add(in Shot s) { lock (_gate) { ShotsQueued++; if (Shots.Count < Cap) Shots.Add(s); } }
+        public void Add(in Burst b) { lock (_gate) { if (Bursts.Count < Cap) Bursts.Add(b); } }
+        public void Add(in Crash c) { lock (_gate) { CrashesQueued++; if (Crashes.Count < Cap) Crashes.Add(c); } }
+        public void Add(in Glass g) { lock (_gate) { GlassesQueued++; if (Glasses.Count < Cap) Glasses.Add(g); } }
+
+        public void Clear() { lock (_gate) { Shots.Clear(); Bursts.Clear(); Crashes.Clear(); Glasses.Clear(); } }
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EntityRepository, SoundEvents> ByWorld = new();
 
         /// <summary>The world's queue while a listener is on; null otherwise — the spawner's one cheap check.</summary>
-        public static SoundEvents? Of(EntityRepository world) => ByWorld.TryGetValue(world, out var e) ? e : null;
+        public static SoundEvents? Of(EntityRepository world)
+            => ByWorld.TryGetValue(world, out var e) ? e
+             : Hrot.Common.Infrastructure.StagedPresentation.PresentationOf(world) is { } a && ByWorld.TryGetValue(a, out var staged) ? staged : null;   // ⭐ R-4277 — the threaded editor: the spawner runs on S, the layer listens on A
 
         /// <summary>The listener starts: the queue exists from now on.</summary>
         public static SoundEvents Listen(EntityRepository world) => ByWorld.GetValue(world, _ => new SoundEvents());

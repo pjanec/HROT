@@ -1784,7 +1784,14 @@ namespace Hrot.Map.Definitions.Tkb
                 .AsComposite(TkbEntityTypes.Unit_InfantrySquad, comp =>
                 {
                     comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_Officer), Count = 1, Designation = TacticalDesignation.SquadLeader });
-                    comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_Rifleman), Count = 9, Designation = TacticalDesignation.Wingman });
+                    // ⭐ CE-4953 (DESIGN_Add_Entity_Picker §2k K-2) — the squad's real roster: a leader and two fire teams of four (10 men), the roles the plays read (SquadSensing, SquadRoles, MemberRoles)
+                    foreach (var team in new[] { Fdp.Core.CommandHierarchy.FireTeam.A, Fdp.Core.CommandHierarchy.FireTeam.B })
+                    {
+                        comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_Rifleman), Count = 1, Designation = TacticalDesignation.TeamLeader, FireTeam = team });
+                        comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_AutomaticRifleman), Count = 1, Designation = TacticalDesignation.AutomaticRifleman, FireTeam = team });
+                        comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier), Count = 1, Designation = TacticalDesignation.Grenadier, FireTeam = team });
+                        comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_Rifleman), Count = 1, Designation = TacticalDesignation.Wingman, FireTeam = team });
+                    }
                     comp.Echelon = "Squad";
                     comp.AutoCreateChildren = false;
                 })

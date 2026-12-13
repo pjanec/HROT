@@ -82,6 +82,15 @@ namespace Hrot.Editor.DebugApi
                 ? new JsonObject { ["open"] = g.Open, ["reason"] = g.Reason, ["loading"] = g.Loading, ["progress"] = g.Progress, ["inError"] = g.InError }
                 : null;
 
+        /// <summary>
+        /// ⭐ CE-6545 — <c>GET /status.door</c>: why a click on a Start-screen Recent row may do nothing. <c>busy</c> = the guarded door refuses a new move (<c>checkingUnsaved</c> — a check round is running ·
+        /// <c>confirmationPending</c> — a question waits for a button); <c>liveDisabledReason</c> = why Live cannot start now (null = it can). Null where this host has no run choice.
+        /// </summary>
+        private JsonNode? DoorOrNull()
+            => RunChoiceOrNull is { } c
+                ? new JsonObject { ["busy"] = c.Door?.IsBusy ?? false, ["checkingUnsaved"] = c.IsCheckingUnsaved, ["confirmationPending"] = c.Pending is not null, ["liveDisabledReason"] = c.OpenAndGoLiveDisabledReason }
+                : null;
+
         /// <summary>⭐ CE-1451 — <c>GET /status.loadingScreen</c>: whether the node's loading screen is up and what it says; null where none is composed.</summary>
         private JsonNode? LoadingScreenOrNull()
             => Hrot.UI.Common.Panels.LoadingScreen.Of(RunChoiceOrNull) is { } s ? new JsonObject { ["visible"] = s.Visible, ["text"] = s.Text } : null;

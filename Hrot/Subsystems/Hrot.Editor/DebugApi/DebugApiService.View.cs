@@ -44,7 +44,7 @@ namespace Hrot.Editor.DebugApi
                 if (view.ZoomFovDeg is { } z) result["zoomFovDeg"] = MathF.Round(z, 1);
 
                 var units = new JsonArray();
-                foreach (var u in ViewReader.InView(world, view, limit))
+                foreach (var u in ViewReader.InView(world, view, limit, MapProjector()))
                     units.Add(new JsonObject
                     {
                         ["networkId"] = u.NetworkId, ["name"] = u.Name, ["distance"] = MathF.Round(u.Distance, 1),

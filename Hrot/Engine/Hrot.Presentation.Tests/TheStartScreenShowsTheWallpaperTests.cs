@@ -77,6 +77,85 @@ public sealed class TheStartScreenShowsTheWallpaperTests
         finally { Raylib.UnloadImage(wall); Raylib.UnloadImage(shot); }
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-6545</c> — the Start screen shows no toolbar, so what makes the door BUSY must be drawn ON it: a REAL frame with the REAL surface and the run choice's overlay — a running unsaved check shows its Cancel under the panel
+    /// (on screen), a pending confirmation is drawn as its modal, and the toast says why a click was refused. ⛔ Before this a question or a check left standing at Start was invisible and every Recent click was swallowed.
+    /// 🔴 Mutations: the surface not calling its overlay ⇒ the Cancel rect stays empty and <c>PopupShown</c> stays false ⇒ red; <c>RunBusyView</c> without the check arm ⇒ the rect cell reds.
+    /// </summary>
+    [SkippableFact]
+    public void CE6545_TheStartSurface_DrawsTheRunningCheck_ThePendingQuestion_AndTheToast()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin();
+        var chk = RunChoiceRig.WithCheckRound(Fdp.Toolkit.Orchestration.ClusterState.OperatingEdit);
+        var choice = chk.Choice;
+        choice.Door!.Open("a-scenario");                                            // the check round starts and nobody answers
+        choice.Door.Open("b-scenario");                                             // … a second move is refused ⇒ the toast
+        choice.Confirm("Question", "an answer is wanted", "Cancel", new Hrot.UI.Common.RunMode.RunModeConfirmation.Button("Go", null));
+        Assert.True(choice.IsCheckingUnsaved);
+
+        var wm = new WM(new IconAtlas(nint.Zero, 1, 1, 16f));
+        wm.GlobalMenu.RegisterItem("File/Open Scenario", () => { }, allowedInIdle: true);
+        var surface = new StartSurfaceWindow(wm.GlobalMenu, () => StartVariant.Actions, () => wm.StatusBar.Height,
+            overlay: () => Hrot.UI.Common.RunMode.RunBusyView.Draw(choice, inline: false));
+        wm.RegisterWindow(surface);
+        wm.SwitchPerspective(WM.StartPerspectiveName);
+
+        System.Numerics.Vector2 pos = default, size = default;
+        frame.StepN(4, () => { wm.Render(); var vp = ImGui.GetMainViewport(); pos = vp.WorkPos; size = vp.WorkSize; });
+
+        var (cmin, cmax) = Hrot.UI.Common.RunMode.RunBusyView.CheckingCancelRect;
+        Assert.True(cmax.X > cmin.X && cmax.Y > cmin.Y, "the check's Cancel is drawn on the Start screen");
+        Assert.True(cmin.X >= pos.X && cmax.X <= pos.X + size.X && cmin.Y >= surface.PanelRect.Max.Y && cmax.Y <= pos.Y + size.Y, $"the Cancel is on screen, under the panel: {cmin}..{cmax}, panel bottom {surface.PanelRect.Max.Y}");
+        Assert.True(choice.Pending!.PopupShown, "the pending question is drawn as its modal");
+        Assert.Equal(Hrot.UI.Common.RunMode.ScenarioDoor.BusyCheckingText, choice.Toast?.Title);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-4962</c> (V-2, LC-35) — <i>Recent ▸ Edit</i> of a scenario with an autosave: the recovery question is ON SCREEN at Start (its modal is drawn by the surface's overlay), nothing opens until it is answered, a second click while it
+    /// waits SAYS why (the one toast), and <i>Recover</i> then opens the scenario with the recovery flag. ⛔ LC-35 before CE-6545: the question was asked where Start draws nothing, so the open waited unseen and every click was swallowed.
+    /// 🔴 Mutations: the surface not calling its overlay ⇒ <c>PopupShown</c> stays false; <c>Admit</c>'s busy return without the Notify ⇒ the toast cell is null; <c>OfferRecovery</c> opening at once ⇒ <c>Pending</c> null.
+    /// </summary>
+    [SkippableFact]
+    public void CE4962_RecentEdit_WithAnAutosave_ShowsTheRecoveryQuestionAtStart_ThenOpens()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin();
+        var rig = RunChoiceRig.With(Fdp.Toolkit.Orchestration.ClusterState.Idle, withDoor: true, inventoryScenario: null);
+        var choice = rig.Choice;
+        var door = choice.Door!;
+        var at = new DateTime(2026, 11, 8, 14, 41, 0, DateTimeKind.Utc);
+        door.AutosaveOf = _ => new Fdp.Toolkit.Orchestration.AutosaveFiles.Status(true, at, false, "autosave.json");
+        rig.Bus.PublishManaged(new Fdp.Toolkit.Orchestration.AssetInventoryUpdateEvent { LocalScenarios = new[] { "alpha" } });
+        rig.Bus.SwapBuffers(); rig.View.Update(); rig.F.Update(); rig.Bus.SwapBuffers();
+        var store = new NodeEditor.UI.Picker.RecentStore();
+        store.Push("recent.Scenario", "key:alpha");
+        var rows = new Hrot.UI.Common.RunMode.StartRecentRows(choice, store, "recent.Scenario", n => "key:" + n, () => Hrot.Common.Infrastructure.Seat.Author);
+
+        var wm = new WM(new IconAtlas(nint.Zero, 1, 1, 16f));
+        wm.GlobalMenu.RegisterItem("File/Open Scenario", () => { }, allowedInIdle: true);
+        var surface = new StartSurfaceWindow(wm.GlobalMenu, () => StartVariant.Actions, () => wm.StatusBar.Height,
+            overlay: () => Hrot.UI.Common.RunMode.RunBusyView.Draw(choice, inline: false));
+        wm.RegisterWindow(surface);
+        wm.SwitchPerspective(WM.StartPerspectiveName);
+
+        var row = Assert.Single(rows.Rows());
+        row.Edit.Invoke();                                                           // the click on Recent ▸ Edit
+        var q = Assert.IsType<Hrot.UI.Common.RunMode.RunModeConfirmation>(choice.Pending);
+        Assert.Equal(Hrot.UI.Common.RunMode.ScenarioDoor.RecoverText(at), q.Text);
+        Assert.Empty(((RunChoiceRig.FakeControl)rig.C).Calls);                      // nothing opened yet
+        frame.StepN(4, () => wm.Render());
+        Assert.True(q.PopupShown, "the recovery question is drawn at Start");
+
+        row.Edit.Invoke();                                                           // a second click while it waits: not silent
+        Assert.Equal(Hrot.UI.Common.RunMode.ScenarioDoor.BusyQuestionText, choice.Toast?.Title);
+        Assert.Empty(((RunChoiceRig.FakeControl)rig.C).Calls);
+
+        q.Resolve(q.Buttons[0]);                                                     // Recover
+        Assert.Equal(new[] { "OpenForEdit:alpha::recover=True" }, ((RunChoiceRig.FakeControl)rig.C).Calls);
+        Assert.Null(choice.Pending);
+    }
+
     /// <summary>⭐ CE-3414 (AQ108 §0 D31; storyboard panel ①) — with Recent rows the surface is TWO columns (the actions left; the heading and one box per scenario right): a REAL frame — the panel is still centred on the surface, holds both columns, and the rows draw their
     /// three buttons (the glyph, the label; a disabled one greyed). Renders <c>ce3414-start-recent.png</c> under <c>HROT_RAIL_SHOTS</c> (no PNG in git).
     /// 🔴 Mutation: the rows not passed to the model ⇒ the single-column panel ⇒ the width assert fails.</summary>

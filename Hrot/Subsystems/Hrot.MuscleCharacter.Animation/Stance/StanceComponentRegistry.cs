@@ -20,6 +20,8 @@ namespace Hrot.MuscleCharacter.Animation.Stance
         {
             if (!world.IsComponentTypeRegistered<StanceIntent>())                 world.RegisterComponent<StanceIntent>();
             if (!world.IsComponentTypeRegistered<StanceStatus>())                 world.RegisterComponent<StanceStatus>();
+            // ⭐ CE-3568 — how a man lies where the terrain would not let him lie where he stood (muscle-owned, recorded, never sent)
+            if (!world.IsComponentTypeRegistered<ProneLie>())                     world.RegisterComponent<ProneLie>();
             if (!world.IsComponentTypeRegistered<CharacterAnimationDefRuntime>()) world.RegisterComponent<CharacterAnimationDefRuntime>();
             if (!world.IsComponentTypeRegistered<AnimationExecutorState>())       world.RegisterComponent<AnimationExecutorState>();
             // ⭐ CE-3252 (LD-F, G1) — the look-at channel, its report and the executor's state: a person's eyes ride the same road.

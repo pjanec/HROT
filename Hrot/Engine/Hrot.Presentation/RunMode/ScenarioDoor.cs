@@ -253,6 +253,17 @@ public sealed class ScenarioDoor
     /// <summary>The check round is open (shown as "checking…"; no timeout — the operator may <see cref="CancelCheck"/>).</summary>
     public bool IsCheckingUnsaved => _asking;
 
+    /// <summary>⭐ CE-6545 — why another move is refused while <see cref="IsBusy"/> (the one toast says it; ⛔ the click was swallowed in silence before): the check round, a question waiting for a button, or the run choice's own round. Null when not busy.</summary>
+    public string? BusyReason
+        => _asking || (AlsoBusy?.Invoke() ?? false) ? BusyCheckingText
+         : _asker is ConfirmingAsker { Pending: not null } ? BusyQuestionText
+         : null;
+
+    /// <summary>⭐ CE-6545 — the toast when a move meets the running unsaved-changes check.</summary>
+    public const string BusyCheckingText = "Not now — still checking every node for unsaved edits (Cancel it to stop waiting).";
+    /// <summary>⭐ CE-6545 — the toast when a move meets a question that waits for a button.</summary>
+    public const string BusyQuestionText = "Not now — a question is waiting for your answer (answer or cancel it first).";
+
     /// <summary>A question is open or a check round is running: another move does not stack on it.</summary>
     public bool IsBusy => _asking || (_asker is ConfirmingAsker { Pending: not null }) || (AlsoBusy?.Invoke() ?? false);
 
@@ -393,7 +404,7 @@ public sealed class ScenarioDoor
         var what = move.What;
         var proceed = go ?? throw new ArgumentNullException(nameof(go));
         var a = asker ?? _asker;
-        if (ReferenceEquals(a, _asker) && IsBusy) return;   // a question is already open: the move is not made twice
+        if (ReferenceEquals(a, _asker) && IsBusy) { Notify?.Invoke(BusyReason!); return; }   // a question is already open: the move is not made twice — ⭐ CE-6545 and it SAYS so (was: silent)
 
         // ⭐ CE-1442 — a closed gate refuses every move but a LEAVE, and says why (the UI asker shows it, HTTP's answers it as the refusal)
         if (!move.IsLeave && ClosedReason?.Invoke() is { } closed)

@@ -399,7 +399,7 @@ public class EntityPlacementGizmoTests
         var house = new StackedFloors();
         s.Hover(house, new Vector3(-5f, 0f, 0f));
         Assert.Equal(4, s.LevelCount);
-        Assert.Equal(("level 0 of 3   PgUp / PgDn", "drag: heading · right-click / Esc: done"), s.Hint("click: place"));   // the mockup's words (C)
+        Assert.Equal(("Ground   PgUp / PgDn", "drag: heading · right-click / Esc: done"), s.Hint("click: place"));   // the mockup's words (C), worded by LevelWording (CE-4961)
         Assert.True(s.Key(PlacementSession.KeyPageUp)); s.Key(PlacementSession.KeyPageUp);
         Assert.Equal(2, s.Level);
         var (_, height, _) = s.Resolve(new Vector3(-5f, 0f, 0f), shift: false, levelOf3D: null);
@@ -411,6 +411,48 @@ public class EntityPlacementGizmoTests
         Assert.Equal(("click: place", (string?)null), s.Hint("click: place"));
         var (_, threeD, _) = s.Resolve(new Vector3(-5f, 0f, 6f), shift: false, levelOf3D: 2);
         Assert.Equal(2, threeD.Level);                                                                    // a 3-D click carries its own level
+    }
+
+    /// <summary>⭐⭐ CE-4961 (LC-34, rail a) — in 3-D the SAME level choice works: the cursor's 3-D point (on the roof, z 9) shows the level it lands on (<i>Roof (3 of 3)</i>) until the author presses PgDn; then the
+    /// choice (2 = <i>2nd floor above ground</i>, z 6) wins over the level the click hit, the ghost height (<c>LevelZ</c>) follows, and the spawn is <c>OnLevel 2</c>. ✅ Red-proofs (compile): <c>Hover</c> re-reading only
+    /// when Z == 0 ⇒ no choice in 3-D ⇒ the first assert reds; <c>Resolve</c> taking <c>levelOf3D</c> over the choice ⇒ OnLevel 3 ⇒ red.</summary>
+    [Fact]
+    public void CE4961_In3D_PgUpPgDn_ChooseTheFloor_AndTheChoiceWinsOverTheClicksLevel()
+    {
+        var s = new PlacementSession();
+        var house = new StackedFloors();
+        s.Hover(house, new Vector3(-5f, 0f, 9f));                                                         // a 3-D pick on the roof
+        Assert.Equal((3, 4, 9f), (s.Level, s.LevelCount, s.LevelZ));
+        Assert.Equal(("Roof (3 of 3)   PgUp / PgDn", "drag: heading · right-click / Esc: done"), s.Hint("click: place"));
+        var (_, asClicked, _) = s.Resolve(new Vector3(-5f, 0f, 9f), shift: false, levelOf3D: 3);
+        Assert.Equal(3, asClicked.Level);                                                                  // not chosen: the click's own level
+
+        Assert.True(s.Key(PlacementSession.KeyPageDown));
+        s.Hover(house, new Vector3(-5.2f, 0.3f, 9f));                                                      // the cursor moves; the choice stays
+        Assert.Equal((2, 6f, true), (s.Level, s.LevelZ, s.Chosen));
+        Assert.Equal("2nd floor above ground (2 of 3)   PgUp / PgDn", s.Hint("click: place").First);
+        var (_, chosen, _) = s.Resolve(new Vector3(-5.2f, 0.3f, 9f), shift: false, levelOf3D: 3);
+        Assert.Equal(new Fdp.Toolkit.NetworkSpawning.SpawnHeight(Fdp.Toolkit.NetworkSpawning.SpawnHeightMode.OnLevel, 2), chosen);
+
+        s.Hover(house, new Vector3(5f, 0f, 0f));                                                           // off the building: no choice, the next click is the click's again
+        Assert.False(s.Chosen);
+        Assert.Equal(("click: place", (string?)null), s.Hint("click: place"));
+    }
+
+    /// <summary>⭐ CE-4961 — ONE wording: Ground · 1st / 2nd / 3rd / 11th … floor above ground · Roof (the top level above the ground) · Basement / 2nd basement; the hint adds (n of m).
+    /// ✅ Red-proof: the top level not worded Roof ⇒ red.</summary>
+    [Fact]
+    public void CE4961_TheLevelWording_IsOneFunction()
+    {
+        Assert.Equal(new[] { "Ground", "1st floor above ground", "2nd floor above ground", "Roof" }, new[] { 0, 1, 2, 3 }.Select(l => Fdp.Toolkit.World.LevelWording.Name(l, 3)));
+        Assert.Equal(("Basement", "2nd basement", "Roof"), (Fdp.Toolkit.World.LevelWording.Name(-1, 3), Fdp.Toolkit.World.LevelWording.Name(-2, 3), Fdp.Toolkit.World.LevelWording.Name(1, 1)));
+        Assert.Equal(("11th", "12th", "13th", "21st", "22nd", "23rd"), (Fdp.Toolkit.World.LevelWording.Ordinal(11), Fdp.Toolkit.World.LevelWording.Ordinal(12), Fdp.Toolkit.World.LevelWording.Ordinal(13), Fdp.Toolkit.World.LevelWording.Ordinal(21), Fdp.Toolkit.World.LevelWording.Ordinal(22), Fdp.Toolkit.World.LevelWording.Ordinal(23)));
+        Assert.Equal("1st floor above ground (1 of 3)", Fdp.Toolkit.World.LevelWording.Hint(1, 3));
+        Assert.Equal("Ground", Fdp.Toolkit.World.LevelWording.Hint(0, 3));
+        var rows = Fdp.Toolkit.World.LevelWording.Rows(new StackedFloors(), -5f, 0f);
+        Assert.Equal(new[] { "Roof", "2nd floor above ground", "1st floor above ground", "Ground" }, rows.Select(r => r.Name));        // top first
+        Assert.Equal(new[] { 9f, 6f, 3f, 0f }, rows.Select(r => r.HeightM));
+        Assert.Empty(Fdp.Toolkit.World.LevelWording.Rows(new StackedFloors(), 5f, 0f));                                                    // open ground: no row
     }
 
     /// <summary>⭐ CE-4309 — press, drag, release: the entity stands at the PRESS point facing the drag; a plain click faces north. ✅ Red-proof: the drag ignored ⇒ north ⇒ red.</summary>

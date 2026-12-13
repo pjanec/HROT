@@ -1,0 +1,53 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 60,
+  "golden": false,
+  "listener": [
+    300,
+    505,
+    1.7
+  ],
+  "expect": [
+    {
+      "name": "the T-72 is destroyed",
+      "on": "field",
+      "who": "Enemy Tank",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "before": 40
+    },
+    {
+      "name": "its wreck catches fire (FireState, sim state)",
+      "on": "field",
+      "who": "Enemy Tank",
+      "path": "FireState.Count",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "the burning wreck's crackle starts, from the model",
+      "on": "audio",
+      "path": "7384",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model",
+      "after": "its wreck catches fire (FireState, sim state)"
+    },
+    {
+      "name": "no crackle ever comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7384",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    }
+  ]
+}

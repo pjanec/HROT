@@ -4621,3 +4621,8 @@ goes: into a batch instead of a draw call. One new shader variant reuses the exi
 
 
 - **rev 6 card:** dedicated `CardHeader` and `CardBar` primitive shapes and a mandatory `EntityCardGizmo` header. Superseded by U20 — the card is created by any primitive that targets it; frame, bar and name are ordinary gizmos; no new shapes.
+
+
+### 6am-b AS BUILT — cards do not overlap *(ui, `2026-12-13`, CE-4957 / LC-29)*
+
+`EntityCardRenderer.Layout` places each card, then `Declutter`s it: a card whose rectangle overlaps one already placed this frame rises above it (up to 24 times, 2 px gap); the leader line, drawn from the card's bottom to the unit's point, simply grows. A coarse 128 px cell grid keeps it near-linear and allocation-free once warm (rail `P4_…` unchanged and green). A lone card sits exactly where it always did. The order is the primitive arrival order (stable frame to frame). Rail: `Map3DGizmoTests.CE4957_FiveCardsAtNearPoints_DoNotOverlap_AndALoneCardStaysPut`. ⚠ Not walked live (the injected-input walk is blocked); the 3-D host's occlusion is unchanged.

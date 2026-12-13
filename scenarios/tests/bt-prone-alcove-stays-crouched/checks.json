@@ -1,0 +1,118 @@
+{
+  "$doc": "CE-3568 \u00a75: a man in an alcove cannot lie down - he STAYS CROUCHED and the muscle says so (PC-8).",
+  "runFor": 30,
+  "golden": false,
+  "do": [
+    {
+      "name": "crouch",
+      "at": 0.5,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Crouched",
+          "BlendTime": 0.3,
+          "Version": 1
+        }
+      }
+    },
+    {
+      "name": "face the wall",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "SimTransform",
+        "patch": {
+          "Rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "go prone",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Prone",
+          "BlendTime": 0.8,
+          "Version": 2
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "before the order he is crouched",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Crouched",
+      "after": "crouch",
+      "before": "go prone"
+    },
+    {
+      "name": "he asked for prone and the muscle REFUSED it: ProneBlocked",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.ProneBlocked",
+      "op": "==",
+      "value": 1,
+      "after": "go prone",
+      "atEnd": true
+    },
+    {
+      "name": "he stays crouched",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Crouched",
+      "atEnd": true
+    },
+    {
+      "name": "he never lies down",
+      "never": {
+        "on": "field",
+        "who": "Prone Man",
+        "path": "StanceStatus.CurrentStance",
+        "op": "==",
+        "value": "Prone"
+      }
+    },
+    {
+      "name": "no prone transition ever ran: the last transition is the crouch at the start (no thrash)",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.TransitionStartedAt",
+      "op": "<",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "the request was acknowledged (version 2) and never re-tried while he stays",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.AckVersion",
+      "op": "==",
+      "value": 2,
+      "atEnd": true
+    },
+    {
+      "name": "he is unhurt",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "Health.Current",
+      "op": "==",
+      "value": 100,
+      "atEnd": true
+    }
+  ],
+  "sampleEvery": 0.1
+}

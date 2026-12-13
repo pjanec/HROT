@@ -19,8 +19,8 @@ namespace Fdp.Toolkit.Tkb.Domain
     }
 
     /// <summary>
-    /// ⭐ CE-1120 (AU-8) — a sound generated in code when the sound type names no file: the placeholders every built-in sound starts
-    /// with (no licence, no binary in the repository). A CC0 recording replaces one by naming it in <see cref="SoundDto.Files"/>.
+    /// ⭐ CE-1120 (AU-8, R-1065) — a sound generated in code when the sound type names no model: the sounds every built-in sound has
+    /// (no licence, no binary in the repository); written as <c>assets/audio/<name>.wav</c> on first use, a person replaces it by putting their own file there.
     /// </summary>
     public enum SoundSynth : byte
     {
@@ -55,16 +55,19 @@ namespace Fdp.Toolkit.Tkb.Domain
 
     /// <summary>
     /// ⭐ CE-1120 (Hrot docs/designs/audio/DESIGN_FPS_Audio.md AU-5, §5) — a SOUND TYPE's look, the twin of <see cref="EffectVisualDto"/>:
-    /// what plays (a file, one of several picked at random, else a generated placeholder), how loud, how it falls off and how it loops.
+    /// what plays (a measured model, else a generated sound), how loud, how it falls off and how it loops.
     /// </summary>
     [TkbDescriptor("Sound.Clip")]
     public record SoundDto
     {
-        /// <summary>Files under the audio asset folder (OGG / WAV); one is picked per play. Empty ⇒ <see cref="Synth"/>.</summary>
-        public List<string> Files { get; init; } = new();
-
-        /// <summary>The generated placeholder used while no file is named.</summary>
+        /// <summary>The generated sound used while no file is named.</summary>
         public SoundSynth Synth { get; init; }
+
+        /// <summary>
+        /// ⭐ docs/designs/audio/DESIGN_Procedural_Sound_Models.md PM-2 / R-1064 — a measured MODEL (<c>assets/audio/models/&lt;name&gt;.json</c>) this sound is rendered from: the sound IS its model when it names one,
+        /// else its <see cref="Synth"/> sound. Rendered in memory at device open, silent until ready.
+        /// </summary>
+        public string Model { get; init; } = "";
 
         /// <summary>Loudness relative to the others (dB; 0 = as authored).</summary>
         [EditUnit("dB")] public float VolumeDb { get; init; }

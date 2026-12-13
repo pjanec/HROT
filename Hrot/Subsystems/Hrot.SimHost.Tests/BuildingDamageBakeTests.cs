@@ -128,6 +128,23 @@ namespace Hrot.SimHost.Tests
             return (residency, factory);
         }
 
+        /// <summary>⭐ <c>CE-3569</c> — on a terrain with NO world (flat ground, R-211: "no navmesh") an obstacle bake builds NO navmesh: routes keep the straight-line fallback, while the baked
+        /// world still holds the obstacle (sight, cover). 📐 Measured on dv-lock-lost (berlin): the bake's navmesh covered only the booths' footprint, so no vehicle anywhere could plan a route.
+        /// 🔴 Red-proof: the world-less gate removed ⇒ a navmesh is built.</summary>
+        [Fact]
+        public void CE3569_AWorldlessTerrain_BakesNoNavmeshFromItsObstacles_ButKeepsThemInTheWorld()
+        {
+            var residency = new TerrainResidency(_staging, new RoadNetworkHolder());
+            residency.AttachNavmesh(Recast(), _node);
+            residency.Commit(_world, new TerrainResidency.Staged { Definition = new TerrainDefinition { Name = "berlin" }, World = null, TerrainName = "berlin", Navmesh = null });
+
+            var bake = residency.BakeObstacles(new[] { Car(10f) });
+
+            Assert.Null(bake.Navmesh);
+            Assert.Single(bake.World.Prisms);
+            Assert.True(residency.CommitObstacles(_world, bake));
+        }
+
         /// <summary>
         /// ⭐ O-7 A (CE-4418, §18e A-2) — the residency's dirty region for a MOVED obstacle covers its OLD and its NEW place; the bake that uses it reuses tiles (and the result still has the new wall); a changed base
         /// (a bake begun on the previous base version) and a node with no committed baseline give NO region (a full bake). 🔴 Red-proof: leave out the removed prisms' bounds ⇒ the old place is missing;

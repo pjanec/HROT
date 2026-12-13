@@ -75,7 +75,7 @@ namespace Hrot.ScenarioEditor.Gizmos
         // ⭐ CE-4309 (Map Interaction P3) — airborne by type, the 2-D level, the heading drag: decided here, built into the command below
         private readonly PlacementSession _session = new();
         private bool _typeKnown;
-        private (float? Air, int Level, int Count) _hintKey = (null, -1, -1);
+        private (float? Air, int Level, int Count, int Below) _hintKey = (null, -1, -1, -1);
         private (string First, string? Second) _hint = (MultiPlacementHint, null);
 
         /// <summary>The placement's choices (rails).</summary>
@@ -171,6 +171,9 @@ namespace Hrot.ScenarioEditor.Gizmos
 
             // ⭐ U-8 (CE-4339) — while a heading drag is down the entity lands at the PRESS point, so the ghost stands there (it used to follow the cursor) and a direction line runs from it toward the cursor
             var (ghostAt, dragYaw) = _session.Pending(_cursorWorld);
+            // ⭐ CE-4961 (LC-34) — in 3-D the ghost stands at the CHOSEN level's height (PgUp / PgDn), not at the roof the click would hit
+            bool in3D = _cursorWorld.Z != 0f;
+            if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) ghostAt = new Vector3(ghostAt.X, ghostAt.Y, _session.LevelZ);
             // ⭐ B-17 P7 ① — NO ball any more (the 3 px sphere). The ghost is the entity's FOOTPRINT, as the 2-D map will draw it (EntityFootprint's one rule, read from the TKB template),
             //   turned to the pending heading with a notch at the front; an aircraft stands at its altitude over a drop line and a ground ring (its shadow).
             float lift = _session.AirborneHeight ?? 0f;
@@ -189,6 +192,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (lift > 0f) DrawAircraftShadow(draw, ghostColor, ghostAt, lift);
             if (_macroPreview?.Invoke() is { } preview) MacroGhostDraw.Draw(draw, preview, ghostAt);   // ⭐ CE-4244 MP-2 (a) — what the click would create
             PlacementDirectionLine.Draw(draw, _session, _cursorWorld);
+            if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) DrawFloorMarker(draw, ghostAt);   // ⭐ CE-4961 — where he will stand, even behind a wall
             // ⭐ CE-1017 S2: the type's NAME (it used to be the bare TKB number), and while the tool stays armed
             //   the hint that says how to finish.
             draw.DrawTextLong(
@@ -196,14 +200,26 @@ namespace Hrot.ScenarioEditor.Gizmos
                 _cursorWorld.Y - GhostLabelOffsetY,   // ⭐ CE-1040 (N5) — north-up: below the cursor is world −Y
                 _label ??= string.IsNullOrWhiteSpace(_displayName) ? _tkbType.ToString() : _displayName!,   // ⭐ cached: a per-frame ToString() allocated
                 Rgba32.White, style: GizmoTextStyle.Backdrop);
-            var key = (_session.AirborneHeight, _session.Level, _session.LevelCount);
+            var key = (_session.AirborneHeight, _session.Level, _session.LevelCount, _session.Below);
             if (key != _hintKey) { _hintKey = key; _hint = _session.Hint(_autoPopOnPlace ? "click: place" : MultiPlacementHint); }   // ⭐ CE-4309 — rebuilt only when a choice moves (0 B steady)
             if (!_autoPopOnPlace || _hint.Second != null)
             {
                 Hrot.ScenarioEditor.Map.MapUiStates.ToolsOf(view as EntityRepository)?.ClaimCursorHint();   // ⭐ B-17 P1 — ONE hint at the cursor: this one
-                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 2 * GhostLabelOffsetY, _hint.First, Rgba32.White, style: GizmoTextStyle.Backdrop);
-                if (_hint.Second != null) draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 3 * GhostLabelOffsetY, _hint.Second, Rgba32.White, style: GizmoTextStyle.Backdrop);
+                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 2 * GhostLabelOffsetY, _hint.First, Rgba32.White, style: GizmoTextStyle.Cursor);   // ⭐ CE-4961 — the cursor style: the 3-D map never hides it behind a wall
+                if (_hint.Second != null) draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 3 * GhostLabelOffsetY, _hint.Second, Rgba32.White, style: GizmoTextStyle.Cursor);
             }
+        }
+
+        private static readonly Rgba32 FloorMarkerGreen = new(74, 222, 128, 255);
+
+        /// <summary>⭐ CE-4961 (LC-34, docs/UX/floor-3d-visual.svg) — the on-top marker: a green ring at his chest height over the chosen floor, a dashed drop line and a dot at the floor — so a man the walls hide
+        /// still shows WHERE he will stand. The 3-D view only (the 2-D map has no height to show). The building's own look is untouched (R-4392).</summary>
+        private static void DrawFloorMarker(IDebugDrawBuilder draw, Vector3 floor)
+        {
+            var chest = new Vector3(floor.X, floor.Y, floor.Z + 1.3f);
+            draw.DrawSphere(chest, 0.7f, FloorMarkerGreen, thickness: 2.2f, target: PipelineTarget.Viewport3D);
+            draw.DrawLine(chest, floor, FloorMarkerGreen, 2f, SizeMode.ScreenPixels, PipelineTarget.Viewport3D, style: LineStyle.Dashed);
+            draw.DrawSphere(floor, 0.3f, FloorMarkerGreen, target: PipelineTarget.Viewport3D, fillColor: FloorMarkerGreen);
         }
 
         /// <summary>⭐ CE-4309 — once: does this type fly? Its TKB flight descriptor's height (the A-10C 300 m, a helicopter 30 m), else a ground type.</summary>

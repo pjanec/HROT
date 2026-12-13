@@ -1390,6 +1390,11 @@ namespace Fdp.Core
         /// <c>_tracks</c>, R-3039 C). Unmanaged, recorded. 322 measured 2026-12-11: no production component on backend, behaviors, ui or coordinator; its
         /// only use a private test struct in Fdp.Core.Tests (which never registers toolkit types).</summary>
         public const int HeatTrack = 322;
+
+        /// <summary>⭐ <c>CE-3568</c> (docs/designs/behaviours/DESIGN_Prone_Clearance.md PC-10) — <c>ProneLie</c>: how a man lies where the terrain would not let his lying body lie
+        /// where he stood (push back / turn); unmanaged, recorded, muscle-owned, never sent. ⚠ 193 is a toolkit hole (measured FREE by <c>ComponentIdCatalogueTests</c> 2026-12-12):
+        /// the behaviors lane's block 418–433 is full.</summary>
+        public const int ProneLie = 193;
         // ── coordinator / a new lane: 476–495 (R-2056) · then 500–511 (R-4303 D-1; 496–499 were already taken) ──
         /// <summary>⭐ CE-4046 ② (backend, for the COORDINATOR's handoff "Replay Recording Fixes"; backend's 434–449 is full) —
         /// <c>AirFollower</c>: an aircraft's follower state on its <c>AirPath</c>, unmanaged, recorded. 476 free on every lane, 2026-10-26.</summary>

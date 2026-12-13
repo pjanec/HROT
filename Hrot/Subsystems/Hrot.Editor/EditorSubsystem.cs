@@ -3636,7 +3636,7 @@ namespace Hrot.Editor
                         if (_behaviorRegistry != null && _behaviorRegistry.TryGetName(ds.ActiveBehaviorHash, out string? name))
                             docName = name;
 
-                        sb.AppendLine($"Behavior: {docName} (Tier {ds.BrainTier})");
+                        sb.AppendLine($"Behavior: {docName}");   // ⭐ CE-4958 (U-7): the brain tier is an engine detail, not a word for the person
                     }
 
                     if (sb.Length > 0)
@@ -4144,7 +4144,9 @@ namespace Hrot.Editor
                     // ⭐ CE-1023 — the editor HOLDS the pick adapter, so the params form's EntityRef / point fields get it
                     //   (⛔ it was not passed: no Pick button). Read at request time — the adapter is built later.
                     picks:       () => aiParamPicks,
-                    history:     EditHistory));   // ⭐ CE-4219 ① — an edit-mode Apply is ONE entry on the editor's shared undo history
+                    history:     EditHistory,   // ⭐ CE-4219 ① — an edit-mode Apply is ONE entry on the editor's shared undo history
+                    missions:    () => _missionService,   // ⭐ CE-4954 — the task row asks the ONE task picker (as the Orders tab does)
+                    pickers:     () => _shellPickers));
 
             // Document manager — activated doc drives perspective switch.
             _aiDocumentManager = new AiDocumentManager(_perspectiveSwitcher);

@@ -35,6 +35,7 @@ namespace Hrot.MuscleCharacter.Animation
         private readonly MontageQueueAdvanceSystem _montageQueueAdvance;
         private readonly AnimationRuntimeBridgeSystem _bridge;
         private readonly StanceTransitionSystem _stanceTransition;
+        private readonly ProneClearanceSystem _proneClearance;   // ⭐ CE-3568
         private readonly NotifyEventEmitterSystem _notifyEmitter;
         private readonly AnimationStateReporterSystem _stateReporter;
         private readonly AnimationBackendCleanupSystem _cleanup;
@@ -47,6 +48,7 @@ namespace Hrot.MuscleCharacter.Animation
             _montageQueueAdvance = new MontageQueueAdvanceSystem(backend, cache);
             _bridge = new AnimationRuntimeBridgeSystem(backend, cache);
             _stanceTransition = new StanceTransitionSystem(backend);
+            _proneClearance = new ProneClearanceSystem(backend);
             _notifyEmitter = new NotifyEventEmitterSystem(backend);
             _stateReporter = new AnimationStateReporterSystem(backend);
             _cleanup = new AnimationBackendCleanupSystem(backend);
@@ -67,6 +69,8 @@ namespace Hrot.MuscleCharacter.Animation
             // ⭐ CE-2121 — no production composition registered it (only the test fixtures built it by hand), so a Brain's
             //   StanceIntent was never applied. 📄 docs/DESIGN_Decision_Layer.md §3.3g.
             registry.RegisterSystem(_stanceTransition);
+            // ⭐ CE-3568 — the every-frame half of the prone clearance (the slide, the re-aim, the retry), right after the request is resolved
+            registry.RegisterSystem(_proneClearance);
 
             // PostSimulation phase (6–8)
             registry.RegisterSystem(_notifyEmitter);

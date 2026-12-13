@@ -147,6 +147,14 @@ public sealed class EntityCreationRequest
     public bool IsScenarioLoad { get; init; }
 
     /// <summary>
+    /// ⭐ <c>CE-4953</c> (DESIGN_Add_Entity_Picker §2k) — the placement asks for a composite WITH ITS MEN: <c>CreateEntityRequestSystem</c>
+    /// spawns one man per composition slot (role and fire team attached, laid out around the unit) when the template has a
+    /// <c>TkbCompositionDef</c> and no child blueprints, and the request is not a scenario load (the file already holds the men).
+    /// Travels as bit 2 of the wire request's <c>Flags</c>, like <see cref="IsScenarioLoad"/>. Default <c>false</c> ⇒ every caller is unchanged.
+    /// </summary>
+    public bool WithMembers { get; init; }
+
+    /// <summary>
     /// ⭐ <c>CE-1017</c> S2 — the birth-height request (level 0 = ground, +n / −n; on or above the level). <c>null</c> ⇒
     /// <c>Absolute</c>: the sent Z stands, as for every existing caller. Copied by <c>CreateEntityRequestSystem</c> into the
     /// <c>SpawnEntityCommand</c> of the parent AND each TKB child; resolved by <c>NetworkSpawningSystem</c>.

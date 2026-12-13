@@ -1894,6 +1894,42 @@ public sealed class ScenarioChecksTests
         Assert.True(bad.Count(p => p.Contains("a gizmo cue's path is", StringComparison.Ordinal)) >= 3);   // NoSuchLayer, TrainingAim.Blob, and the missing path
     }
 
+    /// <summary>⭐ R-4277 — the <c>audio</c> cue: <c>path</c> is a sound type id or a catalogue name, <c>source</c> model | synth, <c>count</c> [op, n]; it needs <c>windowed</c> and a <c>listener</c>; the verdict counts what the mixer's log holds by source.
+    /// 🔴 Red-proof (compiles): <c>AudioCue.TryParse</c> accepting any name, or the source filter dropped from <c>SoundVerifyLog.Count</c> ⇒ a row goes red.</summary>
+    [Fact]
+    public void R4277_TheAudioCue_ParsesASoundAndASourceAndACount_RefusesEveryMalformedForm_AndCountsBySource()
+    {
+        var c = Parse("""{"runFor":10,"windowed":true,"listener":[1,2,3],"expect":[{"name":"a","on":"audio","path":"7313","source":"model","count":[">=",1]},{"name":"b","on":"audio","path":"shot large","count":["==",0]},{"name":"c","on":"audio","path":"Animal s5 l2","source":"synth","count":[">",2]}]}""", out var ok);
+        Assert.True(ok.Count == 0, string.Join(" | ", ok));
+        Assert.Equal(new System.Numerics.Vector3(1, 2, 3), c.Listener);
+        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("7313", out long t) && t == 7313);
+        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("shot large", out t) && t == Hrot.Core.Tkb.SoundTkbCatalog.ShotLarge);
+        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("Sound: crash", out t) && t == Hrot.Core.Tkb.SoundTkbCatalog.Crash);
+        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("Animal s5 l2", out t) && t == Hrot.Core.Tkb.AnimalSoundCatalog.TypeOf(5, 2));
+        Assert.False(Hrot.Editor.Director.AudioCue.TryParse("no such sound", out _));
+        Parse("""{"runFor":10,"expect":[{"name":"a","on":"audio","path":"no such sound","count":["==",1]},{"name":"b","on":"audio","path":"7313"},{"name":"c","on":"audio","path":"7313","source":"recorded","count":["==",1]}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("an audio cue's path is", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("an audio cue needs count", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("an audio cue's source is model or synth", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("\"windowed\": true", StringComparison.Ordinal));      // headless: no AudioLayer to hear
+        Assert.Contains(bad, p => p.Contains("\"listener\"", StringComparison.Ordinal));
+        // the log: a start counts by sound and by source
+        Hrot.UI.Common.Audio.SoundVerifyLog.Begin(null);
+        try
+        {
+            Hrot.UI.Common.Audio.SoundVerifyLog.Record(7313, model: true, loop: false, 1f);
+            Hrot.UI.Common.Audio.SoundVerifyLog.Record(7313, model: true, loop: false, 1f);
+            Hrot.UI.Common.Audio.SoundVerifyLog.Record(7313, model: false, loop: false, 1f);
+            Hrot.UI.Common.Audio.SoundVerifyLog.Record(7355, model: false, loop: true, 1f);
+            Assert.Equal(2, Hrot.UI.Common.Audio.SoundVerifyLog.Count(7313, "model"));
+            Assert.Equal(1, Hrot.UI.Common.Audio.SoundVerifyLog.Count(7313, "synth"));
+            Assert.Equal(3, Hrot.UI.Common.Audio.SoundVerifyLog.Count(7313, null));
+            Assert.Equal(0, Hrot.UI.Common.Audio.SoundVerifyLog.Count(7311, null));
+        }
+        finally { Hrot.UI.Common.Audio.SoundVerifyLog.End(); }
+        Assert.Equal(0, Hrot.UI.Common.Audio.SoundVerifyLog.Count(7313, null));   // off: nothing is kept
+    }
+
     /// <summary>⭐ U-1c — the <c>mapClick</c> ui row: <c>{"at":[x,y(,z)],"button"?}</c> parses to the world point (and optional height) and the button; every malformed form is a named problem.
     /// 🔴 Red-proof (compiles): the point swapped (<c>WorldX</c> taken from <c>at[1]</c>) ⇒ the first row goes red.</summary>
     [Fact]

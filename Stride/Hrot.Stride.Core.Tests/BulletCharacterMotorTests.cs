@@ -53,6 +53,10 @@ public sealed class BulletCharacterMotorTests : IDisposable
         public List<JumpCall>         JumpCalls     { get; } = new();
         public List<IsGroundedCall>   IsGroundedCalls { get; } = new();
 
+        /// <summary>⭐ CE-3568 — every facing the motor wrote (the body handle and the Stride rotation).</summary>
+        public List<(object Handle, SMath.Quaternion Rotation)> FacingCalls { get; } = new();
+        public void SetCharacterFacing(object bodyHandle, SMath.Quaternion strideRotation) => FacingCalls.Add((bodyHandle, strideRotation));
+
         /// <summary>
         /// Map from body handle → scripted IsGrounded return value.
         /// Defaults to false (not grounded) if not set.
@@ -181,6 +185,51 @@ public sealed class BulletCharacterMotorTests : IDisposable
     }
 
     private void Run() => _sut.Execute(_world, 1f / 60f);
+
+    // ── ⭐ CE-3568 (docs/designs/behaviours/DESIGN_Prone_Clearance.md PC-6) — the facing rung of a man LYING by a ProneLie ─────────
+
+    /// <summary>The heading (FDP yaw, radians) of the last facing the motor wrote — the inverse of what it writes (rotation about FDP up, less the model offset).</summary>
+    private float LastHeading()
+    {
+        var fdp = FdpStrideTransform.ToFdpRotation(_fakeService.FacingCalls[^1].Rotation);
+        var f = Vector3.Transform(Vector3.UnitX, fdp);
+        return MathF.Atan2(f.Y, f.X) - _sut.FacingYawOffsetDeg * (MathF.PI / 180f);
+    }
+
+    private static float Off(float a, float b) => MathF.Abs(MathF.IEEERemainder(a - b, 2f * MathF.PI));
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3568</c> PC-6 — standing still, a man with an ACTIVE <c>ProneLie</c> turns toward the yaw he lies along (the fake body faces north = heading 90°; the lie is
+    /// east, 0°: the heading moves toward it), an AIM beats it (aimed west: it moves the other way), and with the lie inactive no facing is written at all.
+    /// ✅ Red-proof: the lie rung dropped ⇒ no facing call.
+    /// </summary>
+    [Fact]
+    public void CE3568_ProneLie_TurnsTheBody_BelowTheAim_AndOnlyWhileActive()
+    {
+        _world.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.ProneLie>();
+        var entity = SpawnOwnedWithBody(Vector3.Zero);
+        SetIntent(entity, Vector3.Zero);
+        float start = MathF.PI / 2f;   // the fake body reports an identity rotation: heading = 0 − offset(−90°) = +90°
+
+        Run();
+        Assert.Empty(_fakeService.FacingCalls);   // no lie, no aim, not moving: he is not turned
+
+        _world.AddComponent(entity, new Hrot.MuscleCharacter.Animation.Components.ProneLie { Active = 1, Yaw = new Angle(0f) });
+        Run();
+        Assert.Single(_fakeService.FacingCalls);
+        Assert.True(Off(LastHeading(), 0f) < Off(start, 0f), $"turned toward the lie (east): heading {LastHeading() * 180f / MathF.PI:F1}°");
+
+        _world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
+        _world.AddComponent(entity, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, Point = new Vector3(-20f, 0f, 1f) });
+        Run();
+        Assert.Equal(2, _fakeService.FacingCalls.Count);
+        Assert.True(Off(LastHeading(), MathF.PI) < Off(start, MathF.PI), $"the aim (west) beats the lie: heading {LastHeading() * 180f / MathF.PI:F1}°");
+
+        _world.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponPosture>(entity).Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase;
+        _world.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.ProneLie>(entity).Active = 0;
+        Run();
+        Assert.Equal(2, _fakeService.FacingCalls.Count);   // lie inactive: nothing written
+    }
 
     // ── T3-SC1: velocity magnitude and direction preserved ────────────────────
 

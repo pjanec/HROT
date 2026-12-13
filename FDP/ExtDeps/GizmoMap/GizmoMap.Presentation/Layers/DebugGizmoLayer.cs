@@ -215,7 +215,7 @@ namespace GizmoMap.Presentation
             // Gate activation: ignore if ImGui is capturing the mouse
             if (_activeTool == null && !isMouseCaptured && global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Left))
             {
-                var best = FindTopmostInteractivePrimitive(primitives, worldPos, pickZoom, exclusiveAnchorId, rayOnlyAnchor);
+                var best = FindTopmostWithHandles(primitives, worldPos, rayOnlyAnchor != null ? dragPos : (Vector2?)null, pickZoom, exclusiveAnchorId, rayOnlyAnchor);
                 if (best.HasValue)
                 {
                     var hit = best.Value;
@@ -251,7 +251,7 @@ namespace GizmoMap.Presentation
                 {
                     long hitNetworkId = -1L; // canvas anchor fallback
 
-                    var best = FindTopmostInteractivePrimitive(primitives, worldPos, pickZoom, exclusiveAnchorId, rayOnlyAnchor);
+                    var best = FindTopmostWithHandles(primitives, worldPos, rayOnlyAnchor != null ? dragPos : (Vector2?)null, pickZoom, exclusiveAnchorId, rayOnlyAnchor);
                     if (best.HasValue)
                     {
                         var hit = best.Value;
@@ -611,23 +611,42 @@ namespace GizmoMap.Presentation
         /// whose body the 3-D view DRAWS is hit only when the camera's ray hit that body). ⛔ <see cref="HandleInput"/> needs a live window.
         /// </summary>
         public static long? PickTopmostAnchorIdIn3D(
-            ReadOnlySpan<DebugPrimitive> primitives, Vector2 worldPos, float zoom, Func<long, bool> rayOnlyAnchor)
+            ReadOnlySpan<DebugPrimitive> primitives, Vector2 worldPos, float zoom, Func<long, bool> rayOnlyAnchor, Vector2? terrainPos = null)
         {
-            var best = FindTopmostInteractivePrimitive(primitives, worldPos, zoom, exclusiveAnchorId: null, rayOnlyAnchor);
+            var best = FindTopmostWithHandles(primitives, worldPos, terrainPos, zoom, null, rayOnlyAnchor);
             if (!best.HasValue) return null;
             long id = best.Value.BoxAnchorId;
             return id != 0 ? id : (long?)null;
         }
+
+        /// <summary>
+        /// ⭐⭐ CE-4965 (V-4, LC-38; docs/UX/UX_Feature_Tool_Model.md §4.7g — an ACTIVE tool's handles beat entity boxes) — the 3-D press: the pick ray stops at the first BODY (a car), and its point is where the entity primitives are
+        /// tested. A tool's handle (a plan marker) lies on the TERRAIN behind that body, at the same pixel — so the ray point misses it and the car won. ⇒ when the camera gave a terrain point as well (<paramref name="terrainPos"/>),
+        /// the HANDLES are tested there too and one beats whatever the ray point picked unless that was a handle itself — the same rule as 2-D (a tool handle / sub-element handle keeps priority over any unit point).
+        /// </summary>
+        private static DebugPrimitive? FindTopmostWithHandles(
+            ReadOnlySpan<DebugPrimitive> primitives, Vector2 rayPos, Vector2? terrainPos, float zoom, long? exclusiveAnchorId, Func<long, bool>? rayOnlyAnchor)
+        {
+            var best = FindTopmostInteractivePrimitive(primitives, rayPos, zoom, exclusiveAnchorId, rayOnlyAnchor);
+            if (terrainPos is not { } ground || ground == rayPos || (best.HasValue && IsHandle(best.Value))) return best;
+            var handle = FindTopmostInteractivePrimitive(primitives, ground, zoom, exclusiveAnchorId, rayOnlyAnchor, handlesOnly: true);
+            return handle ?? best;
+        }
+
+        /// <summary>A tool's handle or capture (a disjoint tool id) or an entity's own sub-element handle — what keeps priority over a unit's point.</summary>
+        private static bool IsHandle(in DebugPrimitive prim) => prim.BoxAnchorId >= (1L << 40) || prim.SubElementId != 0;
 
         private static DebugPrimitive? FindTopmostInteractivePrimitive(
             ReadOnlySpan<DebugPrimitive> primitives,
             Vector2 testPos,
             float zoom,
             long? exclusiveAnchorId = null,
-            Func<long, bool>? rayOnlyAnchor = null)
+            Func<long, bool>? rayOnlyAnchor = null,
+            bool handlesOnly = false)
         {
             DebugPrimitive? best = null;
             float bestDistSq = float.MaxValue;   // ⭐ CE-3147 — the nearest-wins tie-break among equal layers
+            int bestRank = -1;                   // ⭐ CE-4957 — 2 tool / sub-element handle · 1 a unit's point (pick box) · 0 any other hit
             float effZoom = zoom > 0f ? zoom : 1f;
 
             for (int i = primitives.Length - 1; i >= 0; i--)
@@ -654,6 +673,7 @@ namespace GizmoMap.Presentation
                 //     two-domain thinking this step removes.
                 long anchorId = prim.BoxAnchorId;
                 if (exclusiveAnchorId.HasValue && anchorId != exclusiveAnchorId.Value) continue;
+                if (handlesOnly && !IsHandle(in prim)) continue;   // ⭐ CE-4965 — the 3-D terrain-point pass tests handles only
 
                 // ⭐⭐⭐ CE-3147 — THE PICK AREA NOW USES THE SAME SCALE THE RENDERER DRAWS WITH.
                 //   🔒 User, `2026-10-09`: "select sensitive area still big, diameter shouldn't be much bigger than
@@ -719,12 +739,23 @@ namespace GizmoMap.Presentation
                     float cdy = testPos.Y - prim.BoxCenterY;
                     float distSq = cdx * cdx + cdy * cdy;
 
-                    if (best == null
-                        || prim.DebugLayer > best.Value.DebugLayer
-                        || (prim.DebugLayer == best.Value.DebugLayer && distSq < bestDistSq))
+                    // ⭐⭐ CE-4957 (LC-29) — ONE PICK RULE: a click picks the unit whose POINT is nearest. A unit's point is its invisible pick box (IsPickTarget);
+                    //   anything else that merely carries an anchor id (a drawn label box, a ring, a decoration) counts only when NO point is under the click, and never
+                    //   by its layer. 🔴 The layer term used to let a neighbour's higher-layer decoration beat the nearer unit's point — a click at the squad's point
+                    //   selected the soldier. ⭐ What keeps priority by LAYER is what is meant to: a tool's handle / capture (a disjoint tool id) and an entity's own
+                    //   sub-element handle (SubElementId ≠ 0: an area's vertex) — they beat any point underneath, as before (CE-259r).
+                    int rank = IsHandle(in prim) ? 2 : PrimitiveKind.IsPickTarget(in prim) ? 1 : 0;
+                    bool wins;
+                    if (best == null || rank > bestRank) wins = true;
+                    else if (rank < bestRank) wins = false;
+                    else if (rank == 2) wins = prim.DebugLayer > best.Value.DebugLayer || (prim.DebugLayer == best.Value.DebugLayer && distSq < bestDistSq);
+                    else wins = distSq < bestDistSq || (rank == 0 && distSq == bestDistSq && prim.DebugLayer > best.Value.DebugLayer);   // points: nearest; others: nearest, the upper layer on a tie
+
+                    if (wins)
                     {
                         best = prim;
                         bestDistSq = distSq;
+                        bestRank = rank;
                     }
                 }
             }

@@ -13,7 +13,7 @@ public sealed class BehaviorStateRenderer : IImGuiRenderer
     public string? GetSummary(object value)
     {
         var state = (BehaviorState)value;
-        return $"{GetBehaviorName(state.ActiveBehaviorHash)} (Tier {state.BrainTier})";
+        return GetBehaviorName(state.ActiveBehaviorHash);   // ⭐ CE-4958 (U-7): no "(Tier 2)" — the tier stays on the raw BrainTier row of RenderValue
     }
 
     public bool RenderValue(object value)

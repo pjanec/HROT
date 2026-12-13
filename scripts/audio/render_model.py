@@ -1,5 +1,6 @@
-"""Render any model in scripts/audio/models/ to a WAV: the reference renderer, and the spec the HROT C# port must match.
+"""Render any model in assets/audio/models/ to a WAV: the reference renderer, and the spec the HROT C# port must match.
    python render_model.py <model.json> <out.wav> [--rounds N] [--secs S] [--seed K]
+   python render_model.py <model.json> --bands <out.json> [--seeds N]    (the numbers the C# port's rails compare with: 1/3-octave band POWER per frame, in dB, mean power over N seeds — NO audio is written)
    kinds: auto (automatic fire, N rounds + the tail) | single (one shot / blast / footstep / glass; optional rings = the modal part) | engine (a loop, S seconds; optional pops = sparse clicks) | burst (a flamethrower: ignition + held texture + cut-off, S seconds) | voice (an animal's calls) | jet (jet.py presets)"""
 import sys, os, json, argparse, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,7 +46,28 @@ def render(M, rounds=8, secs=6.0, seed=1):
         t = np.arange(len(y)) / SR - secs; y *= np.where(t > 0, 10 ** (M["cutoff_db_per_s"] * np.maximum(t, 0) / 20), 1.0)
         return y[:n + int(0.8 * SR)]
     raise ValueError(k)
+FR, HOP = 4096, 2048
+def band_power(y, sr=SR):
+    """The mean POWER per 1/3-octave band per frame (Hann 4096 periodic, hop 2048, bins [f*2^-1/6, f*2^1/6)); a sine of amplitude 1 = 0.5. Same definition as ModelDsp.BandPower in C#."""
+    import math
+    nfr = max(1, (len(y) - FR) // HOP + 1); win = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(FR) / FR); wsum = win.sum(); bin_hz = sr / FR
+    out = np.zeros((nfr, 30))
+    for f in range(nfr):
+        seg = np.zeros(FR); part = y[f * HOP:f * HOP + FR]; seg[:len(part)] = part
+        p = np.abs(np.fft.rfft(seg * win)) ** 2
+        for b in range(30):
+            c = 25.0 * 2 ** (b / 3.0); k0 = math.ceil(c * 2 ** (-1 / 6) / bin_hz); k1 = math.ceil(c * 2 ** (1 / 6) / bin_hz)
+            if k1 - k0 < 2 or k1 > FR // 2: continue
+            out[f, b] = 2 * p[k0:k1].sum() / wsum ** 2
+    return out
+def bands_json(M, seeds):
+    ys = [render(M, seed=s) for s in range(1, seeds + 1)]; ys = [y / (np.abs(y).max() + 1e-9) * 0.89 for y in ys]; ps = [band_power(y) for y in ys]; n = min(len(p) for p in ps)
+    mean = np.mean([p[:n] for p in ps], axis=0)
+    return {"model": M.get("src", ""), "kind": M["kind"], "sr": SR, "frame": FR, "hop": HOP, "seeds": seeds, "samples": [len(y) for y in ys],
+            "centres_hz": [round(25.0 * 2 ** (b / 3.0), 2) for b in range(30)], "power_db": [[round(float(10 * np.log10(v + 1e-12)), 1) for v in row] for row in mean]}
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("model"); ap.add_argument("out"); ap.add_argument("--rounds", type=int, default=8); ap.add_argument("--secs", type=float, default=6.0); ap.add_argument("--seed", type=int, default=1)
-    a = ap.parse_args(); y = render(json.load(open(a.model)), a.rounds, a.secs, a.seed); y = y / (np.abs(y).max() + 1e-9) * 0.89
+    ap = argparse.ArgumentParser(); ap.add_argument("model"); ap.add_argument("out", nargs="?"); ap.add_argument("--bands"); ap.add_argument("--seeds", type=int, default=4); ap.add_argument("--rounds", type=int, default=8); ap.add_argument("--secs", type=float, default=6.0); ap.add_argument("--seed", type=int, default=1)
+    a = ap.parse_args()
+    if a.bands: json.dump(bands_json(json.load(open(a.model)), a.seeds), open(a.bands, "w"), separators=(",", ":")); sys.exit(0)
+    y = render(json.load(open(a.model)), a.rounds, a.secs, a.seed); y = y / (np.abs(y).max() + 1e-9) * 0.89
     wavfile.write(a.out, SR, (y * 32767).astype(np.int16))

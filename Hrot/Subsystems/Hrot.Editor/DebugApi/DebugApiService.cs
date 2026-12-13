@@ -806,6 +806,8 @@ namespace Hrot.Editor.DebugApi
                 ["load"]         = TryRead(LoadStatusOrNull),
                 ["runGate"]      = TryRead(RunGateOrNull),
                 ["loadingScreen"] = TryRead(LoadingScreenOrNull),
+                // ⭐ CE-6545 — the guarded door's state: why a Start-screen click may do nothing (busy · checkingUnsaved · confirmationPending · liveDisabledReason)
+                ["door"]         = TryRead(DoorOrNull),
             };
         }
 
@@ -947,12 +949,14 @@ namespace Hrot.Editor.DebugApi
                 foreach (var name in d.Components.Keys)
                     comps.Add(name);
 
-                arr.Add(new JsonObject
+                var row = new JsonObject
                 {
                     ["networkId"]  = d.NetworkId,
                     ["name"]       = ExtractEntityName(d),
                     ["components"] = comps,
-                });
+                };
+                if (d.Error is { } broken) row["error"] = broken;   // ⭐ CE-4966 — a broken entity is named IN the answer, the rest still listed
+                arr.Add(row);
             }
             return arr;
         }

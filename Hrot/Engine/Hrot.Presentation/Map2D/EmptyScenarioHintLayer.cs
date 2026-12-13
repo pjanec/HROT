@@ -17,14 +17,19 @@ namespace Hrot.UI.Common.Map2D;
 public sealed class EmptyScenarioHintLayer : IMapLayer
 {
     /// <summary>The hint, in the design's words (the "or press A" of LC-1 is left out: no such key is bound).</summary>
-    public const string Text = "Empty scenario — right-click the map ▸ Add Entity";
+    /// <summary>⭐ CE-5005 / CE-4958 (U-7, LC-30) — plain ASCII: <c>Raylib.DrawText</c> uses raylib's default font, which has neither <c>—</c> nor <c>▸</c> (they drew as <c>?</c>); the run notice already says <c>-</c>.</summary>
+    public const string Text = "Empty scenario - right-click the map > Add Entity";
 
     private const int FontSize = 20;
     private readonly Func<EntityRepository?> _world;
     private EntityRepository? _queried;
     private EntityQuery? _entities, _blocks, _features;
 
-    public EmptyScenarioHintLayer(Func<EntityRepository?> world) => _world = world ?? throw new ArgumentNullException(nameof(world));
+    private readonly Func<bool>? _toolArmed;
+
+    /// <param name="toolArmed">⭐ CE-4958 (U-7) — true while a placement / edit tool is armed: the hint (what to do NEXT) steps aside, so it never sits under the placement tooltip.</param>
+    public EmptyScenarioHintLayer(Func<EntityRepository?> world, Func<bool>? toolArmed = null)
+    { _world = world ?? throw new ArgumentNullException(nameof(world)); _toolArmed = toolArmed; }
 
     public string Name => "EmptyScenarioHint";
     public int LayerBitIndex => -1;
@@ -33,7 +38,7 @@ public sealed class EmptyScenarioHintLayer : IMapLayer
     public const string RunningText = "No entities in this world - the scenario is empty or still loading";
 
     /// <summary>Whether the hint shows now: a terrain is loaded, the station edits, and nothing has been placed.</summary>
-    public bool Shows() => Hint(Hrot.Common.Editing.EditingMode.Edit);
+    public bool Shows() => Hint(Hrot.Common.Editing.EditingMode.Edit) && !(_toolArmed?.Invoke() ?? false);
 
     /// <summary>⭐ U-12 (CE-4129) — whether the run notice (<see cref="RunningText"/>) shows now: a terrain is loaded, the station is in a Preview or Live run, and the world holds no entity.</summary>
     public bool ShowsRunNotice()
