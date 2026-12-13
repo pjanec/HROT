@@ -144,6 +144,9 @@ public:
 	/** a short message for the status line (e.g. why a unit cannot be possessed), shown for a few seconds; empty when none */
 	FString NoticeLine() const { return FPlatformTime::Seconds() - NoticeAt < 5.0 ? Notice : FString(); }
 	bool IsZooming() const { return bZooming; }
+	/** V (HROT's EmbodiedKeys.LookLock, CE-1351): the view is locked to the hull's nose - a vehicle or a flyer; the mouse looks off it */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") bool IsHullLocked() const { return bHullLocked; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Camera") void PlayerToggleHullLock() { TestHullLock = true; }
 	float VerticalFov() const { return bZooming ? HrotPlayer::IronSightsFov : HrotPlayer::NormalFov; }
 	int32 AimTargetId() const { return AimTarget; }
 	FVector3d AimPointEnu() const { return AimPoint; }
@@ -214,6 +217,8 @@ private:
 	/** possess when HROT offers the unit to this station (PlayerSlot.Offers, free); otherwise only says why — the P key and the offer keys */
 	void TryPossess(int32 EntityId);
 	double PlayerYaw = 0, PlayerPitch = 0, BodyYaw = 0;
+	bool bHullLocked = false, TestHullLock = false;   // V: the view turns and pitches with the hull; the mouse looks off it by HullLook*
+	double HullLookYaw = 0, HullLookPitch = 0;
 	float PlayerDistance = HrotCamera::PersonDefault, PlayerArm = 0, LookIdle = 0;
 	bool bPlayerArmPlaced = false, bZooming = false, bRunning = false, bCrouchHeld = false;
 	HrotCamera::EScheme PScheme = HrotCamera::EScheme::Person;

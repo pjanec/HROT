@@ -8,6 +8,7 @@
 /Game/Hrot/Fx/M_HrotTracer  additive, unlit: a hot core fading to the edges, along a short streak (data 0 = intensity)
 /Game/Hrot/Fx/M_HrotTrailSmoke  translucent, lit: a missile trail's puff (data 0 = opacity, 1 = brightness)
 /Game/Hrot/Fx/M_HrotBloodMark   a deferred decal: a hit mark on a body (CE-11089), its colour the "Color" parameter
+/Game/Hrot/Fx/M_HrotCrater   a deferred decal, permanent: a crater's bowl (U-21), lit by a normal from HROT's crater profile
 Instanced (one draw call per material for every shot of the world): the renderer writes the custom data, no per-shot material state.
 """
 import os
@@ -186,6 +187,59 @@ def bloodmark():
     return m
 
 
+def mask_z(E, link, e, x, y):
+    k = E(unreal.MaterialExpressionComponentMask, x, y)
+    for c, v in (("r", False), ("g", False), ("b", True), ("a", False)): k.set_editor_property(c, v)
+    link(e, k, ""); return k
+
+
+def crater():
+    """/Game/Hrot/Fx/M_HrotCrater — a deferred decal, permanent: HROT's crater bowl (U-21) drawn at any landscape resolution.
+    The decal spans 1.4 x Radius (RimOuterFactor) each side; s = distance / Radius. HROT's profile (GroundDamage.cs Crater.TryOffset), in Radius
+    units: bowl h = -d + (d + k) s^2 (s < 1), rim h = k (1 - (s - 1) / 0.4) (s < 1.4) => slope 2 (d + k) s / -k / 0.4 -> the normal (x NormalBoost).
+    Colour: dug soil (Megascans Soil B, the ground change's own), darker toward the centre, a ragged edge. Parameters per decal: DepthRatio (d),
+    RimRatio (k), Tiles (soil repeats across the decal)."""
+    m = fresh("M_HrotCrater")
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    E, c1, c3, link, op, one, data = builder(m)
+    def par(name, v, x, y):
+        e = E(unreal.MaterialExpressionScalarParameter, x, y); e.set_editor_property("parameter_name", name); e.set_editor_property("default_value", v); return e
+    M, A, S = unreal.MaterialExpressionMultiply, unreal.MaterialExpressionAdd, unreal.MaterialExpressionSubtract
+    tc = E(unreal.MaterialExpressionTextureCoordinate, -2000, 0)
+    p = op(M, op(S, tc, c1(0.5, -1900, 100), -1800, 0), c1(2.0, -1800, 100), -1650, 0)            # -1..1 across the decal
+    ln = one(unreal.MaterialExpressionLength, p, -1500, 0)
+    s = op(M, ln, c1(1.4, -1500, 100), -1350, 0)                                                    # distance / Radius
+    d, k = par("DepthRatio", 0.3, -1500, 300), par("RimRatio", 0.08, -1500, 400)
+    inside = one(unreal.MaterialExpressionSaturate, op(M, op(S, c1(1.0, -1350, 200), s, -1200, 200), c1(40.0, -1200, 300), -1050, 200), -900, 200)
+    within = one(unreal.MaterialExpressionSaturate, op(M, op(S, c1(1.4, -1350, 450), s, -1200, 450), c1(40.0, -1200, 550), -1050, 450), -900, 450)
+    rim = op(M, op(S, c1(1.0, -900, 350), inside, -750, 350), within, -600, 400)
+    bowl_slope = op(M, op(M, op(A, d, k, -1200, 650), c1(2.0, -1200, 750), -1050, 650), s, -900, 650)
+    rim_slope = op(M, k, c1(-2.5, -1200, 850), -1050, 850)
+    slope = op(A, op(M, inside, bowl_slope, -750, 650), op(M, rim, rim_slope, -750, 850), -600, 700)
+    dirn = op(unreal.MaterialExpressionDivide, p, op(unreal.MaterialExpressionMax, ln, c1(0.001, -1500, 950), -1350, 900), -1200, 900)
+    xy = op(M, dirn, op(M, slope, par("NormalBoost", -1.5, -750, 1000), -600, 1000), -450, 900)   # downhill: -slope (sign measured by eye)
+    n3 = E(unreal.MaterialExpressionAppendVector, -300, 900); link(xy, n3, "A"); link(c1(1.0, -450, 1050), n3, "B")
+    MEL.connect_material_property(one(unreal.MaterialExpressionNormalize, n3, -150, 900), "", unreal.MaterialProperty.MP_NORMAL)
+    tex = unreal.load_asset("/Game/Fab/Megascans/Surfaces/Soil_pjut20/Medium/pjut20_tier_2/Textures/T_pjut20_2K_B.T_pjut20_2K_B")
+    soil = E(unreal.MaterialExpressionTextureSample, -900, -400)
+    if tex: soil.set_editor_property("texture", tex)
+    link(op(M, tc, par("Tiles", 4.0, -1200, -300), -1050, -350), soil, "UVs")
+    shade = E(unreal.MaterialExpressionLinearInterpolate, -600, -250)                               # darker (wet, burnt) toward the centre
+    link(c1(0.35, -750, -200), shade, "A"); link(c1(1.0, -750, -150), shade, "B"); link(one(unreal.MaterialExpressionSaturate, s, -750, -100), shade, "Alpha")
+    col = op(M, op(M, soil, c3((0.62, 0.50, 0.40), -750, -350), -600, -400), shade, -450, -350)
+    MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    noise = E(unreal.MaterialExpressionNoise, -900, 1200)
+    edge = one(unreal.MaterialExpressionSaturate, op(M, op(S, op(S, c1(1.4, -750, 1150), s, -600, 1150), op(M, noise, c1(0.12, -750, 1300), -600, 1250), -450, 1200),
+                                                  c1(5.0, -450, 1300), -300, 1200), -150, 1200)
+    wp = E(unreal.MaterialExpressionWorldPosition, -900, 1450)                                        # nothing above TopZ (world cm): fade over 20 cm
+    below = one(unreal.MaterialExpressionSaturate, op(M, op(S, par("TopZ", 1.0e7, -750, 1500), mask_z(E, link, wp, -750, 1450), -600, 1450), c1(0.05, -600, 1550), -450, 1450), -300, 1450)
+    MEL.connect_material_property(op(M, edge, below, 0, 1250), "", unreal.MaterialProperty.MP_OPACITY)
+    MEL.connect_material_property(c1(0.95, -150, 1350), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    return m
+
+
 def invisible():
     """/Game/Hrot/Fx/M_HrotInvisible — draws nothing (masked, opacity mask 0): hides one material slot of a mesh — the RPG-7's loaded
     rocket once it is fired (the launcher stays)."""
@@ -197,7 +251,7 @@ def invisible():
 
 
 ONLY = [n for n in os.environ.get("HROT_SHOTFX_ONLY", "").split(",") if n]   # e.g. "burnt": build only these
-for mk in (flash, tracer, scorch, burnt, trail, invisible, bloodmark):
+for mk in (flash, tracer, scorch, burnt, trail, invisible, bloodmark, crater):
     if ONLY and mk.__name__ not in ONLY: continue
     m = mk()
     MEL.recompile_material(m)

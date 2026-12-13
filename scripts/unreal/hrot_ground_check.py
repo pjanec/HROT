@@ -1,0 +1,144 @@
+"""hrot_ground_check.py - U-21: HROT's reshaped ground (HeightPatch) and craters (GroundDamage) drawn on the Landscape.
+
+    HROT_GROUND_JOB = { "domain", "partition", "map", "out" (result json), "shots" (dir), "ready" (written once joined),
+                        "go" (the orchestrator writes it once the scenario plays), "settle" (s to wait after go, default 20), "spec" (a file with probes / acts),
+                        "probes": [ {"name", "x", "y"} ]   HROT m - the drawn change / soil there, and the landscape under it,
+                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround"} ]   HROT m, a picture each (z above the ground with aboveGround) }
+
+The editor plays (PIE, AHrotDpsGameMode) the live station's map and joins; after "go" + settle it reads, per probe, the texture's change (m)
+and soil (0..1), the landscape's own height (a trace) and the drawn ground (the two added); per HROT entity, its actor's Z and the drawn
+ground under it. Then the pictures. Facts only, no verdict.
+"""
+import json, math, os, time, traceback
+import unreal
+
+JOB = json.load(open(os.environ["HROT_GROUND_JOB"], encoding="utf-8-sig"))
+if JOB.get("spec"): JOB.update(json.load(open(JOB["spec"], encoding="utf-8-sig")))   # probes / acts from their own file
+R = {"log": [], "probes": [], "entities": []}
+S = {"handle": None, "phase": "level", "busy": False, "t": 0}
+LES = lambda: unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+UES = lambda: unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+T0 = time.time()
+
+
+def log(m):
+    m = f"{time.time() - T0:7.1f}s {m}"; unreal.log_warning(f"[HROT-GROUND] {m}"); R["log"].append(m)
+
+
+def finish(why):
+    log(f"finish: {why}")
+    R["why"] = why
+    json.dump(R, open(JOB["out"], "w", encoding="utf-8"), indent=1)
+    if S["handle"] is not None: unreal.unregister_slate_post_tick_callback(S["handle"]); S["handle"] = None
+    unreal.SystemLibrary.quit_editor()
+
+
+def gw(): return UES().get_game_world()
+
+
+def ue(p): return S["w"].enu_m_to_unreal(unreal.Vector(*p))
+
+
+def shot(name):
+    path = os.path.join(JOB["shots"], name + ".png").replace("\\", "/")
+    if os.path.exists(path): os.remove(path)
+    unreal.SystemLibrary.execute_console_command(gw(), f'HighResShot 1 filename="{path}"')
+
+
+def landscape_z(x, y):
+    """the Landscape's own height (its collision - the material's change is not in it), Unreal cm"""
+    p = ue((x, y, 0))
+    hit = unreal.SystemLibrary.line_trace_single(gw(), unreal.Vector(p.x, p.y, p.z + 50000), unreal.Vector(p.x, p.y, p.z - 50000),
+                                                 unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, True)
+    if not hit: return None
+    t = hit.to_tuple()
+    actor = t[9] if len(t) > 9 else None
+    return t[4].z, (actor.get_class().get_name() if actor else "-")
+
+
+def level():
+    if not LES().load_level(JOB["map"]): raise RuntimeError("load_level failed: " + JOB["map"])
+    for c in ("t.IdleWhenNotForeground 0", "r.VSync 0"): unreal.SystemLibrary.execute_console_command(None, c)
+    LES().editor_set_viewport_realtime(True)
+    unreal.EditorLevelLibrary.get_editor_world().get_world_settings().set_editor_property("default_game_mode", unreal.HrotDpsGameMode.static_class())
+    LES().editor_request_begin_play()
+    S.update(phase="join", t=time.time() + 8)
+
+
+def join():
+    if gw() is None: raise RuntimeError("PIE did not start")
+    w = unreal.HrotDpsWorld.for_world(gw())
+    if not w.start(int(JOB["domain"]), JOB["partition"]): raise RuntimeError("DPS start failed")
+    open(JOB["ready"], "w").write("ready")
+    S.update(w=w, phase="wait_go", t=time.time() + 1)
+    log("joined; ready")
+
+
+def measure():
+    w = S["w"]; g = w.ground()
+    log(f"ground: {g.patch_count()} patches, {g.crater_count()} craters, {g.texels_written()} texels written")
+    R.update(patches=g.patch_count(), craters=g.crater_count(), texels=g.texels_written())
+    for p in JOB.get("probes", []):
+        cs = g.sample_at(p["x"], p["y"]); lz = landscape_z(p["x"], p["y"])
+        o = {"name": p["name"], "x": p["x"], "y": p["y"], "changeM": round(cs.x, 3), "soil": round(cs.y, 3)}
+        if lz:
+            o["landscapeZm"] = round(w.unreal_to_enu_m(unreal.Vector(0, 0, lz[0])).z, 3); o["drawnZm"] = round(o["landscapeZm"] + cs.x, 3); o["hit"] = lz[1]
+        R["probes"].append(o); log(json.dumps(o))
+    for i in w.entity_ids():
+        a = w.actor_of(i)
+        if not a: continue
+        loc = a.get_actor_location(); e = w.unreal_to_enu_m(loc)
+        cs = g.sample_at(e.x, e.y); lz = landscape_z(e.x, e.y)
+        o = {"id": i, "actor": a.get_name(), "x": round(e.x, 2), "y": round(e.y, 2), "actorZm": round(e.z, 3), "changeM": round(cs.x, 3), "soil": round(cs.y, 3)}
+        if lz: o["drawnGroundZm"] = round(w.unreal_to_enu_m(unreal.Vector(0, 0, lz[0])).z + cs.x, 3)
+        R["entities"].append(o); log(json.dumps(o))
+
+
+def aim(act):
+    e, l = list(act["eye"]), list(act["look"])
+    if act.get("aboveGround"):   # z given above the ground at that x, y (a terrain whose heights we do not know by heart)
+        for p in (e, l):
+            g = landscape_z(p[0], p[1])
+            if g: p[2] += S["w"].unreal_to_enu_m(unreal.Vector(0, 0, g[0])).z
+    dx, dy, dz = l[0] - e[0], l[1] - e[1], l[2] - e[2]
+    yaw = math.degrees(math.atan2(-dy, dx)); pitch = math.degrees(math.atan2(dz, math.hypot(dx, dy)))
+    cam = unreal.GameplayStatics.get_player_pawn(gw(), 0)
+    cam.place_at_rotator(ue(e), unreal.Rotator(0, pitch, yaw), 70.0)
+
+
+def run():
+    ph, now = S["phase"], time.time()
+    if ph == "wait_go":
+        if not os.path.exists(JOB["go"]): return
+        S.update(phase="settle", t=now + float(JOB.get("settle", 20)))
+    elif ph == "settle":
+        measure(); S.update(phase="act", i=0, t=now + 0.5)
+    elif ph == "act":
+        acts = JOB.get("acts", [])
+        if S["i"] >= len(acts): S.update(phase="end", t=now + 3); return
+        aim(acts[S["i"]]); S.update(phase="act_shot", t=now + 2.5)
+    elif ph == "act_shot":
+        shot(JOB["acts"][S["i"]]["name"]); S.update(phase="act", i=S["i"] + 1, t=now + 1.5)
+    elif ph == "end":
+        finish("done")
+
+
+def tick(dt):
+    if S["busy"]: return
+    S["busy"] = True
+    try:
+        if time.time() < S.get("t", 0): return
+        ph = S["phase"]
+        if ph != S.get("logged"): S["logged"] = ph; log(f"phase {ph}")
+        if ph == "level": level()
+        elif ph == "join": join()
+        else: run()
+        if time.time() - T0 > 900: finish("timeout")
+    except Exception:
+        log(traceback.format_exc()); finish("exception")
+    finally:
+        S["busy"] = False
+
+
+S["handle"] = unreal.register_slate_post_tick_callback(tick)
+unreal.EditorPythonScripting.set_keep_python_script_alive(True)

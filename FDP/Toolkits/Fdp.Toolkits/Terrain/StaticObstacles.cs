@@ -277,6 +277,7 @@ namespace Fdp.Toolkit.Terrain
                 BakedPassages = bakedPassages,
                 Surfaces  = terrain.Surfaces,
                 GroundShapes = terrain.GroundShapes,   // ⭐ CE-4593
+                OverlayWorld = terrain.OverlayWorld,   // ⭐ CE-11074
                 Panels    = terrain.Panels,
                 Buildings = terrain.Buildings,
                 Doors     = terrain.Doors,

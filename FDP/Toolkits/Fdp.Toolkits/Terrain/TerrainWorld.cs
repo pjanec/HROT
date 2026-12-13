@@ -184,6 +184,20 @@ namespace Fdp.Toolkit.Terrain
                 throw new InvalidOperationException("The ground beyond this terrain is already attached (set once).");
         }
 
+        private string? _overlayJson;
+
+        /// <summary>
+        /// ⭐ CE-11074 (DD-036 P-4) — for a world parsed from a scenario's OVERLAY document: that document's text (the features the expansion wrote, <c>OverlayExpansion.WorldDocument</c>),
+        /// attached once by whoever parsed it (the compiled overlay's reader, the editor's live overlay) so ONE rule (<see cref="ScenarioTerrain"/>) reads the scenario's parts whichever way the overlay arrived.
+        /// </summary>
+        public string? OverlayJson => _overlayJson;
+
+        /// <summary>Attach the overlay document's text (set once; a second call is ignored).</summary>
+        public void AttachOverlayJson(string json) => Interlocked.CompareExchange(ref _overlayJson, json, null);
+
+        /// <summary>⭐ CE-11074 — the scenario's overlay world a MERGED world was made with (<see cref="TerrainWorldMerge"/> keeps it beside the merge; null = no overlay): its parts and ground shapes are the scenario's own.</summary>
+        public TerrainWorld? OverlayWorld { get; init; }
+
         /// <summary>⭐ CE-4122 — the rectangle the terrain's own ground covers (the ONE rule <c>TerrainWorldMesh</c> lays its ground out by): the
         /// bounds, their minimum snapped down to the height grid's cells. Valid is false for degenerate bounds.</summary>
         public (Vector2 Min, Vector2 Max, bool Valid) GroundRect => (new Vector2(Rect.MinX, Rect.MinY), new Vector2(Rect.MaxX, Rect.MaxY), Rect.Valid);

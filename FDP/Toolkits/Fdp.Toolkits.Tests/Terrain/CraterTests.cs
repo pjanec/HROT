@@ -471,5 +471,62 @@ namespace Fdp.Toolkit.Terrain.Tests
             TerrainWorldMesh.BuildChunkObjects(bare, cx, cy, v2, t2, g2, out _);
             Assert.DoesNotContain(g2, x => x.Material == TerrainWorldMesh.ScorchMaterial);
         }
-    }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11111</c> (G-39; DD-036 P-9) — a crater is DUG SOIL: 255 in the bowl (inside its radius), fading linearly to 0 across its rim (to its outer radius), 0 beyond; untouched ground 0; and the 3-D
+        /// mesh tags the ground cells it covers <c>soil-N</c> (the colour blends to soil), a world without a crater none. 🔴 Mutations: the bowl not counted ⇒ the centre reads 0; the rim not faded ⇒ the rim's edge reads 255.
+        /// </summary>
+        [Fact]
+        public void CE11111_ACraterIsDugSoil_BowlFull_RimFading_BeyondNone_AndTheMeshTagsIt()
+        {
+            var flat = Flat();
+            var bare = new TerrainWorld { Name = flat.Name, BoundsMin = new Vector2(-200f), BoundsMax = new Vector2(200f), Height = flat.Height };   // with bounds: the ground mesh needs a rectangle
+            var repo = World(bare);
+            var crater = Big(20f, 20f);
+            Record(repo, crater);
+            var baked = TerrainObstacles.With(bare, Array.Empty<TerrainPrism>(), null, CraterTable.Of(repo));
+            Assert.Equal((byte)255, GroundPatches.SoilOf(baked, 20f, 20f));                                  // the middle of the bowl
+            Assert.Equal((byte)255, GroundPatches.SoilOf(baked, 20f + crater.Radius - 0.05f, 20f));           // its edge, inside
+            float mid = crater.Radius + (crater.OuterRadius - crater.Radius) * 0.5f;
+            Assert.InRange(GroundPatches.SoilOf(baked, 20f + mid, 20f), 120, 135);                            // half way across the rim
+            Assert.Equal((byte)0, GroundPatches.SoilOf(baked, 20f + crater.OuterRadius + 0.2f, 20f));         // beyond
+            Assert.Equal((byte)0, GroundPatches.SoilOf(bare, 20f, 20f));                                      // the world without the crater
+            var layout = TerrainWorldMesh.ChunkLayout(baked);
+            int cx = (int)MathF.Floor((20f - layout.Origin.X) / layout.ChunkSize), cy = (int)MathF.Floor((20f - layout.Origin.Y) / layout.ChunkSize);
+            var v = new List<Vector3>(); var t = new List<int>(); var g = new List<TerrainTriangleTag>();
+            TerrainWorldMesh.BuildChunkGround(baked, cx, cy, 0, v, t, g);
+            Assert.Contains(g, x => x.Kind == TerrainTriangleKind.Ground && x.Material == "soil-4");
+            var v2 = new List<Vector3>(); var t2 = new List<int>(); var g2 = new List<TerrainTriangleTag>();
+            TerrainWorldMesh.BuildChunkGround(bare, cx, cy, 0, v2, t2, g2);
+            Assert.DoesNotContain(g2, x => x.Material != null && x.Material.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, StringComparison.Ordinal));
+        }
+    
+        /// <summary>
+        /// ⭐ <c>CE-11112</c> (gateway DD-036) — a crater inside a reshaped-ground tile is NOT in the tile's heights: the tiles carry the ground without baked craters, so a client that adds
+        /// <c>GroundDamage</c> craters on top draws each crater once. Its soil is still in the tile (soil takes the largest, it does not add). 🔴 Mutation: sample <c>Height</c> ⇒ the bowl is in the tile.
+        /// </summary>
+        [Fact]
+        public void CE11112_ACraterInAReshapedTile_IsNotInTheTileHeights_OnlyInItsSoil()
+        {
+            var flat = Flat();
+            var ditch = new GroundShape(GroundShapeMode.Lower, new[] { new Vector2(0, 0), new Vector2(40, 0), new Vector2(40, 40), new Vector2(0, 40) }, 1f, 0, "low");
+            var bare = new TerrainWorld { Name = flat.Name, Height = flat.Height, OverlayWorld = new TerrainWorld { Name = "overlay", GroundShapes = new[] { ditch } } };
+            var repo = World(bare);
+            Record(repo, Big(20f, 20f));
+            var baked = TerrainObstacles.With(bare, Array.Empty<TerrainPrism>(), null, CraterTable.Of(repo));
+            Assert.True(baked.Height!.Sample(20f, 20f) < baked.SimHeight!.Sample(20f, 20f) - 0.5f);   // the bake did lay the bowl into Height
+            var patches = ScenarioTerrain.HeightPatches(baked);
+            Assert.NotEmpty(patches);
+            bool sawCentre = false;
+            foreach (var p in patches)
+                for (int r = 0; r < p.Rows; r++)
+                    for (int c = 0; c < p.Columns; c++)
+                    {
+                        float x = p.OriginX + c * p.Cell, y = p.OriginY + r * p.Cell;
+                        Assert.Equal(baked.SimHeight!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
+                        if (MathF.Abs(x - 20f) < 0.01f && MathF.Abs(y - 20f) < 0.01f) { sawCentre = true; Assert.Equal((byte)255, p.Soil[r * p.Columns + c]); }
+                    }
+            Assert.True(sawCentre);
+        }
+}
 }

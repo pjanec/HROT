@@ -67,7 +67,7 @@ namespace Fdp.Toolkit.Terrain
             v.Add(new Vector3(x0, y1, world.GroundHeightAt(x0, y1)));
             t.Add(b); t.Add(b + 1); t.Add(b + 2);
             t.Add(b); t.Add(b + 2); t.Add(b + 3);
-            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground, bins.InForest(centre) ? ForestMaterial : null);
+            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground, bins.GroundMaterialAt(centre));
             g.Add(tag); g.Add(tag);
         }
 
@@ -169,9 +169,7 @@ namespace Fdp.Toolkit.Terrain
         public static void AppendWater(TerrainWorld world, TerrainSurface s, List<Vector3> v, List<int> idx)
         {
             if (s.Type != TerrainSurfaceType.Water || s.Polygon.Length < 3) return;
-            float level = float.MaxValue;
-            foreach (var p in s.Polygon) level = MathF.Min(level, world.GroundHeightAt(p.X, p.Y));
-            level -= 0.15f;   // a little below the bank
+            float level = TerrainWater.LevelOf(world, s);   // ⭐ CE-11074 (DD-036 P-3) — the ONE level, shared with the gateway's water part
             int b = v.Count;
             foreach (var p in s.Polygon) v.Add(new Vector3(p, level));
             for (int i = 0; i + 2 < s.Triangles.Length; i += 3)

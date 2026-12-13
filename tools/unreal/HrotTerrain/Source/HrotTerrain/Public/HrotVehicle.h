@@ -137,6 +137,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FLinearColor Paint = FLinearColor::White;
 	/** sets the paint and applies it (a dynamic instance of the paint slot's material on every part that has the slot); returns the parts repainted */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") int32 SetPaint(FLinearColor NewPaint);
+	/** U-22 — WEAR 0..1 on the paint (an abandoned car in the country: dust, dirt, matte, edges worn to primer and metal) — the City car paint's own
+	 *  dynamic parameters (measured: Dust Amt, Min / Max Roughness, ClearcoatIntensity, Primer / Metal Threshold); applied with the paint, 0 = as made */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Wear = 0.f;
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetFlying(bool bNewFlying);
 	/** flying (HROT's VehicleLook.Airborne) and gliding (at speed, not climbing): applied only when either changes */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetFlight(bool bNewFlying, bool bNewGliding);

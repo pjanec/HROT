@@ -66,7 +66,7 @@ namespace Hrot.SimHost.Tests
         {
             var marks = new HitMarks();
             for (int i = 0; i < HitMarks.Capacity + 5; i++)
-                marks.Add((byte)(i % 10), new Vector3(i / 100f, -0.25f, 0.5f), (byte)(i % 4), i % 2 == 0 ? HitMarkKind.Bullet : HitMarkKind.Fragment);
+                marks.Add((byte)(i % 10), new Vector3(i / 100f, -0.25f, 0.5f), (byte)(i % 4), i % 2 == 0 ? HitMarkKind.Bullet : HitMarkKind.Fragment, (byte)(i % 7));   // the kit box ordinal (0 = unknown) rides along
             var sample = EntityHitMarksEgressTranslator.ToSample(42, marks);
             Assert.Equal(HitMarks.Capacity, sample.Marks.Count);
             Assert.Equal(5, sample.Marks[0].Seq);   // the oldest still in the ring
@@ -87,6 +87,7 @@ namespace Hrot.SimHost.Tests
                     if (!had) continue;
                     Assert.Equal((p0, f0, k0), (p1, f1, k1));
                     Assert.Equal(l0, l1);
+                    Assert.Equal(marks.BoxOf(seq), got.BoxOf(seq));   // CE-11113: the box the round entered survives the translator round trip
                 }
             }
         }

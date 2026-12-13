@@ -65,8 +65,10 @@ namespace Fdp.Toolkit.Physics.BodyParts
             var lb = Vector3.Transform(b - position, toBody) / scale;
             float best = float.MaxValue;
             bool any = false;
+            byte boxOrdinal = 0;
             foreach (ref readonly var box in boxes)
             {
+                boxOrdinal++;   // ⭐ CE-11113 — the box's index in the span + 1: Pose writes one box per kit part, in the kit's order
                 if (!IsFinite(box.Centre) || !IsFinite(box.Half) || !float.IsFinite(box.FaceYaw)) continue;   // ⭐ CE-4080 — a NaN-posed box (a NaN turret angle) is skipped
                 var boxRotation = Usable(box.Rotation);
                 var toBox = Quaternion.Inverse(boxRotation);
@@ -88,7 +90,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                     if (box.FaceYaw != 0f) travel = Vector3.Transform(travel, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -box.FaceYaw));
                     face = ArcFaceOf(travel);
                 }
-                hit = new BodyPartHitResult(t, box.Part, face, unit);
+                hit = new BodyPartHitResult(t, box.Part, face, unit, boxOrdinal);
             }
             return any;
         }

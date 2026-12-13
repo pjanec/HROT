@@ -114,6 +114,7 @@ void AHrotVehicle::Build()
 		SkinnedComp->SetRelativeTransform(Kit->SkinnedTransform);
 		SkinnedComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		SkinnedComp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		SkinnedComp->bReceivesDecals = false;   // (as the parts: ground decals stay on the ground)
 		SkinnedComp->RegisterComponent();
 	}
 	for (int32 PartIndex = 0; PartIndex < Kit->Parts.Num(); ++PartIndex)
@@ -141,6 +142,7 @@ void AHrotVehicle::Build()
 		C->SetRelativeTransform(P.Parent == EHrotVehicleParent::MainRotor ? P.Transform.GetRelativeTransform(Kit->MainRotorPivot)
 			: P.Parent == EHrotVehicleParent::TailRotor ? P.Transform.GetRelativeTransform(Kit->TailRotorPivot) : P.Transform);
 		C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);   // a hit test may need it; no physics
+		C->bReceivesDecals = false;   // ⭐ a ground decal (a crater, a blast's soot) projects through its box: measured, it painted soil on the technical in the crater
 		C->RegisterComponent();
 		PartComps.Add(C); PartOfComp.Add(PartIndex);
 	}
@@ -162,6 +164,22 @@ int32 AHrotVehicle::SetPaint(FLinearColor NewPaint)
 		if (!M) M = C->CreateDynamicMaterialInstance(I, Kit->PaintMaterial ? Kit->PaintMaterial.Get() : nullptr);
 		if (!M) continue;
 		M->SetVectorParameterValue(Kit->PaintParam, Paint);
+		if (Wear > 0.f)   // the City paint's weathering, pushed (values as made: Dust 0.1, roughness 0.04..0.08, clearcoat 1, primer 0.8, metal 0.95)
+		{
+			const float W = FMath::Clamp(Wear, 0.f, 1.f);
+			M->SetScalarParameterValue(TEXT("Dust Amt PI"), FMath::Lerp(0.1f, 1.0f, W));
+			M->SetScalarParameterValue(TEXT("Dirt Amt PI"), 1.f);
+			M->SetScalarParameterValue(TEXT("DirtSplatter Amt PI"), 1.f);
+			M->SetScalarParameterValue(TEXT("Min Roughness"), FMath::Lerp(0.04f, 0.5f, W));
+			M->SetScalarParameterValue(TEXT("Max Roughness"), FMath::Lerp(0.08f, 0.8f, W));
+			M->SetScalarParameterValue(TEXT("ClearcoatIntensity"), FMath::Lerp(1.f, 0.05f, W));
+			M->SetScalarParameterValue(TEXT("Primer Threshold PI"), FMath::Lerp(0.8f, 0.3f, W));   // (measured 0.45: no worn edge visible at filming distance)
+			M->SetScalarParameterValue(TEXT("Metal Threshold PI"), FMath::Lerp(0.95f, 0.4f, W));
+			M->SetVectorParameterValue(TEXT("Metal Color PI"), FLinearColor(0.20f, 0.09f, 0.04f));   // bare metal gone to rust
+			M->SetVectorParameterValue(TEXT("Dust Color PI"), FLinearColor(0.34f, 0.29f, 0.22f));
+			const FLinearColor Dent(0.5f, 0.2f, 0.1f, 1.2f);   // the City paint's dents as made (static switch Dents on): pushed with the wear
+			M->SetVectorParameterValue(TEXT("Dent Params"), FLinearColor(FMath::Lerp(Dent.R, 1.f, W), FMath::Lerp(Dent.G, 0.7f, W), FMath::Lerp(Dent.B, 0.4f, W), FMath::Lerp(Dent.A, 2.5f, W)));
+		}
 		++N;
 	}
 	return N;

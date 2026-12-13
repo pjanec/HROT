@@ -709,5 +709,111 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.True(MathF.Abs((g.Polygon[0].Y + g.Polygon[2].Y) * 0.5f) > 4.5f);   // no slice on the road
             Assert.NotEmpty(Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged));
         }
+
+        // ── ⭐⭐ CE-11074 / CE-11111 (gateway DD-036 P-1…P-5, P-9; docs/DESIGN_Ground_Patches_And_Road_Blockage.md G-39) — a scenario's own terrain, stated once ─────────────
+
+        private static TerrainWorld ScenarioMerged(TerrainWorld @base, params System.Text.Json.Nodes.JsonObject[] features)
+        {
+            string doc = OverlayExpansion.WorldDocument(@base, features).ToJsonString();
+            var overlay = TerrainWorldParser.Parse(doc, @base.Name, new TerrainAssets(), @base.Height);
+            overlay.AttachOverlayJson(doc);   // as the compiled overlay's reader and the live overlay do
+            return TerrainWorldMerge.Merge(@base, overlay);
+        }
+
+        private static System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject> Kind(TerrainWorld b, byte kind, string key, string template, float pad, Vector2 at, params Vector2[] points)
+            => FeatureExpander.OfKind(kind, key, template, 0f, pad, 1, at, points, b, new TerrainAssets(), Array.Empty<string?>(), target: key == "rm" ? "B" : null);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11074</c> (DD-036 P-1, P-3, P-4) — the scenario's parts are the expanded ones, each under its label, with the world file's numbers: a sandbag wall (0.6 m thick), a water polygon at HROT's
+        /// ONE level (<see cref="TerrainWater.LevelOf(TerrainWorld, Vector2[])"/> = the lowest bank − 0.15 m, the level the drawn mesh uses), a bridge (its slab and two ramps, ground-relative, one structure), a tree, a
+        /// removal naming the base's house; no base part, no ground shape. A world without an overlay has none. 🔴 Mutations: the water level taken from the polygon's first vertex ⇒ not the lowest bank; the
+        /// overlay not kept by the merge ⇒ no parts.
+        /// </summary>
+        [Fact]
+        public void CE11074_TheScenariosParts_AreTheExpandedOnes_WithTheWorldFilesNumbers_AndHROTsWaterLevel()
+        {
+            var b = SlopeBaseWith(House("B", 20f, 4f, pad: false));
+            var features = Kind(b, TerrainFeature.Wall, "w", "sandbags", 1f, Vector2.Zero, new Vector2(60, 10), new Vector2(80, 10))
+                .Concat(Kind(b, TerrainFeature.Water, "lake", "", 0f, Vector2.Zero, new Vector2(50, 60), new Vector2(50, 80), new Vector2(30, 80), new Vector2(30, 60)))
+                .Concat(Kind(b, TerrainFeature.Bridge, "br", "", 4f, Vector2.Zero, new Vector2(50, 20), new Vector2(50, 40)))
+                .Concat(Kind(b, TerrainFeature.Tree, "t", "", 0f, new Vector2(70, 70)))
+                .Concat(Kind(b, TerrainFeature.Edit, "rm", "remove", 0f, new Vector2(24f, 43f))).ToArray();
+            var merged = ScenarioMerged(b, features);
+            var parts = ScenarioTerrain.PartsOf(merged).ToDictionary(p => p.Label);
+
+            var wall = parts["w/0"];
+            Assert.Equal((ScenarioPartKind.Wall, "sandbags", 0.6f, 1f), (wall.Kind, wall.Material, wall.Thickness, wall.Height));
+            Assert.Equal(new[] { new Vector2(60, 10), new Vector2(80, 10) }, wall.Points.Select(q => new Vector2(q.X, q.Y)).ToArray());
+
+            var lake = parts["lake/0"];
+            Assert.Equal(ScenarioPartKind.Water, lake.Kind);
+            float lowestBank = new[] { 30f, 50f }.Min(x => new[] { 60f, 80f }.Min(y => merged.GroundHeightAt(x, y)));
+            Assert.Equal(lowestBank - 0.15f, lake.WaterLevel, 3);                                           // the lowest bank − 0.15
+            Assert.Equal(TerrainWater.LevelOf(merged, lake.Points.Select(q => new Vector2(q.X, q.Y)).ToArray()), lake.WaterLevel, 4);   // … which is THE rule
+            var surface = merged.Surfaces.Single(sf => sf.Type == TerrainSurfaceType.Water);
+            Assert.Equal(TerrainWater.LevelOf(merged, surface), lake.WaterLevel, 4);                        // the drawn mesh's own call
+
+            Assert.Equal(new[] { "br/0", "br/1", "br/2" }, parts.Keys.Where(k => k.StartsWith("br/", StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal).ToArray());
+            Assert.Equal(ScenarioPartKind.Slab, parts["br/0"].Kind); Assert.Equal(ScenarioPartKind.Ramp, parts["br/1"].Kind);
+            Assert.All(new[] { "br/0", "br/1", "br/2" }, k => { Assert.True(parts[k].GroundRelative); Assert.Equal("br", parts[k].Structure); Assert.Equal(4, parts[k].Points.Length); });
+            Assert.Equal(ScenarioPartKind.Tree, parts["t/0"].Kind);
+            Assert.Equal(("B", ScenarioPartKind.RemovedBuilding), (parts["rm/0"].Target, parts["rm/0"].Kind));
+            Assert.DoesNotContain(parts.Keys, k => k == "B");                                               // no base part is ever sent
+            Assert.DoesNotContain(parts.Values, p => p.Label.StartsWith("rm/1", StringComparison.Ordinal)); // the levelled ground is a patch, not a part
+            Assert.Empty(ScenarioTerrain.PartsOf(b));                                                       // no overlay: none
+            Assert.Equal(parts.Count, ScenarioTerrain.PartsOf(merged).Select(p => p.Label).Distinct().Count());   // each label once
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11074</c> (DD-036 P-5) + <c>CE-11111</c> (P-9) — the scenario's reshaped ground is sent as the MERGED grid's heights over each shape's rectangle plus its skirt, in tiles of at most 64 × 64 samples
+        /// on the terrain's own grid; every sample equals the merged grid; the soil beside it is <see cref="GroundPatches.SoilOf"/> (255 in the lowered area and the ditch, 0 in a raised one, 0 far away).
+        /// 🔴 Mutations: the tile width not bounded ⇒ a 100 m area is one tile; the soil of a raised area 255.
+        /// </summary>
+        [Fact]
+        public void CE11074_HeightPatches_AreTheMergedGrid_InBoundedTiles_WithTheSoilOfTheDigging()
+        {
+            var b = FlatBase();
+            var features = Kind(b, TerrainFeature.Ground, "low", "lower", 1.5f, Vector2.Zero, new Vector2(-60, -60), new Vector2(40, -60), new Vector2(40, 40), new Vector2(-60, 40))
+                .Concat(Kind(b, TerrainFeature.Ground, "up", "raise", 2f, Vector2.Zero, new Vector2(60, 60), new Vector2(80, 60), new Vector2(80, 80), new Vector2(60, 80)))
+                .Concat(Kind(b, TerrainFeature.Ground, "dit", "ditch", 0f, Vector2.Zero, new Vector2(-90, 70), new Vector2(-40, 70))).ToArray();
+            var merged = ScenarioMerged(b, features);
+            var patches = ScenarioTerrain.HeightPatches(merged);
+            Assert.All(patches, p => { Assert.InRange(p.Columns, 1, ScenarioTerrain.MaxTile); Assert.InRange(p.Rows, 1, ScenarioTerrain.MaxTile); Assert.Equal(p.Columns * p.Rows, p.Heights.Length); Assert.Equal(p.Heights.Length, p.Soil.Length); Assert.Equal(1f, p.Cell); });
+            Assert.True(patches.Count(p => p.PatchId.StartsWith("low/0#", StringComparison.Ordinal)) >= 4);   // 100 m + skirts > 64 samples each way
+            foreach (var p in patches)                                                                          // every sample is the merged grid's own
+                for (int r = 0; r < p.Rows; r++)
+                    for (int c = 0; c < p.Columns; c++)
+                    {
+                        float x = p.OriginX + c * p.Cell, y = p.OriginY + r * p.Cell;
+                        Assert.Equal(merged.Height!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
+                        Assert.Equal(GroundPatches.SoilOf(merged, x, y), p.Soil[r * p.Columns + c]);
+                    }
+            Assert.Equal((byte)255, GroundPatches.SoilOf(merged, -10f, -10f));       // inside the lowered area
+            Assert.Equal((byte)255, GroundPatches.SoilOf(merged, -65f, 70f));        // on the ditch
+            Assert.Equal((byte)0, GroundPatches.SoilOf(merged, 70f, 70f));           // inside the RAISED area: not dug
+            Assert.Equal((byte)0, GroundPatches.SoilOf(merged, 90f, -90f));          // untouched ground
+            Assert.InRange(merged.Height!.Sample(-10f, -10f), -1.51f, -1.49f);       // (and it is the lowered height that is sent)
+            Assert.Empty(ScenarioTerrain.HeightPatches(b));                          // no overlay: no patches
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11111</c> (G-39) — a ditch or a foxhole, drawn from its feature, is soil along its strip and across its banks, and the 3-D mesh tags the ground cells it covers (<c>soil-N</c>); a world with no digging
+        /// has no soil mask and tags none. 🔴 Mutation: the mesh not asking <c>GroundMaterialAt</c> ⇒ no soil tags.
+        /// </summary>
+        [Fact]
+        public void CE11111_ADitchAndAFoxhole_AreSoil_AndTheGroundMeshTagsThem()
+        {
+            var b = FlatBase();
+            var merged = ScenarioMerged(b, Kind(b, TerrainFeature.Ground, "d", "ditch", 0f, Vector2.Zero, new Vector2(-30, 0), new Vector2(30, 0))
+                .Concat(Kind(b, TerrainFeature.Ground, "f", "foxhole", 0f, new Vector2(0, 40))).ToArray());
+            Assert.Equal((byte)255, GroundPatches.SoilOf(merged, 0f, 0f));            // the ditch's floor
+            Assert.Equal((byte)255, GroundPatches.SoilOf(merged, 0f, 40f));           // the foxhole's
+            Assert.Equal((byte)0, GroundPatches.SoilOf(merged, 0f, 20f));             // between them
+            Assert.InRange((int)GroundPatches.SoilOf(merged, 0f, 1.5f), 1, 254);      // on the bank: partly
+            TerrainWorldMesh.BuildDrawn(merged, out _, out _, out var tags);
+            Assert.Contains(tags, g => g.Kind == TerrainTriangleKind.Ground && g.Material == "soil-4");
+            TerrainWorldMesh.BuildDrawn(b, out _, out _, out var plain);
+            Assert.DoesNotContain(plain, g => g.Material != null && g.Material.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, StringComparison.Ordinal));
+        }
 }
 }
