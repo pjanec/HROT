@@ -960,6 +960,8 @@ public sealed class LoadPhaseChainTests
         public bool Ready { get; set; }
         public string? Failure { get; set; }
         public string? Step { get; set; }
+        public bool Anyone { get; set; } = true;
+        public bool WaitsForAnyone => Anyone;
         public List<Guid> Begun { get; } = new();
         public int Polls { get; private set; }
         public int PollsBeforeBegin { get; private set; }
@@ -1082,6 +1084,26 @@ public sealed class LoadPhaseChainTests
         Assert.Equal(1, client.Begun.Count);
         Assert.False(step.IsResolved(null));
         Assert.Equal(0, client.PollsBeforeBegin);
+    }
+
+    /// <summary>
+    /// ⭐ T-097 — "ready" because NO client is connected says so: the step's resolution reads <i>no linked client is connected - the load did not wait</i>, while a connected client's Ready still reads <i>the linked client's
+    /// world is ready</i>. 🔴 Mutation: the <c>WaitsForAnyone</c> test dropped ⇒ the first row reads "ready" ⇒ red.
+    /// </summary>
+    [Fact]
+    public void T097_AReadyAnswerFromNoConnectedClient_IsLoggedAsNotWaiting_ARealReadyAsReady()
+    {
+        foreach (bool anyone in new[] { false, true })
+        {
+            var client = new FakeLinkedClient { Ready = true, Anyone = anyone };
+            var clients = new LinkedClients();
+            clients.Offer(client);
+            var step = new LinkedClientLoadStep(clients);
+            step.Commit(LoadContext(), null);
+            Assert.True(step.IsResolved(null));
+            if (anyone) Assert.StartsWith("the linked client's world is ready", step.ResolutionNote);
+            else Assert.StartsWith("no linked client is connected", step.ResolutionNote);
+        }
     }
 
     /// <summary>A client's failure ends the step's wait and is the step's <c>Failure</c>, exactly; before a failure it is neither.</summary>
