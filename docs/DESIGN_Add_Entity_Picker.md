@@ -631,7 +631,7 @@ encoder; the app never writes build inputs) · an atlas for scenarios (user) · 
 🔴 **Red-proofs:** whole-page UVs ⇒ the atlas rail and the frame rail red · step ④ before ③ ⇒ the order rail red · `resident:` dropped from `CreatePickers` ⇒ the forwarding rail red.
 ⚠ ~~**Not done:** CE-4273 (Car drives off between the two captures; the hold-still belongs in the script) — left open.~~ ⭐ **U-12 (ui `2026-11-08`) — the script half is built:** `thumbnails.py` `hold_still` (order cancelled, `SimVelocity` zeroed, pose back at the spawn x, y — BEFORE the entity is framed and shot) and `wait_gone` (steps until the entity is really gone before the empty-view shot, not a fixed 3 steps); rail `scripts/test_thumbnails_hold_still.py` (a fake debug API). ~~⚠ The Car's picture itself still needs a run against a live editor~~ ⭐ **DONE (ui `2026-11-09`, Next_2 A-10) — the Car is in the atlas (page 1, col 3, row 1), captured headless (`xvfb-run`, the script's own launch). 📐 Measured: the Car (8806) does NOT drive off — it is `Obstacle_Car`, a STATIC OBSTACLE (`StaticObstacle` + `ObstacleShape`, terrain baked into the world). The ground is re-made round it, so the shot with it and the shot without it differ in a band across the whole frame; the crop read that as "runs off the view", zoomed out four times and packed a speck.** Fix in the script, not the type: for a subject carrying `StaticObstacle` the crop counts only the subject's own projected box, padded by 25 % (`project_box_px`, `crop_to_drawn(within=…)`). Every other subject is cropped as before. `entity_size` reads `ObstacleShape` (4.5 × 1.8 × 1.5 m, tighter than the collider radius). `hold_still` reads the GET's `[x, y, z]` position. Rails: `scripts/test_thumbnails_hold_still.py` (`CropWithinSubjectTests`, red-proven). ⚠ The packer writes its designed one-item-a-line index, so this first pack re-indented the seeded `entities.atlas.json` (one name added: `Car`).
 
-## 2k. A UNIT WITH ITS MEN — *with its men* places the composite and its composition — CE-4953 *(backend, `2026-12-13`; build-state: READY-TO-BUILD; LC-25, tutorial T2; ui adds the toggle)*
+## 2k. A UNIT WITH ITS MEN — *with its men* places the composite and its composition — CE-4953 *(backend, `2026-12-13`; build-state: BUILT; LC-25, tutorial T2; ui adds the toggle)*
 
 ⭐ **The planned *with crew* (G6) for an ECHELON composite** (a squad, …): placed from *Add Entity* it comes EMPTY (`NedTkbCatalog.cs:1789`,
 `AutoCreateChildren = false`). ⇒ *with its men* asks the ONE creation tail (`CreateEntityRequestSystem`, R-145) to spawn one man per composition slot,
@@ -694,6 +694,21 @@ sequenceDiagram
 | K-4 names | *"<unit> Leader"*, *"<unit> A Team Leader"*, *"<unit> A Automatic Rifleman"*, *"<unit> A Grenadier"*, *"<unit> A Rifleman"* … | the ORBAT and the Brain tab name them; ⛔ *"Squad 1-7"* |
 | K-5 the carrier | `MembersBirth` in the pending JSON (as `MacroBirth`) → `SpawnEntityCommand.WithMembers` → `EntityCreationRequest.WithMembers` → wire `Flags` bit 2 | the existing per-placement carrier and the field the wire keeps for per-request booleans; ⛔ a marker component (would be created on the entity) |
 | K-6 save / reload | nothing new: the men are ordinary entities with `UnitSubordinate` (the save keeps it); a reload is a scenario load ⇒ no second set of men | — |
+
+### 2k.1 AS BUILT *(backend, `2026-12-13`, CE-4953 — the diagrams above are TRUE as built, with the deviations below)*
+
+| ⭐ | as built |
+|---|---|
+| carrier | `MembersBirth` (`Hrot.Presentation/AddEntity/MembersBirth.cs`, key `$members`) → `SpawnEntityCommand.WithMembers` → `EntityCreationRequest.WithMembers` (`RequestEntityCreation(…, withMembers)`) → wire `Flags` bit 2 (`EntityCreationRequestFlags.WithMembers`, `IsWithMembers`, `Encode(…, withMembers)`; ingress in `NedCgfEntityLifecycleAdapters`) |
+| the tail | `CreateEntityRequestSystem` step 5's loop body is ONE private method, `SpawnChild`, called by step 5 (child blueprints) and by new step 5b (the composition's men, `else if` of step 5: `WithMembers && !IsScenarioLoad` + a `TkbCompositionDef` + no child blueprints). Nothing else of step 5 changed (the tank platoon rail is unchanged) |
+| pure layout | `CompositeMembers.Of(comp, parentName)` (`Hrot.Core/MapDefinitions/Tkb/CompositeMembers.cs`); the tail turns each body-frame offset by the unit's rotation and adds it to the unit's position |
+| roster | `TkbChildSlot.FireTeam` (carried through `Build()`); `Unit_InfantrySquad` = `Infantry_Officer` (SquadLeader) + per team A / B: `Infantry_Rifleman` TeamLeader, `Infantry_AutomaticRifleman`, `TkbGrenadier` (2004) Grenadier, `Infantry_Rifleman` Wingman. `AutoCreateChildren` stays `false` |
+
+| ⛔ deviation | why |
+|---|---|
+| ⭐ **9 men, not 10** | K-2's own list is 1 leader + 2 teams × 4 = **9**; the text said "10 men" (the old roster was 1 + 9 = 10 soldiers). Built to the LIST. ⇒ a stochastic platoon of 3 squads flattens to **27** slots, not 30 (`StochasticUnitFillTests` updated to the new roster) |
+| ⭐ **"ahead" is the body +X, not +Y** | the body frame's forward is +X (`WorldRotation`: body-forward +X, yaw 0 = east); the handoff's "+Y in the unit's frame" is the MAP's north when the unit faces north (the placement default). Left of the unit is body +Y. K-3 as drawn (leader 2 m ahead, A left, B right, 3 m apart) holds at every heading; team columns run BACK from the team leader (who stands level with the unit) |
+| names | K-4 exactly; a slot with `Count > 1` and no team numbers its men (*"P Member 1"*) so generic composites get unique names too |
 
 ## 3. Diagrams
 

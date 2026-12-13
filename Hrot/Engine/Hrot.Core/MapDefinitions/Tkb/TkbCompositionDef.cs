@@ -20,6 +20,12 @@ namespace Hrot.Map.Definitions.Tkb
         /// <c>Undefined</c> means no commander-subordinate link is created for this slot.
         /// </summary>
         public TacticalDesignation Designation { get; set; }
+
+        /// <summary>
+        /// ⭐ <c>CE-4953</c> — the fire team this slot's men belong to (<c>None</c> = no team: the leader). Read by <c>CompositeMembers</c> (layout, names) and carried into each man's
+        /// <c>InitialUnitSubordinateIntent</c> when the unit is placed with its men.
+        /// </summary>
+        public FireTeam FireTeam { get; set; }
     }
     
     /// <summary>
