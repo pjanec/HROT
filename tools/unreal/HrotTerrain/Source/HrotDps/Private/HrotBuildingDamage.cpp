@@ -275,10 +275,15 @@ void UHrotBuildingDamage::Cut(FHouse& House, const FIndexed& H, const FHrotBreac
 	const FVector A = Ue(W.A.X, W.A.Y, 0), Bp = Ue(W.B.X, W.B.Y, 0);
 	const FVector Dir = (Bp - A).GetSafeNormal2D();
 	const float Mid = (B.From + B.To) * 0.5f;
-	const FVector Centre = A + Dir * (Mid * 100.0) + FVector(0, 0, (B.Bottom + B.Top) * 50.0) - House.TileOrigin;   // tile-local cm
+	// the user (2026-12-13): "the small walls and fences when a tank or animal breaches them they should not have the top thin line shown" -
+	// on a free-standing wall line a strip left above the hole cannot stand unsupported: a breach reaching near the top goes THROUGH it
+	const float WallH = FMath::Max(W.Top - W.Base, 0.1f);
+	const bool bThroughTop = H.bWallTile && W.Top - B.Top < FMath::Max(0.5f, 0.35f * WallH);
+	const float BTop = bThroughTop ? W.Top + 0.5f : B.Top;
+	const FVector Centre = A + Dir * (Mid * 100.0) + FVector(0, 0, (B.Bottom + BTop) * 50.0) - House.TileOrigin;   // tile-local cm
 	// a RAGGED outline (the breach's rectangle, its edge jittered - seeded by the breach, so every client cuts the same), extruded through the wall
 	UDynamicMesh* Tool = NewObject<UDynamicMesh>(this);
-	const float HalfW = FMath::Max(B.To - B.From, 0.1f) * 50.f, HalfH = FMath::Max(B.Top - B.Bottom, 0.1f) * 50.f;
+	const float HalfW = FMath::Max(B.To - B.From, 0.1f) * 50.f, HalfH = FMath::Max(BTop - B.Bottom, 0.1f) * 50.f;
 	const bool bFloor = B.Bottom <= H.Base + 0.05f;   // a passage from the floor keeps a straight bottom
 	FRandomStream Rand(GetTypeHash(FString::Printf(TEXT("%d:%.2f:%.2f"), B.Panel, B.From, B.Bottom)));
 	TArray<FVector2D> Poly;
@@ -295,7 +300,7 @@ void UHrotBuildingDamage::Cut(FHouse& House, const FIndexed& H, const FHrotBreac
 	};
 	Edge(FVector2D(-HalfW, -HalfH), FVector2D(HalfW, -HalfH), bFloor);
 	Edge(FVector2D(HalfW, -HalfH), FVector2D(HalfW, HalfH), false);
-	Edge(FVector2D(HalfW, HalfH), FVector2D(-HalfW, HalfH), false);
+	Edge(FVector2D(HalfW, HalfH), FVector2D(-HalfW, HalfH), bThroughTop);
 	Edge(FVector2D(-HalfW, HalfH), FVector2D(-HalfW, -HalfH), false);
 	const FVector Normal = FVector::CrossProduct(Dir, FVector::UpVector).GetSafeNormal();
 	const FRotator Rot = FRotationMatrix::MakeFromXZ(Dir, Normal).Rotator();   // local X along the wall, Z through it, Y up
