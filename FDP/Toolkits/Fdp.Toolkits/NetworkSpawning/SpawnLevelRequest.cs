@@ -39,6 +39,24 @@ namespace Fdp.Toolkit.NetworkSpawning
             world.AddComponent(entity, new SpawnLevelRequest { Mode = height.Mode, Level = height.Level });
         }
 
+        /// <summary>
+        /// ⭐ CE-4961 (LC-34, Add Entity D6c) — MOVE a placed entity to <paramref name="level"/> (0 = the ground, +n above, −n below) of the building it stands in: its Z becomes that surface at its own
+        /// (x, y) and — the motion model reads the entity's current Z as its <c>zHint</c> — it STAYS there. The ONE place a level is applied to a standing entity (the birth path above is the same
+        /// <c>OnLevel</c> rule). Returns null when moved, else the whole reason it was not. The caller must own the position (<c>Edits.Submit</c> routes it to the owner).
+        /// </summary>
+        public static string? MoveToLevel(EntityRepository world, Entity entity, int level)
+        {
+            if (!world.IsAlive(entity) || !world.HasComponent<SimTransform>(entity)) return "it has no position";
+            if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return "there is no terrain here";
+            var xf = world.GetComponent<SimTransform>(entity);
+            var surfaces = terrain.SurfacesAt(xf.Position.X, xf.Position.Y, out int ground);
+            int index = ground + level;
+            if (index < 0 || index >= surfaces.Count) return "there is no such level here";
+            xf.Position.Z = terrain.ResolveLevel(xf.Position.X, xf.Position.Y, level);
+            world.SetComponent(entity, xf);
+            return null;
+        }
+
         /// <summary>Resolves <paramref name="entity"/>'s waiting request if THIS node owns its position; true when it did.</summary>
         public static bool TryResolve(EntityRepository world, Entity entity)
         {

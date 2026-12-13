@@ -62,7 +62,7 @@ namespace Fdp.Toolkit.Replication.Edits
 
         /// <summary>The kinds that write the world, and so must run where the world is written (the sim thread, on a threaded node).</summary>
         private static bool RoutesOnTheSimWorld(EditKind kind)
-            => kind is EditKind.Write or EditKind.Delete or EditKind.AddComponent or EditKind.RemoveComponent or EditKind.Revive;
+            => kind is EditKind.Write or EditKind.Delete or EditKind.AddComponent or EditKind.RemoveComponent or EditKind.Revive or EditKind.MoveToLevel;
 
         /// <summary>
         /// ⭐ CE-11060 — the threaded form of <see cref="Submit"/>: the ticket is minted and journaled HERE (the UI's station journal, Pending); the route runs on
@@ -116,6 +116,7 @@ namespace Fdp.Toolkit.Replication.Edits
                     EditKind.AddComponent => ComponentEdit(repo, op, netId, add: true, id),
                     EditKind.RemoveComponent => ComponentEdit(repo, op, netId, add: false, id),
                     EditKind.Revive => Revive(repo, op, netId, id),
+                    EditKind.MoveToLevel => MoveToLevel(repo, op, netId, id),
                     _ => throw new NotSupportedException($"Edits.Submit: the {op.Kind} kind is not built yet (edit framework F2–F6)."),
                 };
             }
@@ -196,6 +197,30 @@ namespace Fdp.Toolkit.Replication.Edits
                 return new EditTicket(id, EntityWriteRoute.Refused);
             }
             if (netId <= 0 || !EntityAttributeChangeRequests.TryPublishJsonPatch(repo, op.Target, ReviveEdits.Patch, id, wantOutcome: true))
+            {
+                EditOutcomes.Report(repo, id, netId, EditStatus.Refused, "the entity is not replicated — nobody to ask", node);
+                return new EditTicket(id, EntityWriteRoute.Refused);
+            }
+            return new EditTicket(id, EntityWriteRoute.Requested);
+        }
+
+        /// <summary>⭐ CE-4961 (D6c) — MOVE TO A LEVEL: the node that owns the unit's POSITION sets his Z to the level's surface here (<c>SpawnLevels.MoveToLevel</c>, Applied at once); any other node
+        /// asks that owner with the <see cref="LevelEdits.Patch"/> and the owner answers. A unit with no position, or a level the building does not have, is Refused with the reason.</summary>
+        private static EditTicket MoveToLevel(EntityRepository repo, EditOp op, int netId, Guid id)
+        {
+            int node = EditOutcomes.LocalNodeOf(repo, op.Target);
+            if (!repo.IsAlive(op.Target) || !repo.IsComponentTypeRegistered<Fdp.Core.SimTransform>() || !repo.HasComponent<Fdp.Core.SimTransform>(op.Target))
+            {
+                EditOutcomes.Report(repo, id, netId, EditStatus.Refused, repo.IsAlive(op.Target) ? "it has no position" : "the entity is gone", node);
+                return new EditTicket(id, EntityWriteRoute.Refused);
+            }
+            if (repo.HasAuthority<Fdp.Core.SimTransform>(op.Target))
+            {
+                string? why = Fdp.Toolkit.NetworkSpawning.SpawnLevels.MoveToLevel(repo, op.Target, op.Level);
+                EditOutcomes.Report(repo, id, netId, why is null ? EditStatus.Applied : EditStatus.Refused, why ?? "moved on this node", node);
+                return new EditTicket(id, why is null ? EntityWriteRoute.Direct : EntityWriteRoute.Refused);
+            }
+            if (netId <= 0 || !EntityAttributeChangeRequests.TryPublishJsonPatch(repo, op.Target, LevelEdits.Patch(op.Level), id, wantOutcome: true))
             {
                 EditOutcomes.Report(repo, id, netId, EditStatus.Refused, "the entity is not replicated — nobody to ask", node);
                 return new EditTicket(id, EntityWriteRoute.Refused);

@@ -410,6 +410,50 @@ public sealed class EditOutcomeOwnerTests
         Assert.Equal((EditStatus.Applied, "Revive"), (entry.Status, entry.Label));
     }
 
+    private const string ThreeFloors = """
+        { "type": "FeatureCollection", "features": [
+            { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,3],[10,0,3],[10,10,3],[0,10,3],[0,0,3]]] } },
+            { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,6],[10,0,6],[10,10,6],[0,10,6],[0,0,6]]] } } ] }
+        """;
+
+    private static void StandInTheBuilding(Node n)
+    {
+        n.World.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(ThreeFloors, "range"));
+        n.World.SetComponent(n.Entity, new SimTransform { Position = new System.Numerics.Vector3(5, 5, 0), Rotation = System.Numerics.Quaternion.Identity });
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-4961 (LC-34, Add Entity D6c) — MOVE TO A LEVEL from a station that does not own the man's position: the requester sends the <c>$level</c> patch (its replica is NOT written), the node that owns his SimTransform puts him on the
+    /// floor (z 3) through <c>SpawnLevels.MoveToLevel</c> and the requester's journal reads Applied; a bystander stays silent; a level the building has not is refused by the owner, with the reason.
+    /// ✅ Red-proof (compiles): the request system without the <c>$level</c> intercept ⇒ the patch reaches the JSON compiler ⇒ nothing moves ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4961_MoveToLevelOnANonOwner_IsAppliedByTheOwnerOfHisPosition_AndABystanderIsSilent()
+    {
+        var owner = new Node(owns: true, OwnerNode);
+        var requester = new Node(owns: false, OtherNode);
+        StandInTheBuilding(owner); StandInTheBuilding(requester);
+
+        var ticket = Edits.Submit(requester.World, EditOp.MoveToSurfaceLevel(requester.Entity, 1));
+        Assert.Equal(Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Requested, ticket.Route);
+        Assert.Equal(0f, requester.World.GetComponentRO<SimTransform>(requester.Entity).Position.Z);   // the replica is NOT written
+        var req = SentBy(requester);
+        Assert.Equal((ticket.RequestId, true, LevelEdits.Patch(1)), (req.RequestId, req.WantOutcome, req.AttributePatchJson));
+
+        var bystander = new Node(owns: false, OtherNode + 1);
+        StandInTheBuilding(bystander);
+        Assert.Empty(bystander.Run(req));
+        Assert.Equal(0f, bystander.World.GetComponentRO<SimTransform>(bystander.Entity).Position.Z);
+
+        owner.Run(req);
+        Assert.Equal(3f, owner.World.GetComponentRO<SimTransform>(owner.Entity).Position.Z, 2);
+        Assert.Equal((EditStatus.Applied, "Move to level"), (AnswerBack(owner, requester, ticket.RequestId) is var entry ? (entry.Status, entry.Label) : default));
+
+        var refused = Assert.Single(owner.Run(Req(LevelEdits.Patch(9), wantOutcome: true)));
+        Assert.Equal((EditStatus.Refused, "there is no such level here"), (refused.Status, refused.Reason));
+        Assert.Equal(3f, owner.World.GetComponentRO<SimTransform>(owner.Entity).Position.Z, 2);
+    }
+
     [Fact]
     public void D2_HealthCurrent_OnANonOwner_IsAppliedByTheOwner_AndClamped()
     {

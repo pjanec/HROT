@@ -191,6 +191,13 @@ public static class HrotForms
                 Label = "Posture", Section = "State", Kind = FieldKind.Choice, Attribute = "Stance", Choices = Stances,
                 ChoiceValue = i => AttributeValue.FromInt(i),
             },
+            // ⭐ CE-4961 (LC-34, Add Entity D6c; mockup docs/UX/floor-3d-visual.svg) — Level: the floors of the building a man stands in, top first; ONLY while the terrain stacks more than one level at his feet.
+            //   A pick is the SAME command as PgUp / PgDn on the map (FloorOps.MoveTo → EditOp.MoveToSurfaceLevel, owner-routed, one undo step).
+            new FormField
+            {
+                Label = "Level", Kind = FieldKind.ListChoice,
+                Has = LevelFacts.Has, ReadText = LevelFacts.Text, ListChoices = LevelFacts.Items, ListChoiceApply = LevelFacts.Apply,
+            },
             // ⭐ U-24 / S5 (DESIGN_Initial_State §3) — the weapon's start state: posture and what is in hand (B-5 S2 attributes 70 / 73; the brain's owner applies them)
             new FormField
             {

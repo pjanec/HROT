@@ -280,6 +280,23 @@ namespace Hrot.Map.Common.Systems
                 return;
             }
 
+            // 3-.. ⭐ CE-4961 (Add Entity D6c) — {"$level":n}: the node that owns his POSITION moves him to level n of the building he stands in through the ONE body
+            //     (SpawnLevels.MoveToLevel, as Edits.Submit does where it owns the position); a bystander is silent.
+            if (!string.IsNullOrEmpty(req.AttributePatchJson) && req.AttributePatchJson.Contains(Fdp.Toolkit.Replication.Edits.LevelEdits.PatchKey, StringComparison.Ordinal))
+            {
+                if (!repo.HasComponent<SimTransform>(entity) || !repo.HasAuthority<SimTransform>(entity)) return;
+                string? why;
+                try
+                {
+                    using var doc = JsonDocument.Parse(req.AttributePatchJson);
+                    int level = doc.RootElement.GetProperty(Fdp.Toolkit.Replication.Edits.LevelEdits.PatchKey).GetInt32();
+                    why = Fdp.Toolkit.NetworkSpawning.SpawnLevels.MoveToLevel(repo, entity, level);
+                }
+                catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException) { why = "a malformed level edit: " + ex.Message; }
+                if (req.WantOutcome) ReportOutcome(repo, entity, req, why is null ? EditStatus.Applied : EditStatus.Refused, why ?? "moved");
+                return;
+            }
+
             bool commanderIntercepted = false;
             if (!string.IsNullOrEmpty(req.AttributePatchJson))
             {

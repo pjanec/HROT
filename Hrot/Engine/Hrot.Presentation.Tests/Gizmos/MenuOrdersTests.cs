@@ -144,6 +144,55 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Contains(typeof(MenuShortcuts), mi.RequiredSystems);
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-4961 (LC-34, docs/UX/DESIGN_Map_Interaction.md "D16 in 3-D") — PgUp / PgDn typed on the map with two men selected inside a building (ground · 3 m · 6 m) move EACH of them one floor (z 3), post the 2 s line at each marker
+    /// (<i>1st floor above ground (1 of 2) · Ctrl+Z undoes</i>) and do nothing while another tool holds the map's keys (a placement owns them) or with Ctrl held. ✅ Red-proof (compiles): <c>MenuShortcuts</c> without the PageUp / PageDown arm ⇒ the
+    /// key resolves no menu item ⇒ nobody moves ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4961_PgUpPgDn_OnTheSelection_MoveEachManAFloor_NotWhileAToolHoldsTheKeys()
+    {
+        var (mi, _) = Live();
+        _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+            { "type": "FeatureCollection", "features": [
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,3],[10,0,3],[10,10,3],[0,10,3],[0,0,3]]] } },
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,6],[10,0,6],[10,10,6],[0,10,6],[0,0,6]]] } } ] }
+            """, "range"));
+        if (!_w.IsComponentTypeRegistered<Hrot.Map.Common.Components.SelectionState>()) _w.RegisterComponent<Hrot.Map.Common.Components.SelectionState>();
+        _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        var second = Add(99);
+        foreach (var e in new[] { _unit, second })
+        {
+            _w.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
+            _w.SetAuthority<SimTransform>(e, true);
+        }
+        mi.Selection.PrimarySelected = _unit; mi.Selection.Add(second);
+        Hrot.ScenarioEditor.Gizmos.FloorNotices.Clear();
+        float Z(Entity e) => _w.GetComponentRO<SimTransform>(e).Position.Z;
+        void Type(int key, bool modified = false)
+        {
+            mi.InteractionBus.Publish(new Hrot.Common.Interactions.MapShortcutKeyEvent { Key = key, Modified = modified });
+            mi.InteractionBus.SwapBuffers();
+            mi.MenuShortcuts.Execute(_w, 0.016f);
+        }
+
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageUp, modified: true);
+        Assert.Equal((0f, 0f), (Z(_unit), Z(second)));                                 // Ctrl+PgUp is the application's
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageUp);
+        Assert.Equal((3f, 3f), (Z(_unit), Z(second)));
+        Assert.Equal("1st floor above ground (1 of 2) · Ctrl+Z undoes", Hrot.ScenarioEditor.Gizmos.FloorNotices.TextOf(_unit));
+        Assert.Equal("1st floor above ground (1 of 2) · Ctrl+Z undoes", Hrot.ScenarioEditor.Gizmos.FloorNotices.TextOf(second));
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageDown);
+        Assert.Equal((0f, 0f), (Z(_unit), Z(second)));
+
+        mi.Tools.Register(new Hrot.ScenarioEditor.Tools.ToolDescriptor("test.tool", "Busy", Hrot.ScenarioEditor.Tools.ToolModality.Modal,
+            Hrot.ScenarioEditor.Tools.ToolArbiter.None), _ => Hrot.ScenarioEditor.Tools.ToolActivationOutcome.Armed);
+        Assert.True(mi.Tools.Activate("test.tool"));
+        Type(Hrot.ScenarioEditor.Gizmos.PlacementSession.KeyPageUp);
+        Assert.Equal((0f, 0f), (Z(_unit), Z(second)));                                 // a tool (the placement) holds PgUp / PgDn
+        Hrot.ScenarioEditor.Gizmos.FloorNotices.Clear();
+    }
+
     /// <summary>⭐ CE-1076 — the canvas' key layer hands every typed key on, with Ctrl / Alt marked, and none in first person (where
     /// W, A, S, D and C drive the unit).</summary>
     [Fact]

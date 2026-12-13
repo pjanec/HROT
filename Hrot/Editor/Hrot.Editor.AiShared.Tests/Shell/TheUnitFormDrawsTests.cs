@@ -61,6 +61,48 @@ public sealed class TheUnitFormDrawsTests
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form.png"));
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-4961 (LC-34, Add Entity D6c; mockup docs/UX/floor-3d-visual.svg) (rail d) — the Unit form's <b>Level</b> row, in a real frame: a man standing INSIDE a building (the terrain stacks ground · 3 m · 6 m under him) reads
+    /// <i>Level = Ground  0.0 m</i>; the same form for a man on open ground has NO Level row. 🔴 Red-proof (compiles): <c>LevelFacts.Has</c> always true ⇒ the open-ground form shows the row ⇒ red; the field dropped from <c>HrotForms.Unit</c> ⇒ no row inside either.
+    /// </summary>
+    [SkippableFact]
+    public void CE4961_TheUnitForm_ShowsTheLevelRow_OnlyForAManInsideABuilding()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Core.SimTransform>(); world.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+            { "type": "FeatureCollection", "features": [
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,3],[10,0,3],[10,10,3],[0,10,3],[0,0,3]]] } },
+              { "type": "Feature", "properties": { "kind": "slab" }, "geometry": { "type": "Polygon", "coordinates": [[[0,0,6],[10,0,6],[10,10,6],[0,10,6],[0,0,6]]] } } ] }
+            """, "range"));
+        Entity Man(string name, float x, float y)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = ForceId.Friend });
+            world.AddComponent(e, new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(x, y, 0), Rotation = System.Numerics.Quaternion.Identity });
+            world.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
+            return e;
+        }
+        var inside = Man("Rifleman 3", 5, 5); var outside = Man("Rifleman 4", 50, 50);
+        HrotForms.EnsureRegistered();
+        var view = new FormView();
+        using var frame = UiFrameHarness.Begin(700, 420);
+        void Draw(Entity e) => frame.StepN(3, () =>
+        {
+            ImGui.SetNextWindowPos(new System.Numerics.Vector2(10, 10)); ImGui.SetNextWindowSize(new System.Numerics.Vector2(460, 300));
+            ImGui.Begin("Details##unit-level");
+            view.Draw(HrotForms.Unit, world, new[] { e }, editable: true);
+            ImGui.End();
+        });
+        Draw(inside);
+        Assert.Contains("Level = Ground  0.0 m", view.Rows);
+        if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form-level.png"));
+        Draw(outside);
+        Assert.DoesNotContain(view.Rows, r => r.StartsWith("Level"));
+    }
+
     /// <summary>⭐ U-23 / D5 — the <b>Shape</b> form is offered for a spawn area OR a weather region (an any-of), and a spawn area's rows read the world.
     /// 🔴 Red-proof (compiles): <c>FormDecl.OffersFor</c> ignoring <c>Offers</c> ⇒ not offered (no Requires) ⇒ red.</summary>
     [Fact]

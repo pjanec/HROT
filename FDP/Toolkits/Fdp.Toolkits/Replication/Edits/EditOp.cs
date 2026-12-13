@@ -19,6 +19,8 @@ namespace Fdp.Toolkit.Replication.Edits
         Commit = 7,
         /// <summary>⭐ CE-11061 (Injury States §9) — put a unit back in the fight (<c>CombatLife.Revive</c>) on the node that applies its Health.</summary>
         Revive = 8,
+        /// <summary>⭐ CE-4961 (Add Entity D6c) — move a unit to a level (floor) of the building he stands in, on the node that owns his position.</summary>
+        MoveToLevel = 9,
     }
 
     /// <summary>
@@ -34,6 +36,8 @@ namespace Fdp.Toolkit.Replication.Edits
         public IReadOnlyList<EntityAttributeChange>? Changes { get; init; }
         /// <summary>A JSON attribute patch (the owner applies it; ⚠ a networkless host has no system that does — prefer <see cref="Changes"/>).</summary>
         public string? PatchJson { get; init; }
+        /// <summary>⭐ CE-4961 — the level (0 = ground, +n above, −n below) for <see cref="MoveToSurfaceLevel"/>.</summary>
+        public int Level { get; init; }
         /// <summary>The ORBAT commander for <see cref="SetCommander"/> (<see cref="Entity.Null"/> = detach).</summary>
         public Entity Commander { get; init; }
         /// <summary>⭐ CE-4951 (LC-23) — his ROLE in the commander's unit for <see cref="SetCommander"/> (what the squad's plays read: <c>UnitSubordinate.Designation</c>); default <c>Undefined</c> (a rifleman).</summary>
@@ -91,6 +95,11 @@ namespace Fdp.Toolkit.Replication.Edits
         /// node asks it with the <see cref="ReviveEdits.PatchKey"/> patch (the F3 shape) and the answer comes back under the request id.</summary>
         public static EditOp Revive(Entity target, string label = "Revive")
             => new() { Kind = EditKind.Revive, Target = target, Label = label ?? string.Empty };
+
+        /// <summary>⭐ CE-4961 (LC-34, Add Entity D6c) — MOVE a unit to <paramref name="level"/> of the building he stands in: the node that owns his position sets his Z to that surface (and he stays — the
+        /// motion model reads his Z as its hint); any other node asks it with the <see cref="LevelEdits.Patch"/>. One undo step.</summary>
+        public static EditOp MoveToSurfaceLevel(Entity target, int level, string label = "Move to level")
+            => new() { Kind = EditKind.MoveToLevel, Target = target, Level = level, Label = label ?? string.Empty };
 
         public static EditOp WritePatch(Entity target, string patchJson, string label)
             => new() { Kind = EditKind.Write, Target = target, PatchJson = patchJson ?? throw new ArgumentNullException(nameof(patchJson)), Label = label ?? string.Empty };

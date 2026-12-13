@@ -283,7 +283,7 @@ public sealed class FormView
             {
                 var e = sel[i];
                 if (!world.IsAlive(e) || (field.Has != null && !field.Has(world, e))) { has = false; break; }   // a row common to ALL the selection only
-                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice)   // ⭐ SD-S5e — a choice row SHOWS a text (the chosen entity's name)
+                if (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice or FieldKind.ListChoice)   // ⭐ SD-S5e — a choice row SHOWS a text (the chosen entity's name)
                 {
                     if (!field.TryReadText(world, e, out var t)) { has = false; break; }   // ⭐ R-2: the explicit delegate, else the vocabulary's reader (false = the entity has no such value)
                     if (!has) text = t; else if (!t.Equals(text)) mixed = true;
@@ -299,7 +299,7 @@ public sealed class FormView
             if (!s.Has) continue;
             if (field.TypeValue != null) RefreshType(field, s, world, sel);
             double max = field.MaxOf != null && sel.Count == 1 && !mixed ? field.MaxOf(world, sel[0]) : double.NaN;
-            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
+            if (s.Known && s.Mixed == mixed && (field.Kind is FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.EntityChoice or FieldKind.ListChoice ? s.Text.Equals(text) : s.Number == num) && (s.Max == max || (double.IsNaN(s.Max) && double.IsNaN(max)))) continue;
             s.Known = true; s.Mixed = mixed; s.Number = num; s.Text = text; s.Max = max;
             s.NumberFormat = double.IsNaN(max) ? null : NumberInput.FormatFor(field.Unit) + " / " + max.ToString("0.##", CultureInfo.InvariantCulture).Replace("%", "%%");
             s.Shown = mixed ? "mixed" : Format(field, num, text) + (double.IsNaN(max) ? "" : " / " + max.ToString("0.##", CultureInfo.InvariantCulture));
@@ -322,7 +322,7 @@ public sealed class FormView
     public static string Format(FormField field, double number, in FixedString64 text) => field.Kind switch
     {
         FieldKind.EntityChoice => text.Length == 0 ? field.NoneWord ?? "" : text.ToString(),   // ⭐ SD-S5e — nothing chosen reads as its none word
-        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge => text.ToString(),
+        FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.ListChoice => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
         _ => number.ToString("0.##", CultureInfo.InvariantCulture) + (field.Unit == null ? "" : " " + field.Unit),
@@ -460,6 +460,7 @@ public sealed class FormView
                 break;
             case FieldKind.Pick: DrawPick(i, field, s, world, sel, editable); break;
             case FieldKind.EntityChoice: DrawEntityChoice(field, s, world, sel); break;   // ⭐ SD-S5e
+            case FieldKind.ListChoice: DrawListChoice(field, s, world, sel); break;       // ⭐ CE-4961
             case FieldKind.Gauge: ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f); DrawGauge(field, s, world, sel); ImGui.PopStyleVar(); break;   // ⭐ CE-8612 — a gauge is a reading: never faded by a read-only (live) form
         }
         if (CaptureLayout) _itemRects.Add((i, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
@@ -617,6 +618,23 @@ public sealed class FormView
                     ? world.GetComponentRO<Fdp.Core.EntityInfo>(e).Name.ToString() : "#" + e.Index);
             ImGui.PushID(c);
             if (ImGui.Selectable(name, name == s.Shown) && field.EntityChoiceApply != null) { s.Refusal = field.EntityChoiceApply(world, sel[0], e); s.Known = false; }
+            ImGui.PopID();
+        }
+        ImGui.EndCombo();
+    }
+
+    /// <summary>⭐ CE-4961 (D6c) — a LIST CHOICE: a combo whose preview is the row's text (the current floor and its height) and whose items — read only while it is OPEN — are <see cref="FormField.ListChoices"/> for the entity,
+    /// top first; a pick applies through <see cref="FormField.ListChoiceApply"/> (the same command as PgUp / PgDn), its refusal shown like any row's.</summary>
+    private void DrawListChoice(FormField field, FieldState s, EntityRepository world, IReadOnlyList<Entity> sel)
+    {
+        if (sel.Count != 1 || field.ListChoices == null) { ImGui.AlignTextToFramePadding(); ImGui.TextDisabled(s.Mixed ? "mixed" : s.Shown.Length > 0 ? s.Shown : "-"); return; }
+        ImGui.SetNextItemWidth(-1f);
+        if (!ImGui.BeginCombo("##l", s.Shown)) return;
+        var items = field.ListChoices(world, sel[0]);
+        for (int c = 0; c < items.Count; c++)
+        {
+            ImGui.PushID(c);
+            if (ImGui.Selectable(items[c].Label, items[c].Label == s.Shown) && field.ListChoiceApply != null) { s.Refusal = field.ListChoiceApply(world, sel[0], items[c].Value); s.Known = false; }
             ImGui.PopID();
         }
         ImGui.EndCombo();
