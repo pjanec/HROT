@@ -503,11 +503,11 @@ public sealed class TheWorldChangeCheckOnTheEditorTests
             sw.Restart();
             WorldKeyframes.Apply(world, undo);
             double applyMs = sw.Elapsed.TotalMilliseconds;
-            int depth = (int)Math.Min(100, 256L * 1024 * 1024 / Math.Max(1, undo.SizeBytes));
+            int depth = (int)Math.Min(100, Fdp.Toolkit.Replay.WorldSnapshotRing.DefaultBudgetBytes / Math.Max(1, undo.SizeBytes));   // ⭐ CE-4963 — the ring's own budget
             _out.WriteLine($"U1 {scenario}: {world.EntityCount} entities · undo capture {undo.SizeBytes / 1024.0:F0} KiB in {captureMs:F1} ms · apply {applyMs:F1} ms · " +
-                           $"recorder mask {recorded.SizeBytes / 1024.0:F0} KiB · a 256 MB ring holds {depth} steps (cap 100)");
+                           $"recorder mask {recorded.SizeBytes / 1024.0:F0} KiB · a {Fdp.Toolkit.Replay.WorldSnapshotRing.DefaultBudgetBytes >> 20} MiB ring holds {depth} steps (cap 100)");
             Assert.True(world.EntityCount > 0);
-            Assert.True(undo.SizeBytes < 256L * 1024 * 1024 / 10, $"one capture ({undo.SizeBytes} B) is over a tenth of the 256 MB budget");
+            Assert.True(undo.SizeBytes < Fdp.Toolkit.Replay.WorldSnapshotRing.DefaultBudgetBytes / 10, $"one capture ({undo.SizeBytes} B) is over a tenth of the ring's budget (at least 10 undo steps — user, 2026-12-13)");
         });
     }
 }

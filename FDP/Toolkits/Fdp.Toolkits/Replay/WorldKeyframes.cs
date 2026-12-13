@@ -64,8 +64,14 @@ namespace Fdp.Toolkit.Replay
         //   a checkpoint carries them. Measured: without the singletons the navigation handle counter never resumed; with the nodes' narrower set
         //   (no Transient, HN-016) ReportLifecycleOnActive came back from the abandoned run on SimHost.
         public static readonly CaptureOptions DryRun = new(KeyframeTypes.All, SingletonsRecordedOnly: true);
-        /// <summary>⭐ Undo U1 — one undo step's before-state: the authored types, no singletons (the header's edits are document steps, §1.1 A).</summary>
-        public static readonly CaptureOptions Undo = new(KeyframeTypes.Authored, Singletons: false);
+        /// <summary>⭐ Undo U1 — one undo step's before-state: ⭐⭐ <c>CE-4963</c> (LC-36) — EVERY component type, the dry run's set (CE-3565), no singletons (the header's edits
+        /// are document steps, §1.1 A). 📐 Measured: the restore is a keyframe apply, which CLEARS the world (<c>PlaybackSystem</c>: <c>repo.Clear()</c>) and rebuilds it
+        /// from what was captured — so with the AUTHORED set every <c>NoScenario</c> component vanished from EVERY entity on EVERY undo (rail
+        /// <c>WorldSnapshotRingTests.CE4963_…</c>: an entity the step never touched lost its <c>MissionPlanQueue</c>; in the editor <c>GET /entities</c> then threw).
+        /// The authored set had been patched four times for one type each (CE-4411 identity, CE-4477 ScenarioIgnoreTag, CE-3439 door / building damage, CE-5033
+        /// windows) — the class ends by construction here. Cost: a larger step; the ring's budget evicts older steps, never fails. Nothing saved or recorded changes
+        /// (the ring is the only user of this option).</summary>
+        public static readonly CaptureOptions Undo = new(KeyframeTypes.All, Singletons: false);
 
         /// <summary>⭐ CE-4411 — the components that make an entity a REPLICATED one (its network id, its authority, its route; ⭐ T-4: and its scenario key).
         /// All three are <c>NoScenario</c> (a file never carries them), so "what an author edits" left them out and an UNDONE DELETE brought the entity back
