@@ -119,13 +119,13 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>
         /// The ground the scenario's OWN shapes reshaped, as the merged world resolves it: for each shape (draw order) the rectangle of its polygon plus its skirt, cut into tiles of at most
-        /// <see cref="MaxTile"/> × <see cref="MaxTile"/> samples on the terrain's grid, with the merged heights and the dug soil (<see cref="GroundPatches.SoilOf"/>). Empty when the overlay shapes nothing or the
+        /// <see cref="MaxTile"/> × <see cref="MaxTile"/> samples on the terrain's grid, with the merged heights (⛔ without any baked crater — <see cref="TerrainWorld.SimHeight"/>) and the dug soil (<see cref="GroundPatches.SoilOf"/>). Empty when the overlay shapes nothing or the
         /// world has no height grid. ⛔ Never the shapes themselves: their skirt, order and pad rules stay HROT's (R-157).
         /// </summary>
         public static IReadOnlyList<ScenarioHeightPatch> HeightPatches(TerrainWorld merged)
         {
             var list = new List<ScenarioHeightPatch>();
-            var grid = merged.Height;
+            var grid = merged.SimHeight;   // ⭐ CE-11112 — the ground WITHOUT baked craters: a crater travels only as GroundDamage, never twice (Unreal's question, 2026-12-13)
             var overlay = merged.OverlayWorld;
             if (grid == null || overlay == null || overlay.GroundShapes.Count == 0) return list;
             var shapes = new List<GroundShape>(overlay.GroundShapes);

@@ -500,5 +500,33 @@ namespace Fdp.Toolkit.Terrain.Tests
             TerrainWorldMesh.BuildChunkGround(bare, cx, cy, 0, v2, t2, g2);
             Assert.DoesNotContain(g2, x => x.Material != null && x.Material.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, StringComparison.Ordinal));
         }
-    }
+    
+        /// <summary>
+        /// ⭐ <c>CE-11112</c> (gateway DD-036) — a crater inside a reshaped-ground tile is NOT in the tile's heights: the tiles carry the ground without baked craters, so a client that adds
+        /// <c>GroundDamage</c> craters on top draws each crater once. Its soil is still in the tile (soil takes the largest, it does not add). 🔴 Mutation: sample <c>Height</c> ⇒ the bowl is in the tile.
+        /// </summary>
+        [Fact]
+        public void CE11112_ACraterInAReshapedTile_IsNotInTheTileHeights_OnlyInItsSoil()
+        {
+            var flat = Flat();
+            var ditch = new GroundShape(GroundShapeMode.Lower, new[] { new Vector2(0, 0), new Vector2(40, 0), new Vector2(40, 40), new Vector2(0, 40) }, 1f, 0, "low");
+            var bare = new TerrainWorld { Name = flat.Name, Height = flat.Height, OverlayWorld = new TerrainWorld { Name = "overlay", GroundShapes = new[] { ditch } } };
+            var repo = World(bare);
+            Record(repo, Big(20f, 20f));
+            var baked = TerrainObstacles.With(bare, Array.Empty<TerrainPrism>(), null, CraterTable.Of(repo));
+            Assert.True(baked.Height!.Sample(20f, 20f) < baked.SimHeight!.Sample(20f, 20f) - 0.5f);   // the bake did lay the bowl into Height
+            var patches = ScenarioTerrain.HeightPatches(baked);
+            Assert.NotEmpty(patches);
+            bool sawCentre = false;
+            foreach (var p in patches)
+                for (int r = 0; r < p.Rows; r++)
+                    for (int c = 0; c < p.Columns; c++)
+                    {
+                        float x = p.OriginX + c * p.Cell, y = p.OriginY + r * p.Cell;
+                        Assert.Equal(baked.SimHeight!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
+                        if (MathF.Abs(x - 20f) < 0.01f && MathF.Abs(y - 20f) < 0.01f) { sawCentre = true; Assert.Equal((byte)255, p.Soil[r * p.Columns + c]); }
+                    }
+            Assert.True(sawCentre);
+        }
+}
 }
