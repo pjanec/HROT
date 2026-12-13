@@ -116,5 +116,11 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Seconds between shots while advancing; 0 = 1.</summary>
         [JsonPropertyName("CooldownSeconds")]
         public float CooldownSeconds;
+
+        /// <summary>⭐ <c>CE-2549</c> (R-2161) — a HOLD WHERE HE STANDS (the objective is his own spot when it was given, not a place to go):
+        /// when the task resumes after one of his own reactions moved him (a break, a crawl to cover), he holds where he is now instead of
+        /// walking back. ⛔ No effect with a post (a posted man goes back to his post).</summary>
+        [JsonPropertyName("Here")]
+        public bool Here;
     }
 }
