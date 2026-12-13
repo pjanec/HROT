@@ -93,7 +93,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 
 | P | LC | gap | tracker | lane · handoff |
 |---|---|---|---|---|
-| P1 | LC-34 | 3-D places on the ROOF only — no floor inside a building | CE-4961 | ui · [2nd ui handoff](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D.md) |
+| P1 | LC-34 | 3-D places on the ROOF only — no floor inside a building (fix: PgUp / PgDn choose / move to a floor, no cutaway — R-4392) | CE-4961 | ui · [2nd ui handoff](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D.md) |
 | P1 | LC-22 | an empty squad cannot take a member | CE-4950 | ui · [ui](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) U-1 |
 | P1 | LC-24 | the Brain tab's Assign is lost on the threaded editor | CE-4952 | backend · [backend](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_Authoring.md) B-1 |
 | P1 | LC-35 | opening from the start screen loads nothing (the recovery question unseen?) | CE-4962 | ui · 2nd ui handoff |
