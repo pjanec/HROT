@@ -17,9 +17,14 @@ namespace Hrot.UI.Common.Audio
 
         private readonly Dictionary<Entity, Vector3> _last = new();
         private readonly HashSet<Entity> _passed = new();
+        // ⭐ hot path (R-2084): everything a frame needs is kept — the seen set, the list of the gone, the two queries of the world they were built for
+        private readonly HashSet<Entity> _seen = new();
+        private readonly List<Entity> _gone = new();
+        private EntityRepository? _queryWorld;
+        private EntityQuery? _ballisticQuery, _lightQuery;
 
         /// <summary>Forgets every round.</summary>
-        public void Clear() { _last.Clear(); _passed.Clear(); }
+        public void Clear() { _last.Clear(); _passed.Clear(); _queryWorld = null; }
 
         /// <summary>One frame: <paramref name="onPass"/> (the closest point, the distance) for each round that passes <paramref name="ear"/>
         /// now; <paramref name="own"/>'s rounds are skipped. Returns how many passed.</summary>
@@ -28,16 +33,25 @@ namespace Hrot.UI.Common.Audio
             bool ballistic = w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.BallisticProjectile>();
             bool light = w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.LightweightRound>();
             if (!ballistic && !light) { Clear(); return 0; }
-            var seen = new HashSet<Entity>();
+            if (!ReferenceEquals(w, _queryWorld)) { _queryWorld = w; _ballisticQuery = null; _lightQuery = null; }
+            if (ballistic && _ballisticQuery == null) _ballisticQuery = w.Query().With<Fdp.Toolkit.Combat.Components.BallisticProjectile>().With<SimTransform>().Build();   // built once per world
+            if (light && _lightQuery == null) _lightQuery = w.Query().With<Fdp.Toolkit.Replication.Components.LightweightRound>().With<SimTransform>().Build();
+            var seen = _seen;
+            seen.Clear();
             int passes = 0;
-            if (ballistic) foreach (var e in w.Query().With<Fdp.Toolkit.Combat.Components.BallisticProjectile>().With<SimTransform>().Build())
+            if (ballistic) foreach (var e in _ballisticQuery!)
                 {
                     if (w.GetComponentRO<Fdp.Toolkit.Combat.Components.BallisticProjectile>(e).Shooter == own && !own.IsNull) continue;   // his own rounds leave him
                     passes += Round(w, e, ear, seen, onPass);
                 }
-            if (light) foreach (var e in w.Query().With<Fdp.Toolkit.Replication.Components.LightweightRound>().With<SimTransform>().Build())
+            if (light) foreach (var e in _lightQuery!)
                     passes += Round(w, e, ear, seen, onPass);
-            foreach (var gone in new List<Entity>(_last.Keys)) if (!seen.Contains(gone)) { _last.Remove(gone); _passed.Remove(gone); }
+            if (_last.Count > 0)
+            {
+                _gone.Clear();
+                foreach (var key in _last.Keys) if (!seen.Contains(key)) _gone.Add(key);
+                foreach (var gone in _gone) { _last.Remove(gone); _passed.Remove(gone); }
+            }
             return passes;
         }
 

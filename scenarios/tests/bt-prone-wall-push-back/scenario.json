@@ -1,0 +1,138 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "bt-range",
+    "description": "What: on bt-range a rifleman 'Prone Man' (Friend, HOLD FIRE; Idle brain, looking east at the far side) crouches (0.5 s) 0.6 m in front (as close as his body stands to a wall: closer, collision pushes him out) of a 2 m concrete wall, 15 cm thick (near face x 150), facing it; at 3 s he is turned to face the wall (the collision turns a man away from it) and his brain asks for PRONE. 'Far Rifleman' (Hostile) stands 6 m behind the wall and fires at him (CombatPosture). The lying body (head, forearms and rifle) reaches ~1.2 m ahead of him, so lying where he stood it would lie through the wall. Judge: the muscle (docs/designs/behaviours/DESIGN_Prone_Clearance.md) pushes him back, keeping his facing - he is prone, more than 0.6 m further from the wall, ProneBlocked is 0 - none of the Far Rifleman's rounds hits him and he is unhurt (a regression guard: the Far Rifleman lies prone and his rounds fly at 0.5 m, above a lying man, so the hit row alone does not tell the fix from the bug - the position and stance rows do)."
+  },
+  "entities": {
+    "3568a001-0000-4000-8000-000000000101": {
+      "SimTransform": {
+        "Position": [
+          150.075,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071067811865476,
+          0.7071067811865476
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8808
+      },
+      "EntityInfo": {
+        "Name": "Wall"
+      },
+      "ObstacleShape": {
+        "Length": 24,
+        "Width": 0.15,
+        "Height": 2.0
+      }
+    },
+    "3568a001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          149.4,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Prone Man",
+        "ForceId": "Friend"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanPlayAnimations, CanChangeStance"
+      },
+      "LookState": {
+        "Target": [
+          156.0,
+          60.0,
+          0
+        ],
+        "HasTarget": 1
+      },
+      "Behavior": {
+        "Name": "Idle",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "3568a001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          156.0,
+          60.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Far Rifleman",
+        "ForceId": "Hostile"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanShoot, CanAim"
+      },
+      "TargetMemory": {
+        "Entries": [
+          {
+            "Entity": "3568a001-0000-4000-8000-000000000001",
+            "PosX": 149.4,
+            "PosY": 60.0,
+            "PosZ": 0,
+            "Score": 500,
+            "Tick": 0,
+            "Modality": 1
+          }
+        ]
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {
+          "target": "3568a001-0000-4000-8000-000000000001",
+          "assault": false
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

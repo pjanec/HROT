@@ -1,0 +1,107 @@
+{
+  "$doc": "CE-3568 \u00a75 / PC-12: a prone firing post behind a LOW berm is not moved (the rest rule).",
+  "runFor": 30,
+  "golden": false,
+  "do": [
+    {
+      "name": "crouch",
+      "at": 0.5,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Crouched",
+          "BlendTime": 0.3,
+          "Version": 1
+        }
+      }
+    },
+    {
+      "name": "face the wall",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "SimTransform",
+        "patch": {
+          "Rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "go prone",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Prone",
+          "BlendTime": 0.8,
+          "Version": 2
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "before the order he is crouched, 0.75 m behind the berm",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Crouched",
+      "after": "crouch",
+      "before": "go prone"
+    },
+    {
+      "name": "he is prone at the post",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Prone",
+      "atEnd": true
+    },
+    {
+      "name": "NOT shifted: within 5 cm of his post (the rifle rests on the berm)",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 149.3,
+      "atEnd": true
+    },
+    {
+      "name": "... on both sides",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 149.2,
+      "atEnd": true
+    },
+    {
+      "name": "no lie was needed (ProneLie inactive)",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "ProneLie.Active",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    },
+    {
+      "name": "the prone was performed, not refused",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.ProneBlocked",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    }
+  ],
+  "sampleEvery": 0.1
+}

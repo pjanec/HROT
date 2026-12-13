@@ -1,0 +1,140 @@
+{
+  "$doc": "CE-3568 (docs/designs/behaviours/DESIGN_Prone_Clearance.md \u00a75): a man going prone at a wall is PUSHED BACK. The 0 hits are the user's report ('the body is peeking out of the wall on the other side') as a machine row.",
+  "runFor": 45,
+  "golden": false,
+  "do": [
+    {
+      "name": "crouch",
+      "at": 0.5,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Crouched",
+          "BlendTime": 0.3,
+          "Version": 1
+        }
+      }
+    },
+    {
+      "name": "face the wall",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "SimTransform",
+        "patch": {
+          "Rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "go prone",
+      "at": 3.0,
+      "set": {
+        "who": "Prone Man",
+        "component": "StanceIntent",
+        "patch": {
+          "TargetStance": "Prone",
+          "BlendTime": 0.8,
+          "Version": 2
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "before the order he is crouched, 0.6 m off the wall",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Crouched",
+      "after": "crouch",
+      "before": "go prone"
+    },
+    {
+      "name": "he is prone",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Prone",
+      "after": "go prone",
+      "atEnd": true
+    },
+    {
+      "name": "pushed back from the wall: further than 0.3 m from where he stood",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 149.1,
+      "atEnd": true
+    },
+    {
+      "name": "his facing is kept (still toward the wall, within 15 deg)",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "SimTransform.Rotation.2",
+      "op": "<",
+      "value": 0.13,
+      "atEnd": true
+    },
+    {
+      "name": "... on both sides",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "SimTransform.Rotation.2",
+      "op": ">",
+      "value": -0.13,
+      "atEnd": true
+    },
+    {
+      "name": "the prone was performed, not refused",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "StanceStatus.ProneBlocked",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    },
+    {
+      "name": "the muscle recorded the shift (ProneLie active)",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "ProneLie.Active",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "the Far Rifleman fires at the wall (10 rounds, bursts every ~11 s, so several come while Prone Man lies there)",
+      "on": "shot",
+      "by": "Far Rifleman",
+      "n": 10
+    },
+    {
+      "name": "not one round hits him (no part of him pokes through the wall)",
+      "never": {
+        "on": "shot",
+        "by": "Far Rifleman",
+        "hit": "Prone Man"
+      }
+    },
+    {
+      "name": "he is unhurt",
+      "on": "field",
+      "who": "Prone Man",
+      "path": "Health.Current",
+      "op": "==",
+      "value": 100,
+      "atEnd": true
+    }
+  ],
+  "sampleEvery": 0.1
+}

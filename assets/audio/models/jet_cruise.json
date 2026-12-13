@@ -1,0 +1,1 @@
+{"kind":"jet","what":"jet engine cruise (scripts/audio/jet.py FIGHTER presets; rendered as jet_loops.py)","jet":{"lss_hz":220,"fss_hz":850,"roar_swing_db":1.0,"crackle_rate":0,"n1_hz":120,"fan_blades":22,"buzzsaw":0.5,"hpc_hz":8600,"levels":{"roar":-3,"hiss":-6,"rumble":-12,"crackle":-80,"fan":-11,"buzzsaw":-17,"whine":-16}}}

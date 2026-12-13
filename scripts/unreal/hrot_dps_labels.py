@@ -11,7 +11,7 @@ A flat level, a wall; the camera at the ENU origin 2 m up looking east (90 deg).
   an aircraft, far       7 air friend 'Eagle 1' (2600,60, 300 up) - its name at any distance (R-143 rule A)
   DD-025 EntityStatus    9 a body-less UNIT (Entity.IsUnit) 'Alpha' (12,4): symbol, strength 7/9 (amber), ammo 0.3, task Assault
                          10 person friend 'Broken man' (12,-4): health 30/100, Broken mind (fill 0.8, break tick 0.6), behaviour Flee
-U-19b (the squad's radio): a fake Report (Lace, Kia 2) from unit 9 and an Utterance CmdMove from man 1; the player must log beep > sgt > rep_losses > squelch and the soundscape's
+U-19b (the squad's radio): a fake Report (Lace, Kia 2) from unit 9 and an Utterance CmdMove from man 1; the player must log keyup > anvil/to_viper_six > anvil/this_is > anvil/rep_lace_killed > anvil/out > squelch (§9) and the soundscape's
 LibraryMissing must not grow; then the camera follows man 1 (his net = unit 9: the nearest same-side unit) and an Order from unit 9 is heard in the earpiece, with the receiver's answer.
 U-19c (bursts): a fake 3-round burst (BurstId 77) from man 1 plays ONE clip wpn/rifle_b3, indices 1 and 2 are covered (no per-round rifle sound); a 4-round burst that stops after 2 is cut.
 U-19d (ambience + weather): a fake battle.city bed and a positioned alarm.airraid row start their loops (the bed 6 dB down after the simulated fire), a global rain row sets RainAmount / WindAmount, the dispose fades the loops.
@@ -174,7 +174,7 @@ def gizmotop():
 
 
 def voice():
-    """U-19b: a fake Report + Utterance are spoken (the chain beep > sgt > line > squelch, no missing clip), then an Order in the earpiece"""
+    """U-19b / §9: a fake Report + Utterance are spoken (radio procedure in the callsign's TTS voice, no missing clip), then an Order in the earpiece"""
     sub, w, gw = S["sub"], S["w"], S["gw"]
     P, SND = unreal.HrotVoicePlayer.for_world(gw), unreal.HrotSoundscape.for_world(gw)
     st = S.setdefault("v", {"step": 0})
@@ -186,13 +186,13 @@ def voice():
     if st["step"] == 1:
         log("voice: " + P.describe()); R["voice"] = P.describe(); played = P.played_text().split(" > ")
         radio = [c for c in played if c != "vox/cmd_move"]
-        want = ["radio/beep", "vox/sgt_brown", "vox/rep_losses", "radio/squelch"]
-        check("voice: the report's chain beep > sgt > rep_losses > squelch", radio == want, " > ".join(played))
+        want = ["radio/keyup", "anvil/to_viper_six", "anvil/this_is", "anvil/rep_lace_killed", "anvil/out", "radio/squelch"]   # unit 9 = Anvil, to the HQ
+        check("voice: the report's chain keyup > to > this is > rep_lace_killed > out > squelch", radio == want, " > ".join(played))
         check("voice: the shout cmd_move played", "vox/cmd_move" in played, " > ".join(played))
-        # U-19f: the same sequence is on the sound log (the transcript UHrotDpsSubsystem.get_sound_log_lines reads): beep, sgt, the report's line with its HROT meaning, squelch
+        # U-19f: the same sequence is on the sound log (the transcript UHrotDpsSubsystem.get_sound_log_lines reads): keyup, the address, the report's line with its HROT meaning, squelch
         sl = list(unreal.HrotDpsSubsystem.get_sound_log_lines()); R["sound_log"] = sl
-        pos = [next((i for i, l in enumerate(sl) if k in l), -1) for k in ("radio/beep", "vox/sgt_brown", "Report Lace from unit 9", "radio/squelch")]
-        check("voice: the sound log lists beep > sgt > the report (with its meaning) > squelch, in that order", all(i >= 0 for i in pos) and pos == sorted(pos), f"{pos} - {sl}")
+        pos = [next((i for i, l in enumerate(sl) if k in l), -1) for k in ("radio/keyup", "anvil/to_viper_six", "Report Lace from unit 9", "radio/squelch")]
+        check("voice: the sound log lists keyup > the address > the report (with its meaning) > squelch, in that order", all(i >= 0 for i in pos) and pos == sorted(pos), f"{pos} - {sl}")
         check("voice: the sound log names the shout and who said it", any("WORLD" in l and "man 1 Utterance CmdMove" in l for l in sl), str(sl))
         check("voice: no clip missing from the library", SND.get_editor_property("library_missing") == st["missing0"], f"LibraryMissing {st['missing0']} -> {SND.get_editor_property('library_missing')}")
         check("voice: 2 transmissions, none dropped", P.get_editor_property("transmissions") == 2 and P.get_editor_property("dropped") == 0, P.describe())
@@ -204,11 +204,11 @@ def voice():
         check("voice: the followed man's net is unit 9", w.listener_net() == 9, f"listener_net {w.listener_net()}")
         st["ear0"] = P.get_editor_property("earpiece")
         sub.fake_station_order(9, 0, "Move out", SIM0)
-        st["step"] = 3; S["t"] = time.time() + 9.5; return
+        st["step"] = 3; S["t"] = time.time() + 15.0; return   # §9 R-4: the net is quiet 6 s after the report; then the order + the answer (~8 s)
     if st["step"] == 3:
         played = P.played_text().split(" > "); R["voice2"] = P.describe(); log("voice: " + P.describe())
         check("voice: the order is heard in the earpiece", P.get_editor_property("earpiece") == st["ear0"] + 1, P.describe())
-        check("voice: the order's line and the receiver's answer", "vox/ord_move" in played and played[-2] == "vox/ack_order", " > ".join(played[-6:]))
+        check("voice: the order's line and the HQ's answer in its own voice", "anvil/ord_move" in played and played[-3] == "viper_six/ack_move", " > ".join(played[-8:]))
         sl2 = list(unreal.HrotDpsSubsystem.get_sound_log_lines())   # U-19f
         check("voice: the sound log shows the order on the RADIO earpiece line", any("RADIO" in l and "earpiece" in l and "Order Move out" in l for l in sl2), str(sl2[-8:]))
         check("voice: no clip missing after the order", SND.get_editor_property("library_missing") == st["missing0"], f"LibraryMissing {SND.get_editor_property('library_missing')}")

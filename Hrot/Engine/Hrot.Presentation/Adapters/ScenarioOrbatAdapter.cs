@@ -171,7 +171,7 @@ namespace Hrot.UI.Common.Adapters
                         Depth:          depth,
                         HasChildren:    hasChildren,
                         IsPendingDelete: false,
-                        CanAcceptSubordinates: Relation == EntityTreeRelation.Command && _world.HasComponent<UnitRoster>(entity),   // ⭐ CE-4213: Structure has no drop targets
+                        CanAcceptSubordinates: Relation == EntityTreeRelation.Command && Hrot.Presentation.Forms.UnitFacts.TakesMembers(_world, entity),   // ⭐ CE-4213 / CE-4950: one predicate with the Commander… row: Structure has no drop targets
                         NetworkId:      NetworkIdOf(entity),
                         IsDestroyed:    IsDestroyed(entity),   // ⭐ CE-1350
                         IconKey:        IconKeyOf(entity)));   // ⭐ U-4 (CE-4334)
@@ -414,7 +414,7 @@ namespace Hrot.UI.Common.Adapters
             if (Refused(sub, cmd)) return;
             // ⭐ CE-4275 (edit framework F1) — the owner of the subordinate's hierarchy applies it; a non-owner asks it ("CommanderId"), with an outcome.
             //   ⛔ HISTORY: a local CmdAssignSubordinate, which wrote the REPLICA on a non-owner.
-            Fdp.Toolkit.Replication.Edits.Edits.Submit(_world, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(sub, cmd, "Assign to a commander"));
+            Fdp.Toolkit.Replication.Edits.Edits.Submit(_world, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(sub, cmd, "Assign to a commander", Hrot.Presentation.Forms.MemberRoles.DefaultFor(_world, sub, cmd)));   // ⭐ CE-4951 — he arrives with the role his kit gives him (the Unit form's Commander… calls the same function)
         }
 
         /// <inheritdoc/>

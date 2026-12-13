@@ -554,15 +554,16 @@ public static class ReferenceLeafDrawers
     private static bool ShowsGlyph(EditNode node, IMapPickContext? ctx)
         => ctx != null && (ctx.Preview != null || ctx.CanShowOnMap) && MapPreviews.Has(node.ClrType);
 
-    private static bool DrawLocationPickButton(EditNode node, IMapPickContext ctx, out PointLink location)
+    private static bool DrawLocationPickButton(EditNode node, IMapPickContext ctx, out PointLink location, bool sameLine = true)
     {
-        ImGuiApi.SameLine();
+        if (sameLine) ImGuiApi.SameLine();
         if (ctx.IsPickPendingFor(node.JsonPath))
             ImGuiApi.TextColored(new Vector4(1f, 1f, 0f, 1f), "[Picking...]");
         else
         {
             if (ImGuiApi.Button($"Pick Map##{node.Id.Value}"))
                 ctx.RequestLocationPick(node.JsonPath);
+            NodeEditor.Core.Widgets.KitProbe.Set(NodeEditor.Core.Widgets.KitProbe.PickMap, ImGuiApi.GetItemRectMin(), ImGuiApi.GetItemRectMax());
             // ⭐ U-25 / S4 — or choose one of the scenario's named POINTS from a list; the broker hands it back through TryConsumeLocationPick as the same PointLink (position + GUID) a map click on the point gives
             if (ctx.CanListEntities)
             {
@@ -707,6 +708,9 @@ public static class ReferenceLeafDrawers
 
     // ── PointLink (F5) ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
+    /// <summary>⭐ CE-4955 — the least the three coordinate boxes need to stay readable; below it the row wraps.</summary>
+    internal const float MinXyzWidth = 150f;
+
     private static bool DrawPointLink(EditNode node, float width, IMapPickContext? ctx, State st)
     {
         var point = node.Binding?.GetBoxed() is PointLink p ? p : default;
@@ -719,18 +723,22 @@ public static class ReferenceLeafDrawers
         if (ImGuiApi.RadioButton($"Coordinates##pc{id}", !entityForm)) st.PointEntityForm[path] = entityForm = false;
         ImGuiApi.SameLine(0f, 4f);
         if (ImGuiApi.RadioButton($"Entity##pe{id}", entityForm)) st.PointEntityForm[path] = entityForm = true;
-        ImGuiApi.SameLine();
+        // ⭐ CE-4955 (LC-27) — a panel too narrow for radios + x y z + Pick Map + List… on ONE line wraps: the radios, then the pick buttons, then the three boxes each take a line of their own
+        //   (the buttons were clipped at the panel's edge; the boxes were squeezed to a 120 px floor that did not fit)
+        bool wrap = !entityForm && width < PointRadios() + LocationButtons(ctx, ShowsGlyph(node, ctx)) + MinXyzWidth;
+        if (!wrap) ImGuiApi.SameLine();
 
         if (!entityForm)
         {
             // today's form: x, y, z + Pick Map — typed coordinates are a literal (no authored reference)
             var local = (Vector3)point.Local;
-            if (DrawXyz(ref local, Math.Max(width - LocationButtons(ctx, ShowsGlyph(node, ctx)) - PointRadios(), 120f)))
+            if (wrap && ctx != null && DrawLocationPickButton(node, ctx, out var wrapped, sameLine: false)) { point = wrapped; changed = true; }
+            if (DrawXyz(ref local, wrap ? width : Math.Max(width - LocationButtons(ctx, ShowsGlyph(node, ctx)) - PointRadios(), MinXyzWidth)))
             {
                 point = new PointLink(local);
                 changed = true;
             }
-            if (ctx != null && DrawLocationPickButton(node, ctx, out var location))
+            if (!wrap && ctx != null && DrawLocationPickButton(node, ctx, out var location))
             {
                 point = location;
                 changed = true;

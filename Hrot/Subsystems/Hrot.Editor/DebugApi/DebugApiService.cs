@@ -806,6 +806,8 @@ namespace Hrot.Editor.DebugApi
                 ["load"]         = TryRead(LoadStatusOrNull),
                 ["runGate"]      = TryRead(RunGateOrNull),
                 ["loadingScreen"] = TryRead(LoadingScreenOrNull),
+                // ⭐ CE-6545 — the guarded door's state: why a Start-screen click may do nothing (busy · checkingUnsaved · confirmationPending · liveDisabledReason)
+                ["door"]         = TryRead(DoorOrNull),
             };
         }
 

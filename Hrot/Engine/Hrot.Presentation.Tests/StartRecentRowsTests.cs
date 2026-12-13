@@ -82,6 +82,25 @@ public sealed class StartRecentRowsTests
         row.Aar.Invoke(); Assert.Contains($"OpenRecording:{NewRun}", calls);
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-6545</c> — a Live click the run gate refuses is not silent: it sends nothing and the ONE toast says the gate's reason (the Start screen draws that toast, <c>RunBusyView</c>).
+    /// 🔴 Mutation: the Live button's lambda back to a bare <c>if (reason is null) …</c> ⇒ the toast is null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6545_ALiveClick_TheGateRefuses_SaysWhy()
+    {
+        var f = new Fixture();
+        f.Inventory(new[] { "alpha" });
+        f.Store.Push(Ctx, Key("alpha"));
+        var row = f.Rows.Rows()[0];
+        RunChoiceRig.HearGate(f.Rig, ClusterState.OperatingEdit, waitingFor: "Brain (CGF)");
+        var why = f.Rig.Choice.OpenAndGoLiveDisabledReason;
+        Assert.NotNull(why);
+        row.Live.Invoke();
+        Assert.Empty(((RunChoiceRig.FakeDoorControl)f.Rig.C).Calls);
+        Assert.Equal(why, f.Rig.Choice.Toast?.Title);
+    }
+
     [Fact]
     public void TheRows_AreRebuilt_WhenAnInputChanges_AndSteadyFramesAllocateNothing()
     {

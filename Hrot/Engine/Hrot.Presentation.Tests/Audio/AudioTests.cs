@@ -27,7 +27,7 @@ namespace Hrot.Presentation.Tests.Audio;
 /// </summary>
 public sealed partial class AudioTests
 {
-    private static readonly Ear North = new(new Vector3(0f, 0f, 1.7f), Vector3.UnitY);
+    internal static readonly Ear North = new(new Vector3(0f, 0f, 1.7f), Vector3.UnitY);
 
     // ── the generated placeholders (AU-8) ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -182,7 +182,7 @@ public sealed partial class AudioTests
         var me = Unit(world, TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
         var held = Entity.Null;
         int made = 0;
-        var layer = new AudioLayer(() => world, () => tkb, () => held, () => North, () => { made++; return new NullAudioOutput(); });
+        var layer = new AudioLayer(() => world, () => tkb, () => held, () => North, () => { made++; return new NullAudioOutput(); }, audioFolder: ModelFixtures.AudioFolder);
         layer.Update(0.016f);
         Assert.Equal((AudioState.Idle, 0), (layer.State, made));
         Assert.Null(SoundEvents.Of(world));
@@ -191,7 +191,9 @@ public sealed partial class AudioTests
         layer.Update(0.016f);
         Assert.Equal(AudioState.Active, layer.State);
         var output = (NullAudioOutput)layer.Output!;
+        Assert.True(layer.Models.WaitIdle(output), "the sound models rendered");   // ⭐ PM-A — a model clip is silent until the worker has rendered it
         Assert.All(SoundTkbCatalog.BuiltIn.Keys, k => Assert.True(output.Has(k)));
+        layer.Update(0.016f);   // ⭐ R-1065 — every clip is made on a worker; the beds ask for their loops again once they are defined
         Assert.NotNull(SoundEvents.Of(world));
         Assert.Contains(output.Looping, v => v.Clip == SoundTkbCatalog.Wind);
 
@@ -283,11 +285,13 @@ public sealed partial class AudioTests
     {
         var (world, tkb) = World();
         var me = Unit(world, TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
-        var layer = new AudioLayer(() => world, () => tkb, () => me, () => North, () => new NullAudioOutput());
+        var layer = new AudioLayer(() => world, () => tkb, () => me, () => North, () => new NullAudioOutput(), audioFolder: ModelFixtures.AudioFolder);
         try
         {
             layer.Update(0.016f);
             var output = (NullAudioOutput)layer.Output!;
+            Assert.True(layer.Models.WaitIdle(output), "the sounds rendered");   // ⭐ R-1065 — a clip is silent until its worker has made it
+            layer.Update(0.016f);
             bool WindHeard() => output.Looping.Any(v => v.Clip == SoundTkbCatalog.Wind && v.Gain > 1e-4f);
             Assert.True(WindHeard());
 
@@ -340,7 +344,7 @@ public sealed partial class AudioTests
         layer.Update(0.016f);
         Assert.DoesNotContain(output.Played, v => v.Clip is SoundTkbCatalog.ShotFarSmall);
         layer.Update(0.2f);   // 0.15 s: the near one arrives
-        var heard = Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.ShotSmall);
+        var heard = Assert.Single(output.Played, v => SoundClipLibrary.TypeOf(v.Clip) == SoundTkbCatalog.ShotSmall);
         Assert.True(heard.Pan < -0.5f, "50 m to his left");
         layer.Update(1.0f);   // 1 s: the far one
         var distant = Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.ShotFarSmall);
@@ -349,7 +353,7 @@ public sealed partial class AudioTests
         int before = output.Played.Count;
         Fire(world, me);
         layer.Update(0.016f);
-        var own = output.Played.Skip(before).Single(v => v.Clip == SoundTkbCatalog.ShotSmall);
+        var own = output.Played.Skip(before).Single(v => SoundClipLibrary.TypeOf(v.Clip) == SoundTkbCatalog.ShotSmall);
         Assert.Equal(0f, own.Pan);   // his own: centred, though it is 4 m to his right
         Assert.Equal(3, layer.Sources.ShotsHeard);
     }
@@ -402,10 +406,10 @@ public sealed partial class AudioTests
         {
             var (layer, output) = Listening(world, tkb, me);
             for (int i = 0; i < 4; i++) { Move(world, tank, new Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }
-            var engine = Assert.Single(output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine));   // only the driving tank: the clearer's flail is off and it stands
+            var engine = Assert.Single(output.Looping.Where(TrackedLoop));   // only the driving tank: the clearer's flail is off and it stands
             on = true;
             for (int i = 0; i < 4; i++) { Move(world, tank, new Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }
-            var loops = output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine).ToList();
+            var loops = output.Looping.Where(TrackedLoop).ToList();
             Assert.Equal(2, loops.Count);
             var flail = loops.Single(v => v.Pan > 0f);   // the clearer is on the right
             var drive = loops.Single(v => v.Pan < 0f);
@@ -413,7 +417,7 @@ public sealed partial class AudioTests
             Assert.True(flail.Pitch > drive.Pitch * 1.3f, $"and higher: {flail.Pitch} vs {drive.Pitch}");
             on = false;
             for (int i = 0; i < 4; i++) { Move(world, tank, new Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }
-            Assert.Single(output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine));   // the flail stopped: its loop is released
+            Assert.Single(output.Looping.Where(TrackedLoop));   // the flail stopped: its loop is released
         }
         finally { Hrot.UI.Common.Map3D.FlailActivity.Override = null; }
     }
@@ -436,7 +440,7 @@ public sealed partial class AudioTests
             Move(world, going, new Vector3(-0.16f, 0f, 0f));    // 10 m/s away
             layer.Update(0.016f);
         }
-        var engines = output.Looping.Where(v => v.Clip == SoundTkbCatalog.TrackedEngine).ToList();
+        var engines = output.Looping.Where(TrackedLoop).ToList();
         Assert.Equal(2, engines.Count);
         Assert.True(engines.Max(v => v.Pitch) > engines.Min(v => v.Pitch), "Doppler: the one coming is higher");
         Assert.True(engines.Single(v => v.Pan > 0f).Pitch > engines.Single(v => v.Pan < 0f).Pitch);
@@ -483,12 +487,12 @@ public sealed partial class AudioTests
         {
             Move(world, tank, new Vector3(-0.16f, 0f, 0f));   // 10 m/s toward him
             layer.Update(1f / 60f);
-            if (output.Looping.Any(v => v.Clip == SoundTkbCatalog.TrackedEngine)) framesHeld++;
+            if (output.Looping.Any(TrackedLoop)) framesHeld++;
         }
         int searches = layer.Sources.MoverSearches - searchesBefore;
         Assert.InRange(searches, 15, 26);                      // ~20 a second (+ the follow-up when the tank was first heard)
         Assert.True(framesHeld >= 58, $"the engine is held every frame between searches ({framesHeld} of 60)");
-        var engine = output.Looping.Single(v => v.Clip == SoundTkbCatalog.TrackedEngine);
+        var engine = output.Looping.Single(TrackedLoop);
         Assert.True(engine.Pitch > 0.95f, $"and it keeps its Doppler (coming: pitch {engine.Pitch:0.000})");
     }
 
@@ -513,6 +517,7 @@ public sealed partial class AudioTests
         var layer = new AudioLayer(() => world, () => tkb, () => me, () => ear, () => new NullAudioOutput { OneShotTicks = 1000 });
         layer.Update(0.016f);   // the first frame learns the doors and who is aboard
         var output = (NullAudioOutput)layer.Output!;
+        Assert.True(layer.Models.WaitIdle(output), "the sounds rendered");   // ⭐ R-1065 — a clip is silent until its worker has made it
         Assert.DoesNotContain(output.Played, v => v.Clip == SoundTkbCatalog.Door);
 
         world.SetComponent(door, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Open });
@@ -587,7 +592,7 @@ public sealed partial class AudioTests
         world.AddComponent(far, new Fdp.Toolkit.Animals.AnimalState { Mode = Fdp.Toolkit.Animals.AnimalMode.Calm });
         var (layer, output) = Listening(world, tkb, me);
         long call = AnimalSoundCatalog.TypeOf(0, AnimalSoundCatalog.Call), alarm = AnimalSoundCatalog.TypeOf(0, AnimalSoundCatalog.Alarm);
-        int Heard(long clip) => output.Played.Count(v => v.Clip == clip);
+        int Heard(long clip) => output.Played.Count(v => v.Clip % 1_000_000 == clip);   // PM-D: a voice model plays one of its calls (clip key = type + v·10⁶)
         uint key = (uint)cow.Index;
         void At(double t) { world.SetSingletonUnmanaged(new GlobalTime { TotalTime = t }); for (int i = 0; i < 10; i++) layer.Update(0.016f); }   // 30 m: 90 ms of sound travel
         // find the next time the cow's call count goes up
@@ -1000,7 +1005,7 @@ public sealed partial class AudioTests
         Assert.NotEmpty(SoundSynthesizer.Make(SoundSynth.Glass));
     }
 
-    private static (EntityRepository World, ITkbDatabase Tkb) World()
+    internal static (EntityRepository World, ITkbDatabase Tkb) World()
     {
         var world = new EntityRepository();
         var tkb = HrotEnvironment.CreateTkb();
@@ -1012,7 +1017,7 @@ public sealed partial class AudioTests
         return (world, tkb);
     }
 
-    private static Entity Unit(EntityRepository world, long type, Vector3 at)
+    internal static Entity Unit(EntityRepository world, long type, Vector3 at)
     {
         var e = world.CreateEntity();
         world.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
@@ -1020,17 +1025,21 @@ public sealed partial class AudioTests
         return e;
     }
 
-    private static void Move(EntityRepository world, Entity e, Vector3 by)
+    /// <summary>⭐ PM-6 — a tracked engine is two loops (idle + run, cross-faded by speed): either one is "the engine".</summary>
+    internal static bool TrackedLoop(NullAudioOutput.Voice v) => v.Clip is SoundTkbCatalog.TrackedEngine or SoundTkbCatalog.TrackedRun;
+
+    internal static void Move(EntityRepository world, Entity e, Vector3 by)
     {
         var tf = world.GetComponentRO<SimTransform>(e);
         world.SetComponent(e, tf with { Position = tf.Position + by });
     }
 
-    private static (AudioLayer, NullAudioOutput) Listening(EntityRepository world, ITkbDatabase tkb, Entity me)
+    internal static (AudioLayer, NullAudioOutput) Listening(EntityRepository world, ITkbDatabase tkb, Entity me)
     {
-        var layer = new AudioLayer(() => world, () => tkb, () => me, () => North, () => new NullAudioOutput { OneShotTicks = 1000 });
+        var layer = new AudioLayer(() => world, () => tkb, () => me, () => North, () => new NullAudioOutput { OneShotTicks = 1000 }, audioFolder: ModelFixtures.AudioFolder);
         layer.Update(0.016f);
         Assert.Equal(AudioState.Active, layer.State);
+        Assert.True(layer.Models.WaitIdle(layer.Output!), "the sound models rendered");   // ⭐ PM-A — a model clip is silent until the worker has rendered it
         return (layer, (NullAudioOutput)layer.Output!);
     }
 

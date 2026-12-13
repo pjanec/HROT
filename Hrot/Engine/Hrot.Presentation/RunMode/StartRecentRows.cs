@@ -113,7 +113,7 @@ public sealed class StartRecentRows
             bool author = seat == Seat.Author;
             string? noDoor = door is null ? NoSession : null;
 
-            var live = new StartSurfaceWindow.StartButton("Live", door is not null, () => { if (_choice.OpenAndGoLiveDisabledReason is null) door!.LoadLive(scenario); },
+            var live = new StartSurfaceWindow.StartButton("Live", door is not null, () => { if (_choice.OpenAndGoLiveDisabledReason is { } why) _choice.Announce(why); else door!.LoadLive(scenario); },   // ⭐ CE-6545 — a refused click says why (was: silent)
                 noDoor, new IconGlyph(Icons.Get("mode/live").Glyph, IconPalette.Red));
             var edit = new StartSurfaceWindow.StartButton("Edit", door is not null && author, () => door!.Open(scenario),
                 noDoor ?? (author ? null : NeedsAuthorSeat), new IconGlyph(Icons.Get("mode/edit").Glyph, IconPalette.Pending));

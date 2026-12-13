@@ -9,6 +9,12 @@ from scipy.signal import butter, sosfiltfilt, sosfilt, hilbert, welch, medfilt
 from lib import load
 SR=48000; ER=1000; F=[25*2**(i/3) for i in range(30)]
 MB=np.geomspace(0.25,250,17)                   # modulation-rate bin edges
+MB0=MB
+def set_mb(lo=0.25):
+    """the slowest modulation rate (Hz): 0.25 for engines; wind gusts need ~0.03 (a model stores a non-default one as "mb_lo")"""
+    global MB, BASE
+    nb=np.geomspace(lo,250,17)
+    if not np.allclose(nb,MB): MB=nb; BASE.clear()
 def bsos(f): return butter(3,[f*2**(-1/6),min(f*2**(1/6),SR/2*.95)],btype="band",fs=SR,output="sos")
 def logenv(y):
     e=np.abs(hilbert(y)); e=sosfiltfilt(butter(4,300,fs=SR,output="sos"),e)[::SR//ER]; return 20*np.log10(np.maximum(e,1e-9))
@@ -29,8 +35,11 @@ def tones_of(x):
             y=sosfiltfilt(butter(2,[max(5,f0-w),f0+w],btype="band",fs=SR,output="sos"),x[:n])
             out.append([round(float(f0),2),round(10*np.log10(np.mean(y**2)+1e-16),2),round(float(w),2),round(float(pk[j]),1)])
     return sorted(out,key=lambda t:-t[3])[:12]
-def analyse(path,secs=20):
-    x,sr=load(path); assert sr==SR; x=x[:int(secs*SR)]; x=x/np.sqrt(np.mean(x**2))*0.1
+def analyse(path,secs=20,mb_lo=0.25,x=None,rhythm=True):   # rhythm=False: no periodic pulse (a fire, the wind - not an engine)
+    set_mb(mb_lo)
+    if x is None:
+        x,sr=load(path); assert sr==SR
+    x=x[:int(secs*SR)]; x=x/np.sqrt(np.mean(x**2))*0.1
     T=tones_of(x); res=x.copy()
     for f0,L,w,_ in T: res-=sosfiltfilt(butter(2,[max(5,f0-w),f0+w],btype="band",fs=SR,output="sos"),x)
     Ls=[]; LE=[]
@@ -40,7 +49,7 @@ def analyse(path,secs=20):
     # the rhythm: the strongest common modulation peak 3..120 Hz
     f,P=welch(LE.sum(0),ER,nperseg=ER*8); k=(f>3)&(f<120); Pd=10*np.log10(P+1e-12); prom=Pd-medfilt(Pd,41); j=np.argmax(np.where(k,prom,-99)); fm=float(f[j]); pr=float(prom[j])
     per=None
-    if pr>8:
+    if pr>8 and rhythm:
         # prefer the lowest subharmonic that is also a clear peak (blade slap at 10 Hz rather than its 20 Hz multiple)
         for d in (4,3,2):
             jj=np.argmin(np.abs(f-fm/d))
@@ -56,7 +65,7 @@ def analyse(path,secs=20):
     R=LE[:,ER:-ER]-np.outer(ld,c)
     cm=modspec(c); cm=cm/cm.sum()                                     # the shared swing's spectrum (unit variance)
     ind=[np.maximum(modspec(R[b])-base(b),0) for b in range(30)]      # own swing, carrier fluctuation removed
-    return {"src":path.split("/")[-1],"L":np.round(Ls,2).tolist(),"tones":T,"periodic":per,"load":np.round(ld,2).tolist(),
+    return {"src":path.split("/")[-1],**({"mb_lo":mb_lo} if mb_lo!=0.25 else {}),"L":np.round(Ls,2).tolist(),"tones":T,"periodic":per,"load":np.round(ld,2).tolist(),
             "common_spec":np.round(cm,5).tolist(),"own_spec":[np.round(v,4).tolist() for v in ind]}
 def gp(spec,n,rng):     # a zero-mean signal at ER whose modulation power per bin = spec
     w=np.fft.rfft(rng.standard_normal(n)); fr=np.fft.rfftfreq(n,1/ER); g=np.zeros_like(fr)
@@ -66,6 +75,7 @@ def gp(spec,n,rng):     # a zero-mean signal at ER whose modulation power per bi
     y=np.fft.irfft(w*g,n); tot=float(np.sum(spec))
     return y/(y.std()+1e-12)*np.sqrt(tot) if tot>0 else np.zeros(n)
 def render(M,secs,seed=1):
+    set_mb(M.get("mb_lo",0.25))
     rng=np.random.default_rng(seed); n=int(secs*SR); ne=int(secs*ER)+2; te=np.arange(n)/SR*ER
     c=gp(M["common_spec"],ne,rng); c/=c.std()+1e-12; out=np.zeros(n)
     P=M["periodic"]

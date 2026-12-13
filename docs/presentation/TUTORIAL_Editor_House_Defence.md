@@ -46,8 +46,8 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 | 1.3 | 🖥 | right-click a house ▸ *Add Entity* ▸ *Friendly…* ▸ search *rifle* ▸ *Rifleman* ▸ *Place on map* | Right-click the map to add anything. · Search by name. | ✅ |
 | 1.4 | 🖥 | hover the house: *level 0 of 2 · PgUp / PgDn* — PgUp to *level 1* — click | Inside a building, choose the floor. | ⛔ in 3-D (LC-34: the roof only) · ✅ in 2-D |
 | 1.5 | 🖥 | *Terrain* toolbar ▸ *Place a car* — two clicks in the street | Cars give the attacker cover. | ✅ |
-| 1.6 | 🖥 | ⭐ target: the rifleman ▸ Orders ▸ *+ Add task* ▸ *Defend* ▸ *Pick on map* the house (he becomes a one-man squad by himself, CE-2375) · today: *Add Entity ▸ Units ▸ Infantry Squad*, the rifleman ▸ Unit ▸ *Commander…* ▸ the squad | Tell him what to hold. · He finds the windows himself. | ⛔ LC-31 (target) · LC-22 (today) |
-| 1.7 | 🖥 | today only: the squad ▸ Brain ▸ task *Defend a building* (SquadDefend) ▸ *Pick on map* the house ▸ Apply | — | ⛔ LC-24, LC-26 |
+| 1.6 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* beside the house · the rifleman ▸ Unit ▸ *Commander…* ▸ the squad (or drag him onto it in the ORBAT) — the window-duel way: a defender is a SQUAD OF ONE, because defending a house (window posts) is a squad play (`SquadDefend`) | One man is still a squad. · The squad gives him his windows. | ✅ LC-22 fixed (CE-4950) |
+| 1.7 | 🖥 | the squad ▸ Brain (or Orders ▸ *+ Add task*) ▸ task *Defend a building* (SquadDefend) ▸ *Pick on map* the house ▸ Apply | — | ⛔ LC-24, LC-26 |
 | 1.8 | 🖥 | right-click the street ▸ *Add Entity ▸ Hostile…* ▸ *Rifleman* ▸ place | Now the enemy. | ✅ (LC-30: named *Rifleman 2*) |
 | 1.9 | 🖥 | select him ▸ Orders ▸ *+ Add task* ▸ *Attack* ▸ Target: *Rifleman 1* (the list shows side and distance) ▸ Apply | An order is a task in his plan. | ✅ |
 | 1.10 | 🖥 | Save (Ctrl+S) ▸ ▶ (Preview) ▸ 4× | Save, then press play. | ✅ |
@@ -98,7 +98,6 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 | P1 | LC-24 | the Brain tab's Assign is lost on the threaded editor | CE-4952 | backend · [backend](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_Authoring.md) B-1 |
 | P1 | LC-35 | opening from the start screen loads nothing (the recovery question unseen?) | CE-4962 | ui · 2nd ui handoff |
 | P1 | LC-36 | after Recover + Undo the plan component is gone | CE-4963 | backend · [2nd backend handoff](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_Authoring_3D.md) |
-| P1 | LC-31 | a lone man's designed *Defend* not offered | CE-4959 | ui · ui U-8 |
 | P1 (T2) | LC-23, LC-25 | no role choice · no squad with its men | CE-4951, CE-4953 | ui U-2 · backend B-2 |
 | P2 | LC-26, LC-27 | the Brain tab's raw picker · the params forms | CE-4954, CE-4955 | ui U-3, U-4 |
 | P2 | LC-37 | a Hostile man dropped into a Friendly squad, no question | CE-4964 | ui · 2nd ui handoff |
@@ -106,3 +105,4 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 | P2 | LC-29, LC-28 | labels steal clicks · keys after a picker | CE-4957, CE-4956 | ui U-6, U-5 |
 | P2 | LC-39, LC-40 | the agent's 3-D map points · `GET /entities` fails on one broken entity | CE-1998, CE-4966 | ui · backend (2nd handoffs) |
 | P3 | LC-30, LC-41 | polish · 309 of 424 types without a picture · animals under *Soldiers* | CE-4958, CE-4967 | ui — CE-4958 is U-7 (last in its batch); CE-4967 tracked, not dispatched (cosmetic waits) |
+| P3 | LC-31 | a lone man's own *Defend* (the automatic one-man squad, CE-2375, is built; only the order lookup does not reach it) — ⛔ not needed: T1 uses a squad of one | CE-4959 | parked |

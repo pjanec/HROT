@@ -383,6 +383,18 @@ for rubble. ⚠ Unmeasured, to measure on bt-range first: the cost of the tile s
 **Steps:** ① the converter: houses from panels, openings cut, floors, UV1 ids, the index (bt-range, flat copy) · ② `BuildMesh` UV1 + CPU access ·
 ③ the client reader + take-out + holes + glass · ④ collapse + rubble · ⑤ live effects · ⑥ demo-city · ⑦ Stechovice.
 
+### ⛔ U-20 as built `2026-12-13` — the ids were overwritten; free-standing walls added
+
+📌 A user shot houses and walls in `cqb-village-green` live (`pc-defend-house-green`): HROT made breaches (the client logged H1 10, OBJ 7, H3 4,
+H4 2) and Unreal drew none. Measured: the tile ASSET held house ids 0 and 1 only (3582 / 704 triangles) where the export holds 1–9 — Unreal's
+build **generated lightmap UVs into UV channel 1**, over the ids (a lightmap coordinate rounds to 0 or 1). Since `BuildMesh` commits the full
+build (`2026-11-26`), only "house 1" could ever be taken out, and with the wrong triangles. ⭐ Fixed: `BuildMesh` turns lightmap generation off
+for an id tile (`bGenerateLightmapUVs = false`, lightmap index 0); existing tiles are re-imported in place by
+`scripts/unreal/hrot_rebuild_building_tiles.py` (`HROT_REBUILD_TERRAINS`); a house with no triangles now SAYS so, with the ids the tile holds.
+⭐ Free-standing wall lines (HROT keys `<terrain>/wall:<label>`) are in the damage index (`"wallTile": true`, cut in `SM_<terrain>_walls_<x>_<y>`);
+a hedge or an earth berm is planted, not built — it gets no hole. 🔒 User: *"the small walls and fences when a tank or animal breaches them they should not have the top thin line shown"* — on a wall line a breach whose top is within max(0.5 m, 35 % of the wall's height) of the wall's top is cut THROUGH it (a strip cannot hang unsupported); a house wall keeps its lintel. Proven by `hrot_destruct_check.py` on `cqb-village-green`: H1, OBJ, H3, the low
+wall and the compound's south wall each cut.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

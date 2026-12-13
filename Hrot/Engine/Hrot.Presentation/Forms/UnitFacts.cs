@@ -37,6 +37,13 @@ public static class UnitFacts
     public static bool IsUnit(EntityRepository w, Entity e)
         => w.IsComponentTypeRegistered<UnitRoster>() && w.HasComponent<UnitRoster>(e);
 
+    /// <summary>⭐ CE-4950 (LC-22) — THE rule for "this entity is a unit that can take members", the one both the Unit form's <i>Commander…</i> row and the ORBAT's drop target ask:
+    /// a unit TYPE — it has a <see cref="UnitRoster"/> (it already commands) <b>or</b> it is stamped <see cref="UnitEntity"/> (a TKB composite: a squad placed from Add Entity comes with no roster
+    /// until its first man — <c>CmdAssignSubordinate</c> creates it). Keying on the roster alone refused an empty squad its first man.</summary>
+    public static bool TakesMembers(EntityRepository w, Entity e)
+        => (w.IsComponentTypeRegistered<UnitRoster>() && w.HasComponent<UnitRoster>(e))
+        || (w.IsComponentTypeRegistered<UnitEntity>() && w.HasComponent<UnitEntity>(e));
+
     /// <summary>"26 / 30 men · Green" — present (whole men, rounded down) of authorized, and the SITREP colour.</summary>
     public static FixedString64 StrengthText(EntityRepository w, Entity e)
     {

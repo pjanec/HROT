@@ -19,7 +19,7 @@ namespace Hrot.Presentation.Tests.Audio;
 /// </summary>
 public sealed partial class AudioTests
 {
-    private static Entity Flamer(EntityRepository world, Vector3 at, double lastShot)
+    internal static Entity Flamer(EntityRepository world, Vector3 at, double lastShot)
     {
         foreach (var t in new[] { typeof(WeaponPosture), typeof(WeaponAmmo) })
         {
@@ -41,18 +41,29 @@ public sealed partial class AudioTests
         var me = Unit(world, TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
         var lit = Flamer(world, new Vector3(150f, 0f, 0f), lastShot: 10.0);                 // the sim clock is 10: fuel spent this instant
         var unlit = Flamer(world, new Vector3(-100f, 0f, 0f), lastShot: double.NegativeInfinity);
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 9.0 });                    // before the burst: the clips are installed over the first frames (a clip not ready is silent)
         var (layer, output) = Listening(world, tkb, me);
+        for (int i = 0; i < 20; i++) layer.Update(0.016f);
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
         for (int i = 0; i < 6; i++) layer.Update(0.016f);
-        var roars = output.Looping.Where(v => v.Clip == SoundTkbCatalog.FlameRoar).ToList();
+        // PM-F: the jet just lit (the sim clock = its burst start) ⇒ the IGNITION plays (once), the held roar is still faded out
+        Assert.Single(output.Played, v => v.Clip % 1_000_000 == SoundTkbCatalog.FlameIgnition);
+        Assert.DoesNotContain(output.Looping, v => v.Clip == SoundTkbCatalog.FlameRoar);
+        world.SetComponent(lit, new WeaponAmmo { Count = 1, Load0 = MunitionTkbCatalog.TkbFlameFuel, LastShotAt0 = 10.55, BurstStartedAt0 = 10.0 });
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.6 });                   // 0.6 s into the burst: the ignition is over, the held jet is in
+        for (int i = 0; i < 6; i++) layer.Update(0.016f);
+        var roars = output.Looping.Where(v => v.Clip % 1_000_000 == SoundTkbCatalog.FlameRoar).ToList();
         var roar = Assert.Single(roars);                                                    // the lit one only, standing still, 150 m off
         Assert.True(layer.Sources.MoversHeard >= 1);
-        // between searches it is still held every frame, and it stops when the jet goes out
-        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.5 });                   // 0.5 s after the last fuel shot: out
+        Assert.Single(output.Played, v => v.Clip % 1_000_000 == SoundTkbCatalog.FlameIgnition);   // not again
+        // between searches it is still held every frame, and it stops when the jet goes out — the CUT-OFF plays once
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 11.2 });                   // 0.65 s after the last fuel shot: out
         for (int i = 0; i < 3; i++) layer.Update(0.016f);
-        Assert.DoesNotContain(output.Looping, v => v.Clip == SoundTkbCatalog.FlameRoar);
-        world.SetComponent(lit, new WeaponAmmo { Count = 1, Load0 = MunitionTkbCatalog.TkbFlameFuel, LastShotAt0 = 10.45, BurstStartedAt0 = 10.0 });   // fires again
+        Assert.DoesNotContain(output.Looping, v => v.Clip % 1_000_000 == SoundTkbCatalog.FlameRoar);
+        Assert.Single(output.Played, v => v.Clip % 1_000_000 == SoundTkbCatalog.FlameCutoff);
+        world.SetComponent(lit, new WeaponAmmo { Count = 1, Load0 = MunitionTkbCatalog.TkbFlameFuel, LastShotAt0 = 11.15, BurstStartedAt0 = 11.0 });   // a new burst
         for (int i = 0; i < 6; i++) layer.Update(0.016f);
-        Assert.Single(output.Looping, v => v.Clip == SoundTkbCatalog.FlameRoar);
+        Assert.Equal(2, output.Played.Count(v => v.Clip % 1_000_000 == SoundTkbCatalog.FlameIgnition));   // its own ignition
         Assert.NotEqual(0, roar.Id);
         _ = unlit;
     }
@@ -99,7 +110,7 @@ public sealed partial class AudioTests
         if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
         var me = Unit(world, TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
         Entity tank = default;
-        if (flamer) Flamer(world, new Vector3(120f, 0f, 0f), lastShot: 10.0);
+        if (flamer) { var f = Flamer(world, new Vector3(120f, 0f, 0f), lastShot: 10.0); world.SetComponent(f, new WeaponAmmo { Count = 1, Load0 = MunitionTkbCatalog.TkbFlameFuel, LastShotAt0 = 10.0, BurstStartedAt0 = 9.0 }); }   // PM-F: a burst long under way, the held jet is in
         else
         {
             tank = Unit(world, TkbEntityTypes.Tank_T72, new Vector3(100f, 0f, 0f));
@@ -108,7 +119,7 @@ public sealed partial class AudioTests
         var (layer, output) = Listening(world, tkb, me);
         void Frame() { if (!flamer) Move(world, tank, new Vector3(0.1f, 0f, 0f)); layer.Update(0.016f); }
         for (int i = 0; i < 40; i++) Frame();   // warm: the search, the caches, the lists' capacity
-        held = output.Looping.Any(v => v.Clip == (flamer ? SoundTkbCatalog.FlameRoar : SoundTkbCatalog.TrackedEngine));
+        held = output.Looping.Any(v => flamer ? v.Clip % 1_000_000 == SoundTkbCatalog.FlameRoar : TrackedLoop(v));
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 20; i++) Frame();
         return GC.GetAllocatedBytesForCurrentThread() - before;

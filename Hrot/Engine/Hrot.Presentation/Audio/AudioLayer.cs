@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Interfaces;
@@ -36,7 +37,10 @@ namespace Hrot.UI.Common.Audio
     {
         /// <summary>⭐ <c>CE-4089</c> — where sound files named by a <c>SoundDto</c> are looked up: the NAS's <c>assets/audio</c>
         /// (<see cref="Fdp.Toolkit.Orchestration.ContentLayout.AudioAssets"/>; a dev start seeds it from the repository). ⛔ Not beside the executable.</summary>
-        public static string AssetFolder => Fdp.Toolkit.Orchestration.ContentLayout.AudioAssets(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot);
+        public static string AssetFolder => Environment.GetEnvironmentVariable(AudioFolderEnvVar) is { Length: > 0 } over ? over : Fdp.Toolkit.Orchestration.ContentLayout.AudioAssets(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot);
+
+        /// <summary>⭐ R-1065 — overrides <see cref="AssetFolder"/> (the tests' temp folder; never set in a product run).</summary>
+        public const string AudioFolderEnvVar = "HROT_AUDIO_ASSETS";
 
         private readonly Func<EntityRepository?> _world;
         private readonly Func<ITkbDatabase?> _tkb;
@@ -59,6 +63,7 @@ namespace Hrot.UI.Common.Audio
         private IAudioOutput? _output;
         private EntityRepository? _listening;
         private double _now;
+        private bool _verifyWarm;
         private readonly Func<string?> _settingsPath;
         private AudioSettings? _settings;
         private int _panelRow;
@@ -71,10 +76,11 @@ namespace Hrot.UI.Common.Audio
         /// <param name="output">Makes the output on the first possess; default: raylib's when a window runs and
         /// <c>HROT_AUDIO</c> is not 0, else <see cref="NullAudioOutput"/> with no device.</param>
         /// <param name="keyPressed">The keyboard; default raylib's while a window runs.</param>
+        /// <param name="audioFolder">The audio asset folder: the sounds' WAV files are read from and written to it, the sound models (<c>*.json</c>) are in its <c>models</c> folder; default the NAS's <c>assets/audio</c> (R-1065).</param>
         /// <param name="settingsPath">Where the operator's settings file is; null (the default) keeps them for the process only.</param>
         public AudioLayer(Func<EntityRepository?> world, Func<ITkbDatabase?> tkb, Func<Entity> held, Func<Ear?> ear,
                           Func<IAudioOutput>? output = null, Func<KeyboardKey, bool>? keyPressed = null, Func<string?>? settingsPath = null,
-                          Func<bool>? cameraSound = null, Fdp.Toolkit.Input.Keymap? keymap = null)
+                          Func<bool>? cameraSound = null, Fdp.Toolkit.Input.Keymap? keymap = null, Func<string>? audioFolder = null)
         {
             _cameraSound = cameraSound ?? (() => false);
             _settingsPath = settingsPath ?? (() => null);
@@ -85,7 +91,8 @@ namespace Hrot.UI.Common.Audio
             _makeOutput = output ?? DefaultOutput;
             _keyPressed = keyPressed ?? (k => Raylib.IsWindowReady() && global::Fdp.Presentation.Raylib.WindowInput.IsKeyPressed(k));
             _keys = DebugKeys.Reader(keymap ?? Fdp.Toolkit.Input.Keymap.Process, new PressedKeys(_keyPressed));
-            Mixer = new SoundMixer();
+            Models = new SoundClipLibrary(audioFolder ?? (() => AssetFolder));
+            Mixer = new SoundMixer { Models = Models };
             Sources = new SoundSources(tkb, Mixer);
         }
 
@@ -111,15 +118,17 @@ namespace Hrot.UI.Common.Audio
         }
 
         private static IAudioOutput DefaultOutput()
-            => EnvVars.Read(EnvVars.HrotAudio) != "0" && Raylib.IsWindowReady()
+            => !SoundVerifyLog.Enabled && EnvVars.Read(EnvVars.HrotAudio) != "0" && Raylib.IsWindowReady()
                 ? new RaylibAudioOutput()
-                : new NullAudioOutput { Opens = false };
+                : SoundVerifyLog.Enabled ? new NullAudioOutput { OneShotTicks = 20 } : new NullAudioOutput { Opens = false };   // ⭐ R-4277 — a verify run hears the scene into a recording output
 
         public string Name => "Sound";
         public int LayerBitIndex => -1;
 
         public AudioState State { get; private set; }
         public SoundMixer Mixer { get; }
+        /// <summary>⭐ PM-A (R-1064) — the sounds that are a measured model: rendered on a worker at device open, silent until ready.</summary>
+        public SoundClipLibrary Models { get; }
         public SoundSources Sources { get; }
 
         /// <summary>The output once made (rails read the null output's record).</summary>
@@ -142,7 +151,7 @@ namespace Hrot.UI.Common.Audio
             var w = _world();
             var unit = _held();
             // ⭐ CE-1137 — with no unit held, the camera may still listen (Settings ▸ Sound in the 3-D view): no "own" sounds then
-            bool camera = (unit.IsNull || w == null || !w.IsAlive(unit)) && _cameraSound();
+            bool camera = (unit.IsNull || w == null || !w.IsAlive(unit)) && (_cameraSound() || SoundVerifyLog.Enabled);   // ⭐ R-4277 — a verify run listens with no unit held
             if (camera) unit = Entity.Null;
             if (w == null || (!camera && (unit.IsNull || !w.IsAlive(unit))))
             {
@@ -151,15 +160,22 @@ namespace Hrot.UI.Common.Audio
             }
             if (State == AudioState.Idle) Activate(w);
             Record(w);
-            if (State != AudioState.Active || _output == null || _ear() is not { } ear) return;
+            if (State != AudioState.Active || _output == null || (SoundVerifyLog.Listener ?? _ear()) is not { } ear) return;
+            if (SoundVerifyLog.Enabled)
+            {
+                SoundVerifyLog.SimNow = Fdp.Toolkit.Time.SimClock.TotalTimeOf(w);
+                if (!_verifyWarm) { Models.WaitIdle(_output); _verifyWarm = true; }   // ⭐ R-4277 — a verify run hears every sound from its first frame: the clips are made (once, here) before the scene is heard
+            }
             Keys();
             ApplySettings();   // ⭐ CE-4038 B11 — POST /audio changes the shared settings; they reach the output on the next frame
             // ⭐ CE-1305 TE-11 (§11v A2) — the director's playback rate rules what is heard; ⛔ not while a film is captured: then every sound is logged at its
             //   natural level and the offline track applies the same rule per pass (a captured frame takes ~0.8 s of wall time, so live hearing means nothing)
             Mixer.Rate = AudioDirector.Recorder != null ? 1d : AudioDirector.Rate ?? 1d;
+            Models.Pump(_output);   // ⭐ PM-A — the clips the worker finished since the last frame
             Sources.Collect(w, unit, ear, _now, dt, _output);
             Test(ear);
             Mixer.Update(_output, _now, ear);
+            if (SoundVerifyLog.Enabled) SoundVerifyLog.Diagnostics = $"state {State}, shots heard {Sources.ShotsHeard} (queued {SoundEvents.Of(w)?.ShotsQueued}), crashes heard {Sources.CrashesHeard} (queued {SoundEvents.Of(w)?.CrashesQueued}), glass heard {Sources.GlassHeard} (queued {SoundEvents.Of(w)?.GlassesQueued}), recent shots on this world {Hrot.UI.Common.Effects.RecentShots.Of(w)?.Count}, footfalls {Sources.FootfallsHeard}, fires {Sources.FiresHeard}";
         }
 
         private void Activate(EntityRepository w)
@@ -181,7 +197,7 @@ namespace Hrot.UI.Common.Audio
         {
             if (AudioDirector.Recorder is { } track)
             {
-                track.CategoryOf ??= clip => SoundTkbCatalog.SoundOf(_tkb(), clip)?.Category;   // ⭐ CE-1305 TE-11 — the track's rule needs each cue's kind
+                track.CategoryOf ??= clip => SoundTkbCatalog.SoundOf(_tkb(), SoundClipLibrary.TypeOf(clip))?.Category;   // ⭐ CE-1305 TE-11 — the track's rule needs each cue's kind
                 if (_output is RecordingAudioOutput r && ReferenceEquals(r.Track, track)) return;
                 if (State == AudioState.Idle) return;
                 if (_output != null) Mixer.Clear(_output);
@@ -209,52 +225,60 @@ namespace Hrot.UI.Common.Audio
             State = AudioState.Idle;
         }
 
+        /// <summary>⭐ R-1065 — a sound's file name: its TKB sound's name made safe (letters and digits, other runs become one "_").</summary>
+        public static string FileNameOf(string soundName)
+        {
+            var sb = new System.Text.StringBuilder(soundName.Length);
+            bool gap = false;
+            foreach (char c in soundName)
+            {
+                if (c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9') { if (gap && sb.Length > 0) sb.Append('_'); sb.Append(c); gap = false; }
+                else gap = true;
+            }
+            return sb.Length == 0 ? "sound" : sb.ToString();
+        }
+
+        /// <summary>
+        /// ⭐ R-1065 / R-1064 — every sound the layer plays, ONE path (<see cref="SoundClipLibrary"/>): its file <c>&lt;AssetFolder&gt;/&lt;name&gt;.wav</c> is loaded when it is there and fresh (or hand-placed),
+        /// else the sound is rendered on a worker (a model when its TKB sound names one, else its synth sound), written there, and defined; silent until ready. Covers the built-in effects, the animals and the voice lines.
+        /// Two sounds with the same name get their type id appended (so the files never collide).
+        /// </summary>
         private void DefineClips()
         {
             if (_output == null) return;
             var tkb = _tkb();
+            var all = new List<(long Type, string Name, Func<string, SoundClipLibrary.Source> Make)>();
             foreach (var type in SoundTkbCatalog.BuiltIn.Keys)
             {
-                if (_output.Has(type) && (_output is not RecordingAudioOutput r || r.Track.HasClip(type))) continue;
                 var s = SoundTkbCatalog.SoundOf(tkb, type);
                 if (s == null) continue;
-                bool loaded = false;
-                foreach (var file in s.Files)
-                {
-                    var path = System.IO.Path.Combine(AssetFolder, file);
-                    if (_output.DefineFile(type, path)) { loaded = true; break; }
-                }
-                if (!loaded && s.Synth != SoundSynth.None)
-                    _output.Define(type, SoundSynthesizer.Make(s.Synth), SoundSynthesizer.SampleRate);
+                if (s.Model.Length > 0) { string m = s.Model; all.Add((type, SoundTkbCatalog.BuiltIn[type].Name, file => SoundClipLibrary.Source.OfModel(file, m))); }
+                else if (s.Synth != SoundSynth.None) { var synth = s.Synth; all.Add((type, SoundTkbCatalog.BuiltIn[type].Name, file => SoundClipLibrary.Source.OfSynth(file, synth.ToString(), () => SoundSynthesizer.Make(synth)))); }
             }
-            // ⭐ CE-4623 (animals AU-8, AR-7) — the animal sounds 7800-7895: a recording named in the TKB sound, else the placeholder of (species, line)
+            // ⭐ CE-4623 (animals AU-8, AR-7) — the animal sounds 7800-7895
             foreach (var (type, species, line) in AnimalSoundCatalog.All())
             {
-                if (_output.Has(type) && (_output is not RecordingAudioOutput r || r.Track.HasClip(type))) continue;
                 var s = AnimalSoundCatalog.SoundOf(tkb, type);
                 if (s == null) continue;
-                bool loaded = false;
-                foreach (var file in s.Files)
-                {
-                    var path = System.IO.Path.Combine(AssetFolder, file);
-                    if (_output.DefineFile(type, path)) { loaded = true; break; }
-                }
-                if (!loaded) _output.Define(type, SoundSynthesizer.Animal(species, line), SoundSynthesizer.SampleRate);
+                int sp = species, ln = line;
+                if (s.Model.Length > 0) { string m = s.Model; all.Add((type, $"Animal s{sp} l{ln}", file => SoundClipLibrary.Source.OfModel(file, m))); }
+                else all.Add((type, $"Animal s{sp} l{ln}", file => SoundClipLibrary.Source.OfSynth(file, $"animal {sp} {ln}", () => SoundSynthesizer.Animal(sp, ln))));
             }
-            // ⭐ CE-2372 (AQ105 F) — the voice lines: a recording named in the line's TKB sound, else its words shouted in the speaker's voice
+            // ⭐ CE-2372 (AQ105 F) — the voice lines: the words shouted in the speaker's voice
             foreach (var (type, line) in VoiceTkbCatalog.All)
             {
-                if (_output.Has(type) && (_output is not RecordingAudioOutput r || r.Track.HasClip(type))) continue;
-                var s = VoiceTkbCatalog.SoundOf(tkb, type);
-                if (s == null) continue;
-                bool loaded = false;
-                foreach (var file in s.Files)
-                {
-                    var path = System.IO.Path.Combine(AssetFolder, file);
-                    if (_output.DefineFile(type, path)) { loaded = true; break; }
-                }
-                var voice = VoiceTkbCatalog.Voices[line.Voice];
-                if (!loaded) _output.Define(type, SoundSynthesizer.Voice(line.Text, voice.PitchHz, voice.Formant), SoundSynthesizer.SampleRate);
+                if (VoiceTkbCatalog.SoundOf(tkb, type) == null) continue;
+                var voice = VoiceTkbCatalog.Voices[line.Voice]; string text = line.Text;
+                all.Add((type, line.Name, file => SoundClipLibrary.Source.OfSynth(file, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"voice {voice.PitchHz:R} {voice.Formant:R} {text}"),
+                    () => SoundSynthesizer.Voice(text, voice.PitchHz, voice.Formant))));
+            }
+            var count = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (_, name, _) in all) { string n = FileNameOf(name); count[n] = count.GetValueOrDefault(n) + 1; }
+            foreach (var (type, name, make) in all)
+            {
+                string file = FileNameOf(name);
+                if (count[file] > 1) file += "_" + type.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Models.Define(_output, type, make(file));
             }
         }
 

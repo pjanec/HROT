@@ -242,7 +242,8 @@ internal sealed class LocalWindowController
 
         var gate = new StartGate(wm);
         // ⭐ CE-3414 (AQ108 §0 D31) — the Recent list: rows built from the run-controls OWNER (picked later by ComposeRunControls), cached by the provider
-        var surface = new StartSurfaceWindow(wm.GlobalMenu, () => gate.Variant, () => wm.StatusBar.Height, recent: () => StartRecent?.Rows() ?? NoRecent);
+        var surface = new StartSurfaceWindow(wm.GlobalMenu, () => gate.Variant, () => wm.StatusBar.Height, recent: () => StartRecent?.Rows() ?? NoRecent,
+            overlay: () => Hrot.UI.Common.RunMode.RunBusyView.Draw(RunControlsOwner?.RunChoice, inline: false));   // ⭐ CE-6545 — the toast, the running check and the pending question, which no toolbar draws on this screen
         wm.RegisterWindow(surface);
         // ⭐ Exit: the same path as the window's [X] (the frame loop asks every exit guard). Allowed in Idle — the Start surface offers it.
         Fdp.Presentation.WindowManager.MenuCommandAdapter.RegisterAction(wm.GlobalMenu, wm.ShellCommands, "shell.exit", "File/Exit", RequestExit, allowedInIdle: true);   // ⭐ B-10 K5

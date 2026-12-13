@@ -4144,7 +4144,9 @@ namespace Hrot.Editor
                     // ⭐ CE-1023 — the editor HOLDS the pick adapter, so the params form's EntityRef / point fields get it
                     //   (⛔ it was not passed: no Pick button). Read at request time — the adapter is built later.
                     picks:       () => aiParamPicks,
-                    history:     EditHistory));   // ⭐ CE-4219 ① — an edit-mode Apply is ONE entry on the editor's shared undo history
+                    history:     EditHistory,   // ⭐ CE-4219 ① — an edit-mode Apply is ONE entry on the editor's shared undo history
+                    missions:    () => _missionService,   // ⭐ CE-4954 — the task row asks the ONE task picker (as the Orders tab does)
+                    pickers:     () => _shellPickers));
 
             // Document manager — activated doc drives perspective switch.
             _aiDocumentManager = new AiDocumentManager(_perspectiveSwitcher);

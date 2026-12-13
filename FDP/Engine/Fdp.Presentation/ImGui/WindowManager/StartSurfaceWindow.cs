@@ -44,15 +44,18 @@ public sealed class StartSurfaceWindow : ManagedWindow
     private readonly GlobalMenuRegistry _menu;
     private readonly Func<StartVariant> _variant;
     private readonly Func<IReadOnlyList<StartRecentRow>>? _recent;
+    private readonly Action? _overlay;
 
     /// <param name="bottomInset">⭐ What covers the surface's bottom edge (the status bar's height, <c>wm.StatusBar.Height</c>): the menu panel is centred on
     /// the VISIBLE area above it. Null = nothing covers it.</param>
     /// <param name="recent">⭐ CE-3414 — the Recent rows, from the host (read every frame in Idle: the provider caches). Null = the single-column surface.</param>
-    public StartSurfaceWindow(GlobalMenuRegistry menu, Func<StartVariant> variant, Func<float>? bottomInset = null, Func<IReadOnlyList<StartRecentRow>>? recent = null)
+    /// <param name="overlay">⭐ CE-6545 — drawn under the menu panel each frame: what the host must SHOW here and nowhere else draws on this screen (the run choice's toast, its running unsaved check, its pending question). Null = nothing.</param>
+    public StartSurfaceWindow(GlobalMenuRegistry menu, Func<StartVariant> variant, Func<float>? bottomInset = null, Func<IReadOnlyList<StartRecentRow>>? recent = null, Action? overlay = null)
         : base(WindowId, "Start", WindowManager.StartPerspectiveName, WindowScope.PerspectiveBound)
     {
         _bottomInset = bottomInset;
         _recent = recent;
+        _overlay = overlay;
         _menu = menu ?? throw new ArgumentNullException(nameof(menu));
         _variant = variant ?? throw new ArgumentNullException(nameof(variant));
         IsOpen = true;
@@ -251,6 +254,13 @@ public sealed class StartSurfaceWindow : ManagedWindow
         }
         Gui.PopStyleColor(3);
         _blockHeight = Gui.GetCursorPosY() - startY - style.ItemSpacing.Y;
+        if (_overlay is not null)
+        {
+            // ⭐ CE-6545 — under the panel, left-aligned with its content. ⛔ A SetCursor that ends the window must be followed by an item (see the Dummy above): the overlay may draw nothing.
+            Gui.SetCursorScreenPos(new Vector2(min.X + PanelPadX, max.Y + 8f));
+            _overlay();
+            Gui.Dummy(Vector2.Zero);
+        }
     }
 
     private const float ColumnGap = 24f, TitleScale = 1.7f;

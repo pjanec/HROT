@@ -150,4 +150,23 @@ public sealed class ParamAuthoringRailsTests
         var view = Assert.IsType<EntityAiDetailsView>(EntityAiDetailsViewDescriptor.For(() => repo, () => null, () => null).Create());
         Assert.NotNull(view.BindsFor(e, "Behavior.Params"));
     }
+
+    /// <summary>⭐ CE-4955 (LC-27) — the REAL order DTOs through the form's notes: <c>MoveOrder</c>'s <i>Speed</i> is m/s, reads <i>default</i> at 0 and carries its doc's first sentence as help (read from the companion XML — no second table);
+    /// <i>ArrivalRadius</i> is m; <i>Lights</i> is not offered to a man; <c>AttackOrder</c>'s Target and Position say they are alternatives. 🔴 Red-proof (compiles): <c>FirstSentence</c> returning null ⇒ no help ⇒ red.</summary>
+    [Fact]
+    public void CE4955_TheRealOrderDtos_GetUnitsHelpDefaultAndOrLabels()
+    {
+        var n = new Hrot.Presentation.Behavior.ParamFieldNotes();
+        var move = typeof(Hrot.AI.Behaviors.Orders.MoveOrder);
+        Assert.Equal("m/s", n.Unit(move, "Speed"));
+        Assert.Equal("m", n.Unit(move, "ArrivalRadius"));
+        Assert.True(n.ZeroReadsDefault(move, "Speed"));
+        Assert.Equal("The asked speed (m/s); 0 = the behaviour's default.", n.Help(move, "Speed"));
+        Assert.False(string.IsNullOrEmpty(n.Help(move, "Location")));
+        n.HasUnit = true; n.Dis = new DISEntityType { Kind = 3, Domain = 1, Category = 1 };
+        Assert.True(n.Hidden(move, "Lights"));
+        var attack = typeof(Hrot.AI.Behaviors.Orders.AttackOrder);
+        Assert.Equal("Target (or position)", n.Label(attack, "Target"));
+        Assert.Equal("Position (or target)", n.Label(attack, "Position"));
+    }
 }

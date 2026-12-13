@@ -62,6 +62,7 @@ internal sealed class StanceStatusIngressTranslator : INetworkTranslator, IDisca
             TransitionStartedAt = (SimInstant)msg.TransitionStartedAt,   // ⭐ CE-11014
             FromStance = (StanceId)msg.FromStance,
             TransitionSeconds = new SimDuration(msg.TransitionSeconds),
+            ProneBlocked = msg.ProneBlocked,   // ⭐ CE-3568
         });
         ReceivedSampleCount++;
     }

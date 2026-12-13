@@ -11,8 +11,7 @@ namespace Hrot.Core.Tkb
     /// ⭐ CE-2372 (AQ105 F, R-2080; docs/designs/audio/DESIGN_FPS_Audio.md §9) — the VOICE clips: one sound type per (voice, line), a line
     /// being what an <see cref="UtteranceKind"/> says ("Moving!", "Police! Show me your hands!") and, for a contact call, the side it names
     /// ("Contact left!"). A voice per side (<see cref="ForceId"/>; a language later). Each is a TKB entry with its <see cref="SoundDto"/>,
-    /// hidden from the palette, and a generated placeholder (<see cref="SoundSynth.Voice"/>) until a recording is named in its
-    /// <see cref="SoundDto.Files"/>.
+    /// hidden from the palette, and a generated sound (<see cref="SoundSynth.Voice"/>) written as <c>assets/audio/&lt;line name&gt;.wav</c> (R-1065) — a person puts a recording there to replace it.
     /// <para>⭐ The lines are keyed by the kind's NAME, resolved against the enum at load: a kind behaviors appends later (AQ105 A — the names
     /// are approved) is spoken the moment it exists, and a line whose kind does not exist yet is simply not registered.</para>
     /// </summary>

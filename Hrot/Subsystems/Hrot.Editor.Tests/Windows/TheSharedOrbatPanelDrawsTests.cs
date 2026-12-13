@@ -395,6 +395,32 @@ public sealed class TheSharedOrbatPanelDrawsTests : IDisposable
         Assert.Single(adapter.GetVisibleNodes("", new HashSet<int> { unit.Index }));   // a physical unit: its men are entities, no slot rows
     }
 
+    /// <summary>⭐ CE-4950 (LC-22) — the ORBAT offers an EMPTY squad (a TKB composite: <c>UnitEntity</c>, no <c>UnitRoster</c> — what Add Entity places) as a DROP TARGET in the Command
+    /// view, and still not a rifleman, and not in the Structure view. The same predicate as the Unit form's <i>Commander…</i> row (<c>UnitFacts.TakesMembers</c>).
+    /// 🔴 Red-proof (compiles): the adapter testing <c>HasComponent&lt;UnitRoster&gt;</c> again ⇒ the squad row is no target ⇒ red.</summary>
+    [Fact]
+    public void CE4950_AnEmptySquadIsADropTarget_AManIsNot()
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<EntityInfo>(); w.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(); w.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        w.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>(); w.RegisterComponent<NetworkIdentity>();
+        w.CreateEntity();   // index 0 is no entity
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, out var squadTemplate));
+        var squad = w.CreateEntity(); w.AddComponent(squad, new EntityInfo { Name = new FixedString64("Alpha squad"), ForceId = ForceId.Friend });
+        new Hrot.Map.Definitions.Tkb.CompositeUnitTkbTranslator().Inject(w, squad, squadTemplate!);
+        var man = w.CreateEntity(); w.AddComponent(man, new EntityInfo { Name = new FixedString64("Rifleman 1"), ForceId = ForceId.Friend });
+        Assert.False(w.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(squad));
+
+        var adapter = new ScenarioOrbatAdapter(w, w.Bus, _spawn.Object) { Relation = EntityTreeRelation.Command };
+        var nodes = adapter.GetVisibleNodes("", new HashSet<int>());
+        Assert.True(nodes.Single(n => n.Name == "Alpha squad").CanAcceptSubordinates);
+        Assert.False(nodes.Single(n => n.Name == "Rifleman 1").CanAcceptSubordinates);
+        adapter.Relation = EntityTreeRelation.Structure;
+        Assert.False(adapter.GetVisibleNodes("", new HashSet<int>()).Single(n => n.Name == "Alpha squad").CanAcceptSubordinates);
+    }
+
     /// <summary>⭐ CE-8611 (DESIGN_Stochastic_Unit_UI UI-13, agg-ui-visuals.svg ⑨) — the ORBAT row's icon by WHAT the entity is: a UNIT its derived NATO symbol
     /// (<c>symbol/SFGPUCI----D---</c> for a friend infantry platoon), a MAN his role (leader crown, rifleman), a VEHICLE its class (a tank, a truck); and the
     /// real panel paints the unit's symbol as an IMAGE wider than a glyph, in the 2525 friend fill. 🔴 Red-proof (compiles): the adapter's unit branch

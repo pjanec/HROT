@@ -1,0 +1,103 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 30,
+  "golden": false,
+  "listener": [
+    300,
+    295,
+    1.7
+  ],
+  "expect": [
+    {
+      "name": "the flamer spends fuel once released (a burst, no round)",
+      "on": "field",
+      "who": "Flamer",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 90,
+      "before": 30
+    },
+    {
+      "name": "the ignition plays when the jet lights, from the model",
+      "on": "audio",
+      "path": "7382",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the held jet roars after the ignition, from the model",
+      "on": "audio",
+      "path": "7357",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model",
+      "after": "the ignition plays when the jet lights, from the model"
+    },
+    {
+      "name": "the cut-off plays when the jet goes out, after the held jet, from the model",
+      "on": "audio",
+      "path": "7383",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model",
+      "after": "the held jet roars after the ignition, from the model"
+    },
+    {
+      "name": "the ignition never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7382",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the held jet never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7357",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the cut-off never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7383",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    }
+  ],
+  "do": [
+    {
+      "name": "free to fire",
+      "at": 8,
+      "set": {
+        "who": "Flamer",
+        "component": "Roe",
+        "patch": {
+          "Fire": "FireAtWill"
+        }
+      }
+    }
+  ]
+}

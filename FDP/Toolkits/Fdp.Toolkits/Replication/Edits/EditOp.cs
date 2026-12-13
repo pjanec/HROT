@@ -36,6 +36,8 @@ namespace Fdp.Toolkit.Replication.Edits
         public string? PatchJson { get; init; }
         /// <summary>The ORBAT commander for <see cref="SetCommander"/> (<see cref="Entity.Null"/> = detach).</summary>
         public Entity Commander { get; init; }
+        /// <summary>⭐ CE-4951 (LC-23) — his ROLE in the commander's unit for <see cref="SetCommander"/> (what the squad's plays read: <c>UnitSubordinate.Designation</c>); default <c>Undefined</c> (a rifleman).</summary>
+        public Fdp.Core.CommandHierarchy.TacticalDesignation Designation { get; init; }
         /// <summary>What the user did, in their words ("Rename Alpha 1-1").</summary>
         public string Label { get; init; } = string.Empty;
 
@@ -94,9 +96,11 @@ namespace Fdp.Toolkit.Replication.Edits
             => new() { Kind = EditKind.Write, Target = target, PatchJson = patchJson ?? throw new ArgumentNullException(nameof(patchJson)), Label = label ?? string.Empty };
 
         /// <summary>⭐ CE-4275 — the ORBAT re-parent as the existing <c>"CommanderId"</c> attribute (0 = detach): applied here when this node owns the subordinate's
-        /// hierarchy, else asked of the owner.</summary>
-        public static EditOp SetCommander(Entity subordinate, Entity commander, string label)
-            => new() { Kind = EditKind.Write, Target = subordinate, Commander = commander, IsCommanderWrite = true, Label = label ?? string.Empty };
+        /// hierarchy, else asked of the owner (with the role, <c>"CommanderRole"</c>).
+        /// <para>⭐ CE-4951 (LC-23) — <paramref name="designation"/> is the man's ROLE in that unit; the same commander with another role re-assigns in place (a role change, never a second roster entry).
+        /// ⛔ The default <c>Undefined</c> is for a detach and for callers with no role to give — every attach a user makes passes the role the form / ORBAT worked out.</para></summary>
+        public static EditOp SetCommander(Entity subordinate, Entity commander, string label, Fdp.Core.CommandHierarchy.TacticalDesignation designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Undefined)
+            => new() { Kind = EditKind.Write, Target = subordinate, Commander = commander, Designation = designation, IsCommanderWrite = true, Label = label ?? string.Empty };
     }
 
     /// <summary>

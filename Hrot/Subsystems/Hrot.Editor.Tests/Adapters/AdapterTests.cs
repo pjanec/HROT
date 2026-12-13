@@ -1254,6 +1254,86 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Single(events);
             Assert.Equal(entity, events[0].Subordinate);
         }
+
+        // ── ⭐ CE-4951 (Lifecycle Review LC-23; Details Forms §7) — a man's ROLE: the ORBAT drop attaches him with the role his kit gives him, the Unit form's Role row changes it, and the scenario FILE holds it ──
+
+        private static long _roleNet = 900;
+        private Entity Man(string name, long tkb)
+        {
+            var e = _world.CreateEntity();
+            _world.AddComponent(e, new EntityInfo { Name = new Fdp.Core.FixedString64(name) });
+            _world.AddComponent(e, new NetworkIdentity { Value = (int)++_roleNet });
+            _world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)tkb });
+            return e;
+        }
+
+        private sealed class RoleGuids : Fdp.Toolkit.Scenario.IGuidResolver
+        {
+            private readonly Dictionary<Entity, string> _save = new();
+            private readonly Dictionary<string, Entity> _load = new();
+            public void Register(Entity e, string g) { _save[e] = g; _load[g] = e; }
+            public string Resolve(Entity e) => _save.TryGetValue(e, out var g) ? g : e.ToString();
+            public Entity Resolve(string g) => _load.TryGetValue(g, out var e) ? e : Entity.Null;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4951 — the handoff's done-when, end to end on the real systems: ① an ORBAT DROP of a machine-gun man onto his squad attaches him as <i>Machine gunner</i> (his kit; the drop's one op carries the role — never
+        /// the old hard-coded Undefined), a plain rifleman dropped on the same squad is a rifleman · ② the Unit form's Role row (<c>MemberRoles.SetRole</c>) re-sends the SAME commander with <i>Medic</i> — the roster keeps ONE entry,
+        /// his role changed in place · ③ SAVE: the scenario translator writes <c>Designation: Medic</c> into the file · ④ RELOAD: a fresh world reads it back as the man's role intent. 🔴 Red-proofs (compile): <c>Edits.WriteCommander</c>
+        /// publishing Undefined ⇒ ① and ② red; <c>MemberRoles.DefaultFor</c> returning Undefined ⇒ ① red; the translator's Extract dropping the Designation ⇒ ③ red.
+        /// </summary>
+        [Fact]
+        public void CE4951_TheRole_IsSetOnDrop_ChangedOnTheForm_SavedInTheFile_AndReloaded()
+        {
+            _world.RegisterComponent<NetworkIdentity>(); _world.RegisterComponent<TkbIdentity>(); _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+            _world.RegisterComponent<Fdp.Toolkit.Squad.SquadCognitiveState>(); _world.RegisterComponent<CarKinem.Formation.FormationFollower>();
+            _world.RegisterEvent<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>(); _world.RegisterEvent<Fdp.Core.CommandHierarchy.CmdRemoveSubordinate>();
+            _world.RegisterEvent<Fdp.Core.CommandHierarchy.CmdAssignSubordinateRejected>(); _world.RegisterEvent<Fdp.Toolkit.Lifecycle.Events.DestructionOrder>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Replication.Components.EgressPublicationState>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            NedTkbCatalog.RegisterAll(db);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _world.CreateEntity();   // burn index 0
+            var squad = _world.CreateEntity();
+            _world.AddComponent(squad, new EntityInfo { Name = new Fdp.Core.FixedString64("Alpha 1") });
+            _world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+            var gunner = Man("Gunner", TkbEntityTypes.Infantry_MachineGunnerPkm);
+            var rifleman = Man("Rifleman", TkbEntityTypes.Infantry_Rifleman);
+            var adapter = CreateAdapter();
+            adapter.GetVisibleNodes("", new HashSet<int>());   // populate the cache
+            var hierarchy = new Hrot.Common.Systems.UnitHierarchySystem();
+            void Tick() { _bus.SwapBuffers(); hierarchy.Execute(_world, 0.016f); }
+
+            // ① the drop: the kit's role rides the one op
+            adapter.RequestAssignSubordinate(gunner.Index, squad.Index);
+            _bus.SwapBuffers();
+            var dropped = Assert.Single(_bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+            Assert.Equal((gunner, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (dropped.Subordinate, dropped.Designation));
+            hierarchy.Execute(_world, 0.016f);
+            Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner, _world.GetComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(gunner).Designation);
+            adapter.RequestAssignSubordinate(rifleman.Index, squad.Index);
+            Tick();
+            Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.Undefined, _world.GetComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(rifleman).Designation);   // his squad has a man now: not the first
+
+            // ② the Role row: the same commander, a new role — in place, the roster still holds him once
+            Assert.Null(Hrot.Presentation.Forms.MemberRoles.SetRole(_world, rifleman, Fdp.Core.CommandHierarchy.TacticalDesignation.Medic));
+            Tick();
+            Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, _world.GetComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(rifleman).Designation);
+            Assert.Equal(2, _world.GetComponent<Fdp.Core.CommandHierarchy.UnitRoster>(squad).Count);
+
+            // ③ SAVE — the scenario translator's file holds the role …
+            var guids = new RoleGuids(); guids.Register(squad, "11111111-1111-1111-1111-111111111111");
+            var file = new Hrot.SimHost.Serializers.UnitSubordinateTranslator().Extract(_world, rifleman, guids);
+            var json = ((System.Text.Json.Nodes.JsonObject)file["UnitSubordinate"]).ToJsonString();
+            Assert.Contains("\"Designation\":\"Medic\"", json.Replace(" ", ""));
+
+            // ④ RELOAD — … and a fresh world reads it back as the man's role
+            using var reloaded = new EntityRepository();
+            reloaded.RegisterManagedComponent<Hrot.Common.Serializers.InitialUnitSubordinateIntent>();
+            var back = reloaded.CreateEntity();
+            new Hrot.SimHost.Serializers.UnitSubordinateTranslator().Inject(reloaded, back, file, guids);
+            Assert.Equal(Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, ((ISimulationView)reloaded).GetManagedComponentRO<Hrot.Common.Serializers.InitialUnitSubordinateIntent>(back).Designation);
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════

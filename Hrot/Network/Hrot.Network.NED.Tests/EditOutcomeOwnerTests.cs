@@ -269,6 +269,43 @@ public sealed class EditOutcomeOwnerTests
         Assert.Equal(EditStatus.Applied, AnswerBack(owner, requester, ticket.RequestId).Status);
     }
 
+    /// <summary>⭐ CE-4951 (LC-23) — the ROLE rides the re-parent: on the OWNER the assignment carries it (never a hard-coded Undefined), and a NON-owner asks with <c>"CommanderRole"</c> in the same patch, which the owner's intercept
+    /// strips and publishes as the designation. 🔴 Red-proof (compiles): <c>Edits.WriteCommander</c> publishing <c>Designation = Undefined</c> ⇒ the owner-local assignment reads 0 ⇒ red; the intercept ignoring the key ⇒ the asked one reads 0 ⇒ red.</summary>
+    [Fact]
+    public void CE4951_TheRoleRidesTheReparent_LocalAndAsked()
+    {
+        const int CmdNet = 4713;
+        var owner = new Node(owns: true, OwnerNode);
+        var requester = new Node(owns: false, OtherNode);
+        Entity Commander(Node n)
+        {
+            var c = n.World.CreateEntity();
+            n.World.AddComponent(c, new NetworkIdentity { Value = CmdNet });
+            n.Map.Register(CmdNet, c);
+            return c;
+        }
+        var ownerCmd = Commander(owner);
+        var reqCmd = Commander(requester);
+
+        // the owner applies it itself: the role is on the published assignment
+        Edits.Submit(owner.World, EditOp.SetCommander(owner.Entity, ownerCmd, "Set role", Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner));
+        owner.World.Bus.SwapBuffers();
+        var local = Assert.Single(owner.World.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        Assert.Equal((owner.Entity, ownerCmd, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (local.Subordinate, local.Commander, local.Designation));
+
+        // a non-owner asks: the patch carries the role, the owner's intercept publishes it
+        var other = new Node(owns: true, OwnerNode);
+        var otherCmd = Commander(other);
+        var ticket = Edits.Submit(requester.World, EditOp.SetCommander(requester.Entity, reqCmd, "Set role", Fdp.Core.CommandHierarchy.TacticalDesignation.Medic));
+        Assert.Equal(Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Requested, ticket.Route);
+        var req = SentBy(requester);
+        Assert.Contains("\"CommanderId\":" + CmdNet, req.AttributePatchJson);
+        Assert.Contains("\"CommanderRole\":6", req.AttributePatchJson);
+        other.Run(req);
+        var asked = Assert.Single(other.World.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        Assert.Equal((otherCmd, Fdp.Core.CommandHierarchy.TacticalDesignation.Medic), (asked.Commander, asked.Designation));
+    }
+
     /// <summary>⭐ The gate — a replaying world refuses every edit on every host (Review mode), and an installed gate refuses with ITS reason; nothing is sent
     /// either way and the journal holds the reason. ✅ Red-proof: the ReplayState check removed ⇒ the first edit is Requested ⇒ red.</summary>
     [Fact]
