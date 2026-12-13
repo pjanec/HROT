@@ -353,8 +353,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(136, idx.Count);   // ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(136, ThumbnailAtlas.Shared.Count);
+        Assert.Equal(166, idx.Count);   // ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(166, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -380,7 +380,7 @@ public sealed class EntityTypeCatalogTests
             Assert.True(bytes!.Length > 1000 && bytes[0] == 0xFF && bytes[1] == 0xD8, pg + " is not a JPEG");
             total += bytes.Length;
         }
-        Assert.True(total < 1_250_000, "the shipped atlas grew to "   // ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured)
+        Assert.True(total < 1_400_000, "the shipped atlas grew to "   // ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured); ⭐ CE-4967 (W-2) — 1.25 → 1.4 MB for the 30 type photos (1.38 MB measured, page 2 grew 155 → 312 KB; JPEG q85 unchanged)
              + total + " bytes");
     }
 
@@ -396,7 +396,7 @@ public sealed class EntityTypeCatalogTests
         var pickers = Hrot.UI.Common.AddEntity.EntityAuthoring.CreatePickers(recent: new NodeEditor.UI.Picker.RecentStore());
         var resident = pickers.Images.Resident;
         Assert.NotNull(resident);
-        Assert.Same(ThumbnailAtlas.Shared, resident!.Target);             // the delegate IS ThumbnailAtlas.Shared.TryGetImage
+        Assert.Same(ThumbnailAtlas.Shared, Assert.IsType<ResidentPickerImages>(resident!.Target).Atlas);   // the delegate is the combined resident lookup (atlas + unit symbols, CE-4967) over the SHARED atlas
 
         // and the source says so, in the one place each is built (a second `new ThumbnailMap(` / `new PickerImageCache(` in production would be a path round the rail)
         string pack = File.ReadAllText(Path.Combine(Fdp.Testing.TestRepo.Root, "Hrot/Engine/Hrot.Presentation/AddEntity/ThumbnailMap.cs"));
@@ -946,4 +946,41 @@ public sealed class EntityTypeCatalogTests
     [Fact]
     public void CE2138_TheDisNames_AreUnchanged_ByTheMoveIntoCode()
         => Assert.Equal(DisNamesGolden, DisNamesSnapshot(DisNameTable.Default));
+
+    // ── ⭐ CE-4967 (W-2) — every type the picker offers shows a PICTURE ─────────────────────────────────────────────────────────────────────
+
+    private static (IReadOnlyList<EntityTypeEntry> Catalog, TkbDatabase Db) AllBuiltIn(GalleryData g)
+    {
+        var db = new TkbDatabase(); Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(db);
+        return (EntityTypeCatalog.Build(db, gallery: g, symbolSide: GizmoMap.Contracts.Symbology.SymbolAffiliation.Friend), db);
+    }
+
+    /// <summary>The types the picker offers (every built-in TKB type and map graphic) whose tile has NO picture: no photo (the atlas / a loose capture), no unit symbol, no glyph. ⭐ The count is the rail; the list is the message.</summary>
+    internal static List<string> TypesWithoutAPicture(GalleryData g)
+        => AllBuiltIn(g).Catalog.Where(e => e.Terrain is null && e.MacroPath is null && e.Thumbnail is null && e.GlyphKey is null).Select(e => $"{e.TkbType} {e.Name} [{e.Group}]").ToList();
+
+    /// <summary>
+    /// ⭐ CE-4967 (W-2, docs/DESIGN_Add_Entity_Picker.md §2j.1) — the picker never shows a bare tile: a type with a model has its PHOTO in the embedded atlas, a UNIT shows its NATO symbol (the map's and the ORBAT's own, <c>symbol/&lt;code&gt;</c>), a map graphic and an
+    /// abstract device show their coloured glyph. 🔴 Red-proof built in: the same count over a gallery whose atlas holds nothing is NOT zero (the rail can see a missing photo), and a type's atlas stem removed ⇒ the list names it.
+    /// </summary>
+    [Fact]
+    public void CE4967_EveryTypeThePickerOffers_HasAPhotoASymbolOrAGlyph_NeverABareTile()
+    {
+        var shipped = GalleryData.ShippedOver(ContentLayout.ThumbnailAssets(ContentLayout.TryFindSourceTree()!))!;
+        var bare = TypesWithoutAPicture(shipped);
+        Assert.True(bare.Count == 0, "types with no picture (capture them: scripts/thumbnails.py --types <id> --pack): " + string.Join("; ", bare));
+
+        var blind = new GalleryData(shipped.Groups, ThumbnailMap.Parse("""{ "thumbnails": [] }""", "/th", _ => false, new ThumbnailAtlas(AtlasIndex.Empty, _ => null)));
+        Assert.NotEmpty(TypesWithoutAPicture(blind));   // no atlas ⇒ the photo types are bare: the rail sees them
+
+        // a unit's picture is its symbol (a key the cache serves), a graphic's and a device's a glyph the Icons table knows
+        var (cat, _) = AllBuiltIn(shipped);
+        var squad = cat.Single(e => e.Name == "Infantry Squad");
+        Assert.StartsWith("symbol/SFGP", squad.Thumbnail);
+        Assert.True(GizmoMap.Contracts.Symbology.SymbolCode.TryParse(squad.Thumbnail!.AsSpan(7), out var sym) && sym.Affiliation == GizmoMap.Contracts.Symbology.SymbolAffiliation.Friend);
+        foreach (var g in cat.Where(e => e.GlyphKey is not null))
+            Assert.True(NodeEditor.Core.Widgets.Icons.TryGet(g.GlyphKey!, out _), g.Name + " names a glyph " + g.GlyphKey + " the Icons table lacks");
+        Assert.Contains(cat, e => e.GlyphKey == "gallery/device");
+        Assert.Contains(cat, e => e.GlyphKey == "graphic/route");
+    }
 }
