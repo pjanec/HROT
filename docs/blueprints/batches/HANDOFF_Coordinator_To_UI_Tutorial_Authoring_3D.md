@@ -11,7 +11,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: authoring in the 3-D MAP — the tutorial walk's second batch (CE-4961, CE-4962, CE-4964, CE-4965, CE-1998, CE-4967)
 
-Dispatched at `f80692e17f` on `coordinator`. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that
+Dispatched at `90d2f9f719` on `coordinator` *(re-dispatched under rule 1a: V-1 amended before ui merged the first stamp `f80692e17f` — measured: `git merge-base --is-ancestor f80692e17f origin/ui` = no)*. ⭐ Your scope is FROZEN at that sha; documents that change after it are FYI only — a later change that
 INVALIDATES an item ⇒ stop that item and report it (R-106: never the batch).
 
 🔒 **User, `2026-12-13`:** *"most users would use the HROT's 3d map for editing the scenario as the 2d map is a bit minimalistic and not showing the
@@ -25,7 +25,7 @@ scenario at all — cosmetic stuff can wait"* (R-4391).
 
 | item | P | LC | build | ⭐ done when |
 |---|---|---|---|---|
-| **V-1** CE-4961 | P1 | LC-34 | ⭐⭐⭐ **a FLOOR inside a building from the 3-D map**: today the 3-D click takes the roof (z 6.0 measured) and PgUp / PgDn work only in 2-D. Give the 3-D placement the 2-D's level choice — the SAME `SurfacesAt` levels and the SAME *level n of m · PgUp / PgDn* hint (one implementation, D16), the ghost drawn at the chosen floor and the building made see-through (cut away above that floor) while choosing. Mockup first (R-4143) | in the 3-D map: *Add Entity ▸ Rifleman* over a house-3f ▸ PgUp to level 1 ▸ click ⇒ he stands at z ≈ 3 inside; a frame rail reads the hint |
+| **V-1** CE-4961 | P1 | LC-34 | ⭐⭐⭐ **a FLOOR inside a building from the 3-D map — ⛔ NO cutaway, no change to how buildings are rendered** (🔒 user `2026-12-13`, R-4392: *"no building cutaways now please if it would break the way how buildings are rendered and optimized for large numbers on 3d map. Maybe we can reuse PgUp/PgDown for clamping the selected soldiers to floors even without changing the rendering of the 3d scene"*). Two halves, ONE level model (`SurfacesAt`, D16): ① **placing** — in 3-D, PgUp / PgDn choose the level under the cursor exactly as in 2-D; the hint names it in words (*"1st floor above ground (1 of 2)"*); the ghost is drawn at that height, and because walls may hide it, the hint and an always-on-top marker (the 3-D card's own drawing) show where he will stand. ② **a placed man** — PgUp / PgDn on the SELECTION moves each selected unit one floor up / down in the building he stands in: [Add Entity D6c](../../DESIGN_Add_Entity_Picker.md)'s `MoveToSurfaceLevel(n)` (owner-routed, through the edit framework, ONE undo step), with D6c's floor list in his Details. Mockup first (R-4143) | in the 3-D map: ① *Add Entity ▸ Rifleman* over a house-3f ▸ PgUp ▸ click ⇒ he stands at z ≈ 3 inside; ② select a man on the ground floor ▸ PgUp ⇒ z ≈ 3, Ctrl+Z ⇒ back; a frame rail reads the hint; ⛔ the building renderer untouched |
 | **V-2** CE-4962 | P1 | LC-35 | **opening from the start screen**: *Recent ▸ Edit* and *Open scenario… ▸ (a Recent row) ▸ Open* loaded nothing until the HTTP load ran — and then the *"Recover unsaved changes?"* modal showed. Measure first (the modal asked while the Start perspective does not draw it is the lean); fix so the question is SEEN where the person is, and a refused / waiting open says why | *Recent ▸ Edit* with an autosave present ⇒ the recovery question on screen ⇒ the scenario opens |
 | **V-3** CE-4964 | P2 | LC-37 | the ORBAT drop (and *Commander…*) onto a unit of ANOTHER side is refused with the reason (or asks) — today a Hostile man joined a Friendly squad silently | the drop says *"Rifleman 2 is Hostile — Infantry Squad 2 is Friendly"* |
 | **V-4** CE-4965 | P2 | LC-38 | in 3-D with *Edit plan on the map* armed, the plan's handles win the pick over entity boxes (§4.7g.1's rule: an ACTIVE tool's handles beat entity boxes — measured: *Car 1*'s hover took a marker standing behind it) | drag the Move marker behind a car in 3-D ⇒ the task's place moves |
@@ -37,7 +37,8 @@ scenario at all — cosmetic stuff can wait"* (R-4391).
 | | |
 |---|---|
 | ⭐ 3-D first | the tutorial's editor clips are shot in the 3-D map (R-4391); a fix that works only in 2-D does not close a P1 row |
-| ⭐ one level model | V-1 reuses the 2-D level choice (`SurfacesAt`, `PlacementSession`) — ⛔ a second 3-D-only placement path |
+| ⭐ one level model | V-1 reuses the 2-D level choice (`SurfacesAt`, `PlacementSession`) and D6c's `MoveToSurfaceLevel` — ⛔ a second 3-D-only placement path |
+| ⛔ no cutaway | R-4392 — the 3-D building renderer and its batching for large numbers are not changed by this batch |
 | ⛔ not here | 3-D navigation (the user: *"quite OK"*) · the first batch's items (U-1…U-8) |
 
 ## Rules that bind it
