@@ -13,8 +13,18 @@
 #include "HrotRuntimeLibrary.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "HrotVehicle.h"
+#include "Components/PrimitiveComponent.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHrotHitMarks, Log, All);
+
+/** a drawn mark and what hangs on it (a vehicle hole's dark centre on its ring) */
+static void KillMark(USceneComponent* Cm)
+{
+	TArray<USceneComponent*> Kids; Cm->GetChildrenComponents(true, Kids);
+	for (USceneComponent* K : Kids) if (K) K->DestroyComponent();
+	Cm->DestroyComponent();
+}
 
 namespace HrotMark
 {
@@ -154,16 +164,24 @@ void UHrotDpsHitMarks::Connect()
 		for (uint32 I = 0; I < D.Marks._length; ++I)
 		{
 			const auto& M = D.Marks._buffer[I];
-			B.Marks.Add({ M.Seq, HrotMark::EPart(M.Part), FVector(M.X, M.Y, M.Z), M.Face, HrotMark::EKind(M.Kind) });
+			B.Marks.Add({ M.Seq, HrotMark::EPart(M.Part), FVector(M.X, M.Y, M.Z), M.Face, HrotMark::EKind(M.Kind), uint8(M.Frame), FVector(M.BodyX, M.BodyY, M.BodyZ) });
 		}
 		B.bDirty = true;
 		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: %d marks (next %d)"), D.EntityId, B.Marks.Num(), D.NextSeq);
+	}) });
+	// CE-11113: a round that struck a unit is a Detonation with its TargetId - its direction is the ray a vehicle's new hole is snapped along
+	Subs.Add({ TEXT("DPS_Detonation"), C.Subscribe(TEXT("DPS_Detonation"), [this](const FHrotDpsSample& S)
+	{
+		if (!S.bValid) return;
+		const auto& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_Detonation*>(S.Data);
+		const FVector Along = FVector(D.Velocity.X, -D.Velocity.Y, D.Velocity.Z).GetSafeNormal();   // HROT (x, y left, z) -> UE (x, y right, z)
+		if (D.TargetId && !Along.IsNearlyZero()) LastShot.Add(D.TargetId, { Along, FPlatformTime::Seconds() });
 	}) });
 }
 
 void UHrotDpsHitMarks::Clear(FBody& B)
 {
-	for (TPair<int32, FDrawn>& It : B.Drawn) if (USceneComponent* Cm = It.Value.Comp.Get()) Cm->DestroyComponent();
+	for (TPair<int32, FDrawn>& It : B.Drawn) if (USceneComponent* Cm = It.Value.Comp.Get()) KillMark(Cm);
 	B.Drawn.Reset();
 }
 
@@ -184,6 +202,7 @@ void UHrotDpsHitMarks::Apply(int32 EntityId, FBody& B)
 	if (!A) return;   // not spawned yet - stays dirty, drawn when it is
 	if (B.On.Get() != A) { Clear(B); B.On = A; }
 	B.bDirty = false;
+	for (const FMark& M : B.Marks) if (M.Frame != 0 || uint8(M.Part) > uint8(HrotMark::EPart::ShinR)) { ApplyVehicle(EntityId, B, A); return; }   // CE-11113
 	// the figure: a skinned mesh with the mannequin's joints (a soldier's merged "Base", a crowd figure's body)
 	USkinnedMeshComponent* K = nullptr;
 	TInlineComponentArray<USkinnedMeshComponent*> Ks(A);
@@ -204,7 +223,7 @@ void UHrotDpsHitMarks::Apply(int32 EntityId, FBody& B)
 	TSet<int32> Fresh; for (int32 I = 0; I < FMath::Min(3, Seqs.Num()); ++I) Fresh.Add(Seqs[I]);
 	// gone from the ring: removed
 	for (auto It = B.Drawn.CreateIterator(); It; ++It)
-		if (!Seqs.Contains(It.Key())) { if (USceneComponent* Cm = It.Value().Comp.Get()) Cm->DestroyComponent(); It.RemoveCurrent(); }
+		if (!Seqs.Contains(It.Key())) { if (USceneComponent* Cm = It.Value().Comp.Get()) KillMark(Cm); It.RemoveCurrent(); }
 	static UMaterialInterface* Plain = HrotLoadRooted<UMaterialInterface>(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));   // rooted (a plain static dangles)
 	static UMaterialInterface* Spot = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotBloodMark.M_HrotBloodMark"));   // scripts/unreal/hrot_shotfx_assets.py
 	static UStaticMesh* Cyl = HrotLoadRooted<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -269,6 +288,143 @@ void UHrotDpsHitMarks::Apply(int32 EntityId, FBody& B)
 	}
 }
 
+namespace HrotMark
+{
+	/** a hole on a vehicle (CE-11113), drawn by M_HrotHole: the ring's size (cm) and colour, the hole's share of its radius (0 = a scorch, no hole),
+	 *  how metallic the ring is (bare steel; not glass, not soot) */
+	struct FHoleLook { double RingCm = 3.4, HoleFrac = 0.37, Metallic = 0.8; FLinearColor Ring = FLinearColor(0.36f, 0.35f, 0.33f); bool bShaft = false; };
+	static FHoleLook HoleOf(EKind Kind, bool bGlass)
+	{
+		FHoleLook L;
+		switch (Kind)
+		{
+		case EKind::Fragment: L.RingCm = 2.4; L.HoleFrac = 0.33; break;
+		case EKind::Penetration: L.RingCm = 20; L.HoleFrac = 0.4; L.Metallic = 0.2; L.Ring = FLinearColor(0.05f, 0.045f, 0.04f); break;   // an AT round: a scorched crater round it
+		case EKind::Burn: L.RingCm = 30; L.HoleFrac = 0; L.Metallic = 0; L.Ring = FLinearColor(0.025f, 0.022f, 0.02f); break;
+		case EKind::Arrow: case EKind::Bolt: L.bShaft = true; break;
+		default: break;
+		}
+		if (bGlass && L.HoleFrac > 0) { L.RingCm = FMath::Max(L.RingCm, 9.0); L.HoleFrac = 0.12; L.Metallic = 0; L.Ring = FLinearColor(0.7f, 0.72f, 0.72f); }   // a window: a crazed star
+		return L;
+	}
+}
+
+void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
+{
+	// gone from the ring: removed
+	TSet<int32> Seqs; for (const FMark& M : B.Marks) Seqs.Add(M.Seq);
+	for (auto It = B.Drawn.CreateIterator(); It; ++It)
+		if (!Seqs.Contains(It.Key())) { if (USceneComponent* Cm = It.Value().Comp.Get()) KillMark(Cm); It.RemoveCurrent(); }
+	static UMaterialInterface* Plain = HrotLoadRooted<UMaterialInterface>(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	static UStaticMesh* Cyl = HrotLoadRooted<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));   // 100 cm across and tall, centred, axis Z
+	static UStaticMesh* Sheet = HrotLoadRooted<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane"));      // 100 x 100 cm, facing +Z
+	static UMaterialInterface* HoleMat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotHole.M_HrotHole"));   // scripts/unreal/hrot_shotfx_assets.py
+	if (!Cyl || !Plain || !Sheet || !HoleMat) return;
+	const AHrotVehicle* V = Cast<AHrotVehicle>(A);
+	// the frames, unscaled: the body (the actor: HROT's position, on the ground), the turret (its pivot, turned) and the gun (its trunnion, turned + elevated)
+	const FTransform Body(A->GetActorQuat(), A->GetActorLocation());
+	auto Frame = [&](uint8 F) -> FTransform
+	{
+		const USceneComponent* T = V ? V->Turret.Get() : nullptr;
+		const USceneComponent* G = V ? V->Gun.Get() : nullptr;
+		if (F == 3 && G) return FTransform(G->GetComponentQuat(), G->GetComponentLocation());
+		if ((F == 2 || F == 3) && T)   // HROT's turret origin is its pivot ON THE GROUND PLANE: ours is at the turret ring - drop it to the body's ground
+		{
+			const double Up = Body.InverseTransformPosition(T->GetComponentLocation()).Z;
+			return FTransform(T->GetComponentQuat(), T->GetComponentLocation() - T->GetComponentQuat().GetUpVector() * Up);
+		}
+		return Body;
+	};
+	TInlineComponentArray<UPrimitiveComponent*> Prims(A);
+	const FBox Bounds = A->GetComponentsBoundingBox(false);
+	const FShot* Shot = LastShot.Find(EntityId);
+	const bool bShotFresh = Shot && FPlatformTime::Seconds() - Shot->At < 5.0;
+	FCollisionQueryParams Q(TEXT("HrotHole"), true); Q.bReturnFaceIndex = true;
+	for (const FMark& M : B.Marks)
+	{
+		if (B.Drawn.Contains(M.Seq)) continue;
+		if (M.Frame == 0) { B.Drawn.Add(M.Seq, { nullptr, false }); continue; }   // a part the plan has no point for: nothing to place (HROT sent no metres)
+		const FVector P = Frame(M.Frame).TransformPosition(FVector(M.Metres.X, -M.Metres.Y, M.Metres.Z) * 100.0);
+		// the rays: the round's own direction (a mark just made), then from outside toward the vehicle's centre, then straight down
+		TArray<FVector, TInlineAllocator<3>> Rays;
+		if (bShotFresh && M.Seq == B.Marks.Last().Seq) Rays.Add(Shot->Along);
+		FVector In = Bounds.GetCenter() - P; In.Z *= 0.35;   // mostly sideways: a car is long and low
+		if (!In.IsNearlyZero()) Rays.Add(In.GetSafeNormal());
+		Rays.Add(FVector(0, 0, -1));
+		FHitResult Best; double BestD = TNumericLimits<double>::Max();
+		for (const FVector& Along : Rays)
+		{
+			const FVector From = P - Along * 300.0, To = P + Along * 300.0;
+			for (UPrimitiveComponent* C : Prims)
+			{
+				if (!C || !C->IsVisible() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+				FHitResult H;
+				if (!C->LineTraceComponent(H, From, To, Q)) continue;
+				const double D = FVector::Dist(H.ImpactPoint, P);
+				if (D < BestD) { BestD = D; Best = H; }
+			}
+			if (BestD < 60.0) break;   // a surface near HROT's point: taken; else the next ray
+		}
+		if (BestD > 150.0 || !Best.GetComponent())
+		{
+			++Unplaced; B.Drawn.Add(M.Seq, { nullptr, false });
+			UE_LOG(LogHrotHitMarks, Warning, TEXT("entity %d (%s): mark %d (part %u, frame %u at %s m) found no surface of ours within 1.5 m - not drawn"), EntityId, *A->GetName(), M.Seq,
+				uint8(M.Part), M.Frame, *M.Metres.ToString());
+			continue;
+		}
+		UPrimitiveComponent* On = Best.GetComponent();
+		bool bGlass = false;
+		if (Best.FaceIndex >= 0)
+		{
+			int32 Section = 0;
+			if (UMaterialInterface* Mat = On->GetMaterialFromCollisionFaceIndex(Best.FaceIndex, Section))
+			{
+				const FString N = Mat->GetName();
+				bGlass = N.Contains(TEXT("glass")) || N.Contains(TEXT("window")) || N.Contains(TEXT("Glass")) || N.Contains(TEXT("Window"));
+			}
+		}
+		const HrotMark::FHoleLook L = HrotMark::HoleOf(M.Kind, bGlass);
+		const FVector N = Best.ImpactNormal.GetSafeNormal();
+		const FQuat Rot = FRotationMatrix::MakeFromZ(N).ToQuat();
+		auto Part = [&](UStaticMesh* Mesh, const FVector& Scale, double Proud) -> UStaticMeshComponent*
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A);
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetStaticMesh(Mesh);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetCastShadow(false);
+			C->bReceivesDecals = false;
+			C->SetupAttachment(On);
+			C->RegisterComponent();
+			C->SetWorldLocationAndRotation(Best.ImpactPoint + N * Proud, Rot);
+			C->SetWorldScale3D(Scale);
+			return C;
+		};
+		USceneComponent* Made = nullptr;
+		if (L.bShaft)   // an arrow / a bolt stuck in the body, along the surface normal
+		{
+			const HrotMark::FMarkLook S = HrotMark::LookOf(M.Kind, false);
+			UStaticMeshComponent* C = Part(Cyl, FVector(0.01, 0.01, S.SizeCm / 100.0), S.SizeCm * 0.5);
+			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Plain, C); Mi->SetVectorParameterValue(TEXT("Color"), S.Colour); C->SetMaterial(0, Mi);
+			Made = C;
+		}
+		else   // the hole: a Plane just proud of the surface, M_HrotHole's ragged centre and chipped ring
+		{
+			UStaticMeshComponent* C = Part(Sheet, FVector(L.RingCm / 100.0, L.RingCm / 100.0, 1.0), 0.15);
+			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
+			Mi->SetVectorParameterValue(TEXT("Color"), L.Ring);
+			Mi->SetScalarParameterValue(TEXT("HoleFrac"), L.HoleFrac);
+			Mi->SetScalarParameterValue(TEXT("Metallic"), L.Metallic);
+			C->SetMaterial(0, Mi);
+			C->SetRelativeRotation(C->GetRelativeRotation().Quaternion() * FQuat(FVector::UpVector, FMath::FRandRange(0.0, 2.0 * PI)));   // turned at random: no two alike
+			Made = C;
+		}
+		B.Drawn.Add(M.Seq, { Made, false });
+		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: hole %d (part %u, kind %u, frame %u at %s m%s) on %s %.0f cm from HROT's point%s"), EntityId, M.Seq, uint8(M.Part), uint8(M.Kind), M.Frame,
+			*M.Metres.ToString(), Rays.Num() == 3 ? TEXT(", along the round") : TEXT(""), *On->GetName(), BestD, bGlass ? TEXT(" (glass)") : TEXT(""));
+	}
+}
+
 FString UHrotDpsHitMarks::Describe(int32 EntityId) const
 {
 	const FBody* B = Bodies.Find(EntityId);
@@ -277,12 +433,23 @@ FString UHrotDpsHitMarks::Describe(int32 EntityId) const
 	static const TCHAR* Kinds[] = { TEXT("?"), TEXT("bullet"), TEXT("fragment"), TEXT("burn"), TEXT("penetration"), TEXT("arrow"), TEXT("bolt") };
 	FString S = FString::Printf(TEXT("%d marks, %d drawn%s:"), B->Marks.Num(), B->Drawn.Num(), B->On.IsValid() ? TEXT("") : TEXT(" (no actor)"));
 	for (const FMark& M : B->Marks)
-		S += FString::Printf(TEXT(" [%d %s %s (%.2f %.2f %.2f) face %u]"), M.Seq, uint8(M.Part) <= 10 ? Parts[uint8(M.Part)] : TEXT("?"), uint8(M.Kind) <= 6 ? Kinds[uint8(M.Kind)] : TEXT("?"),
+		S += M.Frame ? FString::Printf(TEXT(" [%d part %u %s frame %u (%.2f %.2f %.2f) m]"), M.Seq, uint8(M.Part), uint8(M.Kind) <= 6 ? Kinds[uint8(M.Kind)] : TEXT("?"), M.Frame, M.Metres.X, M.Metres.Y, M.Metres.Z)
+			: FString::Printf(TEXT(" [%d %s %s (%.2f %.2f %.2f) face %u]"), M.Seq, uint8(M.Part) <= 10 ? Parts[uint8(M.Part)] : TEXT("?"), uint8(M.Kind) <= 6 ? Kinds[uint8(M.Kind)] : TEXT("?"),
 			M.Local.X, M.Local.Y, M.Local.Z, M.Face);
 	return S;
 }
 
 TArray<int32> UHrotDpsHitMarks::MarkedIds() const { TArray<int32> Out; Bodies.GetKeys(Out); return Out; }
+TArray<FVector> UHrotDpsHitMarks::HolePoses(int32 EntityId) const
+{
+	TArray<FVector> Out;
+	if (const FBody* B = Bodies.Find(EntityId))
+		for (const FMark& M : B->Marks)
+			if (const FDrawn* D = M.Frame ? B->Drawn.Find(M.Seq) : nullptr)
+				if (const USceneComponent* C = D->Comp.Get()) { Out.Add(C->GetComponentLocation()); Out.Add(C->GetUpVector()); }
+	return Out;
+}
+
 int32 UHrotDpsHitMarks::DrawnCount(int32 EntityId) const { const FBody* B = Bodies.Find(EntityId); return B ? B->Drawn.Num() : 0; }
 
 void UHrotDpsHitMarks::Deinitialize()

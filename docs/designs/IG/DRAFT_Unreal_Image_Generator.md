@@ -530,6 +530,35 @@ a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `mo
   glass. ⚠ A backhoe loader, not a D9 — it pushes with its front bucket, which reads right on film.
 - ⚠ Wrecks are drawn only — HROT's `8819` box is what blocks; nothing of the mesh collides.
 
+## ⭐ U-23 Bullet holes on vehicles *(unreal-ig, `2026-12-13`; build-state: BUILT)*
+
+> 🔒 **User, `2026-12-13`:** *"bullet holes"* (the planned step 4) · *"hrot is sending bullet holes on vehicles"* — HROT CE-11113 / gateway T-099
+> ([NOTE](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Bullet_Holes_On_Vehicles.md))
+
+```mermaid
+sequenceDiagram
+    participant G as gateway (DPS)
+    participant H as UHrotDpsHitMarks
+    participant V as AHrotVehicle
+    G->>H: Detonation (TargetId, Velocity) - kept per target as the latest round's direction
+    G->>H: HitMarks (EntityId, ring of 24: Part, Kind, Frame, BodyX/Y/Z m)
+    H->>V: frame origin: actor (Body) / Turret dropped to the ground plane (Turret) / Gun (Gun)
+    H->>V: LineTraceComponent per part along the round, else toward the centre, else down
+    H->>V: a Plane with M_HrotHole attached to the part it hit (turns with the turret)
+```
+*What the picture shows that prose hid: the hole is placed by THREE inputs from two topics, and it hangs on OUR part component, not on HROT's box.*
+
+- ⭐ **HROT's point is on HROT's box, not our mesh** — measured: the M1's / T-72's holes are 43 cm from our surface, the technical's 11 cm ⇒ the
+  point is SNAPPED by a ray through it to the nearest surface of our parts (within 1.5 m; else not drawn, and logged).
+- ⭐ **A mesh, not a decal:** vehicles receive no decals (U-21: a crater painted soil on them) ⇒ a small Plane with `M_HrotHole`
+  (`hrot_shotfx_assets.py hole()`): a ragged black centre in a chipped ring, world-space noise so no two match; a window hit is a crazed star,
+  a penetration a scorched crater, a burn soot only. ⚠ The first try (two flat discs) read as "googly eyes" — replaced.
+- ⭐ **Checked by picture:** `hrot_ground_check.py` act `{"holes": true, "dist": m}` puts the camera in front of every drawn hole
+  (`UHrotDpsHitMarks.HolePoses`).
+- ⛔ **HROT's bulldozer (TKB 112) gets no marks** — measured on `bulldozer-armour`: rifle hits and the RPG kill, zero `HitMarks`. Its DIS type
+  (1.1.225.9.1, an engineer vehicle) matches no profile in `bodies.json` ⇒ no body kit ⇒ no parts ⇒ no marks. Reported to HROT, not worked round.
+- ⏳ Not yet seen: a turret mark turning with the turret, a moving car, marks after a client restart / replay jump.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat
