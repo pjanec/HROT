@@ -63,6 +63,7 @@ namespace Hrot.UI.Common.Audio
         private IAudioOutput? _output;
         private EntityRepository? _listening;
         private double _now;
+        private bool _verifyWarm;
         private readonly Func<string?> _settingsPath;
         private AudioSettings? _settings;
         private int _panelRow;
@@ -117,9 +118,9 @@ namespace Hrot.UI.Common.Audio
         }
 
         private static IAudioOutput DefaultOutput()
-            => EnvVars.Read(EnvVars.HrotAudio) != "0" && Raylib.IsWindowReady()
+            => !SoundVerifyLog.Enabled && EnvVars.Read(EnvVars.HrotAudio) != "0" && Raylib.IsWindowReady()
                 ? new RaylibAudioOutput()
-                : new NullAudioOutput { Opens = false };
+                : SoundVerifyLog.Enabled ? new NullAudioOutput { OneShotTicks = 20 } : new NullAudioOutput { Opens = false };   // ⭐ R-4277 — a verify run hears the scene into a recording output
 
         public string Name => "Sound";
         public int LayerBitIndex => -1;
@@ -150,7 +151,7 @@ namespace Hrot.UI.Common.Audio
             var w = _world();
             var unit = _held();
             // ⭐ CE-1137 — with no unit held, the camera may still listen (Settings ▸ Sound in the 3-D view): no "own" sounds then
-            bool camera = (unit.IsNull || w == null || !w.IsAlive(unit)) && _cameraSound();
+            bool camera = (unit.IsNull || w == null || !w.IsAlive(unit)) && (_cameraSound() || SoundVerifyLog.Enabled);   // ⭐ R-4277 — a verify run listens with no unit held
             if (camera) unit = Entity.Null;
             if (w == null || (!camera && (unit.IsNull || !w.IsAlive(unit))))
             {
@@ -159,7 +160,12 @@ namespace Hrot.UI.Common.Audio
             }
             if (State == AudioState.Idle) Activate(w);
             Record(w);
-            if (State != AudioState.Active || _output == null || _ear() is not { } ear) return;
+            if (State != AudioState.Active || _output == null || (SoundVerifyLog.Listener ?? _ear()) is not { } ear) return;
+            if (SoundVerifyLog.Enabled)
+            {
+                SoundVerifyLog.SimNow = Fdp.Toolkit.Time.SimClock.TotalTimeOf(w);
+                if (!_verifyWarm) { Models.WaitIdle(_output); _verifyWarm = true; }   // ⭐ R-4277 — a verify run hears every sound from its first frame: the clips are made (once, here) before the scene is heard
+            }
             Keys();
             ApplySettings();   // ⭐ CE-4038 B11 — POST /audio changes the shared settings; they reach the output on the next frame
             // ⭐ CE-1305 TE-11 (§11v A2) — the director's playback rate rules what is heard; ⛔ not while a film is captured: then every sound is logged at its
@@ -169,6 +175,7 @@ namespace Hrot.UI.Common.Audio
             Sources.Collect(w, unit, ear, _now, dt, _output);
             Test(ear);
             Mixer.Update(_output, _now, ear);
+            if (SoundVerifyLog.Enabled) SoundVerifyLog.Diagnostics = $"state {State}, shots heard {Sources.ShotsHeard} (queued {SoundEvents.Of(w)?.ShotsQueued}), crashes heard {Sources.CrashesHeard} (queued {SoundEvents.Of(w)?.CrashesQueued}), glass heard {Sources.GlassHeard} (queued {SoundEvents.Of(w)?.GlassesQueued}), footfalls {Sources.FootfallsHeard}, fires {Sources.FiresHeard}";
         }
 
         private void Activate(EntityRepository w)

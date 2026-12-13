@@ -154,6 +154,9 @@ namespace Hrot.UI.Common.Audio
         /// <summary>Whether <paramref name="type"/> has its clips defined on the output.</summary>
         public bool IsReady(long type) => _defined.ContainsKey(type);
 
+        /// <summary>⭐ R-4277 — whether the sound of <paramref name="type"/> is made from a measured model (false: a synth sound, or no such sound).</summary>
+        public bool IsModel(long type) => _sources.TryGetValue(type, out var s) && s.Model != null;
+
         private void Install(IAudioOutput output, long type, Ready r)
         {
             if (_defined.ContainsKey(type)) return;

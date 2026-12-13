@@ -1,0 +1,252 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "bt-range",
+    "description": "What: breaking glass is heard from the procedural glass models. On bt-range three riflemen fire through a closed window of 'House A' at a man behind the glass; the third round breaks the pane. The map's sound listens at (110, 96), 7 m from the window. Judge (20 s, windowed): (1) the Street Rifleman fires (the sim's own row), (2) the rifle shots (7301) start from the model, (3) the broken pane is heard: the glass sound (7356) starts from the `single_glass_break_*` models, never from the synth. \u26a0 the sim's own pane rows (window cue) are not repeated here: they hold headless and are judged by gw-shoot-the-window."
+  },
+  "entities": {
+    "2a970101-0000-4000-8000-000000000101": {
+      "SimTransform": {
+        "Position": [
+          108.4,
+          103.6,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Window Man",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": [
+          {
+            "Entity": "2a970102-0000-4000-8000-000000000102",
+            "PosX": 128.0,
+            "PosY": 103.6,
+            "PosZ": 0,
+            "Score": 500,
+            "Tick": 0,
+            "Modality": 1
+          }
+        ]
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "2a970102-0000-4000-8000-000000000102": {
+      "SimTransform": {
+        "Position": [
+          128,
+          103.6,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Street Rifleman",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": [
+          {
+            "Entity": "2a970101-0000-4000-8000-000000000101",
+            "PosX": 108.4,
+            "PosY": 103.6,
+            "PosZ": 0,
+            "Score": 500,
+            "Tick": 0,
+            "Modality": 1
+          }
+        ]
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {
+          "target": "2a970101-0000-4000-8000-000000000101",
+          "assault": true
+        },
+        "Origin": "Superior"
+      }
+    },
+    "2a970103-0000-4000-8000-000000000103": {
+      "SimTransform": {
+        "Position": [
+          126.5,
+          101.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8806
+      },
+      "EntityInfo": {
+        "Name": "Van 1"
+      },
+      "ObstacleShape": {
+        "Length": 4.5,
+        "Width": 1.9,
+        "Height": 1.8
+      }
+    },
+    "2a970104-0000-4000-8000-000000000104": {
+      "SimTransform": {
+        "Position": [
+          131,
+          98,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8806
+      },
+      "EntityInfo": {
+        "Name": "Van 2"
+      },
+      "ObstacleShape": {
+        "Length": 4.5,
+        "Width": 1.9,
+        "Height": 1.8
+      }
+    },
+    "2a970106-0000-4000-8000-000000000106": {
+      "SimTransform": {
+        "Position": [
+          128,
+          102.4,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Street Rifleman 2",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": [
+          {
+            "Entity": "2a970101-0000-4000-8000-000000000101",
+            "PosX": 108.4,
+            "PosY": 103.6,
+            "PosZ": 0,
+            "Score": 500,
+            "Tick": 0,
+            "Modality": 1
+          }
+        ]
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {
+          "target": "2a970101-0000-4000-8000-000000000101",
+          "assault": true
+        },
+        "Origin": "Superior"
+      }
+    },
+    "2a970107-0000-4000-8000-000000000107": {
+      "SimTransform": {
+        "Position": [
+          128,
+          104.8,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Street Rifleman 3",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": [
+          {
+            "Entity": "2a970101-0000-4000-8000-000000000101",
+            "PosX": 108.4,
+            "PosY": 103.6,
+            "PosZ": 0,
+            "Score": 500,
+            "Tick": 0,
+            "Modality": 1
+          }
+        ]
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {
+          "target": "2a970101-0000-4000-8000-000000000101",
+          "assault": true
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

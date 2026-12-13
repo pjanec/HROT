@@ -1,0 +1,189 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "farm",
+    "description": "What: a guard dog barks at a patrol, and the patrol's steps are heard \u2014 both from the procedural models. On the farm terrain the 'Farm dog' yard populates one dog (a guard dog, species 5); a three-man patrol walks east along y 108 through the yard. The map's sound listens at (40, 100). Judge (60 s, windowed): (1) the dog barks (the sim's own row), (2) its bark (the special line of species 5, sound 7842) plays from the `voice_dog_big` model, never from the synth, (3) the patrol's footfalls (7341, dirt) play from the four footstep takes, at least 20 of them, never from the synth, (4) the dog's paws (7843, no model yet) are still the synth \u2014 the named exception."
+  },
+  "entities": {
+    "46230b01-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          40,
+          108,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 712
+      },
+      "EntityInfo": {
+        "Name": "Farm dog",
+        "ForceId": "Neutral"
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": -6,
+            "Y": -4
+          },
+          {
+            "X": 6,
+            "Y": -4
+          },
+          {
+            "X": 6,
+            "Y": 4
+          },
+          {
+            "X": -6,
+            "Y": 4
+          }
+        ],
+        "Version": 0
+      },
+      "AnimalArea": {
+        "Species": "Dog",
+        "Enclosed": 0,
+        "Count": 1,
+        "Seed": 4625
+      }
+    },
+    "46230b01-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          14,
+          104,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Soldier 1",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            90,
+            108,
+            0
+          ],
+          "speed": 1.4,
+          "arrivalRadius": 3
+        },
+        "Origin": "Superior"
+      }
+    },
+    "46230b01-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          8,
+          106,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Soldier 2",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            84,
+            110,
+            0
+          ],
+          "speed": 1.4,
+          "arrivalRadius": 3
+        },
+        "Origin": "Superior"
+      }
+    },
+    "46230b01-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          2,
+          108,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Soldier 3",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            78,
+            112,
+            0
+          ],
+          "speed": 1.4,
+          "arrivalRadius": 3
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

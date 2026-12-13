@@ -25,7 +25,7 @@ related-designs:
 | PM-F | footsteps (a clip per footfall, by the ground), glass breaking (with rings), a fire's crackle, the flamethrower (ignition → held jet → cut-off) | `single_foot_*`, `single_glass_break_*`, `engine_fire_crackle`, `burst_flamethrower` | CE-6536 … |
 
 ⭐ Sound-type ids allocated (all checked free on every branch): 7366–7370 (the automatic weapons), 7371–7375 (the run loops and the jet's), 7376 (the crash's rubble), 7377–7381 (footsteps on street, mud, sand, metal, glass; dirt is 7341), 7382–7383 (the flame's ignition and cut-off), 7384 (a fire burning).
-CE ids: CE-6527 … CE-6536 and the rows after it in `Blueprint_Issues_Tracker.md` (ui block `CE-6500`–`CE-6999`).
+CE ids: CE-6527 … CE-6542 (the last four: the `audio` cue and scenarios, the threaded-editor silence, the crash with no scenario, the `window` cue windowed) in in `Blueprint_Issues_Tracker.md` (ui block `CE-6500`–`CE-6999`).
 
 ## Deviations from the dispatch — each argued in the design's AS BUILT section
 
@@ -39,7 +39,8 @@ CE ids: CE-6527 … CE-6536 and the rows after it in `Blueprint_Issues_Tracker.m
 
 ## Open items
 
-1. ⚠ **Scenarios (R-4277)** — the scenario grammar has NO audio cue; the AudioLayer lives in the editor's map view, so a headless verify run may not host one. The proposal and the measurement are in the report that accompanies this note. Nothing was built for it.
+1. ✅ **Scenarios (R-4277)** — built `2026-12-13`: the `audio` cue (which clip source STARTED, by sound) and nine windowed scenarios `scenarios/tests/audio-*`, 9 of 9 pass (`scripts/scenario-regression.sh audio-rifle-bursts,…`; the design's "R-4277 AS BUILT"). ⚠ **No scenario can play the crash** (CE-6541: only a player-driven hull publishes the breach) **or put a man in water** (CE-6538: men never walk into water): those two keep rails only.
+   ⭐ **A defect the first scenario found (CE-6540): with the node threaded — the default — the editor heard no gunshot, blast, crash or breaking pane** (the spawner queued on the simulation world, the layer listens on the presentation world). Fixed in the same commit; `RecentShots` (the 3-D bodies' firing pose) is keyed the same way and was not examined.
 2. No TKB weapon names the automatic-fire types 7366–7370 yet; a weapon's `SoundSetDto.Burst` picks one.
 3. Sand, metal and glass footsteps have no selector (the surface-class grid has no such ground); a building floor or a bridge deck would be the first to need one.
 4. `voice_goose`, `engine_prop_plane`: models without a species or a type to play them.

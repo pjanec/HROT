@@ -1,0 +1,116 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 60,
+  "golden": false,
+  "listener": [
+    150,
+    6,
+    1.7
+  ],
+  "later": [
+    "Herd 1",
+    "Herd 2",
+    "Herd 3",
+    "Herd 4",
+    "Herd 5",
+    "Herd 6"
+  ],
+  "expect": [
+    {
+      "name": "the convoy panics the herd",
+      "on": "field",
+      "who": "*Herd ",
+      "path": "AnimalState.FearBand",
+      "op": ">=",
+      "value": 3,
+      "quantifier": "atLeast:3"
+    },
+    {
+      "name": "a cow's rest call plays from the model",
+      "on": "audio",
+      "path": "7800",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "a cow's alarm plays from the model",
+      "on": "audio",
+      "path": "7801",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "a call never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7800",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "an alarm never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7801",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the convoy's idle loop plays from the car model",
+      "on": "audio",
+      "path": "7342",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the convoy's run loop plays from the car model",
+      "on": "audio",
+      "path": "7371",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the engine idle never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7342",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the hooves keep the synth (no model yet)",
+      "on": "audio",
+      "path": "7803",
+      "count": [
+        ">=",
+        1
+      ],
+      "source": "synth"
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+{
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "te-osm-bridge",
+    "description": "What: a tracked bulldozer drives to a sandbag wall; its engine is heard as an idle and a run loop from the procedural models. On te-osm-bridge a bulldozer (tracked) and a car drive east along the road to a 12 m sandbag wall at x 50. The map's sound listens at (45, 98). Judge (80 s, windowed): (1) the dozer reaches the wall (the sim's own row), (2) the dozer's engine plays as TWO loops, idle (7343) and run (7372), both from the tracked models, never from the synth, (3) the car's wheeled engine plays idle (7342) and run (7371) from the car models."
+  },
+  "entities": {
+    "b1107200-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 2,
+        "Template": "sandbags",
+        "HeadingDeg": 0,
+        "Pad": 1.0,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          50.0,
+          94.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 0,
+            "Y": 12.0
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "b1107200-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          36.0,
+          98.25,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 112
+      },
+      "EntityInfo": {
+        "Name": "Dozer",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1000,
+        "Max": 1000
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "b1107200-0000-4000-9000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Standing"
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "20"
+                }
+              ]
+            },
+            {
+              "taskId": "b1107200-0000-4000-9000-000000000002",
+              "executingEngine": "",
+              "behaviorName": "ClearObstacle",
+              "behaviorParams": {
+                "At": [
+                  50.0,
+                  98.25,
+                  0
+                ],
+                "PushSeconds": 3,
+                "Speed": 4
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "b1107200-0000-4000-9000-000000000003",
+              "executingEngine": "",
+              "behaviorName": "ClearObstacle",
+              "behaviorParams": {
+                "At": [
+                  50.0,
+                  102.25,
+                  0
+                ],
+                "PushSeconds": 3,
+                "Speed": 4
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "b1107200-0000-4000-9000-000000000004",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Standing"
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "15"
+                }
+              ]
+            },
+            {
+              "taskId": "b1107200-0000-4000-9000-000000000005",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 3,
+                "arrivalRadius": 3,
+                "target": [
+                  62.0,
+                  98.25,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "b1107200-0000-4000-9000-000000000006",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "speed": 3,
+                "arrivalRadius": 3,
+                "target": [
+                  70.0,
+                  88.0,
+                  0
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "b1107200-0000-4000-9000-000000000007",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Standing"
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "b1107200-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          15.0,
+          98.25,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2001
+      },
+      "EntityInfo": {
+        "Name": "Car",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "PlatformConvoy",
+        "Params": {
+          "Destination": [
+            180.0,
+            98.25,
+            0
+          ],
+          "Rank": 0,
+          "Gap": 15,
+          "Mode": "Traffic",
+          "Speed": 8
+        },
+        "Origin": "Superior"
+      }
+    },
+    "b1107200-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 0,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 (the audio cue) \u00b7 docs/designs/audio/DESIGN_Procedural_Sound_Models.md \u2014 R-4277: the feature works when its scenario passes. WINDOWED: the map's AudioLayer exists only in a window (xvfb); it listens from `listener` into a recording output. Golden off: a windowed run's timing is not the headless run's (\u00a7 the windowed tier).",
+  "windowed": true,
+  "runFor": 70,
+  "golden": false,
+  "listener": [
+    305,
+    328,
+    1.7
+  ],
+  "expect": [
+    {
+      "name": "the M2 is deployed",
+      "on": "field",
+      "who": "M2 HMG",
+      "path": "WeaponSystemState.Deploy",
+      "op": "==",
+      "value": "Deployed"
+    },
+    {
+      "name": "the M2 fires on the intruder",
+      "on": "shot",
+      "by": "*M2",
+      "at": "Intruder"
+    },
+    {
+      "name": "rounds and a tail start from the automatic-fire model (at least 5)",
+      "on": "audio",
+      "path": "7307",
+      "count": [
+        ">=",
+        5
+      ],
+      "source": "model"
+    },
+    {
+      "name": "the burst never comes from the synth",
+      "never": {
+        "on": "audio",
+        "path": "7307",
+        "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    }
+  ]
+}

@@ -22,6 +22,11 @@ public sealed class StagedPresentation : IDisposable
     /// <summary>World A — the presentation's. Exists from construction, so a host's registrar can bind UI objects to it inside the bootstrap.</summary>
     public EntityRepository World { get; } = new();
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EntityRepository, EntityRepository> PresentationBySim = new();
+
+    /// <summary>⭐ R-4277 — the presentation world (A) a simulation world (S) feeds, or null when S has none (a single-threaded host: S IS what the layers read). The node-side presentation systems (the effect spawner) find the UI's queues through it.</summary>
+    public static EntityRepository? PresentationOf(EntityRepository sim) => PresentationBySim.TryGetValue(sim, out var a) ? a : null;
+
     /// <summary>World S — the node's (set by <see cref="Compose"/>).</summary>
     public EntityRepository Sim { get; private set; } = null!;
 
@@ -94,6 +99,7 @@ public sealed class StagedPresentation : IDisposable
         _composed = true;
         var a = World; var s = node.World;
         Sim = s;
+        PresentationBySim.AddOrUpdate(s, a);
         SimMap = s.HasSingletonManaged<NetworkEntityMap>() ? s.GetSingletonManaged<NetworkEntityMap>() : null;
         a.SyncFrom(s, s.GetSnapshotableMask(true), includeTransient: true);
         a.CopySingletonsFrom(s, default);

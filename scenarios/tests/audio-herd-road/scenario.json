@@ -1,0 +1,141 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "farm",
+    "description": "What: cattle call and bolt, a wheeled convoy drives through \u2014 all from procedural models. On the farm terrain a herd of six cattle stands on the lane at (150, 10); a two-APC convoy drives east at 6 m/s into them. The map's sound listens at (150, 6). Judge (60 s, windowed): (1) the herd is frightened (the sim's own row), (2) a cow's rest call (7800) and its alarm (7801) play from the `voice_cow` model, never from the synth, (3) the convoy's wheeled engine plays as TWO loops, idle (7342) and run (7371), both from the car models, (4) the cattle's hooves (7803) are still the synth (no model)."
+  },
+  "entities": {
+    "46230b04-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          150,
+          10,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 712
+      },
+      "EntityInfo": {
+        "Name": "Herd",
+        "ForceId": "Neutral"
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": -15,
+            "Y": -5
+          },
+          {
+            "X": 15,
+            "Y": -5
+          },
+          {
+            "X": 15,
+            "Y": 5
+          },
+          {
+            "X": -15,
+            "Y": 5
+          }
+        ],
+        "Version": 0
+      },
+      "AnimalArea": {
+        "Species": "Cattle",
+        "Enclosed": 0,
+        "Count": 6,
+        "Seed": 4641
+      }
+    },
+    "46230b04-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          25,
+          10,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2001
+      },
+      "EntityInfo": {
+        "Name": "Convoy APC 1",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            300,
+            10,
+            0
+          ],
+          "speed": 6,
+          "arrivalRadius": 3
+        },
+        "Origin": "Superior"
+      }
+    },
+    "46230b04-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          0,
+          10,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2001
+      },
+      "EntityInfo": {
+        "Name": "Convoy APC 2",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "target": [
+            280,
+            10,
+            0
+          ],
+          "speed": 6,
+          "arrivalRadius": 3
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

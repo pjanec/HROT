@@ -255,3 +255,27 @@ done; the band rails are the regression guard.
 | 9 | **flamethrower** 7357 `FlameRoar` is now the held jet (`burst_flamethrower:hold`); 7382 `FlameIgnition` plays when `FlameJets` lights a jet (not when a jet is first SEEN already burning: a seek or a late join missed it), the held jet fades in over `FlameHoldFadeS` = 0.15 s starting `FlameHoldDelayS` = 0.45 s into the burst (the model's `ign_s − xfade_s`, railed equal to the JSON), 7383 `FlameCutoff` plays once, where and how loud the jet last was, when it is no longer held | replaces the `FlameRoar` synth loop of DESIGN_FPS_Audio §10 |
 | 10 | rails: band levels vs the Python numbers for `single_foot_dirt_01` and `_metal_01` (5 dB: a footstep is 3–12 analysis frames and the golden is 6 seeds), `single_glass_break_01` (≤ 2.5 dB), `engine_fire_crackle` (≤ 4.1 dB) and the whole flamethrower (≤ 3.6 dB); the ring raises its band by > 3 dB; the parts (ignition ends faded, the hold loops with no step, the cut-off falls ≈ 11 dB over its 0.7 s, the hold sits `hold_db` under the ignition); footfalls at 1.4 and 5 m/s = 22 and 41 in 12 s as the rate says (written out in the rail, not read back); the ground selects mud in a pond and dirt beside it; a man standing makes none; the nearest 3 fires are held and go when they burn out; the flame sequence (ignition once → held jet → cut-off once → a new burst, its own ignition); zero allocation over 900 frames with footfalls, a fire and a lit flamer (one 392 B growth happens in the first 1500 frames, then 0) | |
 | 11 | start (Release, 4 cores, 3 workers): **cold 7.5 s for 387 clips (35.2 MB), warm 0.42 s** — was 6.2 s / 0.42 s for 359 clips after PM-E | the 28 new clips cost 1.3 s cold, on the workers |
+
+## R-4277 AS BUILT — the scenarios *(ui, `2026-12-13`, CE-6539 … CE-6542)*
+
+🔒 R-4277: a feature works when its scenarios pass. **The `audio` cue** ([DESIGN_Scenario_Regression §3](../../DESIGN_Scenario_Regression.md)) counts what the mixer STARTED, by sound and by source (`model` | `synth`): `SoundMixer` writes `SoundVerifyLog` at every one-shot played and loop begun; the verify run turns it on when the checks hold an `audio` row, and the map's `AudioLayer` then listens from the checks' `"listener": [x, y, z]` with no held unit and no device, into a recording output, after making every clip once (`WaitIdle`) so the first frame is heard. ⚠ Presentation state: `"windowed": true` (a hidden window under xvfb — the editor's headless run has no map and no AudioLayer; **measured**: a headless run refuses the row at load). The run's log prints the totals (`[audio-log] sound 7384 model loop: 1 start(s)`).
+
+| scenario (`scenarios/tests/`) | window | what it judges | from |
+|---|---|---|---|
+| `audio-rifle-bursts` | 30 s | rifle shots start from `single_rifle_m4` (≥ 20), never the synth; the bullets' crack is still the synth | `rifle-bursts` |
+| `audio-auto-fire` | 70 s | an M2's rounds and tail start from `auto_rifle_m4` (≥ 5), never the synth | `ua-m2-engage` |
+| `audio-dozer-breach` | 80 s | a tracked dozer's idle (7343) and run (7372) loops, a car's idle (7342) and run (7371), all models | `va-dozer-breach-wall` |
+| `audio-herd-road` | 60 s | cattle call (7800) and alarm (7801) from `voice_cow`; the convoy's wheeled loops; the hooves stay synth | `ua-animal-herd-road` |
+| `audio-guard-dog` | 60 s | the bark (7842) from `voice_dog_big`; the patrol's dirt footfalls (7341) ≥ 20; the paws stay synth | `ua-animal-guard-dog` |
+| `audio-footsteps` | 30 s | street takes (7377) on the road and dirt takes (7341) on open ground, ≥ 10 each, none synth | `te-osm-bridge` |
+| `audio-glass` | 20 s | the broken pane starts the glass sound (7356) from the models | `gw-shoot-the-window` |
+| `audio-fire` | 60 s | a burning wreck starts the crackle (7384) from `engine_fire_crackle` | `th-burning-wreck` |
+| `audio-flamethrower` | 30 s | ignition (7382) → held jet (7357, after it) → cut-off (7383, after that), all from `burst_flamethrower` | `fl-flamethrower-cone` |
+
+Golden: **off** (`"golden": false`) — a windowed run's timing is not the headless run's (§ the windowed tier), and these judge what was heard, not the world's state.
+
+⚠ **What no scenario can judge** — each recorded as an open row: the **crash** (CE-6541: `ContactBreachEvent` is published only for a hull a PLAYER drives — `HullBreakGate`; the AI dozer's cut and a blast make none) and **footsteps in water** (CE-6538: a man never walks into water — a 'Wader' ordered down the river did not move). Both keep their rails (`ACrash_…`, `TheGroundUnderTheMan_…`).
+
+### ⭐ Found by the first scenario run — the threaded editor heard no shot, blast, crash or glass (CE-6540)
+
+📐 With the node threaded (the default), the effect spawner runs on the SIMULATION world S, but the layer listens on the presentation world A, and `SoundEvents` was keyed by world: the spawner found no queue, so **every gunshot, burst, crash and breaking pane was silent** (`shots queued 0` against `169` with `HROT_THREADED_KERNEL=0`, same scenario). Every unit rail drives one world, so none saw it. Fixed: `StagedPresentation.PresentationOf(S)` names A, `SoundEvents.Of` falls back through it, and the queue is now locked and DRAINED by the layer (`Drain()`, two lists swapped) since a writer on another thread appends while the UI reads.

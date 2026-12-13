@@ -95,13 +95,13 @@ namespace Hrot.UI.Common.Audio
         {
             var tkb = _tkb();
             _now = now; _stamp++;
-            if (SoundEvents.Of(world) is { } events)
+            if (SoundEvents.Of(world) is { } queue)
             {
+                var events = queue.Drain();   // ⭐ R-4277 — what the (possibly other-thread) spawner queued since the last frame
                 foreach (var s in events.Shots) Shot(world, tkb, own, ear, now, s);
                 foreach (var b in events.Bursts) Burst(tkb, ear, now, b);
                 foreach (var c in events.Crashes) Crash(tkb, ear, now, c);   // ⭐ CE-4600 (B-3b)
                 foreach (var g in events.Glasses) Glass(tkb, ear, now, g);   // ⭐ CE-5034 (GW-3)
-                events.Clear();
             }
             AutoTails(now);   // ⭐ PM-B (PM-5) — a weapon whose rounds stopped plays its tail once
             Movers(world, tkb, own, ear, dt, output);

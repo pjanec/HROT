@@ -121,7 +121,7 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -136,7 +136,7 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() => Spec.Names().Concat(Hit != null ? new[] { Hit } : Array.Empty<string>())
             .Concat(From != null ? new[] { From } : Array.Empty<string>())
             .Concat(To != null ? new[] { To } : Array.Empty<string>())
-            .Concat(Source != null && On != "view" && StationViewOf(Source) is null ? new[] { Source } : Array.Empty<string>())   // ⭐ CE-4751 — a view cue's source is a LABEL, not a unit
+            .Concat(Source != null && On is not ("view" or "audio") && StationViewOf(Source) is null ? new[] { Source } : Array.Empty<string>())   // ⭐ CE-4751 — a view cue's source is a LABEL, not a unit
             .Concat(YawOf != null && !TraineeRef.Is(YawOf) && !CabinRef.Is(YawOf) ? new[] { YawOf } : Array.Empty<string>());
 
         /// <summary>⭐ S1e-2 — a <c>hud</c> cue's source naming the station's VIEW (whatever it is bound to now), not a unit. Station 1's; see <see cref="StationViewOf"/>.</summary>
@@ -420,6 +420,8 @@ namespace Hrot.Editor.Director
         public double? Review { get; init; }
         /// <summary>⭐ CE-1996 / TI-4 — the run needs a window (<c>"windowed": true</c>): its <c>ui</c> rows drive the real UI. A headless run refuses those rows, never skips them.</summary>
         public bool Windowed { get; init; }
+        /// <summary>⭐ R-4277 — where an <c>audio</c> cue listens from (the checks' <c>"listener"</c>).</summary>
+        public System.Numerics.Vector3? Listener { get; init; }
         /// <summary>The golden keeps every component IN FULL instead of its hash — to run a difference down (large; not for git).</summary>
         public bool GoldenFull { get; init; }
         /// <summary>How often the world is read for the cues (sim seconds; actions still land on their exact step).</summary>
@@ -456,7 +458,7 @@ namespace Hrot.Editor.Director
         {
             json = RealismPack.Merge(json, problems);   // ⭐ CE-2539 — "realism": "combat" adds the shared pack's rows (every tier passes through here)
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later"))
+                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later" or "listener"))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -684,8 +686,19 @@ namespace Hrot.Editor.Director
             }
 
             if (!windowed && actions.Any(x => x.Ui != null)) problems.Add("a ui row drives the real UI — the checks must say \"windowed\": true (the run then needs a window: xvfb, HROT_HIDDEN_WINDOW=1)");
+            // ⭐ R-4277 — an audio cue reads the map's AudioLayer: it needs a window, and a place to listen from
+            System.Numerics.Vector3? listener = null;
+            if (json["listener"] is JsonArray lsn && lsn.Count == 3 && lsn.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)))
+                listener = new System.Numerics.Vector3((float)lsn[0]!.GetValue<double>(), (float)lsn[1]!.GetValue<double>(), (float)lsn[2]!.GetValue<double>());
+            else if (json["listener"] != null) problems.Add("listener is [x, y, z] (where an audio cue listens from)");
+            if (expect.Any(e => e.Cue.On == "audio"))
+            {
+                if (!windowed) problems.Add("an audio cue reads the map's AudioLayer — the checks must say \"windowed\": true");
+                if (listener == null) problems.Add("an audio cue needs the checks' \"listener\": [x, y, z]");
+            }
             return new ScenarioChecks
             {
+                Listener = listener,
                 Windowed = windowed,
                 Scenario = scenario, RunFor = runFor, Live = live, Variant = variant, Review = review, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
                 Anchors = anchors, Do = actions, Expect = expect, Later = later,
@@ -1380,7 +1393,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "figure" or "flight" or "request" or "flicker" or "slow") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1389,6 +1402,12 @@ namespace Hrot.Editor.Director
             if (on == "face")   // ⭐ U-1c — a target face's picture is uploaded to the GPU: the path is loaded(<TKB type id>), read from the map's TargetFacePictures
             {
                 if (string.IsNullOrWhiteSpace(path) || !FaceCue.TryParse(path, out _)) problems.Add($"{where}: a face cue's path is loaded(<TKB type id>) (got '{path}')");
+            }
+            if (on == "audio")   // ⭐ R-4277 — how many times a sound started (the mixer's log): path = the sound, source = model | synth, count = [op, n]
+            {
+                if (!AudioCue.TryParse(path ?? "", out _)) problems.Add($"{where}: an audio cue's path is {AudioCue.Form} (got '{path}')");
+                if (count is null) problems.Add($"{where}: an audio cue needs count ([op, n])");
+                if (source is not (null or "model" or "synth")) problems.Add($"{where}: an audio cue's source is model or synth (or none: either)");
             }
             if (on == "gizmo")   // ⭐ U-3 — how many primitives a layer (and optionally one shape) has in the PUBLISHED gizmo frame: path "<layer>[.<shape>]", count [op, n]
             {
@@ -1407,7 +1426,7 @@ namespace Hrot.Editor.Director
                 if (string.IsNullOrWhiteSpace(source)) problems.Add($"{where}: a view cue needs source (the label the display shows, e.g. vehicleSeat:Commander/hatch or LASER DESIGNATOR)");
                 if (text != null || count != null) problems.Add($"{where}: text and count belong to a hud cue");
             }
-            else if (source != null || text != null || (count != null && on != "gizmo")) problems.Add($"{where}: source, text and count belong to a hud cue (count also to a gizmo cue); source also to a view cue");
+            else if ((source != null && on != "audio") || text != null || (count != null && on is not ("gizmo" or "audio"))) problems.Add($"{where}: source, text and count belong to a hud cue (count also to a gizmo and an audio cue); source also to a view and an audio cue");
             if (on == "view" && !opGiven) op = "<=";   // the yaw's difference from yawOf is compared with tol: within it by default, `op: ">"` for a view that must have LEFT the unit's heading
             if (on != "view" && (stationGiven || display != null || yawOf != null || tolGiven)) problems.Add($"{where}: station, display, yawOf and tol belong to a view cue");
             if (on == "heading")   // ⭐ CE-4774 (HC-1) — how far a unit / device turned since a named time, 0..180 degrees the short way round

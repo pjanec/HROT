@@ -98,6 +98,7 @@ namespace Hrot.UI.Common.Audio
             var nv = NewVoice(id, clip, priority, gain, loop: true, key, 0);
             _voices.Add(nv);
             _loops[key] = nv;
+            if (SoundVerifyLog.Enabled) SoundVerifyLog.Record(SoundClipLibrary.TypeOf(clip), Models?.IsModel(SoundClipLibrary.TypeOf(clip)) ?? false, true, gain);
         }
 
         /// <summary>Once a frame, after the sources asked: due one-shots start, loops nobody held stop, finished voices are freed.</summary>
@@ -126,6 +127,7 @@ namespace Hrot.UI.Common.Audio
                 _voices.Add(started);
                 if (p.Slot != 0) _slots[p.Slot] = started;
                 Started++;
+                if (SoundVerifyLog.Enabled) SoundVerifyLog.Record(SoundClipLibrary.TypeOf(p.Clip), Models?.IsModel(SoundClipLibrary.TypeOf(p.Clip)) ?? false, false, p.Gain);
             }
             output.Tick();
         }
