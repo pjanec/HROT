@@ -383,7 +383,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         if (!_forms.TryGetValue(task.TaskId, out var form)) _forms[task.TaskId] = form = new Hrot.Presentation.Behavior.BehaviorParamsEditor(_editService);
         form.Sync(type, task.BehaviorParams);
         if (form.Session is not { } session) return false;
-        Hrot.Presentation.Behavior.BehaviorParamsForm.DrawFields(session, PickFor(task.TaskId, then: false), "fields");
+        Hrot.Presentation.Behavior.BehaviorParamsForm.DrawFields(session, PickFor(task.TaskId, then: false), "fields", unit: _pickFor is { } at && at.World.IsAlive(at.Entity) ? at.World.GetDisType(at.Entity) : null);
         if (form.Edited() is not { } json) return false;
         task.BehaviorParams = json;
         return true;

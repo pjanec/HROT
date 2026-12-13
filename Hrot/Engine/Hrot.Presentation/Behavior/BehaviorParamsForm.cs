@@ -69,7 +69,7 @@ public static class BehaviorParamsForm
     /// ⭐ CE-4210 P2 — <paramref name="binds"/>: a caller that HAS the entity passes its bind context (prefix <c>"Behavior.Params"</c> …) so a params field can be fed from a parameter; null ⇒ no bind button (a mission task / order has no entity).
     /// </summary>
     public static void DrawFields(IEditSession session, IMapPickContext? picks, string tableId = "params", Fdp.Presentation.Editing.IParamBindContext? binds = null, System.Collections.Generic.IReadOnlySet<string>? only = null,
-                                  Fdp.Presentation.Editing.Types.TypeCatalogue? types = null, IServiceProvider? services = null)
+                                  Fdp.Presentation.Editing.Types.TypeCatalogue? types = null, IServiceProvider? services = null, Fdp.Core.DISEntityType? unit = null)
     {
         if (session is null) throw new ArgumentNullException(nameof(session));
         if (!Fdp.Presentation.Editing.StructTable.Begin(tableId)) return;   // ⭐ CE-3384 — the ONE struct-table chrome
@@ -77,6 +77,11 @@ public static class BehaviorParamsForm
         // ⭐ CE-4218 — the value leaf of a property match (RE-3) and the Type combo are STANDARD types now (CE-3378, N-1): no per-frame dictionary. ⭐ `only` = a tab's fields (RuleTabs): the root's fields by name, the rest of the document untouched
         // ⭐ CE-4220 — `types`: a host's own cells (the rule editor's do-list drawer holds the step sessions, so it lives across frames), an overlay it built ONCE on TypeCatalogue.Standard; it wins for its type
         var drawer = DrawerOf(session, picks, binds, types, services);
+        // ⭐ CE-4955 (LC-27) — units, one-line help, "default" for an unset number, the "A or B" labels and the fields this unit has no use for (ParamFieldNotes)
+        var holder = Drawers.GetOrCreateValue(session);
+        holder.Notes ??= new ParamFieldNotes();
+        holder.Notes.HasUnit = unit.HasValue; if (unit.HasValue) holder.Notes.Dis = unit.Value;
+        drawer.Notes = holder.Notes;
         if (only != null && ComponentEditDrawer.FieldsOwner(session.Document.Root) is { } owner)
         {
             for (int i = 0, n = owner.Children.Count; i < n; i++) { var child = owner.Children[i]; if (only.Contains(child.Name)) drawer.DrawEditNode(child); }
@@ -85,7 +90,7 @@ public static class BehaviorParamsForm
         Fdp.Presentation.Editing.StructTable.End();
     }
 
-    private sealed class DrawerHolder { public ComponentEditDrawer Drawer = null!; public IMapPickContext? Picks; public Fdp.Presentation.Editing.IParamBindContext? Binds; public Fdp.Presentation.Editing.Types.TypeCatalogue? Types; public IServiceProvider? Services; }
+    private sealed class DrawerHolder { public ParamFieldNotes? Notes; public ComponentEditDrawer Drawer = null!; public IMapPickContext? Picks; public Fdp.Presentation.Editing.IParamBindContext? Binds; public Fdp.Presentation.Editing.Types.TypeCatalogue? Types; public IServiceProvider? Services; }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IEditSession, DrawerHolder> Drawers = new();
 
     /// <summary>⭐ CE-3384 — ONE drawer per session (it was built EVERY FRAME: its text cells, open flags and refusal lines lived one frame): rebuilt only when a host passes a different pick context / bind context / catalogue.

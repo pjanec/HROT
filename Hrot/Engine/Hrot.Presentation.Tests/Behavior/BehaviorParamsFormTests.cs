@@ -219,5 +219,93 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Null(json);                                                  // no override is left
             Assert.False(model.IsOverridden("Radius"));
         }
-}
+
+        // ── ⭐ CE-4955 (LC-27) — units, help, "default", "A or B", what does not apply, and no clipped Pick ───────────────────────────
+
+        private struct NotesDto
+        {
+            [StructEdit.Core.Attributes.EditDoc("How fast (m/s); 0 = the play's default. Anything more is detail.")] public float Speed;
+            public float SearchRadius;
+            public int Count;
+            [Hrot.Map.Definitions.Behavior.Orders.RequiredAnyOf("G")] public EntityLink Target;
+            [Hrot.Map.Definitions.Behavior.Orders.RequiredAnyOf("G")] public PointLink Position;
+            public int Lights;
+        }
+
+        /// <summary>⭐ CE-4955 — what the notes say: the unit (from the doc, else the name), the first sentence as the help, a documented "0 =" reads <i>default</i> (a plain count does not), a
+        /// <c>[RequiredAnyOf]</c> pair is labelled as "or", and <i>Lights</i> is hidden for a man (DIS kind 3) but not for a vehicle or when no unit is known.
+        /// 🔴 Red-proof (compiles): <c>ZeroReadsDefault</c> returning false ⇒ the "default" assert fails.</summary>
+        [Fact]
+        public void CE4955_TheNotes_GiveUnitsHelpDefaultOrLabelsAndWhatDoesNotApply()
+        {
+            var n = new ParamFieldNotes();
+            var t = typeof(NotesDto);
+            Assert.Equal("m/s", n.Unit(t, "Speed"));
+            Assert.Equal("m", n.Unit(t, "SearchRadius"));
+            Assert.Null(n.Unit(t, "Count"));
+            Assert.Equal("How fast (m/s); 0 = the play's default.", n.Help(t, "Speed"));
+            Assert.True(n.ZeroReadsDefault(t, "Speed"));
+            Assert.False(n.ZeroReadsDefault(t, "Count"));
+            Assert.Equal("Target (or position)", n.Label(t, "Target"));
+            Assert.Equal("Position (or target)", n.Label(t, "Position"));
+            Assert.False(n.Hidden(t, "Lights"));                                                   // no unit known: nothing hidden
+            n.HasUnit = true; n.Dis = new Fdp.Core.DISEntityType { Kind = 3, Domain = 1, Category = 1 };
+            Assert.True(n.Hidden(t, "Lights")); Assert.False(n.Hidden(t, "Speed"));                // a man has no lights
+            n.Dis = new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Category = 1 };
+            Assert.False(n.Hidden(t, "Lights"));                                                   // a vehicle has
+            Fdp.Presentation.Editing.NumberInput.ZeroReads = "default";
+            try { Assert.Equal("default", Fdp.Presentation.Editing.NumberInput.FormatOf(0, "m")); Assert.Equal("%g m", Fdp.Presentation.Editing.NumberInput.FormatOf(5, "m")); }
+            finally { Fdp.Presentation.Editing.NumberInput.ZeroReads = null; }
+        }
+
+        /// <summary>Draws the form <paramref name="frames"/> times in a window <paramref name="width"/> wide (no scrollbar) and answers the cursor's height (the form's drawn height); a rail reads <c>KitProbe</c> for the Pick Map button's rect.</summary>
+        private static (float OverflowX, float Height) DrawAt(IEditSession session, IMapPickContext picks, float width, Fdp.Core.DISEntityType? unit = null, int frames = 3)
+        {
+            var ctx = ImGuiNET.ImGui.CreateContext();
+            ImGuiNET.ImGui.SetCurrentContext(ctx);
+            var io = ImGuiNET.ImGui.GetIO();
+            io.DisplaySize = new System.Numerics.Vector2(1024, 768); io.DeltaTime = 1f / 60f;
+            io.Fonts.AddFontDefault(); io.Fonts.Build();
+            float over = 0, h = 0;
+            try
+            {
+                for (int f = 0; f < frames; f++)
+                {
+                    ImGuiNET.ImGui.NewFrame();
+                    ImGuiNET.ImGui.SetNextWindowPos(new System.Numerics.Vector2(0, 0)); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(width, 600));
+                    ImGuiNET.ImGui.Begin("CE4955", ImGuiNET.ImGuiWindowFlags.NoScrollbar | ImGuiNET.ImGuiWindowFlags.NoMove);
+                    BehaviorParamsForm.DrawFields(session, picks, "p", unit: unit);
+                    over = ImGuiNET.ImGui.GetScrollMaxX(); h = ImGuiNET.ImGui.GetCursorPosY();
+                    ImGuiNET.ImGui.End(); ImGuiNET.ImGui.Render();
+                }
+            }
+            finally { ImGuiNET.ImGui.DestroyContext(ctx); }
+            return (over, h);
+        }
+
+        /// <summary>⭐ CE-4955 — a place field's row (radios · x y z · Pick Map · List…) at the panel's MINIMUM width overflows nothing: it wraps (the buttons were clipped at the edge).
+        /// 🔴 Red-proof (compiles): <c>wrap = false</c> in <c>DrawPointLink</c> ⇒ the button ends past the panel ⇒ red.</summary>
+        [Fact]
+        public void CE4955_APlaceRow_AtTheMinimumPanelWidth_OverflowsNothing()
+        {
+            var form = FormOf(MoveToLocationParamsJsonDto.BehaviorId, "{\"target\":[1,2,0],\"speed\":5}");
+            var picks = new ScopedMapPickContext(new PickingContext(), Task0);
+            DrawAt(form.Session!, picks, 320f);
+            Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.PickMap, out _, out var max), "the Pick Map button was drawn");
+            Assert.True(max.X <= 320f - 4f, $"the Pick Map button ends at x={max.X:0} in a 320 px panel — clipped");
+        }
+
+        /// <summary>⭐ CE-4955 — a field that does not apply to this unit is not drawn: the form is shorter for a man than for a vehicle (<i>Lights</i> row).</summary>
+        [Fact]
+        public void CE4955_AFieldThatDoesNotApplyToTheUnit_IsNotDrawn()
+        {
+            var type = typeof(NotesDto);
+            var svc = Fdp.Presentation.Editing.ComponentEditServices.CreateBuilder().Build();
+            var man = BehaviorParamsForm.Open(svc, type, "{}"); var vehicle = BehaviorParamsForm.Open(svc, type, "{}");
+            var picks = new ScopedMapPickContext(new PickingContext(), Task0);
+            var (_, hMan) = DrawAt(man, picks, 600f, new Fdp.Core.DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            var (_, hVehicle) = DrawAt(vehicle, picks, 600f, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Category = 1 });
+            Assert.True(hMan < hVehicle, $"man {hMan} should be shorter than vehicle {hVehicle}");
+        }
+    }
 }

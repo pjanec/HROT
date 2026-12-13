@@ -212,7 +212,8 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
             formType = type;
         }
         if (type != null && form != null) BehaviorParamsForm.DrawFields(form, PicksFor("$." + id), "params",
-            id == "sop" ? BindsFor(_entity, "Sop.Params") : id == "task" ? BindsFor(_entity, "Behavior.Params") : null);
+            id == "sop" ? BindsFor(_entity, "Sop.Params") : id == "task" ? BindsFor(_entity, "Behavior.Params") : null,
+            unit: _world() is { } uw && !_entity.IsNull && uw.IsAlive(_entity) ? uw.GetDisType(_entity) : null);
 
         if (ImGui.Button("Apply") && pick.Length > 0)
         {
