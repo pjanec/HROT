@@ -6037,6 +6037,40 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorNames.AdvanceTo, s.Orders.Last(o => o.Entity.Equals(s.Members[0])).IntentId);   // not held again
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2545</c> — the hold limit is the ROOM's: a hold that closes, opens on the quiet and closes again counts all its closes
+        /// (📐 live ia-area-clear: a defender upstairs seen from the stair each time the entry flowed — the clock restarted on every close and
+        /// the stack went up and down the stair for 3 min). ✅ Red-proof: the banked seconds dropped (each close from zero) ⇒ still held at the
+        /// second burst's 8 s.
+        /// </summary>
+        [Fact]
+        public void CE2545_AHoldThatClosesAgain_CountsTheRoomsWholeHold()
+        {
+            var s = new Squad(members: 4);
+            s.Surveys[ClearRoomPlay.RoomSite] = DeepRoomAnswer();
+            s.Order("{\"Room\":[3,16,0]}", BehaviorNames.ClearRoom);
+            for (int i = 0; i < 4; i++) s.Tick();
+            var plan = RoomEntryPlan.Plan(new[] { 0f, 10f, 6f, 10f, 6f, 22f, 0f, 22f }, 0f, new Vector2(1.5f, 10f), 1f, inFight: 4);
+            for (int k = 0; k < 4; k++) s.Teleport(s.Members[k], plan.Stack(k));
+            TickFor(s, 0.5);
+            void UnderFireFor(double seconds)
+            {
+                for (double t = 0; t < seconds; t += 1.0)
+                {
+                    s.Repo.Bus.Publish(new Fdp.Toolkit.Perception.Events.SensorChangedEvent { Unit = s.Members[2], What = Fdp.Toolkit.Perception.Events.SensorChange.NearMiss });
+                    TickFor(s, 1.0);
+                }
+            }
+            UnderFireFor(10);
+            Assert.True(PostureOf(s, s.Members[0]).Post.Frame, "the first burst: held");
+            TickFor(s, RoomDrill.FiredOnSeconds + RoomDrill.QuietSeconds + 1.0);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[0]), "quiet: #1 goes");
+            UnderFireFor(2);
+            Assert.True(PostureOf(s, s.Members[0]).Post.Frame, "the second burst closes it again");
+            UnderFireFor(6);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[0]), "the room's hold ran out over both closes: #1 goes in under fire");
+        }
+
         private static bool Sensed(Squad s, Entity unit, Fdp.Toolkit.Perception.Events.SensorChange kind, out double at)
         {
             at = double.NegativeInfinity;
