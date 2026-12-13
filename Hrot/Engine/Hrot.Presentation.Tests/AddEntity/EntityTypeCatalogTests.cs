@@ -527,6 +527,33 @@ public sealed class EntityTypeCatalogTests
         Assert.False(PlacementToolRegistry.ArmMacro(spawn, " ", eForceIdentifier.FORCE_FRIENDLY));
     }
 
+    /// <summary>⭐ CE-4953 K-5 — the with-its-men marker round-trips through the placement JSON: marked, it splits back out (rest intact); unmarked, nothing changes. ✅ Red-proof: make <c>Mark</c> a no-op ⇒ red.</summary>
+    [Fact]
+    public void CE4953_MembersBirth_MarkThenSplit_RoundTrips_AndLeavesTheRestOfTheJsonAlone()
+    {
+        Assert.Equal((null, false), MembersBirth.Split(null));
+        Assert.Equal(("{\"Affiliation\":\"x\"}", false), MembersBirth.Split("{\"Affiliation\":\"x\"}"));
+
+        var bare = MembersBirth.Mark(null);
+        Assert.Equal((null, true), MembersBirth.Split(bare));
+
+        var marked = MembersBirth.Mark("{\"Affiliation\":\"x\"}");
+        Assert.Contains(MembersBirth.MembersKey, marked);
+        Assert.Equal(("{\"Affiliation\":\"x\"}", true), MembersBirth.Split(marked));
+        Assert.Equal(marked, MembersBirth.Mark(marked));                                     // marking twice changes nothing
+
+        // composes with the other per-placement carriers: each Split takes only its own key
+        var both = MembersBirth.Mark(MacroBirth.PlacementJson(eForceIdentifier.FORCE_FRIENDLY, "p"));
+        var (afterMembers, on) = MembersBirth.Split(both);
+        Assert.True(on);
+        var (rest, macro) = MacroBirth.Split(afterMembers);
+        Assert.Equal("p", macro);
+        Assert.Contains("FORCE_FRIENDLY", rest);
+        Assert.DoesNotContain(MembersBirth.MembersKey, rest);
+
+        Assert.Equal(("not json {", false), MembersBirth.Split("not json {"));               // unparseable passes through
+    }
+
     [Fact]
     public void CE4210_MA7_MacroBirth_SplitsThePathOut_AndAddsTheInstanceOnce()
     {

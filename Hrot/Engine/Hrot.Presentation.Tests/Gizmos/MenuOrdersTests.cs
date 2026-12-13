@@ -597,6 +597,33 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Contains("mission plan", refused.Detail);
     }
 
+    /// <summary>⭐⭐ <c>CE-4952</c> (LC-24) — on the THREADED editor the orders' world is the presentation world A (it carries a <c>SimLink</c>): an edit-mode
+    /// order and its release are POSTED to the simulation thread (<c>SimJobs.Run</c>, the one UI→simulation path) and land only when the job runs there —
+    /// ⛔ never a direct write into A, which the next staging pull overwrites. 🔴 Red-proof: <c>EntityOrders.Author</c> writing <c>_world</c> directly ⇒
+    /// the intent is there before the drain.</summary>
+    [Fact]
+    public void CE4952_Threaded_AnEditModeOrderAndItsRelease_AreRunOnTheSimThread()
+    {
+        Hrot.Common.Editing.StationMode.Install(_w, () => Hrot.Common.Editing.EditingMode.Edit);
+        if (!_w.IsComponentTypeRegistered<BehaviorState>()) _w.RegisterComponent<BehaviorState>();
+        _w.AddComponent(_unit, new BehaviorState());
+        _w.SetAuthority<BehaviorState>(_unit, true);
+        var jobs = new Fdp.Core.Threading.SimJobQueue();
+        _w.SetSingletonManaged(new Fdp.Core.Threading.SimLink(jobs, _w));   // the job's world: one repository stands in for S, so only the ROUTE is under test
+        var orders = new EntityOrders(_w, _map, geo: null);
+
+        Assert.True(orders.Hold(UnitId).Accepted);
+        Assert.False(_w.TryGetTable(typeof(UnitIntent), out _) && _w.HasManagedComponent<UnitIntent>(_unit));   // posted, not written
+        Assert.Equal(1, jobs.Pending);
+        jobs.Drain(_w);
+        Assert.Equal("Order.Hold", ((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<UnitIntent>(_unit).Behavior!.Name);
+
+        Assert.True(orders.Release(UnitId).Accepted);
+        Assert.True(_w.HasManagedComponent<UnitIntent>(_unit));   // the release waits for its job too
+        jobs.Drain(_w);
+        Assert.False(_w.HasManagedComponent<UnitIntent>(_unit));
+    }
+
     /// <summary>⭐⭐ CE-3494 §10 (R-3119) — LIVE, a person's order is the unit's INTENT where its brain runs (origin Operator, the request id in the
     /// slot, no event; a release is the slot's Clear); a station WITHOUT the brain sends the event as before (the egress forwards it).
     /// 🔴 Red-proof: OwnsBrain always false ⇒ an event and no intent for the brain-owning world.</summary>

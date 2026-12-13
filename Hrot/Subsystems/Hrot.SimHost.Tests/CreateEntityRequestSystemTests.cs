@@ -1521,6 +1521,105 @@ namespace Hrot.SimHost.Tests
             Assert.Contains(cmds, c => c.NetworkId == 5555L);
             Assert.Contains(cmds, c => c.NetworkId == 100L);               // the child's id from the allocator
         }
+
+        // ── ⭐⭐ CE-4953 (DESIGN_Add_Entity_Picker §2k) — a composite placed WITH ITS MEN ───────────────────────────────────────────────
+
+        private static List<SpawnEntityCommand> PlaceUnit(long unitType, bool withMembers, bool isScenarioLoad, float headingDeg, out int unitId)
+        {
+            var tkb    = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            var repo   = CreateWorld();
+            var source = new StubRequestSource();
+            source.Enqueue(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)(unitType), DisType = ValidDisType,
+                WithMembers = withMembers, IsScenarioLoad = isScenarioLoad,
+                InitialComponents = new List<object>
+                {
+                    new EntityInfo { Name = "Squad 1", ForceId = ForceId.Friend },
+                    new SimTransform { Position = new WorldPoint(100f, 200f, 0f), Rotation = WorldRotation.FromHeadingDeg(headingDeg) },
+                },
+            });
+            var (system, _, idAlloc) = BuildSystem(tkb, source);
+            system.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var commands = ((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>().ToList();
+            unitId = 100;
+            return commands;
+        }
+
+        private static T Intent<T>(SpawnEntityCommand c) => (T)c.InitialComponents!.Single(i => i is T);
+
+        /// <summary>
+        /// CE-4953: a squad placed WITH ITS MEN spawns the squad + 9 men (the leader and two fire teams of four), each attached to the squad (network id) with his role and fire team, named per K-4 and laid out per K-3
+        /// (here heading east: ahead = +X world, left = +Y). ✅ Red-proof: drop the <c>WithMembers</c> gate ⇒ the next two rails (no flag / scenario load) go red.
+        /// </summary>
+        [Fact]
+        public void CE4953_ASquadWithItsMen_SpawnsNineMenAttachedWithRoleTeamNameAndPlace()
+        {
+            var commands = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, withMembers: true, isScenarioLoad: false, headingDeg: 90f, out int unitId);
+            Assert.Equal(10, commands.Count);                                   // the squad + 9 men (K-2's list is 1 + 2 × 4 — see §2k.1)
+            Assert.Equal(unitId, commands[0].NetworkId);
+            var men = commands.Skip(1).ToList();
+
+            var expected = new (long Type, Fdp.Core.CommandHierarchy.TacticalDesignation D, Fdp.Core.CommandHierarchy.FireTeam T, string Name, float X, float Y)[]
+            {
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_Officer,            Fdp.Core.CommandHierarchy.TacticalDesignation.SquadLeader,       Fdp.Core.CommandHierarchy.FireTeam.None, "Squad 1 Leader",                   102f, 200f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.TeamLeader,        Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Team Leader",            100f, 203f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_AutomaticRifleman,  Fdp.Core.CommandHierarchy.TacticalDesignation.AutomaticRifleman, Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Automatic Rifleman",     97f, 203f),
+                (Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier,           Fdp.Core.CommandHierarchy.TacticalDesignation.Grenadier,         Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Grenadier",              94f, 203f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman,           Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Rifleman",               91f, 203f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.TeamLeader,        Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Team Leader",            100f, 197f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_AutomaticRifleman,  Fdp.Core.CommandHierarchy.TacticalDesignation.AutomaticRifleman, Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Automatic Rifleman",     97f, 197f),
+                (Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier,           Fdp.Core.CommandHierarchy.TacticalDesignation.Grenadier,         Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Grenadier",              94f, 197f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman,           Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Rifleman",               91f, 197f),
+            };
+            Assert.Equal(expected.Length, men.Count);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                var m = men[i]; var e = expected[i];
+                Assert.Equal(e.Type, (long)m.TkbType);
+                var intent = Intent<Hrot.Common.Serializers.InitialUnitSubordinateIntent>(m);
+                Assert.Equal(unitId, (int)intent.CommanderNetworkId.Ref.NetworkId);   // attached to the squad
+                Assert.Equal(e.D, intent.Designation);
+                Assert.Equal(e.T, intent.FireTeam);
+                Assert.Equal(e.Name, Intent<EntityInfo>(m).Name.ToString());
+                Assert.Equal(ForceId.Friend, Intent<EntityInfo>(m).ForceId);
+                Assert.Equal(e.X, m.InitialTransform!.Value.Position.X, 3);
+                Assert.Equal(e.Y, m.InitialTransform!.Value.Position.Y, 3);
+            }
+        }
+
+        /// <summary>CE-4953 K-3: the layout turns with the placement's heading — facing NORTH the leader stands 2 m north and team A's column 3 m WEST.</summary>
+        [Fact]
+        public void CE4953_TheMenLayout_TurnsWithThePlacementsHeading()
+        {
+            var commands = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, withMembers: true, isScenarioLoad: false, headingDeg: 0f, out _);
+            var leader = commands[1].InitialTransform!.Value.Position;
+            Assert.Equal(100f, leader.X, 3); Assert.Equal(202f, leader.Y, 3);
+            var teamALeader = commands[2].InitialTransform!.Value.Position;
+            Assert.Equal(97f, teamALeader.X, 3); Assert.Equal(200f, teamALeader.Y, 3);
+        }
+
+        /// <summary>CE-4953: without the flag a squad is placed EMPTY, exactly as before; a scenario load never spawns men (the file holds them).</summary>
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true,  true)]
+        public void CE4953_WithoutTheFlag_OrOnAScenarioLoad_NoMenAreSpawned(bool withMembers, bool isScenarioLoad)
+        {
+            var commands = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, withMembers, isScenarioLoad, headingDeg: 90f, out _);
+            Assert.Single(commands);
+        }
+
+        /// <summary>CE-4953 K-1: a composite WITH child blueprints (the auto-spawning tank platoon) is unchanged by the flag — step 5 spawns its children, the men source stays out.</summary>
+        [Fact]
+        public void CE4953_ACompositeWithChildBlueprints_IsUnchangedByTheFlag()
+        {
+            var without = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_TankPlatoon_Auto, withMembers: false, isScenarioLoad: false, headingDeg: 90f, out _);
+            var with    = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_TankPlatoon_Auto, withMembers: true,  isScenarioLoad: false, headingDeg: 90f, out _);
+            Assert.Equal(5, without.Count);   // the platoon + 4 tanks
+            Assert.Equal(without.Count, with.Count);
+            Assert.All(with.Skip(1), c => Assert.Equal(100f, c.InitialTransform!.Value.Position.X, 3));   // at the platoon's own place, as today
+        }
     }
 
     // â”€â”€ Delegate capture test helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

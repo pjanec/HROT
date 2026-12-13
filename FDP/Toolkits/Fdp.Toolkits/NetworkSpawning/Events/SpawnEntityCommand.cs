@@ -122,5 +122,12 @@ namespace Fdp.Toolkit.NetworkSpawning.Events
         /// 📄 docs/DESIGN_Add_Entity_Picker.md §2e.
         /// </summary>
         public SpawnHeight? SpawnHeight;
+
+        /// <summary>
+        /// ⭐ <c>CE-4953</c> — the placement wants the composite WITH ITS MEN; <c>ScenarioSpawnAdapter.Request</c> copies it onto
+        /// <c>EntityCreationRequest.WithMembers</c>. Set only by a placement tool (<c>MembersBirth</c>); default <c>false</c>.
+        /// 📄 docs/DESIGN_Add_Entity_Picker.md §2k.
+        /// </summary>
+        public bool WithMembers;
     }
 }

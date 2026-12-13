@@ -1,3 +1,4 @@
+using Fdp.Core.Threading;
 using System;
 using System.Text.Json.Nodes;
 using Fdp.Core;
@@ -179,17 +180,15 @@ namespace Hrot.Common.Orders
             // ⭐ CE-3494 — EDIT mode: releasing is un-authoring the starting task (the intent's task slot); nothing runs to clear
             if (IsEditMode() && OwnsBrain(entity))
             {
-                if (_world.TryGetTable(typeof(UnitIntent), out _) && _world.HasManagedComponent<UnitIntent>(entity)
-                    && ((Fdp.ModuleHost.Abstractions.ISimulationView)_world).GetManagedComponentRO<UnitIntent>(entity) is { } intent)
+                // ⭐ CE-4952 (LC-24) — on the world that runs the brain: posted to S on the threaded editor (SimJobs, N-1), here otherwise; ⛔ A's copy is overwritten by the next pull
+                SimJobs.Run(_world, sim =>
                 {
-                    var next = intent with { Behavior = null };
-                    if (next.Sop is null && next.Roe is null) _world.RemoveComponent<UnitIntent>(entity);
-                    else _world.SetManagedComponent(entity, next);
-                }
+                    if (UnitIntents.Pending(sim, entity) is { } intent) UnitIntents.Replace(sim, entity, intent with { Behavior = null });   // an emptied intent is removed
+                }, "Release (edit): un-author the starting task");
                 return new OrderResult(OrderRefusal.None, "released — no starting task", string.Empty, string.Empty);
             }
             // ⭐ CE-3494 §10 — a live release is the intent's Clear on the brain's node; elsewhere the event, as before
-            if (OwnsBrain(entity)) UnitIntents.RequestClear(_world, entity, BehaviorOrigin.Operator, Guid.Empty);
+            if (OwnsBrain(entity)) SimJobs.Run(_world, sim => UnitIntents.RequestClear(sim, entity, BehaviorOrigin.Operator, Guid.Empty), "Release");   // ⭐ CE-4952 — on S
             else _world.Bus.PublishManaged(new AssignTacticalIntentEvent
             {
                 Entity = entity, Kind = TacticalIntentKind.Clear, Origin = BehaviorOrigin.Operator,
@@ -322,7 +321,7 @@ namespace Hrot.Common.Orders
             Fdp.Toolkit.Replication.Edits.Edits.Submit(_world, Fdp.Toolkit.Replication.Edits.EditOp.Command(entity,
                 id =>
                 {
-                    if (OwnsBrain(entity)) { UnitIntents.RequestTask(_world, entity, intentId, json, BehaviorOrigin.Operator, id); return; }
+                    if (OwnsBrain(entity)) { SimJobs.Run(_world, sim => UnitIntents.RequestTask(sim, entity, intentId, json, BehaviorOrigin.Operator, id), label); return; }   // ⭐ CE-4952 — on S
                     _world.Bus.PublishManaged(new AssignTacticalIntentEvent
                     {
                         Entity = entity, IntentId = intentId, JsonParams = json,
@@ -346,12 +345,9 @@ namespace Hrot.Common.Orders
         {
             if (Fdp.Toolkit.Behavior.BrainIntentReader.DrivenByMissionPlan(_world, entity))
                 return OrderResult.Refused(OrderRefusal.DrivenByPlan, "This unit follows a mission plan — edit its first task on the Orders tab.");
-            if (!_world.TryGetTable(typeof(UnitIntent), out _)) _world.RegisterManagedComponent<UnitIntent>();
-            var before = _world.HasManagedComponent<UnitIntent>(entity) ? ((Fdp.ModuleHost.Abstractions.ISimulationView)_world).GetManagedComponentRO<UnitIntent>(entity) : null;
-            _world.SetManagedComponent(entity, (before ?? new UnitIntent()) with
-            {
-                Behavior = new IntentSlot { Name = intentId, Params = string.IsNullOrWhiteSpace(json) ? "{}" : json, Origin = BehaviorOrigin.Superior },
-            });
+            var slot = new IntentSlot { Name = intentId, Params = string.IsNullOrWhiteSpace(json) ? "{}" : json, Origin = BehaviorOrigin.Superior };
+            // ⭐ CE-4952 (LC-24) — authored on the world that runs the brain, through the ONE writer (P1): posted to S on the threaded editor, here otherwise
+            SimJobs.Run(_world, sim => UnitIntents.Replace(sim, entity, (UnitIntents.Pending(sim, entity) ?? new UnitIntent()) with { Behavior = slot }), "Order (edit): author the starting task");
             return new OrderResult(OrderRefusal.None, "authored — the unit starts it when time first advances", intentId, json);
         }
 

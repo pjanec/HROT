@@ -15,6 +15,11 @@ namespace Fdp.Toolkit.Diagnostics
         /// Values are the raw component structs/classes from the repository.
         /// </summary>
         public Dictionary<string, object> Components { get; init; } = new();
+
+        /// <summary>⭐ <c>CE-4966</c> (LC-40) — why this entity's full dump failed (a translator met a component it expects missing — measured: <i>"Entity(7, v1)
+        /// missing MissionPlanQueue"</i> after CE-4963's undo), or null. The entity is still listed, with what the plain reflection path could read, so ONE broken
+        /// entity never fails a whole list.</summary>
+        public string? Error { get; init; }
     }
 
     /// <summary>
