@@ -432,6 +432,7 @@ namespace Hrot.AI.Behaviors.Brains
             ws.CompletedByTimeout = 0;
 
             if (ctx.Squad.PhaseId == play.AbortPhase) return End<TPlay, TParams>(ref play, ref ws, world, self, now, NodeStatus.Failure);
+            if (Spent(world, self, play.ManeuverKind, in roster)) return End<TPlay, TParams>(ref play, ref ws, world, self, now, NodeStatus.Failure);   // ⭐ CE-3464
             play.Update(ref p, ref ws, in ctx);
             var outcome = play.Outcome(ref p, ref ws, in ctx);
             if (outcome != NodeStatus.Running) return End<TPlay, TParams>(ref play, ref ws, world, self, now, outcome);
@@ -773,6 +774,23 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>True when any member is alive.</summary>
+        /// <summary>
+        /// ⭐ <c>CE-3464</c> (user <c>2026-12-13</c>: "yes, build the end of manoeuvre when not combat-effective") — a squad no longer
+        /// combat-effective (fewer of its men in the fight than <see cref="Fdp.Toolkit.Squad.CombatEffective.MinEffective"/> of its roster:
+        /// half, at most 4) ENDS a manoeuvre that moves it forward under fire — bounding overwatch, fire and movement, suppress and manoeuvre
+        /// (Failure: its SOP and each man's own reflexes take over). ⛔ Never the plays that hold ground or get out — defend, hold, break
+        /// contact, casualty care, the building drills — and a one-man squad stays effective while he lives (MinEffective(1) = 1).
+        /// 📐 rf-pinned-in-open: the lone live man of a four-man squad (three dead) kept bounding toward the house, a short drop under each
+        /// burst, so he was never pinned and never crawled to the wreck. No allocation.
+        /// </summary>
+        public static bool Spent(EntityRepository world, Entity self, ushort maneuverKind, in UnitRoster roster)
+        {
+            if (maneuverKind != Fdp.Toolkit.Squad.Maneuvers.BoundingOverwatchManeuver.ManeuverKind && maneuverKind != Fdp.Toolkit.Squad.Maneuvers.FireAndMovementManeuver.ManeuverKind
+                && maneuverKind != Fdp.Toolkit.Squad.Maneuvers.SuppressAndManeuverManeuver.ManeuverKind) return false;
+            int count = roster.Count;
+            return count > 0 && Fdp.Toolkit.Squad.CombatEffective.FightingMembers(world, self) < Fdp.Toolkit.Squad.CombatEffective.MinEffective(count);
+        }
+
         public static bool AnyLive(in SquadPlayContext ctx)
         {
             for (int i = 0; i < ctx.Roster.Count; i++) if (ctx.Live(i, out _)) return true;

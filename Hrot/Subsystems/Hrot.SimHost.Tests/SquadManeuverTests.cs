@@ -2574,6 +2574,52 @@ namespace Hrot.SimHost.Tests
         /// among the LIVE men (more than 4 m apart, so never within 2 m of their centre), not by their roster slots. ✅ Red-proof: by roster slot
         /// (slots 1 and 2 of 4) ⇒ 3.3 m ⇒ red.
         /// </summary>
+        private static void Kill(Squad s, Entity m)
+        {
+            var hp = new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f };
+            if (s.Repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(m)) s.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(m) = hp;
+            else s.Repo.AddComponent(m, hp);
+        }
+
+        private static bool EndsWithin(Squad s, int ticks, out Fbt.NodeStatus result)
+        {
+            result = default;
+            for (int i = 0; i < ticks; i++) { s.Tick(); if (s.Finished(out result)) return true; }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3464</c> (user <c>2026-12-13</c>: "yes, build the end of manoeuvre when not combat-effective") — a four-man squad bounding
+        /// forward with three men down is no longer combat-effective (1 &lt; MinEffective(4) = 2): its bound ENDS (Failure — the SOP and the man's
+        /// own reflexes take over). With two of four still fighting it bounds on. ⛔ The guard is only for the plays that move forward: a defending
+        /// squad down to its last man keeps defending, and a ONE-man squad bounds on while he lives (MinEffective(1) = 1 — 🔒 user: the duel's
+        /// lone man guards his house). 📐 rf-pinned-in-open. ✅ Red-proof: the guard removed ⇒ the 1-of-4 bound runs on.
+        /// </summary>
+        [Fact]
+        public void CE3464_ASquadNoLongerEffective_EndsItsBound_ButKeepsDefending_AndAOneManSquadBoundsOn()
+        {
+            var spent = new Squad(members: 4);
+            spent.Order("{\"Objective\":[10,100,0],\"BoundMetres\":20}");
+            for (int i = 0; i < 5; i++) spent.Tick();
+            Assert.Equal(BehaviorNames.BoundingOverwatch, spent.TaskName);
+            Kill(spent, spent.Members[1]); Kill(spent, spent.Members[2]);
+            Assert.False(EndsWithin(spent, 30, out _), "two of four fight: the bound goes on");
+            Kill(spent, spent.Members[3]);
+            Assert.True(EndsWithin(spent, 30, out var result), "one of four: the bound ends");
+            Assert.Equal(Fbt.NodeStatus.Failure, result);
+
+            var lone = new Squad(members: 1);
+            lone.Order("{\"Objective\":[10,100,0],\"BoundMetres\":20}");
+            Assert.False(EndsWithin(lone, 30, out _), "a one-man squad bounds on while he lives");
+
+            var defend = new Squad(members: 4);
+            defend.Order("{\"Position\":[6,60,0],\"SearchRadius\":15}", BehaviorNames.SquadDefend);
+            for (int i = 0; i < 5; i++) defend.Tick();
+            Kill(defend, defend.Members[1]); Kill(defend, defend.Members[2]); Kill(defend, defend.Members[3]);
+            Assert.False(EndsWithin(defend, 30, out _), "the last man defends on");
+            Assert.Equal(BehaviorNames.SquadDefend, defend.TaskName);
+        }
+
         [Fact]
         public void D13_TwoSurvivorsOfFour_MoveInMoreThanFourMetresApart()
         {
