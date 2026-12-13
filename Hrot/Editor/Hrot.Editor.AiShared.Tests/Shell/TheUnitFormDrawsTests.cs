@@ -941,6 +941,40 @@ public sealed class TheUnitFormDrawsTests
     }
 
     /// <summary>
+    /// ⭐⭐ CE-4964 (V-3, LC-37) — a man is never put under a unit of ANOTHER side, and BOTH surfaces say it with the one rule's words: the Unit form's <i>Commander…</i> row and the ORBAT's drop
+    /// (<c>CommandHierarchyAdapter.ReparentRefusal</c>, which the form asks) — <i>"Rifleman 2 is Hostile — Infantry Squad 2 is Friendly"</i>. Same side and a Neutral still go through.
+    /// 🔴 Red-proof (compiles): <c>ReparentRefusal</c> without the <c>SideRefusal</c> line ⇒ both asserts get null / the add succeeds ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4964_AManIsNeverPutUnderAUnitOfAnotherSide_TheFormAndTheOrbatDropSayTheSame()
+    {
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>();
+        Entity Make(string name, Fdp.Core.ForceId side, bool unit)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
+            if (unit) world.AddComponent(e, new Fdp.Core.CommandHierarchy.UnitEntity());
+            return e;
+        }
+        var squad = Make("Infantry Squad 2", Fdp.Core.ForceId.Friend, unit: true);
+        var enemy = Make("Rifleman 2", Fdp.Core.ForceId.Hostile, unit: false);
+        var own = Make("Rifleman 1", Fdp.Core.ForceId.Friend, unit: false);
+        var civilian = Make("Civilian", Fdp.Core.ForceId.Neutral, unit: false);
+
+        HrotForms.EnsureRegistered();
+        var decl = HrotForms.Unit.Lists[ListIdx("Commander")];
+        const string Words = "Rifleman 2 is Hostile — Infantry Squad 2 is Friendly";
+        Assert.Equal(Words, decl.Add!(world, enemy, squad));                                                                              // the form's Commander…
+        Assert.Equal(Words, ((Fdp.Toolkit.Vis2D.Abstractions.IHierarchyAdapter)new Hrot.UI.Common.Adapters.CommandHierarchyAdapter()).ReparentRefusal(world, enemy, squad));   // the ORBAT's drop
+        Assert.Null(decl.Add!(world, own, squad));                                                                                         // same side
+        Assert.Null(decl.Add!(world, civilian, squad));                                                                                    // a Neutral mixes
+    }
+
+    /// <summary>
     /// ⭐ CE-8615 (DESIGN_Stochastic_Unit_UI UI-9, mockup ⑤'s Details rows) — while an aggregate unit SPLITS, its Unit tab shows the change: stochastic → physical
     /// (the instructor's pin), the stage strip with Planning and Materialising done (blue) and Handover not, and the men created so far; settled, nothing.
     /// 🔴 Red-proof (compiles): <c>MenCreated</c> counting every child (not this unit's) ⇒ 4 ⇒ red.
