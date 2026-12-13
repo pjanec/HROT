@@ -1061,3 +1061,16 @@ graph TD
 **Acceptance (S3):** right-click empty map → *Add Entity ▸ Hostile…* → type `t7` → Enter → click three times, right-click
 ⇒ three hostile T-72s on the ground, facing north, the tool ended; the picker showed `Platform › Land › Russia › Tank ›
 T-72` with an icon. *Map Graphics… → Area* ⇒ the area tool is armed, no side asked.
+
+### 2k.2 The picker's *with its men* switch — ui half *(ui, `2026-12-13`; CE-4953, handoff W-1)*
+
+![with its men](UX/with-its-men-visual.svg) — `scripts/gen-with-its-men-mockup.py`. ⭐ Specifies the switch and the side pane's *Men* fact only (R-4393).
+
+| | |
+|---|---|
+| shown | only for a type that CAN have men: a `TkbCompositionDef` and no child blueprints (backend's rule, §2k.1) |
+| default | ON (an author placing a squad wants its men); remembered for the session |
+| ON | `MembersBirth.Mark(pendingJson)` before the point tool is armed — the ONE call backend built |
+| OFF | nothing — placed empty, as today |
+| the Men fact | follows the switch: *9 — a squad leader and two fire teams of four, with their roles* / *none — it comes empty …* |
+| done when | live: *Add Entity ▸ Units ▸ Infantry Squad*, switch on ⇒ the ORBAT shows 9 men with roles; off ⇒ empty; saved + reloaded ⇒ still 9, no duplicates |
