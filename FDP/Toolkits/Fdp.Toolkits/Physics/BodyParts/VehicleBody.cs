@@ -103,7 +103,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
         internal const byte EngineBoxMarker = 254;
 
         /// <summary>The most boxes a vehicle or weapon kit poses (⭐ CE-3214: the ZU-23-2's kit has 17 — a 16 truncated it silently).</summary>
-        public const int MaxBoxes = 24;
+        public const int MaxBoxes = 48;   // CE-11114: the bulldozer kit has 47 colliding boxes
 
         private static readonly ConditionalWeakTable<TkbTemplate, VehicleShape?[]> s_cache = new();
         private static float s_maxBoundRadius;

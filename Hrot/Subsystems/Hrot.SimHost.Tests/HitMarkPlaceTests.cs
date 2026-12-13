@@ -114,6 +114,45 @@ namespace Hrot.SimHost.Tests
             Assert.True(checkedTurret > 0 && checkedEngine > 0, $"turret rows {checkedTurret}, engine rows {checkedEngine}");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-11114</c> — the BULLDOZER (TKB 112, DIS 1.1.*.9.1, an engineer vehicle) is hittable PART BY PART: its profile gives it the tracked plan and the drawn <c>Bulldozer</c> kit (43 boxes, engine at the front), so a round
+        /// from the side meets the hull, one from low the tracks, one from the front-and-above the engine's third of the hull, and each writes a part-and-box mark that <see cref="HitMarkPlace"/> places within 3 cm of the struck point.
+        /// 🔴 Mutation: the "Bulldozer" profile removed from <c>bodies.json</c> ⇒ no shape, no part (this rail goes red).
+        /// </summary>
+        [Fact]
+        public void CE11114_TheBulldozer_IsHitPartByPart_HullTracksAndEngine_AndItsMarksArePlaced()
+        {
+            var dozer = Body(TkbEntityTypes.Engineer_Bulldozer, 0.4f);
+            var shape = VehicleBody.Of(_w, dozer);
+            Assert.NotNull(shape);
+            Assert.Equal(BodyPlan.TrackedVehicle, shape!.Plan);
+            Assert.Equal("Bulldozer", shape.Kit.Name);
+            Assert.Equal(EngineEnd.Front, shape.EngineEnd);
+            var size = VehicleBody.SizeOf(_w, dozer, shape);
+            var seen = Sweep(dozer, size.X);
+            var parts = seen.Select(s => s.Part).Distinct().ToHashSet();
+            Assert.Contains(VehiclePart.Hull, parts);
+            Assert.Contains(VehiclePart.RunningGearL, parts);
+            Assert.Contains(VehiclePart.RunningGearR, parts);
+            Assert.Contains(VehiclePart.Engine, parts);
+            Assert.DoesNotContain(VehiclePart.Turret, parts);   // not articulated
+            Assert.DoesNotContain(VehiclePart.Gun, parts);
+            // the cab is enclosed up to the glass: a round fired side-on at mid-body height (the aim of bulldozer-armour: ground + 2.0, 0.9 m up at the muzzle) hits wherever it crosses the machine, centre line included
+            var at = _w.GetComponentRO<SimTransform>(dozer).Position;
+            var sc = new BodyBox[VehicleBody.MaxBoxes];
+            for (float dx = -2f; dx <= 2.01f; dx += 0.25f)
+                Assert.True(BodyPartRay.TryHit(_w, dozer, at + new Vector3(dx, 49f, 0.93f), at + new Vector3(dx, 0f, 2.0f) + new Vector3(0, -3f * 49f, 3f * 1.07f), sc, out _, out _), $"a mid-height round at x {dx} passes through the machine");
+            foreach (var s in seen)
+            {
+                var placed = HitMarkPlace.Of(_w, dozer, s.Part, s.Local, s.Box);
+                Assert.Equal((BodyPlan.TrackedVehicle, s.Part, MarkFrame.Body), (placed.Plan, placed.Part, placed.Frame));
+                Assert.True(Vector3.Distance(placed.Metres, s.BodyPoint) < 0.03f, $"part {s.Part} box {s.Box}: placed {placed.Metres} struck {s.BodyPoint}");
+                Assert.True(HitMarkPlace.TryBoxOf(shape, size, s.Part, out var box, out _, out var origin, s.Box));
+                var inBox = Vector3.Transform(placed.Metres + origin - box.Centre, Quaternion.Inverse(box.Rotation));
+                Assert.True(MathF.Abs(inBox.X) <= box.Half.X + 0.02f && MathF.Abs(inBox.Y) <= box.Half.Y + 0.02f && MathF.Abs(inBox.Z) <= box.Half.Z + 0.02f);
+            }
+        }
+
         private static int BoxCount(VehicleShape shape, Vector3 size, byte part)
         {
             var (parts, _, _) = VehicleBody.Placed(shape, size);
