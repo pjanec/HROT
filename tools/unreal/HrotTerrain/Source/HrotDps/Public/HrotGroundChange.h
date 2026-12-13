@@ -23,7 +23,7 @@ struct FHrotHeightPatchIn
 	TArray<float> Heights; TArray<uint8> Soil;
 };
 /** one crater (HROT's Crater: a bowl of Depth at Centre rising to Rim at Radius, back to the ground at 1.4 x Radius) */
-struct FHrotCraterIn { double X = 0, Y = 0; float Radius = 0, Depth = 0, Rim = 0; };
+struct FHrotCraterIn { double X = 0, Y = 0, Z = 0; float Radius = 0, Depth = 0, Rim = 0; };
 
 UCLASS()
 class HROTDPS_API UHrotGroundChange : public UObject
@@ -70,6 +70,11 @@ private:
 	TArray<uint32> Shadow;   // the texture's contents (two halves per texel) - SampleAt reads it; uploads copy from it
 	int32 Written = 0;
 	bool bBound = false;
+
+	// the crater decal (M_HrotCrater): the bowl drawn at any landscape resolution - one per crater, per cell, rebuilt when the cell changes
+	TMap<FString, TArray<TWeakObjectPtr<class UDecalComponent>>> CellDecals;
+	void DecalCell(UWorld* World, const FString& Cell);
+	void DropDecals(const FString& Cell);
 
 	bool FindLandscape(UWorld* World);
 	bool EnsureTexture();

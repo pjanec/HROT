@@ -7,6 +7,10 @@
 #include "LandscapeProxy.h"
 #include "LandscapeComponent.h"
 #include "RenderingThread.h"
+#include "Components/DecalComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "HrotRuntimeLibrary.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHrotGround, Log, All);
 
@@ -42,6 +46,7 @@ namespace HrotGround
 
 void UHrotGroundChange::Reset()
 {
+	{ TArray<FString> Keys; CellDecals.GetKeys(Keys); for (const FString& K : Keys) DropDecals(K); }
 	PendingPatches.Reset(); PendingCells.Reset(); Patches.Reset(); Cells.Reset(); Dirty.Reset();
 	if (Tex && W > 0 && H > 0) Dirty.Add(FIntRect(0, 0, W, H));   // the texture back to zero on the next Tick (the landscape keeps referencing it)
 }
@@ -199,7 +204,9 @@ void UHrotGroundChange::Tick(UWorld* World, const FVector& OriginCm)
 		for (const TPair<FString, FHrotHeightPatchIn>& P : Patches) Dirty.Add(RectOf(P.Value.OriginX, P.Value.OriginY, P.Value.OriginX + P.Value.Cell * (P.Value.Columns - 1), P.Value.OriginY + P.Value.Cell * (P.Value.Rows - 1)));
 		for (const TPair<FString, TArray<FHrotCraterIn>>& C : Cells) for (const FHrotCraterIn& K : C.Value) { const double O = K.Radius * RimOuterFactor; Dirty.Add(RectOf(K.X - O, K.Y - O, K.X + O, K.Y + O)); }
 	}
+	const bool bMoved = !Origin.Equals(OriginCm, 0.01);
 	Origin = OriginCm;
+	if (bMoved) for (const TPair<FString, TArray<FHrotCraterIn>>& C : Cells) DecalCell(World, C.Key);
 	auto PatchRect = [this](const FHrotHeightPatchIn& P) { return RectOf(P.OriginX, P.OriginY, P.OriginX + P.Cell * (P.Columns - 1), P.OriginY + P.Cell * (P.Rows - 1)); };
 	auto CellRect = [this](const TArray<FHrotCraterIn>& Cs) { FIntRect R; for (const FHrotCraterIn& K : Cs) { const double O = K.Radius * RimOuterFactor; R = Union(R, RectOf(K.X - O, K.Y - O, K.X + O, K.Y + O)); } return R; };
 	for (FHrotHeightPatchIn& In : PendingPatches)
@@ -218,6 +225,7 @@ void UHrotGroundChange::Tick(UWorld* World, const FVector& OriginCm)
 		if (In.Craters.Num()) { R = Union(R, CellRect(In.Craters)); Cells.Add(In.Cell, MoveTemp(In.Craters)); }
 		else Cells.Remove(In.Cell);
 		if (!R.IsEmpty()) Dirty.Add(R);
+		DecalCell(World, In.Cell);
 	}
 	PendingCells.Reset();
 	if (Dirty.Num() == 0) return;
@@ -274,4 +282,44 @@ void UHrotGroundChange::TestPatch(const FString& Id, double X, double Y, float S
 	if (Land.IsValid()) { const TOptional<float> B = Land->GetHeightAtLocation(HrotGround::EnuToUnreal(X, Y, 0, Origin)); if (B.IsSet()) Base = float((B.GetValue() - Origin.Z) / 100.0); }
 	P.Heights.Init(Base + Change, P.Columns * P.Rows); P.Soil.Init(uint8(FMath::Clamp(Soil, 0, 255)), P.Columns * P.Rows);
 	QueuePatch(MoveTemp(P));
+}
+
+void UHrotGroundChange::DropDecals(const FString& Cell)
+{
+	if (TArray<TWeakObjectPtr<UDecalComponent>>* Old = CellDecals.Find(Cell))
+		for (TWeakObjectPtr<UDecalComponent>& D : *Old) if (UDecalComponent* C = D.Get()) { if (AActor* A = C->GetOwner()) A->Destroy(); else C->DestroyComponent(); }
+	CellDecals.Remove(Cell);
+}
+
+void UHrotGroundChange::DecalCell(UWorld* World, const FString& Cell)
+{
+	// ⭐ measured: a Mk-82's crater on basic-desert (landscape vertices 10 m apart) moved ONE vertex - a broad dent, no bowl to see.
+	// The decal draws the bowl (soil, darker to the centre, the rim lit by a normal from HROT's own profile) at any resolution;
+	// the vertex offset still carries the depth where the grid is fine enough.
+	DropDecals(Cell);
+	const TArray<FHrotCraterIn>* Cs = Cells.Find(Cell);
+	static UMaterialInterface* Mat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotCrater.M_HrotCrater"));
+	if (!Cs || !Mat || !World) return;
+	TArray<TWeakObjectPtr<UDecalComponent>>& Out = CellDecals.Add(Cell);
+	for (const FHrotCraterIn& K : *Cs)
+	{
+		if (K.Radius <= 0.f) continue;
+		const float Outer = K.Radius * RimOuterFactor * 100.f, Tall = (K.Depth + K.Rim + 3.f) * 100.f;
+		const FVector At = FVector(K.X * 100.0, -K.Y * 100.0, K.Z * 100.0) + Origin;
+		UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(World, Mat, FVector(Tall, Outer, Outer), At, FRotator(-90.f, 0.f, 0.f), 0.f);
+		if (!D) continue;
+		UMaterialInstanceDynamic* Mi = D->CreateDynamicMaterialInstance();
+		if (Mi)
+		{
+			Mi->SetScalarParameterValue(TEXT("DepthRatio"), K.Depth / K.Radius);
+			Mi->SetScalarParameterValue(TEXT("RimRatio"), K.Rim / K.Radius);
+			Mi->SetScalarParameterValue(TEXT("Tiles"), FMath::Max(1.f, 2.f * Outer / 350.f));   // the soil texture at about 3.5 m
+			// nothing above the rim (a man standing in the crater: his boots, not his body) - the ground before the crater + the rim + 30 cm
+			const TOptional<float> Base = Land.IsValid() ? Land->GetHeightAtLocation(At) : TOptional<float>();
+			Mi->SetScalarParameterValue(TEXT("TopZ"), (Base.IsSet() ? Base.GetValue() : At.Z) + (K.Rim + 0.3f) * 100.f);
+		}
+		D->SetFadeScreenSize(0.f);
+		Out.Add(D);
+	}
+	UE_LOG(LogHrotGround, Display, TEXT("ground change: cell %s - %d crater decal(s)"), *Cell, Out.Num());
 }

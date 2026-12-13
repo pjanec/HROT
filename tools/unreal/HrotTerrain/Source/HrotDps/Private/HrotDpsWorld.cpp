@@ -1826,7 +1826,7 @@ void UHrotDpsWorld::OnGroundDamage(const FHrotDpsSample& S)
 		for (uint32 I = 0; I < D.Craters._length; ++I)
 		{
 			const SimNetGateway_Protocol_DdsPlayer_Crater& C = D.Craters._buffer[I];
-			FHrotCraterIn K; K.X = C.Centre.X; K.Y = C.Centre.Y; K.Radius = C.Radius; K.Depth = C.Depth; K.Rim = C.Rim;
+			FHrotCraterIn K; K.X = C.Centre.X; K.Y = C.Centre.Y; K.Z = C.Centre.Z; K.Radius = C.Radius; K.Depth = C.Depth; K.Rim = C.Rim;
 			Craters.Add(K);
 		}
 	Count(FString::Printf(TEXT("crater cell (%d craters)"), Craters.Num()));

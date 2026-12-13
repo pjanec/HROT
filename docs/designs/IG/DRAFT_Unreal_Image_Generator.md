@@ -403,7 +403,7 @@ then `hrot_rebuild_building_tiles.py`, which now also ADDS a tile with no asset 
 `/Game/Maps/<terrain>_look`, the level saved): **93 tiles rebuilt, 15 of them new**, both levels saved; no old index key lost. demo-city-green (no
 free-standing walls) and city-battle (hedges only) were not re-exported.
 
-## ⭐ U-21 Reshaped ground and dug soil in Unreal *(unreal-ig, `2026-12-13`; build-state: BUILT — craters pending their live check)*
+## ⭐ U-21 Reshaped ground and dug soil in Unreal *(unreal-ig, `2026-12-13`; build-state: BUILT)*
 
 🔒 User: *"craters and trench digging? HROT changes the ground profile; could we publish this so Unreal can show it too? … for trenches the ground
 stays green but it should become soil-colored (brown or something) where dug"*; `2026-12-13`: *"order is ok"* (ground first). Wire: gateway
@@ -493,6 +493,13 @@ a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `mo
 - ✅ **Live, `tt-ground-shaping`:** 6 patches arrived (the ditch in 4 tiles of 64 × 5 posts, the raise and the hollow 39 × 39); drawn change +2.0 m
   (raise), −1.0 m (hollow, soil 1.0), −1.0 m (ditch, soil 1.0), 0 untouched; each rifleman's actor 0.9 m above the drawn ground (his origin) on
   the raise, in the hollow, in the ditch. Pictured: a trench with a brown floor and the man in it, the brown hollow, the raise.
+- ⭐ **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
+  crater (a few m across) moved ONE vertex: −1.5 m at the impact (HROT sank the technical by the same 1.53 m) and nothing to see. ⭐ Each crater
+  also gets a permanent deferred decal `/Game/Hrot/Fx/M_HrotCrater` (`hrot_shotfx_assets.py crater()`): dug soil darker to the centre, a ragged
+  edge, lit by a normal from HROT's own profile (`DepthRatio`, `RimRatio` per decal); one per crater, held per cell, rebuilt when the cell
+  changes. ⚠ A decal paints everything in its box: vehicles no longer receive decals (`AHrotVehicle`, `bReceivesDecals = false` — the blast
+  soot no longer stains them either), and the crater fades above the ground + rim + 30 cm (`TopZ`), so a man in it gets muddy boots at most.
+  ⇒ bullet holes on vehicles (next) are small hole meshes on the body, not decals.
 - ⚠ `tt-ground-shaping` has no landscape grass (bt-range), so the grass rule (`HrotGcGrass`, weight × (1 − soil)) is wired in the four looks that
   have grass but not yet seen live.
 
