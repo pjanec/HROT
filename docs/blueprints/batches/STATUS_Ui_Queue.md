@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-▶ **STARTED `2026-12-13`** — [HANDOFF_Coordinator_To_UI_Tutorial_Authoring](HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) (dispatched `da2c1f8e45`, merged at `fdef90a3ea`): U-1 CE-4950 → U-8 CE-4959 → U-3 CE-4954 → U-4 CE-4955 → U-2 CE-4951 → U-6 CE-4957 → U-7 CE-4958 → U-5 CE-4956.
+▶ **RUNNING `2026-12-13`** — [HANDOFF_Coordinator_To_UI_Tutorial_Authoring](HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) (`da2c1f8e45`): U-1 ✅ `9d0fd3cffc` · U-8 ⛔ behaviors ([NOTE](NOTE_Ui_To_Behaviors_Lone_Man_Defend.md)) · U-3 ✅ `15485c00b4` · U-4 ✅ `a98af90df3` · U-2 ✅ `98929efdbf` · U-6 ✅ `804039c8f0` · U-7, U-5 to do. ▶ **STARTED** [HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D](HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D.md) (`90d2f9f719`, merged at `28271ead84`): V-1 → V-2 (P1) before U-7 / U-5, then V-3 → V-4 → V-5; V-6 waits.
 
 ✅ **BOTH NOTES DONE `2026-12-13`** — ① unreal-ig item 1: CE-6545 `5409ecb940` (the busy door drawn on Start, says why, `/status` door), trigger not reproduced → CE-6546 open; [NOTE → unreal-ig](NOTE_Ui_To_UnrealIg_Start_Screen_Busy_Door.md) · ② behaviors: `fc-debrief-c6` on ui's tip makes the records (31/31); the truck-lead row is a behaviors regression since `eb067f3a9d` — [NOTE → behaviors](NOTE_Ui_To_Behaviors_Console_Records_On_Split_Rerun.md). ⏸ idle — waiting for a handoff.
 
