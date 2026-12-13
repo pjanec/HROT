@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-12  (PM-F footsteps, glass, fire added; wind + thunder rejected)
-build-state: PM-A + R-1065 (files) + PM-B (automatic fire) + PM-C (engines, jet) + PM-D (animals) + PM-E (crash) + PM-F (footsteps, glass, fire, flamethrower) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); every slice built
+build-state: PM-A + R-1065 (files) + PM-B (automatic fire) + PM-C (engines, jet) + PM-D (animals) + PM-E (crash) + PM-F (footsteps, glass, fire, flamethrower) BUILT (2026-12-12, ui — see the AS BUILT sections at the end); every slice built; R-1066 (weapon + ammunition, §2a) BUILT 2026-12-13 (CE-6553)
 current-answer: the whole file — §1 diagrams, §2 the model → sound-type map, §3 decisions (leans for the user's approval), §4 slices and rails
 stale-below: §1 sequence diagram — SUPERSEDED by PM-A AS BUILT (R-1064: no placeholder while rendering, a model clip is silent until ready; Pump/Pick on the frame)
 known-rot: none
@@ -105,9 +105,9 @@ without a sound device opens no device and so renders nothing (the `Silent` stat
 
 | sound type | model(s) | playback |
 |---|---|---|
-| 7301 shot small | `single_rifle_m4`, `single_rifle_ak`, `single_pistol` (by weapon, else rifle) | one-shot |
-| 7302 shot medium · 7303 large | `single_sniper` · `single_tank_gun`; a howitzer `single_howitzer` | one-shot |
-| 7307 burst | `auto_rifle_m4/ak`, `auto_mg_m240`, `auto_mg_heavy`, `auto_smg_mac10`, `auto_autocannon` | ⭐ a ROUND per shot event + the TAIL (PM-5) |
+| 7301 shot small | `single_rifle_m4` (the default); 7386 `single_rifle_ak` and 7385 `single_pistol` by WEAPON (§2a) | one-shot |
+| 7302 shot medium · 7303 large | `single_sniper` (also the sniper weapons' shot) · `single_tank_gun`; 7387 `single_howitzer` by weapon | one-shot |
+| 7307 burst · 7366-7370 | 7307 `auto_rifle_m4` (the default) · 7366 `auto_rifle_ak` · 7367 `auto_mg_m240` · 7368 `auto_mg_heavy` · 7369 `auto_smg_mac10` · 7370 `auto_autocannon` — picked by the WEAPON (§2a) | ⭐ a ROUND per shot event + the TAIL (PM-5) |
 | 7311–7313, huge | `single_grenade` · `single_expl_close` · `single_expl_c4` · `single_expl_massive` | one-shot |
 | rocket launch | `single_rocket_launch` | one-shot |
 | Crash (a wall / a building hit) | `single_wall_large` at pitch 0.92 + `rubble_rattle_1` at 0.6 | two clips together, as the Unreal client mixes them |
@@ -123,13 +123,42 @@ without a sound device opens no device and so renders nothing (the `Silent` stat
 Sounds with no model keep their `Synth` sound — the sound itself, not a placeholder (R-1064) — (doors, birds, insects, town, dragon). ⛔ Wind and thunder were modelled and judged unusable
 (user, `2026-12-12`) — the `Synth` wind stays.
 
-### 2a. Which sound a shot plays — weapon AND ammunition (R-1066, user `2026-12-13`)
+### 2a. Which sound a shot plays — weapon AND ammunition (R-1066, user `2026-12-13`) — ✅ BUILT (CE-6553)
 
-🔒 *"i think its the combination of weapon AND ammo what determines the proper sound"* → approved lean. `SoundTkbCatalog.ShotFor` resolves, first hit wins:
-① the weapon's sound set's per-ammunition entry for this round · ② the weapon's own set · ③ the ammunition's set (today's first step) · ④ the shooter's
-type's set · ⑤ the generic size fallback (7301-7303, burst 7307). The weapon is the shot's mount (`Shot.Mount` → `CombatTkb.MountOf` → the weapon's TKB
-type). ⛔ No pair table: most weapons need one set, only a pair that truly differs (subsonic, a suppressor) gets an entry. Fills the gap "no weapon names
-7366-7370" (AK · M240 · heavy MG · SMG · autocannon) and the single-shot models (pistol, AK, sniper, howitzer).
+🔒 *"i think its the combination of weapon AND ammo what determines the proper sound"* → approved lean. `SoundTkbCatalog.ShotFor(tkb, ammo, damage, shooterType, weaponType)` resolves **per field** (`Shot`, `ShotFar`, `Burst`), first hit wins:
+① the weapon's set's `ByAmmo` entry for this round (`SoundByAmmoDto`: ammo TKB type + `Shot` / `ShotFar` / `Burst`) · ② the weapon's own set · ③ the ammunition's set · ④ the shooter type's set · ⑤ the generic size fallback (7301-7303, burst 7307).
+⛔ No pair table: most weapons need one set, only a pair that truly differs (subsonic, a suppressor) gets a `ByAmmo` entry — ⭐ none exists in the catalogue today (no subsonic / suppressed round is registered), so the field is empty everywhere; the rails use a test TKB.
+
+```mermaid
+sequenceDiagram
+    participant E as EffectSpawnSystem
+    participant C as SoundTkbCatalog
+    participant Ev as SoundEvents.Shot
+    participant S as SoundSources
+    E->>C: WeaponTypeOf(mount) once per shot: WeaponGuid, else the WeaponType NAME
+    E->>Ev: Add(Shot ... ShooterType, WeaponType)
+    S->>S: ShotSoundsOf: cache per (weapon, ammo, shooter, damage)
+    S->>C: first call only: ShotFor(tkb, ammo, damage, shooter, weapon)
+    C-->>S: (Near, Far, Burst) per field: pair, weapon, ammo, shooter, size default
+```
+*Caption:* the weapon is resolved ONCE per shot where the mount is already in hand (the spawner), never by the audio layer; the steady frame is one dictionary hit (zero bytes — the layer's allocation rails run with a weapon and a round).
+
+⭐ **As built.** A weapon is a MOUNT, and the catalogue has no weapon TKB types (`WeaponGuid` is 0 on every built-in mount; the library keys weapons by `WeaponType` name), so the weapon's sound set sits on a hidden **weapon sound type** (ids 7388…7395, `SoundTkbCatalog.WeaponSounds`, registered beside the sounds); a mount names it by its own `WeaponGuid` (a weapon a person authored as a TKB type) else, for the built-ins, by its `WeaponType` name (`SoundTkbCatalog.WeaponTypeOf`, table below).
+⛔ `WeaponGuid` is NOT written on the built-in mounts: it is copied into the recorded `WeaponMountInfo` component, so a sound lookup must not move world state. New sound types for the weapons' single shots: 7385 pistol (`single_pistol`), 7386 AK (`single_rifle_ak`), 7387 howitzer (`single_howitzer`; heard as far as a large shot); the sniper reuses 7302 (`single_sniper`).
+
+| weapon sound type | its sounds | built-in weapons mapped (`WeaponType`) |
+|---|---|---|
+| 7388 AK-class rifle | shot 7386 · burst 7366 | `AK_Rifle` — the insurgents' rifle (`UrbanCombatTkbCatalog.AkRifle`: the rifle's numbers, named) |
+| 7389 M240 / PKM MG | burst 7367 | `PKM_LMG` (infantry + insurgent machine gunners) · `7.62mm_coax` · `7.62mm_RWS` |
+| 7390 heavy MG | burst 7368 | `12.7mm_M2` · `12.7mm_DShK` |
+| 7391 SMG | burst 7369 | none — no SMG exists in the catalogue (the type is ready for an authored one) |
+| 7392 autocannon | burst 7370 | `2A14_23mm` · `25mm_M242` · `GSh-30-1 30mm` · `M61A1 Vulcan 20mm` · `GAU-8 Avenger` |
+| 7393 pistol | shot 7385 | `Glock17_9mm` · `9mm_pistol` |
+| 7394 sniper / marksman | shot 7302 | `M24_Sniper` · `M110_DMR` · `SVD_DMR` |
+| 7395 howitzer | shot 7387 | `105mm_M119` · `155mm_M284` |
+| *(left on the default)* | 7301 / 7307 | `M4_Carbine` · `M4A1_5.56mm` · `5.56mm_rifle` (the M4 IS the default) · `M249_LMG` (5.56, no model) · `7.62mm_M134*` (no minigun model) · `M1014_Shotgun` · mortars `60/81/120mm` · tank guns (sized by their flash: 7303) · missiles, flame, dispensers |
+
+⚠ A weapon type's sounds name a clip; the **range** a shot is heard at is unchanged (the type's firing audible range, else by the size of the near clip).
 
 ## 3. Decisions — ✅ approved by the user `2026-12-12` (R-1064), PM-2 and PM-4 as amended by them
 

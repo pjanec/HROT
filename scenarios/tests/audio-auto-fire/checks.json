@@ -24,9 +24,9 @@
       "at": "Intruder"
     },
     {
-      "name": "rounds and a tail start from the automatic-fire model (at least 5)",
+      "name": "the M2's rounds and tail start from ITS OWN model, the heavy machine gun's (7368, at least 5)",
       "on": "audio",
-      "path": "7307",
+      "path": "7368",
       "count": [
         ">=",
         5
@@ -37,8 +37,19 @@
       "name": "the burst never comes from the synth",
       "never": {
         "on": "audio",
-        "path": "7307",
+        "path": "7368",
         "source": "synth",
+        "count": [
+          ">=",
+          1
+        ]
+      }
+    },
+    {
+      "name": "the M2 never plays the default M4 burst (7307): the weapon names its own sound (R-1066)",
+      "never": {
+        "on": "audio",
+        "path": "7307",
         "count": [
           ">=",
           1
