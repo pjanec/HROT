@@ -631,6 +631,70 @@ encoder; the app never writes build inputs) · an atlas for scenarios (user) · 
 🔴 **Red-proofs:** whole-page UVs ⇒ the atlas rail and the frame rail red · step ④ before ③ ⇒ the order rail red · `resident:` dropped from `CreatePickers` ⇒ the forwarding rail red.
 ⚠ ~~**Not done:** CE-4273 (Car drives off between the two captures; the hold-still belongs in the script) — left open.~~ ⭐ **U-12 (ui `2026-11-08`) — the script half is built:** `thumbnails.py` `hold_still` (order cancelled, `SimVelocity` zeroed, pose back at the spawn x, y — BEFORE the entity is framed and shot) and `wait_gone` (steps until the entity is really gone before the empty-view shot, not a fixed 3 steps); rail `scripts/test_thumbnails_hold_still.py` (a fake debug API). ~~⚠ The Car's picture itself still needs a run against a live editor~~ ⭐ **DONE (ui `2026-11-09`, Next_2 A-10) — the Car is in the atlas (page 1, col 3, row 1), captured headless (`xvfb-run`, the script's own launch). 📐 Measured: the Car (8806) does NOT drive off — it is `Obstacle_Car`, a STATIC OBSTACLE (`StaticObstacle` + `ObstacleShape`, terrain baked into the world). The ground is re-made round it, so the shot with it and the shot without it differ in a band across the whole frame; the crop read that as "runs off the view", zoomed out four times and packed a speck.** Fix in the script, not the type: for a subject carrying `StaticObstacle` the crop counts only the subject's own projected box, padded by 25 % (`project_box_px`, `crop_to_drawn(within=…)`). Every other subject is cropped as before. `entity_size` reads `ObstacleShape` (4.5 × 1.8 × 1.5 m, tighter than the collider radius). `hold_still` reads the GET's `[x, y, z]` position. Rails: `scripts/test_thumbnails_hold_still.py` (`CropWithinSubjectTests`, red-proven). ⚠ The packer writes its designed one-item-a-line index, so this first pack re-indented the seeded `entities.atlas.json` (one name added: `Car`).
 
+## 2k. A UNIT WITH ITS MEN — *with its men* places the composite and its composition — CE-4953 *(backend, `2026-12-13`; build-state: READY-TO-BUILD; LC-25, tutorial T2; ui adds the toggle)*
+
+⭐ **The planned *with crew* (G6) for an ECHELON composite** (a squad, …): placed from *Add Entity* it comes EMPTY (`NedTkbCatalog.cs:1789`,
+`AutoCreateChildren = false`). ⇒ *with its men* asks the ONE creation tail (`CreateEntityRequestSystem`, R-145) to spawn one man per composition slot,
+each **attached with his role and fire team**, laid out around the click — exactly as its step 5 already spawns a composite's CHILD blueprints
+(`InitialUnitSubordinateIntent { CommanderNetworkId = the unit, Designation }`, same owner / init type / derived GUID), and as step 4c spawns a vehicle's
+seat presets. 🔒 Handoff ruling: *"one spawn path — B-2's children through the placement's creation tail; ⛔ a second spawner."*
+
+**INVENTORY** (graph `search_graph .*(MacroPreview|MacroLayout|SquadLayout|FormationLayout|PlaceComposite|CompositePlacement).*`; grep `TkbCompositionDef`,
+`.Subordinates`, `AutoCreateChildren`, `InitialUnitSubordinateIntent`; ⚠ coverage not checkable): the tail's step 5 (`CreateEntityRequestSystem.cs` ~:503)
+spawns `ChildBlueprints` (filled only when `AutoCreateChildren`, `NedTkbBuilder.cs:637`) at the parent's own transform, named *"<parent>-<n>"*;
+`GenesisMaterializationSystem.cs:177` turns the intent into `UnitSubordinate` (+ roster, fire team). The slots are read by `StochasticUnitFill`
+(unit resolution, `MemberRoles`, `PlayableBirth`) and the catalogue — so a real roster ALSO improves those (roles instead of 9 × Wingman).
+⛔ Rejected path, measured first: the paste tool with a generated slice (`EntityClipboard.CopyScenario` + `ArmPaste`) — a second spawner (the handoff's ⛔).
+
+```mermaid
+classDiagram
+  class TkbChildSlot { +TkbTypeId TkbType +int Count +TacticalDesignation Designation +FireTeam FireTeam ⭐ }
+  class TkbCompositionDef { +IReadOnlyList~TkbChildSlot~ Subordinates +bool AutoCreateChildren }
+  class MembersBirth { <<static ⭐ beside MacroBirth>> +string Mark(json) +(string, bool) Split(json) }
+  class SpawnEntityCommand { +bool WithMembers ⭐ }
+  class EntityCreationRequest { +bool WithMembers ⭐ +bool IsScenarioLoad }
+  class EntityCreationRequestFlags { +WithMembers = 1 << 2 ⭐ +ScenarioLoad +Transient }
+  class CreateEntityRequestSystem { step 5: children ⭐ + composition members when WithMembers }
+  class CompositeMembers { <<static ⭐ pure>> +List~Member~ Of(TkbCompositionDef, parentName) · layout · names }
+  class GenesisMaterializationSystem { InitialUnitSubordinateIntent → UnitSubordinate }
+  TkbCompositionDef *-- TkbChildSlot
+  MembersBirth ..> SpawnEntityCommand : ArmPlacement sets
+  SpawnEntityCommand ..> EntityCreationRequest : ScenarioSpawnAdapter.Request
+  EntityCreationRequest ..> EntityCreationRequestFlags : forwarded (egress / ingress)
+  CreateEntityRequestSystem ..> CompositeMembers
+  CompositeMembers ..> TkbCompositionDef
+  CreateEntityRequestSystem ..> GenesisMaterializationSystem : InitialUnitSubordinateIntent
+```
+*What the picture shows that prose hid:* no new spawner — the flag rides the existing affordance and wire, and the members are step 5's children
+from a second source (the composition slots), so ownership, init type, transience and GUID derivation are the children's by construction.
+
+```mermaid
+sequenceDiagram
+  participant UI as Add Entity (ui toggle "with its men")
+  participant A as ScenarioSpawnAdapter.ArmPlacement
+  participant T as CreateEntityRequestSystem (creating node)
+  participant M as CompositeMembers
+  participant G as GenesisMaterializationSystem
+  UI->>A: pending JSON marked (MembersBirth.Mark)
+  A->>A: Split ⇒ cmd.WithMembers = true
+  A->>T: EntityCreationRequest { WithMembers } (forwarded: Flags bit 2)
+  T->>T: spawn the squad (as today)
+  T->>M: Of(composition, "Squad 1")
+  M-->>T: 10 members: type, designation, fire team, name, offset
+  T->>T: one SpawnEntityCommand each (step 5's shape), at click + offset·heading
+  T->>G: each carries InitialUnitSubordinateIntent { the squad, role, team }
+  G-->>G: UnitSubordinate + roster
+```
+
+| ⭐ decision | lean (built) | why / rejected |
+|---|---|---|
+| K-1 the path | the creation tail's step 5, fed the composition slots when the request says `WithMembers` (and the template makes no child blueprints, and it is not a scenario load) | 🔒 the handoff; ⛔ the paste tool (a second spawner); ⛔ `AutoCreateChildren = true` (every squad from any source would arrive with men, and a scenario load already holds them) |
+| K-2 the roster (`Unit_InfantrySquad`) | Squad Leader (Officer 201) + team A and team B, each: Team Leader (Rifleman 200), Automatic Rifleman (207), Grenadier (2004), Rifleman (200, Wingman) — **10 men** | the plays read these roles (`SquadSensing` the team leader, `SquadRoles` the AR as support, `MemberRoles` CE-4951); ⛔ 1 + 9 Wingman |
+| K-3 the layout | the leader 2 m ahead of the click; team A a column 3 m left, team B 3 m right, 3 m apart, turned by the placement's heading | readable; the plays re-form it once time runs. ⛔ all on one spot (step 5 today) |
+| K-4 names | *"<unit> Leader"*, *"<unit> A Team Leader"*, *"<unit> A Automatic Rifleman"*, *"<unit> A Grenadier"*, *"<unit> A Rifleman"* … | the ORBAT and the Brain tab name them; ⛔ *"Squad 1-7"* |
+| K-5 the carrier | `MembersBirth` in the pending JSON (as `MacroBirth`) → `SpawnEntityCommand.WithMembers` → `EntityCreationRequest.WithMembers` → wire `Flags` bit 2 | the existing per-placement carrier and the field the wire keeps for per-request booleans; ⛔ a marker component (would be created on the entity) |
+| K-6 save / reload | nothing new: the men are ordinary entities with `UnitSubordinate` (the save keeps it); a reload is a scenario load ⇒ no second set of men | — |
+
 ## 3. Diagrams
 
 ```mermaid
