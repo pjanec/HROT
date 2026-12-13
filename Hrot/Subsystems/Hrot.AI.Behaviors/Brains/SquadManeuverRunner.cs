@@ -562,7 +562,7 @@ namespace Hrot.AI.Behaviors.Brains
                 traced[i] = new SquadDrillTrace.Order(m, (byte)order.Kind, point, order.Cover != 0, ctx.Now, order.Target);
                 if (order.Kind == MemberOrderKind.Stay) continue;   // ⭐ CE-1118 H-1 (D-19) — he keeps what he is doing
                 Sector(ctx.World, m, in order.Sector, point);         // ⭐ CE-2302 — his arc, or withdraw a Superior's
-                if (order.Kind is MemberOrderKind.Hold or MemberOrderKind.Watch) Hold(ctx.World, ctx.Commander, m, point, order.Speed, in order.Post);
+                if (order.Kind is MemberOrderKind.Hold or MemberOrderKind.Watch) Hold(ctx.World, ctx.Commander, m, point, order.Speed, in order.Post, here: order.Kind == MemberOrderKind.Hold);
                 else if (order.Kind == MemberOrderKind.Disembark) Dismount(ctx.World, ctx.Commander, m, in order);
                 else if (order.Kind == MemberOrderKind.Embark) Board(ctx.World, ctx.Commander, m, order.Target, order.Speed);
                 else if (order.Kind == MemberOrderKind.Suppress) Suppress(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed);
@@ -586,12 +586,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>HOLD: the library CombatPosture at the member's own position — with the enemy in sight it suppresses (or lies prone)
         /// and stays (measured, §2). From the commander; the intent id IS the behaviour (no mapper). ⭐ <c>CE-2141</c> (A4): a member
         /// that is itself a UNIT gets the order <c>Order.Hold</c> and decides for itself how to hold.</summary>
-        public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default)
+        public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default, bool here = true)
         {
             if (IsUnit(world, member)) { Order(world, commander, member, nameof(OrderKind.Hold), "{}"); return; }
             Keep(world, commander, member, BehaviorNames.CombatPosture, JsonSerializer.Serialize(new CombatPostureParamsJsonDto
             {
-                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = 1f },
+                // ⭐ CE-2549 (R-2161) — Here: the point is his own spot (a WATCH sends him somewhere: here = false)
+                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = 1f, Here = here },
                 Stay = true,   // ⭐ CE-2297 slice 2a (R-2055) — he holds there until the squad's next order, eyes and fight with him
                 Post = post.Set == 0 ? default : new CombatPosturePostJsonDto   // ⭐ CE-2275 D-2a (PC-14) — he fights from his post
                 {

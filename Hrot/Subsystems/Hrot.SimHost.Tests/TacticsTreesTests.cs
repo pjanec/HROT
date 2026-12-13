@@ -1675,6 +1675,54 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2549</c> (R-2161) — a HOLD WHERE HE STANDS that RESUMES (a reaction restamped the task's <c>RunSince</c>) holds him where he is
+        /// now; a move of his own posture (same run) does not move the hold; a hold that is not "here" (a watch: go there) and a posted hold
+        /// keep their point. 📐 rf-pinned-in-open: after his break to the wreck Pinned walked back into the open. 🔴 Red-proof: the re-anchor
+        /// line removed ⇒ the resumed objective stays at the old spot.
+        /// </summary>
+        [Fact]
+        public void CE2549_AResumedHoldWhereHeStands_HoldsWhereTheReactionLeftHim()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = new Vector3(125f, 112f, 0f), Rotation = Quaternion.Identity });
+            void Run(double since) => w.Repo.GetComponentRW<BehaviorState>(w.Unit).RunSince = new SimInstant(since);
+            void At(float x, float y) => w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(x, y, 0f);
+            Run(5.0);
+            var p = new AdvanceParams { Objective = new Vector3(125f, 112f, 0f), Stay = 1, Here = 1, ArrivalRadius = 1f };
+            var ws = new HoldHereState();
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.HoldWhereHeIs(ref p, ref ws, w.Unit, w.Repo));
+            Assert.Equal(new Vector3(125f, 112f, 0f), p.Objective);
+
+            At(130f, 112f);   // his posture moved him (a flank): the same run ⇒ he comes back to his hold
+            PostureNodes.HoldWhereHeIs(ref p, ref ws, w.Unit, w.Repo);
+            Assert.Equal(new Vector3(125f, 112f, 0f), p.Objective);
+
+            At(111.9f, 98.3f); Run(37.0);   // a break took him to the wreck; the hold resumed
+            PostureNodes.HoldWhereHeIs(ref p, ref ws, w.Unit, w.Repo);
+            Assert.Equal(new Vector3(111.9f, 98.3f, 0f), p.Objective);
+
+            var watch = new AdvanceParams { Objective = new Vector3(125f, 112f, 0f), Stay = 1, Here = 0 };   // a watch: he goes there
+            var ws2 = new HoldHereState();
+            PostureNodes.HoldWhereHeIs(ref watch, ref ws2, w.Unit, w.Repo);
+            Run(50.0);
+            PostureNodes.HoldWhereHeIs(ref watch, ref ws2, w.Unit, w.Repo);
+            Assert.Equal(new Vector3(125f, 112f, 0f), watch.Objective);
+
+            // the order's flag: a hold here sets it; with a post (he goes back to it) or without Stay it is off
+            var block = CombatPostureBehavior.Defaults();
+            var dto = new Hrot.Map.Definitions.Behavior.CombatPostureParamsJsonDto { Stay = true };
+            dto.Advance.Here = true;
+            CombatPostureBehavior.Resolve(in dto, ref block, w.Repo, w.Unit);
+            Assert.Equal((byte)1, block.Advance.Here);
+            dto.Post.Radius = 2f; dto.Post.Point = new Vector3(125f, 112f, 0f);
+            CombatPostureBehavior.Resolve(in dto, ref block, w.Repo, w.Unit);
+            Assert.Equal((byte)0, block.Advance.Here);
+            dto.Post = default; dto.Stay = false;
+            CombatPostureBehavior.Resolve(in dto, ref block, w.Repo, w.Unit);
+            Assert.Equal((byte)0, block.Advance.Here);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2376</c> (AQ104 C, Temperament §7.6 DS-1/DS-2) — the attack order's hunt asks his DISPOSITION about a target he cannot see:
         /// with no temperament (Unset) he goes after him as before; an obedient man ordered to assault (Willing) goes; a man the order cannot
         /// move (obedience 0.3 ⇒ Hold) keeps his place — no move is issued. 🔴 Red-proof: the disposition check dropped ⇒ the holding man moves.
