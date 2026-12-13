@@ -214,7 +214,7 @@ namespace Hrot.Editor.DebugApi
             if (body?["unit"] is not JsonValue uv || !uv.TryGetValue<int>(out int unit)) return UiFail(400, "A body {unit: networkId}.");
             if (ViewTelemetry.Of(ShownWorld) is not { } view) return UiFail(501, "No map canvas draws the shown world.");
             Vector2? at = null;
-            foreach (var u in ViewReader.InView(ShownWorld, view, 500)) if (u.NetworkId == unit) { at = u.Screen; break; }
+            foreach (var u in ViewReader.InView(ShownWorld, view, 500, MapProjector())) if (u.NetworkId == unit) { at = u.Screen; break; }
             if (at is not { } p) return UiFail(409, $"Unit {unit} is not in the map's view (GET /view lists what is) — frame it first (POST /view/follow, or pan).");
             if (ImGuiElements.PanelOver(p) is { } cover) return UiFail(409, $"Unit {unit} is under the panel '{cover}' at ({p.X:0}, {p.Y:0}) — the map would not get the click.");
             WindowInput.Current.Click(p, button: 1);
@@ -354,12 +354,17 @@ namespace Hrot.Editor.DebugApi
             return PostUiInput(new JsonObject { ["click"] = new JsonObject { ["x"] = px.X, ["y"] = px.Y, ["button"] = ui.MapButton == "right" ? 1 : 0 } });
         }
 
+        /// <summary>⭐ CE-1998 (V-5) — the shown map's OWN world → window-pixel projection (<see cref="MapViewModeLayer.TryWorldToScreen"/>, as <c>mapClick</c> uses), or null where no map draws the world: <c>GET /view</c>'s
+        /// screen points and <c>POST /ui/map/menu {unit}</c>'s aim both go through it, in 2-D and 3-D.</summary>
+        private Func<Vector3, Vector2?>? MapProjector()
+            => ViewControl.Of(ShownWorld) is { } layer ? p => layer.TryWorldToScreen(new Vector2(p.X, p.Y), p.Z, out var px) ? px : null : null;
+
         /// <summary>Where a person's right-click on <paramref name="unit"/> would be: his screen point when the map shows him uncovered, else the map's centre.</summary>
         private Vector2 MapPointFor(int unit)
         {
             if (ViewTelemetry.Of(ShownWorld) is { } view)
             {
-                foreach (var u in ViewReader.InView(ShownWorld, view, 500))
+                foreach (var u in ViewReader.InView(ShownWorld, view, 500, MapProjector()))
                     if (u.NetworkId == unit && ImGuiElements.PanelOver(u.Screen) is null) return u.Screen;
                 return view.Viewport * 0.5f;
             }
