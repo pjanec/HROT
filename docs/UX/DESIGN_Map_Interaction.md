@@ -808,3 +808,17 @@ OS cursor would be set by the process that runs the gizmo, which is not always t
 ## AS BUILT — ONE pick rule: the nearest unit POINT *(ui, `2026-12-13`, CE-4957 / LC-29)*
 
 The 2-D terminal's hit test (`DebugGizmoLayer.FindTopmostInteractivePrimitive`) ranks what is under a click: **2** a tool's handle / capture (a disjoint tool id) or an entity's own sub-element handle (an area's vertex) — by layer, then distance, as before (CE-259r) · **1** a unit's POINT (its invisible pick box, `PrimitiveKind.IsPickTarget`) — **nearest wins, never by layer** · **0** anything else that merely carries an anchor id (a drawn label box, a ring) — only when no point is under the click. ⛔ SUPERSEDES the layer-first comparison (CE-3147's nearest-wins held only among EQUAL layers): a neighbour's higher-layer decoration beat the nearer unit's point, so a click at a squad's point selected the soldier next to it. Every pick that goes through the map (selection, *Commander…*, a target, a position) asks this one function. Rail: `GizmoLayerEntityHitTestTests.CE4957_…`.
+
+## D16 in 3-D — a FLOOR inside a building *(ui, `2026-12-13`; CE-4961, Lifecycle Review LC-34, tutorial 3-D batch V-1)*
+
+![floor in 3-D](floor-3d-visual.svg) — `scripts/gen-floor-3d-mockup.py`. ⭐ Specifies the hint, the on-top marker and the Details *Level* row only.
+🔒 R-4392: **no cutaway** — the building renderer and its batching are untouched.
+
+| | |
+|---|---|
+| ⭐ one level model | the 2-D choice (`PlacementSession.Level` over `SurfacesAt`, PgUp / PgDn) is used in 3-D too; ⛔ no second 3-D placement path. A 3-D click no longer forces the level it hit (`levelOf3D`) when the author chose one with PgUp / PgDn — the click still gives x, y |
+| the hint, worded | *Ground · 1st / 2nd … floor above ground · Roof · Basement* + *(n of m)*; the 2-D hint uses the same words (one wording function) |
+| the marker | the 3-D card's own on-top drawing with a dashed drop line to the chosen height — shows where a man hidden by walls will stand |
+| a placed man | PgUp / PgDn on the SELECTION ⇒ `MoveToSurfaceLevel(n)` (Add Entity D6c — built here), owner-routed through the edit framework, ONE undo step; a 2 s line at his marker names the new floor; top / bottom ⇒ "already on the top floor"; outside a building ⇒ nothing |
+| the Level row | Unit form, State section, only when `SurfacesAt` stacks > 1 level at his feet; top floor first; picking one = the same `MoveToSurfaceLevel` |
+| done when | 3-D: *Add Entity ▸ Rifleman* over a house-3f ▸ PgUp ▸ click ⇒ z ≈ 3 inside; select a ground-floor man ▸ PgUp ⇒ z ≈ 3, Ctrl+Z ⇒ back; a frame rail reads the hint |
