@@ -1,5 +1,7 @@
 # HANDOFF — `unreal-ig` → `backend`: record WHEN and WHICH WAY each felled tree fell (CE-4603 follow-up)
 
+> ⏸ **DEFERRED — do NOT start.** User, `2026-12-13`: *"keep it as tracked items for later please"*. Kept as a tracked item (CE-11110); it is re-dispatched when the user asks.
+
 | | |
 |---|---|
 | **From** | the HROT-integration session (`unreal-ig`), 2026-12-13 |
