@@ -112,7 +112,7 @@ public sealed class WorldUndoTests
 
     /// <summary>⭐ CE-4411 — delete → undo → the entity comes back WITH its network identity (and authority / route), so it is an entity the edit path treats exactly like
     /// the original: deleting it again is accepted ("the entity is not replicated" was the refusal), and so is an edit of it.
-    /// 🔴 Red-proof (compiles): drop the identity components from the undo capture (<c>IsReplicationIdentity</c> → <c>false</c>) ⇒ the restored entity has no id ⇒ red.</summary>
+    /// 🔴 Red-proof (compiles): narrow the undo capture to the saveable types (<c>CaptureOptions.Undo</c> → <c>ComponentTypeRegistry.IsSaveable</c>; CE-4963 made it every type) ⇒ the restored entity has no id ⇒ red.</summary>
     [Fact]
     public void CE4411_AnUndoneDelete_RestoresTheNetworkIdentity_SoItCanBeDeletedAgainAndEdited()
     {
@@ -139,7 +139,7 @@ public sealed class WorldUndoTests
     /// <summary>⭐ N-15 (CE-4477) — an entity a host keeps OUT of the scenario (<c>ScenarioIgnoreTag</c>: derived parts, effects, traffic replicas, rounds —
     /// no <c>EntityGuid</c>, by design) stays out after an undo / redo: the tag rides the undo step like the replication identity (CE-4411), so the next save does
     /// not meet a guid-less entity. 📌 Measured: an editor session's save after edit → undo → redo threw "entity 5 has no EntityGuid" (both kernel modes); a save
-    /// with no undo saved. 🔴 Red-proof (compiles): drop the tag from <c>IsReplicationIdentity</c> ⇒ the restored entity loses it ⇒ red.</summary>
+    /// with no undo saved. 🔴 Red-proof (compiles): narrow the undo capture to the saveable types (<c>CaptureOptions.Undo</c>; CE-4963 made it every type) ⇒ the restored entity loses the tag ⇒ red.</summary>
     [Fact]
     public void N15_AnEntityKeptOutOfTheScenario_StaysOutAfterUndoAndRedo_AndTheSceneStillSaves()
     {

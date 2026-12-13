@@ -322,8 +322,8 @@ public sealed class BlockOperationsTests : IDisposable
     }
 
     /// <summary>
-    /// ⭐ CE-3439 — an undo does NOT strip a door of its state and key: re-roll, then undo, then redo, and the door keeps its <c>TerrainObjectKey</c> and <c>DoorState</c> every time. 🔴 Red-proof: drop <c>DoorState</c> from the undo capture's identity set
-    /// (<c>WorldKeyframes.IsReplicationIdentity</c>) ⇒ the door has no state after the undo ⇒ red; drop <c>TerrainObjectKey</c> ⇒ no key ⇒ red.
+    /// ⭐ CE-3439 — an undo does NOT strip a door of its state and key: re-roll, then undo, then redo, and the door keeps its <c>TerrainObjectKey</c> and <c>DoorState</c> every time. 🔴 Red-proof: narrow the undo capture
+    /// (since CE-4963 the capture is EVERY type, <c>CaptureOptions.Undo</c>: narrow it to the saveable types) ⇒ the door has no state after the undo ⇒ red; the key goes the same way.
     /// </summary>
     [Fact]
     public void CE3439_AnUndoKeepsADoorsStateAndKey()
