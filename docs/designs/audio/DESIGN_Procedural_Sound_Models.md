@@ -123,6 +123,14 @@ without a sound device opens no device and so renders nothing (the `Silent` stat
 Sounds with no model keep their `Synth` sound — the sound itself, not a placeholder (R-1064) — (doors, birds, insects, town, dragon). ⛔ Wind and thunder were modelled and judged unusable
 (user, `2026-12-12`) — the `Synth` wind stays.
 
+### 2a. Which sound a shot plays — weapon AND ammunition (R-1066, user `2026-12-13`)
+
+🔒 *"i think its the combination of weapon AND ammo what determines the proper sound"* → approved lean. `SoundTkbCatalog.ShotFor` resolves, first hit wins:
+① the weapon's sound set's per-ammunition entry for this round · ② the weapon's own set · ③ the ammunition's set (today's first step) · ④ the shooter's
+type's set · ⑤ the generic size fallback (7301-7303, burst 7307). The weapon is the shot's mount (`Shot.Mount` → `CombatTkb.MountOf` → the weapon's TKB
+type). ⛔ No pair table: most weapons need one set, only a pair that truly differs (subsonic, a suppressor) gets an entry. Fills the gap "no weapon names
+7366-7370" (AK · M240 · heavy MG · SMG · autocannon) and the single-shot models (pistol, AK, sniper, howitzer).
+
 ## 3. Decisions — ✅ approved by the user `2026-12-12` (R-1064), PM-2 and PM-4 as amended by them
 
 🔒 **User, `2026-12-12` (R-1064):** *"no bought pack anytmore. HROT shoudl use synthetized sounds. No priorities, no placeholder, just the synthetized sounds. The sound samples, if needed and not yet existing, should be generated on the first run and cached for next time."* · *"yes for sure let's use HROT synthetized sounds that the handoff does not replace with better versions."*
