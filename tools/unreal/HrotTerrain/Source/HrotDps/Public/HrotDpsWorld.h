@@ -188,6 +188,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") FString StationTerrain() const { return ShownTerrain; }
 	/** U-20: HROT's building damage (DPS_BuildingDamage) drawn on the house tiles */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") class UHrotBuildingDamage* Buildings();
+	/** U-21: HROT's reshaped ground (DPS_HeightPatch) and craters (DPS_GroundDamage) drawn on the Landscape */
+	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") class UHrotGroundChange* Ground();
+	/** U-21: the drawn ground's change at an Unreal location (cm) - a trace against the Landscape's collision adds it */
+	float GroundChangeCmAt(const FVector& Unreal) const;
 	/** U-18t — show a terrain by NAME without a station (a preview; the packaged client's -HrotIgTerrain=<name>): resolve it like a Session's
 	 *  (mounting its package) and open its level unless it is this one. "" = done or already here, else why not */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") FString ShowTerrain(const FString& Terrain);
@@ -541,6 +545,8 @@ private:
 	void GunOnCarrier(FEnt& E, FTransform& T);
 	void OnBuildingDamage(const FHrotDpsSample& S);
 	void OnDoorState(const FHrotDpsSample& S);   // DD-041
+	void OnHeightPatch(const FHrotDpsSample& S);   // U-21 (DD-036)
+	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)
 	/** CE-12006: new people built per frame (a person's construction dresses him, 25-60 ms); 0 = no limit */
 	UPROPERTY(EditAnywhere, Category = "HROT|DPS") int32 MaxPersonSpawnsPerFrame = 2;
 	int32 PersonSpawnsThisFrame = 0;
@@ -558,6 +564,7 @@ private:
 	void TickClouds(double SimNow, float Dt);
 	bool NearestMountedGunTip(const FVector& Around, AActor* Prefer, FVector& OutTip, FVector& OutDir) const;
 	UPROPERTY(Transient) TObjectPtr<class UHrotBuildingDamage> BuildingDamage;
+	UPROPERTY(Transient) TObjectPtr<class UHrotGroundChange> GroundChange;   // U-21
 	/** U-19h (live: rockets / missiles from the Apache, the aircraft, SAMs and ATGMs showed no rocket and no trail; 23 fired, 0 rounds drawn):
 	 *  a rocket / missile Fire with no Round entity from that shooter within FlyOutGrace s flies a stand-in missile (its kind's body, motor
 	 *  and smoke trail) from the muzzle to the target (else along the shot) - drawn from the Fire sample like the tracers; a real Round cancels it */
