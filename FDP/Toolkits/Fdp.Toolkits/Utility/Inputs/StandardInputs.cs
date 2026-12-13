@@ -262,13 +262,18 @@ namespace Fdp.Toolkit.Utility
         /// his posture flipped TakeCover ↔ Suppress every 2 s and he never fired. ⛔ Not for the approach decision: there "live and out of sight"
         /// sends him to a flank or a firing position, and held 8 s it moved men across open ground (of-platoon-attack, village-street-fight).
         /// </summary>
+        /// <remarks>⭐ <c>CE-3464</c> (R-2160, user <c>2026-12-13</c>: "CE-3464 leans accepted") — and while he is UNDER FIRE (<see cref="UnderFire"/>
+        /// above 0) every remembered identified enemy is his engagement too, seen or not: being shot at by a man he knows of is a fight, and
+        /// Suppress fires BLIND at the last-known spot (<c>PostureNodes.Suppress</c>). 📐 rf-pinned-in-open: the window gunman, heard and
+        /// remembered, was seen for a moment in 120 s — Pinned held fire ("not seen") until that moment, at 96.5 s.</remarks>
         [UtilityInput("HaveEngagedTarget")]
         public static float HaveEngagedTarget(in UtilityInputCtx ctx)
         {
             if (!ctx.Repo.HasComponent<TargetMemory>(ctx.Self)) return 0f;
             ref readonly var mem = ref ctx.Repo.GetComponentRO<TargetMemory>(ctx.Self);
+            bool firedOn = UnderFire(in ctx) > 0f;
             for (int i = 0; i < mem.Count; i++)
-                if (!TargetMemory.IsAnonymous(in mem, i) && ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i)
+                if (!TargetMemory.IsAnonymous(in mem, i) && (firedOn || ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i))
                     && !ThreatDanger.IsOutOfTheFight(ctx.Repo, new Entity((ulong)mem.EntityIds[i]))
                     && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))) return 1f;
             return 0f;
