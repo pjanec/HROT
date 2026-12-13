@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: READY-TO-BUILD — ✅ Q1–Q13 APPROVED (R-4166; Q9 revised); dispatched in HANDOFF_Coordinator_To_Lanes_Lifecycle_Fixes.md
-updated: 2026-12-13 (§2.10 the same walk in the 3-D MAP, prioritised P1/P2/P3: LC-34…LC-42, CE-4961…CE-4967) · 2026-12-13 (§2.9 the tutorial walk — a REAL walk of the editor, driven by injected input: LC-22…LC-33, CE-4950…CE-4959) · 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
+updated: 2026-12-13 (§2.11 the T1 walk on the merged build) (§2.10 the same walk in the 3-D MAP, prioritised P1/P2/P3: LC-34…LC-42, CE-4961…CE-4967) · 2026-12-13 (§2.9 the tutorial walk — a REAL walk of the editor, driven by injected input: LC-22…LC-33, CE-4950…CE-4959) · 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
 current-answer: §2 the walkthrough (findings by step) · ⭐ §2.9 the tutorial walk (2026-12-13, measured in the running editor) · ⭐ §2.10 the 3-D map walk with priorities · §3 the leans needing the user
 stale-below: nothing
 known-rot: none
@@ -319,6 +319,28 @@ prioritize the important stuff like ability to author the scenario at all — co
 | LC-40 | the debug API | ✅ **FIXED `2026-12-13` (CE-4966, backend):** ⛔ was: one entity missing a component makes `GET /entities` fail as a whole — it should list the rest and name the broken one | P2 | CE-4966 · backend · ✅ **FIXED `2026-12-13` (backend, CE-4966)**: the extraction guards each entity (`EntityStateExtractionService`): a translator that throws ⇒ that entity is listed with `error` and what reflection reads, the rest as usual |
 | LC-41 | the picker's pictures | ⛔ **309 of 424** entity types have no atlas picture (pins, dashed boxes: aircraft, HMMWV variants, devices, units, …) · animals listed under *Soldiers* (rows in CE-4958) | P3 | CE-4967 · ui |
 | LC-42 | what works in 3-D | ✅ the unit and ground menus are the 2-D ones · *Center View* from the ORBAT · *Edit plan on the map* arms · the ORBAT drag · Ctrl+Z · the ghost box and the status bar's x / y / z while placing | — | — |
+
+
+### 2.11 The tutorial T1 walk on the merged build — after every gap fix *(coordinator, `2026-12-13`, at `8717714453`)*
+
+Driven like a person (`POST /ui/input`, Xvfb, the editor's own windows): New scenario on `demo-city-green` → Ctrl+M (3-D) → right-click the house ▸
+*Add Entity ▸ Friendly… ▸ Rifleman* ▸ PgDn to *"1st floor above ground (1 of 2)"* ▸ click (z = 3 m, 635.6, 69.8) → *Units ▸ Infantry Squad* with
+*with its men* OFF ▸ the yard → ORBAT drag man ▸ squad (*SquadLeader* set by itself) → squad ▸ Orders ▸ *+ Add task* ▸ search *defend* ▸ *Squad defend*
+▸ *Pick Map* the house ▸ Speed 2 ▸ Apply → *Hostile… ▸ Rifleman* in the street (652, 116) ▸ Orders ▸ *Attack* ▸ target *Rifleman 1* from the list ▸
+Apply → Ctrl+S (the file holds all of it) → Preview.
+
+| LC | ⭐ | finding | P | item |
+|---|---|---|---|---|
+| LC-43 | ⭐⭐⭐ | ⛔ **NO FIGHT.** The defender (squad of one, *Squad defend*, default search radius) never fires (210 / 210 rounds); at 16 s he goes down to the ground floor, back up at ~47 s. The attacker (*Attack* on him) crosses the street unshot, walks into the house and stands on the ground floor right under him (633.5, 71.3, 0) from 47 s to 150 s+; 8 rounds fired, nobody hit. ⚠ Not yet compared with `bt-window-duel` (radius 8, the attacker's assault) — measure which part of the set-up differs before calling it a behaviour defect | P1 | CE-4969 |
+| LC-44 | ⭐⭐ | ⛔ *Squad defend*'s **Search radius** cannot be edited in the Orders tab: drawn greyed "0" (its doc: *0 = 30*), a click does not focus it, typing goes to the previously focused field — the radius `bt-window-duel` sets (8) is out of an author's reach | P1 | CE-4970 |
+| LC-45 | ⭐⭐ | ⛔ in 3-D, **Esc and right-click do not end the place tool** — its own hint says *"right-click or Esc: done"*; right-click opens the ground menu; only the Select arrow ends it | P2 | CE-4971 |
+| LC-46 | ⭐ | ⚠ a squad's *Orders — the unit's own* has no *Defend* (only by search, under *Combat*); *Company defend* / *Platoon defend* are offered to a squad; the task row reads the code name *"SquadDefend, then when done"* | P2 | CE-4972 |
+| LC-47 | | cosmetic: *"(HROT)"* still in the Attack target list; a man is offered himself as a target; a Hostile man's ORBAT icon is blue; every civilian lists *Weapons: Grenade*; a squad's Unit tab shows a soldier's rows (Weapon, In hand, Board…, Second man…) | P3 | CE-4973 |
+
+✅ **Works now, live:** the floor choice in 3-D (hint + PgUp / PgDn, the man at z 3) · every picker tile has a picture (units their NATO symbol, Hostile
+the diamond) · *Animals* its own group · the *with its men* switch (remembered per session; the preview says *"comes empty"*) · the ORBAT drag
+attaches and names the role · the task picker with plain words for a man · the target list (side, distance) · the plan saves and reloads into the
+file · the hint text plain ASCII.
 
 ## 3. For the user — the decisions — ✅ ALL APPROVED (R-4166, user `2026-11-07`: *"Otherwise, all approved."*), Q9 as revised
 
