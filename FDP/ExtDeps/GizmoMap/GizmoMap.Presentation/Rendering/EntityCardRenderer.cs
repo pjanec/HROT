@@ -78,6 +78,7 @@ namespace GizmoMap.Presentation
         {
             Skipped.Reset();
             _primCount = 0; _groupCount = 0; _cardCount = 0;
+            _placedCount = 0; _nodeCount = 0; _cellHead.Clear();   // ⭐ CE-4957 — the declutter grid starts empty each frame
             _groupOf.Clear();
             for (int i = 0; i < primitives.Count; i++)
             {
@@ -144,6 +145,7 @@ namespace GizmoMap.Presentation
                 height += Math.Max(0, rowCount - 1) * RowGap;
                 float cardW = width + cellW + 2f * Padding, cardH = MathF.Max(MathF.Max(height, cellH) + 2f * Padding, 2f * Padding + 4f);
                 var rect = new Rectangle(anchor.X - cardW / 2f, anchor.Y - Leader - cardH, cardW, cardH);
+                rect = Declutter(rect);   // ⭐ CE-4957 (LC-29) — two cards never overlap: the later one rises above the earlier (its leader grows to its unit)
 
                 var card = NextCard();
                 var items = card.Items;
@@ -171,6 +173,60 @@ namespace GizmoMap.Presentation
             }
             if (_cards.Count > _cardCount) _cards.RemoveRange(_cardCount, _cards.Count - _cardCount);   // a shrink keeps the pooled objects in _cardPool
             return _cards;
+        }
+
+        // ── ⭐ CE-4957 (LC-29) — DECLUTTER: labels of units a few metres apart used to pile on one another (five within 50 m overlapped). A placed card is kept in a coarse grid;
+        //   a card that would overlap one rises above it (its leader line, drawn from the card to the unit's point, simply gets longer). Allocation-free once warm (R-2084).
+        private const float DeclutterGap = 2f, CellPx = 128f;
+        private const int MaxRises = 24;
+        private Rectangle[] _placed = new Rectangle[256];
+        private int _placedCount;
+        private readonly Dictionary<long, int> _cellHead = new();        // cell → its newest chain node
+        private int[] _nodeCard = new int[512], _nodeNext = new int[512];   // a node = (a placed card, the next node of the same cell)
+        private int _nodeCount;
+
+        private static long CellKey(int cx, int cy) => ((long)cx << 32) ^ (uint)cy;
+        private static bool Overlaps(in Rectangle a, in Rectangle b)
+            => a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
+
+        private Rectangle Declutter(Rectangle r)
+        {
+            for (int rise = 0; rise < MaxRises; rise++)
+            {
+                int hit = FirstOverlap(in r);
+                if (hit < 0) break;
+                r.Y = _placed[hit].Y - r.Height - DeclutterGap;   // above the card it overlapped
+            }
+            if (_placedCount == _placed.Length) Array.Resize(ref _placed, _placedCount * 2);
+            _placed[_placedCount] = r;
+            int x0 = (int)MathF.Floor(r.X / CellPx), x1 = (int)MathF.Floor((r.X + r.Width) / CellPx), y0 = (int)MathF.Floor(r.Y / CellPx), y1 = (int)MathF.Floor((r.Y + r.Height) / CellPx);
+            for (int cy = y0; cy <= y1; cy++)
+                for (int cx = x0; cx <= x1; cx++)
+                {
+                    if (_nodeCount == _nodeCard.Length) { Array.Resize(ref _nodeCard, _nodeCount * 2); Array.Resize(ref _nodeNext, _nodeCount * 2); }
+                    long key = CellKey(cx, cy);
+                    _nodeCard[_nodeCount] = _placedCount;
+                    _nodeNext[_nodeCount] = _cellHead.TryGetValue(key, out int head) ? head : -1;
+                    _cellHead[key] = _nodeCount++;
+                }
+            _placedCount++;
+            return r;
+        }
+
+        /// <summary>The newest placed card overlapping <paramref name="r"/> (-1 none): only the cards sharing a cell with it are looked at.</summary>
+        private int FirstOverlap(in Rectangle r)
+        {
+            int x0 = (int)MathF.Floor(r.X / CellPx), x1 = (int)MathF.Floor((r.X + r.Width) / CellPx), y0 = (int)MathF.Floor(r.Y / CellPx), y1 = (int)MathF.Floor((r.Y + r.Height) / CellPx);
+            int best = -1;
+            for (int cy = y0; cy <= y1; cy++)
+                for (int cx = x0; cx <= x1; cx++)
+                    if (_cellHead.TryGetValue(CellKey(cx, cy), out int node))
+                        for (; node >= 0; node = _nodeNext[node])
+                        {
+                            int c = _nodeCard[node];
+                            if (c > best && Overlaps(in r, in _placed[c])) best = c;
+                        }
+            return best;
         }
 
         private readonly List<Card> _cardPool = new();

@@ -628,6 +628,7 @@ namespace GizmoMap.Presentation
         {
             DebugPrimitive? best = null;
             float bestDistSq = float.MaxValue;   // ⭐ CE-3147 — the nearest-wins tie-break among equal layers
+            int bestRank = -1;                   // ⭐ CE-4957 — 2 tool / sub-element handle · 1 a unit's point (pick box) · 0 any other hit
             float effZoom = zoom > 0f ? zoom : 1f;
 
             for (int i = primitives.Length - 1; i >= 0; i--)
@@ -719,12 +720,23 @@ namespace GizmoMap.Presentation
                     float cdy = testPos.Y - prim.BoxCenterY;
                     float distSq = cdx * cdx + cdy * cdy;
 
-                    if (best == null
-                        || prim.DebugLayer > best.Value.DebugLayer
-                        || (prim.DebugLayer == best.Value.DebugLayer && distSq < bestDistSq))
+                    // ⭐⭐ CE-4957 (LC-29) — ONE PICK RULE: a click picks the unit whose POINT is nearest. A unit's point is its invisible pick box (IsPickTarget);
+                    //   anything else that merely carries an anchor id (a drawn label box, a ring, a decoration) counts only when NO point is under the click, and never
+                    //   by its layer. 🔴 The layer term used to let a neighbour's higher-layer decoration beat the nearer unit's point — a click at the squad's point
+                    //   selected the soldier. ⭐ What keeps priority by LAYER is what is meant to: a tool's handle / capture (a disjoint tool id) and an entity's own
+                    //   sub-element handle (SubElementId ≠ 0: an area's vertex) — they beat any point underneath, as before (CE-259r).
+                    int rank = prim.BoxAnchorId >= (1L << 40) || prim.SubElementId != 0 ? 2 : PrimitiveKind.IsPickTarget(in prim) ? 1 : 0;
+                    bool wins;
+                    if (best == null || rank > bestRank) wins = true;
+                    else if (rank < bestRank) wins = false;
+                    else if (rank == 2) wins = prim.DebugLayer > best.Value.DebugLayer || (prim.DebugLayer == best.Value.DebugLayer && distSq < bestDistSq);
+                    else wins = distSq < bestDistSq || (rank == 0 && distSq == bestDistSq && prim.DebugLayer > best.Value.DebugLayer);   // points: nearest; others: nearest, the upper layer on a tie
+
+                    if (wins)
                     {
                         best = prim;
                         bestDistSq = distSq;
+                        bestRank = rank;
                     }
                 }
             }

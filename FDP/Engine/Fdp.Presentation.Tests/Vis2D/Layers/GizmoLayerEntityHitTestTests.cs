@@ -102,6 +102,30 @@ namespace Fdp.Toolkit.Vis2D.Tests.Layers
             Assert.Equal(2L, hit!.Value);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-4957</c> (LC-29) — ONE PICK RULE: a click picks the unit whose POINT is nearest; a drawn box that merely carries a neighbour's anchor id (a label, a ring) on a
+        /// HIGHER layer is no point and never beats it. 🔴 The walk: a click at the squad's point selected the soldier next to it, whose decoration covered the spot. A tool handle on a
+        /// higher layer still beats the unit under it. 🔴 Red-proof (compiles): the old layer-first comparison ⇒ the soldier wins ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4957_AClickAtASquadsPoint_PicksTheSquad_NotTheNeighbourWhoseLabelCoversIt()
+        {
+            var squad = EntityBox(networkId: 10, x: 100f, y: 50f, size: 2f);
+            var soldier = EntityBox(networkId: 11, x: 103f, y: 50f, size: 2f);
+            var soldiersLabel = EntityBox(networkId: 11, x: 101f, y: 50f, size: 12f);   // a drawn (visible) box of the soldier, over the squad's point
+            soldiersLabel.Color = new Rgba32(255, 255, 255, 255);
+            soldiersLabel.DebugLayer = 11;
+            var click = new Vector2(100f, 50f);
+
+            Assert.Equal(10L, GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorId(new[] { squad, soldier, soldiersLabel }, click, Zoom)!.Value);
+            Assert.Equal(11L, GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorId(new[] { squad, soldier, soldiersLabel }, new Vector2(103f, 50f), Zoom)!.Value);   // the soldier's own point
+            Assert.Equal(11L, GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorId(new[] { soldiersLabel }, click, Zoom)!.Value);                                 // no point near: the label is the answer
+
+            var handle = EntityBox(networkId: 0, x: 100f, y: 50f, size: 3f);                 // a tool's handle: a disjoint id, higher layer
+            handle.BoxAnchorId = GizmoMap.Presentation.DebugGizmoLayer.ToolCaptureIdForTests(1); handle.DebugLayer = 20; handle.Color = new Rgba32(255, 0, 0, 255);
+            Assert.Equal(GizmoMap.Presentation.DebugGizmoLayer.ToolCaptureIdForTests(1), GizmoMap.Presentation.DebugGizmoLayer.PickTopmostAnchorId(new[] { squad, handle }, click, Zoom)!.Value);
+        }
+
         /// <summary>⭐⭐⭐ THE claim: a click over an entity's drawn primitive resolves that entity.</summary>
         [Fact]
         public void AClickOverAnEntitysPrimitiveResolvesThatEntity()
