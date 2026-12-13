@@ -3564,6 +3564,34 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-4877</c> ③ (the order flip-flop heard on the IG radio) — an UNCHANGED suppress order is not re-sent: the man runs the suppress the play
+        /// gave him, the same target and spot again sends nothing; a moved spot goes out. 📐 uf-car-shootout: the same Suppress to every man every ~5 s.
+        /// 🔴 Red-proof: Suppress through Publish ⇒ the repeat is sent ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4877_AnUnchangedSuppress_IsNotResent_AMovedSpotIs()
+        {
+            var s = new Squad(members: 3);
+            var m = PostedAndRunning(s);
+            var enemy = s.Repo.CreateEntity();
+            int Sent() => s.Orders.Count(o => o.Entity.Equals(m) && o.IntentId == BehaviorNames.Suppress);   // (the orders reach the log on the next tick)
+            s.Orders.Clear();
+            SquadManeuverRunner.Suppress(s.Repo, s.Commander, m, enemy, new Vector3(4f, 120f, 0f), new Vector3(0f, 5f, 0f), 2f);
+            s.Tick();
+            Assert.Equal(1, Sent());
+            RunsHisOrder(s, m);
+            ref var runs = ref s.Repo.GetComponentRW<BehaviorState>(m);
+            runs.ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.Suppress);
+            runs.Origin = BehaviorOrigin.Superior;
+            SquadManeuverRunner.Suppress(s.Repo, s.Commander, m, enemy, new Vector3(4f, 120f, 0f), new Vector3(0f, 5f, 0f), 2f);
+            s.Tick();
+            Assert.Equal(1, Sent());   // the same suppress: nothing sent
+            SquadManeuverRunner.Suppress(s.Repo, s.Commander, m, enemy, new Vector3(9f, 120f, 0f), new Vector3(0f, 5f, 0f), 2f);
+            s.Tick();
+            Assert.Equal(2, Sent());   // the spot moved: sent
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2304</c> (DA-58) — PROGRESS Set once every man has REACHED his post, not once all stand on them in one frame: the
         /// first man gets there and then fights 6 m out (a hide point, a peek); the others arrive later ⇒ Set. Not before the last arrives.
         /// 📌 Live, without it: every man at his post, and no frame in 4½ minutes with all seven within 4 m. ✅ Red-proof: "within
@@ -6007,6 +6035,40 @@ namespace Hrot.SimHost.Tests
             Near(plan.DoorFront, AdvanceOf(s, s.Members[0]), "the hold ran out: #1 goes in under fire");
             UnderFireFor(3);
             Assert.Equal(BehaviorNames.AdvanceTo, s.Orders.Last(o => o.Entity.Equals(s.Members[0])).IntentId);   // not held again
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2545</c> — the hold limit is the ROOM's: a hold that closes, opens on the quiet and closes again counts all its closes
+        /// (📐 live ia-area-clear: a defender upstairs seen from the stair each time the entry flowed — the clock restarted on every close and
+        /// the stack went up and down the stair for 3 min). ✅ Red-proof: the banked seconds dropped (each close from zero) ⇒ still held at the
+        /// second burst's 8 s.
+        /// </summary>
+        [Fact]
+        public void CE2545_AHoldThatClosesAgain_CountsTheRoomsWholeHold()
+        {
+            var s = new Squad(members: 4);
+            s.Surveys[ClearRoomPlay.RoomSite] = DeepRoomAnswer();
+            s.Order("{\"Room\":[3,16,0]}", BehaviorNames.ClearRoom);
+            for (int i = 0; i < 4; i++) s.Tick();
+            var plan = RoomEntryPlan.Plan(new[] { 0f, 10f, 6f, 10f, 6f, 22f, 0f, 22f }, 0f, new Vector2(1.5f, 10f), 1f, inFight: 4);
+            for (int k = 0; k < 4; k++) s.Teleport(s.Members[k], plan.Stack(k));
+            TickFor(s, 0.5);
+            void UnderFireFor(double seconds)
+            {
+                for (double t = 0; t < seconds; t += 1.0)
+                {
+                    s.Repo.Bus.Publish(new Fdp.Toolkit.Perception.Events.SensorChangedEvent { Unit = s.Members[2], What = Fdp.Toolkit.Perception.Events.SensorChange.NearMiss });
+                    TickFor(s, 1.0);
+                }
+            }
+            UnderFireFor(10);
+            Assert.True(PostureOf(s, s.Members[0]).Post.Frame, "the first burst: held");
+            TickFor(s, RoomDrill.FiredOnSeconds + RoomDrill.QuietSeconds + 1.0);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[0]), "quiet: #1 goes");
+            UnderFireFor(2);
+            Assert.True(PostureOf(s, s.Members[0]).Post.Frame, "the second burst closes it again");
+            UnderFireFor(6);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[0]), "the room's hold ran out over both closes: #1 goes in under fire");
         }
 
         private static bool Sensed(Squad s, Entity unit, Fdp.Toolkit.Perception.Events.SensorChange kind, out double at)

@@ -112,6 +112,10 @@ namespace Hrot.AI.Behaviors.Brains
         public byte SetBackOnly;
         /// <summary>Per roster slot: the candidate he holds, or <see cref="None"/>.</summary>
         public fixed byte PostOf[Capacity];
+        /// <summary>⭐ <c>CE-4877</c> — the alternate his ORDER names and the post it was chosen for (both stored +1; 0 = not chosen yet): kept while his
+        /// post is the same and the alternate is free, so another man's displacement does not re-send his unchanged order.</summary>
+        public fixed byte OrderAlt[Capacity];
+        public fixed byte OrderAltFor[Capacity];
         /// <summary>Per roster slot: the newest <c>PositionUntenable</c> time already answered (⭐ CE-2283 — the count is the sensor's).</summary>
         public fixed double LastSense[Capacity];
         /// <summary>⭐ <c>CE-2304</c> — when each man was last sent to a new post (DA-38's count waits <see cref="SquadDefendPlay.DisplacedGraceSeconds"/>).</summary>
@@ -506,7 +510,7 @@ namespace Hrot.AI.Behaviors.Brains
                     // his post widened to the squad's own window search: his window ask (which must SEE the threat) picks the opening
                     Post = new MemberPost { Set = 1, Window = 1, Radius = p.SearchRadius },
                 };
-            int alternate = AlternateOf(ref p, in ctx, member);
+            int alternate = OrderAlternateOf(ref p, in ctx, member, post);
             return new MemberOrder
             {
                 Kind = MemberOrderKind.Watch, Point = spot, Speed = p.Speed, RoleId = SquadDefendManeuver.RolePosted, Cover = 1,
@@ -810,6 +814,32 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var e = new Entity((ulong)id);
             return world.IsAlive(e) && !Fdp.Toolkit.Perception.ThreatDanger.IsOutOfTheFight(world, e) && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(world, e);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4877</c> (the order flip-flop, unreal-ig: one commander re-ordered a man every ~7.7 s) — the alternate his ORDER names, STICKY: the one
+        /// chosen for his current <paramref name="post"/>, kept while it is still free; chosen again (<see cref="AlternateOf"/>) only when his post changed or
+        /// another man now holds it. 📐 of-platoon-attack: every displacement of ONE man re-picked every man's alternate, so all of them got a new
+        /// CombatPosture order (21.0, 27.7, 46.9 s — only "alternate" differed). The displacement decisions still use the live <see cref="AlternateOf"/>.
+        /// </summary>
+        private static unsafe int OrderAlternateOf(ref SquadDefendParams p, in SquadPlayContext ctx, int man, byte post)
+        {
+            byte kept = p.Posts.OrderAlt[man];
+            // stored +1, so a zeroed struct reads "not chosen"
+            if (kept != 0 && p.Posts.OrderAltFor[man] == post + 1 && kept - 1 < p.Posts.Count && kept - 1 != post && !HeldByAnother(ref p, in ctx, man, kept - 1))
+                return kept - 1;
+            int alternate = AlternateOf(ref p, in ctx, man);
+            p.Posts.OrderAlt[man] = alternate >= 0 ? (byte)(alternate + 1) : (byte)0;
+            p.Posts.OrderAltFor[man] = (byte)(post + 1);
+            return alternate;
+        }
+
+        private static unsafe bool HeldByAnother(ref SquadDefendParams p, in SquadPlayContext ctx, int man, int post)
+        {
+            int n = Math.Min(ctx.Roster.Count, DefencePosts.Capacity);
+            for (int i = 0; i < n; i++)
+                if (i != man && p.Posts.PostOf[i] == post && ctx.Live(i, out _)) return true;
+            return false;
         }
 
         private static unsafe int AlternateOf(ref SquadDefendParams p, in SquadPlayContext ctx, int man)

@@ -327,7 +327,10 @@ namespace Hrot.AI.Behaviors.Brains
             //   some stance's round reaches the threat fires from there: no seek. ⛔ Was: every re-entry of the branch (the posture switching
             //   Suppress ↔ Advance / TakeCover) asked again and walked him to the other answer. 📐 uf-car-shootout: the Leader shuttled between two
             //   firing spots 3 m apart five times in 40 s, crouching up and down on each move
-            if (st.Phase == 0 && !threat.IsNull && world.HasComponent<SimTransform>(self) && ReachesFromCover(world, self, threat)) st.Phase = 2;
+            // ⭐ CE-2544 — the ordinary soldier only: a man WILLING to take the exposure (TemperamentOf.Willing, his RiskAcceptance — the same test as CE-2494's
+            //   own-cover rule) still pushes to a better firing position. 📐 ts-aggression: the bold man (RiskAcceptance 0.9) stayed in his first cover
+            //   and never advanced (bisected to CE-2537's a666ccbb5a; passes with this rule off).
+            if (st.Phase == 0 && !threat.IsNull && world.HasComponent<SimTransform>(self) && !TemperamentOf.Willing(world, self, orderedAssault: false) && ReachesFromCover(world, self, threat)) st.Phase = 2;
             if (st.Phase < 2)
             {
                 var status = EqsTacticsNodes.FiringPositionOnRemembered(ref from, ref st.From, self, world);
