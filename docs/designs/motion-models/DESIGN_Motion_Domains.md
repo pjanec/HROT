@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-14 (§5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
+updated: 2026-12-14 (§5k CE-2557 a path step held where the path leaves the mesh is taken · §5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
 build-state: BUILT (§5f, live 2026-10-20) · BUILT (v1) — 🔒 user, 2026-10-14: "MD-A to MD-H approved"; MD-B's ownership half AMENDED the same day (R-3005, CE-3199): ONE Muscle role, MuscleGround, owns every body's position (§5a)
 current-answer: ⭐ §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
 stale-below: nothing.
@@ -675,6 +675,9 @@ sequenceDiagram
     K->>K: step again from the PATH's velocity (PathStep, CE-2450's rule)
     K->>G: the path step too
     G-->>K: kept, unless that would slide it back as well
+    alt held, and his path's target is off the mesh at his height (CE-2557)
+      K->>K: the path step as it is (the path leaves the query's floor)
+    end
   end
 ```
 
@@ -686,8 +689,10 @@ guard itself undid every step; ⭐ the path step is the same give-way drop CE-24
 | ⭐ only when the guard's slide makes NO WAY along the path while the bent step did | ⛔ tried and dropped: the path step for EVERY bent step leaving the mesh, and holding a bent step where he was — each turned `village-street-mg-flank` / `pc-corridor-fight` red (squads in the open walk differently) |
 | ⭐ ONE `PathStep` serves CE-2450 and CE-2552 | ⛔ not a second copy of the path-step integration |
 | the path step is guarded too, but never slid back | it follows the corridor; a slide back is the failure being fixed |
+| ⭐ CE-2557 — a path step the guard would HOLD (no slide in reach) is taken as it is only when his path's TARGET point is off the mesh at his height | 📐 `bt-window-duel`: House A's path leaves the stair over its SIDE at (108.3, 101.85, z 0.6) onto the floor 0.4 m below; the query at z 0.57 finds no floor there, so every step was held and the window man stood at speed 3 for the rest of the run (at base, before CE-2552, at the stair's top corner). ⛔ any held path step (tried): on CE-2552's strip it walked the men off it, out to y ±0.8 |
 
 Rail: `CarKinematicsSystemTests.CE2552_TwoWalkersSideBySideOnANarrowStrip_BothWalkOn` (🔴 red with the slid-back test off: 0.12 m along the path in 10 s;
 CE-2304's and CE-2450's rails unchanged). 📐 `pc-defend-house`: all four of Red Squad 1 at their posts by ~20 s (the Leader and two riflemen on the roof, one
-on the first floor).
+on the first floor). ⭐ CE-2557 rail: `CarKinematicsSystemTests.CE2557_AWalkerWhosePathLeavesTheMesh_WalksOnWhileBent` (🔴 red with CE-2552's `< 0`: stops at 2.00 m, where
+the mesh ends).
 

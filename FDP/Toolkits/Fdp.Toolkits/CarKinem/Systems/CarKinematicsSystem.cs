@@ -763,6 +763,10 @@ namespace CarKinem.Systems
             //   riflemen side by side on OBJ's 1 m stair were pushed apart off its strip and slid back to their path corners every other tick, and stood
             //   there the whole run (the guard off, both climbed in 8 s). ⛔ Tried and dropped (each turned village-street-mg-flank and pc-corridor-fight
             //   red): the path step for EVERY bent step leaving the mesh, and a bent step held where he was.
+            // ⭐ CE-2557 (R-2165) — and a path step the guard would HOLD (no slide within reach) is taken as it is when his PATH itself leaves the
+            //   mesh at his height (its target point is off it — a path off a stair's SIDE onto the floor below); ⛔ any held path step (tried): on
+            //   CE-2552's strip it walked the men off it. 📐 bt-window-duel: the window man's path steps off House A's stair side at z 0.6 onto the floor 0.4 m below;
+            //   bent by avoidance, every step was held there and he stood at speed 3 for the rest of the run.
             Vector2? keptPlanar = null;
             if (person && dt > 0f && bent
                 && repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>())
@@ -777,8 +781,12 @@ namespace CarKinem.Systems
                     {
                         yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
                         var path = pos2D;
-                        if (ManualMotion.KeepOnNavmesh(navmesh, navLayer, stepFrom, ref pos2D, tf.Position.Z)
-                            && Vector2.Dot(pos2D - stepFrom, targetHeading) < 0f) pos2D = path;   // the path step is never slid back either
+                        if (ManualMotion.KeepOnNavmesh(navmesh, navLayer, stepFrom, ref pos2D, tf.Position.Z))
+                        {
+                            float along = Vector2.Dot(pos2D - stepFrom, targetHeading);
+                            // the path step is never slid back; nor HELD where his path itself leaves the mesh at his height (CE-2557)
+                            if (along < 0f || (along <= 0f && !ManualMotion.IsOnMesh(navmesh, navLayer, targetPos, tf.Position.Z))) pos2D = path;
+                        }
                     }
                     keptPlanar = (pos2D - stepFrom) / dt;
                 }
