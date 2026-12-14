@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-14
-build-state: DESIGN — proposals P-1 … P-7 await the user's approval (§6); tracker CE-11116. Rev 2 (2026-12-14, the user: "are you sure we want to combine fallen trees and fallen buildings into same component? feels weird"): a SEPARATE `SolidDamage` record on the shared `CellRecordSystem` (P-2) and its own DPS topic (P-6)
+build-state: READY-TO-BUILD — P-1 … P-7 APPROVED 2026-12-14 (R-11025, the user: "yes, approved."); tracker CE-11116. Rev 2 (2026-12-14, the user: "are you sure we want to combine fallen trees and fallen buildings into same component? feels weird"): a SEPARATE `SolidDamage` record on the shared `CellRecordSystem` (P-2) and its own DPS topic (P-6)
 current-answer: §6 the decisions (leans), §3 classes, §4 sequences, §5 the starting thresholds; §1 is the measured ground
 stale-below: §8 HISTORY (rev 1's P-2 / P-6: the collapse in `TreeDamage`, the DPS on DD-042) — SUPERSEDED, do not quote
 known-rot: none
@@ -138,7 +138,7 @@ sequenceDiagram
 | contact rows `"solids": true` | **tank, bulldozer** (not IFV, not cars) | the user's two vehicles; an IFV (15 t) and a car stay stopped by a garage |
 | `solidsMaxAreaM2` | **40** | a garage or a shed folds; a solid house without a stair (often larger) stops even a tank |
 
-## 6. Decisions — the proposals for approval
+## 6. Decisions — APPROVED 2026-12-14 (R-11025)
 
 | # | proposal (lean) | rejected (one line each) |
 |---|---|---|
