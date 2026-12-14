@@ -294,6 +294,13 @@ stateDiagram-v2
 *What the picture shows that prose hid: the same machine flies BOTH soldiers — A's Expose is a stance change on the spot and
 his Relocate is "another window"; B's Expose is a step and his Relocate is "run to the next obstacle". Only the parameters differ.*
 
+> ⭐ **As built `2026-12-13` — fire on the way to a hide ([R-2159](blueprints/RULINGS.md), CE-2545):** in `MoveToHide`, while the move runs AND within
+> 3 s of a HIT on him (`HitFireSeconds`), he fires AIMED at an enemy he SEES within close quarters (`UnderFire.CloseQuartersMetres` 15 m — the rush's rule, CE-2538), when the ROE lets him
+> (`PeekAndFireNodes.FireOnTheWay`, the burned-points wait's own fire step); on arrival that fire stops and the cycle runs as before. Farther, or
+> unseen, the move stays silent. 📐 ia-area-clear: hit at 2 m in an upper room, TakeCover walked him to a hide silent and he died without a
+> round. ⛔ SUPERSEDED: `MoveToHide` only waited for the move. ⛔ Tried and reverted first: a TakeCover score gate at 5 m (CE-2545) — the
+> sighting in a room comes and goes, so the posture flickered and nothing fired. ⛔ And the first build of this (any seen enemy, hit or not) turned bc-room-clear red: the insurgents moving to cover fired too and two of the stack fell — hence "after a hit", the case ia-area-clear measured.
+
 ### 8.3 Working state *(scratch — lost on exit by design)*
 
 | field | what |

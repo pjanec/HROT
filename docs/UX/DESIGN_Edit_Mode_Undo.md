@@ -76,6 +76,8 @@ a `WorldKeyframes` capture serialises the WHOLE authored world, not "only the di
 At these sizes that is affordable; a dirty-chunk delta is an optimisation to take only if a scene ever needs more depth. The 6–22 ms capture is
 paid once per user action (the step's start), never per frame.
 
+⭐⭐ **`CE-4963` (`2026-12-13`, backend; R-3127) — an undo step captures EVERY component type, and the ring's budget is 640 MiB.** 📐 The restore is a keyframe apply that CLEARS the world (`PlaybackSystem.cs:102`) and rebuilds it from the capture, so the authored mask stripped every `NoScenario` component from EVERY entity on EVERY undo — not state a run built up (undo is Edit-mode only, at sim time 0) but the parts an entity gets at BIRTH and a file never stores: `MissionPlanQueue` (born by its template; `GET /entities` then threw — LC-36), the replication identity (CE-4411), `ScenarioIgnoreTag` (CE-4477), door / building / window state (CE-3439, CE-5033). The four earlier fixes each added one type; `CaptureOptions.Undo` is now the dry run's set (`KeyframeTypes.All`, no singletons — §1.1 A stands). Measured: `perf-stress` 49 MiB a step (was 9.6). 🔒 User: *"make full snapshot, we have enough memory to keep even 10 levels of undo in such a  huge senario"* ⇒ `WorldSnapshotRing.DefaultBudgetBytes` 640 MiB (~13 steps there; showcases keep the 100 cap). Rails `WorldSnapshotRingTests.CE4963_…` (an untouched entity keeps its queue), `U1_OneUndoCapture_SizeAndTime` (≥ 10 steps, against the ring's own budget). ⛔ §1.2's "authored" mask and Q5's 256 MB are HISTORY.
+
 ### 1.3 ⭐ AS-BUILT — the ring and U3 *(backend, `2026-11-07`, B-13)*
 
 | piece | as built |

@@ -46,6 +46,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ D-11 B — the point the posts FACE (a sector plan: the window / roof / cover asks and the gun fan aim at it); false ⇒ an
         /// all-round plan. A defence's is its engagement area (<see cref="EngagementAreas.TryAllowPoint"/>); a base of fire's, its reported posts.</summary>
         bool Facing(out Vector3 at);
+        /// <summary>⭐ <c>CE-2555</c> (DA-104) — the sector's two edge points (an arc's bearings at <see cref="Facing"/>'s range); false ⇒ the
+        /// window ask has only the one point (an area, a base of fire's reported posts, all-round).</summary>
+        bool FacingEdges(out Vector3 left, out Vector3 right);
+        /// <summary>⭐ <c>CE-2555</c> (DA-105) — a DEFENCE crew holds the building its position stands in (the house filter, the wider ring, the spares);
+        /// ⛔ a base of fire does not: it needs firing positions on its targets, never a room corner (📐 village-street-fight: its rounds stopped landing).</summary>
+        bool HoldsBuilding { get; }
         /// <summary>⭐ D-13 — does a man left WITHOUT a post get a dispersal spot (<see cref="DefencePlan.DispersalMetres"/> apart)? True for real men;
         /// ⛔ false for a stochastic squad's slots: their "no post" IS a designed place, the D-P5 fallback line the manager materialises (DP3).</summary>
         bool DispersesUnposted { get; }
@@ -72,6 +78,8 @@ namespace Hrot.AI.Behaviors.Brains
         public bool Support(int i) => SquadRoles.CarriesSupportWeapon(SquadRoles.Of(_ctx.World, in _ctx.Roster, i));
         public Entity Origin() => SquadManeuverRunner.FirstLive(in _ctx);
         public bool Facing(out Vector3 at) => EngagementAreas.TryAllowPoint(_ctx.World, _ctx.Commander, out at);
+        public bool FacingEdges(out Vector3 left, out Vector3 right) => EngagementAreas.TryAllowEdges(_ctx.World, _ctx.Commander, out left, out right);
+        public bool HoldsBuilding => true;
         public bool DispersesUnposted => true;
 
         /// <summary>⭐ D-2b (DA-6, DA-16, DA-42) — the squad's median live man's tier.</summary>
@@ -126,6 +134,8 @@ namespace Hrot.AI.Behaviors.Brains
         public Entity Origin() => _unit;
         public ProficiencyTier MedianTier() => ProficiencyOf.Tier(_world, _unit);
         public bool Facing(out Vector3 at) => EngagementAreas.TryAllowPoint(_world, _unit, out at);
+        public bool FacingEdges(out Vector3 left, out Vector3 right) => EngagementAreas.TryAllowEdges(_world, _unit, out left, out right);
+        public bool HoldsBuilding => true;
         public bool DispersesUnposted => false;   // ⭐ D-13 — the slots' no-post is the D-P5 fallback line (DP3)
 
     }
@@ -146,6 +156,70 @@ namespace Hrot.AI.Behaviors.Brains
     /// and its helpers MOVED here unchanged (D-2a … D-2m, 📄 DESIGN_Defend_And_Attack_Position.md §8c) — only the roster became the crew and the
     /// commander the crew's carrier. Called every frame until it returns <c>true</c> (the posts are Ready).
     /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-2555</c> (DA-105, R-2166; 📄 DESIGN_Defend_And_Attack_Position.md §8c D-2o) — a HOUSE defence read from the squad's building survey
+    /// (R-2037: the brain reads no world geometry): which building the position stands in, and whether a point lies inside its footprint.
+    /// </summary>
+    public static class HouseSurvey
+    {
+        /// <summary>A building centre this close to the position counts as the house even when no room holds the position (m).</summary>
+        public const float CentreMetres = 3f;
+
+        /// <summary>The non-solid building whose room holds <paramref name="position"/> (any level), else one whose centre is within
+        /// <see cref="CentreMetres"/>; −1 = none (the open, or no survey).</summary>
+        public static int HomeOf(WorldSurveyPayload? answer, Vector3 position)
+        {
+            if (answer == null) return -1;
+            for (int r = 0; r < answer.Rooms.Count; r++)
+            {
+                var room = answer.Rooms[r];
+                if (room.Corners.Length >= 8 && AttackObjectives.InQuad(room.Corners, position.X, position.Y) && !Solid(answer, room.Building))
+                    return room.Building;
+            }
+            int best = -1; float bestD = CentreMetres;
+            for (int b = 0; b < answer.Buildings.Count; b++)
+            {
+                var bc = answer.Buildings[b];
+                if (bc.Solid) continue;
+                float d = Vector2.Distance(new Vector2(bc.CentreX, bc.CentreY), new Vector2(position.X, position.Y));
+                if (d <= bestD) { bestD = d; best = bc.Building; }
+            }
+            return best;
+        }
+
+        /// <summary>Does <paramref name="p"/> lie inside <paramref name="building"/>'s footprint — inside its outside faces (the lowest level's),
+        /// else inside one of its rooms? A building the survey has neither for holds nothing.</summary>
+        public static bool Holds(WorldSurveyPayload answer, int building, Vector3 p)
+        {
+            int level = int.MaxValue;
+            for (int f = 0; f < answer.Faces.Count; f++)
+                if (answer.Faces[f].Building == building && answer.Faces[f].Level < level) level = answer.Faces[f].Level;
+            if (level != int.MaxValue)
+            {
+                bool inside = false;   // crossing count over the faces (their order does not matter)
+                for (int f = 0; f < answer.Faces.Count; f++)
+                {
+                    var face = answer.Faces[f];
+                    if (face.Building != building || face.Level != level) continue;
+                    if ((face.AY > p.Y) != (face.BY > p.Y) && p.X < (face.BX - face.AX) * (p.Y - face.AY) / (face.BY - face.AY) + face.AX) inside = !inside;
+                }
+                return inside;
+            }
+            for (int r = 0; r < answer.Rooms.Count; r++)
+            {
+                var room = answer.Rooms[r];
+                if (room.Building == building && room.Corners.Length >= 8 && AttackObjectives.InQuad(room.Corners, p.X, p.Y)) return true;
+            }
+            return false;
+        }
+
+        private static bool Solid(WorldSurveyPayload answer, int building)
+        {
+            for (int b = 0; b < answer.Buildings.Count; b++) if (answer.Buildings[b].Building == building) return answer.Buildings[b].Solid;
+            return false;
+        }
+    }
+
     public static class DefencePlan
     {
         /// <summary>One step of the plan. True once the posts are given (<see cref="DefencePosts.Ready"/> = 1 this call).</summary>
@@ -176,9 +250,10 @@ namespace Hrot.AI.Behaviors.Brains
                     posts.SetBackOnly = tier >= ProficiencyTier.Veteran ? (byte)1 : (byte)0;   // ⭐ D-2j (DA-16) — "set-back posts everywhere"
                     posts.FrameWanted = tier >= ProficiencyTier.Regular ? (byte)1 : (byte)0;
                     posts.WindowFrom = posts.Count;
-                    if (posts.FrameWanted != 0)   // DA-78 — ONE survey of the position's buildings gives every window post its frame
-                        WorldSurveyChildSensor.Ensure(crew.World, crew.Carrier, SquadDefendPlay.FrameSite,
-                            WorldSurveyRequest.OfArea(new Vector2(position.X, position.Y), radius));
+                    // DA-78 — ONE survey of the position's buildings gives every window post its frame; ⭐ CE-2555 (DA-105) — and every squad
+                    //   its HOUSE (the building it defends), so it is asked whatever the tier
+                    WorldSurveyChildSensor.Ensure(crew.World, crew.Carrier, SquadDefendPlay.FrameSite,
+                        WorldSurveyRequest.OfArea(new Vector2(position.X, position.Y), radius));
                 }
                 if (posts.WindowSettled == 0)
                 {
@@ -193,7 +268,30 @@ namespace Hrot.AI.Behaviors.Brains
                     if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: true)) return false;
                     posts.WindowSettled = 1;
                 }
-                if (!Frames(ref posts, in crew, position, hasEa, ea)) return false;
+                if (posts.HomeKnown == 0 && !Frames(ref posts, in crew, position, hasEa, ea)) return false;
+                // ⭐⭐ CE-2555 (DA-104) — a HOUSE still short of windows asks again at the sector's two edges (an arc only): a window that sees ANY part
+                //   of the sector is a post. Only once the survey says it is a house — ⛔ on open ground the two extra asks delayed the line's cover
+                //   posts past its first minute (📐 pc-corridor-fight, of-platoon-attack), and an edge window there pulls a man off the line anyway.
+                //   The edge windows are sill posts (the frame pass has run).
+                Vector3 leftEdge = default, rightEdge = default;
+                if (posts.WindowPass < 2 && posts.HomePlusOne > 0 && hasEa && crew.FacingEdges(out leftEdge, out rightEdge)
+                    && (posts.EdgeAsking != 0 || posts.WindowPass == 1 || ShortOfWindows(ref posts, in crew)))   // once short, BOTH edges: every window on the sector
+                {
+                    if (posts.EdgeAsking == 0)
+                    {
+                        // the last ask's sensor at this site is destroyed with a frame's delay: asked now, the new ask would find it and read its answer
+                        if (!EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.WindowSite).IsNull) return false;
+                        posts.EdgeAsking = 1; posts.StageSince = (SimInstant)crew.Now;
+                    }
+                    bool back = posts.SetBack != 0;
+                    bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref ask.Sensor, ref ask.LastAnswerTick,
+                        back ? FindDefensiveWindowSetBackPosts.BlueprintId : FindDefensiveWindowPosts.BlueprintId,
+                        SquadDefendPlay.WindowSite, radius, from, posts.WindowPass == 0 ? leftEdge : rightEdge, out var edge);
+                    if (!Settle(ref posts, ref ask, in crew, answered, in edge, window: true, dedupe: true, home: HomeSurvey(ref posts, in crew))) return false;
+                    posts.EdgeAsking = 0;
+                    posts.WindowPass++;
+                    return false;
+                }
                 posts.WindowStage = 2;
                 PickAll(ref posts, in crew);
             }
@@ -204,22 +302,36 @@ namespace Hrot.AI.Behaviors.Brains
                 if (posts.RoofStage == 0) { posts.RoofStage = 1; posts.StageSince = (SimInstant)crew.Now; }
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref ask.Sensor, ref ask.LastAnswerTick,
                     FindRoofPosts.BlueprintId, SquadDefendPlay.RoofSite, radius, from, ea, out var buffer);
-                if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: false, roof: true)) return false;
+                if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: false, roof: true, home: HomeSurvey(ref posts, in crew))) return false;
                 posts.RoofStage = 2;
                 PickAll(ref posts, in crew);
             }
             if (posts.CoverStage < 2 && hasEa && AnyWithoutPost(ref posts, in crew))
             {
-                if (posts.CoverStage == 0) { posts.CoverStage = 1; posts.StageSince = (SimInstant)crew.Now; }
+                if (posts.CoverStage == 0)
+                {
+                    if (posts.Wide != 0 && !EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.CoverSite).IsNull) return false;   // ⭐ CE-2555 — the first cover ask's sensor still going
+                    posts.CoverStage = 1; posts.StageSince = (SimInstant)crew.Now;
+                }
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref ask.Sensor, ref ask.LastAnswerTick,
                     FindCoverPosts.BlueprintId, SquadDefendPlay.CoverSite, radius, from, ea, out var buffer);   // ⭐ CE-2342 (R-2066 A)
-                if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: false)) return false;
+                if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: false, home: posts.Wide == 0 ? HomeSurvey(ref posts, in crew) : null)) return false;
                 posts.CoverStage = 2;
                 PickAll(ref posts, in crew);
+                // ⭐ CE-2555 (DA-105) — the house offered NO post at all: the cover ask once more, over the whole radius (the wider ring)
+                if (posts.Wide == 0 && posts.HomePlusOne > 0 && posts.Count == 0)
+                {
+                    posts.Wide = 1;
+                    posts.CoverStage = 0;
+                    return false;
+                }
             }
+            // ⭐ CE-2556 (DA-106) — a man still without a post in a HOUSE defence takes a spare spot inside it (a room corner), not a dispersal spot
+            if (crew.DispersesUnposted && posts.HomePlusOne > 0 && posts.Wide == 0) Spares(ref posts, in crew, hasEa, ea);
             if (posts.CoverageStage < 2 && !hasEa && !Coverage(ref posts, in crew, position, radius)) return false;   // ⭐ CE-2373 (D-2m, DL-1) — all-round only
             if (posts.FanStage < 2 && !GunOnTheLongestView(ref posts, in crew, position, hasEa, ea)) return false;
             if (crew.DispersesUnposted) Disperse(ref posts, in crew, position, radius, hasEa, ea);   // ⭐ D-13 — a man the asks gave no post still never stands next to another
+            ReleaseSurvey(crew.World, crew.Carrier, SquadDefendPlay.FrameSite);   // ⭐ CE-2555 — kept from the window stage for the house filter
             posts.Ready = 1;
             posts.RoundSince = (SimInstant)crew.Now;
             return true;
@@ -402,7 +514,8 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>True once the ask is over: its points kept (append), or it timed out (the sensor goes).</summary>
-        private static bool Settle<TCrew>(ref DefencePosts posts, ref DefenceAsk ask, in TCrew crew, bool answered, in EqsCognitiveBuffer buffer, bool window, bool roof = false)
+        private static bool Settle<TCrew>(ref DefencePosts posts, ref DefenceAsk ask, in TCrew crew, bool answered, in EqsCognitiveBuffer buffer, bool window, bool roof = false,
+                                          bool dedupe = false, WorldSurveyPayload? home = null)
             where TCrew : struct, IDefenceCrew
         {
             if (!answered)
@@ -419,8 +532,11 @@ namespace Hrot.AI.Behaviors.Brains
                 bool shallow = window && posts.SetBackOnly != 0 && (points[k].FlagsMeaningful & CoverPointsGenerator.FlagSetBack) != 0
                     && (points[k].Flags & CoverPointsGenerator.FlagSetBack) == 0;
                 if (shallow && posts.FrameWanted == 0) continue;
+                var p = new Vector3(points[k].PositionX, points[k].PositionY, points[k].PositionZ);
+                if (dedupe && Known(ref posts, p)) continue;   // ⭐ CE-2555 (DA-104) — a window an earlier pass already gave
+                if (home != null && !HouseSurvey.Holds(home, posts.HomePlusOne - 1, p)) continue;   // ⭐ CE-2555 (DA-105) — inside the house only
                 int added = posts.Count;
-                posts.Add(new Vector3(points[k].PositionX, points[k].PositionY, points[k].PositionZ), window, roof);
+                posts.Add(p, window, roof);
                 if (shallow && posts.Count > added) unsafe { posts.Shallow[added] = 1; }
             }
             return true;
@@ -436,17 +552,31 @@ namespace Hrot.AI.Behaviors.Brains
         private static unsafe bool Frames<TCrew>(ref DefencePosts posts, in TCrew crew, Vector3 position, bool hasEa, Vector3 ea)
             where TCrew : struct, IDefenceCrew
         {
-            if (posts.FrameWanted == 0) return true;
             var child = EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.FrameSite);
             var read = WorldSurveyChildSensor.Read(crew.World, child, crew.Now);
             bool ready = read.Ready && !read.Stale && read.Payload != null;
             if (!ready && crew.Now - posts.StageSince < SquadDefendPlay.AskTimeoutSeconds) return false;
             var answer = ready ? read.Payload : null;
+            // ⭐ CE-2555 (DA-105) — the house the position stands in (none: no survey, or the open) — its windows only
+            posts.HomeKnown = 1;
+            int home = crew.HoldsBuilding ? HouseSurvey.HomeOf(answer, position) : -1;
+            posts.HomePlusOne = home + 1;
             int keep = posts.WindowFrom;
             for (int k = posts.WindowFrom; k < posts.Count; k++)
             {
                 bool shallow = posts.Shallow[k] != 0;
                 var at = posts.Point(k);
+                if (home >= 0 && !HouseSurvey.Holds(answer!, home, at)) continue;   // another building's window
+                if (posts.FrameWanted == 0)
+                {
+                    // a squad below Regular keeps its sill posts as asked (no frame pass)
+                    posts.X[keep] = at.X; posts.Y[keep] = at.Y; posts.Z[keep] = at.Z;
+                    posts.Window[keep] = 1; posts.Shallow[keep] = posts.Shallow[k];
+                    posts.Authored[keep] = posts.Roof[keep] = posts.Open[keep] = posts.Frame[keep] = 0;
+                    posts.WatchX[keep] = posts.WatchY[keep] = posts.WatchZ[keep] = 0f;
+                    keep++;
+                    continue;
+                }
                 Vector3 a = default, b = default, opening = default;
                 bool framed = (posts.SetBack == 0 || shallow) && WindowFrame.FromSurvey(answer, at, out a, out b, out opening);
                 if (shallow && !framed) continue;   // DA-84 / D-2j — a Veteran's shallow window without a frame is no post
@@ -466,8 +596,85 @@ namespace Hrot.AI.Behaviors.Brains
                 keep++;
             }
             posts.Count = (byte)keep;
-            WorldSurveyChildSensor.Release(crew.World, child);
-            return true;
+            return true;   // ⭐ CE-2555 — the survey stays for the roof / cover house filter and the spares; Step releases it when Ready
+        }
+
+        /// <summary>⭐ <c>CE-2555</c> (DA-105) — the survey's answer while the plan holds a house, else null (no filter).</summary>
+        private static WorldSurveyPayload? HomeSurvey<TCrew>(ref DefencePosts posts, in TCrew crew)
+            where TCrew : struct, IDefenceCrew
+        {
+            if (posts.HomePlusOne <= 0) return null;
+            var read = WorldSurveyChildSensor.Read(crew.World, EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.FrameSite), crew.Now);
+            return read.Ready && read.Payload != null ? read.Payload : null;
+        }
+
+        /// <summary>⭐ <c>CE-2555</c> (DA-104) — a point an earlier pass of the window ask already gave (within 0.5 m).</summary>
+        private static bool Known(ref DefencePosts posts, Vector3 p)
+        {
+            for (int k = 0; k < posts.Count; k++) if (Vector3.DistanceSquared(posts.Point(k), p) < 0.25f) return true;
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-2555</c> (DA-104) — the window ask has found fewer windows than the live men still without an authored post.</summary>
+        private static unsafe bool ShortOfWindows<TCrew>(ref DefencePosts posts, in TCrew crew)
+            where TCrew : struct, IDefenceCrew
+        {
+            int windows = posts.Count - posts.WindowFrom, men = 0;
+            int n = Math.Min(crew.Count, DefencePosts.Capacity);
+            for (int i = 0; i < n; i++)
+                if (crew.Live(i) && (posts.PostOf[i] == DefencePosts.None || posts.PostOf[i] >= posts.Count)) men++;
+            return windows < men;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2556</c> (DA-106, R-2166) — every live man a HOUSE defence's asks left without a post gets a SPARE spot inside the house: a corner
+        /// of one of its rooms (0.4 m inside, beside two walls — the survey's room corners), one out of the EA point's view first, at least
+        /// <see cref="DefencePostPicker.SpacingMetres"/> (3-D) from every other post, the nearest such to where he stands. A cover post (not open): he
+        /// holds it crouched and is next to take a window. 📌 Live (pc-defend-house): the man left over stood upright mid-room for 180 s.
+        /// Allocation-free but for the survey's lists (read once, planning only).
+        /// </summary>
+        private static unsafe void Spares<TCrew>(ref DefencePosts posts, in TCrew crew, bool hasEa, Vector3 facing)
+            where TCrew : struct, IDefenceCrew
+        {
+            var answer = HomeSurvey(ref posts, in crew);
+            if (answer == null) return;
+            int home = posts.HomePlusOne - 1;
+            Span<Vector3> cand = stackalloc Vector3[32];
+            int c = 0;
+            for (int r = 0; r < answer.Rooms.Count && c < cand.Length; r++)
+            {
+                var room = answer.Rooms[r];
+                if (room.Building != home || !room.Indoors || room.Corners.Length < 8) continue;
+                for (int k = 0; k < 4 && c < cand.Length; k++) cand[c++] = new Vector3(room.Corners[2 * k], room.Corners[2 * k + 1], room.FloorZ);
+            }
+            if (c == 0) return;
+            Span<bool> hidden = stackalloc bool[32];
+            var query = Fdp.Toolkit.World.WorldQuery.Of(crew.World);
+            if (hasEa && query != null)
+            {
+                var eye = Grounded(query, facing, cand[0].Z) + new Vector3(0f, 0f, DefiladeEyeMetres);
+                for (int k = 0; k < c; k++) hidden[k] = query.SightBlocked(eye, cand[k] + new Vector3(0f, 0f, DefiladeBodyMetres));
+            }
+            int n = Math.Min(crew.Count, DefencePosts.Capacity);
+            for (int i = 0; i < n && posts.Count < DefencePosts.Capacity; i++)
+            {
+                if (posts.PostOf[i] != DefencePosts.None && posts.PostOf[i] < posts.Count) continue;
+                if (!crew.Live(i, out var at)) continue;
+                int best = -1; float bestD = float.MaxValue; bool bestHidden = false;
+                for (int k = 0; k < c; k++)
+                {
+                    bool free = true;
+                    for (int j = 0; j < n && free; j++)
+                        if (posts.PostOf[j] != DefencePosts.None && posts.PostOf[j] < posts.Count
+                            && Vector3.Distance(posts.Point(posts.PostOf[j]), cand[k]) < DefencePostPicker.SpacingMetres) free = false;
+                    if (!free) continue;
+                    float d = Vector3.Distance(cand[k], at);
+                    if ((hidden[k] && !bestHidden) || (hidden[k] == bestHidden && d < bestD)) { bestD = d; best = k; bestHidden = hidden[k]; }
+                }
+                if (best < 0) continue;
+                posts.Add(cand[best]);
+                posts.PostOf[i] = (byte)(posts.Count - 1);
+            }
         }
 
         private static unsafe void PickAll<TCrew>(ref DefencePosts posts, in TCrew crew)

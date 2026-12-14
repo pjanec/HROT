@@ -387,7 +387,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     });
 
                 // ── 2b. ⭐ CE-3064 (R-206) — near misses along the same swept segment ──
-                if (nearMissGrid.HasValue) ReportNearMisses(repo, cmd, nearMissGrid.Value, ref proj, proj.PreviousPosition, end);
+                if (nearMissGrid.HasValue) ReportNearMisses(repo, cmd, nearMissGrid.Value, ref proj, proj.PreviousPosition, end, terrain);
 
                 // ── 3. Update PreviousPosition ───────────────────────────────────
                 // Record the bullet's current position so the next frame's raycast
@@ -561,8 +561,16 @@ namespace Fdp.Toolkit.Combat.Systems
         /// near the same unit over two ticks reports it once). A round that HITS the unit also reports a near miss — harmless:
         /// both mean "fired upon".
         /// </summary>
+        /// <remarks>⭐⭐ <c>CE-2564</c> (R-2169, user 2026-12-14: <i>"near miss is everything that actually flies around you … the guys are pinned
+        /// by the bullets hitting the other side of the wall"</i>) — the near miss is judged where the man HEARS it, in 3-D: the round's closest
+        /// approach to his eye (<see cref="Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf"/>, by his stance) is within
+        /// <see cref="CombatConstants.NearMissRadius"/>, AND the round could reach him from there — the line from that point to his eye is
+        /// carried by the ONE penetration rule (<see cref="TerrainPenetration.Carry"/>) with the round's own penetration. ⛔ A round that
+        /// struck the far side of his wall, or passed a floor above / below him, is no near miss; one through his window, or one that can
+        /// pierce the wall, still is. The flat 2-D test stays first, as the cheap reject.</remarks>
         private static void ReportNearMisses(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, global::CarKinem.Spatial.SpatialHashGrid grid,
-                                             ref BallisticProjectile proj, System.Numerics.Vector3 start, System.Numerics.Vector3 end)
+                                             ref BallisticProjectile proj, System.Numerics.Vector3 start, System.Numerics.Vector3 end,
+                                             Fdp.Toolkit.World.IWorldQuery? terrain)
         {
             var a = new System.Numerics.Vector2(start.X, start.Y);
             var b = new System.Numerics.Vector2(end.X, end.Y);
@@ -588,12 +596,29 @@ namespace Fdp.Toolkit.Combat.Systems
                 var closest = a + ab * t;
                 if (System.Numerics.Vector2.DistanceSquared(p, closest) > CombatConstants.NearMissRadius * CombatConstants.NearMissRadius) continue;
                 float z = start.Z + (end.Z - start.Z) * t;
+                if (repo.HasComponent<SimTransform>(unit) && !HeardPassing(repo, terrain, unit, in proj, start, end)) continue;   // ⭐ CE-2564
                 // ⭐ CE-4584 — the ONE near miss (event + under-fire stamp), shared with a shell's burst; the origin is the muzzle R-217
                 //   keeps on the round (CE-3262, DA-14)
                 HitModel.NearMiss(repo, cmd, unit, new System.Numerics.Vector3(closest.X, closest.Y, z),
                     proj.Muzzle != System.Numerics.Vector3.Zero ? (System.Numerics.Vector3)proj.Muzzle : (System.Numerics.Vector3?)null);
                 proj.RememberNearMiss(unit);
             }
+        }
+
+        /// <summary>⭐ <c>CE-2564</c> — the 3-D half of the near miss (see <see cref="ReportNearMisses"/>): the segment's closest approach to
+        /// <paramref name="unit"/>'s eye is within the radius and nothing between that point and the eye stops the round.</summary>
+        private static bool HeardPassing(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? terrain, Entity unit, in BallisticProjectile proj,
+                                         System.Numerics.Vector3 start, System.Numerics.Vector3 end)
+        {
+            var eye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(repo, unit, HitModel.LogicalStance(repo, unit));
+            var seg = end - start;
+            float len2 = seg.LengthSquared();
+            float t = len2 > 0f ? Math.Clamp(System.Numerics.Vector3.Dot(eye - start, seg) / len2, 0f, 1f) : 0f;
+            var closest = start + seg * t;
+            if (System.Numerics.Vector3.DistanceSquared(eye, closest) > CombatConstants.NearMissRadius * CombatConstants.NearMissRadius) return false;
+            if (terrain == null) return true;
+            float damage = 1f, penetration = proj.FrontPenetration;
+            return !TerrainPenetration.Carry(terrain, closest, eye, ref damage, ref penetration, out _);
         }
     }
 }

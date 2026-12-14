@@ -107,6 +107,8 @@ namespace Hrot.AI.Behaviors.Brains
         }
         /// <summary>The reported posts' centre (the order's support point when it names none) — the base of fire faces its targets.</summary>
         public bool Facing(out Vector3 at) { at = _facing; return true; }
+        public bool FacingEdges(out Vector3 left, out Vector3 right) { left = right = default; return false; }   // ⭐ CE-2555 — its reported posts are the one point
+        public bool HoldsBuilding => false;   // ⭐ CE-2555 (DA-105) — a base of fire takes firing positions, never a room corner
         public bool DispersesUnposted => true;   // ⭐ D-13
     }
 

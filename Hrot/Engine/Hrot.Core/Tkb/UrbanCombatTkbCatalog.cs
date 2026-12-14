@@ -97,6 +97,8 @@ namespace Hrot.Core.Tkb
         public const int TkbArcher = 2013, TkbCrossbowman = 2014;
         /// <summary>⭐ <c>CE-4635</c> FL-1 (R-3111) — the man-portable flamethrower man (2022 free on every lane, <c>2026-11-19</c>). ⛔ A permanent wire value.</summary>
         public const int TkbFlamethrowerSoldier = 2022;
+        /// <summary>⭐ <c>CE-2562</c> — the regular infantry machine gunner: the InfantrySoldier with the squad's machine gun (2028 measured free repo-wide, 2026-12-14; ⛔ a permanent wire value).</summary>
+        public const int TkbInfantryMachineGunner = 2028;
         /// <summary>⭐ CE-4635 — his fuel as rounds: 10 a second (a fuel shot every 0.1 s keeps the jet lit, FlameJets.LitSeconds 0.25) for ~9 s of flame.</summary>
         public const int FlameShotsPerMinute = 600, FlameFuelShots = 90;
         /// <summary>⭐ <c>CE-4649</c> (BW-11) — the ARCHERY TARGET prop: a straw boss on a stand (a thin box with an <see cref="ArcheryTargetDto"/> scoring face).</summary>
@@ -275,23 +277,14 @@ namespace Hrot.Core.Tkb
                 tkb.Register(t);
             }
 
-            // InfantrySoldier (2002)
-            {
-                var t = new TkbTemplate("InfantrySoldier", TkbInfantrySoldier);
-                Master(t, "InfantrySoldier", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
-                t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
-                t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });   // ⭐ AQ88 A (R-265) — a person can RUN (was 2.0, every run clamped to a walk); the stance scales it (StanceSpeed)   // ⭐ CE-3112 — a human: the Infantry navmesh layer + the pedestrian presets (was unset ⇒ PersonalCar)
-                t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });   // ⭐ 5d-2 — doors
-                t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = SoldierMaxHealth });
-                t.AddDescriptor(new InjuryDefDto());   // ⭐ CE-2155 (R-2011) — wounded, incapacitated, bleeds out
-                t.AddDescriptor(CarrierDefDto.PersonCarrier());   // ⭐ CE-2152 (R-2011 C1) — carries or drags one casualty
-                t.AddDescriptor(new WeaponSuiteDto { Mounts = { Rifle() /* ⭐ CE-4146 — the ONE rifle (it carries Category SmallArms; the inline copies did not, so their barrel heat was a tank gun's) */,
-                    Pistol() } });   // ⭐ CE-3231 (B-9) — his sidearm, mount 1 (the hands go to 2)
-                t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
-                t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, RifleShotRange, SoundSourceClass.SmallArms));
-                t.AddDescriptor(BuildMannequinAnimationDef());  // ST-011
-                tkb.Register(t);
-            }
+            // InfantrySoldier (2002) — ⭐ CE-4146: the ONE rifle (it carries Category SmallArms; the inline copies did not, so their barrel heat was a
+            //   tank gun's) · ⭐ CE-3231 (B-9): his sidearm, mount 1 (the hands go to 2)
+            Soldier(tkb, "InfantrySoldier", TkbInfantrySoldier, Rifle(), Pistol());
+            // ⭐ CE-2562 (behaviors, 2026-12-14) — InfantryMachineGunner (2028): the SAME soldier with the squad's machine gun (the PKM / M240 class,
+            //   MachineGun()) as mount 0 and his sidearm. 📐 pc-defend-house: NED's gunner types (207 / 208) carry the gun but none of the infantry
+            //   soldier's parts (stance, stress, look, under-fire move) — they walked to their posts and never fired. A scenario gives him the role
+            //   ("Designation": "MachineGunner"); the post plan puts him on the longest view (D-2h), FireBursts fires his bursts (R-2167).
+            Soldier(tkb, "InfantryMachineGunner", TkbInfantryMachineGunner, MachineGun(), Pistol());
 
             // ⭐ CE-3510 (training §22 RW-1 / RW-5) — TraineeBody (2017): the InfantrySoldier with NO WeaponSuiteDto. His weapon channel comes from his brain
             //   tier (BehaviorTkbTranslator), so he fires the weapon in his hands (WeaponSystems.PrimaryMount: no own mount 0 ⇒ his first controlled,
@@ -422,19 +415,40 @@ namespace Hrot.Core.Tkb
             // Insurgent (2003) + the Middle-East fighters (2010-2012, CE-4648 OF-10) — ONE helper builds them all from the insurgent template
             //   (⛔ no second copy of its descriptors); ⭐ OF-12: the Insurgent himself wears the fighter wardrobe now (a camouflaged soldier read as a
             //   soldier of the hostile side). Behaviour, body, senses and the RPG + rifle of the 2003 are unchanged.
-            Insurgent(tkb, "Insurgent", TkbInsurgent, OutfitCatalog.MiddleEastFighter, RpgLauncher(), Rifle());
-            Insurgent(tkb, "MiddleEastFighter", TkbMiddleEastFighter, OutfitCatalog.MiddleEastFighter, Rifle());
-            Insurgent(tkb, "MiddleEastFighterRpg", TkbMiddleEastFighterRpg, OutfitCatalog.MiddleEastFighter, RpgLauncher(), Rifle());
+            Insurgent(tkb, "Insurgent", TkbInsurgent, OutfitCatalog.MiddleEastFighter, RpgLauncher(), AkRifle());
+            Insurgent(tkb, "MiddleEastFighter", TkbMiddleEastFighter, OutfitCatalog.MiddleEastFighter, AkRifle());
+            Insurgent(tkb, "MiddleEastFighterRpg", TkbMiddleEastFighterRpg, OutfitCatalog.MiddleEastFighter, RpgLauncher(), AkRifle());
             Insurgent(tkb, "MiddleEastMachineGunner", TkbMiddleEastMachineGunner, OutfitCatalog.MiddleEastFighter, MachineGun());
             // ⭐ CE-4648 (R-1066) — the Afghan fighters: the SAME helper, the Afghan wardrobe
-            Insurgent(tkb, "AfghanFighter", TkbAfghanFighter, OutfitCatalog.AfghanFighter, Rifle());
-            Insurgent(tkb, "AfghanFighterRpg", TkbAfghanFighterRpg, OutfitCatalog.AfghanFighter, RpgLauncher(), Rifle());
+            Insurgent(tkb, "AfghanFighter", TkbAfghanFighter, OutfitCatalog.AfghanFighter, AkRifle());
+            Insurgent(tkb, "AfghanFighterRpg", TkbAfghanFighterRpg, OutfitCatalog.AfghanFighter, RpgLauncher(), AkRifle());
             Insurgent(tkb, "AfghanMachineGunner", TkbAfghanMachineGunner, OutfitCatalog.AfghanFighter, MachineGun());
             // ⭐ CE-4649 (BW-12) — the Archer and the Crossbowman: the same template, everyday clothes (OutfitCatalog.Archer), their silent weapon
             Insurgent(tkb, "Archer", TkbArcher, OutfitCatalog.Archer, Bow());
             Insurgent(tkb, "Crossbowman", TkbCrossbowman, OutfitCatalog.Archer, Crossbow());
             ArcheryTarget(tkb);
             ScoringTargets(tkb);   // ⭐ B-2 (CE-4798) — the five scoring-face props
+        }
+
+        /// <summary>⭐ <c>CE-2562</c> — THE regular infantry soldier's template (the InfantrySoldier 2002, extracted unchanged): his body, gait, brain
+        /// tier, health, injury, carrier, senses, sounds and animation, with <paramref name="mounts"/> as his weapons.</summary>
+        private static void Soldier(ITkbDatabase tkb, string name, int type, params WeaponMountDto[] mounts)
+        {
+            var t = new TkbTemplate(name, type);
+            Master(t, name, new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
+            t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });   // ⭐ AQ88 A (R-265) — a person can RUN (was 2.0, every run clamped to a walk); the stance scales it (StanceSpeed)   // ⭐ CE-3112 — a human: the Infantry navmesh layer + the pedestrian presets (was unset ⇒ PersonalCar)
+            t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });   // ⭐ 5d-2 — doors
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = SoldierMaxHealth });
+            t.AddDescriptor(new InjuryDefDto());   // ⭐ CE-2155 (R-2011) — wounded, incapacitated, bleeds out
+            t.AddDescriptor(CarrierDefDto.PersonCarrier());   // ⭐ CE-2152 (R-2011 C1) — carries or drags one casualty
+            var suite = new WeaponSuiteDto();
+            foreach (var m in mounts) suite.Mounts.Add(m);
+            t.AddDescriptor(suite);
+            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
+            t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, RifleShotRange, SoundSourceClass.SmallArms));
+            t.AddDescriptor(BuildMannequinAnimationDef());  // ST-011
+            tkb.Register(t);
         }
 
         /// <summary>
@@ -596,7 +610,11 @@ namespace Hrot.Core.Tkb
             InitialAmmunition = 500, MagazineSize = 100, ReloadSeconds = 7f, MuzzleVelocity = RifleMuzzleVelocity, Range = 1000f, RateOfFire = 650f, Penetration = 8f,
             DamagePerHit = 30f, DispersionMils = RifleDispersionMils, AmmoGuid = MunitionTkbCatalog.Tkb762Ball, TracerAmmoGuid = MunitionTkbCatalog.Tkb762Tracer,
             TracerEvery = 5, Category = WeaponCategory.MachineGun,
+            WeaponType = "PKM_LMG",   // ⭐ R-1066 — the PKM class: its burst is the M240 model's (SoundTkbCatalog.WeaponMgM240)
         };
+
+        /// <summary>⭐ R-1066 (DESIGN_Procedural_Sound_Models §2a) — the insurgents' rifle: the infantry rifle's numbers, named an AK-class rifle so a shot plays the AK's sound (<c>SoundTkbCatalog.WeaponAk</c>); nothing else about it differs.</summary>
+        private static WeaponMountDto AkRifle() => Rifle() with { WeaponType = "AK_Rifle" };
 
         /// <summary>⭐ M5 — the infantry rifle (the InfantrySoldier's mount), as a second mount.</summary>
         private static WeaponMountDto Rifle() => new()

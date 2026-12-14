@@ -127,6 +127,14 @@ namespace Hrot.AI.Behaviors.Brains
         public fixed byte Reached[Capacity];
         /// <summary>0 = not asked · 1 = asked · 2 = done (answered, empty, or timed out).</summary>
         public byte WindowStage, RoofStage, CoverStage;
+        /// <summary>⭐ <c>CE-2555</c> (DA-104) — the edge passes of the window ask done: 0 none, 1 the left edge, 2 both.</summary>
+        public byte WindowPass;
+        /// <summary>⭐ <c>CE-2555</c> (DA-105) — the defended house: the survey's building index + 1, 0 = none (not in a building, or no survey);
+        /// <see cref="HomeKnown"/> = 1 once the survey was read. ⭐ <see cref="Wide"/> = 1 once the house offered no post and the cover ask was re-read over the radius.</summary>
+        public int HomePlusOne;
+        public byte HomeKnown, Wide;
+        /// <summary>⭐ <c>CE-2555</c> (DA-104) — an edge pass of the window ask is out (its timeout runs from its start).</summary>
+        public byte EdgeAsking;
         /// <summary>⭐ D-2h (DA-48) — the visibility fan that puts the automatic weapon on the longest view: 0 · 1 asked · 2 done.</summary>
         public byte FanStage;
         public SimInstant StageSince;

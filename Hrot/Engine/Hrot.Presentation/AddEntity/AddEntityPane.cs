@@ -23,7 +23,7 @@ public static class AddEntityPane
     };
 
     /// <summary>The pane rows of an entry: (label, value); empty for a non-type entry. Pure — the rail asserts it without ImGui.</summary>
-    public static IReadOnlyList<(string Label, string Value)> Rows(ITkbDatabase tkb, PickerEntry entry, eForceIdentifier? side)
+    public static IReadOnlyList<(string Label, string Value)> Rows(ITkbDatabase tkb, PickerEntry entry, eForceIdentifier? side, WithItsMenSwitch? men = null)
     {
         var rows = new List<(string, string)>();
         if (entry.Tag is not EntityTypeEntry e) return rows;
@@ -31,15 +31,15 @@ public static class AddEntityPane
         if (e.Terrain is { } terrain) { rows.AddRange(terrain.Facts); return rows; }
         if (SideLabel(side) is { } s) rows.Add(("Placed as", s));
         if (e.DisabledReason is { } why) rows.Add(("Unavailable", why));
-        if (tkb.TryGetByType((long)e.TkbType, out var t)) rows.AddRange(EntityRoleLine.Facts(t, e.DisText));
+        if (tkb.TryGetByType((long)e.TkbType, out var t)) rows.AddRange(EntityRoleLine.Facts(t, e.DisText, men));
         else if (e.DisText is not null) rows.Add(("DIS", e.DisText));
         return rows;
     }
 
     /// <summary>Draws <see cref="Rows"/> as a muted-label table under the default pane content.</summary>
-    public static void Draw(ITkbDatabase tkb, PickerEntry entry, PickerPaneContext ctx, eForceIdentifier? side)
+    public static void Draw(ITkbDatabase tkb, PickerEntry entry, PickerPaneContext ctx, eForceIdentifier? side, WithItsMenSwitch? men = null)
     {
-        var rows = Rows(tkb, entry, side);
+        var rows = Rows(tkb, entry, side, men);
         if (rows.Count == 0) return;
         ImGui.Separator();
         foreach (var (label, value) in rows)

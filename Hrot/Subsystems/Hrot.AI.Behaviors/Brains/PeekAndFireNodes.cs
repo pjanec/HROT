@@ -181,6 +181,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2356</c> (AQ102 D) — the last step-out point used, and how many peeks were picked (the pick's seed).</summary>
         public Vector3 LastPeek;
         public int PeeksPicked;
+        /// <summary>⭐ <c>CE-2545</c> — 1 while he fires on his way to a hide (a seen enemy in close quarters); stopped when the move ends.</summary>
+        public byte MoveFire;
     }
 
     /// <summary>
@@ -354,7 +356,7 @@ namespace Hrot.AI.Behaviors.Brains
                         return NodeStatus.Failure;
                     }
                     break;
-                case PeekPhase.MoveToHide: MoveToHide(ref ws, in p, ref mem, self, world, now); break;
+                case PeekPhase.MoveToHide: MoveToHide(ref ws, in p, ref mem, self, world, now, in threat); break;
                 case PeekPhase.Hidden:     Hidden(ref ws, in p, ref mem, self, world, now, in threat); break;
                 case PeekPhase.Expose:     Expose(ref ws, in p, ref mem, self, world, now, in threat); break;
                 case PeekPhase.Aimed:      Aimed(ref ws, in p, ref mem, self, world, now, in threat); break;
@@ -428,6 +430,7 @@ namespace Hrot.AI.Behaviors.Brains
                                      Vector3 point, StanceId? stance, byte kind)
         {
             ws.PeekIsStep = (byte)(ChoosePeek(in p, stance, kind, StanceRequest.CanCarry(world, self), out var hide, out var peek) ? 1 : 0);
+            if (UnderARoof(world, point)) Indoors(ref hide, ref peek);   // ⭐ CE-2565 — never prone inside a building
             ws.HideStance = hide;
             ws.PeekStance = peek;
             ws.Waiting = 0;
@@ -480,6 +483,27 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2565</c> (R-2169) — the stances INSIDE a building: never prone. 🔒 User, 2026-12-14: <i>"There is no good reason for lying inside
+        /// a room if the side wall gives you the same protection. The only place where it makes sense is in the open areas on the roof … or behind
+        /// a wall outside, not inside a building."</i> A prone hide becomes crouched; a peek no taller than that comes up standing.
+        /// </summary>
+        internal static void Indoors(ref StanceId hide, ref StanceId peek)
+        {
+            if (hide == StanceId.Prone) hide = StanceId.Crouched;
+            if (!Taller(peek, hide)) peek = StanceId.Standing;
+        }
+
+        /// <summary>⭐ <c>CE-2565</c> — <paramref name="point"/> is inside a building's footprint AND under its roof (something stops sight straight
+        /// up): a room, never the roof itself, never a yard behind a wall. No terrain ⇒ false (outdoors, as before).</summary>
+        internal static bool UnderARoof(EntityRepository world, Vector3 point)
+        {
+            if (!Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, point, out _)) return false;
+            if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return false;
+            var head = point + new Vector3(0f, 0f, 1.0f);
+            return terrain.SightBlocked(head, head + new Vector3(0f, 0f, 30f));
+        }
+
         /// <summary>True when <paramref name="a"/> is a taller stance than <paramref name="b"/> (Standing &gt; Crouched &gt; Prone).</summary>
         private static bool Taller(StanceId a, StanceId b) => Height(a) > Height(b);
 
@@ -488,11 +512,12 @@ namespace Hrot.AI.Behaviors.Brains
         private static StanceId OneTaller(StanceId s) => s == StanceId.Prone ? StanceId.Crouched : StanceId.Standing;
 
         private static void MoveToHide(ref PeekAndFireState ws, in PeekAndFireParams p, ref FiringPositionMemory mem, Entity self,
-                                       EntityRepository world, double now)
+                                       EntityRepository world, double now, in ThreatAim threat)
         {
             var status = LocomotionMoveTo.Status(world, self);
-            if (status == NodeStatus.Running) return;
+            if (status == NodeStatus.Running) { FireOnTheWay(ref ws, in p, self, world, in threat); return; }
             ws.Moving = 0;
+            if (ws.MoveFire != 0) { PostureNodes.StopFiring(world, self, ref ws.Fire); ws.MoveFire = 0; }   // ⭐ CE-2545 — there: the cycle fires from here on
             if (status == NodeStatus.Success) { EnterHidden(ref ws, in p, self, world, now); return; }
             if (ws.Framed == 1)
             {
@@ -506,6 +531,38 @@ namespace Hrot.AI.Behaviors.Brains
             //   failure burns it and it is never picked again while it stays hot (one failure may be a path not ready yet)
             Unreachable(ref mem, ws.HidePoint, in p, now);
             ws.Phase = PeekPhase.Choose;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2545</c> (user <c>2026-12-13</c>: "yes, build firing on the move to cover") — on his way to a hide he fires at an enemy he SEES
+        /// within close quarters (<see cref="UnderFire.CloseQuartersMetres"/>, the rush's rule — CE-2538: in close quarters a move is fought
+        /// on), aimed, as the burned-points wait does (<see cref="ChooseOrWait"/>); farther, unseen, or the ROE holding fire ⇒ he holds it.
+        /// 📐 ia-area-clear: hit by Red 2 at 2 m in the upper room, TakeCover sent him to a hide and his weapon fell silent; he was shot dead
+        /// without a round. ⛔ Was: the move to the hide never fired. A no-op when the posture is not TakeCover (only PeekAndFire moves here).
+        /// </summary>
+        /// <summary>⭐ <c>CE-2545</c> — he fires on his way to a hide only this long after a HIT on him (s).</summary>
+        public const double HitFireSeconds = 3.0;
+
+        private static void FireOnTheWay(ref PeekAndFireState ws, in PeekAndFireParams p, Entity self, EntityRepository world, in ThreatAim threat)
+        {
+            var target = LockTarget(world, self, in threat);
+            bool hit = world.HasComponent<RecentSenses>(self) && world.GetComponentRO<RecentSenses>(self).TryGetLast(Fdp.Toolkit.Perception.Events.SensorChange.Hit, out double hitAt)
+                       && Now(world) - hitAt <= HitFireSeconds;
+            bool close = hit && !target.IsNull && AimAndFireExecutor.RoePermitsFire(world, self)
+                         && world.HasComponent<SimTransform>(self) && world.HasComponent<SimTransform>(target)
+                         && Vector3.DistanceSquared(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(target).Position)
+                            <= UnderFire.CloseQuartersMetres * UnderFire.CloseQuartersMetres
+                         && SightNow.Sees(world, self, target);
+            if (close)
+            {
+                PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, 0, target);
+                ws.MoveFire = 1;
+            }
+            else if (ws.MoveFire != 0)
+            {
+                PostureNodes.StopFiring(world, self, ref ws.Fire);
+                ws.MoveFire = 0;
+            }
         }
 
         /// <summary>⭐ <c>CE-3158</c> G2 — the share of <c>BurnHeat</c> one failed move adds: two failures burn the point.</summary>
@@ -867,7 +924,9 @@ namespace Hrot.AI.Behaviors.Brains
                                         EntityRepository world, double now)
         {
             bool suppressed = Suppressed(world, self, in p);
-            StanceRequest.Set(world, self, suppressed ? StanceId.Prone : StanceId.Standing, StanceBlendSeconds);
+            // ⭐ CE-2565 (R-2169, user 2026-12-14) — beside the frame he STAYS UP while suppressed (he only stops leaning out): the side wall
+            //   covers him whole, so lying down in the room buys nothing. ⛔ Was DA-80's "prone while suppressed".
+            StanceRequest.Set(world, self, StanceId.Standing, StanceBlendSeconds);
             var rules = Rules(in p);
             bool burned = PositionHeat.IsBurnedAt(ref mem, ws.HidePoint, now, rules);
             if (burned || ws.ExposuresHere >= p.ExposuresPerPosition)

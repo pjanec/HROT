@@ -111,6 +111,9 @@ public sealed class PickerRequest
     /// Enter / double-click take the default action. Cancel stays.</summary>
     public IReadOnlyList<PickerAction>? Actions { get; init; }
 
+    /// <summary>⭐ CE-4953 (W-1) — drawn on ITS OWN ROW above the <see cref="Actions"/> buttons (the body reserves it), with the focused entry (null when none): a per-placement switch the buttons act on (Add Entity's <i>with its men</i>). ⚠ It must fill the row (an empty <c>Dummy</c>) when it has nothing to show. Only with <see cref="Actions"/>.</summary>
+    public Action<PickerEntry?>? DrawFooterExtra { get; init; }
+
     /// <summary>⭐ P4 — layouts the user may toggle between (e.g. Tree ⇄ Grid); the choice is remembered per <see cref="ContextKey"/>
     /// in the registry's <see cref="PickerViewStore"/>. Null/empty ⇒ no toggle. <see cref="Layout"/> is the first-use layout.</summary>
     public IReadOnlyList<PickerLayout>? LayoutChoices { get; init; }

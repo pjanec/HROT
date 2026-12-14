@@ -84,13 +84,13 @@ public static class PlacementToolRegistry
     /// (carried as <c>{"Affiliation": "FORCE_…"}</c>, the shape <c>SpawnerPanel</c> and the placement ghost read).
     /// Returns false when the type has no tool (<see cref="PlacementToolKind.None"/>) — nothing is armed.
     /// </summary>
-    public static bool Arm(ISpawnController spawn, long tkbType, eForceIdentifier side)
+    public static bool Arm(ISpawnController spawn, long tkbType, eForceIdentifier side, bool withMembers = false)
     {
         ArgumentNullException.ThrowIfNull(spawn);
         switch (ToolFor(tkbType))
         {
             case PlacementToolKind.Point:
-                spawn.StartPlacementMode(tkbType, AffiliationJson(side));
+                spawn.StartPlacementMode(tkbType, withMembers ? MembersBirth.Mark(AffiliationJson(side)) : AffiliationJson(side));   // ⭐ CE-4953 — ON ⇒ the one mark, before the point tool is armed
                 return true;
             case PlacementToolKind.Area:
                 if (tkbType == TkbEntityTypes.TacGraphic_Area) spawn.StartAreaAuthoringMode();

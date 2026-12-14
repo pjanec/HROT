@@ -13,8 +13,8 @@ namespace Hrot.UI.Common.Audio
     /// </summary>
     public sealed class SoundEvents
     {
-        /// <summary>A shot as the spawner saw it.</summary>
-        public readonly record struct Shot(Entity Shooter, int Mount, Vector3 At, long Ammo, float DamagePerHit, bool Automatic, long ShooterType);
+        /// <summary>A shot as the spawner saw it. ⭐ R-1066 — <paramref name="WeaponType"/> is the weapon's sound type (<c>SoundTkbCatalog.WeaponTypeOf</c>, resolved when it was queued); 0 = none.</summary>
+        public readonly record struct Shot(Entity Shooter, int Mount, Vector3 At, long Ammo, float DamagePerHit, bool Automatic, long ShooterType, long WeaponType = 0);
 
         /// <summary>A detonation: where, of what, and whether it hit a body (a soft impact) or the world.</summary>
         public readonly record struct Burst(Vector3 At, long Ammo, float Damage, bool HitBody);

@@ -168,7 +168,8 @@ public sealed class EffectSpawnSystem : IEcsModuleSystem
                     && !Hrot.Look.Effects.EffectRules.IsFuelShot(mount))   // ⭐ CE-4635 — a flamethrower's fuel shot is no gunshot: its roar is a held loop (SoundSources.Movers)
                     heard.Add(new Hrot.UI.Common.Audio.SoundEvents.Shot(fire.Shooter, fire.WeaponIndex, fire.Origin != Vector3.Zero ? fire.Origin : at,
                         fired, mount?.DamagePerHit ?? 0f, Hrot.Look.Effects.FireStreams.IsAutomatic(mount),
-                        view.HasComponent<TkbIdentity>(fire.Shooter) ? view.GetComponentRO<TkbIdentity>(fire.Shooter).TkbType : 0L));
+                        view.HasComponent<TkbIdentity>(fire.Shooter) ? view.GetComponentRO<TkbIdentity>(fire.Shooter).TkbType : 0L,
+                        Hrot.Core.Tkb.SoundTkbCatalog.WeaponTypeOf(mount)));   // ⭐ R-1066 — the weapon, resolved here, once per shot
                 // ⭐ CE-4671 LK-S1 — the flash (none for a bomb, CE-1094, or a silent weapon, CE-4649) and what the shot throws (backblast, ground blast,
                 //   launch smoke) come from the SHARED rule; the spawner only makes the entities
                 _specs.Clear();

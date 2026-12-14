@@ -150,6 +150,20 @@ namespace Fdp.Toolkit.Behavior.Components
             return true;
         }
 
+        /// <summary>⭐ <c>CE-2555</c> (DA-104, R-2166) — an ARC's two edge points at the same range as <see cref="TryAllowPoint"/>'s middle: its left and
+        /// right bearings at the middle of its range band (100 m when it has no limit). What the squad defence asks its windows against when the
+        /// middle alone leaves men without a post. <c>false</c> = no arc (an area, or no Allow).</summary>
+        public static bool TryAllowEdges(ISimulationView view, Entity unit, out Vector3 left, out Vector3 right)
+        {
+            left = right = default;
+            if (!Registered(view) || !TryGet(view, unit, out var a) || a.ArcSet == 0) return false;
+            float range = a.MaxRange > 0f ? (a.MinRange + a.MaxRange) * 0.5f : 100f;
+            float l = a.LeftBearing * (MathF.PI / 180f), r = a.RightBearing * (MathF.PI / 180f);
+            left = a.ArcOrigin + new Vector3(MathF.Sin(l) * range, MathF.Cos(l) * range, 0f);
+            right = a.ArcOrigin + new Vector3(MathF.Sin(r) * range, MathF.Cos(r) * range, 0f);
+            return true;
+        }
+
         /// <summary>⭐ <c>CE-2302</c> (DA-32) — does <paramref name="man"/> hold a sector a SUPERIOR set (his current play's)?</summary>
         public static bool HasSuperiorSet(ISimulationView view, Entity man)
         {

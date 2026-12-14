@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-07 (APPROVED by the user; building)
+updated: 2026-12-14 (§3 C as-built CE-2566 — the vertical half of the pattern, prone × 0.7, crouched × 0.85; R-2171) · 2026-10-07 (APPROVED by the user; building)
 current-answer: §3 — sub-questions A–F, ✅ ALL APPROVED as recommended (user, 2026-10-07: "AQ85 approved, go ahead"). Ledger R-216.
 stale-below: nothing yet
-known-rot: none
+known-rot: ⛔ 2026-12-14 (CE-2566, R-2171): "Rotate (about the vertical — hits are 2-D circles)" and "prone × 0.5, crouched × 0.75" in §3 C / §5 — every direct round now also gets the VERTICAL half of the pattern (`RangeSequence`, as wide), prone × 0.7, crouched × 0.85; see §3 C's as-built note
 known-conflict: R-212 A2 ("expected damage, no random roll", docs/DESIGN_Utility_AI_Demo_Scenarios.md §9) — §3 A keeps its
   reason (no dice, rails stay exact) and applies it to HITS; it does not reopen damage.
 related-designs:
@@ -154,7 +154,7 @@ point (it would need the Muscle's positions a frame late, and BS-1 gives it no b
 | the weapon | `WeaponMountDto.DispersionMils` (NEW), **default 0 = exact aim** | TKB by type (R-212 A3) |
 | shooter moving | × 2 when its speed > 0.5 m/s | `SimVelocity` on the Muscle |
 | shooter under fire (= SUPPRESSED) | × 2 for 5 s after a hit or near miss on it | `UnderFire` (§E) |
-| shooter stance | prone × 0.5, crouched × 0.75 | `StanceStatus` — ⚠ reads Standing until stance is written (`CE-3010`) |
+| shooter stance | prone × 0.7, crouched × 0.85 *(CE-2566; was 0.5 / 0.75)* | `StanceStatus` — ⚠ reads Standing until stance is written (`CE-3010`) |
 
 Range is not a factor (§A). ⭐ **Default 0 keeps every existing scenario and rail unchanged** until a TKB entry opts in. The
 first opt-ins: the 2002 rifleman (UrbanCombat) and BDC rifle, calibrated to ~50 % at 100 m standing still (`σ ≈ 6 mils`, the half-width of a uniform spread, for a
@@ -200,7 +200,7 @@ exist).
 |---|---|
 | A | `HitModel` (`FDP/Toolkits/Fdp.Toolkits/Combat/HitModel.cs`): `Sigma`, `Sequence`, `Deflection`, `Rotate` (about the vertical — hits are 2-D circles), `HitChance`. ⚠ the shot count starts at **k = 1**: d(0) = −1, the very edge of the spread, would have been every unit's first round |
 | B | `FireProcessingSystem` turns the FLIGHT direction by θ; the muzzle offset (`CE-3059`) stays on the aim line |
-| C | `WeaponMountDto.DispersionMils` (default 0); × 2 moving (> 0.5 m/s), × 2 under fire (5 s), prone × 0.5, crouched × 0.75. ⚠ **stance = the LOGICAL stance, `StanceIntent.TargetStance`** (the brain's order, §3f of the buildings design), not `StanceStatus` — so posture changes the shot in the tick it is ordered. To make that readable from the toolkit, `StanceIntent`/`StanceStatus`/`StanceTransitionPhase` **moved** to `Fdp.Toolkits/Tkb/Domain/StanceComponents.cs` (same namespace, ids and layout; precedent `StanceId`, `CE-145`) |
+| C | `WeaponMountDto.DispersionMils` (default 0); × 2 moving (> 0.5 m/s), × 2 under fire (5 s), ~~prone × 0.5, crouched × 0.75~~ ⭐ **prone × 0.7, crouched × 0.85 and a VERTICAL half of the pattern on every direct round (AS BUILT `2026-12-14`, CE-2566, R-2171 — 🔒 user: *"They fire with extreme precision … like if they were snipers"*)**: 📐 before, every rifle round flew at exactly the aimed height and a prone rifleman hit a head-and-shoulders window target at 120 m with ~84 % of his rounds; now (200 rounds of the real pattern) a standing man at 100 m ~71 %, head and shoulders at 150 m ~19 %, the same under fire ~5 %. Rail `HitModelTests.CE2566_*`. ⚠ **stance = the LOGICAL stance, `StanceIntent.TargetStance`** (the brain's order, §3f of the buildings design), not `StanceStatus` — so posture changes the shot in the tick it is ordered. To make that readable from the toolkit, `StanceIntent`/`StanceStatus`/`StanceTransitionPhase` **moved** to `Fdp.Toolkits/Tkb/Domain/StanceComponents.cs` (same namespace, ids and layout; precedent `StanceId`, `CE-145`) |
 | D *(first half, with R-217)* | ✅ the shot now flies from the shooter's eye to the middle of the target's silhouette (the sight rule, logical stance) and meets terrain walls by the armour rule — 📄 [`DESIGN_Building_Interiors.md`](../DESIGN_Building_Interiors.md) §3h. ⏭ the target's body profile (hits vs height) stays with Stage 4 |
 | E | `ShotOrdinal` (335) and `UnderFire` (336), Muscle-local, `NoScenario`, registered by `CombatComponentRegistry`; stamped by `HitModel.StampUnderFire` from `BallisticsSystem` (near miss) and `HitResolutionSystem` (hit) |
 | F | `WeaponEffectivenessVsTarget` × `HitChance(σ, range, target collider radius or 0.3 m)`. ⚠ on the Brain the shooter carries no `UnderFire` (Muscle-local), so the AI's estimate omits suppression; moving and stance apply |

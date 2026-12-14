@@ -21,10 +21,11 @@ namespace Hrot.UI.Common.AddEntity;
 /// <param name="RoleLine">⭐ CE-4142 (G3) — the one line under its tile: the TKB master's short description, else <i>class · main weapon</i>; null for none.</param>
 /// <param name="Group">⭐ CE-4142 (G1) — its gallery group (<see cref="GalleryGroups"/>); empty when the catalogue was built without a gallery.</param>
 /// <param name="Chip">⭐ CE-4142 (G2) — its chip inside the group (the next DIS level), or null.</param>
+/// <param name="GlyphKey">⭐ CE-4967 (W-2) — the coloured glyph of a type that has nothing to photograph (a map graphic, a device): the tile draws it on a dark square, as the terrain tiles do. A unit's picture is its NATO symbol (<see cref="Thumbnail"/> = <c>symbol/&lt;code&gt;</c>).</param>
 public sealed record EntityTypeEntry(
     TkbTypeId TkbType, string Name, string Category, string? DisText, string? IconName,
     PlacementToolKind Tool, bool HasSide, string? DisabledReason = null,
-    string? Thumbnail = null, string? RoleLine = null, string Group = "", string? Chip = null, string? MacroPath = null, TerrainPick? Terrain = null)
+    string? Thumbnail = null, string? RoleLine = null, string Group = "", string? Chip = null, string? MacroPath = null, TerrainPick? Terrain = null, string? GlyphKey = null)
 {
     /// <summary>True when the entry can be picked.</summary>
     public bool IsEnabled => DisabledReason is null;
@@ -65,7 +66,7 @@ public static class EntityTypeCatalog
     /// <summary>⭐ Terrain authoring U-1 — the folder terrain picks are listed under in the plain tree (the gallery uses their group).</summary>
     public const string TerrainFolder = "Terrain";
 
-    public static IReadOnlyList<EntityTypeEntry> Build(ITkbDatabase tkb, DisNameTable? names = null, GalleryData? gallery = null, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null)
+    public static IReadOnlyList<EntityTypeEntry> Build(ITkbDatabase tkb, DisNameTable? names = null, GalleryData? gallery = null, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, GizmoMap.Contracts.Symbology.SymbolAffiliation symbolSide = GizmoMap.Contracts.Symbology.SymbolAffiliation.Unknown)
     {
         ArgumentNullException.ThrowIfNull(tkb);
         names ??= DisNameTable.Default;
@@ -89,10 +90,14 @@ public static class EntityTypeCatalog
                                                           device: t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null,
                                                           target: Hrot.UI.Common.Map3D.VisualFamilies.Of(t) == Hrot.UI.Common.Map3D.VisualFamily.Target) ?? ("", null);   // ⭐ SD-S5e — devices have their own group
             string? thumb = gallery?.Thumbnails.Resolve(t.GetDescriptor<VisualDefinitionDto>()?.ThumbnailName, type, t.Name);   // ⭐ CE-4268 — step ③: generated/<the TKB Name>.png (the Name GET /tkb/types lists — stable; CustomName is a label)
+            // ⭐ CE-4967 (W-2) — a type with no photo that is a UNIT shows what the editor draws for it on the map and in the ORBAT: its NATO symbol (derived from what it is made of), in the side's frame
+            if (thumb is null && gallery is not null && Hrot.Core.Tkb.UnitSymbolDeriver.TryOfType(tkb, (long)t.TkbType, out var unitSymbol))
+                thumb = Hrot.UI.Common.Adapters.ScenarioOrbatAdapter.SymbolKeyOf(new GizmoMap.Contracts.Symbology.SymbolCode(symbolSide, unitSymbol.Role, unitSymbol.Echelon, unitSymbol.Mobility, unitSymbol.Secondary));
+            string? glyph = thumb is null && gallery is not null && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null ? "gallery/device" : null;   // ⭐ CE-4967 — an abstract device: no model, no symbol
 
             list.Add(new EntityTypeEntry(t.TkbType, name, CategoryOf(t, names), dis, icon,
                                          PlacementToolKind.Point, HasSide: true,
-                                         Thumbnail: thumb, RoleLine: EntityRoleLine.Compose(t, master), Group: group, Chip: chip));
+                                         Thumbnail: thumb, RoleLine: EntityRoleLine.Compose(t, master), Group: group, Chip: chip, GlyphKey: glyph));
         }
 
         // ⭐ CE-4210 MA-7 — the macro FILES, beside the type catalogue (not TKB types): each places the instance type with its MacroInstance (PlacementToolRegistry.ArmMacro).
@@ -121,7 +126,7 @@ public static class EntityTypeCatalog
         {
             var (group, chip) = gallery?.Groups.Classify(null, g.Tool, hasSide: false, names) ?? ("", null);
             list.Add(new EntityTypeEntry(g.TkbType, g.Name, MapGraphicsFolder, null, g.IconName, g.Tool,
-                                         HasSide: false, g.DisabledReason, Group: group, Chip: chip));
+                                         HasSide: false, g.DisabledReason, Group: group, Chip: chip, GlyphKey: gallery is null ? null : GraphicGlyphKey(g)));
         }
 
         list.Sort((a, b) =>
@@ -131,6 +136,14 @@ public static class EntityTypeCatalog
         });
         return list;
     }
+
+    /// <summary>⭐ CE-4967 (W-2) — the glyph a map graphic's tile draws (the <c>Icons</c> key): its tool's — area, route, zone, point — or its own (air arena, fire line).</summary>
+    public static string GraphicGlyphKey(MapGraphicInfo g) => g.IconName switch
+    {
+        "_airarena" => "graphic/airarena",
+        "_fireline" => "graphic/fireline",
+        _ => g.Tool switch { PlacementToolKind.Route => "graphic/route", PlacementToolKind.Zone => "graphic/zone", PlacementToolKind.Point => "graphic/point", _ => "graphic/area" },
+    };
 
     /// <summary>The D2 folder path of a template.</summary>
     public static string CategoryOf(TkbTemplate t, DisNameTable names)
@@ -165,7 +178,7 @@ public static class EntityTypeCatalog
                 IconKey: IconKeyOf(e),
                 IsEnabled: e.IsEnabled,
                 ImageKey: gallery ? e.Thumbnail : null,
-                GlyphKey: gallery ? e.Terrain?.GlyphKey : null);
+                GlyphKey: gallery ? (e.Terrain?.GlyphKey ?? e.GlyphKey) : null);
         }
     }
 

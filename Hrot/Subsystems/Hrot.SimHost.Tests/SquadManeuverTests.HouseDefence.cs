@@ -1,0 +1,171 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Perception.Survey;
+using Hrot.AI.Behaviors.Brains;
+using Hrot.Map.Definitions.Behavior;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>⭐ <c>CE-2555</c> / <c>CE-2556</c> (DA-104…DA-106, R-2166; 📄 DESIGN_Defend_And_Attack_Position.md §8c D-2o) — a defended HOUSE is held
+    /// from inside, through every window that sees its sector.</summary>
+    public partial class SquadManeuverTests
+    {
+        /// <summary>A house (building 3, non-solid): the box x 0…10, y 0…8, one storey, one room 0.4 m inside its walls.</summary>
+        private static WorldSurveyPayload House(float x0 = 0, float y0 = 0, float x1 = 10, float y1 = 8)
+        {
+            var a = new WorldSurveyPayload { Kind = WorldSurveyKind.BuildingSurvey };
+            a.Buildings.Add(new SurveyBuilding { Building = 3, CentreX = (x0 + x1) / 2, CentreY = (y0 + y1) / 2, Levels = { 0f } });
+            a.Faces.Add(new SurveyFace { Building = 3, AX = x0, AY = y0, BX = x1, BY = y0, OutX = 0, OutY = -1 });
+            a.Faces.Add(new SurveyFace { Building = 3, AX = x1, AY = y0, BX = x1, BY = y1, OutX = 1, OutY = 0 });
+            a.Faces.Add(new SurveyFace { Building = 3, AX = x1, AY = y1, BX = x0, BY = y1, OutX = 0, OutY = 1 });
+            a.Faces.Add(new SurveyFace { Building = 3, AX = x0, AY = y1, BX = x0, BY = y0, OutX = -1, OutY = 0 });
+            a.Rooms.Add(new SurveyRoom { Building = 3, Index = 0, Indoors = true, FloorZ = 0f, CentreX = (x0 + x1) / 2, CentreY = (y0 + y1) / 2,
+                                         Corners = new[] { x0 + 0.4f, y0 + 0.4f, x1 - 0.4f, y0 + 0.4f, x1 - 0.4f, y1 - 0.4f, x0 + 0.4f, y1 - 0.4f } });
+            return a;
+        }
+
+        private static Vector3 Aim(Squad s, Entity sensor) => s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(sensor).ContextPoint1;
+
+        /// <summary>The squad's sector: an arc from <paramref name="origin"/> 330°–30° out to 200 m ⇒ its middle point 100 m north of it, its edges at
+        /// 330° and 30°.</summary>
+        private static void NorthArc(Squad s, Vector3 origin)
+            => s.Repo.AddComponent(s.Commander, new Fdp.Toolkit.Behavior.Components.EngagementArea
+            {
+                ArcSet = 1, ArcOrigin = origin, LeftBearing = 330f, RightBearing = 30f, MaxRange = 200f, SetBy = BehaviorOrigin.Operator,
+            });
+
+        /// <summary>Every open ask answered with <paramref name="answer"/> (by site), the rest with nothing, for <paramref name="rounds"/> ticks.</summary>
+        private static void AnswerAsks(Squad s, int rounds, Func<int, Entity, Vector3[]> answer)
+        {
+            for (int k = 0; k < rounds; k++)
+            {
+                foreach (int site in new[] { SquadDefendPlay.WindowSite, SquadDefendPlay.RoofSite, SquadDefendPlay.CoverSite })
+                {
+                    var q = DefendQuery(s, site);
+                    if (!q.IsNull && !s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(q).IsReady) AnswerAll(s, q, answer(site, q));
+                }
+                s.Pause(0.25);
+                s.Tick();
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2555</c> (DA-104) — the window ask at the sector's MIDDLE finds no window: it is asked again at the arc's LEFT edge (330° at
+        /// mid-range) and then its RIGHT edge (30°), and the window the left-edge ask finds is a post. 📌 pc-defend-house: H1's only good window
+        /// is 46° off its squad's sector point, so the one ask found none and Squad 2 stood about inside H1. 🔴 Red-proof: no edge passes ⇒ the
+        /// second ask is never made ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2555_NoWindowSeesTheSectorsMiddle_TheWindowAskIsRepeatedAtItsEdges_AndAnEdgeWindowIsAPost()
+        {
+            var s = new Squad(members: 2);
+            NorthArc(s, new Vector3(0, 20, 0));
+            s.FrameSurvey = House(0, 15, 12, 26);   // a HOUSE defence (the edge windows count only there): the position and the window inside it
+            s.Order("{\"Position\":[6,20,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 2; i++) s.Teleport(s.Members[i], new Vector3(4f + i, 20f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            var aims = new System.Collections.Generic.List<Vector3>();
+            var window = new Vector3(2, 25, 0);
+            AnswerAsks(s, 40, (site, q) =>
+            {
+                if (site != SquadDefendPlay.WindowSite) return Array.Empty<Vector3>();
+                aims.Add(Aim(s, q));
+                return aims.Count == 2 ? new[] { window } : Array.Empty<Vector3>();
+            });
+            Assert.Equal(3, aims.Count);
+            Assert.InRange(Vector3.Distance(aims[0], new Vector3(0, 120, 0)), 0f, 0.01f);   // the middle
+            Assert.InRange(Vector3.Distance(aims[1], new Vector3(-50f, 20f + 86.6025f, 0)), 0f, 0.01f);   // 330°
+            Assert.InRange(Vector3.Distance(aims[2], new Vector3(50f, 20f + 86.6025f, 0)), 0f, 0.01f);    // 30°
+            var posts = s.Members.Select(m => PostureOf(s, m)).ToArray();
+            Assert.Contains(posts, p => (Vector3)p.Post.Point == window && p.Post.Window);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2555</c> (DA-104) — on OPEN ground (no house holds the position) the window ask is NOT repeated at the sector's edges: the line's
+        /// own cover is its post, and two more asks would only delay it. 📐 pc-corridor-fight / of-platoon-attack: the extra asks put the centreline
+        /// squads' cover posts past their first minute. 🔴 Red-proof: edges asked on open ground ⇒ three window asks ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2555_OnOpenGround_TheWindowAskIsNotRepeatedAtTheEdges()
+        {
+            var s = new Squad(members: 2);
+            NorthArc(s, new Vector3(0, 20, 0));
+            s.Order("{\"Position\":[6,20,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 2; i++) s.Teleport(s.Members[i], new Vector3(4f + i, 20f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            int windowAsks = 0;
+            var window = new Vector3(2, 25, 0);
+            AnswerAsks(s, 40, (site, q) =>
+                site == SquadDefendPlay.WindowSite ? (++windowAsks == 2 ? new[] { window } : Array.Empty<Vector3>())   // an edge window, were it asked
+                : site == SquadDefendPlay.CoverSite ? new[] { new Vector3(3, 21, 0), new Vector3(9, 21, 0) }
+                : Array.Empty<Vector3>());
+            Assert.Equal(1, windowAsks);
+            Assert.DoesNotContain(s.Members.Select(m => PostureOf(s, m)), p => (Vector3)p.Post.Point == window);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2555</c> / <c>CE-2556</c> (DA-105, DA-106) — a squad of three defends a HOUSE (its position inside the survey's house): only
+        /// the house's window and the cover point inside it are posts — not another building's window nor the cover point outside its walls — and
+        /// the man still without a post takes a SPARE room corner inside (a cover post, not an open one) 2.5 m from the others. 📌 pc-defend-house:
+        /// Squad 2's cover posts lay outside H1 and the man left over stood upright mid-room for 180 s. 🔴 Red-proofs: the house filter off ⇒ a post
+        /// outside the house; the spares off ⇒ the third man gets an OPEN dispersal spot.
+        /// </summary>
+        [Fact]
+        public void CE2555_AHouseDefence_PostsOnlyInsideItsHouse_AndTheManLeftOverTakesASpareCornerInside()
+        {
+            var s = new Squad(members: 3);
+            NorthArc(s, new Vector3(5, 4, 0));
+            s.FrameSurvey = House();
+            s.Order("{\"Position\":[5,4,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 3; i++) s.Teleport(s.Members[i], new Vector3(3f + 2f * i, 4f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            var houseWindow = new Vector3(5, 7.25f, 0);
+            AnswerAsks(s, 40, (site, q) =>
+                site == SquadDefendPlay.WindowSite ? new[] { houseWindow, new Vector3(20, 7, 0) }   // the second: another building's window
+                : site == SquadDefendPlay.CoverSite ? new[] { new Vector3(5, -3, 0), new Vector3(1.5f, 1.5f, 0) }   // the first: outside the walls
+                : Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => PostureOf(s, m)).ToArray();
+            Assert.All(posts, p => Assert.True(((Vector3)p.Post.Point).X > 0f && ((Vector3)p.Post.Point).X < 10f && ((Vector3)p.Post.Point).Y > 0f && ((Vector3)p.Post.Point).Y < 8f,
+                                                $"a post outside the house: {(Vector3)p.Post.Point}"));
+            Assert.Contains(posts, p => (Vector3)p.Post.Point == houseWindow && p.Post.Window);
+            Assert.Contains(posts, p => (Vector3)p.Post.Point == new Vector3(1.5f, 1.5f, 0));
+            var corners = new[] { new Vector3(0.4f, 0.4f, 0), new Vector3(9.6f, 0.4f, 0), new Vector3(9.6f, 7.6f, 0), new Vector3(0.4f, 7.6f, 0) };
+            var spare = Assert.Single(posts, p => corners.Any(c => Vector3.Distance(c, p.Post.Point) < 0.01f));
+            Assert.False(spare.Post.Open, "a spare is a cover post (crouched), not an open one");
+            for (int i = 0; i < posts.Length; i++)
+                for (int j = i + 1; j < posts.Length; j++)
+                    Assert.True(Vector3.Distance(posts[i].Post.Point, posts[j].Post.Point) >= DefencePostPicker.SpacingMetres - 0.01f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2555</c> (DA-105) — the house offers NO post at all (its only window is another building's, its only cover point outside it): the
+        /// cover ask is made once more over the whole radius and its point outside is taken (the wider ring). 🔴 Red-proof: no wide pass ⇒ no man
+        /// is posted at the cover point ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2555_AHouseThatOffersNoPost_FallsBackToTheWiderRing()
+        {
+            var s = new Squad(members: 2);
+            NorthArc(s, new Vector3(5, 4, 0));
+            s.FrameSurvey = House();
+            s.Order("{\"Position\":[5,4,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 2; i++) s.Teleport(s.Members[i], new Vector3(4f + 2f * i, 4f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            int covers = 0;
+            AnswerAsks(s, 40, (site, q) =>
+                site == SquadDefendPlay.WindowSite ? new[] { new Vector3(20, 7, 0) }
+                : site == SquadDefendPlay.CoverSite ? (++covers > 0 ? new[] { new Vector3(5, -3, 0) } : Array.Empty<Vector3>())
+                : Array.Empty<Vector3>());
+            Assert.Equal(2, covers);
+            Assert.Contains(s.Members.Select(m => PostureOf(s, m)), p => (Vector3)p.Post.Point == new Vector3(5, -3, 0));
+        }
+    }
+}

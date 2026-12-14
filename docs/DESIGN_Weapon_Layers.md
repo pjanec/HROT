@@ -1256,7 +1256,7 @@ know how long burst the player is going to do."* · *"you can take the burst fir
 
 **Today (measured):** every round is fired one at a time; the gap after a round is the behaviour's asked `AimAndFireParams.CooldownSeconds`, or
 0 ⇒ the mount's cyclic rate (`AimAndFireExecutor.CooldownFor`, `:337`; an M4 at 700 rpm = 0.086 s), scaled per man by `FirePacing.Gap`
-(§5j). A rifle in AI hands asks a deliberate interval ⇒ single aimed shots; a machine gun at cyclic is cut into bursts by barrel heat (§5k).
+(§5j). A rifle in AI hands asks a deliberate interval ⇒ single aimed shots; a machine gun at cyclic is cut into bursts by barrel heat (§5k; ⭐ CE-2559 below: it now fires doctrinal bursts, heat only as the backstop).
 No burst length exists for small arms, and nothing tells a renderer that rounds belong together.
 
 ```mermaid
@@ -1319,7 +1319,7 @@ a scenario `rifle-bursts` (a fire team engages at 40 m and at 200 m: bursts near
 | design said | as built — and why |
 |---|---|
 | `BurstState {uint Id; byte Rounds; byte Fired}` in the action's channel State | ⚠ the 32-byte State was **full** (Entity 8 + `AimState` 16 + `RoundsFired` 4 + `Accounted` 4). `FireBursts.BurstState {byte Seq; byte Rounds; byte Fired; byte PauseTicks}` (4 bytes) **overlays `Accounted`** (bytes 28–31), which only the turret path reads and resets on a fresh epoch; the per-shot path, where bursts live, never reads it; `OnEnter` zeroes it. `BurstId` on the wire = `(ActionInstanceId << 8) \| Seq` — unique per shooter, never 0 for a planned burst. The shared bytes carry a validity bit (`PauseTicks` bit 7; the turret's never-negative int has it 0), so what the turret path left there starts a clean burst, and a burst state left there is not read as a turret count (`accounted < 0` ⇒ `status.RoundsFired`); rails `CE11033_WhatTheTurretPathLeft…` / `CE11033_ABurstStateLeft…`. A burst id can repeat inside one action only across such a switch |
-| `Choose(world, shooter, target, mount, blind)` | + `uint burstId` (the seed). **`Rounds` 0 = no plan** (MachineGun / Autocannon keep §5k). A plan of **1 round stamps nothing** (`BurstId` 0 = "single aimed shot", as the steer says); only 2+ rounds carry a burst. Bursts only for a mount whose cyclic gap is ≤ 0.5 s (so the pause, jittered, always outlasts a jittered cyclic gap) |
+| `Choose(world, shooter, target, mount, blind)` | + `uint burstId` (the seed). **`Rounds` 0 = no plan** (Autocannon keeps §5k; ⭐ CE-2559: a MachineGun too only at final protective range). A plan of **1 round stamps nothing** (`BurstId` 0 = "single aimed shot", as the steer says); only 2+ rounds carry a burst. Bursts only for a mount whose cyclic gap is ≤ 0.5 s (so the pause, jittered, always outlasts a jittered cyclic gap) |
 | the pause | ⭐ **SUPERSEDED `2026-11-22` (R-11016): the SAME AVERAGE RATE OF FIRE** — with an asked interval, the pause after a burst of N rounds is `N × asked − (N − 1) × cyclic` (`FireBursts.PauseAfter`), so N rounds take N asked intervals and a man fires as many rounds a minute as before, only bunched; the rule's own pause stands only when nothing is asked (0 = the mount's rate). Rails `CE11033_Bursts_KeepTheAverageRateOfFire`, `CE11033_ThePauseAfterABurst_MakesItTakeNAskedIntervals`. 🔒 User: *"If the scenario cannot stand different rate of fire, with the average being the same, then the scenario is likely wrong, or the expectations of the scenario are wrong."* ⛔ HISTORY, the first build: `max(plan pause, the asked interval)` — the behaviour's asked `CooldownSeconds` stayed the floor, so a burst never fired faster per volley than today's single rounds; the plan pause is cyclic + 0.6–1.2 s (blind: + 1.5–2.5 s), kept in 1/20 s |
 | the rifle's cyclic rate | ⚠ the `InfantrySoldier` rifle (`UrbanCombatTkbCatalog.Rifle()`) carried **no `RateOfFire`** (asked 0 ⇒ a 0 s gap, "every frame"): it now states **700** (the M4 class, as `NedTkbCatalog.M4Carbine`). The pistol keeps none ⇒ no bursts |
 | stamp reaches the notification | `WeaponFireIntent` and `WeaponFireNotification` gained `BurstId` (uint), `BurstRounds`, `BurstIndex` (bytes; +6 bytes: 85 / 87); `FireProcessingSystem` copies them (fired round, refusal, `ShotRecord`); `ShotLog` and `/combat/shots` rows carry `burstId` / `burstRounds` / `burstIndex` (what `checks.json` judges) |
@@ -1327,6 +1327,20 @@ a scenario `rifle-bursts` (a fire team engages at 40 m and at 200 m: bursts near
 | a rifleman's sight is 150 m | so *"a SEEN target beyond 150 m ⇒ single round"* cannot occur for riflemen; the scenario `rifle-bursts` shows Near (40 m, 2–3) · Mid (120 m, 1–2) · Supp (200 m, memory only, blind ⇒ 3–5); the far-single row is proven by the rules rail |
 
 Rails: `AimAndFireExecutorTests.CE11033_*` (rules table, burst structure, far singles, operator, accounting, determinism, 0 B), `FireProcessingSystemTests.CE11033_*` (the copy). Scenario: `scenarios/demos/weapons-and-fires/rifle-bursts` (generator `scripts/gen-rifle-bursts-scenario.py`).
+
+**⭐ CE-2559 (R-2167, behaviors, 2026-12-14) — machine guns fire doctrinal bursts.** *(Supersedes the sentences above that say a MachineGun has no plan / "MachineGun / Autocannon keep §5k": only the **Autocannon** and a machine gun at **final protective range** have none now.)* 🔒 Doctrine (infantry MG): sustained fire = bursts of 6–9 rounds, 4–5 s apart; rapid fire (enemy close / assaulting) = 10–12 rounds, 2–3 s apart; continuous cyclic only as final protective fire. Before, an AI machine gun fired at its cyclic rate until barrel heat (§5k) cut it.
+
+| branch of `FireBursts.Choose` (MachineGun, mount states a cyclic rate) | rounds | pause after the last round (before the per-man jitter) |
+|---|---|---|
+| target within `FinalProtectiveMetres` = **25 m** | **no plan** — cyclic until barrel heat, as before | — |
+| `blind` (suppressing a spot) | 6–9 | 4–5 s (`4 + r2`) |
+| target within `NearMetres` (50 m), **or** a mover (`HitModel.IsMoving`) within `FarMetres` (150 m) — rapid fire | 10–12 | 2–3 s (`2 + r2`) |
+| otherwise (incl. no target / beyond 150 m) — sustained fire | 6–9 | 4–5 s (`4 + r2`) |
+
+Same deterministic draw as small arms (`SimRng.FromSim(shooter, Salt ^ burstId)`, r1 the count, r2 the pause). ⚠ **As-built, one executor-side line:** `FireBursts.Step` takes a machine gun's pause as **absolute** (`max(PauseSeconds, cyclic)`), not through `PauseAfter` — the "same average rate" rule (`N × asked − (N−1) × cyclic`) would collapse to one cyclic gap for a gun whose asked interval is its own cyclic gap (asked 0), i.e. no pause at all. Small arms keep `PauseAfter`. Autocannon: unchanged (none). Barrel heat still gates every round.
+
+Rails (`AimAndFireExecutorTests`): `CE2559_Choose_GivesAMachineGun_ItsDoctrinalBurst` (the four branches + blind) · `CE2559_Choose_AnAutocannon_StillGetsNoPlan_AtEveryBand` · `CE2559_AMachineGunAtRange_FiresSustainedBursts_SixToNine_ThenPausesFourToFive` · `CE2559_AMachineGunAtCloseRange_FiresRapidBursts_TenToTwelve` · `CE2559_FinalProtectiveFire_AMachineGunWithin25m_FiresAtCyclic` · `CE11033_AMachineGun_KeepsItsHeatRule_NoPlan` narrowed to the 15 m MG and the autocannon.
+
 
 ## 6. Ambient fire — the impression of distant combat, with no weapon model *(U-W3, revised by U-W4, ✅ approved U-W5: "Ok.")*
 

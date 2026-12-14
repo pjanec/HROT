@@ -52,7 +52,7 @@ public static class EntityRoleLine
            ?? Array.Empty<string>();
 
     /// <summary>The facts the gallery's side pane lists (label, value) for a type: DIS type, speed, seats, weapons. Empty rows are left out.</summary>
-    public static IReadOnlyList<(string Label, string Value)> Facts(TkbTemplate t, string? disText)
+    public static IReadOnlyList<(string Label, string Value)> Facts(TkbTemplate t, string? disText, WithItsMenSwitch? men = null)
     {
         var facts = new List<(string, string)>();
         var v = t.GetDescriptor<VehicleParametersDto>();
@@ -61,10 +61,13 @@ public static class EntityRoleLine
         var carrier = t.GetDescriptor<CarrierDefDto>();
         if (carrier is { Person: null } && carrier.Seats.Count > 0)   // a person-carrier seat is a carry slot, not crew
             facts.Add(("Seats", carrier.Seats.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-        // ⭐ CE-4958 (U-7, LC-30) — a composite that does not create its men (AutoCreateChildren = false: every echelon today) says so in its preview, so a squad is not
-        //   expected to arrive with its men. Keyed on the flag, so it retires by itself when CE-4953 (a squad with its men) turns the creation on.
-        if (t.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { AutoCreateChildren: false, Subordinates.Count: > 0 })
-            facts.Add(("Men", "none - it comes empty; attach its men after placing it"));
+        // ⭐ CE-4958 (U-7, LC-30) — a composite that does not create its men says so in its preview. ⭐ CE-4953 (W-1) — with the picker's *with its men* switch (men != null) the fact FOLLOWS it for a type that can have men: ON says how many
+        //   and who, OFF says it comes empty. Without a switch (the tree, a type chooser) it stays keyed on the flag, as before.
+        if (t.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { Subordinates.Count: > 0 } comp)
+        {
+            if (men is not null && WithItsMenSwitch.Offered(t)) facts.Add(("Men", men.On ? WithItsMenSwitch.OnText(comp) : WithItsMenSwitch.OffText));
+            else if (!comp.AutoCreateChildren) facts.Add(("Men", WithItsMenSwitch.OffText));
+        }
         var weapons = Weapons(t);
         if (weapons.Count > 0) facts.Add(("Weapons", string.Join(", ", weapons)));
         if (disText is not null) facts.Add(("DIS", disText));

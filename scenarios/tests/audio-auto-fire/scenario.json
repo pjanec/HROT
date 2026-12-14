@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "basic-desert",
-    "description": "What: a heavy machine gun's burst is heard round by round with its tail, from the procedural automatic-fire model. On basic-desert 'M2 Gunner' sets up a stowed 'M2 HMG' and fires at an 'Intruder' who walks toward it. The map's sound listens 5 m from the gun. Judge (70 s, windowed): (1) the M2 is deployed and fires on the intruder (the sim's own rows), (2) the burst sound (7307) starts from the `auto_rifle_m4` model \u2014 a ROUND per shot and the TAIL when the rounds stop \u2014 at least 5 starts, never from the synth."
+    "description": "What: a heavy machine gun's burst is heard round by round with its tail, from the procedural automatic-fire model. On basic-desert 'M2 Gunner' sets up a stowed 'M2 HMG' and fires at an 'Intruder' who walks toward it. The map's sound listens 5 m from the gun. Judge (70 s, windowed): (1) the M2 is deployed and fires on the intruder (the sim's own rows), (2) the burst sound is the M2's OWN (R-1066: the weapon names its sound) \u2014 type 7368, the `auto_mg_heavy` model, a ROUND per shot and the TAIL when the rounds stop \u2014 at least 5 starts, never from the synth, and never the default M4 burst (7307)."
   },
   "entities": {
     "c4035011-0000-4000-8000-000000000001": {
