@@ -47,7 +47,7 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 | 1.4 | 🖥 | hover the house: *level 0 of 2 · PgUp / PgDn* — PgUp to *level 1* — click | Inside a building, choose the floor. | ⛔ in 3-D (LC-34: the roof only) · ✅ in 2-D |
 | 1.5 | 🖥 | *Terrain* toolbar ▸ *Place a car* — two clicks in the street | Cars give the attacker cover. | ✅ |
 | 1.6 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* beside the house · the rifleman ▸ Unit ▸ *Commander…* ▸ the squad (or drag him onto it in the ORBAT) — the window-duel way: a defender is a SQUAD OF ONE, because defending a house (window posts) is a squad play (`SquadDefend`) | One man is still a squad. · The squad gives him his windows. | ✅ LC-22 fixed (CE-4950) |
-| 1.7 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Squad defend* ▸ *Pick Map* the house ▸ ⭐ **Search radius 8** (posts in THIS house — the default 30 m gives no fight, CE-4969) ▸ Speed 2 ▸ Apply | Pick the house. · Keep the search to this house. | ⛔ CE-4970 (the radius cannot be typed yet) · ✅ CE-4952, LC-26 |
+| 1.7 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Squad defend* ▸ *Pick Map* the house ▸ ⭐ **Search radius 8** (posts in THIS house — the default 30 m gives no fight, CE-4969) ▸ Speed 2 ▸ Apply | Pick the house. · Keep the search to this house. | ✅ walked live `2026-12-14` (CE-4970 fixed) · ⚠ re-editing a SAVED plan zeroes its Position until CE-4974 |
 | 1.8 | 🖥 | right-click the street ▸ *Add Entity ▸ Hostile…* ▸ *Rifleman* ▸ place | Now the enemy. | ✅ (LC-30: named *Rifleman 2*) |
 | 1.9 | 🖥 | select him ▸ Orders ▸ *+ Add task* ▸ *Attack* ▸ Target: *Rifleman 1* (the list shows side and distance) ▸ Apply | An order is a task in his plan. | ✅ |
 | 1.10 | 🖥 | Save (Ctrl+S) ▸ ▶ (Preview) ▸ 4× | Save, then press play. | ✅ |
@@ -83,7 +83,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 
 | scenario | expect rows |
 |---|---|
-| `tut-1-house-duel` | the defender fires · the attacker fires · the defender fires from z ≥ 3 · the duel is decided (one health ≤ 30) |
+| ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
 | `tut-1b-house-duel-plan` | the attacker is near car 1 (≤ 2 m) before he fires · then he fires · the duel is decided |
 | `tut-2-squad-house` | ≥ 2 defenders fire · the defenders' posts cover two floors · the attacking squad reaches the house or breaks contact |
 
