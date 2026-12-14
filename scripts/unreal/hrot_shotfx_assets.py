@@ -94,7 +94,8 @@ def tracer():
     along = op(unreal.MaterialExpressionPower, one(unreal.MaterialExpressionSine, op(unreal.MaterialExpressionMultiply, u, c1(3.14159, -700, -200), -550, -100), -400, -100),
                c1(0.5, -400, 0), -250, -100)
     glow = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, across, along, 200, 0), data(0, 200, 150), 350, 0)
-    em = op(unreal.MaterialExpressionMultiply, glow, c3((40.0, 28.0, 14.0), 350, 150), 500, 0)
+    # U-25 (user: "HROT renders nice yellow tracer effect"): saturated yellow-orange - (40, 28, 14) bloomed to near WHITE in daylight
+    em = op(unreal.MaterialExpressionMultiply, glow, c3((60.0, 32.0, 3.0), 350, 150), 500, 0)
     MEL.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     return m
 

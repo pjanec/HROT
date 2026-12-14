@@ -559,6 +559,75 @@ sequenceDiagram
   (1.1.225.9.1, an engineer vehicle) matches no profile in `bodies.json` ⇒ no body kit ⇒ no parts ⇒ no marks. Reported to HROT, not worked round.
 - ⏳ Not yet seen: a turret mark turning with the turret, a moving car, marks after a client restart / replay jump.
 
+## ⭐ U-24 Furniture along the inside walls — Unreal only *(unreal-ig, `2026-12-14`; build-state: BUILT)*
+
+> 🔒 **User:** *"can you put there some furniture? arounf the walls, just in unreal"*
+
+```mermaid
+graph TD
+  IX["export: buildings-index.json<br/>(HROT panels: walls, doors, windows per storey)"] --> TF[scripts/terrain_furniture.py]
+  BG["export: buildings.geojson<br/>(template, origin, rotation)"] --> TF
+  TPL["*.building.json templates<br/>(stairs, upper-floor stairwell rings)"] --> TF
+  CAT[scripts/terrain_furniture.json<br/>Fab meshes: bounds, front axis, size, house kinds] --> TF
+  TF --> BIN["furniture.json + furniture.&lt;kind&gt;.bin"]
+  T2U["terrain-to-unreal.py --look"] -->|calls after the buildings| TF
+  BIN --> ADD["hrot_add_furniture.furniture_into<br/>(Furniture_&lt;kind&gt; HISM, no collision)"]
+  LOOK["hrot_look.py step_furniture (full build)"] --> ADD
+  EXIST["hrot_add_furniture.py (existing level)"] --> ADD
+```
+*Caption: what the picture shows that prose hides — HROT is not on it. The furniture is derived from data the export already has and never reaches the simulation (no collision, no line of sight, no `HitMarks`): a picture, like the grass.*
+
+- **Placement rules:** backs to a wall on its inner side, on every storey with a ceiling (not the roof); clear of a door's walkway (1.2 m, both sides), a stair (0.8 m past both ends) and a stairwell; a piece taller than a sill stays out from under the window; no overlap with walls or other pieces; about half of each wall left free. The mix follows the house kind (house / office / shop / store). Deterministic per house (seeded by its key).
+- **demo-city-green:** 164 houses, 375 storeys, ~3 800 pieces.
+- ⚠ **The Fab glTF imports share `/InterchangeAssets/gltf/M_Default`, which is NOT flagged for instanced meshes** ⇒ in the game every piece drew the grey fallback checker. Their material instances now parent `/Game/Hrot/Furniture/M_FurnitureGltf` (a copy with the flag); the engine's own material is left unchanged. ⛔ A new Fab furniture mesh needs the same reparent.
+- Dropped from the catalogue: the low-poly kitchen (a whole miniature kitchen in a display box), the L-shaped kitchen corner, the toilet (its front could not be read from the renders).
+
+## ⭐ U-25 Rifle tracers — HROT's tracer rounds as streaks *(unreal-ig, `2026-12-14`; build-state: BUILT)*
+
+> 🔒 **User:** *"HROT renders nice yellow tracer effect for soldiers every few shots which tremendously helps the observer to understand where the soldiers are shooting, could you pls use something similar?"*
+
+```mermaid
+sequenceDiagram
+  participant H as HROT (tracer munition, e.g. 6004 5.56 mm T)
+  participant G as gateway
+  participant W as UHrotDpsWorld
+  participant R as UHrotShotRenderer
+  H->>G: the round entity (Round + EntityState) and its type's MunitionLook (Tracer = true)
+  G->>W: DPS_MunitionLook (RoundLooks[type].bTracer) / DPS_Round (Muzzle) / EntityState (track)
+  loop every frame while the round flies
+    W->>W: Place(round): its ball hidden; DrawTracerRound
+    W->>R: AddDash(tail, head) - the last 0.03 s of flight, at most 25 m, never behind its muzzle
+  end
+```
+*Caption: what prose hides — the streak is NOT a per-shot effect. It rides HROT's own tracer round, so "every few shots" is HROT's ammunition mix, and the streak goes exactly where HROT's round flies (and stops where it hits).*
+
+- **The rule is HROT's** `Hrot.Look/Effects/RoundLook.TracerOf`, ported: length = min(speed × 0.03 s, 25 m, distance from the muzzle); none when the round lies or is still. Velocity = the EntityState track's `V + A·dt`.
+- **Drawn with the machine-gun streams' dash** (`AddDash`: the glowing card, at least `TracerMinAngle` wide), so rifle and MG tracers look alike. ⚠ The colour is the renderer's tracer colour, not `MunitionLook.TracerColourRgba` (HROT's 5.56 T is `#FF6A30`) — not carried yet.
+- Machine guns and autocannons keep their stream of dashes from the shot (HROT's `FireStreams`, U-18f).
+
+## ⭐ U-26 Bullet holes on buildings — HROT's impact marks *(unreal-ig, `2026-12-14`; build-state: BUILT)*
+
+> 🔒 **User:** *"What about bullet holes on the buildings? Hrot supports them, unreal shows just small dust cloud"*
+
+```mermaid
+sequenceDiagram
+  participant H as HROT EffectRules.ForImpact (CE-1129)
+  participant G as gateway (PivotEnum: Decal -> GroundMark)
+  participant W as UHrotDpsWorld
+  H->>G: per surface a round struck: its puff (Explosion) + its mark (Decal: 6 cm, 60 s, turned onto the face)
+  G->>W: DPS_Effect Kind=Explosion -> the dust puff (already drawn)
+  G->>W: DPS_Effect Kind=GroundMark, Surface=Building, Rotation(+Z = the face's normal), Size, LifetimeSeconds
+  W->>W: AddWallMark: snap to our wall (trace along the normal, 25 cm), a Plane with M_HrotHole (chipped plaster, dark hole)
+  loop every frame
+    W->>W: TickWallMarks: gone at Born + Lifetime, or on a jump back before its birth; at most WallMarkCap (HROT's DecalCap 256)
+  end
+```
+*Caption: what prose hides — the mark was already on the wire. HROT's impact mark is a separate Effect (its "Decal") beside the puff; the client drew the puff and dropped the mark as "not drawn: ground mark".*
+
+- **Building surface only.** On the ground HROT's mark is left to the ground's craters (U-21); on a vehicle HROT sends `HitMarks` (U-23).
+- **Look:** M_HrotHole (U-23's vehicle hole) recoloured — plaster ring (0.55, 0.53, 0.5), hole 34 % of the radius, not metallic; size HROT's × `WallMarkScale` 1.4 (a 6 cm mark → ~8 cm). A mark over 0.5 m (a grenade's 1.8 m) is a soot scorch with no hole.
+- **Lifetime is HROT's** (`Effect.LifetimeSeconds`, 60 s for a bullet), so a wall heals as HROT's does — ⚠ HROT's choice, not ours.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat
