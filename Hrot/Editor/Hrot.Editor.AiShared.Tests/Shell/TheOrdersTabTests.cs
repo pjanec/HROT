@@ -649,6 +649,49 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.Contains("\"Position\":[5,", Json().Replace(" ", ""));
     }
 
+    /// <summary>⭐ CE-4970 (LC-44) — the walk's own gesture: a squad's <i>Defend</i> ORDER (<c>Order.Defend</c>, the <c>DefendOrder</c> DTO — not the
+    /// <c>SquadDefend</c> behaviour the rail above opens): its Search radius, 0 = the play's default, reads <i>default</i> in the real Orders tab.</summary>
+    [SkippableFact]
+    public void CE4970_TheDefendOrder_SearchRadiusZero_ReadsDefault_InTheOrdersTab()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<MissionPlanQueue>();
+        var unit = world.CreateEntity(); world.AddComponent(unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(5));
+        world.SetDisType(unit, new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 0, Category = 1, Subcategory = 2 });
+        var task = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Defend" };
+        var svc = new FakeMissions { Plan = new MissionPlan { Tasks = { task } } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null);   // as the editor gives it: the pick (and with it the unit's DIS for the form)
+        var tab = new OrdersTab(() => svc, () => world, pick: () => broker);
+        output.WriteLine($"params type: {tab.ParamsTypeOfTask(task.BehaviorId)?.AssemblyQualifiedName}");
+        Assert.Equal(typeof(Hrot.AI.Behaviors.Orders.DefendOrder), tab.ParamsTypeOfTask(task.BehaviorId));
+        var ctx = new DetailsContext(Hrot.Editor.AiShared.Selection.SelectionOrigin.Unknown, Array.Empty<Hrot.Editor.AiShared.Selection.IAssetSubSelection>(), new[] { unit }, null, "Scenario", Hrot.Editor.AiShared.Variables.VariableRunState.Planning);
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(900, 600);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input = null, int n = 1)
+        {
+            for (int i = 0; i < n; i++) frame.Step(() =>
+            {
+                input?.Invoke(ImGuiNET.ImGui.GetIO());
+                ImGuiNET.ImGui.SetNextWindowPos(new System.Numerics.Vector2(0, 0)); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(880, 580));
+                ImGuiNET.ImGui.Begin("##orders-ce4970-order", ImGuiNET.ImGuiWindowFlags.NoDecoration | ImGuiNET.ImGuiWindowFlags.NoMove | ImGuiNET.ImGuiWindowFlags.NoSavedSettings);
+                tab.Draw(ctx, "o");
+                ImGuiNET.ImGui.End();
+            });
+        }
+        Step(null, 6);
+        Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListBody, out var bMin, out var bMax), "the task row");
+        float cx = (bMin.X + bMax.X) * 0.5f, cy = (bMin.Y + bMax.Y) * 0.5f;
+        Step(io => io.AddMousePosEvent(cx, cy), 2); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, true); }); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, false); }, 4);
+        var forms = (System.Collections.IDictionary)typeof(OrdersTab).GetField("_forms", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(tab)!;
+        var session = ((Hrot.Presentation.Behavior.BehaviorParamsEditor)forms[task.TaskId]!).Session!;
+        var drawer = Hrot.Presentation.Behavior.BehaviorParamsForm.DrawerFor(session)!;
+        var radius = Fdp.Presentation.Editing.ComponentEditDrawer.FieldsOwner(session.Document.Root)!.Children.First(c => c.Name == "SearchRadius");
+        output.WriteLine($"cell text '{drawer.CellTextOf(radius)}'");
+        Assert.True(drawer.CellReadsDefault(radius), "Search radius 0 reads default, not a bare 0");
+    }
+
     /// <summary>⭐ CE-4958 (U-7, LC-30) — <i>Jump</i> restarts a RUNNING plan: offered Live (running or paused), never in Edit or a replay.
     /// 🔴 Red-proof (compiles): <c>JumpOffered</c> returning true ⇒ the Edit row fails.</summary>
     [Fact]

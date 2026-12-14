@@ -2955,6 +2955,12 @@ never read `NumberInput.ZeroReads` — CE-4955's rails checked the notes and `Nu
 *default* while the value is 0 and the field says "0 = …" (`CellState.ZeroDefault`); emptying it again writes 0. Rails: `BehaviorParamsFormTests.CE4970_…`
 (a cell reads default at 0, a stored 8 reads "8") · `TheOrdersTabEditsTests.CE4970_…` (the real Orders tab, a squad: click Search radius while Position is being
 typed, type 8 ⇒ `"SearchRadius":8` in the plan's JSON).
+③ 📐 **found LIVE, invisible to every rail:** the editor HOT-SWAPS `Hrot.AI.Behaviors` — where the order DTOs live (`DefendOrder`, the walk's *Defend*) —
+loading it from a STREAM (`AiHotReloadCoordinator`, watching the app folder). Such an assembly has no `Location`, so the notes found no XML: every order field
+lost its help and its *default* after the first reload. ⇒ `ParamFieldNotes.DocPathOf`: beside the file, else by the assembly's name in the app folder (where the
+reload's DLL and its rebuilt XML sit). Rails: `BehaviorParamsFormTests.CE4970_AHotSwappedAssembly_StillFindsItsXmlDoc` (a stream-loaded copy of an
+assembly nothing scans — ⚠ a second `Hrot.Core` in a test process makes `ParamsDtoRegistry` see every DTO twice) · `TheOrdersTabEditsTests.CE4970_TheDefendOrder_…`.
+⚠ A second reader of the same files exists (`ClrXmlDocSource`, the blueprint palette; it returns null for a stream-loaded assembly) — CE-6554.
 
 ### 14.4 AS BUILT — a squad is offered its OWN play, not the company's *(ui, `2026-12-14`, CE-4972 / LC-46)*
 

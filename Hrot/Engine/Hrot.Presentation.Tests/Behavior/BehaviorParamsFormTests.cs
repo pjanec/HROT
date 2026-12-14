@@ -175,6 +175,28 @@ namespace Hrot.Presentation.Tests.Behavior
         /// <summary>⭐ <c>CE-4970</c> (LC-44) — a number the DTO documents as "0 = …" reads <i>default</i> while it is 0, in the ONE form's text cell (CE-4955 reached only
         /// <c>NumberInput</c>, which a number cell never calls, and Hrot.Core shipped no XML doc, so <i>Squad defend</i>'s Search radius read a bare "0"); a typed value shows as itself.
         /// 🔴 Red-proof (compile): <c>TextOf</c> without the zero-default branch ⇒ the cell holds "0" ⇒ red.</summary>
+        /// <summary>⭐ CE-4970 (LC-44), found live — the editor HOT-SWAPS <c>Hrot.AI.Behaviors</c> (the order DTOs), loading it from a stream: its
+        /// <c>Location</c> is empty, so the notes found no XML doc and every params field lost its help and its "default". The doc of an assembly
+        /// loaded that way is found by its name in the app's folder. ⚠ The rail loads <c>NodeEditor.Primitives</c> (no registry scans it): a second
+        /// <c>Hrot.Core</c> in the process makes <c>ParamsDtoRegistry</c> see every DTO twice.
+        /// 🔴 Red-proof (compile): <c>DocPathOf</c> by <c>Location</c> only ⇒ ".xml" ⇒ red.</summary>
+        [Fact]
+        public void CE4970_AHotSwappedAssembly_StillFindsItsXmlDoc()
+        {
+            var onDisk = typeof(NodeEditor.Primitives.NodeId).Assembly;
+            Assert.Equal(System.IO.Path.ChangeExtension(onDisk.Location, ".xml"), ParamFieldNotes.DocPathOf(onDisk));
+            var alc = new System.Runtime.Loader.AssemblyLoadContext("ce4970-hot-swap", isCollectible: true);
+            try
+            {
+                using var fs = System.IO.File.OpenRead(onDisk.Location);
+                var swapped = alc.LoadFromStream(fs);
+                Assert.Equal("", swapped.Location);                                                      // as the hot reload loads it
+                string path = ParamFieldNotes.DocPathOf(swapped);
+                Assert.True(System.IO.File.Exists(path), path);
+            }
+            finally { alc.Unload(); }
+        }
+
         [Fact]
         public void CE4970_AZeroThatMeansDefault_ReadsDefault_InTheNumberCell_UntilAValueIsTyped()
         {
