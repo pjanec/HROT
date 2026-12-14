@@ -41,7 +41,7 @@ CE ids: CE-6527 … CE-6542 (the last four: the `audio` cue and scenarios, the t
 
 1. ✅ **Scenarios (R-4277)** — built `2026-12-13`: the `audio` cue (which clip source STARTED, by sound) and nine windowed scenarios `scenarios/tests/audio-*`, 9 of 9 pass (`scripts/scenario-regression.sh audio-rifle-bursts,…`; the design's "R-4277 AS BUILT"). ⚠ **No scenario can play the crash** (CE-6541: only a player-driven hull publishes the breach) **or put a man in water** (CE-6538: men never walk into water): those two keep rails only.
    ⭐ **A defect the first scenario found (CE-6540): with the node threaded — the default — the editor heard no gunshot, blast, crash or breaking pane** (the spawner queued on the simulation world, the layer listens on the presentation world). Fixed in the same commit; `RecentShots` (the 3-D bodies' firing pose) is keyed the same way and was not examined.
-2. No TKB weapon names the automatic-fire types 7366–7370 yet; a weapon's `SoundSetDto.Burst` picks one.
+2. ✅ FIXED `2026-12-13` (R-1066, CE-6553): weapons name them — the weapon's sound type's set (7388…7395) carries the burst / shot; the built-in weapons by `WeaponType` ([design §2a](../../designs/audio/DESIGN_Procedural_Sound_Models.md)). No SMG exists in the catalogue, so 7369 has no built-in user.
 3. Sand, metal and glass footsteps have no selector (the surface-class grid has no such ground); a building floor or a bridge deck would be the first to need one.
 4. `voice_goose`, `engine_prop_plane`: models without a species or a type to play them.
 5. Renderer version: bump `ModelRenderer.RendererVersion` whenever a DSP change should re-render every written WAV (`ModelDsp.ButterBandpassUnity` was added in PM-F; no existing model changed).

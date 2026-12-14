@@ -1061,3 +1061,42 @@ graph TD
 **Acceptance (S3):** right-click empty map → *Add Entity ▸ Hostile…* → type `t7` → Enter → click three times, right-click
 ⇒ three hostile T-72s on the ground, facing north, the tool ended; the picker showed `Platform › Land › Russia › Tank ›
 T-72` with an icon. *Map Graphics… → Area* ⇒ the area tool is armed, no side asked.
+
+### 2k.2 The picker's *with its men* switch — ui half *(ui, `2026-12-13`; CE-4953, handoff W-1)*
+
+![with its men](UX/with-its-men-visual.svg) — `scripts/gen-with-its-men-mockup.py`. ⭐ Specifies the switch and the side pane's *Men* fact only (R-4393).
+
+| | |
+|---|---|
+| shown | only for a type that CAN have men: a `TkbCompositionDef` and no child blueprints (backend's rule, §2k.1) |
+| default | ON (an author placing a squad wants its men); remembered for the session |
+| ON | `MembersBirth.Mark(pendingJson)` before the point tool is armed — the ONE call backend built |
+| OFF | nothing — placed empty, as today |
+| the Men fact | follows the switch: *9 — a squad leader and two fire teams of four, with their roles* / *none — it comes empty …* |
+| done when | live: *Add Entity ▸ Units ▸ Infantry Squad*, switch on ⇒ the ORBAT shows 9 men with roles; off ⇒ empty; saved + reloaded ⇒ still 9, no duplicates |
+
+**As built `2026-12-13` (ui, CE-4953 ui half; build-state: BUILT, walked live).** The picture matches the mockup, with these exact deviations:
+
+| ⭐ | as built |
+|---|---|
+| where | `WithItsMenSwitch` (`Hrot.Presentation/AddEntity`) — ONE instance per `AddEntityAction` (`WithItsMen`, default ON, remembered for the session). The picker (`NodeEditor.UI`) gains one generic hook, `PickerRequest.DrawFooterExtra`: its OWN row above the footer buttons (the body reserves the row; the hook fills it with a `Dummy` when the focused type cannot have men, so nothing jumps) |
+| ON | `AddEntityAction.Place` → `PlacementToolRegistry.Arm(…, withMembers)` → `MembersBirth.Mark(AffiliationJson(side))` before `StartPlacementMode` — the one call backend built; nothing else |
+| the Men fact | `EntityRoleLine.Facts(t, dis, men)` — ON reads the count from the composition (`CompositeMembers.Of`, the same pure layout the creation tail spawns): *9 - a squad leader and two fire teams of four, with their roles*; OFF *none - it comes empty; attach its men after placing it* (plain ASCII hyphen, as CE-4958's text). Without a switch (the DIS tree, a type chooser, *New group…*) the old flag-keyed text stays |
+| ⛔ deviation | the switch is an ImGui checkbox (the mockup's too) and the info mark is the blue `CircleInfo` glyph with the hover; the buttons keep the picker's own order and place (*Place on map*, *Cancel*, left) — the mockup draws context there, R-4393 |
+| ⛔ left out | the ORBAT's **New group…** (a rooted request, no gallery) has no switch: it keeps placing the composite empty. One more host that wants men is one `men:` argument away |
+| ✅ live walk `2026-12-13` (editor under Xvfb, `test-move`) | *Add Entity ▸ Friendly… ▸ Units ▸ Infantry Squad*: switch ON ⇒ the ORBAT (`GET /panels/editor_shared_orbat`, chevron opened) shows *Infantry Squad 1* with **9 men** — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman each; the switch OFF (a second squad) ⇒ *Infantry Squad 2*, no chevron, +1 entity; the switch stayed OFF for the next open (session memory); `POST /scenario/save` + `POST /scenario/load/edit` ⇒ 49 entities again, the same 9 men, **no duplicate names**. Side-by-side with the mockup: the Men text and the switch row (checkbox, label, blue info mark, own row above *Place on map*) match; the picker's own button order is unchanged (R-4393) |
+| rails | `AddEntityActionTests.CE4953_W1_*` (the mark reaches the armed point tool ON, not OFF, not for a type that cannot have men; offered for a squad, not for a person / tank / child-blueprint platoon; the Men fact follows the switch) · `WithItsMenSwitchFrameRail` (the real gallery under Xvfb: the switch row measured — own row, left edge, one frame high, the info mark on the same row — squad only; ON/OFF → *Place on map* → the armed JSON) |
+
+### 2j.1 Every type shows a picture — photo, symbol or glyph, never a bare tile *(ui, `2026-12-13`; CE-4967, handoff W-2; build-state: BUILT)*
+
+📐 **Recount `2026-12-13` (built-in TKB, `HrotEnvironment.RegisterBuiltInTkb`; the TKB the editor loads from files adds more — those go through the same rail):** the picker offers **144** entries (133 types + 11 map graphics); the atlas held 94 of them; **50 had no picture.**
+
+| what had no picture | count | now |
+|---|---|---|
+| a type with a MODEL (animals 5, soldiers 9, aircraft 8, ground vehicles 8) | 30 | ⭐ **photo** — captured through the existing pipeline (`thumbnails.py --attach --types … --pack`, studio scenario, a running editor under Xvfb), packed as `entities-2.jpg` (page 2); the atlas holds **166** stems (+30) |
+| a UNIT (Infantry Squad / Platoon / Company, Tank Platoon, Artillery Battery) | 5 | ⭐ **its NATO symbol** — `UnitSymbolDeriver.TryOfType` → `symbol/<code>` in the side's frame (the menu's side) → `ResidentPickerImages` → `SymbolRenderer.TextureOf`, the SAME cached texture the map and the ORBAT draw. No new drawing |
+| an abstract DEVICE (binoculars, drone station, laser designator / rangefinder) | 4 | ⭐ **glyph** `gallery/device` (microchip, blue) on the dark square the terrain tiles use |
+| a MAP GRAPHIC (area, route, zone, point, air arena, fire line …) | 11 | ⭐ **glyph** `graphic/<tool>` (the tools' teal; fire line red) |
+
+⭐ The resident lookup is now ONE class, `ResidentPickerImages` (atlas keys + `symbol/` keys); `EntityAuthoring.CreatePickers` passes it (the forwarding rail `CE4271_EveryProductionCaller_PassesTheSharedAtlas` asserts the atlas inside it). ⭐ **Size:** the atlas rail's budget 1.25 → **1.4 MB** (1.38 MB measured: page 2 grew 155 → 312 KB; JPEG q85 unchanged). ⛔ No other image in git.
+⭐ **The rail:** `EntityTypeCatalogTests.CE4967_EveryTypeThePickerOffers_HasAPhotoASymbolOrAGlyph_NeverABareTile` counts the catalogue's entries with no `Thumbnail` and no `GlyphKey` — **0**; the same count over an atlas-less gallery is not 0 (the rail sees a missing photo). A NEW type with a model fails it with the capture command in the message.

@@ -152,7 +152,7 @@ namespace Hrot.AI.Behaviors.Brains
             return best;
         }
 
-        private static bool InQuad(float[] c, float x, float y)
+        internal static bool InQuad(float[] c, float x, float y)
         {
             bool inside = false;
             for (int i = 0, j = 3; i < 4; j = i++)

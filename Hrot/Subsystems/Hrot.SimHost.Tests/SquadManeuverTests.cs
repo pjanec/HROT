@@ -2569,11 +2569,70 @@ namespace Hrot.SimHost.Tests
 
         private static Entity DefendQuery(Squad s, int site) => Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(s.Repo, s.Commander, site);
 
+        /// <summary>⭐ <c>CE-2555</c> (DA-104) — the window ask repeated at the sector's two edges (men still short of windows) is answered with
+        /// nothing, each in turn.</summary>
+        private static void NoEdgeWindows(Squad s)
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                var q = DefendQuery(s, SquadDefendPlay.WindowSite);
+                if (q.IsNull || s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(q).IsReady) return;
+                AnswerAll(s, q);
+                s.Tick(); s.Tick();
+            }
+        }
+
         /// <summary>
         /// ⭐ D-13 (on the move in) — a squad of four with TWO men down moves to its position: the two survivors' points are spaced by their rank
         /// among the LIVE men (more than 4 m apart, so never within 2 m of their centre), not by their roster slots. ✅ Red-proof: by roster slot
         /// (slots 1 and 2 of 4) ⇒ 3.3 m ⇒ red.
         /// </summary>
+        private static void Kill(Squad s, Entity m)
+        {
+            var hp = new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f };
+            if (s.Repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(m)) s.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(m) = hp;
+            else s.Repo.AddComponent(m, hp);
+        }
+
+        private static bool EndsWithin(Squad s, int ticks, out Fbt.NodeStatus result)
+        {
+            result = default;
+            for (int i = 0; i < ticks; i++) { s.Tick(); if (s.Finished(out result)) return true; }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3464</c> (user <c>2026-12-13</c>: "yes, build the end of manoeuvre when not combat-effective") — a four-man squad bounding
+        /// forward with three men down is no longer combat-effective (1 &lt; MinEffective(4) = 2): its bound ENDS (Failure — the SOP and the man's
+        /// own reflexes take over). With two of four still fighting it bounds on. ⛔ The guard is only for the plays that move forward: a defending
+        /// squad down to its last man keeps defending, and a ONE-man squad bounds on while he lives (MinEffective(1) = 1 — 🔒 user: the duel's
+        /// lone man guards his house). 📐 rf-pinned-in-open. ✅ Red-proof: the guard removed ⇒ the 1-of-4 bound runs on.
+        /// </summary>
+        [Fact]
+        public void CE3464_ASquadNoLongerEffective_EndsItsBound_ButKeepsDefending_AndAOneManSquadBoundsOn()
+        {
+            var spent = new Squad(members: 4);
+            spent.Order("{\"Objective\":[10,100,0],\"BoundMetres\":20}");
+            for (int i = 0; i < 5; i++) spent.Tick();
+            Assert.Equal(BehaviorNames.BoundingOverwatch, spent.TaskName);
+            Kill(spent, spent.Members[1]); Kill(spent, spent.Members[2]);
+            Assert.False(EndsWithin(spent, 30, out _), "two of four fight: the bound goes on");
+            Kill(spent, spent.Members[3]);
+            Assert.True(EndsWithin(spent, 30, out var result), "one of four: the bound ends");
+            Assert.Equal(Fbt.NodeStatus.Failure, result);
+
+            var lone = new Squad(members: 1);
+            lone.Order("{\"Objective\":[10,100,0],\"BoundMetres\":20}");
+            Assert.False(EndsWithin(lone, 30, out _), "a one-man squad bounds on while he lives");
+
+            var defend = new Squad(members: 4);
+            defend.Order("{\"Position\":[6,60,0],\"SearchRadius\":15}", BehaviorNames.SquadDefend);
+            for (int i = 0; i < 5; i++) defend.Tick();
+            Kill(defend, defend.Members[1]); Kill(defend, defend.Members[2]); Kill(defend, defend.Members[3]);
+            Assert.False(EndsWithin(defend, 30, out _), "the last man defends on");
+            Assert.Equal(BehaviorNames.SquadDefend, defend.TaskName);
+        }
+
         [Fact]
         public void D13_TwoSurvivorsOfFour_MoveInMoreThanFourMetresApart()
         {
@@ -2694,6 +2753,7 @@ namespace Hrot.SimHost.Tests
             posts = new[] { new Vector3(2, 25, 0), new Vector3(2, 25, 3), new Vector3(10, 25, 0), new Vector3(14, 24, 0) };
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.WindowSite), posts[0], posts[1], posts[2]);
             s.Tick(); s.Tick();
+            NoEdgeWindows(s);   // ⭐ CE-2555 (DA-104) — three windows for four men: the ask is repeated at the sector's edges, which find none
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.RoofSite));
             s.Tick(); s.Tick();
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.CoverSite), posts[3]);
@@ -2933,7 +2993,8 @@ namespace Hrot.SimHost.Tests
             var ask = DefendQuery(s, SquadDefendPlay.WindowSite);
             Assert.False(ask.IsNull);
             s.FrameSurvey = null;   // the survey stays where the play made it
-            Assert.Equal(frames, !DefendQuery(s, SquadDefendPlay.FrameSite).IsNull);
+            Assert.False(DefendQuery(s, SquadDefendPlay.FrameSite).IsNull, "every squad asks the survey: its house (CE-2555, DA-105); `frames` decides only the frame pass");
+            _ = frames;
             s.FrameSurvey = new();
             Assert.Equal(setBack ? Fdp.Toolkit.Spatial.Eqs.FindWindowSetBackPostsAllRound.BlueprintId : Fdp.Toolkit.Spatial.Eqs.FindWindowPostsAllRound.BlueprintId,
                 s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(ask).BlueprintId);
@@ -2974,6 +3035,7 @@ namespace Hrot.SimHost.Tests
             Assert.True(DefendQuery(s, SquadDefendPlay.RoofSite).IsNull, "the windows are asked first");
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.WindowSite), new Vector3(2, 25, 0), new Vector3(10, 25, 3));
             s.Tick(); s.Tick();
+            NoEdgeWindows(s);   // ⭐ CE-2555 (DA-104) — the edges are asked too, and find none
             var roofAsk = DefendQuery(s, SquadDefendPlay.RoofSite);
             Assert.False(roofAsk.IsNull, "two men are left: the roof is asked");
             ref readonly var sensor = ref s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(roofAsk);
@@ -4086,6 +4148,41 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(4, Fdp.Toolkit.Squad.CombatEffective.StandingMembers(p.S.Repo, p.Alpha));
             p.Ticks(12);
             Assert.Equal((1, 1, 1), (p.OrdersTo(p.Alpha, BehaviorNames.BreakContact), p.OrdersTo(p.Bravo, BehaviorNames.BreakContact), p.OrdersTo(p.Charlie, BehaviorNames.BreakContact)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2567</c> (R-2170, user 2026-12-14: <i>"let's do it like the real platoon leader would do it"</i>) — THE RESERVE GOES IN FIRST: two line
+        /// squads and a reserve, engaged. Alpha down to 2 of 4 is half the line failing — the platoon does NOT withdraw: the reserve (Charlie) is
+        /// committed behind Alpha and joins the line. Bravo down to 2 of 4 as well ⇒ two of three failing ⇒ now it falls back. 📐 pc-defend-house:
+        /// Squad 2 (full strength) walked out of H1 at 31 s because the other house had lost two men — its reserve out fetching a casualty, so
+        /// here the reserve is on a casevac when Alpha fails, and is RECALLED (fire superiority first, the casualty after). 🔴 Red-proofs: the
+        /// reserve guard in <c>HalfTheLineFailing</c> dropped ⇒ Alpha's loss alone sends the platoon back · <c>FailingSquad</c> on the free
+        /// reserve only ⇒ the reserve on its casevac is never recalled ⇒ the platoon falls back.
+        /// </summary>
+        [Fact]
+        public void CE2567_PlatoonDefend_HalfTheLineFailing_CommitsTheReserveFirst_FallsBackOnlyWhenTheLineStillFails()
+        {
+            var p = new Platoon(squads: 3);
+            var men = new[] { MakeSquad(p.S, 0, 4, 100f), MakeSquad(p.S, 1, 4, 100f), MakeSquad(p.S, 2, 4, 100f) };
+            Defend(p);
+            p.Ticks(6);
+            p.ReportSet(p.Alpha); p.ReportSet(p.Bravo);
+            p.ReportSpot(p.Bravo, new Vector3(30f, 100f, 0f), 3);   // inside the area: Engage
+            p.Ticks(8);
+            Assert.Equal(1, DefendOrders(p, p.Charlie));
+            AskCasevac(p, p.Alpha, men[0][0]);                        // Alpha's first man is hit: the reserve goes to fetch him (CE-2305)
+            p.Ticks(6);
+            Assert.Equal(1, RecoverOrders(p, p.Charlie));
+
+            Down(p, men[0], 2);                                       // Alpha: 2 of 4 standing (50 % — below the 70 % line)
+            p.Ticks(12);
+            Assert.Equal((0, 0), (p.OrdersTo(p.Alpha, BehaviorNames.BreakContact), p.OrdersTo(p.Bravo, BehaviorNames.BreakContact)));
+            Assert.Equal(2, DefendOrders(p, p.Charlie));               // the reserve is committed…
+            Assert.InRange(Vector3.Distance(DefendOrderTo(p, p.Charlie).Position, Vector3.Zero), 14.9f, 15.1f);   // …15 m behind the line (DA-61)
+
+            Down(p, men[1], 2);                                       // Bravo too: two of three line squads failing
+            p.Ticks(12);
+            Assert.Equal((1, 1), (p.OrdersTo(p.Alpha, BehaviorNames.BreakContact), p.OrdersTo(p.Bravo, BehaviorNames.BreakContact)));
         }
 
         /// <summary>CE-3361 ② — a line squad that LOSES ITS COMBAT EFFECTIVENESS (Black: fewer than min(4, ⌈n/2⌉) men fight) fails whatever its baseline; and a slot with no

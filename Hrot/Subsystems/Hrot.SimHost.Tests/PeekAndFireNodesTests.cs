@@ -53,6 +53,8 @@ namespace Hrot.SimHost.Tests
             public readonly List<Entity> AimedAt = new();
             /// <summary>⭐ <c>CE-2228</c> — a command-guided round is in flight: the aimed fire stays Running and says <c>Guiding</c>.</summary>
             public bool Guiding;
+            /// <summary>⭐ <c>CE-2545</c> — a move does not arrive while true (he is still on his way).</summary>
+            public bool Slow;
             private uint _moveInst, _fireInst;
             private int _fired;
             private long _frame;
@@ -135,6 +137,7 @@ namespace Hrot.SimHost.Tests
                     fixed (byte* src = loco.Params) Moves.Add(((MoveToParams*)src)->Destination);
                     return;   // arrives on the next step
                 }
+                if (Slow) return;   // ⭐ CE-2545 — still on his way
                 loco.Status = Unreachable.Contains(Moves[^1]) ? NodeStatus.Failure : NodeStatus.Success;
             }
 
@@ -282,6 +285,48 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-2545</c> — on his way to a hide, within 3 s of a HIT on him, he FIRES at an enemy he sees within close quarters (15 m),
+        /// aimed; at 20 m, unseen, or not hit, he holds; on arrival the move's fire stops. 📐 ia-area-clear: hit at 2 m in a room, TakeCover walked him to a hide silent and he
+        /// died without a round. ✅ Red-proof: the fire on the way dropped ⇒ no aimed action while moving at 4 m.
+        /// </summary>
+        [Fact]
+        public void CE2545_OnTheWayToAHide_AnEnemySeenInCloseQuarters_IsFiredAt()
+        {
+            Duel Moving(float metres, bool seen, bool hit = true)
+            {
+                var d = new Duel(Rifleman(), seen);
+                d.Repo.AddComponent(d.Self, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                d.Repo.AddComponent(d.Enemy, new SimTransform { Position = new Vector3(metres, 0f, 0f), Rotation = Quaternion.Identity });
+                d.Slow = true;
+                d.Step();
+                d.Answer(PeekAndFireNodes.CoverSite, 5, (-3f, 2f, StanceId.Crouched));
+                Assert.Equal(PeekPhase.MoveToHide, d.RunUntil(PeekPhase.MoveToHide));
+                if (hit) d.Repo.GetComponentRW<RecentSenses>(d.Self).Record(Fdp.Toolkit.Perception.Events.SensorChange.Hit, d.Time);
+                d.Run(1.0);
+                return d;
+            }
+            var near = Moving(4f, seen: true);
+            Assert.Equal(PeekPhase.MoveToHide, near.Ws.Phase);
+            Assert.True(near.AimedAt.Count > 0 && near.AimedAt[^1] == near.Enemy, "seen at 4 m: he fires on the way");
+            Assert.Equal(CombatConstants.ActionIdAimAndFire, near.Repo.GetComponentRO<WeaponChannel>(near.Self).ActiveAction);
+            near.Slow = false;
+            near.RunUntil(PeekPhase.Hidden, 3);
+            Assert.Equal(0, near.Ws.MoveFire);
+
+            var far = Moving(20f, seen: true);
+            Assert.Equal(PeekPhase.MoveToHide, far.Ws.Phase);
+            Assert.Empty(far.AimedAt);
+
+            var unseen = Moving(4f, seen: false);
+            Assert.Equal(PeekPhase.MoveToHide, unseen.Ws.Phase);
+            Assert.Empty(unseen.AimedAt);
+
+            var unhit = Moving(4f, seen: true, hit: false);   // seen at 4 m, but not hit: the move stays silent (bc-room-clear's defenders)
+            Assert.Equal(PeekPhase.MoveToHide, unhit.Ws.Phase);
+            Assert.Empty(unhit.AimedAt);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>D2l_R2</c> — a MASKED shot (the frame stops it) burns this side: he crosses to the OTHER frame point; and an exposure count
         /// spent does the same (DA-79's relocate). ✅ Red-proof: the crossing dropped ⇒ he stays at A (the sill fallback never runs: the cover
         /// sensor has no answer).
@@ -333,11 +378,12 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>D2l_R4</c> — HOLD FIRE at a frame post: he leans out to WATCH and never fires (DA-6's observation); under fire he goes prone
-        /// and straight. ✅ Red-proof: the HoldFire branch returning before the lean ⇒ he never leans.
+        /// ⭐⭐ <c>D2l_R4</c> — HOLD FIRE at a frame post: he leans out to WATCH and never fires (DA-6's observation); under fire he straightens
+        /// behind the wall and ⭐ CE-2565 (R-2169) STAYS STANDING — never prone inside a building (⛔ was: prone under fire). ✅ Red-proof: the
+        /// HoldFire branch returning before the lean ⇒ he never leans.
         /// </summary>
         [Fact]
-        public void D2l_R4_HoldFire_LeansOutToWatch_NeverFires_ProneUnderFire()
+        public void D2l_R4_HoldFire_LeansOutToWatch_NeverFires_StandsBehindTheWallUnderFire()
         {
             var d = new Duel(Framed());
             SetRoe(d, RoeFire.HoldFire);
@@ -349,8 +395,39 @@ namespace Hrot.SimHost.Tests
             Assert.Empty(d.Fires);
             d.Sense(SensorChange.NearMiss);
             d.Step();
-            Assert.Equal(StanceId.Prone, d.Stance);
+            Assert.Equal(StanceId.Standing, d.Stance);
             Assert.Equal(Fdp.Toolkit.Combat.LeanSide.LeanNone, LeanOf(d));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2565</c> (R-2169) — the STANCE PEEK at a window INSIDE a roofed house: he hides CROUCHED (never prone in a room) and comes up
+        /// STANDING; the same window with no house around it keeps P6_R1's prone hide. 🔒 User, 2026-12-14: <i>"There is no good reason for lying
+        /// inside a room if the side wall gives you the same protection."</i> 🔴 Red-proof: <c>UnderARoof</c> false ⇒ prone ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2565_AStancePeekInsideAHouse_HidesCrouched_ComesUpStanding_NeverProne()
+        {
+            var d = new Duel(Window());
+            d.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [-100, -100, 100, 100], "groundZ": 0 },
+                  "features": [ { "type": "Feature",
+                    "properties": { "kind": "building", "label": "H",
+                      "building": { "footprint": [[0,0],[10,0],[10,8],[0,8]],
+                        "storeys": [ { "height": 3, "walls": [
+                          { "from": [0,0], "to": [10,0], "thickness": 0.3, "material": "brick" },
+                          { "from": [10,0], "to": [10,8], "thickness": 0.3, "material": "brick" },
+                          { "from": [10,8], "to": [0,8], "thickness": 0.3, "material": "brick" },
+                          { "from": [0,8], "to": [0,0], "thickness": 0.3, "material": "brick" } ] } ] } },
+                    "geometry": { "type": "Point", "coordinates": [-3, -2] } } ] }
+                """, "ce2565-house"));
+            Assert.True(PeekAndFireNodes.UnderARoof(d.Repo, new Vector3(2f, 3f, 0f)), "the window point is in a roofed room");
+            Assert.False(PeekAndFireNodes.UnderARoof(d.Repo, new Vector3(30f, 3f, 0f)), "the open ground is not");
+            d.Step();
+            d.Answer(PeekAndFireNodes.CoverSite, 5, (2f, 3f, StanceId.Crouched));
+            Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
+            Assert.Equal(StanceId.Crouched, d.Stance);
+            Assert.Equal(StanceId.Crouched, d.Ws.HideStance);
+            Assert.Equal(StanceId.Standing, d.Ws.PeekStance);
         }
 
         /// <summary>

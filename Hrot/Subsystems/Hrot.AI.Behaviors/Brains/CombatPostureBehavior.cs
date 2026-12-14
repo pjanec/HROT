@@ -52,6 +52,7 @@ namespace Hrot.AI.Behaviors.Brains
             public LookNodeState LookState;              // ⭐ CE-2297
             public OccupyState OccupyState;              // ⭐ CE-2275 D-2e — a posted man occupies his post first
             public FrameWatchState FrameWatchState;      // ⭐ CE-2275 D-2l — a frame post's watch, leaning out
+            public HoldHereState HoldHereState;          // ⭐ CE-2549 (R-2161) — a resumed hold holds where he is
         }
 
         /// <summary>Every value the JSON tree's blackboard carried as a default — the posture an unconfigured soldier fights with.</summary>
@@ -99,6 +100,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (a.CooldownSeconds > 0f) block.Advance.CooldownSeconds = a.CooldownSeconds;
             block.Willing.Assault = block.Suppress.Assault = authored.Assault ? (byte)1 : (byte)0;   // ⭐ AQ89 D · AQ115 B (R-2154)
             block.Stay.Stay = block.Advance.Stay = authored.Stay ? (byte)1 : (byte)0;   // ⭐ CE-2297 slice 2a (R-2055)
+            block.Advance.Here = authored.Stay && a.Here && authored.Post.Radius <= 0f ? (byte)1 : (byte)0;   // ⭐ CE-2549 (R-2161)
             Post(in authored.Post, ref block);   // ⭐ CE-2275 D-2a / D-2d (PC-14) — his hide points and his approach moves stay on his post
             CoverReach(ref block);
 
@@ -192,6 +194,7 @@ namespace Hrot.AI.Behaviors.Brains
                     .StatefulAction(bb => bb.Approach, bb => bb.ApproachChoice, UtilityNodes.ChooseOption)
                     .StatefulAction(bb => bb.ApproachSensors, bb => bb.ApproachSensorsState, PostureNodes.ApproachSensors)
                     .StatefulAction(bb => bb.Look, bb => bb.LookState, LookNodes.Look)   // ⭐ CE-2297 LD-3 — the eyes, beside the work
+                    .StatefulAction(bb => bb.Advance, bb => bb.HoldHereState, PostureNodes.HoldWhereHeIs)   // ⭐ CE-2549 (R-2161) — before the work reads the objective
                     .Sequence(work => work
                     .ObserverSelector(winner => winner
                         // ⭐ CE-2275 D-2e (PC-14, DA-45) — the retreat first (options are exclusive, so the order is neutral), then a POSTED
@@ -222,6 +225,11 @@ namespace Hrot.AI.Behaviors.Brains
                         .Sequence(watch => watch
                             .Condition(bb => bb.Peek, PostureNodes.AtFramePost)
                             .StatefulAction(bb => bb.Peek, bb => bb.FrameWatchState, PostureNodes.HoldWatch))
+                        // ⭐⭐ CE-2550 (R-2162) — a man holding where he stands, in cover there, with an enemy he knows of, fights from that cover
+                        //   (the peek cycle) whatever the decision says — ⛔ was: AdvanceAndAttack "advanced" onto the spot he held, and never fired
+                        .Sequence(holdCover => holdCover
+                            .StatefulCondition(bb => bb.Advance, bb => bb.PeekState, PostureNodes.HoldingAtCover)
+                            .StatefulAction(bb => bb.Peek, bb => bb.PeekState, PeekAndFireNodes.PeekAndFire))
                         .Sequence(advance => advance
                             .StatefulCondition(bb => bb.IsAdvance, bb => bb.Choice, UtilityNodes.IsOption)
                             .ObserverSelector(approach => approach

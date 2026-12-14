@@ -182,6 +182,19 @@ namespace Hrot.AI.Behaviors.Brains
         public SimDuration CooldownSeconds;
         /// <summary>⭐ <c>CE-2297</c> slice 2a (R-2055) — 1 = arriving does not end the advance: he stays there, firing at his threat.</summary>
         public byte Stay;
+        /// <summary>⭐ <c>CE-2549</c> (R-2161) — 1 = the objective is where he stood when the hold was given: a resumed task holds him where he
+        /// is now (<see cref="PostureNodes.HoldWhereHeIs"/>).</summary>
+        public byte Here;
+    }
+
+    /// <summary>⭐ <c>CE-2549</c> (R-2161) — <see cref="PostureNodes.HoldWhereHeIs"/>'s memory: the run it last saw.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct HoldHereState
+    {
+        /// <summary>1 once <see cref="RunSince"/> holds a seen run.</summary>
+        public byte Seen;
+        /// <summary>The task's <c>BehaviorState.RunSince</c> when last seen — a resume restamps it.</summary>
+        public SimInstant RunSince;
     }
 
     /// <summary>⭐ <c>CE-2297</c> slice 2a (R-2055) — <see cref="PostureNodes.Stay"/>'s one value.</summary>
@@ -673,6 +686,49 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Stay(ref StayParams p, Entity self, EntityRepository world)
             => p.Stay != 0 ? NodeStatus.Running : NodeStatus.Success;
+
+        /// <summary>⭐ <c>CE-2550</c> (R-2162) — how close to his hold a man is still AT it to start fighting from the cover there (m).</summary>
+        public const float AtHoldMetres = 2f;
+        /// <summary>⭐ <c>CE-2550</c> (R-2162) — how far from his hold the peek cycle may take him once it runs (its hide, its step out) (m).</summary>
+        public const float HoldCoverMetres = 6f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2550</c> (R-2162) — a man HOLDING WHERE HE STANDS (a squad's hold, <see cref="AdvanceParams.Here"/>) who is IN COVER there,
+        /// facing an enemy he knows of, FIGHTS FROM THAT COVER — the peek cycle (<see cref="PeekAndFireNodes.PeekAndFire"/>), whatever the decision
+        /// says. ⛔ Was: the decision's AdvanceAndAttack (the enemy unseen scores it high) "advanced" onto the spot he already held — arrived, no
+        /// peek, no round; 📐 rf-pinned-in-open: at the wreck Pinned fired nothing in 120 s, the gunman stopped firing at a man he could not see.
+        /// Once the cycle runs it holds while he stays within <see cref="HoldCoverMetres"/> of the hold (its hide and step-out); a man in the
+        /// open, a posted man (his own branches) or a man ordered elsewhere are not touched.
+        /// </summary>
+        [SharedAiCondition]
+        public static bool HoldingAtCover(ref AdvanceParams p, ref PeekAndFireState ws, Entity self, EntityRepository world)
+        {
+            if (p.Here == 0 || p.Stay == 0 || !world.HasComponent<SimTransform>(self)) return false;
+            if (!EqsTacticsNodes.TopAim(world, self, default, out _)) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            float d = Vector3.Distance(at, p.Objective);
+            if (ws.Phase != PeekPhase.Choose && d <= HoldCoverMetres) return true;   // fighting from it
+            return d <= AtHoldMetres && StressModel.InCover(world, self, at);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2549</c> (R-2161) — a HOLD WHERE HE STANDS that RESUMES after one of his own reactions (a stress break, a crawl to cover)
+        /// holds him where the reaction left him: the objective moves to his position. ⛔ Was: the resumed hold still pointed at the spot where it
+        /// was given, and its advance walked him back there — 📐 rf-pinned-in-open: Pinned broke to the wreck (16–37 s), then walked back into
+        /// the open in front of the gunman (43–46 s). A resume restamps <c>BehaviorState.RunSince</c> (<c>ResumePausedTask</c>); the posture's
+        /// own moves (a flank, a firing position) do not, so he still comes back to his hold after those. Always Running.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus HoldWhereHeIs(ref AdvanceParams p, ref HoldHereState ws, Entity self, EntityRepository world)
+        {
+            if (p.Here == 0 || p.Stay == 0 || !world.HasComponent<BehaviorState>(self)) return NodeStatus.Running;
+            var since = world.GetComponentRO<BehaviorState>(self).RunSince;
+            if (ws.Seen != 0 && since != ws.RunSince && world.HasComponent<SimTransform>(self))
+                p.Objective = world.GetComponentRO<SimTransform>(self).Position;   // resumed: he holds here now
+            ws.Seen = 1;
+            ws.RunSince = since;
+            return NodeStatus.Running;
+        }
 
         /// <summary>Stays where it is: stops a move the posture issued. Running.</summary>
         [SharedAiAction]

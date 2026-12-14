@@ -262,13 +262,26 @@ namespace Fdp.Toolkit.Utility
         /// his posture flipped TakeCover ↔ Suppress every 2 s and he never fired. ⛔ Not for the approach decision: there "live and out of sight"
         /// sends him to a flank or a firing position, and held 8 s it moved men across open ground (of-platoon-attack, village-street-fight).
         /// </summary>
+        /// <remarks>⭐ <c>CE-3464</c> (R-2160, user <c>2026-12-13</c>: "CE-3464 leans accepted") — and while he is UNDER FIRE (<see cref="UnderFire"/>
+        /// above 0) every remembered identified enemy is his engagement too, seen or not: being shot at by a man he knows of is a fight, and
+        /// Suppress fires BLIND at the last-known spot (<c>PostureNodes.Suppress</c>). 📐 rf-pinned-in-open: the window gunman, heard and
+        /// remembered, was seen for a moment in 120 s — Pinned held fire ("not seen") until that moment, at 96.5 s.</remarks>
+        /// <remarks>⭐⭐ <c>CE-2563</c> (R-2168, behaviors, user <c>2026-12-14</c>: "use your military experience … go ahead") — and a man whose PRIMARY
+        /// weapon is a MACHINE GUN counts every remembered identified enemy within his gun's range, seen or not: area fire on known positions is the
+        /// support weapon's job (doctrine: the gun keeps the enemy's heads down where it knows him, not only where it sees him); Suppress then fires
+        /// his doctrinal bursts (R-2167) blind at the last-known spot, gated by his sector as any round. 📐 pc-defend-house: a posted gunner knew 12
+        /// Blue positions ~145 m out, saw none (prone behind cars) and fired 2 rounds in 330 s; a rifleman is unchanged.</remarks>
         [UtilityInput("HaveEngagedTarget")]
         public static float HaveEngagedTarget(in UtilityInputCtx ctx)
         {
             if (!ctx.Repo.HasComponent<TargetMemory>(ctx.Self)) return 0f;
             ref readonly var mem = ref ctx.Repo.GetComponentRO<TargetMemory>(ctx.Self);
+            bool firedOn = UnderFire(in ctx) > 0f;
+            float gunReach = SupportWeaponReach(ctx.Repo, ctx.Self, out var at);
             for (int i = 0; i < mem.Count; i++)
-                if (!TargetMemory.IsAnonymous(in mem, i) && ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i)
+                if (!TargetMemory.IsAnonymous(in mem, i)
+                    && (firedOn || ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i)
+                        || (gunReach > 0f && new Vector2(mem.PositionsX[i] - at.X, mem.PositionsY[i] - at.Y).LengthSquared() <= gunReach * gunReach))
                     && !ThreatDanger.IsOutOfTheFight(ctx.Repo, new Entity((ulong)mem.EntityIds[i]))
                     && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))) return 1f;
             return 0f;
@@ -691,6 +704,16 @@ namespace Fdp.Toolkit.Utility
         /// (its <see cref="WeaponMountInfo.MountIndex"/>, its parent's type), or the unit itself (<paramref name="mountIndex"/>,
         /// its own type — mount 0 lives on the unit). Null when the world or the type carries none.
         /// </summary>
+        /// <summary>⭐ <c>CE-2563</c> (R-2168) — the range of <paramref name="self"/>'s PRIMARY weapon when it is a machine gun (his own mount 0), with
+        /// where he stands; 0 for any other man (a rifleman, a grenadier, a vehicle's crew through their own mounts).</summary>
+        private static float SupportWeaponReach(EntityRepository repo, Entity self, out Vector3 at)
+        {
+            at = default;
+            var mount = Fdp.Toolkit.Combat.CombatTkb.MountOf(repo, self, 0);
+            if (mount == null || mount.Category != Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun || mount.Range <= 0f) return 0f;
+            return TryGetWorldPosition(repo, self, out at) ? mount.Range : 0f;
+        }
+
         private static Fdp.Toolkit.Tkb.Domain.WeaponMountDto? MountNumbers(EntityRepository repo, Entity self, int mountIndex)
         {
             if (repo.HasComponent<WeaponMountInfo>(self))

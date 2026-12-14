@@ -609,6 +609,9 @@ namespace Hrot.AI.Behaviors.Brains
             float middle = p.Left[squad] + SectorSplit.Norm(p.Right[squad] - p.Left[squad]) * 0.5f;
             float rad = middle * (MathF.PI / 180f);
             var behind = p.Point(squad) - new Vector3(MathF.Sin(rad), MathF.Cos(rad), 0f) * ReinforceBehindMetres;
+            // ⭐⭐ CE-2567 (R-2170) — fire superiority first, the casualty after: a reserve out fetching a casualty is RECALLED to the failing line
+            //   (📐 pc-defend-house: the reserve went for Squad 1's casualty at 31.50 s, Squad 1 failed at 31.72 s, and the platoon fell back)
+            p.Casevac[reserve] = 0;
             p.Set(reserve, PlatoonDefencePlan.Line, behind, p.Radius[reserve]);
             p.Left[reserve] = p.Left[squad];
             p.Right[reserve] = p.Right[squad];
@@ -633,6 +636,13 @@ namespace Hrot.AI.Behaviors.Brains
                 lines++;
                 if (SlotFailing(ref p, s, self, world)) failing++;
             }
+            // ⭐⭐ CE-2567 (R-2170, user 2026-12-14: "let's do it like the real platoon leader would do it") — the RESERVE goes in first: while a
+            //   reserve is free to commit (a platoon that runs its control region, DA-65), half the line failing is Reinforce's case (DA-61), not a
+            //   withdrawal. Once committed the reserve is a line squad, so the line it is judged on is larger. ⛔ Was: both regions fired on the same
+            //   tick and the platoon walked off the position with its reserve fresh (📐 pc-defend-house: Squad 2, full strength, left H1 at 31 s)
+            //   It waits only while the reserve WILL go in (Reinforce's own condition names a squad): a reserve nothing would commit never holds the
+            //   platoon on a failing line for ever.
+            if (p.Controls != 0 && p.Committed == 0 && FailingSquad(ref p, self, world, out _, out _)) return false;
             return failing > 0 && failing * 2 >= lines;
         }
 
@@ -691,6 +701,16 @@ namespace Hrot.AI.Behaviors.Brains
             if (!unit.IsNull && world.Bus.IsRegistered<SetRoeEvent>())
                 world.Bus.Publish(new SetRoeEvent { Entity = unit, Origin = BehaviorOrigin.Superior, Fire = RoeFire.FireAtWill });
             return NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-2567</c> (R-2170) — the reserve a failing line squad may have: live and not spent on the stair (DA-74) — one out on a casevac
+        /// (CE-2305) counts, it is recalled (fire superiority first, the casualty after), or -1.</summary>
+        private static unsafe int CommittableReserve(ref PlatoonDefencePlan p, Entity self, EntityRepository world)
+        {
+            int n = Math.Min(RosterCount(world, self), PlatoonDefencePlan.Capacity);
+            for (int s = 0; s < n; s++)
+                if (p.Role[s] == PlatoonDefencePlan.Reserve && p.Spent[s] == 0 && Alive(world, self, s)) return s;
+            return -1;
         }
 
         /// <summary>A live reserve not out on a casevac and not spent on the stair (CE-2305), or -1. ⭐ A reserve committed by
@@ -831,13 +851,16 @@ namespace Hrot.AI.Behaviors.Brains
         {
             squad = reserve = -1;
             int n = Math.Min(RosterCount(world, self), PlatoonDefencePlan.Capacity);
-            for (int s = 0; s < n && reserve < 0; s++)
-                if (p.Role[s] == PlatoonDefencePlan.Reserve && Alive(world, self, s)) reserve = s;
+            reserve = CommittableReserve(ref p, self, world);   // ⭐ CE-2567 — a live reserve not spent on the stair; one out on a casevac is RECALLED
             if (reserve < 0) return false;
             var area = p.Area;
             for (int s = 0; s < n; s++)
             {
                 if (p.Role[s] != PlatoonDefencePlan.Line || !Alive(world, self, s)) continue;
+                // ⭐⭐ CE-2567 (R-2170) — a squad the FALL-BACK would call failing (DA-67: under 70 % of what it had standing) is the reserve's to back
+                //   at once, enemy in its slice or not: the reserve goes in before the platoon may withdraw
+                //   (only with a recorded baseline — without one the slot rule IS the colour, and the colour keeps DA-61's slice test below)
+                if (p.Baseline[s] > 0 && SlotFailing(ref p, s, self, world)) { squad = s; return true; }
                 var colour = new SubordinateColourParams { Slot = s, AtLeast = StatusColour.Red };
                 if (!PictureConditions.SubordinateColour(ref colour, self, world)) continue;
                 float left = p.Left[s], right = p.Right[s];

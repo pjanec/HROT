@@ -33,6 +33,9 @@ public sealed class AddEntityAction
     private readonly Func<IReadOnlyList<TerrainPick>>? _terrain;   // ⭐ Terrain authoring U-1 — the recipes / templates of the terrain groups (null ⇒ this host offers none)
     private readonly Func<IReadOnlyList<string>>? _macros;   // ⭐ CE-4210 MA-7 — the macro files offered beside the types (null ⇒ this host offers none)
 
+    /// <summary>⭐ CE-4953 (W-1) — the picker's <i>with its men</i> switch: one per action, so it is remembered for the session (default ON).</summary>
+    public WithItsMenSwitch WithItsMen { get; } = new();
+
     /// <summary>⭐ Terrain authoring U-1 — the group the gallery opens on (null ⇒ <i>All</i>); a rail opens it on <i>Blocks</i>.</summary>
     public string? InitialGroup { get; set; }
 
@@ -90,12 +93,12 @@ public sealed class AddEntityAction
         if (tkb is null || openPicker is null || spawn is null) return false;
 
         var side = SideOf(actionId);
-        openPicker(RequestFor(tkb, actionId, anchorScreen), result => Place(spawn, result, side));
+        openPicker(RequestFor(tkb, actionId, anchorScreen), result => Place(spawn, result, side, tkb, WithItsMen));
         return true;
     }
 
     /// <summary>The ONE handling of a picked type: arm its placement on the map (a macro its own tool).</summary>
-    private static void Place(ISpawnController spawn, PickerResult result, eForceIdentifier? side)
+    private static void Place(ISpawnController spawn, PickerResult result, eForceIdentifier? side, ITkbDatabase? tkb = null, WithItsMenSwitch? men = null)
     {
         // The gallery's footer has one action, Place on map (also Enter / double-click); the tree has no actions (ActionId null).
         if (result.ActionId is not null && result.ActionId != PlaceActionId) return;
@@ -103,7 +106,12 @@ public sealed class AddEntityAction
         {
             if (e.Terrain is { } terrain) PlacementToolRegistry.ArmTerrain(spawn, terrain);   // ⭐ Terrain authoring U-2 — a block / house: no side
             else if (e.MacroPath is { } macro) PlacementToolRegistry.ArmMacro(spawn, macro, side ?? eForceIdentifier.FORCE_NEUTRAL);   // ⭐ CE-4210 MA-7
-            else PlacementToolRegistry.Arm(spawn, e.TkbType, side ?? eForceIdentifier.FORCE_NEUTRAL);
+            else
+            {
+                // ⭐ CE-4953 (W-1) — the switch ON and the type can have men ⇒ the placement carries the mark
+                bool withMen = men is { On: true } && tkb is not null && tkb.TryGetByType((long)e.TkbType, out var t) && WithItsMenSwitch.Offered(t);
+                PlacementToolRegistry.Arm(spawn, e.TkbType, side ?? eForceIdentifier.FORCE_NEUTRAL, withMen);
+            }
         }
     }
 
@@ -167,7 +175,7 @@ public sealed class AddEntityAction
         => _tkb() is { } tkb ? RequestFor(tkb, actionId, anchorScreen) : null;
 
     private PickerRequest RequestFor(ITkbDatabase tkb, int actionId, System.Numerics.Vector2? anchorScreen)
-        => BuildRequest(tkb, SideOf(actionId), anchorScreen, rootFolder: null, _gallery(), _macros?.Invoke(), terrain: _terrain?.Invoke(), initialGroup: InitialGroup);
+        => BuildRequest(tkb, SideOf(actionId), anchorScreen, rootFolder: null, _gallery(), _macros?.Invoke(), terrain: _terrain?.Invoke(), initialGroup: InitialGroup, men: WithItsMen);
 
     /// <summary>The picker request for a side (or the map graphics when <paramref name="side"/> is null).</summary>
     public static PickerRequest BuildRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen = null)
@@ -186,10 +194,10 @@ public sealed class AddEntityAction
     /// search over all groups (G7) and Recent &amp; favourites as the first group (G10). The side is chosen by the menu item that opened it (G5).
     /// 📄 docs/DESIGN_Add_Entity_Picker.md §2h. A null gallery, or a rooted request (the ExCon ORBAT's <i>New Unit</i>), is the DIS tree as before.
     /// </summary>
-    public static PickerRequest BuildRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen, string? rootFolder, GalleryData? gallery, IReadOnlyList<string>? macros = null, string? title = null, IReadOnlyList<TerrainPick>? terrain = null, string? initialGroup = null)
+    public static PickerRequest BuildRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen, string? rootFolder, GalleryData? gallery, IReadOnlyList<string>? macros = null, string? title = null, IReadOnlyList<TerrainPick>? terrain = null, string? initialGroup = null, WithItsMenSwitch? men = null)
     {
         if (gallery is not null && rootFolder is not { Length: > 0 })
-            return BuildGalleryRequest(tkb, side, anchorScreen, gallery, macros, terrain, initialGroup);
+            return BuildGalleryRequest(tkb, side, anchorScreen, gallery, macros, terrain, initialGroup, men: men);
         var catalog = EntityTypeCatalog.Build(tkb, macros: macros, terrain: terrain);
         if (rootFolder is { Length: > 0 })
             catalog = catalog.Where(e => e.Category == rootFolder || e.Category.StartsWith(rootFolder + "/", StringComparison.Ordinal)).ToList();
@@ -206,9 +214,9 @@ public sealed class AddEntityAction
     }
 
     private static PickerRequest BuildGalleryRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen, GalleryData gallery, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, string? initialGroup = null,
-                                                     string? title = null, PickerAction[]? actions = null, string? contextKey = null)
+                                                     string? title = null, PickerAction[]? actions = null, string? contextKey = null, WithItsMenSwitch? men = null)
     {
-        var catalog = EntityTypeCatalog.Build(tkb, gallery: gallery, macros: macros, terrain: terrain);
+        var catalog = EntityTypeCatalog.Build(tkb, gallery: gallery, macros: macros, terrain: terrain, symbolSide: SymbolSideOf(side));
         return new PickerRequest
         {
             ContextKey             = contextKey ?? (side is null ? "add-entity/gallery-graphics" : "add-entity/gallery-types"),   // its own remembered layout and tile size
@@ -224,7 +232,8 @@ public sealed class AddEntityAction
             ShowSidePane           = true,
             SidePaneWidth          = 300f,
             DrawPaneAfterDefault   = true,
-            DrawPane               = (entry, pane) => AddEntityPane.Draw(tkb, entry, pane, side),
+            DrawPane               = (entry, pane) => AddEntityPane.Draw(tkb, entry, pane, side, men),
+            DrawFooterExtra        = men is null ? null : entry => men.DrawFooter(tkb, entry),   // ⭐ CE-4953 — the switch, left of Place on map
             Actions                = actions ?? new[]
             {
                 new PickerAction(PlaceActionId, "Place on map", IsDefault: true,
@@ -232,6 +241,15 @@ public sealed class AddEntityAction
             },
         };
     }
+
+    /// <summary>⭐ CE-4967 (W-2) — the frame of a unit's symbol tile: the menu's side (friend blue · hostile red · neutral green), unknown (yellow) for the side-less.</summary>
+    internal static GizmoMap.Contracts.Symbology.SymbolAffiliation SymbolSideOf(eForceIdentifier? side) => side switch
+    {
+        eForceIdentifier.FORCE_FRIENDLY => GizmoMap.Contracts.Symbology.SymbolAffiliation.Friend,
+        eForceIdentifier.FORCE_OPPOSING => GizmoMap.Contracts.Symbology.SymbolAffiliation.Hostile,
+        eForceIdentifier.FORCE_NEUTRAL  => GizmoMap.Contracts.Symbology.SymbolAffiliation.Neutral,
+        _                               => GizmoMap.Contracts.Symbology.SymbolAffiliation.Unknown,
+    };
 
     private static string TitleOf(eForceIdentifier? side) => side switch
     {

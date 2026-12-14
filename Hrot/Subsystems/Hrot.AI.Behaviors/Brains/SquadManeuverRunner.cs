@@ -432,6 +432,7 @@ namespace Hrot.AI.Behaviors.Brains
             ws.CompletedByTimeout = 0;
 
             if (ctx.Squad.PhaseId == play.AbortPhase) return End<TPlay, TParams>(ref play, ref ws, world, self, now, NodeStatus.Failure);
+            if (Spent(world, self, play.ManeuverKind, in roster)) return End<TPlay, TParams>(ref play, ref ws, world, self, now, NodeStatus.Failure);   // ⭐ CE-3464
             play.Update(ref p, ref ws, in ctx);
             var outcome = play.Outcome(ref p, ref ws, in ctx);
             if (outcome != NodeStatus.Running) return End<TPlay, TParams>(ref play, ref ws, world, self, now, outcome);
@@ -561,7 +562,7 @@ namespace Hrot.AI.Behaviors.Brains
                 traced[i] = new SquadDrillTrace.Order(m, (byte)order.Kind, point, order.Cover != 0, ctx.Now, order.Target);
                 if (order.Kind == MemberOrderKind.Stay) continue;   // ⭐ CE-1118 H-1 (D-19) — he keeps what he is doing
                 Sector(ctx.World, m, in order.Sector, point);         // ⭐ CE-2302 — his arc, or withdraw a Superior's
-                if (order.Kind is MemberOrderKind.Hold or MemberOrderKind.Watch) Hold(ctx.World, ctx.Commander, m, point, order.Speed, in order.Post);
+                if (order.Kind is MemberOrderKind.Hold or MemberOrderKind.Watch) Hold(ctx.World, ctx.Commander, m, point, order.Speed, in order.Post, here: order.Kind == MemberOrderKind.Hold);
                 else if (order.Kind == MemberOrderKind.Disembark) Dismount(ctx.World, ctx.Commander, m, in order);
                 else if (order.Kind == MemberOrderKind.Embark) Board(ctx.World, ctx.Commander, m, order.Target, order.Speed);
                 else if (order.Kind == MemberOrderKind.Suppress) Suppress(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed);
@@ -585,12 +586,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>HOLD: the library CombatPosture at the member's own position — with the enemy in sight it suppresses (or lies prone)
         /// and stays (measured, §2). From the commander; the intent id IS the behaviour (no mapper). ⭐ <c>CE-2141</c> (A4): a member
         /// that is itself a UNIT gets the order <c>Order.Hold</c> and decides for itself how to hold.</summary>
-        public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default)
+        public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default, bool here = true)
         {
             if (IsUnit(world, member)) { Order(world, commander, member, nameof(OrderKind.Hold), "{}"); return; }
             Keep(world, commander, member, BehaviorNames.CombatPosture, JsonSerializer.Serialize(new CombatPostureParamsJsonDto
             {
-                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = 1f },
+                // ⭐ CE-2549 (R-2161) — Here: the point is his own spot (a WATCH sends him somewhere: here = false)
+                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = 1f, Here = here },
                 Stay = true,   // ⭐ CE-2297 slice 2a (R-2055) — he holds there until the squad's next order, eyes and fight with him
                 Post = post.Set == 0 ? default : new CombatPosturePostJsonDto   // ⭐ CE-2275 D-2a (PC-14) — he fights from his post
                 {
@@ -773,6 +775,23 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>True when any member is alive.</summary>
+        /// <summary>
+        /// ⭐ <c>CE-3464</c> (user <c>2026-12-13</c>: "yes, build the end of manoeuvre when not combat-effective") — a squad no longer
+        /// combat-effective (fewer of its men in the fight than <see cref="Fdp.Toolkit.Squad.CombatEffective.MinEffective"/> of its roster:
+        /// half, at most 4) ENDS a manoeuvre that moves it forward under fire — bounding overwatch, fire and movement, suppress and manoeuvre
+        /// (Failure: its SOP and each man's own reflexes take over). ⛔ Never the plays that hold ground or get out — defend, hold, break
+        /// contact, casualty care, the building drills — and a one-man squad stays effective while he lives (MinEffective(1) = 1).
+        /// 📐 rf-pinned-in-open: the lone live man of a four-man squad (three dead) kept bounding toward the house, a short drop under each
+        /// burst, so he was never pinned and never crawled to the wreck. No allocation.
+        /// </summary>
+        public static bool Spent(EntityRepository world, Entity self, ushort maneuverKind, in UnitRoster roster)
+        {
+            if (maneuverKind != Fdp.Toolkit.Squad.Maneuvers.BoundingOverwatchManeuver.ManeuverKind && maneuverKind != Fdp.Toolkit.Squad.Maneuvers.FireAndMovementManeuver.ManeuverKind
+                && maneuverKind != Fdp.Toolkit.Squad.Maneuvers.SuppressAndManeuverManeuver.ManeuverKind) return false;
+            int count = roster.Count;
+            return count > 0 && Fdp.Toolkit.Squad.CombatEffective.FightingMembers(world, self) < Fdp.Toolkit.Squad.CombatEffective.MinEffective(count);
+        }
+
         public static bool AnyLive(in SquadPlayContext ctx)
         {
             for (int i = 0; i < ctx.Roster.Count; i++) if (ctx.Live(i, out _)) return true;

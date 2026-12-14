@@ -202,7 +202,7 @@ public sealed class ModelRendererTests
     {
         // the shipped catalogue: the single-shot types name a model, the rest do not (R-1064: the sound IS its model, else its Synth sound)
         long[] models = { SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ExplosionSmall, SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.ExplosionHuge,
-            SoundTkbCatalog.Burst, SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.BurstSmg, SoundTkbCatalog.BurstAutocannon,
+            SoundTkbCatalog.ShotPistol, SoundTkbCatalog.ShotRifleAk, SoundTkbCatalog.ShotHowitzer, SoundTkbCatalog.Burst, SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.BurstSmg, SoundTkbCatalog.BurstAutocannon,
             SoundTkbCatalog.WheeledEngine, SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.Rotor, SoundTkbCatalog.Jet, SoundTkbCatalog.WheeledRun, SoundTkbCatalog.TrackedRun, SoundTkbCatalog.RotorRun, SoundTkbCatalog.JetCruise, SoundTkbCatalog.JetFull, SoundTkbCatalog.Crash, SoundTkbCatalog.CrashRubble,
             SoundTkbCatalog.Footsteps, SoundTkbCatalog.FootStreet, SoundTkbCatalog.FootMud, SoundTkbCatalog.FootSand, SoundTkbCatalog.FootMetal, SoundTkbCatalog.FootGlass, SoundTkbCatalog.Glass,
             SoundTkbCatalog.FlameRoar, SoundTkbCatalog.FlameIgnition, SoundTkbCatalog.FlameCutoff, SoundTkbCatalog.FireBurning };
@@ -584,7 +584,7 @@ public sealed class ModelRendererTests
                 for (int i = 0; i < 10; i++)
                 {
                     now += 0.12;
-                    if (i < 3) foreach (var g in guns) SoundEvents.Of(world)!.Add(new SoundEvents.Shot(g, 0, System.Numerics.Vector3.UnitX * 20f, 0, 25f, auto, 0));
+                    if (i < 3) foreach (var g in guns) SoundEvents.Of(world)!.Add(new SoundEvents.Shot(g, 0, System.Numerics.Vector3.UnitX * 20f, MunitionTkbCatalog.Tkb762Ball, 25f, auto, 0, auto ? SoundTkbCatalog.WeaponMgM240 : SoundTkbCatalog.WeaponAk));   // ⭐ R-1066 — with a weapon and a round: the weapon lookup is in the measurement
                     layer.Sources.Collect(world, Fdp.Core.Entity.Null, ear, now, 0.12f, quiet);
                     layer.Mixer.Clear(quiet);                               // no voice is started: only what the SOURCES allocate is measured
                 }
@@ -817,7 +817,7 @@ public sealed class ModelRendererTests
                 AudioTests.Move(world, tank, new System.Numerics.Vector3((frame / 60) % 2 == 0 ? 0.16f : -0.16f, 0f, 0f));   // 10 m/s, back and forth
                 var ev = SoundEvents.Of(world)!;
                 for (int g = 0; g < guns.Length; g++)
-                    if (frame % 7 == g) ev.Add(new SoundEvents.Shot(guns[g], 0, System.Numerics.Vector3.UnitX * 25f, 0, 25f, g % 2 == 0, 0));   // two automatic guns, two semi-automatic: rounds, tails, shots
+                    if (frame % 7 == g) ev.Add(new SoundEvents.Shot(guns[g], 0, System.Numerics.Vector3.UnitX * 25f, MunitionTkbCatalog.Tkb762Ball, 25f, g % 2 == 0, 0, g % 2 == 0 ? SoundTkbCatalog.WeaponMgM240 : SoundTkbCatalog.WeaponAk));   // ⭐ R-1066 — a weapon and a round each   // two automatic guns, two semi-automatic: rounds, tails, shots
                 layer.Update(0.016f);
             }
             return GC.GetAllocatedBytesForCurrentThread() - before;

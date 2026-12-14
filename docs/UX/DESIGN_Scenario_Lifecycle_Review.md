@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: READY-TO-BUILD — ✅ Q1–Q13 APPROVED (R-4166; Q9 revised); dispatched in HANDOFF_Coordinator_To_Lanes_Lifecycle_Fixes.md
-updated: 2026-12-13 (§2.10 the same walk in the 3-D MAP, prioritised P1/P2/P3: LC-34…LC-42, CE-4961…CE-4967) · 2026-12-13 (§2.9 the tutorial walk — a REAL walk of the editor, driven by injected input: LC-22…LC-33, CE-4950…CE-4959) · 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
+updated: 2026-12-13 (§2.11 the T1 walk on the merged build) (§2.10 the same walk in the 3-D MAP, prioritised P1/P2/P3: LC-34…LC-42, CE-4961…CE-4967) · 2026-12-13 (§2.9 the tutorial walk — a REAL walk of the editor, driven by injected input: LC-22…LC-33, CE-4950…CE-4959) · 2026-11-07 (first version — the user: "revise the whole process of creation a scenario … focus on the accessibility of user interface, on the practical stuff")
 current-answer: §2 the walkthrough (findings by step) · ⭐ §2.9 the tutorial walk (2026-12-13, measured in the running editor) · ⭐ §2.10 the 3-D map walk with priorities · §3 the leans needing the user
 stale-below: nothing
 known-rot: none
@@ -312,13 +312,35 @@ prioritize the important stuff like ability to author the scenario at all — co
 |---|---|---|---|---|
 | LC-34 | ⭐⭐⭐ a man INSIDE a building | ⛔ in 3-D the placement takes the surface under the cursor — the ROOF (*Rifleman 3* placed at z 6.0 on a house-2f); PgUp / PgDn do nothing in 3-D and no *level n of m* hint shows ([Map Interaction](DESIGN_Map_Interaction.md) D16: *"in 3-D the click IS the level"*). ⇒ a defender at an upper window cannot be placed from the 3-D map. ⭐ Fix (R-4392): ✅ **FIXED `2026-12-13` (`7e18db6614`)** — PgUp / PgDn choose the floor while placing (hint worded *1st floor above ground (1 of 3)*, ghost + marker at that height) AND move a selected man a floor up / down (Add Entity D6c, one undo step), plus a *Level* row in his Details — ⛔ no cutaway, the renderer untouched. ⚠ the marker's lines are depth-tested: a man behind a SOLID wall shows only the hint text (CE-6551) | P1 | CE-4961 · ui |
 | LC-35 | ⭐⭐ opening a scenario | ⛔ start screen ▸ *Recent ▸ Edit* (twice) and *Open scenario… ▸ Recent ▸ Open* loaded NOTHING; `POST /scenario/load/edit` loaded it at once — and only THEN a *"Recover unsaved changes from 10:07?"* modal appeared. ⚠ Likely the recovery question is asked where the Start screen does not draw it, so the open waits unseen — confirm | P1 | ✅ CE-4962 · ui — **FIXED by CE-6545 (`5409ecb940`), re-measured `2026-12-13`:** no longer reproduces; *Recent ▸ Edit* and *Open scenario… ▸ Open* show the *Recover* question at Start (`RunBusyView`), *Recover* opens the scenario; rail `CE4962_*` |
-| LC-36 | ⭐⭐ the world after Recover + Undo | ⛔ after *Recover* and one Ctrl+Z, the squad and Rifleman 1 had LOST their `MissionPlanQueue` and `GET /entities` threw *"Entity(7) missing MissionPlanQueue"* on every call. Which of the two did it is not measured | P1 | CE-4963 · backend |
+| LC-36 | ⭐⭐ the world after Recover + Undo | ⛔ after *Recover* and one Ctrl+Z, the squad and Rifleman 1 had LOST their `MissionPlanQueue` and `GET /entities` threw *"Entity(7) missing MissionPlanQueue"* on every call. Which of the two did it is not measured | P1 | CE-4963 · backend · ✅ **FIXED `2026-12-13` (backend, CE-4963, R-3127)**: not Recover — EVERY undo stripped every `NoScenario` component from every entity (the restore clears the world, the capture was authored-only); an undo step now captures every type, the ring 640 MiB |
 | LC-37 | the ORBAT drop | ✅ **FIXED `2026-12-13` (CE-4964, ui):** `UnitFacts.SideRefusal` inside `ReparentRefusal` — the drop and *Commander…* refuse with *"Rifleman 2 is Hostile — Infantry Squad 2 is Friendly"* · was: ✅ the drag attaches (and Ctrl+Z undoes it) — ⛔ but a HOSTILE soldier was attached to a FRIENDLY squad with no question, role `Undefined` | P2 | CE-4964 · ui |
 | LC-38 | a plan marker in 3-D | ✅ **FIXED `2026-12-13` (CE-4965, ui):** the 3-D pick ray stopped on the car; the handles are now also tested at the TERRAIN point under the pixel and win (`DebugGizmoLayer.FindTopmostWithHandles`) · was: ⛔ *Edit plan on the map* arms in 3-D, but a marker standing by an entity (a Move behind *Car 1*) cannot be grabbed: the hover is the car's (*"Car 1 · Health 150/150"*), the drag moves nothing | P2 | CE-4965 · ui |
 | LC-39 | ⭐ the agent's map points in 3-D | ✅ **FIXED `2026-12-13` (CE-1998, ui):** `/view` and `/ui/map/menu {unit}` use `MapViewModeLayer.TryWorldToScreen` (2-D and 3-D; walked live) · was: ⛔ `GET /view`'s 3-D screen points (and so `POST /ui/map/menu {unit}`) are off by a constant (−102, −56) px — projected for the whole window, not the map's dock panel; the 2-D Y-flip is `CE-1998` | P2 | CE-1998 (extended) · ui |
 | LC-40 | the debug API | ✅ **FIXED `2026-12-13` (CE-4966, backend):** ⛔ was: one entity missing a component makes `GET /entities` fail as a whole — it should list the rest and name the broken one | P2 | CE-4966 · backend · ✅ **FIXED `2026-12-13` (backend, CE-4966)**: the extraction guards each entity (`EntityStateExtractionService`): a translator that throws ⇒ that entity is listed with `error` and what reflection reads, the rest as usual |
 | LC-41 | the picker's pictures | ⛔ **309 of 424** entity types have no atlas picture (pins, dashed boxes: aircraft, HMMWV variants, devices, units, …) · animals listed under *Soldiers* (rows in CE-4958) | P3 | CE-4967 · ui |
 | LC-42 | what works in 3-D | ✅ the unit and ground menus are the 2-D ones · *Center View* from the ORBAT · *Edit plan on the map* arms · the ORBAT drag · Ctrl+Z · the ghost box and the status bar's x / y / z while placing | — | — |
+
+
+### 2.11 The tutorial T1 walk on the merged build — after every gap fix *(coordinator, `2026-12-13`, at `8717714453`)*
+
+Driven like a person (`POST /ui/input`, Xvfb, the editor's own windows): New scenario on `demo-city-green` → Ctrl+M (3-D) → right-click the house ▸
+*Add Entity ▸ Friendly… ▸ Rifleman* ▸ PgDn to *"1st floor above ground (1 of 2)"* ▸ click (z = 3 m, 635.6, 69.8) → *Units ▸ Infantry Squad* with
+*with its men* OFF ▸ the yard → ORBAT drag man ▸ squad (*SquadLeader* set by itself) → squad ▸ Orders ▸ *+ Add task* ▸ search *defend* ▸ *Squad defend*
+▸ *Pick Map* the house ▸ Speed 2 ▸ Apply → *Hostile… ▸ Rifleman* in the street (652, 116) ▸ Orders ▸ *Attack* ▸ target *Rifleman 1* from the list ▸
+Apply → Ctrl+S (the file holds all of it) → Preview.
+
+| LC | ⭐ | finding | P | item |
+|---|---|---|---|---|
+| LC-43 | ⭐⭐⭐ | ⛔ **NO FIGHT** in the live Preview (the defender never fires; the attacker stands under him 100 s+). 📐 **MEASURED** (six variants, `scenario-regression.sh`, deterministic, 90 s, at `5d1b8b40e2`): the cause is the **search radius** — the UI-authored file (radius 0 = 30 m) ⇒ the defender never fires and loses; **radius 8 ⇒ he fires** and the fight is decided (with *Attack* the attacker wins; with window-duel's assault posture the window man wins). The rifleman type (200 vs 2002) and plan-task vs standing behaviour change nothing. ⇒ not a behaviour defect for the tutorial: set radius 8 (blocked by LC-44) | P1 | CE-4969 |
+| LC-44 | ⭐⭐ | ⛔ *Squad defend*'s **Search radius** cannot be edited in the Orders tab: drawn greyed "0" (its doc: *0 = 30*), a click does not focus it, typing goes to the previously focused field — the radius `bt-window-duel` sets (8) is out of an author's reach | P1 | CE-4970 |
+| LC-45 | ⭐⭐ | ⛔ in 3-D, **Esc and right-click do not end the place tool** — its own hint says *"right-click or Esc: done"*; right-click opens the ground menu; only the Select arrow ends it | P2 | CE-4971 |
+| LC-46 | ⭐ | ⚠ a squad's *Orders — the unit's own* has no *Defend* (only by search, under *Combat*); *Company defend* / *Platoon defend* are offered to a squad; the task row reads the code name *"SquadDefend, then when done"* | P2 | CE-4972 |
+| LC-47 | | cosmetic: *"(HROT)"* still in the Attack target list; a man is offered himself as a target; a Hostile man's ORBAT icon is blue; every civilian lists *Weapons: Grenade*; a squad's Unit tab shows a soldier's rows (Weapon, In hand, Board…, Second man…) | P3 | CE-4973 |
+
+✅ **Works now, live:** the floor choice in 3-D (hint + PgUp / PgDn, the man at z 3) · every picker tile has a picture (units their NATO symbol, Hostile
+the diamond) · *Animals* its own group · the *with its men* switch (remembered per session; the preview says *"comes empty"*) · the ORBAT drag
+attaches and names the role · the task picker with plain words for a man · the target list (side, distance) · the plan saves and reloads into the
+file · the hint text plain ASCII.
 
 ## 3. For the user — the decisions — ✅ ALL APPROVED (R-4166, user `2026-11-07`: *"Otherwise, all approved."*), Q9 as revised
 

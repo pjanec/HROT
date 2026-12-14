@@ -438,6 +438,64 @@ namespace Fdp.Toolkit.Tests.Utility
             Assert.Equal(0f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3464</c> (R-2160) — UNDER FIRE, a remembered identified enemy is his engagement although not sensed for long (Suppress then fires
+        /// blind at the last-known spot); out of fire the same memory is not. 📐 rf-pinned-in-open: the window gunman, heard and remembered, unseen
+        /// ⇒ Pinned held fire. 🔴 Red-proof: the under-fire clause dropped ⇒ the shot-at case reads 0.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3464_UnderFire_ARememberedEnemyIsEngaged_UnseenOrNot()
+        {
+            var repo = _world.Repo;
+            if (!repo.HasSingletonUnmanaged<Fdp.Core.GlobalTime>())
+                repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            if (!repo.IsComponentTypeRegistered<RecentSenses>()) repo.RegisterComponent<RecentSenses>();
+            var self    = _world.SpawnAgent(1f, 1f);
+            var contact = _world.Repo.CreateEntity();
+            _world.SeedContact(self, contact, 50f, 0.05f, -1f, false);   // heard, faded, never seen
+            repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 0;
+            Assert.Equal(0f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));                          // out of fire: not engaged
+            repo.SetSingleton(new GlobalTime { TotalTime = 20.0, DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            var senses = new RecentSenses();
+            senses.Record(Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, 19.5);
+            repo.AddComponent(self, senses);
+            Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));                          // shot at: he returns fire
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2563</c> (R-2168) — a man whose PRIMARY weapon is a MACHINE GUN counts a remembered identified enemy within his gun's range as his
+        /// engagement, unseen and out of fire (Suppress then lays his bursts on the last-known spot); beyond its range he does not, and a RIFLEMAN with
+        /// the same memory does not. 📐 pc-defend-house: a posted gunner knew 12 Blue positions ~145 m out, saw none and fired 2 rounds in 330 s.
+        /// 🔴 Red-proof: the support-weapon clause dropped ⇒ the 300 m gunner reads 0.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2563_AMachineGunner_EngagesAKnownEnemyInHisGunsRange_UnseenAndOutOfFire_ARiflemanDoesNot()
+        {
+            var repo = _world.Repo;
+            if (!repo.HasSingletonUnmanaged<Fdp.Core.GlobalTime>())
+                repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            const long MgMan = 9701;
+            var type = new Fdp.Interfaces.TkbTemplate("MG man", MgMan);
+            type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts =
+            {
+                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { InitialAmmunition = 500, Range = 1000, RateOfFire = 650, Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun },
+            } });
+            _world.UseTkb(type, UtilityTestWorld.InfantryTemplate());
+            Entity Man(bool gun, float enemyAt)
+            {
+                var self = _world.SpawnAgent(1f, 1f);
+                if (!repo.HasComponent<SimTransform>(self)) repo.AddComponent(self, new SimTransform { Position = Vector3.Zero });
+                if (gun) _world.SetType(self, MgMan);
+                var contact = repo.CreateEntity();
+                _world.SeedContact(self, contact, enemyAt, 0.05f, -1f, false);   // heard, faded, never seen
+                repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 0;
+                return self;
+            }
+            Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(Man(gun: true, enemyAt: 300f))));    // the gun: area fire on a known position
+            Assert.Equal(0f, StandardInputs.HaveEngagedTarget(MakeCtx(Man(gun: true, enemyAt: 1500f))));   // beyond the gun's range
+            Assert.Equal(0f, StandardInputs.HaveEngagedTarget(MakeCtx(Man(gun: false, enemyAt: 300f))));   // a rifleman: as before
+        }
+
         /// <summary>⭐ <c>CE-2233</c> (CIV-0, 📄 docs/DESIGN_Civilians_And_Crowd_Control.md §5b) — the two inputs that gate the FIRING
         /// postures do not count a NEUTRAL contact: one seen now and remembered is no live target and no threat in sight, until its
         /// side flips to Hostile.</summary>
