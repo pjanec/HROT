@@ -78,10 +78,7 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 | 3.4 | 🖥 | right-click ~120 m up the street ▸ *Hostile…* ▸ *Units ▸ Infantry Squad* (with its men) ▸ Orders ▸ *Move* (*Pick Map* the assembly point) ▸ *+ Add task* ▸ *Attack* ▸ Target *Infantry Squad 1* ▸ Apply ▸ Ctrl+S | They gather, then assault. | ✅ authored · ⚠ see below |
 | 3.5 | 🎬 | the fight | — | 📐 measured (deterministic, 180 s) |
 
-📐 **What the fight actually is (measured):** Squad 2 sees the house from its start, opens fire at ~117 m at 14 s and **never reaches its assembly
-point** — the contact cuts the *Move* short, so it is a long-range firefight, not an assault. 8 of 9 defenders fire; the defence loses two men
-(125.5 s, 137.5 s); no attacker falls in 180 s. ⭐ Lean for the video: start Squad 2 **out of the house's sight** (round the corner of the cross
-street) so the *Move* to the assembly point plays before contact — a scenario choice, not a defect.
+📐 **What the fight actually is (measured; re-measured `2026-12-14` on behaviors' `58111f39e0` — hit model, rifle spread with height):** Squad 2 sees the house from its start, opens fire at ~117 m at 14 s and **never reaches its assembly point** — the contact cuts the *Move* short, so it is a slow long-range firefight, not an assault. 8 of 9 defenders fire; in 300 s **no defender is hit**, one attacker is wounded (79.75 s) and one falls (166.75 s). (Before that change it ran the other way: the defence lost two men by 137.5 s.) ⭐ Lean for the video: start Squad 2 **out of the house's sight** (round the corner of the cross street) so the *Move* to the assembly point plays before contact — a scenario choice, not a defect.
 
 ## 5. The answer-key scenarios — the tutorial's regression tests (R-4277)
 
@@ -91,7 +88,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 |---|---|
 | ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
 | ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire (4.9 s / 9.8 s) · the attacker clears the house (41.75 s) — PASS, golden captured and repeated |
-| ✅ `tut-2-squad-house` — **built in the UI and committed `2026-12-14`** | two defenders fire (19.5 s / 22.0 s) · the attackers fire (21.75 s) · the defence loses its A Automatic Rifleman (125.5 s) — PASS, golden captured and repeated · ⚠ no assault (see §4) |
+| ✅ `tut-2-squad-house` — **built in the UI and committed `2026-12-14`** | two defenders fire (19.5 s / 22.0 s) · the attackers fire (21.75 s) · one of Squad 2's men is down by 180 s (166.75 s) — PASS, golden re-captured on `58111f39e0` and repeated · ⚠ no assault (see §4) |
 
 ## 6. What blocks filming — by priority
 
