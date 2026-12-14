@@ -139,9 +139,17 @@ def run():
     elif ph == "act":
         acts = JOB.get("acts", [])
         if S["i"] >= len(acts): S.update(phase="end", t=now + 3); return
-        aim(acts[S["i"]]); S.update(phase="act_shot", t=now + 2.5)
+        aim(acts[S["i"]]); S.update(phase="act_shot", t=now + float(acts[S["i"]].get("wait", 2.5)))   # "wait": s for textures to stream in
     elif ph == "act_shot":
-        shot(JOB["acts"][S["i"]]["name"]); S.update(phase="act", i=S["i"] + 1, t=now + 1.5)
+        a = JOB["acts"][S["i"]]
+        if a.get("onTracer"):   # U-25: hold the shot until the client draws a tracer streak (or the act's "timeout" s pass)
+            S.setdefault("tr_since", now)
+            w = unreal.HrotDpsWorld.for_world(gw())
+            if (not w or w.get_editor_property("tracers_this_frame") == 0) and now - S["tr_since"] < float(a.get("timeout", 60)): return
+            log(f"{a['name']}: {'a tracer on screen' if w and w.get_editor_property('tracers_this_frame') else 'no tracer before the timeout'}"
+                f" ({w.get_editor_property('tracer_rounds_seen') if w else 0} tracer rounds so far)")
+            S.pop("tr_since", None)
+        shot(a["name"]); S.update(phase="act", i=S["i"] + 1, t=now + 1.5)
     elif ph == "end":
         finish("done")
 

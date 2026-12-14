@@ -736,7 +736,7 @@ void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
 		Count(TEXT("tracer"));
 		return;
 	case SimNetGateway_Protocol_DdsPlayer_WeaponCategorySmallArms:
-		// HROT draws no tracer for small arms (FireStreams covers machine guns and autocannons only)
+		// no stream for small arms (HROT's FireStreams covers machine guns and autocannons only); a rifle's TRACER is a real round (U-25: DrawTracerRound)
 		if (R)
 		{
 			UHrotSoundscape* Snd = UHrotSoundscape::Get(this);   // U-18n: the pack's rifle shots (the east's side an AK), a crack where it passes
@@ -1098,6 +1098,7 @@ void UHrotDpsWorld::OnRound(const FHrotDpsSample& S)
 	FEnt& E = Ents.FindOrAdd(D.EntityId);
 	E.bRound = true;
 	E.MunitionType = D.MunitionTypeId;
+	E.Muzzle = FVector3d(D.Muzzle.X, D.Muzzle.Y, D.Muzzle.Z);
 	E.LaunchedAt = D.LaunchedAt; E.BurnSeconds = D.BurnSeconds; E.bLying = D.Lying;
 	if (++RoundsSeen <= 20) UE_LOG(LogHrotDpsWorld, Display, TEXT("Round %d arrived: munition %lld shooter %d burn %.1f"), D.EntityId, (long long)D.MunitionTypeId, D.ShooterId, D.BurnSeconds);
 	for (int32 I = 0; I < FlyOuts.Num(); ++I)   // HROT's own round: no stand-in for that shot
@@ -1111,6 +1112,8 @@ void UHrotDpsWorld::OnMunitionLook(const FHrotDpsSample& S)
 	const FMunitionLook& D = *static_cast<const FMunitionLook*>(S.Data);
 	FRoundLook& L = RoundLooks.FindOrAdd(D.MunitionTypeId);
 	L.Length = D.Length; L.Diameter = D.Diameter; L.bSmokeTrail = D.SmokeTrail;
+	if (D.Tracer && !L.bTracer) UE_LOG(LogHrotDpsWorld, Display, TEXT("munition type %lld is a TRACER round (its rounds draw HROT's streak)"), (long long)D.MunitionTypeId);
+	L.bTracer = D.Tracer;
 }
 
 AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
@@ -1145,7 +1148,7 @@ AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
 	const float D = FMath::Max(L && L->Diameter > 0 ? L->Diameter * 100.f : 6.f, 6.f), Len = FMath::Max(L && L->Length > 0 ? L->Length * 100.f : D, D);
 	B->GetStaticMeshComponent()->SetRelativeScale3D(FVector(Len, D, D) / 100.f);
 	E.DrawnAs = TEXT("round");
-	Count(TEXT("round: body"));
+	Count(L && L->bTracer ? TEXT("round: tracer") : TEXT("round: body"));
 	return B;
 }
 
@@ -2073,6 +2076,38 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		// a rocket's motor burns BurnSeconds from its launch (Hrot.Look RoundLook.BurnOf; 0 = no motor data: burning while it flies)
 		if (AHrotMissile* M = Cast<AHrotMissile>(A))
 			M->bMotor = !E.bLying && (E.BurnSeconds <= 0 || Clock.Now(Real) - E.LaunchedAt < E.BurnSeconds);
+		if (E.bRound && !Cast<AHrotMissile>(A))
+		{
+			const FRoundLook* L = RoundLooks.Find(E.MunitionType);
+			const bool bTracer = L && L->bTracer;
+			if (A->IsHidden() != bTracer) A->SetActorHiddenInGame(bTracer);   // a tracer round is its streak, not a ball (HROT: "a tracer one is its streak")
+			if (bTracer) DrawTracerRound(E, Clock.Now(Real));
+		}
+	}
+}
+
+void UHrotDpsWorld::DrawTracerRound(FEnt& E, double SimNow)
+{
+	// U-25 - HROT's RoundLook.TracerOf, ported: the last TracerSeconds of the round's flight, at most TracerMaxLength, never past its muzzle;
+	// none when it lies or is still. Drawn with the MG streams' glowing dashes (UHrotShotRenderer::AddDash: at least TracerMinAngle wide).
+	constexpr double TracerSeconds = 0.03, TracerMaxLength = 25.0;   // s, m (Hrot.Look/Effects/RoundLook.cs)
+	if (E.bLying) return;
+	UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld());
+	if (!R) return;
+	const FVector3d V = E.Track.V + E.Track.A * FMath::Clamp(SimNow - E.Track.T, 0.0, 1.0);
+	const double Speed = V.Size();
+	if (Speed <= 0.1) return;
+	const double Length = FMath::Min3(Speed * TracerSeconds, TracerMaxLength, FVector3d::Dist(E.Shown.P, E.Muzzle));
+	if (Length <= 0.01) return;
+	const FVector Head = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
+	const FVector Tail = HrotDpsMotion::ToUnreal(E.Shown.P - V / Speed * Length, OriginCm);
+	R->AddDash(Tail, Head, 1.f);
+	++TracersThisFrame;
+	if (!E.bStreaked)
+	{
+		E.bStreaked = true; ++TracerRoundsSeen; Count(TEXT("tracer streak"));
+		if (TracerRoundsSeen <= 10) UE_LOG(LogHrotDpsWorld, Display, TEXT("tracer round %s (shooter's munition %lld): %.0f m/s, streak %.1f m, %.0f m from its muzzle"),
+			*E.Name, (long long)E.MunitionType, Speed, Length, FVector3d::Dist(E.Shown.P, E.Muzzle));
 	}
 }
 
@@ -2106,6 +2141,7 @@ void UHrotDpsWorld::Tick(float)
 	const double Prev = Placed;
 	Placed = Clock.Now(R);
 	PlacedActors = 0;
+	TracersThisFrame = 0;
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Place); for (TPair<int32, FEnt>& It : Ents) if (It.Value.bHasState) Place(It.Value, R); }
 	CSV_CUSTOM_STAT(HrotDps, PlacedActors, PlacedActors, ECsvCustomStatOp::Set);
 	CSV_CUSTOM_STAT(HrotDps, Entities, Ents.Num(), ECsvCustomStatOp::Set);

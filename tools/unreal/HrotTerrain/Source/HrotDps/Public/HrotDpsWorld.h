@@ -251,6 +251,9 @@ public:
 	void NoteOverlayDrawn(bool bSubtitle, bool bFade) { if (bSubtitle) ++OverlaySubtitlesDrawn; if (bFade) ++OverlayFadesDrawn; }
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 OverlaySubtitlesDrawn = 0;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 OverlayFadesDrawn = 0;
+	/** U-25: tracer streaks drawn in the last frame (a rail / a camera script waits for one), and every tracer round streaked so far */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 TracersThisFrame = 0;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 TracerRoundsSeen = 0;
 	void FollowTerrain(uint32 NewEpoch, const FString& Terrain);
 	FString WorldFail, PendingLevel, ShownTerrain, ShownBase, ShownOverlay;
 	bool bLeaving = false;
@@ -331,6 +334,8 @@ private:
 		TWeakObjectPtr<class UAnimSequence> SeatPose;
 		// a round in flight (U-18e)
 		bool bRound = false, bLying = false;
+		bool bStreaked = false;
+		FVector3d Muzzle = FVector3d::ZeroVector;   // U-25: the Round's muzzle (ENU m) - a tracer's streak never reaches behind it
 		int64 MunitionType = 0;
 		bool bGun = false; int32 GunCarrier = 0;   // U-19h: a weapon system drawn as a gun - it sits on the vehicle it stands on (HROT sends no mount height)
 		double LaunchedAt = 0;
@@ -466,7 +471,7 @@ private:
 	int32 Spawned = 0, Removed = 0, Resets = 0;
 	double Placed = 0;
 	TMap<FString, int32> Events;
-	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false; };
+	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
@@ -477,6 +482,8 @@ private:
 	struct FStream { int32 Shooter = 0; FVector Origin, Along, Toward; double Born = 0; };
 	TArray<FStream> Streams;
 	void DrawStreams(double SimNow);   // TkbType: a type's weapon mounts' categories, lower case ("smallarms", "rocket" …)
+	/** U-25: HROT's tracer streak (Hrot.Look RoundLook.TracerOf) behind a tracer round in flight, this frame */
+	void DrawTracerRound(FEnt& E, double SimNow);
 	UPROPERTY(Transient) FHrotShotFx MgFx;
 	UPROPERTY(Transient) FHrotShotFx RifleFx;
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> Preloaded;
