@@ -753,6 +753,10 @@ and heading; `W2` none for a saved hulk, a light car, a non-owner; `W3` none in 
 clears it, the gate reopens, the hulk stays).
 
 
+### 9.11 A round that enters a parked car marks its kit - ballistics stay terrain *(`CE-11117`, hit-location §17, built `2026-12-14`)*
+
+R-243 stands: the bullet narrow phase still SKIPS a static obstacle and the terrain carries the round through its material - the damage and penetration a round keeps are exactly the wall rule's. What changed: `TerrainPenetration.Carry`'s `RoundImpact` now names the obstacle whose prism it crossed (`Obstacle` = the entity index parsed from the label `obstacle:<index>`, -1 none), and `BallisticsSystem` (serial, as `HitResolutionSystem`) writes ONE `HitMarks` entry on that entity - on the ENTRY or the stop, never the exit - when it has a vehicle kit. A kit-less obstacle (a block, a barrier) gets no mark. Detail and rails: DESIGN_Body_Parts_And_Hit_Location.md section 17.
+
 ## 10. Generalisation — the library's "fight from cover" node *(R-256 L2 · ✅ G1–G8 APPROVED `2026-10-10`, R-257 · READY-TO-BUILD, `CE-3158`)*
 
 > 🔒 **User, `2026-10-10`:** *"the peek-and-fire was written as part of the duel scenario … might not be generic enough"* ·

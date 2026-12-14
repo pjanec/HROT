@@ -312,6 +312,23 @@ namespace Fdp.Toolkit.Combat.Systems
                         groundStop = true;
                     }
                 }
+                // ⭐ CE-11117 — a round that ENTERED a static obstacle's prism (a parked car: terrain to the ballistics, R-243) marks the obstacle's kit when it has one. Entry or stop, never the exit
+                //   (one mark per round per obstacle); not a warhead (its blast marks); the round itself is untouched.
+                if (impacts != null && impacts.Count > 0 && (proj.Warhead & WarheadRound.Area) == 0)
+                {
+                    var travelNow = end - proj.PreviousPosition;
+                    float reachNow = System.Numerics.Vector3.Dot(travelNow, travelNow);
+                    for (int ii = 0; ii < impacts.Count; ii++)
+                    {
+                        var im = impacts[ii];
+                        if (im.Obstacle < 0 || im.Kind == ImpactKind.Exit) continue;
+                        if (System.Numerics.Vector3.Dot(im.At - proj.PreviousPosition, travelNow) > reachNow + 1e-4f) continue;   // an entry past where the round ended (the ground came first) never happened
+                        // a round the obstacle's material STOPPED ends at the prism's face, which lies outside the kit's boxes: the kit test runs on the line it was on, carried on past the stop
+                        var markTo = im.Kind == ImpactKind.Stop && travelNow.LengthSquared() > 1e-8f ? end + System.Numerics.Vector3.Normalize(travelNow) * 6f : end;
+                        Fdp.Toolkit.Physics.BodyParts.ObstacleMarks.Strike(repo, im.Obstacle, proj.PreviousPosition, markTo, im.At,
+                            Fdp.Toolkit.Physics.Systems.HitResolutionSystem.MarkKindOf(repo, proj.Ammo));
+                    }
+                }
                 if (impacts != null) PublishImpacts(cmd, in proj, impacts, end, groundStop);
                 // ⭐ CE-4649 (bows BW-4) — a round that STICKS and has just stopped freezes with its pose (the pushed-in point is read by nothing in the physics:
                 //   the raycast below ends at `end`, the stop point)

@@ -2,6 +2,8 @@ using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Combat.Systems;
+using Fdp.Toolkit.Physics.Components;
 using Fdp.Toolkit.Physics.BodyParts;
 using Fdp.Toolkit.Replication.Components;
 using Hrot.Map.Common;
@@ -151,6 +153,135 @@ namespace Hrot.SimHost.Tests
                 var inBox = Vector3.Transform(placed.Metres + origin - box.Centre, Quaternion.Inverse(box.Rotation));
                 Assert.True(MathF.Abs(inBox.X) <= box.Half.X + 0.02f && MathF.Abs(inBox.Y) <= box.Half.Y + 0.02f && MathF.Abs(inBox.Z) <= box.Half.Z + 0.02f);
             }
+        }
+
+        // ── ⭐ CE-11117 — a PARKED car (a static obstacle: terrain to the ballistics, R-243) is marked when a round enters it ─────────────────────────────────────────────
+
+        private const string FlatWorld = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,60,60],\"groundZ\":0},\"features\":[]}";
+
+        /// <summary>An obstacle of <paramref name="type"/> standing at (30, 30) turned by <paramref name="yaw"/>, its prism in the terrain under its entity's label, the world's ballistics ready.</summary>
+        private Entity ParkedObstacle(long type, float yaw, Fdp.Toolkit.Terrain.ClutterTypes.Type box)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+            _w.AddComponent(e, new SimTransform { Position = new Vector3(30f, 30f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            _w.AddComponent(e, new Fdp.Toolkit.Terrain.StaticObstacle { Kind = Fdp.Toolkit.Terrain.ObstacleKind.Solid });
+            var prism = Fdp.Toolkit.Terrain.TerrainObstacles.PrismOf(new Vector3(30f, 30f, 0f), yaw,
+                new Fdp.Toolkit.Terrain.ObstacleShape { Length = box.Length, Width = box.Width, Height = box.Height },
+                Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared.Get(box.Material, "rail"), Fdp.Toolkit.Terrain.TerrainObstacles.LabelPrefix + e.Index);
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainObstacles.With(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(FlatWorld), new[] { prism }));
+            return e;
+        }
+
+        private (float Damage, float Pen) FireRound(Vector3 from, Vector3 to, uint tick)
+        {
+            if (!_w.Bus.IsRegistered<Fdp.Toolkit.Combat.Contracts.RoundImpactNotification>()) _w.RegisterEvent<Fdp.Toolkit.Combat.Contracts.RoundImpactNotification>();
+            var round = _w.CreateEntity();
+            _w.AddComponent(round, new SimTransform { Position = to, Rotation = Quaternion.Identity });
+            _w.AddComponent(round, new SimVelocity { Linear = Vector3.Normalize(to - from) * 800f });
+            _w.AddComponent(round, new BallisticProjectile { PreviousPosition = from, Damage = 30f, Penetration = 12f, SpawnTick = tick });
+            _w.SetSingleton(new GlobalTime { FrameNumber = tick, TotalTime = tick / 60.0, TimeScale = 1f });
+            var sys = new BallisticsSystem();
+            Fdp.ModuleHost.Abstractions.ISimulationView view = _w;
+            sys.Execute(view, 0.016f);
+            ((EntityCommandBuffer)view.GetCommandBuffer()).Playback(_w);
+            _w.Bus.SwapBuffers();
+            var proj = _w.GetComponentRO<BallisticProjectile>(round);
+            return (proj.FrontDamage, proj.FrontPenetration);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11117</c> — a rifle round that enters a REAL parked car (Obstacle_Car 8806, a static obstacle) leaves a mark on the car's kit: the kit's own part test along the round's segment, the mark
+        /// placed by <see cref="HitMarkPlace"/> within 3 cm of where the round met the kit - for a side shot and an end shot, the car turned. The round itself is UNCHANGED (the damage and penetration it keeps are the terrain rule's
+        /// own). One mark per round (the entry; the exit makes none). 🔴 Mutations: the label dropped ⇒ no mark; the kit test skipped ⇒ the point is the nearest box's clamp, not the struck point.
+        /// </summary>
+        [Fact]
+        public void CE11117_ARoundIntoAParkedCar_MarksItsKit_WhereTheRoundMetIt_AndTheRoundIsUnchanged()
+        {
+            var car = ParkedObstacle(TkbEntityTypes.Obstacle_Car, 0.3f, Fdp.Toolkit.Terrain.ClutterTypes.Car);
+            Assert.NotNull(VehicleBody.Of(_w, car));
+            uint tick = 1; int viaKit = 0;
+            foreach (var (from, to) in new[]
+            {
+                (new Vector3(22f, 20f, 0.7f), new Vector3(36f, 40f, 0.7f)),   // from the south-west, across the body
+                (new Vector3(30f, 20f, 1.1f), new Vector3(30f, 40f, 1.1f)),   // from the south, at roof height
+                (new Vector3(18f, 31f, 0.5f), new Vector3(42f, 29f, 0.5f)),   // lengthwise, low (the running gear)
+                (new Vector3(23f, 22f, 1.25f), new Vector3(37f, 38f, 1.0f)),  // oblique, descending through the cabin (the kit is narrower than the prism up there)
+                (new Vector3(36f, 24f, 1.35f), new Vector3(24f, 36f, 0.9f)),  // the other diagonal, near the roof
+                (new Vector3(30f, 21f, 1.45f), new Vector3(31f, 39f, 0.6f)),  // steeply down from the roof line
+            })
+            {
+                int before = _w.HasComponent<HitMarks>(car) ? _w.GetComponentRO<HitMarks>(car).NextSeq : 0;
+                // what the terrain rule alone does to the round over this segment
+                float d = 30f, pen = 12f;
+                Fdp.Toolkit.Combat.TerrainPenetration.Carry(Fdp.Toolkit.World.WorldQuery.Of(_w)!, from, to, ref d, ref pen, out _);
+                var (kept, keptPen) = FireRound(from, to, tick++);
+                Assert.Equal((d, pen), (kept, keptPen));   // ballistics unchanged by the mark
+                Assert.True(_w.HasComponent<HitMarks>(car), "the parked car was marked");
+                var ring = _w.GetComponentRO<HitMarks>(car);
+                Assert.Equal(before + 1, ring.NextSeq);   // one mark per round: the entry
+                Assert.True(ring.TryGet(ring.NextSeq - 1, out byte part, out var local, out _, out _));
+                byte box = ring.BoxOf(ring.NextSeq - 1);
+                var placed = HitMarkPlace.Of(_w, car, part, local, box);
+                Assert.Equal(BodyPlan.WheeledVehicle, placed.Plan);
+                // where the kit's own test says the round met it (the same segment, the same pose)
+                var scratch = new BodyBox[VehicleBody.MaxBoxes];
+                if (BodyPartRay.TryHit(_w, car, from, to, scratch, out var hit, out _))
+                {
+                    var tf = _w.GetComponentRO<SimTransform>(car);
+                    var struck = Vector3.Transform(from + (to - from) * hit.T - tf.Position, Quaternion.Inverse((Quaternion)tf.Rotation));
+                    viaKit++;
+                    Assert.Equal((hit.Part, hit.Box), (part, box));
+                    Assert.True(Vector3.Distance(placed.Metres, struck) < 0.03f, $"placed {placed.Metres} struck {struck}");
+                }
+            }
+            Assert.True(viaKit >= 4, $"the kit's own test met the round on {viaKit} of 6 segments");
+        }
+
+        /// <summary>⭐ <c>CE-11117</c> — a segment that misses every kit box but crosses the obstacle's prism (the prism is the car's 4.5 x 1.8 x 1.5 box, the kit is smaller) marks the kit box NEAREST the crossing, the point clamped into it.</summary>
+        [Fact]
+        public void CE11117_WhenTheKitTestMisses_TheNearestKitBoxTakesTheMark_WithThePointClampedInto_It()
+        {
+            var car = ParkedObstacle(TkbEntityTypes.Obstacle_Car, 0f, Fdp.Toolkit.Terrain.ClutterTypes.Car);
+            var scratch = new BodyBox[VehicleBody.MaxBoxes];
+            // find a segment inside the prism's footprint and height that the kit misses: sweep heights at the car's corner
+            Vector3 from = default, to = default; bool found = false;
+            for (float z = 0.05f; z < 1.5f && !found; z += 0.05f)
+                for (float y = -0.9f; y <= 0.9f && !found; y += 0.1f)
+                {
+                    var f = new Vector3(20f, 30f + y, z); var t = new Vector3(40f, 30f + y, z);
+                    if (!BodyPartRay.TryHit(_w, car, f, t, scratch, out _, out _)) { from = f; to = t; found = true; }
+                }
+            Assert.True(found, "a line through the prism that the kit misses");
+            var entry = new Vector3(27.75f, from.Y, from.Z);   // the prism's near face
+            Assert.True(ObstacleMarks.Strike(_w, car.Index, from, to, entry, HitMarkKind.Bullet));
+            var ring = _w.GetComponentRO<HitMarks>(car);
+            Assert.True(ring.TryGet(ring.NextSeq - 1, out byte part, out var local, out _, out _));
+            byte box = ring.BoxOf(ring.NextSeq - 1);
+            Assert.True(box > 0);
+            Assert.InRange(local.X, -0.5001f, 0.5001f); Assert.InRange(local.Y, -0.5001f, 0.5001f); Assert.InRange(local.Z, -0.5001f, 0.5001f);   // clamped into the box
+            var shape = VehicleBody.Of(_w, car)!;
+            var placed = HitMarkPlace.Of(_w, car, part, local, box);
+            Assert.Equal(BodyPlan.WheeledVehicle, placed.Plan);
+            Assert.NotEqual(VehiclePart.Turret, placed.Part);
+        }
+
+        /// <summary>⭐ <c>CE-11117</c> — an obstacle with no vehicle kit (a concrete block) gets NO mark, and a steady mark costs no allocation.</summary>
+        [Fact]
+        public void CE11117_AKitlessObstacle_GetsNoMark_AndAMarkAllocatesNothing()
+        {
+            var block = ParkedObstacle(TkbEntityTypes.Obstacle_ConcreteBlock, 0f, Fdp.Toolkit.Terrain.ClutterTypes.ConcreteBlock);
+            Assert.Null(VehicleBody.Of(_w, block));
+            FireRound(new Vector3(20f, 30f, 0.5f), new Vector3(40f, 30f, 0.5f), 1);
+            Assert.False(_w.HasComponent<HitMarks>(block));
+            Assert.False(ObstacleMarks.Strike(_w, block.Index, new Vector3(20f, 30f, 0.5f), new Vector3(40f, 30f, 0.5f), new Vector3(28f, 30f, 0.5f), HitMarkKind.Bullet));
+
+            var car = ParkedObstacle(TkbEntityTypes.Obstacle_Car, 0f, Fdp.Toolkit.Terrain.ClutterTypes.Car);
+            var a = new Vector3(22f, 20f, 0.7f); var b = new Vector3(36f, 40f, 0.7f);
+            ObstacleMarks.Strike(_w, car.Index, a, b, new Vector3(28f, 28f, 0.7f), HitMarkKind.Bullet);   // warm: the ring is added
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) ObstacleMarks.Strike(_w, car.Index, a, b, new Vector3(28f, 28f, 0.7f), HitMarkKind.Bullet);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
         private static int BoxCount(VehicleShape shape, Vector3 size, byte part)

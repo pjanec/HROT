@@ -186,7 +186,11 @@ namespace Fdp.Toolkit.Physics.BodyParts
 
         private static VehicleShape? Build(TkbTemplate t)
         {
-            if (BodyZones.Of(t) is not { Kit: { } kitName } body) return null;
+            string kitName; BodyPlan bodyPlan; EngineEnd bodyEngine;
+            if (BodyZones.Of(t) is { Kit: { } ownKit } body) { kitName = ownKit; bodyPlan = body.Plan; bodyEngine = body.EngineEnd; }
+            // ⭐ CE-11117 — a static obstacle (a parked car) has no combat platform, so no body zones (HL-12 / S2-5), but it is drawn as its class's kit and a round that enters it marks that kit
+            else if (t.GetDescriptor<StaticObstacleDto>() != null && BodyZones.ClassKitOf(t.DisType) is { } classKit) { kitName = classKit.Kit; bodyPlan = classKit.Plan; bodyEngine = classKit.EngineEnd; }
+            else return null;
             // ⭐ CE-3214 (S2b) — a weapon system's kit is its DEPLOYED one, with its stowed one beside it
             VehicleKit? stowed = null;
             var kit = KitNamed(kitName);
@@ -198,7 +202,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
             var turret = stowed == null && t.GetDescriptor<TurretSuiteDto>() is { Turrets.Count: > 0 } suite ? suite.Turrets[0] : null;
             var shape = new VehicleShape
             {
-                Kit = kit, Plan = body.Plan, EngineEnd = body.EngineEnd, Size = size,
+                Kit = kit, Plan = bodyPlan, EngineEnd = bodyEngine, Size = size,
                 KitToBody = geometry == null ? Vector3.Zero : new Vector3(geometry.BodyCentreX, geometry.BodyCentreY, geometry.BodyCentreZ - size.Z / 2f),
                 PivotShift = geometry is { Length: > 0f, Width: > 0f, Height: > 0f } g
                     ? new Vector3(g.BodyCentreX, g.BodyCentreY, g.BodyCentreZ - size.Z / 2f) : Vector3.Zero,

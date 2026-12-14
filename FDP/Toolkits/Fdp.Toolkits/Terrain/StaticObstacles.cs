@@ -62,6 +62,10 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The label every obstacle prism carries (<c>obstacle:&lt;entity index&gt;</c>), so a fire/sight report names it.</summary>
         public const string LabelPrefix = "obstacle:";
 
+        /// <summary>⭐ <c>CE-11117</c> — the entity index an obstacle prism's <paramref name="label"/> names (<c>obstacle:&lt;index&gt;</c>), -1 when it is not one. No allocation.</summary>
+        public static int IndexOfLabel(string? label)
+            => label is not null && label.StartsWith(LabelPrefix, StringComparison.Ordinal) && int.TryParse(label.AsSpan(LabelPrefix.Length), out int i) ? i : -1;
+
         /// <summary>
         /// ⭐ True when <paramref name="e"/> is a static obstacle — terrain, so the entity-collider paths (the bullet narrow phase, the
         /// sight / fragment occluder) must skip it: the terrain already holds it, with its material (R-243). Safe on a view that never
