@@ -39,7 +39,7 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         [Fact]
-        public void Sigma_DoublesMovingAndUnderFire_HalvesProne_ThreeQuartersCrouched()
+        public void Sigma_DoublesMovingAndUnderFire_ProneSevenTenths_CrouchedEightyFiveHundredths()   // ⭐ CE-2566 — was ½ / ¾
         {
             var (repo, e) = Unit();
             Assert.Equal(0.006f, HitModel.Sigma(repo, e, Rifle, 0), 6);
@@ -49,9 +49,9 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(0.024f, HitModel.Sigma(repo, e, Rifle, 12), 6);   // 2 s after: suppressed
             Assert.Equal(0.012f, HitModel.Sigma(repo, e, Rifle, 16), 6);   // 6 s after: not any more
             repo.AddComponent(e, new StanceIntent { TargetStance = StanceId.Prone });
-            Assert.Equal(0.006f, HitModel.Sigma(repo, e, Rifle, 16), 6);   // the LOGICAL stance halves it
+            Assert.Equal(0.0084f, HitModel.Sigma(repo, e, Rifle, 16), 6);   // the LOGICAL stance: × 0.7 (CE-2566)
             repo.SetComponent(e, new StanceIntent { TargetStance = StanceId.Crouched });
-            Assert.Equal(0.009f, HitModel.Sigma(repo, e, Rifle, 16), 6);
+            Assert.Equal(0.0102f, HitModel.Sigma(repo, e, Rifle, 16), 6);   // × 0.85
         }
 
         [Fact]
@@ -118,5 +118,34 @@ namespace Fdp.Toolkit.Combat.Tests
             Authored(Fdp.Toolkit.Behavior.Components.ProficiencyOf.Elite);
             Assert.Equal(0.006f * 0.65f, HitModel.Sigma(repo, e, Rifle, 0), 6);
         }
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-2566</c> (R-2171) — THE CALIBRATION, over 200 rounds of the real pattern (<see cref="HitModel.Sequence"/> sideways,
+        /// <see cref="HitModel.RangeSequence"/> up/down — both ± σ): a calm prone Regular rifleman (6 mils × 0.7) hits a standing man (0.6 m × 1.8 m,
+        /// aimed at his middle) at 100 m with ~70 % of his rounds; a man showing head and shoulders at a window (0.6 m × 0.5 m) at 150 m with
+        /// ~20 %; and under fire (× 2) ~5 %. 🔒 User, 2026-12-14: <i>"They fire with extreme precision … like if they were snipers."</i> 🔴 Red-proofs:
+        /// the vertical half dropped (every round at the aimed height) ⇒ the window target is hit ~50 % · the prone factor back at 0.5 ⇒ ~70 %.
+        /// </summary>
+        [Fact]
+        public void CE2566_ARiflemanInAFight_IsNoSniper_TheWindowTargetIsHitRarely()
+        {
+            static float HitRate(float sigma, float range, float halfWidth, float halfHeight, bool vertical = true)
+            {
+                int hits = 0;
+                for (uint k = 1; k <= 200; k++)
+                {
+                    float side = MathF.Tan(sigma * HitModel.Sequence(k)) * range;
+                    float up = vertical ? MathF.Tan(sigma * HitModel.RangeSequence(k)) * range : 0f;
+                    if (MathF.Abs(side) <= halfWidth && MathF.Abs(up) <= halfHeight) hits++;
+                }
+                return hits / 200f;
+            }
+            float prone = 0.006f * HitModel.ProneFactor;
+            Assert.InRange(HitRate(prone, 100f, 0.3f, 0.9f), 0.6f, 0.8f);            // a standing man at 100 m: most rounds
+            Assert.InRange(HitRate(prone, 150f, 0.3f, 0.25f), 0.1f, 0.3f);           // head and shoulders at a window, 150 m: one in five
+            Assert.InRange(HitRate(prone * HitModel.UnderFireFactor, 150f, 0.3f, 0.25f), 0.0f, 0.1f);   // …and under fire: hardly any
+            Assert.True(HitRate(prone, 150f, 0.3f, 0.25f) < 0.5f * HitRate(prone, 150f, 0.3f, 0.25f, vertical: false),
+                "the vertical half of the pattern halves the hits on a small target at least");
+        }
+}
 }

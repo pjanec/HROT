@@ -23,8 +23,11 @@ namespace Fdp.Toolkit.Combat
         /// <summary>For this long after a hit or near miss the shooter is SUPPRESSED: σ × <see cref="UnderFireFactor"/>.</summary>
         public const double UnderFireSeconds = 5.0;
         public const float UnderFireFactor = 2f;
-        public const float ProneFactor = 0.5f;
-        public const float CrouchedFactor = 0.75f;
+        /// <summary>⭐ CE-2566 (R-2171, user 2026-12-14: <i>"They fire with extreme precision … like if they were snipers"</i>) — prone steadies the
+        /// rifle, but in a fight the shooter's breathing, haste and fear dominate: × 0.7 (⛔ was 0.5); crouched × 0.85 (⛔ was 0.75) so it stays
+        /// between prone and standing.</summary>
+        public const float ProneFactor = 0.7f;
+        public const float CrouchedFactor = 0.85f;
         /// <summary>The target circle the AI assumes when the target has no collider (a soldier, m).</summary>
         public const float DefaultTargetRadius = 0.3f;
 

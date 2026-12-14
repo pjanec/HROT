@@ -4150,6 +4150,41 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((1, 1, 1), (p.OrdersTo(p.Alpha, BehaviorNames.BreakContact), p.OrdersTo(p.Bravo, BehaviorNames.BreakContact), p.OrdersTo(p.Charlie, BehaviorNames.BreakContact)));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2567</c> (R-2170, user 2026-12-14: <i>"let's do it like the real platoon leader would do it"</i>) — THE RESERVE GOES IN FIRST: two line
+        /// squads and a reserve, engaged. Alpha down to 2 of 4 is half the line failing — the platoon does NOT withdraw: the reserve (Charlie) is
+        /// committed behind Alpha and joins the line. Bravo down to 2 of 4 as well ⇒ two of three failing ⇒ now it falls back. 📐 pc-defend-house:
+        /// Squad 2 (full strength) walked out of H1 at 31 s because the other house had lost two men — its reserve out fetching a casualty, so
+        /// here the reserve is on a casevac when Alpha fails, and is RECALLED (fire superiority first, the casualty after). 🔴 Red-proofs: the
+        /// reserve guard in <c>HalfTheLineFailing</c> dropped ⇒ Alpha's loss alone sends the platoon back · <c>FailingSquad</c> on the free
+        /// reserve only ⇒ the reserve on its casevac is never recalled ⇒ the platoon falls back.
+        /// </summary>
+        [Fact]
+        public void CE2567_PlatoonDefend_HalfTheLineFailing_CommitsTheReserveFirst_FallsBackOnlyWhenTheLineStillFails()
+        {
+            var p = new Platoon(squads: 3);
+            var men = new[] { MakeSquad(p.S, 0, 4, 100f), MakeSquad(p.S, 1, 4, 100f), MakeSquad(p.S, 2, 4, 100f) };
+            Defend(p);
+            p.Ticks(6);
+            p.ReportSet(p.Alpha); p.ReportSet(p.Bravo);
+            p.ReportSpot(p.Bravo, new Vector3(30f, 100f, 0f), 3);   // inside the area: Engage
+            p.Ticks(8);
+            Assert.Equal(1, DefendOrders(p, p.Charlie));
+            AskCasevac(p, p.Alpha, men[0][0]);                        // Alpha's first man is hit: the reserve goes to fetch him (CE-2305)
+            p.Ticks(6);
+            Assert.Equal(1, RecoverOrders(p, p.Charlie));
+
+            Down(p, men[0], 2);                                       // Alpha: 2 of 4 standing (50 % — below the 70 % line)
+            p.Ticks(12);
+            Assert.Equal((0, 0), (p.OrdersTo(p.Alpha, BehaviorNames.BreakContact), p.OrdersTo(p.Bravo, BehaviorNames.BreakContact)));
+            Assert.Equal(2, DefendOrders(p, p.Charlie));               // the reserve is committed…
+            Assert.InRange(Vector3.Distance(DefendOrderTo(p, p.Charlie).Position, Vector3.Zero), 14.9f, 15.1f);   // …15 m behind the line (DA-61)
+
+            Down(p, men[1], 2);                                       // Bravo too: two of three line squads failing
+            p.Ticks(12);
+            Assert.Equal((1, 1), (p.OrdersTo(p.Alpha, BehaviorNames.BreakContact), p.OrdersTo(p.Bravo, BehaviorNames.BreakContact)));
+        }
+
         /// <summary>CE-3361 ② — a line squad that LOSES ITS COMBAT EFFECTIVENESS (Black: fewer than min(4, ⌈n/2⌉) men fight) fails whatever its baseline; and a slot with no
         /// baseline (a squad with no roster of men — the older rails' fixture) keeps today's colour rule: <c>CE2276_E3a_HalfTheLineRed_…</c> above.</summary>
         [Fact]

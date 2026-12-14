@@ -802,7 +802,8 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.True(Met(man, Drone(new Vector3(30f, 0f, 10f)), 3) >= 1, "a pellet meets the drone at 30 m");
             Assert.Equal(0, Met(man, Drone(new Vector3(80f, 0f, 10f)), 3));
 
-            // the air's 2-D aim error: a rifle round at a drone leaves off the aim line's height, at a man on the ground it does not
+            // the 2-D aim error: a rifle round leaves off the aim line's height — at a drone, and ⭐ CE-2566 (R-2171) at a man on the ground too
+            //   (⛔ was: only across, every round at the aimed height)
             var rifleman = SpawnShooter(Vector3.Zero, muzzleVelocity: 900f);
             _world.AddComponent(rifleman, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(Rifle) });
             float Pitch(Entity target)
@@ -817,7 +818,7 @@ namespace Fdp.Toolkit.Combat.Tests
                 return MathF.Abs(v.Z - aim.Z);
             }
             Assert.True(Pitch(Drone(new Vector3(100f, 0f, 20f))) > 1e-4f, "a round at a drone is spread in height too");
-            Assert.True(Pitch(SpawnTarget(new Vector3(100f, 0f, 0f))) < 1e-5f, "a round at a ground target only across");
+            Assert.True(Pitch(SpawnTarget(new Vector3(100f, 0f, 0f))) > 1e-4f, "a round at a ground target is spread in height too (CE-2566)");
         }
 
         /// <summary>

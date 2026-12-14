@@ -481,6 +481,54 @@ namespace Fdp.Toolkit.Combat.Tests
             finally { grid.Dispose(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2564</c> (R-2169) — a near miss is what flies AROUND the man, judged in 3-D at his eye: a rifle round stopped by the
+        /// concrete wall he stands behind is NOT one (1.6 m from where it struck, but through the wall); a man beside its path on the SAME side
+        /// is; and a round passing 6 m BELOW a man (a roof, an upper floor) is not. 🔒 User, 2026-12-14: <i>"near miss is everything that
+        /// actually flies around you … the guys are pinned by the bullets hitting the other side of the wall"</i>.
+        /// 🔴 Red-proof: the flat 2-D test alone ⇒ the man behind the wall and the man above are near-missed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2564_ARoundStoppedByTheWallHeIsBehind_IsNoNearMiss_NorOneFarBelowHim_OneBesideHimInTheOpenIs()
+        {
+            SeedTerrain();   // a 2 m concrete wall along y = 10, x 0..10
+            _world.RegisterComponent<EntityInfo>();
+            _world.RegisterEvent<Fdp.Toolkit.Combat.Events.NearMissEvent>();
+            var grid = global::CarKinem.Spatial.SpatialHashGrid.Create(100, 100, 5f, 100, Fdp.Core.Collections.Allocator.Persistent);
+            try
+            {
+                grid.Clear();
+                _world.SetSingleton(new global::CarKinem.Spatial.SpatialGridData { Grid = grid });
+                Entity Unit(Vector3 at, ForceId force)
+                {
+                    var e = _world.CreateEntity();
+                    _world.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                    _world.AddComponent(e, new EntityInfo { ForceId = force });
+                    grid.Add(e, new Vector2(at.X, at.Y));
+                    return e;
+                }
+                var shooter = Unit(new Vector3(5f, -50f, 0f), ForceId.Friend);
+                var behindWall = Unit(new Vector3(5.5f, 11.2f, 0f), ForceId.Hostile);   // 1.3 m past where the round strikes, the wall between
+                var beside = Unit(new Vector3(6.5f, 7f, 0f), ForceId.Hostile);         // 1.5 m beside its path, in the open
+                var round = SpawnRound(new Vector3(5f, 0f, 1.6f), new Vector3(5f, 15f, 1.6f), damage: 25f, penetration: 5f);   // a rifle round
+                _world.GetComponentRW<BallisticProjectile>(round).Shooter = shooter;
+
+                RunAndReadEvents();
+                var hit = _world.Bus.Read<Fdp.Toolkit.Combat.Events.NearMissEvent>().ToArray();
+                Assert.Contains(hit, e => e.Unit == beside);
+                Assert.DoesNotContain(hit, e => e.Unit == behindWall);
+
+                // a man 6 m ABOVE a round's path (a roof): the flat test calls it 0.5 m — he hears nothing close
+                var onTheRoof = Unit(new Vector3(30.5f, 60f, 6f), ForceId.Hostile);
+                var low = SpawnRound(new Vector3(30f, 50f, 0.5f), new Vector3(30f, 70f, 0.5f), damage: 25f, penetration: 5f);
+                _world.GetComponentRW<BallisticProjectile>(low).Shooter = shooter;
+                SetCurrentTick(1);
+                RunAndReadEvents();
+                Assert.DoesNotContain(_world.Bus.Read<Fdp.Toolkit.Combat.Events.NearMissEvent>().ToArray(), e => e.Unit == onTheRoof);
+            }
+            finally { grid.Dispose(); }
+        }
+
         // ── ⭐ Buildings §3d P2 (R-217) — rounds through the terrain ─────────────────────────────────────────────
 
         /// <summary>A concrete wall at y = 10 (0.2 m), two wooden fences at y = 20 and y = 30 (0.05 m — 3 mm RHA each), a chain-link

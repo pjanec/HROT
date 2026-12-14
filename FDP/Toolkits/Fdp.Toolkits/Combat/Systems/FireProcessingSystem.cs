@@ -223,7 +223,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 uint ordinal = sigma > 0f || pellets > 1 ? HitModel.NextOrdinal(repo, shooter) : 0u;
                 float theta = sigma > 0f ? HitModel.Deflection(sigma, ordinal) : 0f;
                 var flight = sigma > 0f ? HitModel.Rotate(direction, theta) : direction;
-                if (atAir && sigma > 0f) flight = HitModel.Pitch(flight, sigma * HitModel.RangeSequence(ordinal));
+                // ⭐⭐ CE-2566 (R-2171) — EVERY direct round gets the vertical half of the pattern (the second stream, as wide as the sideways one): a
+                //   man showing head and shoulders at a window is far harder to hit than one standing in the open. ⛔ Was: only a round at the AIR
+                //   (A-10) — every rifle round flew at exactly the aimed height, a tight horizontal line of holes (📐 user, pc-defend-house:
+                //   "the grouping was 10 centimeters"); an arc round's own range spread replaces this below
+                if (sigma > 0f) flight = HitModel.Pitch(flight, sigma * HitModel.RangeSequence(ordinal));
                 var velocity  = flight * muzzle;
 
                 // ⭐⭐ Stage 6 (CE-1032, W-1/W-4/W-8) — the round's warhead, read ONCE here: an area effect makes a terrain stop a
