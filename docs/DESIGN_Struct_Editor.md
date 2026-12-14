@@ -136,7 +136,7 @@ form (`[JsonText]`, CE-4295) is the FILE's text, not the cell's — Parse/Format
 |---|---|
 | **EntityRef AND EntityLink** draw the SAME chip: kind glyph · name · side colour · ▾ | ⛔ today EntityRef is a raw network-id box |
 | **gone** entity | a RED chip *"gone · #42"* and a line *"the entity no longer exists — pick another or Clear"* (Validate) |
-| **the picker** (▾) | type-ahead over names · side · kind · distance from the selection; then *Pick on the map · By key (@name) · Clear*; `[MapPickableEntity]` narrows it |
+| **the picker** (▾) | type-ahead over names · side · kind · distance from the selection; then *Pick on the map · By key (@name) · Clear*; `[MapPickableEntity]` narrows it. ⭐ **AS BUILT `2026-12-14` (ui, CE-4973 / LC-47):** the host's primary selection is left out (`IMapPickContext.TryGetSelectionId`, beside `TryGetSelectionPosition`; `EntityPickerRows.Rows(…, excluded)`) — the form being filled is the selected unit's, so it is never its own target (a man was offered himself as his Attack target). The *List…* opener does the same for every selected unit (`EntityListSource.SelectedUnits`) |
 | **places** | WorldPoint = ONE field *"x · y · z"* (Parse accepts the same text) + ⌖ ⊕; PointLink = a chip (*@RallyA · 668 · 427 m*) whose ▾ switches coordinates / entity / key — ⛔ no radio buttons in the cell |
 
 ## 6. Decisions — ✅ APPROVED (user, `2026-11-07`)

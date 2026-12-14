@@ -24,6 +24,7 @@ public sealed class EntityPickerRows
         public int Generation = int.MinValue, Version;
         public WorldPoint From;
         public bool HasFrom;
+        public int Excluded;   // ⭐ CE-4973 — the network id left out (the selected unit), 0 = none
     }
 
     private readonly RowSet _all = new();
@@ -51,19 +52,23 @@ public sealed class EntityPickerRows
     public IReadOnlyList<EntityCandidate> Rows(LiveRefScope refs, WorldPoint? from) => Rows(refs, from, null);
 
     /// <summary>⭐ CE-3399 — the rows narrowed by a field's <c>[MapPickableEntity]</c> <paramref name="presets"/> (a TKB-type preset and / or map layers — the same filter the map pick uses): ONE list per scope and preset set, cached like the full one.</summary>
-    public IReadOnlyList<EntityCandidate> Rows(LiveRefScope refs, WorldPoint? from, string[]? presets)
+    public IReadOnlyList<EntityCandidate> Rows(LiveRefScope refs, WorldPoint? from, string[]? presets) => Rows(refs, from, presets, 0);
+
+    /// <summary>⭐ CE-4973 (LC-47) — the rows without <paramref name="excluded"/> (the host's selected unit — the form being filled is its own, so it is never its own
+    /// target); 0 = none. The list rebuilds only when the exclusion changes (a selection change, never per frame).</summary>
+    public IReadOnlyList<EntityCandidate> Rows(LiveRefScope refs, WorldPoint? from, string[]? presets, int excluded)
     {
         var set = SetOf(presets);
         int gen = refs.Generation;
         bool fromMoved = from.HasValue != set.HasFrom || from is { } f && Vector3.DistanceSquared(f.AsVector3, set.From.AsVector3) > 1f;
-        if (gen == set.Generation && !fromMoved) return set.Rows;
-        set.Generation = gen; set.HasFrom = from.HasValue; set.From = from ?? default;
+        if (gen == set.Generation && !fromMoved && excluded == set.Excluded) return set.Rows;
+        set.Generation = gen; set.HasFrom = from.HasValue; set.From = from ?? default; set.Excluded = excluded;
         set.Rows.Clear();
         var ids = refs.NamedIds();
         var thing = NodeEditor.Core.Widgets.Icons.TryGet("thing/entity", out var g) ? g : new IconGlyph("", IconPalette.Grey);
         for (int i = 0; i < ids.Count; i++)
         {
-            if (!refs.Admits(ids[i], presets)) continue;
+            if (!refs.Admits(ids[i], presets) || excluded != 0 && ids[i] == excluded) continue;
             var r = new EntityRef(ids[i]);
             var kind = refs.TryKindOf(r, out var k) && k.IconKey.Length > 0 && NodeEditor.Core.Widgets.Icons.TryGet(k.IconKey, out var kg) ? kg : thing;
             var side = refs.TrySideOf(r, out var s) ? s : ForceId.Neutral;

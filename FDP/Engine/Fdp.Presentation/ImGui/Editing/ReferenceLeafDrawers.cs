@@ -440,7 +440,7 @@ public static class ReferenceLeafDrawers
     public static EntityFieldOp DrawEntityChip(string id, string label, NodeEditor.Core.Widgets.IconGlyph? icon, float width, IMapPickContext? ctx, string? gone, bool offerKey, string[]? presets = null)
     {
         var refs = ctx?.References;
-        var rows = refs is null ? (IReadOnlyList<EntityCandidate>)Array.Empty<EntityCandidate>() : EntityPickerRows.Of(refs).Rows(refs, SelectionOf(ctx), presets);   // ⭐ CE-3399 — narrowed by the field's [MapPickableEntity] presets
+        var rows = refs is null ? (IReadOnlyList<EntityCandidate>)Array.Empty<EntityCandidate>() : EntityPickerRows.Of(refs).Rows(refs, SelectionOf(ctx), presets, ctx is not null && ctx.TryGetSelectionId(out var self) ? self : 0);   // ⭐ CE-3399 — narrowed by the field's [MapPickableEntity] presets; ⭐ CE-4973 — never the selected unit itself
         return EntityField.Draw(id, label, icon, width, rows, refs is null ? 0 : EntityPickerRows.Of(refs).VersionOf(presets), gone, offerKey: offerKey, offerMap: ctx != null);
     }
 
@@ -809,5 +809,6 @@ public static class ReferenceLeafDrawers
         public void ShowOnMap(EntityRef entity) => _inner?.ShowOnMap(entity);
         public void ShowOnMap(WorldPoint point) => _inner?.ShowOnMap(point);
         public bool TryGetSelectionPosition(out WorldPoint position) { position = default; return _inner is not null && _inner.TryGetSelectionPosition(out position); }   // ⭐ N-5
+        public bool TryGetSelectionId(out int networkId) { networkId = 0; return _inner is not null && _inner.TryGetSelectionId(out networkId); }   // ⭐ CE-4973
     }
 }

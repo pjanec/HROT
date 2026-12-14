@@ -89,5 +89,9 @@ namespace Fdp.Presentation.Editing
 
         /// <summary>⭐ N-5 (DESIGN_Struct_Editor §5) — where the host's selection stands: the entity picker's distance column measures from it. False ⇒ no distances.</summary>
         bool TryGetSelectionPosition(out Fdp.Core.WorldPoint position) { position = default; return false; }
+
+        /// <summary>⭐ CE-4973 (LC-47) — the network id of the host's primary selection: the unit whose form is being filled, so the entity picker does not offer it as its
+        /// own target (a man was offered himself as his Attack target). False ⇒ nothing excluded.</summary>
+        bool TryGetSelectionId(out int networkId) { networkId = 0; return false; }
     }
 }

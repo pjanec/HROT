@@ -125,6 +125,13 @@ public sealed class MapPickBroker : IMapPickContext
         return _pickService() is { } s && s.TryGetSelectionPosition(out position);
     }
 
+    /// <summary>⭐ CE-4973 — the pick service's primary selection id (the entity picker leaves it out).</summary>
+    public bool TryGetSelectionId(out int networkId)
+    {
+        networkId = 0;
+        return _pickService() is { } s && s.TryGetSelectionId(out networkId);
+    }
+
     /// <inheritdoc/>
     public void RequestAreaEdit(string jsonPath, AreaLink start)
     {
