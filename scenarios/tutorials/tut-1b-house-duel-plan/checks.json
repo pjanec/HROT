@@ -1,0 +1,37 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T1b's answer key (R-4277, R-4390): built in the editor UI 2026-12-14.",
+ "runFor": 90,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "the attacker (Rifleman 2) reaches the car (within 2 m of the plan's Move point)",
+   "on": "near",
+   "who": "Rifleman 2",
+   "point": [
+    644.9,
+    108.9
+   ],
+   "within": 2
+  },
+  {
+   "name": "the defender (Rifleman 1) fires from the house",
+   "on": "shot",
+   "by": "Rifleman 1"
+  },
+  {
+   "name": "the attacker (Rifleman 2) fires",
+   "on": "shot",
+   "by": "Rifleman 2"
+  },
+  {
+   "name": "the duel is decided: the attacker, working from the car, clears the house (Rifleman 1 at health 7 or less = 30%)",
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 7
+  }
+ ]
+}
