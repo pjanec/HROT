@@ -68,15 +68,20 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 ⚠ The design's *right-click the ground ▸ Add task ▸ Move here* ([Mission Plan Editor §2.1](../UX/DESIGN_Mission_Plan_Editor.md)) is NOT built
 (§5.12: waits for the action catalogue's ground target, ui A5) — the takes use the Orders tab.
 
-## 4. T2 — squad against squad
+## 4. T2 — squad against squad (walked live `2026-12-14`, answer key `tut-2-squad-house`)
 
 | # | type | on screen | subtitles | walked |
 |---|---|---|---|---|
-| 3.1 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* — **with its men** — placed in the house | A squad comes with its men. | ⛔ LC-25 |
-| 3.2 | 🖥 | ORBAT: the squad's men; set the machine gunner's role | Give each man his role. | ⛔ LC-23 |
-| 3.3 | 🖥 | the squad ▸ *Defend a building* — sector left / right on the dials | The squad posts its men at the windows. | ⛔ LC-24 |
-| 3.4 | 🖥 | the hostile squad 150 m north ▸ Orders ▸ *Move* to the assembly point ▸ *Attack* the house | They gather, then assault. | ✅ (the Orders tab) |
-| 3.5 | 🎬 | the fight (Unreal) | — | ⏳ |
+| 3.1 | 🖥 | right-click behind the house ▸ *Add Entity ▸ Friendly…* ▸ *Units* ▸ *Infantry Squad* (the tile says *"9 — a squad leader and two fire teams of four, with their roles"*; **with its men** ticked) ▸ *Place on map* | A squad comes with its men. | ✅ (9 men, each named by role) |
+| 3.2 | 🖥 | the ORBAT: expand the squad — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman; a man's *Role* row | Each man has his role. | ✅ (roles set by the switch — nothing to type) |
+| 3.3 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Defend* (now in the squad's own orders) ▸ *Pick Map* the house ▸ **Search radius 8** ▸ Speed 2 ▸ Apply | The squad posts its men at the windows. | ✅ |
+| 3.4 | 🖥 | right-click ~120 m up the street ▸ *Hostile…* ▸ *Units ▸ Infantry Squad* (with its men) ▸ Orders ▸ *Move* (*Pick Map* the assembly point) ▸ *+ Add task* ▸ *Attack* ▸ Target *Infantry Squad 1* ▸ Apply ▸ Ctrl+S | They gather, then assault. | ✅ authored · ⚠ see below |
+| 3.5 | 🎬 | the fight | — | 📐 measured (deterministic, 180 s) |
+
+📐 **What the fight actually is (measured):** Squad 2 sees the house from its start, opens fire at ~117 m at 14 s and **never reaches its assembly
+point** — the contact cuts the *Move* short, so it is a long-range firefight, not an assault. 8 of 9 defenders fire; the defence loses two men
+(125.5 s, 137.5 s); no attacker falls in 180 s. ⭐ Lean for the video: start Squad 2 **out of the house's sight** (round the corner of the cross
+street) so the *Move* to the assembly point plays before contact — a scenario choice, not a defect.
 
 ## 5. The answer-key scenarios — the tutorial's regression tests (R-4277)
 
