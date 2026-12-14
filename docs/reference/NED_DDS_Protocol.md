@@ -417,6 +417,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityUnderFire` | descriptor | yes: entity id | S | Hrot.Network.NED | When the man was last hit or nearly missed |
 | `Hrot.NED.Descriptors.EntityGroundDamage` | descriptor | yes: entity id | S | Hrot.Network.NED | Ground damage (craters, ruts) (`dtGroundDamage`; row added at CE-4623 — it was missing) |
 | `Hrot.NED.Descriptors.EntityTreeDamage` | descriptor | yes: entity id | S | Hrot.Network.NED | Felled / broken trees (`dtTreeDamage`; row added at CE-4623 — it was missing) |
+| `Hrot.NED.Descriptors.EntitySolidDamage` | descriptor | yes: entity id | S | Hrot.Network.NED | One ground cell's collapsed SOLID buildings (garages, sheds): per entry the prism's centre key (cm), when (sim s), why (`BreachCause`), the blast point (`dtSolidDamage` 269, CE-11116; `DdsSolidCollapse` items; Reliable, TransientLocal, KeepLast 1; the deciding node → every node; DoorStates.Solids) |
 | `Hrot.NED.Descriptors.EntityRadarEmission` | descriptor | yes: entity id | S | Hrot.Network.NED | A radar's emission (`dtRadarEmission`, CE-4617; row added at CE-4623 — it was missing) |
 | `Hrot.NED.Descriptors.EntityAggregateUnit` | descriptor | yes: entity id | S | Hrot.Network.NED | A stochastic unit's state (`dtAggregateUnit` 220, CE-8001 — exp/agg-backend) |
 | `Hrot.NED.Descriptors.EntityUnitSlotTable` | descriptor | yes: entity id | S | Hrot.Network.NED | A stochastic unit's slot table, the slots in use (`dtUnitSlotTable` 221, CE-8001) |
@@ -756,6 +757,7 @@ or its number differs.
 | 266 | `dtLaserSpot` | `Hrot.NED.Descriptors.EntityLaserSpot` |  |
 | 267 | `dtPlaceRequest` | `Hrot.NED.Descriptors.EntityPlaceRequest` |  |
 | 268 | `dtLethalitySettings` | `Hrot.NED.Descriptors.EntityLethalitySettings` |  |
+| 269 | `dtSolidDamage` | `Hrot.NED.Descriptors.EntitySolidDamage` | CE-11116 (R-11025): one cell's collapsed solid buildings, the deciding node → every node |
 
 ## SUMO traffic — a separate protocol on the same domain
 

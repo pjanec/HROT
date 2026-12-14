@@ -421,6 +421,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, _w.World is { } kw && KnowledgeHolds(kw, c)) ? _rel : null;
                 case "window":
                     return Lasted(c, -1, _w.World is { } ww && WindowHolds(ww, c)) ? _rel : null;
+                case "solid":   // ⭐ CE-11116 — a solid building (garage, shed) standing / collapsed, as the record says
+                    return Lasted(c, -1, _w.World is { } sw && SolidHolds(sw, c)) ? _rel : null;
                 case "far":
                 case "close":
                     return Lasted(c, -1, DistanceHolds(c)) ? _rel : null;
@@ -543,6 +545,30 @@ namespace Hrot.Editor.Director
                 if (WindowIs(windows, panel, opening, state, hits)) return true;
             }
             return best >= 0 && WindowIs(windows, terrain.Panes[best].Panel, terrain.Panes[best].Opening, state, hits);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11116</c> — a <c>solid</c> cue: the solid building labelled <c>building</c> (the terrain label, or <c>"&lt;terrain&gt;/&lt;label&gt;"</c>) is <c>collapsed</c> (a <see cref="Fdp.Toolkit.Terrain.SolidDamage"/> record names its
+        /// key, as every reader sees it) or <c>standing</c>. ⚠ Read from the BASE world's prisms, the world a bake replaces: a baked world holds the mound, not the solid — the cue reads the collapsed set first.
+        /// </summary>
+        private bool SolidHolds(EntityRepository world, CheckCue c)
+        {
+            if (c.Building is not { } key || !world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return false;
+            var terrain = world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>();
+            if (terrain == null) return false;
+            string label = key.Contains('/') ? key[(key.LastIndexOf('/') + 1)..] : key;
+            var solids = world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.SolidDamage>() ? Fdp.Toolkit.Terrain.CollapsedSolids.Fresh(world) : null;
+            bool want = c.Spec.Is is JsonValue sv && sv.ToString() == "collapsed";
+            foreach (var p in terrain.Prisms)
+            {
+                // the standing solid (the base world) or its mound (the baked world: the label + " (rubble)")
+                bool body = p.Label == label && Fdp.Toolkit.Terrain.SolidBuildings.IsSolid(p) && !Fdp.Toolkit.Terrain.SolidBuildings.IsRoofCap(p);
+                bool mound = p.Label == label + Fdp.Toolkit.Terrain.SolidBuildings.RubbleSuffix;
+                if (!body && !mound) continue;
+                bool collapsed = mound || (solids != null && solids.Collapsed(p));
+                if (collapsed == want) return true;
+            }
+            return false;
         }
 
         // the windows read from the components THIS sample (a judge, never per frame of the sim — the cached view table is the sim's)

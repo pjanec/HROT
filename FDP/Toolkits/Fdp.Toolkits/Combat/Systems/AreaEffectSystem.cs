@@ -295,6 +295,7 @@ namespace Fdp.Toolkit.Combat.Systems
             if (!_spentOnWall) MakeCrater(repo, in evt, w, burst, terrain, record);   // ⭐ CE-4591 (P-4) — the ground, by the same detonation
             else record.Crater = "none: spent on the wall it breached";   // ⭐ CE-5019 (R-5064) — a contact burst's energy went into the wall
             FellTrees(repo, in evt, w, burst, terrain, doors, record);     // ⭐ CE-4603 (B-6) — the lone trunks, by the same detonation
+            CollapseSolids(repo, in evt, w, burst, terrain, doors, record);   // ⭐ CE-11116 (R-11025) — the solid buildings (garages, sheds), by the same detonation
             ShatterPanes(repo, in evt, w, burst, terrain, doors);          // ⭐ CE-5033 (GW-2, D-4) — the window panes, by the same detonation
             // ⭐ CE-8005 (R-171) — the STOCHASTIC units the burst reaches are NOT applied here: a hidden UnitEntity is skipped above, and
             //   Fdp.Toolkit.Aggregate.StochasticAreaEffectSystem applies the burst on the node that owns the unit (its slot table is the Brain's)
@@ -505,6 +506,36 @@ namespace Fdp.Toolkit.Combat.Systems
         }
         [Fdp.Core.FrameScratch("trees near a burst: cleared at 475 before each use")]
         private readonly List<int> _trees = new();
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11116</c> (R-11025, P-4; 📄 docs/designs/structure-damage/DESIGN_Solid_Building_Collapse.md §4.1) — a burst with explosive of at least <c>max(minKg, kgPerSquareMetre × footprint area)</c>
+        /// inside a SOLID building's footprint, or within <c>reachZ × ∛kg</c> of it (<see cref="SolidBuildings.Collapses"/>, <c>solids.json</c>), collapses it: a <see cref="SolidCollapseEvent"/> its
+        /// <see cref="SolidDamageSystem"/> writes. A solid already collapsed in this view is skipped. ⛔ A kinetic round or a non-lethal warhead collapses none.
+        /// </summary>
+        private void CollapseSolids(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w, Vector3 burst, TerrainWorld? terrain, DoorStates? doors, DetonationRecord record)
+        {
+            if (terrain == null || w.ExplosiveKg <= 0f || NonLethalEffectOf(w.Kind) != HitEffect.Kinetic || !repo.Bus.IsRegistered<SolidCollapseEvent>()) return;
+            var table = SolidCollapseTable.Of(terrain);
+            if (w.ExplosiveKg < table.MinKg) return;
+            float reach = table.ReachZ * MathF.Cbrt(w.ExplosiveKg);
+            _solids.Clear();
+            SolidBuildings.Near(terrain, new Vector2(burst.X, burst.Y), reach, _solids);
+            var collapsed = doors?.Solids;
+            for (int i = 0; i < _solids.Count; i++)
+            {
+                var prism = terrain.Prisms[_solids[i]];
+                var key = SolidBuildings.KeyOf(prism);
+                if (collapsed != null && collapsed.Contains(key)) continue;
+                if (!SolidBuildings.Collapses(table, prism, burst, w.ExplosiveKg)) continue;
+                repo.Bus.Publish(new SolidCollapseEvent
+                {
+                    X = key.X, Y = key.Y, Cause = (byte)Terrain.BreachCause.Detonation, BlastX = burst.X, BlastY = burst.Y, BlastZ = burst.Z, ExplosiveKg = w.ExplosiveKg, By = evt.Shooter,
+                });
+                record.SolidsCollapsed++;
+            }
+        }
+        [Fdp.Core.FrameScratch("solids near a burst: cleared before each use")]
+        private readonly List<int> _solids = new();
 
         /// <summary>
         /// ⭐ <c>CE-5033</c> (glass windows GW-2, D-4; 📄 docs/DESIGN_Glass_Windows.md) — a burst SHATTERS every unbroken pane within EITHER radius of <c>glass.json</c>

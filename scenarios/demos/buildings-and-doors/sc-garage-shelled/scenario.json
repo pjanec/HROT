@@ -1,0 +1,112 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "solid-yard",
+  "description": "What: CE-11116 (R-11025) feature scenario on solid-yard - solid buildings collapse under a tank's shell. 'Shell Gun' (M109 155 mm self-propelled howitzer, 20, 60) is ordered to fire three rounds at the west wall of Garage 1 (6 x 3.5 = 21 m2, pitched roof), then Shed 1 (4 x 3 = 12 m2), then Solid House 1 (10 x 10 = 100 m2). Its 155 mm HE round carries 6.6 kg of explosive: enough to flatten a solid of up to ~94 m2, not the 100 m2 house (0.07 kg per m2 = 7 kg). Judge: the gun fires; Garage 1 (with its roof cap) and Shed 1 are COLLAPSED; Solid House 1 still STANDS. See checks.json."
+ },
+ "entities": {
+  "c1116001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     20,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 107
+   },
+   "EntityInfo": {
+    "Name": "Shell Gun",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "ActiveTaskId": "c1116001-0000-4000-9000-000000000001",
+     "Tasks": [
+      {
+       "TaskId": "c1116001-0000-4000-9000-000000000001",
+       "ExecutingEngine": "",
+       "BehaviorName": "FireAtPoint",
+       "BehaviorParams": {
+        "x": 100.1,
+        "y": 39.75,
+        "z": 1.2,
+        "mount": 0,
+        "rounds": 3,
+        "cooldownSeconds": 1.0
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      },
+      {
+       "TaskId": "c1116001-0000-4000-9000-000000000002",
+       "ExecutingEngine": "",
+       "BehaviorName": "FireAtPoint",
+       "BehaviorParams": {
+        "x": 100.1,
+        "y": 69.5,
+        "z": 1.2,
+        "mount": 0,
+        "rounds": 3,
+        "cooldownSeconds": 1.0
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      },
+      {
+       "TaskId": "c1116001-0000-4000-9000-000000000003",
+       "ExecutingEngine": "",
+       "BehaviorName": "FireAtPoint",
+       "BehaviorParams": {
+        "x": 100.1,
+        "y": 95,
+        "z": 1.4,
+        "mount": 0,
+        "rounds": 3,
+        "cooldownSeconds": 1.0
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

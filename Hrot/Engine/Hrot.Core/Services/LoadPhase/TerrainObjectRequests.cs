@@ -172,6 +172,35 @@ public static class TerrainObjectRequests
         return requests;
     }
 
+    /// <summary>⭐ <c>CE-11116</c> — the saved collapsed solid buildings as creation requests: one <see cref="SolidDamage"/> entity per cell (16 each), untargeted (the loader's); none on a re-commit.</summary>
+    public static List<EntityCreationRequest> ForSolids(EntityRepository world, IReadOnlyList<SolidCollapse> solids, INetworkIdAllocator idAllocator)
+    {
+        if (idAllocator == null) throw new ArgumentNullException(nameof(idAllocator));
+        var requests = new List<EntityCreationRequest>();
+        if (solids == null || solids.Count == 0) return requests;
+        if (world.IsComponentTypeRegistered<SolidDamage>())
+            foreach (var _ in world.Query().With<SolidDamage>().WithLifecycle(Fdp.Core.EntityLifecycle.All).Build()) return requests;
+        var byCell = new SortedDictionary<(int X, int Y), List<SolidCollapse>>();
+        foreach (var c in solids)
+        {
+            var cell = SolidBuildings.CellOf((c.X, c.Y));
+            if (!byCell.TryGetValue(cell, out var l)) byCell[cell] = l = new List<SolidCollapse>();
+            l.Add(c);
+        }
+        foreach (var ((cx, cy), list) in byCell)
+            for (int start = 0; start < list.Count; start += SolidDamage.Capacity)
+            {
+                var d = new SolidDamage { CellX = cx, CellY = cy };
+                for (int i = start; i < list.Count && i < start + SolidDamage.Capacity; i++) { var item = list[i]; SolidDamages.Add(ref d, in item, out _); }
+                requests.Add(new EntityCreationRequest
+                {
+                    RequestId = Guid.NewGuid(), TkbType = (Fdp.Core.TkbTypeId)SolidDamages.TkbType, PreAllocatedNetworkId = idAllocator.AllocateId(), IsTransient = true,
+                    InitialComponents = new List<object> { new SimTransform { Position = GroundDamages.Anchor(cx, cy, 0f), Rotation = Quaternion.Identity }, d },
+                });
+            }
+        return requests;
+    }
+
     /// <summary>
     /// ⭐ <c>CE-4624</c> MS-T2 (KR-15) — the saved place knowledge as creation requests: one <see cref="MinefieldKnowledge"/> per saved (field, side, kind, chunk), the fields' struck / cleared
     /// mines as <see cref="MinefieldStrikes"/> chunks and their lanes as <see cref="MinefieldLanes"/> chunks (96 / 8 each, more ⇒ several), untargeted (the loading node makes and owns

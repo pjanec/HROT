@@ -197,10 +197,18 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static TerrainWorld With(TerrainWorld terrain, IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
                                         IReadOnlyList<TerrainWalkable>? decks)
+            => With(terrain, obstacles, damage, craters, trees, minefields, decks, null);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11116</c> (R-11025) — and the view's COLLAPSED SOLID buildings (garages, sheds): each solid's prism (and its pitched roof's cap) is dropped and its rubble mound added
+        /// (<see cref="SolidBuildings.RubblePiecesOf"/> — the house rule) — the navmesh and the drawing follow; sight / fire / the hull test the mound at query time already.
+        /// </summary>
+        public static TerrainWorld With(TerrainWorld terrain, IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
+                                        IReadOnlyList<TerrainWalkable>? decks, CollapsedSolids? solids)
         {
             bool overlay = damage != null && damage.NavHash != 0;
             bool hasDecks = decks is { Count: > 0 };
-            if (obstacles.Count == 0 && !overlay && craters == null && trees == null && (minefields == null || minefields.Count == 0) && !hasDecks) return terrain;
+            if (obstacles.Count == 0 && !overlay && craters == null && trees == null && solids == null && (minefields == null || minefields.Count == 0) && !hasDecks) return terrain;
             var prisms = new List<TerrainPrism>(terrain.Prisms.Count + obstacles.Count);
             var walkables = terrain.Walkables;
             IReadOnlyList<int> bakedCollapse = terrain.BakedCollapsed;
@@ -254,6 +262,13 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
             if (trees != null) prisms.RemoveAll(p => trees.Felled(p));   // ⭐ CE-4603 — a bake, never a frame: allocation is fine here
+            if (solids != null)   // ⭐ CE-11116 — a collapsed solid: its prism and its roof cap out, its mound in
+            {
+                var heaps = new List<TerrainPrism>();
+                foreach (var p in prisms) if (solids.Collapsed(p) && !SolidBuildings.IsRoofCap(p)) heaps.AddRange(SolidBuildings.RubblePiecesOf(terrain, p));
+                prisms.RemoveAll(p => solids.Collapsed(p));
+                prisms.AddRange(heaps);
+            }
             prisms.AddRange(obstacles);
             var min = terrain.BoundsMin; var max = terrain.BoundsMax;
             foreach (var o in obstacles) { min = Vector2.Min(min, o.Min); max = Vector2.Max(max, o.Max); }
@@ -287,6 +302,7 @@ namespace Fdp.Toolkit.Terrain
                 Doors     = terrain.Doors,
                 Materials = terrain.Materials,
                 Breaches = terrain.Breaches,   // ⭐ CE-4391 S-1
+                Solids = terrain.Solids,   // ⭐ CE-11116
                 Minefields = minefields is { Count: > 0 } ? minefields.Fields : terrain.Minefields,   // ⭐ CE-4624 MS-T3
                 Removed = terrain.Removed,   // ⭐ CE-5030 — the removed buildings' ghosts survive the obstacle bake
             };

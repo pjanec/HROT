@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-14
-build-state: READY-TO-BUILD — P-1 … P-7 APPROVED 2026-12-14 (R-11025, the user: "yes, approved."); tracker CE-11116. Rev 2 (2026-12-14, the user: "are you sure we want to combine fallen trees and fallen buildings into same component? feels weird"): a SEPARATE `SolidDamage` record on the shared `CellRecordSystem` (P-2) and its own DPS topic (P-6)
+build-state: BUILT 2026-12-14 (HROT; P-6, the gateway topic, is NOT in this build) — was READY-TO-BUILD — P-1 … P-7 APPROVED 2026-12-14 (R-11025, the user: "yes, approved."); tracker CE-11116. Rev 2 (2026-12-14, the user: "are you sure we want to combine fallen trees and fallen buildings into same component? feels weird"): a SEPARATE `SolidDamage` record on the shared `CellRecordSystem` (P-2) and its own DPS topic (P-6)
 current-answer: §6 the decisions (leans), §3 classes, §4 sequences, §5 the starting thresholds; §1 is the measured ground
 stale-below: §8 HISTORY (rev 1's P-2 / P-6: the collapse in `TreeDamage`, the DPS on DD-042) — SUPERSEDED, do not quote
 known-rot: none
@@ -134,7 +134,7 @@ sequenceDiagram
 | `solids.json` `minKg` | **1.5 kg** | from `Tkb/Reference/Data/ammo.json`: a hand grenade (0.24), a 60 / 81 mm mortar (0.4 / 0.95), a 70 mm rocket (1.04) never flatten a shed |
 | `kgPerSquareMetre` | **0.07** | the M1's 120 mm HEAT (1.6 kg, its general-purpose round, CE-11097) flattens a solid ≤ 23 m² (a garage, a shed: R-4193's < 25 m²); the T-72's 125 mm HE-frag (3.4) ≤ 48 m²; a 105 mm howitzer (2.1) ≤ 30; a 120 mm mortar (3.0) ≤ 43; the Mk-82 (94) anything solid |
 | `reachZ` (× ∛kg, from the footprint) | **0.5** | 3.4 kg ⇒ within 0.75 m: a direct hit or a burst against its wall; a near miss in the street does not |
-| `rubbleFraction` | **⅓** (the house rule, D-7) | a 2.5 m garage leaves a 0.8 m heap — drivable by a tank, cover for a man |
+| `rubbleFraction` | **0.18** (was ⅓, the house rule D-7 — SUPERSEDED for solids at build: a third left a 0.77-0.87 m heap, above the hull's 0.5 m step `CarKinematicsSystem.VehicleMaxStepM`, which HELD a tank / bulldozer after it flattened the solid) | a 2.6 m garage leaves a 0.47 m heap, a 2.3 m shed 0.41 m: under the step, a hull drives across it, still cover for a man. The HOUSE mound stays ⅓ |
 | contact rows `"solids": true` | **tank, bulldozer** (not IFV, not cars) | the user's two vehicles; an IFV (15 t) and a car stay stopped by a garage |
 | `solidsMaxAreaM2` | **40** | a garage or a shed folds; a solid house without a stair (often larger) stops even a tank |
 
@@ -142,7 +142,7 @@ sequenceDiagram
 
 | # | proposal (lean) | rejected (one line each) |
 |---|---|---|
-| **P-1** | ⭐ **a solid building collapses into a rubble mound** — the house's mound rule (footprint, ⅓ height, `rubble`), body and roof cap together | vanishing like a trunk: a hole in the town where a garage stood, no cover · a per-shed ruin model: no data, a mound does the job (D-7's own reasoning) |
+| **P-1** | ⭐ **a solid building collapses into a rubble mound** — the house's mound rule (footprint, `rubble`) at 0.18 of the height for a solid (a house's stays ⅓: a hull must cross a flattened garage), body and roof cap together | vanishing like a trunk: a hole in the town where a garage stood, no cover · a per-shed ruin model: no data, a mound does the job (D-7's own reasoning) |
 | **P-2** | ⭐ **its OWN per-cell record `SolidDamage`, a sibling on the shared `CellRecordSystem`** (§3): per entry the prism's centre key, when, the cause and the blast point; recorded, replicated (a new `dtSolidDamage` descriptor + translators, the `dtTreeDamage` pair's pattern), saved as `"#solids"`, its own view `CollapsedSolids` | ⛔ rev 1: inside `TreeDamage` — a record named for trees holding sheds; the two need different facts (a trunk's fall time and direction, DD-042 rev 2; a collapse's cause and blast point) and would share 16 slots per cell · `BuildingDamage`: keyed by the enterable building index, which a solid has not |
 | **P-3** | ⭐ **truth at QUERY time** (R-4232): sight, fire and the hull test a collapsed solid at its rubble height, from the tick its record is written; the bake is the cache (navmesh, drawing) | waiting for the rebake: a man would hide behind a garage that is already a heap for the bake's latency |
 | **P-4** | ⭐ **HE trigger**: a burst with explosive ≥ `max(minKg, kgPerSquareMetre × footprint area)` inside the footprint or within `reachZ × ∛kg` of it (§5) — in `AreaEffectSystem` beside `FellTrees` | the house rule's 80 kg: no gun ever flattens a garage · a fixed kg for every size: one number cannot be right for a 6 m² shed and a 40 m² solid house |
@@ -160,9 +160,28 @@ a tank row ram at 2 m/s collapses a 9 m² shed and keeps 60 % of its speed, a ca
 height the tick the record is written; the bake swaps the prism for the mound; save/reload, seek back, replica view. the record's NED round trip (key, time, cause, blast). Mutations: area ignored, the
 solids flag ignored, the roof cap kept, the query-time check missing, the cause not carried.
 
-## 7. As built
+## 7. As built *(CE-11116, `2026-12-14`, unreal-ig; P-6 — the gateway topic — NOT in this build)*
 
-(empty — the build fills it)
+The design was built as drawn (§2 modules, §3 classes, §4 sequences). Where and with what ids:
+
+| piece | as built |
+|---|---|
+| rule | `SolidBuildings` (`Terrain/SolidBuildings.cs`): `IsSolid`, `IsRoofCap`, `KeyOf`, `AreaOf`, `DistanceTo`, `RubbleOf` (the HOUSE mound rule, now `BuildingDamageTable.RubbleOfFootprint`, called with a prism; cached per prism), `RubblePiecesOf` (clipped to land by `RubbleMound`), `Near` (a 16 m footprint grid), `Collapses` |
+| data | `SolidCollapseTable` from the embedded `Terrain/Data/solids.json` (1.5 / 0.07 / 0.5 / 0.18), overlaid by a terrain folder's own `solids.json` (`TerrainAssets.Solids` to `TerrainWorld.Solids`, the `breaches.json` path) |
+| record | `SolidDamage` (component **194**, 16 entries per cell), `SolidCollapseEvent` (event **5116**), `SolidDamageSystem` (a `CellRecordSystem`), TKB **7212** (`SolidDamageTkb`), NED **`dtSolidDamage` = 269** (`EntitySolidDamage` + `DdsSolidCollapse`, egress / ingress, Reliable + TransientLocal + KeepLast 1; `NED_DDS_Protocol.md` updated), saved as `#solids` (rows `[x, y, at, cause, bx, by, bz]`; `[x, y]` = authored flattened) |
+| view / query time | `CollapsedSolids` on `DoorStates.Solids`; the three `TerrainWorld` trace sites test a collapsed solid as its mound (cached) and skip its roof cap; the bake (`TerrainObstacles.With(..., CollapsedSolids)`) swaps prism + cap for the mound, `TerrainResidency.SolidDirt` is the dirty box |
+| triggers | `AreaEffectSystem.CollapseSolids` (P-4); `ContactBreach.Identify(... out SolidContact)` + the tank and bulldozer rows `"solids": true, "solidsMaxAreaM2": 40` (P-5: cause Ram, or Push when held; the hull keeps `speedKept`) |
+| scenarios (P-7) | `sc-garage-shelled`, `sc-tank-through-garage`, `sc-dozer-sheds` (`scenarios/demos/buildings-and-doors/`) on the new `solid-yard` terrain (`scripts/gen-solid-yard.py`), each with checks and a golden |
+
+**Deviations, argued**
+- ⭐ **A new check cue, `solid`** (`{"on":"solid","building":"<label>","is":"collapsed"|"standing"}`): the grammar could not say "this solid collapsed"; it reads the records (`CollapsedSolids.Fresh`) and the base / baked world's prisms.
+- ⭐ **The solid heap is 0.18, not the house's ⅓ (FIXED in the shipped default).** §5 expected a 0.8 m heap "drivable by a tank"; measured: `VehicleMaxStepM` is **0.5 m**, so at ⅓ (0.77-0.87 m) a tank rammed the garage, climbed in and was HELD by the heap after the 3 s grace. `solids.json` now ships `rubbleFraction` 0.18 (0.41-0.47 m); the scenarios run on the shipped table (no terrain override); a rail asserts the garage's heap is under the step. The house mound (UTM D-7, ⅓) is unchanged.
+- ⭐ **Scenario drivers.** A shell needs an HE round: `FireAtPoint` mount 0 on an M1 / T-72 is APFSDS (no burst), so `sc-garage-shelled` uses the M109 (6.6 kg: it flattens a solid up to ~94 m2, so the standing house is 100 m2, not 60); the hulls of `sc-tank-through-garage` / `sc-dozer-sheds` are driven by a `RamTarget` task (a RamOrder: the break gate's non-player way), each leg inside the 50 m run-in.
+- The ids 194 / 5116 / 7212 / 269 were free on every lane (the 194 hole is shared with a private test struct in `Fdp.Core.Tests`, a suite that never registers toolkit types).
+- ⭐ **`TheHostCompositionIsFrozenTests` is red independently** (its goldens did not match the code before this build, CE-11118): the new translator pair was NOT added to them.
+- Not done here: the gateway topic (P-6); a man on a collapsing roof (v1: no casualty, as §6 says).
+
+Rails: `SolidCollapseTests` (12), `CarKinematicsSystemTests.CE11116_*` (2), `SolidCollapseBakeTests` (3); mutations red: area ignored, solids flag ignored, roof cap kept, query-time check missing, cause not carried (system and wire).
 
 ## 8. ⛔ HISTORY — rev 1 (2026-12-14), SUPERSEDED by rev 2 the same day
 

@@ -1,0 +1,60 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-11116 (R-11025, P-5). Each hull's RamTarget task gives it a RamOrder (the break gate: a ram order or a player's hands) and drives east from x 140 to x 185 in its own lane. Judge: the tank collapses Garage T1 (18 m2, its row folds solids up to 40 m2) and ends past it; the pickup and the IFV (rows without `solids`) never get beyond their sheds and those sheds stand. The shipped solids.json leaves a heap of 18 % of the height (0.47 m, under the hull's 0.5 m step); at the house's third (0.87 m) the tank was HELD by the heap (measured 2026-12-14).",
+  "runFor": 60,
+  "golden": true,
+  "anchors": {},
+  "expect": [
+    {
+      "name": "Garage T1 collapses",
+      "on": "solid",
+      "building": "Garage T1",
+      "is": "collapsed"
+    },
+    {
+      "name": "the tank drives on through the heap and ends past the garage (x 182)",
+      "on": "near",
+      "who": "Ram Tank",
+      "point": [
+        182,
+        130
+      ],
+      "within": 6
+    },
+    {
+      "name": "the car never passes Shed T2",
+      "never": {
+        "on": "field",
+        "who": "Ram Car",
+        "path": "SimTransform.Position.0",
+        "op": ">",
+        "value": 168
+      }
+    },
+    {
+      "name": "the IFV never passes Shed T3",
+      "never": {
+        "on": "field",
+        "who": "Ram IFV",
+        "path": "SimTransform.Position.0",
+        "op": ">",
+        "value": 168
+      }
+    },
+    {
+      "name": "Shed T2 never collapses",
+      "never": {
+        "on": "solid",
+        "building": "Shed T2",
+        "is": "collapsed"
+      }
+    },
+    {
+      "name": "Shed T3 never collapses",
+      "never": {
+        "on": "solid",
+        "building": "Shed T3",
+        "is": "collapsed"
+      }
+    }
+  ]
+}

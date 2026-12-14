@@ -1,0 +1,7 @@
+{
+  "//": "CE-11116 (R-11025; docs/designs/structure-damage/DESIGN_Solid_Building_Collapse.md section 5) - when a blast flattens a SOLID building (a garage, a shed: R-4193's solid prisms). A warhead flattens a solid when its explosive is at least max(minKg, kgPerSquareMetre x the footprint's area) and it bursts inside the footprint or within reachZ x cbrt(kg) of it; the solid is replaced by a rubble mound rubbleFraction of its height - 0.18, NOT the house's third (UTM D-7): a flattened garage or shed is a low heap (0.41-0.47 m) under the hull's 0.5 m step (CarKinematicsSystem.VehicleMaxStepM), so a tank or bulldozer drives across what it just flattened; measured: at 1/3 the heap was 0.77-0.87 m and held the hull. Starting values - a playtest changes them; a terrain folder's own solids.json overrides the keys it names.",
+  "minKg": 1.5,
+  "kgPerSquareMetre": 0.07,
+  "reachZ": 0.5,
+  "rubbleFraction": 0.18
+}

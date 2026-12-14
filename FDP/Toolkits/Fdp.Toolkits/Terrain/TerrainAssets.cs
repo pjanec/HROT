@@ -21,6 +21,8 @@ namespace Fdp.Toolkit.Terrain
         public const string MaterialsFileName = "materials.json";
         /// <summary>⭐ <c>CE-4391</c> S-1 — a terrain folder's own overrides of the breach table (UTM §8.2 B-6), as <c>materials.json</c> is for materials.</summary>
         public const string BreachesFileName = "breaches.json";
+        /// <summary>⭐ <c>CE-11116</c> — a terrain folder's own overrides of the solid-collapse table (<c>solids.json</c>), as <c>breaches.json</c> is for breaches.</summary>
+        public const string SolidsFileName = "solids.json";
 
         /// <summary>No side files: the shared materials, no templates.</summary>
         public static TerrainAssets None { get; } = new();
@@ -36,6 +38,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ <c>CE-4391</c> S-1 — the breach table: the shared one overlaid by the terrain folder's <c>breaches.json</c>.</summary>
         public BreachTable Breaches { get; init; } = BreachTable.Shared;
+
+        /// <summary>⭐ <c>CE-11116</c> — the solid-collapse table: the shared one overlaid by the terrain folder's <c>solids.json</c>.</summary>
+        public SolidCollapseTable Solids { get; init; } = SolidCollapseTable.Shared;
 
         /// <summary>Template name → its JSON text, or null when not found.</summary>
         public Func<string, string?>? Templates { get; init; }
@@ -75,6 +80,9 @@ namespace Fdp.Toolkit.Terrain
                 Breaches = File.Exists(Path.Combine(terrainFolder, BreachesFileName))
                     ? BreachTable.Shared.WithOverrides(File.ReadAllText(Path.Combine(terrainFolder, BreachesFileName)), Path.Combine(terrainFolder, BreachesFileName))
                     : BreachTable.Shared,
+                Solids = File.Exists(Path.Combine(terrainFolder, SolidsFileName))
+                    ? SolidCollapseTable.Shared.WithOverrides(File.ReadAllText(Path.Combine(terrainFolder, SolidsFileName)), Path.Combine(terrainFolder, SolidsFileName))
+                    : SolidCollapseTable.Shared,
                 ReadFile = name =>
                 {
                     if (name.IndexOfAny(new[] { '/', '\\' }) >= 0 || name.Contains(".."))
@@ -114,7 +122,7 @@ namespace Fdp.Toolkit.Terrain
             var outer = Templates;
             return new TerrainAssets
             {
-                Folder = Folder, Materials = Materials, Breaches = Breaches, ReadFile = ReadFile, OpenFile = OpenFile, TemplatePath = TemplatePath,
+                Folder = Folder, Materials = Materials, Breaches = Breaches, Solids = Solids, ReadFile = ReadFile, OpenFile = OpenFile, TemplatePath = TemplatePath,
                 Templates = name => inline.TryGetValue(name, out var t) ? t : outer?.Invoke(name),
             };
         }

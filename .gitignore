@@ -91,6 +91,8 @@ assets/terrain/*
 !assets/terrain/roadblock-street/
 # CE-4623 AB-10 — the hand-authored FARM for the animals demo (scenarios/demos/animals/farm-under-fire): a pasture fence, a pig pen, an orchard — committed on purpose
 !assets/terrain/farm/
+# CE-11116 (unreal-ig, R-11025) — the generated SOLID-YARD for the solid-collapse feature tests (scenarios/demos/buildings-and-doors/sc-*): garages, sheds, a solid house, written by scripts/gen-solid-yard.py — committed on purpose
+!assets/terrain/solid-yard/
 # CE-10001 (air lane, R-10009) — the generated AIR-RANGE for the air-combat feature tests (scenarios/demos/air/ac-*): 2 x 2 km, written by
 #   scripts/gen-air-combat-scenarios.py from the same height function the checks are computed from — committed on purpose (~10 KB)
 !assets/terrain/air-range/

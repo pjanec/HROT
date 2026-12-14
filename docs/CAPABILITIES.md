@@ -249,6 +249,7 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   a heavy bomb close by collapses the whole building into rubble and kills the people inside. The navmesh follows in the background and
   only the paths through the changed tiles replan; breaches are saved, replicated and drawn on every host. (R-4188; CE-4391, CE-4392)
   ▶ `bd-destruction`
+- **Solid buildings collapse:** a garage, a shed or a solid house (a solid prism, not an enterable building) is flattened into a rubble mound by an HE shell whose explosive reaches `max(1.5 kg, 0.07 kg x its footprint m2)` bursting on it, or by a tank or a bulldozer that rams or pushes it (up to 40 m2); a car or an IFV is held. Sight and fire see the heap at once, the navmesh and the drawing follow; saved, replicated, replayed. (R-11025; CE-11116 ✅ - the gateway topic ⏳) ▶ `sc-garage-shelled` ✅ · `sc-tank-through-garage` ✅ · `sc-dozer-sheds` ✅
 - **Breachable walls placed in a scenario:** a sandbag wall or a concrete barrier line is a terrain-feature wall of its material's thickness (sandbags 0.6 m,
   concrete 0.4 m), breached IN PART — by a charge, a ram, the bulldozer's blade — never removed whole (R-11022). Across a road it closes the lanes it crosses, and a
   lane re-opens where a gap wide enough to drive through is cut over it, the same on every node, for our road graph and SUMO's cars. A wall can stand in some run

@@ -3178,6 +3178,7 @@ namespace CarKinem.Tests.Systems
             repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             repo.RegisterEvent<Fdp.Toolkit.Terrain.BuildingDamageEvent>();
             repo.RegisterEvent<Fdp.Toolkit.Terrain.ContactBreachEvent>();
+            repo.RegisterEvent<Fdp.Toolkit.Terrain.SolidCollapseEvent>();   // ⭐ CE-11116
             repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
             repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
                 "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,200,100],\"groundZ\":0},\"features\":[" + geojsonFeatures + "]}"));
@@ -3292,6 +3293,86 @@ namespace CarKinem.Tests.Systems
             Assert.Empty(ifvBreaches);
             Assert.Contains(ifvCues, c => c.Kind == (byte)Fdp.Toolkit.Terrain.ContactBreachKind.TooStrong);
             ifv.Dispose();
+        }
+
+        // ── ⭐⭐ CE-11116 (R-11025, P-5; docs/designs/structure-damage/DESIGN_Solid_Building_Collapse.md §4.2) — a hull through a SOLID building (a garage, a shed) ──
+
+        private static string SolidAtX15(float length, float width) =>
+            "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"label\":\"shed\",\"height\":2.5,\"material\":\"concrete\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[15," + (-width / 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "],[" +
+            (15 + length).ToString(System.Globalization.CultureInfo.InvariantCulture) + "," + (-width / 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "],[" + (15 + length).ToString(System.Globalization.CultureInfo.InvariantCulture) + "," +
+            (width / 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "],[15," + (width / 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "],[15," + (-width / 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "]]]}}";
+
+        private static (float Nose, float Speed, List<Fdp.Toolkit.Terrain.SolidCollapseEvent> Collapsed, List<Fdp.Toolkit.Terrain.ContactBreachEvent> Cues) DriveIntoSolid(EntityRepository repo, Entity e, float seconds)
+        {
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            var p = repo.GetComponent<VehicleParams>(e);
+            float nose = float.MinValue, speed = 0f;
+            var collapsed = new List<Fdp.Toolkit.Terrain.SolidCollapseEvent>(); var cues = new List<Fdp.Toolkit.Terrain.ContactBreachEvent>();
+            for (int i = 0; i < (int)(seconds * 60); i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                repo.Bus.SwapBuffers();
+                collapsed.AddRange(repo.Bus.Read<Fdp.Toolkit.Terrain.SolidCollapseEvent>().ToArray());
+                cues.AddRange(repo.Bus.Read<Fdp.Toolkit.Terrain.ContactBreachEvent>().ToArray());
+                nose = MathF.Max(nose, repo.GetComponent<SimTransform>(e).Position.X + p.Length * 0.5f);
+                speed = repo.GetComponent<VehicleState>(e).Speed;
+            }
+            return (nose, speed, collapsed, cues);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11116</c> (P-5) — a possessed 60 t TANK at speed into a 9 m² solid SHED collapses it (one <see cref="Fdp.Toolkit.Terrain.SolidCollapseEvent"/>, cause Ram, its key the shed's centre,
+        /// the blast point the hull's) and drives on THROUGH it; a 25 t IFV (no <c>solids</c> row) and a possessed CAR are held and told it is too strong; and a 60 m² solid is beyond even the tank's
+        /// <c>solidsMaxAreaM2</c> (40). 🔴 Red-proof: the row's <c>solids</c> flag ignored ⇒ the IFV collapses it too; the area limit ignored ⇒ the 60 m² solid collapses.
+        /// </summary>
+        [Fact]
+        public void CE11116_ATankCollapsesAShed_AndDrivesThrough_AnIfvACarAndAHugeSolidAreHeld()
+        {
+            var (repo, e) = Possessed(VehicleClass.Tank, 60000f, 1f, SolidAtX15(3f, 3f));
+            var (nose, speed, collapsed, cues) = DriveIntoSolid(repo, e, 8f);
+            var c = Assert.Single(collapsed);
+            Assert.Equal(1650, c.X);   // the box centre in cm: x = 16.5
+            Assert.Equal(0, c.Y);
+            Assert.Equal((byte)Fdp.Toolkit.Terrain.BreachCause.Ram, c.Cause);
+            Assert.Equal(e, c.By);
+            Assert.True(nose > 15f + 3f + 1f, $"the tank stopped at the shed: nose x={nose:F2}");
+            Assert.True(speed > 0f, "a break costs speed, never all of it");
+            Assert.Contains(cues, q => q.Kind == (byte)Fdp.Toolkit.Terrain.ContactBreachKind.Broke);
+            repo.Dispose();
+
+            var (ifv, i) = Possessed(VehicleClass.Tank, 25000f, 1f, SolidAtX15(3f, 3f));
+            var (ifvNose, _, ifvCollapsed, ifvCues) = DriveIntoSolid(ifv, i, 6f);
+            Assert.Empty(ifvCollapsed);
+            Assert.True(ifvNose <= 15f + 0.1f, $"the IFV went into the shed: nose x={ifvNose:F2}");
+            Assert.Contains(ifvCues, q => q.Kind == (byte)Fdp.Toolkit.Terrain.ContactBreachKind.TooStrong);
+            ifv.Dispose();
+
+            var (car, ci) = Possessed(VehicleClass.PersonalCar, 1500f, 1f, SolidAtX15(3f, 3f));
+            var (_, _, carCollapsed, _) = DriveIntoSolid(car, ci, 6f);
+            Assert.Empty(carCollapsed);
+            car.Dispose();
+
+            var (huge, hi) = Possessed(VehicleClass.Tank, 60000f, 1f, SolidAtX15(10f, 6f));
+            var (hugeNose, _, hugeCollapsed, hugeCues) = DriveIntoSolid(huge, hi, 6f);
+            Assert.Empty(hugeCollapsed);
+            Assert.True(hugeNose <= 15f + 0.1f, $"the tank went into a 60 m2 solid: nose x={hugeNose:F2}");
+            Assert.Contains(hugeCues, q => q.Kind == (byte)Fdp.Toolkit.Terrain.ContactBreachKind.TooStrong);
+            huge.Dispose();
+        }
+
+        /// <summary>⭐ <c>CE-11116</c> — the contact table: the tank and the bulldozer rows collapse a solid up to 40 m² and keep 60 % of the speed; the IFV row and the wheeled rows do not.</summary>
+        [Fact]
+        public void CE11116_TheContactTable_GivesTheTankAndTheBulldozerTheSolidsRow()
+        {
+            var t = Fdp.Toolkit.Terrain.ContactBreachTable.Shared;
+            var tank = t.For(tracked: true, 60000f)!;
+            Assert.True(tank.Solids); Assert.Equal(40f, tank.SolidsMaxAreaM2); Assert.Equal(0.6f, tank.SpeedKept);
+            var dozer = t.For(tracked: true, 40000f, false, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 9, Subcategory = 1 })!;
+            Assert.Equal("bulldozer", dozer.Name); Assert.True(dozer.Solids); Assert.Equal(40f, dozer.SolidsMaxAreaM2);
+            Assert.False(t.For(tracked: true, 25000f)!.Solids); Assert.Equal(40f, t.For(tracked: true, 25000f)!.SolidsMaxAreaM2);   // the IFV would fit by area: the FLAG is what holds it
+            Assert.Null(t.For(tracked: false, 12000f));
         }
 
         private const string HouseAtX15 = "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"label\":\"H\",\"building\":{\"footprint\":[[0,0],[10,0],[10,10],[0,10]]," +
