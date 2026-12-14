@@ -22,6 +22,6 @@ public static class EntityKinds
             if (tkb == AuthoredRules.TkbTrigger) return new EntityKind("Trigger", "thing/trigger");
         }
         var chain = EntityClassTable.Default.Chain(world.GetDisType(e));
-        return chain.Count == 0 ? null : new EntityKind(chain[chain.Count - 1].DisplayName, "thing/entity");
+        return chain.Count == 0 ? null : new EntityKind(chain[chain.Count - 1].ShownName, "thing/entity");   // ⭐ CE-4973 (LC-47) — never the table's " (HROT)" tag (the Attack target list read "Infantry (HROT)")
     }
 }

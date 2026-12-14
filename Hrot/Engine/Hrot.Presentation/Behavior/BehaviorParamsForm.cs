@@ -90,6 +90,9 @@ public static class BehaviorParamsForm
         Fdp.Presentation.Editing.StructTable.End();
     }
 
+    /// <summary>For rails (CE-4970): the ONE drawer a session's form draws with, or null before its first frame.</summary>
+    public static ComponentEditDrawer? DrawerFor(IEditSession session) => Drawers.TryGetValue(session, out var h) ? h.Drawer : null;
+
     private sealed class DrawerHolder { public ParamFieldNotes? Notes; public ComponentEditDrawer Drawer = null!; public IMapPickContext? Picks; public Fdp.Presentation.Editing.IParamBindContext? Binds; public Fdp.Presentation.Editing.Types.TypeCatalogue? Types; public IServiceProvider? Services; }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IEditSession, DrawerHolder> Drawers = new();
 

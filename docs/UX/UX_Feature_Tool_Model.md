@@ -1149,6 +1149,17 @@ push **disposed the tool underneath** before `NotifyToolEnded` was reached. 📐
 `ToolArbiter.Global` on `GlobalGizmoManager` (`PickerToolHost.cs:116`, `:173`). ⇒ ⭐ **mirror the ARBITERS,
 not just the gesture.**
 
+#### ⛔ `2026-12-14` — THE GLOBAL-ARBITER TOOLS NEVER GOT THE PAIR *(ui, CE-4971 / LC-45)*
+
+📐 §4.7h paired `onRemove` for the ENTITY-scoped tools only (Edit · Route · Rotate). The three self-removing GLOBAL tools kept `onRemove = Unregister` alone:
+**Place Entity** (`ScenarioSpawnAdapter.ArmPlacement` — right-click / Esc end it, `EntityPlacementGizmo`), **Measure** (`ScenarioToolRegistrations`) and
+**Place Obstacle** (`EditorZoneAdapter`). ⇒ the gizmo went, `ActiveModal` stayed: the toolbar still showed the tool armed, the status bar still said
+*"right-click or Esc: done"*, and the NEXT right-click reached the ground menu (no gizmo left to claim it) — *"only the Select arrow ends it"*. Measured live
+(Xvfb, `POST /ui/input`): in 3-D AND in 2-D the gizmo ends and the toolbar stays armed; the walk saw it in 3-D only because that is where it was walked.
+✅ Each `onRemove` now also calls `NotifyToolEnded(<its id>)`, at the site that holds both (the adapter has its `ToolController`). Rail:
+`AdapterTests.CE4971_EscOrRightClick_EndsTheSpawnTool_NotOnlyItsGizmo` (Esc and right-click ⇒ `ActiveModal` null). ⏳ Not changed: the area / route / zone
+drawing (`AreaAuthoringArm`) — right-click there is the drawing MENU (B-17 P2) and its end is `OnDisarmed`; not measured here.
+
 ### 4.7i 🔒🔒🔒 A SUSPENDED TOOL DRAWS ITS WORK, NOT ITS HANDLES *(user ruling, `2026-09-10`)*
 
 🔒 **User, verbatim:** *"handles gone entirely while suspended, and re-appear once focus returns. Inactive

@@ -172,6 +172,27 @@ namespace Hrot.Presentation.Tests.Behavior
             fields.Children.Single(c => c.Name == name).Binding!.SetBoxed(value);
         }
 
+        /// <summary>⭐ <c>CE-4970</c> (LC-44) — a number the DTO documents as "0 = …" reads <i>default</i> while it is 0, in the ONE form's text cell (CE-4955 reached only
+        /// <c>NumberInput</c>, which a number cell never calls, and Hrot.Core shipped no XML doc, so <i>Squad defend</i>'s Search radius read a bare "0"); a typed value shows as itself.
+        /// 🔴 Red-proof (compile): <c>TextOf</c> without the zero-default branch ⇒ the cell holds "0" ⇒ red.</summary>
+        [Fact]
+        public void CE4970_AZeroThatMeansDefault_ReadsDefault_InTheNumberCell_UntilAValueIsTyped()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
+            DrawOneFrame(session, null);
+            var drawer = BehaviorParamsForm.DrawerFor(session)!;
+            var root = session.Document.Root;
+            var fields = root.Kind == EditNodeKind.SelectionRoot ? root.Children.First() : root;
+            var radius = fields.Children.Single(c => c.Name == nameof(SquadDefendParamsJsonDto.SearchRadius));
+            Assert.True(drawer.CellReadsDefault(radius), $"Search radius at 0 reads 'default' (cell text '{drawer.CellTextOf(radius)}')");
+            var set = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{\"SearchRadius\":8}");   // a stored value reads as itself
+            DrawOneFrame(set, null);
+            var setRoot = set.Document.Root;
+            var setRadius = (setRoot.Kind == EditNodeKind.SelectionRoot ? setRoot.Children.First() : setRoot).Children.Single(c => c.Name == nameof(SquadDefendParamsJsonDto.SearchRadius));
+            Assert.False(BehaviorParamsForm.DrawerFor(set)!.CellReadsDefault(setRadius));
+            Assert.Equal("8", BehaviorParamsForm.DrawerFor(set)!.CellTextOf(setRadius));
+        }
+
         /// <summary>⭐ <c>CE-1061</c> U5b (acceptance 4) — the form opens on the EFFECTIVE value (the DTO's initialisers, the asset's
         /// overrides on top); editing one field writes ONLY that key; Reset removes it; the form's own commit does not reopen the session,
         /// an outside change (an undo) does.</summary>

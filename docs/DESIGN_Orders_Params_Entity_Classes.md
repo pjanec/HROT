@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-24 (§16 the neutral Bound order, CE-4686 ④) · 2026-10-13 (§13 finishing the params story — measured, leans await the user)
+updated: 2026-12-14 (§14.3 corrected, §14.4 a squad's own play — CE-4970, CE-4972) · 2026-11-24 (§16 the neutral Bound order, CE-4686 ④) · 2026-10-13 (§13 finishing the params story — measured, leans await the user)
 build-state: BUILDING — §5a records each task as built (CE-2145 ✅, CE-2131 ✅, CE-2132 ✅, CE-2130, CE-2133, CE-2134, CE-2140, CE-2141, CE-2142, CE-2143, CE-2137, CE-2138, CE-2139 ✅); §6 is the build plan
 current-answer: ⭐ §14 CE-4350 the behaviour filter by class (2026-11-08) · §1 the rules every behaviour follows · §2 classes · §3 sequences · §4 modules · §5 what changes, file by file · §5a AS BUILT · §6 THE TASK LIST (ids, order, dependencies, acceptance) · §7 D2 (CE-2141) the unit order behaviours and the member release · §8 D3 (CE-2142) the receiver resolves an order by its class · §9 D4 (CE-2143) one generic order path: menu, RTS, HTTP · ⭐ §13 FINISHING THE PARAMS STORY (2026-10-13): what is left, decisions F1–F8, work P1–P7 by lane · §13.12 P5b the order form (ui, CE-1059)
 stale-below: nothing
@@ -2947,3 +2947,21 @@ generic attack (where the table routes a stochastic unit's Bound) already reads,
 ### 14.3 AS BUILT — what the params form tells an author *(ui, `2026-12-13`, CE-4955 / LC-27, `a98af90df3`)*
 
 `BehaviorParamsForm.DrawFields(…, unit: <the unit's DIS type>)` — the ONE form of the Orders tab and the Brain tab — sets `ParamFieldNotes` (Hrot.Presentation/Behavior) on the struct-table drawer (`IFieldNotes`, FDP `ComponentEditDrawer.Notes`). Per field, cached: **unit** (the doc's "(m/s)" / "(m)" / "(s)", else the name's last word: *Speed* m/s · *Radius/Range/Distance* m · *Timeout/Delay* s · *Heading/Arc* °) · **help** = the first sentence of the DTO's XML-doc summary (Hrot.AI.Behaviors emits the `.xml`; `[EditDoc]` wins) · **"default"** where the summary says "0 =" / "zero" (`NumberInput.ZeroReads`) · **"A (or b)"** for a `[RequiredAnyOf]` pair · **hidden** where the field does not apply to the unit (`Lights` — DIS kind 3, a man, has none). The place row (`PointLink`) wraps into radios / pick buttons / x y z lines when the panel is too narrow (`ReferenceLeafDrawers.MinXyzWidth`). To add: a new class-dependent field = one line in `ParamFieldNotes.Applies`; a DTO assembly without `GenerateDocumentationFile` shows no help.
+
+⛔ **CORRECTED `2026-12-14` (CE-4970, LC-44) — §14.3 was inert for two of its four cues in the product:** ① `Hrot.Core` — where 65 of the params DTOs live,
+`SquadDefendParamsJsonDto` among them — emitted no XML, so their help and their *default* never appeared (only `Hrot.AI.Behaviors`'s did) ⇒ `Hrot.Core.csproj`
+now sets `GenerateDocumentationFile` (doc warnings muted, as AI.Behaviors does). ② a number field is drawn by the struct table's TEXT cell (`DrawTextCell`, N-3), which
+never read `NumberInput.ZeroReads` — CE-4955's rails checked the notes and `NumberInput.FormatOf`, never a frame ⇒ the cell now holds an EMPTY text with the hint
+*default* while the value is 0 and the field says "0 = …" (`CellState.ZeroDefault`); emptying it again writes 0. Rails: `BehaviorParamsFormTests.CE4970_…`
+(a cell reads default at 0, a stored 8 reads "8") · `TheOrdersTabEditsTests.CE4970_…` (the real Orders tab, a squad: click Search radius while Position is being
+typed, type 8 ⇒ `"SearchRadius":8` in the plan's JSON).
+
+### 14.4 AS BUILT — a squad is offered its OWN play, not the company's *(ui, `2026-12-14`, CE-4972 / LC-46)*
+
+| rule | where | why |
+|---|---|---|
+| `OrderMenu.Resolve` (what *Orders — the unit's own*, the map menu and the wheel offer) goes through `ResolutionRoutingTable.Default.Resolve(…, Physical, …)` — the name rule, then the table's physical rows | `Hrot.Common/Orders/OrderMenu.cs` | the receiver already resolved through the table (`InfantrySquad · Defend → SquadDefend`) while the menu used the bare name rule (`InfantrySquadDefend` — no such behaviour) ⇒ a squad's own orders had no *Defend*. ⭐ The design basis is R-8300's own words (`MapMenuActions.cs:237`): *"the unit menu offers them only once the routing table resolves them"* |
+| `BehaviorFit` ②a — a behaviour whose Categories are EXACTLY `Commander` (③ would say *Unit*, i.e. every echelon) fits the classes whose physical routing row names it (`ResolutionRoutingTable.PhysicalOwnersOf`) | `Hrot.Core/Tkb/BehaviorFit.cs` | `SquadDefend` / `PlatoonDefend` / `CompanyDefend` declare only `Commander` ⇒ a squad was offered the company's and the platoon's defence. ⚠ **Only that case:** a first cut applied the rows to every behaviour and WIDENED a rifleman's list (insurgent and civilian plays: 14 → 18 in one folder) — a category that already narrows stays the answer |
+| a plan row reads the task's WORDS (`TaskNames.Words` / `OrderWords`) | `OrdersPlanModel.VerbOf` | *"SquadDefend, then when done"* → *"Squad defend, then when done"* — the picker's own words, one source |
+
+Rails: `BehaviorFitTests.CE4972_…` (squad ⇒ SquadDefend only; `BreakContact` keeps every echelon) · the golden `OfferedBehaviours.golden.txt` (regenerated; its diff is the as-built list) · `TheTaskPickerTests` · `TheOrdersAddTaskPopupFitsTheEntityTests`.

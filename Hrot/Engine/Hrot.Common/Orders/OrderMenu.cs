@@ -286,10 +286,14 @@ namespace Hrot.Common.Orders
             => gesture == OrderGesture.None ? null : Orders.FirstOrDefault(o => o.Gesture == gesture);
 
         /// <summary>How <paramref name="order"/> resolves for an entity of type <paramref name="dis"/> — the receiver's own answer (§8).</summary>
+        /// <remarks>⭐ CE-4972 (LC-46) — through <see cref="Hrot.Core.Tkb.ResolutionRoutingTable.Default"/> as a physical unit, as the receiver
+        /// (<c>TacticalIntentResolutionSystem</c>) does: the name rule first, then the physical fallback rows (X2-C2). ⛔ It asked the name rule only, so a
+        /// squad (no <c>InfantrySquadDefend</c>; its Defend is the row <c>InfantrySquad · Defend ⇒ SquadDefend</c>) was offered no Defend.</remarks>
         public static OrderResolver.Result Resolve(DISEntityType dis, string order)
         {
             var registry = ParamsDtoRegistry.Default;
-            return OrderResolver.Resolve(EntityClassTable.Default, dis, order, n => registry.TryGetBehavior(n, out _));
+            return Hrot.Core.Tkb.ResolutionRoutingTable.Default.Resolve(EntityClassTable.Default, dis, Fdp.Toolkit.Aggregate.AggregateResolution.Physical, order,
+                n => registry.TryGetBehavior(n, out _));
         }
 
         /// <summary>⭐ D4-D — the orders an entity of type <paramref name="dis"/> fulfils, in name order.</summary>
