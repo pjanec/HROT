@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
+updated: 2026-12-14 (§5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
 build-state: BUILT (§5f, live 2026-10-20) · BUILT (v1) — 🔒 user, 2026-10-14: "MD-A to MD-H approved"; MD-B's ownership half AMENDED the same day (R-3005, CE-3199): ONE Muscle role, MuscleGround, owns every body's position (§5a)
-current-answer: ⭐ §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
+current-answer: ⭐ §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
 stale-below: nothing.
 known-rot: §4 MD-B's "one ownership role per domain" is SUPERSEDED by R-3005 (one Muscle role) — the module-per-domain half stands.
   · §5f's premise "the path is kept; it was never wrong — the hull's heading was" is observed FAILING (user, 2026-11-23, CE-5048): a hull recovers, then drives almost the same way back into the building — the path itself can be the problem; an investigation is filed (CE-5048). 📐 MEASURED 2026-11-23 (terrain, CE-5052): in the Stechovice wedge the path was clear — the GUARD leaked: a recovery reversing while turning swung the long side onto a house's convex corner, which `StepBarrier` (centre, 4 corners, nose / tail) never traces; the premise stands for that case, ⇒ ✅ BUILT the same day: the guard also traces the hull's four EDGES at the new pose (§5f table, the CE-5052 row).
@@ -652,4 +652,42 @@ that kept pushing kept him standing; ⭐ now the path's step comes first, as CE-
 
 Rail: `CarKinematicsSystemTests.CE2450_AWalkerAvoidanceBendsIntoAWall_TakesHisPathsStep_AndWalksOn` (📐 red before: −0.23 m along his path after 10 s;
 CE-2304's two wall rails unchanged).
+
+## 5k. The on-mesh guard never slides a walker back along his path — he takes his path's step — `CE-2552` (`2026-12-14`, behaviors, cross-lane)
+
+📌 Measured in `pc-defend-house` (behaviors, a debug-API probe every 0.25 s plus a temporary trace in the person step): three of Red Squad 1's four men
+never reached their posts upstairs in OBJ. Two riflemen walking up its 1 m stair side by side (0.3 m apart, mirror-image about its centre line) were
+pushed apart by avoidance, each bent step left the stair's narrow walkable strip, and the on-mesh guard (CE-2304, `ManualMotion.KeepOnNavmesh`) SLID each
+back to the mesh's nearest point — their own path corner behind them, (117.15, 156.90) and its mirror — every other tick, for the whole run; the third
+queued behind them. With the guard off, all three climbed in 8 s.
+
+```mermaid
+sequenceDiagram
+  participant K as CarKinematicsSystem (a person's tick)
+  participant A as avoidance
+  participant G as on-mesh guard (KeepOnNavmesh)
+  K->>A: desired = the path's velocity
+  A-->>K: bent (a neighbour beside him)
+  K->>K: step from the BENT velocity
+  K->>G: is the bent step on the walkable mesh?
+  G-->>K: off it - slid to the mesh's nearest point
+  alt the slide makes no way along his path, the bent step did (CE-2552)
+    K->>K: step again from the PATH's velocity (PathStep, CE-2450's rule)
+    K->>G: the path step too
+    G-->>K: kept, unless that would slide it back as well
+  end
+```
+
+*Caption:* what the picture shows that the prose hid — on a narrow strip the guard's "slide" is not sideways but BACK to the path's last corner, so the
+guard itself undid every step; ⭐ the path step is the same give-way drop CE-2450 makes for a wall (one `PathStep`, shared).
+
+| rule | why |
+|---|---|
+| ⭐ only when the guard's slide makes NO WAY along the path while the bent step did | ⛔ tried and dropped: the path step for EVERY bent step leaving the mesh, and holding a bent step where he was — each turned `village-street-mg-flank` / `pc-corridor-fight` red (squads in the open walk differently) |
+| ⭐ ONE `PathStep` serves CE-2450 and CE-2552 | ⛔ not a second copy of the path-step integration |
+| the path step is guarded too, but never slid back | it follows the corridor; a slide back is the failure being fixed |
+
+Rail: `CarKinematicsSystemTests.CE2552_TwoWalkersSideBySideOnANarrowStrip_BothWalkOn` (🔴 red with the slid-back test off: 0.12 m along the path in 10 s;
+CE-2304's and CE-2450's rails unchanged). 📐 `pc-defend-house`: all four of Red Squad 1 at their posts by ~20 s (the Leader and two riflemen on the roof, one
+on the first floor).
 

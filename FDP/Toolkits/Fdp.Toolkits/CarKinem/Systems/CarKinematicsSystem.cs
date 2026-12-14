@@ -685,9 +685,23 @@ namespace CarKinem.Systems
             float yawRate;
             Vector2 planarOut = default;
             bool bent = avoidanceVelocity != desiredVelocity;
+            Vector2 pos0 = pos2D, fwd0 = fwd2D; var state0 = state;
+            // ⭐ CE-2450 / CE-2552 — THE person's PATH step (the give-way dropped): from where he stood, at the PATH's speed target too (the bent one may
+            //   say "turn first" and hold him at ~0) — one rule, used for a bent step into a wall (CE-2450) and one the on-mesh guard slid back (CE-2552)
+            float PathStep(ref Vector2 p, ref Vector2 f, ref VehicleState st, out Vector2 planar)
+            {
+                p = pos0; f = fwd0; st = state0;
+                float pathSpeed = desiredVelocity.Length();
+                float pathTarget = facingMove ? pathSpeed * HumanGait.FacingSpeedFactor(fwd0, desiredVelocity)
+                                               : HumanGait.SpeedTarget(fwd0, desiredVelocity, pathSpeed);
+                pathTarget = MathF.Min(pathTarget, @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue);
+                float pathAccel = SpeedController.CalculateAcceleration(state0.Speed, pathTarget, @params.AccelGain, @params.MaxAccel,
+                                                                        MathF.Max(@params.MaxDecel, HumanGait.StopDecel));
+                return IntegratePerson(ref p, ref f, ref st, out planar, desiredVelocity, movedBefore, toAim,
+                                       aimedPerson || lookingPerson || shortStep, pathSpeed, pathAccel, dt);
+            }
             if (person)
             {
-                var pos0 = pos2D; var fwd0 = fwd2D; var state0 = state;
                 yawRate = IntegratePerson(ref pos2D, ref fwd2D, ref state, out planarOut, avoidanceVelocity, movedBefore, toAim,
                                           aimedPerson || lookingPerson || shortStep, targetSpeedAfterAvoidance, accel, dt);
                 // ⭐⭐ CE-2450 (CE-6014's rule for a hull, now for a PERSON) — AVOIDANCE NEVER WALKS A MAN INTO A WALL: when avoidance bent his
@@ -697,22 +711,12 @@ namespace CarKinem.Systems
                 if (bent && _terrain != null && dt > 0f
                     && CrossesClosedBarrier(stepFrom, tf.Position.Z, pos2D, _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z)))
                 {
-                    pos2D = pos0; fwd2D = fwd0; state = state0;
-                    // the PATH's speed target too (the bent one may say "turn first" and hold him at ~0): the same rule as above, for the desired velocity
-                    float pathSpeed = desiredVelocity.Length();
-                    float pathTarget = facingMove ? pathSpeed * HumanGait.FacingSpeedFactor(fwd0, desiredVelocity)
-                                                   : HumanGait.SpeedTarget(fwd0, desiredVelocity, pathSpeed);
-                    pathTarget = MathF.Min(pathTarget, @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue);
-                    float pathAccel = SpeedController.CalculateAcceleration(state0.Speed, pathTarget, @params.AccelGain, @params.MaxAccel,
-                                                                            MathF.Max(@params.MaxDecel, HumanGait.StopDecel));
-                    yawRate = IntegratePerson(ref pos2D, ref fwd2D, ref state, out planarOut, desiredVelocity, movedBefore, toAim,
-                                              aimedPerson || lookingPerson || shortStep, pathSpeed, pathAccel, dt);
+                    yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
                     bent = false;
                 }
             }
             else
             {
-                var pos0 = pos2D; var fwd0 = fwd2D; var state0 = state;
                 yawRate = BicycleModel.Integrate(ref pos2D, ref fwd2D, ref state, steerAngle, accel, dt, @params.WheelBase,
                     nav.ReverseAllowed == 1 ? @params.MaxSpeedRev : 0f,   // ⭐ CE-2167 (V5) — reverse when allowed
                     @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue,   // 0 = an unknown profile (CE-103): no cap
@@ -753,12 +757,32 @@ namespace CarKinem.Systems
             //   his path is on the mesh, but avoidance pushes him off it, and with nothing to stop it, through a wall. 📌 Live in
             //   sq-defend-house a rifleman ended 1 m outside the house he was posted in. Only a step avoidance bent is checked — the
             //   path-following step stays on the path (CE-3115, CE-3145), and that keeps the navmesh queries off the open-ground walkers.
+            // ⭐⭐ CE-2552 (R-2164) — and when the guard SLIDES HIM BACK along his path, his PATH's step is taken instead (CE-2450's give-way drop): off the
+            //   mesh, the guard's slide is the mesh's nearest point, and on a narrow strip (a stair's walkable mesh, once a body radius is eroded off it)
+            //   that point is the path's own corner BEHIND him. The path step follows the corridor; it too is never slid back. 📐 pc-defend-house: two
+            //   riflemen side by side on OBJ's 1 m stair were pushed apart off its strip and slid back to their path corners every other tick, and stood
+            //   there the whole run (the guard off, both climbed in 8 s). ⛔ Tried and dropped (each turned village-street-mg-flank and pc-corridor-fight
+            //   red): the path step for EVERY bent step leaving the mesh, and a bent step held where he was.
             Vector2? keptPlanar = null;
             if (person && dt > 0f && bent
-                && repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()
-                && ManualMotion.KeepOnNavmesh(repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!,
-                    (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, entity, 0), stepFrom, ref pos2D, tf.Position.Z))
-                keptPlanar = (pos2D - stepFrom) / dt;
+                && repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>())
+            {
+                var navmesh = repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!;
+                uint navLayer = (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, entity, 0);
+                var attempted = pos2D;
+                if (ManualMotion.KeepOnNavmesh(navmesh, navLayer, stepFrom, ref pos2D, tf.Position.Z))
+                {
+                    // slid back, or no way along his path at all — on a step that went his way (⛔ any step: village-street-mg-flank's assault red)
+                    if (Vector2.Dot(pos2D - stepFrom, targetHeading) <= 0f && Vector2.Dot(attempted - stepFrom, targetHeading) > 0f)
+                    {
+                        yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
+                        var path = pos2D;
+                        if (ManualMotion.KeepOnNavmesh(navmesh, navLayer, stepFrom, ref pos2D, tf.Position.Z)
+                            && Vector2.Dot(pos2D - stepFrom, targetHeading) < 0f) pos2D = path;   // the path step is never slid back either
+                    }
+                    keptPlanar = (pos2D - stepFrom) / dt;
+                }
+            }
 
             if (nav.ReverseAllowed == 0 && state.Speed < 0f)
             {

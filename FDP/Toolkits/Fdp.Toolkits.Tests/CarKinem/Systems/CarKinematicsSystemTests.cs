@@ -2294,6 +2294,62 @@ namespace CarKinem.Tests.Systems
             Assert.True(houseEast > 0.6f * openEast, $"he stood at the wall: {houseEast:F2} m along his path in 10 s (in the open: {openEast:F2} m)");
         }
 
+        /// <summary>A NARROW walkable strip (|y| ≤ 0.2, a stair's walkable mesh once a body radius is eroded off it); an off-strip point projects
+        /// to the strip's centre VERTEX at or behind it (whole metres) — as Recast's nearest point on a stair's coarse poly does (the path's corner).</summary>
+        private sealed class NarrowStrip : Fdp.Toolkit.Navigation.INavmeshProvider
+        {
+            public bool IsWalkable(Vector3 p, uint layerMask = 0xFFFFFFFF) => MathF.Abs(p.Y) <= 0.2f;
+            public bool ProjectToNavmesh(Vector3 p, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
+            {
+                snapped = MathF.Abs(p.Y) <= 0.2f ? p : new Vector3(MathF.Floor(p.X), 0f, p.Z);
+                return true;
+            }
+            public int SampleNavmeshPoints(Vector3 c, float r, Span<Vector3> results, uint layerMask = 0xFFFFFFFF) => 0;
+            public bool PathExists(Vector3 from, Vector3 to, uint layerMask = 0xFFFFFFFF) => false;
+            public float PathCost(Vector3 from, Vector3 to, uint layerMask = 0xFFFFFFFF) => float.PositiveInfinity;
+            public uint QueryVersion() => 0;
+            public int PlanPath(Vector3 from, Vector3 to, Span<Fdp.Toolkit.Navigation.NavWaypoint> waypoints, uint layerMask = 0xFFFFFFFF) => 0;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2552</c> (R-2164) — TWO walkers side by side on one path along a NARROW walkable strip (mirror-image, 0.3 m apart, as on OBJ's stair)
+        /// both walk on: avoidance pushes them apart off the strip, the on-mesh guard slides each back to the corner behind him, and then his PATH step is
+        /// taken instead. 📐 pc-defend-house: two riflemen side by side on OBJ's 1 m stair were slid back to their path corners every other tick and stood
+        /// there the whole run. 🔴 Red-proof: without the slid-back test each is put back every tick and makes almost no way.
+        /// </summary>
+        [Fact]
+        public void CE2552_TwoWalkersSideBySideOnANarrowStrip_BothWalkOn()
+        {
+            // both already walking up it (as on the stair), so each faces his way
+            var (repo, a, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 1.5f, startY: 0.15f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var b = repo.CreateEntity();   // his mirror image on the same path
+            repo.AddComponent(b, new VehicleState { Speed = 1.5f });
+            repo.AddComponent(b, new SimTransform { Position = new Vector3(0f, -0.15f, 0f), Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(b, true);
+            repo.AddComponent(b, new SimVelocity { Linear = new Vector3(1.5f, 0f, 0f) });
+            repo.AddComponent(b, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(b, repo.GetComponent<NavState>(a));
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>())
+                repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            foreach (var w in new[] { a, b })   // bodies the spatial grid sees, so each gives way to the other
+                repo.AddComponent(w, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+            repo.SetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>(new NarrowStrip());
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            float worst = 0f;
+            for (int i = 0; i < 10 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                worst = MathF.Max(worst, MathF.Max(MathF.Abs(repo.GetComponent<SimTransform>(a).Position.Y), MathF.Abs(repo.GetComponent<SimTransform>(b).Position.Y)));
+            }
+            float ax = repo.GetComponent<SimTransform>(a).Position.X, bx = repo.GetComponent<SimTransform>(b).Position.X;
+            pool.Dispose();
+            repo.Dispose();
+            Assert.True(ax > 4f && bx > 4f, $"they stood on the strip: {ax:F2} m and {bx:F2} m along the path in 10 s (1.5 m/s asked)");
+            Assert.True(worst <= 0.2f + CarKinem.Controllers.ManualMotion.OnMeshTolerance + 0.1f, $"they left the strip by {worst:F2} m");
+        }
+
         /// <summary>CE-2450's walk: 10 s on his path east along a file of men 0.45 m to his south; the house's south wall (when present) 0.5 m to his north.</summary>
         private (float East, float North) WalkPastAFileOfMen(bool house)
         {
