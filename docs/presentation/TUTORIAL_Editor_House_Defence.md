@@ -54,15 +54,16 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 | 1.11 | 🎬 | the duel from the street (Unreal) | The defender shoots from the window. · The attacker uses the cars. | ⏳ after LC-24 |
 | 1.12 | 🖥 | ■ — back to the authored start | Stop — and you are back at the start. | ✅ |
 
-## 3. T1b — the attacker's plan
+## 3. T1b — the attacker's plan (walked live `2026-12-14`, answer key `tut-1b-house-duel-plan`)
 
 | # | type | on screen | subtitles | walked |
 |---|---|---|---|---|
-| 2.1 | 🖥 | the attacker ▸ Orders ▸ *+ Add task* ▸ *Move* (the picker: Orders first, a description, the params) ▸ Add | A plan is a list of tasks. · Each starts when the last is done. | ✅ |
-| 2.2 | 🖥 | expand *Move* ▸ Location *Pick* ▸ click behind car 1 | Pick the place on the map. | ✅ (LC-27: the clipped *Pick*) |
-| 2.3 | 🖥 | *+ Add task* ▸ *Attack* ▸ Target *Rifleman 1* ▸ Apply | Then attack. | ✅ |
-| 2.4 | 🖥 | the plan drawn on the map: numbered markers; right-click the unit ▸ *Edit plan on the map* ▸ drag marker 1 | Drag a marker to change the route. | ⚠ not walked (no drag injection) |
-| 2.5 | 🖥 / 🎬 | ▶ — he runs to the car, then assaults | — | ✅ (at 50 s the house was cleared) |
+| 2.0 | 🖥 | *File ▸ Save Scenario … As…* (a copy of T1) ▸ right-click the street ▸ *Add Entity ▸ Neutral…* ▸ search *car* ▸ *Sedan* ▸ *Place on map* | Give him cover. | ✅ |
+| 2.1 | 🖥 | the attacker ▸ Orders ▸ *+ Add task* ▸ *Move* ("Moves to a location") ▸ Add | A plan is a list of tasks. · Each starts when the last is done. | ✅ |
+| 2.2 | 🖥 | the new task lands LAST ⇒ its ⋮ ▸ *Move up* | Order them. | ✅ (⚠ dragging the row handle does not reorder) |
+| 2.3 | 🖥 | expand *Move* ▸ Location *Pick Map* ▸ click behind the car ▸ Apply ▸ Ctrl+S | Pick the place on the map. | ✅ |
+| 2.4 | 🖥 | the plan drawn on the map: numbered markers; right-click the unit ▸ *Edit plan on the map* ▸ drag marker 1 | Drag a marker to change the route. | ⏳ not walked yet (drag exists since CE-4960) |
+| 2.5 | 🖥 / 🎬 | ▶ — he runs to the car (3.5 s), opens fire (4.9 s), the defender answers (9.8 s), the house is cleared (41.75 s) | — | ✅ (deterministic run) |
 
 ⚠ The design's *right-click the ground ▸ Add task ▸ Move here* ([Mission Plan Editor §2.1](../UX/DESIGN_Mission_Plan_Editor.md)) is NOT built
 (§5.12: waits for the action catalogue's ground target, ui A5) — the takes use the Orders tab.
