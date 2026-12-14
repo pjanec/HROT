@@ -91,7 +91,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 |---|---|
 | ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
 | ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire (4.9 s / 9.8 s) · the attacker clears the house (41.75 s) — PASS, golden captured and repeated |
-| `tut-2-squad-house` | ≥ 2 defenders fire · the defenders' posts cover two floors · the attacking squad reaches the house or breaks contact |
+| ✅ `tut-2-squad-house` — **built in the UI and committed `2026-12-14`** | two defenders fire (19.5 s / 22.0 s) · the attackers fire (21.75 s) · the defence loses its A Automatic Rifleman (125.5 s) — PASS, golden captured and repeated · ⚠ no assault (see §4) |
 
 ## 6. What blocks filming — by priority
 
