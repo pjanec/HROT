@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-14
-build-state: DESIGN — proposals P-1 … P-7 await the user's approval (§6); tracker CE-11116
+build-state: DESIGN — proposals P-1 … P-7 await the user's approval (§6); tracker CE-11116. Rev 2 (2026-12-14, the user: "are you sure we want to combine fallen trees and fallen buildings into same component? feels weird"): a SEPARATE `SolidDamage` record on the shared `CellRecordSystem` (P-2) and its own DPS topic (P-6)
 current-answer: §6 the decisions (leans), §3 classes, §4 sequences, §5 the starting thresholds; §1 is the measured ground
-stale-below: nothing
+stale-below: §8 HISTORY (rev 1's P-2 / P-6: the collapse in `TreeDamage`, the DPS on DD-042) — SUPERSEDED, do not quote
 known-rot: none
 known-conflict: none
 related-designs:
@@ -12,7 +12,7 @@ related-designs:
   - ../../DESIGN_Vehicle_Breaching.md — OWNS the contact-breach table (who breaks what by a ram or a held push), the felled lone trunks (§7.7, `TreeDamage`, CE-4603) and R-4232's query-time rule; this file adds solid buildings to both
   - DESIGN_Structure_Damage.md — the structure-damage programme's requirements (buildings, bunkers, bridges, runways)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS P-0 (dirty rectangles, the rebake latency) and R-4232 (truth at QUERY time, the bake a cache)
-  - gateway SimNetGateway docs/design/DD-042-Dps-Felled-Trees.md — the DEFERRED DPS topic for felled trunks; P-6 here widens it to collapsed solid buildings
+  - gateway SimNetGateway docs/design/DD-042-Dps-Felled-Trees.md — the DEFERRED DPS topic for felled trunks; rev 1's P-6 widened it, rev 2 does NOT (the solid collapse gets its own topic, P-6)
 -->
 
 # Solid building collapse — sheds and garages flattened by a shell or a heavy vehicle
@@ -29,9 +29,10 @@ related-designs:
 | a vehicle ram on a solid building breaks NOTHING ("a solid building, a door") | `ContactBreach.cs:265-298` | Vehicle Breaching D-3 |
 | a lone tree trunk is a solid prism too, and IS destroyed: a per-64 m-cell record of trunk centres (`TreeDamage`, unmanaged, recorded, replicated `dtTreeDamage`, saved `"#trees"`), a view `FelledTrees` that traces skip at QUERY time and the bake removes | `TreeDamage.cs:21-160`; `TerrainWorld.cs:955, 1144, 1296`; `StaticObstacles.cs:252`; `AreaEffectSystem.FellTrees` (`:486-505`); `contact-breach.json` `"trees": true` | Vehicle Breaching §7.7, CE-4603, R-4232 |
 | a trunk's key is its prism's box centre in cm ⇒ a pitched solid's body and roof cap share ONE key | `TreeDamages.KeyOf` (`TreeDamage.cs:58-59`) | — |
+| per-64 m-cell records are ONE generic mechanism: `CellRecordSystem<TRecord, TItem>` serves craters (`GroundDamage`), felled trunks (`TreeDamage`), ground fire (`FireState`) and heat marks (`GroundHeatMarks`) — a new record is a sibling, not a copy | `CellRecordSystem.cs:16, :34`; `GroundDamageSystem.cs:46`, `TreeDamage.cs:170`, `GroundFire.cs:57`, `GroundHeatMarks.cs:215` | CE-4591 (craters), CE-4603 (trunks) |
 | a collapsed HOUSE becomes a rubble mound: its footprint, ⅓ of its height, material `rubble` | `BuildingDamageTable.RubbleOf` / `PiecesOf` (`BuildingDamageTable.cs:142-151`), `StaticObstacles.cs:235-241` | UTM §8 D-7 |
 
-**INVENTORY** (`scripts/cbm.sh search_graph`, name_pattern, all labels, `2026-12-14`): `.*Collapse.*` 60 (houses, bridges, test names — no solid-prism collapse) · `.*Rubble.*` 18 (`IsResidentRubble`, `IsRubble`, `MakeRubble`, `RubbleMound` — all house mounds) · `.*Felled.*` 15 (`FelledTrees`, its rails) · `.*TreeDamage.*` 22 (record, NED descriptor + translators, `TreeDamageTkb`) · `.*ContactBreach.*` 33 · `.*SolidBuilding.*` 3 (rails of the solid prism's look only) · `.*BreachRule.*` 14. ⇒ **nothing collapses a solid prism; every piece needed exists for trunks or houses.** ⚠ `check_index_coverage` is not available through the CLI.
+**INVENTORY** (`scripts/cbm.sh search_graph`, name_pattern, all labels, `2026-12-14`): `.*Collapse.*` 60 (houses, bridges, test names — no solid-prism collapse) · `.*Rubble.*` 18 (`IsResidentRubble`, `IsRubble`, `MakeRubble`, `RubbleMound` — all house mounds) · `.*Felled.*` 15 (`FelledTrees`, its rails) · `.*TreeDamage.*` 22 (record, NED descriptor + translators, `TreeDamageTkb`) · `.*ContactBreach.*` 33 · `.*SolidBuilding.*` 3 (rails of the solid prism's look only) · `.*BreachRule.*` 14 · `CellRecordSystem` subclasses (grep `: CellRecordSystem<`): 4 (`GroundDamageSystem`, `TreeDamageSystem`, `GroundFireSystem`, `GroundHeatMarkSystem`). ⇒ **nothing collapses a solid prism; every piece needed exists for trunks or houses.** ⚠ `check_index_coverage` is not available through the CLI.
 
 **The proven solution for the problem class:** destructible scenery in games and simulators is a per-object *state* (intact → destroyed) applied by a damage threshold and a model SWAP (the intact mesh for a ruin), recorded as state so late joiners and replays see it — never an incremental physics break-up for small clutter. HROT already does exactly this for trunks (state + removal) and houses (state + mound swap). ⇒ **adopt it, as the same mechanism.**
 
@@ -40,46 +41,51 @@ related-designs:
 ```mermaid
 graph TD
   DAM["DamageAssessmentModule (registers)"] --> AES["AreaEffectSystem (each tick, deciding node)"]
-  DAM --> TDS["TreeDamageSystem = CellRecordSystem (each tick)"]
+  DAM --> SDS["NEW SolidDamageSystem = CellRecordSystem (each tick)"]
+  DAM --> TDS["TreeDamageSystem = CellRecordSystem (unchanged)"]
   CK["CarKinematicsSystem (each step, the driving node)"] --> CB["ContactBreach.OnContact"]
-  AES -- "FellTrees + NEW CollapseSolids" --> EV["TreeFellEvent (+ Solid flag)"]
-  CB -- "trees row + NEW solids row" --> EV
-  EV --> TDS --> REC["TreeDamage per cell (recorded, replicated dtTreeDamage, saved #trees)"]
-  REC --> VIEW["FelledTrees view (DoorStates.Trees)"]
+  AES -- "NEW CollapseSolids" --> EV["NEW SolidCollapseEvent"]
+  CB -- "NEW solids row" --> EV
+  EV --> SDS --> REC["NEW SolidDamage per cell (recorded, replicated dtSolidDamage, saved #solids)"]
+  REC --> VIEW["NEW CollapsedSolids view (DoorStates.Solids)"]
   VIEW --> Q["TerrainWorld traces: sight, fire, hull (QUERY time, R-4232)"]
   VIEW --> BAKE["TerrainObstacles.With (the rebake: navmesh, drawing)"]
-  REC --> GW["gateway (P-6, DD-042 widened) -> Unreal"]
+  REC --> GW["gateway: NEW SolidCollapse topic (P-6) -> Unreal"]
 ```
 
-*What the picture shows that prose hides: no new system, no new record and no new wire descriptor — both triggers end in the event the trunk path already
-publishes, and every consumer already reads the view. The two new edges are the two triggers' new branches.*
+*What the picture shows that prose hides: the collapse is a SIBLING of the trunk path at every step — its own event, record, view and topic — while the
+machinery under it (`CellRecordSystem`, the query-time check, the rebake input, the recorder) is the shared one. The trunk path is untouched.*
 
 ## 3. Classes
 
 ```mermaid
 classDiagram
-  class TerrainPrism { <<existing>> Kind; Footprint; BaseZ; TopZ; Label; Panel; Building }
-  class SolidBuildings { <<NEW static rule>> IsSolid(prism) bool; AreaOf(prism) float; RubbleOf(prism) TerrainPrism }
-  class TreeDamages { <<existing>> KeyOf(prism); CellOf(key); Add(ref d, key) }
-  class TreeDamage { <<existing unmanaged, per 64 m cell, 16 keys>> CellX; CellY; Count; X[16]; Y[16] }
-  class FelledTrees { <<existing view>> Felled(prism) bool; Contains(key) bool; Hash; NEW Collapsed(prism) bool }
+  class CellRecordSystem~TRecord_TItem~ { <<existing generic>> per-cell records, owner, overflow to a 2nd record }
+  class SolidDamageSystem { <<NEW>> }
+  class TreeDamageSystem { <<existing, unchanged>> }
+  class SolidDamage { <<NEW unmanaged, per 64 m cell, 16 entries>> CellX; CellY; Count; X[16]; Y[16] centre cm; At[16] sim s; Cause[16]; BlastX/Y/Z[16] }
+  class SolidCollapse { <<NEW item>> Key; At; Cause; Blast }
+  class SolidCollapseEvent { <<NEW, local>> X; Y; Cause; BlastX/Y/Z; ExplosiveKg; By }
+  class CollapsedSolids { <<NEW view>> Collapsed(prism) bool; Contains(key) bool; Hash }
+  class SolidBuildings { <<NEW static rule>> IsSolid(prism) bool; KeyOf(prism); AreaOf(prism) float; RubbleOf(prism) TerrainPrism }
   class SolidCollapseTable { <<NEW data, solids.json>> MinKg; KgPerSquareMetre; ReachZ; RubbleFraction }
   class ContactBreachRow { <<existing>> Trees; NEW Solids; NEW SolidsMaxAreaM2 }
-  class AreaEffectSystem { <<existing>> FellTrees(); NEW CollapseSolids() }
-  class ContactBreach { <<existing>> OnContact(); TryBreakable() }
-  TreeDamage ..> TreeDamages
-  FelledTrees ..> TreeDamage : union of every record
-  FelledTrees ..> SolidBuildings
-  AreaEffectSystem ..> SolidCollapseTable
-  AreaEffectSystem ..> SolidBuildings
-  ContactBreach ..> ContactBreachRow
-  ContactBreach ..> SolidBuildings
-  SolidBuildings ..> TerrainPrism
+  class BreachCause { <<existing enum>> Detonation; Ram; Blade; Push }
+  CellRecordSystem <|-- SolidDamageSystem
+  CellRecordSystem <|-- TreeDamageSystem
+  SolidDamageSystem ..> SolidCollapseEvent : consumes
+  SolidDamageSystem ..> SolidDamage : writes
+  SolidDamage *-- SolidCollapse
+  SolidCollapse ..> BreachCause
+  CollapsedSolids ..> SolidDamage : union of every record
+  CollapsedSolids ..> SolidBuildings
+  SolidBuildings ..> SolidCollapseTable
+  ContactBreachRow ..> SolidBuildings
 ```
 
-*The classes drawn as existing carry their file in §1; only `SolidBuildings`, `SolidCollapseTable` and three members are new. `RubbleOf` builds the
-mound by the SAME rule as a house's (`BuildingDamageTable.RubbleOf`'s shape: the footprint, a fraction of the height, material `rubble`) — one rule,
-called with a prism instead of a building.*
+*The record carries what a client needs to animate the collapse — when, why (the house's `BreachCause`: Detonation / Ram / Push), the blast point
+— the same facts a house's collapse keeps on `BuildingDamage` (CE-11051, CE-11054). The key is the prism's box centre in cm (`SolidBuildings.KeyOf`,
+the trunk rule's shape), so a pitched solid's body and roof cap share it and fall together. `RubbleOf` is the house mound's rule called with a prism.*
 
 ## 4. Sequences
 
@@ -90,16 +96,16 @@ sequenceDiagram
   participant FP as FireProcessing / ballistics
   participant AES as AreaEffectSystem (deciding node)
   participant SB as SolidBuildings + SolidCollapseTable
-  participant TDS as TreeDamageSystem
-  participant V as FelledTrees view
+  participant SDS as SolidDamageSystem
+  participant V as CollapsedSolids view
   participant T as traces (sight, fire, hull)
   participant B as rebake (navmesh, drawing)
   FP->>AES: DetonationNotification (burst, warhead kg)
   AES->>SB: solids near the burst (footprint index)
   SB-->>AES: garage 18 m2 - kg 1.6 >= max(MinKg, 0.07 x 18) and burst within ReachZ x cbrt(kg)
-  AES->>TDS: TreeFellEvent(key of the garage, Solid)
-  TDS->>TDS: add the key to the cell's TreeDamage (recorded, replicated)
-  TDS-->>V: the view rebuilds when the records change
+  AES->>SDS: SolidCollapseEvent(key, Detonation, blast point, kg)
+  SDS->>SDS: add to the cell's SolidDamage (recorded, replicated)
+  SDS-->>V: the view rebuilds when the records change
   T->>V: Collapsed(prism)? yes - test its rubble height instead
   B->>V: the next bake drops the garage (and its roof cap) and adds its rubble prism
 ```
@@ -111,12 +117,12 @@ sequenceDiagram
   participant CK as CarKinematicsSystem (driving node)
   participant CB as ContactBreach
   participant R as contact-breach.json row
-  participant TDS as TreeDamageSystem
+  participant SDS as SolidDamageSystem
   CK->>CB: the hull meets a solid prism
   CB->>R: the first row the vehicle qualifies for (tracked, mass, dis)
   R-->>CB: tank - solids true, SolidsMaxAreaM2 40, MinRamSpeedMs 1.5
   CB->>CB: shed 9 m2 <= 40 and speed into it >= 1.5 (a ram) or full throttle held PushSeconds (a push)
-  CB->>TDS: TreeFellEvent(key of the shed, Solid)
+  CB->>SDS: SolidCollapseEvent(key, Ram or Push, hull centre)
   CB-->>CK: drive on, keeping SpeedKept of the speed
   Note over CB: a car, an IFV or a too-big solid - no row takes it - the hull stops as today
 ```
@@ -137,23 +143,29 @@ sequenceDiagram
 | # | proposal (lean) | rejected (one line each) |
 |---|---|---|
 | **P-1** | ⭐ **a solid building collapses into a rubble mound** — the house's mound rule (footprint, ⅓ height, `rubble`), body and roof cap together | vanishing like a trunk: a hole in the town where a garage stood, no cover · a per-shed ruin model: no data, a mound does the job (D-7's own reasoning) |
-| **P-2** | ⭐ **recorded in the EXISTING `TreeDamage` per-cell record**, keyed by the prism's centre (the trunk key) — one record, one wire descriptor, one save entry, one view for "solid prisms destroyed"; the prism's kind says which; the C# names stay (a doc comment says it holds both) | a new `SolidDamage` record: a second copy of the same per-cell mechanism (ruling 9) · `BuildingDamage`: keyed by the enterable building index, which a solid has not |
+| **P-2** | ⭐ **its OWN per-cell record `SolidDamage`, a sibling on the shared `CellRecordSystem`** (§3): per entry the prism's centre key, when, the cause and the blast point; recorded, replicated (a new `dtSolidDamage` descriptor + translators, the `dtTreeDamage` pair's pattern), saved as `"#solids"`, its own view `CollapsedSolids` | ⛔ rev 1: inside `TreeDamage` — a record named for trees holding sheds; the two need different facts (a trunk's fall time and direction, DD-042 rev 2; a collapse's cause and blast point) and would share 16 slots per cell · `BuildingDamage`: keyed by the enterable building index, which a solid has not |
 | **P-3** | ⭐ **truth at QUERY time** (R-4232): sight, fire and the hull test a collapsed solid at its rubble height, from the tick its record is written; the bake is the cache (navmesh, drawing) | waiting for the rebake: a man would hide behind a garage that is already a heap for the bake's latency |
 | **P-4** | ⭐ **HE trigger**: a burst with explosive ≥ `max(minKg, kgPerSquareMetre × footprint area)` inside the footprint or within `reachZ × ∛kg` of it (§5) — in `AreaEffectSystem` beside `FellTrees` | the house rule's 80 kg: no gun ever flattens a garage · a fixed kg for every size: one number cannot be right for a 6 m² shed and a 40 m² solid house |
 | **P-5** | ⭐ **ram / push trigger**: a contact-breach row with `"solids": true` (tank, bulldozer) collapses a solid ≤ `solidsMaxAreaM2` by a ram (speed into it ≥ the row's `minRamSpeedMs`) or the held full-throttle push, and the hull drives on (`speedKept`) — the trunk path's shape | strength by material × wall thickness: a solid prism has no wall thickness; its area is the honest size |
-| **P-6** | ⭐ **Unreal**: un-defer gateway DD-042 for its STATE half only, widened: the per-cell topic carries collapsed solids too (each with its prism label and footprint centre, so the client finds its own mesh), the trees' fall time / direction stay deferred | a solid on `BuildingDamage.Collapsed`: needs a label the client resolves and an index space the solid lacks — ⚠ which key Unreal's terrain import keeps for a solid building is NOT measured: asked in the note |
+| **P-6** | ⭐ **Unreal: its own small DPS state topic `SolidCollapse`**, keyed by the solid's terrain label (`<terrain>/<label>`, the `BuildingDamage` key's shape), carrying when, the cause and the blast point (to throw the debris away from it, as for a house); a late joiner gets every collapsed solid; disposed on a new world. The felled-trees topic (DD-042) stays deferred and separate | ⛔ rev 1: riding on DD-042 — couples the collapse to the paused tree work · on `BuildingDamage.Collapsed`: needs an index space a solid lacks. ⚠ that Unreal's terrain import keeps a solid building's label is NOT measured — asked in the note |
 | **P-7** | ⭐ **scenarios are the acceptance** (R-4277): `sc-garage-shelled` (a tank's HE on a garage, on a shed, on a 60 m² solid house — two heaps, the house stands), `sc-tank-through-garage` (a possessed tank rams a garage and drives on; a car stops at a shed; an IFV stops), `sc-dozer-sheds` (a bulldozer pushes through a row of sheds) — each with `checks.json` expect rows | rails alone: every scenario so far found defects no rail had |
 
 **Edge cases.** A man on a garage roof when it collapses: he ends on the heap (a fall, no casualty in v1; nobody is ever INSIDE a solid). A solid in
 two cells: its key's cell owns it (the trunk rule). A cell over 16 keys: a second record for the cell (`CellRecordSystem`, as craters and trunks). A
 seek back before the collapse: the record is gone, the view and the next bake restore the garage (as a trunk). Replay: recorded state, replayed. The
-editor's scenario save: `"#trees"` holds the solid's key like a trunk's (a scenario may start with flattened garages).
+editor's scenario save: `"#solids"` holds the solid's key (the trunks' `"#trees"` pattern) (a scenario may start with flattened garages).
 
 **Tests (with the build).** The trigger rails: a 3.4 kg burst on an 18 m² solid collapses it, the same on a 60 m² solid does not, a 1 kg burst never;
 a tank row ram at 2 m/s collapses a 9 m² shed and keeps 60 % of its speed, a car is held; the roof cap goes with the body; the traces see the rubble
-height the tick the record is written; the bake swaps the prism for the mound; save/reload, seek back, replica view. Mutations: area ignored, the
-solids flag ignored, the roof cap kept, the query-time check missing.
+height the tick the record is written; the bake swaps the prism for the mound; save/reload, seek back, replica view. the record's NED round trip (key, time, cause, blast). Mutations: area ignored, the
+solids flag ignored, the roof cap kept, the query-time check missing, the cause not carried.
 
 ## 7. As built
 
 (empty — the build fills it)
+
+## 8. ⛔ HISTORY — rev 1 (2026-12-14), SUPERSEDED by rev 2 the same day
+
+- ~~P-2: recorded in the EXISTING `TreeDamage` per-cell record, keyed by the prism's centre; rejected a new record as "a second copy of the same mechanism (ruling 9)".~~ Wrong: the mechanism is the generic `CellRecordSystem` (§1), so a sibling copies nothing. The user: *"are you sure we want to combine fallen trees and fallen buildings into same component? feels weird, i guess they are identified differently, arent they?"*
+- ~~P-6: un-defer gateway DD-042's state half, widened to carry collapsed solids.~~ Replaced by a separate `SolidCollapse` topic.
+
