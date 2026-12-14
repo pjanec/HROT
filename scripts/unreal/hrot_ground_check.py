@@ -111,6 +111,26 @@ def expand_holes():
                 out.append({"name": "%s_%d_%d" % (act["name"], i, k // 2), "ueEye": eye, "ueLook": p}); n += 1
                 log("hole view %s_%d_%d: entity %d %s" % (act["name"], i, k // 2, i, hm.describe(i)[:160]))
     JOB["acts"] = out
+    expand_wall_marks()
+
+
+def expand_wall_marks():
+    """U-26: a "wallMarks" act becomes views of the wall marks shown (HrotDpsWorld.wall_mark_poses: point, normal pairs, world cm) - first the
+    busiest patch of wall from "far" m, then the newest marks from "dist" m"""
+    w = S["w"]; ps = w.wall_mark_poses(); marks = [(ps[k], ps[k + 1]) for k in range(0, len(ps), 2)]
+    log("wall marks shown: %d" % len(marks)); R["wallMarks"] = len(marks)
+    out = []
+    for act in JOB["acts"]:
+        if not act.get("wallMarks"): out.append(act); continue
+        if not marks: log("no wall marks to frame"); continue
+        def view(name, p, nn, d):
+            eye = unreal.Vector(p.x + nn.x * d, p.y + nn.y * d, p.z + nn.z * d + 0.15 * d)
+            out.append({"name": name, "ueEye": eye, "ueLook": p}); log("wall view %s at %s" % (name, p))
+        busiest = max(marks, key=lambda m: sum(1 for o in marks if (o[0] - m[0]).length() < 500.0))
+        view(act["name"] + "_wall", busiest[0], busiest[1], float(act.get("far", 7)) * 100.0)
+        for k, (p, nn) in enumerate(reversed(marks[-int(act.get("max", 3)):])):
+            view("%s_%d" % (act["name"], k), p, nn, float(act.get("dist", 1.5)) * 100.0)
+    JOB["acts"] = out
 
 
 def aim(act):

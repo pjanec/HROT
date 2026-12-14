@@ -605,6 +605,29 @@ sequenceDiagram
 - **Drawn with the machine-gun streams' dash** (`AddDash`: the glowing card, at least `TracerMinAngle` wide), so rifle and MG tracers look alike. ⚠ The colour is the renderer's tracer colour, not `MunitionLook.TracerColourRgba` (HROT's 5.56 T is `#FF6A30`) — not carried yet.
 - Machine guns and autocannons keep their stream of dashes from the shot (HROT's `FireStreams`, U-18f).
 
+## ⭐ U-26 Bullet holes on buildings — HROT's impact marks *(unreal-ig, `2026-12-14`; build-state: BUILT)*
+
+> 🔒 **User:** *"What about bullet holes on the buildings? Hrot supports them, unreal shows just small dust cloud"*
+
+```mermaid
+sequenceDiagram
+  participant H as HROT EffectRules.ForImpact (CE-1129)
+  participant G as gateway (PivotEnum: Decal -> GroundMark)
+  participant W as UHrotDpsWorld
+  H->>G: per surface a round struck: its puff (Explosion) + its mark (Decal: 6 cm, 60 s, turned onto the face)
+  G->>W: DPS_Effect Kind=Explosion -> the dust puff (already drawn)
+  G->>W: DPS_Effect Kind=GroundMark, Surface=Building, Rotation(+Z = the face's normal), Size, LifetimeSeconds
+  W->>W: AddWallMark: snap to our wall (trace along the normal, 25 cm), a Plane with M_HrotHole (chipped plaster, dark hole)
+  loop every frame
+    W->>W: TickWallMarks: gone at Born + Lifetime, or on a jump back before its birth; at most WallMarkCap (HROT's DecalCap 256)
+  end
+```
+*Caption: what prose hides — the mark was already on the wire. HROT's impact mark is a separate Effect (its "Decal") beside the puff; the client drew the puff and dropped the mark as "not drawn: ground mark".*
+
+- **Building surface only.** On the ground HROT's mark is left to the ground's craters (U-21); on a vehicle HROT sends `HitMarks` (U-23).
+- **Look:** M_HrotHole (U-23's vehicle hole) recoloured — plaster ring (0.55, 0.53, 0.5), hole 34 % of the radius, not metallic; size HROT's × `WallMarkScale` 1.4 (a 6 cm mark → ~8 cm). A mark over 0.5 m (a grenade's 1.8 m) is a soot scorch with no hole.
+- **Lifetime is HROT's** (`Effect.LifetimeSeconds`, 60 s for a bullet), so a wall heals as HROT's does — ⚠ HROT's choice, not ours.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

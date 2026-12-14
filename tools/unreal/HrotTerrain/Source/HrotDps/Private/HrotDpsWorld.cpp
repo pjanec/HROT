@@ -1063,7 +1063,17 @@ void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 		Count(FString::Printf(TEXT("explosion %s"), *StaticEnum<EHrotBlast>()->GetNameStringByValue(int64(Kind))));
 		return;
 	}
-	case SimNetGateway_Protocol_DdsPlayer_EffectKindGroundMark: Count(TEXT("not drawn: ground mark")); return;
+	case SimNetGateway_Protocol_DdsPlayer_EffectKindGroundMark:
+	{
+		// U-26: HROT's mark (its "Decal") turned onto the face the round struck (Rotation's +Z). On a building: a hole in the wall. On the ground:
+		// not drawn (the ground's own marks are its craters, U-21); on a vehicle HROT sends HitMarks instead (U-23)
+		if (D.Surface != SimNetGateway_Protocol_DdsPlayer_EffectSurfaceBuilding) { Count(TEXT("not drawn: ground mark")); return; }
+		FQuat4d Q(D.Rotation.X, D.Rotation.Y, D.Rotation.Z, D.Rotation.W);
+		if (Q.SizeSquared() < 0.5) Q = FQuat4d::Identity;
+		const FVector3d Nh = Q.GetNormalized().RotateVector(FVector3d(0, 0, 1));
+		AddWallMark(At, FVector(Nh.X, -Nh.Y, Nh.Z), D.Size, D.SimTime, D.LifetimeSeconds);
+		return;
+	}
 	case SimNetGateway_Protocol_DdsPlayer_EffectKindWreckFlame:
 	case SimNetGateway_Protocol_DdsPlayer_EffectKindWreckSmoke:
 	{
@@ -2157,7 +2167,7 @@ void UHrotDpsWorld::Tick(float)
 		ApplyFlight(E, float(Dt));
 		if (E.bJet || E.JetComp.IsValid() || E.bPersonBurning != E.bShownBurning || (!E.bFlamerLook && E.bHasPerson && !E.bFlamerChecked)) { ApplyFlame(E); E.bFlamerChecked = true; }
 	}
-	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); }
+	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); }
 	TickFlyOuts(R);
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Movers); TickMovers(R); }
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Gizmos); SendGizmoView(R);   // U-18z
@@ -2542,6 +2552,77 @@ void UHrotDpsWorld::OnFireSpots(const FHrotDpsSample& S)
 		Sp.ShownStrength = -1;
 	}
 	if (N == 0) Spots.Remove(D.EntityId);
+}
+
+void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born, float Life)
+{
+	static UStaticMesh* Sheet = HrotLoadRooted<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane"));                        // 100 x 100 cm, facing +Z
+	static UMaterialInterface* HoleMat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotHole.M_HrotHole"));   // scripts/unreal/hrot_shotfx_assets.py
+	UWorld* W = GetWorld();
+	if (!Sheet || !HoleMat || !W) { Count(TEXT("not drawn: wall mark (no M_HrotHole)")); return; }
+	N = N.GetSafeNormal(); if (N.IsNearlyZero()) N = FVector::UpVector;
+	// onto OUR wall: HROT's point is on HROT's wall, which ours is built from - a short trace along the normal snaps it to the drawn face
+	// (a plaster skin, a window frame); nothing of ours within 25 cm ⇒ HROT's own point
+	FHitResult H; FCollisionQueryParams Qp(TEXT("HrotWallMark"), true);
+	const bool bSnap = W->LineTraceSingleByObjectType(H, At + N * 25.0, At - N * 25.0, FCollisionObjectQueryParams(ECC_WorldStatic), Qp);
+	if (bSnap) { At = H.ImpactPoint; if (FVector::DotProduct(H.ImpactNormal, N) > 0.5) N = H.ImpactNormal.GetSafeNormal(); }
+	Count(bSnap ? TEXT("wall mark (on our wall)") : TEXT("wall mark (at HROT's point)"));
+	if (!WallMarkHolder.IsValid())
+	{
+		AActor* A = W->SpawnActor<AActor>();
+		USceneComponent* Root = NewObject<USceneComponent>(A, TEXT("Root"));
+		A->SetRootComponent(Root); Root->RegisterComponent();
+#if WITH_EDITOR
+		A->SetActorLabel(TEXT("HrotWallMarks"));
+#endif
+		WallMarkHolder = A;
+	}
+	while (WallMarks.Num() >= FMath::Max(1, WallMarkCap))   // HROT's DecalCap: the oldest goes
+	{
+		if (UStaticMeshComponent* Old = WallMarks[0].Comp.Get()) Old->DestroyComponent();
+		WallMarks.RemoveAt(0);
+	}
+	// a rifle's mark: plaster chipped round a dark hole; a big one (a grenade's 1.8 m): a scorch, no hole
+	const bool bScorch = SizeM > 0.5f;
+	const double Cm = FMath::Max(SizeM * 100.0 * WallMarkScale, 5.0);
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(WallMarkHolder.Get());
+	C->SetMobility(EComponentMobility::Movable);
+	C->SetStaticMesh(Sheet);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetCastShadow(false);
+	C->bReceivesDecals = false;
+	C->SetupAttachment(WallMarkHolder->GetRootComponent());
+	C->RegisterComponent();
+	const FQuat Rot = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::FRandRange(0.0, 2.0 * PI));   // turned at random: no two alike
+	C->SetWorldLocationAndRotation(At + N * 0.4, Rot);
+	C->SetWorldScale3D(FVector(Cm / 100.0, Cm / 100.0, 1.0));
+	UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
+	Mi->SetVectorParameterValue(TEXT("Color"), bScorch ? FLinearColor(0.03f, 0.027f, 0.024f) : FLinearColor(0.55f, 0.53f, 0.5f));
+	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : 0.34f);
+	Mi->SetScalarParameterValue(TEXT("Metallic"), 0.f);
+	C->SetMaterial(0, Mi);
+	WallMarks.Add({ C, Born, Born + FMath::Max(Life, 1.f) });
+	WallMarksShown = WallMarks.Num();
+}
+
+TArray<FVector> UHrotDpsWorld::WallMarkPoses() const
+{
+	TArray<FVector> Out;
+	for (const FWallMark& M : WallMarks)
+		if (const UStaticMeshComponent* C = M.Comp.Get()) { Out.Add(C->GetComponentLocation()); Out.Add(C->GetUpVector()); }
+	return Out;
+}
+
+void UHrotDpsWorld::TickWallMarks(double SimNow)
+{
+	// gone when HROT's effect ends; a jump back before a mark's birth (a replay seek) takes it away too
+	for (int32 I = WallMarks.Num() - 1; I >= 0; --I)
+		if (SimNow > WallMarks[I].Until || SimNow < WallMarks[I].Born - 1.0 || !WallMarks[I].Comp.IsValid())
+		{
+			if (UStaticMeshComponent* C = WallMarks[I].Comp.Get()) C->DestroyComponent();
+			WallMarks.RemoveAt(I);
+		}
+	WallMarksShown = WallMarks.Num();
 }
 
 void UHrotDpsWorld::TickSpots(double SimNow)

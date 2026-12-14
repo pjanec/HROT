@@ -92,6 +92,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float PuffMinLife = 1.5f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float PuffBrightnessGround = 0.8f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float PuffBrightnessBuilding = 0.85f;
+	/** U-26 — HROT's impact marks on buildings (Effect kind GroundMark — HROT's "Decal" — on a Building surface): a chipped hole laid on the wall, kept
+	 *  the effect's own lifetime (HROT: a bullet mark 6 cm, 60 s); at most WallMarkCap, oldest first (HROT's DecalCap); WallMarkScale × HROT's size */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") int32 WallMarkCap = 256;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float WallMarkScale = 1.4f;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 WallMarksShown = 0;
+	/** U-26 — the wall marks shown: (point, normal) pairs, world cm, oldest first (a camera script frames them) */
+	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") TArray<FVector> WallMarkPoses() const;
 	/** a muzzle flash's size for the shot renderer per metre of Effect.Size (⚠ a first guess: rifle 1 ≈ 0.3 m, a tank kit's 8 ≈ 2.7 m) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float FlashPerMetre = 3.f;
 	/** U-18h — an animal FAMILY ("Cattle", "Sheep", "Horse", "Dog", "Cat", "Bird", "Poultry", "Pig", "Goat", "Rabbit") → its kind and
@@ -530,6 +537,12 @@ private:
 	/** a flyer's wings / rotors: flying from VehicleLook.Airborne, gliding at speed (> 10 m/s, not climbing > 1 m/s) */
 	void ApplyFlight(FEnt& E, float Dt);
 	void TickSpots(double SimNow);
+	/** U-26 — the wall marks drawn (a Plane each, M_HrotHole), oldest first */
+	struct FWallMark { TWeakObjectPtr<UStaticMeshComponent> Comp; double Born = 0, Until = 0; };
+	TArray<FWallMark> WallMarks;
+	TWeakObjectPtr<AActor> WallMarkHolder;
+	void AddWallMark(FVector At, FVector N, float SizeM, double Born, float Life);
+	void TickWallMarks(double SimNow);
 	void TickMovers(double Real);
 	void ClearLife();
 	UHrotPersonKit* KitOfPerson(int32 Id, const FEnt& E) const;
