@@ -2569,6 +2569,19 @@ namespace Hrot.SimHost.Tests
 
         private static Entity DefendQuery(Squad s, int site) => Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(s.Repo, s.Commander, site);
 
+        /// <summary>⭐ <c>CE-2555</c> (DA-104) — the window ask repeated at the sector's two edges (men still short of windows) is answered with
+        /// nothing, each in turn.</summary>
+        private static void NoEdgeWindows(Squad s)
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                var q = DefendQuery(s, SquadDefendPlay.WindowSite);
+                if (q.IsNull || s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(q).IsReady) return;
+                AnswerAll(s, q);
+                s.Tick(); s.Tick();
+            }
+        }
+
         /// <summary>
         /// ⭐ D-13 (on the move in) — a squad of four with TWO men down moves to its position: the two survivors' points are spaced by their rank
         /// among the LIVE men (more than 4 m apart, so never within 2 m of their centre), not by their roster slots. ✅ Red-proof: by roster slot
@@ -2740,6 +2753,7 @@ namespace Hrot.SimHost.Tests
             posts = new[] { new Vector3(2, 25, 0), new Vector3(2, 25, 3), new Vector3(10, 25, 0), new Vector3(14, 24, 0) };
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.WindowSite), posts[0], posts[1], posts[2]);
             s.Tick(); s.Tick();
+            NoEdgeWindows(s);   // ⭐ CE-2555 (DA-104) — three windows for four men: the ask is repeated at the sector's edges, which find none
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.RoofSite));
             s.Tick(); s.Tick();
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.CoverSite), posts[3]);
@@ -2979,7 +2993,8 @@ namespace Hrot.SimHost.Tests
             var ask = DefendQuery(s, SquadDefendPlay.WindowSite);
             Assert.False(ask.IsNull);
             s.FrameSurvey = null;   // the survey stays where the play made it
-            Assert.Equal(frames, !DefendQuery(s, SquadDefendPlay.FrameSite).IsNull);
+            Assert.False(DefendQuery(s, SquadDefendPlay.FrameSite).IsNull, "every squad asks the survey: its house (CE-2555, DA-105); `frames` decides only the frame pass");
+            _ = frames;
             s.FrameSurvey = new();
             Assert.Equal(setBack ? Fdp.Toolkit.Spatial.Eqs.FindWindowSetBackPostsAllRound.BlueprintId : Fdp.Toolkit.Spatial.Eqs.FindWindowPostsAllRound.BlueprintId,
                 s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(ask).BlueprintId);
@@ -3020,6 +3035,7 @@ namespace Hrot.SimHost.Tests
             Assert.True(DefendQuery(s, SquadDefendPlay.RoofSite).IsNull, "the windows are asked first");
             AnswerAll(s, DefendQuery(s, SquadDefendPlay.WindowSite), new Vector3(2, 25, 0), new Vector3(10, 25, 3));
             s.Tick(); s.Tick();
+            NoEdgeWindows(s);   // ⭐ CE-2555 (DA-104) — the edges are asked too, and find none
             var roofAsk = DefendQuery(s, SquadDefendPlay.RoofSite);
             Assert.False(roofAsk.IsNull, "two men are left: the roof is asked");
             ref readonly var sensor = ref s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(roofAsk);

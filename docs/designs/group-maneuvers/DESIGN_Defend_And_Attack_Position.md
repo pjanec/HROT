@@ -1160,6 +1160,54 @@ arrival `CE-3319`). ⛔ Before it, he stood under his window one floor down and 
 the open-ground OVERVIEW ask (a new all-round cover-points template + its golden capture) so a man defending ground with no building gets
 candidates too · a squad's gap-only reassignment when a man falls or is pulled to an interior post (AQ104 L, H).
 
+#### D-2o — a defended HOUSE is held from inside, through every window that sees its sector *(`CE-2555` / `CE-2556`; behaviors — ✅ approved 2026-12-14, R-2166; build-state: BUILT — `DefencePlan.Step` + `HouseSurvey`; rails `SquadManeuverTests.HouseDefence.cs`)*
+
+📌 Measured in `pc-defend-house` (behaviors, debug-API probe, `2026-12-14`): Red Squad 2 holds H1 (house-2f, 10 × 8 m; its point (80, 156), radius 10).
+The platoon's arc for it runs from OBJ, so its EA point (DA-36: the arc's middle at mid-range) is (151.5, 83.1) — 46° off H1's only good window (the upstairs
+south one, (79.6, 152.9, z 3), clear view south). The window ask returned **0** posts, the roof ask 0, the cover ask 16 points mostly OUTSIDE H1 (radius 10 from
+its centre reaches past its walls); the man the asks left without a post stood upright mid-room for 180 s. At 180 s: three of Squad 2 standing on H1's ground
+floor, one outside its north wall, nobody at a window — the house read as undefended. 📌 Coordinator's CE-4969 (`res-bw-05`, one man): radius 30 ⇒ he
+never fires, radius 8 ⇒ he does.
+
+🔒 User (`2026-12-14`): *"yes to both leans"* — (a) a window counts when it sees ANY part of the sector, (b) the defended building first, the wider ring only
+when it offers nothing, (c) a man with no post inside a building takes a covered spot inside.
+
+```mermaid
+sequenceDiagram
+  participant P as DefencePlan.Step (the squad's plan, on the brain)
+  participant W as window ask (EQS, muscle)
+  participant S as building survey (FrameSite, muscle)
+  participant C as roof / cover asks (EQS, muscle)
+  P->>S: survey of the position (now ALWAYS, not only for frames)
+  P->>W: window posts that see the EA point (the arc's middle)
+  W-->>P: windows
+  S-->>P: rooms, faces, windows
+  P->>P: HOME = the building the position stands in (DA-105, a defence crew only)
+  P->>P: frames (D-2l) + drop the windows of other buildings
+  alt HOME, men still short of windows, the EA an ARC (DA-104)
+    P->>W: again, aimed at the arc's LEFT edge (mid-range) - HOME's windows only
+    P->>W: again, aimed at the arc's RIGHT edge
+  end
+  P->>C: roof, then cover - points inside HOME only
+  alt HOME gave no post at all
+    P->>C: cover again, the whole radius (the wider ring)
+  end
+  alt men still without a post, inside HOME (DA-106)
+    P->>P: a SPARE spot each: a room corner inside HOME, out of the EA's view first, 2.5 m apart
+  else not in a building
+    P->>P: D-13 dispersal (unchanged)
+  end
+```
+
+*Caption:* what the picture shows that the prose hid — the survey that D-2l asked only for a Regular squad's frames is the one source the brain has for
+"which building am I defending" (R-2037: the brain reads no world geometry), so it is now asked for every squad and read before the roof and cover asks.
+
+| | decision | rejected |
+|---|---|---|
+| **DA-104** | the window ask is asked again at the arc's left and right edges (mid-range) — ⭐ **as built: only in a HOUSE defence (DA-105), once the survey has said so, and only when the middle left men short of windows; then BOTH edges** (every window on the sector; the picker chooses). The edge windows are sill posts (the frame pass ran before them). ⛔ Asked on open ground (the first build) the two extra asks put the line's cover posts past its first minute (📐 pc-corridor-fight's two cover rows, of-platoon-attack's L1 — red, then green again once house-only). ⚠ An ask at the SAME site waits until the last one's sensor is gone: its child is destroyed a frame late and a new ask would read the old answer (📐 found by the rail: the left edge read the middle's empty answer) | one EQS test seeing a whole arc: a new test + template for what two more asks answer · edges on every defence: delays the open-ground line · stopping after the left edge when it found enough: 📐 pc-defend-house then never posted H1's upstairs south window |
+| **DA-105** | a DEFENCE crew (`IDefenceCrew.HoldsBuilding`: a squad's roster, a stochastic squad's slots — ⛔ not a base of fire, which needs firing positions on its targets: 📐 village-street-fight's base of fire stopped landing rounds when it got room corners) whose position is inside a non-solid building (the survey's room holding it, else a building centre within 3 m) is a HOUSE defence: window, roof and cover posts must lie inside its footprint; only when it yields no post at all is the cover ask re-read over the whole radius | a smaller radius: the author's radius also reaches the next house's windows · always both: a neighbour's window before the house's own room |
+| **DA-106** | a man still without a post in a house defence gets a SPARE spot — a room corner of the house (0.4 m inside, beside two walls), out of the EA point's view first, 2.5 m from every other post — and holds it as a cover post (crouched), next to take a window | doubling up at a window (one target, harder to move) · D-13 dispersal (a line across the facing — it runs out through the walls) · standing where he is (the defect) |
+
 ### 8d. DA-E in detail — `PlatoonDefend`, the platoon holds a position over its squads *(`CE-2276`, behaviors, 2026-10-19 — slice E-1 designed and built here; E-2, E-3 below)*
 
 **INVENTORY** *(2026-10-19 — codebase-memory MCP `search_graph` `.*Platoon.*` (Class): 13 — `PlatoonBound`, `PlatoonHold`, `PlatoonHillAttack` + their DTOs and tests; `^(ElementsAt|PirMet|TimeInState|SetSquadRoe|SetSquadSector|SplitArea|PlanDefence|TaskOrganize|MarkNoFire|AnswerRequest|…)$`: 16 hits, ⛔ none of the platoon-play actions Platoon §3 names exists; `.*(EngagementArea|SquadSector|SectorPlanner|DefendArea|SquadDefend|NoFire).*` (Class): 22; grep `PirFlags`/`PirArea` readers; `check_index_coverage` run on the five files read — no recorded issue, best effort)*
