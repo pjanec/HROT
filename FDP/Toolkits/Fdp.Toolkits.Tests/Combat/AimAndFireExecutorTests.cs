@@ -4228,11 +4228,114 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(max - min + 1, seen.Count);   // every count of the row occurs: the draw is not stuck
         }
 
+        /// <summary>CE-2559 narrowed this: an autocannon keeps the heat rule at any range; a machine gun keeps it only as final protective fire (see the CE2559 rails).</summary>
         [Theory]
-        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun)]
-        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon)]
-        public void CE11033_AMachineGun_KeepsItsHeatRule_NoPlan(Fdp.Toolkit.Tkb.Domain.WeaponCategory category)
-            => Assert.Equal(0, Plan(BurstMount(category, 900f), 40f, 0f, false, 1).Rounds);
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, 15f)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon, 40f)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon, 200f)]
+        public void CE11033_AMachineGun_KeepsItsHeatRule_NoPlan(Fdp.Toolkit.Tkb.Domain.WeaponCategory category, float range)
+            => Assert.Equal(0, Plan(BurstMount(category, 900f), range, 0f, false, 1).Rounds);
+
+        // ── ⭐ CE-2559 (R-2167; §5l) — AI machine guns fire in doctrinal bursts ─────────────────────────────────────────
+
+        /// <summary>⭐ The four branches of <c>FireBursts.Choose</c> for a machine gun, and the autocannon left alone. ✅ Red-proof: MachineGun ⇒ None again.</summary>
+        [Theory]
+        [InlineData(200f, 0f, false, 6, 9, 4f, 5f)]     // sustained: beyond the near band, standing
+        [InlineData(200f, 5f, false, 6, 9, 4f, 5f)]     // a mover beyond 150 m is still sustained
+        [InlineData(100f, 0f, false, 6, 9, 4f, 5f)]
+        [InlineData(40f, 0f, false, 10, 12, 2f, 3f)]    // rapid: inside 50 m
+        [InlineData(100f, 3f, false, 10, 12, 2f, 3f)]   // rapid: a mover within 150 m
+        [InlineData(200f, 0f, true, 6, 9, 4f, 5f)]      // blind (suppressing): sustained
+        [InlineData(40f, 0f, true, 6, 9, 4f, 5f)]
+        [InlineData(15f, 0f, false, 0, 0, 0f, 0f)]      // final protective fire: no plan
+        [InlineData(24f, 4f, false, 0, 0, 0f, 0f)]
+        public void CE2559_Choose_GivesAMachineGun_ItsDoctrinalBurst(float range, float targetSpeed, bool blind, int min, int max, float pauseMin, float pauseMax)
+        {
+            var mount = BurstMount(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, 650f);
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (uint id = 1; id <= 300; id++)
+            {
+                var plan = Plan(mount, range, targetSpeed, blind, id, (int)id * 3);
+                Assert.InRange((int)plan.Rounds, min, max);
+                seen.Add(plan.Rounds);
+                if (max > 0) Assert.InRange(plan.PauseSeconds, pauseMin, pauseMax);
+            }
+            Assert.Equal(max - min + 1, seen.Count);
+        }
+
+        [Fact]
+        public void CE2559_Choose_AnAutocannon_StillGetsNoPlan_AtEveryBand()
+        {
+            var mount = BurstMount(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon, 300f);
+            foreach (float range in new[] { 15f, 40f, 100f, 200f })
+                foreach (bool blind in new[] { false, true })
+                    Assert.Equal(0, Plan(mount, range, 0f, blind, 7).Rounds);
+        }
+
+        /// <summary>Bursts of rounds as the executor asked them: (first index, count) runs by BurstId.</summary>
+        private static System.Collections.Generic.List<(int Start, int Count)> BurstRuns(System.Collections.Generic.List<(double T, WeaponFireIntent Shot)> rounds)
+        {
+            var runs = new System.Collections.Generic.List<(int, int)>();
+            int i = 0;
+            while (i < rounds.Count)
+            {
+                int j = i + 1;
+                while (j < rounds.Count && rounds[j].Shot.BurstId == rounds[i].Shot.BurstId && rounds[i].Shot.BurstId != 0) j++;
+                runs.Add((i, j - i));
+                i = j;
+            }
+            return runs;
+        }
+
+        private void AssertMachineGunBursts(float range, int min, int max, float pauseMin, float pauseMax)
+        {
+            var mount = BurstMount(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, 650f);
+            float cyclic = FireBursts.Cyclic(mount);
+            const double tol = 2.5 / 120.0;
+            var (shooter, channel, _) = BurstShooter(mount, range);
+            var rounds = Rounds(shooter, ref channel, 80f);
+            var runs = BurstRuns(rounds);
+            Assert.True(runs.Count >= 6, $"{runs.Count} bursts");
+            for (int b = 0; b < runs.Count - 1; b++)   // the last run may be cut by the window
+            {
+                var (start, count) = runs[b];
+                var first = rounds[start].Shot;
+                Assert.NotEqual(0u, first.BurstId);
+                Assert.InRange(count, min, max);
+                Assert.Equal(count, first.BurstRounds);
+                for (int k = 0; k < count; k++)
+                {
+                    var r = rounds[start + k].Shot;
+                    Assert.Equal(first.BurstId, r.BurstId);
+                    Assert.Equal(k + 1, r.BurstIndex);
+                    if (k > 0) Assert.InRange(rounds[start + k].T - rounds[start + k - 1].T, cyclic * FirePacing.GapMin - tol, cyclic * FirePacing.GapMax + tol);
+                }
+                double pause = rounds[start + count].T - rounds[start + count - 1].T;
+                Assert.InRange(pause, pauseMin * FirePacing.GapMin - tol, pauseMax * FirePacing.GapMax + tol);   // each man's own jitter on the doctrinal pause
+                Assert.NotEqual(first.BurstId, rounds[start + count].Shot.BurstId);
+            }
+        }
+
+        /// <summary>⭐ A machine gun at 200 m: sustained fire — 6–9 rounds at the cyclic gap, then 4–5 s (±the per-man jitter). ✅ Red-proof: MachineGun ⇒ None ⇒ no bursts.</summary>
+        [Fact]
+        public void CE2559_AMachineGunAtRange_FiresSustainedBursts_SixToNine_ThenPausesFourToFive()
+            => AssertMachineGunBursts(200f, 6, 9, 4f, 5f);
+
+        /// <summary>⭐ At 40 m: rapid fire — 10–12 rounds, then 2–3 s. ✅ Red-proof: MachineGun ⇒ None ⇒ no bursts.</summary>
+        [Fact]
+        public void CE2559_AMachineGunAtCloseRange_FiresRapidBursts_TenToTwelve()
+            => AssertMachineGunBursts(40f, 10, 12, 2f, 3f);
+
+        /// <summary>⭐ At 15 m: final protective fire — no plan, no stamp, every round at the asked/cyclic gap as before. ✅ Red-proof: the 25 m guard dropped ⇒ bursts ⇒ red.</summary>
+        [Fact]
+        public void CE2559_FinalProtectiveFire_AMachineGunWithin25m_FiresAtCyclic()
+        {
+            var mount = BurstMount(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, 650f);
+            var (shooter, channel, _) = BurstShooter(mount, 15f);
+            var rounds = Rounds(shooter, ref channel, 10f);
+            Assert.True(rounds.Count >= 8, $"{rounds.Count} rounds");
+            foreach (var r in rounds) Assert.Equal(0u, r.Shot.BurstId);
+        }
 
         [Fact]
         public void CE11033_ASlowRifle_FiresNoBursts()
