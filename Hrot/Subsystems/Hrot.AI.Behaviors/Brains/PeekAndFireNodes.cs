@@ -430,6 +430,7 @@ namespace Hrot.AI.Behaviors.Brains
                                      Vector3 point, StanceId? stance, byte kind)
         {
             ws.PeekIsStep = (byte)(ChoosePeek(in p, stance, kind, StanceRequest.CanCarry(world, self), out var hide, out var peek) ? 1 : 0);
+            if (UnderARoof(world, point)) Indoors(ref hide, ref peek);   // ⭐ CE-2565 — never prone inside a building
             ws.HideStance = hide;
             ws.PeekStance = peek;
             ws.Waiting = 0;
@@ -480,6 +481,27 @@ namespace Hrot.AI.Behaviors.Brains
             peek = peekOverride ?? stance ?? StanceId.Crouched;   // the window's stance (P-1: crouched at a sill)
             hide = hideOverride ?? StanceId.Prone;
             return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2565</c> (R-2169) — the stances INSIDE a building: never prone. 🔒 User, 2026-12-14: <i>"There is no good reason for lying inside
+        /// a room if the side wall gives you the same protection. The only place where it makes sense is in the open areas on the roof … or behind
+        /// a wall outside, not inside a building."</i> A prone hide becomes crouched; a peek no taller than that comes up standing.
+        /// </summary>
+        internal static void Indoors(ref StanceId hide, ref StanceId peek)
+        {
+            if (hide == StanceId.Prone) hide = StanceId.Crouched;
+            if (!Taller(peek, hide)) peek = StanceId.Standing;
+        }
+
+        /// <summary>⭐ <c>CE-2565</c> — <paramref name="point"/> is inside a building's footprint AND under its roof (something stops sight straight
+        /// up): a room, never the roof itself, never a yard behind a wall. No terrain ⇒ false (outdoors, as before).</summary>
+        internal static bool UnderARoof(EntityRepository world, Vector3 point)
+        {
+            if (!Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, point, out _)) return false;
+            if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return false;
+            var head = point + new Vector3(0f, 0f, 1.0f);
+            return terrain.SightBlocked(head, head + new Vector3(0f, 0f, 30f));
         }
 
         /// <summary>True when <paramref name="a"/> is a taller stance than <paramref name="b"/> (Standing &gt; Crouched &gt; Prone).</summary>
@@ -902,7 +924,9 @@ namespace Hrot.AI.Behaviors.Brains
                                         EntityRepository world, double now)
         {
             bool suppressed = Suppressed(world, self, in p);
-            StanceRequest.Set(world, self, suppressed ? StanceId.Prone : StanceId.Standing, StanceBlendSeconds);
+            // ⭐ CE-2565 (R-2169, user 2026-12-14) — beside the frame he STAYS UP while suppressed (he only stops leaning out): the side wall
+            //   covers him whole, so lying down in the room buys nothing. ⛔ Was DA-80's "prone while suppressed".
+            StanceRequest.Set(world, self, StanceId.Standing, StanceBlendSeconds);
             var rules = Rules(in p);
             bool burned = PositionHeat.IsBurnedAt(ref mem, ws.HidePoint, now, rules);
             if (burned || ws.ExposuresHere >= p.ExposuresPerPosition)
