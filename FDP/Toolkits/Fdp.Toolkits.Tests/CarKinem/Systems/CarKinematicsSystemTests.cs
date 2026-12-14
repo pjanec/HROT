@@ -2350,6 +2350,52 @@ namespace CarKinem.Tests.Systems
             Assert.True(worst <= 0.2f + CarKinem.Controllers.ManualMotion.OnMeshTolerance + 0.1f, $"they left the strip by {worst:F2} m");
         }
 
+        /// <summary>⭐ CE-2557 — a mesh that ENDS at x = 2 (a stair's side, as the query at his height sees it): a point beyond projects far away, so
+        /// the on-mesh guard has no slide and holds the step where he stands.</summary>
+        private sealed class MeshEndsAtTwo : Fdp.Toolkit.Navigation.INavmeshProvider
+        {
+            public bool IsWalkable(Vector3 p, uint layerMask = 0xFFFFFFFF) => p.X <= 2f;
+            public bool ProjectToNavmesh(Vector3 p, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
+            {
+                snapped = p.X <= 2f ? p : new Vector3(-10f, 0f, p.Z);
+                return true;
+            }
+            public int SampleNavmeshPoints(Vector3 c, float r, Span<Vector3> results, uint layerMask = 0xFFFFFFFF) => 0;
+            public bool PathExists(Vector3 from, Vector3 to, uint layerMask = 0xFFFFFFFF) => false;
+            public float PathCost(Vector3 from, Vector3 to, uint layerMask = 0xFFFFFFFF) => float.PositiveInfinity;
+            public uint QueryVersion() => 0;
+            public int PlanPath(Vector3 from, Vector3 to, Span<Fdp.Toolkit.Navigation.NavWaypoint> waypoints, uint layerMask = 0xFFFFFFFF) => 0;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2557</c> (R-2165) — a walker whose PATH leaves the mesh query's reach (📐 bt-window-duel: House A's path steps off the stair's SIDE at
+        /// (108.3, 101.85, z 0.6) onto the floor 0.4 m below) walks on even while avoidance bends his step: the guard holds the bent step where he stands
+        /// (no slide), CE-2552 takes his PATH step, and a path step the guard would also hold is taken as it is. 📌 Live the window man stood there at
+        /// speed 3 for the rest of the run (at base, without CE-2552's fallback, at the stair's top corner). 🔴 Red-proof: with CE-2552's `&lt; 0` (only a
+        /// slide BACK refused) he stops at the mesh's end.
+        /// </summary>
+        [Fact]
+        public void CE2557_AWalkerWhosePathLeavesTheMesh_WalksOnWhileBent()
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 1.5f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>())
+                repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+            for (float x = 0.5f; x <= 8f; x += 0.6f) Stander(repo, new Vector3(x, -0.6f, 0f));   // a file of men beside him, so avoidance bends every step
+            repo.SetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>(new MeshEndsAtTwo());
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 10 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+            }
+            float x2 = repo.GetComponent<SimTransform>(e).Position.X;
+            pool.Dispose();
+            repo.Dispose();
+            Assert.True(x2 > 4f, $"he stood where his path leaves the mesh: {x2:F2} m along it in 10 s (1.5 m/s asked)");
+        }
+
         /// <summary>CE-2450's walk: 10 s on his path east along a file of men 0.45 m to his south; the house's south wall (when present) 0.5 m to his north.</summary>
         private (float East, float North) WalkPastAFileOfMen(bool house)
         {
