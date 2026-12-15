@@ -83,6 +83,15 @@ namespace Fdp.Toolkit.Combat
         public static bool IsCowering(EntityRepository repo, Entity e)    => Read(repo, e, out var s) && s.Cowering != 0;
         public static bool IsBurning(EntityRepository repo, Entity e)     => Read(repo, e, out var s) && s.BurningUntil > HitModel.Now(repo);
 
+        /// <summary>⭐⭐ <c>CE-2571</c> (Injury States §10 HS-5) — THE gate for firing and moving: stunned OR knocked down. ⛔ Before, the fire and
+        /// move gates read only <see cref="IsStunned"/>, so a man knocked down (a baton, a vehicle, now a round's hit shock) still fired and walked.</summary>
+        public static bool IsDown(EntityRepository repo, Entity e)
+        {
+            if (!Read(repo, e, out var s)) return false;
+            double now = HitModel.Now(repo);
+            return s.StunnedUntil > now || s.KnockedDownUntil > now;
+        }
+
         /// <summary>⭐ CE-4635 (flame weapons F-4) — THE renderer's question, on any node and any view: is <paramref name="e"/> on fire at
         /// <paramref name="now"/> (sim seconds)? Reads the replicated <see cref="EffectState.BurningUntil"/>; false without the component.</summary>
         public static bool IsBurning(ISimulationView view, Entity e, double now)

@@ -190,7 +190,9 @@ namespace Hrot.MuscleCharacter.Animation.Components
         private static bool IsDown(Fdp.ModuleHost.Abstractions.ISimulationView view, Entity e)
         {
             if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) return false;
-            return Fdp.Toolkit.Combat.Injury.StateOf(view, e) is Fdp.Toolkit.Combat.InjuryState.Incapacitated or Fdp.Toolkit.Combat.InjuryState.Dead;
+            if (Fdp.Toolkit.Combat.Injury.StateOf(view, e) is Fdp.Toolkit.Combat.InjuryState.Incapacitated or Fdp.Toolkit.Combat.InjuryState.Dead) return true;
+            // ⭐ CE-2571 (HS-5) — KNOCKED DOWN (a round's hit shock, a baton, a vehicle) he lies too, as the figure already draws him (Carriage)
+            return view is EntityRepository r2 && r2.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EffectState>() && Fdp.Toolkit.Combat.Effects.IsKnockedDown(r2, e);
         }
     }
 

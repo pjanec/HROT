@@ -96,8 +96,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   vest), its damage multiplier (the head ×4, a limb below 1). The type's zones resolve through its override, its own
                 //   armour (the torso's), its DIS-class profile, the engine — BodyZones. ⛔ No part ⇒ the whole body, as before.
                 float multiplier = 1f;
-                if (evt.HasBodyPart != 0 && Fdp.Toolkit.Physics.BodyParts.BodyZones.Of(repo, targetEntity)?.ZoneOf(evt.BodyPart) is { } zone)
+                Fdp.Toolkit.Physics.BodyParts.ResolvedZone? hitZone = null;   // ⭐ CE-2571 — the zone a PERSON's hit shock reads
+                var body = evt.HasBodyPart != 0 ? Fdp.Toolkit.Physics.BodyParts.BodyZones.Of(repo, targetEntity) : null;
+                if (body?.ZoneOf(evt.BodyPart) is { } zone)
                 {
+                    if (body.Plan == Fdp.Toolkit.Physics.BodyParts.BodyPlan.Person) hitZone = zone;
                     // ⭐ CE-3211 (S2-7) — a vehicle zone with no number of its own (NaN) keeps the platform's armour on the face entered
                     if (evt.Penetration > 0f && !float.IsNaN(zone.ArmourOn((Facing)evt.Face))) armour = zone.ArmourOn((Facing)evt.Face);
                     multiplier = zone.Multiplier;
@@ -109,6 +112,17 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   warhead's EffectSeconds; the Health owner stores it (EffectState). Every other round is Kinetic, as before.
                 var effectWarhead = evt.Ammo != 0 ? CombatTkb.WarheadOf(repo, evt.Ammo) : null;
                 bool blunt = effectWarhead is { Kind: Fdp.Toolkit.Tkb.Domain.WarheadKind.Blunt, EffectSeconds: > 0f };
+                var effect = effectWarhead != null ? AreaEffectSystem.NonLethalEffectOf(effectWarhead.Kind) : HitEffect.Kinetic;
+                float effectSeconds = blunt ? effectWarhead!.EffectSeconds : 0f;
+                // ⭐⭐ CE-2571 (Injury States §10, HS-1…HS-6) — a lethal round on a PERSON's part knocks him down for the zone's hit-shock seconds
+                //   (longer when it got through, shorter when the zone's armour took it), stored as the existing Impact knockdown. 🔒 User,
+                //   2026-12-15: "he might be incapacitated for a while, falling down … a bulletproof vest … doesn't remove the energy of impact".
+                if (effect == HitEffect.Kinetic && hitZone != null && evt.Penetration > 0f)
+                {
+                    float shock = HitShock.Seconds(hitZone, armour, evt.Penetration,
+                        HitShock.SeedOf(targetEntity.Index, evt.Shooter.Index, evt.HitX, evt.HitY, evt.HitZ));
+                    if (shock > 0f) { effect = HitEffect.Impact; effectSeconds = shock; }
+                }
 
                 repo.Bus.Publish(new DamageAssessedEvent
                 {
@@ -117,8 +131,8 @@ namespace Fdp.Toolkit.Combat.Systems
                     HasBodyPart = evt.HasBodyPart,   // ⭐ CE-3210 — the Health owner records it on the part
                     BodyPart    = evt.BodyPart,
                     // ⭐ R-2085 — any NON-LETHAL round carries its kind (the floor in HealthApplicationSystem: it never kills), its knock-down only with an effect time
-                    Effect        = effectWarhead != null ? AreaEffectSystem.NonLethalEffectOf(effectWarhead.Kind) : HitEffect.Kinetic,
-                    EffectSeconds = blunt ? effectWarhead!.EffectSeconds : 0f,
+                    Effect        = effect,
+                    EffectSeconds = effectSeconds,
                     Source        = evt.Shooter,   // ⭐ CE-3237 (B-15, DS-1) — who fired it
                     OriginalSource = evt.OriginalShooter,   // ⭐ CE-4155 (SR-82) — the first thrower of a rethrown round (Null = the same)
                 });

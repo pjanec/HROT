@@ -78,7 +78,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static RestlessHold Holds(EntityRepository world, Entity self, bool calm = true)
         {
             // ① down
-            if (Injury.StateOf(world, self) >= InjuryState.Incapacitated || Effects.IsStunned(world, self)) return RestlessHold.Down;
+            if (Injury.StateOf(world, self) >= InjuryState.Incapacitated || Effects.IsDown(world, self)) return RestlessHold.Down;   // CE-2571
             if (world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self)) return RestlessHold.Down;
             if (!Embarkation.LoadOf(world, self).IsNull) return RestlessHold.Down;
             // ③ a move of his own

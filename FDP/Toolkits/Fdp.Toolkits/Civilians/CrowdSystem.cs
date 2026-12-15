@@ -205,7 +205,7 @@ namespace Fdp.Toolkit.Civilians
             if (!repo.IsComponentTypeRegistered<Health>()) return;
             foreach (var e in repo.Query().With<Health>().With<SimTransform>().Build())
             {
-                if (!Armament.IsSecurityForce(repo, e) || !CombatLife.IsAlive(repo, e) || Effects.IsKnockedDown(repo, e) || Effects.IsStunned(repo, e)) continue;
+                if (!Armament.IsSecurityForce(repo, e) || !CombatLife.IsAlive(repo, e) || Effects.IsDown(repo, e)) continue;   // CE-2571 — the one rule
                 ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
                 var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
                 f.Z = 0f;

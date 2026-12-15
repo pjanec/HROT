@@ -129,7 +129,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var e = new Entity((ulong)mem.EntityIds[i]);
                 if (e.IsNull || !world.IsAlive(e) || !world.HasComponent<SimTransform>(e) || !Armament.IsCivilianClass(world.GetDisType(e))
                     || !CombatLife.IsAlive(world, e) || ThreatDanger.IsOutOfTheFight(world, e) || ThreatDanger.ShowsHandsUp(world, e)
-                    || Effects.IsKnockedDown(world, e) || Effects.IsStunned(world, e)) continue;
+                    || Effects.IsDown(world, e)) continue;   // CE-2571 — the one rule
                 var pos = world.GetComponentRO<SimTransform>(e).Position;
                 if (Flat(pos, at) > reach) continue;
                 float d = Flat(pos, me);

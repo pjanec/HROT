@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-15 (§10 HIT SHOCK — designed, leans HS-1…HS-8 for the user, behaviors, CE-2571) · 2026-11-25 (§9 REVIVE — approved and BUILT, ui, CE-11061) · 2026-10-13
+updated: 2026-12-15 (§10 HIT SHOCK — approved and BUILT, behaviors, CE-2571) · 2026-11-25 (§9 REVIVE — approved and BUILT, ui, CE-11061) · 2026-10-13
 build-state: BUILT (I-a) — I1–I6 approved 2026-10-13 (R-2011); behaviors lane; CE-2155; I-b wounded SPEED built 2026-10-14 (ui, CE-1082: WoundedSpeedFactor 0.6, DESIGN_Map_3D_Mode §6m); wounded AIM still open
-current-answer: ⭐ §10 HIT SHOCK (design, awaiting HS-1…HS-8) · §9 REVIVE (built — §9.3 as built) · §8 I-a as built · §8a CE-2318 (a man down is no target, and lies) · §3 classes · §4 sequence · §5 modules · §6 decisions (leans) · §7 slices
+current-answer: ⭐ §10 HIT SHOCK (built — §10.7 as built) · §9 REVIVE (built — §9.3 as built) · §8 I-a as built · §8a CE-2318 (a man down is no target, and lies) · §3 classes · §4 sequence · §5 modules · §6 decisions (leans) · §7 slices
 stale-below: nothing
 known-rot: ⛔ 2026-10-20 (live, user) — a man down is still moved and turned by collision avoidance — CE-2321 (backend). ⛔ SUPERSEDED: "§6 I4 'units stop shooting him' does NOT hold" — fixed 2026-10-20 by CE-2318, §8a.
 known-conflict: none
@@ -318,7 +318,7 @@ first branch and never needs it.
 Rails: `InjuryTests.CE11061_*` (3) · `EditOutcomeOwnerTests.CE11061_ReviveOnANonOwner…` · `TheAppliersBelongToTheWorldTests.CE11061_ReviveOnAThreadedNode…` ·
 `TheUnitFormDrawsTests.CE11061_TheStrengthRow…` (frame, `unit-form-revive.png` matches the mockup). Scenario: `ua-revive`.
 
-## 10. HIT SHOCK — a man hit by a round goes down for a while *(`2026-12-15`, behaviors, `CE-2571`; build-state: DESIGN — HS-1…HS-8 leans for the user)*
+## 10. HIT SHOCK — a man hit by a round goes down for a while *(`2026-12-15`, behaviors, `CE-2571`; build-state: BUILT — HS-1…HS-8 approved by the user `2026-12-15` ("HS approved, go ahead and build it", R-2173); §10.7 as built)*
 
 🔒 *User, 2026-12-15: "Now when we hit a character, a soldier, he mostly doesn't change his behavior … I guess he must get shocked at least for
 a while, probably depending where to what body part he is hit … The modern soldier, they use bulletproof vests, but this is still just
@@ -475,6 +475,21 @@ the seconds; the user wanting militia to differ beyond their (missing) armour �
 | `hs-plate-knockdown` | a Regular with a plate on open ground is hit in the torso by a lone rifleman · ⭐ he is down (knocked down) within 0.1 s of the hit, fires NO round for the next 3 s, fires again within 15 s, health ≥ 90 % |
 | `hs-militia-torso` | the same shot at a militiaman (no vest) · ⭐ down within 0.1 s, no round for 5 s, his health below the wounded line, and he moves slower afterwards |
 | `hs-leg-hit` | a leg hit · ⭐ down, then moves at most `WoundedSpeedFactor` × his speed |
+
+### 10.7 As built *(`2026-12-15`, behaviors, `CE-2571`)* — matches §10.2–§10.4
+
+| piece | where | note |
+|---|---|---|
+| the rule | `Fdp.Toolkits/Combat/HitShock.cs` — `Seconds`, `ArmourTook` (`PenetrationChance` < 0.5), `SeedOf` / `Unit` (an integer hash, no `Random`) | HS-3, HS-6 |
+| the data | `BodyZoneDto.ShockSeconds` / `ShockStoppedSeconds` → `ResolvedZone`; the engine's person zones and `bodies.json`'s two Person profiles carry HS-4's starters; a type overrides per zone (HL-12) | HS-4 |
+| the decision | `DamageCalculationSystem`: a Kinetic round with a penetration on a PERSON part ⇒ `HitEffect.Impact` + the seconds | HS-1, HS-2 |
+| the gate | `Effects.IsDown` (stunned OR knocked down) in `AimAndFireExecutor`, `FireAtPointExecutor`, `CarKinematicsSystem`; ➕ the three readers that spelled it out by hand (`CrowdSystem`, `BatonChargeBehavior`, `HoldTheLineBehavior`) and `RestlessSystem` now call it | HS-5 — one rule |
+| ➕ he LIES | `LogicalStance.Of` ⇒ Prone while knocked down (eye, aim, hit boxes and the mover follow the lying body the figure already draws) | ➕ not in the design: the logical stance must agree with the drawn one (the CE-2318 rule for a man down) |
+
+Rails: `BodyPartDamageTests.CE2571_ARoundOnAPerson_KnocksHimDown_ByTheZone_AndByWhetherTheArmourTookIt` (red-proved: the shock dropped from
+the damage step ⇒ red) · `HealthApplicationSystemTests.CE3219_ABluntHit_…` extended (IsDown, Prone while down). ⚠ Data note: the Soldier
+profile's vest is 5 mm and a rifle round's penetration is 5 mm ⇒ a 5.56 round is near the "armour took it" line; a real rifle PLATE needs its
+own number per type (a tuning item, not a code one). ⏳ The three §10.6 scenarios are still to be written.
 
 ## ⛔ HISTORY
 *(nothing superseded in §10 yet)*

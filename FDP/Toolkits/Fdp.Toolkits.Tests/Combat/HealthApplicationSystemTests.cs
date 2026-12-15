@@ -522,6 +522,9 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(106d, _world.GetComponentRO<EffectState>(man).KnockedDownUntil);
             Assert.True(Effects.IsKnockedDown(_world, man));
             Assert.False(Effects.IsStunned(_world, man));
+            // ⭐ CE-2571 (HS-5) — knocked down is DOWN: the one fire / move gate, and he lies for the eye, the aim and the hit model
+            Assert.True(Effects.IsDown(_world, man));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Hrot.MuscleCharacter.Animation.Components.LogicalStance.Of(_world, man));
 
             _world.Bus.Publish(new DamageAssessedEvent { HitEntity = man, TotalDamage = 0f, Effect = HitEffect.Push, EffectSeconds = 1f });
             _world.Bus.SwapBuffers();
@@ -530,6 +533,8 @@ namespace Fdp.Toolkit.Combat.Tests
 
             _world.SetSingleton(new GlobalTime { TotalTime = 107d });
             Assert.False(Effects.IsKnockedDown(_world, man));
+            Assert.False(Effects.IsDown(_world, man));
+            Assert.NotEqual(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Hrot.MuscleCharacter.Animation.Components.LogicalStance.Of(_world, man));
 
             var other = SpawnTarget(currentHealth: 100f);
             PublishEvent(other, 10f);
