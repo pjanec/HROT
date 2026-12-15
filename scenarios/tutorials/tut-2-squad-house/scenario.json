@@ -7,9 +7,9 @@
   "aaa2e383-998a-4add-b31f-246dd2f6eabf": {
    "SimTransform": {
     "Position": [
-     400,
-     104.758492,
-     1062.2522
+     467.69751,
+     138.662735,
+     665.071472
     ],
     "Rotation": [
      -0.49955073,
@@ -1966,11 +1966,11 @@
        "behaviorName": "Order.Move",
        "behaviorParams": {
         "Location": [
-         650.06665,
-         139.666641,
+         604.979431,
+         160.059433,
          0
         ],
-        "Speed": 0,
+        "Speed": 3,
         "ArrivalRadius": 0,
         "RoadUse": "Unspecified",
         "Lights": "Unset"
@@ -1983,7 +1983,7 @@
        "behaviorName": "Order.Attack",
        "behaviorParams": {
         "Target": {
-         "NetworkId": 1509,
+         "NetworkId": 1002,
          "Ref": "1824c5f3-fe15-4c3b-aed8-a40d9ca0e623"
         },
         "Position": [
@@ -2011,8 +2011,8 @@
    ],
    "SimTransform": {
     "Position": [
-     650.06665,
-     186.488846,
+     470.085022,
+     158.022385,
      0
     ],
     "Rotation": [
@@ -2097,8 +2097,8 @@
    ],
    "SimTransform": {
     "Position": [
-     650.06665,
-     192.266647,
+     470.085022,
+     163.800156,
      0
     ],
     "Rotation": [
@@ -2299,8 +2299,8 @@
    ],
    "SimTransform": {
     "Position": [
-     647.06665,
-     190.266647,
+     467.085022,
+     161.800156,
      0
     ],
     "Rotation": [
@@ -2501,8 +2501,8 @@
    ],
    "SimTransform": {
     "Position": [
-     647.06665,
-     187.266647,
+     467.085022,
+     158.800156,
      0
     ],
     "Rotation": [
@@ -2703,8 +2703,8 @@
    ],
    "SimTransform": {
     "Position": [
-     647.06665,
-     184.266647,
+     467.085022,
+     155.800156,
      0
     ],
     "Rotation": [
@@ -2901,8 +2901,8 @@
    ],
    "SimTransform": {
     "Position": [
-     647.06665,
-     181.266647,
+     467.085022,
+     152.800156,
      0
     ],
     "Rotation": [
@@ -3103,8 +3103,8 @@
    ],
    "SimTransform": {
     "Position": [
-     653.06665,
-     190.266647,
+     473.085022,
+     161.800156,
      0
     ],
     "Rotation": [
@@ -3305,8 +3305,8 @@
    ],
    "SimTransform": {
     "Position": [
-     653.06665,
-     187.266647,
+     473.085022,
+     158.800156,
      0
     ],
     "Rotation": [
@@ -3507,8 +3507,8 @@
    ],
    "SimTransform": {
     "Position": [
-     653.06665,
-     184.266647,
+     473.085022,
+     155.800156,
      0
     ],
     "Rotation": [
@@ -3705,8 +3705,8 @@
    ],
    "SimTransform": {
     "Position": [
-     653.06665,
-     181.266647,
+     473.085022,
+     152.800156,
      0
     ],
     "Rotation": [
@@ -3967,7 +3967,6 @@
      0
     ]
    }
-  },
-  "Description": "What: tutorial T2 (docs/presentation/TUTORIAL_Editor_House_Defence.md), built entirely through the editor UI: on demo-city-green's battle street 'Infantry Squad 1' (Friend, placed with its men \u2014 a leader and two fire teams of four) holds house res-bw-05 at (635.4, 70) (Defend, search radius 8, speed 2); 'Infantry Squad 2' (Hostile, with its men) starts ~120 m up the street at (650, 187) with a two-task plan: Move to the assembly point (650, 140), then Attack Infantry Squad 1. Nothing is scripted. Judge: see checks.json. Check: scripts/scenario-regression.sh tut-2-squad-house"
+  }
  }
 }
