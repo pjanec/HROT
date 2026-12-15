@@ -2243,6 +2243,35 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(LookAtActionIds.LookAtPoint, w.Repo.GetComponentRO<LookAtChannel>(w.Unit).ActiveAction);  // nor released
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3572</c> — the idle look-about never spins him: its scan is centred on his facing when it STARTED. The body is turned to each look the
+        /// way the gait turns a standing man (CE-3252) — here set to face it outright, every frame — and the look stays within ±60° of where he first faced.
+        /// 📌 uf-corner-fight: centred on the current facing, the look stayed 60° ahead of the body while it turned 190° in 3 s. 🔴 Red-proof: centre on the
+        /// facing now ⇒ the look walks round him.
+        /// </summary>
+        [Fact]
+        public void CE3572_IdleLookAbout_TheBodyFollowingTheLook_NeverSpinsHim()
+        {
+            var w = new World();
+            Idler(w);
+            CanLook(w);
+            if (!w.Repo.HasComponent<Restless>(w.Unit)) w.Repo.AddComponent(w.Unit, new Restless());
+            Fdp.Toolkit.Combat.Gestures.Set(w.Repo, w.Unit, Fdp.Toolkit.Combat.GestureKind.IdleLookAbout);
+            float start = LookAt.FacingBearing(w.Repo.GetComponentRO<SimTransform>(w.Unit).Rotation);
+            for (int i = 0; i < 600; i++)   // 10 s at 60 Hz: three fixations
+            {
+                Restlessness.Glance(w.Repo, w.Unit, Vector3.Zero, 10.0 + i / 60.0);
+                float look = LookAt.BearingTo(Vector3.Zero, LookPoint(w));
+                Assert.True(AngleOff(look, start) <= Restlessness.GlanceHalfDegrees + 0.5f, $"frame {i}: the look {look:F0}° is {AngleOff(look, start):F0}° off where he first faced ({start:F0}°)");
+                // the body follows the look (the gait's standing turn, at its limit): face it
+                float yaw = (90f - look) * MathF.PI / 180f;   // compass ° → ENU rad
+                w.Repo.GetComponentRW<SimTransform>(w.Unit).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+            }
+            Fdp.Toolkit.Combat.Gestures.Set(w.Repo, w.Unit, Fdp.Toolkit.Combat.GestureKind.None);
+            Restlessness.Glance(w.Repo, w.Unit, Vector3.Zero, 30.0);
+            Assert.Equal(0, w.Repo.GetComponentRO<Restless>(w.Unit).GlanceHeld);   // the next glance takes its own centre
+        }
+
         private static Restless Settle(World w) => w.Repo.GetComponentRO<Restless>(w.Unit);
 
         /// <summary>His shift arrives (the muscle reports on the reflex's intent) and he stands where it went.</summary>
