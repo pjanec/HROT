@@ -322,6 +322,7 @@ planar); `AHrotExplosionFx` (blasts, scorch); GeometryScripting is enabled in th
 | D-5 a hole | ⭐ Geometry Script **boolean subtract** of a box: the breach's panel (a → b), `From`..`To` along it, `Bottom`..`Top`, depth = thickness + 0.2 m; a broken-brick rim decal | our own rectangle cutting — the boolean is proven and exact |
 | D-6 a window | ⭐ `Hits` 3: delete its glass triangles (UV1.y); 1–2: a crack decal on the pane | — |
 | D-7 a collapse | ⭐ the house's dynamic mesh replaced by a rubble heap built from its footprint (HROT's rule: top 55 % of the footprint, blocks on it); a solid (untemplated) house collapses the same way, found by label | — |
+| D-7a the collapse's look *(as built `2026-12-15`)* | ⭐ the heap's outline ragged (noise on the footprint distance), no flat skirt; an `M_HrotRubbleDust` decal fading ~5 m into the terrain in the walls' colour; ⭐ **a dust SURGE hides the swap** (the user: *"a temporary dust cloud … in the color of the debris and the size of the area affected"* · *"most of the dust goes from the bottom level to the sides and up … only then the dust settles back"*): `HrotDust::Surge` — puffs released at the BASE over ~2 s, mostly along the walls, thrown outward 4–9 m and up (drag), then SETTLING to rest 1.2 m above the ground; the higher a puff went the sooner it thins (the top clears first, the ground layer lingers ~55 s); the walls' dust colour (`AddPuffTinted`: colour, velocity, drag, settle floor, delay). For a blast (with its explosion) and a ram alike. ⭐ **The same surge at a HOLE** (the user: *"such dust but smaller (sized a bit larger than the hole dimension) … when we ram/hit the building and the hole appears"*): from the hole's area, mostly out on the far side of the blow, reaching ~1.5× the hole, settling to the wall's foot, ~15–20 s. ✅ `sc-garage-shelled` (shed: dust out and up at +3 s, settled, the heap showing at +31 s); `bd-destruction` (the charge's 2.4 m breach: dust out of the hole and down to the wall's foot, gone by ~+20 s) | grey puffs only (the old 4 puffs for a ram) |
 | D-8 live vs at join | ⭐ the gateway's rule: a stamp of 0 or older than what we hold ⇒ draw only; a new / changed stamp ⇒ dust, debris thrown away from `Blast`, glass shards | — |
 
 ```mermaid
@@ -493,7 +494,23 @@ a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `mo
 - ✅ **Live, `tt-ground-shaping`:** 6 patches arrived (the ditch in 4 tiles of 64 × 5 posts, the raise and the hollow 39 × 39); drawn change +2.0 m
   (raise), −1.0 m (hollow, soil 1.0), −1.0 m (ditch, soil 1.0), 0 untouched; each rifleman's actor 0.9 m above the drawn ground (his origin) on
   the raise, in the hollow, in the ditch. Pictured: a trench with a brown floor and the man in it, the brown hollow, the raise.
-- ⭐ **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
+- ⭐⭐ **SUPERSEDED `2026-12-15` — a crater is CUT out of the landscape and drawn as a BOWL MESH** *(the user: a crater "looks like a cover on top
+  of a hole in the ground, hiding what is laying in the hole … he looks like wading in the mud")*. ⚠ Measured why: the green maps' vertices are
+  4 m apart (solid-yard 5 m, basic-desert 10 m) and HROT's craters are 1.2–3 m across (`craters.json`) ⇒ the vertices could not draw the bowl,
+  the decal painted it on the uncut ground, and HROT stood the soldier at the real bottom. ⭐ Now:
+  - **the cut:** `MF_HrotGroundCut` (`hrot_shotfx_assets.py ground_cut()`) on every ground material's opacity mask (masked blend;
+    `hrot_ground_cut.py` patches the existing `M_HrotGround_*` in place, `hrot_look.py ground_change()` wires new ones). It reads the crater
+    FIELD texture (`HrotCraterField`, `PF_FloatRGBA`, 2 slots per landscape vertex: centre offset + radius, `RecomputeField`) and discards the
+    landscape's pixels inside HROT's crater RADIUS — exact at any vertex spacing. ✅ Measured first on the empty yard (a red cube under the ground
+    showed through a 3 m disc).
+  - **the bowl:** one dynamic mesh per crater (`BowlCell`), HROT's profile (`Want`, deepest crater wins where they overlap) out to the outer rim
+    (1.4 R), a skirt 3 cm under the ground beyond; `M_HrotCraterSoil` — dug soil, darker toward the centre, its soil thinning out raggedly in the
+    outer 4.5 % of the rim (a band further in stood as a 5–10 cm lip and cast a shadow, measured). The landscape's own height texture no
+    longer carries craters (`Want(…, bCraters=false)`); the soil channel still does (no grass in or round a crater).
+  - ✅ **`sc-garage-shelled` (solid-yard, 5 m vertices):** 4 bowls, HROT's 155 mm crater radius 1.50 m, depth 0.66 m, rim 0.15 m; pictured from
+    above — an open hole, its rim meeting the grass. ⏳ Not yet seen: a soldier standing in one; a crater on a slope (Stechovice).
+  - ⛔ the crater decal below is no longer spawned (`M_HrotCrater` stays built, unused).
+- ⛔ *(history)* **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
   crater (a few m across) moved ONE vertex: −1.5 m at the impact (HROT sank the technical by the same 1.53 m) and nothing to see. ⭐ Each crater
   also gets a permanent deferred decal `/Game/Hrot/Fx/M_HrotCrater` (`hrot_shotfx_assets.py crater()`): dug soil darker to the centre, a ragged
   edge, lit by a normal from HROT's own profile (`DepthRatio`, `RimRatio` per decal); one per crater, held per cell, rebuilt when the cell

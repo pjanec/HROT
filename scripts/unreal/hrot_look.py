@@ -130,6 +130,15 @@ def ground_change(m, E, link, op, c1):
     MEL.connect_material_property(op(unreal.MaterialExpressionMultiply, r, up, -1650, 2650), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     soil = E(unreal.MaterialExpressionSaturate, -1650, 2750); link(g, soil, "")
     state["ground_soil"] = soil
+    # 2026-12-15: HROT's craters are CUT out of the ground (per pixel, any vertex spacing) - the client puts a bowl mesh of HROT's profile under
+    # each cut. The same wiring hrot_ground_cut.py patches into existing levels
+    cut_fn = unreal.load_asset("/Game/Hrot/Fx/MF_HrotGroundCut")
+    if cut_fn:
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        call = E(unreal.MaterialExpressionMaterialFunctionCall, -1650, 3000); call.set_material_function(cut_fn)
+        MEL.connect_material_property(call, "Keep", unreal.MaterialProperty.MP_OPACITY_MASK)
+    else:
+        log("ground material: MF_HrotGroundCut not built - craters drawn by vertex offset only")
     return soil
 
 

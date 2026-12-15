@@ -86,6 +86,33 @@ namespace Fdp.Toolkit.Terrain
             return whole == null ? new List<TerrainPrism>() : RubbleMound.Pieces(world, -1, whole);
         }
 
+        // ── ⭐ CE-11120 — a solid's CLIENT key: <terrain>/<label> of its BODY, built the way BuildingDamages.KeyOf builds a house's ────────────────────────────────────────────
+        private static readonly ConditionalWeakTable<TerrainWorld, Dictionary<long, string>> s_labelKeys = new();
+        private static long LabelSlot(int x, int y) => ((long)x << 32) | (uint)y;
+
+        /// <summary>
+        /// ⭐ <c>CE-11120</c> (gateway DD-043 P-4) — the key a client files solid <paramref name="key"/> (<see cref="KeyOf"/>: the prism's box centre in cm) under: <c>"&lt;terrain&gt;/&lt;body label&gt;"</c>, the SAME form as
+        /// <see cref="BuildingDamages.KeyOf"/> (<c>world.Name + "/" + label</c>, no prefix when the world has no name). The BODY's label, never the <c>-roof</c> cap's (they share the key). <c>null</c> when no solid
+        /// body of <paramref name="world"/> has that key, or the body has no label. Built once per world; a call is one dictionary lookup, 0 B (the strings are made at the build). ⛔ No LINQ.
+        /// </summary>
+        public static string? LabelKeyOf(TerrainWorld world, (int X, int Y) key)
+            => s_labelKeys.GetValue(world, BuildLabelKeys).TryGetValue(LabelSlot(key.X, key.Y), out var label) ? label : null;
+
+        private static Dictionary<long, string> BuildLabelKeys(TerrainWorld world)
+        {
+            var d = new Dictionary<long, string>();
+            for (int i = 0; i < world.Prisms.Count; i++)
+            {
+                var p = world.Prisms[i];
+                if (!IsSolid(p) || IsRoofCap(p) || string.IsNullOrEmpty(p.Label)) continue;
+                var k = KeyOf(p);
+                long slot = LabelSlot(k.X, k.Y);
+                if (d.ContainsKey(slot)) continue;   // two bodies on one key: the first (the bake order) names it
+                d[slot] = string.IsNullOrEmpty(world.Name) ? p.Label! : world.Name + "/" + p.Label;
+            }
+            return d;
+        }
+
         // ── the solids near a point: a 16 m grid of footprint boxes, built once per world ────────────────────────────────────────────────────────────────────────
         private const float Cell = 16f;
         private static readonly ConditionalWeakTable<TerrainWorld, Dictionary<long, int[]>> s_index = new();

@@ -71,10 +71,18 @@ private:
 	int32 Written = 0;
 	bool bBound = false;
 
-	// the crater decal (M_HrotCrater): the bowl drawn at any landscape resolution - one per crater, per cell, rebuilt when the cell changes
-	TMap<FString, TArray<TWeakObjectPtr<class UDecalComponent>>> CellDecals;
-	void DecalCell(UWorld* World, const FString& Cell);
-	void DropDecals(const FString& Cell);
+	// ⭐ 2026-12-15 (the user: a crater "looks like a cover on top of a hole ... a soldier looks like wading in the mud"): the crater is CUT out
+	// of the landscape and a BOWL MESH of HROT's profile drawn under the cut - at any vertex spacing (the green maps' vertices are 4 m apart,
+	// a grenade's crater 1.2 m across). SUPERSEDES the crater decal (M_HrotCrater), which only painted a bowl on the uncut ground.
+	//   the cut: MF_HrotGroundCut in the ground material reads the crater FIELD - per landscape vertex, two slots (dx, dy, outer radius m) of
+	//   the craters whose outer disc reaches the vertex's square - and discards the landscape's pixels inside a crater's outer disc
+	UPROPERTY(Transient) TObjectPtr<UTexture2D> Field;
+	TArray<FFloat16Color> FieldShadow;   // 2W x H
+	void RecomputeField(const FIntRect& R);
+	//   the bowl: one dynamic mesh per crater (its outer edge on the ground, a skirt tucked under the cut), rebuilt when its cell changes
+	TMap<FString, TArray<TWeakObjectPtr<AActor>>> CellBowls;
+	void BowlCell(UWorld* World, const FString& Cell);
+	void DropBowls(const FString& Cell);
 
 	bool FindLandscape(UWorld* World);
 	bool EnsureTexture();
@@ -82,7 +90,8 @@ private:
 	FIntRect RectOf(double MinXm, double MinYm, double MaxXm, double MaxYm) const;
 	FVector TexelWorld(int32 I, int32 J) const;
 	void Recompute(const FIntRect& R);
-	/** the change (m) and soil (0..1) the held sources ask for at a texel's world location */
-	void Want(const FVector& Unreal, float BaseCm, float& OutChangeM, float& OutSoil) const;
+	/** the change (m) and soil (0..1) the held sources ask for at a world location; bCraters = false: the patches' height only (the landscape's
+	 *  texture - a crater is drawn by its bowl mesh under the cut), the soil always with the craters' (no grass in a crater) */
+	void Want(const FVector& Unreal, float BaseCm, float& OutChangeM, float& OutSoil, bool bCraters = true) const;
 	static FIntRect Union(const FIntRect& A, const FIntRect& B);
 };

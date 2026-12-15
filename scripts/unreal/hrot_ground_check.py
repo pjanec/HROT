@@ -112,6 +112,28 @@ def expand_holes():
                 log("hole view %s_%d_%d: entity %d %s" % (act["name"], i, k // 2, i, hm.describe(i)[:160]))
     JOB["acts"] = out
     expand_wall_marks()
+    expand_craters()
+
+
+def expand_craters():
+    """U-21 (2026-12-15): a "craters" act becomes views of the crater bowls drawn (actors with an HrotCraterBowl component), each from "dist" m
+    out and "up" m above, looking into the bowl; the largest first"""
+    bowls = []
+    for a in unreal.GameplayStatics.get_all_actors_of_class(gw(), unreal.Actor):
+        c = a.get_editor_property("root_component")
+        if c and c.get_name().startswith("HrotCraterBowl"):
+            o, ext = a.get_actor_bounds(False)[0], a.get_actor_bounds(False)[1]
+            bowls.append((max(ext.x, ext.y), a.get_actor_location()))
+    log("crater bowls drawn: %d" % len(bowls)); R["craterBowls"] = len(bowls)
+    bowls.sort(key=lambda b: -b[0])
+    out = []
+    for act in JOB["acts"]:
+        if not act.get("craters"): out.append(act); continue
+        for k, (r, p) in enumerate(bowls[:int(act.get("max", 4))]):
+            d = max(float(act.get("dist", 2.5)) * 100.0, r * 2.2); up = max(float(act.get("up", 1.6)) * 100.0, r * 1.2)
+            out.append({"name": "%s_%d" % (act["name"], k), "ueEye": unreal.Vector(p.x - d * 0.7, p.y - d * 0.7, p.z + up), "ueLook": p})
+            log("crater view %s_%d: radius %.0f cm at %s" % (act["name"], k, r, p))
+    JOB["acts"] = out
 
 
 def expand_wall_marks():

@@ -92,6 +92,54 @@ namespace Fdp.Toolkit.Terrain.Tests
             return e;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-11120</c> (gateway DD-043 P-4) — a solid's client key is <c>&lt;terrain&gt;/&lt;BODY label&gt;</c>, built like <see cref="BuildingDamages.KeyOf"/>: the garage and its roof cap (one key) give the garage's label, a key naming
+        /// no solid gives null, a world with no name gives the bare label; the lookup allocates nothing after the first. 🔴 Mutations: the cap's label; the terrain name dropped.
+        /// </summary>
+        [Fact]
+        public void CE11120_ASolidsClientKey_IsTheTerrainAndBodyLabel_NeverTheRoofCap_UnknownIsNull()
+        {
+            var garage = Solid("garage"); var cap = Solid("garage-roof");
+            Assert.Equal("town/garage", SolidBuildings.LabelKeyOf(_terrain, SolidBuildings.KeyOf(garage)));
+            Assert.Equal("town/garage", SolidBuildings.LabelKeyOf(_terrain, SolidBuildings.KeyOf(cap)));   // the cap shares the body's key and never names it
+            Assert.Equal("town/shed", SolidBuildings.LabelKeyOf(_terrain, SolidBuildings.KeyOf(Solid("shed"))));
+            Assert.Equal("town/solid-house", SolidBuildings.LabelKeyOf(_terrain, SolidBuildings.KeyOf(Solid("solid-house"))));
+            Assert.Null(SolidBuildings.LabelKeyOf(_terrain, (1, 2)));
+            var unnamed = TerrainWorldParser.Parse(Town);
+            Assert.Equal("garage", SolidBuildings.LabelKeyOf(unnamed, SolidBuildings.KeyOf(unnamed.Prisms.First(p => p.Label == "garage"))));
+            var k = SolidBuildings.KeyOf(garage);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) SolidBuildings.LabelKeyOf(_terrain, k);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>⭐ <c>CE-11120</c> — on the REAL terrains: every solid body of the committed <c>solid-yard</c> and Stechovice worlds is keyed <c>&lt;terrain&gt;/&lt;its label&gt;</c>, and a roof cap (Garage 1-roof) names its body.</summary>
+        [Theory]
+        [InlineData("solid-yard")]
+        [InlineData("Stechovice")]
+        public void CE11120_EveryRealSolid_IsKeyedByItsTerrainAndLabel(string terrain)
+        {
+            var folder = System.IO.Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "terrain", terrain);
+            var world = TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Directory.GetFiles(folder, "*.world.geojson").Single()), terrain, TerrainAssets.ForFolder(folder));
+            int solids = 0;
+            foreach (var p in world.Prisms)
+            {
+                if (!SolidBuildings.IsSolid(p) || SolidBuildings.IsRoofCap(p) || string.IsNullOrEmpty(p.Label)) continue;
+                var key = SolidBuildings.LabelKeyOf(world, SolidBuildings.KeyOf(p));
+                Assert.NotNull(key);
+                Assert.StartsWith(terrain + "/", key);
+                Assert.False(key!.EndsWith("-roof", StringComparison.Ordinal));
+                solids++;
+            }
+            Assert.True(solids > 0);
+            if (terrain == "solid-yard")
+            {
+                var garage = world.Prisms.First(p => p.Label == "Garage 1"); var cap = world.Prisms.First(p => p.Label == "Garage 1-roof");
+                Assert.Equal("solid-yard/Garage 1", SolidBuildings.LabelKeyOf(world, SolidBuildings.KeyOf(garage)));
+                Assert.Equal("solid-yard/Garage 1", SolidBuildings.LabelKeyOf(world, SolidBuildings.KeyOf(cap)));
+            }
+        }
+
         /// <summary>⭐ The rule: a polygon building with no panel / building index is solid; its roof cap is solid AND a cap and shares the body's key; the mound and an obstacle's box are not.</summary>
         [Fact]
         public void TheRule_KnowsASolid_ItsRoofCapAndItsKey_AndNotARubbleMoundOrAnObstacle()
