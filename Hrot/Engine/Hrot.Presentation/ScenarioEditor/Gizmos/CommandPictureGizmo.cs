@@ -154,32 +154,16 @@ public sealed class SectorArcGizmo : IStatelessGizmo
         DrawArc(draw, in a, SectorAreasGizmo.ColourOf(net));
     }
 
-    /// <summary>An arc's two edges and its far edge on the ground (z = 0) on the Sectors layer; nothing when it has no arc.</summary>
+    /// <summary>An arc's two edges and its far edge on the ground (z = 0) on the Sectors layer; nothing when it has no arc.
+    /// ⭐ CE-4979 — drawn by THE sector drawing (<see cref="Fdp.Toolkit.Vis2D.Gizmos.SectorArc"/>), the one the Defend form's sector pick draws live.</summary>
     public static void DrawArc(IDebugDrawBuilder draw, in EngagementArea a, Rgba32 colour)
     {
         if (a.ArcSet == 0) return;
         float far = a.MaxRange > 0f ? a.MaxRange : UnlimitedDrawRange;
-        float near = MathF.Max(0f, a.MinRange);
-        float left = a.LeftBearing, sweep = ((a.RightBearing - a.LeftBearing) % 360f + 360f) % 360f;
-        if (sweep == 0f) sweep = 360f;
-        var origin = new Vector3(a.ArcOrigin.X, a.ArcOrigin.Y, 0f);
-        Line(draw, origin + Dir(left) * near, origin + Dir(left) * far, colour);
-        Line(draw, origin + Dir(left + sweep) * near, origin + Dir(left + sweep) * far, colour);
-        int steps = Math.Max(2, (int)(sweep / 10f));
-        for (int i = 0; i < steps; i++)
-        {
-            float b0 = left + sweep * i / steps, b1 = left + sweep * (i + 1) / steps;
-            Line(draw, origin + Dir(b0) * far, origin + Dir(b1) * far, colour);
-        }
+        Fdp.Toolkit.Vis2D.Gizmos.SectorArc.Draw(draw, new Vector2(a.ArcOrigin.X, a.ArcOrigin.Y), a.LeftBearing, a.RightBearing,
+            MathF.Max(0f, a.MinRange), far, colour, 1.5f, DebugTraceLayers.Sectors);
     }
 
-    private static void Line(IDebugDrawBuilder draw, Vector3 from, Vector3 to, Rgba32 colour)
-        => draw.DrawLine(from, to, colour, 1.5f, layer: DebugTraceLayers.Sectors);
-
-    /// <summary>A compass bearing (0 = north +Y, 90 = east +X) as a unit vector on the map plane.</summary>
-    public static Vector3 Dir(float bearingDeg)
-    {
-        float r = bearingDeg * MathF.PI / 180f;
-        return new Vector3(MathF.Sin(r), MathF.Cos(r), 0f);
-    }
+    /// <summary>A compass bearing (0 = north +Y, 90 = east +X) as a unit vector on the map plane (<see cref="Fdp.Toolkit.Vis2D.Gizmos.SectorArc.Dir"/>).</summary>
+    public static Vector3 Dir(float bearingDeg) => Fdp.Toolkit.Vis2D.Gizmos.SectorArc.Dir(bearingDeg);
 }

@@ -142,10 +142,22 @@ namespace Hrot.ScenarioEditor.Tools
             => string.IsNullOrWhiteSpace(first) && string.IsNullOrWhiteSpace(second) ? "Pick two points on the map"
              : $"Pick {first ?? "a point"}, then {second ?? "a point"}";
 
+        /// <summary>⭐ CE-4979 — a sector pick's banner: the whole gesture (0 = with the outer range, -1 = the two edges only), or one click of the plain
+        /// fallback (1 the left edge, 2 the right edge, 3 the outer range).</summary>
+        public static string Sector(int step) => step switch
+        {
+            0 => "Sector: click its left edge, then its right edge, then its outer range (Enter = no limit)",
+            1 => "Sector: click its left edge",
+            2 => "Sector: click its right edge",
+            3 => "Sector: click its outer range",
+            _ => "Sector: click its left edge, then its right edge",
+        };
+
         /// <summary>The default for a picker tool with no asking field; null for a tool that is not a pick.</summary>
         public static string? DefaultFor(string toolId)
             => toolId == ScenarioToolIds.PickLocation ? "Pick a point on the map"
              : toolId == ScenarioToolIds.PickSegment  ? "Pick two points on the map"
+             : toolId == ScenarioToolIds.PickSector   ? Sector(-1)   // ⭐ CE-4979
              : toolId == ScenarioToolIds.PickEntity   ? "Pick a unit on the map"
              : toolId == ScenarioToolIds.PickArea     ? "Drag a box on the map"
              : toolId == ScenarioToolIds.PickBounds   ? "Drag a box on the map"

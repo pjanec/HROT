@@ -1,0 +1,156 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1340' height='800' viewBox='0 0 1340 800'>
+<rect x='0' y='0' width='1340' height='800' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Defend — draw the sector on the map (walk 6 S-1, CE-4979; house style)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the Sector row's button and the three-click pick with its live arc. Other rows, the map and the units are context, unchanged. Grey annotations are not drawn by the app.</text>
+<rect x='20' y='64' width='470' height='470' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='20' y='64' width='470' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='28' y='78' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details — Red Platoon</text>
+<path d='M28 111 L28 94 Q28 90 32 90 L72.4 90 Q76.4 90 76.4 94 L76.4 111 Z' fill='#24242C'/>
+<text x='36' y='105' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Unit</text>
+<path d='M78.4 111 L78.4 94 Q78.4 90 82.4 90 L129.7 90 Q133.7 90 133.7 94 L133.7 111 Z' fill='#24242C'/>
+<text x='86.4' y='105' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Brain</text>
+<path d='M135.7 111 L135.7 94 Q135.7 90 139.7 90 L196.79999999999998 90 Q200.79999999999998 90 200.79999999999998 94 L200.79999999999998 111 Z' fill='#3A3A48'/>
+<rect x='137.7' y='90' width='61.099999999999994' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='143.7' y='105' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Orders</text>
+<path d='M202.79999999999998 111 L202.79999999999998 94 Q202.79999999999998 90 206.79999999999998 90 L313.2 90 Q317.2 90 317.2 94 L317.2 111 Z' fill='#24242C'/>
+<path d='M393 447Q380 450 368 444Q357 438 353 425L225 -23Q222 -36 228 -48Q234 -59 247 -63Q260 -66 272 -60Q283 -54 287 -41L415 407Q418 420 412 432Q406 443 393 447ZM473 327Q464 317 464 304Q464 291 473 281L563 192L473 103Q464 93 464 80Q464 67 473 57Q483 48 496 48Q509 48 519 57L631 169Q640 179 640 192Q640 205 631 215L519 327Q509 336 496 336Q483 336 473 327ZM167 327Q157 336 144 336Q131 336 121 327L9 215Q0 205 0 192Q0 179 9 169L121 57Q131 48 144 48Q157 48 167 57Q176 67 176 80Q176 93 167 103L77 192L167 281Q176 291 176 304Q176 317 167 327Z' fill='#A0A0AA' fill-opacity='1' transform='translate(210.79999999999998,105.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='229.79999999999998' y='105' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Components</text>
+<rect x='28' y='111' width='454' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<rect x='28' y='120' width='454' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<path d='M44 128 l10 0 -5 6 z' fill='#FFFFFF'/>
+<circle cx='66' cy='130' r='6' fill='#5AA9FF'/>
+<text x='78' y='134' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Platoon defend, then when done</text>
+<text x='48' y='164' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Position</text>
+<rect x='220' y='150' width='230' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='225' y='164' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>635.40   70.00   0.00</text>
+<text x='48' y='190' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Search radius</text>
+<rect x='220' y='176' width='230' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='225' y='190' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>40</text>
+<text x='48' y='216' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Speed</text>
+<rect x='220' y='202' width='230' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='225' y='216' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>default</text>
+<text x='48' y='242' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Left</text>
+<rect x='220' y='228' width='190' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='225' y='242' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>300.0°</text>
+<circle cx='436' cy='240' r='15' fill='none' stroke='#808080'/>
+<text x='433' y='230' fill='#808080' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>N</text>
+<line x1='436' y1='240' x2='425.60769515458674' y2='234.0' stroke='#F2C033' stroke-width='2'/>
+<text x='48' y='278' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Right</text>
+<rect x='220' y='264' width='190' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='225' y='278' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>30.0°</text>
+<circle cx='436' cy='276' r='15' fill='none' stroke='#808080'/>
+<text x='433' y='266' fill='#808080' font-size='9' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>N</text>
+<line x1='436' y1='276' x2='442.0' y2='265.60769515458674' stroke='#F2C033' stroke-width='2'/>
+<text x='48' y='314' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Min range</text>
+<rect x='220' y='300' width='230' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='225' y='314' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>default</text>
+<text x='48' y='340' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Max range</text>
+<rect x='220' y='326' width='230' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='225' y='340' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>180</text>
+<rect x='30' y='349' width='450' height='28' fill='#1E3A2A' rx='3' opacity='0.6'/>
+<text x='48' y='366' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Sector</text>
+<rect x='220' y='353' width='160' height='20' fill='#23415F' rx='3' opacity='1'/>
+<path d='M256 448Q270 448 279 439Q288 430 288 416V406Q360 394 409 345Q458 295 470 224H480Q494 224 503 215Q512 206 512 192Q512 178 503 169Q494 160 480 160H470Q458 88 409 39Q359 -10 288 -22V-32Q288 -46 279 -55Q270 -64 256 -64Q242 -64 233 -55Q224 -46 224 -32V-22Q152 -10 103 39Q54 88 42 160H32Q18 160 9 169Q0 178 0 192Q0 206 9 215Q18 224 32 224H42Q54 296 103 345Q152 394 224 406V416Q224 430 233 439Q242 448 256 448ZM107 160Q117 116 149 85Q180 53 224 43V64Q224 78 233 87Q242 96 256 96Q270 96 279 87Q288 78 288 64V43Q332 53 363 85Q395 116 405 160H384Q370 160 361 169Q352 178 352 192Q352 206 361 215Q370 224 384 224H405Q395 268 363 299Q332 331 288 341V320Q288 306 279 297Q270 288 256 288Q242 288 233 297Q224 306 224 320V341Q180 331 149 299Q117 268 107 224H128Q142 224 151 215Q160 206 160 192Q160 178 151 169Q142 160 128 160H107ZM256 224Q270 224 279 215Q288 206 288 192Q288 178 279 169Q270 160 256 160Q242 160 233 169Q224 178 224 192Q224 206 233 215Q242 224 256 224Z' fill='#3EC6B0' fill-opacity='1' transform='translate(227,367.2578125) scale(0.0234375,-0.0234375)'/>
+<text x='244' y='367.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Pick sector on map</text>
+<text x='386' y='367' fill='#C8C8D0' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>300°→30° · 180 m</text>
+<text x='48' y='400' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Fall back to</text>
+<rect x='220' y='386' width='230' height='19' fill='#1D2F48' rx='0' opacity='0.55'/>
+<text x='225' y='400' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>…</text>
+<text x='48' y='426' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Threat</text>
+<rect x='220' y='412' width='230' height='19' fill='#1D2F48' rx='0' opacity='0.55'/>
+<text x='225' y='426' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>…</text>
+<text x='48' y='452' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Squads</text>
+<rect x='220' y='438' width='230' height='19' fill='#1D2F48' rx='0' opacity='0.55'/>
+<text x='225' y='452' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>…</text>
+<text x='20' y='550' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>① NEW: the Sector row under the bearings — one button; its read-out says the sector</text>
+<text x='20' y='564' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>   as it stands (left → right, the outer range). Left / Right / Min / Max range stay</text>
+<text x='20' y='578' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>   typed fields with their dials, unchanged. Shown for a platoon / company Defend</text>
+<text x='20' y='592' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>   (the orders whose play READS the sector).</text>
+<rect x='520' y='64' width='390' height='300' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='520' y='64' width='390' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='528' y='78' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Map</text>
+<rect x='521' y='85' width='388' height='278' fill='#B9B49F' rx='0' opacity='1'/>
+<rect x='561' y='125' width='70' height='50' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='671' y='235' width='60' height='44' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='791' y='145' width='80' height='56' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='821' y='295' width='46' height='40' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='521' y='237.9' width='388' height='14' fill='#E8E2C8' rx='0' opacity='1'/>
+<rect x='690.0' y='310' width='30' height='20' fill='#E88080' rx='0' stroke='#202020' stroke-width='1.2' opacity='1'/>
+<text x='705.0' y='324' fill='#202020' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>•••</text>
+<circle cx='705.0' cy='294' r='4.5' fill='#F2C033' stroke='#202020'/>
+<text x='713.0' y='308' fill='#202020' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Position</text>
+<line x1='705.0' y1='294' x2='557.7756813566455' y2='209.0' stroke='#F2C033' stroke-width='1.6' stroke-dasharray='5 4'/>
+<line x1='554.6256813566455' y1='209.0' x2='548.7756813566455' y2='209.0' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='560.9256813566454' y1='209.0' x2='566.7756813566455' y2='209.0' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='557.7756813566455' y1='205.85' x2='557.7756813566455' y2='200.0' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='557.7756813566455' y1='212.15' x2='557.7756813566455' y2='218.0' stroke='#66BFFF' stroke-width='1.5'/>
+<text x='553.7756813566455' y='199.0' fill='#202020' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='bold' xml:space='preserve'>300°</text>
+<rect x='528' y='92' width='374' height='22' fill='#1E2A3A' rx='3' stroke='#4A4A55' stroke-width='1' opacity='1'/>
+<text x='536' y='107' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Sector: click its LEFT edge</text>
+<text x='894' y='107' fill='#808080' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>Esc</text>
+<rect x='930' y='64' width='390' height='300' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='930' y='64' width='390' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='938' y='78' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Map</text>
+<rect x='931' y='85' width='388' height='278' fill='#B9B49F' rx='0' opacity='1'/>
+<rect x='971' y='125' width='70' height='50' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='1081' y='235' width='60' height='44' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='1201' y='145' width='80' height='56' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='1231' y='295' width='46' height='40' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='931' y='237.9' width='388' height='14' fill='#E8E2C8' rx='0' opacity='1'/>
+<rect x='1100.0' y='310' width='30' height='20' fill='#E88080' rx='0' stroke='#202020' stroke-width='1.2' opacity='1'/>
+<text x='1115.0' y='324' fill='#202020' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>•••</text>
+<circle cx='1115.0' cy='294' r='4.5' fill='#F2C033' stroke='#202020'/>
+<text x='1123.0' y='308' fill='#202020' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Position</text>
+<line x1='1115.0' y1='294' x2='963.4455543377233' y2='206.5' stroke='#F2C033' stroke-width='2.2'/>
+<polygon points='1115.0,294 963.4,206.5 969.5,196.8 976.2,187.5 983.4,178.6 991.3,170.3 999.6,162.4 1008.5,155.2 1017.8,148.5 1027.5,142.4 1037.6,137.0 1048.0,132.3 1058.7,128.3 1069.7,125.0 1080.9,122.4 1092.2,120.5 1103.6,119.4 1115.0,119.0 1126.4,119.4 1137.8,120.5 1149.1,122.4 1160.3,125.0 1171.3,128.3 1182.0,132.3 1192.4,137.0 1202.5,142.4' fill='#F2C033' fill-opacity='0.18' stroke='none'/>
+<path d='M963.4 206.5 L969.5 196.8 L976.2 187.5 L983.4 178.6 L991.3 170.3 L999.6 162.4 L1008.5 155.2 L1017.8 148.5 L1027.5 142.4 L1037.6 137.0 L1048.0 132.3 L1058.7 128.3 L1069.7 125.0 L1080.9 122.4 L1092.2 120.5 L1103.6 119.4 L1115.0 119.0 L1126.4 119.4 L1137.8 120.5 L1149.1 122.4 L1160.3 125.0 L1171.3 128.3 L1182.0 132.3 L1192.4 137.0 L1202.5 142.4 ' fill='none' stroke='#F2C033' stroke-width='1.6' stroke-dasharray='5 4'/>
+<line x1='1115.0' y1='294' x2='1202.5' y2='142.44555433772322' stroke='#F2C033' stroke-width='1.6' stroke-dasharray='5 4'/>
+<line x1='1199.35' y1='142.44555433772322' x2='1193.5' y2='142.44555433772322' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='1205.65' y1='142.44555433772322' x2='1211.5' y2='142.44555433772322' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='1202.5' y1='139.29555433772322' x2='1202.5' y2='133.44555433772322' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='1202.5' y1='145.59555433772323' x2='1202.5' y2='151.44555433772322' stroke='#66BFFF' stroke-width='1.5'/>
+<text x='1208.5' y='146.44555433772322' fill='#202020' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>30°</text>
+<text x='1111.0' y='224' fill='#202020' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>90° wide</text>
+<rect x='938' y='92' width='374' height='22' fill='#1E2A3A' rx='3' stroke='#4A4A55' stroke-width='1' opacity='1'/>
+<text x='946' y='107' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Sector: click its RIGHT edge</text>
+<text x='1304' y='107' fill='#808080' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>Esc</text>
+<rect x='520' y='454' width='390' height='300' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='520' y='454' width='390' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='528' y='468' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Map</text>
+<rect x='521' y='475' width='388' height='278' fill='#B9B49F' rx='0' opacity='1'/>
+<rect x='561' y='515' width='70' height='50' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='671' y='625' width='60' height='44' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='791' y='535' width='80' height='56' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='821' y='685' width='46' height='40' fill='#A03A3A' rx='0' opacity='0.85'/>
+<rect x='521' y='627.9' width='388' height='14' fill='#E8E2C8' rx='0' opacity='1'/>
+<rect x='690.0' y='700' width='30' height='20' fill='#E88080' rx='0' stroke='#202020' stroke-width='1.2' opacity='1'/>
+<text x='705.0' y='714' fill='#202020' font-size='10' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='bold' xml:space='preserve'>•••</text>
+<circle cx='705.0' cy='684' r='4.5' fill='#F2C033' stroke='#202020'/>
+<text x='713.0' y='698' fill='#202020' font-size='10.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Position</text>
+<line x1='705.0' y1='684' x2='592.4166975080229' y2='619.0' stroke='#F2C033' stroke-width='2.2'/>
+<line x1='705.0' y1='684' x2='770.0' y2='571.4166975080229' stroke='#F2C033' stroke-width='2.2'/>
+<polygon points='705.0,684 592.4,619.0 596.9,611.8 601.9,604.9 607.3,598.3 613.1,592.1 619.3,586.3 625.9,580.9 632.8,575.9 640.0,571.4 647.5,567.4 655.3,563.9 663.2,560.9 671.4,558.4 679.6,556.5 688.0,555.1 696.5,554.3 705.0,554.0 713.5,554.3 722.0,555.1 730.4,556.5 738.6,558.4 746.8,560.9 754.7,563.9 762.5,567.4 770.0,571.4' fill='#F2C033' fill-opacity='0.24' stroke='none'/>
+<path d='M592.4 619.0 L596.9 611.8 L601.9 604.9 L607.3 598.3 L613.1 592.1 L619.3 586.3 L625.9 580.9 L632.8 575.9 L640.0 571.4 L647.5 567.4 L655.3 563.9 L663.2 560.9 L671.4 558.4 L679.6 556.5 L688.0 555.1 L696.5 554.3 L705.0 554.0 L713.5 554.3 L722.0 555.1 L730.4 556.5 L738.6 558.4 L746.8 560.9 L754.7 563.9 L762.5 567.4 L770.0 571.4 ' fill='none' stroke='#F2C033' stroke-width='2.2'/>
+<line x1='679.275736903299' y1='555.974992108413' x2='673.425736903299' y2='555.974992108413' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='685.575736903299' y1='555.974992108413' x2='691.425736903299' y2='555.974992108413' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='682.425736903299' y1='552.824992108413' x2='682.425736903299' y2='546.974992108413' stroke='#66BFFF' stroke-width='1.5'/>
+<line x1='682.425736903299' y1='559.1249921084129' x2='682.425736903299' y2='564.974992108413' stroke='#66BFFF' stroke-width='1.5'/>
+<text x='690.425736903299' y='547.974992108413' fill='#202020' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>180 m</text>
+<rect x='528' y='482' width='374' height='22' fill='#1E2A3A' rx='3' stroke='#4A4A55' stroke-width='1' opacity='1'/>
+<text x='536' y='497' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Sector: click its outer range · Enter = no limit</text>
+<text x='894' y='497' fill='#808080' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>Esc</text>
+<text x='930' y='454' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>THE GESTURE — from the Sector row's button:</text>
+<text x='930' y='468' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  click 1 = the left edge, click 2 = the right edge,</text>
+<text x='930' y='482' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  each a bearing from the order's Position,</text>
+<text x='930' y='496' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  clockwise from north (the dials' convention);</text>
+<text x='930' y='510' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  a platoon / company: click 3 = the outer range</text>
+<text x='930' y='524' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  (Max range; Enter keeps it unlimited).</text>
+<text x='930' y='538' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  The arc is drawn live from click 1 on — the SAME</text>
+<text x='930' y='552' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  arc the Sectors layer draws for a man's sector.</text>
+<text x='930' y='566' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  Esc / right-click = cancel, the fields unchanged.</text>
+<text x='930' y='580' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  The fields are written together: ONE undo step,</text>
+<text x='930' y='594' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>  saved with the plan (they are the order's own).</text>
+<text x='930' y='608' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'></text>
+<text x='930' y='622' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>No Position yet ⇒ the button is disabled with the</text>
+<text x='930' y='636' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>reason "pick the Position first".</text>
+</svg>

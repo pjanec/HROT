@@ -600,5 +600,50 @@ namespace Hrot.Presentation.Tests.Tools
             Assert.True(cancelled);
         }
 
+        /// <summary>
+        /// ⭐ CE-4979 (walk 6 S-1; DESIGN_Orders_Params_Entity_Classes §14.6) — the sector picker: around the apex, click 1 = the left edge and click 2 = the right edge
+        /// (compass bearings, clockwise from north), click 3 = the outer range (its distance); the sector is drawn from the first click on; it removes itself, then
+        /// completes. Enter at the range step = no range; without a range it completes on click 2; Esc cancels.
+        /// </summary>
+        [Fact]
+        public void CE4979_TheSectorPicker_TurnsTwoClicksIntoBearings_AndAThirdIntoTheRange()
+        {
+            int removed = 0; Fdp.Toolkit.Vis2D.Gizmos.PickedSector? got = null;
+            var apex = new Vector2(100f, 100f);
+            var g = new Fdp.Toolkit.Vis2D.Gizmos.SectorPickerGizmo(apex, withRange: true, s => { Assert.Equal(1, removed); got = s; }, () => removed++);
+            var draw = new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer();
+            Assert.Equal(1, g.Step);
+            g.OnMouseEvent(MapMouseButton.Left, false, new Vector3(100f, 200f, 0f));   // north of the apex
+            Assert.Equal((0f, 2), (g.Left!.Value, g.Step));
+            g.OnDragUpdate(new Vector3(200f, 100f, 0f));
+            int before = draw.Count;
+            g.UpdateAndDraw(null!, 0.016f, draw);
+            Assert.True(draw.Count - before > 6, "the live sector is drawn (crosshair + edges + far arc)");
+            g.OnMouseEvent(MapMouseButton.Left, false, new Vector3(200f, 100f, 0f));   // east
+            Assert.Equal((90f, 3), (g.Right!.Value, g.Step));
+            Assert.Null(got);
+            g.OnMouseEvent(MapMouseButton.Left, false, new Vector3(100f, 250f, 0f));   // 150 m out
+            Assert.Equal(new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(0f, 90f, 150f), got);
+
+            Fdp.Toolkit.Vis2D.Gizmos.PickedSector? two = null;
+            var noRange = new Fdp.Toolkit.Vis2D.Gizmos.SectorPickerGizmo(apex, withRange: false, s => two = s, () => { });
+            noRange.OnMouseEvent(MapMouseButton.Left, false, new Vector3(0f, 100f, 0f));   // west
+            noRange.OnMouseEvent(MapMouseButton.Left, false, new Vector3(100f, 200f, 0f));  // north
+            Assert.Equal(new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(270f, 0f, 0f), two);
+
+            Fdp.Toolkit.Vis2D.Gizmos.PickedSector? entered = null;
+            var enter = new Fdp.Toolkit.Vis2D.Gizmos.SectorPickerGizmo(apex, withRange: true, s => entered = s, () => { });
+            enter.OnMouseEvent(MapMouseButton.Left, false, new Vector3(100f, 200f, 0f));
+            enter.OnMouseEvent(MapMouseButton.Left, false, new Vector3(200f, 100f, 0f));
+            enter.OnKeyEvent(MapKeyboardKey.Enter, true);
+            Assert.Equal(new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(0f, 90f, 0f), entered);
+
+            bool cancelled = false;
+            var esc = new Fdp.Toolkit.Vis2D.Gizmos.SectorPickerGizmo(apex, true, s => Assert.Fail("not picked"), () => { }, () => cancelled = true);
+            esc.OnMouseEvent(MapMouseButton.Left, false, new Vector3(100f, 200f, 0f));
+            esc.OnKeyEvent(MapKeyboardKey.Escape, true);
+            Assert.True(cancelled);
+        }
+
     }
 }

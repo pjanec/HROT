@@ -179,6 +179,19 @@ public sealed class CanvasMapPickAdapter : IMapPickService
             ct, Hrot.ScenarioEditor.Tools.PickPrompts.Segment(firstPrompt, secondPrompt));
 
     /// <inheritdoc/>
+    /// <remarks>⭐ CE-4979 — ONE gesture (<see cref="Fdp.Toolkit.Vis2D.Gizmos.SectorPickerGizmo"/>) with the sector drawn live, under one banner naming the clicks.</remarks>
+    public Task<Fdp.Toolkit.Vis2D.Gizmos.PickedSector> PickSectorAsync(Fdp.Core.WorldPoint apex, bool withRange, CancellationToken ct = default)
+        => _pickers.RunPickAsync<Fdp.Toolkit.Vis2D.Gizmos.PickedSector>(
+            Hrot.ScenarioEditor.Tools.ScenarioToolIds.PickSector,
+            (tcs, remove) => new Fdp.Toolkit.Vis2D.Gizmos.SectorPickerGizmo(
+                apex: new System.Numerics.Vector2(apex.X, apex.Y),
+                withRange: withRange,
+                onPicked: sector => tcs.TrySetResult(sector),
+                onRemove: remove,
+                onCancelled: () => tcs.TrySetCanceled()),
+            ct, Hrot.ScenarioEditor.Tools.PickPrompts.Sector(withRange ? 0 : -1));
+
+    /// <inheritdoc/>
     public Task<int> PickEntityAsync(string[]? filterPresets = null, CancellationToken ct = default) => PickEntityAsync(filterPresets, null, ct);
 
     /// <inheritdoc/>

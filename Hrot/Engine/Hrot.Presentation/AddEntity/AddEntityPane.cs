@@ -31,7 +31,7 @@ public static class AddEntityPane
         if (e.Terrain is { } terrain) { rows.AddRange(terrain.Facts); return rows; }
         if (SideLabel(side) is { } s) rows.Add(("Placed as", s));
         if (e.DisabledReason is { } why) rows.Add(("Unavailable", why));
-        if (tkb.TryGetByType((long)e.TkbType, out var t)) rows.AddRange(EntityRoleLine.Facts(t, e.DisText, men));
+        if (tkb.TryGetByType((long)e.TkbType, out var t)) rows.AddRange(EntityRoleLine.Facts(t, e.DisText, men, tkb));
         else if (e.DisText is not null) rows.Add(("DIS", e.DisText));
         return rows;
     }

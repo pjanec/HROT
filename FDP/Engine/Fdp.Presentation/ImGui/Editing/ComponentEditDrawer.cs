@@ -80,6 +80,10 @@ public sealed partial class ComponentEditDrawer
     public (int Buttons, int Chips, int RedChips) LastBindRows => (_btnRows, _chipRows, _redRows);
     private int _btnRows, _chipRows, _redRows;
 
+    /// <summary>⭐ CE-4979 — called after each of the owner's field rows <see cref="DrawRoot"/> draws (inside the same table), so a host can add a row of its own
+    /// right after a named field (the Defend form's <i>Sector</i> row after Max range). Null ⇒ nothing. ⚠ Set it once (a cached delegate), never per frame.</summary>
+    public Action<EditNode>? AfterField { get; set; }
+
     public void DrawRoot(EditNode root)
     {
         _btnRows = _chipRows = _redRows = 0;
@@ -89,7 +93,7 @@ public sealed partial class ComponentEditDrawer
             if (FieldsOwner(root) is { } owner)
             {
                 _ownerTypes.Push(owner.ClrType);
-                try { for (int i = 0, n = owner.Children.Count; i < n; i++) DrawEditNode(owner.Children[i]); }
+                try { for (int i = 0, n = owner.Children.Count; i < n; i++) { DrawEditNode(owner.Children[i]); AfterField?.Invoke(owner.Children[i]); } }
                 finally { _ownerTypes.Pop(); }
             }   // R-2084: an index loop (foreach over the interface boxes an enumerator)
             else

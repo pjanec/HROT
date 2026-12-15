@@ -1524,7 +1524,7 @@ namespace Hrot.SimHost.Tests
 
         // ── ⭐⭐ CE-4953 (DESIGN_Add_Entity_Picker §2k) — a composite placed WITH ITS MEN ───────────────────────────────────────────────
 
-        private static List<SpawnEntityCommand> PlaceUnit(long unitType, bool withMembers, bool isScenarioLoad, float headingDeg, out int unitId)
+        private static List<SpawnEntityCommand> PlaceUnit(long unitType, bool withMembers, bool isScenarioLoad, float headingDeg, out int unitId, string name = "Squad 1")
         {
             var tkb    = Hrot.Map.Common.HrotEnvironment.CreateTkb();
             var repo   = CreateWorld();
@@ -1535,7 +1535,7 @@ namespace Hrot.SimHost.Tests
                 WithMembers = withMembers, IsScenarioLoad = isScenarioLoad,
                 InitialComponents = new List<object>
                 {
-                    new EntityInfo { Name = "Squad 1", ForceId = ForceId.Friend },
+                    new EntityInfo { Name = name, ForceId = ForceId.Friend },
                     new SimTransform { Position = new WorldPoint(100f, 200f, 0f), Rotation = WorldRotation.FromHeadingDeg(headingDeg) },
                 },
             });
@@ -1620,6 +1620,68 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(without.Count, with.Count);
             Assert.All(with.Skip(1), c => Assert.Equal(100f, c.InitialTransform!.Value.Position.X, 3));   // at the platoon's own place, as today
         }
+
+        // ── ⭐⭐ CE-4980 (walk 6 S-2) — a platoon / company placed WITH ITS MEN recurses: platoon → squads → men ─────────────────────────────────
+
+        private static int CommanderOf(SpawnEntityCommand c) => (int)Intent<Hrot.Common.Serializers.InitialUnitSubordinateIntent>(c).CommanderNetworkId.Ref.NetworkId;
+
+        /// <summary>
+        /// CE-4980: an Infantry Platoon placed with its men is the platoon + 3 squads + 27 men; each squad is attached to the platoon and named by its echelon, each man to
+        /// HIS squad and named by his role under it; the squads stand side by side and no two squads' men stand closer than the gap. ✅ Red-proof: stop the tail recursing
+        /// ⇒ 4 commands (the defect as measured: a platoon and 3 empty squads).
+        /// </summary>
+        [Fact]
+        public void CE4980_APlatoonWithItsMen_IsThreeSquadsOfNine_EachManUnderHisOwnSquad()
+        {
+            var commands = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantryPlatoon, withMembers: true, isScenarioLoad: false, headingDeg: 90f, out int platoonId, name: "1st Platoon");
+            Assert.Equal(1 + 3 + 27, commands.Count);
+            Assert.Equal(platoonId, commands[0].NetworkId);
+
+            var squads = commands.Where(c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad).ToList();
+            Assert.Equal(3, squads.Count);
+            Assert.Equal(new[] { "1st Platoon Squad 1", "1st Platoon Squad 2", "1st Platoon Squad 3" }, squads.Select(s => Intent<EntityInfo>(s).Name.ToString()).ToArray());
+            Assert.All(squads, s => Assert.Equal(platoonId, CommanderOf(s)));
+
+            var squadIds = squads.Select(s => s.NetworkId).ToHashSet();
+            var men = commands.Skip(1).Where(c => !squadIds.Contains(c.NetworkId)).ToList();
+            Assert.Equal(27, men.Count);
+            foreach (var squad in squads)
+            {
+                var his = men.Where(m => CommanderOf(m) == squad.NetworkId).ToList();
+                Assert.Equal(9, his.Count);
+                string stem = Intent<EntityInfo>(squad).Name.ToString();
+                Assert.Equal(stem + " Leader", Intent<EntityInfo>(his[0]).Name.ToString());
+                Assert.Contains(his, m => Intent<EntityInfo>(m).Name.ToString() == stem + " B Automatic Rifleman");
+                Assert.All(his, m => Assert.Equal(ForceId.Friend, Intent<EntityInfo>(m).ForceId));
+            }
+
+            // The squads stand apart: no man of one squad within the gap of a man of another.
+            float closest = float.MaxValue;
+            foreach (var a in men) foreach (var b in men)
+                if (CommanderOf(a) != CommanderOf(b))
+                {
+                    var pa = a.InitialTransform!.Value.Position; var pb = b.InitialTransform!.Value.Position;
+                    closest = System.Math.Min(closest, System.MathF.Sqrt((pa.X - pb.X) * (pa.X - pb.X) + (pa.Y - pb.Y) * (pa.Y - pb.Y)));
+                }
+            Assert.True(closest >= Hrot.Map.Definitions.Tkb.CompositeMembers.UnitGap - 0.01f, $"two squads' men stand {closest:0.0} m apart");
+        }
+
+        /// <summary>CE-4980: a company goes all the way down — 1 + 3 platoons + 9 squads + 81 men, every network id and every derived GUID distinct.</summary>
+        [Fact]
+        public void CE4980_ACompanyWithItsMen_GoesAllTheWayDown_WithDistinctIdsAndGuids()
+        {
+            var commands = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantryCompany, withMembers: true, isScenarioLoad: false, headingDeg: 0f, out _, name: "A Company");
+            Assert.Equal(1 + 3 + 9 + 81, commands.Count);
+            Assert.Equal(commands.Count, commands.Select(c => c.NetworkId).Distinct().Count());
+            var guids = commands.Skip(1).Select(c => c.InitialComponents!.OfType<Fdp.Toolkit.Scenario.EntityGuid>().Single().Value).ToList();
+            Assert.Equal(guids.Count, guids.Distinct().Count());
+            Assert.Contains(commands, c => Intent<EntityInfo>(c).Name.ToString() == "A Company Platoon 2 Squad 3 A Grenadier");
+        }
+
+        /// <summary>CE-4980: without the flag a platoon is placed EMPTY, as before.</summary>
+        [Fact]
+        public void CE4980_APlatoonWithoutTheFlag_IsPlacedEmpty()
+            => Assert.Single(PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantryPlatoon, withMembers: false, isScenarioLoad: false, headingDeg: 90f, out _));
     }
 
     // â”€â”€ Delegate capture test helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

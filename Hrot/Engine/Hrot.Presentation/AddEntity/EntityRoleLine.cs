@@ -52,7 +52,7 @@ public static class EntityRoleLine
            ?? Array.Empty<string>();
 
     /// <summary>The facts the gallery's side pane lists (label, value) for a type: DIS type, speed, seats, weapons. Empty rows are left out.</summary>
-    public static IReadOnlyList<(string Label, string Value)> Facts(TkbTemplate t, string? disText, WithItsMenSwitch? men = null)
+    public static IReadOnlyList<(string Label, string Value)> Facts(TkbTemplate t, string? disText, WithItsMenSwitch? men = null, Fdp.Interfaces.ITkbDatabase? tkb = null)
     {
         var facts = new List<(string, string)>();
         var v = t.GetDescriptor<VehicleParametersDto>();
@@ -65,7 +65,7 @@ public static class EntityRoleLine
         //   and who, OFF says it comes empty. Without a switch (the tree, a type chooser) it stays keyed on the flag, as before.
         if (t.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { Subordinates.Count: > 0 } comp)
         {
-            if (men is not null && WithItsMenSwitch.Offered(t)) facts.Add(("Men", men.On ? WithItsMenSwitch.OnText(comp) : WithItsMenSwitch.OffText));
+            if (men is not null && WithItsMenSwitch.Offered(t)) facts.Add(("Men", men.On ? WithItsMenSwitch.OnText(comp, tkb) : WithItsMenSwitch.OffText));
             else if (!comp.AutoCreateChildren) facts.Add(("Men", WithItsMenSwitch.OffText));
         }
         var weapons = Weapons(t);
