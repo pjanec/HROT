@@ -374,6 +374,26 @@ public sealed class AddEntityActionTests
         Assert.DoesNotContain("$members", Assert.Single(rig.Spawn.Calls));
     }
 
+    /// <summary>⭐ CE-4980 (walk 6 S-2) — a platoon's <i>Men</i> fact counts down to the men of its squads, as the creation tail places them: 27, three squads of nine; a company 81.
+    /// ✅ Red-proof: drop the TKB from <c>AddEntityPane.Rows</c> ⇒ the platoon says "3".</summary>
+    [Fact]
+    public void CE4980_APlatoonsMenFact_CountsTheMenOfItsSquads()
+    {
+        var rig = new Rig();
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Unit_InfantryPlatoon, out var platoon));
+        Assert.True(WithItsMenSwitch.Offered(platoon));
+        var comp = platoon.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>()!;
+        Assert.Equal(27, WithItsMenSwitch.MenCount(comp, rig.Tkb));
+        var men = new WithItsMenSwitch { On = true };
+        var facts = EntityRoleLine.Facts(platoon, null, men, rig.Tkb);
+        Assert.Contains(("Men", "27 - three squads of nine, with their roles"), facts);
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Unit_InfantryCompany, out var company));
+        Assert.Contains(("Men", "81 - three platoons of 27, with their roles"), EntityRoleLine.Facts(company, null, men, rig.Tkb));
+        // the squad's own fact is unchanged
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Unit_InfantrySquad, out var squad));
+        Assert.Contains(("Men", "9 - a squad leader and two fire teams of four, with their roles"), EntityRoleLine.Facts(squad, null, men, rig.Tkb));
+    }
+
     [Fact]
     public void CE4953_W1_TheSwitchIsOfferedForASquad_NotForAPerson_NotForATypeWithChildBlueprints()
     {

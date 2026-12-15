@@ -2971,3 +2971,89 @@ assembly nothing scans — ⚠ a second `Hrot.Core` in a test process makes `Par
 | a plan row reads the task's WORDS (`TaskNames.Words` / `OrderWords`) | `OrdersPlanModel.VerbOf` | *"SquadDefend, then when done"* → *"Squad defend, then when done"* — the picker's own words, one source |
 
 Rails: `BehaviorFitTests.CE4972_…` (squad ⇒ SquadDefend only; `BreakContact` keeps every echelon) · the golden `OfferedBehaviours.golden.txt` (regenerated; its diff is the as-built list) · `TheTaskPickerTests` · `TheOrdersAddTaskPopupFitsTheEntityTests`.
+
+### 14.5 AS BUILT — a coordinate survives the params form's edit session *(ui, `2026-12-15`, CE-4974 / walk 4)*
+
+📐 **The cause, measured:** the form opens a StructEdit session over the params value. A DTO holding an ARRAY (`SquadDefendParamsJsonDto.Posts`) is
+non-blittable ⇒ `BoxedStructEditBuffer` deep-clones it through JSON with PLAIN options (`IncludeFields` only). `PointLinkJsonConverter.Write` wrote its
+point through the OPTIONS' `Vector3` writer ⇒ there `{"X":…,"Y":…,"Z":…}`, a form its own `Read` skips ⇒ every `PointLink` in such a DTO opened as
+`0, 0, 0`, and any edit wrote it back. `DefendOrder` (no array) took the byte-copy buffer — why the *Order.Defend* form was fine and T1's saved
+*SquadDefend* was not.
+
+| rule | where | why |
+|---|---|---|
+| a `PointLink` writes `[x, y, z]` WHATEVER the options — the shared `Vector3ArrayConverter` (the one the file options already use ⇒ identical text) | `Links.cs` `PointLinkJsonConverter.Write` (FDP, cross-area) | a converter writes what its own reader reads; ⛔ not a StructEdit change — any host's options would have hit it. `AreaLink` reads AND writes through the options, so it already round-trips |
+
+Rails: `TheOrdersTabEditsTests.CE4974_…` (both `SquadDefend` and `Order.Defend`: re-opened ⇒ 635.4; edit Search radius ⇒ Position kept) ·
+`S0TypesTests.CE4974_…` (plain options round trip; file-option text unchanged).
+
+### 14.6 *Pick sector on map* — a person DRAWS a Defend sector *(ui, `2026-12-15`, CE-4979 / walk 6 S-1, R-4397; build-state: BUILT — mockup [`UX/defend-sector-visual.svg`](UX/defend-sector-visual.svg))*
+
+**INVENTORY** *(grep only — ⚠ the graph was still indexing: `scripts/cbm.sh search_graph name_pattern ".*(Sector|PickPrompts|MapPick).*"` did not return in 15 min; unconfirmed by the graph, coverage not checked).* A sector reaches the map as
+`EngagementArea` arcs drawn by `CommandPictureGizmo.SectorArcGizmo.DrawArc` · picks are asked through `IMapPickContext` (one broker, `MapPickBroker`, scoped per
+form by `ScopedMapPickContext`) and run as gizmos by `CanvasMapPickAdapter` (`IMapPickService`) · the two-click precedent is `SegmentPickerGizmo` (CE-6500) · the ONE
+params form is `BehaviorParamsForm.DrawFields` (orders tab, order form, AI details). ⇒ nothing drew a sector from a pick; every piece around it existed and is reused.
+
+**Finding (R-106: the squad half STOPPED).** The handoff says *squad and platoon*. ⛔ Measured: `SquadDefendBehavior.Resolve`
+(`Hrot.AI.Behaviors/Brains/SquadDefendBehavior.cs:309-316`) never reads `Left` / `Right` — `SquadDefendParamsJsonDto` marks them *"Accepted — unused at this echelon"*
+(R-8300, the Defend order's neutral DTO); a squad's sector is its commander's `EngagementArea` (DA-52). `CompanyDefendParamsJsonDto` says the same. Only
+`PlatoonDefendBehavior.Resolve` (`:192-215`) turns them into `plan.Area`. ⇒ the pick is offered where it does something: a DTO says so with **`[SectorFields]`**
+(on `PlatoonDefendParamsJsonDto` today); behaviors adds it to the squad DTO when `SquadDefend` honours its own arc (NOTE sent).
+
+```mermaid
+classDiagram
+  class SectorFieldsAttribute { <<new, Hrot.Core>> Apex Left Right MaxRange }
+  class PlatoonDefendParamsJsonDto { <<existing>> Position Left Right MinRange MaxRange }
+  class BehaviorParamsForm { <<existing>> DrawFields() SectorRowFor() }
+  class SectorPickRow { <<new>> Bind(owner) Apply(PickedSector) AfterField }
+  class ComponentEditDrawer { <<existing, FDP>> DrawRoot() AfterField }
+  class IMapPickContext { <<existing, FDP>> RequestSectorPick() TryConsumeSectorPick() }
+  class MapPickBroker { <<existing>> }
+  class IMapPickService { <<existing>> PickSectorAsync() }
+  class CanvasMapPickAdapter { <<existing>> }
+  class SectorPickerGizmo { <<new, FDP>> Step Left Right }
+  class SectorArc { <<new, FDP>> Draw() Dir() Sweep() }
+  class CommandPictureGizmo { <<existing>> DrawArc() }
+  PlatoonDefendParamsJsonDto ..> SectorFieldsAttribute : carries
+  BehaviorParamsForm --> SectorPickRow : one per session
+  SectorPickRow ..> ComponentEditDrawer : AfterField hook
+  SectorPickRow --> IMapPickContext
+  IMapPickContext <|.. MapPickBroker
+  MapPickBroker --> IMapPickService
+  IMapPickService <|.. CanvasMapPickAdapter
+  CanvasMapPickAdapter --> SectorPickerGizmo : RunPickAsync(PickSector)
+  SectorPickerGizmo --> SectorArc
+  CommandPictureGizmo --> SectorArc
+```
+*What the picture shows that prose hid:* the picked arc and the arc the platoon then holds are drawn by ONE function (`SectorArc.Draw`), so the pick looks exactly
+like the result; and the pick enters through the same broker as every other field pick, so no host wires it.
+
+```mermaid
+sequenceDiagram
+  participant U as Person
+  participant F as BehaviorParamsForm / SectorPickRow
+  participant B as MapPickBroker
+  participant A as CanvasMapPickAdapter
+  participant G as SectorPickerGizmo
+  U->>F: Pick sector on map (Position set)
+  F->>B: RequestSectorPick("$.Sector", apex, withRange)
+  B->>A: PickSectorAsync(apex, withRange)
+  A->>G: run (banner: click the LEFT edge)
+  U->>G: click 1 (left) · click 2 (right) · click 3 (range, platoon)
+  G-->>A: PickedSector(left, right, maxRange)
+  F->>B: TryConsumeSectorPick (next frame)
+  F->>F: Left, Right, MaxRange written in the form's buffer
+  U->>F: Apply ⇒ ONE plan commit (one Ctrl+Z)
+```
+
+| decision | why |
+|---|---|
+| the row sits right after the last sector field (`ComponentEditDrawer.AfterField`, a generic hook) | the mockup's place; ⛔ not a second field loop in the form |
+| it writes the form's buffer, never the plan | Apply is already one commit ⇒ one undo step for free (§14.5) |
+| bearings clockwise from north, measured from the order's Position | the fields' own meaning (`Bearing`, DA-36) |
+| Esc / right-click cancel; Enter at step 3 keeps no range | the pick gizmos' contract (`SegmentPickerGizmo`) |
+| disabled with *pick the Position first* while Position is 0 | the apex is undefined; ⛔ a sector from the map origin |
+
+**Rails:** `SectorPickerGizmoTests` (clicks ⇒ bearings, range, Enter, Esc, the arc drawn) · `SectorPickRowTests` (the attribute selects the DTOs; Apply writes
+Left / Right / MaxRange; the read-out). **Rejected:** a sector as a NEW area entity per order — R-2003 rules a sector IS an area, but the Defend order's fields are
+bearings today, and the handoff asks to fill them; · drawing the row last in the table — off the mockup.

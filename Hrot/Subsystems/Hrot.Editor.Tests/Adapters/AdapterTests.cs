@@ -506,6 +506,27 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Equal(34f, t.Position.Y);
         }
 
+        /// <summary>⭐⭐ CE-6556 — a placement is ONE undo step, sent under the gizmo's own request id and journalled. 🔴 Red-proof: restore the
+        /// bypass in <c>ScenarioSpawnAdapter.Request</c> (<c>if (cmd.RequestId != Empty) { Send(id); return; }</c>) ⇒ Recorded 0, no journal entry ⇒ red.</summary>
+        [Fact]
+        public void CE6556_APlacement_IsOneUndoStep_UnderTheGizmosOwnId()
+        {
+            var history = new Hrot.Presentation.Edits.EditHistory();
+            var recorder = new Hrot.Presentation.Edits.WorldUndoRecorder(history, new Fdp.Toolkit.Replay.WorldSnapshotRing(maxDepth: 8), recording: () => true);
+            Fdp.Toolkit.Replication.Edits.EditSteps.Install(_world, recorder);
+            var manager = MakeManager();
+            var adapter = new ScenarioSpawnAdapter(_creation, globalGizmoManager: manager);
+            adapter.StartPlacementMode(TkbEntityTypes.Tank_M1Abrams, null);
+
+            Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, 12f, 34f);
+
+            var req = Assert.Single(Requests());
+            Assert.Equal(1, recorder.Recorded);
+            Assert.True(history.CanUndo);
+            Assert.NotEqual(Guid.Empty, req.RequestId);
+            Assert.NotNull(Fdp.Toolkit.Replication.Edits.EditJournal.Of(_world).Find(req.RequestId));   // the caller's id is the journalled one
+        }
+
         /// <summary>🔴 <c>G2</c> / acceptance ⑨ — the resolver's string reaches the request's EntityInfo (it used to be dropped).</summary>
         [Fact]
         public void CE259ax_TheNameResolver_ReachesTheRequestsEntityInfo()

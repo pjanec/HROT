@@ -23,6 +23,21 @@ namespace Fdp.Toolkits.Tests.Replication
         private static readonly JsonSerializerOptions File = FdpJsonOptionsRegistry.DefaultRelaxed;
 
         private static string Json<T>(T v) => JsonSerializer.Serialize(v, File);
+
+        /// <summary>⭐ CE-4974 (walk 4) — a <see cref="PointLink"/> round-trips under ANY options, plain ones too (StructEdit's deep clone of a params DTO uses
+        /// <c>IncludeFields</c> only): it wrote through the options' <c>Vector3</c> writer, which there gave <c>{"X":…}</c> — a form its own reader skips ⇒ 0, 0, 0.
+        /// Under the file options the text is unchanged. 🔴 Red-proof (compiles): <c>Write</c> through the options again ⇒ the plain row reads 0.</summary>
+        [Fact]
+        public void CE4974_APointLink_RoundTripsUnderPlainOptions_AndWritesTheSameTextUnderTheFileOptions()
+        {
+            var plain = new JsonSerializerOptions { IncludeFields = true };
+            var point = new PointLink(new WorldPoint(635.4f, 70f, 0f));
+            var keyed = new PointLink(new WorldPoint(1f, 2f, 3f), RefSpec.ByKey("RallyA"));
+            Assert.Equal(point, JsonSerializer.Deserialize<PointLink>(JsonSerializer.Serialize(point, plain), plain));
+            Assert.Equal(keyed.Local, JsonSerializer.Deserialize<PointLink>(JsonSerializer.Serialize(keyed, plain), plain).Local);
+            Assert.Equal("[635.400024, 70, 0]", Json(point));
+            Assert.Equal("{\"Local\":[1, 2, 3],\"Ref\":\"@RallyA\"}", Json(keyed));
+        }
         private static T Read<T>(string json) => JsonSerializer.Deserialize<T>(json, File)!;
 
         // ── the internal types ────────────────────────────────────────────────────────────────────────────────────────

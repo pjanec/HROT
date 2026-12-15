@@ -96,6 +96,34 @@ public interface IMapPickService
     }
 
     /// <summary>
+    /// ⭐ CE-4979 (walk 6 S-1) — a SECTOR around <paramref name="apex"/> in one gesture: click the left edge, then the right edge (compass bearings from the apex), and with
+    /// <paramref name="withRange"/> the outer range — the sector drawn live (<see cref="Fdp.Toolkit.Vis2D.Gizmos.SectorPickerGizmo"/>). Cancelled on Esc / right-click.
+    /// The DEFAULT asks the clicks as location picks in turn (no live arc): a service with no map still answers.
+    /// </summary>
+    Task<Fdp.Toolkit.Vis2D.Gizmos.PickedSector> PickSectorAsync(Fdp.Core.WorldPoint apex, bool withRange, CancellationToken ct = default)
+    {
+        var a = new System.Numerics.Vector2(apex.X, apex.Y);
+        var result = new TaskCompletionSource<Fdp.Toolkit.Vis2D.Gizmos.PickedSector>();
+        PickLocalAsync(Hrot.ScenarioEditor.Tools.PickPrompts.Sector(1), ct).ContinueWith(first =>
+        {
+            if (!first.IsCompletedSuccessfully) { result.TrySetCanceled(); return; }
+            PickLocalAsync(Hrot.ScenarioEditor.Tools.PickPrompts.Sector(2), ct).ContinueWith(second =>
+            {
+                if (!second.IsCompletedSuccessfully) { result.TrySetCanceled(); return; }
+                float left = Fdp.Toolkit.Vis2D.Gizmos.SectorArc.BearingTo(a, new System.Numerics.Vector2(first.Result.X, first.Result.Y));
+                float right = Fdp.Toolkit.Vis2D.Gizmos.SectorArc.BearingTo(a, new System.Numerics.Vector2(second.Result.X, second.Result.Y));
+                if (!withRange) { result.TrySetResult(new(left, right, 0f)); return; }
+                PickLocalAsync(Hrot.ScenarioEditor.Tools.PickPrompts.Sector(3), ct).ContinueWith(third =>
+                {
+                    if (!third.IsCompletedSuccessfully) { result.TrySetCanceled(); return; }
+                    result.TrySetResult(new(left, right, System.Numerics.Vector2.Distance(a, new System.Numerics.Vector2(third.Result.X, third.Result.Y))));
+                }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return result.Task;
+    }
+
+    /// <summary>
     /// Requests a single entity pick from the operator, optionally filtered by layer preset names.
     /// Returns a <see cref="Task{Int32}"/> that resolves with the network entity ID when the
     /// operator clicks a valid entity on the map.

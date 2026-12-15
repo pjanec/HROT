@@ -107,6 +107,7 @@ namespace Hrot.ScenarioEditor.Tools
             //   pretending (ruling 49: registered-and-explained beats absent).
             foreach (var id in new[] { ScenarioToolIds.PickLocation,
                                        ScenarioToolIds.PickSegment,   // ⭐ CE-6500
+                                       ScenarioToolIds.PickSector,    // ⭐ CE-4979
                                        ScenarioToolIds.PickEntity,
                                        ScenarioToolIds.PickArea,
                                        ScenarioToolIds.PickBounds })
@@ -190,6 +191,7 @@ namespace Hrot.ScenarioEditor.Tools
                      {
                          (ScenarioToolIds.PickLocation, "Pick Location"),
                          (ScenarioToolIds.PickSegment,  "Pick Two Points"),   // ⭐ CE-6500
+                         (ScenarioToolIds.PickSector,   "Pick Sector"),       // ⭐ CE-4979
                          (ScenarioToolIds.PickEntity,   "Pick Entity"),
                          (ScenarioToolIds.PickArea,     "Pick Area"),
                          (ScenarioToolIds.PickBounds,   "Pick Bounds"),

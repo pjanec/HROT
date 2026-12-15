@@ -528,7 +528,7 @@ namespace Hrot.Common.Systems
                                 childNetworkId = _idAllocator.AllocateId();
                             }
 
-                            SpawnChild(repo, pending, assignedOwner, parentGuid, initialTransform, initialVelocity,
+                            SpawnChild(repo, pending, assignedOwner, parentGuid, pending.NetworkId, initialTransform, initialVelocity,
                                 childDef.ChildTkbType, childNetworkId,
                                 name: $"{parentInfo!.Value.Name}-{childDef.InstanceId}",
                                 force: parentInfo.Value.ForceId,
@@ -544,24 +544,8 @@ namespace Hrot.Common.Systems
                              && parentTemplate?.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { } composition)
                     {
                         string unitName = ParentNameOf(fallbackComponents, parentTemplate);
-                        var force = ForceOf(fallbackComponents);
-                        var members = Hrot.Map.Definitions.Tkb.CompositeMembers.Of(composition, unitName);
-                        for (int mi = 0; mi < members.Count; mi++)
-                        {
-                            var man = members[mi];
-                            // The man stands at the unit's place + his offset turned by the unit's heading; with no transform on the request there is no place to lay out around.
-                            SimTransform? at = null;
-                            if (initialTransform is { } ut)
-                            {
-                                var rotated = System.Numerics.Vector3.Transform(man.Offset, (System.Numerics.Quaternion)ut.Rotation);
-                                at = new SimTransform { Position = ut.Position + rotated, Rotation = ut.Rotation };
-                            }
-                            SpawnChild(repo, pending, assignedOwner, parentGuid, at, initialVelocity,
-                                man.TkbType, _idAllocator.AllocateId(),
-                                name: man.Name, force: force,
-                                designation: man.Designation, fireTeam: man.FireTeam,
-                                overrideComponents: null, guidSlot: $"member:{mi}");
-                        }
+                        SpawnMembers(repo, pending, assignedOwner, parentGuid, pending.NetworkId, initialTransform, initialVelocity,
+                            composition, unitName, ForceOf(fallbackComponents), slotPrefix: "", depth: 0);
                     }
 
                 }
@@ -582,7 +566,7 @@ namespace Hrot.Common.Systems
         /// ⭐ The ONE per-child spawn of step 5 (a template's child blueprints) and step 5b (a composite's men, CE-4953): the child inherits the parent's owner, init type, transience and
         /// birth height, carries a GUID derived from the parent's and its slot, and — when it has a role or a fire team — an <c>InitialUnitSubordinateIntent</c> naming the parent as commander.
         /// </summary>
-        private void SpawnChild(EntityRepository repo, in PendingRequest pending, int assignedOwner, Guid parentGuid,
+        private void SpawnChild(EntityRepository repo, in PendingRequest pending, int assignedOwner, Guid parentGuid, int commanderNetworkId,
             SimTransform? at, SimVelocity? initialVelocity, TkbTypeId childType, int childNetworkId,
             string name, ForceId force, TacticalDesignation designation, FireTeam fireTeam,
             IReadOnlyList<object>? overrideComponents, string guidSlot)
@@ -608,7 +592,7 @@ namespace Hrot.Common.Systems
             {
                 childComponents.Add(new Hrot.Common.Serializers.InitialUnitSubordinateIntent
                 {
-                    CommanderNetworkId = new Fdp.Toolkit.Replication.EntityRef(pending.NetworkId),
+                    CommanderNetworkId = new Fdp.Toolkit.Replication.EntityRef(commanderNetworkId),   // ⭐ CE-4980 — the placed unit, or the sub-unit a man belongs to
                     Designation        = designation,
                     FireTeam           = fireTeam,
                 });
@@ -669,6 +653,40 @@ namespace Hrot.Common.Systems
                 }
             }
         }
+
+        /// <summary>
+        /// ⭐ CE-4953 step 5b, ⭐ CE-4980 recursive — one <see cref="SpawnChild"/> per member of <paramref name="composition"/>, each attached to <paramref name="commanderNetworkId"/>
+        /// at the unit's place + its offset turned by the unit's heading. A member that is itself a UNIT (a platoon's squad: a composition and no child blueprints) gets its
+        /// own members in turn, attached to IT — so a platoon arrives as 3 squads of 9 men. Every GUID is derived from the placed unit's and the member's PATH
+        /// (<c>member:1/member:4</c>), the same on every load and node. ⛔ Still one spawner: every entity goes through <see cref="SpawnChild"/>.
+        /// </summary>
+        private void SpawnMembers(EntityRepository repo, in PendingRequest pending, int assignedOwner, Guid parentGuid, int commanderNetworkId,
+            SimTransform? unitAt, SimVelocity? initialVelocity, Hrot.Map.Definitions.Tkb.TkbCompositionDef composition, string unitName, ForceId force,
+            string slotPrefix, int depth)
+        {
+            var members = Hrot.Map.Definitions.Tkb.CompositeMembers.Of(composition, unitName, _unitOf ??= Hrot.Map.Definitions.Tkb.CompositeMembers.UnitsIn(_tkbDb));
+            for (int mi = 0; mi < members.Count; mi++)
+            {
+                var man = members[mi];
+                // The member stands at the unit's place + his offset turned by the unit's heading; with no transform on the request there is no place to lay out around.
+                SimTransform? at = null;
+                if (unitAt is { } ut)
+                {
+                    var rotated = System.Numerics.Vector3.Transform(man.Offset, (System.Numerics.Quaternion)ut.Rotation);
+                    at = new SimTransform { Position = ut.Position + rotated, Rotation = ut.Rotation };
+                }
+                int id = _idAllocator.AllocateId();
+                string slot = $"{slotPrefix}member:{mi}";
+                SpawnChild(repo, pending, assignedOwner, parentGuid, commanderNetworkId, at, initialVelocity,
+                    man.TkbType, id, name: man.Name, force: force,
+                    designation: man.Designation, fireTeam: man.FireTeam,
+                    overrideComponents: null, guidSlot: slot);
+                if (man.Composition is { } sub && depth + 1 < Hrot.Map.Definitions.Tkb.CompositeMembers.MaxDepth)
+                    SpawnMembers(repo, pending, assignedOwner, parentGuid, id, at, initialVelocity, sub, man.Name, force, slot + "/", depth + 1);
+            }
+        }
+
+        private System.Func<Fdp.Core.TkbTypeId, Hrot.Map.Definitions.Tkb.TkbCompositionDef?>? _unitOf;
 
         /// <summary>CE-4953 — the placed unit's name (the request's own <c>EntityInfo</c>, else its template's), the stem of its men's names.</summary>
         private static string ParentNameOf(List<object>? components, TkbTemplate template)

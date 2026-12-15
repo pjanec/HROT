@@ -86,6 +86,9 @@ namespace Hrot.ScenarioEditor.Tools
         /// <summary>⭐ CE-6500 — pick TWO world points in one gesture (A, then B) — <c>IMapPickService.PickSegmentAsync</c>.</summary>
         public const string PickSegment = "scenario.pick.segment";
 
+        /// <summary>⭐ CE-4979 — pick a SECTOR around a fixed apex (left edge, right edge, optionally the outer range) — <c>IMapPickService.PickSectorAsync</c>.</summary>
+        public const string PickSector = "scenario.pick.sector";
+
         /// <summary>Pick one entity — <c>IMapPickService.PickEntityAsync</c>.</summary>
         public const string PickEntity = "scenario.pick.entity";
 

@@ -54,6 +54,72 @@ namespace Hrot.Presentation.Tests.Behavior
             finally { ImGuiNET.ImGui.DestroyContext(ctx); }
         }
 
+        /// <summary>⭐ <c>CE-4979</c> (walk 6 S-1) — the pick's other end: what the map hands back for <c>$.Sector</c>, and what it was asked for.</summary>
+        private sealed class SectorContext : IMapPickContext
+        {
+            public Fdp.Toolkit.Vis2D.Gizmos.PickedSector? Picked;
+            public (string Path, Fdp.Core.WorldPoint Apex, bool WithRange)? Asked;
+            public bool IsPickPendingFor(string path) => false;
+            public bool TryConsumeEntityPick(string path, out EntityRef picked) { picked = default; return false; }
+            public bool TryConsumeLocationPick(string path, out PointLink location) { location = default; return false; }
+            public void RequestEntityPick(string path, string[]? filterPresets) { }
+            public void RequestLocationPick(string path) { }
+            public void RequestSectorPick(string jsonPath, Fdp.Core.WorldPoint apex, bool withRange) => Asked = (jsonPath, apex, withRange);
+            public bool TryConsumeSectorPick(string jsonPath, out Fdp.Toolkit.Vis2D.Gizmos.PickedSector sector)
+            {
+                sector = Picked ?? default;
+                if (jsonPath != SectorPickRow.PickPath || Picked is null) return false;
+                Picked = null; return true;
+            }
+        }
+
+        private static EditNode FieldOf(IEditSession session, string name)
+        {
+            var root = session.Document.Root;
+            return (root.Kind == EditNodeKind.SelectionRoot ? root.Children.First() : root).Children.Single(c => c.Name == name);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4979</c> (walk 6 S-1; DESIGN_Orders_Params_Entity_Classes §14.6) — a platoon's Defend form offers <i>Pick sector on map</i>: disabled until the Position is set;
+        /// the sector the map hands back is written into Left / Right / MaxRange in the form's buffer (so Apply commits it as one step) and read back as "300°→30° · 180 m".
+        /// </summary>
+        [Fact]
+        public void CE4979_APlatoonsDefendForm_WritesThePickedSector_IntoLeftRightAndRange()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(PlatoonDefendParamsJsonDto), "{}");
+            var picks = new SectorContext();
+            DrawOneFrame(session, picks);
+            var row = BehaviorParamsForm.SectorRowFor(session);
+            Assert.NotNull(row);
+            Assert.False(row!.HasApex);   // no Position yet: the button waits for it
+
+            FieldOf(session, nameof(PlatoonDefendParamsJsonDto.Position)).Binding!.SetBoxed(new PointLink(new Fdp.Core.WorldPoint(120f, 80f, 0f)));
+            DrawOneFrame(session, picks);
+            Assert.True(row.HasApex);
+            Assert.Equal("not set", row.Readout);
+
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180f);
+            DrawOneFrame(session, picks);   // consumed by the row, written into the buffer
+            DrawOneFrame(session, picks);
+            var dto = (PlatoonDefendParamsJsonDto)session.Commit();
+            Assert.Equal((300f, 30f, 180f), (dto.Left.Degrees, dto.Right.Degrees, dto.MaxRange));
+            Assert.Equal("300°→30° · 180 m", row.Readout);
+        }
+
+        /// <summary>⭐ <c>CE-4979</c> — the pick is offered only where the behaviour READS the sector: the platoon (<c>plan.Area</c>), not the squad or the company
+        /// (their Left / Right are "accepted — unused at this echelon", R-8300; NOTE_Ui_To_Behaviors_Squad_Sector).</summary>
+        [Fact]
+        public void CE4979_OnlyADefendThatReadsItsSector_OffersThePick()
+        {
+            Assert.NotNull(SectorPickRow.For(typeof(PlatoonDefendParamsJsonDto)));
+            Assert.Null(SectorPickRow.For(typeof(SquadDefendParamsJsonDto)));
+            Assert.Null(SectorPickRow.For(typeof(CompanyDefendParamsJsonDto)));
+            var squad = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
+            DrawOneFrame(squad, new SectorContext());
+            Assert.Null(BehaviorParamsForm.SectorRowFor(squad));
+            Assert.Equal("300°→30°", SectorPickRow.FormatReadout(-60f, 390f, 0f));   // normalised, no range when none
+        }
+
         /// <summary>⭐ P-7 7d — the pick scope of a task's form (what the retired <c>Task0</c> answered): a field <c>X</c> picks at <c>$.tasks[0].X</c>.</summary>
         private const string Task0 = "$.tasks[0]";
 

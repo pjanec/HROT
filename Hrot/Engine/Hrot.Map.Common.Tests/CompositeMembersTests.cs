@@ -74,5 +74,49 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(new[] { 3f, 0f, -3f }, men.Select(m => m.Offset.Y).ToArray());
             Assert.All(men, m => Assert.Equal(2f, m.Offset.X));
         }
+
+        private static TkbDatabase Db() { var db = new TkbDatabase(); NedTkbCatalog.RegisterAll(db); return db; }
+
+        private static TkbCompositionDef Of(TkbDatabase db, long type)
+        {
+            Assert.True(db.TryGetByType(type, out var t));
+            return t.GetDescriptor<TkbCompositionDef>()!;
+        }
+
+        /// <summary>
+        /// ⭐ CE-4980 (walk 6 S-2) — a platoon's members are its 3 SQUADS, named by echelon, carrying their own composition, side by side as far apart as a squad is wide
+        /// (6 m) plus the gap; a company's platoons further still. ✅ Red-proof: ignore <c>unitOf</c> ⇒ the squads become "P Member 1…3" with no composition.
+        /// </summary>
+        [Fact]
+        public void APlatoonsMembers_AreItsSquads_NamedByEchelon_SideBySide_ApartByTheirWidthAndTheGap()
+        {
+            var db = Db();
+            var units = CompositeMembers.UnitsIn(db);
+            var squads = CompositeMembers.Of(Of(db, TkbEntityTypes.Unit_InfantryPlatoon), "1st Platoon", units);
+            Assert.Equal(new[] { "1st Platoon Squad 1", "1st Platoon Squad 2", "1st Platoon Squad 3" }, squads.Select(m => m.Name).ToArray());
+            Assert.All(squads, m => Assert.NotNull(m.Composition));
+            float apart = 2f * 3f + CompositeMembers.UnitGap;   // a squad reaches 3 m to either side (its fire-team columns)
+            Assert.Equal(new[] { apart, 0f, -apart }, squads.Select(m => m.Offset.Y).ToArray());
+            Assert.All(squads, m => Assert.Equal(0f, m.Offset.X));
+
+            var platoons = CompositeMembers.Of(Of(db, TkbEntityTypes.Unit_InfantryCompany), "A Company", units);
+            float platoonApart = 2f * (apart + 3f) + CompositeMembers.UnitGap;
+            Assert.Equal(new[] { platoonApart, 0f, -platoonApart }, platoons.Select(m => m.Offset.Y).ToArray());
+
+            Assert.Equal(27, CompositeMembers.MenIn(Of(db, TkbEntityTypes.Unit_InfantryPlatoon), units));
+            Assert.Equal(81, CompositeMembers.MenIn(Of(db, TkbEntityTypes.Unit_InfantryCompany), units));
+            Assert.Equal(9,  CompositeMembers.MenIn(Of(db, TkbEntityTypes.Unit_InfantrySquad), units));
+        }
+
+        /// <summary>CE-4980 — a composition that names ITSELF stops at <see cref="CompositeMembers.MaxDepth"/> instead of recursing forever.</summary>
+        [Fact]
+        public void ACompositionThatContainsItself_StopsAtTheDepthLimit()
+        {
+            TkbCompositionDef? self = null;
+            self = new TkbCompositionDef { Echelon = "Loop", Subordinates = new[] { new TkbChildSlot { TkbType = (TkbTypeId)999, Count = 2, Designation = TacticalDesignation.Wingman } } };
+            System.Func<TkbTypeId, TkbCompositionDef?> unitOf = _ => self;
+            Assert.Equal(2, CompositeMembers.Of(self, "L", unitOf).Count);
+            Assert.Equal(0, CompositeMembers.MenIn(self, unitOf));   // no men at all — and it returned
+        }
     }
 }

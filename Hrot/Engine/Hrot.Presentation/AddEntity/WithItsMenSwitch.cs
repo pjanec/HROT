@@ -32,13 +32,43 @@ public sealed class WithItsMenSwitch
     public static bool Offered(TkbTemplate? t)
         => t is not null && t.GetDescriptor<TkbCompositionDef>() is { Subordinates.Count: > 0 } && t.ChildBlueprints.Count == 0;
 
-    /// <summary>The men a type brings, from its composition (the same pure layout the creation tail spawns).</summary>
-    public static int MenCount(TkbCompositionDef comp) => CompositeMembers.Of(comp, "").Count;
+    /// <summary>The men a type brings, from its composition (the same pure layout the creation tail spawns). ⭐ CE-4980 — with the TKB, down through its sub-units
+    /// (a platoon: the 27 men of its 3 squads), the creation tail's own rule (<see cref="CompositeMembers.UnitsIn"/>).</summary>
+    public static int MenCount(TkbCompositionDef comp, ITkbDatabase? tkb = null)
+        => tkb is null ? CompositeMembers.Of(comp, "").Count : CompositeMembers.MenIn(comp, CompositeMembers.UnitsIn(tkb));
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TkbCompositionDef, string> _onText = new();
 
     /// <summary>The <i>Men</i> fact when the switch is ON: the count and what they are, read from the composition — <c>9 - a squad leader and two fire teams of four, with their roles</c>. Built once per composition (the pane asks every frame — HOT PATH, R-2084).</summary>
-    public static string OnText(TkbCompositionDef comp) => _onText.GetValue(comp, static c => BuildOnText(c));
+    /// <para>⭐ CE-4980 — with the TKB a unit of sub-units says what it brings down to the men: <c>27 - three squads of nine, with their roles</c>. Cached per composition
+    /// (one TKB per process).</para>
+    public static string OnText(TkbCompositionDef comp, ITkbDatabase? tkb = null)
+        => tkb is null ? _onText.GetValue(comp, static c => BuildOnText(c)) : _onTextNested.GetValue(comp, c => BuildNestedText(c, tkb) ?? BuildOnText(c));
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TkbCompositionDef, string> _onTextNested = new();
+
+    /// <summary>CE-4980 — the fact for a unit whose members include sub-units; null when it has none (the flat text then).</summary>
+    private static string? BuildNestedText(TkbCompositionDef comp, ITkbDatabase tkb)
+    {
+        var unitOf = CompositeMembers.UnitsIn(tkb);
+        var members = CompositeMembers.Of(comp, "", unitOf);
+        int units = 0, loose = 0, per = -1;
+        string? echelon = null;
+        bool even = true;
+        foreach (var m in members)
+        {
+            if (m.Composition is not { } sub) { loose++; continue; }
+            units++;
+            int n = CompositeMembers.MenIn(sub, unitOf);
+            if (per < 0) per = n; else if (per != n) even = false;
+            if (echelon is null) echelon = sub.Echelon; else if (echelon != sub.Echelon) even = false;
+        }
+        if (units == 0) return null;
+        string head = CompositeMembers.MenIn(comp, unitOf).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (even && loose == 0 && !string.IsNullOrEmpty(echelon))
+            return $"{head} - {Number(units)} {echelon!.ToLowerInvariant()}{(units == 1 ? "" : "s")} of {Number(per)}, with their roles";
+        return $"{head} - in {Number(units)} sub-units, with their roles";
+    }
 
     private static string BuildOnText(TkbCompositionDef comp)
     {
@@ -65,7 +95,7 @@ public sealed class WithItsMenSwitch
     /// <summary>The <i>Men</i> fact when the switch is OFF (today's text, CE-4958).</summary>
     public const string OffText = "none - it comes empty; attach its men after placing it";
 
-    private static string Number(int n) => n switch { 1 => "one", 2 => "two", 3 => "three", 4 => "four", 5 => "five", 6 => "six", _ => n.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+    private static string Number(int n) => n switch { 1 => "one", 2 => "two", 3 => "three", 4 => "four", 5 => "five", 6 => "six", 7 => "seven", 8 => "eight", 9 => "nine", _ => n.ToString(System.Globalization.CultureInfo.InvariantCulture) };
 
     /// <summary>The switch's own row above the picker's buttons (mockup): the checkbox and a blue info mark with the hover. For a type that cannot have men the row stays empty (a Dummy), so the layout does not jump.</summary>
     public void DrawFooter(ITkbDatabase tkb, PickerEntry? entry)
