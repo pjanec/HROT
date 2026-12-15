@@ -473,6 +473,46 @@ namespace Fdp.Toolkit.Tests.Utility
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2586</c> — an engaged man he does not see, whose last round at him the muscle refused as MASKED (a wall between, the same floor),
+        /// is not suppressible: the posture takes him to a line. A refusal at ANOTHER man, an old one (2 s), or the same man SEEN now (a window
+        /// man's sill-masked muzzle) still count. 📐 tut-1b-house-duel-plan: 4 m apart through a wall, Masked every round for 50 s.
+        /// 🔴 Red-proof: <c>MaskedAt</c> always false ⇒ the first case reads 1.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2586_HaveSuppressibleTarget_NotAnUnseenManWhoseRoundsAreMasked()
+        {
+            var repo = _world.Repo;
+            if (!repo.HasSingletonUnmanaged<Fdp.Core.GlobalTime>())
+                repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            repo.SetSingleton(new GlobalTime { TotalTime = 20.0, DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            if (!repo.IsComponentTypeRegistered<ActiveSensorTracks>()) repo.RegisterComponent<ActiveSensorTracks>();
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>())
+                repo.RegisterComponent<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>();
+            var self  = _world.SpawnAgent(1f, 1f);
+            var enemy = repo.CreateEntity();
+            _world.SeedContact(self, enemy, 4f, 1f, -1f, false);   // heard, fresh, the same floor
+            repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 10_000;
+            var status = new Fdp.Toolkit.Behavior.Diagnostics.ActionStatus();
+            status.Weapon = new Fdp.Toolkit.Behavior.Diagnostics.ActionStatusRow
+                { Reason = Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Masked, Target = enemy, At = (SimInstant)19.5 };
+            repo.AddComponent(self, status);
+            Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
+            Assert.Equal(0f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));      // masked at him, unseen
+
+            repo.GetComponentRW<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>(self).Weapon.At = (SimInstant)18.0;
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));      // 2 s ago: no longer
+            ref var row = ref repo.GetComponentRW<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>(self).Weapon;
+            row.At = (SimInstant)19.5; row.Target = repo.CreateEntity();
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));      // masked at another man
+            repo.GetComponentRW<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>(self).Weapon.Target = enemy;
+            var tracks = new ActiveSensorTracks { Count = 1 };
+            tracks.EntityIds[0] = (long)enemy.PackedValue;
+            tracks.Modalities[0] = (byte)SensorModality.Visual;
+            repo.AddComponent(self, tracks);
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));      // SEEN now: the window man keeps his Suppress
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3464</c> (R-2160) — UNDER FIRE, a remembered identified enemy is his engagement although not sensed for long (Suppress then fires
         /// blind at the last-known spot); out of fire the same memory is not. 📐 rf-pinned-in-open: the window gunman, heard and remembered, unseen
         /// ⇒ Pinned held fire. 🔴 Red-proof: the under-fire clause dropped ⇒ the shot-at case reads 0.

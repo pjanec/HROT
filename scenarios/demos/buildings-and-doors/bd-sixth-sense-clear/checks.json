@@ -1,0 +1,22 @@
+{
+ "$doc": "CE-2583 feature scenario (Sensing \u00a78.8b) \u2014 the attacker does NOT know the house is held: the defender, alerted as he comes in, fires first and wins (measured 2026-12-15: defender fires 50.1 s, attacker down ~53 s, the attacker never fires)",
+ "runFor": 90,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "the alerted defender (Rifleman 1) fires",
+   "on": "shot",
+   "by": "Rifleman 1"
+  },
+  {
+   "name": "the attacker (Rifleman 2) is down (health under 30 %)",
+   "on": "field",
+   "who": "Rifleman 2",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 30
+  }
+ ]
+}
