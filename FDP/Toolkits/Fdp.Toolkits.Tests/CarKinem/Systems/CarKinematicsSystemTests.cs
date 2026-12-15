@@ -3362,6 +3362,30 @@ namespace CarKinem.Tests.Systems
             huge.Dispose();
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-11110</c> — a possessed tank driving EAST into a lone trunk 1.2 m off its centreline fells it (D-6), and the crown falls ALONG ITS TRAVEL (yaw ≈ 0),
+        /// not from the hull to the trunk (≈ 22° here). 🔴 Red-proof: the yaw from the hull's centre to the trunk ⇒ ~0.38 rad.
+        /// </summary>
+        [Fact]
+        public void CE11110_ATankFellsATrunk_ItsCrownFallsAlongTheTravel()
+        {
+            var (repo, e) = Possessed(VehicleClass.Tank, 60000f, 1f, "{\"type\":\"Feature\",\"properties\":{\"kind\":\"tree\",\"label\":\"oak\"},\"geometry\":{\"type\":\"Point\",\"coordinates\":[15,1.2]}}");
+            repo.RegisterEvent<Fdp.Toolkit.Terrain.TreeFellEvent>();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            var felled = new List<Fdp.Toolkit.Terrain.TreeFellEvent>();
+            for (int i = 0; i < 6 * 60 && felled.Count == 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); repo.Bus.SwapBuffers();
+                felled.AddRange(repo.Bus.Read<Fdp.Toolkit.Terrain.TreeFellEvent>().ToArray());
+            }
+            var ev = Assert.Single(felled);
+            Assert.Equal((1500, 120), (ev.X, ev.Y));
+            Assert.Equal(e, ev.By);
+            Assert.True(MathF.Abs(ev.FallYaw) < 10f * MathF.PI / 180f, $"the crown falls along the tank's travel (east): yaw {ev.FallYaw:F3}");
+            repo.Dispose();
+        }
+
         /// <summary>⭐ <c>CE-11116</c> — the contact table: the tank and the bulldozer rows collapse a solid up to 40 m² and keep 60 % of the speed; the IFV row and the wheeled rows do not.</summary>
         [Fact]
         public void CE11116_TheContactTable_GivesTheTankAndTheBulldozerTheSolidsRow()
