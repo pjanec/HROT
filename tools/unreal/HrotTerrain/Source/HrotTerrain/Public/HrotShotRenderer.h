@@ -33,8 +33,9 @@ public:
 	/** ⭐ A SMOKE PUFF of a trail (a missile's, U-17g): at `At`, `Size0` cm across at birth growing to `Size1`, fading over `Life`
 	 *  seconds; `Brightness` 0..1 (a rocket motor's white smoke 0.9, a dirty one 0.4). Every puff of the world: one instanced mesh. */
 	void AddPuff(const FVector& At, float Size0, float Size1, float Life, float Brightness = 0.8f);
-	/** a puff of a given colour (base colour, lit) - a collapsing building's dust in the colour of its walls (2026-12-15); `Rise` cm/s, `Opacity` its peak, `Hold` the share of its life it stays at the peak before thinning */
-	void AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise = 25.f, float Opacity = 1.f, float Hold = 0.f);
+	/** a puff of a given colour (base colour, lit) - a collapsing building's dust in the colour of its walls (2026-12-15); `Rise` cm/s, `Opacity` its peak, `Hold` the share of its life it stays at the peak before thinning; a negative `Rise` sinks it, no lower than `FloorZ` (world cm); `Velocity` (cm/s) a throw slowed by `Drag` (1/s) - it travels Velocity / Drag; `Delay` s before it appears */
+	void AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise = 25.f, float Opacity = 1.f, float Hold = 0.f, float FloorZ = -1e9f,
+		const FVector& Velocity = FVector::ZeroVector, float Drag = 1.f, float Delay = 0.f);
 	/** ⭐ A SOUND in the world (U-17k): heard from the view (each IG channel its own camera — the listener), arriving after the time
 	 *  sound takes from `At` to the view (SpeedOfSound) — the flash first, the bang later. Null sound = nothing. */
 	void PlaySound(USoundBase* Sound, const FVector& At, USoundAttenuation* Attenuation = nullptr, USoundConcurrency* Concurrency = nullptr,
@@ -137,7 +138,7 @@ private:
 	TArray<FTracer> Tracers;
 	struct FDash { FVector From, To; float Strength; };
 	TArray<FDash> Dashes;
-	struct FPuff { FVector At; float Born, Life, Size0, Size1, Seed; FLinearColor Color; float Rise = 25.f, Peak = 1.f, Hold = 0.f; };
+	struct FPuff { FVector At; float Born, Life, Size0, Size1, Seed; FLinearColor Color; float Rise = 25.f, Peak = 1.f, Hold = 0.f, FloorZ = -1e9f; FVector Vel = FVector::ZeroVector; float Drag = 1.f; };
 	TArray<FPuff> Puffs;
 	struct FPendingSound { TWeakObjectPtr<USoundBase> Sound; TWeakObjectPtr<USoundAttenuation> Att; TWeakObjectPtr<USoundConcurrency> Con; FVector At; float When, Volume, Pitch, Asked; int32 Handle = 0; };
 	struct FHeld { TWeakObjectPtr<class UAudioComponent> C; float Delay = 0.f; float FadeAt = -1.f, FadeSeconds = 0.f; float Born = 0.f; };

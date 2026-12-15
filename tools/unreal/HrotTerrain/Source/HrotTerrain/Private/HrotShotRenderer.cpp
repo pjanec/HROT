@@ -127,10 +127,11 @@ void UHrotShotRenderer::AddPuff(const FVector& At, float Size0, float Size1, flo
 	AddPuffTinted(At, Size0, Size1, Life, FLinearColor(0.9f, 0.9f, 0.88f) * Brightness);
 }
 
-void UHrotShotRenderer::AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise, float Opacity, float Hold)
+void UHrotShotRenderer::AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise, float Opacity, float Hold, float FloorZ,
+	const FVector& Velocity, float Drag, float Delay)
 {
 	if (Puffs.Num() >= MaxPuffs) Puffs.RemoveAt(0, Puffs.Num() - MaxPuffs + 1, EAllowShrinking::No);
-	Puffs.Add({ At, Now(), FMath::Max(Life, 0.1f), Size0, Size1, FMath::FRand(), Color, Rise, Opacity, FMath::Clamp(Hold, 0.f, 0.9f) });
+	Puffs.Add({ At, Now() + FMath::Max(Delay, 0.f), FMath::Max(Life, 0.1f), Size0, Size1, FMath::FRand(), Color, Rise, Opacity, FMath::Clamp(Hold, 0.f, 0.9f), FloorZ, Velocity, FMath::Max(Drag, 0.01f) });
 }
 
 void UHrotShotRenderer::PlaySound(USoundBase* Sound, const FVector& At, USoundAttenuation* Attenuation, USoundConcurrency* Concurrency, float Volume, float Pitch)
@@ -360,7 +361,9 @@ void UHrotShotRenderer::Tick(float DeltaTime)
 		const float Age = T - P.Born, A = Age / P.Life;
 		const float Size = FMath::Lerp(P.Size0, P.Size1, FMath::Sqrt(A));
 		const float Opacity = P.Peak * FMath::Min(1.f, Age / 0.15f) * FMath::Pow(1.f - FMath::Max(0.f, A - P.Hold) / (1.f - P.Hold), 1.5f);
-		const FVector At = P.At + FVector(0.f, 0.f, P.Rise * Age);
+		if (Age < 0.f) continue;   // delayed: not yet released
+		FVector At = P.At + P.Vel * ((1.f - FMath::Exp(-P.Drag * Age)) / P.Drag) + FVector(0.f, 0.f, P.Rise * Age);
+		At.Z = FMath::Max(At.Z, double(P.FloorZ));   // a settling dust puff comes to rest above the ground
 		const FQuat Spin = FQuat(FVector(P.Seed, 1.f - P.Seed, 0.5f).GetSafeNormal(), P.Seed * 2.f * PI);
 		const FVector Ax = Spin.RotateVector(FVector::XAxisVector), Ay = Spin.RotateVector(FVector::YAxisVector), Az = Spin.RotateVector(FVector::ZAxisVector);
 		X.Add(Card(At, Ax, Ay, Size, Size)); X.Add(Card(At, Ay, Az, Size, Size)); X.Add(Card(At, Az, Ax, Size, Size));
