@@ -562,9 +562,32 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 	}
 	if (bLive)
 	{
-		if (House.bBlastCollapse) UHrotExplosionFx::Explode(World, Ue(C2.X, C2.Y, H.Base + 1.0), FVector::UpVector, EHrotBlast::TankHE);   // the dust cloud
-		else if (UHrotShotRenderer* SR = UHrotShotRenderer::Get(World))   // T-101: rammed / pushed down by a tank or a dozer - dust, no blast
-			for (int32 K = 0; K < 4; ++K) SR->AddPuff(Ue(C2.X, C2.Y, H.Base + 0.8) + FVector(FMath::FRandRange(-300.0, 300.0), FMath::FRandRange(-300.0, 300.0), 0), 250.f, 900.f, 7.f, 0.7f);
+		if (House.bBlastCollapse) UHrotExplosionFx::Explode(World, Ue(C2.X, C2.Y, H.Base + 1.0), FVector::UpVector, EHrotBlast::TankHE);   // the blast
+		// ⭐ 2026-12-15 (the user: "a temporary dust cloud around the building in the color of the debris and the size of the area affected, so that
+		// it hides the collapse for a while"): a billowing cloud over the footprint + 3 m, as high as the building stood, in the walls' dust colour -
+		// dense for ~12 s (the heap appears inside it), thinning out and drifting up over 30-45 s. For a blast and a ram alike
+		if (UHrotShotRenderer* SR = UHrotShotRenderer::Get(World))
+		{
+			const HrotMark::ESurface Sf = HrotMark::SurfaceOf(House.WallMat.IsValid() ? House.WallMat->GetName() : FString());
+			const FLinearColor Dust = Sf == HrotMark::ESurface::Brick ? FLinearColor(0.50f, 0.36f, 0.28f) : Sf == HrotMark::ESurface::Concrete ? FLinearColor(0.58f, 0.57f, 0.53f)
+				: Sf == HrotMark::ESurface::Wood ? FLinearColor(0.50f, 0.42f, 0.32f) : FLinearColor(0.60f, 0.57f, 0.52f);
+			FBox2D Area(H.Footprint); Area = Area.ExpandBy(3.0);
+			const double Tall = FMath::Clamp(double(H.Top - H.Base), 2.5, 12.0);
+			const FVector2D Sz = Area.GetSize();
+			const int32 Cx = FMath::Clamp(int32(Sz.X / 2.0) + 1, 2, 10), Cy = FMath::Clamp(int32(Sz.Y / 2.0) + 1, 2, 10);   // <= 400 puffs: translucent overdraw
+			const int32 Layers = FMath::Clamp(int32(Tall / 2.0) + 1, 3, 4);
+			int32 Puffs = 0;
+			for (int32 Y = 0; Y < Cy; ++Y) for (int32 X = 0; X < Cx; ++X) for (int32 Lz = 0; Lz < Layers; ++Lz)
+			{
+				const FVector2D P = Area.Min + FVector2D(Sz.X * (X + FMath::FRand()) / Cx, Sz.Y * (Y + FMath::FRand()) / Cy);
+				const double Z = H.Base + 0.6 + Tall * (Lz + FMath::FRand()) / Layers;
+				const float Shade = FMath::FRandRange(0.82f, 1.08f);
+				SR->AddPuffTinted(Ue(P.X, P.Y, Z), FMath::FRandRange(450.f, 650.f), FMath::FRandRange(1100.f, 1600.f), FMath::FRandRange(30.f, 45.f),
+					Dust * Shade, FMath::FRandRange(6.f, 20.f), 1.f, 0.35f);   // dense for the first ~12 s (hides the swap to the heap), then thinning
+				++Puffs;
+			}
+			UE_LOG(LogHrotBuildings, Display, TEXT("buildings: house %d collapse dust cloud - %d puffs over %.0f x %.0f m, %.0f m high"), H.Index, Puffs, Sz.X, Sz.Y, Tall);
+		}
 		SpawnDebris(World, Ue(C2.X, C2.Y, H.Base + Height), FVector::UpVector, 50, 15.f, 55.f, 700.f, House.WallMat.Get(), 300.f);
 	}
 	UE_LOG(LogHrotBuildings, Display, TEXT("buildings: house %d collapsed to rubble%s"), H.Index, bLive ? TEXT(" (live)") : TEXT(""));

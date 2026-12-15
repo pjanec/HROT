@@ -158,8 +158,10 @@ def trail():
               c1(1.8, 100, 300), 250, 150)
     alpha = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, blob, data(0, 250, 400), 400, 200), c1(0.8, 400, 350), 550, 200)
     MEL.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY)
-    grey = op(unreal.MaterialExpressionMultiply, c3((0.9, 0.9, 0.88), 400, 0), data(1, 400, 80), 550, 0)
-    MEL.connect_material_property(grey, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # 2026-12-15: the colour per puff (custom data 1..3: a grey smoke's brightness x (0.9, 0.9, 0.88), or a collapsing building's dust colour)
+    rg = op(unreal.MaterialExpressionAppendVector, data(1, 250, 0), data(2, 250, 60), 400, 20)
+    rgb = op(unreal.MaterialExpressionAppendVector, rg, data(3, 250, 120), 550, 40)
+    MEL.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
     MEL.connect_material_property(c1(1.0, 550, 500), "", unreal.MaterialProperty.MP_ROUGHNESS)
     return m
 

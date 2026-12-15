@@ -322,6 +322,7 @@ planar); `AHrotExplosionFx` (blasts, scorch); GeometryScripting is enabled in th
 | D-5 a hole | ⭐ Geometry Script **boolean subtract** of a box: the breach's panel (a → b), `From`..`To` along it, `Bottom`..`Top`, depth = thickness + 0.2 m; a broken-brick rim decal | our own rectangle cutting — the boolean is proven and exact |
 | D-6 a window | ⭐ `Hits` 3: delete its glass triangles (UV1.y); 1–2: a crack decal on the pane | — |
 | D-7 a collapse | ⭐ the house's dynamic mesh replaced by a rubble heap built from its footprint (HROT's rule: top 55 % of the footprint, blocks on it); a solid (untemplated) house collapses the same way, found by label | — |
+| D-7a the collapse's look *(as built `2026-12-15`)* | ⭐ the heap's outline ragged (noise on the footprint distance), no flat skirt; an `M_HrotRubbleDust` decal fading ~5 m into the terrain in the walls' colour; ⭐ **a dust cloud hides the swap** (the user: *"a temporary dust cloud … in the color of the debris and the size of the area affected"*): puffs over the footprint + 3 m, as high as the building stood, in the walls' dust colour (`AddPuffTinted` — puffs carry a colour now), dense for ~12 s then thinning over 30–45 s; for a blast (with its explosion) and a ram alike. ✅ `sc-garage-shelled`: garage 105 puffs, shed 90; the heap hidden at +5 s and still at +25 s | grey puffs only (the old 4 puffs for a ram) |
 | D-8 live vs at join | ⭐ the gateway's rule: a stamp of 0 or older than what we hold ⇒ draw only; a new / changed stamp ⇒ dust, debris thrown away from `Blast`, glass shards | — |
 
 ```mermaid
