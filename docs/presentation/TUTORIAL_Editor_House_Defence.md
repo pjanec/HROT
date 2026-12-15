@@ -63,7 +63,7 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 | 2.2 | 🖥 | the new task lands LAST ⇒ its ⋮ ▸ *Move up* | Order them. | ✅ (⚠ dragging the row handle does not reorder) |
 | 2.3 | 🖥 | expand *Move* ▸ Location *Pick Map* ▸ click behind the car ▸ Apply ▸ Ctrl+S | Pick the place on the map. | ✅ |
 | 2.4 | 🖥 | the plan drawn on the map: numbered markers; right-click the unit ▸ *Edit plan on the map* ▸ drag marker 1 | Drag a marker to change the route. | ⏳ not walked yet (drag exists since CE-4960) |
-| 2.5 | 🖥 / 🎬 | ▶ — he runs to the car (3.5 s), opens fire (4.9 s), the defender answers (9.8 s), the house is cleared (41.75 s) | — | ✅ (deterministic run) |
+| 2.5 | 🖥 / 🎬 | ▶ — he runs to the car (3.5 s) and holds his fire behind it (his blind shots would hit the car, CE-3571), breaks cover at 36.3 s, wounds the defender — and is shot down at 39.5 s | — | ✅ (deterministic run, re-measured on `592eaaa089`; before it the attacker cleared the house) |
 
 ⚠ The design's *right-click the ground ▸ Add task ▸ Move here* ([Mission Plan Editor §2.1](../UX/DESIGN_Mission_Plan_Editor.md)) is NOT built
 (§5.12: waits for the action catalogue's ground target, ui A5) — the takes use the Orders tab.
@@ -87,7 +87,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 | scenario | expect rows |
 |---|---|
 | ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
-| ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire (4.9 s / 9.8 s) · the attacker clears the house (41.75 s) — PASS, golden captured and repeated |
+| ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire · the defender holds: the attacker is down (39.5 s) — re-measured on `592eaaa089` |
 | ✅ `tut-2-squad-house` — **built in the UI and committed `2026-12-14`** | two defenders fire (19.5 s / 22.0 s) · the attackers fire (21.75 s) · one of Squad 2's men is down by 180 s (166.75 s) — PASS, golden re-captured on `58111f39e0` and repeated · ⚠ no assault (see §4) |
 
 ## 6. What blocks filming — by priority
