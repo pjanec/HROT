@@ -28,6 +28,7 @@ giving them the instructions how they should behave, maybe using mission plan �
 | **T1** — ⭐ the EDITING tutorial (R-4398: *"T1 good as editing tutorial"*) | one defender upstairs in a house · one attacker in the street | new scenario on a terrain · pick and place · upper floor · cover cars · a squad of one · a task · Preview | `bt-window-duel` | ⏳ blocked by LC-22, LC-24 |
 | **T1b** | the same attacker follows a PLAN: move to cover → attack | the Orders tab · *+ Add task* · map picks · the target list | `TUTORIAL_Universal_Soldier` §4 | ✅ walkable today |
 | **T2** | a squad defends the house · a squad gathers round the corner, then attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
+| **T4** | a squad defends a crossroads with a DRAWN SECTOR; an enemy squad comes down the street | the Defend order · search radius · the sector | — | ✅ answer key `tut-4-defend-area` · ⚠ the sector typed until CE-4984 |
 | **T3** | a helicopter and an armed vehicle ADDED while it runs, ordered to Move, then Attack | Add Entity in Preview · the Orders tab on a live unit | — | ⏳ Move ✅, the vehicle's Attack blocked by CE-4975 (§7) |
 
 **Stage** (walked): `demo-city-green`, the residential "battle street" (x ≈ 650, north–south). Defender in `res-bw-05` (house-3f, west side,
@@ -99,6 +100,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 |---|---|
 | ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
 | ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire · the defender holds: the attacker is down (39.5 s) — re-measured on `592eaaa089` |
+| ✅ `tut-4-defend-area` — **built in the UI `2026-12-15` (R-4397)** | the defence fires before 90 s (66.9 s) · the enemy never reaches the far crossroads · the enemy fires back (67.6 s) · a man down each side (100 s / 68.5 s) — PASS, golden captured |
 | ✅ `tut-2-squad-house` — **rebuilt in the UI `2026-12-15` (R-4395)** | Squad 2's Leader at the assembly point (125 s) · one of them past the corner (155 s) · Squad 2's B Team Leader fires (169 s) · Squad 1's A Grenadier fires (182 s) · a man down on each side (182 / 189 s) |
 
 ## 7. T3 — an aircraft and an armed vehicle ADDED WHILE IT RUNS (measured live `2026-12-15`, editor at `40082d3754`)
@@ -117,22 +119,24 @@ nothing; this would be a good other part to show working"*. Walked in Preview of
 inside the house — the Apache's run-in and rockets are built for that, and the take shows a kill instead of a miss. The answer key
 `tut-3-live-orders` is built through the UI after the fix (expect rows: the Bradley fires · the Apache fires · the target is out of the fight).
 
-## 8. T4 — defend an area (planned, R-4397)
+## 8. T4 — defend an area with a drawn sector (walked live `2026-12-15`, answer key `tut-4-defend-area`)
 
 🔒 User, `2026-12-15`: *"I will also need a \"Defend area\" order demonstrated … user defines/selects an area, game ai will make the units to
-defend this area"*. The engine has it for a squad, a platoon and a company; the AI picks the posts (windows, roof, cover in the radius) and a
-platoon splits its sector among its squads. The gaps for a PERSON are drawing the sector, a platoon that comes with its soldiers, and NoFire
-areas (§6, CE-4979…4981).
+defend this area"* · *"what about the sectors … how can user draw/specify them?"* (R-4397).
 
-| # | type | on screen (once the gaps are filled) | subtitles |
-|---|---|---|---|
-| 4.1 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* (with its men) near the area | A squad to hold the crossroads. |
-| 4.2 | 🖥 | Orders ▸ *Defend* ▸ *Pick Map* the centre ▸ Search radius ▸ **Pick sector on map** (two clicks: left, right) ▸ Apply | Where to hold, and where to watch. |
-| 4.3 | 🎬 | Preview: the men take posts facing the sector | They choose their own posts. |
-| 4.4 | 🖥 | the same with an *Infantry Platoon* (with its men) ▸ Defend ▸ a wider sector | A platoon splits the sector among its squads. |
-| 4.5 | 🎬 | an enemy squad attacks; the defence holds | — |
+| # | type | on screen | subtitles | walked |
+|---|---|---|---|---|
+| 4.1 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* (with its men) at the crossroads (650, 403) — or drag a placed squad there (it moves with its men) | A squad to hold the crossroads. | ✅ (dragged, CE-4977) |
+| 4.2 | 🖥 | Orders ▸ *Defend* ▸ *Pick Map* the crossroads ▸ Search radius **30** ▸ **Pick sector on map**: left edge north-west, right edge north-east (330° → 30°) ▸ Apply | Where to hold — and where to watch. | ⚠ the sector TYPED (330 / 30): the Orders tab shows no *Pick sector on map* row (CE-4984) |
+| 4.3 | 🖥 | the enemy squad round the corner of the next cross street (541, 650) ▸ *Move* to the far crossroads (650, 650), Speed 3 ▸ *Attack* Squad 1 ▸ Apply ▸ Ctrl+S | The enemy comes down the street. | ✅ |
+| 4.4 | 🎬 | Preview: the defenders take posts facing north; the enemy comes round the corner and is engaged at once | They choose their own posts, facing the sector. | 📐 measured (deterministic, 150 s) |
+| 4.5 | 🎬 | *(the point of the take)* the same scene without a sector: the enemy walks to the far crossroads unopposed | Without a sector, nobody watches the street. | 📐 measured |
 
-Answer keys `tut-4-defend-area` (squad) and `tut-4b-defend-area-platoon`, built through the UI after CE-4979 / CE-4980.
+📐 **Measured (editor at `755cfe9c1f`):** with the sector the defence opens fire at **66.9 s** as the enemy comes round the corner, he never
+reaches the far crossroads, and a man falls on each side (defenders 68.5 s, attackers 100 s). Without it (Left = Right = 0, all-round) the
+enemy reaches the far crossroads unopposed at **70.5 s** and the defence's first shot comes at **119.9 s**.
+
+⏭ T4b — the same with an *Infantry Platoon* (with its men; the platoon splits its sector among its squads, CE-4980 / DA-52), after CE-4984.
 
 ## 6. What blocks filming — by priority
 
