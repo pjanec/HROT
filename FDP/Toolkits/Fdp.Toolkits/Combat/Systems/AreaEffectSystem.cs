@@ -496,11 +496,15 @@ namespace Fdp.Toolkit.Combat.Systems
             _trees.Clear();
             LoneTrees.Near(terrain, new Vector2(burst.X, burst.Y), radius, _trees);
             var felled = doors?.Trees;
+            double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo);   // ⭐ CE-11110 — the deciding tick
+            var centre = new Vector2(burst.X, burst.Y);
             for (int i = 0; i < _trees.Count; i++)
             {
                 var key = TreeDamages.KeyOf(terrain.Prisms[_trees[i]]);
                 if (felled != null && felled.Contains(key)) continue;
-                repo.Bus.Publish(new TreeFellEvent { X = key.X, Y = key.Y, By = evt.Shooter });
+                // ⭐ CE-11110 — the crown falls AWAY from the burst (a burst on the trunk itself: east, the convention's zero)
+                float yaw = TreeDamages.YawOf(TreeDamages.CentreOf(key) - centre, Vector2.UnitX);
+                repo.Bus.Publish(new TreeFellEvent { X = key.X, Y = key.Y, By = evt.Shooter, FallYaw = yaw, At = now });
                 record.TreesFelled++;
             }
         }

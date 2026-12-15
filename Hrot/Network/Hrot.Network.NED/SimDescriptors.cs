@@ -456,6 +456,17 @@ namespace Hrot.NED.Descriptors
         public int CellY;
         /// <summary>X0, Y0, X1, Y1, … — each felled trunk's centre in centimetres.</summary>
         [DdsManaged] public List<int> Trunks;
+        /// <summary>⭐ CE-11110 — per trunk, in <see cref="Trunks"/>' order: when it fell and which way its crown fell (<see cref="DdsTreeFall"/>; <c>At</c> 0 = from a save, no fall known).</summary>
+        [DdsManaged] public List<DdsTreeFall> Falls;
+    }
+
+    /// <summary>⭐ CE-11110 — one felled trunk's fall of <see cref="EntityTreeDamage"/>: <c>At</c> sim seconds (0 = felled in a loaded save — <c>Yaw</c> meaningless),
+    /// <c>Yaw</c> radians, ENU, counter-clockwise from east — the way the crown fell (away from a burst, along a hull's travel).</summary>
+    [DdsStruct]
+    public partial struct DdsTreeFall
+    {
+        public double At;
+        public float Yaw;
     }
 
     /// <summary>⭐ CE-11116 — one collapsed solid building of <see cref="EntitySolidDamage"/>: its centre key (centimetres), when (sim seconds), why (<c>BreachCause</c>) and the blast point.</summary>

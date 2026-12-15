@@ -82,9 +82,12 @@ namespace Hrot.SimHost.Tests
             replica.RegisterComponent<NetworkIdentity>(); replica.RegisterComponent<NetworkAuthority>(); replica.RegisterComponent<GhostStateTracker>(); replica.RegisterComponent<TreeDamage>();
             replica.SetSingletonManaged(_field);
             var oak = TreeDamages.KeyOf(_field.Prisms.First(p => p.Kind == TerrainPrismKind.Tree));
-            var d = new TreeDamage(); (d.CellX, d.CellY) = TreeDamages.CellOf(oak); TreeDamages.Add(ref d, oak, out _);
+            var d = new TreeDamage(); (d.CellX, d.CellY) = TreeDamages.CellOf(oak); TreeDamages.Add(ref d, new FelledTrunk(oak.X, oak.Y, 2.75f, 31.25), out _);   // ⭐ CE-11110 — with its fall
             var sample = EntityTreeDamageEgressTranslator.ToSample(6200, in d);
             Assert.True(EntityTreeDamageEgressTranslator.Matches(in sample, in d));
+            Assert.Equal((31.25, 2.75f), (sample.Falls[0].At, sample.Falls[0].Yaw));
+            var turned = d; unsafe { turned.FallYaw[0] = 0.5f; }   // ⭐ CE-11110 — a changed fall is a change to send
+            Assert.False(EntityTreeDamageEgressTranslator.Matches(in sample, in turned));
             var map = new NetworkEntityMap();
             var ingress = new EntityTreeDamageIngressTranslator(participant: null, map, new GhostCreationSystem(map), localNodeId: 2);
             using (var cmd = new EntityCommandBuffer()) { ingress.Receive(in sample, cmd, replica); cmd.Playback(replica); }

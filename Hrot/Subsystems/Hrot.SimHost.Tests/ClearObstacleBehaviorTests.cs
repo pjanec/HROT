@@ -181,11 +181,14 @@ namespace Hrot.SimHost.Tests
             }
             foreach (var ev in _w.Bus.Read<TreeFellEvent>().ToArray())
             {
+                _lastFell = ev;   // ⭐ CE-11110
                 var d = new TreeDamage(); (d.CellX, d.CellY) = TreeDamages.CellOf((ev.X, ev.Y)); TreeDamages.Add(ref d, (ev.X, ev.Y), out _);
                 var e = _w.CreateEntity(); _w.AddComponent(e, d);
             }
             return status;
         }
+
+        private TreeFellEvent? _lastFell;
 
         private ClearObstacleParams PointOrder(Vector3 at)
         {
@@ -270,6 +273,9 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 200 && status == NodeStatus.Running; i++) status = CutStep(ref p, cut, t);
             Assert.Equal(NodeStatus.Success, status);
             Assert.True(DoorStates.Of(_w, t).Trees!.Count == 1);
+            // ⭐ CE-11110 — the blade pushes the crown along the dozer's heading (identity here: east)
+            var heading = Vector3.Transform(Vector3.UnitX, _w.GetComponentRO<SimTransform>(_dozer).Rotation);
+            Assert.True(_lastFell is { } fell && System.MathF.Abs(fell.FallYaw - System.MathF.Atan2(heading.Y, heading.X)) < 10f * System.MathF.PI / 180f, $"the crown falls along the blade's push: yaw {_lastFell?.FallYaw}");
 
             var none = PointOrder(new Vector3(30f, -40f, 0f));
             Assert.Equal(BladeCutTarget.None, none.Target);
