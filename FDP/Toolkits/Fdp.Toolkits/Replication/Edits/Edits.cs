@@ -23,7 +23,10 @@ namespace Fdp.Toolkit.Replication.Edits
         /// <summary>Submits <paramref name="op"/>; the ticket's id reads the outcome (<see cref="EditOutcomeLog.TryGet"/> / <see cref="EditJournal.Find"/>).
         /// ⭐ CE-6556 — <paramref name="requestId"/>: a caller that minted its own id (a placement gizmo correlates its answer by it) passes it HERE, so the
         /// edit still goes through the gate, the journal and the undo bracket. ⛔ It used to be sent around Submit, and no placement recorded a step.</summary>
-        public static EditTicket Submit(EntityRepository repo, EditOp op, Guid requestId = default)
+        public static EditTicket Submit(EntityRepository repo, EditOp op) => Submit(repo, op, Guid.Empty);   // ⚠ an overload, not an optional argument: callers bind it as a Func<repo, op, ticket> (FormView)
+
+        /// <inheritdoc cref="Submit(EntityRepository, EditOp)"/>
+        public static EditTicket Submit(EntityRepository repo, EditOp op, Guid requestId)
         {
             ArgumentNullException.ThrowIfNull(repo);
             ArgumentNullException.ThrowIfNull(op);
