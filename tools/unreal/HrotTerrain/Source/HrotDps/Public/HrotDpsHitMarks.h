@@ -81,7 +81,8 @@ public:
 
 private:
 	struct FMark { int32 Seq = 0; HrotMark::EPart Part = HrotMark::EPart::Unknown; FVector Local = FVector::ZeroVector; uint8 Face = 0; HrotMark::EKind Kind = HrotMark::EKind::Unknown;
-		uint8 Frame = 0; FVector Metres = FVector::ZeroVector; };   // CE-11113: Frame 1 Body / 2 Turret / 3 Gun, the point in it (HROT axes: x forward, y left, z up)
+		uint8 Frame = 0; FVector Metres = FVector::ZeroVector;   // CE-11113: Frame 1 Body / 2 Turret / 3 Gun, the point in it (HROT axes: x forward, y left, z up)
+		FVector Dir = FVector::ZeroVector; };   // T-100 / CE-11119: the round's travel, unit, in the same frame (0 = unknown)
 	struct FDrawn { TWeakObjectPtr<USceneComponent> Comp;   // a decal (a spot) or a mesh (a shaft)
 		 bool bFresh = false; };
 	struct FBody
@@ -97,6 +98,13 @@ private:
 	void Apply(int32 EntityId, FBody& B);
 	/** CE-11113: a vehicle's marks - holes snapped to our mesh */
 	void ApplyVehicle(int32 EntityId, FBody& B, AActor* A);
+public:
+	/** T-100: the entity's drawn surfaces that a hole can be put on - its own components and those of the actors attached to it (a parked car is
+	 *  the traffic-kit vehicle as a child actor of the obstacle) */
+	static void SurfacesOf(AActor* A, TArray<UPrimitiveComponent*>& Out);
+	/** T-100 (the client guide, HitMarks): the first surface of Prims met by a ray from 0.5 m before At against Dir, along Dir, up to 1 m (world cm, Dir unit) */
+	static bool ProjectAlong(const TArray<UPrimitiveComponent*>& Prims, const FVector& At, const FVector& Dir, FHitResult& Out);
+private:
 	/** the direction (UE, unit) of the latest rounds that struck each entity (Detonation.TargetId): the ray a new hole is snapped along */
 	struct FShot { FVector Along = FVector::ZeroVector; double At = 0; };
 	TMap<int32, FShot> LastShot;

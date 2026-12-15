@@ -804,9 +804,20 @@ void UHrotDpsWorld::OnImpact(const FHrotDpsSample& S)
 	const FImpact& D = *static_cast<const FImpact*>(S.Data);
 	Clock.OnSample(D.SimTime, RealNow());
 	UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld());
-	const FVector At = HrotDpsMotion::ToUnreal(FVector3d(D.Position.X, D.Position.Y, D.Position.Z), OriginCm);
+	const FVector AtHrot = HrotDpsMotion::ToUnreal(FVector3d(D.Position.X, D.Position.Y, D.Position.Z), OriginCm);
 	FVector N = FVector(D.Normal.X, -D.Normal.Y, D.Normal.Z);
 	if (N.IsNearlyZero()) N = FVector::UpVector;
+	FVector At = AtHrot;
+	// T-100: a round that marked a parked car names it - the point goes onto OUR car's mesh (the guide: from 0.5 m before it against the travel,
+	// the opposite of the normal standing in for it, up to 1 m along); no surface met: HROT's point
+	if (D.TargetId != 0)
+		if (AActor* On = ActorOf(D.TargetId))
+		{
+			TArray<UPrimitiveComponent*> Prims; UHrotDpsHitMarks::SurfacesOf(On, Prims);
+			FHitResult H;
+			if (UHrotDpsHitMarks::ProjectAlong(Prims, AtHrot, -N.GetSafeNormal(), H)) { At = H.ImpactPoint; N = H.ImpactNormal; Count(TEXT("impact on a parked car: projected")); }
+			else Count(TEXT("impact on a parked car: no surface, at HROT's point"));
+		}
 	// the puff comes as an Effect (HROT's one rule); the impact adds what only the surface knows: its sound and, near the view, the
 	// chips / dust of Lyra's impact system (the shot renderer's budget)
 	if (R)

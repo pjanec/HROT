@@ -164,7 +164,8 @@ void UHrotDpsHitMarks::Connect()
 		for (uint32 I = 0; I < D.Marks._length; ++I)
 		{
 			const auto& M = D.Marks._buffer[I];
-			B.Marks.Add({ M.Seq, HrotMark::EPart(M.Part), FVector(M.X, M.Y, M.Z), M.Face, HrotMark::EKind(M.Kind), uint8(M.Frame), FVector(M.BodyX, M.BodyY, M.BodyZ) });
+			B.Marks.Add({ M.Seq, HrotMark::EPart(M.Part), FVector(M.X, M.Y, M.Z), M.Face, HrotMark::EKind(M.Kind), uint8(M.Frame), FVector(M.BodyX, M.BodyY, M.BodyZ),
+				FVector(M.DirX, M.DirY, M.DirZ) });
 		}
 		B.bDirty = true;
 		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: %d marks (next %d)"), D.EntityId, B.Marks.Num(), D.NextSeq);
@@ -335,8 +336,9 @@ void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
 		}
 		return Body;
 	};
-	TInlineComponentArray<UPrimitiveComponent*> Prims(A);
-	const FBox Bounds = A->GetComponentsBoundingBox(false);
+	TArray<UPrimitiveComponent*> Prims; SurfacesOf(A, Prims);   // T-100: a parked car's mesh is a child actor's (the obstacle draws it as the traffic kit)
+	FBox Bounds(ForceInit); for (const UPrimitiveComponent* C : Prims) if (C->IsVisible()) Bounds += C->Bounds.GetBox();
+	if (!Bounds.IsValid) Bounds = A->GetComponentsBoundingBox(false, true);
 	const FShot* Shot = LastShot.Find(EntityId);
 	const bool bShotFresh = Shot && FPlatformTime::Seconds() - Shot->At < 5.0;
 	FCollisionQueryParams Q(TEXT("HrotHole"), true); Q.bReturnFaceIndex = true;
@@ -344,40 +346,64 @@ void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
 	{
 		if (B.Drawn.Contains(M.Seq)) continue;
 		if (M.Frame == 0) { B.Drawn.Add(M.Seq, { nullptr, false }); continue; }   // a part the plan has no point for: nothing to place (HROT sent no metres)
-		const FVector P = Frame(M.Frame).TransformPosition(FVector(M.Metres.X, -M.Metres.Y, M.Metres.Z) * 100.0);
-		// the rays: the round's own direction (a mark just made), then from outside toward the vehicle's centre, then straight down
-		TArray<FVector, TInlineAllocator<3>> Rays;
-		if (bShotFresh && M.Seq == B.Marks.Last().Seq) Rays.Add(Shot->Along);
-		FVector In = Bounds.GetCenter() - P; In.Z *= 0.35;   // mostly sideways: a car is long and low
-		if (!In.IsNearlyZero()) Rays.Add(In.GetSafeNormal());
-		Rays.Add(FVector(0, 0, -1));
+		const FTransform F = Frame(M.Frame);
+		const FVector P = F.TransformPosition(FVector(M.Metres.X, -M.Metres.Y, M.Metres.Z) * 100.0);
+		// T-100 (CE-11119): HROT states the round's travel in the mark's frame - the hole goes where that ray meets our mesh (from 0.5 m before HROT's
+		// point, up to 1 m along). No surface on it: drawn at HROT's point, as the guide says (its warning shows where HROT's car and ours differ)
+		const FVector Dir = F.TransformVectorNoScale(FVector(M.Dir.X, -M.Dir.Y, M.Dir.Z)).GetSafeNormal();
 		FHitResult Best; double BestD = TNumericLimits<double>::Max();
-		for (const FVector& Along : Rays)
+		bool bAlong = false, bAtPoint = false;
+		if (!Dir.IsNearlyZero())
 		{
-			const FVector From = P - Along * 300.0, To = P + Along * 300.0;
-			for (UPrimitiveComponent* C : Prims)
-			{
-				if (!C || !C->IsVisible() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
-				FHitResult H;
-				if (!C->LineTraceComponent(H, From, To, Q)) continue;
-				const double D = FVector::Dist(H.ImpactPoint, P);
-				if (D < BestD) { BestD = D; Best = H; }
-			}
-			if (BestD < 60.0) break;   // a surface near HROT's point: taken; else the next ray
+			if (ProjectAlong(Prims, P, Dir, Best)) { bAlong = true; BestD = FVector::Dist(Best.ImpactPoint, P); }
+			else bAtPoint = true;   // a grazing round (along a car's side) runs past our surface: the nearest surface within 20 cm below, else HROT's point
 		}
-		if (BestD > 150.0 || !Best.GetComponent())
+		// an older mark (no direction): the round's own direction (a mark just made), then from outside toward the vehicle's centre, then straight down
+		TArray<FVector, TInlineAllocator<3>> Rays;
+		const bool bGrazing = bAtPoint;
+		if (!bAlong)
+		{
+			if (bShotFresh && M.Seq == B.Marks.Last().Seq) Rays.Add(Shot->Along);
+			FVector In = Bounds.GetCenter() - P; In.Z *= 0.35;   // mostly sideways: a car is long and low
+			if (!In.IsNearlyZero()) Rays.Add(In.GetSafeNormal());
+			Rays.Add(FVector(0, 0, -1));
+			for (const FVector& Along : Rays)
+			{
+				const FVector From = P - Along * 300.0, To = P + Along * 300.0;
+				for (UPrimitiveComponent* C : Prims)
+				{
+					if (!C || !C->IsVisible() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+					FHitResult H;
+					if (!C->LineTraceComponent(H, From, To, Q)) continue;
+					const double D = FVector::Dist(H.ImpactPoint, P);
+					if (D < BestD) { BestD = D; Best = H; }
+				}
+				if (BestD < 60.0) break;   // a surface near HROT's point: taken; else the next ray
+			}
+			if (bGrazing)
+			{
+				if (Best.GetComponent() && BestD <= 20.0) bAtPoint = false;   // snapped onto our paint
+				else
+				{
+					BestD = 0; Best = FHitResult(); Best.ImpactPoint = P; Best.ImpactNormal = -Dir;
+					UE_LOG(LogHrotHitMarks, Warning, TEXT("entity %d (%s): mark %d (frame %u at %s m, along %s) met no surface of ours along the round nor within 20 cm - drawn at HROT's point"),
+						EntityId, *A->GetName(), M.Seq, M.Frame, *M.Metres.ToString(), *M.Dir.ToString());
+				}
+			}
+		}
+		if (!bAtPoint && (BestD > 150.0 || !Best.GetComponent()))
 		{
 			++Unplaced; B.Drawn.Add(M.Seq, { nullptr, false });
 			UE_LOG(LogHrotHitMarks, Warning, TEXT("entity %d (%s): mark %d (part %u, frame %u at %s m) found no surface of ours within 1.5 m - not drawn"), EntityId, *A->GetName(), M.Seq,
 				uint8(M.Part), M.Frame, *M.Metres.ToString());
 			continue;
 		}
-		UPrimitiveComponent* On = Best.GetComponent();
+		USceneComponent* On = bAtPoint ? A->GetRootComponent() : Best.GetComponent();
 		bool bGlass = false;
-		if (Best.FaceIndex >= 0)
+		if (!bAtPoint && Best.FaceIndex >= 0)
 		{
 			int32 Section = 0;
-			if (UMaterialInterface* Mat = On->GetMaterialFromCollisionFaceIndex(Best.FaceIndex, Section))
+			if (UMaterialInterface* Mat = Best.GetComponent()->GetMaterialFromCollisionFaceIndex(Best.FaceIndex, Section))
 			{
 				const FString N = Mat->GetName();
 				bGlass = N.Contains(TEXT("glass")) || N.Contains(TEXT("window")) || N.Contains(TEXT("Glass")) || N.Contains(TEXT("Window"));
@@ -421,8 +447,37 @@ void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
 		}
 		B.Drawn.Add(M.Seq, { Made, false });
 		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: hole %d (part %u, kind %u, frame %u at %s m%s) on %s %.0f cm from HROT's point%s"), EntityId, M.Seq, uint8(M.Part), uint8(M.Kind), M.Frame,
-			*M.Metres.ToString(), Rays.Num() == 3 ? TEXT(", along the round") : TEXT(""), *On->GetName(), BestD, bGlass ? TEXT(" (glass)") : TEXT(""));
+			*M.Metres.ToString(), bAlong ? TEXT(", projected along HROT's direction") : bGrazing && !bAtPoint ? TEXT(", grazing: snapped to the nearest surface") : bAtPoint ? TEXT(", at HROT's point") : Rays.Num() == 3 ? TEXT(", along the round") : TEXT(""), *On->GetName(), BestD, bGlass ? TEXT(" (glass)") : TEXT(""));
 	}
+}
+
+void UHrotDpsHitMarks::SurfacesOf(AActor* A, TArray<UPrimitiveComponent*>& Out)
+{
+	if (!A) return;
+	TArray<AActor*> Actors{ A };
+	A->GetAllChildActors(Actors, true);
+	for (AActor* X : Actors)
+	{
+		if (!X) continue;
+		TInlineComponentArray<UPrimitiveComponent*> Ps(X);
+		for (UPrimitiveComponent* C : Ps) if (C) Out.Add(C);
+	}
+}
+
+bool UHrotDpsHitMarks::ProjectAlong(const TArray<UPrimitiveComponent*>& Prims, const FVector& At, const FVector& Dir, FHitResult& Out)
+{
+	const FVector From = At - Dir * 50.0, To = From + Dir * 100.0;   // the guide: 0.5 m before, up to 1 m along
+	FCollisionQueryParams Q(TEXT("HrotHoleAlong"), true); Q.bReturnFaceIndex = true;
+	double BestT = TNumericLimits<double>::Max();
+	for (UPrimitiveComponent* C : Prims)
+	{
+		if (!C || !C->IsVisible() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+		FHitResult H;
+		if (!C->LineTraceComponent(H, From, To, Q) || H.bStartPenetrating) continue;   // started INSIDE a collision shape: no surface met (a hull's hit at the start floats the hole)
+		const double T = FVector::Dist(H.ImpactPoint, From);   // the FIRST surface the round meets, not the one nearest HROT's point
+		if (T < BestT) { BestT = T; Out = H; }
+	}
+	return BestT < TNumericLimits<double>::Max();
 }
 
 FString UHrotDpsHitMarks::Describe(int32 EntityId) const
