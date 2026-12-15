@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-13 (3-D FIRST — the user: "focus the authoring on the 3d map"; §2.10 walk; §6 one priority table) · 2026-12-13 (first version — coordinator; T1 walked in the running editor, T1b walked, T2 blocked)
-current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-key scenarios · §6 what blocks filming
+updated: 2026-12-15 (§7 T3 — a helicopter and an armed vehicle ordered while it runs, measured; CE-4975) · 2026-12-13 (3-D FIRST — the user: "focus the authoring on the 3d map"; §2.10 walk; §6 one priority table) · 2026-12-13 (first version — coordinator; T1 walked in the running editor, T1b walked, T2 blocked)
+current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-key scenarios · §7 T3 (live orders) · §6 what blocks filming
 stale-below: nothing
 known-rot: none
 related-designs:
@@ -28,6 +28,7 @@ giving them the instructions how they should behave, maybe using mission plan �
 | **T1** | one defender upstairs in a house · one attacker in the street | new scenario on a terrain · pick and place · upper floor · cover cars · a squad of one · a task · Preview | `bt-window-duel` | ⏳ blocked by LC-22, LC-24 |
 | **T1b** | the same attacker follows a PLAN: move to cover → attack | the Orders tab · *+ Add task* · map picks · the target list | `TUTORIAL_Universal_Soldier` §4 | ✅ walkable today |
 | **T2** | a squad defends the house · a squad attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
+| **T3** | a helicopter and an armed vehicle ADDED while it runs, ordered to Move, then Attack | Add Entity in Preview · the Orders tab on a live unit | — | ⏳ Move ✅, the vehicle's Attack blocked by CE-4975 (§7) |
 
 **Stage** (walked): `demo-city-green`, the residential "battle street" (x ≈ 650, north–south). Defender in `res-bw-05` (house-3f, west side,
 door to the street), floor 1 of 0–2 → z 3 m, at (635.5, 70). Attacker 50 m north in the street (650, 118). Cars at (657, 92) and (645, 108).
@@ -90,12 +91,29 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 | ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire · the defender holds: the attacker is down (39.5 s) — re-measured on `592eaaa089` |
 | ✅ `tut-2-squad-house` — **built in the UI and committed `2026-12-14`** | two defenders fire (19.5 s / 22.0 s) · the attackers fire (21.75 s) · one of Squad 2's men is down by 180 s (166.75 s) — PASS, golden re-captured on `58111f39e0` and repeated · ⚠ no assault (see §4) |
 
+## 7. T3 — an aircraft and an armed vehicle ADDED WHILE IT RUNS (measured live `2026-12-15`, editor at `40082d3754`)
+
+🔒 User, `2026-12-15` (R-4395): *"when adding helicopter or armed ground vehicle to the running scenario and ordered them to move or attack, it did
+nothing; this would be a good other part to show working"*. Walked in Preview of `tut-walk-t1` (Rifleman 2 = the Hostile attacker, at the house):
+
+| unit, added live | order (Orders tab ▸ *+ Add task* ▸ Apply) | what happened (read back over `GET /entities/{id}` + `/brain`) | verdict |
+|---|---|---|---|
+| AH-64 Apache (right-click ▸ *Add Entity ▸ Friendly* ▸ *Aircraft*) | *Move* (Pick Map) | flew there and climbed to ~100 m; the task ends Done | ✅ works |
+| AH-64 Apache | *Attack* ▸ Target *Rifleman 2* (→ `AirPlatformAttack`) | flies the designed attack passes ([Air Ops](../designs/air-attack/DESIGN_Air_Operations.md) §9d/§9e: run-in at 60 m, rockets in [400, 2500] m, break 1.5 km right) — **13 rockets at ~245 s, from ~1.6 km**, no hit on one man in a street; after 3 passes the task ends **Failed** (B14) and it hovers where the last break left it, **1.7 km** south | ✅ as designed — ⚠ the wrong TARGET for a video (one rifleman between houses) |
+| M2 Bradley IFV (*Ground vehicles ▸ Armored Fighting Vehicle*) | *Move* (Pick Map, 150 m) | drove there in ~20 s; Done | ✅ works |
+| M2 Bradley IFV | *Attack* ▸ Target *Rifleman 2* (→ `LandPlatformAttack`), 221 m | **never fires** (300 / 7 / 2 rounds unchanged in 90 s): the attack starts, its own target raises *FirstThreat*, the SOP's contact row pauses it for `VehicleFightFromCover`, which shuffles within 20 m of where it stands, aims at a remembered man it cannot see, ends after 75 s, the attack resumes — and is paused again at once | ⛔ **CE-4975** — the user's *"did nothing"* |
+
+⭐ **Lean for the take** (once CE-4975 is fixed): the vehicle and the helicopter attack a **vehicle in the open** (an enemy technical down the street), not a man
+inside the house — the Apache's run-in and rockets are built for that, and the take shows a kill instead of a miss. The answer key
+`tut-3-live-orders` is built through the UI after the fix (expect rows: the Bradley fires · the Apache fires · the target is out of the fight).
+
 ## 6. What blocks filming — by priority
 
 **P1** = a step of authoring cannot be done · **P2** = it can, but a person stumbles or gets a wrong result · **P3** = looks / words (waits).
 
 | P | LC | gap | tracker | lane · handoff |
 |---|---|---|---|---|
+| P1 (T3) | — | an armed vehicle's *Attack* never fires: its own contact reaction keeps pausing it (§7) | CE-4975 | backend · [backend T3](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_T3_Vehicle_Attack.md) |
 | P1 | LC-34 | 3-D places on the ROOF only — no floor inside a building (fix: PgUp / PgDn choose / move to a floor, no cutaway — R-4392) | CE-4961 | ui · [2nd ui handoff](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D.md) |
 | P1 | LC-22 | an empty squad cannot take a member | CE-4950 | ui · [ui](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) U-1 |
 | P1 | LC-24 | the Brain tab's Assign is lost on the threaded editor | CE-4952 | backend · [backend](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_Authoring.md) B-1 |
