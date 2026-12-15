@@ -144,7 +144,7 @@ Answer keys `tut-4-defend-area` (squad) and `tut-4b-defend-area-platoon`, built 
 | P1 (T4) | — | a Defend order's sector can only be typed, never drawn | CE-4979 | ui · [walk-6](../blueprints/batches/HANDOFF_Coordinator_To_UI_Defend_Area.md) S-1 |
 | P1 (T4) | — | a platoon placed with its men has empty squads | CE-4980 | ui · walk-6 S-2 |
 | P2 (T4) | — | no NoFire areas in the Defend order | CE-4981 | behaviors (field) + ui · walk-6 S-3 |
-| P2 (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) | AQ104 H · CE-2580 | behaviors · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
+| ⏸ (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) — ⏸ PARKED by the user `2026-12-15`: *"1:1 duel … mostly useless scenario for a military trainer"* | AQ104 H · CE-2582 | behaviors (parked) · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
 | P1 (T2) | — | a placed squad cannot be dragged to a new place (it snaps back to its men; a band select works but takes street lamps too) | CE-4977 | ui · [walk-5](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Walk_5.md) V-1 |
 | P2 | — | deleting a squad leaves its men behind, no question | CE-4976 | ui · walk-5 V-2 |
 | P1 (T3) | — | an armed vehicle's *Attack* never fires: its own contact reaction keeps pausing it (§7) | CE-4975 | backend · [backend T3](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_T3_Vehicle_Attack.md) |
