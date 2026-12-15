@@ -1732,6 +1732,39 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.True(TheAnswer().Fired);
         }
 
+        /// <summary>A parked van (car-body, 4.5 × 1.8 × 2.2 m) centred at x on the line y = 0 — a static obstacle prism, as the bake makes one.</summary>
+        private void CarWorld(float x)
+        {
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            var car = Fdp.Toolkit.Terrain.TerrainObstacles.PrismOf(new Vector3(x, 0f, 0f), 0f, new Fdp.Toolkit.Terrain.ObstacleShape { Length = 4.5f, Width = 1.8f, Height = 2.2f },   // van height: above the test man's eye line (no posture ⇒ the default eye)
+                Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared.Get("car-body", "t"), "obstacle:1");
+            _world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { BoundsMin = new Vector2(-100, -100), BoundsMax = new Vector2(100, 100), Prisms = new[] { car } });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3571</c> (option A) — a BLIND round at a point is refused <see cref="FireRefusal.Masked"/> when its own side's cover stops it — a car whose near
+        /// face is 2.25 m out, past <see cref="Fdp.Toolkit.Combat.LineOfFire.MuzzleClearanceM"/> (the measured <c>uf-car-shootout</c> case); the same burst at a
+        /// point just behind a car near the TARGET (the far half) flies. 🔴 Red-proof: the at-point branch back on <c>MuzzleMasked</c> ⇒ the first round flies.
+        /// </summary>
+        [Fact]
+        public void CE3571_ABlindRoundStoppedByItsOwnSidesCover_IsRefused_ABurstAtTheEnemysCover_Flies()
+        {
+            CarWorld(4.5f);   // near face at x 2.25 — 2.25 m from a shooter at the origin, the round from his eye
+            var man = SpawnShooter(new Vector3(0f, 0f, 0f));
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = new Vector3(60f, 0f, 1f), RequestId = 21 });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            Assert.Equal(0, RoundsFlown());
+            Assert.Equal(FireRefusal.Masked, TheAnswer().Refusal);
+
+            CarWorld(55f);    // the cover is round the enemy's spot (the far half of the line)
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = new Vector3(60f, 0f, 1f), RequestId = 22 });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            Assert.Equal(1, RoundsFlown());
+            Assert.True(TheAnswer().Fired);
+        }
+
         /// <summary>
         /// ⭐ <c>Q94 A</c> (R-3018) — a request the muscle cannot honour (no weapon yet, a laid-down mount) is ANSWERED with
         /// <see cref="FireRefusal.CannotFire"/>, so the brain's ledger clears its reservation instead of waiting out the timeout.
