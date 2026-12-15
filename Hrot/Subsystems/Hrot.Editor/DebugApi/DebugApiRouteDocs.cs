@@ -3127,7 +3127,7 @@ namespace Hrot.Editor.DebugApi
                 new("keyUp", "string", false, "release a held key (body)"),
                 new("click", "object", false, "{x, y, button?} window pixels; the pointer moves there, the button goes down the next frame and up the one after (button 0 left, 1 right, 2 middle) (body)"),
                 new("move", "object", false, "{x, y} — the pointer; it stays until the real mouse moves (body)"),
-                new("drag", "object", false, "⭐ CE-4960 — {from:{x,y}, to:{x,y}, button?, steps?}: the pointer to from, the button down, steps moves one frame apart to to (default 10), the button up — an ImGui drag-and-drop (the ORBAT drop), a plan marker, a gizmo handle (body)"),
+                new("drag", "object", false, "⭐ CE-4960 — {from:{x,y}, to:{x,y}, button?, steps?, holdFrames?}: the pointer to from, the button down and HELD there holdFrames frames (default 6 — the map grabs what is under the press only once its pick answers, CE-4978), steps moves one frame apart to to (default 10), the button up — an ImGui drag-and-drop (the ORBAT drop), a plan marker, a gizmo handle (body)"),
                 new("buttonDown", "number", false, "hold a mouse button at the pointer (0 left, 1 right, 2 middle) — released by buttonUp (body)"),
                 new("buttonUp", "number", false, "release a held mouse button (body)"),
                 new("wheel", "number", false, "wheel notches, + up (body)"),

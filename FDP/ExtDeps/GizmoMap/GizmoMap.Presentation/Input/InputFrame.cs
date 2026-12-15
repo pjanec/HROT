@@ -173,16 +173,22 @@ public sealed class InputFrame
     /// <summary>⭐ A DRAG from <paramref name="from"/> to <paramref name="to"/> with <paramref name="button"/> held: the move to the start this frame, the button down
     /// the next, then <paramref name="steps"/> moves one frame apart along the line, and the button up the frame after the last — what a person's hand does,
     /// so a reader that needs the button held while the pointer travels (an ImGui drag-and-drop, a map drag, a gizmo handle) sees it. Returns the frames it spans.</summary>
-    public int Drag(Vector2 from, Vector2 to, int button = 0, int steps = 10, int delay = 0)
+    /// <param name="holdFrames">⭐ CE-4978 (walk 5) — frames the button stays down AT <paramref name="from"/> before the first move: a map grabs what is under the
+    /// press only once its pick has answered, so a drag that travels at once grabs nothing (<see cref="DefaultDragHoldFrames"/>, measured).</param>
+    public int Drag(Vector2 from, Vector2 to, int button = 0, int steps = 10, int delay = 0, int holdFrames = DefaultDragHoldFrames)
     {
         if (steps < 1) steps = 1;
+        if (holdFrames < 0) holdFrames = 0;
         Enqueue(new SyntheticInput(SyntheticInputKind.Move, Position: from, Delay: delay));
         Enqueue(new SyntheticInput(SyntheticInputKind.ButtonDown, button, Delay: delay + 1));
         for (int i = 1; i <= steps; i++)
-            Enqueue(new SyntheticInput(SyntheticInputKind.Move, Position: Vector2.Lerp(from, to, i / (float)steps), Delay: delay + 1 + i));
-        Enqueue(new SyntheticInput(SyntheticInputKind.ButtonUp, button, Delay: delay + 2 + steps));
-        return steps + 3;
+            Enqueue(new SyntheticInput(SyntheticInputKind.Move, Position: Vector2.Lerp(from, to, i / (float)steps), Delay: delay + 1 + holdFrames + i));
+        Enqueue(new SyntheticInput(SyntheticInputKind.ButtonUp, button, Delay: delay + 2 + holdFrames + steps));
+        return steps + holdFrames + 3;
     }
+
+    /// <summary>⭐ CE-4978 — the frames an injected drag holds the press before it moves (enough for the map's pick to name what is under it; measured live).</summary>
+    public const int DefaultDragHoldFrames = 6;
 
     /// <summary>Text, one character per frame-batch (all applied in one frame: ImGui takes several characters a frame).</summary>
     public void Type(string text, int delay = 0)

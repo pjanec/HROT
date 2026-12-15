@@ -89,7 +89,8 @@ namespace Hrot.Editor.DebugApi
             {
                 if (drag["from"] is not JsonObject fo || Point(fo) is not { } a || drag["to"] is not JsonObject to || Point(to) is not { } b)
                     return "drag needs {from:{x,y}, to:{x,y}, button?, steps?} (window pixels).";
-                span = f.Drag(a, b, drag["button"]?.GetValue<int>() ?? 0, drag["steps"]?.GetValue<int>() ?? 10, delay);
+                span = f.Drag(a, b, drag["button"]?.GetValue<int>() ?? 0, drag["steps"]?.GetValue<int>() ?? 10, delay,
+                              drag["holdFrames"]?.GetValue<int>() ?? InputFrame.DefaultDragHoldFrames);   // ⭐ CE-4978 — the press held before the first move
                 queued += span; return null;
             }
             if (e["buttonDown"] is JsonValue bd && bd.TryGetValue<int>(out var bdn))

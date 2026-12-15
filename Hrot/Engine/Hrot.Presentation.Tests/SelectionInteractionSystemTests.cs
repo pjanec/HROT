@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using CarKinem.Core;
@@ -542,6 +543,86 @@ public class SelectionInteractionSystemTests
             commands[0].NetworkId);
     }
 
+    /// <summary>⭐ CE-4976 (walk 5) — a squad, selected, with two men under it (its <c>UnitRoster</c>); the question a Delete asks is captured.</summary>
+    private (Entity Squad, Entity M1, Entity M2, List<SelectionInteractionSystem.DeleteQuestion> Asked) SquadWithTwoMen()
+    {
+        if (!_world.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitRoster>()) _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        var squad = CreateSelectableEntity(); var m1 = CreateSelectableEntity(); var m2 = CreateSelectableEntity();
+        var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
+        Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, m1);
+        Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, m2);
+        _world.AddComponent(squad, roster);
+        _world.SetComponent(squad, new SelectionState { IsSelected = true, IsPrimarySelection = true });
+        var asked = new List<SelectionInteractionSystem.DeleteQuestion>();
+        _system.AskDelete = asked.Add;
+        return (squad, m1, m2, asked);
+    }
+
+    private List<int> DestroyedNetIds()
+    {
+        _world.Bus.SwapBuffers();
+        var ids = new List<int>();
+        foreach (var cmd in _world.Bus.ReadManaged<DestroyEntityCommand>()) ids.Add((int)cmd.NetworkId);
+        return ids;
+    }
+
+    private int Net(Entity e) => (int)Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(_world, e);
+
+    /// <summary>
+    /// ⭐ CE-4976 (walk 5) — Delete on a squad ASKS first (nothing is deleted yet), the men-too answer preselected; answering <i>with its men</i> deletes the squad and
+    /// both men as ONE undo step. 🔴 Red-proof (compiles): <c>Delete</c> ignores <c>AskDelete</c> ⇒ no question, the squad goes alone ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE4976_DeletingASquad_AsksFirst_AndWithItsMen_DeletesThemAll_AsOneStep()
+    {
+        var (squad, m1, m2, asked) = SquadWithTwoMen();
+        var log = new StepLog();
+        Fdp.Toolkit.Replication.Edits.EditSteps.Install(_world, log);
+
+        PublishKeyEvent(MapKeyboardKey.Delete, isPressed: false);
+        _system.Tick(0f);
+        Assert.Empty(DestroyedNetIds());                       // ⭐ asked, not deleted
+        _system.Tick(0f);                                      // the gathered question is asked once
+        var q = Assert.Single(asked);
+        Assert.Contains("2 men", q.WithMen);
+        Assert.Contains("the men stay", q.OnlyUnits);
+
+        q.Answer(true);
+        var ids = DestroyedNetIds();
+        Assert.Equal(new[] { Net(m2), Net(m1), Net(squad) }.OrderBy(x => x), ids.OrderBy(x => x));
+        // ⭐ ONE undo step: the outer bracket opens first and closes last, each delete nesting inside it (the CE-5017 shape)
+        Assert.Equal("begin Delete", log.Log[0]);
+        Assert.Equal("end", log.Log[^1]);
+        Assert.Equal(4, log.Log.Count(l => l.StartsWith("begin", StringComparison.Ordinal)));   // the outer one + one per delete
+        int depth = 0;
+        for (int i = 0; i < log.Log.Count; i++) { depth += log.Log[i].StartsWith("begin", StringComparison.Ordinal) ? 1 : -1; if (i < log.Log.Count - 1) Assert.True(depth > 0); }
+    }
+
+    /// <summary>⭐ CE-4976 — answering <i>only the squad</i> deletes the squad and leaves both men.</summary>
+    [Fact]
+    public void CE4976_OnlyTheSquad_LeavesTheMen()
+    {
+        var (squad, _, _, asked) = SquadWithTwoMen();
+        PublishKeyEvent(MapKeyboardKey.Delete, isPressed: false);
+        _system.Tick(0f);
+        _world.Bus.SwapBuffers();
+        _system.Tick(0f);
+        Assert.Single(asked).Answer(false);
+        Assert.Equal(new[] { Net(squad) }, DestroyedNetIds());
+    }
+
+    /// <summary>⭐ CE-4976 — the menu's Delete fanned out over a selection (one call per entity) asks ONE question for all of them.</summary>
+    [Fact]
+    public void CE4976_AFannedOutMenuDelete_AsksOnce()
+    {
+        var (squad, m1, _, asked) = SquadWithTwoMen();
+        _system.Delete(new[] { squad });
+        _system.Delete(new[] { squad });
+        _system.Tick(0f);
+        Assert.Contains("2 men", Assert.Single(asked).WithMen);
+        Assert.DoesNotContain(Net(m1), DestroyedNetIds());     // nothing goes before the answer
+    }
+
     private sealed class StepLog : Fdp.Toolkit.Replication.Edits.IEditStepRecorder
     {
         public readonly List<string> Log = new();
@@ -956,6 +1037,19 @@ public class SelectionInteractionSystemTests
 
         Band(MapMouseButton.Left, new Vector3(-10, -10, 0), new Vector3(20, 20, 0));
         Assert.False(Sel(a)); Assert.True(Sel(b)); Assert.True(Sel(c));
+    }
+
+    /// <summary>⭐ CE-4977 (walk 5) — a band gathers UNITS: a terrain object (a lamp, a door — it carries <c>TerrainObjectKey</c>) inside the box is
+    /// not taken. 🔴 Red-proof (compiles): drop the <c>TerrainObjectKey</c> test from <c>InBand</c> ⇒ the lamp is selected ⇒ red.</summary>
+    [Fact]
+    public void CE4977_ABand_TakesTheUnits_NotTheLampsInsideIt()
+    {
+        _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+        var unit = UnitAt(5, 5); var lamp = UnitAt(8, 2);
+        _world.SetManagedComponent(lamp, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = "lamp:1" });
+        Band(MapMouseButton.Left, new Vector3(-10, -10, 0), new Vector3(20, 20, 0));
+        Assert.True(Sel(unit));
+        Assert.False(Sel(lamp), "a terrain object inside the band is scenery, not a unit");
     }
 
     [Fact]

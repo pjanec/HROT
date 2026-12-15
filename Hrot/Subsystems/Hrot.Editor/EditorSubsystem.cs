@@ -2870,7 +2870,9 @@ namespace Hrot.Editor
             actionRegistry.Register(GlobalActionIds.Delete, (view, target) =>
             {
                 if (target == Entity.Null) return;
-                Hrot.ScenarioEditor.Systems.SelectionInteractionSystem.DeleteEntity(_world!, target);   // ⭐ CE-4410 — the Delete key's one path (CE-4276 F2)
+                // ⭐ CE-4410 — the Delete key's one path (CE-4276 F2) · ⭐ CE-4976 — a squad with men asks first (the system gathers a fanned-out selection into ONE question)
+                if (_selectionSystem is { } sel) sel.Delete(new[] { target });
+                else Hrot.ScenarioEditor.Systems.SelectionInteractionSystem.DeleteEntity(_world!, target);
             });
             // ⭐ Terrain authoring U-3 — a placed block's menu: Re-roll, Rotate, Unpack (T-4), Change recipe…; each ONE edit step
             new Hrot.UI.Common.AddEntity.TerrainBlockActions(() => _world, () => _shellPickers is { } sp ? sp.OpenPicker : null, Hrot.UI.Common.AddEntity.TerrainPickCatalog.Shipped,
@@ -2888,6 +2890,16 @@ namespace Hrot.Editor
             //    is built (see the MapInteractionContext above), because the pack hands it to the
             //    system it constructs.
             _selectionSystem = _editorMapInteraction!.SelectionInteraction;
+            // ⭐ CE-4976 (walk 5) — deleting a squad asks "with its men, or only the squad?" through the run choice's ONE confirmation slot (the toolbar draws it)
+            _selectionSystem.AskDelete = q =>
+            {
+                if (_timeTransport?.RunChoice is not { } rc) { q.Answer(true); return; }
+                Hrot.UI.Common.RunMode.RunModeConfirmation? c = null;
+                c = rc.ConfirmChoices(q.Title, q.Text,
+                    new[] { new Hrot.UI.Common.RunMode.RunModeConfirmation.Choice("storage/delete", q.WithMen, q.WithMenDetail),
+                            new Hrot.UI.Common.RunMode.RunModeConfirmation.Choice("orbat/unit", q.OnlyUnits, q.OnlyUnitsDetail) }, 0,
+                    new Hrot.UI.Common.RunMode.RunModeConfirmation.Button("Delete", () => q.Answer(c!.Selected == 0)));
+            };
             // ⭐⭐⭐ UXI-11 S-2 — the two _selectionState writes that used to live here are DELETED as
             //    PROVABLY REDUNDANT, not merely moved. 📐 Since S-1 the view is a read-through over the
             //    SelectionState component, and SelectionInteractionSystem has ALREADY written that

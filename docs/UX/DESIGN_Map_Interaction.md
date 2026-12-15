@@ -837,3 +837,52 @@ Built as specified except where marked ⚠. Classes and sequence: the diagram-fi
 | the 2 s line | `FloorNotices` + `FloorNoticeGizmo` — a CARD row (30; 31 for *Ctrl+Z undoes*) at the man's marker, 2-D and 3-D alike. ⚠ **deviation:** a card line holds 31 characters, so the mockup's one line *"Rifleman 3 → 1st floor … · Ctrl+Z undoes"* is two rows (the card already shows his name) |
 | the Level row | new generic `FieldKind.ListChoice` (`FormField.ListChoices` / `ListChoiceApply`; items read only while the combo is open); `LevelFacts` (Unit form, State section, after Posture): shown only where `SurfacesAt` stacks > 1 level at his feet, text *"1st floor above ground  3.2 m"*, top first, a pick = `FloorOps.MoveTo` = the same command; 0 B steady (cached per man / 5 cm) |
 | rails | `EntityPlacementGizmoTests.CE4961_*` (3-D choice, wording) · `TheFloorMoveTests` (move + undo + refusal, multi-selection one step, the Level row facts) · `EditOutcomeOwnerTests.CE4961_*` (non-owner asks the owner, bystander silent) · `MenuOrdersTests.CE4961_*` (the keys) · `PlacementFloorFrameRail` (real 3-D frame: the hint text, the green marker) · `TheUnitFormDrawsTests.CE4961_*` (the Level row in a frame) |
+
+### ⭐ AS BUILT — walk 5: a squad drags and deletes WITH its men; the band takes units *(ui, `2026-12-15`, CE-4977 · CE-4976 · CE-4978)*
+
+INVENTORY *(⚠ graph index unavailable this session — `index_repository` aborted; grep-only, coverage not checked)*: grep `SubordinateEntities\[` (22 readers, none a shared recursive walk) ·
+`DeleteEntity\(` (one shared delete, CE-4410: the Delete key and the menu's `GlobalActionIds.Delete`) · `ConfirmingAsker|ShowChoices` (the ONE confirmation slot, CE-4101 / CE-4330 ③) ·
+`TerrainLock` (TE-17: placed terrain is refused at the selection's write — a terrain OBJECT, `TerrainObjectKey`, is not placed terrain and was not refused).
+
+```mermaid
+classDiagram
+  class UnitRoster { <<EXISTING · Fdp.Core>> +CollectMembers(repo, commander, into, seen) NEW }
+  class GroupTransform { <<EXISTING>> ForGrab(…, withMembers) NEW param · Units() }
+  class EntityDragGizmo { <<EXISTING>> passes withMembers: true }
+  class SelectionInteractionSystem { <<EXISTING>> InBand(e) NEW · Delete(units) NEW · AskDelete NEW · DeleteUnits(world, units, withMembers) NEW · MenUnder NEW · DeleteEntity }
+  class DeleteQuestion { <<NEW record>> Title · Text · WithMen · OnlyUnits · Answer(bool) }
+  class RunModeChoice { <<EXISTING>> ConfirmChoices(…) NEW passthrough }
+  class EditorSubsystem { <<EXISTING>> menu Delete → Delete · AskDelete → ConfirmChoices }
+  EntityDragGizmo --> GroupTransform
+  GroupTransform ..> UnitRoster : the ONE roster walk
+  SelectionInteractionSystem ..> UnitRoster : the ONE roster walk
+  SelectionInteractionSystem --> DeleteQuestion
+  EditorSubsystem --> SelectionInteractionSystem
+  EditorSubsystem ..> RunModeChoice : the one confirmation slot
+```
+*What the picture shows: the drag and the delete share ONE recursive roster walk (`UnitRoster.CollectMembers`); the question has ONE producer (the system) and ONE host answerer (the run choice's slot the toolbar already draws).*
+
+```mermaid
+sequenceDiagram
+  participant U as user (Delete key / ORBAT ▸ Delete)
+  participant S as SelectionInteractionSystem
+  participant E as EditorSubsystem
+  participant R as RunModeChoice slot
+  U->>S: Delete(units) (the menu fans out: once per selected entity)
+  S->>S: men under them? no ⇒ DeleteUnits(…, false) now (as before)
+  S->>S: yes ⇒ gather into _askDelete, delete nothing
+  S->>E: next Tick: AskDelete(ONE DeleteQuestion)
+  E->>R: ConfirmChoices(radios: with its N men ✓ default · only the squad)
+  R-->>S: Answer(withMen) ⇒ DeleteUnits — men first, ONE EditSteps step · selection cleared
+```
+
+| piece | as built | why |
+|---|---|---|
+| ① a squad drag (CE-4977) | `GroupTransform.ForGrab(…, withMembers: true)` from `EntityDragGizmo` (the rotator unchanged): the group is the selection **plus every member under a selected commander, recursively**; a squad alone selected now forms a group with its men — ONE step, Undo restores all | the squad's position is the centroid of its men (derived) ⇒ moving it alone snapped back |
+| ② the band (CE-4977) | `InBand(e)` — both bands (2-D and 3-D): live · has `NetworkIdentity` · ⛔ **not a terrain object** (`TerrainObjectKey`: a lamp, a door, a fence post — 507 of tut-1's 515 entities). A CLICK still picks one (an order may target a door) | ⚠ no design record named scenery band-selectable (searched `docs/` for `TerrainObjectKey` + select); TE-17 already refuses PLACED terrain the same way |
+| ③ the delete question (CE-4976) | a delete taking a commander with live men under it (not themselves being deleted) asks **"Delete ‹name› and its N men"** (default) / **"Only ‹name› (the men stay)"**; either answer is ONE `EditSteps` step. The menu's per-entity fan-out is gathered and asked **once** (next Tick). No asker (a bare host, a rail, HTTP's `DELETE`) ⇒ as before: the unit alone | one path for the key and the menu (CE-4410); one confirmation slot (CE-4101) |
+| ④ the injected drag (CE-4978) | `InputFrame.Drag(…, holdFrames = DefaultDragHoldFrames)`: the press is HELD at `from` before the first move; `POST /ui/input {drag:{…, holdFrames?}}` | the map grabs what is under the press only once its pick answers |
+
+Rails: `GroupTransformTests.CE4977_DraggingASquadAlone_MovesItsMenByTheSameOffset_AsOneStep` · `SelectionInteractionSystemTests.CE4977_ABand_TakesTheUnits_NotTheLampsInsideIt` ·
+`SelectionInteractionSystemTests.CE4976_*` (asks first, with-men = one step deleting all three · only-the-squad leaves the men · a fanned-out menu delete asks once) ·
+`WindowInputTests.CE4978_ADrag_HoldsThePressWhereItStarts_BeforeItTravels_AndLeavesNoButtonHeld`.

@@ -1030,6 +1030,11 @@ public sealed class RunModeChoice
     /// <paramref name="cancelLabel"/>.</summary>
     public void Confirm(string title, string text, string cancelLabel, params RunModeConfirmation.Button[] actions) => _asker.Show(title, text, cancelLabel, actions);
 
+    /// <summary>⭐ CE-4976 (walk 5, ui) — a host-level question that asks WHICH (radios, <paramref name="selected"/> preselected) through the same ONE pending slot; returns
+    /// the confirmation so the action can read its <see cref="RunModeConfirmation.Selected"/>. 📌 The editor's squad delete: <i>the squad and its men, or only the squad?</i></summary>
+    public RunModeConfirmation ConfirmChoices(string title, string text, IReadOnlyList<RunModeConfirmation.Choice> choices, int selected, params RunModeConfirmation.Button[] actions)
+        => _asker.ShowChoices(title, text, choices, selected, actions);
+
     private void Ask(string text, params RunModeConfirmation.Button[] buttons) => Ask("Confirm", text, buttons);
 
     private void Ask(string title, string text, params RunModeConfirmation.Button[] buttons) => _asker.Show(title, text, buttons);

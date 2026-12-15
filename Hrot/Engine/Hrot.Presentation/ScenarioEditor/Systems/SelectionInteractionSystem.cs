@@ -92,6 +92,20 @@ public sealed class SelectionInteractionSystem
     /// </summary>
     public Func<bool>? ToolOwnsKeys { get; set; }
 
+    /// <summary>
+    /// ⭐ CE-4976 (walk 5) — who asks <i>"the squad and its men, or only the squad?"</i> when a delete takes a commander with men under it (the editor: its one
+    /// confirmation slot). Null = no asker (a bare host, a rail): the unit alone goes, as before.
+    /// </summary>
+    public Action<DeleteQuestion>? AskDelete { get; set; }
+
+    /// <summary>⭐ CE-4976 — the question: its title, its text, the two answers' labels and detail lines (WITH the men first — the default) and what answering does
+    /// (<c>true</c> = with the men).</summary>
+    public sealed record DeleteQuestion(string Title, string Text, string WithMen, string WithMenDetail, string OnlyUnits, string OnlyUnitsDetail, Action<bool> Answer);
+
+    // ⭐ CE-4976 — the commanders a delete this frame wants to ask about: a menu Delete over a selection calls the handler once per entity, so they are gathered
+    //   and asked ONCE, at the next Tick (a user action — the list is reused, empty in the steady state)
+    private readonly List<Entity> _askDelete = new();
+
     public SelectionInteractionSystem(
         EntityRepository world,
         FdpEventBus interactionBus,
@@ -126,6 +140,8 @@ public sealed class SelectionInteractionSystem
 
     public void Tick(float dt)
     {
+        if (_askDelete.Count > 0) FlushDeleteQuestion();
+
         // Selection from gizmo entity clicks / rubber-band start.
         foreach (ref readonly var evt in _interactionBus.Read<GizmoInteractionStartedEvent>())
         {
@@ -300,14 +316,75 @@ public sealed class SelectionInteractionSystem
             }
 
             // ⭐ CE-5017 (TE-9) — deleting several is ONE undo step (a row of obstacles, ten trees), as the menu's Delete over the selection is
-            bool bracket = toDestroy.Count > 1;
-            if (bracket) Fdp.Toolkit.Replication.Edits.EditSteps.Begin(_world, "Delete");
-            try { foreach (var e in toDestroy) DeleteEntity(_world, e); }
-            finally { if (bracket) Fdp.Toolkit.Replication.Edits.EditSteps.End(_world); }
-
-            if (toDestroy.Count > 0)
+            // ⭐ CE-4976 — a squad with men under it asks first (the answer deletes, and clears the selection, then)
+            if (toDestroy.Count > 0 && Delete(toDestroy))
                 Request(SelectionChangeRequest.ClearAll("Map.DeleteKey"));
         }
+    }
+
+    /// <summary>
+    /// ⭐ CE-4976 (walk 5) — THE user delete of <paramref name="units"/> (the Delete key and the menu's Delete, one path): when one of them commands men who are not
+    /// themselves being deleted and an <see cref="AskDelete"/> is set, the question is asked (once, next Tick) and nothing is deleted yet — returns false; otherwise
+    /// the units alone are deleted now, as one step — returns true.
+    /// </summary>
+    public bool Delete(IReadOnlyList<Entity> units)
+    {
+        if (AskDelete is not null && MenUnder(_world, units) > 0)
+        {
+            foreach (var u in units) if (!_askDelete.Contains(u)) _askDelete.Add(u);
+            return false;
+        }
+        DeleteUnits(_world, units, withMembers: false);
+        return true;
+    }
+
+    private void FlushDeleteQuestion()
+    {
+        var units = _askDelete.ToArray();
+        _askDelete.Clear();
+        if (AskDelete is not { } ask) return;
+        int men = MenUnder(_world, units);
+        if (men == 0) { DeleteUnits(_world, units, withMembers: false); return; }
+        string who = units.Length == 1 ? Fdp.Toolkit.Squad.Command.CommandReportText.UnitName(_world, units[0]) is { Length: > 0 } n ? n : "the unit" : $"the {units.Length} units";
+        string menWord = men == 1 ? "1 man" : $"{men} men";
+        ask(new DeleteQuestion(
+            Title: units.Length == 1 ? $"Delete {who}" : "Delete the units",
+            Text: units.Length == 1 ? $"{who} has {menWord} under it." : $"{who} have {menWord} under them.",
+            WithMen: units.Length == 1 ? $"Delete {who} and its {menWord}" : $"Delete {who} and the {menWord} under them",
+            WithMenDetail: "everyone goes — one undo step puts them all back",
+            OnlyUnits: $"Only {who} (the men stay)",
+            OnlyUnitsDetail: "the men stay on the map as loose soldiers",
+            Answer: withMen =>
+            {
+                DeleteUnits(_world, units, withMen);
+                Request(SelectionChangeRequest.ClearAll("Map.Delete"));
+            }));
+    }
+
+    /// <summary>⭐ CE-4976 — how many live men are under <paramref name="units"/> (recursively) who are not among them.</summary>
+    public static int MenUnder(EntityRepository world, IReadOnlyList<Entity> units)
+    {
+        var seen = new HashSet<Entity>(); var under = new List<Entity>();
+        foreach (var u in units) seen.Add(u);
+        foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, under, seen);
+        return under.Count;
+    }
+
+    /// <summary>⭐ CE-4976 — deletes <paramref name="units"/>, and with <paramref name="withMembers"/> everyone under them (the men before their commander), as ONE undo step.</summary>
+    public static void DeleteUnits(EntityRepository world, IReadOnlyList<Entity> units, bool withMembers)
+    {
+        var seen = new HashSet<Entity>(); var all = new List<Entity>();
+        if (withMembers)
+        {
+            foreach (var u in units) seen.Add(u);
+            foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, all, seen);
+            all.Reverse();   // the deepest first
+        }
+        foreach (var u in units) all.Add(u);
+        bool bracket = all.Count > 1;
+        if (bracket) Fdp.Toolkit.Replication.Edits.EditSteps.Begin(world, "Delete");
+        try { foreach (var e in all) DeleteEntity(world, e); }
+        finally { if (bracket) Fdp.Toolkit.Replication.Edits.EditSteps.End(world); }
     }
 
     /// <summary>⭐ CE-4410 — THE delete of one entity, shared by the Delete key and the map / inspector entity menu's Delete (one path, never two): a replicated entity goes
@@ -385,8 +462,7 @@ public sealed class SelectionInteractionSystem
         var q = _world.Query().With<SimTransform>().WithLifecycle(EntityLifecycle.All).Build();
         foreach (var e in q)
         {
-            if (!_world.IsAlive(e)) continue;
-            if (!_world.HasComponent<NetworkIdentity>(e)) continue;
+            if (!InBand(e)) continue;
             ref readonly var tf = ref _world.GetComponentRO<SimTransform>(e);
             float px = tf.Position.X;
             float py = tf.Position.Y;
@@ -396,6 +472,13 @@ public sealed class SelectionInteractionSystem
 
         RequestBand(inBox);
     }
+
+    /// <summary>⭐ CE-4977 (walk 5) — what a band takes: a live entity with a network id, ⛔ never a terrain OBJECT (a lamp, a door, a fence
+    /// post baked into the terrain — 507 of tut-1's 515 entities). A band is a gesture for gathering units; a terrain object is still picked
+    /// by a click (an order may target a door). Placed terrain features are refused later by <c>TerrainLock</c> (TE-17).</summary>
+    private bool InBand(Entity e)
+        => _world.IsAlive(e) && _world.HasComponent<NetworkIdentity>(e)
+           && !_world.HasManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>(e);
 
     /// <summary>⭐ B-17 P5 — the band's result: a Shift-band ADDS to the selection, a plain band replaces it.</summary>
     private void RequestBand(List<Entity> inBox)
@@ -415,7 +498,7 @@ public sealed class SelectionInteractionSystem
         var inBox = new List<Entity>();
         foreach (var e in _world.Query().With<SimTransform>().WithLifecycle(EntityLifecycle.All).Build())
         {
-            if (!_world.IsAlive(e) || !_world.HasComponent<NetworkIdentity>(e)) continue;
+            if (!InBand(e)) continue;
             if (projector(_world.GetComponentRO<SimTransform>(e).Position) is not { } p) continue;
             if (p.X >= min.X && p.X <= max.X && p.Y >= min.Y && p.Y <= max.Y) inBox.Add(e);
         }
