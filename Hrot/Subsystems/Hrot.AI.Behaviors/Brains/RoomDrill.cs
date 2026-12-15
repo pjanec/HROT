@@ -202,6 +202,7 @@ namespace Hrot.AI.Behaviors.Brains
                         evt = PhaseEventKind.Abort;
                         return true;
                     }
+                    if (d.Crossed != 0 && NoWayIn(ref d, in ctx)) PassStuck(ref d, ref ws, in ctx);   // ⭐ CE-2569 — one man stuck at the way in
                     bool placed = AllAt(ref d, in ctx, stack: false, AtPointMetres)
                                   || (d.Released >= d.Plan.Entry && ctx.Now - d.EnterSince >= EnterTimeoutSeconds);   // R-2117
                     if (!placed || HostileInRoom(ref d, in ctx)) { d.ClearSince = (SimInstant)0; return false; }
@@ -687,11 +688,28 @@ namespace Hrot.AI.Behaviors.Brains
                 bool crossed = RoomEntryPlan.Inside(corners, flat) && Vector2.Dot(flat - d.Plan.Door, d.Plan.Into) >= CrossedMetres;
                 bool atDoor = crossed || Vector2.Distance(flat, new Vector2(d.Plan.DoorFront.X, d.Plan.DoorFront.Y)) <= DoorFrontMetres;
                 if (atDoor && (d.AtDoor & (1 << i)) == 0) { d.AtDoor |= (ushort)(1 << i); ws.Reissue = 1; }
-                if (crossed) { d.Crossed |= (ushort)(1 << i); ws.Reissue = 1; }
+                if (crossed) { d.Crossed |= (ushort)(1 << i); ws.Reissue = 1; d.WayInBest = 0f; }   // CE-2569 — the stall clock restarts per man in
             }
         }
 
-        /// <summary>⭐ <c>CE-8324</c> — true once the released entry men have made no progress toward their way in for
+        /// <summary>⭐ <c>CE-2569</c> — once a man is in, a released entry man who has made no way toward the way in for
+        /// <see cref="NoWayInSeconds"/> is passed: he counts as through (<see cref="Flow"/> sends the next; R-2117's entry timeout can then
+        /// place the room) and keeps his orders — if the way opens he still goes in. 📐 bc-house-clear: room 0's second man stood 0.6 m from
+        /// the door front for 230 s (a downed comrade 1.5–2 m from the door), only the point man in, and the drill had no exit — Flow waits
+        /// for him, R-2117 needs every entry man released, and the no-way-in rule asked only while nobody had crossed.</summary>
+        private static unsafe void PassStuck(ref RoomDrillState d, ref SquadPlayState ws, in SquadPlayContext ctx)
+        {
+            for (int i = 0; i < ctx.Roster.Count && i < RoomDrillState.Capacity; i++)
+            {
+                int k = d.OrderOf[i];
+                if (k == RoomDrillState.NotInIt || k >= d.Plan.Entry || k >= d.Released || (d.Crossed & (1 << i)) != 0 || !InDrill(in ctx, i, out _)) continue;
+                d.Crossed |= (ushort)(1 << i);
+                ws.Reissue = 1;
+            }
+            d.WayInBest = 0f;
+        }
+
+        /// <summary>⭐ <c>CE-8324</c> — true once the released entry men who are not yet in have made no progress toward their way in for
         /// <see cref="NoWayInSeconds"/> (the gate shut — contact, the grenade — restarts the clock: waiting there is the drill, not a stall).</summary>
         private static unsafe bool NoWayIn(ref RoomDrillState d, in SquadPlayContext ctx)
         {
@@ -700,7 +718,7 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int i = 0; i < ctx.Roster.Count && i < RoomDrillState.Capacity; i++)
                 {
                     int k = d.OrderOf[i];
-                    if (k == RoomDrillState.NotInIt || k >= d.Plan.Entry || k >= d.Released || !InDrill(in ctx, i, out var m)) continue;
+                    if (k == RoomDrillState.NotInIt || k >= d.Plan.Entry || k >= d.Released || (d.Crossed & (1 << i)) != 0 || !InDrill(in ctx, i, out var m)) continue;
                     var target = (d.AtDoor & (1 << i)) == 0 ? d.Plan.DoorFront : d.Plan.Threshold;
                     var at = ctx.At(m);
                     best = Math.Min(best, Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(target.X, target.Y)));
