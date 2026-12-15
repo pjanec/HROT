@@ -84,8 +84,7 @@ out of the house's sight, gathers, then assaults.
 | 3.6 | 🎬 | Preview: the gathering (×4 time, or a cut), the squad coming round the corner, the fight at the windows | — | 📐 measured (deterministic, 240 s) |
 
 📐 **What the fight is (measured `2026-12-15`, editor at `40082d3754`):** Squad 2 walks unseen to its assembly point (the Leader there at **125 s**),
-the attack starts and one of them comes past the corner toward the house at **155 s**; the fight opens at **~180 s** (Squad 2's B Team Leader and
-Squad 1's A Grenadier fire within a second of each other), and each side has a man down by **~186 s**. ⭐ The walk is two minutes: film it at ×4
+the attack starts and one of them comes past the corner toward the house at **155 s**; the fight opens at **~170–180 s** (Squad 2's B Team Leader at 169 s, Squad 1's A Grenadier answers at 182 s — re-measured `2026-12-15` after backend CE-3575), and each side has a man down by **~182–189 s**. ⭐ The walk is two minutes: film it at ×4
 or cut. ⚠ Starting closer (545, 158) puts the attackers in sight of the defenders while they are still walking to their window posts (contact at
 15 s) — the 75 m of extra street is what lets the defence get in first.
 
@@ -100,7 +99,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 |---|---|
 | ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
 | ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire · the defender holds: the attacker is down (39.5 s) — re-measured on `592eaaa089` |
-| ✅ `tut-2-squad-house` — **rebuilt in the UI `2026-12-15` (R-4395)** | Squad 2's Leader at the assembly point (125 s) · one of them past the corner (155 s) · Squad 2's B Team Leader fires (~180 s) · Squad 1's A Grenadier fires (~180 s) · a man down on each side (~186 s) |
+| ✅ `tut-2-squad-house` — **rebuilt in the UI `2026-12-15` (R-4395)** | Squad 2's Leader at the assembly point (125 s) · one of them past the corner (155 s) · Squad 2's B Team Leader fires (169 s) · Squad 1's A Grenadier fires (182 s) · a man down on each side (182 / 189 s) |
 
 ## 7. T3 — an aircraft and an armed vehicle ADDED WHILE IT RUNS (measured live `2026-12-15`, editor at `40082d3754`)
 
