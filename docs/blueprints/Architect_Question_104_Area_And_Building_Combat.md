@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE — ✅ APPROVED 2026-10-25 (R-2079), A–L as leaned
-updated: 2026-10-25
-build-state: BUILDING — K, I, D built (§7.1, §7.2); L1 and B built (§7.3); A-1 ✅ approved (R-2081, §7.3a) — building
+updated: 2026-12-15 (§8 — H and the waiting man's advantage, R-4396)
+build-state: BUILDING — K, I, D built (§7.1, §7.2); L1 and B built (§7.3); A-1 ✅ approved (R-2081, §7.3a) — building; ⭐ H + the waiting man's advantage READY-TO-BUILD (§8, R-4396)
 current-answer: §7.3a the open decision (A) · §6 the answers (approved) · §4 the sub-questions with their leans · §3 the diagrams · §2 the claims they rest on · §5 the order
 stale-below: nothing
 known-rot: none yet
@@ -361,3 +361,115 @@ he is from the first frame. ⇒ the attackers now get an AREA order (`ClearArea`
 (inferred):** both attackers started as LONE men with `ClearArea`, and both then cleared House A room by room and went upstairs — which only a
 squad's `ClearBuildingPlay` does, so their squads were created and given the play (the squad entities were not inspected). ⏭ the guard left
 the house at ~20 s (at (103, 98)) — a coverage post outside or a break; probe next time before tuning.
+
+## 8. H + the waiting man's advantage — the build design *(behaviors, `2026-12-15`, R-4396; build-state: READY-TO-BUILD)*
+
+🔒 **User, `2026-12-15` (R-4396):** *"when defender hears the footsteps from inside the building as the attacker is going in, shouldnt the defender be
+alerted and ready, no longer guarding windows, and having an advantage over the attacker (no surprise, waiting for him), with much higher chance of
+killing the attacker when he appears in the the room as already waiting for him?"* — asked through [NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside](batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md).
+
+### 8.1 INVENTORY *(`scripts/cbm.sh search_graph` `.*Portal.*` 14 · `.*StairHead.*` 0 · `.*Interior.*` (none behavioural) · `.*AimFactor.*` 3 · `.*Ambush.*` (ids only) · `.*BuildingAt.*` 4 · `.*Alerted.*` 6 · `.*EnemyInside.*` 5; grep; ⚠ `check_index_coverage` not available through the CLI — absences are best-effort)*
+
+| exists | file | use here |
+|---|---|---|
+| `PlatoonDefendBehavior.EnemyInside` / `Stair` / `Inside` (E-3b) — a fresh element inside an INDOOR room of the defended building, the lowest stair portal | `PlatoonDefendBehavior.cs:686-788` | ⭐ the test and the stair pick, hoisted to `HouseSurvey` and shared (ruling 9) |
+| `HouseSurvey.HomeOf` / `Holds` — the house a defence holds, its footprint | `DefencePlan.cs` (CE-2555) | the home building |
+| the plan's FrameSite survey (rooms, portals, faces of the house) | `DefencePlan.Step` — ⛔ RELEASED once the posts are ready (`:334`) | ⭐ kept while a HOUSE is defended (one survey answer, no new ask) |
+| `SurveyPortal` (Kind Door/Window/Gap/Stair, RoomA/RoomB, X/Y/Z, Walkable) · `SurveyRoom` (Building, FloorZ, Indoors, Corners) | `WorldSurveyModel.cs:153-176` | the interior posts |
+| `AreaAlert.KeepInArea` (AQ104 D) — a known enemy in the area stays known | `SquadDefendBehavior.Update` | the trigger's contact |
+| the hunter (CE-2359) — one man fights from any opening, facing the hunted | `SquadDefendBehavior.Hunt` | ⛔ outside only; inside ⇒ the interior posts win |
+| `MemberOrderKind.Watch` + `Point` + `Sector` (a posted man) | `SquadDefendBehavior.OrderFor` | the interior post is a Watch order, its look point the portal |
+| `LookState.Target` / `HasTarget` — the point a man was told to look at | `Fdp.Toolkits/Perception/Look/LookState.cs` | ⭐ "where his rifle is laid" for the advantage |
+| `AimAndFireExecutor` aim clock — restarts on a new target (`AimState.Restarted`), ready at `AimSeconds × FirePacing.AimFactor` | `AimAndFireExecutor.cs:201-213` | ⭐ the advantage: a laid start |
+| ⛔ `PortalPosts` (§3.1) | documents only | built here as `InteriorPosts` (no other caller) |
+
+### 8.2 Claims the design rests on
+
+| claim | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| a squad of one runs `SquadDefendPlay` (T1's case) | ✅ `zz` rebuild of T1, CE-2580 | ✅ §4 A |
+| the defender knows the attacker inside (heard steps through floors) | ✅ CE-3320 (§7.6), AQ104 D `Alerted` | ✅ §4 D, E |
+| the house survey answer has the rooms and portals of the home | ✅ `DefencePlan.Frames` reads `Rooms` / `HomeOf` | ✅ DA-105 |
+| today the aim ignores where the rifle points | ✅ `AimState.Restarted` zeroes `Elapsed` | ⛔ searched `docs/` (Weapon_Layers §5j, Peek_And_Fire P-3): no rule on a laid weapon |
+| the proven solution for this problem class | **a defender who waits covers the entry with his weapon up and engages the first man through it** — the "fatal funnel" of CQB doctrine (FM 3-06.11 room entry): the entering man must find, identify and aim; the waiting one only fires | **adopted** — the stair head / doorway post IS that; the advantage is the time asymmetry, measured as a fraction of the aim |
+
+### 8.3 Classes
+
+```mermaid
+classDiagram
+  class SquadDefendPlay { <<exists, changed>> Update: + Interior() before Hunt }
+  class InteriorPosts { <<NEW, pure>> Pick(answer, home, man, enemy) : post + watch point }
+  class HouseSurvey { <<exists, changed>> + Inside(answer, home, at) + StairHead(answer, home, levelZ) }
+  class PlatoonDefendBehavior { <<exists, changed>> EnemyInside / Stair use HouseSurvey }
+  class DefencePlan { <<exists, changed>> keeps the FrameSite survey for a HOUSE }
+  class DefencePosts { <<exists, changed>> + Interior flag, InteriorX/Y/Z, WatchAt per man }
+  class AimAndFireExecutor { <<exists, changed>> Restarted ⇒ LaidStart() }
+  class LaidAim { <<NEW, pure>> Fraction(world, shooter, target) : 0 or LaidSkip }
+  class LookState { <<exists>> Target · HasTarget }
+  class WeaponPosture { <<exists>> Kind ≥ Ready }
+  SquadDefendPlay --> InteriorPosts : enemy known inside the home
+  InteriorPosts --> HouseSurvey
+  PlatoonDefendBehavior --> HouseSurvey
+  SquadDefendPlay --> DefencePosts
+  DefencePlan --> HouseSurvey
+  AimAndFireExecutor --> LaidAim
+  LaidAim --> LookState
+  LaidAim --> WeaponPosture
+```
+*What the picture shows that prose hid: the inside test is ONE helper for the platoon's reserve and the squad's men (it was the platoon's alone), and the
+advantage reads nothing new — two components every posted man already has.*
+
+### 8.4 Sequence — the attacker comes up the stairs
+
+```mermaid
+sequenceDiagram
+  participant A as attacker
+  participant H as heard steps (AQ104 E)
+  participant P as SquadDefendPlay
+  participant M as the defender
+  participant X as AimAndFireExecutor
+  A->>H: steps on the ground floor (through the slab, halved)
+  H->>P: a contact inside the home, a floor below
+  P->>P: Interior(): home survey kept · enemy level < man's level
+  P->>M: Watch order: a spot 3 m back from the stair head, look point = the stair head
+  M->>M: crouched, weapon Ready, laid on the stair head
+  A->>M: appears at the stair head (within 10° of the look point)
+  M->>X: AimAndFire at him
+  X->>X: Restarted: LaidAim ⇒ the aim starts 70 % done
+  X->>A: first round after 0.3 × his aim time
+```
+
+### 8.5 Modules — who runs it each frame
+
+```mermaid
+graph TD
+  BT[BrainTickSystem - CGF, brains phase] --> SD[SquadDefendPlay.Update on the commander]
+  SD --> IN[Interior - NEW]
+  IN --> HS[HouseSurvey.Inside / StairHead - shared]
+  SD --> ORD[member Watch orders - re-issue]
+  WD[WeaponDispatcherSystem - CGF, weapon phase] --> AF[AimAndFireExecutor]
+  AF --> LA[LaidAim - NEW, reads own LookState + WeaponPosture + target position]
+  PD[PlatoonDefendBehavior] --> HS
+  style IN fill:#d9f2d9
+  style LA fill:#d9f2d9
+```
+*Both new pieces run inside phases that already run per entity (R-4212): `Interior` writes only the commander's own plan; `LaidAim` reads the shooter's own
+components and the target's position — the read the aim already makes.*
+
+### 8.6 Decisions — lean per item (the user may change any)
+
+| # | decision | ⭐ lean | rejected (one line each) |
+|---|---|---|---|
+| **IN-1** | when | a FRESH contact of the squad's pool inside an INDOOR room of the HOME building (the platoon's E-3b test, shared) — a house defence only (`HomePlusOne > 0`) | any contact in the area — the windows are still the right posts while he is outside (CE-2580's case) |
+| **IN-2** | where each man goes | enemy on a LOWER level ⇒ the stair head on the man's level: a spot `InteriorStandOffMetres` 3 back from the stair portal into his room, look point the portal; SAME level, another room ⇒ his room's walkable portal nearest the enemy, the same stand-off; the enemy in HIS room ⇒ no change (he fights) | the stair top itself — he stands in the fatal funnel; a room corner — too far for a laid aim, still a spare (DA-106) |
+| **IN-3** | hold or counter-clear | **hold** (ambush) for every disposition in v1; the counter-clear (§4 H "search") is its own later step | both at once — the search half needs the room drill for one man (§4 A/B) |
+| **IN-4** | back to the windows | the contact gone stale (no fresh element inside for `InteriorQuietSeconds` 20) ⇒ the window posts again | never — a house would stay inward after a lost contact |
+| **LA-1** | the advantage | a shooter whose weapon is up (`WeaponPosture` ≥ Ready) and whose look point lies within `LaidDegrees` **10°** of the bearing to a NEW target starts that target's aim at **70 %** (needs 0.3 × his paced aim time) — the coordinator's values | a flat hit bonus — the asymmetry is TIME (who fires first), not accuracy; a per-behaviour bonus — every aimed shot passes the executor, so it holds for every brain by construction |
+| **LA-2** | who gets it | everyone — any man laid on where a target appears (a window post on the street too) | the interior post only — the same physical fact elsewhere would be a special case |
+
+### 8.7 Acceptance — the feature-test scenario (R-4277)
+
+`scenarios/tutorials/tut-1-house-duel` stays the tutorial's (its answer key is the coordinator's); a feature-test copy beside it, `bd-defender-waits-inside`:
+① the defender is on an interior post (within 1.5 m of it) before the attacker reaches his floor · ② the defender fires first · ③ the attacker is down.
+Rails: `InteriorPosts` (stair head when below, doorway when same level, none in his room) · `LaidAim` (10° in / 11° out / weapon at ease ⇒ 0) · the
+platoon's E-3b rail unchanged after the hoist (red-proof: the shared `Inside` inverted).
