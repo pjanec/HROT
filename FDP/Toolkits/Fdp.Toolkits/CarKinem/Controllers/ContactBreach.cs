@@ -40,6 +40,9 @@ namespace Fdp.Toolkit.Terrain
         public bool IsRemote;
     }
 
+    /// <summary>⭐ <c>CE-11116</c> — the solid building a hull met: its centre key (centimetres) and its footprint's area (m²).</summary>
+    public readonly record struct SolidContact(int X, int Y, float Area);
+
     /// <summary>⭐ <c>CE-4600</c> — <c>contact-breach.json</c> (the file's own comment is the reference): who breaks what by contact.</summary>
     public sealed class ContactBreachTable
     {
@@ -47,6 +50,10 @@ namespace Fdp.Toolkit.Terrain
         {
             /// <summary>⭐ CE-4603 (B-6) — this row fells a lone tree trunk by ram or push.</summary>
             public bool Trees { get; init; }
+            /// <summary>⭐ CE-11116 (R-11025, P-5) — this row collapses a SOLID building (a garage, a shed) of at most <see cref="SolidsMaxAreaM2"/> by the same ram or push; the hull drives on keeping <see cref="SpeedKept"/>.</summary>
+            public bool Solids { get; init; }
+            /// <summary>⭐ CE-11116 — the largest solid footprint (m²) a <see cref="Solids"/> row folds: a garage or a shed; a solid house without a stair stops even a tank.</summary>
+            public float SolidsMaxAreaM2 { get; init; }
             /// <summary>⭐ CE-4623 AB-7 (Animals AR-5) — a row for a PANICKED animal only; no vehicle takes it, and an animal takes no other.</summary>
             public bool Animal { get; init; }
             /// <summary>⭐ CE-3473 (Checkpoint RM-5) — a row taken ONLY by a hull carrying an active <c>RamOrder</c> (a wheeled car on <c>RamTarget</c>); after every other row it qualifies for.</summary>
@@ -108,7 +115,9 @@ namespace Fdp.Toolkit.Terrain
                 rows.Add(new Row(r.GetProperty("name").GetString() ?? "", r.GetProperty("tracked").GetBoolean(), r.GetProperty("minMassKg").GetSingle(),
                     r.GetProperty("smallMaxStrength").GetSingle(), r.GetProperty("building").GetBoolean(), r.GetProperty("minRamSpeedMs").GetSingle(),
                     r.GetProperty("pushSeconds").GetSingle(), r.GetProperty("speedKept").GetSingle(), r.GetProperty("costHealth").GetSingle())
-                    { Trees = r.TryGetProperty("trees", out var t) && t.GetBoolean(), Animal = r.TryGetProperty("animal", out var a) && a.GetBoolean(),
+                    { Trees = r.TryGetProperty("trees", out var t) && t.GetBoolean(),
+                      Solids = r.TryGetProperty("solids", out var so) && so.GetBoolean(), SolidsMaxAreaM2 = r.TryGetProperty("solidsMaxAreaM2", out var sm) ? sm.GetSingle() : 0f,   // ⭐ CE-11116
+                      Animal = r.TryGetProperty("animal", out var a) && a.GetBoolean(),
                       Ram = r.TryGetProperty("ram", out var rm) && rm.GetBoolean(),
                       Dis = r.TryGetProperty("dis", out var d) ? d.GetString() : null, Blade = r.TryGetProperty("blade", out var bl) && bl.GetBoolean() });
             return new ContactBreachTable
@@ -172,6 +181,9 @@ namespace CarKinem.Controllers
             public readonly List<BuildingDamageEvent> Breaches = new();
             public int ObstacleIndex = -1;
             public (int X, int Y)? Tree;   // ⭐ CE-4603 — a felled trunk's key
+            public (int X, int Y)? Solid;   // ⭐ CE-11116 — a collapsed solid building's key
+            public byte SolidCause;
+            public Vector3 SolidAt;   // the hull's centre: the debris falls away from it
             public ContactBreachEvent Cue;
             public bool HasCue;
         }
@@ -188,7 +200,7 @@ namespace CarKinem.Controllers
         {
             speedKept = 1f;
             var table = ContactBreachTable.Shared;
-            if (!Identify(world, in hit, hereZ, out int key, out int panel, out int obstacle, out float strength, out var tree)) return false;
+            if (!Identify(world, in hit, hereZ, out int key, out int panel, out int obstacle, out float strength, out var tree, out var solid)) return false;
             int me = vehicle.Index;
 
             // ⭐ V-3 / V-21 — a barrier this hull broke a moment ago: it passes (the record is on its way), and a stub of it is part of the same break
@@ -209,7 +221,7 @@ namespace CarKinem.Controllers
             bool building = panel >= 0 && world.Panels[panel].Building >= 0;
             float into = MathF.Max(0f, -Vector2.Dot(velocity, hit.Normal));   // ⭐ B-D2 — only the speed INTO it
 
-            if (row == null || (building && !row.Building) || (tree != null ? !row.Trees : !building && strength > row.SmallMaxStrength))
+            if (row == null || (building && !row.Building) || (tree != null ? !row.Trees : solid != null ? (!row.Solids || solid.Value.Area > row.SolidsMaxAreaM2) : !building && strength > row.SmallMaxStrength))
             {
                 Cue(repo, vehicle, key, ContactBreachKind.TooStrong, hit.At, hereZ, 0f);
                 return false;
@@ -252,6 +264,7 @@ namespace CarKinem.Controllers
             // ⭐ CE-11054 — a free wall: rammed at speed (into >= the row's minimum) = Ram; broken only by the HELD full-throttle push (the branch above) = Push
             if (panel >= 0) Cut(world, table, in hull, panel, hit.At, fwd, vehicle, broke.Breaches, new Vector3(here, hereZ), into >= row.MinRamSpeedMs ? BreachCause.Ram : BreachCause.Push);
             else if (tree != null) broke.Tree = tree;   // ⭐ CE-4603 (B-6) — the trunk is felled
+            else if (solid != null) { broke.Solid = (solid.Value.X, solid.Value.Y); broke.SolidCause = (byte)(into >= row.MinRamSpeedMs ? BreachCause.Ram : BreachCause.Push); broke.SolidAt = new Vector3(here, hereZ); }   // ⭐ CE-11116 (P-5) — the solid collapses
             else broke.ObstacleIndex = obstacle;
             broke.Cue = Make(vehicle, ContactBreachKind.Broke, hit.At, hereZ, 1f); broke.HasCue = true;
             s_grace[me] = new Contact(key, GraceSeconds);
@@ -269,8 +282,12 @@ namespace CarKinem.Controllers
 
         /// <summary>⭐ CE-4603 (B-6) — and a lone tree trunk (<paramref name="tree"/> = its key; its contact key a hash of it).</summary>
         public static bool Identify(TerrainWorld world, in BarrierHit hit, float hereZ, out int key, out int panel, out int obstacle, out float strength, out (int X, int Y)? tree)
+            => Identify(world, in hit, hereZ, out key, out panel, out obstacle, out strength, out tree, out _);
+
+        /// <summary>⭐ <c>CE-11116</c> (R-11025) — a SOLID building (a garage, a shed: <paramref name="solid"/> = its centre key and footprint area): breakable by a row with <c>solids</c> (never "nothing breakable" any more).</summary>
+        public static bool Identify(TerrainWorld world, in BarrierHit hit, float hereZ, out int key, out int panel, out int obstacle, out float strength, out (int X, int Y)? tree, out SolidContact? solid)
         {
-            key = 0; panel = -1; obstacle = -1; strength = 0f; tree = null;
+            key = 0; panel = -1; obstacle = -1; strength = 0f; tree = null; solid = null;
             int pi = hit.Rise ? world.SolidUnder(hit.At.X, hit.At.Y, hereZ) : hit.Piece;
             if ((uint)pi >= (uint)world.Prisms.Count) return false;
             var prism = world.Prisms[pi];
@@ -295,8 +312,16 @@ namespace CarKinem.Controllers
             {
                 float thin = float.MaxValue;
                 for (int i = 0; i < prism.Footprint.Length; i++) thin = MathF.Min(thin, Vector2.Distance(prism.Footprint[i], prism.Footprint[(i + 1) % prism.Footprint.Length]));
-                strength = perMetre * thin * (prism.TopZ - prism.BaseZ);
+                strength = prism.ObstacleThin > 0f ? perMetre * prism.ObstacleThin * prism.ObstacleHeight   // ⭐ CE-11119 — a kit box: the strength of the whole obstacle, as the single box gave
+                                                   : perMetre * thin * (prism.TopZ - prism.BaseZ);
                 key = (1 << 30) | obstacle;
+                return true;
+            }
+            if (SolidBuildings.IsSolid(prism))   // ⭐ CE-11116 — a garage / shed: the row decides by its footprint's area
+            {
+                var k = SolidBuildings.KeyOf(prism);
+                solid = new SolidContact(k.X, k.Y, SolidBuildings.AreaOf(prism));
+                key = (int)((3u << 29) | ((uint)(k.X * 73856093 ^ k.Y * 19349663) & 0x1FFFFFFFu));
                 return true;
             }
             return false;
@@ -427,6 +452,8 @@ namespace CarKinem.Controllers
                         Fdp.Toolkit.Combat.ObstacleDamage.Damage(repo, ob, hp + 1f, p.Vehicle);   // crushed: the obstacle's whole Health
                         break;
                     }
+            if (p.Solid is { } sd && repo.Bus.IsRegistered<SolidCollapseEvent>())   // ⭐ CE-11116
+                repo.Bus.Publish(new SolidCollapseEvent { X = sd.X, Y = sd.Y, Cause = p.SolidCause, BlastX = p.SolidAt.X, BlastY = p.SolidAt.Y, BlastZ = p.SolidAt.Z, By = p.Vehicle });
             if (p.Tree is { } t && repo.Bus.IsRegistered<TreeFellEvent>()) repo.Bus.Publish(new TreeFellEvent { X = t.X, Y = t.Y, By = p.Vehicle });   // ⭐ CE-4603
             if (p.HasCue && repo.Bus.IsRegistered<ContactBreachEvent>()) repo.Bus.Publish(p.Cue);
         }

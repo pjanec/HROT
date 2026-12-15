@@ -84,11 +84,14 @@ namespace Fdp.Toolkit.Physics.BodyParts
         /// <summary>⭐ CE-11113 — APPENDED: per mark the kit part (box) it entered, PLUS ONE (0 = unknown: a person, or an older sender); the point is relative to THAT box.</summary>
         public fixed byte Boxes[Capacity];
 
+        /// <summary>⭐ <c>CE-11119</c> — APPENDED: per mark the round's TRAVEL direction in the struck BOX's own axes (the frame the stored point is in), a unit vector as three sbytes (× 127) at 3 × slot; all 0 = unknown (a fragment, a person, an older sender). A client turns it into the mark's frame with the part's static rotation (<c>HitMarkPlace</c>).</summary>
+        public fixed sbyte Dirs[Capacity * 3];
+
         /// <summary>How many slots hold a mark.</summary>
         public readonly int Count => System.Math.Min((int)NextSeq, Capacity);
 
         /// <summary>Writes a mark over the oldest: <paramref name="local"/> is the point in the part's unit box (−0.5 … 0.5).</summary>
-        public void Add(byte part, Vector3 local, byte face, HitMarkKind kind, byte box = 0)
+        public void Add(byte part, Vector3 local, byte face, HitMarkKind kind, byte box = 0, Vector3 dir = default)
         {
             int i = NextSeq % Capacity;
             Parts[i] = part;
@@ -96,6 +99,8 @@ namespace Fdp.Toolkit.Physics.BodyParts
             Faces[i] = face;
             Kinds[i] = (byte)kind;
             Boxes[i] = box;
+            var (dx, dy, dz) = QuantiseDir(dir);
+            Dirs[3 * i] = dx; Dirs[3 * i + 1] = dy; Dirs[3 * i + 2] = dz;
             NextSeq = (ushort)(NextSeq + 1);
         }
 
@@ -112,6 +117,39 @@ namespace Fdp.Toolkit.Physics.BodyParts
         /// <summary>⭐ CE-11113 — the box ordinal (kit part index + 1; 0 unknown) of the mark with sequence <paramref name="seq"/>, or 0 when it is not in the ring.</summary>
         public readonly byte BoxOf(int seq) => seq < 0 || seq >= NextSeq || seq < NextSeq - Capacity ? (byte)0 : Boxes[seq % Capacity];
 
+        /// <summary>⭐ CE-11119 — the travel direction (box axes, unit) of the mark with sequence <paramref name="seq"/>; <see cref="Vector3.Zero"/> when unknown or not in the ring.</summary>
+        public readonly Vector3 DirOf(int seq)
+        {
+            if (seq < 0 || seq >= NextSeq || seq < NextSeq - Capacity) return default;
+            int i = seq % Capacity;
+            var v = new Vector3(Dirs[3 * i], Dirs[3 * i + 1], Dirs[3 * i + 2]);
+            return v == Vector3.Zero ? v : Vector3.Normalize(v);
+        }
+
+        /// <summary>⭐ CE-11119 — sets the stored direction of slot <paramref name="seq"/> % capacity exactly (the ingress: the wire's three values, no re-normalising).</summary>
+        public void SetDirRaw(int seq, short x, short y, short z)
+        {
+            int i = seq % Capacity;
+            Dirs[3 * i] = (sbyte)System.Math.Clamp((int)x, -127, 127); Dirs[3 * i + 1] = (sbyte)System.Math.Clamp((int)y, -127, 127); Dirs[3 * i + 2] = (sbyte)System.Math.Clamp((int)z, -127, 127);
+        }
+
+        /// <summary>⭐ CE-11119 — the stored three sbytes of the mark with sequence <paramref name="seq"/> (the wire form; zeros when unknown / not in the ring).</summary>
+        public readonly (sbyte X, sbyte Y, sbyte Z) DirRaw(int seq)
+        {
+            if (seq < 0 || seq >= NextSeq || seq < NextSeq - Capacity) return default;
+            int i = seq % Capacity;
+            return (Dirs[3 * i], Dirs[3 * i + 1], Dirs[3 * i + 2]);
+        }
+
+        /// <summary>A direction as three sbytes (× 127 of the unit vector); (0, 0, 0) for a zero / non-finite input.</summary>
+        public static (sbyte X, sbyte Y, sbyte Z) QuantiseDir(Vector3 d)
+        {
+            float l = d.Length();
+            if (!(l > 1e-6f) || !float.IsFinite(l)) return default;
+            d /= l;
+            return ((sbyte)System.Math.Clamp((int)MathF.Round(d.X * 127f), -127, 127), (sbyte)System.Math.Clamp((int)MathF.Round(d.Y * 127f), -127, 127), (sbyte)System.Math.Clamp((int)MathF.Round(d.Z * 127f), -127, 127));
+        }
+
         public static short Quantise(float v) => (short)System.Math.Clamp((int)MathF.Round(v * 65534f), short.MinValue, short.MaxValue);
         public static float Unquantise(short q) => q / 65534f;
     }
@@ -119,18 +157,18 @@ namespace Fdp.Toolkit.Physics.BodyParts
     /// <summary>⭐ <c>CE-3210</c> (HL-8) — the one writer of <see cref="HitMarks"/>: adds the component on a body's first mark.</summary>
     public static class HitMarksWriter
     {
-        public static void Mark(EntityRepository repo, Entity body, byte part, Vector3 local, byte face, HitMarkKind kind, byte box = 0)
+        public static void Mark(EntityRepository repo, Entity body, byte part, Vector3 local, byte face, HitMarkKind kind, byte box = 0, Vector3 dir = default)
         {
             if (part == PersonPart.None || !repo.IsAlive(body) || !repo.IsComponentTypeRegistered<HitMarks>()) return;
             if (!repo.HasComponent<HitMarks>(body))
             {
                 // N-11 (CE-4473) — added with its final value: inside the brains' parallel phase an add is deferred
                 var fresh = new HitMarks();
-                fresh.Add(part, local, face, kind, box);
+                fresh.Add(part, local, face, kind, box, dir);
                 repo.AddComponent(body, fresh);
                 return;
             }
-            repo.GetComponentRW<HitMarks>(body).Add(part, local, face, kind, box);
+            repo.GetComponentRW<HitMarks>(body).Add(part, local, face, kind, box, dir);
         }
     }
 }

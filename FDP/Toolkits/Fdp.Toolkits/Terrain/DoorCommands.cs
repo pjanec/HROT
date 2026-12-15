@@ -131,6 +131,8 @@ namespace Fdp.Toolkit.Terrain
         public const int BuildingFire = 5114;
         /// <summary>⭐ CE-2468 (DESIGN_Minefields.md §9b) — <c>UnderFireLearned</c>: a side learned a place under fire (5115 free on every branch, <c>2026-11-21</c>).</summary>
         public const int UnderFireLearned = 5115;
+        /// <summary>⭐ CE-11116 (solid building collapse) — <c>SolidCollapseEvent</c>: a solid building (garage, shed) collapsed (5116 free on every lane, <c>2026-12-14</c>).</summary>
+        public const int SolidCollapse = 5116;
     }
 
     /// <summary>

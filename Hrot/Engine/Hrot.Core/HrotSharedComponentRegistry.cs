@@ -214,6 +214,9 @@ public static class HrotSharedComponentRegistry
         // ⭐ CE-4603 (B-6) — the lone trunks one node felled in one cell (dtTreeDamage), read by every view's DoorStates.Trees; the local "a trunk was felled"
         world.RegisterComponent<Fdp.Toolkit.Terrain.TreeDamage>();
         world.RegisterEvent<Fdp.Toolkit.Terrain.TreeFellEvent>();
+        // ⭐ CE-11116 (R-11025) — the solid buildings (garages, sheds) one node collapsed in one cell (dtSolidDamage), read by every view's DoorStates.Solids; the local "a solid collapsed"
+        world.RegisterComponent<Fdp.Toolkit.Terrain.SolidDamage>();
+        world.RegisterEvent<Fdp.Toolkit.Terrain.SolidCollapseEvent>();
         // ⭐ CE-4664 (thermal drivers TD-14) — the warm stands one moving node's vehicles left in one cell (dtGroundHeatMarks); the local "a vehicle left a warm stand"
         world.RegisterComponent<Fdp.Toolkit.Terrain.GroundHeatMarks>();
         world.RegisterEvent<Fdp.Toolkit.Terrain.GroundHeatMarkEvent>();

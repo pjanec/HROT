@@ -74,7 +74,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") int32 TracerEvery = 5;
 	/** ⭐ a tracer is at least this wide ON SCREEN (radians: width ≥ distance × this) — it GLOWS, so it is seen far beyond its size;
 	 *  ⚠ measured (U-17h): a minigun's 4 cm tracers 70 m away drew under a tenth of a pixel — nothing */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float TracerMinAngle = 0.0025f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float TracerMinAngle = 0.004f;   // U-25: ~2.5 px at 1080p / 60 deg, HROT's TracerMinPixels
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float NearRange = 4000.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float ImpactRange = 15000.f;
 	/** ⭐ measured (200 soldiers, ~970 rounds/s, near the view, 8 spawns a frame each): shell +0.1 ms, muzzle smoke +0.7 ms, IMPACT

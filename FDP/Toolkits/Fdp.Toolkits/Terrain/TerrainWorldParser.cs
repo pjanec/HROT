@@ -449,6 +449,7 @@ namespace Fdp.Toolkit.Terrain
                 Doors = sink.Doors,
                 Materials = materials,
                 Breaches = assets.Breaches,   // ⭐ CE-4391 S-1
+                Solids = assets.Solids,   // ⭐ CE-11116
                 Warnings = warnings ?? (IReadOnlyList<string>)Array.Empty<string>(),
             };
         }

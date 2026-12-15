@@ -458,6 +458,33 @@ namespace Hrot.NED.Descriptors
         [DdsManaged] public List<int> Trunks;
     }
 
+    /// <summary>⭐ CE-11116 — one collapsed solid building of <see cref="EntitySolidDamage"/>: its centre key (centimetres), when (sim seconds), why (<c>BreachCause</c>) and the blast point.</summary>
+    [DdsStruct]
+    public partial struct DdsSolidCollapse
+    {
+        public int X;
+        public int Y;
+        public float At;
+        public byte Cause;
+        public float BlastX;
+        public float BlastY;
+        public float BlastZ;
+    }
+
+    // ⭐ CE-11116 (R-11025) — one cell's collapsed SOLID buildings (garages, sheds), the node that decided them → every node. Reliable + TransientLocal + KeepLast(1), the EntityTreeDamage shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    [DdsManaged]
+    public partial struct EntitySolidDamage
+    {
+        [DdsKey]
+        public int EntityId;
+        public int CellX;
+        public int CellY;
+        [DdsManaged] public List<DdsSolidCollapse> Solids;
+    }
+
     /// <summary>⭐ CE-4664 (thermal drivers TD-14) — one warm stand of <see cref="EntityGroundHeatMarks"/>: the footprint (terrain-local), the hot end, when it stood, the engine time, the power class.</summary>
     [DdsStruct]
     public partial struct DdsHeatMark
@@ -1520,6 +1547,10 @@ namespace Hrot.NED.Descriptors
         public byte Kind;
         /// <summary>⭐ CE-11113 — APPENDED: the kit part (box) entered, PLUS ONE; 0 = unknown (a person, or an older sender).</summary>
         public byte Box;
+        /// <summary>⭐ CE-11119 — APPENDED: the round's travel in the struck box's axes, unit × 127 (all 0 = unknown: a fragment, a person, an older sender).</summary>
+        public short DirX;
+        public short DirY;
+        public short DirZ;
     }
 
     // ⭐ CE-3210 (HL-8; user: "owned by muscle") — where rounds struck a body, the Muscle (MuscleGround group) → every node, keyed by the

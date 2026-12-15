@@ -69,7 +69,7 @@ namespace Fdp.Toolkit.Terrain
     {
         private readonly byte[] _states;
 
-        private DoorStates(byte[] states, BuildingDamageTable? damage = null, CraterTable? craters = null, FelledTrees? trees = null, PlaceKnowledgeTable? knowledge = null, WindowTable? windows = null, UnderFireTable? underFire = null, UnderFireSight? underFireSight = null, DeckTable? decks = null) { _states = states; Damage = damage; Craters = craters; Trees = trees; Knowledge = knowledge ?? PlaceKnowledgeTable.Empty; Windows = windows; UnderFire = underFire ?? UnderFireTable.Empty; UnderFireSight = underFireSight ?? UnderFireSight.Empty; Decks = decks; }
+        private DoorStates(byte[] states, BuildingDamageTable? damage = null, CraterTable? craters = null, FelledTrees? trees = null, PlaceKnowledgeTable? knowledge = null, WindowTable? windows = null, UnderFireTable? underFire = null, UnderFireSight? underFireSight = null, DeckTable? decks = null, CollapsedSolids? solids = null) { _states = states; Solids = solids; Damage = damage; Craters = craters; Trees = trees; Knowledge = knowledge ?? PlaceKnowledgeTable.Empty; Windows = windows; UnderFire = underFire ?? UnderFireTable.Empty; UnderFireSight = underFireSight ?? UnderFireSight.Empty; Decks = decks; }
 
         /// <summary>⭐ CE-4692 BL-3 — the laid-bridge decks still standing in this view (null = the view has no static obstacles): a baked deck not in it has fallen and is skipped.</summary>
         public DeckTable? Decks { get; }
@@ -90,6 +90,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ <c>CE-4603</c> (B-6) — the lone trunks this view has felled (null = none): sight, fire and the hull skip them at query time.</summary>
         public FelledTrees? Trees { get; }
+
+        /// <summary>⭐ <c>CE-11116</c> (R-11025, R-4232) — the solid buildings (garages, sheds) this view has collapsed (null = none): sight, fire and the hull test a collapsed one at its rubble height at query time.</summary>
+        public CollapsedSolids? Solids { get; }
 
         /// <summary>
         /// ⭐⭐ <c>CE-4591</c> (P-4, D-1) — the craters of this view (the union of every <see cref="GroundDamage"/> entity), or null when it holds none: the
@@ -137,14 +140,15 @@ namespace Fdp.Toolkit.Terrain
             var damage = world.Panels.Count > 0 ? BuildingDamageTable.Of(view, world) : null;   // ⭐ CE-4599 — free walls too
             var craters = CraterTable.Of(view);   // ⭐ CE-4591 (D-1) — the craters, the same way: their own stamp, the same instance while unchanged
             var trees = FelledTrees.Of(view);   // ⭐ CE-4603 (B-6) — the felled trunks, the same way
+            var solids = CollapsedSolids.Of(view);   // ⭐ CE-11116 — the collapsed solid buildings, the same way
             var knowledge = PlaceKnowledgeTable.Of(view);   // ⭐ CE-4624 (KR-8) — the sides' minefield knowledge, the same way
             var windows = WindowTable.Of(view);   // ⭐ CE-5033 (GW-2) — the damaged window panes, the same way
             var underFire = UnderFireTable.Of(view);   // ⭐ CE-2468 UF-4 (K11) — the places under fire, on their own cache
             var underFireSight = UnderFireSight.Of(view);   // ⭐ CE-2468 UF-4 (K5) — the serial pass's published grids + cost maps
             var decks = world.HasObstacleDecks ? DeckTable.Of(view) : null;   // ⭐ CE-4692 BL-3 — the standing laid-bridge decks (only a world that holds one asks)
             if (!ReferenceEquals(r.Damage, damage) || !ReferenceEquals(r.Craters, craters) || !ReferenceEquals(r.Trees, trees) || !ReferenceEquals(r.Knowledge, knowledge) || !ReferenceEquals(r.Windows, windows)
-                || !ReferenceEquals(r.UnderFire, underFire) || !ReferenceEquals(r.UnderFireSight, underFireSight) || !ReferenceEquals(r.Decks, decks))
-                r = t_last = new DoorStates(r._states, damage, craters, trees, knowledge, windows, underFire, underFireSight, decks);   // a new instance over the SAME door array
+                || !ReferenceEquals(r.UnderFire, underFire) || !ReferenceEquals(r.UnderFireSight, underFireSight) || !ReferenceEquals(r.Decks, decks) || !ReferenceEquals(r.Solids, solids))
+                r = t_last = new DoorStates(r._states, damage, craters, trees, knowledge, windows, underFire, underFireSight, decks, solids);   // a new instance over the SAME door array
             Fdp.Toolkit.Diagnostics.QueryTimings.End(S_Of, t0);
             return r;
         }

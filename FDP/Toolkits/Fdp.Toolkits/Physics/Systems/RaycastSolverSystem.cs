@@ -348,6 +348,7 @@ namespace Fdp.Toolkit.Physics.Systems
                 Face         = bestHasPart ? (byte)bestPart.Face : (byte)0,
                 LocalPoint   = bestHasPart ? bestPart.LocalPoint : Vector3.Zero,
                 BodyBox      = bestHasPart ? bestPart.Box : (byte)0,   // ⭐ CE-11113
+                BodyDir      = bestHasPart ? bestPart.Dir : Vector3.Zero,   // ⭐ CE-11119
             };
             } // end unsafe
         }

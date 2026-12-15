@@ -391,7 +391,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityEngagementArea` | descriptor | yes: entity id | S | Hrot.Network.NED | Sector assigned to a man or commander |
 | `Hrot.NED.Descriptors.EntityExerciseResult` | descriptor | yes: entity id | S | Hrot.Network.NED | The exercise's end: phase, reason and each side's outcome (rules S2, dt 172; on the World Environment) |
 | `Hrot.NED.Descriptors.EntityGesture` | descriptor | yes: entity id | S | Hrot.Network.NED | Arm gesture or idle mood of a person |
-| `Hrot.NED.Descriptors.EntityHitMarks` | descriptor | yes: entity id | SL | Hrot.Network.NED | Where rounds struck a body (ring) |
+| `Hrot.NED.Descriptors.EntityHitMarks` | descriptor | yes: entity id | SL | Hrot.Network.NED | Where rounds struck a body (ring); CE-11119: each `DdsHitMark` carries `DirX/DirY/DirZ` (appended `short`, unit x 127 in the struck box's axes, 0 = unknown; an old sender reads 0) |
 | `Hrot.NED.Descriptors.EntityHostileAct` | descriptor | yes: entity id | S | Hrot.Network.NED | A man's hostile act and its kind |
 | `Hrot.NED.Descriptors.EntityInfo` | descriptor | yes: entity id | S | Hrot.Network.NED | Name, force/side, commander, tactical role |
 | `Hrot.NED.Descriptors.EntityLean` | descriptor | yes: entity id | S | Hrot.Network.NED | Person leaning round a corner |
@@ -417,6 +417,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityUnderFire` | descriptor | yes: entity id | S | Hrot.Network.NED | When the man was last hit or nearly missed |
 | `Hrot.NED.Descriptors.EntityGroundDamage` | descriptor | yes: entity id | S | Hrot.Network.NED | Ground damage (craters, ruts) (`dtGroundDamage`; row added at CE-4623 — it was missing) |
 | `Hrot.NED.Descriptors.EntityTreeDamage` | descriptor | yes: entity id | S | Hrot.Network.NED | Felled / broken trees (`dtTreeDamage`; row added at CE-4623 — it was missing) |
+| `Hrot.NED.Descriptors.EntitySolidDamage` | descriptor | yes: entity id | S | Hrot.Network.NED | One ground cell's collapsed SOLID buildings (garages, sheds): per entry the prism's centre key (cm), when (sim s), why (`BreachCause`), the blast point (`dtSolidDamage` 269, CE-11116; `DdsSolidCollapse` items; Reliable, TransientLocal, KeepLast 1; the deciding node → every node; DoorStates.Solids) |
 | `Hrot.NED.Descriptors.EntityRadarEmission` | descriptor | yes: entity id | S | Hrot.Network.NED | A radar's emission (`dtRadarEmission`, CE-4617; row added at CE-4623 — it was missing) |
 | `Hrot.NED.Descriptors.EntityAggregateUnit` | descriptor | yes: entity id | S | Hrot.Network.NED | A stochastic unit's state (`dtAggregateUnit` 220, CE-8001 — exp/agg-backend) |
 | `Hrot.NED.Descriptors.EntityUnitSlotTable` | descriptor | yes: entity id | S | Hrot.Network.NED | A stochastic unit's slot table, the slots in use (`dtUnitSlotTable` 221, CE-8001) |
@@ -483,7 +484,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Messages.MissileWarning` | message | no | QN | Hrot.Network.NED | A guided missile was launched at an aircraft |
 | `Hrot.NED.Messages.MunitionDetonation` | message | no | Q | Hrot.Network.NED | A round detonated at a point or entity |
 | `Hrot.NED.Messages.NearMiss` | message | no | L | Hrot.Network.NED | A round passed close to a unit |
-| `Hrot.NED.Messages.RoundImpact` | message | no | L | Hrot.Network.NED | A round marked a world surface (cosmetic) |
+| `Hrot.NED.Messages.RoundImpact` | message | no | L | Hrot.Network.NED | A round marked a world surface (cosmetic); CE-11119: `ObstacleEntityId` (appended, network id of the parked car it marked, 0 = the static world) |
 | `Hrot.NED.Messages.WeaponFire` | message | no | Q | Hrot.Network.NED | A shot was fired (or refused) |
 | `Hrot.NED.Messages.ContactBreach` | message | no | QN | Hrot.Network.NED | A vehicle's contact with a barrier — broke it, bumped it open, too strong, or pushing (with the push's progress) — published by the node that decided it (the hull's muscle) to every node for the driver's HUD cue, the dust and the crash on a station that is not the muscle; a push at most 5 times a second per hull; carries the writing node, every node drops its own (`dtContactBreach` 187, CE-5001, §[Vehicle Breaching](../DESIGN_Vehicle_Breaching.md) 7.16) |
 | `Hrot.NED.Messages.WeaponFireRequest` | message | no | Q | Hrot.Network.NED | Brain asks Muscle to fire a weapon (+ `OriginalShooterEntityId` of a thrown-back round, CE-4155) |
@@ -756,6 +757,7 @@ or its number differs.
 | 266 | `dtLaserSpot` | `Hrot.NED.Descriptors.EntityLaserSpot` |  |
 | 267 | `dtPlaceRequest` | `Hrot.NED.Descriptors.EntityPlaceRequest` |  |
 | 268 | `dtLethalitySettings` | `Hrot.NED.Descriptors.EntityLethalitySettings` |  |
+| 269 | `dtSolidDamage` | `Hrot.NED.Descriptors.EntitySolidDamage` | CE-11116 (R-11025): one cell's collapsed solid buildings, the deciding node → every node |
 
 ## SUMO traffic — a separate protocol on the same domain
 

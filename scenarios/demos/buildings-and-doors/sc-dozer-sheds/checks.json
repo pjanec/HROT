@@ -1,0 +1,14 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-11116 (R-11025, P-5). Judge: the bulldozer collapses all five sheds of the row (the `solid` cue reads the records) and ends past the last one (x 345); its Health is untouched (costHealth 0).",
+  "runFor": 120,
+  "golden": true,
+  "anchors": {},
+  "expect": [
+    { "name": "Shed D1 collapses", "on": "solid", "building": "Shed D1", "is": "collapsed" },
+    { "name": "Shed D2 collapses", "on": "solid", "building": "Shed D2", "is": "collapsed" },
+    { "name": "Shed D3 collapses", "on": "solid", "building": "Shed D3", "is": "collapsed" },
+    { "name": "Shed D4 collapses", "on": "solid", "building": "Shed D4", "is": "collapsed" },
+    { "name": "Shed D5 collapses", "on": "solid", "building": "Shed D5", "is": "collapsed" },
+    { "name": "the dozer ends past the row", "on": "near", "who": "Dozer", "point": [345, 100], "within": 6 }
+  ]
+}

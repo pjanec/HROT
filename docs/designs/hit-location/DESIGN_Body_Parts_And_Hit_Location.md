@@ -732,3 +732,54 @@ Prior state (the ring held part, point, face, kind, sequence only; placement by 
 | `HitMarkPlace.Of(..., ordinal)` / `TryBoxOf` | places in the recorded box when it is consistent with the part (an Engine mark: the engine box), else the largest box of the part |
 
 Rails: `HitMarkPlaceTests` (a real wheeled car: cabin vs lower hull, front vs rear wheel, each within 3 cm; the UH-60; the tank; mutation: ordinal ignored -> car and aircraft rows red), `BodyPartReplicationTests.CE3210_HitMarks_TheRingCrosses...` (the ordinal survives the translator round trip).
+
+## 16. The engineer profile - the bulldozer is hittable part by part, `CE-11114` *(`2026-12-13`; build-state: BUILT, with one combat consequence open)*
+
+`bodies.json` gains the profile `Bulldozer` (dis `1.1.*.9.1`, plan TrackedVehicle, kit `Bulldozer`, engine `front`, `inheritArmour`: the type's own 40-50 mm armour is untouched; zones Hull 0 x1.0, RunningGear 3/4 x0.3 Mobility, Engine 5 x0.8 Mobility; no turret or gun zone). Why `.9.1` and not `.9`: category 9 also holds the mine clearer (`1.1.225.9`, its own family) and the parity rail refuses a profile that gives it the dozer's kit. The dozer type has a combat platform (Health 1000), so HL-12's "a profile never adds combat to a type without one" holds.
+The kit is GENERATED from ui's `ShapeKit.Bulldozer` (`VehicleBodyParityTests.Families`, appended): 47 colliding boxes, all Hull-role (no articulation); a dark low box beside the centre line is RunningGearL/R (`IdOf`), every other box (hood, blade, cab, ROPS, ripper) is Hull. The main-hull box (the lower tub) carries the Engine marker, so the engine is its FRONT third; the drawn hood is a plain Hull box. `VehicleBody.MaxBoxes` rose 24 -> 48 for it (all scratch spans use the constant).
+Rails: `HitMarkPlaceTests.CE11114_TheBulldozer_IsHitPartByPart...` (hull, both tracks, engine, no turret/gun; every mark placed within 3 cm; mutation: profile removed -> red), `VehicleBodyParityTests` (the family's boxes equal ui's, part by part).
+**As-built cause and fix (measured):** with the profile on, `bulldozer-armour`'s rockets (fired down the dozer's centre line, x = the kit origin, at mid-body height: ground 2.03 + 2.0) missed: the DRAWN kit had an open cab, and between the hood front (x +0.4) and the seat back (x -1.0) a line at local z 2.0 touched no box (the sphere test and box heights were right; the miss flew on to z 32 at 1000 m). Fix, in the drawn kit so drawing and hits stay one source (a cross-lane edit in ui's look, CE-6007): `ShapeKit.BulldozerParts` gained the cab's LOWER walls - a door panel each side (x -1.35..+0.35, z 1.30..2.60, 6 cm) and a firewall (x 0.25, z 1.30..2.60) - so the kit is 47 boxes and enclosed up to the glass; the table was regenerated. Rail: the dozer rail sweeps a side-on mid-height round across x -2..+2 and requires a hit at every x. Prior state (the open cab, 44 boxes) SUPERSEDED.
+
+## 17. Parked obstacles are marked - HL-8 as built, `CE-11117` *(`2026-12-14`; build-state: BUILT)*
+
+A parked car is a STATIC OBSTACLE: terrain to the ballistics (R-243, [DESIGN_Peek_And_Fire.md](../../DESIGN_Peek_And_Fire.md) section 9.11 - unchanged), so no raycast ever named it and it got no `HitMarks`. Now:
+
+| piece | what |
+|---|---|
+| `VehicleBody.Of(template)` | a template with a `StaticObstacleDto` and no body zones (no combat platform: HL-12 / S2-5 still hold for zones) takes its class's kit from `BodyZones.ClassKitOf(dis)` - the `Car` profile's `WheeledCar` for `Obstacle_Car` (1.1.0.81). Only the kit and plan: still no zones, no damage by part. Kit-less obstacles (DIS kind 5: blocks, barriers, the wreck) stay null |
+| `RoundImpact.Obstacle` | the entity index of the obstacle prism a crossing belongs to (`TerrainObstacles.IndexOfLabel`); Entry / Stop carry it |
+| `BallisticsSystem` -> `ObstacleMarks.Strike` | for each Entry or Stop impact with an obstacle (not an Exit, not a warhead round, not one past where the round ended): the kit's OWN part test (`BodyPartRay.TryHit` over the round's segment, carried 6 m past a stop - the prism face lies outside the kit's boxes) -> `HitMarksWriter.Mark(part, local, face, MarkKindOf(ammo), box)`; when the kit misses (the prism 4.5 x 1.8 x 1.5 is bigger than the kit), the kit box NEAREST the crossing takes it, the point clamped into the box. ONE mark per round per obstacle: the entry; the exit makes none |
+| threading | `BallisticsSystem` is a serial `IEcsModuleSystem` (PostSimulation), like `HitResolutionSystem` - the mark is written the same way (a component added with its final value), no per-entity parallel step writes another entity's component |
+| allocation | 0 B in a steady state (a per-thread posed-box buffer, an index-based loop over the reused impact list) |
+
+Rails (`HitMarkPlaceTests`): a round into a real `Obstacle_Car` marks the kit, placed within 3 cm of where the kit's own test met it, the round's damage / penetration equal to the terrain rule's alone (six segments); the kit-miss fallback; a concrete block gets no mark; 0 B. Mutations red: label dropped, kit test skipped (the placed point is 8 cm off), a mark for a kit-less obstacle. `VehicleBodyParityTests` now counts a static obstacle as in scope (its class kit, no zones).
+
+## 18. A parked car is baked as its KIT, and every mark keeps the round's direction - `CE-11119` *(`2026-12-15`; build-state: BUILT; gateway DD-039 section 11)*
+
+User: *"The bullet hole must be on the surface of the car, not floating in the air."* Measured (section 17): the car was ONE terrain box (`TerrainObstacles.PrismOf`), so a round's Impact point lay on that box, up to ~0.5 m off the drawn car.
+
+```mermaid
+flowchart LR
+    BAKE["StaticObstacleBake.CollectPrisms"] -->|"VehicleBody.Of != null"| KIT["ObstacleKitPrisms.TryAdd: one Wall prism per kit box (hull of its corners)"]
+    BAKE -->|"no kit"| BOX["TerrainObstacles.PrismOf: the one box (unchanged)"]
+    KIT --> TC["TerrainPenetration.Carry: crosses the kit boxes, RoundImpact(point on a box, Obstacle)"]
+    TC --> OM["ObstacleMarks.Strike: kit part test, mark + dir"]
+    TC --> EV["RoundImpactNotification.Obstacle -> EffectCause.Target / NED RoundImpact.ObstacleEntityId"]
+    OM --> RING["HitMarks.Dirs (box axes)"] --> HMP["HitMarkPlace.Dir (Body / Turret / Gun frame)"] --> GW["gateway HrotHitMark.DirX/Y/Z"]
+```
+
+*What the picture shows that the prose cannot: the kit prisms are a bake-time change only - the round still crosses them as terrain (R-243), and the same crossing feeds both the mark (with its direction) and the impact (with the car's id).*
+
+| piece | as built |
+|---|---|
+| `ObstacleKitPrisms.TryAdd` (`Physics/BodyParts`) | poses the kit at rest (`VehicleBody.Pose`, azimuth 0, rest elevation, deployed), takes each box's 8 corners in world space; the prism's footprint is the CONVEX HULL of their xy, `BaseZ`/`TopZ` the min / max z. Every prism keeps the label `obstacle:<index>`, the obstacle's material and `DrawnByEntity`. A kit-less obstacle (sandbag, block) keeps its box |
+| cylinders and pitched boxes | `Pose` already gives a wheel as its bounding oriented box, so a cylinder is baked as that box; a pitched box becomes its hull with a vertical extent (min..max z) - a slightly fatter prism than the rotated box, never thinner |
+| `TerrainPrism.ObstacleThin` / `ObstacleHeight` | the WHOLE obstacle's thin side and height; `ContactBreach.Identify` uses them, so every kit box gives the contact key `obstacle:<index>` and the strength the single box gave (one obstacle = one break) |
+| the round | `RaycastSolverSystem` still skips obstacles (R-243). `TerrainPenetration.Carry` now crosses the kit boxes: its entry / stop points lie on a kit box surface; damage through a car = the kit boxes' chords (never longer than the one box's). `BallisticsSystem` carries a Stop mark 0.3 m past the impact (was 6 m) - the nearest-box fallback of `ObstacleMarks.Strike` stays only for a genuine miss |
+| direction | `HitMarks.Dirs` (24 x 3 `sbyte`, unit x 127; 0,0,0 = unknown) holds the round's travel in the struck BOX's own axes, the frame of the stored point; `BodyPartHit.Segment` computes it, `HitMarksWriter.Mark(..., box, dir)` writes it, NED `DdsHitMark.DirX/Y/Z` (`short`, appended) carries it exactly (`SetDirRaw`). `HitMarkPlace.Of/Place(..., dirBox)` turns it into the mark's frame (`HitMarkPlacement.Dir`): the box's own rotation at zero traverse / elevation, so a turret mark's direction is turret-frame and a gun mark's gun-frame. A person's marks have none |
+| the impact names the car | `RoundImpactNotification.Obstacle` (appended), NED `RoundImpact.ObstacleEntityId` (appended, network id), `EffectRules.ForImpact` sets `EffectCause.Target`. `EffectCause` is a local recorded component (not replicated); the gateway's replica world gets it from `RoundImpact` |
+
+**Consumers measured (CE-11119, `CE11119_TheKitPrisms_...` rail, a 4.5 x 1.8 x 1.5 m car, 6 kit boxes):** hull guard head-on stops at the same place as the box (the guard's own stand-off dominates); sight at body height is blocked as before and passes over the kit's top + 0.3 m; the navmesh's solid soup still holds the car (298 -> 348 triangles); contact strength and key identical to the box (324 / one key); cover points round the car 6 -> 16 (one ring per kit box - wheels and cabin add points).
+
+**Deviation / note:** a sloped kit box is NOT rotated in the footprint (its hull is axis-free but its z extent is min..max), so a pitched hood is a flat slab at its highest point over its hull - a round skimming just above a pitched windscreen can meet the slab. `HitMarkPlace`'s box-rotation step was measured to be a no-op on the tank and car kits (a mutation that skips it survives): what makes a turret / gun mark turret- / gun-frame is storing the direction in the box axes (a mutation storing it in the body frame is red).
+

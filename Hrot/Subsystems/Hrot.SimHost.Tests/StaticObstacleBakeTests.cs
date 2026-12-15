@@ -98,15 +98,16 @@ namespace Hrot.SimHost.Tests
 
             var prisms = new System.Collections.Generic.List<TerrainPrism>();
             StaticObstacleBakeSystem.CollectPrisms(_world, prisms);
-            Assert.Equal(2, prisms.Count);
-            var carPrism = prisms.Single(p => p.Label == TerrainObstacles.LabelPrefix + car.Index);
+            var carPrisms = prisms.Where(p => p.Label == TerrainObstacles.LabelPrefix + car.Index).ToList();   // ⭐ CE-11119 — the car is baked as its KIT's boxes (one prism each), the wall keeps its one box
+            Assert.True(carPrisms.Count > 1);
+            Assert.Equal(carPrisms.Count + 1, prisms.Count);
             var bagPrism = prisms.Single(p => p.Label == TerrainObstacles.LabelPrefix + bags.Index);
-            Assert.True(carPrism.DrawnByEntity);
+            Assert.All(carPrisms, p => Assert.True(p.DrawnByEntity));
             Assert.False(bagPrism.DrawnByEntity);
 
             var flat = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-50,-50,50,50],\"groundZ\":0},\"features\":[]}", "ce4656");
             var baked = TerrainObstacles.With(flat, prisms);
-            Assert.Equal(2, baked.Prisms.Count);                                   // both still block (collision / navmesh / sight)
+            Assert.Equal(prisms.Count, baked.Prisms.Count);                       // both still block (collision / navmesh / sight)
             // ⭐ CE-8309 — what is DRAWN is TerrainWorldMesh.BuildDrawn (the render geometry); the solid soup (Build — the navmesh's input) keeps the car
             TerrainWorldMesh.BuildDrawn(baked, out var verts, out var idx, out _);
             bool AnyAbove(Vector3[] vs, int[] ix, float x0, float x1)

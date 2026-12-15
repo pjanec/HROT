@@ -614,6 +614,7 @@ public sealed class TerrainResidency
         internal IReadOnlyList<OverlayPart> Parts = System.Array.Empty<OverlayPart>();
         internal CraterTable? Craters;   // ⭐ CE-4591 — the craters this bake laid into the ground
         internal FelledTrees? Trees;     // ⭐ CE-4603 — the trunks this bake left out
+        internal CollapsedSolids? Solids;   // ⭐ CE-11116 — the solid buildings this bake swapped for their mounds
         internal MinefieldSet? Minefields;   // ⭐ CE-4624 MS-T3 — the minefields (and lanes) this bake stamped into its navmesh
         internal List<TerrainWalkable> Decks = new();   // ⭐ CE-4692 BL-5 — the laid bridges' decks this bake added
         /// <summary>
@@ -678,6 +679,11 @@ public sealed class TerrainResidency
     /// </summary>
     public ObstacleBake BakeObstacles(IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, LiveOverlayResult? overlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
                                       IReadOnlyList<TerrainWalkable>? decks)
+        => BakeObstacles(obstacles, damage, overlay, craters, trees, minefields, decks, null);
+
+    /// <summary>⭐ <c>CE-11116</c> (R-11025) — and the view's COLLAPSED SOLID buildings swapped for their rubble mounds in the world (<see cref="TerrainObstacles.With(TerrainWorld, IReadOnlyList{TerrainPrism}, BuildingDamageTable?, CraterTable?, FelledTrees?, MinefieldSet?, IReadOnlyList{TerrainWalkable}?, CollapsedSolids?)"/>); the dirty region gains the box of every solid collapsed or standing again (a seek back).</summary>
+    public ObstacleBake BakeObstacles(IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, LiveOverlayResult? overlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
+                                      IReadOnlyList<TerrainWalkable>? decks, CollapsedSolids? solids)
     {
         decks ??= System.Array.Empty<TerrainWalkable>();
         if (!BakesDamage) { damage = null; minefields = null; }
@@ -693,11 +699,11 @@ public sealed class TerrainResidency
         var damageNow = DamageHashes(terrain, damage);
         var dirty = DirtyRegions(obstacles, damageNow, terrain, baseVersion, parts, out bool diffed);
         Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
-        if (diffed) { CraterDirt(craters, dirty); TreeDirt(trees, terrain, dirty); MinefieldDirt(minefields, dirty); DeckDirt(decks, dirty); }   // ⭐ CE-4591 (V-4), CE-4603, CE-4624, CE-4692
+        if (diffed) { CraterDirt(craters, dirty); TreeDirt(trees, terrain, dirty); SolidDirt(solids, terrain, dirty); MinefieldDirt(minefields, dirty); DeckDirt(decks, dirty); }   // ⭐ CE-4591 (V-4), CE-4603, CE-4624, CE-4692
         bake.Decks = new List<TerrainWalkable>(decks);
-        bake.Prisms = new List<TerrainPrism>(obstacles); bake.Damage = damageNow; bake.Parts = parts; bake.Craters = craters; bake.Trees = trees; bake.Minefields = minefields;
+        bake.Prisms = new List<TerrainPrism>(obstacles); bake.Damage = damageNow; bake.Parts = parts; bake.Craters = craters; bake.Trees = trees; bake.Solids = solids; bake.Minefields = minefields;
         bake.Dirty = diffed ? dirty : null;
-        bake.World = Indexed(TerrainObstacles.With(terrain, obstacles, damage, craters, trees, minefields, decks));   // ⭐ CE-3279 (a) — a derived world gets its own index
+        bake.World = Indexed(TerrainObstacles.With(terrain, obstacles, damage, craters, trees, minefields, decks, solids));   // ⭐ CE-3279 (a) — a derived world gets its own index
         Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         // ⭐⭐ CE-3569 — a terrain with NO world (flat ground, R-211: "no navmesh") gets no navmesh from its obstacles either. 📐 Measured (dv-lock-lost on berlin): a
         //   navmesh built over a world that holds ONLY the baked obstacles covers just their footprint, so every vehicle elsewhere planned nothing and stood still
@@ -734,7 +740,7 @@ public sealed class TerrainResidency
     public bool CommitObstacles(EntityRepository world, ObstacleBake bake)
     {
         if (bake.BaseVersion != BaseVersion) return false;
-        lock (_dirtyGate) { _lastPrisms = bake.Prisms; _lastDamage = bake.Damage; _lastParts = bake.Parts; _lastCraters = bake.Craters; _lastTrees = bake.Trees; _lastMinefields = bake.Minefields; _lastDecks = bake.Decks; _lastBakeBase = bake.BaseVersion; _committedSerial = bake.Navmesh != null ? bake.BakeSerial : -1; }   // ⭐ O-7 A — the next bake diffs against this one
+        lock (_dirtyGate) { _lastPrisms = bake.Prisms; _lastDamage = bake.Damage; _lastParts = bake.Parts; _lastCraters = bake.Craters; _lastTrees = bake.Trees; _lastSolids = bake.Solids; _lastMinefields = bake.Minefields; _lastDecks = bake.Decks; _lastBakeBase = bake.BaseVersion; _committedSerial = bake.Navmesh != null ? bake.BakeSerial : -1; }   // ⭐ O-7 A — the next bake diffs against this one
         world.RegisterManagedComponent<TerrainWorld>();
         // ⭐ CE-4427 R-4 — a world that numbers its buildings / panels differently replaces the old one: every BuildingDamage entity is re-keyed to it BEFORE it is published (main thread, here)
         var replaced = world.HasSingletonManaged<TerrainWorld>() ? world.GetSingletonManaged<TerrainWorld>() : null;
@@ -775,6 +781,7 @@ public sealed class TerrainResidency
     private int _lastBakeBase = int.MinValue;
     private CraterTable? _lastCraters;
     private FelledTrees? _lastTrees;
+    private CollapsedSolids? _lastSolids;   // ⭐ CE-11116
     private MinefieldSet? _lastMinefields;
     private List<TerrainWalkable> _lastDecks = new();
 
@@ -826,6 +833,21 @@ public sealed class TerrainResidency
                 rects.Add((f.Min - Grow(f), f.Max + Grow(f)));
             }
         foreach (var f in before.Values) rects.Add((f.Min - Grow(f), f.Max + Grow(f)));   // gone
+    }
+
+    /// <summary>⭐ <c>CE-11116</c> — the box of every solid building collapsed since the last committed bake, or standing again (a seek back): its prism leaves / returns, the mound appears / goes.</summary>
+    internal void SolidDirt(CollapsedSolids? now, TerrainWorld terrain, List<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> rects)
+    {
+        CollapsedSolids? was;
+        lock (_dirtyGate) was = _lastSolids;
+        if (ReferenceEquals(was, now)) return;
+        var changed = new HashSet<(int, int)>();
+        if (now != null) for (int i = 0; i < now.Count; i++) { var k = (now[i].X, now[i].Y); if (was == null || !was.Contains(k)) changed.Add(k); }
+        if (was != null) for (int i = 0; i < was.Count; i++) { var k = (was[i].X, was[i].Y); if (now == null || !now.Contains(k)) changed.Add(k); }
+        if (changed.Count == 0) return;
+        foreach (var p in terrain.Prisms)
+            if (SolidBuildings.IsSolid(p) && changed.Remove(SolidBuildings.KeyOf(p)))   // one box per solid: its roof cap shares the key
+                rects.Add((p.Min - new System.Numerics.Vector2(2f), p.Max + new System.Numerics.Vector2(2f)));
     }
 
     /// <summary>⭐ <c>CE-4603</c> — the box of every trunk felled since the last committed bake, or standing again (a seek back).</summary>

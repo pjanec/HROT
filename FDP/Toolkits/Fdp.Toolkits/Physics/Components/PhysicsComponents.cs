@@ -230,6 +230,8 @@ namespace Fdp.Toolkit.Physics.Components
 
         /// <summary>⭐ CE-11113 — APPENDED: the kit part (the posed box's index in the vehicle kit's Parts) the round entered, PLUS ONE; 0 = unknown, and always 0 for a person. The hit's local point is relative to THAT box.</summary>
         public byte BodyBox;
+        /// <summary>⭐ CE-11119 — the round's travel in the struck box's own axes (unit; zero = unknown).</summary>
+        public Vector3 BodyDir;
     }
 
     // ── RaycastBatchData ──────────────────────────────────────────────────────────

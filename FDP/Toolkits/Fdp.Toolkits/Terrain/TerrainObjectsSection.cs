@@ -48,7 +48,8 @@ namespace Fdp.Toolkit.Terrain
             var damage = WriteBuildingDamage(repo, terrain);
             var craters = WriteCraters(repo);
             var trees = WriteTrees(repo);
-            if (doors.Count == 0 && damage.Count == 0 && craters.Count == 0 && trees.Count == 0) return null;
+            var solids = WriteSolids(repo);
+            if (doors.Count == 0 && damage.Count == 0 && craters.Count == 0 && trees.Count == 0 && solids.Count == 0) return null;
 
             var section = new JsonObject();
             foreach (var (key, state) in doors)
@@ -57,7 +58,75 @@ namespace Fdp.Toolkit.Terrain
                 section[key] = BuildingDamageJson.Write(d);
             if (craters.Count > 0) section[GroundKey] = CratersJson(craters);
             if (trees.Count > 0) section[TreesKey] = TreesJson(trees);
+            if (solids.Count > 0) section[SolidsKey] = SolidsJson(solids);
             return section;
+        }
+
+        /// <summary>⭐ <c>CE-11116</c> (R-11025) — the entry that holds the collapsed SOLID buildings: <c>"#solids": { "collapsed": [[xCm, yCm, at, cause, blastX, blastY, blastZ], …] }</c> (a row of two, <c>[xCm, yCm]</c>, is a solid a scenario starts flattened).</summary>
+        public const string SolidsKey = "#solids";
+        private const string CollapsedProperty = "collapsed";
+
+        private static List<SolidCollapse> WriteSolids(EntityRepository repo)
+        {
+            var list = new List<SolidCollapse>();
+            if (!repo.IsComponentTypeRegistered<SolidDamage>()) return list;
+            foreach (var e in repo.Query().With<SolidDamage>().Build())
+            {
+                if (!SolidDamageSystem.OwnsDamage(repo, e)) continue;
+                var d = repo.GetComponentRO<SolidDamage>(e);
+                for (int i = 0; i < d.Count && i < SolidDamage.Capacity; i++) list.Add(d.Get(i));
+            }
+            return SortedUnique(list);
+        }
+
+        private static List<SolidCollapse> SortedUnique(List<SolidCollapse> list)
+        {
+            list.Sort(static (a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y));
+            for (int i = list.Count - 1; i > 0; i--) if (list[i].Equals(list[i - 1])) list.RemoveAt(i);
+            return list;
+        }
+
+        private static JsonObject SolidsJson(List<SolidCollapse> solids)
+        {
+            var arr = new JsonArray();
+            foreach (var c in solids) arr.Add(new JsonArray(c.X, c.Y, c.At, (int)c.Cause, c.BlastX, c.BlastY, c.BlastZ));
+            return new JsonObject { [CollapsedProperty] = arr };
+        }
+
+        /// <summary>True when <paramref name="entry"/> is the collapsed-solids entry.</summary>
+        public static bool IsSolidsEntry(JsonNode? entry) => entry is JsonObject o && o[CollapsedProperty] is JsonArray;
+
+        /// <summary>⭐ <c>CE-11116</c> — the collapsed solids saved in <paramref name="dom"/> (sorted by key). ⛔ A malformed row fails loudly.</summary>
+        public static IReadOnlyList<SolidCollapse> ReadSolids(JsonObject dom)
+        {
+            var list = new List<SolidCollapse>();
+            if (Of(dom) is not { } section || section[SolidsKey] is not JsonObject entry || entry[CollapsedProperty] is not JsonArray rows) return list;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (rows[i] is not JsonArray r || (r.Count != 2 && r.Count != 7))
+                    throw new InvalidOperationException($"[Scenario] {Name}['{SolidsKey}'].collapsed[{i}] is not [xCm, yCm] or [xCm, yCm, at, cause, blastX, blastY, blastZ].");
+                try
+                {
+                    var c = new SolidCollapse { X = r[0]!.GetValue<int>(), Y = r[1]!.GetValue<int>() };
+                    if (r.Count == 7) { c.At = r[2]!.GetValue<float>(); c.Cause = (byte)r[3]!.GetValue<int>(); c.BlastX = r[4]!.GetValue<float>(); c.BlastY = r[5]!.GetValue<float>(); c.BlastZ = r[6]!.GetValue<float>(); }
+                    list.Add(c);
+                }
+                catch (Exception e) when (e is FormatException or InvalidOperationException or NullReferenceException)
+                { throw new InvalidOperationException($"[Scenario] {Name}['{SolidsKey}'].collapsed[{i}] is malformed: {e.Message}", e); }
+            }
+            return SortedUnique(list);
+        }
+
+        public static IReadOnlyList<SolidCollapse> ReadSolids(string json)
+            => JsonNode.Parse(json) is JsonObject dom ? ReadSolids(dom) : Array.Empty<SolidCollapse>();
+
+        /// <summary>⭐ CE-11116 — two slices' collapsed-solids entries: the union.</summary>
+        public static JsonObject MergeSolids(JsonObject a, JsonObject b)
+        {
+            var list = new List<SolidCollapse>();
+            list.AddRange(ReadSolids(new JsonObject { [Name] = new JsonObject { [SolidsKey] = a.DeepClone() } }));
+            list.AddRange(ReadSolids(new JsonObject { [Name] = new JsonObject { [SolidsKey] = b.DeepClone() } }));
+            return SolidsJson(SortedUnique(list));
         }
 
         /// <summary>⭐ <c>CE-4603</c> (B-6) — the entry that holds the felled lone trunks: <c>"#trees": { "felled": [[xCm, yCm], …] }</c>.</summary>
