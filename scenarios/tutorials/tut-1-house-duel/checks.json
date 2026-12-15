@@ -1,0 +1,27 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T1's answer key (R-4277, R-4390): built in the editor UI on the merged build 2026-12-14; the expectation measured in the deterministic run and in the live Preview (the attacker wins at ~65 s).",
+ "runFor": 90,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "the defender (Rifleman 1) fires from the house",
+   "on": "shot",
+   "by": "Rifleman 1"
+  },
+  {
+   "name": "the attacker (Rifleman 2) fires",
+   "on": "shot",
+   "by": "Rifleman 2"
+  },
+  {
+   "name": "the duel is decided: the attacker clears the house (Rifleman 1 at health 7 or less = 30%)",
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 7
+  }
+ ]
+}

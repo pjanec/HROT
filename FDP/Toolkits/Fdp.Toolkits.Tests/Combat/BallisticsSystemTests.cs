@@ -489,7 +489,7 @@ namespace Fdp.Toolkit.Combat.Tests
         /// 🔴 Red-proof: the flat 2-D test alone ⇒ the man behind the wall and the man above are near-missed ⇒ red.
         /// </summary>
         [Fact]
-        public void CE2564_ARoundStoppedByTheWallHeIsBehind_IsNoNearMiss_NorOneFarBelowHim_OneBesideHimInTheOpenIs()
+        public void CE2564_ARoundStoppedByTheWallHeIsBehind_IsNoNearMiss_NorOneFarBelowHim_OneBesideHimInTheOpenOrOverHisHeadIs()
         {
             SeedTerrain();   // a 2 m concrete wall along y = 10, x 0..10
             _world.RegisterComponent<EntityInfo>();
@@ -525,6 +525,15 @@ namespace Fdp.Toolkit.Combat.Tests
                 SetCurrentTick(1);
                 RunAndReadEvents();
                 Assert.DoesNotContain(_world.Bus.Read<Fdp.Toolkit.Combat.Events.NearMissEvent>().ToArray(), e => e.Unit == onTheRoof);
+
+                // ⭐ the flat 3 m is still the reach: a round 3.7 m up, 2.5 m to his side (ts-fire-discipline's gunner) cracks over him —
+                //   📐 a 3-D sphere at his eye called it 3.2 m and lost him
+                var underTheCrack = Unit(new Vector3(72.5f, 60f, 0f), ForceId.Hostile);
+                var high = SpawnRound(new Vector3(70f, 50f, 3.7f), new Vector3(70f, 70f, 3.7f), damage: 25f, penetration: 5f);
+                _world.GetComponentRW<BallisticProjectile>(high).Shooter = shooter;
+                SetCurrentTick(2);
+                RunAndReadEvents();
+                Assert.Contains(_world.Bus.Read<Fdp.Toolkit.Combat.Events.NearMissEvent>().ToArray(), e => e.Unit == underTheCrack);
             }
             finally { grid.Dispose(); }
         }

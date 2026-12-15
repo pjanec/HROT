@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — running HANDOFF_Coordinator_To_UI_Marksmanship_Views.md under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-12-08
+updated: 2026-12-14
 current-answer: §1
 -->
 
@@ -9,6 +9,8 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+
+✅ **TUTORIAL WALK 3 DONE `2026-12-14`** — [REPORT](REPORT_Ui_Tutorial_Walk_3.md) of [HANDOFF](HANDOFF_Coordinator_To_UI_Tutorial_Walk_3.md) (dispatched `5d1b8b40e2`, started `f85c9261`): X-1 CE-4970 `6d5b5100` + `ddc17f82` (the hot-swap cause) · X-2 CE-4971 `6d5b5100` · X-3 CE-4972 `6d5b5100` `ae359e9c` · X-4 CE-4973 `6d5b5100` `58ae00d3` `40c7cf15` — all four checked live. Filed CE-6554 (two XML-doc readers) and CE-6555 (pre-existing: a rifleman / squad offered Civilian / Engineers / Insurgent — ui → behaviors; 3 Editor.Tests reds at base).
 
 ✅ **TUTORIAL AUTHORING, BOTH BATCHES DONE `2026-12-13`** — [REPORT](REPORT_Ui_Tutorial_Authoring.md): U-1 `9d0fd3cffc` · U-2 `98929efdbf` · U-3 `15485c00b4` · U-4 `a98af90df3` · U-5 `1195726a20` · U-6 `804039c8f0` · U-7 `f2882c8de7` (9/11) · V-1 `7e18db6614` · V-2 (by CE-6545) · V-3 `8b3de17ff2` · V-4 `e022267e77` · V-5 `f8d8616589`; ⛔ U-8 behaviors; ⏸ V-6; new CE-6548…6552. ⏸ idle — waiting for a handoff.
 

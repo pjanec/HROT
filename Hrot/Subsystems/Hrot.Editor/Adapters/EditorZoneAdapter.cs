@@ -105,7 +105,7 @@ namespace Hrot.Editor.Adapters
                         Radius   = zoneRadius,
                     });
                 },
-                onRemove: () => _globalGizmoManager!.Unregister(id));
+                onRemove: () => { _globalGizmoManager!.Unregister(id); _tools?.NotifyToolEnded(Hrot.ScenarioEditor.Tools.ScenarioToolIds.PlaceObstacle); });   // ⭐ CE-4971 (§4.7h) — the tool ends with its gizmo
             _globalGizmoManager!.Register(id, gizmo);
             return Hrot.ScenarioEditor.Tools.ToolActivationOutcome.Armed;
         }

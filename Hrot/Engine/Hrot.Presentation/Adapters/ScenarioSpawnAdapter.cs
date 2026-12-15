@@ -254,7 +254,9 @@ namespace Hrot.UI.Common.Adapters
                 //   right-click / Esc ends. (Areas, routes and zones keep their own single-shot tools.)
                 autoPopOnPlace:        false,
                 nameResolver:          _nameResolver,
-                onRemove:              () => _globalGizmoManager!.Unregister(id),
+                // ⭐ CE-4971 (LC-45, §4.7h) — right-click / Esc END the tool, not only the gizmo: unregistering alone left Spawn armed in the controller
+                //   (the toolbar and the status bar's "right-click or Esc: done" stayed, and the next right-click reached the ground menu — only Select ended it)
+                onRemove:              () => { _globalGizmoManager!.Unregister(id); _tools?.NotifyToolEnded(Hrot.ScenarioEditor.Tools.ScenarioToolIds.Spawn); },
                 displayName:           _tkbDb != null && _tkbDb.TryGetByType(tkbType, out var shown)
                                             && !string.IsNullOrWhiteSpace(shown.Name) ? shown.Name : null,
                 // ⭐ CE-4244 (MA-10 MP-2 a) — a macro placement shows its ghosts at the cursor: expanded ONCE (at the origin), moved with the cursor

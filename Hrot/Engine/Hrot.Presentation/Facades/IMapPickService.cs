@@ -30,6 +30,9 @@ public interface IMapPickService
     /// <summary>⭐ N-5 (DESIGN_Struct_Editor §5) — where the operator's PRIMARY selection stands (the entity picker's distance column). Default: none.</summary>
     bool TryGetSelectionPosition(out Fdp.Core.WorldPoint position) { position = default; return false; }
 
+    /// <summary>⭐ CE-4973 (LC-47) — the network id of the operator's PRIMARY selection (the entity picker leaves it out: a unit is never its own target). Default: none.</summary>
+    bool TryGetSelectionId(out int networkId) { networkId = 0; return false; }
+
     /// <summary>
     /// ⭐ <c>CE-4206</c> R2 (DESIGN_Map_Picking_Unification §6.3 F6) — edits an <see cref="Fdp.Toolkit.Replication.AreaLink"/> SHAPE (circle / rectangle) on the map with
     /// handles, starting from <paramref name="start"/> (a non-shape start = place a new circle with the first click). Completes with the edited shape on Enter / right-click;

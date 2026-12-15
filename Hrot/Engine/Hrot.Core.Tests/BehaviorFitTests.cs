@@ -107,4 +107,25 @@ public class BehaviorFitTests
         Assert.False(Fits(r, Tank, "Shoot", (_, _) => true));              // the class still decides
         Assert.True(ComponentRequirements.Met((_, _) => false, default, System.Array.Empty<System.Type>()));
     }
+
+    /// <summary>⭐ CE-4972 (LC-46) — an echelon's own play (Categories = Commander only, which ③ reads as "any Unit") fits only the echelons the routing table orders
+    /// into it: <c>SquadDefend</c> a squad, <c>PlatoonDefend</c> a platoon, <c>CompanyDefend</c> a company. A row whose behaviour IS its order (<c>BreakContact</c>) owns
+    /// nothing, so a generic behaviour keeps its categories. 🔴 Red-proof (compiles): <c>PhysicalOwnersOf</c> returning empty ⇒ the company's play fits the squad ⇒ red.</summary>
+    [Fact]
+    public void CE4972_AnEchelonsOwnPlay_FitsOnlyTheEchelonsTheRoutingTableOrdersIntoIt()
+    {
+        var r = Registry(Decl("SquadDefend", typeof(NoParams), BehaviorCategory.Commander), Decl("PlatoonDefend", typeof(NoParams), BehaviorCategory.Commander),
+                         Decl("CompanyDefend", typeof(NoParams), BehaviorCategory.Commander), Decl("BreakContact", typeof(NoParams), BehaviorCategory.Commander));
+        var platoon = Dis("11.1.225.1.4.1.0"); var company = Dis("11.1.225.1.5.1.0");
+        Assert.True(Fits(r, Squad, "SquadDefend"));
+        Assert.False(Fits(r, Squad, "PlatoonDefend"));
+        Assert.False(Fits(r, Squad, "CompanyDefend"));
+        Assert.True(Fits(r, platoon, "PlatoonDefend"));
+        Assert.False(Fits(r, platoon, "SquadDefend"));
+        Assert.True(Fits(r, company, "CompanyDefend"));
+        Assert.True(Fits(r, Squad, "BreakContact"));                     // a generic play: still every unit
+        Assert.True(Fits(r, company, "BreakContact"));
+        Assert.Equal(new[] { "InfantrySquad" }, ResolutionRoutingTable.Default.PhysicalOwnersOf("SquadDefend"));
+        Assert.Empty(ResolutionRoutingTable.Default.PhysicalOwnersOf("BreakContact"));
+    }
 }

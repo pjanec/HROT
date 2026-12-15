@@ -143,7 +143,7 @@ namespace Hrot.ScenarioEditor.Tools
                     // ⭐ measureUnits is how the surviving SURFACE (IG's settings checkbox + unit
                     //   selector) keeps its behaviour without owning an instance.
                     global.Register(id, new MeasureGizmo(
-                        onRemove:      () => global.Unregister(id),
+                        onRemove:      () => { global.Unregister(id); controller.NotifyToolEnded(ScenarioToolIds.Measure); },   // ⭐ CE-4971 (§4.7h) — the tool ends with its gizmo
                         unitsProvider: measureUnits));
                     return ToolActivationOutcome.Armed;
                 });

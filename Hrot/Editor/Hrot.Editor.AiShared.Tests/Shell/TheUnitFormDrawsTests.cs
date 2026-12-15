@@ -328,6 +328,31 @@ public sealed class TheUnitFormDrawsTests
         Assert.False(Row("Refused").Has!(world, engineer));
     }
 
+    /// <summary>⭐ CE-4973 (LC-47) — a squad's Unit tab has no soldier rows (Weapon, In hand, Aboard / Board…, Carried by, Carries, Second man…); a man keeps them.
+    /// 🔴 Red-proof (compiles): <c>IsMan</c> answering true ⇒ the squad has the Weapon row ⇒ red.</summary>
+    [Fact]
+    public void CE4973_ASquadsUnitTab_HasNoSoldierRows_AManKeepsThem()
+    {
+        using var world = new EntityRepository();
+        world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>(); world.RegisterComponent<Health>();
+        var squad = world.CreateEntity();
+        world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var man = world.CreateEntity();
+        world.AddComponent(man, new Health { Current = 100, Max = 100 });
+        FormField Row(string label) => HrotForms.Unit.Fields.First(f => f.Label == label);
+        foreach (var label in new[] { "Weapon", "In hand" })
+        {
+            Assert.False(Row(label).Has!(world, squad), label);
+            Assert.True(Row(label).Has!(world, man), label);
+        }
+        foreach (var label in new[] { "Aboard", "Carried by", "Carries", "Second man" })
+        {
+            var list = HrotForms.Unit.Lists[ListIdx(label)];
+            Assert.False(list.Has!(world, squad), label);
+            Assert.True(list.Has!(world, man), label);
+        }
+    }
+
     /// <summary>
     /// ⭐ CE-11061 (docs/DESIGN_Injury_States.md §9, mockup UX/revive-visual.svg) — the Strength row's trailing REVIVE in a real frame: offered for a dead man and
     /// a hurt one, not for a man at full health; a click submits ONE <c>Revive</c> op for him (and never a Health write — R-11021: the number sets only the

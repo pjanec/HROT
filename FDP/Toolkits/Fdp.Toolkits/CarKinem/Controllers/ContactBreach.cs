@@ -181,6 +181,7 @@ namespace CarKinem.Controllers
             public readonly List<BuildingDamageEvent> Breaches = new();
             public int ObstacleIndex = -1;
             public (int X, int Y)? Tree;   // ⭐ CE-4603 — a felled trunk's key
+            public float TreeYaw;          // ⭐ CE-11110 — the way its crown falls: the hull's travel
             public (int X, int Y)? Solid;   // ⭐ CE-11116 — a collapsed solid building's key
             public byte SolidCause;
             public Vector3 SolidAt;   // the hull's centre: the debris falls away from it
@@ -263,7 +264,13 @@ namespace CarKinem.Controllers
             var broke = NewPending(vehicle);
             // ⭐ CE-11054 — a free wall: rammed at speed (into >= the row's minimum) = Ram; broken only by the HELD full-throttle push (the branch above) = Push
             if (panel >= 0) Cut(world, table, in hull, panel, hit.At, fwd, vehicle, broke.Breaches, new Vector3(here, hereZ), into >= row.MinRamSpeedMs ? BreachCause.Ram : BreachCause.Push);
-            else if (tree != null) broke.Tree = tree;   // ⭐ CE-4603 (B-6) — the trunk is felled
+            else if (tree != null)   // ⭐ CE-4603 (B-6) — the trunk is felled
+            {
+                broke.Tree = tree;
+                // ⭐ CE-11110 — the crown falls along the hull's travel: its velocity; a held push (≈ 0) ⇒ the way the throttle drives; else hull → trunk
+                var travel = velocity.LengthSquared() >= 0.25f ? velocity : MathF.Abs(throttle) >= PushThrottle ? fwd * MathF.Sign(throttle) : Vector2.Zero;
+                broke.TreeYaw = Fdp.Toolkit.Terrain.TreeDamages.YawOf(travel, Fdp.Toolkit.Terrain.TreeDamages.CentreOf(tree.Value) - here);
+            }
             else if (solid != null) { broke.Solid = (solid.Value.X, solid.Value.Y); broke.SolidCause = (byte)(into >= row.MinRamSpeedMs ? BreachCause.Ram : BreachCause.Push); broke.SolidAt = new Vector3(here, hereZ); }   // ⭐ CE-11116 (P-5) — the solid collapses
             else broke.ObstacleIndex = obstacle;
             broke.Cue = Make(vehicle, ContactBreachKind.Broke, hit.At, hereZ, 1f); broke.HasCue = true;
@@ -454,7 +461,7 @@ namespace CarKinem.Controllers
                     }
             if (p.Solid is { } sd && repo.Bus.IsRegistered<SolidCollapseEvent>())   // ⭐ CE-11116
                 repo.Bus.Publish(new SolidCollapseEvent { X = sd.X, Y = sd.Y, Cause = p.SolidCause, BlastX = p.SolidAt.X, BlastY = p.SolidAt.Y, BlastZ = p.SolidAt.Z, By = p.Vehicle });
-            if (p.Tree is { } t && repo.Bus.IsRegistered<TreeFellEvent>()) repo.Bus.Publish(new TreeFellEvent { X = t.X, Y = t.Y, By = p.Vehicle });   // ⭐ CE-4603
+            if (p.Tree is { } t && repo.Bus.IsRegistered<TreeFellEvent>()) repo.Bus.Publish(new TreeFellEvent { X = t.X, Y = t.Y, By = p.Vehicle, FallYaw = p.TreeYaw, At = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo) });   // ⭐ CE-4603 · CE-11110 the fall
             if (p.HasCue && repo.Bus.IsRegistered<ContactBreachEvent>()) repo.Bus.Publish(p.Cue);
         }
     }

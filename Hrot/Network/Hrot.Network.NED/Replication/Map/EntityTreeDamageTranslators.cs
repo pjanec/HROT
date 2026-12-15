@@ -68,16 +68,23 @@ namespace Hrot.Map.Common.Replication.Egress
         {
             int n = Math.Min((int)c.Count, TreeDamage.Capacity);
             var list = new List<int>(n * 2);
-            for (int i = 0; i < n; i++) { var k = c.Get(i); list.Add(k.X); list.Add(k.Y); }
-            return new EntityTreeDamage { EntityId = netId, CellX = c.CellX, CellY = c.CellY, Trunks = list };
+            var falls = new List<DdsTreeFall>(n);   // ⭐ CE-11110 — the fall rides with each trunk
+            for (int i = 0; i < n; i++) { var t = c.Trunk(i); list.Add(t.X); list.Add(t.Y); falls.Add(new DdsTreeFall { At = t.At, Yaw = t.Yaw }); }
+            return new EntityTreeDamage { EntityId = netId, CellX = c.CellX, CellY = c.CellY, Trunks = list, Falls = falls };
         }
 
         internal static bool Matches(in EntityTreeDamage prev, in TreeDamage c)
         {
             if (prev.CellX != c.CellX || prev.CellY != c.CellY) return false;
             int n = Math.Min((int)c.Count, TreeDamage.Capacity);
-            if ((prev.Trunks?.Count ?? 0) != n * 2) return false;
-            for (int i = 0; i < n; i++) { var k = c.Get(i); if (prev.Trunks![2 * i] != k.X || prev.Trunks[2 * i + 1] != k.Y) return false; }
+            if ((prev.Trunks?.Count ?? 0) != n * 2 || (prev.Falls?.Count ?? 0) != n) return false;
+            for (int i = 0; i < n; i++)
+            {
+                var t = c.Trunk(i);
+                if (prev.Trunks![2 * i] != t.X || prev.Trunks[2 * i + 1] != t.Y) return false;
+                var f = prev.Falls![i];
+                if (BitConverter.DoubleToInt64Bits(f.At) != BitConverter.DoubleToInt64Bits(t.At) || BitConverter.SingleToInt32Bits(f.Yaw) != BitConverter.SingleToInt32Bits(t.Yaw)) return false;
+            }
             return true;
         }
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);   // the delete goes on the wire
@@ -157,7 +164,12 @@ namespace Hrot.Map.Common.Replication.Ingress
         {
             var c = new TreeDamage { CellX = d.CellX, CellY = d.CellY };
             int n = Math.Min((d.Trunks?.Count ?? 0) / 2, TreeDamage.Capacity);
-            for (int i = 0; i < n; i++) c.Set(i, (d.Trunks![2 * i], d.Trunks[2 * i + 1]));
+            int falls = d.Falls?.Count ?? 0;   // ⭐ CE-11110 — a sender without falls (none known) leaves At 0
+            for (int i = 0; i < n; i++)
+            {
+                var f = i < falls ? d.Falls![i] : default;
+                c.Set(i, new FelledTrunk(d.Trunks![2 * i], d.Trunks[2 * i + 1], f.Yaw, f.At));
+            }
             c.Count = (byte)n;
             return c;
         }

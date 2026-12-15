@@ -96,8 +96,8 @@ public sealed class ParamFieldNotes : IFieldNotes
         {
             try
             {
-                string path = System.IO.Path.ChangeExtension(a.Location, ".xml");
-                return !string.IsNullOrEmpty(a.Location) && System.IO.File.Exists(path) ? XDocument.Load(path) : null;
+                string path = DocPathOf(a);
+                return System.IO.File.Exists(path) ? XDocument.Load(path) : null;
             }
             catch { return null; }
         });
@@ -108,6 +108,12 @@ public sealed class ParamFieldNotes : IFieldNotes
                 return e.Element("summary") is { } s ? string.Concat(s.Nodes().Select(Text)) : null;
         return null;
     }
+
+    /// <summary>⭐ CE-4970 (found live) — where an assembly's XML doc is: beside its file; the editor HOT-SWAPS <c>Hrot.AI.Behaviors</c> (the order DTOs)
+    /// from a stream, which leaves no <c>Location</c> — its XML is rebuilt beside the DLL it swapped in, in the app's folder, found there by the assembly's name.</summary>
+    internal static string DocPathOf(Assembly a)
+        => !string.IsNullOrEmpty(a.Location) ? System.IO.Path.ChangeExtension(a.Location, ".xml")
+         : System.IO.Path.Combine(AppContext.BaseDirectory, (a.GetName().Name ?? "") + ".xml");
 
     private static string Text(System.Xml.Linq.XNode n) => n switch
     {

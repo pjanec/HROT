@@ -13,7 +13,8 @@ namespace Hrot.Core.Tkb
     /// mission editor's "+ Add task", ExCon's list (<c>BehaviorCatalog</c>) and the HTTP list all ask it, so a tank is never offered an infantry drill
     /// and a squad never a vehicle one. It ends at the SAME class table the orders use (<see cref="OrderResolver"/>).
     /// <para>A behaviour's classes, first match wins: ① <see cref="BehaviorAttribute.Classes"/>; ② an order behaviour's name prefix
-    /// (<c>PersonMove</c> → <c>Person</c>, the split <see cref="OrderResolver.ClassOfBehaviour"/> is the inverse of); ③ its
+    /// (<c>PersonMove</c> → <c>Person</c>, the split <see cref="OrderResolver.ClassOfBehaviour"/> is the inverse of); ②a an echelon's own play (Categories exactly Commander)
+    /// → the classes whose physical routing row names it (<see cref="ResolutionRoutingTable.PhysicalOwnersOf"/>, CE-4972); ③ its
     /// <see cref="BehaviorAttribute.Categories"/> through <see cref="CategoryClasses"/>. A behaviour with NONE of the three — an authored BTree / HSM /
     /// blueprint, or one the registry does not declare — fits every entity (§14: authored assets cannot declare classes yet, and hiding them would
     /// take away what the user wrote).</para>
@@ -68,6 +69,14 @@ namespace Hrot.Core.Tkb
             if (registry.TryGetDto(decl.ParamsType, out var dto) && dto.OrderName is { } order
                 && OrderResolver.ClassOfBehaviour(table, behaviour, order) is { } prefix)
                 return new[] { prefix };
+            // ⭐ CE-4972 (LC-46) — an echelon's own play (SquadDefend, PlatoonDefend, CompanyDefend …: Categories = Commander only, so ③ said "Unit"
+            //   and a squad was offered the company's defence) fits the echelons the routing table orders into it — the receiver's own rows
+            //   ⚠ ONLY that case (Categories exactly Commander): a behaviour a category already narrows (an insurgent's, a civilian's) keeps it — the rows would WIDEN it to every person
+            if (decl.Categories == BehaviorCategory.Commander && ReferenceEquals(table, EntityClassTable.Default) && ResolutionRoutingTable.Default.PhysicalOwnersOf(behaviour) is { Count: > 0 } owners)
+            {
+                var a = new string[owners.Count]; for (int i = 0; i < a.Length; i++) a[i] = owners[i];
+                return a;
+            }
             if (decl.Categories != BehaviorCategory.None)
             {
                 var c = CategoryClasses(decl.Categories);

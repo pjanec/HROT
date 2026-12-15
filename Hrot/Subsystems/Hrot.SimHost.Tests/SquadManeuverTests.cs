@@ -6948,6 +6948,52 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Squad.Command.ProgressKind.BuildingClear, progress[^1].Kind);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2569</c> — the side door opens and the POINT MAN gets in, but the next released man has no way through (📐 bc-house-clear:
+        /// room 0's second man stood 0.6 m from the door front for 230 s): after <see cref="RoomDrill.NoWayInSeconds"/> he is passed, the rest
+        /// of the entry team is released, the room is placed by R-2117's entry timeout and reported clear, and the squad goes on — upstairs
+        /// cleared, then BuildingClear and success. 🔴 Red-proof: the pass dropped ⇒ the run never ends.
+        /// </summary>
+        [Fact]
+        public void CE2569_OneEntryManStuckAtTheWayIn_IsPassed_TheRoomIsCleared_TheSquadGoesOn()
+        {
+            var s = HouseSquad();
+            var opts = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            var side = new Vector2(6f, 12f);
+            Entity? first = null;
+            int handled = 0;
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int t = 0; t < (int)(240 / 0.016) && !done; t++)
+            {
+                s.Tick();
+                done = s.Finished(out result);
+                for (; handled < s.Orders.Count; handled++)
+                {
+                    var o = s.Orders[handled];
+                    if (o.IntentId == BehaviorNames.BreachDoor)
+                    {
+                        var key = System.Text.Json.JsonSerializer.Deserialize<BreachDoorParamsJsonDto>(o.JsonParams, opts).Door.ToString();
+                        s.Repo.SetComponent(Fdp.Toolkit.Terrain.TerrainObjects.Find(s.Repo, key),
+                                            new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Open });
+                    }
+                    else if (o.IntentId == BehaviorNames.CombatPosture)
+                        s.Teleport(o.Entity, System.Text.Json.JsonSerializer.Deserialize<CombatPostureParamsJsonDto>(o.JsonParams, opts).Post.Point);
+                    else if (o.IntentId == BehaviorNames.AdvanceTo)
+                    {
+                        var to = System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, opts).Objective;
+                        bool atSide = Vector2.Distance(new Vector2(to.Local.X, to.Local.Y), side) <= 1.5f;
+                        if (atSide) first ??= o.Entity;
+                        if (!atSide || o.Entity == first) s.Teleport(o.Entity, to);   // only the point man has a way through the side door
+                    }
+                }
+            }
+            Assert.True(done && result == Fbt.NodeStatus.Success, $"the building ends: done {done}, {result}");
+            var progress = Progress(s);
+            Assert.Contains(progress, r => r.Kind == Fdp.Toolkit.Squad.Command.ProgressKind.RoomClear && r.At == new Vector3(8f, 12f, 0f));
+            Assert.Contains(progress, r => r.Kind == Fdp.Toolkit.Squad.Command.ProgressKind.RoomClear && r.At == new Vector3(3f, 14f, 3f));
+            Assert.Equal(Fdp.Toolkit.Squad.Command.ProgressKind.BuildingClear, progress[^1].Kind);
+        }
+
         /// <summary>⭐ <c>CE-2374</c> — <see cref="HouseAnswer"/> twice: building 5 and its copy 20 m east as building 6 (doors "t/G/…"),
         /// plus a SOLID building 9 between them that no squad can clear.</summary>
         private static Fdp.Toolkit.Perception.Survey.WorldSurveyPayload TwoHousesAnswer()

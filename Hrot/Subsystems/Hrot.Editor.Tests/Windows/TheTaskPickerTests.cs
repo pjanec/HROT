@@ -111,6 +111,20 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.DoesNotContain("Squad march", all);
     }
 
+    /// <summary>⭐ CE-4972 (LC-46) — a squad's own orders hold <i>Defend</i> (OrderMenu resolves through the routing table, R-8300), and the picker
+    /// offers a squad no platoon / company play (BehaviorFit ②a). 🔴 Red-proof (compile): <c>PhysicalOwnersOf</c> returning empty ⇒ Company defend offered ⇒ red.</summary>
+    [Fact]
+    public void CE4972_ASquadsOwnOrders_HoldDefend_AndNoOtherEchelonsPlayIsOffered()
+    {
+        var entries = EntriesOf(TkbEntityTypes.Unit_InfantrySquad);
+        var shown = Folders(entries, hidden: false);
+        Assert.Contains("Defend", shown[TaskPicker.OrdersFolder]);
+        var all = shown.Values.SelectMany(l => l).ToList();
+        Assert.DoesNotContain("Company defend", all);
+        Assert.DoesNotContain("Platoon defend", all);
+        Assert.DoesNotContain(entries, e => e.Id is "beh:CompanyDefend" or "beh:PlatoonDefend" or "beh:CompanyAttack" or "beh:PlatoonAttack");
+    }
+
     [Fact]
     public void H5_NamesAreWords_TheCodeNameIsInThePreview()
     {

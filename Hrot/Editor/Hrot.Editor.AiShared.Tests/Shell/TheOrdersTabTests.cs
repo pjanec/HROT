@@ -110,7 +110,7 @@ public sealed class TheOrdersTabTests
 /// reorder keeping ids, a Wait never applied empty, Apply = the whole plan with its base version. 🔴 Red-proof (compiles): the task-time fact's path
 /// changed ⇒ the Translate-equality row ⇒ red; <c>RefusalOf</c> skipping the Wait check ⇒ the refusal row ⇒ red.
 /// </summary>
-public sealed class TheOrdersTabEditsTests
+public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     // the condition JSON names its component by type name — resolved through the registry, as a production world registers it
     static TheOrdersTabEditsTests() { using var w = new Fdp.Core.EntityRepository(); w.RegisterComponent<MissionPlanQueue>(); }
@@ -580,6 +580,116 @@ public sealed class TheOrdersTabEditsTests
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "orders-held.png"));
         Assert.Equal(OrdersTaskState.Held, tab.LastRows[1].State);
         Assert.Equal(OrdersTaskState.Done, tab.LastRows[0].State);
+    }
+
+    /// <summary>⭐ CE-4970 (LC-44, DESIGN_Scenario_Lifecycle_Review.md §2.11) — <i>Squad defend</i>'s <b>Search radius</b>, in the REAL Orders tab, the way a person
+    /// does it: a number typed into <i>Position</i> (no Enter), then a click on Search radius and 8 typed ⇒ the draft task's JSON holds BOTH values. The click on the
+    /// second field is the frame the first one commits — its edit rewrote the task's JSON, the form re-opened, and the click's activation was lost (keys went
+    /// nowhere / back to the first field). <c>orders-squad-defend.png</c> under <c>HROT_RAIL_SHOTS</c>.</summary>
+    [SkippableFact]
+    public void CE4970_SquadDefend_SearchRadius_TakesAClickWhileAnotherFieldIsBeingTyped_InTheOrdersTab()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<MissionPlanQueue>();
+        var unit = world.CreateEntity(); world.AddComponent(unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(5));
+        world.SetDisType(unit, new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 0, Category = 1, Subcategory = 2 });   // an InfantrySquad (11.1.*.1.2)
+        var svc = new FakeMissions { Plan = new MissionPlan { Tasks = { new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "SquadDefend" } } } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null);   // the host's pick, as the editor gives it (the Position row has its pick buttons)
+        var tab = new OrdersTab(() => svc, () => world, pick: () => broker);
+        var ctx = new DetailsContext(Hrot.Editor.AiShared.Selection.SelectionOrigin.Unknown, Array.Empty<Hrot.Editor.AiShared.Selection.IAssetSubSelection>(), new[] { unit }, null, "Scenario", Hrot.Editor.AiShared.Variables.VariableRunState.Planning);
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(900, 600);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        static void Pos(ImGuiNET.ImGuiIOPtr io, float x, float y) { io.AddMousePosEvent(x, y); Raylib_cs.Raylib.SetMousePosition((int)Math.Round(x), (int)Math.Round(y)); }
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input = null, int n = 1)
+        {
+            for (int i = 0; i < n; i++) frame.Step(() =>
+            {
+                input?.Invoke(ImGuiNET.ImGui.GetIO());
+                ImGuiNET.ImGui.SetNextWindowPos(new System.Numerics.Vector2(0, 0)); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(880, 580));
+                ImGuiNET.ImGui.Begin("##orders-ce4970", ImGuiNET.ImGuiWindowFlags.NoDecoration | ImGuiNET.ImGuiWindowFlags.NoMove | ImGuiNET.ImGuiWindowFlags.NoSavedSettings);
+                tab.Draw(ctx, "o");
+                ImGuiNET.ImGui.End();
+            });
+        }
+        void Click(float x, float y)
+        {
+            Step(io => Pos(io, x, y), 2);
+            Step(io => { Pos(io, x, y); io.AddMouseButtonEvent(0, true); });
+            Step(io => { Pos(io, x, y); io.AddMouseButtonEvent(0, false); }, 2);
+        }
+        bool Typing() { bool w = false; Step(io => w = io.WantTextInput); return w; }
+        Step(null, 6);
+        Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListBody, out var bMin, out var bMax), "the task row");
+        Click((bMin.X + bMax.X) * 0.5f, (bMin.Y + bMax.Y) * 0.5f);   // open the task's row
+        Step(null, 3);
+        // find the first two number rows under the row (Position's X, then Search radius) by clicking down the value column, Esc after each
+        const float x = 580f;
+        var rows = new System.Collections.Generic.List<float>();
+        for (float y = bMax.Y + 4; y < 400 && rows.Count < 2; y += 4)
+        {
+            Click(x, y);
+            bool t = Typing();
+            Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Escape, true)); Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Escape, false), 2);
+            if (t && (rows.Count == 0 || y - rows[^1] > 14f)) rows.Add(y + 4f);
+        }
+        Assert.Equal(2, rows.Count);
+        string Json() => tab.Draft?.Tasks[0].BehaviorParams ?? "";
+        Click(x, rows[0]);                                             // Position X: type 5, NO Enter
+        Assert.True(Typing(), "Position takes the click");
+        Step(io => io.AddInputCharacter('5')); Step(null);
+        Click(x, rows[1]);                                             // then Search radius, while Position is still being typed
+        if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } shots) frame.Screenshot(System.IO.Path.Combine(shots, "orders-squad-defend.png"));
+        output.WriteLine($"after the second click: typing={Typing()} json={Json()}");
+        Step(io => io.AddInputCharacter('8')); Step(null);
+        Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, true)); Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, false), 3);
+        output.WriteLine($"rows at {rows[0]} / {rows[1]}; json: {Json()}");
+        Assert.Contains("\"SearchRadius\":8", Json());
+        Assert.Contains("\"Position\":[5,", Json().Replace(" ", ""));
+    }
+
+    /// <summary>⭐ CE-4970 (LC-44) — the walk's own gesture: a squad's <i>Defend</i> ORDER (<c>Order.Defend</c>, the <c>DefendOrder</c> DTO — not the
+    /// <c>SquadDefend</c> behaviour the rail above opens): its Search radius, 0 = the play's default, reads <i>default</i> in the real Orders tab.</summary>
+    [SkippableFact]
+    public void CE4970_TheDefendOrder_SearchRadiusZero_ReadsDefault_InTheOrdersTab()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<MissionPlanQueue>();
+        var unit = world.CreateEntity(); world.AddComponent(unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(5));
+        world.SetDisType(unit, new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 0, Category = 1, Subcategory = 2 });
+        var task = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Defend" };
+        var svc = new FakeMissions { Plan = new MissionPlan { Tasks = { task } } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null);   // as the editor gives it: the pick (and with it the unit's DIS for the form)
+        var tab = new OrdersTab(() => svc, () => world, pick: () => broker);
+        output.WriteLine($"params type: {tab.ParamsTypeOfTask(task.BehaviorId)?.AssemblyQualifiedName}");
+        Assert.Equal(typeof(Hrot.AI.Behaviors.Orders.DefendOrder), tab.ParamsTypeOfTask(task.BehaviorId));
+        var ctx = new DetailsContext(Hrot.Editor.AiShared.Selection.SelectionOrigin.Unknown, Array.Empty<Hrot.Editor.AiShared.Selection.IAssetSubSelection>(), new[] { unit }, null, "Scenario", Hrot.Editor.AiShared.Variables.VariableRunState.Planning);
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(900, 600);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input = null, int n = 1)
+        {
+            for (int i = 0; i < n; i++) frame.Step(() =>
+            {
+                input?.Invoke(ImGuiNET.ImGui.GetIO());
+                ImGuiNET.ImGui.SetNextWindowPos(new System.Numerics.Vector2(0, 0)); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(880, 580));
+                ImGuiNET.ImGui.Begin("##orders-ce4970-order", ImGuiNET.ImGuiWindowFlags.NoDecoration | ImGuiNET.ImGuiWindowFlags.NoMove | ImGuiNET.ImGuiWindowFlags.NoSavedSettings);
+                tab.Draw(ctx, "o");
+                ImGuiNET.ImGui.End();
+            });
+        }
+        Step(null, 6);
+        Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListBody, out var bMin, out var bMax), "the task row");
+        float cx = (bMin.X + bMax.X) * 0.5f, cy = (bMin.Y + bMax.Y) * 0.5f;
+        Step(io => io.AddMousePosEvent(cx, cy), 2); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, true); }); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, false); }, 4);
+        var forms = (System.Collections.IDictionary)typeof(OrdersTab).GetField("_forms", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(tab)!;
+        var session = ((Hrot.Presentation.Behavior.BehaviorParamsEditor)forms[task.TaskId]!).Session!;
+        var drawer = Hrot.Presentation.Behavior.BehaviorParamsForm.DrawerFor(session)!;
+        var radius = Fdp.Presentation.Editing.ComponentEditDrawer.FieldsOwner(session.Document.Root)!.Children.First(c => c.Name == "SearchRadius");
+        output.WriteLine($"cell text '{drawer.CellTextOf(radius)}'");
+        Assert.True(drawer.CellReadsDefault(radius), "Search radius 0 reads default, not a bare 0");
     }
 
     /// <summary>⭐ CE-4958 (U-7, LC-30) — <i>Jump</i> restarts a RUNNING plan: offered Live (running or paused), never in Edit or a replay.

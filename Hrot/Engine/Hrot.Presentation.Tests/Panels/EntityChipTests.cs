@@ -68,6 +68,27 @@ public sealed class EntityChipTests : IDisposable
         Assert.NotEqual(v, rows.Version);
     }
 
+    /// <summary>⭐ CE-4973 (LC-47 ②) — the selected unit is never offered as its own target: the Attack form's Target combo listed <i>Window Rifleman</i> on his own form.
+    /// The exclusion rebuilds the list only when it changes; a steady frame allocates nothing. 🔴 Red-proof (compiles): <c>Rows</c> ignoring <c>excluded</c> ⇒ him listed ⇒ red.</summary>
+    [Fact]
+    public void CE4973_TheSelectedUnit_IsNotOfferedAsItsOwnTarget()
+    {
+        var self = Spawn("Window Rifleman", ForceId.Friend, Vector3.Zero);
+        Spawn("Street Rifleman", ForceId.Hostile, new Vector3(30, 0, 0));
+        var scope = new LiveRefScope(_repo, () => 0);
+        var rows = new EntityPickerRows();
+
+        Assert.Equal(2, rows.Rows(scope, null, null, 0).Count);                                                          // nothing selected: both
+        var r = rows.Rows(scope, null, null, self.R.NetworkId);
+        Assert.Single(r);
+        Assert.Equal("Street Rifleman", r[0].Label);
+        Assert.Equal(1, rows.Rows(scope, null, new[] { "no_such_layer_filter" }, self.R.NetworkId).Count);            // a preset list leaves him out too
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 20; i++) rows.Rows(scope, null, null, self.R.NetworkId);
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());                                                    // R-2084
+    }
+
     /// <summary>⭐ CE-3399 (Y-8) — a field's <c>[MapPickableEntity]</c> presets narrow the type-ahead's rows too (they only narrowed the MAP pick): a <c>tkb:&lt;type&gt;</c> preset lists only entities of that TKB type, a layer preset goes through the host's filter (the map pick's), the unfiltered list is
     /// unchanged, and the narrowed list is cached per preset set — 0 B on a steady frame. 🔴 Red-proof (compiles): <c>Rows</c> ignoring the presets ⇒ all three listed ⇒ red.</summary>
     [Fact]

@@ -97,6 +97,16 @@ public sealed class CanvasMapPickAdapter : IMapPickService
         return References is { } refs && refs.TryPositionOf(new Fdp.Toolkit.Replication.EntityRef((int)store.Primary), out position);
     }
 
+    /// <summary>⭐ CE-4973 (LC-47) — the primary selection's network id (the same <see cref="Hrot.Map.Common.Components.SelectionStore"/>): the entity picker leaves it
+    /// out, so a man's form never offers him as his own target. A read never creates the store.</summary>
+    public bool TryGetSelectionId(out int networkId)
+    {
+        networkId = 0;
+        if (_repo == null || Hrot.Map.Common.Components.SelectionStore.Peek(_repo) is not { Primary: > 0 } store) return false;
+        networkId = (int)store.Primary;
+        return true;
+    }
+
     /// <summary>⭐ The ONE picker-modal protocol — see <c>PickerToolHost</c>.</summary>
     private readonly Hrot.ScenarioEditor.Tools.PickerToolHost _pickers;
 

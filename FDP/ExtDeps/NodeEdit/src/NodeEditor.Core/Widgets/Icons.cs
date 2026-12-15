@@ -66,7 +66,10 @@ public static class Icons
             case "malfunction/refused": icon = new("\uf057", IconPalette.Error); return true;       // CircleXmark
             case "malfunction/pending": icon = new("\uf017", IconPalette.Pending); return true;     // Clock   // ListCheck — ⭐ CE-8612: a stochastic unit's Slots tab
             case "orbat/leader": icon = new("\uf521", IconPalette.Amber); return true;   // Crown — a commander / squad or team leader
-            case "orbat/soldier": icon = new("\ue54e", IconPalette.Blue); return true;   // PersonRifle — every other man
+            case "orbat/soldier": icon = new("\ue54e", IconPalette.Blue); return true;   // PersonRifle — every other man (a Friend: the side's blue)
+            // ⭐ CE-4973 (HROT LC-47) — the same man on the other sides, in the side's colour (the picker tiles' frame: hostile red · neutral green)
+            case "orbat/soldier-hostile": icon = new("\ue54e", IconPalette.Red); return true;
+            case "orbat/soldier-neutral": icon = new("\ue54e", IconPalette.Green); return true;
             case "orbat/medic": icon = new("\uf479", IconPalette.Green); return true;   // KitMedical — the squad's medic
             case "orbat/vehicle": icon = new("\uf5b6", IconPalette.Teal); return true;   // VanShuttle — a combat vehicle or a carrier
             case "orbat/truck": icon = new("\uf0d1", IconPalette.Teal); return true;   // Truck — a utility vehicle
@@ -277,6 +280,8 @@ public static class Icons
         "resolution/unpin",
         "orbat/leader",
         "orbat/soldier",
+        "orbat/soldier-hostile",
+        "orbat/soldier-neutral",
         "orbat/medic",
         "orbat/vehicle",
         "orbat/truck",

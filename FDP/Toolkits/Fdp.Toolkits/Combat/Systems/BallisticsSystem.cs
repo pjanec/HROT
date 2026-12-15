@@ -563,9 +563,9 @@ namespace Fdp.Toolkit.Combat.Systems
         /// both mean "fired upon".
         /// </summary>
         /// <remarks>⭐⭐ <c>CE-2564</c> (R-2169, user 2026-12-14: <i>"near miss is everything that actually flies around you … the guys are pinned
-        /// by the bullets hitting the other side of the wall"</i>) — the near miss is judged where the man HEARS it, in 3-D: the round's closest
-        /// approach to his eye (<see cref="Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf"/>, by his stance) is within
-        /// <see cref="CombatConstants.NearMissRadius"/>, AND the round could reach him from there — the line from that point to his eye is
+        /// by the bullets hitting the other side of the wall"</i>) — the near miss is judged where the man HEARS it: within
+        /// <see cref="CombatConstants.NearMissRadius"/> on the ground plane, at a height within that of his body (see <c>HeardPassing</c>), AND the
+        /// round could reach him from there — the line from that point to his eye is
         /// carried by the ONE penetration rule (<see cref="TerrainPenetration.Carry"/>) with the round's own penetration. ⛔ A round that
         /// struck the far side of his wall, or passed a floor above / below him, is no near miss; one through his window, or one that can
         /// pierce the wall, still is. The flat 2-D test stays first, as the cheap reject.</remarks>
@@ -597,7 +597,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 var closest = a + ab * t;
                 if (System.Numerics.Vector2.DistanceSquared(p, closest) > CombatConstants.NearMissRadius * CombatConstants.NearMissRadius) continue;
                 float z = start.Z + (end.Z - start.Z) * t;
-                if (repo.HasComponent<SimTransform>(unit) && !HeardPassing(repo, terrain, unit, in proj, start, end)) continue;   // ⭐ CE-2564
+                if (repo.HasComponent<SimTransform>(unit) && !HeardPassing(repo, terrain, unit, in proj, new System.Numerics.Vector3(closest.X, closest.Y, z))) continue;   // ⭐ CE-2564
                 // ⭐ CE-4584 — the ONE near miss (event + under-fire stamp), shared with a shell's burst; the origin is the muzzle R-217
                 //   keeps on the round (CE-3262, DA-14)
                 HitModel.NearMiss(repo, cmd, unit, new System.Numerics.Vector3(closest.X, closest.Y, z),
@@ -606,20 +606,24 @@ namespace Fdp.Toolkit.Combat.Systems
             }
         }
 
-        /// <summary>⭐ <c>CE-2564</c> — the 3-D half of the near miss (see <see cref="ReportNearMisses"/>): the segment's closest approach to
-        /// <paramref name="unit"/>'s eye is within the radius and nothing between that point and the eye stops the round.</summary>
+        /// <summary>⭐ <c>CE-2564</c> — the height and wall half of the near miss (see <see cref="ReportNearMisses"/>), at <paramref name="passing"/>,
+        /// the round's point beside <paramref name="unit"/> (the flat test's closest point, at the round's height there).</summary>
+        /// <remarks>⭐⭐ The flat 3 m stays the near miss's REACH (R-206, and every scenario built on it: rounds 2 m beside a man and ~1.5–2 m
+        /// over his head, <c>ts-fire-discipline</c>, <c>dv-heartrate-fake</c>). The height only drops a round passing a FLOOR away: it must pass
+        /// between <see cref="CombatConstants.NearMissRadius"/> below his feet and that much over a STANDING man's eye — whatever his stance (a
+        /// crack 3 m over a man lying down is the same crack). 📐 A first cut judged a 3-D sphere at his eye and lost the end men and every
+        /// prone man of <c>ts-fire-discipline</c> (rounds 3.7 m up: 3.0–6.7 m from a prone eye). Then the wall: the line from that point to his
+        /// eye (by his stance) is carried by the ONE penetration rule (<see cref="TerrainPenetration.Carry"/>) with the round's own penetration.</remarks>
         private static bool HeardPassing(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? terrain, Entity unit, in BallisticProjectile proj,
-                                         System.Numerics.Vector3 start, System.Numerics.Vector3 end)
+                                         System.Numerics.Vector3 passing)
         {
-            var eye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(repo, unit, HitModel.LogicalStance(repo, unit));
-            var seg = end - start;
-            float len2 = seg.LengthSquared();
-            float t = len2 > 0f ? Math.Clamp(System.Numerics.Vector3.Dot(eye - start, seg) / len2, 0f, 1f) : 0f;
-            var closest = start + seg * t;
-            if (System.Numerics.Vector3.DistanceSquared(eye, closest) > CombatConstants.NearMissRadius * CombatConstants.NearMissRadius) return false;
+            float feet = repo.GetComponentRO<SimTransform>(unit).Position.Z;
+            var standingEye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(repo, unit, Fdp.Toolkit.Tkb.Domain.StanceId.Standing);
+            if (passing.Z < feet - CombatConstants.NearMissRadius || passing.Z > standingEye.Z + CombatConstants.NearMissRadius) return false;
             if (terrain == null) return true;
+            var eye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(repo, unit, HitModel.LogicalStance(repo, unit));
             float damage = 1f, penetration = proj.FrontPenetration;
-            return !TerrainPenetration.Carry(terrain, closest, eye, ref damage, ref penetration, out _);
+            return !TerrainPenetration.Carry(terrain, passing, eye, ref damage, ref penetration, out _);
         }
     }
 }

@@ -155,7 +155,8 @@ namespace Fdp.Toolkit.Combat.Systems
                     targetPos = AimPoint.ForBodyAt(Fdp.Toolkit.World.WorldQuery.Of(repo), shooterPos, evt.TargetPoint,
                                                    (Fdp.Toolkit.Tkb.Domain.StanceId)(evt.BodyStance - 1), bodyPen, _bodyPoints);
                 }
-                if (evt.AtPoint && LineOfFire.MuzzleMasked(repo, shooter, evt.WeaponIndex, evt.AmmoGuid, targetPos))
+                // ⭐ CE-3571 — a blind round at a point is also held when its own side's cover (the near half of its line) stops it
+                if (evt.AtPoint && LineOfFire.BlindMasked(repo, shooter, evt.WeaponIndex, evt.AmmoGuid, targetPos))
                 {
                     Refuse(repo, in evt, FireRefusal.Masked, now);
                     continue;

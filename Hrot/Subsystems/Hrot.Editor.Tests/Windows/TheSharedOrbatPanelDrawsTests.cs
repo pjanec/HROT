@@ -449,6 +449,8 @@ public sealed class TheSharedOrbatPanelDrawsTests : IDisposable
         }
         Member("Sgt Dvorak", new DISEntityType { Kind = 3, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.SquadLeader);
         Member("Pvt Svoboda", new DISEntityType { Kind = 3, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
+        var enemy = Member("Pvt Hostile", new DISEntityType { Kind = 3, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
+        w.SetComponent(enemy, new EntityInfo { Name = new FixedString64("Pvt Hostile"), ForceId = ForceId.Hostile });   // ⭐ CE-4973 (LC-47) — a Hostile man's glyph is red, never the Friend blue
         Member("M1 #1", new DISEntityType { Kind = 1, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
         Member("HMMWV", new DISEntityType { Kind = 1, Domain = 1, Category = 6 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
 
@@ -469,7 +471,7 @@ public sealed class TheSharedOrbatPanelDrawsTests : IDisposable
             });
         var expect = new Dictionary<string, string>
         {
-            ["2 Plt"] = "symbol/SFGPUCI----D---", ["Sgt Dvorak"] = "orbat/leader", ["Pvt Svoboda"] = "orbat/soldier", ["M1 #1"] = "orbat/vehicle", ["HMMWV"] = "orbat/truck",
+            ["2 Plt"] = "symbol/SFGPUCI----D---", ["Sgt Dvorak"] = "orbat/leader", ["Pvt Svoboda"] = "orbat/soldier", ["Pvt Hostile"] = "orbat/soldier-hostile", ["M1 #1"] = "orbat/vehicle", ["HMMWV"] = "orbat/truck",
         };
         Assert.Equal(expect.Count, panel.DrawnRows.Count);
         foreach (var row in panel.DrawnRows) Assert.Equal(expect[row.Text], row.IconKey);
