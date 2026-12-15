@@ -12,4 +12,4 @@
 - The class carries `[SectorFields]`, so the sector editor ui added applies.
 - Runtime: at play start the squad commander gets a Superior engagement area. It holds the arc when one is given, or only the NoFire areas otherwise. A platoon Defend gives its NoFire areas to every squad, the reserve included.
 - Rails: `SquadManeuverTests.DefendSector.cs` (3, each red-proved).
-- ⏳ **Still pending:** the scenario row (a squad never fires into a NoFire area over a friendly house). CE-2585 stays ⚠ in CAPABILITIES until it passes.
+- ⏳ **Still pending:** the scenario row (a squad never fires into a NoFire area over a friendly house). The tracker row stays open on it until it passes.
