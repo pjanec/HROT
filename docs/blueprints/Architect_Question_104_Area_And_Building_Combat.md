@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE — ✅ APPROVED 2026-10-25 (R-2079), A–L as leaned
 updated: 2026-12-15 (§8 — H and the waiting man's advantage, R-4396)
-build-state: BUILDING — K, I, D built (§7.1, §7.2); L1 and B built (§7.3); A-1 ✅ approved (R-2081, §7.3a) — building; ⭐ H + the waiting man's advantage READY-TO-BUILD (§8, R-4396)
+build-state: BUILDING — K, I, D built (§7.1, §7.2); L1 and B built (§7.3); A-1 ✅ approved (R-2081, §7.3a) — building; ⏸ H + the waiting man's advantage PARKED by the user (§8, §8.8 measured, no code kept)
 current-answer: §7.3a the open decision (A) · §6 the answers (approved) · §4 the sub-questions with their leans · §3 the diagrams · §2 the claims they rest on · §5 the order
 stale-below: nothing
 known-rot: none yet
@@ -473,3 +473,33 @@ components and the target's position — the read the aim already makes.*
 ① the defender is on an interior post (within 1.5 m of it) before the attacker reaches his floor · ② the defender fires first · ③ the attacker is down.
 Rails: `InteriorPosts` (stair head when below, doorway when same level, none in his room) · `LaidAim` (10° in / 11° out / weapon at ease ⇒ 0) · the
 platoon's E-3b rail unchanged after the hoist (red-proof: the shared `Inside` inverted).
+
+### 8.8 As built — H *(behaviors, `2026-12-15`; the advantage LA not built — it waits for the user's word on its reach)*
+
+> ⛔⛔ **PARKED `2026-12-15` by the user (*"let's pls stop this, it is not important"*): NO CODE of §8 is committed** — the build below was measured, then reverted; the patch is not kept in the repo. Resume from this section if it is picked up again.
+>
+> ⛔ **`2026-12-15` (later the same day) — the squad WIRING below is HELD BACK, not committed** (saved as a patch for the redesign). Two reasons:
+> 📐 the house-scenario gate went red on `pc-defend-house` (a Red Squad 2 man in H1 "held at 4.5 s, outside its window" — a whole squad turned
+> inward before any Blue was inside; suspected: a DIRECT heard contact's smeared position falling inside the defenders' own house — not yet measured)
+> and `ia-house-hunt` (the attacker never hits the defender); and 🔒 the user redirected the design to SQUADS: *"more often there are multiple enemies
+> and multiple defenders"* — the whole squad turning inward empties the windows. ⏭ The lean put to the user: the NEAREST free man guards each
+> threatened way in (a second at 4+ men), the rest keep their windows (the platoon's E-3b at squad scale), CE-2580 outside, the advantage LA for
+> any laid man. **Committed now: only the shared `HouseSurvey.RoomAt / Inside / InteriorPost` (with the wall margin) and the platoon's use of them.**
+> ⚠ The user also asked how a defender tells friend from enemy by sound: today he does not — `AcousticPerception` drops his own side's sounds
+> (a built-in stand-in for "I know where my mates are"); the honest rule is "a sound where no friend is known to be", a separate, engine-wide item.
+
+| piece | as built | deviation from §8.3–8.6, and why (measured) |
+|---|---|---|
+| `HouseSurvey.RoomAt` / `Inside` / `InteriorPost` (`DefencePlan.cs`) | the platoon's E-3b test hoisted (its duplicate `InQuad` deleted); the stand-off steps into the room the portal OPENS INTO on his level (the landing, not his bedroom) | ⭐ **a wall margin** (`WallMarginMetres` 0.6): the survey's room quads lie 0.4 m inside the walls and a man at a window's frame stands in that margin — 📐 x 631.7 against the room's 631.85, so he was "in no room" and no post was picked |
+| `DefencePlan.Step` | the FrameSite survey is KEPT for a house defence (`HomePlusOne > 0`) | ⚠ the squad play's `Release` has no carrier, so the kept survey outlives a play that ends without `Abandon` (one sensor per house-defending commander) — not leaked per tick |
+| `SquadDefendPlay.Interior` (+ `DefencePosts.Interior…`, `HeardInsideSince`) | IN-1, IN-4 as designed; the hunter is called back; while inward the windows, hunt, shoot-and-move and round wait | ⭐⭐ **a contact heard only THROUGH an opening counts only as a STREAM**: re-reported (≤ `HeardStreamSeconds` 0.5 s old) without a break for `HeardInsideSeconds` 1.5 s. 📐 bd-defender-waits-inside: the attacker's shots from the street came in at the stairwell as a heard-through contact (a 0.3 s burst, then still "fresh" 3 s) at 5 s — taken as "inside" it would have pulled him off his window; his steps on the stair were re-reported every frame from 51 s. ⛔ Excluding heard-through contacts (the first build) never fired at all: steps on a stair below ARE heard through the stairwell |
+| `SquadDefendPlay.OrderFor` | IN-2: a Watch order at the interior post, his arc on the portal, `PostRadius` | — |
+
+📐 **The acceptance scenario `bd-defender-waits-inside` (T1's layout), measured on the build:** he turns inward at ~52.6 s (1.5 s after the steps start)
+and walks toward the stair head's post; the attacker is on the stair at 54 s and hits him at 55.2 s, his weapon still down — **red on all three rows.**
+⇒ in this house the door opens almost into the stairwell: **1.5 s of warning and a 3 m walk do not beat a man already on the stair.** What would
+turn it (for the user — §8.6 is approved only for H):
+① **the advantage LA** — it helps only once he is AT his post, laid; here he never got there;
+② **an earlier trigger** — the attacker walked up to the house in the open for ~10 s (y 91 → 73) and was heard outside before he entered; an enemy
+heard within a few metres of the house's DOOR (a walkable outside portal) could turn the house inward before he is inside (a new IN-1b);
+③ **CE-2580** (the window that sees the known enemy outside) — he would have watched and shot him on his approach, the T1 question's other half.
