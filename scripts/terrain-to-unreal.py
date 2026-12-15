@@ -629,6 +629,9 @@ def main():
             sub = [{**x, "geometry": {"type": x["geometry"]["type"], "coordinates": ll(x["geometry"]["coordinates"])}} for x in sub]
         with open(os.path.join(a.out, f"{name}.{kind}s.geojson"), "w", encoding="utf-8") as f:
             json.dump({"type": "FeatureCollection", "name": f"{name}.{kind}s", "features": sub}, f)
+    if a.look and look.get("buildingMeshes") and os.path.exists(os.path.join(a.out, f"{name}.buildings-index.json")):
+        import terrain_furniture   # U-24: furniture along the inside walls, Unreal only (reads the index + buildings.geojson just written)
+        look["furniture"] = terrain_furniture.place(a.out, name, terrain_furniture.load_templates(TEMPLATE_DIRS))
 
     # ⭐ the SHORT form Landscape Combinator needs (UL-3): it names a working folder after the CRS (only ':' replaced), so a WKT string
     # (quotes, brackets) is an invalid path and its Reproject phase fails ⇒ "EPSG:n", or the PROJ string for the transverse Mercator

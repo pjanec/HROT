@@ -158,7 +158,7 @@ public static class EffectRules
         {
             var spec = into[i];
             // ⭐ CE-11024 — kind and shooter; ⭐ CE-11030 — ONE of the round's effects (the first: its puff) is THE impact (Impact != 0), the others (its mark) carry 0, and every one carries the face's normal
-            spec.Cause = new EffectCause { Surface = (byte)spec.Surface, Material = hit.Material, Target = Entity.Null, Damage = damage, Ammo = hit.Ammo,
+            spec.Cause = new EffectCause { Surface = (byte)spec.Surface, Material = hit.Material, Target = hit.Obstacle, Damage = damage, Ammo = hit.Ammo,   // ⭐ CE-11119 — a parked car's impact names the car (Null = the static world)
                                            Impact = i == start ? (byte)(hit.Kind + 1) : (byte)0, Shooter = hit.Shooter, Normal = new Vector3(hit.NormalX, hit.NormalY, hit.NormalZ) };
             into[i] = spec;
         }

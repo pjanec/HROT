@@ -1,5 +1,8 @@
 // U-20: building destruction - see HrotBuildingDamage.h and DRAFT_Unreal_Image_Generator.md "U-20 Building destruction in Unreal".
 #include "HrotBuildingDamage.h"
+#include "HrotShotRenderer.h"
+#include "DynamicMesh/MeshNormals.h"
+#include "HrotDpsHitMarks.h"
 
 #include "Components/DynamicMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -113,6 +116,48 @@ namespace
 	}
 
 	UDynamicMeshComponent* DynOf(AActor* A) { return A ? Cast<UDynamicMeshComponent>(A->GetRootComponent()) : nullptr; }
+}
+
+namespace HrotDust
+{
+	/** the colour of a wall's dust (its material's surface) */
+	FLinearColor ColourOf(const UMaterialInterface* WallMat)
+	{
+		const HrotMark::ESurface Sf = HrotMark::SurfaceOf(WallMat ? WallMat->GetName() : FString());
+		return Sf == HrotMark::ESurface::Brick ? FLinearColor(0.50f, 0.36f, 0.28f) : Sf == HrotMark::ESurface::Concrete ? FLinearColor(0.58f, 0.57f, 0.53f)
+			: Sf == HrotMark::ESurface::Wood ? FLinearColor(0.50f, 0.42f, 0.32f) : FLinearColor(0.60f, 0.57f, 0.52f);
+	}
+
+	/** one puff source: where it is released (world cm) and the horizontal direction it is thrown (unit, world) */
+	struct FSource { FVector At; FVector Out; };
+
+	/** ⭐ the ONE breaking-masonry dust surge (2026-12-15, the user: "most of the dust goes from the bottom level to the sides and up as there
+	 *  most of the material breaking happens; only then the dust settles back") - a collapse (the footprint) and a hole (its area, smaller) alike.
+	 *  Each puff is released within `Release` s, thrown along its source's Out up to `ReachM` and up to `LiftM` (most stay low), slowed by drag,
+	 *  then it SETTLES to rest at `FloorZ`; the higher it went the sooner it thins - the cloud clears from the top down. `Scale` sizes the puffs
+	 *  and their lives (1 = a building). */
+	int32 Surge(UWorld* World, int32 Count, TFunctionRef<FSource()> Source, double ReachM, double LiftM, float FloorZ, const FLinearColor& Dust,
+		float Scale, float Release)
+	{
+		UHrotShotRenderer* SR = UHrotShotRenderer::Get(World);
+		if (!SR) return 0;
+		for (int32 K = 0; K < Count; ++K)
+		{
+			const FSource S = Source();
+			const float Up = FMath::Pow(FMath::FRand(), 1.6f);   // 0 hugging the ground .. 1 thrown to the top
+			const float Drag = FMath::FRandRange(0.5f, 0.8f);
+			const float Side = float(ReachM * 100.0) * FMath::Lerp(1.f, 0.45f, Up) * FMath::FRandRange(0.6f, 1.1f);   // cm travelled outward
+			const float Lift = float(LiftM * 100.0) * FMath::Lerp(0.25f, 1.8f, Up) * FMath::FRandRange(0.8f, 1.1f);   // cm travelled up
+			const FVector Vel(S.Out.X * Side * Drag, S.Out.Y * Side * Drag, Lift * Drag);
+			const float LifeScale = FMath::Lerp(0.45f, 1.f, Scale);
+			const float Life = FMath::Lerp(55.f, 18.f, Up) * LifeScale * FMath::FRandRange(0.85f, 1.15f);
+			const float Hold = FMath::Lerp(0.40f, 0.20f, Up);
+			const float Grow = FMath::Lerp(1700.f, 1100.f, Up) * Scale * FMath::FRandRange(0.85f, 1.15f);
+			SR->AddPuffTinted(S.At, FMath::FRandRange(250.f, 400.f) * Scale, Grow, Life, Dust * FMath::FRandRange(0.82f, 1.08f),
+				-FMath::FRandRange(8.f, 18.f), 1.f, Hold, FloorZ, Vel, Drag, FMath::FRandRange(0.f, Release));
+		}
+		return Count;
+	}
 }
 
 namespace
@@ -331,6 +376,20 @@ void UHrotBuildingDamage::Cut(FHouse& House, const FIndexed& H, const FHrotBreac
 		}
 		const float Area = (HalfW * HalfH * 4.f) / 10000.f;
 		SpawnDebris(World, Centre + House.TileOrigin, Away, FMath::Clamp(int32(Area * 14.f), 10, 40), 6.f, 22.f, 900.f, House.WallMat.Get(), HalfW);
+		// ⭐ 2026-12-15 (the user: "such dust but smaller (sized a bit larger than the hole dimension) ... when we ram/hit the building and the hole
+		// appears"): the same surge (HrotDust::Surge) from the hole's area - mostly thrown out on the far side of the blow, some back - reaching
+		// ~1.5x the hole's size and settling to the wall's foot. Mixed with the blast for a shell, alone for a ram
+		const FVector HoleC = Centre + House.TileOrigin;
+		const double HoleM = FMath::Max(HalfW, HalfH) * 2.0 / 100.0;
+		const int32 Puffs = HrotDust::Surge(World, FMath::Clamp(int32(Area * 10.f) + 12, 16, 70), [&]()
+		{
+			const FVector DSide = FMath::FRand() < 0.75f ? Away : -Away;
+			const FVector DAt = HoleC + Dir * FMath::FRandRange(-HalfW, HalfW) + FVector(0, 0, FMath::FRandRange(-HalfH, HalfH));
+			const FVector DOut = (DSide + Dir * FMath::FRandRange(-0.7f, 0.7f)).GetSafeNormal2D();
+			return HrotDust::FSource{ DAt, DOut };
+		}, FMath::Clamp(HoleM * 1.5, 1.5, 6.0), FMath::Clamp(HoleM * 0.8, 0.8, 4.0), float(Ue(0, 0, H.Base).Z) + 60.f,
+			HrotDust::ColourOf(House.WallMat.Get()), float(FMath::Clamp(HoleM / 8.0, 0.25, 0.6)), 0.4f);
+		UE_LOG(LogHrotBuildings, Display, TEXT("buildings: house %d hole dust - %d puffs, the hole %.1f m"), H.Index, Puffs, HoleM);
 	}
 }
 
@@ -451,7 +510,8 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 	if (H.Footprint.Num() < 3) return;
 	// HROT's own rubble rule (RubbleMound): a heap whose top is 55 % of the footprint, blocks on it
 	FVector2D C2(0, 0); for (const FVector2D& P : H.Footprint) C2 += P; C2 /= H.Footprint.Num();
-	const float Height = FMath::Clamp((H.Top - H.Base) * 0.4f + 0.6f, 1.2f, 5.0f);
+	// T-101: a solid's heap height is HROT's (SolidCollapse.RubbleHeight, 18 % of its height: a tank drives over it); a house's is our own rule
+	const float Height = House.RubbleHeight > 0.f ? FMath::Max(House.RubbleHeight, 0.3f) : FMath::Clamp((H.Top - H.Base) * 0.4f + 0.6f, 1.2f, 5.0f);
 	auto L = [&](double X, double Y, double Z) { return FVector3d(Ue(X, Y, Z) - House.TileOrigin); };
 	const int32 N = H.Footprint.Num();
 	// the heap's height at a point: rising over a 2.5 m ramp from the footprint's edge (signed distance, inside > 0) to Height, rough
@@ -476,31 +536,40 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 	};
 	auto HeapZ = [&](const FVector2D& P)
 	{
-		const double D = EdgeDist(P);
+		// a ragged outline (2026-12-15: the heap followed the footprint's straight edges - a square plate on the yard)
+		const double D = EdgeDist(P) + 0.9 * FMath::PerlinNoise2D(FVector2D(P.X * 0.55, P.Y * 0.55)) + 0.35 * FMath::PerlinNoise2D(FVector2D(P.X * 1.9, P.Y * 1.9));
 		if (D < -1.2) return double(H.Base) - 0.05;
 		const double Ramp = FMath::Clamp((D + 1.2) / 3.7, 0.0, 1.0);
 		const double Noise = 0.75 + 0.35 * FMath::PerlinNoise2D(FVector2D(P.X * 0.45, P.Y * 0.45)) + 0.15 * FMath::PerlinNoise2D(FVector2D(P.X * 1.7, P.Y * 1.7));
 		return double(H.Base) + Height * FMath::Sqrt(Ramp) * Noise;
 	};
-	FBox2D Bb(H.Footprint); Bb = Bb.ExpandBy(1.5);
+	FBox2D Bb(H.Footprint); Bb = Bb.ExpandBy(2.5);
 	const double Cell = 0.5;
 	const int32 Nx = FMath::Clamp(int32(Bb.GetSize().X / Cell) + 1, 2, 200), Ny = FMath::Clamp(int32(Bb.GetSize().Y / Cell) + 1, 2, 200);
 	FDynamicMesh3 M; M.EnableAttributes(); M.Attributes()->EnableMaterialID();
-	TArray<int32> G; G.SetNum(Nx * Ny);
+	TArray<int32> G; G.SetNum(Nx * Ny); TArray<double> Gz; Gz.SetNum(Nx * Ny);
 	for (int32 Y = 0; Y < Ny; ++Y) for (int32 X = 0; X < Nx; ++X)
 	{
 		const FVector2D P = Bb.Min + FVector2D(X * Bb.GetSize().X / (Nx - 1), Y * Bb.GetSize().Y / (Ny - 1));
-		G[Y * Nx + X] = M.AppendVertex(L(P.X, P.Y, HeapZ(P)));
+		Gz[Y * Nx + X] = HeapZ(P);
+		G[Y * Nx + X] = M.AppendVertex(L(P.X, P.Y, Gz[Y * Nx + X]));
 	}
 	for (int32 Y = 0; Y + 1 < Ny; ++Y) for (int32 X = 0; X + 1 < Nx; ++X)
 	{
 		const int32 A = G[Y * Nx + X], B2 = G[Y * Nx + X + 1], C = G[(Y + 1) * Nx + X + 1], D = G[(Y + 1) * Nx + X];
+		// no flat skirt on the ground round the heap (it showed as a sharp-edged plate): a cell lying wholly at the base is left out - the dust
+		// decal below covers the ground there and blends it into the terrain
+		const double Flat = double(H.Base) + 0.01;
+		if (Gz[Y * Nx + X] <= Flat && Gz[Y * Nx + X + 1] <= Flat && Gz[(Y + 1) * Nx + X + 1] <= Flat && Gz[(Y + 1) * Nx + X] <= Flat) continue;
 		for (const FIndex3i& T : { FIndex3i(A, B2, C), FIndex3i(A, C, D) })   // up-facing (measured: the other winding drew the heap black from above)
 		{
 			const int32 Tid = M.AppendTriangle(T);
 			if (Tid >= 0) M.Attributes()->GetMaterialID()->SetValue(Tid, House.WallMaterial);
 		}
 	}
+	// the heap's own normals: the grid is built by hand, so its normal overlay is EMPTY, and RecomputeNormals below only refreshes elements that
+	// exist ⇒ zero normals, drawn unlit (black) - measured on solid-yard 2026-12-15 (the blocks, from AppendBox, carry their own)
+	UE::Geometry::FMeshNormals::InitializeOverlayToPerVertexNormals(M.Attributes()->PrimaryNormals(), false);
 	FTransform At(House.TileOrigin);
 	AActor* R = SpawnDynamic(World, At, MoveTemp(M), SM, TEXT("HrotRubble"));
 	if (UDynamicMeshComponent* RC = DynOf(R))
@@ -526,9 +595,50 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 		UGeometryScriptLibrary_MeshNormalsFunctions::RecomputeNormals(RC->GetDynamicMesh(), FGeometryScriptCalculateNormalsOptions());
 	}
 	House.Rubble = R;
+	// the dust and grit of the walls settled round the heap, thinning out into the terrain: a decal on the rubble actor (it goes with the heap on a
+	// restore). Full under the heap, fading over ~4 m beyond it; the colour of the walls' dust
+	static UMaterialInterface* DustMat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotRubbleDust.M_HrotRubbleDust"));
+	if (R && DustMat && R->GetRootComponent())
+	{
+		const FBox2D Fp(H.Footprint);
+		const double Rin = Fp.GetExtent().Size(), Rout = Rin + 5.0;
+		const HrotMark::ESurface Sf = HrotMark::SurfaceOf(House.WallMat.IsValid() ? House.WallMat->GetName() : FString());
+		const FLinearColor Dust = Sf == HrotMark::ESurface::Brick ? FLinearColor(0.42f, 0.27f, 0.20f) : Sf == HrotMark::ESurface::Concrete ? FLinearColor(0.50f, 0.49f, 0.46f)
+			: Sf == HrotMark::ESurface::Wood ? FLinearColor(0.45f, 0.36f, 0.26f) : FLinearColor(0.50f, 0.48f, 0.44f);
+		UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(DustMat, R);
+		Mi->SetScalarParameterValue(TEXT("Inner"), float(Rin / Rout) * 0.85f);
+		Mi->SetVectorParameterValue(TEXT("Color"), Dust);
+		UDecalComponent* Dc = NewObject<UDecalComponent>(R);
+		Dc->SetDecalMaterial(Mi);
+		Dc->DecalSize = FVector(150.0, Rout * 100.0, Rout * 100.0);   // 1.5 m up and down: the ground and the heap, not a neighbour's wall
+		Dc->SetupAttachment(R->GetRootComponent());
+		Dc->RegisterComponent();
+		Dc->SetWorldLocationAndRotation(Ue(C2.X, C2.Y, H.Base), FRotator(-90.f, 0.f, 0.f));
+		UE_LOG(LogHrotBuildings, Display, TEXT("buildings: house %d rubble dust %.1f m round (heap %.1f m)"), H.Index, Rout, Rin);
+	}
 	if (bLive)
 	{
-		UHrotExplosionFx::Explode(World, Ue(C2.X, C2.Y, H.Base + 1.0), FVector::UpVector, EHrotBlast::TankHE);   // the dust cloud
+		if (House.bBlastCollapse) UHrotExplosionFx::Explode(World, Ue(C2.X, C2.Y, H.Base + 1.0), FVector::UpVector, EHrotBlast::TankHE);   // the blast
+		// ⭐ 2026-12-15 (the user: "a temporary dust cloud around the building in the color of the debris and the size of the area affected, so that
+		// it hides the collapse for a while"): a billowing cloud over the footprint + 3 m, as high as the building stood, in the walls' dust colour -
+		// dense for ~12 s (the heap appears inside it), settling and thinning from the top down, the ground layer lingering ~55 s. For a blast and a ram alike
+		{
+			// the dust surge from the base: released over ~2 s (the building coming down), from the footprint and mostly its walls, thrown out from
+			// the centre ~4-9 m past the walls and up to the building's height, then settling; the ground layer lingers ~55 s
+			const FBox2D DArea(H.Footprint);
+			const double Tall = FMath::Clamp(double(H.Top - H.Base), 2.5, 12.0);
+			const FVector2D DSz = DArea.GetSize();
+			const int32 Count = FMath::Clamp(int32(DSz.X * DSz.Y / 2.0) + 40, 60, 260);
+			const int32 Puffs = HrotDust::Surge(World, Count, [&]()
+			{
+				FVector2D DP = DArea.Min + FVector2D(DSz.X * FMath::FRand(), DSz.Y * FMath::FRand());
+				if (FMath::FRand() < 0.6f) { const int32 E = FMath::RandRange(0, N - 1); DP = FMath::Lerp(H.Footprint[E], H.Footprint[(E + 1) % N], FMath::FRand()); }   // most break out along the walls
+				FVector2D DOut = DP - C2; if (DOut.SizeSquared() < 0.01) DOut = FVector2D(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f));
+				DOut = DOut.GetSafeNormal().GetRotated(FMath::FRandRange(-25.f, 25.f));
+				return HrotDust::FSource{ Ue(DP.X, DP.Y, H.Base + 0.7), FVector(DOut.X, -DOut.Y, 0) };   // Unreal's Y is HROT's -Y (Ue)
+			}, FMath::Clamp(FMath::Max(DSz.X, DSz.Y) * 0.6, 4.0, 9.0), Tall, float(Ue(C2.X, C2.Y, H.Base).Z) + 120.f, HrotDust::ColourOf(House.WallMat.Get()), 1.f, 2.f);
+			UE_LOG(LogHrotBuildings, Display, TEXT("buildings: house %d collapse dust cloud - %d puffs over %.0f x %.0f m, %.0f m high"), H.Index, Puffs, DSz.X, DSz.Y, Tall);
+		}
 		SpawnDebris(World, Ue(C2.X, C2.Y, H.Base + Height), FVector::UpVector, 50, 15.f, 55.f, 700.f, House.WallMat.Get(), 300.f);
 	}
 	UE_LOG(LogHrotBuildings, Display, TEXT("buildings: house %d collapsed to rubble%s"), H.Index, bLive ? TEXT(" (live)") : TEXT(""));
@@ -603,6 +713,7 @@ void UHrotBuildingDamage::Apply(UWorld* World, const FString& Terrain, const FHr
 	}
 	if (In.bCollapsed)
 	{
+		House->RubbleHeight = In.RubbleHeight; House->bBlastCollapse = In.bBlastCollapse;
 		Collapse(World, *House, *H, Live(In.CollapsedAt));
 		for (TPair<FString, FDoor>& D : Doors) if (D.Value.House == In.Key) if (AActor* A = D.Value.Leaf.Get()) A->SetActorHiddenInGame(true);   // DD-041: under the rubble
 	}

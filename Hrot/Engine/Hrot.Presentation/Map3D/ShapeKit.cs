@@ -651,6 +651,10 @@ public static class ShapeKits
         p.Add(Dz(-1.35f, 0f, 3.0f, 0.03f, 1.5f, 0.8f, ColourRole.Glass));               // rear glass (upper)
         p.Add(Dz(-0.55f, 0.8f, 3.0f, 1.5f, 0.03f, 0.8f, ColourRole.Glass));             // side glass, left (upper)
         p.Add(Dz(-0.55f, -0.8f, 3.0f, 1.5f, 0.03f, 0.8f, ColourRole.Glass));            // side glass, right (upper)
+        // the cab's LOWER walls (CE-11114, cross-lane edit in ui's look, user/coordinator 2026-12-13): a real D9's cab is enclosed up to the glass; without them a round down the centre line passes between hood and seat
+        foreach (float wy in new[] { 0.8f, -0.8f })
+            p.Add(Dz(-0.5f, wy, 1.95f, 1.7f, 0.06f, 1.3f, ColourRole.Body));              // the door panel, hull top to the glass sill
+        p.Add(Dz(0.25f, 0f, 1.95f, 0.06f, 1.5f, 1.3f, ColourRole.Body));                  // the firewall, hood rear to the windscreen sill
         // the blade: a wide curved mould-board (leaning a little forward), its cutting edge, a back brace
         p.Add(Dz(3.7f, 0f, 0.95f, 0.45f, 4.3f, 1.8f, ColourRole.Body, 8f));             // the blade
         p.Add(Dz(3.93f, 0f, 0.1f, 0.12f, 4.3f, 0.2f, ColourRole.Metal));                // the cutting edge

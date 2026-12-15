@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using Fdp.Core;
+using Fdp.Interfaces;
 using Fdp.Toolkit.Tkb;
 using Hrot.Common.Constants;
 using Hrot.Common.Interactions;
@@ -185,6 +186,22 @@ public sealed class AddEntityActionTests
         // ⭐ CE-4953 (W-1) — with the picker's switch the fact FOLLOWS it (default ON)
         Assert.Contains(AddEntityPane.Rows(rig.Tkb, squad, eForceIdentifier.FORCE_FRIENDLY, rig.Action.WithItsMen), r => r.Label == "Men" && r.Value.StartsWith("9 - a squad leader and two fire teams of four"));
         Assert.DoesNotContain(rows, r => r.Label == "Men");
+    }
+
+    /// <summary>⭐ CE-4973 (LC-47) — a person's EMPTY HANDS (the Grenade-category throw mount every person gets, <c>PersonHands</c>) are no weapon: a civilian lists
+    /// no <i>Weapons</i>, a rifleman lists his rifle only. 🔴 Red-proof (compile): <c>EntityRoleLine.Weapons</c> without the hands filter ⇒ the civilian lists "Grenade" ⇒ red.</summary>
+    [Fact]
+    public void CE4973_APersonsEmptyHands_AreNoWeapon_InTheSidePanesFacts()
+    {
+        var civ = new TkbTemplate("Civilian", 1101);
+        civ.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { Fdp.Toolkit.Combat.PersonHands.Mount() } });
+        Assert.Empty(EntityRoleLine.Weapons(civ));
+        Assert.Null(EntityRoleLine.MainWeapon(civ));
+        Assert.DoesNotContain(EntityRoleLine.Facts(civ, null), r => r.Label == "Weapons");
+
+        var rifleman = new TkbTemplate("Rifleman", 2002);
+        rifleman.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms }, Fdp.Toolkit.Combat.PersonHands.Mount() } });
+        Assert.Equal(new[] { "Small arms" }, EntityRoleLine.Weapons(rifleman));
     }
 
     [Fact]

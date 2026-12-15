@@ -1,0 +1,672 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 3
+ },
+ "Entities": {
+  "0732ecc2-ebaa-4602-9bd4-b56421ece7da": {
+   "SimTransform": {
+    "Position": [
+     400,
+     104.758492,
+     1062.2522
+    ],
+    "Rotation": [
+     -0.49955073,
+     0.4995507,
+     0.500448883,
+     0.500448883
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 7201
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   }
+  },
+  "6f6bc2de-6d3a-42be-9781-53a133746612": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "89554a73-d833-46af-b1a5-2099db4e1a77",
+    "Designation": "SquadLeader"
+   },
+   "DisEntityType": [
+    3,
+    1,
+    225,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     635.551331,
+     69.8055573,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 1",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   },
+   "Playable": {
+    "Side": "Friend",
+    "SlotName": "Rifleman 1"
+   }
+  },
+  "89554a73-d833-46af-b1a5-2099db4e1a77": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "985a2d5a-cc09-48c3-b406-2785286d0084",
+       "executingEngine": "",
+       "behaviorName": "SquadDefend",
+       "behaviorParams": {
+        "Position": [
+         635.400024,
+         69.9999771,
+         0
+        ],
+        "SearchRadius": 8,
+        "Speed": 2,
+        "Left": 0,
+        "Right": 0,
+        "FallBackTo": [
+         0,
+         0,
+         0
+        ],
+        "Threat": [
+         0,
+         0,
+         0
+        ],
+        "InitiatedBy": 0,
+        "ShootAndMoveSeconds": 0,
+        "InPlace": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "DisEntityType": [
+    11,
+    1,
+    225,
+    1,
+    2,
+    1,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     635.551331,
+     69.8055573,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI---H----",
+    "ModelPath": "models/default.obj",
+    "ColorHex": "#0000FF",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1",
+    "ForceId": "Friend"
+   },
+   "EntityAppearance": {
+    "ColorRgba": 65535
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   }
+  },
+  "63a27e2d-f941-4b4f-b40f-a47cb70e1a17": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "e1126478-276f-4ef1-b8c7-e1f164cbdc6f",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1002,
+         "Ref": "6f6bc2de-6d3a-42be-9781-53a133746612"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "DisEntityType": [
+    3,
+    1,
+    225,
+    1,
+    0,
+    0,
+    0
+   ],
+   "SimTransform": {
+    "Position": [
+     652.272156,
+     116.227837,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 2",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   },
+   "Playable": {
+    "Side": "Hostile",
+    "SlotName": "Rifleman 2"
+   }
+  }
+ },
+ "Header": {
+  "TerrainName": "demo-city-green",
+  "World": {
+   "ScenarioClock": {
+    "Start": "2025-06-21T06:00:00+00:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 20000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "Since": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     2,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "Description": "What: tutorial T1 (docs/presentation/TUTORIAL_Editor_House_Defence.md), built entirely through the editor UI: on demo-city-green's battle street, 'Rifleman 1' (Friend) holds the first floor (z 3) of house res-bw-05 at (635.5, 69.8) as the one man of 'Infantry Squad 1' (Squad defend on the house, search radius 8, speed 2 \u2014 the default 30 m gives no fight, CE-4969); 'Rifleman 2' (Hostile) starts in the street at (652, 116) with one task: Attack Rifleman 1. Nothing is scripted. Judge: (1) the defender fires from the house; (2) the attacker fires; (3) the duel is decided \u2014 the attacker clears the house (the defender is down). Check: scripts/scenario-regression.sh tut-1-house-duel"
+ }
+}

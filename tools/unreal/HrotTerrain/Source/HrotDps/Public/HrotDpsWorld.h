@@ -92,6 +92,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float PuffMinLife = 1.5f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float PuffBrightnessGround = 0.8f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float PuffBrightnessBuilding = 0.85f;
+	/** U-26 — HROT's impact marks on buildings (Effect kind GroundMark — HROT's "Decal" — on a Building surface): a chipped hole laid on the wall, kept
+	 *  the effect's own lifetime (HROT: a bullet mark 6 cm, 60 s); at most WallMarkCap, oldest first (HROT's DecalCap); WallMarkScale × HROT's size */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") int32 WallMarkCap = 256;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float WallMarkScale = 1.4f;
+	/** a bullet's chip in a wall: × HROT's mark size (6 cm ⇒ 13 cm across - the face spalled round the hole; the user, 2026-12-15: "bigger ... better visible") */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float WallChipScale = 2.2f;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 WallMarksShown = 0;
+	/** U-26 — the wall marks shown: (point, normal) pairs, world cm, oldest first (a camera script frames them) */
+	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") TArray<FVector> WallMarkPoses() const;
 	/** a muzzle flash's size for the shot renderer per metre of Effect.Size (⚠ a first guess: rifle 1 ≈ 0.3 m, a tank kit's 8 ≈ 2.7 m) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float FlashPerMetre = 3.f;
 	/** U-18h — an animal FAMILY ("Cattle", "Sheep", "Horse", "Dog", "Cat", "Bird", "Poultry", "Pig", "Goat", "Rabbit") → its kind and
@@ -251,6 +260,9 @@ public:
 	void NoteOverlayDrawn(bool bSubtitle, bool bFade) { if (bSubtitle) ++OverlaySubtitlesDrawn; if (bFade) ++OverlayFadesDrawn; }
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 OverlaySubtitlesDrawn = 0;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 OverlayFadesDrawn = 0;
+	/** U-25: tracer streaks drawn in the last frame (a rail / a camera script waits for one), and every tracer round streaked so far */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 TracersThisFrame = 0;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 TracerRoundsSeen = 0;
 	void FollowTerrain(uint32 NewEpoch, const FString& Terrain);
 	FString WorldFail, PendingLevel, ShownTerrain, ShownBase, ShownOverlay;
 	bool bLeaving = false;
@@ -331,6 +343,8 @@ private:
 		TWeakObjectPtr<class UAnimSequence> SeatPose;
 		// a round in flight (U-18e)
 		bool bRound = false, bLying = false;
+		bool bStreaked = false;
+		FVector3d Muzzle = FVector3d::ZeroVector;   // U-25: the Round's muzzle (ENU m) - a tracer's streak never reaches behind it
 		int64 MunitionType = 0;
 		bool bGun = false; int32 GunCarrier = 0;   // U-19h: a weapon system drawn as a gun - it sits on the vehicle it stands on (HROT sends no mount height)
 		double LaunchedAt = 0;
@@ -466,7 +480,7 @@ private:
 	int32 Spawned = 0, Removed = 0, Resets = 0;
 	double Placed = 0;
 	TMap<FString, int32> Events;
-	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false; };
+	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
@@ -477,6 +491,8 @@ private:
 	struct FStream { int32 Shooter = 0; FVector Origin, Along, Toward; double Born = 0; };
 	TArray<FStream> Streams;
 	void DrawStreams(double SimNow);   // TkbType: a type's weapon mounts' categories, lower case ("smallarms", "rocket" …)
+	/** U-25: HROT's tracer streak (Hrot.Look RoundLook.TracerOf) behind a tracer round in flight, this frame */
+	void DrawTracerRound(FEnt& E, double SimNow);
 	UPROPERTY(Transient) FHrotShotFx MgFx;
 	UPROPERTY(Transient) FHrotShotFx RifleFx;
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> Preloaded;
@@ -523,6 +539,12 @@ private:
 	/** a flyer's wings / rotors: flying from VehicleLook.Airborne, gliding at speed (> 10 m/s, not climbing > 1 m/s) */
 	void ApplyFlight(FEnt& E, float Dt);
 	void TickSpots(double SimNow);
+	/** U-26 — the wall marks drawn (a Plane each, M_HrotHole), oldest first */
+	struct FWallMark { TWeakObjectPtr<UStaticMeshComponent> Comp; double Born = 0, Until = 0; };
+	TArray<FWallMark> WallMarks;
+	TWeakObjectPtr<AActor> WallMarkHolder;
+	void AddWallMark(FVector At, FVector N, float SizeM, double Born, float Life);
+	void TickWallMarks(double SimNow);
 	void TickMovers(double Real);
 	void ClearLife();
 	UHrotPersonKit* KitOfPerson(int32 Id, const FEnt& E) const;
@@ -544,6 +566,7 @@ private:
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;
 	void GunOnCarrier(FEnt& E, FTransform& T);
 	void OnBuildingDamage(const FHrotDpsSample& S);
+	void OnSolidCollapse(const FHrotDpsSample& S);   // T-101
 	void OnDoorState(const FHrotDpsSample& S);   // DD-041
 	void OnHeightPatch(const FHrotDpsSample& S);   // U-21 (DD-036)
 	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)

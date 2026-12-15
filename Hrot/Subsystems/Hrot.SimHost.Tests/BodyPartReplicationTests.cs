@@ -66,7 +66,7 @@ namespace Hrot.SimHost.Tests
         {
             var marks = new HitMarks();
             for (int i = 0; i < HitMarks.Capacity + 5; i++)
-                marks.Add((byte)(i % 10), new Vector3(i / 100f, -0.25f, 0.5f), (byte)(i % 4), i % 2 == 0 ? HitMarkKind.Bullet : HitMarkKind.Fragment, (byte)(i % 7));   // the kit box ordinal (0 = unknown) rides along
+                marks.Add((byte)(i % 10), new Vector3(i / 100f, -0.25f, 0.5f), (byte)(i % 4), i % 2 == 0 ? HitMarkKind.Bullet : HitMarkKind.Fragment, (byte)(i % 7), i % 3 == 0 ? default : Vector3.Normalize(new Vector3(0.3f + i, -0.8f, 0.2f * (i % 5))));   // the kit box ordinal (0 = unknown) rides along, and the round's direction (CE-11119; every third mark has none)
             var sample = EntityHitMarksEgressTranslator.ToSample(42, marks);
             Assert.Equal(HitMarks.Capacity, sample.Marks.Count);
             Assert.Equal(5, sample.Marks[0].Seq);   // the oldest still in the ring
@@ -88,6 +88,8 @@ namespace Hrot.SimHost.Tests
                     Assert.Equal((p0, f0, k0), (p1, f1, k1));
                     Assert.Equal(l0, l1);
                     Assert.Equal(marks.BoxOf(seq), got.BoxOf(seq));   // CE-11113: the box the round entered survives the translator round trip
+                    Assert.Equal(marks.DirRaw(seq), got.DirRaw(seq));   // CE-11119: the direction too, exactly; an unknown one stays zero
+                    Assert.Equal(seq % 3 == 0, got.DirOf(seq) == Vector3.Zero);
                 }
             }
         }

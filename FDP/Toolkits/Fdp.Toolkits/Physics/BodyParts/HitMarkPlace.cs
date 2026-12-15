@@ -18,7 +18,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
     }
 
     /// <summary>One hit mark placed on its body plan (<see cref="HitMarkPlace.Of"/>): the plan the struck entity has (<see cref="BodyPlan.None"/> = no known plan), the part id in THAT plan, the frame and the point in metres in it.</summary>
-    public readonly record struct HitMarkPlacement(BodyPlan Plan, byte Part, MarkFrame Frame, Vector3 Metres);
+    public readonly record struct HitMarkPlacement(BodyPlan Plan, byte Part, MarkFrame Frame, Vector3 Metres, Vector3 Dir = default);   // ⭐ CE-11119 — Dir: the round's travel in THIS frame (unit; zero = unknown)
 
     /// <summary>
     /// ⭐⭐ <c>CE-11113</c> (gateway DD-039 section 10, P-8; R-157) — ONE rule that says what a recorded hit mark MEANS: from the struck entity (its body plan, found as the ray test finds it: a person, else
@@ -32,7 +32,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
     public static class HitMarkPlace
     {
         /// <summary>Places the mark (<paramref name="part"/>, <paramref name="local"/>) on <paramref name="body"/>.</summary>
-        public static HitMarkPlacement Of(EntityRepository world, Entity body, byte part, Vector3 local, byte ordinal = 0)
+        public static HitMarkPlacement Of(EntityRepository world, Entity body, byte part, Vector3 local, byte ordinal = 0, Vector3 dirBox = default)
         {
             if (!world.IsAlive(body)) return default;
             if (PhysicsColliderReaders.IsPerson(world, body))
@@ -46,11 +46,11 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 _ => 0,
             };
             if (count == 0 || part >= count) return default;
-            return Place(shape, VehicleBody.SizeOf(world, body, shape), part, local, ordinal);
+            return Place(shape, VehicleBody.SizeOf(world, body, shape), part, local, ordinal, dirBox);
         }
 
         /// <summary>The placement of a mark on a vehicle <paramref name="shape"/> of <paramref name="size"/> (the pure form the rails call).</summary>
-        public static HitMarkPlacement Place(VehicleShape shape, Vector3 size, byte part, Vector3 local, byte ordinal = 0)
+        public static HitMarkPlacement Place(VehicleShape shape, Vector3 size, byte part, Vector3 local, byte ordinal = 0, Vector3 dirBox = default)
         {
             var (parts, pivotF, trunnionF) = VehicleBody.Placed(shape, size);
             var toBody = Matrix4x4.CreateTranslation(shape.KitToBody);
@@ -75,11 +75,13 @@ namespace Fdp.Toolkit.Physics.BodyParts
             var body = b.Centre + Vector3.Transform(inBox, b.Rotation);
             var turretOrigin = new Vector3(pivotF.X * size.X, pivotF.Y * size.Y, 0f) + shape.KitToBody;
             var trunnion = new Vector3(trunnionF.X * size.X, 0f, trunnionF.Y * size.Z) + shape.KitToBody;
+            // ⭐ CE-11119 — the round's travel (the ring keeps it in the struck BOX's axes) in the mark's frame: the box's own rotation at zero traverse / elevation, as the point's
+            var dir = dirBox == Vector3.Zero ? default : Vector3.Normalize(Vector3.Transform(dirBox, b.Rotation));
             return chosen.Role switch
             {
-                KitRole.Turret => new HitMarkPlacement(shape.Plan, part, MarkFrame.Turret, body - turretOrigin),
-                KitRole.Gun => new HitMarkPlacement(shape.Plan, part, MarkFrame.Gun, body - trunnion),
-                _ => new HitMarkPlacement(shape.Plan, part, MarkFrame.Body, body),
+                KitRole.Turret => new HitMarkPlacement(shape.Plan, part, MarkFrame.Turret, body - turretOrigin, dir),
+                KitRole.Gun => new HitMarkPlacement(shape.Plan, part, MarkFrame.Gun, body - trunnion, dir),
+                _ => new HitMarkPlacement(shape.Plan, part, MarkFrame.Body, body, dir),
             };
         }
 

@@ -118,7 +118,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 Name = world.Name, SourceFolder = world.SourceFolder, SeedFolders = world.SeedFolders, BoundsMin = world.BoundsMin, BoundsMax = world.BoundsMax,
                 GroundZ = world.GroundZ, Height = world.Height, Warnings = warnings, Prisms = prisms, Walkables = walkables, Surfaces = world.Surfaces,
-                GroundShapes = world.GroundShapes, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches,
+                GroundShapes = world.GroundShapes, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches, Solids = world.Solids,
                 BakedCollapsed = baked, RoadCorridors = world.RoadCorridors, BareHeight = world.BareHeight, HeightCraters = world.HeightCraters,
                 BakedPassages = world.BakedPassages, Minefields = world.Minefields,
             };
@@ -263,7 +263,7 @@ namespace Fdp.Toolkit.Terrain
                 Buildings = buildings,
                 Doors = doors,
                 Materials = @base.Materials,
-                Breaches = @base.Breaches,
+                Breaches = @base.Breaches, Solids = @base.Solids,
                 BakedCollapsed = baked,
                 Removed = removed,   // ⭐ CE-5030
             };

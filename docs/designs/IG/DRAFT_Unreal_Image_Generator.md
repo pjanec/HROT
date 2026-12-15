@@ -322,6 +322,7 @@ planar); `AHrotExplosionFx` (blasts, scorch); GeometryScripting is enabled in th
 | D-5 a hole | ⭐ Geometry Script **boolean subtract** of a box: the breach's panel (a → b), `From`..`To` along it, `Bottom`..`Top`, depth = thickness + 0.2 m; a broken-brick rim decal | our own rectangle cutting — the boolean is proven and exact |
 | D-6 a window | ⭐ `Hits` 3: delete its glass triangles (UV1.y); 1–2: a crack decal on the pane | — |
 | D-7 a collapse | ⭐ the house's dynamic mesh replaced by a rubble heap built from its footprint (HROT's rule: top 55 % of the footprint, blocks on it); a solid (untemplated) house collapses the same way, found by label | — |
+| D-7a the collapse's look *(as built `2026-12-15`)* | ⭐ the heap's outline ragged (noise on the footprint distance), no flat skirt; an `M_HrotRubbleDust` decal fading ~5 m into the terrain in the walls' colour; ⭐ **a dust SURGE hides the swap** (the user: *"a temporary dust cloud … in the color of the debris and the size of the area affected"* · *"most of the dust goes from the bottom level to the sides and up … only then the dust settles back"*): `HrotDust::Surge` — puffs released at the BASE over ~2 s, mostly along the walls, thrown outward 4–9 m and up (drag), then SETTLING to rest 1.2 m above the ground; the higher a puff went the sooner it thins (the top clears first, the ground layer lingers ~55 s); the walls' dust colour (`AddPuffTinted`: colour, velocity, drag, settle floor, delay). For a blast (with its explosion) and a ram alike. ⭐ **The same surge at a HOLE** (the user: *"such dust but smaller (sized a bit larger than the hole dimension) … when we ram/hit the building and the hole appears"*): from the hole's area, mostly out on the far side of the blow, reaching ~1.5× the hole, settling to the wall's foot, ~15–20 s. ✅ `sc-garage-shelled` (shed: dust out and up at +3 s, settled, the heap showing at +31 s); `bd-destruction` (the charge's 2.4 m breach: dust out of the hole and down to the wall's foot, gone by ~+20 s) | grey puffs only (the old 4 puffs for a ram) |
 | D-8 live vs at join | ⭐ the gateway's rule: a stamp of 0 or older than what we hold ⇒ draw only; a new / changed stamp ⇒ dust, debris thrown away from `Blast`, glass shards | — |
 
 ```mermaid
@@ -493,7 +494,23 @@ a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `mo
 - ✅ **Live, `tt-ground-shaping`:** 6 patches arrived (the ditch in 4 tiles of 64 × 5 posts, the raise and the hollow 39 × 39); drawn change +2.0 m
   (raise), −1.0 m (hollow, soil 1.0), −1.0 m (ditch, soil 1.0), 0 untouched; each rifleman's actor 0.9 m above the drawn ground (his origin) on
   the raise, in the hollow, in the ditch. Pictured: a trench with a brown floor and the man in it, the brown hollow, the raise.
-- ⭐ **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
+- ⭐⭐ **SUPERSEDED `2026-12-15` — a crater is CUT out of the landscape and drawn as a BOWL MESH** *(the user: a crater "looks like a cover on top
+  of a hole in the ground, hiding what is laying in the hole … he looks like wading in the mud")*. ⚠ Measured why: the green maps' vertices are
+  4 m apart (solid-yard 5 m, basic-desert 10 m) and HROT's craters are 1.2–3 m across (`craters.json`) ⇒ the vertices could not draw the bowl,
+  the decal painted it on the uncut ground, and HROT stood the soldier at the real bottom. ⭐ Now:
+  - **the cut:** `MF_HrotGroundCut` (`hrot_shotfx_assets.py ground_cut()`) on every ground material's opacity mask (masked blend;
+    `hrot_ground_cut.py` patches the existing `M_HrotGround_*` in place, `hrot_look.py ground_change()` wires new ones). It reads the crater
+    FIELD texture (`HrotCraterField`, `PF_FloatRGBA`, 2 slots per landscape vertex: centre offset + radius, `RecomputeField`) and discards the
+    landscape's pixels inside HROT's crater RADIUS — exact at any vertex spacing. ✅ Measured first on the empty yard (a red cube under the ground
+    showed through a 3 m disc).
+  - **the bowl:** one dynamic mesh per crater (`BowlCell`), HROT's profile (`Want`, deepest crater wins where they overlap) out to the outer rim
+    (1.4 R), a skirt 3 cm under the ground beyond; `M_HrotCraterSoil` — dug soil, darker toward the centre, its soil thinning out raggedly in the
+    outer 4.5 % of the rim (a band further in stood as a 5–10 cm lip and cast a shadow, measured). The landscape's own height texture no
+    longer carries craters (`Want(…, bCraters=false)`); the soil channel still does (no grass in or round a crater).
+  - ✅ **`sc-garage-shelled` (solid-yard, 5 m vertices):** 4 bowls, HROT's 155 mm crater radius 1.50 m, depth 0.66 m, rim 0.15 m; pictured from
+    above — an open hole, its rim meeting the grass. ⏳ Not yet seen: a soldier standing in one; a crater on a slope (Stechovice).
+  - ⛔ the crater decal below is no longer spawned (`M_HrotCrater` stays built, unused).
+- ⛔ *(history)* **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
   crater (a few m across) moved ONE vertex: −1.5 m at the impact (HROT sank the technical by the same 1.53 m) and nothing to see. ⭐ Each crater
   also gets a permanent deferred decal `/Game/Hrot/Fx/M_HrotCrater` (`hrot_shotfx_assets.py crater()`): dug soil darker to the centre, a ragged
   edge, lit by a normal from HROT's own profile (`DepthRatio`, `RimRatio` per decal); one per crater, held per cell, rebuilt when the cell
@@ -529,6 +546,104 @@ a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `mo
   Its .mtl is all grey ⇒ each OBJ material was painted a debug colour and pictured to map it (body / tyres / buckets / exhaust); the cab has no
   glass. ⚠ A backhoe loader, not a D9 — it pushes with its front bucket, which reads right on film.
 - ⚠ Wrecks are drawn only — HROT's `8819` box is what blocks; nothing of the mesh collides.
+
+## ⭐ U-23 Bullet holes on vehicles *(unreal-ig, `2026-12-13`; build-state: BUILT)*
+
+> 🔒 **User, `2026-12-13`:** *"bullet holes"* (the planned step 4) · *"hrot is sending bullet holes on vehicles"* — HROT CE-11113 / gateway T-099
+> ([NOTE](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Bullet_Holes_On_Vehicles.md))
+
+```mermaid
+sequenceDiagram
+    participant G as gateway (DPS)
+    participant H as UHrotDpsHitMarks
+    participant V as AHrotVehicle
+    G->>H: Detonation (TargetId, Velocity) - kept per target as the latest round's direction
+    G->>H: HitMarks (EntityId, ring of 24: Part, Kind, Frame, BodyX/Y/Z m)
+    H->>V: frame origin: actor (Body) / Turret dropped to the ground plane (Turret) / Gun (Gun)
+    H->>V: LineTraceComponent per part along the round, else toward the centre, else down
+    H->>V: a Plane with M_HrotHole attached to the part it hit (turns with the turret)
+```
+*What the picture shows that prose hid: the hole is placed by THREE inputs from two topics, and it hangs on OUR part component, not on HROT's box.*
+
+- ⭐ **HROT's point is on HROT's box, not our mesh** — measured: the M1's / T-72's holes are 43 cm from our surface, the technical's 11 cm ⇒ the
+  point is SNAPPED by a ray through it to the nearest surface of our parts (within 1.5 m; else not drawn, and logged).
+- ⭐ **A mesh, not a decal:** vehicles receive no decals (U-21: a crater painted soil on them) ⇒ a small Plane with `M_HrotHole`
+  (`hrot_shotfx_assets.py hole()`): a ragged black centre in a chipped ring, world-space noise so no two match; a window hit is a crazed star,
+  a penetration a scorched crater, a burn soot only. ⚠ The first try (two flat discs) read as "googly eyes" — replaced.
+- ⭐ **Checked by picture:** `hrot_ground_check.py` act `{"holes": true, "dist": m}` puts the camera in front of every drawn hole
+  (`UHrotDpsHitMarks.HolePoses`).
+- ⛔ **HROT's bulldozer (TKB 112) gets no marks** — measured on `bulldozer-armour`: rifle hits and the RPG kill, zero `HitMarks`. Its DIS type
+  (1.1.225.9.1, an engineer vehicle) matches no profile in `bodies.json` ⇒ no body kit ⇒ no parts ⇒ no marks. Reported to HROT, not worked round.
+- ⏳ Not yet seen: a turret mark turning with the turret, a moving car, marks after a client restart / replay jump.
+
+## ⭐ U-24 Furniture along the inside walls — Unreal only *(unreal-ig, `2026-12-14`; build-state: BUILT)*
+
+> 🔒 **User:** *"can you put there some furniture? arounf the walls, just in unreal"*
+
+```mermaid
+graph TD
+  IX["export: buildings-index.json<br/>(HROT panels: walls, doors, windows per storey)"] --> TF[scripts/terrain_furniture.py]
+  BG["export: buildings.geojson<br/>(template, origin, rotation)"] --> TF
+  TPL["*.building.json templates<br/>(stairs, upper-floor stairwell rings)"] --> TF
+  CAT[scripts/terrain_furniture.json<br/>Fab meshes: bounds, front axis, size, house kinds] --> TF
+  TF --> BIN["furniture.json + furniture.&lt;kind&gt;.bin"]
+  T2U["terrain-to-unreal.py --look"] -->|calls after the buildings| TF
+  BIN --> ADD["hrot_add_furniture.furniture_into<br/>(Furniture_&lt;kind&gt; HISM, no collision)"]
+  LOOK["hrot_look.py step_furniture (full build)"] --> ADD
+  EXIST["hrot_add_furniture.py (existing level)"] --> ADD
+```
+*Caption: what the picture shows that prose hides — HROT is not on it. The furniture is derived from data the export already has and never reaches the simulation (no collision, no line of sight, no `HitMarks`): a picture, like the grass.*
+
+- **Placement rules:** backs to a wall on its inner side, on every storey with a ceiling (not the roof); clear of a door's walkway (1.2 m, both sides), a stair (0.8 m past both ends) and a stairwell; a piece taller than a sill stays out from under the window; no overlap with walls or other pieces; about half of each wall left free. The mix follows the house kind (house / office / shop / store). Deterministic per house (seeded by its key).
+- **demo-city-green:** 164 houses, 375 storeys, ~3 800 pieces.
+- ⚠ **The Fab glTF imports share `/InterchangeAssets/gltf/M_Default`, which is NOT flagged for instanced meshes** ⇒ in the game every piece drew the grey fallback checker. Their material instances now parent `/Game/Hrot/Furniture/M_FurnitureGltf` (a copy with the flag); the engine's own material is left unchanged. ⛔ A new Fab furniture mesh needs the same reparent.
+- Dropped from the catalogue: the low-poly kitchen (a whole miniature kitchen in a display box), the L-shaped kitchen corner, the toilet (its front could not be read from the renders).
+
+## ⭐ U-25 Rifle tracers — HROT's tracer rounds as streaks *(unreal-ig, `2026-12-14`; build-state: BUILT)*
+
+> 🔒 **User:** *"HROT renders nice yellow tracer effect for soldiers every few shots which tremendously helps the observer to understand where the soldiers are shooting, could you pls use something similar?"*
+
+```mermaid
+sequenceDiagram
+  participant H as HROT (tracer munition, e.g. 6004 5.56 mm T)
+  participant G as gateway
+  participant W as UHrotDpsWorld
+  participant R as UHrotShotRenderer
+  H->>G: the round entity (Round + EntityState) and its type's MunitionLook (Tracer = true)
+  G->>W: DPS_MunitionLook (RoundLooks[type].bTracer) / DPS_Round (Muzzle) / EntityState (track)
+  loop every frame while the round flies
+    W->>W: Place(round): its ball hidden; DrawTracerRound
+    W->>R: AddDash(tail, head) - the last 0.03 s of flight, at most 25 m, never behind its muzzle
+  end
+```
+*Caption: what prose hides — the streak is NOT a per-shot effect. It rides HROT's own tracer round, so "every few shots" is HROT's ammunition mix, and the streak goes exactly where HROT's round flies (and stops where it hits).*
+
+- **The rule is HROT's** `Hrot.Look/Effects/RoundLook.TracerOf`, ported: length = min(speed × 0.03 s, 25 m, distance from the muzzle); none when the round lies or is still. Velocity = the EntityState track's `V + A·dt`.
+- **Drawn with the machine-gun streams' dash** (`AddDash`: the glowing card, at least `TracerMinAngle` wide), so rifle and MG tracers look alike. ⚠ The colour is the renderer's tracer colour, not `MunitionLook.TracerColourRgba` (HROT's 5.56 T is `#FF6A30`) — not carried yet.
+- Machine guns and autocannons keep their stream of dashes from the shot (HROT's `FireStreams`, U-18f).
+
+## ⭐ U-26 Bullet holes on buildings — HROT's impact marks *(unreal-ig, `2026-12-14`; build-state: BUILT)*
+
+> 🔒 **User:** *"What about bullet holes on the buildings? Hrot supports them, unreal shows just small dust cloud"*
+
+```mermaid
+sequenceDiagram
+  participant H as HROT EffectRules.ForImpact (CE-1129)
+  participant G as gateway (PivotEnum: Decal -> GroundMark)
+  participant W as UHrotDpsWorld
+  H->>G: per surface a round struck: its puff (Explosion) + its mark (Decal: 6 cm, 60 s, turned onto the face)
+  G->>W: DPS_Effect Kind=Explosion -> the dust puff (already drawn)
+  G->>W: DPS_Effect Kind=GroundMark, Surface=Building, Rotation(+Z = the face's normal), Size, LifetimeSeconds
+  W->>W: AddWallMark: snap to our wall (trace along the normal, 25 cm), a Plane with M_HrotHole (chipped plaster, dark hole)
+  loop every frame
+    W->>W: TickWallMarks: gone at Born + Lifetime, or on a jump back before its birth; at most WallMarkCap (HROT's DecalCap 256)
+  end
+```
+*Caption: what prose hides — the mark was already on the wire. HROT's impact mark is a separate Effect (its "Decal") beside the puff; the client drew the puff and dropped the mark as "not drawn: ground mark".*
+
+- **Building surface only.** On the ground HROT's mark is left to the ground's craters (U-21); on a vehicle HROT sends `HitMarks` (U-23).
+- **Look:** M_HrotHole (U-23's vehicle hole) recoloured — plaster ring (0.55, 0.53, 0.5), hole 34 % of the radius, not metallic; size HROT's × `WallMarkScale` 1.4 (a 6 cm mark → ~8 cm). A mark over 0.5 m (a grenade's 1.8 m) is a soot scorch with no hole.
+- **Lifetime is HROT's** (`Effect.LifetimeSeconds`, 60 s for a bullet), so a wall heals as HROT's does — ⚠ HROT's choice, not ours.
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 

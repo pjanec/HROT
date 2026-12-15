@@ -161,13 +161,21 @@ namespace Fdp.Toolkit.Terrain
         {
             var b = world.Buildings[building];
             float baseZ = b.StoreyZ.Count > 0 ? b.StoreyZ[0] : b.BaseZ, roof = b.StoreyZ.Count > 1 ? b.StoreyZ[b.StoreyZ.Count - 1] : baseZ + 3f;
-            var fp = b.Footprint;
+            return RubbleOfFootprint(world, b.Footprint, baseZ, roof - baseZ, b.Label, building, RubbleHeightShare);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11116</c> — THE mound rule, for any footprint: the footprint, <paramref name="share"/> of <paramref name="height"/> above <paramref name="baseZ"/>, material <c>rubble</c>, labelled
+        /// "<paramref name="label"/> (rubble)". A collapsed HOUSE calls it with its building; a collapsed SOLID building (<see cref="SolidBuildings.RubbleOf"/>) with its prism (building −1).
+        /// </summary>
+        public static TerrainPrism RubbleOfFootprint(TerrainWorld world, Vector2[] fp, float baseZ, float height, string label, int building, float share)
+        {
             var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
             foreach (var v in fp) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
             world.Materials.TryGet(RubbleMaterial, out var material);
             return new TerrainPrism
             {
-                Kind = TerrainPrismKind.Building, Footprint = fp, BaseZ = baseZ, TopZ = baseZ + (roof - baseZ) * RubbleHeightShare, Label = b.Label + " (rubble)",
+                Kind = TerrainPrismKind.Building, Footprint = fp, BaseZ = baseZ, TopZ = baseZ + height * share, Label = label + " (rubble)",
                 Triangles = PolygonMath.Triangulate(fp), Min = min, Max = max, Material = material, Building = building,
             };
         }

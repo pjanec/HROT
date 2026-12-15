@@ -121,12 +121,15 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
         /// <summary>⭐ <c>CE-5033</c> (glass windows) — what a <c>window</c> cue's <c>is</c> may say: a pane never hit, cracked (1 or 2 hits; <c>n</c> = the count), broken.</summary>
         public static readonly IReadOnlyList<string> WindowStates = new[] { "intact", "cracked", "broken" };
+
+        /// <summary>⭐ <c>CE-11116</c> (solid building collapse) — what a <c>solid</c> cue's <c>is</c> may say: the solid building (a garage, a shed) <c>standing</c> or <c>collapsed</c> (its record is in the world).</summary>
+        public static readonly IReadOnlyList<string> SolidStates = new[] { "standing", "collapsed" };
 
         /// <summary>⭐ <c>CE-4624</c> — what a <c>knowledge</c> cue's <c>is</c> may say.</summary>
         public static readonly IReadOnlyList<string> KnowledgeStates = new[] { "Marked", "Suspected", "KnownClear", "KnownMined", "Unknown", "Lane" };   // ⭐ CE-2443 — Lane: the COUNT of cleared lanes the side holds on the field (MF-10)
@@ -1393,7 +1396,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1452,7 +1455,13 @@ namespace Hrot.Editor.Director
                 var state = parsed.Is is JsonValue wv ? wv.ToString() : null;
                 if (state == null || !CheckCue.WindowStates.Contains(state)) problems.Add($"{where}: a window cue's is is one of {string.Join(", ", CheckCue.WindowStates)}");
             }
-            else if (building != null) problems.Add($"{where}: building belongs to a window cue");
+            else if (on == "solid")   // ⭐ CE-11116 — a solid building's state: its label in `building`
+            {
+                if (string.IsNullOrWhiteSpace(building)) problems.Add($"{where}: a solid cue needs building (the solid's terrain label)");
+                var state = parsed.Is is JsonValue sv ? sv.ToString() : null;
+                if (state == null || !CheckCue.SolidStates.Contains(state)) problems.Add($"{where}: a solid cue's is is one of {string.Join(", ", CheckCue.SolidStates)}");
+            }
+            else if (building != null) problems.Add($"{where}: building belongs to a window or a solid cue");
             // ⭐ CE-4672 (the street fight) — in cover / in the open, and a group bunched together
             if (on == "cover")
             {

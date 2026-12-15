@@ -170,6 +170,29 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3571</c> (user, <c>2026-12-15</c>: option A) — the hold for a DIRECT round at a POINT (blind fire at where the enemy was last known, a
+        /// burst at a spot): <see cref="MuzzleMasked"/>, AND held when the terrain stops the round in the half of its line NEARER THE SHOOTER — a blind
+        /// round is meant for the cover round the enemy's spot, never the cover in front of the man firing it. 📐 Measured (<c>uf-car-shootout</c>): every
+        /// round a man fired into his OWN cover car was a blind round at a point, the car 2.16–2.42 m out — just past <see cref="MuzzleClearanceM"/>;
+        /// an AIMED round takes <c>AimPoint.For</c> (Peek and Fire §10.10) and all 66 were clear. ⛔ Not an arc or a bomb (as <see cref="MuzzleMasked"/>).
+        /// </summary>
+        public static bool BlindMasked(EntityRepository world, Entity shooter, int weaponIndex, long loadedAmmo, Vector3 aim)
+        {
+            if (MuzzleMasked(world, shooter, weaponIndex, loadedAmmo, aim)) return true;
+            if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain || !world.HasComponent<SimTransform>(shooter)) return false;
+            var mount = CombatTkb.MountOf(world, shooter, weaponIndex);
+            long ammo = loadedAmmo != 0 ? loadedAmmo : mount != null ? unchecked((long)mount.AmmoGuid) : 0L;
+            var warhead = CombatTkb.WarheadOf(world, ammo);
+            if (warhead is { Indirect: true } || mount?.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.Bomb) return false;
+            var eye = ShotOrigin.Eye(world, shooter, out _);
+            var origin = ShotOrigin.From(world, shooter, weaponIndex, eye, aim, out _);
+            if (Vector3.DistanceSquared(origin, aim) < 1e-6f) return false;
+            var (penetration, _) = CombatTkb.RoundOf(world, mount, ammo);
+            float damage = 1f;
+            return TerrainPenetration.Carry(terrain, origin, aim, ref damage, ref penetration, out float stopT) && stopT < 0.5f;
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2327</c> (R-2064) — the same hold for a round that WOULD leave from <paramref name="origin"/> (an eye at a spot he is not
         /// at yet: the firing-position search marks the spots a round clears from). ⛔ The barrel is not placed — a spot has no pose yet; a
         /// rifleman's round leaves from his eye anyway (<see cref="ShotOrigin"/>).

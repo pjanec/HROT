@@ -68,6 +68,7 @@ public sealed class ScenarioLoadStep : ILoadPartProvider
     private IReadOnlyDictionary<string, Fdp.Toolkit.Terrain.SavedBuildingDamage>? _pendingBuildingDamage;   // ⭐ CE-4391 S-4 — the scenario's saved building damage
     private IReadOnlyList<Fdp.Toolkit.Terrain.Crater>? _pendingCraters;   // ⭐ CE-4591 (P-4) — the scenario's saved craters
     private Fdp.Toolkit.Terrain.SavedPlaceKnowledge? _pendingKnowledge;   // ⭐ CE-4624 MS-T2 (KR-15) — what the sides learned of places + the fields' struck mines and lanes
+    private IReadOnlyList<Fdp.Toolkit.Terrain.SolidCollapse>? _pendingSolids;   // ⭐ CE-11116 — the scenario's collapsed solid buildings
     private IReadOnlyList<(int X, int Y)>? _pendingTrees;   // ⭐ CE-4603 (B-6) — the scenario's felled trunks
     private IReadOnlyDictionary<string, Fdp.Toolkit.Terrain.TerrainDoorState>? _pendingDoorStates;   // ⭐ 5e — the scenario's TerrainObjects
     private Guid? _pendingTransactionId;
@@ -136,6 +137,7 @@ public sealed class ScenarioLoadStep : ILoadPartProvider
         _pendingBuildingDamage = null;
         _pendingCraters = null;
         _pendingTrees = null;
+        _pendingSolids = null;
         _pendingKnowledge = null;
         _pendingTransactionId = null;
         _pendingDescription   = null;
@@ -212,6 +214,7 @@ public sealed class ScenarioLoadStep : ILoadPartProvider
             _pendingRequests = _extractor.Extract(_serializer, extractJson, _idAllocator, _remapper);
         _pendingDoorStates    = Fdp.Toolkit.Terrain.TerrainObjectsSection.ReadDoors(json);   // ⭐ 5e — applied when the doors are created
         _pendingCraters = Fdp.Toolkit.Terrain.TerrainObjectsSection.ReadCraters(json);
+        _pendingSolids = Fdp.Toolkit.Terrain.TerrainObjectsSection.ReadSolids(json);   // ⭐ CE-11116 — a malformed row refuses the load here too
         _pendingTrees = Fdp.Toolkit.Terrain.TerrainObjectsSection.ReadTrees(json);   // ⭐ CE-4603   // ⭐ CE-4591 — a malformed row refuses the load here, on every node
         _pendingKnowledge = Fdp.Toolkit.Terrain.PlaceKnowledgeSection.Read(json);   // ⭐ CE-4624 — a malformed entry refuses the load here, on every node
         _pendingBuildingDamage = Fdp.Toolkit.Terrain.TerrainObjectsSection.ReadBuildingDamage(json);   // ⭐ CE-4391 S-4 — a malformed entry refuses the load here, on every node, with nothing created
@@ -287,6 +290,10 @@ public sealed class ScenarioLoadStep : ILoadPartProvider
                 // ⭐ CE-4603 (B-6) — the felled trunks, one tree-damage entity per cell
                 if (_pendingTrees is { Count: > 0 })
                     foreach (var request in TerrainObjectRequests.ForTrees(world, _pendingTrees, _idAllocator))
+                        Publish(world, request);
+                // ⭐ CE-11116 — the collapsed solid buildings, one solid-damage entity per cell
+                if (_pendingSolids is { Count: > 0 })
+                    foreach (var request in TerrainObjectRequests.ForSolids(world, _pendingSolids, _idAllocator))
                         Publish(world, request);
             }
 

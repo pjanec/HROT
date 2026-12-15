@@ -312,7 +312,24 @@ namespace Fdp.Toolkit.Combat.Systems
                         groundStop = true;
                     }
                 }
-                if (impacts != null) PublishImpacts(cmd, in proj, impacts, end, groundStop);
+                // ⭐ CE-11117 — a round that ENTERED a static obstacle's prism (a parked car: terrain to the ballistics, R-243) marks the obstacle's kit when it has one. Entry or stop, never the exit
+                //   (one mark per round per obstacle); not a warhead (its blast marks); the round itself is untouched.
+                if (impacts != null && impacts.Count > 0 && (proj.Warhead & WarheadRound.Area) == 0)
+                {
+                    var travelNow = end - proj.PreviousPosition;
+                    float reachNow = System.Numerics.Vector3.Dot(travelNow, travelNow);
+                    for (int ii = 0; ii < impacts.Count; ii++)
+                    {
+                        var im = impacts[ii];
+                        if (im.Obstacle < 0 || im.Kind == ImpactKind.Exit) continue;
+                        if (System.Numerics.Vector3.Dot(im.At - proj.PreviousPosition, travelNow) > reachNow + 1e-4f) continue;   // an entry past where the round ended (the ground came first) never happened
+                        // a round the obstacle's material STOPPED ends ON the face of a kit box (CE-11119: the prism IS the box): the kit test runs on the same line carried a hair past, so a face hit is a hit
+                        var markTo = im.Kind == ImpactKind.Stop && travelNow.LengthSquared() > 1e-8f ? end + System.Numerics.Vector3.Normalize(travelNow) * 0.3f : end;
+                        Fdp.Toolkit.Physics.BodyParts.ObstacleMarks.Strike(repo, im.Obstacle, proj.PreviousPosition, markTo, im.At,
+                            Fdp.Toolkit.Physics.Systems.HitResolutionSystem.MarkKindOf(repo, proj.Ammo));
+                    }
+                }
+                if (impacts != null) PublishImpacts(repo, cmd, in proj, impacts, end, groundStop);
                 // ⭐ CE-4649 (bows BW-4) — a round that STICKS and has just stopped freezes with its pose (the pushed-in point is read by nothing in the physics:
                 //   the raycast below ends at `end`, the stop point)
                 if ((proj.Warhead & WarheadRound.Sticks) != 0 && proj.StoppedTick == (currentTick == 0 ? 1u : currentTick))
@@ -473,7 +490,7 @@ namespace Fdp.Toolkit.Combat.Systems
             panes.Clear();
         }
 
-        private static void PublishImpacts(Fdp.Interfaces.IEntityCommandBuffer cmd, in BallisticProjectile proj, List<RoundImpact> impacts,
+        private static void PublishImpacts(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, in BallisticProjectile proj, List<RoundImpact> impacts,
                                            System.Numerics.Vector3 end, bool groundStop)
         {
             if (groundStop) impacts.Add(new RoundImpact(end, System.Numerics.Vector3.UnitZ, ImpactKind.Stop, ImpactMaterial.Soil));   // ⭐ CE-11009 (RR-9) — the ground
@@ -491,6 +508,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     NormalX = i.Normal.X, NormalY = i.Normal.Y, NormalZ = i.Normal.Z,
                     TravelX = travel.X, TravelY = travel.Y, TravelZ = travel.Z,
                     Ammo = proj.Ammo, Kind = (byte)i.Kind, Material = (byte)i.Material,   // ⭐ CE-11009 (RR-9)
+                    Obstacle = i.Obstacle >= 0 ? repo.GetEntityByIndex(i.Obstacle) : Entity.Null,   // ⭐ CE-11119 — the parked car it marks
                 });
             }
             impacts.Clear();

@@ -38,11 +38,12 @@ public static class OrdersPlanModel
         return rows;
     }
 
-    /// <summary>The task's verb: a Wait (no behaviour, E9), an order (<c>Order.&lt;Kind&gt;</c>, D1) or a behaviour by name.</summary>
+    /// <summary>The task's verb: a Wait (no behaviour, E9), an order (<c>Order.&lt;Kind&gt;</c>, D1) or a behaviour — both in the picker's words
+    /// (<see cref="Hrot.Presentation.Orders.TaskNames"/>; ⭐ CE-4972 / LC-47: the row read the code name <i>"SquadDefend, then when done"</i>).</summary>
     public static string VerbOf(MissionTask t)
         => string.IsNullOrEmpty(t.BehaviorId) ? "Wait"
-         : t.BehaviorId.StartsWith("Order.", StringComparison.Ordinal) ? t.BehaviorId.Substring("Order.".Length)
-         : t.BehaviorId;
+         : t.BehaviorId.StartsWith("Order.", StringComparison.Ordinal) ? Hrot.Presentation.Orders.TaskNames.OrderWords(t.BehaviorId.Substring("Order.".Length))
+         : Hrot.Presentation.Orders.TaskNames.Words(t.BehaviorId);
 
     /// <summary>The task as one sentence.</summary>
     public static string SentenceOf(MissionTask t)

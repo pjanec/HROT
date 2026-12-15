@@ -50,6 +50,10 @@ namespace Fdp.Toolkit.Terrain
         /// the car the entity layer already drew, once the obstacle bake committed (user observation).
         /// </summary>
         public bool DrawnByEntity { get; init; }
+        /// <summary>⭐ <c>CE-11119</c> — a KIT-SHAPED obstacle (a parked car baked as its kit's boxes) keeps the contact rule's strength of the WHOLE obstacle: its short side × its height, on every box of it (0 = this prism's own).</summary>
+        public float ObstacleThin { get; init; }
+        /// <summary>⭐ <c>CE-11119</c> — see <see cref="ObstacleThin"/>.</summary>
+        public float ObstacleHeight { get; init; }
     }
 
     /// <summary>
@@ -254,6 +258,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ <c>CE-4391</c> S-1 — the breach table this world was parsed with (the shared one overlaid by the terrain folder's own <c>breaches.json</c>; §8.2 B-6).</summary>
         public BreachTable Breaches { get; init; } = BreachTable.Shared;
+
+        /// <summary>⭐ <c>CE-11116</c> — the solid-collapse table this world was parsed with (the shared <c>solids.json</c> overlaid by the terrain folder's own).</summary>
+        public SolidCollapseTable Solids { get; init; } = SolidCollapseTable.Shared;
 
         /// <summary>⭐ <c>CE-5025</c> BE-1 (📄 docs/DESIGN_Terrain_Base_Edits.md D-2) — an OVERLAY's removals: the labels of BASE buildings it takes away (its <c>"remove"</c>
         /// parts). <see cref="TerrainWorldMerge.Merge"/> drops them from the base before it appends the overlay; empty on a base world.</summary>
@@ -940,6 +947,7 @@ namespace Fdp.Toolkit.Terrain
             Span<(float T0, float T1)> iv = maxV + 1 <= 256 ? stackalloc (float, float)[maxV + 1] : new (float, float)[maxV + 1];
             var dmg = doors?.Damage;   // ⭐ CE-4391 S-2 — collapsed buildings: their pieces are skipped, their rubble crossed
             var felled = doors?.Trees;
+            var solids = doors?.Solids;   // ⭐ CE-11116
             int rubbleCount = dmg?.RubbleArray.Length ?? 0;
             using var cand = new CandidateSet(this, from, to, Prisms.Count + leaves.Count);   // ⭐ CE-1035 Q0 — every piece, or the index's candidates
             for (int k = 0; k < cand.PieceCount + rubbleCount; k++)
@@ -953,6 +961,7 @@ namespace Fdp.Toolkit.Terrain
                     prism = pi < Prisms.Count ? Prisms[pi] : leaves[pi - Prisms.Count];
                     if (dmg != null && prism.Building >= 0 && dmg.Collapsed(prism.Building)) continue;
                     if (felled != null && felled.Felled(prism)) continue;   // ⭐ CE-4603 (B-6) — a felled trunk is gone for this view
+                    if (solids != null && solids.Collapsed(prism)) { if (SolidBuildings.RubbleOf(this, prism) is not { } heap) continue; prism = heap; }   // ⭐ CE-11116 (R-4232) — a collapsed solid is its rubble mound for this view; its roof cap is gone
                 }
                 if (!BoxesOverlap(segMin, segMax, prism.Min, prism.Max)) continue;
                 foreach (var (t0, t1) in iv.Slice(0, PolygonMath.InsideIntervals(prism.Footprint, a, b, ts, iv)))   // ⭐ R-220 — no allocation
@@ -1129,6 +1138,7 @@ namespace Fdp.Toolkit.Terrain
             Span<(float T0, float T1)> iv = maxV + 1 <= 256 ? stackalloc (float, float)[maxV + 1] : new (float, float)[maxV + 1];
             var dmg = doors?.Damage;   // ⭐ CE-4391 S-2 — collapsed buildings: their pieces are skipped, their rubble crossed
             var felled = doors?.Trees;
+            var solids = doors?.Solids;   // ⭐ CE-11116
             int rubbleCount = dmg?.RubbleArray.Length ?? 0;
             using var cand = new CandidateSet(this, from, to, Prisms.Count + leaves.Count);   // ⭐ CE-1035 Q0 — every piece, or the index's candidates
             for (int k = 0; k < cand.PieceCount + rubbleCount; k++)
@@ -1142,6 +1152,7 @@ namespace Fdp.Toolkit.Terrain
                     prism = pi < Prisms.Count ? Prisms[pi] : leaves[pi - Prisms.Count];
                     if (dmg != null && prism.Building >= 0 && dmg.Collapsed(prism.Building)) continue;
                     if (felled != null && felled.Felled(prism)) continue;   // ⭐ CE-4603 (B-6) — a felled trunk is gone for this view
+                    if (solids != null && solids.Collapsed(prism)) { if (SolidBuildings.RubbleOf(this, prism) is not { } heap) continue; prism = heap; }   // ⭐ CE-11116 (R-4232) — a collapsed solid is its rubble mound for this view; its roof cap is gone
                 }
                 if (!BoxesOverlap(segMin, segMax, prism.Min, prism.Max)) continue;
                 foreach (var (t0, t1) in iv.Slice(0, PolygonMath.InsideIntervals(prism.Footprint, a, b, ts, iv)))   // ⭐ R-220 — no allocation
@@ -1281,6 +1292,7 @@ namespace Fdp.Toolkit.Terrain
             Span<(float T0, float T1)> iv = maxV + 1 <= 256 ? stackalloc (float, float)[maxV + 1] : new (float, float)[maxV + 1];
             var dmg = doors?.Damage;   // ⭐ CE-4391 S-2 — collapsed buildings: their pieces are skipped, their rubble crossed
             var felled = doors?.Trees;
+            var solids = doors?.Solids;   // ⭐ CE-11116
             int rubbleCount = dmg?.RubbleArray.Length ?? 0;
             using var cand = new CandidateSet(this, from, to, Prisms.Count + leaves.Count);   // ⭐ CE-1035 Q0 — every piece, or the index's candidates
             for (int k = 0; k < cand.PieceCount + rubbleCount; k++)
@@ -1294,6 +1306,7 @@ namespace Fdp.Toolkit.Terrain
                     prism = pi < Prisms.Count ? Prisms[pi] : leaves[pi - Prisms.Count];
                     if (dmg != null && prism.Building >= 0 && dmg.Collapsed(prism.Building)) continue;
                     if (felled != null && felled.Felled(prism)) continue;   // ⭐ CE-4603 (B-6) — a felled trunk is gone for this view
+                    if (solids != null && solids.Collapsed(prism)) { if (SolidBuildings.RubbleOf(this, prism) is not { } heap) continue; prism = heap; }   // ⭐ CE-11116 (R-4232) — a collapsed solid is its rubble mound for this view; its roof cap is gone
                 }
                 if (!BoxesOverlap(segMin, segMax, prism.Min, prism.Max)) continue;
                 foreach (var (t0, t1) in iv.Slice(0, PolygonMath.InsideIntervals(prism.Footprint, a, b, ts, iv)))   // ⭐ R-220 — no allocation

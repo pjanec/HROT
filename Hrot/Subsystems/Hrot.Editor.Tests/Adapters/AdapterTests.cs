@@ -317,6 +317,32 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Equal(1, manager.ActiveCount);
         }
 
+        /// <summary>⭐ CE-4971 (LC-45, UX_Feature_Tool_Model §4.7h) — Esc and right-click END the place tool, not only its gizmo: the controller drops Spawn
+        /// (the toolbar and the status bar's "right-click or Esc: done" go), so the next right-click is the ground menu of the Select tool, as it should be.
+        /// 🔴 Red-proof (compile): the placement gizmo's onRemove only unregistering ⇒ ActiveModal stays Spawn ⇒ red.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE4971_EscOrRightClick_EndsTheSpawnTool_NotOnlyItsGizmo(bool esc)
+        {
+            var manager    = MakeManager();
+            var controller = MakeController(manager);
+            ScenarioSpawnAdapter? adapter = null;
+            var spawn = new ToolDescriptor(ScenarioToolIds.Spawn, "Place Entity", ToolModality.Modal, ToolArbiter.Global);
+            controller.Register(spawn, _ => adapter!.ArmPlacement());
+            adapter = new ScenarioSpawnAdapter(_creation, globalGizmoManager: manager, tools: controller);
+            adapter.StartPlacementMode(2001L, null);
+            var field = typeof(GlobalGizmoManager).GetField("_activeGizmos", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            var gizmo = ((System.Collections.IDictionary)field.GetValue(manager)!).Values.Cast<object>().OfType<Hrot.ScenarioEditor.Gizmos.EntityPlacementGizmo>().Single();
+
+            if (esc) gizmo.OnKeyEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapKeyboardKey.Escape, isPressed: true);
+            else gizmo.OnMouseEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Right, isPressed: true, Vector3.Zero);
+
+            Assert.Equal(0, manager.ActiveCount);           // the gizmo is gone
+            Assert.Null(controller.ActiveModal);             // ⭐ and so is the tool: no hint, no armed toolbar button
+            Assert.Null(controller.ActiveHint);
+        }
+
         [Fact]
         public void StartAreaAuthoringMode_ArmsThroughTheArbiter_NotBesideIt()
         {

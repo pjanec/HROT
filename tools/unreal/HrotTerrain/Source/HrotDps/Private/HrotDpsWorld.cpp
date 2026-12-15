@@ -368,6 +368,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_Ambience"), &UHrotDpsWorld::OnAmbience);   // U-19d (DD-028): the war layers
 	Sub(TEXT("DPS_Weather"), &UHrotDpsWorld::OnWeather);
 	Sub(TEXT("DPS_BuildingDamage"), &UHrotDpsWorld::OnBuildingDamage);   // U-20
+	Sub(TEXT("DPS_SolidCollapse"), &UHrotDpsWorld::OnSolidCollapse);     // T-101: garages, sheds
 	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
 	Sub(TEXT("DPS_HeightPatch"), &UHrotDpsWorld::OnHeightPatch);   // U-21 (DD-036): the scenario's reshaped ground + dug soil
 	Sub(TEXT("DPS_GroundDamage"), &UHrotDpsWorld::OnGroundDamage);   // U-21: the craters
@@ -736,7 +737,7 @@ void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
 		Count(TEXT("tracer"));
 		return;
 	case SimNetGateway_Protocol_DdsPlayer_WeaponCategorySmallArms:
-		// HROT draws no tracer for small arms (FireStreams covers machine guns and autocannons only)
+		// no stream for small arms (HROT's FireStreams covers machine guns and autocannons only); a rifle's TRACER is a real round (U-25: DrawTracerRound)
 		if (R)
 		{
 			UHrotSoundscape* Snd = UHrotSoundscape::Get(this);   // U-18n: the pack's rifle shots (the east's side an AK), a crack where it passes
@@ -804,9 +805,20 @@ void UHrotDpsWorld::OnImpact(const FHrotDpsSample& S)
 	const FImpact& D = *static_cast<const FImpact*>(S.Data);
 	Clock.OnSample(D.SimTime, RealNow());
 	UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld());
-	const FVector At = HrotDpsMotion::ToUnreal(FVector3d(D.Position.X, D.Position.Y, D.Position.Z), OriginCm);
+	const FVector AtHrot = HrotDpsMotion::ToUnreal(FVector3d(D.Position.X, D.Position.Y, D.Position.Z), OriginCm);
 	FVector N = FVector(D.Normal.X, -D.Normal.Y, D.Normal.Z);
 	if (N.IsNearlyZero()) N = FVector::UpVector;
+	FVector At = AtHrot;
+	// T-100: a round that marked a parked car names it - the point goes onto OUR car's mesh (the guide: from 0.5 m before it against the travel,
+	// the opposite of the normal standing in for it, up to 1 m along); no surface met: HROT's point
+	if (D.TargetId != 0)
+		if (AActor* On = ActorOf(D.TargetId))
+		{
+			TArray<UPrimitiveComponent*> Prims; UHrotDpsHitMarks::SurfacesOf(On, Prims);
+			FHitResult H;
+			if (UHrotDpsHitMarks::ProjectAlong(Prims, AtHrot, -N.GetSafeNormal(), H)) { At = H.ImpactPoint; N = H.ImpactNormal; Count(TEXT("impact on a parked car: projected")); }
+			else Count(TEXT("impact on a parked car: no surface, at HROT's point"));
+		}
 	// the puff comes as an Effect (HROT's one rule); the impact adds what only the surface knows: its sound and, near the view, the
 	// chips / dust of Lyra's impact system (the shot renderer's budget)
 	if (R)
@@ -1063,7 +1075,17 @@ void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 		Count(FString::Printf(TEXT("explosion %s"), *StaticEnum<EHrotBlast>()->GetNameStringByValue(int64(Kind))));
 		return;
 	}
-	case SimNetGateway_Protocol_DdsPlayer_EffectKindGroundMark: Count(TEXT("not drawn: ground mark")); return;
+	case SimNetGateway_Protocol_DdsPlayer_EffectKindGroundMark:
+	{
+		// U-26: HROT's mark (its "Decal") turned onto the face the round struck (Rotation's +Z). On a building: a hole in the wall. On the ground:
+		// not drawn (the ground's own marks are its craters, U-21); on a vehicle HROT sends HitMarks instead (U-23)
+		if (D.Surface != SimNetGateway_Protocol_DdsPlayer_EffectSurfaceBuilding) { Count(TEXT("not drawn: ground mark")); return; }
+		FQuat4d Q(D.Rotation.X, D.Rotation.Y, D.Rotation.Z, D.Rotation.W);
+		if (Q.SizeSquared() < 0.5) Q = FQuat4d::Identity;
+		const FVector3d Nh = Q.GetNormalized().RotateVector(FVector3d(0, 0, 1));
+		AddWallMark(At, FVector(Nh.X, -Nh.Y, Nh.Z), D.Size, D.SimTime, D.LifetimeSeconds);
+		return;
+	}
 	case SimNetGateway_Protocol_DdsPlayer_EffectKindWreckFlame:
 	case SimNetGateway_Protocol_DdsPlayer_EffectKindWreckSmoke:
 	{
@@ -1098,6 +1120,7 @@ void UHrotDpsWorld::OnRound(const FHrotDpsSample& S)
 	FEnt& E = Ents.FindOrAdd(D.EntityId);
 	E.bRound = true;
 	E.MunitionType = D.MunitionTypeId;
+	E.Muzzle = FVector3d(D.Muzzle.X, D.Muzzle.Y, D.Muzzle.Z);
 	E.LaunchedAt = D.LaunchedAt; E.BurnSeconds = D.BurnSeconds; E.bLying = D.Lying;
 	if (++RoundsSeen <= 20) UE_LOG(LogHrotDpsWorld, Display, TEXT("Round %d arrived: munition %lld shooter %d burn %.1f"), D.EntityId, (long long)D.MunitionTypeId, D.ShooterId, D.BurnSeconds);
 	for (int32 I = 0; I < FlyOuts.Num(); ++I)   // HROT's own round: no stand-in for that shot
@@ -1111,6 +1134,8 @@ void UHrotDpsWorld::OnMunitionLook(const FHrotDpsSample& S)
 	const FMunitionLook& D = *static_cast<const FMunitionLook*>(S.Data);
 	FRoundLook& L = RoundLooks.FindOrAdd(D.MunitionTypeId);
 	L.Length = D.Length; L.Diameter = D.Diameter; L.bSmokeTrail = D.SmokeTrail;
+	if (D.Tracer && !L.bTracer) UE_LOG(LogHrotDpsWorld, Display, TEXT("munition type %lld is a TRACER round (its rounds draw HROT's streak)"), (long long)D.MunitionTypeId);
+	L.bTracer = D.Tracer;
 }
 
 AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
@@ -1145,7 +1170,7 @@ AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
 	const float D = FMath::Max(L && L->Diameter > 0 ? L->Diameter * 100.f : 6.f, 6.f), Len = FMath::Max(L && L->Length > 0 ? L->Length * 100.f : D, D);
 	B->GetStaticMeshComponent()->SetRelativeScale3D(FVector(Len, D, D) / 100.f);
 	E.DrawnAs = TEXT("round");
-	Count(TEXT("round: body"));
+	Count(L && L->bTracer ? TEXT("round: tracer") : TEXT("round: body"));
 	return B;
 }
 
@@ -1871,6 +1896,24 @@ void UHrotDpsWorld::OnBuildingDamage(const FHrotDpsSample& S)
 	Buildings()->Queue(MoveTemp(In));
 }
 
+void UHrotDpsWorld::OnSolidCollapse(const FHrotDpsSample& S)
+{
+	// T-101 (gateway DD-043, R-173): a garage / shed / hut HROT flattened - keyed <terrain>/<body label> like a house, so it goes the house's way
+	// (our damage index holds it with "panels": false): cut out of its tile, a heap of HROT's height. Disposed = standing again (a seek back)
+	const SimNetGateway_Protocol_DdsPlayer_SolidCollapse& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_SolidCollapse*>(S.Data);
+	FHrotBuildingDamageIn In;
+	In.Key = UTF8_TO_TCHAR(D.Key);
+	In.bAlive = S.bValid && S.bAlive;
+	if (In.bAlive)
+	{
+		In.bCollapsed = true; In.CollapsedAt = D.CollapsedAt; In.RubbleHeight = D.RubbleHeight;
+		In.bBlastCollapse = D.CollapseCause == SimNetGateway_Protocol_DdsPlayer_BreachCauseDetonation || D.CollapseCause == SimNetGateway_Protocol_DdsPlayer_BreachCauseUnknown;
+	}
+	Count(TEXT("solid collapse"));
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("solid collapse %s: alive %d, cause %d, rubble %.2f m, at %.1f s"), *In.Key, In.bAlive, int32(D.CollapseCause), D.RubbleHeight, D.CollapsedAt);
+	Buildings()->Queue(MoveTemp(In));
+}
+
 void UHrotDpsWorld::HouseFire(const FString& Key, double Since, float Seconds)
 {
 	FHouseFire& F = HouseFires.FindOrAdd(Key);
@@ -2073,6 +2116,38 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		// a rocket's motor burns BurnSeconds from its launch (Hrot.Look RoundLook.BurnOf; 0 = no motor data: burning while it flies)
 		if (AHrotMissile* M = Cast<AHrotMissile>(A))
 			M->bMotor = !E.bLying && (E.BurnSeconds <= 0 || Clock.Now(Real) - E.LaunchedAt < E.BurnSeconds);
+		if (E.bRound && !Cast<AHrotMissile>(A))
+		{
+			const FRoundLook* L = RoundLooks.Find(E.MunitionType);
+			const bool bTracer = L && L->bTracer;
+			if (A->IsHidden() != bTracer) A->SetActorHiddenInGame(bTracer);   // a tracer round is its streak, not a ball (HROT: "a tracer one is its streak")
+			if (bTracer) DrawTracerRound(E, Clock.Now(Real));
+		}
+	}
+}
+
+void UHrotDpsWorld::DrawTracerRound(FEnt& E, double SimNow)
+{
+	// U-25 - HROT's RoundLook.TracerOf, ported: the last TracerSeconds of the round's flight, at most TracerMaxLength, never past its muzzle;
+	// none when it lies or is still. Drawn with the MG streams' glowing dashes (UHrotShotRenderer::AddDash: at least TracerMinAngle wide).
+	constexpr double TracerSeconds = 0.03, TracerMaxLength = 25.0;   // s, m (Hrot.Look/Effects/RoundLook.cs)
+	if (E.bLying) return;
+	UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld());
+	if (!R) return;
+	const FVector3d V = E.Track.V + E.Track.A * FMath::Clamp(SimNow - E.Track.T, 0.0, 1.0);
+	const double Speed = V.Size();
+	if (Speed <= 0.1) return;
+	const double Length = FMath::Min3(Speed * TracerSeconds, TracerMaxLength, FVector3d::Dist(E.Shown.P, E.Muzzle));
+	if (Length <= 0.01) return;
+	const FVector Head = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
+	const FVector Tail = HrotDpsMotion::ToUnreal(E.Shown.P - V / Speed * Length, OriginCm);
+	R->AddDash(Tail, Head, 1.f);
+	++TracersThisFrame;
+	if (!E.bStreaked)
+	{
+		E.bStreaked = true; ++TracerRoundsSeen; Count(TEXT("tracer streak"));
+		if (TracerRoundsSeen <= 10) UE_LOG(LogHrotDpsWorld, Display, TEXT("tracer round %s (shooter's munition %lld): %.0f m/s, streak %.1f m, %.0f m from its muzzle"),
+			*E.Name, (long long)E.MunitionType, Speed, Length, FVector3d::Dist(E.Shown.P, E.Muzzle));
 	}
 }
 
@@ -2106,6 +2181,7 @@ void UHrotDpsWorld::Tick(float)
 	const double Prev = Placed;
 	Placed = Clock.Now(R);
 	PlacedActors = 0;
+	TracersThisFrame = 0;
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Place); for (TPair<int32, FEnt>& It : Ents) if (It.Value.bHasState) Place(It.Value, R); }
 	CSV_CUSTOM_STAT(HrotDps, PlacedActors, PlacedActors, ECsvCustomStatOp::Set);
 	CSV_CUSTOM_STAT(HrotDps, Entities, Ents.Num(), ECsvCustomStatOp::Set);
@@ -2121,7 +2197,7 @@ void UHrotDpsWorld::Tick(float)
 		ApplyFlight(E, float(Dt));
 		if (E.bJet || E.JetComp.IsValid() || E.bPersonBurning != E.bShownBurning || (!E.bFlamerLook && E.bHasPerson && !E.bFlamerChecked)) { ApplyFlame(E); E.bFlamerChecked = true; }
 	}
-	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); }
+	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); }
 	TickFlyOuts(R);
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Movers); TickMovers(R); }
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Gizmos); SendGizmoView(R);   // U-18z
@@ -2506,6 +2582,101 @@ void UHrotDpsWorld::OnFireSpots(const FHrotDpsSample& S)
 		Sp.ShownStrength = -1;
 	}
 	if (N == 0) Spots.Remove(D.EntityId);
+}
+
+void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born, float Life)
+{
+	static UStaticMesh* Sheet = HrotLoadRooted<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane"));                        // 100 x 100 cm, facing +Z
+	static UMaterialInterface* HoleMat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotHole.M_HrotHole"));   // scripts/unreal/hrot_shotfx_assets.py
+	UWorld* W = GetWorld();
+	if (!Sheet || !HoleMat || !W) { Count(TEXT("not drawn: wall mark (no M_HrotHole)")); return; }
+	N = N.GetSafeNormal(); if (N.IsNearlyZero()) N = FVector::UpVector;
+	// onto OUR wall: HROT's point is on HROT's wall, which ours is built from - a trace along the normal snaps it to the drawn face
+	// (a plaster skin, a window frame); nothing of ours from 80 cm out to 25 cm in ⇒ HROT's own point
+	FHitResult H; FCollisionQueryParams Qp(TEXT("HrotWallMark"), true); Qp.bReturnFaceIndex = true;
+	// a mark on a parked car / a vehicle: HitMarks draws it on the car (CE-11117/11119) - this one would float at HROT's point beside it.
+	// By the drawn bounds (a trace sees only the first surface; measured 2026-12-15: two of three such marks were still drawn on cars)
+	for (const TPair<int32, FEnt>& E : Ents)
+	{
+		const AActor* Ea = E.Value.Actor.Get();
+		if (!Ea || E.Value.bHasPerson) continue;
+		if (Ea->GetComponentsBoundingBox(false, true).ExpandBy(30.0).IsInside(At)) { Count(TEXT("not drawn: wall mark on an entity (its HitMarks draw it)")); return; }
+	}
+	// HROT's point lies up to ~45 cm inside our wall (measured on demo-city's shop front, 2026-12-15): the trace starts 80 cm out, so it meets the face
+	const bool bSnap = W->LineTraceSingleByObjectType(H, At + N * 80.0, At - N * 25.0, FCollisionObjectQueryParams(ECC_WorldStatic), Qp);
+	if (bSnap) { At = H.ImpactPoint; if (FVector::DotProduct(H.ImpactNormal, N) > 0.5) N = H.ImpactNormal.GetSafeNormal(); }
+	Count(bSnap ? TEXT("wall mark (on our wall)") : TEXT("wall mark (at HROT's point)"));
+	if (!WallMarkHolder.IsValid())
+	{
+		AActor* A = W->SpawnActor<AActor>();
+		USceneComponent* Root = NewObject<USceneComponent>(A, TEXT("Root"));
+		A->SetRootComponent(Root); Root->RegisterComponent();
+#if WITH_EDITOR
+		A->SetActorLabel(TEXT("HrotWallMarks"));
+#endif
+		WallMarkHolder = A;
+	}
+	while (WallMarks.Num() >= FMath::Max(1, WallMarkCap))   // HROT's DecalCap: the oldest goes
+	{
+		if (UStaticMeshComponent* Old = WallMarks[0].Comp.Get()) Old->DestroyComponent();
+		WallMarks.RemoveAt(0);
+	}
+	// the user, 2026-12-15: a different hole in a wall and in glass. By OUR material where it landed: glass - a crushed star with cracks; a wall - the
+	// face spalled off round the hole, the fresh material under it lighter (brick red, plaster white, concrete grey, wood pale); a big mark (a
+	// grenade's 1.8 m): a scorch, no hole
+	const bool bScorch = SizeM > 0.5f;
+	const FString MatName = bSnap ? HrotMark::HitMaterialName(H) : FString();
+	const HrotMark::ESurface Sf = HrotMark::SurfaceOf(MatName);
+	const bool bGlass = !bScorch && Sf == HrotMark::ESurface::Glass;
+	const FLinearColor Fresh = Sf == HrotMark::ESurface::Brick ? FLinearColor(0.42f, 0.17f, 0.10f)
+		: Sf == HrotMark::ESurface::Concrete ? FLinearColor(0.46f, 0.45f, 0.42f)
+		: Sf == HrotMark::ESurface::Wood ? FLinearColor(0.55f, 0.42f, 0.27f)
+		: FLinearColor(0.62f, 0.6f, 0.56f);   // plaster (and anything else)
+	Count(FString::Printf(TEXT("wall mark material %s"), MatName.IsEmpty() ? TEXT("(none)") : *MatName));
+	const double Cm = bGlass ? FMath::Max(SizeM * 100.0 * 3.3, 12.0) : bScorch ? FMath::Max(SizeM * 100.0 * WallMarkScale, 5.0) : FMath::Max(SizeM * 100.0 * WallChipScale, 5.0);
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(WallMarkHolder.Get());
+	C->SetMobility(EComponentMobility::Movable);
+	C->SetStaticMesh(Sheet);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetCastShadow(false);
+	C->bReceivesDecals = false;
+	C->SetupAttachment(WallMarkHolder->GetRootComponent());
+	C->RegisterComponent();
+	const bool bWood = !bScorch && !bGlass && Sf == HrotMark::ESurface::Wood;
+	// turned at random: no two alike - but wood's tear runs along the GRAIN, the plane's U (its X): up the wall, like a door's planks
+	const FQuat Rot = bWood && FMath::Abs(N.Z) < 0.8 ? FRotationMatrix::MakeFromZX(N, FVector::UpVector).ToQuat() * FQuat(FVector::UpVector, FMath::FRandRange(-0.08, 0.08))
+		: FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::FRandRange(0.0, 2.0 * PI));
+	C->SetWorldLocationAndRotation(At + N * 0.4, Rot);
+	C->SetWorldScale3D(FVector(Cm / 100.0, Cm / 100.0, 1.0));
+	UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
+	Mi->SetVectorParameterValue(TEXT("Color"), bScorch ? FLinearColor(0.03f, 0.027f, 0.024f) : Fresh);
+	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : bGlass ? 0.07f : bWood ? 0.1f : 0.2f);
+	// M_HrotHole's Style: 1 glass · 3 scorch · 4 wood (a tear and splinters along the grain) · 5 plaster over brick (plaster flaked off, red brick
+	// bared, an angular crater) · 2 other masonry - brick, concrete, stone (the angular crater of the wall's own material)
+	Mi->SetScalarParameterValue(TEXT("Style"), bScorch ? 3.f : bGlass ? 1.f : bWood ? 4.f : Sf == HrotMark::ESurface::Plaster ? 5.f : 2.f);
+	C->SetMaterial(0, Mi);
+	WallMarks.Add({ C, Born, Born + FMath::Max(Life, 1.f) });
+	WallMarksShown = WallMarks.Num();
+}
+
+TArray<FVector> UHrotDpsWorld::WallMarkPoses() const
+{
+	TArray<FVector> Out;
+	for (const FWallMark& M : WallMarks)
+		if (const UStaticMeshComponent* C = M.Comp.Get()) { Out.Add(C->GetComponentLocation()); Out.Add(C->GetUpVector()); }
+	return Out;
+}
+
+void UHrotDpsWorld::TickWallMarks(double SimNow)
+{
+	// gone when HROT's effect ends; a jump back before a mark's birth (a replay seek) takes it away too
+	for (int32 I = WallMarks.Num() - 1; I >= 0; --I)
+		if (SimNow > WallMarks[I].Until || SimNow < WallMarks[I].Born - 1.0 || !WallMarks[I].Comp.IsValid())
+		{
+			if (UStaticMeshComponent* C = WallMarks[I].Comp.Get()) C->DestroyComponent();
+			WallMarks.RemoveAt(I);
+		}
+	WallMarksShown = WallMarks.Num();
 }
 
 void UHrotDpsWorld::TickSpots(double SimNow)

@@ -65,6 +65,17 @@ public static class EntityListSource
         return list;
     }
 
+    /// <summary>⭐ CE-4973 (LC-47) — the network ids of the SELECTED entities: what a Details form edits, so its entity list does not offer a unit itself
+    /// (a man was offered himself as his Attack target). Read when the list OPENS (allocates once, never per frame); null without a world or a selection.</summary>
+    public static ICollection<int>? SelectedUnits(EntityRepository? world)
+    {
+        if (world is null || !world.IsComponentTypeRegistered<Hrot.Map.Common.Components.SelectionState>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) return null;
+        HashSet<int>? set = null;
+        foreach (var e in world.Query().With<Hrot.Map.Common.Components.SelectionState>().With<NetworkIdentity>().Build())
+            if (world.GetComponentRO<Hrot.Map.Common.Components.SelectionState>(e).IsSelected) (set ??= new HashSet<int>()).Add(world.GetComponentRO<NetworkIdentity>(e).Value);
+        return set;
+    }
+
     /// <summary>The TKB type a <c>tkb:&lt;type&gt;</c> preset names (0 = none), and the remaining layer presets.</summary>
     internal static int TkbTypeOf(string[]? presets, out string[]? layerPresets) => Fdp.Toolkit.Scenario.LiveRefScope.TkbTypeOf(presets, out layerPresets);   // ⭐ CE-3399 — the ONE parse (the scope's)
 
@@ -81,7 +92,8 @@ public static class EntityListSource
     /// <summary>
     /// ⭐ THE opener a <see cref="Hrot.Presentation.Facades.MapPickBroker.EntityList"/> takes: opens the list in the map's picker
     /// registry and calls back with the chosen network id; <c>false</c> when the host has no world or no registry yet (both are
-    /// read at OPEN time — hosts build their panels before their world, ⭐ <c>CE-1059</c>).
+    /// read at OPEN time — hosts build their panels before their world, ⭐ <c>CE-1059</c>). <paramref name="exclude"/> null ⇒ the selected units
+    /// (<see cref="SelectedUnits"/>, CE-4973): the form being filled is theirs.
     /// </summary>
     public static Func<string[]?, Action<int>, bool> Opener(Func<EntityRepository?> world, Func<PickerRegistry?> pickers,
         Func<ICollection<int>?>? exclude = null)
@@ -91,7 +103,7 @@ public static class EntityListSource
         return (presets, onChosen) =>
         {
             if (world() is not { } w || pickers() is not { } registry) return false;
-            registry.OpenPicker(Request(w, presets, exclude?.Invoke()), result =>
+            registry.OpenPicker(Request(w, presets, exclude?.Invoke() ?? SelectedUnits(w)), result =>   // ⭐ CE-4973 — no exclusion of the host's own ⇒ the selected units (every host, by construction)
             {
                 if (result.Selection.Count > 0 && result.Selection[0].Tag is int id) onChosen(id);
             });

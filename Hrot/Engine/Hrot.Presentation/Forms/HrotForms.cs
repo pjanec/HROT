@@ -202,6 +202,7 @@ public static class HrotForms
             new FormField
             {
                 Label = "Weapon", Kind = FieldKind.Choice, Attribute = "Weapon.Posture", Choices = WeaponPostures,
+                Has = IsMan,   // ⭐ CE-4973 (LC-47) — a man's row: a squad's Unit tab showed a soldier's rows
             },
             // ⭐ U-24 / S5 (details-forms-visual.svg) — Weapon [Aimed ▾] at [pick] on ONE row: the unit his weapon points at (Weapon.AimTarget, 72 — the target's network id, 0 clears; resolved on the applying node)
             new FormField
@@ -215,6 +216,7 @@ public static class HrotForms
             new FormField
             {
                 Label = "In hand", Kind = FieldKind.Choice, Attribute = "Weapon.HeldItem", Choices = HeldItems,
+                Has = IsMan,   // ⭐ CE-4973
             },
             new FormField
             {
@@ -346,6 +348,7 @@ public static class HrotForms
             new FormList
             {
                 Label = "Aboard", RowLabels = RoleWords,
+                Has = IsMan,   // ⭐ CE-4973 — a man's list, not a unit's
                 Fill = FillAboard,
                 Footer = (w, e) => IsAboard(w, e) ? null : "not aboard",
                 RemoveLabel = "Take off",
@@ -394,6 +397,7 @@ public static class HrotForms
             new FormList
             {
                 Label = "Carried by", RowLabels = CarryWords,
+                Has = IsMan,   // ⭐ CE-4973 — a man's list, not a unit's
                 Fill = FillCarried,
                 Footer = (w, e) => IsCarried(w, e) ? null : "not carried",
                 RemoveLabel = "Put down",
@@ -406,6 +410,7 @@ public static class HrotForms
             new FormList
             {
                 Label = "Carries", RowLabels = StationWords,
+                Has = IsMan,   // ⭐ CE-4973 — a man's list, not a unit's
                 Fill = FillCarries,
                 Footer = (w, e) => HasStations(w, e) ? null : "carries nothing",
                 RemoveLabel = "Drop",
@@ -417,6 +422,7 @@ public static class HrotForms
             new FormList
             {
                 Label = "Second man", RowLabels = CarryWords,
+                Has = IsMan,   // ⭐ CE-4973 — a man's list, not a unit's
                 Fill = FillSecondMan,
                 Footer = (w, e) => IsCarried(w, e) ? null : "not carried",
                 RemoveLabel = "Let go",
@@ -464,6 +470,9 @@ public static class HrotForms
             _ => "he cannot carry that (no station of his takes it, it is a fixed weapon, or he is not in the fight)",
         };
     }
+
+    /// <summary>⭐ CE-4973 (LC-47) — a soldier's rows (his weapon, what is in hand, aboard, carried, carries, second man) are not a UNIT's (a squad, a platoon: <see cref="UnitFacts.IsUnit"/>).</summary>
+    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e);
 
     private static bool IsPersonCarrier(EntityRepository w, Entity v)
         => w.IsAlive(v) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(v);

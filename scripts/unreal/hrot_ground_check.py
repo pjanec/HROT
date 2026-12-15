@@ -3,7 +3,8 @@
     HROT_GROUND_JOB = { "domain", "partition", "map", "out" (result json), "shots" (dir), "ready" (written once joined),
                         "go" (the orchestrator writes it once the scenario plays), "settle" (s to wait after go, default 20), "spec" (a file with probes / acts),
                         "probes": [ {"name", "x", "y"} ]   HROT m - the drawn change / soil there, and the landscape under it,
-                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround"} ]   HROT m, a picture each (z above the ground with aboveGround) }
+                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround"} ]   HROT m, a picture each (z above the ground with aboveGround)
+                                  or {"name", "holes": true, "dist": m, "max": n}: one picture per vehicle hole drawn (CE-11113), from dist m out along its normal }
 
 The editor plays (PIE, AHrotDpsGameMode) the live station's map and joins; after "go" + settle it reads, per probe, the texture's change (m)
 and soil (0..1), the landscape's own height (a trace) and the drawn ground (the two added); per HROT entity, its actor's Z and the drawn
@@ -94,7 +95,71 @@ def measure():
         R["entities"].append(o); log(json.dumps(o))
 
 
+def expand_holes():
+    """CE-11113: a "holes" act becomes one act per drawn vehicle hole (UHrotDpsHitMarks.hole_poses: point, normal pairs, world cm)"""
+    hm = unreal.HrotDpsHitMarks.get_hit_marks(gw()); out = []
+    for i in (hm.marked_ids() if hm else []): log("marks on %d: %s" % (i, hm.describe(i)[:300]))
+    for act in JOB.get("acts", []):
+        if not act.get("holes"): out.append(act); continue
+        n, d = 0, float(act.get("dist", 1.5)) * 100.0
+        for i in (hm.marked_ids() if hm else []):
+            ps = hm.hole_poses(i)
+            for k in range(0, len(ps), 2):
+                if n >= int(act.get("max", 8)): break
+                p, nn = ps[k], ps[k + 1]
+                eye = unreal.Vector(p.x + nn.x * d, p.y + nn.y * d, p.z + nn.z * d + 30.0)
+                out.append({"name": "%s_%d_%d" % (act["name"], i, k // 2), "ueEye": eye, "ueLook": p}); n += 1
+                log("hole view %s_%d_%d: entity %d %s" % (act["name"], i, k // 2, i, hm.describe(i)[:160]))
+    JOB["acts"] = out
+    expand_wall_marks()
+    expand_craters()
+
+
+def expand_craters():
+    """U-21 (2026-12-15): a "craters" act becomes views of the crater bowls drawn (actors with an HrotCraterBowl component), each from "dist" m
+    out and "up" m above, looking into the bowl; the largest first"""
+    bowls = []
+    for a in unreal.GameplayStatics.get_all_actors_of_class(gw(), unreal.Actor):
+        c = a.get_editor_property("root_component")
+        if c and c.get_name().startswith("HrotCraterBowl"):
+            o, ext = a.get_actor_bounds(False)[0], a.get_actor_bounds(False)[1]
+            bowls.append((max(ext.x, ext.y), a.get_actor_location()))
+    log("crater bowls drawn: %d" % len(bowls)); R["craterBowls"] = len(bowls)
+    bowls.sort(key=lambda b: -b[0])
+    out = []
+    for act in JOB["acts"]:
+        if not act.get("craters"): out.append(act); continue
+        for k, (r, p) in enumerate(bowls[:int(act.get("max", 4))]):
+            d = max(float(act.get("dist", 2.5)) * 100.0, r * 2.2); up = max(float(act.get("up", 1.6)) * 100.0, r * 1.2)
+            out.append({"name": "%s_%d" % (act["name"], k), "ueEye": unreal.Vector(p.x - d * 0.7, p.y - d * 0.7, p.z + up), "ueLook": p})
+            log("crater view %s_%d: radius %.0f cm at %s" % (act["name"], k, r, p))
+    JOB["acts"] = out
+
+
+def expand_wall_marks():
+    """U-26: a "wallMarks" act becomes views of the wall marks shown (HrotDpsWorld.wall_mark_poses: point, normal pairs, world cm) - first the
+    busiest patch of wall from "far" m, then the newest marks from "dist" m"""
+    w = S["w"]; ps = w.wall_mark_poses(); marks = [(ps[k], ps[k + 1]) for k in range(0, len(ps), 2)]
+    log("wall marks shown: %d" % len(marks)); R["wallMarks"] = len(marks)
+    out = []
+    for act in JOB["acts"]:
+        if not act.get("wallMarks"): out.append(act); continue
+        if not marks: log("no wall marks to frame"); continue
+        def view(name, p, nn, d):
+            eye = unreal.Vector(p.x + nn.x * d, p.y + nn.y * d, p.z + nn.z * d + 0.15 * d)
+            out.append({"name": name, "ueEye": eye, "ueLook": p}); log("wall view %s at %s" % (name, p))
+        busiest = max(marks, key=lambda m: sum(1 for o in marks if (o[0] - m[0]).length() < 500.0))
+        view(act["name"] + "_wall", busiest[0], busiest[1], float(act.get("far", 7)) * 100.0)
+        for k, (p, nn) in enumerate(reversed(marks[-int(act.get("max", 3)):])):
+            view("%s_%d" % (act["name"], k), p, nn, float(act.get("dist", 1.5)) * 100.0)
+    JOB["acts"] = out
+
+
 def aim(act):
+    if "ueEye" in act:   # world cm already (a hole view)
+        e, l = act["ueEye"], act["ueLook"]
+        rot = unreal.MathLibrary.find_look_at_rotation(e, l)
+        unreal.GameplayStatics.get_player_pawn(gw(), 0).place_at_rotator(e, rot, 50.0); return
     e, l = list(act["eye"]), list(act["look"])
     if act.get("aboveGround"):   # z given above the ground at that x, y (a terrain whose heights we do not know by heart)
         for p in (e, l):
@@ -112,13 +177,21 @@ def run():
         if not os.path.exists(JOB["go"]): return
         S.update(phase="settle", t=now + float(JOB.get("settle", 20)))
     elif ph == "settle":
-        measure(); S.update(phase="act", i=0, t=now + 0.5)
+        measure(); expand_holes(); S.update(phase="act", i=0, t=now + 0.5)
     elif ph == "act":
         acts = JOB.get("acts", [])
         if S["i"] >= len(acts): S.update(phase="end", t=now + 3); return
-        aim(acts[S["i"]]); S.update(phase="act_shot", t=now + 2.5)
+        aim(acts[S["i"]]); S.update(phase="act_shot", t=now + float(acts[S["i"]].get("wait", 2.5)))   # "wait": s for textures to stream in
     elif ph == "act_shot":
-        shot(JOB["acts"][S["i"]]["name"]); S.update(phase="act", i=S["i"] + 1, t=now + 1.5)
+        a = JOB["acts"][S["i"]]
+        if a.get("onTracer"):   # U-25: hold the shot until the client draws a tracer streak (or the act's "timeout" s pass)
+            S.setdefault("tr_since", now)
+            w = unreal.HrotDpsWorld.for_world(gw())
+            if (not w or w.get_editor_property("tracers_this_frame") == 0) and now - S["tr_since"] < float(a.get("timeout", 60)): return
+            log(f"{a['name']}: {'a tracer on screen' if w and w.get_editor_property('tracers_this_frame') else 'no tracer before the timeout'}"
+                f" ({w.get_editor_property('tracer_rounds_seen') if w else 0} tracer rounds so far)")
+            S.pop("tr_since", None)
+        shot(a["name"]); S.update(phase="act", i=S["i"] + 1, t=now + 1.5)
     elif ph == "end":
         finish("done")
 

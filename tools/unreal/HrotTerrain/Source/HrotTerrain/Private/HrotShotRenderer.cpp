@@ -85,7 +85,7 @@ bool UHrotShotRenderer::EnsureComponents()
 	};
 	FlashIsm = Make(TEXT("Flashes"), FlashMaterial, 3);    // [0] age 0..1, [1] card (0 front, 1 side), [2] seed
 	TracerIsm = Make(TEXT("Tracers"), TracerMaterial, 1);  // [0] intensity
-	PuffIsm = Make(TEXT("Puffs"), PuffMaterial, 2);        // [0] opacity, [1] brightness
+	PuffIsm = Make(TEXT("Puffs"), PuffMaterial, 4);        // [0] opacity, [1..3] colour (2026-12-15: was [1] brightness of one grey)
 	PuffIsm->SetTranslucentSortPriority(-1);               // smoke behind the flashes and tracers that fly through it
 	return true;
 }
@@ -124,8 +124,14 @@ void UHrotShotRenderer::AddFlash(const FTransform& Muzzle, float Size, float Lif
 
 void UHrotShotRenderer::AddPuff(const FVector& At, float Size0, float Size1, float Life, float Brightness)
 {
+	AddPuffTinted(At, Size0, Size1, Life, FLinearColor(0.9f, 0.9f, 0.88f) * Brightness);
+}
+
+void UHrotShotRenderer::AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise, float Opacity, float Hold, float FloorZ,
+	const FVector& Velocity, float Drag, float Delay)
+{
 	if (Puffs.Num() >= MaxPuffs) Puffs.RemoveAt(0, Puffs.Num() - MaxPuffs + 1, EAllowShrinking::No);
-	Puffs.Add({ At, Now(), FMath::Max(Life, 0.1f), Size0, Size1, FMath::FRand(), Brightness });
+	Puffs.Add({ At, Now() + FMath::Max(Delay, 0.f), FMath::Max(Life, 0.1f), Size0, Size1, FMath::FRand(), Color, Rise, Opacity, FMath::Clamp(Hold, 0.f, 0.9f), FloorZ, Velocity, FMath::Max(Drag, 0.01f) });
 }
 
 void UHrotShotRenderer::PlaySound(USoundBase* Sound, const FVector& At, USoundAttenuation* Attenuation, USoundConcurrency* Concurrency, float Volume, float Pitch)
@@ -349,17 +355,19 @@ void UHrotShotRenderer::Tick(float DeltaTime)
 
 	// ⭐ trail smoke: each puff 3 crossed soft cards (a blob from any side, 6 triangles), growing and fading; it rises a little
 	X.Reset(); Data.Reset();
-	X.Reserve(Puffs.Num() * 3); Data.Reserve(Puffs.Num() * 6);
+	X.Reserve(Puffs.Num() * 3); Data.Reserve(Puffs.Num() * 12);
 	for (const FPuff& P : Puffs)
 	{
 		const float Age = T - P.Born, A = Age / P.Life;
 		const float Size = FMath::Lerp(P.Size0, P.Size1, FMath::Sqrt(A));
-		const float Opacity = FMath::Min(1.f, Age / 0.15f) * FMath::Pow(1.f - A, 1.5f);
-		const FVector At = P.At + FVector(0.f, 0.f, 25.f * Age);
+		const float Opacity = P.Peak * FMath::Min(1.f, Age / 0.15f) * FMath::Pow(1.f - FMath::Max(0.f, A - P.Hold) / (1.f - P.Hold), 1.5f);
+		if (Age < 0.f) continue;   // delayed: not yet released
+		FVector At = P.At + P.Vel * ((1.f - FMath::Exp(-P.Drag * Age)) / P.Drag) + FVector(0.f, 0.f, P.Rise * Age);
+		At.Z = FMath::Max(At.Z, double(P.FloorZ));   // a settling dust puff comes to rest above the ground
 		const FQuat Spin = FQuat(FVector(P.Seed, 1.f - P.Seed, 0.5f).GetSafeNormal(), P.Seed * 2.f * PI);
 		const FVector Ax = Spin.RotateVector(FVector::XAxisVector), Ay = Spin.RotateVector(FVector::YAxisVector), Az = Spin.RotateVector(FVector::ZAxisVector);
 		X.Add(Card(At, Ax, Ay, Size, Size)); X.Add(Card(At, Ay, Az, Size, Size)); X.Add(Card(At, Az, Ax, Size, Size));
-		for (int32 K = 0; K < 3; ++K) Data.Append({ Opacity, P.Bright });
+		for (int32 K = 0; K < 3; ++K) Data.Append({ Opacity, P.Color.R, P.Color.G, P.Color.B });
 	}
 	PuffIsm->ClearInstances();
 	if (X.Num())

@@ -18,14 +18,14 @@ namespace Fdp.Toolkit.Terrain
     [StructLayout(LayoutKind.Sequential)]
     [ComponentId(GlobalComponentIds.TreeDamage)]
     [DataPolicy(DataPolicy.NoScenario)]
-    public unsafe struct TreeDamage : ICellRecord<(int X, int Y)>
+    public unsafe struct TreeDamage : ICellRecord<FelledTrunk>
     {
-        int ICellRecord<(int X, int Y)>.CellX { get => CellX; set => CellX = value; }
-        int ICellRecord<(int X, int Y)>.CellY { get => CellY; set => CellY = value; }
-        readonly int ICellRecord<(int X, int Y)>.ItemCount => Count;
-        readonly bool ICellRecord<(int X, int Y)>.IsFull => Count >= Capacity;
-        readonly (int X, int Y) ICellRecord<(int X, int Y)>.Item(int i) => Get(i);
-        bool ICellRecord<(int X, int Y)>.TryAdd(in (int X, int Y) item, out bool full) => TreeDamages.Add(ref this, item, out full);
+        int ICellRecord<FelledTrunk>.CellX { get => CellX; set => CellX = value; }
+        int ICellRecord<FelledTrunk>.CellY { get => CellY; set => CellY = value; }
+        readonly int ICellRecord<FelledTrunk>.ItemCount => Count;
+        readonly bool ICellRecord<FelledTrunk>.IsFull => Count >= Capacity;
+        readonly FelledTrunk ICellRecord<FelledTrunk>.Item(int i) => Trunk(i);
+        bool ICellRecord<FelledTrunk>.TryAdd(in FelledTrunk item, out bool full) => TreeDamages.Add(ref this, item, out full);
 
         public const int Capacity = 16;
         public int CellX;
@@ -34,6 +34,22 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Each felled trunk's centre, centimetres.</summary>
         public fixed int X[Capacity];
         public fixed int Y[Capacity];
+        /// <summary>
+        /// ⭐ <c>CE-11110</c> (📄 docs/DESIGN_Vehicle_Breaching.md §7.7 as built) — per trunk: WHEN it fell, seconds of sim time (<c>SimClock.TotalTime</c>, the clock the
+        /// recorder and the gateway read — <see cref="BuildingDamage.MadeAt"/>'s convention); 0 = felled in a SAVE this run loaded (no live fall) ⇒ <see cref="FallYaw"/> is
+        /// meaningless. The deciding tick's time (<see cref="TreeFellEvent.At"/>).
+        /// </summary>
+        public fixed double FelledAt[Capacity];
+        /// <summary>⭐ <c>CE-11110</c> — per trunk: the direction its CROWN fell, radians, ENU, counter-clockwise from east (<c>atan2(dy, dx)</c>): away from a burst,
+        /// along a hull's travel. Meaningless when <see cref="FelledAt"/> is 0.</summary>
+        public fixed float FallYaw[Capacity];
+
+        /// <summary>⭐ <c>CE-11110</c> — trunk <paramref name="i"/> with its fall.</summary>
+        public readonly FelledTrunk Trunk(int i)
+        {
+            if ((uint)i >= Capacity) throw new ArgumentOutOfRangeException(nameof(i));
+            return new FelledTrunk(X[i], Y[i], FallYaw[i], FelledAt[i]);
+        }
 
         public readonly (int X, int Y) Get(int i)
         {
@@ -46,6 +62,30 @@ namespace Fdp.Toolkit.Terrain
             if ((uint)i >= Capacity) throw new ArgumentOutOfRangeException(nameof(i));
             X[i] = key.X; Y[i] = key.Y;
         }
+
+        /// <summary>⭐ <c>CE-11110</c> — writes trunk <paramref name="i"/> with its fall.</summary>
+        public void Set(int i, in FelledTrunk t)
+        {
+            if ((uint)i >= Capacity) throw new ArgumentOutOfRangeException(nameof(i));
+            X[i] = t.X; Y[i] = t.Y; FallYaw[i] = t.Yaw; FelledAt[i] = t.At;
+        }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-11110</c> — one felled trunk: its KEY (the centre in centimetres — a trunk never moves) and its fall (<see cref="Yaw"/>, <see cref="At"/>; see
+    /// <see cref="TreeDamage.FelledAt"/>). ⭐ Equality is the KEY only: a trunk felled twice (a second blast, a hull over the stump) is one trunk, and its FIRST fall stays.
+    /// </summary>
+    public readonly struct FelledTrunk : IEquatable<FelledTrunk>
+    {
+        public readonly int X;
+        public readonly int Y;
+        public readonly float Yaw;
+        public readonly double At;
+        public FelledTrunk(int x, int y, float yaw, double at) { X = x; Y = y; Yaw = yaw; At = at; }
+        public (int X, int Y) Key => (X, Y);
+        public bool Equals(FelledTrunk other) => X == other.X && Y == other.Y;
+        public override bool Equals(object? obj) => obj is FelledTrunk t && Equals(t);
+        public override int GetHashCode() => HashCode.Combine(X, Y);
     }
 
     /// <summary>⭐ <c>CE-4603</c> — the rules of a <see cref="TreeDamage"/>: a trunk's key, its cell, adding one.</summary>
@@ -61,14 +101,28 @@ namespace Fdp.Toolkit.Terrain
         public static (int X, int Y) CellOf((int X, int Y) key)
             => ((int)MathF.Floor(key.X / (GroundDamage.CellSize * 100f)), (int)MathF.Floor(key.Y / (GroundDamage.CellSize * 100f)));
 
-        public static bool Add(ref TreeDamage d, (int X, int Y) key, out bool full)
+        /// <summary>Adds a trunk with no live fall (a save's load: <see cref="TreeDamage.FelledAt"/> 0).</summary>
+        public static bool Add(ref TreeDamage d, (int X, int Y) key, out bool full) => Add(ref d, new FelledTrunk(key.X, key.Y, 0f, 0.0), out full);
+
+        /// <summary>Adds <paramref name="trunk"/>: false when its key is already there (its first fall stays) or the record is full.</summary>
+        public static bool Add(ref TreeDamage d, in FelledTrunk trunk, out bool full)
         {
             full = false;
-            for (int i = 0; i < d.Count; i++) if (d.Get(i) == key) return false;
+            for (int i = 0; i < d.Count; i++) if (d.Get(i) == trunk.Key) return false;
             if (d.Count >= TreeDamage.Capacity) { full = true; return false; }
-            d.Set(d.Count, key); d.Count++;
+            d.Set(d.Count, in trunk); d.Count++;
             return true;
         }
+
+        /// <summary>⭐ <c>CE-11110</c> — the yaw (rad, ENU, ccw from east) of <paramref name="dir"/>; <paramref name="fallback"/> when it has no length.</summary>
+        public static float YawOf(Vector2 dir, Vector2 fallback)
+        {
+            if (dir.LengthSquared() < 1e-8f) dir = fallback;
+            return dir.LengthSquared() < 1e-8f ? 0f : MathF.Atan2(dir.Y, dir.X);
+        }
+
+        /// <summary>⭐ <c>CE-11110</c> — a trunk's centre (metres) from its key.</summary>
+        public static Vector2 CentreOf((int X, int Y) key) => new(key.X * 0.01f, key.Y * 0.01f);
     }
 
     /// <summary>⭐ <c>CE-4603</c> — "this trunk was felled": published by the deciding node (a blast, a player's hull), read by <see cref="TreeDamageSystem"/> the frame after. LOCAL.</summary>
@@ -79,6 +133,10 @@ namespace Fdp.Toolkit.Terrain
         public int X;
         public int Y;
         public Entity By;
+        /// <summary>⭐ <c>CE-11110</c> — the direction the crown falls (rad, ENU, ccw from east): a burst ⇒ from the burst to the trunk; a hull ⇒ its travel.</summary>
+        public float FallYaw;
+        /// <summary>⭐ <c>CE-11110</c> — the deciding tick's sim time (s); 0 ⇒ the writer stamps its own frame's.</summary>
+        public double At;
     }
 
     /// <summary>
@@ -167,7 +225,7 @@ namespace Fdp.Toolkit.Terrain
     /// </summary>
     [UpdateInPhase(SystemPhase.Simulation)]
     [TickMode(TickPolicy.WhenTimeAdvances)]
-    public sealed class TreeDamageSystem : CellRecordSystem<TreeDamage, (int X, int Y)>
+    public sealed class TreeDamageSystem : CellRecordSystem<TreeDamage, FelledTrunk>
     {
         /// <summary>The wire ordinal of <c>EDescriptorType.dtTreeDamage</c> (NED). ⚠ A rail pins the two equal.</summary>
         public const long DescriptorOrdinal = 185;
@@ -175,13 +233,19 @@ namespace Fdp.Toolkit.Terrain
 
         protected override long DescriptorKey => OwnershipKey;
         protected override long TkbType => TreeDamages.TkbType;
-        protected override (int X, int Y) CellOf(in (int X, int Y) item) => TreeDamages.CellOf(item);
+        protected override (int X, int Y) CellOf(in FelledTrunk item) => TreeDamages.CellOf(item.Key);
 
-        protected override void ReadItems(EntityRepository repo, List<(int X, int Y)> into)
+        protected override void ReadItems(EntityRepository repo, List<FelledTrunk> into)
         {
             if (!repo.Bus.IsRegistered<TreeFellEvent>()) return;
             var events = repo.ReadEvents<TreeFellEvent>();
-            for (int i = 0; i < events.Length; i++) into.Add((events[i].X, events[i].Y));
+            if (events.Length == 0) return;
+            double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo);   // allocation-free; only when an event carries no time
+            for (int i = 0; i < events.Length; i++)
+            {
+                ref readonly var e = ref events[i];
+                into.Add(new FelledTrunk(e.X, e.Y, e.FallYaw, e.At > 0.0 ? e.At : now));   // ⭐ CE-11110 — the fall rides with the trunk
+            }
         }
 
         public static bool OwnsDamage(EntityRepository repo, Entity e) => OwnsRecord(repo, e, OwnershipKey);

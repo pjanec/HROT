@@ -1519,6 +1519,11 @@ namespace Fdp.Core
         /// entity that node owns; recorded, replicated (<c>dtTreeDamage</c>, 185). NoScenario (the <c>TerrainObjects["#trees"]</c> entry carries them). ⚠ 489 (see GroundDamage's note: 492 / 493 are test-held).</summary>
         public const int TreeDamage = 489;
 
+        /// <summary><c>SolidDamage</c> — ⭐ CE-11116 (R-11025, docs/designs/structure-damage/DESIGN_Solid_Building_Collapse.md P-2): the solid buildings (garages, sheds) ONE deciding node collapsed in ONE ground cell (centre key, when, cause,
+        /// blast point), on a runtime entity that node owns; recorded, replicated (<c>dtSolidDamage</c>, 269). NoScenario (the <c>TerrainObjects["#solids"]</c> entry carries them). ⚠ 194: production-free on every lane (measured 2026-12-14: the
+        /// 160–199 application block's hole — the only other 194 is a private struct in Fdp.Core.Tests' SingletonTests, a suite that never registers toolkit types; the 489–491 precedent).</summary>
+        public const int SolidDamage = 194;
+
         /// <summary><c>BladeCut</c> — ⭐ CE-4601 (B-4, docs/DESIGN_Vehicle_Breaching.md §7.6): a bulldozer's "my blade is cutting HERE" marker — set by its brain's
         /// <c>ClearObstacle</c> point order, read by the Muscle's <c>DozerCutSystem</c>. Brain group, replicated (<c>dtBladeCut</c>, 186). ⚠ 491 (terrain lane, top-down).</summary>
         public const int BladeCut = 491;

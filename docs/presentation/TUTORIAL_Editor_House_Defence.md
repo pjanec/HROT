@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-13 (3-D FIRST — the user: "focus the authoring on the 3d map"; §2.10 walk; §6 one priority table) · 2026-12-13 (first version — coordinator; T1 walked in the running editor, T1b walked, T2 blocked)
-current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-key scenarios · §6 what blocks filming
+updated: 2026-12-15 (§7 T3 — a helicopter and an armed vehicle ordered while it runs, measured; CE-4975) · 2026-12-13 (3-D FIRST — the user: "focus the authoring on the 3d map"; §2.10 walk; §6 one priority table) · 2026-12-13 (first version — coordinator; T1 walked in the running editor, T1b walked, T2 blocked)
+current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-key scenarios · §7 T3 (live orders) · §8 T4 (defend an area) · §6 what blocks filming
 stale-below: nothing
 known-rot: none
 related-designs:
@@ -27,7 +27,8 @@ giving them the instructions how they should behave, maybe using mission plan �
 |---|---|---|---|---|
 | **T1** | one defender upstairs in a house · one attacker in the street | new scenario on a terrain · pick and place · upper floor · cover cars · a squad of one · a task · Preview | `bt-window-duel` | ⏳ blocked by LC-22, LC-24 |
 | **T1b** | the same attacker follows a PLAN: move to cover → attack | the Orders tab · *+ Add task* · map picks · the target list | `TUTORIAL_Universal_Soldier` §4 | ✅ walkable today |
-| **T2** | a squad defends the house · a squad attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
+| **T2** | a squad defends the house · a squad gathers round the corner, then attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
+| **T3** | a helicopter and an armed vehicle ADDED while it runs, ordered to Move, then Attack | Add Entity in Preview · the Orders tab on a live unit | — | ⏳ Move ✅, the vehicle's Attack blocked by CE-4975 (§7) |
 
 **Stage** (walked): `demo-city-green`, the residential "battle street" (x ≈ 650, north–south). Defender in `res-bw-05` (house-3f, west side,
 door to the street), floor 1 of 0–2 → z 3 m, at (635.5, 70). Attacker 50 m north in the street (650, 118). Cars at (657, 92) and (645, 108).
@@ -47,35 +48,49 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 | 1.4 | 🖥 | hover the house: *level 0 of 2 · PgUp / PgDn* — PgUp to *level 1* — click | Inside a building, choose the floor. | ⛔ in 3-D (LC-34: the roof only) · ✅ in 2-D |
 | 1.5 | 🖥 | *Terrain* toolbar ▸ *Place a car* — two clicks in the street | Cars give the attacker cover. | ✅ |
 | 1.6 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* beside the house · the rifleman ▸ Unit ▸ *Commander…* ▸ the squad (or drag him onto it in the ORBAT) — the window-duel way: a defender is a SQUAD OF ONE, because defending a house (window posts) is a squad play (`SquadDefend`) | One man is still a squad. · The squad gives him his windows. | ✅ LC-22 fixed (CE-4950) |
-| 1.7 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Squad defend* ▸ *Pick Map* the house ▸ ⭐ **Search radius 8** (posts in THIS house — the default 30 m gives no fight, CE-4969) ▸ Speed 2 ▸ Apply | Pick the house. · Keep the search to this house. | ⛔ CE-4970 (the radius cannot be typed yet) · ✅ CE-4952, LC-26 |
+| 1.7 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Squad defend* ▸ *Pick Map* the house ▸ ⭐ **Search radius 8** (posts in THIS house — the default 30 m gives no fight, CE-4969) ▸ Speed 2 ▸ Apply | Pick the house. · Keep the search to this house. | ✅ walked live `2026-12-14` (CE-4970 fixed) · ⚠ re-editing a SAVED plan zeroes its Position until CE-4974 |
 | 1.8 | 🖥 | right-click the street ▸ *Add Entity ▸ Hostile…* ▸ *Rifleman* ▸ place | Now the enemy. | ✅ (LC-30: named *Rifleman 2*) |
 | 1.9 | 🖥 | select him ▸ Orders ▸ *+ Add task* ▸ *Attack* ▸ Target: *Rifleman 1* (the list shows side and distance) ▸ Apply | An order is a task in his plan. | ✅ |
 | 1.10 | 🖥 | Save (Ctrl+S) ▸ ▶ (Preview) ▸ 4× | Save, then press play. | ✅ |
 | 1.11 | 🎬 | the duel from the street (Unreal) | The defender shoots from the window. · The attacker uses the cars. | ⏳ after LC-24 |
 | 1.12 | 🖥 | ■ — back to the authored start | Stop — and you are back at the start. | ✅ |
 
-## 3. T1b — the attacker's plan
+## 3. T1b — the attacker's plan (walked live `2026-12-14`, answer key `tut-1b-house-duel-plan`)
 
 | # | type | on screen | subtitles | walked |
 |---|---|---|---|---|
-| 2.1 | 🖥 | the attacker ▸ Orders ▸ *+ Add task* ▸ *Move* (the picker: Orders first, a description, the params) ▸ Add | A plan is a list of tasks. · Each starts when the last is done. | ✅ |
-| 2.2 | 🖥 | expand *Move* ▸ Location *Pick* ▸ click behind car 1 | Pick the place on the map. | ✅ (LC-27: the clipped *Pick*) |
-| 2.3 | 🖥 | *+ Add task* ▸ *Attack* ▸ Target *Rifleman 1* ▸ Apply | Then attack. | ✅ |
-| 2.4 | 🖥 | the plan drawn on the map: numbered markers; right-click the unit ▸ *Edit plan on the map* ▸ drag marker 1 | Drag a marker to change the route. | ⚠ not walked (no drag injection) |
-| 2.5 | 🖥 / 🎬 | ▶ — he runs to the car, then assaults | — | ✅ (at 50 s the house was cleared) |
+| 2.0 | 🖥 | *File ▸ Save Scenario … As…* (a copy of T1) ▸ right-click the street ▸ *Add Entity ▸ Neutral…* ▸ search *car* ▸ *Sedan* ▸ *Place on map* | Give him cover. | ✅ |
+| 2.1 | 🖥 | the attacker ▸ Orders ▸ *+ Add task* ▸ *Move* ("Moves to a location") ▸ Add | A plan is a list of tasks. · Each starts when the last is done. | ✅ |
+| 2.2 | 🖥 | the new task lands LAST ⇒ its ⋮ ▸ *Move up* | Order them. | ✅ (⚠ dragging the row handle does not reorder) |
+| 2.3 | 🖥 | expand *Move* ▸ Location *Pick Map* ▸ click behind the car ▸ Apply ▸ Ctrl+S | Pick the place on the map. | ✅ |
+| 2.4 | 🖥 | the plan drawn on the map: numbered markers; right-click the unit ▸ *Edit plan on the map* ▸ drag marker 1 | Drag a marker to change the route. | ⏳ not walked yet (drag exists since CE-4960) |
+| 2.5 | 🖥 / 🎬 | ▶ — he runs to the car (3.5 s) and holds his fire behind it (his blind shots would hit the car, CE-3571), breaks cover at 36.3 s, wounds the defender — and is shot down at 39.5 s | — | ✅ (deterministic run, re-measured on `592eaaa089`; before it the attacker cleared the house) |
 
 ⚠ The design's *right-click the ground ▸ Add task ▸ Move here* ([Mission Plan Editor §2.1](../UX/DESIGN_Mission_Plan_Editor.md)) is NOT built
 (§5.12: waits for the action catalogue's ground target, ui A5) — the takes use the Orders tab.
 
-## 4. T2 — squad against squad
+## 4. T2 — squad against squad (rebuilt `2026-12-15` per R-4395, answer key `tut-2-squad-house`)
+
+🔒 User, `2026-12-15`: *"replace the T2, the goal is to make tutorials, not regression tests"*. The enemy squad now starts **round the corner**,
+out of the house's sight, gathers, then assaults.
 
 | # | type | on screen | subtitles | walked |
 |---|---|---|---|---|
-| 3.1 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* — **with its men** — placed in the house | A squad comes with its men. | ⛔ LC-25 |
-| 3.2 | 🖥 | ORBAT: the squad's men; set the machine gunner's role | Give each man his role. | ⛔ LC-23 |
-| 3.3 | 🖥 | the squad ▸ *Defend a building* — sector left / right on the dials | The squad posts its men at the windows. | ⛔ LC-24 |
-| 3.4 | 🖥 | the hostile squad 150 m north ▸ Orders ▸ *Move* to the assembly point ▸ *Attack* the house | They gather, then assault. | ✅ (the Orders tab) |
-| 3.5 | 🎬 | the fight (Unreal) | — | ⏳ |
+| 3.1 | 🖥 | right-click behind the house ▸ *Add Entity ▸ Friendly…* ▸ *Units* ▸ *Infantry Squad* (**with its men** ticked) ▸ *Place on map* | A squad comes with its men. | ✅ (9 men, each named by role) |
+| 3.2 | 🖥 | the ORBAT: expand the squad — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman | Each man has his role. | ✅ |
+| 3.3 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Defend* ▸ *Pick Map* the house ▸ **Search radius 8** ▸ Speed 2 ▸ Apply | The squad posts its men at the windows. | ✅ |
+| 3.4 | 🖥 | right-click on the CROSS STREET, west of the corner (≈ 470, 158) ▸ *Hostile…* ▸ *Units ▸ Infantry Squad* (with its men) | The enemy gathers out of sight. | ✅ — ⚠ the walk MOVED a placed squad: a band select + a drag on a member (CE-4977, a squad drag snaps back) |
+| 3.5 | 🖥 | its Orders ▸ *Move* ▸ *Pick Map* the assembly point behind the corner houses (≈ 605, 160) ▸ **Speed 3** ▸ *+ Add task* ▸ *Attack* ▸ Target *Infantry Squad 1* ▸ Apply ▸ Ctrl+S | First to the corner, then the assault. | ✅ |
+| 3.6 | 🎬 | Preview: the gathering (×4 time, or a cut), the squad coming round the corner, the fight at the windows | — | 📐 measured (deterministic, 240 s) |
+
+📐 **What the fight is (measured `2026-12-15`, editor at `40082d3754`):** Squad 2 walks unseen to its assembly point (the Leader there at **125 s**),
+the attack starts and one of them comes past the corner toward the house at **155 s**; the fight opens at **~180 s** (Squad 2's B Team Leader and
+Squad 1's A Grenadier fire within a second of each other), and each side has a man down by **~186 s**. ⭐ The walk is two minutes: film it at ×4
+or cut. ⚠ Starting closer (545, 158) puts the attackers in sight of the defenders while they are still walking to their window posts (contact at
+15 s) — the 75 m of extra street is what lets the defence get in first.
+
+⛔ **HISTORY — the first T2 (`2026-12-14`):** Squad 2 started in the battle street at (650, 186), in the house's view, opened fire at ~117 m at 14 s and
+never reached its assembly point — a long-range firefight, no assault.
 
 ## 5. The answer-key scenarios — the tutorial's regression tests (R-4277)
 
@@ -83,9 +98,42 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 
 | scenario | expect rows |
 |---|---|
-| `tut-1-house-duel` | the defender fires · the attacker fires · the defender fires from z ≥ 3 · the duel is decided (one health ≤ 30) |
-| `tut-1b-house-duel-plan` | the attacker is near car 1 (≤ 2 m) before he fires · then he fires · the duel is decided |
-| `tut-2-squad-house` | ≥ 2 defenders fire · the defenders' posts cover two floors · the attacking squad reaches the house or breaks contact |
+| ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
+| ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire · the defender holds: the attacker is down (39.5 s) — re-measured on `592eaaa089` |
+| ✅ `tut-2-squad-house` — **rebuilt in the UI `2026-12-15` (R-4395)** | Squad 2's Leader at the assembly point (125 s) · one of them past the corner (155 s) · Squad 2's B Team Leader fires (~180 s) · Squad 1's A Grenadier fires (~180 s) · a man down on each side (~186 s) |
+
+## 7. T3 — an aircraft and an armed vehicle ADDED WHILE IT RUNS (measured live `2026-12-15`, editor at `40082d3754`)
+
+🔒 User, `2026-12-15` (R-4395): *"when adding helicopter or armed ground vehicle to the running scenario and ordered them to move or attack, it did
+nothing; this would be a good other part to show working"*. Walked in Preview of `tut-walk-t1` (Rifleman 2 = the Hostile attacker, at the house):
+
+| unit, added live | order (Orders tab ▸ *+ Add task* ▸ Apply) | what happened (read back over `GET /entities/{id}` + `/brain`) | verdict |
+|---|---|---|---|
+| AH-64 Apache (right-click ▸ *Add Entity ▸ Friendly* ▸ *Aircraft*) | *Move* (Pick Map) | flew there and climbed to ~100 m; the task ends Done | ✅ works |
+| AH-64 Apache | *Attack* ▸ Target *Rifleman 2* (→ `AirPlatformAttack`) | flies the designed attack passes ([Air Ops](../designs/air-attack/DESIGN_Air_Operations.md) §9d/§9e: run-in at 60 m, rockets in [400, 2500] m, break 1.5 km right) — **13 rockets at ~245 s, from ~1.6 km**, no hit on one man in a street; after 3 passes the task ends **Failed** (B14) and it hovers where the last break left it, **1.7 km** south | ✅ as designed — ⚠ the wrong TARGET for a video (one rifleman between houses) |
+| M2 Bradley IFV (*Ground vehicles ▸ Armored Fighting Vehicle*) | *Move* (Pick Map, 150 m) | drove there in ~20 s; Done | ✅ works |
+| M2 Bradley IFV | *Attack* ▸ Target *Rifleman 2* (→ `LandPlatformAttack`), 221 m | **never fires** (300 / 7 / 2 rounds unchanged in 90 s): the attack starts, its own target raises *FirstThreat*, the SOP's contact row pauses it for `VehicleFightFromCover`, which shuffles within 20 m of where it stands, aims at a remembered man it cannot see, ends after 75 s, the attack resumes — and is paused again at once | ⛔ **CE-4975** — the user's *"did nothing"* |
+
+⭐ **Lean for the take** (once CE-4975 is fixed): the vehicle and the helicopter attack a **vehicle in the open** (an enemy technical down the street), not a man
+inside the house — the Apache's run-in and rockets are built for that, and the take shows a kill instead of a miss. The answer key
+`tut-3-live-orders` is built through the UI after the fix (expect rows: the Bradley fires · the Apache fires · the target is out of the fight).
+
+## 8. T4 — defend an area (planned, R-4397)
+
+🔒 User, `2026-12-15`: *"I will also need a \"Defend area\" order demonstrated … user defines/selects an area, game ai will make the units to
+defend this area"*. The engine has it for a squad, a platoon and a company; the AI picks the posts (windows, roof, cover in the radius) and a
+platoon splits its sector among its squads. The gaps for a PERSON are drawing the sector, a platoon that comes with its soldiers, and NoFire
+areas (§6, CE-4979…4981).
+
+| # | type | on screen (once the gaps are filled) | subtitles |
+|---|---|---|---|
+| 4.1 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* (with its men) near the area | A squad to hold the crossroads. |
+| 4.2 | 🖥 | Orders ▸ *Defend* ▸ *Pick Map* the centre ▸ Search radius ▸ **Pick sector on map** (two clicks: left, right) ▸ Apply | Where to hold, and where to watch. |
+| 4.3 | 🎬 | Preview: the men take posts facing the sector | They choose their own posts. |
+| 4.4 | 🖥 | the same with an *Infantry Platoon* (with its men) ▸ Defend ▸ a wider sector | A platoon splits the sector among its squads. |
+| 4.5 | 🎬 | an enemy squad attacks; the defence holds | — |
+
+Answer keys `tut-4-defend-area` (squad) and `tut-4b-defend-area-platoon`, built through the UI after CE-4979 / CE-4980.
 
 ## 6. What blocks filming — by priority
 
@@ -93,6 +141,13 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 
 | P | LC | gap | tracker | lane · handoff |
 |---|---|---|---|---|
+| P1 (T4) | — | a Defend order's sector can only be typed, never drawn | CE-4979 | ui · [walk-6](../blueprints/batches/HANDOFF_Coordinator_To_UI_Defend_Area.md) S-1 |
+| P1 (T4) | — | a platoon placed with its men has empty squads | CE-4980 | ui · walk-6 S-2 |
+| P2 (T4) | — | no NoFire areas in the Defend order | CE-4981 | behaviors (field) + ui · walk-6 S-3 |
+| P2 (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) | AQ104 H · CE-2580 | behaviors · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
+| P1 (T2) | — | a placed squad cannot be dragged to a new place (it snaps back to its men; a band select works but takes street lamps too) | CE-4977 | ui · [walk-5](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Walk_5.md) V-1 |
+| P2 | — | deleting a squad leaves its men behind, no question | CE-4976 | ui · walk-5 V-2 |
+| P1 (T3) | — | an armed vehicle's *Attack* never fires: its own contact reaction keeps pausing it (§7) | CE-4975 | backend · [backend T3](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_T3_Vehicle_Attack.md) |
 | P1 | LC-34 | 3-D places on the ROOF only — no floor inside a building (fix: PgUp / PgDn choose / move to a floor, no cutaway — R-4392) | CE-4961 | ui · [2nd ui handoff](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D.md) |
 | P1 | LC-22 | an empty squad cannot take a member | CE-4950 | ui · [ui](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) U-1 |
 | P1 | LC-24 | the Brain tab's Assign is lost on the threaded editor | CE-4952 | backend · [backend](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_Authoring.md) B-1 |

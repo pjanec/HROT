@@ -99,6 +99,13 @@ namespace Fdp.Toolkit.Physics.BodyParts
         /// <summary>⭐ <c>CE-4670</c> (VA-S3, VA-8) — the light groups of <paramref name="dis"/>'s class (the same profile match), null when none.</summary>
         public static IReadOnlyList<LightDto>? ClassLightsOf(DISEntityType dis) => Match(dis).Profile?.Lights;
 
+        /// <summary>
+        /// ⭐ <c>CE-11117</c> — the vehicle KIT the class <paramref name="dis"/> belongs to (its matched body profile's kit, plan and engine end), with NO combat-platform gate: a parked car (a static
+        /// obstacle) has no platform and no zones but is drawn as its class's kit, and a round that enters it marks that kit. Null when the class names no kit.
+        /// </summary>
+        public static (string Kit, BodyPlan Plan, EngineEnd EngineEnd)? ClassKitOf(DISEntityType dis)
+            => Match(dis).Profile is { Kit: { } kit } p ? (kit, p.Plan, p.EngineEnd) : null;
+
         private static readonly Lazy<Profile[]> s_profiles = new(LoadProfiles);
         private static readonly ConditionalWeakTable<TkbTemplate, ResolvedBody?[]> s_cache = new();
 

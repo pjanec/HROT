@@ -5,6 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- ⭐ CE-4970 (LC-44) — the companion XML doc file next to the DLL: the params form (ParamFieldNotes, CE-4955) reads a DTO field's
+         summary from it for the one-line help and "0 = …" ⇒ "default". The behaviour DTOs live HERE, and without the file every one of
+         them showed a bare greyed "0" and no help in the product. Quality not enforced (the same family as Hrot.AI.Behaviors). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591;1570;1571;1572;1573;1574;1580;1581;1584;1587;1658;1710;1711;1712;1723;1734;1735;419</NoWarn>
   </PropertyGroup>
   <PropertyGroup>
     <!-- Hrot.Core uses CycloneDDS.NET only for the DdsParticipant type, not for any DDS topics.

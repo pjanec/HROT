@@ -43,8 +43,21 @@ namespace Hrot.Core.Tkb
                 if (!_rows.TryAdd((r.Class, r.Resolution, r.Order), r.Behaviour))
                     throw new ArgumentException($"routing row {r} duplicates ({r.Class}, {r.Resolution}, {r.Order})");
                 _list.Add(r);
+                if (r.Resolution == AggregateResolution.Physical && r.Behaviour != r.Order)
+                {
+                    if (!_ownersOf.TryGetValue(r.Behaviour, out var owners)) _ownersOf[r.Behaviour] = owners = new List<string>(2);
+                    if (!owners.Contains(r.Class)) owners.Add(r.Class);
+                }
             }
         }
+
+        private readonly Dictionary<string, List<string>> _ownersOf = new(StringComparer.Ordinal);
+
+        /// <summary>⭐ CE-4972 (LC-46) — the classes whose PHYSICAL row routes an order to <paramref name="behaviour"/> under another name (an echelon's own
+        /// play: <c>InfantrySquad · Defend ⇒ SquadDefend</c>), empty when none. A row whose behaviour IS its order (<c>BreakContact</c>) names a
+        /// generic behaviour and owns nothing. <see cref="BehaviorFit"/> reads it: an echelon play fits only the echelons that are ordered into it.</summary>
+        public IReadOnlyList<string> PhysicalOwnersOf(string behaviour)
+            => _ownersOf.TryGetValue(behaviour, out var owners) ? owners : (IReadOnlyList<string>)Array.Empty<string>();
 
         /// <summary>The rows, in declaration order (the editor's view; the contract NOTE lists them).</summary>
         public IReadOnlyList<Row> Rows => _list;

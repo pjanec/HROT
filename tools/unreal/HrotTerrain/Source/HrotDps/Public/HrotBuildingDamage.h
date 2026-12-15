@@ -16,6 +16,9 @@ struct FHrotWindowIn { int32 Panel = 0, Opening = 0; uint8 Hits = 0; double HitA
 struct FHrotBuildingDamageIn
 {
 	FString Key; bool bAlive = false, bCollapsed = false; double CollapsedAt = 0;
+	/** T-101 (DD-043, SolidCollapse): HROT's rubble height above the base (0 = our own rule), and whether a blast flattened it (else a tank / dozer
+	 *  ram or push: dust and debris, no explosion) */
+	float RubbleHeight = 0; bool bBlastCollapse = true;
 	TArray<FHrotBreachIn> Breaches; TArray<FHrotWindowIn> Windows;
 };
 
@@ -74,6 +77,7 @@ private:
 	void TickDoors(UWorld* World, double SimNow);
 	struct FTile { TWeakObjectPtr<AActor> Static; TWeakObjectPtr<AActor> Dynamic; TSet<int32> Out; };
 	struct FHouse { TWeakObjectPtr<AActor> Actor; TWeakObjectPtr<AActor> Rubble; TSet<FString> Cuts; TSet<int64> Broken; bool bCollapsed = false; int32 WallMaterial = 0; FVector TileOrigin = FVector::ZeroVector;
+	                float RubbleHeight = 0; bool bBlastCollapse = true;   // T-101: HROT's heap height (0 = ours), what flattened it
 	                TWeakObjectPtr<class UMaterialInterface> WallMat, GlassMat; TMap<int64, int32> Hits; TMultiMap<int64, TWeakObjectPtr<AActor>> Cracks; };
 	/** U-20 ⑤ (user: "just debris that fade out"): physics chunks thrown on a LIVE breach / collapse, shrunk away after their life - cosmetic only */
 	struct FDebris { TWeakObjectPtr<AActor> A; double Born = 0; double Life = 6; FVector Scale = FVector::OneVector; };

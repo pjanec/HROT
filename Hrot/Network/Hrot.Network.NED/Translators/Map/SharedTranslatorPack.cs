@@ -115,6 +115,9 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-4603 (B-6) — a cell's felled lone trunks, the felling node → every node (DoorStates.Trees).
             yield return new EntityTreeDamageEgressTranslator(participant);
             yield return new EntityTreeDamageIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
+            // ⭐ CE-11116 — a cell's collapsed solid buildings, the deciding node → every node (DoorStates.Solids)
+            yield return new EntitySolidDamageEgressTranslator(participant);
+            yield return new EntitySolidDamageIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             // ⭐ CE-4664 (thermal drivers TD-14) — a cell's warm vehicle stands, the moving node → every node (the image generator, our thermal sensor).
             yield return new EntityGroundHeatMarksEgressTranslator(participant);
             yield return new EntityGroundHeatMarksIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);

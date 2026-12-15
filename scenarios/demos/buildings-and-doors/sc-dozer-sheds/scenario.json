@@ -1,0 +1,150 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "solid-yard",
+  "description": "What: CE-11116 (R-11025, P-5) feature scenario on solid-yard - a bulldozer pushes through a ROW of five sheds (Shed D1..D5, 4 x 3 = 12 m2, every 20 m along y 100, x 250..334). 'Dozer' (D9-class, 225, 100) drives east in five straight legs of a RamTarget plan (each leg starts inside the 50 m run-in of its goal): the bulldozer contact row has `solids` (up to 40 m2), so each shed COLLAPSES under the blade and the dozer drives across the heap (the shipped solids.json: a heap of 18 %, under the hull's step). Judge: all five sheds COLLAPSED; the dozer ends past the last one."
+ },
+ "entities": {
+  "c1116003-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     225,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 112
+   },
+   "EntityInfo": {
+    "Name": "Dozer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "ActiveTaskId": "c1116003-0000-4000-9000-000000000001",
+     "Tasks": [
+      {
+       "TaskId": "c1116003-0000-4000-9000-000000000001",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         262,
+         100,
+         0
+        ],
+        "Speed": 4
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      },
+      {
+       "TaskId": "c1116003-0000-4000-9000-000000000002",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         282,
+         100,
+         0
+        ],
+        "Speed": 4
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      },
+      {
+       "TaskId": "c1116003-0000-4000-9000-000000000003",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         302,
+         100,
+         0
+        ],
+        "Speed": 4
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      },
+      {
+       "TaskId": "c1116003-0000-4000-9000-000000000004",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         322,
+         100,
+         0
+        ],
+        "Speed": 4
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      },
+      {
+       "TaskId": "c1116003-0000-4000-9000-000000000005",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         345,
+         100,
+         0
+        ],
+        "Speed": 4
+       },
+       "Triggers": [
+        {
+         "Type": "BehaviorFinished",
+         "Params": ""
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

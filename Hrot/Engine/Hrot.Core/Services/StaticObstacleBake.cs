@@ -230,15 +230,15 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
                 bakery.Current = false;   // ⭐ CE-4863 — a bake is still running
                 // ⭐ CE-4600 (Breaching §7.5 item 16, MEASURED on city-battle: a change waited 7.5 s) — a change made WHILE a bake runs starts its latency clock NOW;
                 //   ⛔ was: the clock started only after the commit, so it waited the rest of the running bake + the whole cap + its own bake
-                if (double.IsNaN(_changedSince) && SignatureNow(world, bakery, obstacleSig, out _, out _, out _, out _) != _runningSignature) _changedSince = Now(world);
+                if (double.IsNaN(_changedSince) && SignatureNow(world, bakery, obstacleSig, out _, out _, out _, out _, out _) != _runningSignature) _changedSince = Now(world);
                 return;
             }
             Finish(world);
         }
 
         _liveOverlay?.PollFiles(_wallSeconds());   // ⭐ CE-4427 R-7 — a recipe / template edit (a stat per file, once a second)
-        ulong signature = SignatureNow(world, bakery, obstacleSig, out var damage, out var craters, out var trees, out bool hasOverlay);
-        ulong navHash = (damage?.NavHash ?? 0UL) | (craters != null ? 1UL : 0UL) | (trees != null ? 1UL : 0UL) | (bakery.Residency.BakesDamage && MinefieldSet.SignatureOf(world) != 0UL ? 1UL : 0UL);
+        ulong signature = SignatureNow(world, bakery, obstacleSig, out var damage, out var craters, out var trees, out var solids, out bool hasOverlay);
+        ulong navHash = (damage?.NavHash ?? 0UL) | (craters != null ? 1UL : 0UL) | (trees != null ? 1UL : 0UL) | (solids != null ? 1UL : 0UL) | (bakery.Residency.BakesDamage && MinefieldSet.SignatureOf(world) != 0UL ? 1UL : 0UL);
         bool changed = signature != _bakedSignature || ((hasObstacles || navHash != 0 || hasOverlay) && bakery.BaseVersion != _bakedBase);
         bakery.Current = !changed;   // ⭐ CE-4863 — the drawn ground is current with the world when nothing waits to be baked
         if (!changed)
@@ -256,7 +256,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
         else if (!overdue && now - _seenAt < DebounceSeconds) return;
 
         _changedSince = double.NaN;
-        StartBake(world, bakery.Residency, damage, signature, hasOverlay, craters, trees, bakery.Residency.BakesDamage ? MinefieldSet.Of(world) : null);
+        StartBake(world, bakery.Residency, damage, signature, hasOverlay, craters, trees, bakery.Residency.BakesDamage ? MinefieldSet.Of(world) : null, solids);
     }
 
     /// <summary>
@@ -286,7 +286,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// craters and felled trunks (every node), the editor's blocks and features. ONE place for the idle path and the running-bake check (CE-4600). Allocation-free: the view
     /// tables are cached (<c>ViewTableCache</c>), the overlay signature a cached query.
     /// </summary>
-    private ulong SignatureNow(EntityRepository world, StaticObstacleBakery bakery, ulong obstacleSig, out BuildingDamageTable? damage, out CraterTable? craters, out FelledTrees? trees, out bool hasOverlay)
+    private ulong SignatureNow(EntityRepository world, StaticObstacleBakery bakery, ulong obstacleSig, out BuildingDamageTable? damage, out CraterTable? craters, out FelledTrees? trees, out CollapsedSolids? solids, out bool hasOverlay)
     {
         // ⭐ CE-4391 S-3 (B-10, B-12) — the building damage the navmesh must follow (passages and collapses; a hole moves nothing) joins the input hash,
         //   on a node that does world queries ONLY: a display node's terrain is never rewritten by damage.
@@ -297,6 +297,8 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
         if (craters != null) navHash = navHash == 0 ? craters.Hash : (navHash ^ craters.Hash) * 1099511628211UL;
         trees = TreesOf(world);   // ⭐ CE-4603 (B-6) — the felled trunks, on every node (the drawing hides them everywhere)
         if (trees != null) navHash = navHash == 0 ? trees.Hash : (navHash ^ trees.Hash) * 1099511628211UL;
+        solids = SolidsOf(world);   // ⭐ CE-11116 — the collapsed solid buildings, on every node (the drawing swaps their prism for the mound everywhere)
+        if (solids != null) navHash = navHash == 0 ? solids.Hash : (navHash ^ solids.Hash) * 1099511628211UL;
         // ⭐ CE-4624 MS-T3 (MR-3) — the minefields (outlines, lanes — a lane record gone in a seek too) join the input hash, on a node that does world queries ONLY (the navmesh is what stamps them); allocation-free
         if (bakery.Residency.BakesDamage && MinefieldSet.SignatureOf(world) is var mineSig && mineSig != 0UL) navHash = navHash == 0 ? mineSig : (navHash ^ mineSig) * 1099511628211UL;
         ulong signature = obstacleSig;
@@ -313,7 +315,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// ⭐ ONE bake for everything that has gathered — a whole scenario's obstacles arrive within the quiet period. ⚠ CE-3436: its OWN method on purpose — the task's lambda captures locals, and a lambda in
     /// <c>Execute</c> made the compiler allocate its closure object at the top of EVERY frame (measured: 56 B per steady frame).
     /// </summary>
-    private void StartBake(EntityRepository world, TerrainResidency residency, BuildingDamageTable? damage, ulong signature, bool hasOverlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields)
+    private void StartBake(EntityRepository world, TerrainResidency residency, BuildingDamageTable? damage, ulong signature, bool hasOverlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields, CollapsedSolids? solids)
     {
         CollectPrisms(world, _prisms, _decks);   // ⭐ CE-3436 — only now (a bake is starting), never per frame; ⭐ CE-4692 — and the laid bridges' decks
         var prisms = new List<TerrainPrism>(_prisms);
@@ -334,7 +336,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
                 var (@base, version, folder) = residency.ExpansionBase();
                 expanded = overlay.Expand(sources, @base, version, folder);
             }
-            return residency.BakeObstacles(prisms, damage, expanded, craters, trees, minefields, decks);
+            return residency.BakeObstacles(prisms, damage, expanded, craters, trees, minefields, decks, solids);
         });
     }
 
@@ -363,6 +365,11 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     private static FelledTrees? TreesOf(EntityRepository world)
         => world.IsComponentTypeRegistered<TreeDamage>() && world.HasSingletonManaged<TerrainWorld>() && world.GetSingletonManaged<TerrainWorld>() is { } t
             ? DoorStates.Of(world, t).Trees : null;
+
+    /// <summary>⭐ CE-11116 — the solid buildings this node's world has collapsed (the view's <see cref="DoorStates.Solids"/>), or null.</summary>
+    private static CollapsedSolids? SolidsOf(EntityRepository world)
+        => world.IsComponentTypeRegistered<SolidDamage>() && world.HasSingletonManaged<TerrainWorld>() && world.GetSingletonManaged<TerrainWorld>() is { } t
+            ? DoorStates.Of(world, t).Solids : null;
 
     /// <summary>⭐ CE-4591 — the craters this node's world holds (the view's <see cref="DoorStates.Craters"/>), or null.</summary>
     private static CraterTable? CratersOf(EntityRepository world)
@@ -467,8 +474,11 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
             var material = TerrainObstacles.MaterialOf(library, materialName, out bool known);
             if (!known)
                 FdpLog<StaticObstacleBakeSystem>.Warn($"[Obstacles] {e}: unknown material '{materialName}' — baked as concrete.");
+            bool drawn = DrawsItsOwnBody(world, e, tkb, tkbKnown);
+            // ⭐ CE-11119 (R-172) — an obstacle whose type has a vehicle KIT (the parked car) is baked as its kit's boxes: a round, a sight line and an impact meet the car's outline, not a bounding box
+            if (Fdp.Toolkit.Physics.BodyParts.ObstacleKitPrisms.TryAdd(world, e, in t, in shape, material, TerrainObstacles.LabelPrefix + e.Index, drawn, prisms)) continue;
             prisms.Add(TerrainObstacles.PrismOf(t.Position, TerrainObstacles.Yaw(t.Rotation), shape, material,
-                TerrainObstacles.LabelPrefix + e.Index, drawnByEntity: DrawsItsOwnBody(world, e, tkb, tkbKnown)));
+                TerrainObstacles.LabelPrefix + e.Index, drawnByEntity: drawn));
         }
     }
 

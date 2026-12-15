@@ -204,6 +204,12 @@ public static class ScenarioMergeCore
                         mergedTerrainObjects[kv.Key] = Fdp.Toolkit.Terrain.TerrainObjectsSection.MergeTrees(haveT, mineT);   // ⭐ CE-4603
                         continue;
                     }
+                    if (mergedTerrainObjects[kv.Key] is JsonObject haveS && kv.Value is JsonObject mineS
+                        && Fdp.Toolkit.Terrain.TerrainObjectsSection.IsSolidsEntry(haveS) && Fdp.Toolkit.Terrain.TerrainObjectsSection.IsSolidsEntry(mineS))
+                    {
+                        mergedTerrainObjects[kv.Key] = Fdp.Toolkit.Terrain.TerrainObjectsSection.MergeSolids(haveS, mineS);   // ⭐ CE-11116
+                        continue;
+                    }
                     if (mergedTerrainObjects.ContainsKey(kv.Key))
                         throw new InvalidOperationException(
                             $"Terrain object '{kv.Key}' appears in two slices (node {s.OriginNodeId}) — a door's state is saved only by its owner; refusing to pick one.");

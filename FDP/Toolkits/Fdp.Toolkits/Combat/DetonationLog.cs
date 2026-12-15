@@ -50,6 +50,8 @@ namespace Fdp.Toolkit.Combat
         public string? Crater { get; set; }
         /// <summary>⭐ <c>CE-4603</c> (B-6) — how many lone trunks this burst felled.</summary>
         public int TreesFelled { get; set; }
+        /// <summary>⭐ CE-11116 — how many solid buildings (garages, sheds) this burst collapsed.</summary>
+        public int SolidsCollapsed { get; set; }
         /// <summary>⭐ <c>CE-3117</c> — every fragment ray, in target order (what the map draws).</summary>
         public List<DetonationRayRecord> Rays { get; } = new();
 
@@ -59,7 +61,7 @@ namespace Fdp.Toolkit.Combat
             var c = new DetonationRecord
             {
                 Seq = Seq, Tick = Tick, Shooter = Shooter, Struck = Struck, Burst = Burst, Ammo = Ammo, Warhead = Warhead, WarheadSource = WarheadSource,
-                FragmentRadius = FragmentRadius, BlastInjuryRadius = BlastInjuryRadius, Crater = Crater, TreesFelled = TreesFelled,
+                FragmentRadius = FragmentRadius, BlastInjuryRadius = BlastInjuryRadius, Crater = Crater, TreesFelled = TreesFelled, SolidsCollapsed = SolidsCollapsed,
             };
             c.Effects.AddRange(Effects); c.DoorsBreached.AddRange(DoorsBreached); c.BuildingBreaches.AddRange(BuildingBreaches); c.Rays.AddRange(Rays);
             return c;

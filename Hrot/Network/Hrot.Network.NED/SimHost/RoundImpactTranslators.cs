@@ -44,12 +44,14 @@ namespace Hrot.Network.NED.SimHost
             {
                 if (evt.IsRemote) continue;
                 _entityMap.TryGetNetworkId(evt.Shooter, out int shooterId);   // a mark needs no shooter: 0 when unknown
+                int obstacleId = 0;
+                if (!evt.Obstacle.IsNull) _entityMap.TryGetNetworkId(evt.Obstacle, out obstacleId);   // ⭐ CE-11119 — the parked car this impact marks
                 _writer.Write(new RoundImpact
                 {
                     ShooterEntityId = shooterId, X = evt.X, Y = evt.Y, Z = evt.Z,
                     NormalX = evt.NormalX, NormalY = evt.NormalY, NormalZ = evt.NormalZ,
                     TravelX = evt.TravelX, TravelY = evt.TravelY, TravelZ = evt.TravelZ,
-                    MunitionType = evt.Ammo, Kind = evt.Kind, Material = evt.Material, SourceNodeId = _localNodeId,   // ⭐ CE-11009 (RR-9)
+                    MunitionType = evt.Ammo, Kind = evt.Kind, Material = evt.Material, SourceNodeId = _localNodeId, ObstacleEntityId = obstacleId,   // ⭐ CE-11009 (RR-9); ⭐ CE-11119
                 });
                 SentSampleCount++;
             }
@@ -102,10 +104,12 @@ namespace Hrot.Network.NED.SimHost
         {
             if (d.SourceNodeId != 0 && d.SourceNodeId == _localNodeId) return;   // ⭐ CE-1148 S2 — this node's own mark
             _entityMap.TryGetEntity(d.ShooterEntityId, out var shooter);
+            Entity obstacle = default;
+            if (d.ObstacleEntityId != 0) _entityMap.TryGetEntity(d.ObstacleEntityId, out obstacle);   // ⭐ CE-11119 (a car this node does not know yet: null)
             cmd.PublishEvent(new RoundImpactNotification
             {
                 Shooter = shooter, X = d.X, Y = d.Y, Z = d.Z, NormalX = d.NormalX, NormalY = d.NormalY, NormalZ = d.NormalZ,
-                TravelX = d.TravelX, TravelY = d.TravelY, TravelZ = d.TravelZ, Ammo = d.MunitionType, Kind = d.Kind, Material = d.Material, IsRemote = true,   // ⭐ CE-11009 (RR-9)
+                TravelX = d.TravelX, TravelY = d.TravelY, TravelZ = d.TravelZ, Ammo = d.MunitionType, Kind = d.Kind, Material = d.Material, IsRemote = true, Obstacle = obstacle,   // ⭐ CE-11009 (RR-9); ⭐ CE-11119
             });
         }
 

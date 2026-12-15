@@ -26,7 +26,7 @@ public class VehicleBodyParityTests
     /// <summary>The families S2 covers (S2-1), in the generated table's order.</summary>
     private static readonly VisualFamily[] Families =
         { VisualFamily.Tank, VisualFamily.Afv, VisualFamily.SpArtillery, VisualFamily.WheeledCar, VisualFamily.WheeledUtility,
-          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet };   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
+          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer };   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
 
     /// <summary>
     /// ⭐ <c>CE-3215</c> (§12 S2c-2) — an AIRCRAFT kit's part ids, by the index of its colliding parts: the air kits carry no roles that name
@@ -107,7 +107,7 @@ public class VehicleBodyParityTests
             var look = EntityBodyLayer3D.Resolve(t);
             if (look.Family == VisualFamily.WeaponSystem) continue;   // ⭐ CE-3214 — the weapon rail below
             var shape = VehicleBody.Of(t);
-            bool inScope = Families.Contains(look.Family) && t.GetDescriptor<CombatPlatformDefDto>() != null;
+            bool inScope = Families.Contains(look.Family) && (t.GetDescriptor<CombatPlatformDefDto>() != null || t.GetDescriptor<StaticObstacleDto>() != null);   // ⭐ CE-11117 — a parked car (a static obstacle) has the kit of its class, no zones
             Assert.True(inScope == (shape != null),
                 $"{t.Name} ({t.DisType.Kind}.{t.DisType.Domain}.{t.DisType.Country}.{t.DisType.Category}): drawn as {look.Family}, sim shape {shape?.Kit.Name ?? "none"}");
             if (shape == null) continue;

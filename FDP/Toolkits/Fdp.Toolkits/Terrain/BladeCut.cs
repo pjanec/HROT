@@ -100,7 +100,7 @@ namespace Fdp.Toolkit.Terrain
                 if (seconds < MathF.Max(cut.PushSeconds, 0.1f)) { _progress[e.Index] = (cut.At, seconds); continue; }
                 _progress.Remove(e.Index);
                 if (cut.Target == BladeCutTarget.Wall) CutWall(repo, world, at, f2, width + 2f * MarginMetres, e, tf.Position);
-                else FellTree(repo, world, at, e);
+                else FellTree(repo, world, at, e, f2, new Vector2(tf.Position.X, tf.Position.Y));
                 Cuts++;
             }
         }
@@ -122,7 +122,7 @@ namespace Fdp.Toolkit.Terrain
             foreach (var ev in _cut) repo.Bus.Publish(ev);
         }
 
-        private void FellTree(EntityRepository repo, TerrainWorld world, Vector2 at, Entity by)
+        private void FellTree(EntityRepository repo, TerrainWorld world, Vector2 at, Entity by, Vector2 fwd, Vector2 hullCentre)
         {
             if (!repo.Bus.IsRegistered<TreeFellEvent>()) return;
             _near.Clear();
@@ -131,7 +131,9 @@ namespace Fdp.Toolkit.Terrain
             foreach (int i in _near) { var c = (world.Prisms[i].Min + world.Prisms[i].Max) * 0.5f; float d = Vector2.Distance(c, at); if (d < bestD) { bestD = d; best = i; } }
             if (best < 0) return;
             var key = TreeDamages.KeyOf(world.Prisms[best]);
-            repo.Bus.Publish(new TreeFellEvent { X = key.X, Y = key.Y, By = by });
+            // ⭐ CE-11110 — a blade pushes the crown along the hull's heading (it is held at the trunk for PushSeconds, so its velocity is ~0); no heading ⇒ hull → trunk
+            float yaw = TreeDamages.YawOf(fwd, TreeDamages.CentreOf(key) - hullCentre);
+            repo.Bus.Publish(new TreeFellEvent { X = key.X, Y = key.Y, By = by, FallYaw = yaw, At = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo) });
         }
 
         /// <summary>The wall panel nearest <paramref name="at"/> within <paramref name="radius"/> (its centre line), or −1. Shared with the brain's resolver.</summary>

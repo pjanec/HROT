@@ -42,7 +42,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
     public readonly record struct BodyBox(byte Part, Vector3 Centre, Vector3 Half, Quaternion Rotation, Fdp.Core.Angle FaceYaw = default);
 
     /// <summary>The result of a segment meeting a body: where along it (0..1), which part, the face it entered, the point in the part.</summary>
-    public readonly record struct BodyPartHitResult(float T, byte Part, Facing Face, Vector3 LocalPoint, byte Box = 0);   // ⭐ CE-11113 — Box: the kit part (the posed box's index in the kit's Parts) the round entered, PLUS ONE; 0 = unknown / a person
+    public readonly record struct BodyPartHitResult(float T, byte Part, Facing Face, Vector3 LocalPoint, byte Box = 0, Vector3 Dir = default);   // ⭐ CE-11119 — Dir: the round's travel in the struck box's own axes (unit)   // ⭐ CE-11113 — Box: the kit part (the posed box's index in the kit's Parts) the round entered, PLUS ONE; 0 = unknown / a person
 
     /// <summary>
     /// ⭐ <c>CE-3215</c> (docs/designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md §12 S2c-2) — an AIRCRAFT's part ids (plans

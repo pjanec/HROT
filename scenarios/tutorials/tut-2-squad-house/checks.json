@@ -1,0 +1,57 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T2's answer key (R-4277, R-4390; rebuilt 2026-12-15 per R-4395: a tutorial, not a regression test). Built in the editor UI: Squad 1 defends the house (Search radius 8); Squad 2 starts ROUND THE CORNER of the cross street at (470, 158), out of the house's sight, moves (speed 3) to its assembly point (605, 160) behind the corner houses, then attacks Squad 1. Measured: it gathers unseen (125 s), comes past the corner (155 s), the fight opens at ~180 s and both sides lose a man within seconds.",
+ "runFor": 240,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "Squad 2 gathers out of sight: its Leader reaches the assembly point",
+   "on": "near",
+   "who": "Infantry Squad 2 Leader",
+   "point": [
+    605,
+    160,
+    0
+   ],
+   "within": 12
+  },
+  {
+   "name": "then assaults: one of Squad 2 comes past the corner toward the house",
+   "on": "near",
+   "who": "*Squad 2 ",
+   "point": [
+    609,
+    120,
+    0
+   ],
+   "within": 12
+  },
+  {
+   "name": "the attackers fire: Squad 2's B Team Leader",
+   "on": "shot",
+   "by": "Infantry Squad 2 B Team Leader"
+  },
+  {
+   "name": "the defence answers: Squad 1's A Grenadier fires from the house",
+   "on": "shot",
+   "by": "Infantry Squad 1 A Grenadier"
+  },
+  {
+   "name": "the defence draws blood: one of Squad 2's men is down (health 7 or less = 30%)",
+   "on": "field",
+   "who": "*Squad 2 ",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 7
+  },
+  {
+   "name": "the assault costs the defence too: one of Squad 1's men is down",
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 7
+  }
+ ]
+}

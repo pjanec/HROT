@@ -80,7 +80,8 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>
         /// ⭐ A Mk-82 3 m from the oak fells it (one <see cref="TreeFellEvent"/>), not the ash 27 m off; a grenade fells nothing. 🔴 Red-proof: drop the
-        /// <c>FellTrees</c> call in <c>Assess</c> ⇒ no event.
+        /// <c>FellTrees</c> call in <c>Assess</c> ⇒ no event. ⭐ <c>CE-11110</c> — the burst is EAST of the oak, so its crown falls WEST (yaw π), stamped with the
+        /// deciding tick's sim time. 🔴 Red-proof: the yaw from trunk to burst ⇒ 0.
         /// </summary>
         [Fact]
         public void ABomb_FellsTheLoneTrunksInItsRadius_AGrenadeFellsNone()
@@ -97,6 +98,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             db.Register(new TkbTemplate("Mk-82 bomb", Bomb) { DisType = new DISEntityType { Kind = 2 } });
             repo.SetSingletonManaged<ITkbDatabase>(db);
             repo.SetSingletonManaged(w);
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 42.5 });
             var area = new AreaEffectSystem();
             TreeFellEvent[] Burst(long ammo, Vector3 at)
             {
@@ -108,6 +110,41 @@ namespace Fdp.Toolkit.Terrain.Tests
             var felled = Burst(Bomb, new Vector3(53f, 50f, 0.1f));
             var ev = Assert.Single(felled);
             Assert.Equal(TreeDamages.KeyOf(w.Prisms[Trunk(w, 50f)]), (ev.X, ev.Y));
+            Assert.True(MathF.Abs(MathF.Abs(ev.FallYaw) - MathF.PI) < 10f * MathF.PI / 180f, $"the crown falls away from the burst (west, ±π): yaw {ev.FallYaw:F3}");
+            Assert.Equal(42.5, ev.At);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11110</c> — the writer carries each trunk's fall into the record: the event's yaw and time; an event with no time is stamped with the writer's
+        /// frame. A trunk felled again keeps its FIRST fall (equality is the key). 🔴 Red-proof: <c>ReadItems</c> dropping the fall ⇒ yaw 0 / time 0.
+        /// </summary>
+        [Fact]
+        public void CE11110_TheRecord_CarriesEachTrunksFall_TheFirstFallStays()
+        {
+            var w = World();
+            using var repo = Repo(w);
+            repo.RegisterEvent<TreeFellEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 12.5 });
+            var oak = TreeDamages.KeyOf(w.Prisms[Trunk(w, 50f)]);
+            var ash = TreeDamages.KeyOf(w.Prisms[Trunk(w, 80f)]);   // another 64 m cell: its own record
+            var sys = new TreeDamageSystem();
+            repo.Bus.Publish(new TreeFellEvent { X = oak.X, Y = oak.Y, FallYaw = 1.25f, At = 7.0 });
+            repo.Bus.Publish(new TreeFellEvent { X = ash.X, Y = ash.Y, FallYaw = -0.5f });   // no time: the writer's frame
+            repo.Bus.SwapBuffers();
+            sys.Execute(repo, 0.016f); repo.Bus.SwapBuffers();
+            var born = repo.Bus.ReadManaged<EntityCreationRequest>().ToArray().Select(r => r.InitialComponents!.OfType<TreeDamage>().Single()).ToArray();
+            Assert.Equal(2, born.Length);
+            var o = born.Single(b => b.Get(0) == oak).Trunk(0);
+            var a = born.Single(b => b.Get(0) == ash).Trunk(0);
+            Assert.Equal((1.25f, 7.0), (o.Yaw, o.At));
+            Assert.Equal((-0.5f, 12.5), (a.Yaw, a.At));
+
+            var d = new TreeDamage();
+            Assert.True(TreeDamages.Add(ref d, new FelledTrunk(oak.X, oak.Y, 1.25f, 7.0), out _));
+            Assert.False(TreeDamages.Add(ref d, new FelledTrunk(oak.X, oak.Y, 3f, 9.0), out _));   // felled again: one trunk, its first fall
+            Assert.Equal((1.25f, 7.0), (d.Trunk(0).Yaw, d.Trunk(0).At));
+            Assert.True(TreeDamages.Add(ref d, ash, out _));   // a save's load: no live fall
+            Assert.Equal(0.0, d.Trunk(1).At);
         }
 
         /// <summary>⭐ D-6 — the contact rule names a trunk as a TREE (its key), and only the tank and IFV rows fell one; a wheeled vehicle qualifies for no row.</summary>

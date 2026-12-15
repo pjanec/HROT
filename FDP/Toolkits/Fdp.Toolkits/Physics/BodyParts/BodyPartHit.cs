@@ -90,7 +90,8 @@ namespace Fdp.Toolkit.Physics.BodyParts
                     if (box.FaceYaw != 0f) travel = Vector3.Transform(travel, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -box.FaceYaw));
                     face = ArcFaceOf(travel);
                 }
-                hit = new BodyPartHitResult(t, box.Part, face, unit, boxOrdinal);
+                var travelBox = pb - pa;
+                hit = new BodyPartHitResult(t, box.Part, face, unit, boxOrdinal, travelBox.LengthSquared() > 1e-12f ? Vector3.Normalize(travelBox) : default);
             }
             return any;
         }

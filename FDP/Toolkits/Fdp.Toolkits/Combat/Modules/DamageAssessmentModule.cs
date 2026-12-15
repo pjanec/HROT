@@ -37,6 +37,7 @@ namespace Fdp.Toolkit.Combat.Modules
                                      new Fdp.Toolkit.Terrain.DozerCutSystem(),   // ⭐ CE-4601 (B-4) — a bulldozer's blade cuts the wall / fells the trunk its order marked (before the writers)
                                      new Fdp.Toolkit.Terrain.BridgeWorkSystem(),   // ⭐ CE-4693 (BL-S3 ⑥) — a bridge engineer at its stand lays / recovers the bridge its brain ordered (the dozer's node)
                                      new Fdp.Toolkit.Terrain.TreeDamageSystem(),
+                                     new Fdp.Toolkit.Terrain.SolidDamageSystem(),   // ⭐ CE-11116 — the solid buildings a blast or a hull collapsed, written into the cell's solid-damage entity
                                      new Fdp.Toolkit.Terrain.GroundFireSystem(),   // ⭐ CE-3487 (flame FL-3, TD-6) — the ground fire NapalmSystem laid, written into the cell's fire record; a spot gone out leaves a scorch
                                      new Fdp.Toolkit.Terrain.GroundHeatMarkSystem(),   // ⭐ CE-4664 (TD-14) — the warm stands HeatSourceSystem (CE-4658) reports here, written into the cell's heat-marks entity
                                      new Fdp.Toolkit.Terrain.MinefieldStrikesSystem(),   // ⭐ CE-4624 MS-T1 — the mines that went off, written into the field's strikes record

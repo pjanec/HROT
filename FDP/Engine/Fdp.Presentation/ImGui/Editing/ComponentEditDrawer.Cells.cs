@@ -25,6 +25,8 @@ public sealed partial class ComponentEditDrawer
         public string? Error;
         public int Epoch = -1;
         public bool Active, IsSet, OpenBound;
+        /// <summary>⭐ CE-4970 (HROT LC-44) — the value is 0 and the field documents "0 = …" (<see cref="NumberInput.ZeroReads"/>): the cell is empty with the hint <i>default</i>.</summary>
+        public bool ZeroDefault;
         public ulong Mask;
         /// <summary>⭐ CE-3403 — the boxed value of an enum / bool row, read when the table\'s epoch moves (a boxed byte-sized enum is 24 B: reading it every frame allocated, R-2084).</summary>
         public object? Boxed;
@@ -67,6 +69,9 @@ public sealed partial class ComponentEditDrawer
     /// <summary>For rails: the text in the cell of <paramref name="node"/> (typed, possibly refused), or null.</summary>
     public string? CellTextOf(EditNode node) => _cells.TryGetValue(node.Id.Value, out var c) ? c.Buf?.Text : null;
 
+    /// <summary>For rails (CE-4970): the cell of <paramref name="node"/> is empty and shows the "0 = …" hint (<see cref="NumberInput.ZeroReads"/>) instead of a bare 0.</summary>
+    public bool CellReadsDefault(EditNode node) => _cells.TryGetValue(node.Id.Value, out var c) && c.ZeroDefault && (c.Buf?.Text.Length ?? 0) == 0;
+
     /// <summary>For rails: whether the table draws <paramref name="node"/> as changed from its default.</summary>
     public bool IsChanged(EditNode node) => _defaults != null && IsChangedFromDefault(node);
 
@@ -106,10 +111,19 @@ public sealed partial class ComponentEditDrawer
         _ => false,
     };
 
+    private static bool IsZero(object? v) => v switch
+    {
+        float f => f == 0f, double d => d == 0d, int i => i == 0, long l => l == 0, short sh => sh == 0, byte b => b == 0, uint u => u == 0, ushort us => us == 0, decimal m => m == 0m,
+        _ => false,
+    };
+
     private string TextOf(Type type, object? v, ITypeEditor? editor, CellState st)
     {
         st.OpenBound = IsOpenBound(type, v);
         if (st.OpenBound) return "";   // ⭐ U-7 ⑤: an open bound reads as "no limit" (the hint), never as 3.4E+38
+        // ⭐ CE-4970 (HROT LC-44) — CE-4955's "0 reads default" reached only NumberInput, which a number CELL never calls: every params number read a bare "0"
+        st.ZeroDefault = NumberInput.ZeroReads != null && type != typeof(string) && IsZero(v);
+        if (st.ZeroDefault) return "";
         return editor != null ? editor.Format(v) : ValueText.Format(v);
     }
 
@@ -128,7 +142,7 @@ public sealed partial class ComponentEditDrawer
         float w = unit == null ? width : Math.Max(width - ImGuiApi.CalcTextSize(unit).X - ImGuiApi.GetStyle().ItemSpacing.X, 40f);
         bool refused = st.Error != null;
         if (refused) { ImGuiApi.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 1f); ImGuiApi.PushStyleColor(ImGuiCol.Border, IconPalette.Error); }   // the red frame of the mockup's error row
-        bool edited = st.Buf.Draw("##v", st.OpenBound ? NumberInput.NoLimit : "", w);
+        bool edited = st.Buf.Draw("##v", st.OpenBound ? NumberInput.NoLimit : st.ZeroDefault ? NumberInput.ZeroReads ?? "" : "", w);
         if (refused) { ImGuiApi.PopStyleColor(); ImGuiApi.PopStyleVar(); }
         st.Active = ImGuiApi.IsItemActive();
         KitProbe.Set(KitProbe.TextCell, ImGuiApi.GetItemRectMin(), ImGuiApi.GetItemRectMax());
@@ -139,6 +153,12 @@ public sealed partial class ComponentEditDrawer
         {
             string text = st.Buf.Text;
             if (text.Length == 0 && st.OpenBound) { st.Error = null; }
+            else if (text.Length == 0 && st.ZeroDefault && type != typeof(string))   // emptied back to the default: the value is 0 again
+            {
+                node.Binding?.SetBoxed(ContainerOps.DefaultOf(type));
+                st.Error = null;
+                wrote = true;
+            }
             else if (TryParseText(editor, type, text, out var value, out var problem))
             {
                 node.Binding?.SetBoxed(value);

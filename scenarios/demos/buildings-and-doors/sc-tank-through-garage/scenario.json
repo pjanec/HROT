@@ -1,0 +1,179 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "solid-yard",
+  "description": "What: CE-11116 (R-11025, P-5) feature scenario on solid-yard - a hull that may break what it meets (a RamTarget task: its RamOrder is the player-driven rule's twin) meets a SOLID building. Three lanes, west to east, each hull starting at x 140 (inside the 50 m run-in of its goal, so it drives the straight line) and ordered to (185, lane): 'Ram Tank' (M1, y 130) meets Garage T1 (6 x 3 = 18 m2) at x 160: its contact row has `solids` (up to 40 m2), so the garage COLLAPSES and the tank drives on through; 'Ram Car' (pickup, y 150) meets Shed T2 (4 x 3 = 12 m2) and 'Ram IFV' (Bradley, y 170) meets Shed T3: their rows have no `solids`, so both are HELD and their sheds STAND. Judge: see checks.json."
+ },
+ "entities": {
+  "c1116002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     140,
+     130,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "EntityInfo": {
+    "Name": "Ram Tank",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "ActiveTaskId": "c1116002-0000-4000-9000-000000000001",
+     "Tasks": [
+      {
+       "TaskId": "c1116002-0000-4000-9000-000000000001",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         185,
+         130,
+         0
+        ],
+        "Speed": 6
+       },
+       "Triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "c1116002-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     140,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Ram Car",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "ActiveTaskId": "c1116002-0000-4000-9000-000000000001",
+     "Tasks": [
+      {
+       "TaskId": "c1116002-0000-4000-9000-000000000001",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         185,
+         150,
+         0
+        ],
+        "Speed": 6
+       },
+       "Triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "c1116002-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     140,
+     170,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 101
+   },
+   "EntityInfo": {
+    "Name": "Ram IFV",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "ActiveTaskId": "c1116002-0000-4000-9000-000000000001",
+     "Tasks": [
+      {
+       "TaskId": "c1116002-0000-4000-9000-000000000001",
+       "ExecutingEngine": "",
+       "BehaviorName": "RamTarget",
+       "BehaviorParams": {
+        "At": [
+         185,
+         170,
+         0
+        ],
+        "Speed": 6
+       },
+       "Triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

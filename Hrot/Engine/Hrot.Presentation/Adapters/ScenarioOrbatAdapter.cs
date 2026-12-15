@@ -300,6 +300,18 @@ namespace Hrot.UI.Common.Adapters
         /// <para>⭐ <c>CE-8611</c> (DESIGN_Stochastic_Unit_UI UI-13, agg-ui-visuals.svg ⑨) — a UNIT shows its NATO symbol (<c>symbol/&lt;code&gt;</c>, the same derived
         /// symbol as the map — <see cref="Hrot.Common.Diagnostics.Gizmos.UnitSymbols"/>); a MAN his role (leader crown · medic · rifleman), a VEHICLE its class
         /// (by its DIS type), a dead or destroyed one the skull. One cached string per distinct symbol: nothing per frame.</para>
+        /// <summary>⭐ CE-4973 (LC-47) — a plain man in his side's colour (a Hostile man read blue, the Friend colour).</summary>
+        private string SoldierKeyOf(Entity entity)
+        {
+            if (!_world.IsComponentTypeRegistered<EntityInfo>() || !_world.HasComponent<EntityInfo>(entity)) return "orbat/soldier";
+            return _world.GetComponentRO<EntityInfo>(entity).ForceId switch
+            {
+                ForceId.Hostile => "orbat/soldier-hostile",
+                ForceId.Friend => "orbat/soldier",
+                _ => "orbat/soldier-neutral",
+            };
+        }
+
         private string IconKeyOf(Entity entity)
         {
             if (_world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.MacroExpansionStatus>() && _world.HasComponent<Fdp.Toolkit.Scenario.MacroExpansionStatus>(entity)) return "orbat/scenario";
@@ -317,7 +329,7 @@ namespace Hrot.UI.Common.Adapters
                 {
                     TacticalDesignation.Commander or TacticalDesignation.SquadLeader or TacticalDesignation.TeamLeader => "orbat/leader",
                     TacticalDesignation.Medic => "orbat/medic",
-                    _ => "orbat/soldier",
+                    _ => SoldierKeyOf(entity),
                 };
             }
             if (dis.Kind == 1)

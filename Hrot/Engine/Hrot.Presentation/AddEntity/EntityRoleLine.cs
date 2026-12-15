@@ -40,14 +40,14 @@ public static class EntityRoleLine
         var suite = t.GetDescriptor<WeaponSuiteDto>();
         if (suite is null) return null;
         foreach (var m in suite.Mounts)
-            if (m.Category is not WeaponCategory.Unknown && !m.Category.IsSelfProtection()) return Words(m.Category.ToString());
+            if (m.Category is not WeaponCategory.Unknown && !m.Category.IsSelfProtection() && !Fdp.Toolkit.Combat.PersonHands.IsHands(m)) return Words(m.Category.ToString());
         return null;
     }
 
-    /// <summary>All the weapon categories of the mounts, in mount order, distinct.</summary>
+    /// <summary>All the weapon categories of the mounts, in mount order, distinct — the empty hands left out (CE-4973).</summary>
     public static IReadOnlyList<string> Weapons(TkbTemplate t)
         => t.GetDescriptor<WeaponSuiteDto>()?.Mounts
-            .Where(m => m.Category is not WeaponCategory.Unknown && !m.Category.IsSelfProtection())
+            .Where(m => m.Category is not WeaponCategory.Unknown && !m.Category.IsSelfProtection() && !Fdp.Toolkit.Combat.PersonHands.IsHands(m))   // ⭐ CE-4973 (LC-47) — a person's empty hands (PersonHands, a Grenade-category throw mount every person gets) are no weapon: every civilian listed "Grenade"
             .Select(m => Words(m.Category.ToString())).Distinct().ToArray()
            ?? Array.Empty<string>();
 

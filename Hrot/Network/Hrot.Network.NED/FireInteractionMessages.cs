@@ -225,6 +225,9 @@ namespace Hrot.NED.Messages
 
         /// <summary>Node that wrote this sample (CE-1148 S2, Node Roles §3.5): every node reads the topic and drops its own. 0 = unknown.</summary>
         public int SourceNodeId;
+
+        /// <summary>⭐ CE-11119 (gateway DD-039 §11 P-9c) — APPENDED: the network id of the parked car / static obstacle entity whose prism this impact marks (0 = the static world, or an older sender).</summary>
+        public int ObstacleEntityId;
     }
 
     // ── Air defence (CE-2189, DESIGN_Missiles_And_Ammo §3c) ───────────
