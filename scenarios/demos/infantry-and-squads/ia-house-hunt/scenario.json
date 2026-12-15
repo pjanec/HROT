@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "bt-range",
-    "description": "What: AQ104 K (CE-2371) - on bt-range, 'Defender' (Hostile rifleman, the one man of 'Defender Squad' - SquadDefend on House A, the house-defence play; \u23ed AQ104 A: a lone man's DefendArea) starts upstairs at the south window (107.1,100.9, z 3); 'Attacker' (Friend rifleman) behind 'Car' at (106,79.5) has the Attack order on him (CombatPosture target + assault, C-5). Both mortal (100). Judge (240 s): (1) the attacker gets inside House A; (2) once he is inside, never 30 s with neither man firing while both are alive; (3) the attacker reaches the defender's storey within 60 s of entering; (4) the fight is decided (one man down) or still being fought at the end; printed: who fired from where, the storeys over time. Check: python3 scripts/utility-demo-check.py --launch ia-house-hunt. \ud83d\udcc4 docs/blueprints/Architect_Question_104_Area_And_Building_Combat.md \u00a74 K"
+    "description": "What: AQ104 K (CE-2371) - on bt-range, 'Defender' (Hostile rifleman, the one man of 'Defender Squad' - SquadDefend on House A, the house-defence play; \u23ed AQ104 A: a lone man's DefendArea) starts upstairs at the south window (107.1,100.9, z 3); 'Attacker' (Friend rifleman) at (80,104), 20 m off House A's WEST wall - the one side with no window on either storey (CE-2577, user 2026-12-15: keep the indoor purpose and give the attacker a covered approach; was behind 'Car' at (106,79.5) in the upstairs south window's view, and the window man won the duel from the car) - has the Attack order on him (CombatPosture target + assault, C-5). Both mortal (100). Judge (240 s): (1) the attacker gets inside House A; (2) once he is inside, never 30 s with neither man firing while both are alive; (3) the attacker reaches the defender's storey within 60 s of entering; (4) the fight is decided (one man down) or still being fought at the end; printed: who fired from where, the storeys over time. Check: python3 scripts/utility-demo-check.py --launch ia-house-hunt. \ud83d\udcc4 docs/blueprints/Architect_Question_104_Area_And_Building_Combat.md \u00a74 K"
   },
   "entities": {
     "a1040001-0000-4000-8000-000000000001": {
@@ -104,15 +104,15 @@
     "a1040001-0000-4000-8000-000000000004": {
       "SimTransform": {
         "Position": [
-          106,
-          79.5,
+          80,
+          104,
           0
         ],
         "Rotation": [
           0,
           0,
-          0.7071068,
-          0.7071068
+          0,
+          1
         ]
       },
       "Health": {
