@@ -106,18 +106,53 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Equal("300°→30° · 180 m", row.Readout);
         }
 
-        /// <summary>⭐ <c>CE-4979</c> — the pick is offered only where the behaviour READS the sector: the platoon (<c>plan.Area</c>), not the squad or the company
-        /// (their Left / Right are "accepted — unused at this echelon", R-8300; NOTE_Ui_To_Behaviors_Squad_Sector).</summary>
+        /// <summary>⭐ <c>CE-4979</c> — the pick is offered only where the behaviour READS the sector: the platoon (<c>plan.Area</c>) and, since behaviors' CE-2585
+        /// (<c>d6edd7d65c</c>), the squad (its commander's engagement area); not the company (its Left / Right are "accepted — unused at this echelon", R-8300).</summary>
         [Fact]
         public void CE4979_OnlyADefendThatReadsItsSector_OffersThePick()
         {
             Assert.NotNull(SectorPickRow.For(typeof(PlatoonDefendParamsJsonDto)));
-            Assert.Null(SectorPickRow.For(typeof(SquadDefendParamsJsonDto)));
+            Assert.NotNull(SectorPickRow.For(typeof(SquadDefendParamsJsonDto)));
             Assert.Null(SectorPickRow.For(typeof(CompanyDefendParamsJsonDto)));
-            var squad = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
-            DrawOneFrame(squad, new SectorContext());
-            Assert.Null(BehaviorParamsForm.SectorRowFor(squad));
+            var company = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(CompanyDefendParamsJsonDto), "{}");
+            DrawOneFrame(company, new SectorContext());
+            Assert.Null(BehaviorParamsForm.SectorRowFor(company));
             Assert.Equal("300°→30°", SectorPickRow.FormatReadout(-60f, 390f, 0f));   // normalised, no range when none
+        }
+
+        /// <summary>⭐ <c>CE-4979</c> (the squad half, walk 6 S-1) — a squad's Defend form writes the picked arc and its range (behaviors reads <c>MaxRange</c>, 0 = no limit).
+        /// 🔴 Red-proof: drop <c>[SectorFields]</c> from <c>SquadDefendParamsJsonDto</c> ⇒ no row ⇒ red.</summary>
+        [Fact]
+        public void CE4979_ASquadsDefendForm_WritesThePickedSector()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
+            var picks = new SectorContext();
+            FieldOf(session, nameof(SquadDefendParamsJsonDto.Position)).Binding!.SetBoxed(new PointLink(new Fdp.Core.WorldPoint(10f, 20f, 0f)));
+            DrawOneFrame(session, picks);
+            var row = BehaviorParamsForm.SectorRowFor(session);
+            Assert.NotNull(row);
+            Assert.True(row!.HasApex);
+
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(45f, 135f, 90f);
+            DrawOneFrame(session, picks);
+            DrawOneFrame(session, picks);
+            var dto = (SquadDefendParamsJsonDto)session.Commit();
+            Assert.Equal((45f, 135f, 90f), (dto.Left.Degrees, dto.Right.Degrees, dto.MaxRange));
+        }
+
+        /// <summary>⭐ <c>CE-4981</c> (walk 6 S-3) — the NoFire areas are a LIST of area pickers on both Defend forms, narrowed to drawn areas (tactical graphics):
+        /// the field's <c>[MapPickableEntity]</c> rides on the list and on each element (StructEdit passes it down), which is what the entity chip reads.</summary>
+        [Fact]
+        public void CE4981_BothDefendForms_OfferNoFireAreas_PickedFromTheDrawnAreas()
+        {
+            foreach (var type in new[] { typeof(SquadDefendParamsJsonDto), typeof(PlatoonDefendParamsJsonDto) })
+            {
+                var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), type, "{}");
+                var field = FieldOf(session, "NoFire");
+                Assert.Equal(typeof(Fdp.Toolkit.Replication.EntityLink[]), field.ClrType);
+                var pickable = Assert.Single(field.Metadata.CustomAttributes.OfType<Fdp.Toolkit.Behavior.Attributes.MapPickableEntityAttribute>());
+                Assert.Equal(new[] { "tactical_graphics" }, pickable.FilterPresets);
+            }
         }
 
         /// <summary>⭐ P-7 7d — the pick scope of a task's form (what the retired <c>Task0</c> answered): a field <c>X</c> picks at <c>$.tasks[0].X</c>.</summary>

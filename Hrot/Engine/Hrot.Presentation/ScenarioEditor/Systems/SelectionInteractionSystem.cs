@@ -346,7 +346,10 @@ public sealed class SelectionInteractionSystem
         int men = MenUnder(_world, units);
         if (men == 0) { DeleteUnits(_world, units, withMembers: false); return; }
         string who = units.Length == 1 ? Fdp.Toolkit.Squad.Command.CommandReportText.UnitName(_world, units[0]) is { Length: > 0 } n ? n : "the unit" : $"the {units.Length} units";
-        string menWord = men == 1 ? "1 man" : $"{men} men";
+        // ⭐ CE-4982 finding 3 (P3) — a sub-unit is not a man: "its 3 units and 27 men", never "its 30 men"
+        var (subUnits, soldiers) = UnitsAndMenUnder(_world, units);
+        string menWord = (soldiers == 1 ? "1 man" : $"{soldiers} men");
+        if (subUnits > 0) menWord = (subUnits == 1 ? "1 unit" : $"{subUnits} units") + (soldiers > 0 ? " and " + menWord : "");
         ask(new DeleteQuestion(
             Title: units.Length == 1 ? $"Delete {who}" : "Delete the units",
             Text: units.Length == 1 ? $"{who} has {menWord} under it." : $"{who} have {menWord} under them.",
@@ -368,6 +371,23 @@ public sealed class SelectionInteractionSystem
         foreach (var u in units) seen.Add(u);
         foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, under, seen);
         return under.Count;
+    }
+
+    /// <summary>⭐ CE-4982 (P3) — who is under <paramref name="units"/>, split: the sub-units (they command someone alive) and the men (the rest).</summary>
+    public static (int Units, int Men) UnitsAndMenUnder(EntityRepository world, IReadOnlyList<Entity> units)
+    {
+        var seen = new HashSet<Entity>(); var under = new List<Entity>();
+        foreach (var u in units) seen.Add(u);
+        foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, under, seen);
+        int sub = 0;
+        var probe = new List<Entity>(); var none = new HashSet<Entity>();
+        foreach (var m in under)
+        {
+            probe.Clear(); none.Clear(); none.Add(m);
+            Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, m, probe, none);
+            if (probe.Count > 0) sub++;
+        }
+        return (sub, under.Count - sub);
     }
 
     /// <summary>⭐ CE-4976 — deletes <paramref name="units"/>, and with <paramref name="withMembers"/> everyone under them (the men before their commander), as ONE undo step.</summary>

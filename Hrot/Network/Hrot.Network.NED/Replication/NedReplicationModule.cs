@@ -457,7 +457,8 @@ public sealed class NedReplicationModule : INedReplicationModule
         //    infrastructure, PostSimulation). 🔴 It was registered only for a PURE IG, so on SimHost and CGF a unit's children —
         //    weapon mounts, EQS carriers, sensors — outlived it forever (EqsSensorConfigIngressTranslator relied on it). Found
         //    when CE-3038 gave every seeing unit a visual sensor child and SubEntityCascadeDestroyTests stopped passing vacuously.
-        registry.RegisterSystem(new SubEntityCleanupSystem());
+        //    ⭐⭐ CE-4982 — MOVED to the shared EntityCreationPack (EntityCreation.PartCleanupSystem): the offline editor composes no NED module and
+        //    so never ran it (a deleted unit's parts lived on). ⛔ Not registered here as well — two would be two owners of one rule.
 
         // ── Dead reckoning: EVERY node, regardless of role (CE-211) ──────────
         // Holding a usable position for entities this node does not own is what lets the network
