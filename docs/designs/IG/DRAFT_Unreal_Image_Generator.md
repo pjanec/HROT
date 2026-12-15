@@ -645,6 +645,45 @@ sequenceDiagram
 - **Look:** M_HrotHole (U-23's vehicle hole) recoloured — plaster ring (0.55, 0.53, 0.5), hole 34 % of the radius, not metallic; size HROT's × `WallMarkScale` 1.4 (a 6 cm mark → ~8 cm). A mark over 0.5 m (a grenade's 1.8 m) is a soot scorch with no hole.
 - **Lifetime is HROT's** (`Effect.LifetimeSeconds`, 60 s for a bullet), so a wall heals as HROT's does — ⚠ HROT's choice, not ours.
 
+## ⭐ U-27 Felled trees — a stump and the tree lying where it fell *(unreal-ig, `2026-12-15`; build-state: BUILT)*
+
+> 🔒 **User:** *"trees crossed over by tank disappear in hrot but they keep staying in unreal"* · *"or we should keep showing at least the stump"* ·
+> `2026-12-15`: *"do we have enough info from HROT now to make them falling and to render that laying on the ground after the fall … if not the 3d?"*
+
+Wire: gateway [DD-042](https://github.com/pjanec/SimNetGateway/blob/main/docs/design/DD-042-Dps-Felled-Trees.md) `FelledTrees` (T-098, R-174), fed by HROT's
+`TreeDamage.FelledAt` / `FallYaw` per trunk ([CE-11110](../../blueprints/Blueprint_Issues_Tracker.md), backend; `DESIGN_Vehicle_Breaching.md` §7.11).
+
+```mermaid
+sequenceDiagram
+  participant H as HROT TreeDamage (per 64 m cell, trunk keys in cm + FelledAt + FallYaw)
+  participant G as gateway FelledTreesGather
+  participant W as UHrotDpsWorld.OnFelledTrees
+  participant T as UHrotFelledTrees
+  H->>G: dtTreeDamage (Falls appended)
+  G->>W: DPS_FelledTrees {Cell, Trees[X, Y, FelledAt, FallYaw, HasFall]} (the WHOLE list; disposed = none any more)
+  W->>T: QueueCell (a copy)
+  T->>T: Tick: index our Trees_* / LoneTrees_* instances once (4 m grid); a key matches the instance within 0.25 m, else logged + counted
+  T->>T: new key: hide the instance (shrunk under ground), a stump, the tree's own mesh laid from the stump along FallYaw
+  T->>T: fresh (HasFall, within 4 s): 84 deg x (t / 1.6 s)^2, then dust along the crown; old / late join / no fall: laid at once (no fall = a yaw hashed from the key)
+  T->>T: a key gone from its cell, a disposed cell, a new epoch: the instance back, stump and lying tree removed
+```
+*Caption: what prose hides — the client keys nothing of its own: HROT's centimetre trunk key finds the tree because both sides place it from the same terrain
+feature (`terrain-to-unreal.py` writes `lonetrees.bin` from the `tree` Points); the forest scatter (`trees.bin`) is never a trunk and never matches.*
+
+| decision | why |
+|---|---|
+| the tree's OWN mesh, rotated about the stump (not a decal on the ground) | the user asked for 3-D if possible; one static-mesh component per felled tree costs what a decal would |
+| lean 84°, not 90°, pivot on the stump top | the crown rests on its branches; flat, half the crown sinks into the ground |
+| `UpdateInstanceTransform` to hide (shrunk 50 m under), never `RemoveInstance` | removal re-numbers the instances; the held indices must stay valid for "stand again" |
+| one class, `UHrotFelledTrees`, beside `UHrotGroundChange` | the same cell-list shape as craters (`GroundDamage`): queue on the DDS thread, apply on Tick, reset on an epoch |
+| the stump stands on the DRAWN ground (`GroundChangeCmAt`, rechecked each second) | a shell fells the tree it craters: on the old ground level the stump and the trunk hung in the air above the bowl (first live run) |
+
+✅ **Live `2026-12-15`** (HROT `unreal-ig` `d69ac0d257` + gateway `07e43aa`, demo-city-green, a scratch scenario: an M109 shells three lone trees in a park): 2579 tree
+instances indexed; HROT felled ONE trunk (334.67, 34.01) — the other craters landed 3.8–6.4 m from any trunk, beyond the 155 mm's 2.25 m felling radius (`trees.json`:
+1.2 × ∛6.6 kg), so HROT was right; matched **0.00 m** off, laid at Unreal yaw 45° = away from the burst at (334.4, 34.3). The fall on cue (`hrot_ground_check.py` act
+`"fell"`, the same path a sample takes): standing → ~45° at 0.3 s → down with dust at 0.6 s, westward as given; the cratered tree's stump down in the bowl.
+⏳ not seen: a tank or dozer felling (player hulls only, B-D1), a seek back standing a tree up, a saved scenario's `HasFall` false.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

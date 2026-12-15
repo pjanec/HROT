@@ -4,7 +4,8 @@
                         "go" (the orchestrator writes it once the scenario plays), "settle" (s to wait after go, default 20), "spec" (a file with probes / acts),
                         "probes": [ {"name", "x", "y"} ]   HROT m - the drawn change / soil there, and the landscape under it,
                         "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround"} ]   HROT m, a picture each (z above the ground with aboveGround)
-                                  or {"name", "holes": true, "dist": m, "max": n}: one picture per vehicle hole drawn (CE-11113), from dist m out along its normal }
+                                  or {"name", "holes": true, "dist": m, "max": n}: one picture per vehicle hole drawn (CE-11113), from dist m out along its normal
+                                  ("fell": [x, y, yaw rad] first fells the tree nearest x, y as HROT would - U-27; "next": s before the next act) }
 
 The editor plays (PIE, AHrotDpsGameMode) the live station's map and joins; after "go" + settle it reads, per probe, the texture's change (m)
 and soil (0..1), the landscape's own height (a trace) and the drawn ground (the two added); per HROT entity, its actor's Z and the drawn
@@ -181,6 +182,9 @@ def run():
     elif ph == "act":
         acts = JOB.get("acts", [])
         if S["i"] >= len(acts): S.update(phase="end", t=now + 3); return
+        if acts[S["i"]].get("fell"):   # U-27: fell the tree nearest [x, y] (HROT m) along yaw (rad, ENU) as if HROT had sent it, fresh
+            f = acts[S["i"]]["fell"]; tr = unreal.HrotDpsWorld.for_world(gw()).trees()
+            log(f"fell at {f}: {tr.test_fell(f[0], f[1], f[2], True)} ({tr.tree_instance_count()} tree instances)")
         aim(acts[S["i"]]); S.update(phase="act_shot", t=now + float(acts[S["i"]].get("wait", 2.5)))   # "wait": s for textures to stream in
     elif ph == "act_shot":
         a = JOB["acts"][S["i"]]
@@ -191,7 +195,7 @@ def run():
             log(f"{a['name']}: {'a tracer on screen' if w and w.get_editor_property('tracers_this_frame') else 'no tracer before the timeout'}"
                 f" ({w.get_editor_property('tracer_rounds_seen') if w else 0} tracer rounds so far)")
             S.pop("tr_since", None)
-        shot(a["name"]); S.update(phase="act", i=S["i"] + 1, t=now + 1.5)
+        shot(a["name"]); S.update(phase="act", i=S["i"] + 1, t=now + float(a.get("next", 1.5)))   # "next": s before the next act
     elif ph == "end":
         finish("done")
 

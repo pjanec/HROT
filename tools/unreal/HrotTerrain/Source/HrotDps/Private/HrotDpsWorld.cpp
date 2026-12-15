@@ -19,6 +19,7 @@
 #include "HrotMissile.h"
 #include "HrotBuildingDamage.h"
 #include "HrotGroundChange.h"
+#include "HrotFelledTrees.h"
 #include "LandscapeProxy.h"
 #include "HrotSky.h"
 #include "NiagaraComponent.h"
@@ -372,6 +373,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
 	Sub(TEXT("DPS_HeightPatch"), &UHrotDpsWorld::OnHeightPatch);   // U-21 (DD-036): the scenario's reshaped ground + dug soil
 	Sub(TEXT("DPS_GroundDamage"), &UHrotDpsWorld::OnGroundDamage);   // U-21: the craters
+	Sub(TEXT("DPS_FelledTrees"), &UHrotDpsWorld::OnFelledTrees);   // CE-11110 (DD-042): the lone trees HROT felled
 	Sub(TEXT("DPS_Cloud"), &UHrotDpsWorld::OnCloud);   // DD-033: smoke and gas clouds
 	StartClock(C, Dps->GetClientId());
 	// U-18m — the player station's readers on this fresh client (the old client's went with it)
@@ -451,6 +453,7 @@ void UHrotDpsWorld::OnSession(const FHrotDpsSample& S)
 		Clear();
 		if (BuildingDamage) BuildingDamage->ResetDoors();   // DD-041: the doors start again from the terrain
 		if (GroundChange) GroundChange->Reset();   // U-21: the ground back to the terrain's; the new world's patches and craters re-arrive
+		if (FelledTrees) FelledTrees->Reset(GetWorld());   // CE-11110: every tree stands again; the new world's cells re-arrive
 		++Resets;
 	}
 	Epoch = D.WorldEpoch; bEpoch = true;
@@ -1821,6 +1824,29 @@ UHrotGroundChange* UHrotDpsWorld::Ground()
 	return GroundChange;
 }
 
+UHrotFelledTrees* UHrotDpsWorld::Trees()
+{
+	if (!FelledTrees) FelledTrees = NewObject<UHrotFelledTrees>(this);
+	return FelledTrees;
+}
+
+void UHrotDpsWorld::OnFelledTrees(const FHrotDpsSample& S)
+{
+	// CE-11110 (gateway DD-042, T-098): one 64 m cell's WHOLE list of felled lone trunks; disposed = they stand again (a seek back)
+	const SimNetGateway_Protocol_DdsPlayer_FelledTrees& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_FelledTrees*>(S.Data);
+	TArray<FHrotFelledIn> List;
+	if (S.bValid && S.bAlive)
+		for (uint32 I = 0; I < D.Trees._length; ++I)
+		{
+			const SimNetGateway_Protocol_DdsPlayer_FelledTree& T = D.Trees._buffer[I];
+			FHrotFelledIn F; F.X = T.X; F.Y = T.Y; F.FelledAt = T.FelledAt; F.FallYaw = T.FallYaw; F.bHasFall = T.HasFall;
+			List.Add(F);
+		}
+	Count(FString::Printf(TEXT("felled tree cell (%d trees)"), List.Num()));
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("felled trees cell %s: alive %d, %d trees"), UTF8_TO_TCHAR(D.Cell), S.bValid && S.bAlive, List.Num());
+	Trees()->QueueCell(UTF8_TO_TCHAR(D.Cell), MoveTemp(List));
+}
+
 float UHrotDpsWorld::GroundChangeCmAt(const FVector& Unreal) const { return GroundChange ? GroundChange->ChangeCmAt(Unreal) : 0.f; }
 
 void UHrotDpsWorld::OnHeightPatch(const FHrotDpsSample& S)
@@ -2173,6 +2199,7 @@ void UHrotDpsWorld::Tick(float)
 	}
 	if (BuildingDamage || !ShownTerrain.IsEmpty()) { CSV_SCOPED_TIMING_STAT(HrotDps, Buildings); Buildings()->Tick(GetWorld(), ShownTerrain, SimNow()); }   // U-20; DD-041 draws the doors at once
 	if (GroundChange) { CSV_SCOPED_TIMING_STAT(HrotDps, Ground); GroundChange->Tick(GetWorld(), OriginCm); }   // U-21
+	if (FelledTrees) { CSV_SCOPED_TIMING_STAT(HrotDps, Trees); FelledTrees->Tick(GetWorld(), OriginCm, SimNow(), [this](const FVector& U) { return GroundChangeCmAt(U); }); }   // CE-11110
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)
 		TArray<int32> Cuts; Bursts.PollCuts(R, Cuts);
