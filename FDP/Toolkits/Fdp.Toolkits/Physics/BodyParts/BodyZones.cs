@@ -26,6 +26,9 @@ namespace Fdp.Toolkit.Physics.BodyParts
         public float Multiplier { get; set; } = 1f;
         public WoundEffect Effect { get; set; }
         public int WoundedAt { get; set; } = 255;
+        /// <summary>⭐ <c>CE-2571</c> (HS-4) — the hit shock: knocked-down seconds for a round through / a round the zone's armour stopped.</summary>
+        public float ShockSeconds { get; set; }
+        public float ShockStoppedSeconds { get; set; }
         /// <summary>Where each value came from: "Armour.Front" → (provenance, source).</summary>
         public Dictionary<string, (ParameterProvenance Provenance, string Source)> Sources { get; } = new();
 
@@ -159,6 +162,8 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 z.Effect = b.Effect ?? WoundEffect.None;
                 z.WoundedAt = b.WoundedAt ?? 255;
                 z.Sources["Effect"] = (prov, source);
+                z.ShockSeconds = b.ShockSeconds ?? 0f;               // ⭐ CE-2571 (HS-4)
+                z.ShockStoppedSeconds = b.ShockStoppedSeconds ?? 0f;
 
                 // ② a person's own platform armour is its TORSO's (the type stated it; it stays its own)
                 if (platform != null && plan == BodyPlan.Person && string.Equals(b.Zone, "Torso", StringComparison.OrdinalIgnoreCase))
@@ -182,6 +187,8 @@ namespace Fdp.Toolkit.Physics.BodyParts
                         if (o.Multiplier is { } m) { z.Multiplier = m; z.Sources["Multiplier"] = (ParameterProvenance.Explicit, "Combat.BodyZones"); }
                         if (o.Effect is { } e) { z.Effect = e; z.Sources["Effect"] = (ParameterProvenance.Explicit, "Combat.BodyZones"); }
                         if (o.WoundedAt is { } w) z.WoundedAt = w;
+                        if (o.ShockSeconds is { } ss) z.ShockSeconds = ss;                  // ⭐ CE-2571
+                        if (o.ShockStoppedSeconds is { } sst) z.ShockStoppedSeconds = sst;
                     }
                 // ⭐ CE-4624 MR-10 — a belly with no number of its own takes the zone's REAR (the thinnest declared face, as the top does)
                 if (!z.Sources.ContainsKey("Armour.Bottom")) { z.Armour[4] = z.Armour[2]; z.Sources["Armour.Bottom"] = (ParameterProvenance.EngineFallback, "the zone's Armour.Rear"); }
@@ -307,6 +314,8 @@ namespace Fdp.Toolkit.Physics.BodyParts
                         Multiplier = F(z["multiplier"]),
                         Effect = z["effect"] is { } e ? Enum.Parse<WoundEffect>(e.GetValue<string>(), ignoreCase: true) : null,
                         WoundedAt = z["woundedAt"] is { } w ? w.GetValue<int>() : null,
+                        ShockSeconds = z["shockSeconds"] is { } shs ? F(shs) : null,                   // ⭐ CE-2571 (HS-4)
+                        ShockStoppedSeconds = z["shockStoppedSeconds"] is { } sts ? F(sts) : null,
                     });
                 }
                 List<OpeningDto>? openings = null;   // ⭐ CE-4670 (VA-8) — the class's hatches, doors and ramps
@@ -366,10 +375,11 @@ namespace Fdp.Toolkit.Physics.BodyParts
 
         private static List<BodyZoneDto> DefaultPersonZones() => new()
         {
-            new() { Zone = "Head", Parts = new() { PersonPart.Head }, Multiplier = 4f },
-            new() { Zone = "Torso", Parts = new() { PersonPart.Torso }, Multiplier = 1f },
-            new() { Zone = "Arm", Parts = new() { PersonPart.UpperArmL, PersonPart.ForearmL, PersonPart.UpperArmR, PersonPart.ForearmR }, Multiplier = 0.4f, Effect = WoundEffect.Aim, WoundedAt = 64 },
-            new() { Zone = "Leg", Parts = new() { PersonPart.ThighL, PersonPart.ShinL, PersonPart.ThighR, PersonPart.ShinR }, Multiplier = 0.5f, Effect = WoundEffect.Slow, WoundedAt = 64 },
+            // ⭐ CE-2571 (HS-4, user-approved starters) — the hit shock: seconds knocked down, round through / armour stopped it
+            new() { Zone = "Head", Parts = new() { PersonPart.Head }, Multiplier = 4f, ShockSeconds = 0f, ShockStoppedSeconds = 3f },
+            new() { Zone = "Torso", Parts = new() { PersonPart.Torso }, Multiplier = 1f, ShockSeconds = 8f, ShockStoppedSeconds = 5f },
+            new() { Zone = "Arm", Parts = new() { PersonPart.UpperArmL, PersonPart.ForearmL, PersonPart.UpperArmR, PersonPart.ForearmR }, Multiplier = 0.4f, Effect = WoundEffect.Aim, WoundedAt = 64, ShockSeconds = 2f, ShockStoppedSeconds = 2f },
+            new() { Zone = "Leg", Parts = new() { PersonPart.ThighL, PersonPart.ShinL, PersonPart.ThighR, PersonPart.ShinR }, Multiplier = 0.5f, Effect = WoundEffect.Slow, WoundedAt = 64, ShockSeconds = 4f, ShockStoppedSeconds = 3f },
         };
     }
 }

@@ -528,7 +528,7 @@ namespace CarKinem.Systems
             if (wreck || down) targetSpeed = 0f;   // ⭐ CE-3287 / CE-2321 — it brakes and stays
             // ⭐ CE-3255 (BR-2; DESIGN_Building_Clearing CB-6) — a STUNNED person of any class stands where he is until the stun ends (his path
             //   and progress kept, as for a blocked one); before, only the civilian code read the stun.
-            if ((@params.Class == VehicleClass.Pedestrian || @params.Class == VehicleClass.Quadruped) && Fdp.Toolkit.Combat.Effects.IsStunned(repo, entity)) targetSpeed = 0f;   // ⭐ CE-4623: a stunned animal stands too
+            if ((@params.Class == VehicleClass.Pedestrian || @params.Class == VehicleClass.Quadruped) && Fdp.Toolkit.Combat.Effects.IsDown(repo, entity)) targetSpeed = 0f;   // ⭐ CE-4623: a stunned animal stands too · ⭐ CE-2571 (HS-5): a knocked-down man lies still
             // ⭐ CE-4623 AB-10 (AR-5) — a STAMPEDE: a panicked fence-breaker runs straight away from the fright, not round its path (the fence it
             //   meets is the panic breach's, below); its path and progress are kept for when the panic ends
             else if (@params.Class == VehicleClass.Quadruped && !wreck && !down && !Fdp.Toolkit.Replay.ReplayState.IsActive(repo)

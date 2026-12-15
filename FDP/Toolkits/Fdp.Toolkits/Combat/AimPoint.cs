@@ -142,9 +142,9 @@ namespace Fdp.Toolkit.Combat
         {
             var point = feet with { Z = feet.Z + height };
             if (world == null || !world.SightBlocked(eye, point)) return point;
-            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return point;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return OverCover(world, eye, feet);
             int building = Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new Vector2(feet.X, feet.Y));
-            if (building < 0) return point;
+            if (building < 0) return OverCover(world, eye, feet);
             float best = float.MaxValue;
             var aim = point;
             var panels = terrain.Panels;
@@ -171,8 +171,34 @@ namespace Fdp.Toolkit.Combat
                     if (d < best) { best = d; aim = target; }
                 }
             }
-            return aim;
+            return best < float.MaxValue ? aim : OverCover(world, eye, feet);
         }
+
+        [System.ThreadStatic] private static List<Vector3>? t_overCover;
+
+        /// <summary>⭐ <c>CE-2570</c> — a blind round at an unseen spot whose line is blocked (and no opening reached): aimed as at a CROUCHED man
+        /// remembered there (<see cref="ForBodyAt"/>) — over the cover's top edge, where his head would come up, not into the cover. ⛔ Was: the spot
+        /// + the blind height (0.5 m), into a low wall by design (AQ89 A) — superseded by the user, 2026-12-15.</summary>
+        private static Vector3 OverCover(IWorldQuery world, Vector3 eye, Vector3 feet)
+        {
+            var point = feet with { Z = feet.Z + Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.BlindAimHeightMetres };
+            return CoverAtTarget(world, eye, point) ? ForBodyAt(world, eye, feet, StanceId.Crouched, 0f, t_overCover ??= new List<Vector3>(8)) : point;
+        }
+
+        /// <summary>⭐ <c>CE-2570</c> — the cover is AT THE TARGET: what blocks the line from <paramref name="eye"/> to <paramref name="point"/> lies
+        /// within <see cref="CoverNearMetres"/> of the point (its own cover — a sill, a wall he crouches behind). ⛔ A wall in front of the
+        /// SHOOTER is not his cover: aiming over it would only send the rounds high (📐 TacticsTrees CE8311: the suppressor's own 1.2 m wall).</summary>
+        private static bool CoverAtTarget(IWorldQuery world, Vector3 eye, Vector3 point)
+        {
+            var flat = new Vector2(point.X - eye.X, point.Y - eye.Y);
+            float d = flat.Length();
+            if (d <= CoverNearMetres) return world.SightBlocked(eye, point);
+            var near = Vector3.Lerp(eye, point, 1f - CoverNearMetres / d);
+            return world.SightBlocked(near, point);
+        }
+
+        /// <summary>⭐ <c>CE-2570</c> — how far before the target, along the line, a cover counts as HIS (m).</summary>
+        public const float CoverNearMetres = 3f;
 
         /// <summary>⭐ <c>CE-8315</c> — an opening is on the spot's storey when it spans [feet + low, feet + high] at all (m); a blind round through it
         /// goes at the spot's chest height (m), at least this far inside the opening's sill and head (m), judged this far short of its plane (m).</summary>
@@ -195,27 +221,48 @@ namespace Fdp.Toolkit.Combat
             float eyeHeight = TerrainWorldLosStrategy.DefaultMount.For(stance);
             foreach (float f in BodyProfile.Fractions(stance, hull: false))
                 scratch.Add(feet with { Z = feet.Z + f * eyeHeight });
-            return Resolve(world, eye, middle, penetration, scratch);
+            return Resolve(world, eye, middle, penetration, scratch, remembered: true);
         }
+
+        /// <summary>⭐ <c>CE-2570</c> — a round at a REMEMBERED body behind a cover that stops it goes at least this far over the cover's top edge:
+        /// where his head comes up again, so the rounds crack over him instead of striking the cover (m).</summary>
+        public const float OverCoverMetres = 0.3f;
+
+        /// <summary>⭐ <c>CE-2570</c> — how high over his feet the cover's top is looked for when nothing of the remembered body shows (m).</summary>
+        public const float OverCoverSearchMetres = 2.5f;
 
         /// <summary>
         /// THE band rule, for a live body (<see cref="For"/>) and a remembered one (<see cref="ForBodyAt"/>): <paramref name="scratch"/> holds the
         /// body's samples, ascending. The chest when seen and nothing below it is hidden (or hidden only by what a round goes through); the
         /// middle of what shows when the chest is at a cover that STOPS a round; the middle of the seen part when the chest is hidden.
         /// </summary>
-        private static Vector3 Resolve(IWorldQuery world, Vector3 eye, Vector3 middle, float penetration, List<Vector3> scratch)
+        private static Vector3 Resolve(IWorldQuery world, Vector3 eye, Vector3 middle, float penetration, List<Vector3> scratch, bool remembered = false)
         {
             bool middleSeen = !world.SightBlocked(eye, middle);
             int lo = -1, hi = -1;
             for (int i = 0; i < scratch.Count; i++)
                 if (!world.SightBlocked(eye, scratch[i])) { if (lo < 0) lo = i; hi = i; }
-            if (lo < 0) return middle;
+            if (lo < 0)
+            {
+                // ⭐⭐ CE-2570 — nothing of a REMEMBERED body shows: aim just over the cover's top on his vertical (where his head comes up),
+                //   never into the cover. 🔒 User, 2026-12-15: "there is no point in firing into the cover wall all the time … they should keep
+                //   firing at his exposed position". A live body (or no cover top within reach) keeps the middle, as before.
+                if (!remembered || scratch.Count == 0 || !CoverAtTarget(world, eye, middle)) return middle;
+                var highest = scratch[^1];
+                var high = highest with { Z = scratch[0].Z + OverCoverSearchMetres };
+                if (high.Z <= highest.Z || world.SightBlocked(eye, high)) return middle;
+                return high with { Z = Edge(world, eye, highest, high) + OverCoverMetres };
+            }
             // ⭐ CE-2325 (R-2064) — the chest seen and nothing below it hidden, or hidden only by what a round goes through: the chest
             if (middleSeen && (lo == 0 || ShootsThrough(world, eye, scratch[lo - 1], penetration))) return middle;
 
             float bottom = lo > 0 ? Edge(world, eye, scratch[lo - 1], scratch[lo]) : scratch[lo].Z;
             float top = hi < scratch.Count - 1 ? Edge(world, eye, scratch[hi + 1], scratch[hi]) : scratch[hi].Z;
             float band = 0.5f * (bottom + top);
+            // ⭐⭐ CE-2570 — a REMEMBERED body over a cover that stops a round: no lower than OverCoverMetres above the cover's top edge — the
+            //   middle of a thin strip over a sill sits centimetres above it, and with the vertical spread (CE-2566) half the rounds struck the
+            //   cover (📐 of-platoon-attack: 17 % of the rounds near Red stopped by its own cover)
+            if (remembered && lo > 0 && CoverAtTarget(world, eye, scratch[lo - 1])) band = System.MathF.Max(band, bottom + OverCoverMetres);
             // ⭐⭐ CE-2325 — the chest seen just over a cover that STOPS a round (a man at a window, his chest at the sill): aim no lower
             //   than the middle of what shows, or half the rounds go into the sill. 🔒 User, 2026-10-20: "firing a shot to the center
             //   results in hitting the bottom part of the window not the figure in the window".

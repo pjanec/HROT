@@ -6,10 +6,10 @@
       "plan": "Person",
       "dis": "3.1.*.1",
       "zones": [
-        { "zone": "Head",  "parts": [5],          "armour": { "front": 0, "side": 3, "rear": 3, "top": 3 }, "multiplier": 4.0, "effect": "None" },
-        { "zone": "Torso", "parts": [4],          "armour": { "front": 5, "side": 0, "rear": 5, "top": 0 }, "multiplier": 1.0, "effect": "None" },
-        { "zone": "Arm",   "parts": [6, 7, 8, 9], "multiplier": 0.4, "effect": "Aim",  "woundedAt": 64 },
-        { "zone": "Leg",   "parts": [0, 1, 2, 3], "multiplier": 0.5, "effect": "Slow", "woundedAt": 64 }
+        { "zone": "Head",  "parts": [5],          "armour": { "front": 0, "side": 3, "rear": 3, "top": 3 }, "multiplier": 4.0, "effect": "None", "shockSeconds": 0, "shockStoppedSeconds": 3 },
+        { "zone": "Torso", "parts": [4],          "armour": { "front": 5, "side": 0, "rear": 5, "top": 0 }, "multiplier": 1.0, "effect": "None", "shockSeconds": 8, "shockStoppedSeconds": 5 },
+        { "zone": "Arm",   "parts": [6, 7, 8, 9], "multiplier": 0.4, "effect": "Aim",  "woundedAt": 64, "shockSeconds": 2, "shockStoppedSeconds": 2 },
+        { "zone": "Leg",   "parts": [0, 1, 2, 3], "multiplier": 0.5, "effect": "Slow", "woundedAt": 64, "shockSeconds": 4, "shockStoppedSeconds": 3 }
       ]
     },
     {
@@ -17,10 +17,10 @@
       "plan": "Person",
       "dis": "3",
       "zones": [
-        { "zone": "Head",  "parts": [5],          "multiplier": 4.0, "effect": "None" },
-        { "zone": "Torso", "parts": [4],          "multiplier": 1.0, "effect": "None" },
-        { "zone": "Arm",   "parts": [6, 7, 8, 9], "multiplier": 0.4, "effect": "Aim",  "woundedAt": 64 },
-        { "zone": "Leg",   "parts": [0, 1, 2, 3], "multiplier": 0.5, "effect": "Slow", "woundedAt": 64 }
+        { "zone": "Head",  "parts": [5],          "multiplier": 4.0, "effect": "None", "shockSeconds": 0, "shockStoppedSeconds": 3 },
+        { "zone": "Torso", "parts": [4],          "multiplier": 1.0, "effect": "None", "shockSeconds": 8, "shockStoppedSeconds": 5 },
+        { "zone": "Arm",   "parts": [6, 7, 8, 9], "multiplier": 0.4, "effect": "Aim",  "woundedAt": 64, "shockSeconds": 2, "shockStoppedSeconds": 2 },
+        { "zone": "Leg",   "parts": [0, 1, 2, 3], "multiplier": 0.5, "effect": "Slow", "woundedAt": 64, "shockSeconds": 4, "shockStoppedSeconds": 3 }
       ]
     },
     {

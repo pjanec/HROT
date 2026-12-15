@@ -183,6 +183,8 @@ namespace Hrot.AI.Behaviors.Brains
         public int PeeksPicked;
         /// <summary>⭐ <c>CE-2545</c> — 1 while he fires on his way to a hide (a seen enemy in close quarters); stopped when the move ends.</summary>
         public byte MoveFire;
+        /// <summary>⭐ <c>CE-2568</c> — 1 while his hide is under a roof (a room): he holds his firing stance, prone only under heavy fire.</summary>
+        public byte Indoor;
     }
 
     /// <summary>
@@ -430,7 +432,8 @@ namespace Hrot.AI.Behaviors.Brains
                                      Vector3 point, StanceId? stance, byte kind)
         {
             ws.PeekIsStep = (byte)(ChoosePeek(in p, stance, kind, StanceRequest.CanCarry(world, self), out var hide, out var peek) ? 1 : 0);
-            if (UnderARoof(world, point)) Indoors(ref hide, ref peek);   // ⭐ CE-2565 — never prone inside a building
+            ws.Indoor = 0;
+            if (UnderARoof(world, point)) { Indoors(ref hide, ref peek); ws.Indoor = 1; }   // ⭐ CE-2565 / CE-2568 — inside a building
             ws.HideStance = hide;
             ws.PeekStance = peek;
             ws.Waiting = 0;
@@ -486,13 +489,26 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// ⭐⭐ <c>CE-2565</c> (R-2169) — the stances INSIDE a building: never prone. 🔒 User, 2026-12-14: <i>"There is no good reason for lying inside
         /// a room if the side wall gives you the same protection. The only place where it makes sense is in the open areas on the roof … or behind
-        /// a wall outside, not inside a building."</i> A prone hide becomes crouched; a peek no taller than that comes up standing.
+        /// a wall outside, not inside a building."</i>
+        /// ⭐⭐ <c>CE-2568</c> (user, 2026-12-15: <i>"If he was able to fire from crouched position, I think he can stay crouched all the time if he can
+        /// see enemies and fire at them. Doesn't need to stand up."</i>) — a prone hide becomes the stance he FIRES from (never lower than crouched),
+        /// so at a window he watches and fires crouched without bobbing; only fire that BREAKS him puts him down (<see cref="HeavyFire"/>, in Hidden).
+        /// A cover hide that is already crouched or standing keeps its own peek. ⛔ Was (CE-2565, 2026-12-14): a prone hide became crouched and a
+        /// peek no taller came up STANDING — 📐 a window man then stood at the sill and died in seconds (ia-area-defend 18.5 s, ia-house-hunt 11.5 s).
         /// </summary>
         internal static void Indoors(ref StanceId hide, ref StanceId peek)
         {
-            if (hide == StanceId.Prone) hide = StanceId.Crouched;
-            if (!Taller(peek, hide)) peek = StanceId.Standing;
+            if (hide != StanceId.Prone) return;
+            if (!Taller(peek, StanceId.Prone)) peek = StanceId.Crouched;
+            hide = peek;
         }
+
+        /// <summary>⭐ <c>CE-2568</c> — the fire has BROKEN him (<see cref="Fdp.Toolkit.Behavior.Components.Stresses.IsBroken"/>: his stress, which heavy
+        /// fire drives, past his nerve). Inside a room only this sends him prone — the user's "only if the room is under heavy fire. And the guys
+        /// panic". 📐 A first cut also counted his post called UNTENABLE (3 rounds in 10 s): with suppressing fire now cracking OVER the sill
+        /// (CE-2570) one street rifleman's steady fire kept bt-window-duel's window man flat and he never fired (red); broken only ⇒ green.</summary>
+        internal static bool HeavyFire(EntityRepository world, Entity self)
+            => Fdp.Toolkit.Behavior.Components.Stresses.IsBroken(world, self);
 
         /// <summary>⭐ <c>CE-2565</c> — <paramref name="point"/> is inside a building's footprint AND under its roof (something stops sight straight
         /// up): a room, never the roof itself, never a yard behind a wall. No terrain ⇒ false (outdoors, as before).</summary>
@@ -575,7 +591,7 @@ namespace Hrot.AI.Behaviors.Brains
                                    EntityRepository world, double now, in ThreatAim threat)
         {
             if (ws.Framed == 1) { FrameHidden(ref ws, in p, ref mem, self, world, now); return; }   // ⭐ CE-2275 D-2l
-            StanceRequest.Set(world, self, ws.HideStance, StanceBlendSeconds);
+            StanceRequest.Set(world, self, ws.Indoor != 0 && HeavyFire(world, self) ? StanceId.Prone : ws.HideStance, StanceBlendSeconds);   // ⭐ CE-2568
 
             // B4/D8 — a used-up position: move on if there is somewhere else. ⭐ CE-2366 (R-2078) — a burned one with nowhere to go is still
             //   PEEKED from, only slower (EnterHidden's HotWaitFactor). ⛔ SUPERSEDED: it waited unpeeked until it cooled (📐 64 s live)

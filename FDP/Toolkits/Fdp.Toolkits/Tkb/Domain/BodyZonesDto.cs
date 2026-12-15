@@ -51,6 +51,14 @@ namespace Fdp.Toolkit.Tkb.Domain
 
         [Description("The part damage level (0–255) from which the effect applies.")]
         public int? WoundedAt { get; init; }
+
+        /// <summary>⭐ <c>CE-2571</c> (Injury States §10 HS-4) — how long a person hit here by a round that got THROUGH is knocked down.</summary>
+        [Description("Seconds a person is knocked down by a round that got through here (hit shock).")]
+        [EditUnit("s")] public float? ShockSeconds { get; init; }
+
+        /// <summary>⭐ <c>CE-2571</c> (HS-4) — how long he is knocked down when the zone's armour STOPPED the round (a plate, a helmet).</summary>
+        [Description("Seconds a person is knocked down when this zone's armour stopped the round (a plate, a helmet).")]
+        [EditUnit("s")] public float? ShockStoppedSeconds { get; init; }
     }
 
     /// <summary>

@@ -203,9 +203,10 @@ namespace Fdp.Toolkit.Combat.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-2326</c> (R-3030; Peek and Fire §11.6a) — a blind burst at a REMEMBERED man is aimed as at his body there: last seen
-        /// crouched behind the concrete sill, the round aims at the middle of the band that showed (the live rule, P-2 above: ≈ 0.89 m),
-        /// ⛔ not his chest (0.89 m crouched — AT the sill) and not the spot; last seen standing in the open, at his chest. A plain point
-        /// (no stance) still flies to the point.
+        /// crouched behind the concrete sill, the round aims ⭐ CE-2570 at least <see cref="AimPoint.OverCoverMetres"/> over the sill's top
+        /// edge (where his head comes up — 🔒 user, 2026-12-15: "they should keep firing at his exposed position"), ⛔ not the middle of the
+        /// thin band that showed (≈ 0.89 m, a hand over the sill: half the rounds struck it — the rule before CE-2570), not his chest, not the
+        /// spot; last seen standing in the open, at his chest. A plain point (no stance) still flies to the point.
         /// </summary>
         [Fact]
         public void CE2326_ABlindBurstAtARememberedMan_IsAimedAsAtTheBodyLastSeenThere()
@@ -225,11 +226,12 @@ namespace Fdp.Toolkit.Combat.Tests
                 return FlightOfTheRound();
             }
 
-            // behind the sill, crouched ⇒ the band that showed (the same height P-2 gives a live crouched man there)
+            // behind the sill, crouched ⇒ over the sill's top edge (CE-2570), never lower than the middle of the band that showed
             var d = Fly(Vector3.Zero, new Vector3(12f, 0f, 0f), crouched);
             float lowestSeen = eye - 0.8f * 12f / 10.5f;
             float top = 1.0f * Fdp.Toolkit.Tkb.Parameters.EngineFallbacks.EyeHeightCrouched;
-            Assert.InRange(eye + d.Z / d.X * 12f, 0.5f * (lowestSeen + top) - 0.01f, 0.5f * (lowestSeen + top) + 0.01f);
+            float want = System.MathF.Max(0.5f * (lowestSeen + top), lowestSeen + AimPoint.OverCoverMetres);
+            Assert.InRange(eye + d.Z / d.X * 12f, want - 0.01f, want + 0.01f);
 
             // in the open, standing ⇒ his chest
             float chest = AimPoint.Chest(Fdp.Toolkit.Physics.BodyParts.PersonBody.PoseOf(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, armed: true,

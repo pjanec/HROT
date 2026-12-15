@@ -400,12 +400,15 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-2565</c> (R-2169) — the STANCE PEEK at a window INSIDE a roofed house: he hides CROUCHED (never prone in a room) and comes up
-        /// STANDING; the same window with no house around it keeps P6_R1's prone hide. 🔒 User, 2026-12-14: <i>"There is no good reason for lying
-        /// inside a room if the side wall gives you the same protection."</i> 🔴 Red-proof: <c>UnderARoof</c> false ⇒ prone ⇒ red.
+        /// ⭐⭐ <c>CE-2565</c> / <c>CE-2568</c> — the STANCE PEEK at a window INSIDE a roofed house: he holds the stance he fires from, CROUCHED,
+        /// hidden and exposed alike (no bobbing, never standing at the sill, never prone in a room) — and goes prone only when the fire has BROKEN him;
+        /// a near miss, or his post called untenable, keeps him crouched. 🔒 User, 2026-12-15: <i>"If he was able to fire from crouched position, I think
+        /// he can stay crouched all the time … The only thing what was weird before was that they were lying on the floor inside the building, which
+        /// is believable only if the room is under heavy fire. And the guys panic."</i> — prone only when the fire has BROKEN him; his post called untenable
+        /// alone keeps him crouched (📐 bt-window-duel). 🔴 Red-proofs: <c>UnderARoof</c> false ⇒ prone hide ⇒ red; the broken branch dropped ⇒ red.
         /// </summary>
         [Fact]
-        public void CE2565_AStancePeekInsideAHouse_HidesCrouched_ComesUpStanding_NeverProne()
+        public void CE2568_AStancePeekInsideAHouse_HoldsCrouched_NeverStandsNorLies_ProneOnlyUnderHeavyFire()
         {
             var d = new Duel(Window());
             d.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
@@ -427,7 +430,18 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
             Assert.Equal(StanceId.Crouched, d.Stance);
             Assert.Equal(StanceId.Crouched, d.Ws.HideStance);
-            Assert.Equal(StanceId.Standing, d.Ws.PeekStance);
+            Assert.Equal(StanceId.Crouched, d.Ws.PeekStance);
+            Assert.Equal((byte)1, d.Ws.Indoor);
+            d.Sense(SensorChange.NearMiss);   // one round past him: suppressed, still crouched
+            d.Step();
+            Assert.Equal(StanceId.Crouched, d.Stance);
+            d.Sense(SensorChange.PositionUntenable);   // his post called untenable alone: still crouched (one rifleman's steady fire)
+            d.Step();
+            Assert.Equal(StanceId.Crouched, d.Stance);
+            if (!d.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.Stress>()) d.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.Stress>();
+            d.Repo.AddComponent(d.Self, new Fdp.Toolkit.Behavior.Components.Stress { Broken = 1 });   // the fire has broken him: down
+            d.Step();
+            Assert.Equal(StanceId.Prone, d.Stance);
         }
 
         /// <summary>

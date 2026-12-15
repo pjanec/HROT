@@ -771,7 +771,7 @@ namespace Fdp.Toolkit.Combat.Executors
             long ammo = loadedAmmo != 0 ? loadedAmmo : mount != null ? unchecked((long)mount.AmmoGuid) : 0L;
             // ⭐ CE-3255 (BR-2; DESIGN_Building_Clearing CB-6) — a STUNNED shooter of any class fires nothing until the stun ends (before, only
             //   the civilian code read Effects.IsStunned). First: whatever the target, a dazed man does not shoot.
-            if (Effects.IsStunned(world, unit)) return ActionReason.HoldStunned;
+            if (Effects.IsDown(world, unit)) return ActionReason.HoldStunned;   // ⭐ CE-2571 (HS-5) — stunned or knocked down
             // ⭐ CE-3256 (BR-4, CU-5) — nor a man whose hands are tied
             if (Fdp.Toolkit.Civilians.CustodyRules.IsRestrained(world, unit)) return ActionReason.HoldRestrained;
             // ⭐⭐ CE-2233 (CIV-0, the safety gate; DESIGN_Civilians_And_Crowd_Control CV-8) — the AI never fires at a NEUTRAL, whoever

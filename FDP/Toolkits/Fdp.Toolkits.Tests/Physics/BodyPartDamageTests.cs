@@ -197,6 +197,53 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.True(side < face, $"helmet side {side} should take less than the open face {face}");
         }
 
+        // ── ⭐⭐ CE-2571 — the HIT SHOCK (docs/DESIGN_Injury_States.md §10, HS-1…HS-6) ─────────────────────────────────────────────
+
+        private DamageAssessedEvent Shot(Entity target, byte part, Facing face, float penetration, float hitX = 1f)
+        {
+            _world.Bus.Publish(new DetonationNotification
+            {
+                Target = target, HasBodyPart = 1, BodyPart = part, Face = (byte)face, Penetration = penetration, Damage = 30f, HitX = hitX,
+            });
+            _world.Bus.SwapBuffers();
+            new DamageCalculationSystem().Execute(_world, 0.016f);
+            _world.Bus.SwapBuffers();
+            return Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2571</c> — a round on a PERSON knocks him down (the lethal <see cref="HitEffect.Impact"/>, stored as the knockdown) for the
+        /// zone's seconds ±30 %: the soldier's vest TAKES a weak round ⇒ the torso's stopped 5 s and almost no damage; a rifle round through it ⇒
+        /// the torso's 8 s and the damage; a civilian (no vest) ⇒ 8 s; a leg ⇒ 4 s; the open face of the head ⇒ 0 (no shock: ×4 does the rest);
+        /// a vehicle ⇒ Kinetic, no shock. The same hit gives the same seconds (deterministic, HS-6). 🔴 Red-proof: the shock dropped from the
+        /// damage step ⇒ Kinetic everywhere ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2571_ARoundOnAPerson_KnocksHimDown_ByTheZone_AndByWhetherTheArmourTookIt()
+        {
+            var soldier = Body(Soldier);
+            var stopped = Shot(soldier, PersonPart.Torso, Facing.Front, penetration: 1f);    // the vest (5 mm) takes a 1 mm round
+            Assert.Equal(HitEffect.Impact, stopped.Effect);
+            Assert.InRange((float)stopped.EffectSeconds, 5f * 0.7f, 5f * 1.3f);
+            Assert.True(stopped.TotalDamage < 15f, $"the vest took most of it: {stopped.TotalDamage}");
+            var through = Shot(soldier, PersonPart.Torso, Facing.Front, penetration: 30f);   // a rifle round through it
+            Assert.Equal(HitEffect.Impact, through.Effect);
+            Assert.InRange((float)through.EffectSeconds, 8f * 0.7f, 8f * 1.3f);
+            Assert.True(through.TotalDamage > 25f, $"through: {through.TotalDamage}");
+
+            var civilian = Body(Civilian);
+            Assert.InRange((float)Shot(civilian, PersonPart.Torso, Facing.Front, 1f).EffectSeconds, 8f * 0.7f, 8f * 1.3f);   // no vest: through
+            Assert.InRange((float)Shot(civilian, PersonPart.ThighL, Facing.Front, 30f).EffectSeconds, 4f * 0.7f, 4f * 1.3f);
+            var face = Shot(civilian, PersonPart.Head, Facing.Front, 30f);
+            Assert.Equal(HitEffect.Kinetic, face.Effect);   // through the head: no shock seconds (×4 kills or downs him)
+
+            Assert.Equal(HitEffect.Kinetic, Shot(Body(Truck), 0, Facing.Front, 30f).Effect);   // ⛔ a vehicle: no person zone, no shock
+
+            float a = (float)Shot(civilian, PersonPart.Torso, Facing.Front, 30f, hitX: 3f).EffectSeconds;
+            float b = (float)Shot(civilian, PersonPart.Torso, Facing.Front, 30f, hitX: 3f).EffectSeconds;
+            Assert.Equal(a, b);   // HS-6: the same hit, the same seconds
+        }
+
         // ── the Health owner keeps a level per part ─────────────────────────────────────────────────────────────────────────
 
         [Fact]
