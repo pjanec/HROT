@@ -106,15 +106,17 @@ public sealed class GroupTransformTests : IDisposable
 
     /// <summary>⭐ CE-4977 (walk 5, V-1) — dragging a SQUAD's own symbol (the squad alone selected) moves the squad WITH its men, by one offset, as ONE undo step:
     /// its position is the centroid of its men, so moving it alone snapped back on release. 🔴 Red-proof (compiles): the drag's <c>withMembers</c> false ⇒ the men stay.</summary>
-    [Fact]
-    public void CE4977_DraggingASquadAlone_MovesItsMenByTheSameOffset_AsOneStep()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]   // ⭐ CE-1954 — a press on an UNSELECTED squad (others selected) drags that squad and its men, never the stale selection. 🔴 Red-proof: roots = the selection always ⇒ red
+    public void CE4977_DraggingASquadAlone_MovesItsMenByTheSameOffset_AsOneStep(bool squadSelected)
     {
         if (!_world.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitRoster>()) _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
         var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
         Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, _units[0]);
         Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, _units[1]);
         _world.AddComponent(_units[4], roster);   // unit 4 is the squad, units 0 and 1 its men
-        Pick(4);
+        if (squadSelected) Pick(4); else Pick(2, 3);
         var (p0, y0) = Snapshot();
 
         var g = new EntityDragGizmo(_world, _units[4]);

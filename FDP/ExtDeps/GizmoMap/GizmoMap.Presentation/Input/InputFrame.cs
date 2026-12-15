@@ -173,8 +173,8 @@ public sealed class InputFrame
     /// <summary>⭐ A DRAG from <paramref name="from"/> to <paramref name="to"/> with <paramref name="button"/> held: the move to the start this frame, the button down
     /// the next, then <paramref name="steps"/> moves one frame apart along the line, and the button up the frame after the last — what a person's hand does,
     /// so a reader that needs the button held while the pointer travels (an ImGui drag-and-drop, a map drag, a gizmo handle) sees it. Returns the frames it spans.</summary>
-    /// <param name="holdFrames">⭐ CE-4978 (walk 5) — frames the button stays down AT <paramref name="from"/> before the first move: a map grabs what is under the
-    /// press only once its pick has answered, so a drag that travels at once grabs nothing (<see cref="DefaultDragHoldFrames"/>, measured).</param>
+    /// <param name="holdFrames">⭐ CE-4978 (walk 5) — frames the button stays down AT <paramref name="from"/> before the first move
+    /// (<see cref="DefaultDragHoldFrames"/>; 0 = press and travel at once).</param>
     public int Drag(Vector2 from, Vector2 to, int button = 0, int steps = 10, int delay = 0, int holdFrames = DefaultDragHoldFrames)
     {
         if (steps < 1) steps = 1;
@@ -187,8 +187,9 @@ public sealed class InputFrame
         return steps + holdFrames + 3;
     }
 
-    /// <summary>⭐ CE-4978 — the frames an injected drag holds the press before it moves (enough for the map's pick to name what is under it; measured live).</summary>
-    public const int DefaultDragHoldFrames = 6;
+    /// <summary>⭐ CE-4978 — the frames an injected drag holds the press before it moves. 📐 Measured live (tut-2): 0 already grabs a man, selected or not
+    /// (the walk's failed drag was the squad's group, not the timing — CE-4977); 2 is a margin for a slow frame, not a measured need.</summary>
+    public const int DefaultDragHoldFrames = 2;
 
     /// <summary>Text, one character per frame-batch (all applied in one frame: ImGui takes several characters a frame).</summary>
     public void Type(string text, int delay = 0)

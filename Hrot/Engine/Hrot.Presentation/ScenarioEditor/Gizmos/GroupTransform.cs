@@ -43,6 +43,7 @@ public sealed class GroupTransform
     private bool _open, _movesPosition, _turns;
     private Vector2 _centre;
     private readonly bool _withMembers;
+    private Entity _grabbed = Entity.Null;   // ⭐ CE-4977 — the unit the gesture began on (ForGrab)
 
     /// <param name="writer">The write router; null keeps the direct local write (correct on a one-node editor).</param>
     /// <param name="withMembers">⭐ CE-4977 (walk 5, V-1) — a selected unit brings its MEN (its <see cref="Fdp.Core.CommandHierarchy.UnitRoster"/>, down every echelon):
@@ -58,7 +59,7 @@ public sealed class GroupTransform
     /// <summary>The group a gesture on <paramref name="grabbed"/> means: the whole selection when <paramref name="grabbed"/> is part of a selection of two or more transformable units, else null (a single unit is the ordinary gizmo's).</summary>
     public static GroupTransform? ForGrab(EntityRepository repo, ISelectionState selection, IEntityComponentWriter? writer, Entity grabbed, bool withMembers = false)
     {
-        var g = new GroupTransform(repo, selection, writer, withMembers);
+        var g = new GroupTransform(repo, selection, writer, withMembers) { _grabbed = grabbed };
         int count = 0; bool has = false;
         foreach (var e in g.Units())
         {
@@ -73,7 +74,11 @@ public sealed class GroupTransform
     private List<Entity> Units()
     {
         var list = new List<Entity>(); var seen = new HashSet<Entity>();
-        foreach (var e in _selection.SelectedEntities)
+        // ⭐ CE-4977 × CE-1954 — a press on an UNSELECTED unit drags that unit (the selection is replaced on the same press, so it may not be there yet):
+        //   the roots are then the grabbed unit alone (with its men), never the stale selection
+        bool grabbedOutside = _withMembers && !_grabbed.IsNull && !_selection.IsSelected(_grabbed);
+        IEnumerable<Entity> roots = grabbedOutside ? new[] { _grabbed } : _selection.SelectedEntities;
+        foreach (var e in roots)
         {
             if (e.IsNull || !_repo.IsAlive(e) || !seen.Add(e)) continue;
             if (IsMember(e)) list.Add(e);
