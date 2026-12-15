@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-15 (§7 T3 — a helicopter and an armed vehicle ordered while it runs, measured; CE-4975) · 2026-12-13 (3-D FIRST — the user: "focus the authoring on the 3d map"; §2.10 walk; §6 one priority table) · 2026-12-13 (first version — coordinator; T1 walked in the running editor, T1b walked, T2 blocked)
-current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-key scenarios · §7 T3 (live orders) · §6 what blocks filming
+current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-key scenarios · §7 T3 (live orders) · §8 T4 (defend an area) · §6 what blocks filming
 stale-below: nothing
 known-rot: none
 related-designs:
@@ -118,12 +118,33 @@ nothing; this would be a good other part to show working"*. Walked in Preview of
 inside the house — the Apache's run-in and rockets are built for that, and the take shows a kill instead of a miss. The answer key
 `tut-3-live-orders` is built through the UI after the fix (expect rows: the Bradley fires · the Apache fires · the target is out of the fight).
 
+## 8. T4 — defend an area (planned, R-4397)
+
+🔒 User, `2026-12-15`: *"I will also need a \"Defend area\" order demonstrated … user defines/selects an area, game ai will make the units to
+defend this area"*. The engine has it for a squad, a platoon and a company; the AI picks the posts (windows, roof, cover in the radius) and a
+platoon splits its sector among its squads. The gaps for a PERSON are drawing the sector, a platoon that comes with its soldiers, and NoFire
+areas (§6, CE-4979…4981).
+
+| # | type | on screen (once the gaps are filled) | subtitles |
+|---|---|---|---|
+| 4.1 | 🖥 | *Add Entity ▸ Units ▸ Infantry Squad* (with its men) near the area | A squad to hold the crossroads. |
+| 4.2 | 🖥 | Orders ▸ *Defend* ▸ *Pick Map* the centre ▸ Search radius ▸ **Pick sector on map** (two clicks: left, right) ▸ Apply | Where to hold, and where to watch. |
+| 4.3 | 🎬 | Preview: the men take posts facing the sector | They choose their own posts. |
+| 4.4 | 🖥 | the same with an *Infantry Platoon* (with its men) ▸ Defend ▸ a wider sector | A platoon splits the sector among its squads. |
+| 4.5 | 🎬 | an enemy squad attacks; the defence holds | — |
+
+Answer keys `tut-4-defend-area` (squad) and `tut-4b-defend-area-platoon`, built through the UI after CE-4979 / CE-4980.
+
 ## 6. What blocks filming — by priority
 
 **P1** = a step of authoring cannot be done · **P2** = it can, but a person stumbles or gets a wrong result · **P3** = looks / words (waits).
 
 | P | LC | gap | tracker | lane · handoff |
 |---|---|---|---|---|
+| P1 (T4) | — | a Defend order's sector can only be typed, never drawn | CE-4979 | ui · [walk-6](../blueprints/batches/HANDOFF_Coordinator_To_UI_Defend_Area.md) S-1 |
+| P1 (T4) | — | a platoon placed with its men has empty squads | CE-4980 | ui · walk-6 S-2 |
+| P2 (T4) | — | no NoFire areas in the Defend order | CE-4981 | behaviors (field) + ui · walk-6 S-3 |
+| P2 (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) | AQ104 H · CE-2580 | behaviors · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
 | P1 (T2) | — | a placed squad cannot be dragged to a new place (it snaps back to its men; a band select works but takes street lamps too) | CE-4977 | ui · [walk-5](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Walk_5.md) V-1 |
 | P2 | — | deleting a squad leaves its men behind, no question | CE-4976 | ui · walk-5 V-2 |
 | P1 (T3) | — | an armed vehicle's *Attack* never fires: its own contact reaction keeps pausing it (§7) | CE-4975 | backend · [backend T3](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_T3_Vehicle_Attack.md) |
