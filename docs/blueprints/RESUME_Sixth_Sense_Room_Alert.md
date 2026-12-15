@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-15
-current-answer: §1 the goal · §3 the design to build · §5 the first steps
+current-answer: ⭐ AS BUILT `2026-12-15` — docs/DESIGN_Thermal_And_Acoustic_Sensing.md §8.8b (the rule is "COMING INTO the room", read from velocity; two brain changes); §1 the goal · §3 the original lean (symmetric — SUPERSEDED by §8.8b)
 stale-below: nothing
 known-rot: none yet
 known-conflict: none

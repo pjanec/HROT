@@ -62,7 +62,7 @@ namespace Fdp.Toolkit.Utility
                 .Modify(In.AggressionDamp(),                1.0f, Curve.Linear))
             .Option((ushort)Posture.Suppress, ScoringMode.WeightedProduct, o => o
                 .Consider(In.AmmoFraction(),        0.9f, Curve.Linear)
-                .Consider(In.HaveEngagedTarget(),   1.0f, Curve.Step)   // ⭐ CE-2528 — held over a peek cycle: his own duck does not end it
+                .Consider(In.HaveSuppressibleTarget(), 1.0f, Curve.Step)   // ⭐ CE-2528 — held over a peek cycle: his own duck does not end it; ⭐ CE-2583 — never an unseen man on another floor
                 .Consider(In.HealthFraction(),      1.0f, Curve.Linear)
                 .Consider(In.EnemyStrengthRatio(),  0.6f, Curve.Logistic)
                 .Consider(In.UnderFire(),           1.0f, Curve.WithSlope(CurveKind.InverseLinear, 0.7f))

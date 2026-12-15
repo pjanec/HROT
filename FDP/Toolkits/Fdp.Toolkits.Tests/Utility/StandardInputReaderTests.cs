@@ -439,6 +439,40 @@ namespace Fdp.Toolkit.Tests.Utility
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2583</c> — the SUPPRESS posture's engagement leaves out an enemy he does not see now and remembers on ANOTHER FLOOR close by
+        /// (3 m above, 3 m across): blind fire into the slab suppresses nobody. The same man on his floor, far up the street, or SEEN now still
+        /// counts; <c>HaveEngagedTarget</c> is unchanged. 📐 tut-1-house-duel: the attacker at the stair foot suppressed the ceiling and never
+        /// climbed. 🔴 Red-proof: <c>OnAnotherFloor</c> always false ⇒ the first case reads 1.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2583_HaveSuppressibleTarget_NotAnUnseenEnemyOnAnotherFloorCloseBy()
+        {
+            var repo = _world.Repo;
+            if (!repo.HasSingletonUnmanaged<Fdp.Core.GlobalTime>())
+                repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            if (!repo.IsComponentTypeRegistered<ActiveSensorTracks>()) repo.RegisterComponent<ActiveSensorTracks>();
+            var self  = _world.SpawnAgent(1f, 1f);
+            var enemy = repo.CreateEntity();
+            _world.SeedContact(self, enemy, 3f, 1f, -1f, false);   // heard, fresh
+            ref var mem = ref repo.GetComponentRW<TargetMemory>(self);
+            mem.LastSeenTick[0] = 10_000;
+            mem.PositionsZ[0] = 3f;                                   // upstairs, right above the stair foot
+            Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
+            Assert.Equal(0f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
+
+            mem.PositionsZ[0] = 0.5f;                                 // on his floor
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
+            mem.PositionsZ[0] = 3f; mem.PositionsX[0] = 25f;          // a window up the street
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
+            mem.PositionsX[0] = 3f;                                   // above him again, but SEEN now (the stairwell's line)
+            var tracks = new ActiveSensorTracks { Count = 1 };
+            tracks.EntityIds[0] = (long)enemy.PackedValue;
+            tracks.Modalities[0] = (byte)SensorModality.Visual;
+            repo.AddComponent(self, tracks);
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3464</c> (R-2160) — UNDER FIRE, a remembered identified enemy is his engagement although not sensed for long (Suppress then fires
         /// blind at the last-known spot); out of fire the same memory is not. 📐 rf-pinned-in-open: the window gunman, heard and remembered, unseen
         /// ⇒ Pinned held fire. 🔴 Red-proof: the under-fire clause dropped ⇒ the shot-at case reads 0.

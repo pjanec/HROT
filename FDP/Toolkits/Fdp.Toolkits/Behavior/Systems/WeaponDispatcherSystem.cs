@@ -224,7 +224,9 @@ namespace Fdp.Toolkit.Behavior.Systems
                 //   once, Ready ⇒ AtEase after WeaponPostureOf.LowerAfterSeconds). A running action's executor reports it instead.
                 else
                 {
-                    Fdp.Toolkit.Combat.WeaponPostureOf.Idle(repo, entity, deltaTime);
+                    // ⭐ CE-2583 — an enemy heard close and clearly: the weapon comes up AIMED at him (the body turns), else it lowers as before
+                    if (!Fdp.Toolkit.Combat.WeaponPostureOf.FaceHeard(repo, entity))
+                        Fdp.Toolkit.Combat.WeaponPostureOf.Idle(repo, entity, deltaTime);
                     // ⭐ CE-2333 (AQ98 D, R-2070) — no action at all: the weapon status row clears (a finished one keeps its Done / Failed)
                     if (channel.ActiveAction == 0) Fdp.Toolkit.Behavior.Diagnostics.ActionStatusOf.ClearWeapon(repo, entity);
                 }

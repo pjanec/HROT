@@ -295,8 +295,20 @@ namespace Fdp.Toolkit.Perception.Sensors
             // MOVEMENT is continuous: the emitters near the unit, through the grid (§5.1)
             double now = view is EntityRepository clock && clock.HasSingleton<GlobalTime>() ? clock.GetSingleton<GlobalTime>().TotalTime : 0d;
             bool everyForceMovement = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit);   // ⭐ CE-4871 — an animal listener hears every animal's movement
+            // ⭐⭐ CE-2583 — the "6th sense": a man in a room hears clearly an enemy COMING INTO it or a room one walkable portal away (RoomAlert)
+            var roomAlert = everyForceMovement ? default : RoomAlert.At(ears.Terrain, ears.At);
             foreach (var (_, source) in broadphase.Select(view, unit, range, fovCos: -1f))
             {
+                if (roomAlert.Active && !Fdp.Toolkit.Animals.Animals.IsAnimal(view, source))
+                {
+                    var at = view.GetComponentRO<SimTransform>(source).Position;
+                    var v = view.HasComponent<SimVelocity>(source) ? view.GetComponentRO<SimVelocity>(source).Linear : Vector3.Zero;
+                    if (roomAlert.Alerts(at, v))
+                    {
+                        Clear(candidates, ref n, at);
+                        continue;   // one clear answer for him: his steps and voice add nothing but scatter (the ring's shots still come)
+                    }
+                }
                 // ⭐ AQ105 D — a SHOUT (his replicated Utterance, on whichever node hears): heard while he speaks, like his steps
                 var said = Fdp.Toolkit.Civilians.Utterances.Of(view, source, now, out _);
                 if (Fdp.Toolkit.Civilians.Utterances.IsShouted(said) && !AcousticPerception.IsCalmAnimalNoise(view, unit, source.PackedValue, said))   // ⭐ CE-4871
@@ -442,6 +454,23 @@ namespace Fdp.Toolkit.Perception.Sensors
                 answer.FlagsMeaningful |= AcousticPerception.FamilyMask;
             }
             if (ears.Identifies >= 2) answer.SignatureToken = token;
+        }
+
+        // ⭐⭐ CE-2583 — the 6th sense's answer: a man's sound (kind Movement, class Footsteps) at his TRUE position, the smallest radius, no error
+        private static void Clear(Span<EqsResult> candidates, ref int n, Vector3 at)
+        {
+            if (n == candidates.Length) return;
+            candidates[n++] = new EqsResult
+            {
+                EntityId        = AcousticPerception.TokenOf(0),
+                PositionX       = at.X,
+                PositionY       = at.Y,
+                PositionZ       = at.Z,
+                Score           = AcousticPerception.MinRadius,
+                Flags           = (short)(((byte)SoundKind.Movement << AcousticPerception.KindShift)
+                                        | (((byte)SoundSourceClass.Footsteps & 0x7) << AcousticPerception.ClassShift)),
+                FlagsMeaningful = (short)(AcousticPerception.KindMask | AcousticPerception.ClassMask),
+            };
         }
 
         // One heard sound, answered as an anonymous estimate placed where it seems to come from (⭐ AQ106 F: the last opening or corner).

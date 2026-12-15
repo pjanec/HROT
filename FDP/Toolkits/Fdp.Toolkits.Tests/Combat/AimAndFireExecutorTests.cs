@@ -1487,6 +1487,48 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.True(Posture().Target.IsNull);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2583</c> — a man with NO weapon action who HEARS an enemy close and clearly raises his weapon AIMED at that point (so the gait
+        /// turns him to it): a straight hearing 3 m off, radius 2, heard now. ⛔ Not one heard through an opening (the way in, D-8), nor 20 m off,
+        /// nor a 2 s old memory, nor a vague (6 m) estimate, nor a man in a fight of his own — those leave the weapon to lower as before. 📐 tut-1-house-duel: the defender heard the
+        /// attacker 3 m below and stood at ease until shot. 🔴 Red-proof: <c>HeardClose</c> without the via test ⇒ the through row aims.
+        /// </summary>
+        [Theory]
+        [InlineData(3f, 2f, 0, 0, false, true)]
+        [InlineData(3f, 2f, 1, 0, false, false)]      // heard through an opening
+        [InlineData(20f, 2f, 0, 0, false, false)]     // too far
+        [InlineData(3f, 2f, 0, 120, false, false)]    // two seconds old
+        [InlineData(3f, 6f, 0, 0, false, false)]      // a vague estimate
+        [InlineData(3f, 2f, 0, 0, true, false)]       // in a fight of his own (an identified enemy, engaged): his fight drives the weapon
+        public unsafe void CE2583_AnIdleManWhoHearsAnEnemyClose_AimsAtHim(float x, float radius, byte via, int ageFrames, bool fighting, bool aims)
+        {
+            _world.RegisterComponent<WeaponPosture>();
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>())
+                _world.RegisterComponent<Fdp.Toolkit.Perception.Components.TargetMemory>();
+            _world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, FrameNumber = 600, TimeScale = 1f });
+            var man = _world.CreateEntity();
+            _world.AddComponent(man, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            _world.AddComponent(man, new WeaponPosture());
+            var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
+            Fdp.Toolkit.Perception.Components.TargetMemory.HearContact(ref mem, x, 0f, 0f, radius, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps,
+                100f, (uint)(600 - ageFrames), via);
+            if (fighting)   // a window man between peeks: the enemy he fights, seen half a second ago, far off
+                Fdp.Toolkit.Perception.Components.TargetMemory.AddOrUpdateTarget(ref mem, (long)_world.CreateEntity().PackedValue, 80f, 0f, 1f, 570,
+                    Fdp.Toolkit.Perception.Components.SensorModality.Visual);
+            _world.AddComponent(man, mem);
+
+            Assert.Equal(aims, Fdp.Toolkit.Combat.WeaponPostureOf.FaceHeard(_world, man));
+            var p = _world.GetComponent<WeaponPosture>(man);
+            Assert.Equal(aims ? WeaponPostureKind.Aimed : WeaponPostureKind.AtEase, p.Kind);
+            if (aims)
+            {
+                Assert.True(p.Target.IsNull);
+                Assert.Equal((x, 0f, 1f), ((float)p.Point.X, (float)p.Point.Y, (float)p.Point.Z));   // his chest
+                Assert.True(Fdp.Toolkit.Combat.WeaponPostureOf.TryAimPoint(_world, man, out var at) && Vector3.Distance(at, new Vector3(x, 0f, 1f)) < 1e-4f,
+                            "the gait reads the same aim");
+            }
+        }
+
         /// <summary>⭐ WL-6 (W-13b) — every weapon-brain status maps to a posture (or explicitly to none), so a new status cannot be
         /// silently drawn as "at ease" in the middle of a fight.</summary>
         [Fact]

@@ -138,6 +138,85 @@ namespace Fdp.Toolkit.Combat
             return false;
         }
 
+        /// <summary>⭐ CE-2583 — how near a heard enemy must be for an idle man to turn his weapon on it (m).</summary>
+        public const float HeardCloseMetres = 8f;
+        /// <summary>⭐ CE-2583 — how recently it must have been heard (s): he turns on what he hears NOW, not on a memory.</summary>
+        public const float HeardCloseSeconds = 1f;
+        /// <summary>⭐ CE-2583 — how sure the estimate must be (its radius, m): a close footstep (2 m) or the room alert, never a far guess.</summary>
+        public const float HeardCloseRadius = 3f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2583</c> (RESUME_Sixth_Sense_Room_Alert §4; user <c>2026-12-15</c>: "enemy entering the room is quite high priority") — a man with
+        /// NO weapon action and no fight of his own (<see cref="Fighting"/>) who HEARS an enemy close and clearly (an anonymous contact within <see cref="HeardCloseMetres"/>, heard within
+        /// <see cref="HeardCloseSeconds"/>, radius ≤ <see cref="HeardCloseRadius"/>, ⛔ not heard through an opening — that point is the way in, not
+        /// the man, D-8 — ⛔ not a burst) raises his weapon AIMED at it, so his body turns to face it (<see cref="TryAimPoint"/>, the gait). Here, in
+        /// the weapon brain's idle step, so every behaviour gets it and none can forget it. 📐 tut-1-house-duel: the defender heard the attacker at the
+        /// stair foot 3 m below (radius 0.7 m) and stood at his window with his weapon at ease until shot. Returns true when it aimed.
+        /// </summary>
+        public static unsafe bool FaceHeard(EntityRepository world, Entity unit)
+        {
+            if (!world.IsComponentTypeRegistered<WeaponPosture>() || !world.HasComponent<WeaponPosture>(unit)) return false;
+            if (Fighting(world, unit) || !HeardClose(world, unit, out var at)) return false;
+            ref var p = ref world.GetComponentRW<WeaponPosture>(unit);
+            p.Kind = WeaponPostureKind.Aimed;
+            p.Target = Entity.Null;
+            p.Point = at + new Vector3(0f, 0f, 1.0f);   // his chest, as TryAimPoint aims at a unit
+            p.IdleSeconds = 0f;
+            return true;
+        }
+
+        /// <summary>⭐ CE-2583 — is <paramref name="unit"/> already in a fight: an IDENTIFIED enemy in his memory that is still his engagement
+        /// (<see cref="Fdp.Toolkit.Perception.ThreatFreshness.IsEngaged"/> — held over a peek cycle)? Then his own fight drives the weapon, not a
+        /// sound. 📐 pc-defend-house: Red window men between peeks turned to Blue heard below and fired fewer rounds.</summary>
+        public static unsafe bool Fighting(EntityRepository world, Entity unit)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>()
+                || !world.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(unit)) return false;
+            ref readonly var mem = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(unit);
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (Fdp.Toolkit.Perception.Components.TargetMemory.IsAnonymous(in mem, i)) continue;
+                var him = new Entity((ulong)mem.EntityIds[i]);
+                if (Fdp.Toolkit.Perception.ThreatFreshness.IsEngaged(world, unit, in mem, i)
+                    && !Fdp.Toolkit.Perception.ThreatDanger.IsOutOfTheFight(world, him)
+                    && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutralFor(world, unit, him)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-2583 — the nearest clear, close, fresh heard contact of <paramref name="unit"/> (<see cref="FaceHeard"/>'s test).</summary>
+        public static unsafe bool HeardClose(EntityRepository world, Entity unit, out Vector3 at)
+        {
+            at = default;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>()
+                || !world.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(unit) || !world.HasComponent<SimTransform>(unit)) return false;
+            ref readonly var mem = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(unit);
+            var me = world.GetComponentRO<SimTransform>(unit).Position;
+            uint now = Fdp.Toolkit.Perception.PerceptionClock.Now(world);
+            double spf = 1.0 / 60.0;
+            if (world.HasSingleton<GlobalTime>())
+            {
+                var t = world.GetSingleton<GlobalTime>();
+                if (t.FrameNumber > 0 && t.TotalTime > 0) spf = t.TotalTime / t.FrameNumber;
+            }
+            float best = HeardCloseMetres * HeardCloseMetres;
+            int found = -1;
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (!Fdp.Toolkit.Perception.Components.TargetMemory.IsAnonymous(in mem, i)
+                    || Fdp.Toolkit.Perception.Components.TargetMemory.IsHeardThroughAnOpening(in mem, i)
+                    || Fdp.Toolkit.Perception.Components.TargetMemory.IsBurst(in mem, i)
+                    || mem.Radius[i] > HeardCloseRadius) continue;
+                uint seen = mem.LastSeenTick[i];
+                if (seen < now && (now - seen) * spf > HeardCloseSeconds) continue;
+                var pos = new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]);
+                float d2 = Vector3.DistanceSquared(pos, me);
+                if (d2 > best) continue;
+                best = d2; found = i; at = pos;
+            }
+            return found >= 0;
+        }
+
         /// <summary><paramref name="unit"/> runs no weapon action this frame (<paramref name="dt"/> seconds).</summary>
         public static void Idle(EntityRepository world, Entity unit, float dt)
         {

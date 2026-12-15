@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-15 (§7 CE-2564 — a near miss: the flat 3 m reach, a height band of his body, through clear air, behaviors) · 2026-12-11 (§8.8a CE-4871 — an animal's sound is a contact only when it is news, behaviors) · 2026-11-19 (§8.6c CE-4666 D-8 — a sound heard through an opening is no SPOT position) · 2026-10-25 (§8.8 AQ104 E ② ③ / AQ105 D — walls and slabs halve a high sound, door sounds and the voice from replicated state) · 2026-10-22 (§8.3a CE-3315 — cursors and seeds are timeline PLACES; the world carries the count, so a restored world goes on hearing) · 2026-10-22 (§8.3 CE-3301 — the ring is created with the solver, so a first load hears as a reload does) · 2026-10-22 (§8.7 CE-2349 — the M1 and the Bradley carry a thermal sight; listed eyes read the receptor) · 2026-10-21 (§8.4 CE-4039 — bit 15 is the solver's pending-ray flag; a Regular ear was deaf to rifles) · 2026-10-21 (§8.6a CE-2348 ③ — a heard burst is placed where it lands; lean awaits the user) · 2026-10-21 (§8.3 CE-3293 — a ring read is as of the reader's own time) · 2026-10-20 (§8.6 CE-3281 — the built-in catalogue is heard; jets as Rotor and silent SUMO cars confirmed by the user) · 2026-10-19 (§8.2 CE-3276, R-3023 — a loud sound carries past the ear range) · 2026-10-12 (CE-2107 built — §8)
+updated: 2026-12-15 (§8.8b CE-2583 — the 6th sense: an enemy in his room or one door / stair away is heard clearly; FaceHeard; no Suppress into a floor, behaviors) · 2026-12-15 (§7 CE-2564 — a near miss: the flat 3 m reach, a height band of his body, through clear air, behaviors) · 2026-12-11 (§8.8a CE-4871 — an animal's sound is a contact only when it is news, behaviors) · 2026-11-19 (§8.6c CE-4666 D-8 — a sound heard through an opening is no SPOT position) · 2026-10-25 (§8.8 AQ104 E ② ③ / AQ105 D — walls and slabs halve a high sound, door sounds and the voice from replicated state) · 2026-10-22 (§8.3a CE-3315 — cursors and seeds are timeline PLACES; the world carries the count, so a restored world goes on hearing) · 2026-10-22 (§8.3 CE-3301 — the ring is created with the solver, so a first load hears as a reload does) · 2026-10-22 (§8.7 CE-2349 — the M1 and the Bradley carry a thermal sight; listed eyes read the receptor) · 2026-10-21 (§8.4 CE-4039 — bit 15 is the solver's pending-ray flag; a Regular ear was deaf to rifles) · 2026-10-21 (§8.6a CE-2348 ③ — a heard burst is placed where it lands; lean awaits the user) · 2026-10-21 (§8.3 CE-3293 — a ring read is as of the reader's own time) · 2026-10-20 (§8.6 CE-3281 — the built-in catalogue is heard; jets as Rotor and silent SUMO cars confirmed by the user) · 2026-10-19 (§8.2 CE-3276, R-3023 — a loud sound carries past the ear range) · 2026-10-12 (CE-2107 built — §8)
 build-state: BUILT — A–F approved with the user's three changes (R-205); build rows CE-3060 … CE-3064 (§7); behaviors ② / ③ §8.
 current-answer: ⭐ §9 (CE-1987, the sensor on °C contrast — BUILT, as built §9.8); the whole file — §2 inventory, §3 module diagram, §4 classes, §5 sequences, §6 decisions, §7 build order; §8 the behaviors lane's ② / ③ (the AI readers, hiding from a heard point); §8.1 shipped units hear and make sound (CE-2106).
 stale-below: nothing — new document.
@@ -9,6 +9,8 @@ known-conflict:
   - docs/HROT-Engine-Guide/HROT-Engine-Guide.md §12.2 and docs/projects/FDP/Toolkits/Fdp.Toolkits.md:732 claim acoustic detection
     "with terrain occlusion" — never built; corrected when CE-3062 lands.
 related-designs:
+  - blueprints/RESUME_Sixth_Sense_Room_Alert.md — the frame and measurements of §8.8b (CE-2583)
+  - DESIGN_World_Survey_Sensor.md — OWNS BuildingLayout (rooms, portals, stairs) that §8.8b's RoomAlert reads on the muscle
   - designs/sensor-view/DESIGN_Sensor_View.md — the 3-D map's thermal debug view: outlines what the selected thermal observer sees; the sensor's move to °C contrast is CE-1987
   - designs/air-attack/DESIGN_Air_Combat.md — air combat: jets seen and heard; S0 measures the vision range at which a pilot sees a jet
   - designs/thermal/DESIGN_Thermal_Drivers.md — OWNS the thermal DRIVERS every node and an external infrared image generator compute heat from (CE-4646); re-bases this sensor's per-frame heat on them (TD-10)
@@ -1285,6 +1287,44 @@ sound passes · a shout heard 30 m, talk not, 50 m not, own side not · the shou
 | anything, to an ANIMAL listener | ✅ heard | the herd's own fright |
 
 ⭐ ONE predicate (`AcousticPerception.IsCalmAnimalMovement` / `IsCalmAnimalNoise` / `FrightenedByHim`) for the generator's two paths and the explain route (reason `ACalmAnimal`). Owner of the animal side: [DESIGN_Animals §6.2](designs/animals/DESIGN_Animals.md) (the CE-3453 sight rule it extends).
+
+### 8.8b `CE-2583` — the "6th sense": an enemy COMING INTO his room, or the room one door or stair away, is heard CLEARLY *(behaviors, `2026-12-15`; build-state: BUILT)*
+
+🔒 User: *"either we do it simple way (some kind of cheating) or not at all"* · *"the hearing sense will be extended by detecting special event of enemy
+incoming to the room and sent as normal hearing events, no new topics"* · *"enemy entering the room is quite high priority item"* · *"it was never
+meant for attackers"* · *"simply any man inside a building gets hearing info that someone (whoever) enters the floor/room. It does not need any new
+component"* (a standing-still limit on the listener was rejected: men in a room in combat seldom stand still). Frame and measurements: [RESUME_Sixth_Sense_Room_Alert](blueprints/RESUME_Sixth_Sense_Room_Alert.md).
+
+```mermaid
+sequenceDiagram
+    participant G as AcousticSensorGenerator (muscle)
+    participant R as RoomAlert (BuildingLayout)
+    participant M as SensorMemoryStage → TargetMemory
+    participant W as WeaponDispatcher idle step (brain)
+    participant P as CombatPosture · Suppress
+    G->>R: At(terrain, his ear): his building + room (margin 1 m)
+    loop each non-friendly unit in ear range (the broadphase)
+        G->>R: Alerts(enemy's TRUE position, his velocity)?
+        R-->>G: in his room or one WALKABLE portal from it (door shut or open, gap, stair) NOW, and not 2 s back along his velocity
+        G->>M: ONE answer at the true position, radius 2 m, no error, no via bit
+    end
+    W->>W: FaceHeard: no fight of his own, and an anonymous straight hearing ≤ 8 m, ≤ 1 s old, radius ≤ 3 m ⇒ weapon AIMED at it (the gait turns him)
+    P->>P: HaveSuppressibleTarget: an unseen engaged man ≥ 2 m above/below him within 10 m does not count ⇒ he goes to him, not into the slab
+```
+
+*What the picture shows that prose hid:* the cheat is entirely on the muscle (the brain reads no geometry, R-2037) and rides the existing hearing
+wire; the two brain changes read only the brain's own memory and status — one reacts (the defender), one stops a pointless reaction (the clearer).
+
+| part | as built | why — measured on `tut-1-house-duel` |
+|---|---|---|
+| the room rule | `RoomAlert` (`Perception/Sensors/RoomAlert.cs`), in the generator's movement loop; a clear answer replaces that man's steps and voice (the ring's shots still come) | ⭐ it EXISTED in the muscle: `BuildingLayout.RoomAt` / `RoomNear` / `Portals` (the sound router's own `Locate`) |
+| ⭐ COMING IN, read from his velocity | in the set now, not 2 s back along `SimVelocity` (≥ 0.3 m/s) — no state, no new component | the man already there is alerted, the one walking in is not: ⛔ SUPERSEDED the first build's "in the set at all", which was symmetric — 📐 the clearer heard the defender above the stair, his old named memory of him was refreshed, and his approach changed (out to a firing point); `ia-house-hunt` went red |
+| the defender raises his weapon | `WeaponPostureOf.FaceHeard`, in the dispatcher's idle branch, before `Idle`; ⛔ not while `Fighting` (an identified enemy still his engagement, CE-2528's peek-cycle hold) | 📐 with the clear contact 3 m below (radius 0.7 m) he stood `AtEase` at his window: no behaviour turns a weapon on a HEARD point · 📐 without the `Fighting` limit Red window men in `pc-defend-house` turned to Blue heard below between peeks and fired fewer rounds |
+| Suppress never fires into a floor | `StandardInputs.HaveSuppressibleTarget` replaces `HaveEngagedTarget` in Suppress only | 📐 the clearer heard the defender above, Suppress won on "engaged" (0.94 vs 0.74), and he stood at the stair foot (`hold: masked` / `not seen`) for 20 s |
+| ⛔ rejected: `FireMasked` (Suppress zeroed on a MASKED refusal) | built, measured, removed | 📐 the clearer's row read `hold: not seen`, not `masked` — it never fired; and a window man's sill-masked muzzle would have lost Suppress |
+
+Rails: `AcousticHearingTests.CE2583_*` (comes in · shut door · stair · two portals · outdoors · standing · walking about · the wall's band),
+`AimAndFireExecutorTests.CE2583_*` (close / through / far / old / vague / fighting), `StandardInputReaderTests.CE2583_*` — each red-proved by a mutation.
 
 ## 9. `CE-1987` — the thermal sensor on °C CONTRAST *(ui — the lane owns all of thermal, user `2026-11-19`; build-state: BUILT `2026-11-19` — C-1…C-5 APPROVED, user `2026-11-19`: "Approved" (R-1058); as built §9.8)*
 

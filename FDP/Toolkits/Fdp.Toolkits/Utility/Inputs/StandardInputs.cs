@@ -35,6 +35,8 @@ namespace Fdp.Toolkit.Utility
         public const ushort HaveLiveTarget           = 0xC20C;
         /// <summary>⭐ CE-2528 — a live target, or one sensed within a peek cycle (<see cref="StandardInputs.HaveEngagedTarget"/>).</summary>
         public const ushort HaveEngagedTarget        = 0xCF35;
+        /// <summary>⭐ CE-2583 — <see cref="HaveEngagedTarget"/> without an unseen enemy on another floor close by (<see cref="StandardInputs.HaveSuppressibleTarget"/>).</summary>
+        public const ushort HaveSuppressibleTarget   = 0xBECD;
         public const ushort EnemyStrengthRatio       = 0x5635;
         /// <summary>⭐ CE-3054 — how dangerous the context contact is (<see cref="Fdp.Toolkit.Perception.ThreatDanger"/>).</summary>
         public const ushort ContactDanger            = 0xF4D0;
@@ -272,19 +274,57 @@ namespace Fdp.Toolkit.Utility
         /// his doctrinal bursts (R-2167) blind at the last-known spot, gated by his sector as any round. 📐 pc-defend-house: a posted gunner knew 12
         /// Blue positions ~145 m out, saw none (prone behind cars) and fired 2 rounds in 330 s; a rifleman is unchanged.</remarks>
         [UtilityInput("HaveEngagedTarget")]
-        public static float HaveEngagedTarget(in UtilityInputCtx ctx)
+        public static float HaveEngagedTarget(in UtilityInputCtx ctx) => Engaged(in ctx, suppressible: false);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2583</c> — <see cref="HaveEngagedTarget"/> for the SUPPRESS posture: an engaged enemy he does NOT see now and remembers on ANOTHER
+        /// FLOOR close by (at least <see cref="OtherFloorMetres"/> above or below him, within <see cref="OtherFloorReachMetres"/> across) does not count —
+        /// blind fire into a slab suppresses nobody; the man fighting through a house goes up (or down) to him instead. ⭐ From his own memory's
+        /// positions only — the brain reads no world geometry (R-2037); a man he SEES there is fought as before (the stairwell's line of fire).
+        /// 📐 tut-1-house-duel with the room alert: the attacker heard the defender 3 m above the stair, Suppress won on "engaged", and he stood
+        /// at the stair foot, then backed into a corner, his weapon "hold: not seen" — never climbing.
+        /// </summary>
+        [UtilityInput("HaveSuppressibleTarget")]
+        public static float HaveSuppressibleTarget(in UtilityInputCtx ctx) => Engaged(in ctx, suppressible: true);
+
+        /// <summary>⭐ CE-2583 — how far above or below him an unseen enemy is on another floor (m): a storey is ~3 m.</summary>
+        public const float OtherFloorMetres = 2f;
+        /// <summary>⭐ CE-2583 — how far across (m) "another floor" reaches: the house he is in, not a window 20 m up the street.</summary>
+        public const float OtherFloorReachMetres = 10f;
+
+        private static float Engaged(in UtilityInputCtx ctx, bool suppressible)
         {
             if (!ctx.Repo.HasComponent<TargetMemory>(ctx.Self)) return 0f;
             ref readonly var mem = ref ctx.Repo.GetComponentRO<TargetMemory>(ctx.Self);
             bool firedOn = UnderFire(in ctx) > 0f;
             float gunReach = SupportWeaponReach(ctx.Repo, ctx.Self, out var at);
+            bool placed = suppressible && ctx.Repo.HasComponent<SimTransform>(ctx.Self);
+            var me = placed ? ctx.Repo.GetComponentRO<SimTransform>(ctx.Self).Position : default;
             for (int i = 0; i < mem.Count; i++)
                 if (!TargetMemory.IsAnonymous(in mem, i)
                     && (firedOn || ThreatFreshness.IsEngaged(ctx.Repo, ctx.Self, in mem, i)
                         || (gunReach > 0f && new Vector2(mem.PositionsX[i] - at.X, mem.PositionsY[i] - at.Y).LengthSquared() <= gunReach * gunReach))
                     && !ThreatDanger.IsOutOfTheFight(ctx.Repo, new Entity((ulong)mem.EntityIds[i]))
-                    && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))) return 1f;
+                    && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))
+                    && !(placed && OnAnotherFloor(in mem, i, me) && !SeesNow(ctx.Repo, ctx.Self, mem.EntityIds[i]))) return 1f;
             return 0f;
+        }
+
+        private static bool OnAnotherFloor(in TargetMemory mem, int i, Vector3 me)
+        {
+            float dz = MathF.Abs(mem.PositionsZ[i] - me.Z);
+            float dx = mem.PositionsX[i] - me.X, dy = mem.PositionsY[i] - me.Y;
+            return dz >= OtherFloorMetres && dx * dx + dy * dy <= OtherFloorReachMetres * OtherFloorReachMetres;
+        }
+
+        // a sensor holds this contact RIGHT NOW by sight (ThreatInSight's test, for one id)
+        private static bool SeesNow(EntityRepository repo, Entity self, long id)
+        {
+            if (!repo.HasComponent<ActiveSensorTracks>(self)) return false;
+            ref readonly var tracks = ref repo.GetComponentRO<ActiveSensorTracks>(self);
+            for (int t = 0; t < tracks.Count; t++)
+                if (tracks.EntityIds[t] == id && (tracks.Modalities[t] & (byte)SensorModality.Visual) != 0) return true;
+            return false;
         }
 
         /// <summary>
@@ -639,6 +679,7 @@ namespace Fdp.Toolkit.Utility
             UtilityInputReaderStore.Register(StandardInputIds.HasLineOfSight,           &HasLineOfSight);
             UtilityInputReaderStore.Register(StandardInputIds.HaveLiveTarget,           &HaveLiveTarget);
             UtilityInputReaderStore.Register(StandardInputIds.HaveEngagedTarget,        &HaveEngagedTarget);   // ⭐ CE-2528
+            UtilityInputReaderStore.Register(StandardInputIds.HaveSuppressibleTarget,   &HaveSuppressibleTarget);   // ⭐ CE-2583
             UtilityInputReaderStore.Register(StandardInputIds.EnemyStrengthRatio,       &EnemyStrengthRatio);
             UtilityInputReaderStore.Register(StandardInputIds.ContactDanger,            &ContactDanger);
             UtilityInputReaderStore.Register(StandardInputIds.ContactFreshness,         &ContactFreshness);

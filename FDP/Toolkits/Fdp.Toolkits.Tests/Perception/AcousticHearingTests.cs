@@ -391,6 +391,80 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, cow));
         }
 
+        // ⭐ CE-2583 — bt-range's house-2f at the origin: two ground rooms (west x < 5, east x > 5) joined by the hall door, one upper room, the
+        //   stair from the EAST room up (📐 measured by this rail; AQ106_StepsUpstairs_ComeDownTheStair hears it at (9, 2)); every door shut
+        //   (the 6th sense ignores door state)
+        private static EntityRepository House2f()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            string json = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-50,-50,50,50],\"groundZ\":0},\"features\":[" +
+                          "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"template\":\"house-2f\",\"label\":\"H\",\"baseZ\":0," +
+                          "\"rotation\":0},\"geometry\":{\"type\":\"Point\",\"coordinates\":[0,0]}}]}";
+            var w = World(house: false);
+            w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(json, "h", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder)));
+            return w;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2583</c> (the "6th sense", Sensing §8.8b) — a SILENT enemy (no emitter, no shot) COMING INTO a man's room, or a room one WALKABLE
+        /// portal away — through a shut door, up the stair — is heard CLEARLY: ONE answer at his true position, the smallest radius, not flagged
+        /// "heard through". ⛔ Two portals away, outdoors, standing still, or walking about inside the set (not coming in): nothing — the man already
+        /// there is alerted, the one walking in is not (🔒 user: "it was never meant for attackers"). ✅ Red-proof: <c>RoomAlert.Near</c> true only
+        /// for the same room ⇒ the door and stair rows red; the look-back dropped (<c>Alerts</c> = <c>Near</c>) ⇒ the walking-about row red.
+        /// </summary>
+        [Theory]
+        [InlineData(8f, 4f, 0f, 8.5f, 4f, 0f, -1.5f, 0f, true)]    // the east room: he comes in from outside
+        [InlineData(8f, 4f, 0f, 2.5f, 6f, 0f, 1.5f, 0f, true)]     // east ear; he comes into the west room: the hall door (shut) between
+        [InlineData(7f, 6f, 3f, 8.5f, 4f, 0f, -1.5f, 0f, true)]    // upstairs; he comes into the east room at the stair's foot
+        [InlineData(7f, 6f, 3f, 2.5f, 6f, 0f, 1.5f, 0f, false)]    // upstairs; he comes into the west room: stair + door, two portals
+        [InlineData(8f, 4f, 0f, 12f, 4f, 0f, -1.5f, 0f, false)]    // outdoors, walking up to the east window
+        [InlineData(8f, 4f, 0f, 8.5f, 4f, 0f, 0f, 0f, false)]      // standing in the room: no longer news
+        [InlineData(8f, 4f, 0f, 8.5f, 5f, 0f, 0f, 0.5f, false)]    // walking about inside the room: not coming in
+        public void CE2583_AnEnemyComingIntoHisRoom_OrOnePortalAway_IsHeardClearly_AtHisTruePosition(float ex, float ey, float ez, float sx, float sy,
+                                                                                               float sz, float vx, float vy, bool clear)
+        {
+            using var w = House2f();
+            if (!w.IsComponentTypeRegistered<SimVelocity>()) w.RegisterComponent<SimVelocity>();
+            var at = new Vector3(sx, sy, sz);
+            var enemy = Man(w, at, ForceId.Hostile);   // silent: no emitter, nothing in the ring
+            w.AddComponent(enemy, new SimVelocity { Linear = new Vector3(vx, vy, 0f) });
+            var unit = Man(w, new Vector3(ex, ey, ez), ForceId.Friend);
+            var s = w.CreateEntity();
+            var entry = new SensorEntryDto { Acoustic = new AcousticSensorDto { Range = 100f } };
+            w.SetManagedComponent(s, new SensorCapability { Default = entry, Current = entry });
+            w.SetSingleton(new GlobalTime { TotalTime = 0.1 });
+            var grid = SpatialHashGrid.Create(100, 100, 5f, 1000, Allocator.Persistent);
+            try
+            {
+                grid.Add(enemy, new Vector2(sx, sy));
+                var sensor = new EqsSensor { ContextSlot0 = unit };
+                Span<EqsResult> c = stackalloc EqsResult[8];
+                int n = new AcousticSensorGenerator(grid).Generate(s, ref sensor, w, c);
+                Assert.Equal(clear ? 1 : 0, n);
+                if (!clear) return;
+                Assert.Equal(at, new Vector3(c[0].PositionX, c[0].PositionY, c[0].PositionZ));
+                Assert.Equal(AcousticPerception.MinRadius, c[0].Score);
+                Assert.True((c[0].Flags & AcousticPerception.ViaMask) == 0, "heard clearly: never flagged as heard through an opening");
+                Assert.True(c[0].EntityId <= 0, "anonymous: never the source");
+            }
+            finally { grid.Dispose(); }
+        }
+
+        /// <summary>⭐ <c>CE-2583</c> — a man in the wall's band (room quads lie 0.4 m inside the walls; RESUME §2) is still in his room, and
+        /// a listener OUTDOORS has no room: the rule is off. ✅ Red-proof: <c>RoomAlert.Margin</c> 0 ⇒ the first row red.</summary>
+        [Theory]
+        [InlineData(9.75f, 4f, 0f, true)]    // at the east wall's inner face
+        [InlineData(-3f, 4f, 0f, false)]     // outdoors
+        public void CE2583_TheWallsBand_IsHisRoom_OutdoorsHasNone(float x, float y, float z, bool active)
+        {
+            using var w = House2f();
+            var terrain = w.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>();
+            var alert = RoomAlert.At(terrain, new Vector3(x, y, z));
+            Assert.Equal(active, alert.Active);
+            if (active) Assert.True(alert.Near(new Vector3(8f, 4f, 0f)), "the same room");
+        }
+
         /// <summary>⭐ AQ105 D — the shouted kinds: everything but talk, and nothing when silent.</summary>
         [Fact]
         public void AQ105D_EveryKindButTalk_IsShouted()
