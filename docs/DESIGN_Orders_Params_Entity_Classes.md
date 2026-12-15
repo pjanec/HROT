@@ -3000,6 +3000,12 @@ params form is `BehaviorParamsForm.DrawFields` (orders tab, order form, AI detai
 `PlatoonDefendBehavior.Resolve` (`:192-215`) turns them into `plan.Area`. ⇒ the pick is offered where it does something: a DTO says so with **`[SectorFields]`**
 (on `PlatoonDefendParamsJsonDto` today); behaviors adds it to the squad DTO when `SquadDefend` honours its own arc (NOTE sent).
 
+**As built `2026-12-15` (the squad half and NoFire).** behaviors' CE-2585 (`d6edd7d65c`) made the squad read its arc and range and put
+`[SectorFields]` on `SquadDefendParamsJsonDto` ⇒ the squad form shows the same *Sector* row with no ui change; the company stays without one. ⭐ CE-4981: both
+Defend DTOs carry `NoFire` (`EntityLink[]`, `[MapPickableEntity("tactical_graphics")]`) ⇒ the form draws it as a list of area chips narrowed to drawn areas — the
+generic list + entity-chip path (StructEdit passes the field's attributes to each element), ⛔ no NoFire-specific code. Rails `BehaviorParamsFormTests.CE4979_*`,
+`CE4981_*`.
+
 ```mermaid
 classDiagram
   class SectorFieldsAttribute { <<new, Hrot.Core>> Apex Left Right MaxRange }
