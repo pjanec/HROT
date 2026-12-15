@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED — ⏸ parked by the user 2026-12-15 (CE-2582; AQ104 §8.8 holds the design and the reverted build)
 updated: 2026-12-15
 current-answer: whole file
 related-designs:
