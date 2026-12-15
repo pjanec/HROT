@@ -1107,6 +1107,7 @@ guard clevely not just randomly changing their observation posts"*. 📄 [AQ104]
 |---|---|---|
 | an all-round defence (no engagement area) asks ONLY the windows — roof and cover asks need an EA | ✅ `SquadDefendBehavior.cs` `Plan` (the roof and cover stages are gated on `hasEa`) | ✅ DA-36 all-round = the windows; ⛔ nothing on coverage (searched docs/, .dev/: `coverage`, `overview`, `guard round`) |
 | posts go out in the ask's rank — NEAREST first — each to the nearest man | ✅ `DefencePostPicker.Pick` | ✅ DA-34 "ranked points" — the rank is the ask's distance score |
+| ⚠ **`CE-2580` (`2026-12-15`, measured, OPEN — user decision)**: a lone man with an enemy KNOWN in the area stays at a window that cannot see him ("he fights from where he is", the sequence below) — 📐 the tutorial T1 rebuilt on `demo-city-green`: posted at the east window, the attacker came from the north and walked in unopposed at either radius | the tracker row | ⏭ lean: one move to the ranked candidate that sees the known point |
 | a posted man with nothing known stays on his post forever | ✅ `Update`: no rotation anywhere | ⛔ AQ104 L asks for the round (new) |
 | a visibility fan answers how far one sees along each ray | ✅ `WorldSurveySolve.Fan` (≤ 12 origins × ≤ 24 rays, `Free` = the range when nothing stops it) | ✅ [World Survey Sensor](../../DESIGN_World_Survey_Sensor.md) VisibilityFan; D-2h already uses it (EA only) |
 
