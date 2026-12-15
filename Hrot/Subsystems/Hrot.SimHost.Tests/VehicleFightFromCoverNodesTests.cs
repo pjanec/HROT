@@ -323,6 +323,29 @@ namespace Hrot.SimHost.Tests
             Assert.InRange(d.Time, 8.0, 8.3);   // out at the go time, not at the hide timer
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2576</c> — the lane's creep never passes the crest: a ridge peaking 30 m past the lane start caps the creep 4 m short of it (26 m,
+        /// not the order's 50 m); ground still rising at the cap keeps the cap; no terrain keeps the cap. 🔒 User, 2026-12-15: <i>"by no means they
+        /// should go down the hill towards the enemy"</i>. 📐 hill-attack (stechovice): Tanks 2 / 4 crept 20 m over the crest. 🔴 Red-proof: CrestCap
+        /// returning the cap ⇒ 50 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2576_TheLaneCreep_StopsBehindTheCrest_NeverOverIt()
+        {
+            var repo = new Fdp.Core.EntityRepository();
+            Assert.Equal(50f, VehicleFightFromCoverNodes.CrestCap(repo, new Vector2(50f, 20f), Vector2.UnitY, 50f));   // no terrain: the cap
+            const int n = 100;
+            var z = new float[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) z[y * n + x] = System.MathF.Max(0f, 10f - System.MathF.Abs(y - 50f) * 0.5f);
+            repo.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld
+            {
+                Name = "ridge", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(n, n),
+                Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(Vector2.Zero, 1f, n, n, z),
+            });
+            Assert.InRange(VehicleFightFromCoverNodes.CrestCap(repo, new Vector2(50f, 20f), Vector2.UnitY, 50f), 25.5f, 26.5f);   // crest at 30 m ⇒ 26 m
+            Assert.Equal(20f, VehicleFightFromCoverNodes.CrestCap(repo, new Vector2(50f, 20f), Vector2.UnitY, 20f));             // still rising at the cap
+        }
+
         [Fact]
         public void CE2230_TheLane_StopsTheFirstTickItSeesItsTarget_ApproachIncluded()
         {

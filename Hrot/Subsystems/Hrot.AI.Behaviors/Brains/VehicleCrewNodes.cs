@@ -136,6 +136,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus SmokeByThreat(ref CrewSmokeParams p, Entity self, EntityRepository world)
         {
             if (!world.HasComponent<RecentSenses>(self)) return NodeStatus.Success;
+            // ⭐⭐ CE-2575 — the running fight HOLDS the smoke (the hill attack's hull-down run sets it): no salvo, launch or hit
+            if (UnitMemory.Get<Fdp.Toolkit.Combat.FiringPositionMemory>(world, self).HoldSmoke != 0) return NodeStatus.Success;
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
             ref readonly var senses = ref world.GetComponentRO<RecentSenses>(self);
             System.Numerics.Vector3 at = default;
