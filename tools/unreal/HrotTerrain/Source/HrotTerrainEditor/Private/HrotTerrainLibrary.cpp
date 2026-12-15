@@ -119,6 +119,7 @@ AActor* UHrotTerrainLibrary::ScatterInstances(const FString& BinPath, UStaticMes
 	Hism->RegisterComponent();
 	Hism->AddInstances(Transforms, false, true);
 	Actor->SetActorLabel(Label);
+	if (Label.Contains(TEXT("Trees"))) Actor->Tags.Add(FName(TEXT("HrotTrees")));   // CE-11110: the client finds the trees it fells by this tag
 
 	UE_LOG(LogHrotTerrain, Log, TEXT("scattered %d instances of %s as %s"), Count, *Mesh->GetName(), *Label);
 	return Actor;
