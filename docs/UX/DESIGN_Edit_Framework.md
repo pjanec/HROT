@@ -53,7 +53,7 @@ classDiagram
   direction LR
   class Edits {
     <<NEW facade, Fdp.Toolkits, extends EditRequests>>
-    Submit(EditOp) EditTicket
+    Submit(EditOp, requestId) EditTicket
   }
   class EditOp {
     <<NEW>>
@@ -249,7 +249,7 @@ write on A was overwritten by the next pull of a changed chunk (the user's lost 
 
 | piece | where | as built |
 |---|---|---|
-| `Edits.Submit(repo, EditOp)` | `Fdp.Toolkits/Replication/Edits/Edits.cs` | the gate, then the kind's route, then the journal. F1 routes `Write` only (binary `Changes` → `EditRequests.Write`, `PatchJson` → `EditRequests.WriteJson`, the ORBAT commander → below); other kinds throw `NotSupported` until F2–F6 |
+| `Edits.Submit(repo, EditOp, requestId = default)` | `Fdp.Toolkits/Replication/Edits/Edits.cs` | the gate, then the kind's route, then the journal. ⭐ CE-6556 (`2026-12-15`): a caller that minted its own id (the map tools) passes it here — ⛔ never sends around Submit (that skipped the gate, the journal and the undo step). F1 routes `Write` only (binary `Changes` → `EditRequests.Write`, `PatchJson` → `EditRequests.WriteJson`, the ORBAT commander → below); other kinds throw `NotSupported` until F2–F6 |
 | `EditOp` (record) + `EditKind` | `EditOp.cs` | factories `Write` · `WritePatch` · `SetCommander(subordinate, commander, label)` |
 | `EditStatus` | `EditStatus.cs` | + `Conflict = 4`, `Lost = 5` (Lost is local, the journal's) |
 | the gate | `IEditGate` / `EditGate.Install` (toolkit, a per-world slot) · `HrotEditGate` + `EditingMode` + `EditingLevel` (`Hrot.Common/Editing`) | ⭐ **deviation:** the toolkit cannot see Hrot's modes or seats, so the gate is an interface the host installs. ⭐ **Review is refused on EVERY host by construction** — `Edits.Submit` reads `ReplayState.IsActive` itself (the R-3064 flag), gate or not. `HrotEditGate` adds the seat's level (Observer / None refuse); ⚠ no host installs it until the seat exists (H1/H2) — every station edits at level Full until then |

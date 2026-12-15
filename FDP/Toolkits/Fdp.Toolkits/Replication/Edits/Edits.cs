@@ -20,8 +20,10 @@ namespace Fdp.Toolkit.Replication.Edits
         /// <summary>What a replaying world says to every edit.</summary>
         public const string ReplayRefusal = "a recording is read-only — branch to live to change it";
 
-        /// <summary>Submits <paramref name="op"/>; the ticket's id reads the outcome (<see cref="EditOutcomeLog.TryGet"/> / <see cref="EditJournal.Find"/>).</summary>
-        public static EditTicket Submit(EntityRepository repo, EditOp op)
+        /// <summary>Submits <paramref name="op"/>; the ticket's id reads the outcome (<see cref="EditOutcomeLog.TryGet"/> / <see cref="EditJournal.Find"/>).
+        /// ⭐ CE-6556 — <paramref name="requestId"/>: a caller that minted its own id (a placement gizmo correlates its answer by it) passes it HERE, so the
+        /// edit still goes through the gate, the journal and the undo bracket. ⛔ It used to be sent around Submit, and no placement recorded a step.</summary>
+        public static EditTicket Submit(EntityRepository repo, EditOp op, Guid requestId = default)
         {
             ArgumentNullException.ThrowIfNull(repo);
             ArgumentNullException.ThrowIfNull(op);
@@ -34,7 +36,7 @@ namespace Fdp.Toolkit.Replication.Edits
             if (Fdp.Toolkit.Replay.ReplayState.IsActive(repo)) mode = "Review";
             if (refusal != null)
             {
-                var refusedId = Guid.NewGuid();
+                var refusedId = requestId != Guid.Empty ? requestId : Guid.NewGuid();
                 var entry = EditJournal.Of(repo).Append(refusedId, op, netId, mode);
                 EditOutcomes.Report(repo, refusedId, netId, EditStatus.Refused, refusal, EditOutcomes.LocalNodeOf(repo, op.Target));
                 entry.Status = EditStatus.Refused; entry.Reason = refusal;
@@ -48,9 +50,9 @@ namespace Fdp.Toolkit.Replication.Edits
             //   The kinds that only SEND a host's event (create, interact, order, commit) stay here: their delegate publishes on A's bus, and the
             //   staging uplink already carries it to S.
             if (RoutesOnTheSimWorld(op.Kind) && Fdp.Core.Threading.SimJobs.LinkOf(repo) is { } link && !link.Jobs.OnSimThread)
-                return SubmitOnTheSimWorld(repo, link, op, netId, mode);
+                return SubmitOnTheSimWorld(repo, link, op, netId, mode, requestId);
 
-            var ticket = Route(repo, op, netId, Guid.NewGuid());
+            var ticket = Route(repo, op, netId, requestId != Guid.Empty ? requestId : Guid.NewGuid());
 
             var e = EditJournal.Of(repo).Append(ticket.RequestId, op, netId, mode);
             if (EditOutcomeLog.Of(repo).TryGet(ticket.RequestId, out var known))   // what this node already knows (Applied here, Refused, a deferred Pending)
@@ -70,9 +72,9 @@ namespace Fdp.Toolkit.Replication.Edits
         /// Pending) comes back to this world's <see cref="EditOutcomeLog"/> by the job's reply. A later answer (an owner elsewhere, a judge) is reported on S and
         /// reaches this log through <see cref="EditOutcomes.MirrorFromBus"/>. The caller reads <see cref="EntityWriteRoute.Requested"/>: the outcome is not known yet.
         /// </summary>
-        private static EditTicket SubmitOnTheSimWorld(EntityRepository ui, Fdp.Core.Threading.SimLink link, EditOp op, int netId, string mode)
+        private static EditTicket SubmitOnTheSimWorld(EntityRepository ui, Fdp.Core.Threading.SimLink link, EditOp op, int netId, string mode, Guid requestId)
         {
-            var id = Guid.NewGuid();
+            var id = requestId != Guid.Empty ? requestId : Guid.NewGuid();
             var entry = EditJournal.Of(ui).Append(id, op, netId, mode);
             entry.Status = EditStatus.Pending;
             var sent = op.Changes is { } changes ? op with { Changes = Copy(changes) } : op;   // the caller may reuse its list: the job keeps its own
