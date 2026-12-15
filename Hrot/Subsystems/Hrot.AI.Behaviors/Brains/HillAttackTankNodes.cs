@@ -70,6 +70,7 @@ namespace Hrot.AI.Behaviors.Brains
                 CreepSpeed = authored.CreepSpeed,
                 DesignatePacked = target,
                 HoldUntil = authored.GoAt,                                // ⭐ H-5 — the wave leaves its hides together
+                HoldSmoke = 1,                                            // ⭐ CE-2575 — the crest is the cover: no screen that blinds the next pair
             };
         }
     }

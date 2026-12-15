@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-19
+updated: 2026-12-15 (§6f CE-2575: a fight may hold the crew's smoke, behaviors) · 2026-11-19
 build-state: READY-TO-BUILD — ✅ APPROVED by the user `2026-11-18` ("approved, fold both into the design", R-4296): VA-1…VA-12, LK-1…LK-7, with §3a (partial damage, how expressed) and LK-7 (effect categories + the DIS munition type); ids fixed at dispatch — `2026-11-18`: components 290 `VehicleOpenings` · 291 `VehicleLights`; descriptors 243 · 244 (`HANDOFF_Coordinator_To_Backend_Vehicle_Appearance.md`)
 current-answer: §1 inventory · §2 the proven solution · §3 decisions · §3a partial damage, how expressed · §4 components and TKB · §5 UML · §6 slices · §6a hatches, doors, ramps as built (VA-S2) · §6b lights as built (VA-S3) · §6c partial damage and the kill kind as built (VA-S1) · §6d rotors and engines as built (VA-S4) · §6e smoke dischargers as built (VA-S5) · §6f pop smoke as built (behaviors) · §7 the shared look library (CE-4671) · §7a effect categories · §7b LK-S1 as built (Hrot.Look, EffectRules) · §7d CE-4670 our 3-D map draws openings + lights, the station's H / U (ui, as built)
 stale-below: nothing
@@ -433,6 +433,8 @@ command missile then loses the tank by the existing rule (`GuidedRoundSystem`: a
 | the move | `BasicVehicleSop`'s new row *"launch at me → VehicleFightFromCover"* (urgency Hit); the cycle's `Engaging` and `Watching` withdraw on a launch at me since the exposure began (`LaunchedAtMe`, beside `LaunchHeard`) |
 | rails | `VehicleCrewNodesTests.CE4670_PopSmoke_*` (red-proved: the cool-down removed ⇒ red; the freshness removed ⇒ red) |
 | scenario | ✅ `va-pop-smoke` 6/6 — a Bradley's TOW at an M1 in the open (11.37 s); the salvo 0.07 s later; the tank (hit, 1000 HP left) backs out of sight behind the block by 15.5 s and is never hit again. 📌 Measured: the first TOW still hits — at 170 m it arrives before the screen blooms (1.5 s fuze); the smoke denies the NEXT shot. ⛔ **`2026-11-26` (CE-4698): a survived-HIT salvo by a hull with no hide (`StandAndFight`, `ua-tank-ammo`'s open desert) blinds the hull itself — its sight to the threat stays blocked by its own cloud past 48 s, one round fired in the run; the salvo is only useful to a hull that can back out of sight** ✅ **BUILT `2026-11-26` (CE-4698, backend): `VehicleFightFromCover` mirrors `FiringPositionMemory.NoHide` while it STANDS AND FIGHTS; `SmokeByThreat` answers a survived HIT only when it is 0 (a launch at it always smokes). Rail `VehicleCrewNodesTests.CE4698_*`; `ua-tank-ammo` 7/7 (with the turret gate, Weapon Layers §5e)** |
+
+⭐⭐ **CE-2575 (`2026-12-15`, behaviors, R-2174) — a FIGHT may HOLD the crew's smoke.** `FiringPositionMemory.HoldSmoke`, set from the fight's own `VehicleFightFromCoverParams.HoldSmoke` while it runs and cleared when it ends; `SmokeByThreat` honours it first (no salvo for a launch or a hit). The hill attack's hull-down run sets it: its cover is the crest it reverses behind (sight breaks in about a second), and a screen over the crest only blinds the platoon's next pair. 🔒 User: *"the hill attack behavior sets a no-smoke flag which is honored by the usual smoke-firing reflex"*. Rail `VehicleCrewNodesTests.CE2575_*` (red-proved).
 
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 

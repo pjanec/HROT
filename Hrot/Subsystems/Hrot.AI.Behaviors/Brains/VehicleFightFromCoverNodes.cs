@@ -90,6 +90,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ CE-2230 H-5 — no drive out of the hide before this simulation time (s; 0 = none): a commander's go time, so the
         /// members of a wave leave their hides together.</summary>
         public SimInstant HoldUntil;
+        /// <summary>⭐ <c>CE-2575</c> — 1 = the crew holds its smoke while this fight runs (<see cref="FiringPositionMemory.HoldSmoke"/>); the hill
+        /// attack's run sets it. 0 = the crew's own reflex, as before.</summary>
+        public byte HoldSmoke;
     }
 
     /// <summary>⭐ <c>CE-2165</c> V4 — the node's working state: scratch, lost on every exit; what outlives an exit is in <see cref="FiringPositionMemory"/>.</summary>
@@ -125,6 +128,9 @@ namespace Hrot.AI.Behaviors.Brains
         public TrackTargetNodeParams Track;
         /// <summary>⭐ <c>CE-4691</c> — when it reached its hide (sim s): a hit or a launch at it SINCE then means the hide does not hide.</summary>
         public SimInstant HiddenAt;
+        /// <summary>⭐ <c>CE-2576</c> — the lane's creep cap for this exposure (m past the lane start): the smaller of the order's overshoot and the
+        /// point where the hull would show over the crest ahead (<see cref="CrestCap"/>); 0 = not measured yet.</summary>
+        public float LaneCap;
         /// <summary>⭐ <c>CE-4700</c> — 1 once the gun fired a round in THIS exposure (cleared when the exposure begins): before it, a near miss
         /// does not end the exposure — only a hit or a launch at it does.</summary>
         public byte FiredHere;
@@ -349,6 +355,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-4698 — tell the crew whether the hull can back out of sight (the smoke side step reads it); written only when it changes
             byte noHide = (byte)(ws.Phase == VehiclePhase.StandAndFight ? 1 : 0);
             if (mem.NoHide != noHide) mem.NoHide = noHide;
+            if (mem.HoldSmoke != p.HoldSmoke) mem.HoldSmoke = p.HoldSmoke;   // ⭐ CE-2575 — the fight's smoke discipline, while it runs
             Claim(ref ws, self, world, now);
             return NodeStatus.Running;
         }
@@ -360,6 +367,7 @@ namespace Hrot.AI.Behaviors.Brains
             Release(ref ws, self, world);
             ref var mem = ref UnitMemory.Ref<FiringPositionMemory>(world, self);
             if (mem.NoHide != 0) mem.NoHide = 0;   // ⭐ CE-4698 — out of the cycle the crew's smoke is its own again
+            if (mem.HoldSmoke != 0) mem.HoldSmoke = 0;   // ⭐ CE-2575 — and its hold ends with the fight
         }
 
         // ── the phases ──────────────────────────────────────────────────────────────────────────────
@@ -482,6 +490,7 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Waiting = 0;
             ws.FiringPoint = firing;
             ws.Creeping = 0;   // ⭐ CE-4136 — a fresh drive-out
+            ws.LaneCap = 0f;   // ⭐ CE-2576 — its crest is measured afresh
             // ⭐ R-2086 (a, 2026-11-10) — the INITIATIVE is decided HERE, in the hide: no dangerous threat can see me as I set out ⇒ a line of
             //   sight that clears on the drive-out clears both ways (mutual), and I am the one who moves into view with the gun on him
             ws.Initiative = (byte)(SeenByADangerousThreat(world, self, in p) ? 0 : 1);
@@ -661,7 +670,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
             var dir = Vector2.Normalize(p.LaneDir);
             float past = Vector2.Dot(at - p.LaneStart, dir);
-            if (past > p.MaxOvershootMetres)
+            // ⭐⭐ CE-2576 — never over the crest: the cap is where the hull would start to show beyond the lane's highest ground (measured once
+            //   per exposure). 🔒 User, 2026-12-15: "by no means they should go down the hill towards the enemy". 📐 hill-attack (stechovice): the
+            //   firing line 30 m short of the crest and the 50 m cap let Tanks 2 / 4 creep 20 m over it and down the slope when they did not see.
+            if (ws.LaneCap <= 0f) ws.LaneCap = CrestCap(world, p.LaneStart, dir, p.MaxOvershootMetres);
+            if (past > ws.LaneCap)
             {
                 LocomotionMoveTo.Stop(world, self);
                 return NodeStatus.Failure;   // no sight within the cap — the target is not there to be seen from this lane
@@ -681,6 +694,27 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return status == NodeStatus.Running ? NodeStatus.Running : NodeStatus.Failure;
         }
+
+        /// <summary>⭐ <c>CE-2576</c> — how far past <paramref name="start"/> along <paramref name="dir"/> the creep may go: <paramref name="cap"/>, or
+        /// less when the ground ahead within it peaks (a crest) — the crest less <see cref="CrestHullMetres"/>, so the hull stays behind it.
+        /// Ground still rising at the cap (no crest yet) or no terrain ⇒ <paramref name="cap"/>. Never below a tenth of a metre.</summary>
+        internal static float CrestCap(EntityRepository world, Vector2 start, Vector2 dir, float cap)
+        {
+            if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain || cap <= 0f) return cap;
+            float bestZ = float.MinValue, bestAt = 0f;
+            for (float d = 0f; d <= cap + 1e-3f; d += CrestStepMetres)
+            {
+                var q = start + dir * d;
+                float z = terrain.GroundHeightAt(q.X, q.Y);
+                if (z > bestZ + 0.05f) { bestZ = z; bestAt = d; }
+            }
+            if (bestAt >= cap - CrestStepMetres) return cap;   // still rising at the cap: no crest within it
+            return MathF.Max(0.1f, MathF.Min(cap, bestAt - CrestHullMetres));
+        }
+
+        /// <summary>⭐ <c>CE-2576</c> — how far behind the crest the creep stops (m: about half a tank's hull, so its nose is at the crest) · the
+        /// ground sampling step along the lane (m).</summary>
+        public const float CrestHullMetres = 4f, CrestStepMetres = 1f;
 
         private static void Engaging(ref VehicleFightFromCoverState ws, in VehicleFightFromCoverParams p, ref FiringPositionMemory mem,
                                      Entity self, EntityRepository world, double now, in ThreatAim threat)

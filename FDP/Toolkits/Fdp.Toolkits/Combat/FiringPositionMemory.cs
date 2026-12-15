@@ -59,6 +59,11 @@ namespace Fdp.Toolkit.Combat
         /// to back out of sight, so the crew's survived-HIT smoke salvo would only blind its own gun (<c>VehicleCrewNodes.SmokeByThreat</c> reads it).
         /// In the struct's padding after <see cref="Phase"/> — the size is unchanged.</summary>
         public byte NoHide;
+        /// <summary>⭐⭐ <c>CE-2575</c> — 1 while the running fight HOLDS THE CREW'S SMOKE: set by the behaviour that owns the fight (the hill attack's
+        /// hull-down run — its cover is the crest it reverses behind, and a screen there only blinds the platoon's next pair), honoured by the
+        /// usual smoke reflex (<c>VehicleCrewNodes.SmokeByThreat</c>), cleared when the fight ends. 🔒 User, 2026-12-15: <i>"the hill attack behavior
+        /// sets a no-smoke flag which is honored by the usual smoke-firing reflex"</i>. In the padding after <see cref="NoHide"/> — size unchanged.</summary>
+        public byte HoldSmoke;
         public SimInstant PhaseAt, PhaseUntil;
         public Vector3 HidePoint, PeekPoint;
 

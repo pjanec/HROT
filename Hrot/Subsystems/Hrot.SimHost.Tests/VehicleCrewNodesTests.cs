@@ -275,6 +275,45 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(800f, salvo.TargetPoint.X, 0.01f);                            // at the threat
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2575</c> — the running fight HOLDS the crew's smoke (<c>FiringPositionMemory.HoldSmoke</c>, set by the hill attack's hull-down run):
+        /// neither a survived hit nor a launch fires a salvo while it is set; cleared, the same hit smokes as before. The flag is the run's
+        /// (<c>HillAttackTankNodes.ResolveHullDownAttackRun</c> sets <c>HoldSmoke = 1</c>), the reflex only honours it. 🔒 User, 2026-12-15:
+        /// <i>"the hill attack behavior sets a no-smoke flag which is honored by the usual smoke-firing reflex"</i>. 🔴 Red-proof: the reflex's
+        /// HoldSmoke check removed ⇒ the held hull smokes ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2575_AFightThatHoldsSmoke_NoSalvoOnAHitOrALaunch_ClearedTheReflexIsBack()
+        {
+            var tank = SmokeTank(salvos: 3);
+            Fdp.Toolkit.Blueprints.Partitioning.BlueprintTierTable.RegisterAll(_w);
+            _w.RegisterComponent<Fdp.Toolkit.Perception.Components.TargetMemory>();
+            var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
+            Fdp.Toolkit.Perception.Components.TargetMemory.AddOrUpdateTarget(ref mem, -1, 800f, 0f, 10f, 1);
+            mem.Anonymous[0] = 1;
+            _w.AddComponent(tank, mem);
+            void Hit(double t) { At(t); _w.GetComponentRW<RecentSenses>(tank).Record(SensorChange.Hit, t); }
+
+            UnitMemory.Ref<Fdp.Toolkit.Combat.FiringPositionMemory>(_w, tank).HoldSmoke = 1;   // the hill attack's run holds it
+            var p = new CrewSmokeParams();
+            Hit(10);
+            VehicleCrewNodes.SmokeByThreat(ref p, tank, _w);
+            Assert.Empty(Salvos());
+            Launch(tank, 11, 1200f);
+            VehicleCrewNodes.SmokeByThreat(ref p, tank, _w);
+            Assert.Empty(Salvos());
+
+            UnitMemory.Ref<Fdp.Toolkit.Combat.FiringPositionMemory>(_w, tank).HoldSmoke = 0;   // the run ended
+            var q = new CrewSmokeParams();
+            Hit(50);
+            VehicleCrewNodes.SmokeByThreat(ref q, tank, _w);
+            Assert.Single(Salvos());
+
+            var cfg = new HullDownRunConfig();
+            HillAttackTankNodes.ResolveHullDownAttackRun(new HullDownAttackParams(), ref cfg, _w, tank);
+            Assert.Equal((byte)1, cfg.fight.HoldSmoke);                                  // the run sets it
+        }
+
         /// <summary>A vehicle with no dischargers, or with none left, pops nothing (and the gun's mount 0 is never fired).</summary>
         [Fact]
         public void CE4670_PopSmoke_NoDischargers_OrNoneLeft_FiresNothing()
