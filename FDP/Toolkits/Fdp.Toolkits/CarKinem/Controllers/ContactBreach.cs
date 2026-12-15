@@ -312,7 +312,8 @@ namespace CarKinem.Controllers
             {
                 float thin = float.MaxValue;
                 for (int i = 0; i < prism.Footprint.Length; i++) thin = MathF.Min(thin, Vector2.Distance(prism.Footprint[i], prism.Footprint[(i + 1) % prism.Footprint.Length]));
-                strength = perMetre * thin * (prism.TopZ - prism.BaseZ);
+                strength = prism.ObstacleThin > 0f ? perMetre * prism.ObstacleThin * prism.ObstacleHeight   // ⭐ CE-11119 — a kit box: the strength of the whole obstacle, as the single box gave
+                                                   : perMetre * thin * (prism.TopZ - prism.BaseZ);
                 key = (1 << 30) | obstacle;
                 return true;
             }

@@ -32,7 +32,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
             var tf = BodyPartHit.Placed(in repo.GetComponentRO<SimTransform>(e));   // a zero / non-finite rotation is unturned
             if (BodyPartRay.TryHit(repo, e, from, to, boxes, out var hit, out _))
             {
-                HitMarksWriter.Mark(repo, e, hit.Part, hit.LocalPoint, (byte)hit.Face, kind, hit.Box);
+                HitMarksWriter.Mark(repo, e, hit.Part, hit.LocalPoint, (byte)hit.Face, kind, hit.Box, hit.Dir);
                 return true;
             }
             // the kit is smaller than the obstacle's prism: the box nearest the crossing, the point clamped into it
@@ -54,9 +54,10 @@ namespace Fdp.Toolkit.Physics.BodyParts
             if (best < 0) return false;
             var box = boxes[best];
             var unit = new Vector3(Div(bestClamped.X, box.Half.X), Div(bestClamped.Y, box.Half.Y), Div(bestClamped.Z, box.Half.Z)) * 0.5f;
+            var travelBody = travel;
             if (box.FaceYaw != 0f) travel = Vector3.Transform(travel, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -box.FaceYaw));
             byte part = VehicleBody.PartOf(shape, box.Part, unit);
-            HitMarksWriter.Mark(repo, e, part, unit, (byte)BodyPartHit.ArcFaceOf(travel), kind, (byte)(best + 1));
+            HitMarksWriter.Mark(repo, e, part, unit, (byte)BodyPartHit.ArcFaceOf(travel), kind, (byte)(best + 1), Vector3.Transform(travelBody, Quaternion.Inverse(box.Rotation)));
             return true;
         }
 

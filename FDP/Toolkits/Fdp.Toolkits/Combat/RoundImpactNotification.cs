@@ -37,5 +37,8 @@ namespace Fdp.Toolkit.Combat.Contracts
 
         /// <summary>⭐ CE-11009 (RR-9, R-11003) — what it struck (<see cref="ImpactMaterial"/> as a byte; 0 = unknown).</summary>
         public byte Material;
+
+        /// <summary>⭐ <c>CE-11119</c> (gateway DD-039 §11 P-9c) — APPENDED: the static OBSTACLE entity (a parked car) whose prism this impact marks (<c>Entity.Null</c> = the static world); the impact effect's cause names it.</summary>
+        public Entity Obstacle;
     }
 }

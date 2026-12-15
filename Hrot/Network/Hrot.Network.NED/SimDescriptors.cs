@@ -1547,6 +1547,10 @@ namespace Hrot.NED.Descriptors
         public byte Kind;
         /// <summary>⭐ CE-11113 — APPENDED: the kit part (box) entered, PLUS ONE; 0 = unknown (a person, or an older sender).</summary>
         public byte Box;
+        /// <summary>⭐ CE-11119 — APPENDED: the round's travel in the struck box's axes, unit × 127 (all 0 = unknown: a fragment, a person, an older sender).</summary>
+        public short DirX;
+        public short DirY;
+        public short DirZ;
     }
 
     // ⭐ CE-3210 (HL-8; user: "owned by muscle") — where rounds struck a body, the Muscle (MuscleGround group) → every node, keyed by the

@@ -199,7 +199,7 @@ namespace Fdp.Toolkit.Physics.Systems
                     //   ⭐ CE-4649 (bows BW-5) — an ARROW / a crossbow BOLT (a round whose look Sticks) leaves a mark of its own kind: the viewer draws the
                     //   shaft out of the part, in the part's frame, so it stays in him when he falls. An animal has no part boxes (R-3099): no mark.
                     if (hit.HasBodyPart != 0) BodyParts.HitMarksWriter.Mark(repo, hit.HitEntity, hit.BodyPart, hit.LocalPoint, hit.Face,
-                        MarkKindOf(repo, ammo), hit.BodyBox);   // ⭐ CE-11113 — and the box it entered
+                        MarkKindOf(repo, ammo), hit.BodyBox, hit.BodyDir);   // ⭐ CE-11113 — and the box it entered
 
                     // Transition the bullet to TearDown so BallisticsSystem's Active-filtered
                     // query drops it (preventing further raycasts), while its component memory

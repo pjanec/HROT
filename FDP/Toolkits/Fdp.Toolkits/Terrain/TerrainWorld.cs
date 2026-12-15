@@ -50,6 +50,10 @@ namespace Fdp.Toolkit.Terrain
         /// the car the entity layer already drew, once the obstacle bake committed (user observation).
         /// </summary>
         public bool DrawnByEntity { get; init; }
+        /// <summary>⭐ <c>CE-11119</c> — a KIT-SHAPED obstacle (a parked car baked as its kit's boxes) keeps the contact rule's strength of the WHOLE obstacle: its short side × its height, on every box of it (0 = this prism's own).</summary>
+        public float ObstacleThin { get; init; }
+        /// <summary>⭐ <c>CE-11119</c> — see <see cref="ObstacleThin"/>.</summary>
+        public float ObstacleHeight { get; init; }
     }
 
     /// <summary>

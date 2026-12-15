@@ -474,8 +474,11 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
             var material = TerrainObstacles.MaterialOf(library, materialName, out bool known);
             if (!known)
                 FdpLog<StaticObstacleBakeSystem>.Warn($"[Obstacles] {e}: unknown material '{materialName}' — baked as concrete.");
+            bool drawn = DrawsItsOwnBody(world, e, tkb, tkbKnown);
+            // ⭐ CE-11119 (R-172) — an obstacle whose type has a vehicle KIT (the parked car) is baked as its kit's boxes: a round, a sight line and an impact meet the car's outline, not a bounding box
+            if (Fdp.Toolkit.Physics.BodyParts.ObstacleKitPrisms.TryAdd(world, e, in t, in shape, material, TerrainObstacles.LabelPrefix + e.Index, drawn, prisms)) continue;
             prisms.Add(TerrainObstacles.PrismOf(t.Position, TerrainObstacles.Yaw(t.Rotation), shape, material,
-                TerrainObstacles.LabelPrefix + e.Index, drawnByEntity: DrawsItsOwnBody(world, e, tkb, tkbKnown)));
+                TerrainObstacles.LabelPrefix + e.Index, drawnByEntity: drawn));
         }
     }
 

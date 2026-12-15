@@ -143,10 +143,11 @@ namespace Hrot.Map.Common.Replication.Egress
             for (int seq = Math.Max(0, m.NextSeq - HitMarks.Capacity); seq < m.NextSeq; seq++)
             {
                 if (!m.TryGet(seq, out var part, out var local, out var face, out var kind)) continue;
+                var dr = m.DirRaw(seq);
                 list.Add(new DdsHitMark
                 {
                     Seq = (ushort)seq, Part = part, X = HitMarks.Quantise(local.X), Y = HitMarks.Quantise(local.Y), Z = HitMarks.Quantise(local.Z),
-                    Face = face, Kind = (byte)kind, Box = m.BoxOf(seq),
+                    Face = face, Kind = (byte)kind, Box = m.BoxOf(seq), DirX = dr.X, DirY = dr.Y, DirZ = dr.Z,
                 });
             }
             return new EntityHitMarks { EntityId = netId, NextSeq = m.NextSeq, Marks = list };
@@ -265,6 +266,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                     m.NextSeq = k.Seq;
                     m.Add(k.Part, new System.Numerics.Vector3(HitMarks.Unquantise(k.X), HitMarks.Unquantise(k.Y), HitMarks.Unquantise(k.Z)),
                           k.Face, (HitMarkKind)k.Kind, k.Box);
+                    m.SetDirRaw(k.Seq, k.DirX, k.DirY, k.DirZ);   // ⭐ CE-11119 — the round's travel, exactly as sent
                 }
             }
             m.NextSeq = d.NextSeq;
