@@ -113,6 +113,8 @@ inside the house — the Apache's run-in and rockets are built for that, and the
 
 | P | LC | gap | tracker | lane · handoff |
 |---|---|---|---|---|
+| P1 (T2) | — | a placed squad cannot be dragged to a new place (it snaps back to its men; a band select works but takes street lamps too) | CE-4977 | ui · [walk-5](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Walk_5.md) V-1 |
+| P2 | — | deleting a squad leaves its men behind, no question | CE-4976 | ui · walk-5 V-2 |
 | P1 (T3) | — | an armed vehicle's *Attack* never fires: its own contact reaction keeps pausing it (§7) | CE-4975 | backend · [backend T3](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_T3_Vehicle_Attack.md) |
 | P1 | LC-34 | 3-D places on the ROOF only — no floor inside a building (fix: PgUp / PgDn choose / move to a floor, no cutaway — R-4392) | CE-4961 | ui · [2nd ui handoff](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D.md) |
 | P1 | LC-22 | an empty squad cannot take a member | CE-4950 | ui · [ui](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) U-1 |
