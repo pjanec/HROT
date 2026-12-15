@@ -136,6 +136,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-4700</c> — 1 once the gun fired a round in THIS exposure (cleared when the exposure begins): before it, a near miss
         /// does not end the exposure — only a hit or a launch at it does.</summary>
         public byte FiredHere;
+        /// <summary>⭐ <c>CE-2579</c> — since when a lane exposure has NOT seen its target (0 = it sees it now): past
+        /// <see cref="VehicleFightFromCoverNodes.LaneLostSightSeconds"/> the crest is dry and the run backs off.</summary>
+        public SimInstant LostSightSince;
     }
 
     /// <summary>
@@ -533,6 +536,7 @@ namespace Hrot.AI.Behaviors.Brains
             // at the firing point: the exposure is real — count it, heat the point, set the budget
             ws.ExposedAt = (SimInstant)now;
             ws.FiredHere = 0;   // ⭐ CE-4700
+            ws.LostSightSince = (SimInstant)0;   // ⭐ CE-2579
             ws.ExposedTick = Fdp.Toolkit.Perception.PerceptionClock.Now(world);   // ⭐ CE-3292 — compared with LastSeenTick
             ws.ExposuresHere++;
             ws.Exposures++;
@@ -566,6 +570,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ CE-2431 — how far the turning leg drives (m): a wheeled hull cannot pivot, it turns by driving a short leg on the heading.</summary>
         public const float TurnLegMetres = 8f;
+
+        /// <summary>⭐ <c>CE-2579</c> — how long a lane exposure may hold without sight of its target before it backs off (s): a hull bobbing on
+        /// the crest loses sight for a tick or two, a dry crest stays dry.</summary>
+        public const float LaneLostSightSeconds = 1f;
 
         /// <summary>
         /// ⭐ CE-2431 — is the threat OUTSIDE the arc of my primary weapon's station (a technical's Kornet on the bed, a pintle M2)? When it is,
@@ -789,6 +797,22 @@ namespace Hrot.AI.Behaviors.Brains
                 PositionHeat.Add(ref mem, ws.FiringPoint, Rules(in p).BurnHeat, now, Rules(in p), exposure: false);
                 Withdraw(ref ws, in p, ref mem, self, world, now);
                 return;
+            }
+            // ⭐⭐ CE-2579 (user: "only for as long as to aim and fire one shot at the target, then they need to back immediately") — a LANE
+            //   run that has lost sight of its target holds a DRY crest: past LaneLostSightSeconds it burns the point and backs off. 📐 Live
+            //   ua-hill-attack: an M1 lost sight of its T-72 2 s into its aim and sat on the crest 8 s (ExposeSeconds) with no shot — the one
+            //   tank the defenders had time to lay on. The one sight rule is the drive-out's (StopIfSees: SightNow of the locked target).
+            if (Lane(in p) && !guiding)
+            {
+                var target = PeekAndFireNodes.LockTarget(world, self, in threat);
+                if (!target.IsNull && SightNow.Sees(world, self, target)) ws.LostSightSince = (SimInstant)0;
+                else if (ws.LostSightSince == 0) ws.LostSightSince = (SimInstant)now;
+                else if (now - ws.LostSightSince >= LaneLostSightSeconds)
+                {
+                    PositionHeat.Add(ref mem, ws.FiringPoint, Rules(in p).BurnHeat, now, Rules(in p), exposure: false);
+                    Withdraw(ref ws, in p, ref mem, self, world, now);
+                    return;
+                }
             }
             // Guiding — a command missile needs its gunner: stay until it lands, unless hit
             if (hit || (!guiding && (done || overBudget || overTime || launch)))
