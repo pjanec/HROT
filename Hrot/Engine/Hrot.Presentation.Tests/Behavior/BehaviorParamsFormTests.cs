@@ -159,6 +159,9 @@ namespace Hrot.Presentation.Tests.Behavior
                 ops.Insert(0, new EntityLink(new EntityRef(42)));
                 var noFire = (EntityLink[]?)type.GetField("NoFire")!.GetValue(session.Commit());
                 Assert.Equal(42, Assert.Single(noFire!).Ref.NetworkId);
+                var s2 = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), type, "{\"NoFire\":[42]}");
+                var el = Assert.Single(FieldOf(s2, "NoFire").Children);
+                Assert.Equal(new[] { "tactical_graphics" }, Assert.Single(el.Metadata.CustomAttributes.OfType<Fdp.Toolkit.Behavior.Attributes.MapPickableEntityAttribute>()).FilterPresets);   // what the element's chip filters by (🔴 red before: the custom-editor path dropped it)
             }
         }
 

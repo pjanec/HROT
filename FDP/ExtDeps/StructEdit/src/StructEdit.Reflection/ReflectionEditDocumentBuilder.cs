@@ -112,7 +112,7 @@ public sealed class ReflectionEditDocumentBuilder : IEditDocumentBuilder
             var leafBinding = explicitBinding ?? CreateLeafBinding(buffer, nativeOffset, fi, pi, nodeType, parentBinding);
             if (leafBinding == null)
                 return new EditNode(new EditNodeId(idAlloc.Next()), name, jsonPath, EditNodeKind.Unsupported, nodeType);
-            var customMetadata = ReadMetadata(fi, pi);
+            var customMetadata = metadata;   // ⭐ CE-4981 (HROT) — an ELEMENT keeps its list's custom attributes here too (CE-3400); ⛔ was ReadMetadata(fi, pi): empty for an element, so a list of entity links lost its picker filter
             var nodeId = new EditNodeId(idAlloc.Next());
             var customNode = customFieldEditor.CreateNode(nodeId, name, jsonPath, leafBinding, customMetadata);
             if (customNode != null)
