@@ -183,6 +183,8 @@ The design was built as drawn (§2 modules, §3 classes, §4 sequences). Where a
 
 Rails: `SolidCollapseTests` (12), `CarKinematicsSystemTests.CE11116_*` (2), `SolidCollapseBakeTests` (3); mutations red: area ignored, solids flag ignored, roof cap kept, query-time check missing, cause not carried (system and wire).
 
+**`CE-11120` (built `2026-12-15`) - the client's key (P-6 of the gateway: its own DPS topic).** `SolidBuildings.LabelKeyOf(TerrainWorld world, (int X, int Y) key)` returns `<terrain>/<body label>` in the form of `BuildingDamages.KeyOf` (`world.Name + "/" + label`, the bare label for a nameless world), the BODY's label - never the `-roof` cap's, which shares the key - and `null` for a key that names no solid body (or one without a label). Built once per world (`ConditionalWeakTable` of a key -> string dictionary; the strings are made at the build, so a call is one lookup, 0 B). The gateway (DD-043, `SolidCollapse` topic) sends this key with HROT's `RubbleOf` heap height. Rails: `SolidCollapseTests.CE11120_*` (the garage and its cap, a nameless world, null, 0 B, and every solid of the real solid-yard and Stechovice terrains).
+
 ## 8. ⛔ HISTORY — rev 1 (2026-12-14), SUPERSEDED by rev 2 the same day
 
 - ~~P-2: recorded in the EXISTING `TreeDamage` per-cell record, keyed by the prism's centre; rejected a new record as "a second copy of the same mechanism (ruling 9)".~~ Wrong: the mechanism is the generic `CellRecordSystem` (§1), so a sibling copies nothing. The user: *"are you sure we want to combine fallen trees and fallen buildings into same component? feels weird, i guess they are identified differently, arent they?"*
