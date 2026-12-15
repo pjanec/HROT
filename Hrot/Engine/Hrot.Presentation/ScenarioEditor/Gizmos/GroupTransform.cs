@@ -42,27 +42,53 @@ public sealed class GroupTransform
     private readonly List<Member> _members = new();
     private bool _open, _movesPosition, _turns;
     private Vector2 _centre;
+    private readonly bool _withMembers;
+    private Entity _grabbed = Entity.Null;   // ⭐ CE-4977 — the unit the gesture began on (ForGrab)
 
     /// <param name="writer">The write router; null keeps the direct local write (correct on a one-node editor).</param>
-    public GroupTransform(EntityRepository repo, ISelectionState selection, IEntityComponentWriter? writer = null)
+    /// <param name="withMembers">⭐ CE-4977 (walk 5, V-1) — a selected unit brings its MEN (its <see cref="Fdp.Core.CommandHierarchy.UnitRoster"/>, down every echelon):
+    /// a squad's position is the centroid of its men, so moving the squad alone snapped back on release. The drag asks for it; the rotator does not.</param>
+    public GroupTransform(EntityRepository repo, ISelectionState selection, IEntityComponentWriter? writer = null, bool withMembers = false)
     {
         _repo = repo ?? throw new ArgumentNullException(nameof(repo));
         _selection = selection ?? throw new ArgumentNullException(nameof(selection));
         _writer = writer;
+        _withMembers = withMembers;
     }
 
     /// <summary>The group a gesture on <paramref name="grabbed"/> means: the whole selection when <paramref name="grabbed"/> is part of a selection of two or more transformable units, else null (a single unit is the ordinary gizmo's).</summary>
-    public static GroupTransform? ForGrab(EntityRepository repo, ISelectionState selection, IEntityComponentWriter? writer, Entity grabbed)
+    public static GroupTransform? ForGrab(EntityRepository repo, ISelectionState selection, IEntityComponentWriter? writer, Entity grabbed, bool withMembers = false)
     {
-        var g = new GroupTransform(repo, selection, writer);
+        var g = new GroupTransform(repo, selection, writer, withMembers) { _grabbed = grabbed };
         int count = 0; bool has = false;
-        foreach (var e in selection.SelectedEntities)
+        foreach (var e in g.Units())
         {
-            if (!g.IsMember(e)) continue;
             count++;
             if (e == grabbed) has = true;
         }
         return has && count > 1 ? g : null;
+    }
+
+    /// <summary>The transformable units a gesture moves: the selection, plus (with <c>withMembers</c>) every unit under a selected commander, each once.
+    /// Built when a gesture starts (a user action — allocation is fine here, never per frame).</summary>
+    private List<Entity> Units()
+    {
+        var list = new List<Entity>(); var seen = new HashSet<Entity>();
+        // ⭐ CE-4977 × CE-1954 — a press on an UNSELECTED unit drags that unit (the selection is replaced on the same press, so it may not be there yet):
+        //   the roots are then the grabbed unit alone (with its men), never the stale selection
+        bool grabbedOutside = _withMembers && !_grabbed.IsNull && !_selection.IsSelected(_grabbed);
+        IEnumerable<Entity> roots = grabbedOutside ? new[] { _grabbed } : _selection.SelectedEntities;
+        foreach (var e in roots)
+        {
+            if (e.IsNull || !_repo.IsAlive(e) || !seen.Add(e)) continue;
+            if (IsMember(e)) list.Add(e);
+            if (!_withMembers) continue;
+            // ⭐ CE-4977 — a commander brings everyone under it (the ONE roster walk the squad delete shares)
+            var under = new List<Entity>();
+            Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(_repo, e, under, seen);
+            foreach (var m in under) if (IsMember(m)) list.Add(m);
+        }
+        return list;
     }
 
     private bool IsMember(Entity e) => !e.IsNull && _repo.IsAlive(e) && _repo.HasComponent<SimTransform>(e);
@@ -73,9 +99,8 @@ public sealed class GroupTransform
         get
         {
             var list = new List<Entity>();
-            if (_open) { foreach (var m in _members) list.Add(m.Entity); }
-            else foreach (var e in _selection.SelectedEntities) if (IsMember(e)) list.Add(e);
-            return list;
+            if (_open) { foreach (var m in _members) list.Add(m.Entity); return list; }
+            return Units();
         }
     }
 
@@ -137,9 +162,8 @@ public sealed class GroupTransform
     {
         if (_open) return true;
         _members.Clear();
-        foreach (var e in _selection.SelectedEntities)
+        foreach (var e in Units())
         {
-            if (!IsMember(e)) continue;
             ref readonly var tf = ref _repo.GetComponentRO<SimTransform>(e);
             float yaw = SimMath.ExtractYaw(tf.Rotation);
             _members.Add(new Member { Entity = e, Pos0 = tf.Position, Pos = tf.Position, Yaw0 = yaw, Yaw = yaw, Rot0 = tf.Rotation });

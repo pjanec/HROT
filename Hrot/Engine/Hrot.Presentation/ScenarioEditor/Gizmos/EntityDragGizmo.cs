@@ -155,7 +155,7 @@ public sealed class EntityDragGizmo : Fdp.Toolkit.Diagnostics.Gizmos.IBodyPressD
         _currentDragPos = _originalPos;
         _isDragging     = false;   // drag starts only when OnDragUpdate fires
         _group = _view is EntityRepository repo && Hrot.ScenarioEditor.Map.MapUiStates.SelectionOf(repo) is { } selection
-            ? GroupTransform.ForGrab(repo, selection, _writer, _entity)
+            ? GroupTransform.ForGrab(repo, selection, _writer, _entity, withMembers: true)   // ⭐ CE-4977 — a squad brings its men (its position is their centroid)
             : null;
     }
 

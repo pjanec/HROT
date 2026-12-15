@@ -102,5 +102,23 @@ namespace Fdp.Core.CommandHierarchy
                 if (roster.SubordinateEntities[i] == entity) return i;
             return -1;
         }
+
+        /// <summary>
+        /// ⭐ CE-4977 / CE-4976 (walk 5) — every live member under <paramref name="commander"/>, recursively (a platoon's squads and their men), appended to
+        /// <paramref name="into"/> once each (<paramref name="seen"/> guards a repeat or a loop). The commander itself is not added. ⭐ The ONE walk the map's group drag
+        /// and the squad delete share. A user action, so it may allocate in the caller's lists.
+        /// </summary>
+        public static void CollectMembers(EntityRepository repo, Entity commander, System.Collections.Generic.List<Entity> into, System.Collections.Generic.HashSet<Entity> seen)
+        {
+            if (!repo.IsComponentTypeRegistered<UnitRoster>() || commander.IsNull || !repo.IsAlive(commander) || !repo.HasComponent<UnitRoster>(commander)) return;
+            var roster = repo.GetComponentRO<UnitRoster>(commander);   // a copy: the walk below reads other rosters
+            for (int i = 0; i < roster.Count && i < Capacity; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (m.IsNull || !repo.IsAlive(m) || !seen.Add(m)) continue;
+                into.Add(m);
+                CollectMembers(repo, m, into, seen);
+            }
+        }
     }
 }

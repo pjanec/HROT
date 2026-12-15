@@ -692,6 +692,58 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.True(drawer.CellReadsDefault(radius), "Search radius 0 reads default, not a bare 0");
     }
 
+    /// <summary>⭐ CE-4974 (walk 4, Y-1) — a SAVED plan re-opened in the Orders tab keeps its coordinate Position: drawn as its x / y / z, and an edit of
+    /// ANOTHER field (Search radius) writes the Position back unchanged. The walk saw <c>0, 0, 0</c> and Apply stored <c>[0,0,0]</c>. 📐 Only <c>SquadDefend</c>
+    /// broke: its DTO holds an array (<c>Posts</c>) ⇒ StructEdit deep-clones it through JSON with plain options, and <c>PointLinkJsonConverter</c> wrote the point
+    /// in a form its own reader skips. 🔴 Red-proof (compiles): the converter writing through the options' <c>Vector3</c> writer again ⇒ the SquadDefend row reads 0.</summary>
+    [SkippableTheory]
+    [InlineData("SquadDefend", """{"Position": [635.400024, 69.9999771, 0], "SearchRadius": 8, "Speed": 2, "Left": 0, "Right": 0, "FallBackTo": [0, 0, 0], "Threat": [0, 0, 0], "InitiatedBy": 0, "ShootAndMoveSeconds": 0, "InPlace": false}""")]
+    [InlineData("Order.Defend", """{"Position":[635.400024,69.9999771,0],"SearchRadius":8,"Speed":2,"ShootAndMoveSeconds":0,"Left":0,"Right":0,"FallBackTo":[0,0,0],"Threat":[0,0,0],"InPlace":false}""")]
+    public void CE4974_AReopenedPlan_KeepsItsCoordinatePosition_WhenAnotherFieldIsEdited(string behaviorId, string saved)
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<MissionPlanQueue>();
+        var unit = world.CreateEntity(); world.AddComponent(unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(5));
+        world.SetDisType(unit, new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 0, Category = 1, Subcategory = 2 });
+        var task = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = behaviorId, BehaviorParams = saved };
+        var svc = new FakeMissions { Plan = new MissionPlan { Tasks = { task } } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null);
+        var tab = new OrdersTab(() => svc, () => world, pick: () => broker);
+        var ctx = new DetailsContext(Hrot.Editor.AiShared.Selection.SelectionOrigin.Unknown, Array.Empty<Hrot.Editor.AiShared.Selection.IAssetSubSelection>(), new[] { unit }, null, "Scenario", Hrot.Editor.AiShared.Variables.VariableRunState.Planning);
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(900, 700);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input = null, int n = 1)
+        {
+            for (int i = 0; i < n; i++) frame.Step(() =>
+            {
+                input?.Invoke(ImGuiNET.ImGui.GetIO());
+                ImGuiNET.ImGui.SetNextWindowPos(new System.Numerics.Vector2(0, 0)); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(880, 680));
+                ImGuiNET.ImGui.Begin("##orders-ce4974", ImGuiNET.ImGuiWindowFlags.NoDecoration | ImGuiNET.ImGuiWindowFlags.NoMove | ImGuiNET.ImGuiWindowFlags.NoSavedSettings);
+                tab.Draw(ctx, "o");
+                ImGuiNET.ImGui.End();
+            });
+        }
+        Step(null, 6);
+        Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListBody, out var bMin, out var bMax), "the task row");
+        float cx = (bMin.X + bMax.X) * 0.5f, cy = (bMin.Y + bMax.Y) * 0.5f;
+        Step(io => io.AddMousePosEvent(cx, cy), 2); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, true); }); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, false); }, 4);
+        var forms = (System.Collections.IDictionary)typeof(OrdersTab).GetField("_forms", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(tab)!;
+        var session = ((Hrot.Presentation.Behavior.BehaviorParamsEditor)forms[task.TaskId]!).Session!;
+        var fields = Fdp.Presentation.Editing.ComponentEditDrawer.FieldsOwner(session.Document.Root)!;
+        var position = fields.Children.First(c => c.Name == "Position");
+        output.WriteLine($"shown Position: {position.Binding?.GetBoxed()} · params now: {svc.Plan.Tasks[0].BehaviorParams}");
+        Assert.Equal(635.4f, ((Fdp.Toolkit.Replication.PointLink)position.Binding!.GetBoxed()!).Local.X, 1);
+
+        fields.Children.First(c => c.Name == "SearchRadius").Binding!.SetBoxed(12f);   // edit ANOTHER field
+        Step(null, 3);
+        string written = ((Hrot.Presentation.Behavior.BehaviorParamsEditor)forms[task.TaskId]!).Session is { } s2 ? Hrot.Presentation.Behavior.BehaviorParamsForm.CommitToJson(s2, tab.ParamsTypeOfTask(behaviorId)!) : "";
+        output.WriteLine($"after the edit: {written}");
+        Assert.Contains("635.4", written);
+        Assert.Contains("\"SearchRadius\":12", written);
+    }
+
     /// <summary>⭐ CE-4958 (U-7, LC-30) — <i>Jump</i> restarts a RUNNING plan: offered Live (running or paused), never in Edit or a replay.
     /// 🔴 Red-proof (compiles): <c>JumpOffered</c> returning true ⇒ the Edit row fails.</summary>
     [Fact]

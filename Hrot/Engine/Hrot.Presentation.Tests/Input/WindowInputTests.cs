@@ -74,7 +74,7 @@ public sealed class WindowInputTests
     public void CE4960_ADrag_PressesAtTheStart_HoldsWhileThePointerTravels_ReleasesAtTheEnd()
     {
         var f = new InputFrame(new FakeHardware());
-        int span = f.Drag(new Vector2(100, 100), new Vector2(200, 300), button: 0, steps: 4);
+        int span = f.Drag(new Vector2(100, 100), new Vector2(200, 300), button: 0, steps: 4, holdFrames: 0);
         Assert.Equal(7, span);
         f.BeginFrame();
         Assert.Equal(new Vector2(100, 100), f.MousePosition); Assert.False(f.IsButtonDown(0));
@@ -87,6 +87,30 @@ public sealed class WindowInputTests
         f.BeginFrame();
         Assert.True(f.IsButtonReleased(0)); Assert.False(f.IsButtonDown(0));
         Assert.Equal(new Vector2(200, 300), f.MousePosition);                                    // released at the end
+    }
+
+    /// <summary>⭐ CE-4978 (walk 5) — by default a drag HOLDS the press where it starts for <c>DefaultDragHoldFrames</c> before it travels (the map's pick answers a
+    /// few frames after the press; a drag that moved at once grabbed nothing), and it ends with no button held. 🔴 Red-proof: the moves start right after the press ⇒ red.</summary>
+    [Fact]
+    public void CE4978_ADrag_HoldsThePressWhereItStarts_BeforeItTravels_AndLeavesNoButtonHeld()
+    {
+        var f = new InputFrame(new FakeHardware());
+        int hold = InputFrame.DefaultDragHoldFrames;
+        Assert.True(hold >= 1);
+        int span = f.Drag(new Vector2(100, 100), new Vector2(200, 300), button: 0, steps: 4);
+        Assert.Equal(7 + hold, span);
+        f.BeginFrame();
+        f.BeginFrame();
+        Assert.True(f.IsButtonPressed(0));
+        for (int i = 0; i < hold; i++) { f.BeginFrame(); Assert.True(f.IsButtonDown(0)); Assert.Equal(new Vector2(100, 100), f.MousePosition); }   // held, not moved
+        f.BeginFrame();
+        Assert.Equal(new Vector2(125, 150), f.MousePosition);                                    // then it travels
+        for (int i = 0; i < 3; i++) f.BeginFrame();
+        Assert.Equal(new Vector2(200, 300), f.MousePosition);
+        f.BeginFrame();
+        Assert.True(f.IsButtonReleased(0));
+        f.BeginFrame();
+        Assert.False(f.IsButtonDown(0));                                                         // nothing left held
     }
 
     [Fact]
