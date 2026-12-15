@@ -240,21 +240,67 @@ else if (st == 1)
     else if (crush > 0) { col = float3(0.62, 0.66, 0.68) * (0.8 + 0.4 * grain); mask = 1; rough = 0.35; }
     else if (spoke + arcs > 0) { col = float3(0.82, 0.86, 0.88); mask = 1; rough = 0.2; }
 }
-else if (st == 2)
+else if (st == 2 || st == 5)
 {
-    // WALL: the face spalled off - a ragged crater of fresh, lighter material, darker (shadowed) toward its depth, the hole in it; dust specks round
+    // MASONRY (2 brick / concrete / stone; 5 plaster over brick): NOT a round flake ring like tin - an ANGULAR crater of broken-out chunks
+    // (straight edges between random corners), dark in its depth, a lit rim on one side, the hole at the bottom, hairline cracks running out.
+    // Plaster (5) also flakes off in a wider angular patch round the crater, baring the red brick beneath.
+    float K = 9.0;
+    float sct = (a / 6.28318 + 0.5) * K; float si = floor(sct); float sf = frac(sct);
+    float ra = frac(sin((si + s * 5.0) * 78.233) * 43758.5); float rb = frac(sin((fmod(si + 1.0, K) + s * 5.0) * 78.233) * 43758.5);
+    float jag = 0.04 * (frac(sin((floor(a * 14.0) + s * 3.0) * 51.7) * 4375.85) - 0.5);   // small broken steps on the chunks' edges
+    float edge = 0.28 + 0.36 * lerp(ra, rb, sf) + jag;               // the crater: straight-edged chunks
+    float rc = frac(sin((si + s * 9.0) * 12.989) * 43758.5); float rd = frac(sin((fmod(si + 1.0, K) + s * 9.0) * 12.989) * 43758.5);
+    float flakeEdge = edge + 0.10 + 0.34 * lerp(rc, rd, sf) + 1.5 * jag;   // plaster only: the bared patch, as angular
     float h = HoleFrac * (0.75 + 0.5 * n2);
-    float edge = min(0.6 + 0.38 * n1 + 0.12 * (grain - 0.5), 0.97);
-    float speck = step(0.9, grain) * step(edge, r) * step(r, edge + 0.16);
-    if (r < h) { col = float3(0.012, 0.011, 0.01); mask = 1; rough = 1; }
+    float3 brick = float3(0.40, 0.17, 0.10);
+    float3 sub = st == 5 ? brick : Tint * 1.15;                         // the fresh material inside the crater
+    float crack = 0;
+    for (int k = 0; k < 3; ++k)
+    {
+        float ak = (frac(sin((k + 1.0) * 41.3 + s * 19.0) * 4375.85) - 0.5) * 6.28318;
+        float da = a - ak; da = da - 6.28318 * round(da / 6.28318);
+        float wob = 0.06 * (frac(sin((floor(r * 9.0) + k * 5.0 + s * 11.0) * 37.1) * 4375.85) - 0.5);   // straight runs with kinks
+        float len = 0.65 + 0.33 * frac(sin((k + 7.0) * 9.1 + s) * 437.5);
+        crack += step(abs((da + wob) * r), 0.006 + 0.004 * (1 - r)) * step(edge, r) * step(r, len);
+    }
+    if (r < h) { col = float3(0.010, 0.009, 0.008); mask = 1; rough = 1; }
     else if (r < edge)
     {
-        float t = saturate((edge - r) / edge);
-        float side = saturate(dot(c / r, float2(0.6, 0.8))) * step(edge - 0.08, r);   // the crater's rim shades one side
-        col = Tint * (1.2 + 0.3 * grain) * lerp(1.0, 0.5, t * t) * (1 - 0.35 * side);
-        mask = 1; rough = 0.95; nrm = out_ * 0.55 * sin(t * 3.14159);
+        float t = (r - h) / max(edge - h, 1e-3);                        // 0 at the hole, 1 at the rim
+        float lit = saturate(dot(-c / r, float2(0.6, 0.8)));            // the far wall of the crater catches the light
+        col = sub * (0.85 + 0.3 * grain) * lerp(0.25, 1.0, t * t) * (0.8 + 0.45 * lit * t);
+        mask = 1; rough = 0.97; nrm = out_ * 0.7 * (1 - t * 0.5);
     }
-    else if (speck > 0) { col = Tint * 0.7; mask = 1; rough = 0.95; }
+    else if (st == 5 && r < flakeEdge)
+    {
+        float t = (r - edge) / max(flakeEdge - edge, 1e-3);
+        float row = floor(c.y * 1.25 + s * 3.0);                         // brick courses (~7.5 cm at a ~20 cm chip), joints staggered
+        float mortar = step(0.94, frac(c.y * 1.25 + s * 3.0)) + step(0.975, frac(c.x * 0.4 + 0.5 * fmod(abs(row), 2.0) + s));
+        col = lerp(brick * (0.85 + 0.3 * grain), float3(0.30, 0.29, 0.27), saturate(mortar)) * lerp(0.9, 0.7, step(0.92, t));   // the plaster's broken step shades
+        mask = 1; rough = 0.95; nrm = out_ * 0.25 * step(0.9, t);
+    }
+    else if (crack > 0) { col = Tint * 0.3; mask = 1; rough = 1; }
+    else if (step(0.93, grain) * step(r, (st == 5 ? flakeEdge : edge) + 0.18) > 0) { col = sub * 0.9; mask = 1; rough = 1; }   // grit
+}
+else if (st == 4)
+{
+    // WOOD: the round tears the fibres - a small dark hole in a long pale tear ALONG the grain (the plane's U), splinters of raw wood sticking
+    // out at both ends, fibre streaks; no flaked ring, no crater
+    float2 q = float2(c.x * 0.5, c.y);                                    // stretched along the grain
+    float rq = length(q);
+    float h = HoleFrac * (0.8 + 0.4 * n2);
+    float3 raw = lerp(float3(0.34, 0.22, 0.11), Tint, 0.1);           // raw, torn wood: warm tan (darker: a dark door lifts the exposure)
+    float fibre = 0.82 + 0.18 * sin(c.y * 140.0 + s * 20.0 + 3.0 * sin(c.x * 9.0));
+    float lane = floor(c.y * 11.0); float lf = frac(c.y * 11.0) - 0.5;
+    float lr = frac(sin((lane + s * 3.0) * 91.7) * 4375.85);
+    float slen = (0.35 + 0.6 * lr) * step(abs(c.y), 0.32 + 0.1 * n1);
+    float splinter = step(abs(lf), 0.42 * (1.0 - abs(c.x) / max(slen, 1e-3))) * step(abs(c.x), slen) * step(0.45, lr);
+    float tear = step(rq, 0.17 + 0.07 * n1);
+    if (r < h * 0.8) { col = float3(0.012, 0.009, 0.006); mask = 1; rough = 1; }
+    else if (tear > 0) { col = raw * fibre * lerp(0.45, 1.0, saturate(rq / 0.2)); mask = 1; rough = 0.9; nrm = -q / max(rq, 1e-3) * 0.5; }
+    else if (splinter > 0) { col = raw * fibre * (0.9 + 0.2 * grain); mask = 1; rough = 0.85; nrm = float2(0, sign(lf)) * 0.6; }
+    else if (step(abs(c.y), 0.06) * step(abs(c.x), 0.75) * step(0.6, grain) > 0) { col = Tint * 0.45; mask = 1; rough = 1; }   // a dark split along the grain
 }
 else
 {
@@ -268,9 +314,10 @@ else
 
 
 def hole():
-    """/Game/Hrot/Fx/M_HrotHole — a bullet hole on a small Plane laid on the surface (vehicles receive no decals, U-21): one material, four looks
+    """/Game/Hrot/Fx/M_HrotHole — a bullet hole on a small Plane laid on the surface (vehicles receive no decals, U-21): one material, six looks
     by "Style" - 0 car tin (the hole, its bent bare-steel lip, the paint flaked off round it), 1 glass (a crushed star, spoke and arc cracks),
-    2 wall (a spalled crater of fresh material, "Color" = the wall's), 3 scorch (a burn / an AT crater, the old look). "HoleFrac" = the hole's
+    2 masonry (an angular broken-out crater, dark in depth, hairline cracks; "Color" = the wall's), 3 scorch (a burn / an AT crater, the old
+    look), 4 wood (a tear and splinters along the grain), 5 plaster over brick (as 2, plus the plaster flaked off baring red brick). "HoleFrac" = the hole's
     share of the radius, "Color" the tint. The pattern is HLSL (a Custom node), seeded by the plane's position so no two holes are alike."""
     m = fresh("M_HrotHole")
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -366,6 +413,154 @@ def crater():
     return m
 
 
+DUST_HLSL = r"""
+float2 c = (UV - 0.5) * 2.0;
+float r = length(c);
+float2 w = WP.xy / 100.0;                                                   // metres: the pattern stays put on the ground
+float blot = 0.5 + 0.2 * sin(w.x * 0.9 + 2.0 * sin(w.y * 0.7)) + 0.15 * sin(w.y * 1.7 + 1.5 * sin(w.x * 1.3)) + 0.1 * sin((w.x + w.y) * 3.1);
+float grain = frac(sin(dot(floor(w * 25.0), float2(12.9898, 78.233))) * 43758.5453);
+float outer = 1.0 - 0.3 * blot;                                             // a ragged outer edge
+float o = r < Inner ? 1.0 : saturate((outer - r) / max(outer - Inner, 0.05));
+o = sqrt(o) * (0.7 + 0.3 * blot) * (0.85 + 0.15 * grain);                 // 2026-12-15: was o*o - the halo read faint on the yard
+float3 col = Tint * (0.85 + 0.3 * grain) * (0.9 + 0.2 * blot);
+"""
+
+
+def rubble_dust():
+    """/Game/Hrot/Fx/M_HrotRubbleDust - a deferred decal round a collapsed building: dust and grit of its walls ("Color") settled on the ground,
+    full under the heap ("Inner" = the heap's share of the decal's radius) and thinning out with a ragged, blotchy edge into the terrain."""
+    m = fresh("M_HrotRubbleDust")
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    E, c1, c3, link, op, one, data = builder(m)
+    tc = E(unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    wp = E(unreal.MaterialExpressionWorldPosition, -900, 100)
+    inner = E(unreal.MaterialExpressionScalarParameter, -900, 200); inner.set_editor_property("parameter_name", "Inner"); inner.set_editor_property("default_value", 0.5)
+    tint = E(unreal.MaterialExpressionVectorParameter, -900, 300)
+    tint.set_editor_property("parameter_name", "Color"); tint.set_editor_property("default_value", unreal.LinearColor(0.55, 0.52, 0.47, 1.0))
+    def custom(ret, y):
+        e = E(unreal.MaterialExpressionCustom, -500, y)
+        e.set_editor_property("code", DUST_HLSL + ret)
+        e.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+        ins = []
+        for n in ("UV", "WP", "Inner", "Tint"):
+            ci = unreal.CustomInput(); ci.set_editor_property("input_name", n); ins.append(ci)
+        e.set_editor_property("inputs", ins)
+        for src, n in ((tc, "UV"), (wp, "WP"), (inner, "Inner"), (tint, "Tint")): link(src, e, n)
+        return e
+    look = custom("return float4(col, o);", 0)
+    def mask(src, rgba, x, y):
+        e = E(unreal.MaterialExpressionComponentMask, x, y)
+        for k, v in zip("rgba", rgba): e.set_editor_property(k, v)
+        link(src, e, ""); return e
+    MEL.connect_material_property(mask(look, (1, 1, 1, 0), -200, 0), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(mask(look, (0, 0, 0, 1), -200, 100), "", unreal.MaterialProperty.MP_OPACITY)
+    MEL.connect_material_property(c1(1.0, -200, 200), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    return m
+
+
+CUT_HLSL = r"""
+// HROT's craters cut out of the landscape, per pixel at any landscape resolution: the crater field holds, per landscape vertex, up to two craters
+// whose outer disc (1.4 x Radius) reaches the vertex's square - (dx, dy) the centre from the vertex (m, Unreal axes), z the outer radius (m)
+float2 uv = (WP.xy - Area.xy) / Area.zw;
+if (Size.x < 1.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
+float2 ij = min(floor(uv * Size), Size - 1.0);
+float2 vtx = Area.xy + (ij + 0.5) * Area.zw / Size;
+float keep = 1.0;
+for (int k = 0; k < 2; ++k)
+{
+    float4 c = Texture2DSampleLevel(Field, FieldSampler, float2((ij.x * 2.0 + k + 0.5) / (Size.x * 2.0), (ij.y + 0.5) / Size.y), 0);
+    if (c.z > 0.0 && length(WP.xy - (vtx + c.xy * 100.0)) < c.z * 100.0) keep = 0.0;
+}
+return keep;
+"""
+
+
+def ground_cut():
+    """/Game/Hrot/Fx/MF_HrotGroundCut - U-21 (2026-12-15, the user: a crater "looks like a cover on top of a hole ... a soldier looks like wading"):
+    the opacity mask a ground material uses to CUT HROT's craters out of the landscape, exactly, at any vertex spacing - the client puts a bowl
+    mesh of HROT's own profile under each cut (UHrotGroundChange). Parameters (set on the landscape by the client): HrotCraterField (two slots
+    per landscape vertex), HrotGcArea (the ground-change area, shared with the height texture), HrotCfSize (vertices x, y). Default: no cut."""
+    p = "/Game/Hrot/Fx/MF_HrotGroundCut"
+    if EAL.does_asset_exist(p):   # rebuilt IN PLACE: every ground material calls it (a deleted function would leave their calls dangling)
+        f = unreal.load_asset(p); MEL.delete_all_material_expressions_in_function(f)
+    else:
+        f = AT.create_asset("MF_HrotGroundCut", "/Game/Hrot/Fx", unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+    E = lambda cls, x, y: MEL.create_material_expression_in_function(f, cls, x, y)
+    wp = E(unreal.MaterialExpressionWorldPosition, -900, 0)
+    try: wp.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    except Exception: pass
+    area = E(unreal.MaterialExpressionVectorParameter, -900, 100); area.set_editor_property("parameter_name", "HrotGcArea")
+    area.set_editor_property("default_value", unreal.LinearColor(0.0, 0.0, 1.0, 1.0))
+    size = E(unreal.MaterialExpressionVectorParameter, -900, 250); size.set_editor_property("parameter_name", "HrotCfSize")
+    size.set_editor_property("default_value", unreal.LinearColor(0.0, 0.0, 0.0, 0.0))
+    fld = E(unreal.MaterialExpressionTextureObjectParameter, -900, 400); fld.set_editor_property("parameter_name", "HrotCraterField")
+    fld.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    fld.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    a4 = E(unreal.MaterialExpressionAppendVector, -700, 100)   # the parameter's RGB + its A
+    MEL.connect_material_expressions(area, "", a4, "A"); MEL.connect_material_expressions(area, "A", a4, "B")
+    cu = E(unreal.MaterialExpressionCustom, -450, 100)
+    cu.set_editor_property("code", CUT_HLSL); cu.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    ins = []
+    for n in ("WP", "Area", "Size", "Field"):
+        ci = unreal.CustomInput(); ci.set_editor_property("input_name", n); ins.append(ci)
+    cu.set_editor_property("inputs", ins)
+    MEL.connect_material_expressions(wp, "", cu, "WP"); MEL.connect_material_expressions(a4, "", cu, "Area")
+    MEL.connect_material_expressions(size, "", cu, "Size"); MEL.connect_material_expressions(fld, "", cu, "Field")
+    out = E(unreal.MaterialExpressionFunctionOutput, -200, 100); out.set_editor_property("output_name", "Keep")
+    MEL.connect_material_expressions(cu, "", out, "")
+    MEL.update_material_function(f)
+    EAL.save_loaded_asset(f)
+    unreal.log_warning("[HROT-SHOTFX] built " + p)
+    return None
+
+
+def crater_soil():
+    """/Game/Hrot/Fx/M_HrotCraterSoil - the surface of a crater's bowl mesh (UHrotGroundChange): dug soil (Megascans Soil B, the ground change's
+    own), darker and wetter toward the centre (UV1.x = distance / the outer radius)."""
+    m = fresh("M_HrotCraterSoil")
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    m.set_editor_property("two_sided", False)
+    m.set_editor_property("used_with_instanced_static_meshes", False)
+    E, c1, c3, link, op, one, data = builder(m)
+    base = "/Game/Fab/Megascans/Surfaces/Soil_pjut20/Medium/pjut20_tier_2/Textures/T_pjut20_2K_"
+    tc0 = E(unreal.MaterialExpressionTextureCoordinate, -1200, 0)
+    tc1 = E(unreal.MaterialExpressionTextureCoordinate, -1200, 300); tc1.set_editor_property("coordinate_index", 1)
+    def tex(suffix, x, y, normal=False):
+        t = E(unreal.MaterialExpressionTextureSample, x, y)
+        a = unreal.load_asset(base + suffix + ".T_pjut20_2K_" + suffix)
+        if a: t.set_editor_property("texture", a)
+        if normal: t.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        link(tc0, t, "UVs"); return t
+    col = tex("B", -900, -200); nrm = tex("N", -900, 100, True); orm = tex("ORM", -900, 400)
+    r = E(unreal.MaterialExpressionComponentMask, -900, 700); r.set_editor_property("r", True); r.set_editor_property("g", False); link(tc1, r, "")
+    shade = E(unreal.MaterialExpressionLinearInterpolate, -600, 600)
+    link(c1(0.68, -750, 550), shade, "A"); link(c1(1.0, -750, 650), shade, "B"); link(one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, r, c1(1.6, -800, 800), -700, 750), -650, 750), shade, "Alpha")
+    tint = c3((0.80, 0.68, 0.56), -700, -300)
+    MEL.connect_material_property(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, col, tint, -500, -250), shade, -300, -200), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
+    MEL.connect_material_property(orm, "G", unreal.MaterialProperty.MP_ROUGHNESS)
+    MEL.connect_material_property(orm, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+    # the raised rim thins out raggedly into the ground: the landscape is cut only inside HROT's crater radius (0.71 of the outer), the bowl's
+    # soil stays out to 0.955 .. 1.0 of the outer radius (the rim within ~10 % of the ground: a band further in stood as a lip) by a noise on the ground (metres), and the landscape's own dug soil (the G channel) shows beyond
+    rag = E(unreal.MaterialExpressionCustom, -500, 900)
+    rag.set_editor_property("code", r"""
+float2 w = WP.xy / 100.0;
+float n = 0.5 + 0.25 * sin(w.x * 3.1 + 2.0 * sin(w.y * 2.3)) + 0.15 * sin(w.y * 5.3 + 1.7 * sin(w.x * 4.1)) + 0.1 * frac(sin(dot(floor(w * 12.0), float2(12.9898, 78.233))) * 43758.5453);
+return R < 0.955 + 0.045 * n ? 1.0 : 0.0;
+""")
+    rag.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    ins = []
+    for n in ("R", "WP"):
+        ci = unreal.CustomInput(); ci.set_editor_property("input_name", n); ins.append(ci)
+    rag.set_editor_property("inputs", ins)
+    link(r, rag, "R"); link(E(unreal.MaterialExpressionWorldPosition, -800, 950), rag, "WP")
+    MEL.connect_material_property(rag, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    return m
+
+
 def invisible():
     """/Game/Hrot/Fx/M_HrotInvisible — draws nothing (masked, opacity mask 0): hides one material slot of a mesh — the RPG-7's loaded
     rocket once it is fired (the launcher stays)."""
@@ -377,9 +572,10 @@ def invisible():
 
 
 ONLY = [n for n in os.environ.get("HROT_SHOTFX_ONLY", "").split(",") if n]   # e.g. "burnt": build only these
-for mk in (flash, tracer, scorch, burnt, trail, invisible, bloodmark, crater, hole):
+for mk in (flash, tracer, scorch, burnt, trail, invisible, bloodmark, crater, hole, rubble_dust, ground_cut, crater_soil):
     if ONLY and mk.__name__ not in ONLY: continue
     m = mk()
+    if m is None: continue   # a material function: built and saved by its own maker
     MEL.recompile_material(m)
     stats = MEL.get_statistics(m) if hasattr(MEL, "get_statistics") else None
     if stats is not None: unreal.log_warning(f"[HROT-SHOTFX] {m.get_name()}: {stats.num_pixel_shader_instructions} pixel instructions")

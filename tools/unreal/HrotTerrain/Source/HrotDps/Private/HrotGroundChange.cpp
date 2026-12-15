@@ -11,12 +11,16 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "HrotRuntimeLibrary.h"
+#include "Components/DynamicMeshComponent.h"
+#include "DynamicMesh/DynamicMesh3.h"
+#include "DynamicMesh/DynamicMeshAttributeSet.h"
+#include "DynamicMesh/MeshNormals.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHrotGround, Log, All);
 
 namespace HrotGround
 {
-	static const FName TexParam(TEXT("HrotGroundChange")), AreaParam(TEXT("HrotGcArea"));
+	static const FName TexParam(TEXT("HrotGroundChange")), AreaParam(TEXT("HrotGcArea")), FieldParam(TEXT("HrotCraterField")), SizeParam(TEXT("HrotCfSize"));
 
 	static uint32 Pack(float ChangeM, float Soil)
 	{
@@ -46,7 +50,7 @@ namespace HrotGround
 
 void UHrotGroundChange::Reset()
 {
-	{ TArray<FString> Keys; CellDecals.GetKeys(Keys); for (const FString& K : Keys) DropDecals(K); }
+	{ TArray<FString> Keys; CellBowls.GetKeys(Keys); for (const FString& K : Keys) DropBowls(K); }
 	PendingPatches.Reset(); PendingCells.Reset(); Patches.Reset(); Cells.Reset(); Dirty.Reset();
 	if (Tex && W > 0 && H > 0) Dirty.Add(FIntRect(0, 0, W, H));   // the texture back to zero on the next Tick (the landscape keeps referencing it)
 }
@@ -96,6 +100,17 @@ bool UHrotGroundChange::EnsureTexture()
 		Mip.BulkData.Unlock();
 	}
 	Tex->UpdateResource();
+	Field = UTexture2D::CreateTransient(W * 2, H, PF_FloatRGBA, TEXT("HrotCraterField"));
+	if (Field)
+	{
+		Field->SRGB = false; Field->Filter = TF_Nearest; Field->AddressX = TA_Clamp; Field->AddressY = TA_Clamp; Field->NeverStream = true;
+		FieldShadow.SetNumZeroed(W * 2 * H);
+		FTexture2DMipMap& Mip = Field->GetPlatformData()->Mips[0];
+		void* Data = Mip.BulkData.Lock(LOCK_READ_WRITE);
+		FMemory::Memzero(Data, size_t(W) * 2 * H * sizeof(FFloat16Color));
+		Mip.BulkData.Unlock();
+		Field->UpdateResource();
+	}
 	// the area: texel centres on the vertices - the texture's edge half a vertex outside the first and the last
 	// the landscape's parameter setters act only on its per-component dynamic instances, made at registration when bUseDynamicMaterialInstance
 	// (LandscapeBlueprintSupport.cpp:49, Landscape.cpp:2498) - our looks are saved without it: switch it on and re-register (measured: without
@@ -111,6 +126,11 @@ bool UHrotGroundChange::EnsureTexture()
 	const FVector A = LandXf.TransformPosition(FVector(MinX - 0.5, MinY - 0.5, 0)), B = LandXf.TransformPosition(FVector(MinX + W - 0.5, MinY + H - 0.5, 0));
 	Land->SetLandscapeMaterialTextureParameterValue(HrotGround::TexParam, Tex);
 	Land->SetLandscapeMaterialVectorParameterValue(HrotGround::AreaParam, FLinearColor(float(A.X), float(A.Y), float(B.X - A.X), float(B.Y - A.Y)));
+	if (Field)
+	{
+		Land->SetLandscapeMaterialTextureParameterValue(HrotGround::FieldParam, Field);
+		Land->SetLandscapeMaterialVectorParameterValue(HrotGround::SizeParam, FLinearColor(float(W), float(H), 0.f, 0.f));
+	}
 	bBound = true;
 	UE_LOG(LogHrotGround, Display, TEXT("ground change: texture %d x %d (%.0f MB) bound to the landscape material"), W, H, double(W) * H * 4 / 1048576.0);
 	return true;
@@ -134,7 +154,7 @@ FIntRect UHrotGroundChange::Union(const FIntRect& A, const FIntRect& B)
 	return FIntRect(FMath::Min(A.Min.X, B.Min.X), FMath::Min(A.Min.Y, B.Min.Y), FMath::Max(A.Max.X, B.Max.X), FMath::Max(A.Max.Y, B.Max.Y));
 }
 
-void UHrotGroundChange::Want(const FVector& U, float BaseCm, float& OutChangeM, float& OutSoil) const
+void UHrotGroundChange::Want(const FVector& U, float BaseCm, float& OutChangeM, float& OutSoil, bool bCraters) const
 {
 	const double X = (U.X - Origin.X) / 100.0, Y = -(U.Y - Origin.Y) / 100.0;
 	float Change = 0.f, Soil = 0.f;
@@ -166,7 +186,7 @@ void UHrotGroundChange::Want(const FVector& U, float BaseCm, float& OutChangeM, 
 			Min = bAny ? FMath::Min(Min, O) : O; bAny = true;
 			Soil = FMath::Max(Soil, S);
 		}
-	OutChangeM = Change + (bAny ? Min : 0.f);
+	OutChangeM = Change + (bAny && bCraters ? Min : 0.f);
 	OutSoil = Soil;
 }
 
@@ -182,7 +202,7 @@ void UHrotGroundChange::Recompute(const FIntRect& R)
 			{
 				const FVector U = TexelWorld(I, J);
 				const TOptional<float> Base = Land->GetHeightAtLocation(U);
-				if (Base.IsSet()) Want(U, Base.GetValue(), Change, Soil);
+				if (Base.IsSet()) Want(U, Base.GetValue(), Change, Soil, false);
 			}
 			Shadow[J * W + I] = HrotGround::Pack(Change, Soil);
 		}
@@ -193,6 +213,50 @@ void UHrotGroundChange::Recompute(const FIntRect& R)
 	Tex->UpdateTextureRegions(0, 1, Region, Rw * 4, 4, reinterpret_cast<uint8*>(Data),
 		[](uint8* D, const FUpdateTextureRegion2D* Rg) { delete[] reinterpret_cast<uint32*>(D); delete Rg; });
 	Written += Rw * Rh;
+	RecomputeField(R);
+}
+
+void UHrotGroundChange::RecomputeField(const FIntRect& R)
+{
+	// per vertex: the two craters (nearest edge first) whose cut disc reaches the vertex's square (half a cell each way) - the pixel shader
+	// finds its nearest vertex and tests the pixel against those two discs exactly
+	if (!Field || R.IsEmpty()) return;
+	const FVector Cell = LandXf.GetScale3D();
+	const double HalfCm = 0.5 * FMath::Max(Cell.X, Cell.Y);
+	struct FK { double X, Y, Out; };
+	TArray<FK> Ks;
+	for (const TPair<FString, TArray<FHrotCraterIn>>& KV : Cells)
+		for (const FHrotCraterIn& C : KV.Value)
+			// cut inside HROT's crater RADIUS only (the bowl below ground level): the raised rim beyond it is drawn by the bowl mesh standing on the
+			// uncut landscape, its soil thinning out raggedly (M_HrotCraterSoil) - no hard disc edge on the grass
+			if (C.Radius > 0.f) { const FVector U = HrotGround::EnuToUnreal(C.X, C.Y, 0, Origin); Ks.Add({ U.X, U.Y, double(C.Radius) * 100.0 }); }
+	for (int32 J = R.Min.Y; J < R.Max.Y; ++J)
+		for (int32 I = R.Min.X; I < R.Max.X; ++I)
+		{
+			const FVector V = TexelWorld(I, J);
+			int32 Best[2] = { INDEX_NONE, INDEX_NONE }; double Gap[2] = { 1e30, 1e30 };
+			for (int32 K = 0; K < Ks.Num(); ++K)
+			{
+				const double Dx = Ks[K].X - V.X, Dy = Ks[K].Y - V.Y;
+				if (FMath::Abs(Dx) > Ks[K].Out + HalfCm || FMath::Abs(Dy) > Ks[K].Out + HalfCm) continue;
+				const double G = FMath::Sqrt(Dx * Dx + Dy * Dy) - Ks[K].Out;
+				if (G < Gap[0]) { Best[1] = Best[0]; Gap[1] = Gap[0]; Best[0] = K; Gap[0] = G; }
+				else if (G < Gap[1]) { Best[1] = K; Gap[1] = G; }
+			}
+			for (int32 S = 0; S < 2; ++S)
+			{
+				FFloat16Color& Out = FieldShadow[J * W * 2 + I * 2 + S];
+				if (Best[S] == INDEX_NONE) { Out = FFloat16Color(FLinearColor(0, 0, 0, 0)); continue; }
+				const FK& K = Ks[Best[S]];
+				Out = FFloat16Color(FLinearColor(float((K.X - V.X) / 100.0), float((K.Y - V.Y) / 100.0), float(K.Out / 100.0), 1.f));
+			}
+		}
+	const int32 Rw = R.Width() * 2, Rh = R.Height();
+	FFloat16Color* Data = new FFloat16Color[size_t(Rw) * Rh];
+	for (int32 J = 0; J < Rh; ++J) FMemory::Memcpy(Data + size_t(J) * Rw, FieldShadow.GetData() + size_t(R.Min.Y + J) * W * 2 + R.Min.X * 2, size_t(Rw) * sizeof(FFloat16Color));
+	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(R.Min.X * 2, R.Min.Y, 0, 0, Rw, Rh);
+	Field->UpdateTextureRegions(0, 1, Region, Rw * sizeof(FFloat16Color), sizeof(FFloat16Color), reinterpret_cast<uint8*>(Data),
+		[](uint8* D, const FUpdateTextureRegion2D* Rg) { delete[] reinterpret_cast<FFloat16Color*>(D); delete Rg; });
 }
 
 void UHrotGroundChange::Tick(UWorld* World, const FVector& OriginCm)
@@ -206,7 +270,7 @@ void UHrotGroundChange::Tick(UWorld* World, const FVector& OriginCm)
 	}
 	const bool bMoved = !Origin.Equals(OriginCm, 0.01);
 	Origin = OriginCm;
-	if (bMoved) for (const TPair<FString, TArray<FHrotCraterIn>>& C : Cells) DecalCell(World, C.Key);
+	if (bMoved) for (const TPair<FString, TArray<FHrotCraterIn>>& C : Cells) BowlCell(World, C.Key);
 	auto PatchRect = [this](const FHrotHeightPatchIn& P) { return RectOf(P.OriginX, P.OriginY, P.OriginX + P.Cell * (P.Columns - 1), P.OriginY + P.Cell * (P.Rows - 1)); };
 	auto CellRect = [this](const TArray<FHrotCraterIn>& Cs) { FIntRect R; for (const FHrotCraterIn& K : Cs) { const double O = K.Radius * RimOuterFactor; R = Union(R, RectOf(K.X - O, K.Y - O, K.X + O, K.Y + O)); } return R; };
 	for (FHrotHeightPatchIn& In : PendingPatches)
@@ -225,7 +289,7 @@ void UHrotGroundChange::Tick(UWorld* World, const FVector& OriginCm)
 		if (In.Craters.Num()) { R = Union(R, CellRect(In.Craters)); Cells.Add(In.Cell, MoveTemp(In.Craters)); }
 		else Cells.Remove(In.Cell);
 		if (!R.IsEmpty()) Dirty.Add(R);
-		DecalCell(World, In.Cell);
+		BowlCell(World, In.Cell);
 	}
 	PendingCells.Reset();
 	if (Dirty.Num() == 0) return;
@@ -284,42 +348,73 @@ void UHrotGroundChange::TestPatch(const FString& Id, double X, double Y, float S
 	QueuePatch(MoveTemp(P));
 }
 
-void UHrotGroundChange::DropDecals(const FString& Cell)
+void UHrotGroundChange::DropBowls(const FString& Cell)
 {
-	if (TArray<TWeakObjectPtr<UDecalComponent>>* Old = CellDecals.Find(Cell))
-		for (TWeakObjectPtr<UDecalComponent>& D : *Old) if (UDecalComponent* C = D.Get()) { if (AActor* A = C->GetOwner()) A->Destroy(); else C->DestroyComponent(); }
-	CellDecals.Remove(Cell);
+	if (TArray<TWeakObjectPtr<AActor>>* Old = CellBowls.Find(Cell))
+		for (TWeakObjectPtr<AActor>& A : *Old) if (AActor* X = A.Get()) X->Destroy();
+	CellBowls.Remove(Cell);
 }
 
-void UHrotGroundChange::DecalCell(UWorld* World, const FString& Cell)
+void UHrotGroundChange::BowlCell(UWorld* World, const FString& Cell)
 {
-	// ⭐ measured: a Mk-82's crater on basic-desert (landscape vertices 10 m apart) moved ONE vertex - a broad dent, no bowl to see.
-	// The decal draws the bowl (soil, darker to the centre, the rim lit by a normal from HROT's own profile) at any resolution;
-	// the vertex offset still carries the depth where the grid is fine enough.
-	DropDecals(Cell);
+	// each crater of the cell: a polar mesh of HROT's profile (Want: the patch's ground + the deepest crater at the point, so overlapping craters
+	// share one surface) out to the outer disc - exactly where the ground material cuts the landscape - and a skirt 3 % beyond, 3 cm under the
+	// ground, so no crack shows at the cut. Needs the landscape (its height); the cell is rebuilt when it arrives again or the frame moves
+	DropBowls(Cell);
 	const TArray<FHrotCraterIn>* Cs = Cells.Find(Cell);
-	static UMaterialInterface* Mat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotCrater.M_HrotCrater"));
-	if (!Cs || !Mat || !World) return;
-	TArray<TWeakObjectPtr<UDecalComponent>>& Out = CellDecals.Add(Cell);
+	static UMaterialInterface* Mat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotCraterSoil.M_HrotCraterSoil"));
+	if (!Cs || !World || !FindLandscape(World)) return;
+	TArray<TWeakObjectPtr<AActor>>& Out = CellBowls.Add(Cell);
 	for (const FHrotCraterIn& K : *Cs)
 	{
 		if (K.Radius <= 0.f) continue;
-		const float Outer = K.Radius * RimOuterFactor * 100.f, Tall = (K.Depth + K.Rim + 3.f) * 100.f;
-		const FVector At = FVector(K.X * 100.0, -K.Y * 100.0, K.Z * 100.0) + Origin;
-		UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(World, Mat, FVector(Tall, Outer, Outer), At, FRotator(-90.f, 0.f, 0.f), 0.f);
-		if (!D) continue;
-		UMaterialInstanceDynamic* Mi = D->CreateDynamicMaterialInstance();
-		if (Mi)
+		const double OuterCm = double(K.Radius) * RimOuterFactor * 100.0;
+		const FVector C = HrotGround::EnuToUnreal(K.X, K.Y, 0, Origin);
+		const int32 Rings = 14, Segs = FMath::Clamp(int32(OuterCm / 8.0), 24, 72);
+		UE::Geometry::FDynamicMesh3 M; M.EnableAttributes(); M.Attributes()->SetNumUVLayers(2);
+		UE::Geometry::FDynamicMeshUVOverlay* U0 = M.Attributes()->GetUVLayer(0); UE::Geometry::FDynamicMeshUVOverlay* U1 = M.Attributes()->GetUVLayer(1);
+		TArray<int32> V, E0, E1;
+		auto Add = [&](double Rcm, double A, double DropCm)
 		{
-			Mi->SetScalarParameterValue(TEXT("DepthRatio"), K.Depth / K.Radius);
-			Mi->SetScalarParameterValue(TEXT("RimRatio"), K.Rim / K.Radius);
-			Mi->SetScalarParameterValue(TEXT("Tiles"), FMath::Max(1.f, 2.f * Outer / 350.f));   // the soil texture at about 3.5 m
-			// nothing above the rim (a man standing in the crater: his boots, not his body) - the ground before the crater + the rim + 30 cm
-			const TOptional<float> Base = Land.IsValid() ? Land->GetHeightAtLocation(At) : TOptional<float>();
-			Mi->SetScalarParameterValue(TEXT("TopZ"), (Base.IsSet() ? Base.GetValue() : At.Z) + (K.Rim + 0.3f) * 100.f);
-		}
-		D->SetFadeScreenSize(0.f);
-		Out.Add(D);
+			const FVector P = C + FVector(Rcm * FMath::Cos(A), Rcm * FMath::Sin(A), 0);
+			const TOptional<float> Base = Land->GetHeightAtLocation(P);
+			float Change = 0.f, Soil = 0.f;
+			const float Bz = Base.IsSet() ? Base.GetValue() : float(C.Z);
+			if (Base.IsSet()) Want(P, Bz, Change, Soil, true);
+			V.Add(M.AppendVertex(FVector3d(P.X - C.X, P.Y - C.Y, Bz + Change * 100.0 - DropCm - C.Z)));   // relative to the actor (at the origin's height)
+			E0.Add(U0->AppendElement(FVector2f(float(P.X / 350.0), float(P.Y / 350.0))));
+			E1.Add(U1->AppendElement(FVector2f(float(FMath::Min(Rcm / OuterCm, 1.0)), 0.f)));
+		};
+		Add(0, 0, 0);   // the centre
+		for (int32 Ring = 1; Ring <= Rings + 1; ++Ring)
+			for (int32 Sg = 0; Sg < Segs; ++Sg)
+				Add(Ring <= Rings ? OuterCm * Ring / Rings : OuterCm * 1.03, 2.0 * PI * Sg / Segs, Ring <= Rings ? 0.0 : 3.0);
+		auto Tri = [&](int32 A, int32 B, int32 Cc)
+		{
+			const int32 T = M.AppendTriangle(V[A], V[B], V[Cc]);
+			if (T >= 0) { U0->SetTriangle(T, UE::Geometry::FIndex3i(E0[A], E0[B], E0[Cc])); U1->SetTriangle(T, UE::Geometry::FIndex3i(E1[A], E1[B], E1[Cc])); }
+		};
+		auto Idx = [&](int32 Ring, int32 Sg) { return 1 + (Ring - 1) * Segs + (Sg % Segs); };
+		for (int32 Sg = 0; Sg < Segs; ++Sg) Tri(0, Idx(1, Sg), Idx(1, Sg + 1));
+		for (int32 Ring = 1; Ring <= Rings; ++Ring)
+			for (int32 Sg = 0; Sg < Segs; ++Sg) { Tri(Idx(Ring, Sg), Idx(Ring + 1, Sg), Idx(Ring + 1, Sg + 1)); Tri(Idx(Ring, Sg), Idx(Ring + 1, Sg + 1), Idx(Ring, Sg + 1)); }
+		double Nz = 0; for (int32 T : M.TriangleIndicesItr()) Nz += M.GetTriNormal(T).Z;
+		if (Nz < 0) M.ReverseOrientation();   // facing UP, measured (the Unreal frame's handedness decides the winding)
+		UE::Geometry::FMeshNormals::InitializeOverlayToPerVertexNormals(M.Attributes()->PrimaryNormals(), false);
+		FActorSpawnParameters SP; SP.ObjectFlags |= RF_Transient;
+		AActor* A = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(C), SP);
+		if (!A) continue;
+		UDynamicMeshComponent* Dc = NewObject<UDynamicMeshComponent>(A, TEXT("HrotCraterBowl"));
+		A->SetRootComponent(Dc);
+		Dc->SetMobility(EComponentMobility::Movable);
+		Dc->RegisterComponent();
+		Dc->SetWorldTransform(FTransform(C));
+		Dc->SetMesh(MoveTemp(M));
+		if (Mat) Dc->SetMaterial(0, Mat);
+		Dc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Dc->bReceivesDecals = false;
+		Out.Add(A);
+		UE_LOG(LogHrotGround, Display, TEXT("ground change: crater bowl at (%.1f, %.1f) m - radius %.2f m, depth %.2f m, rim %.2f m, outer %.2f m"), K.X, K.Y, K.Radius, K.Depth, K.Rim, OuterCm / 100.0);
 	}
-	UE_LOG(LogHrotGround, Display, TEXT("ground change: cell %s - %d crater decal(s)"), *Cell, Out.Num());
+	UE_LOG(LogHrotGround, Display, TEXT("ground change: cell %s - %d crater bowl(s), cut out of the landscape"), *Cell, Out.Num());
 }

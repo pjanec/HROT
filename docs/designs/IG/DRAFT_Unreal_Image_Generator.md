@@ -493,7 +493,23 @@ a crater where a bomb lands, a brown bowl (`ua-air-strike`, basic-desert — `mo
 - ✅ **Live, `tt-ground-shaping`:** 6 patches arrived (the ditch in 4 tiles of 64 × 5 posts, the raise and the hollow 39 × 39); drawn change +2.0 m
   (raise), −1.0 m (hollow, soil 1.0), −1.0 m (ditch, soil 1.0), 0 untouched; each rifleman's actor 0.9 m above the drawn ground (his origin) on
   the raise, in the hollow, in the ditch. Pictured: a trench with a brown floor and the man in it, the brown hollow, the raise.
-- ⭐ **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
+- ⭐⭐ **SUPERSEDED `2026-12-15` — a crater is CUT out of the landscape and drawn as a BOWL MESH** *(the user: a crater "looks like a cover on top
+  of a hole in the ground, hiding what is laying in the hole … he looks like wading in the mud")*. ⚠ Measured why: the green maps' vertices are
+  4 m apart (solid-yard 5 m, basic-desert 10 m) and HROT's craters are 1.2–3 m across (`craters.json`) ⇒ the vertices could not draw the bowl,
+  the decal painted it on the uncut ground, and HROT stood the soldier at the real bottom. ⭐ Now:
+  - **the cut:** `MF_HrotGroundCut` (`hrot_shotfx_assets.py ground_cut()`) on every ground material's opacity mask (masked blend;
+    `hrot_ground_cut.py` patches the existing `M_HrotGround_*` in place, `hrot_look.py ground_change()` wires new ones). It reads the crater
+    FIELD texture (`HrotCraterField`, `PF_FloatRGBA`, 2 slots per landscape vertex: centre offset + radius, `RecomputeField`) and discards the
+    landscape's pixels inside HROT's crater RADIUS — exact at any vertex spacing. ✅ Measured first on the empty yard (a red cube under the ground
+    showed through a 3 m disc).
+  - **the bowl:** one dynamic mesh per crater (`BowlCell`), HROT's profile (`Want`, deepest crater wins where they overlap) out to the outer rim
+    (1.4 R), a skirt 3 cm under the ground beyond; `M_HrotCraterSoil` — dug soil, darker toward the centre, its soil thinning out raggedly in the
+    outer 4.5 % of the rim (a band further in stood as a 5–10 cm lip and cast a shadow, measured). The landscape's own height texture no
+    longer carries craters (`Want(…, bCraters=false)`); the soil channel still does (no grass in or round a crater).
+  - ✅ **`sc-garage-shelled` (solid-yard, 5 m vertices):** 4 bowls, HROT's 155 mm crater radius 1.50 m, depth 0.66 m, rim 0.15 m; pictured from
+    above — an open hole, its rim meeting the grass. ⏳ Not yet seen: a soldier standing in one; a crater on a slope (Stechovice).
+  - ⛔ the crater decal below is no longer spawned (`M_HrotCrater` stays built, unused).
+- ⛔ *(history)* **Craters need a DECAL as well — measured on `ua-air-strike` (basic-desert):** that landscape's vertices are 10 m apart, so the Mk-82's
   crater (a few m across) moved ONE vertex: −1.5 m at the impact (HROT sank the technical by the same 1.53 m) and nothing to see. ⭐ Each crater
   also gets a permanent deferred decal `/Game/Hrot/Fx/M_HrotCrater` (`hrot_shotfx_assets.py crater()`): dug soil darker to the centre, a ragged
   edge, lit by a normal from HROT's own profile (`DepthRatio`, `RimRatio` per decal); one per crater, held per cell, rebuilt when the cell

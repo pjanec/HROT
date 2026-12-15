@@ -2642,13 +2642,18 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 	C->bReceivesDecals = false;
 	C->SetupAttachment(WallMarkHolder->GetRootComponent());
 	C->RegisterComponent();
-	const FQuat Rot = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::FRandRange(0.0, 2.0 * PI));   // turned at random: no two alike
+	const bool bWood = !bScorch && !bGlass && Sf == HrotMark::ESurface::Wood;
+	// turned at random: no two alike - but wood's tear runs along the GRAIN, the plane's U (its X): up the wall, like a door's planks
+	const FQuat Rot = bWood && FMath::Abs(N.Z) < 0.8 ? FRotationMatrix::MakeFromZX(N, FVector::UpVector).ToQuat() * FQuat(FVector::UpVector, FMath::FRandRange(-0.08, 0.08))
+		: FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::FRandRange(0.0, 2.0 * PI));
 	C->SetWorldLocationAndRotation(At + N * 0.4, Rot);
 	C->SetWorldScale3D(FVector(Cm / 100.0, Cm / 100.0, 1.0));
 	UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
 	Mi->SetVectorParameterValue(TEXT("Color"), bScorch ? FLinearColor(0.03f, 0.027f, 0.024f) : Fresh);
-	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : bGlass ? 0.07f : 0.2f);
-	Mi->SetScalarParameterValue(TEXT("Style"), bScorch ? 3.f : bGlass ? 1.f : 2.f);
+	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : bGlass ? 0.07f : bWood ? 0.1f : 0.2f);
+	// M_HrotHole's Style: 1 glass · 3 scorch · 4 wood (a tear and splinters along the grain) · 5 plaster over brick (plaster flaked off, red brick
+	// bared, an angular crater) · 2 other masonry - brick, concrete, stone (the angular crater of the wall's own material)
+	Mi->SetScalarParameterValue(TEXT("Style"), bScorch ? 3.f : bGlass ? 1.f : bWood ? 4.f : Sf == HrotMark::ESurface::Plaster ? 5.f : 2.f);
 	C->SetMaterial(0, Mi);
 	WallMarks.Add({ C, Born, Born + FMath::Max(Life, 1.f) });
 	WallMarksShown = WallMarks.Num();
