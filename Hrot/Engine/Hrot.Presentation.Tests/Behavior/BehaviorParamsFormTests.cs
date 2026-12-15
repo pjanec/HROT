@@ -152,6 +152,13 @@ namespace Hrot.Presentation.Tests.Behavior
                 Assert.Equal(typeof(Fdp.Toolkit.Replication.EntityLink[]), field.ClrType);
                 var pickable = Assert.Single(field.Metadata.CustomAttributes.OfType<Fdp.Toolkit.Behavior.Attributes.MapPickableEntityAttribute>());
                 Assert.Equal(new[] { "tactical_graphics" }, pickable.FilterPresets);
+
+                // ⭐ the list starts NULL and must still take an area: StructEdit binds an empty container (🔴 red before: no binding ⇒ a fixed list, no Add)
+                var ops = Assert.IsAssignableFrom<StructEdit.Core.IContainerOps>(field.Binding);
+                Assert.True(ops.CanInsertRemove);
+                ops.Insert(0, new EntityLink(new EntityRef(42)));
+                var noFire = (EntityLink[]?)type.GetField("NoFire")!.GetValue(session.Commit());
+                Assert.Equal(42, Assert.Single(noFire!).Ref.NetworkId);
             }
         }
 

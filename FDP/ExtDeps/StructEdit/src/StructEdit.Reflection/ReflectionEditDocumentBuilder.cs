@@ -232,6 +232,11 @@ public sealed class ReflectionEditDocumentBuilder : IEditDocumentBuilder
                 if (fieldBinding != null)
                 {
                     var container = fieldBinding.GetBoxed();
+                    // ⭐ CE-4981 (HROT, 2026-12-15) — a NULL array is an empty list the user can add to: an empty stand-in container is bound, and the
+                    //   binding writes a NEW container back on the first insert (it never writes on its own). ⛔ Was: no binding ⇒ the list drew as
+                    //   fixed, with no Add — a Defend order's NoFire areas (`EntityLink[]?`, null by default) could not be given at all.
+                    if (container == null && nodeType.IsArray && GetArrayElementType(nodeType) is { } emptyOf)
+                        container = Array.CreateInstance(emptyOf, 0);
                     if (container != null)
                     {
                         var elemType = GetArrayElementType(nodeType);
