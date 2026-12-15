@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Behavior.Attributes;
 using Fdp.Toolkit.Replication;
 using System.Numerics;
 using System.Text.Json.Serialization;
@@ -41,6 +42,12 @@ namespace Hrot.Map.Definitions.Behavior
 
         [JsonPropertyName("MaxRange")]
         public float MaxRange;
+
+        /// <summary>⭐ <c>CE-4981</c> (CE-2585) — up to <c>EngagementArea.MaxNoFire</c> drawn areas no round of the platoon may end in: given to every
+        /// squad with its sector (a squad with no arc of its own — the reserve, an OP — gets them alone), honoured by every man (DA-L).</summary>
+        [JsonPropertyName("NoFire")]
+        [MapPickableEntity("tactical_graphics")]
+        public EntityLink[]? NoFire;
 
         /// <summary>⭐ <c>CE-2276</c> E-3a (DA-66) — where the platoon falls back to when half its line is failing (sim metres); zero = 100 m
         /// behind the position, away from the area's middle.</summary>

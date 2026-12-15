@@ -287,6 +287,14 @@ namespace Hrot.AI.Behaviors.Orders
         [JsonPropertyName("Right")]
         public Fdp.Core.Bearing Right;
 
+        /// <summary>⭐ <c>CE-4979</c> (CE-2585) — the sector's reach (m), passed to the defending play; 0 = no limit.</summary>
+        [JsonPropertyName("MaxRange")]
+        public float MaxRange;
+
+        /// <summary>⭐ <c>CE-4981</c> (CE-2585) — drawn areas no round may end in, passed to the defending play (≤ <c>EngagementArea.MaxNoFire</c>).</summary>
+        [JsonPropertyName("NoFire")]
+        public Fdp.Toolkit.Replication.EntityLink[]? NoFire;
+
         /// <summary>Where to fall back to when the position fails (local metres); zero = the play's own choice.</summary>
         [JsonPropertyName("FallBackTo")]
         public Fdp.Toolkit.Replication.PointLink FallBackTo;

@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Behavior.Attributes;
 using Fdp.Toolkit.Replication;
 using System.Numerics;
 using System.Text.Json.Serialization;
@@ -11,6 +12,7 @@ namespace Hrot.Map.Definitions.Behavior
     /// it runs until the next order. A zero field keeps its default. 📄 docs/designs/group-maneuvers/DESIGN_Defend_And_Attack_Position.md §8c.
     /// </summary>
     [ParamsDto]   // CE-3185 (R-2000): a params DTO, listed by the one registry with its origin
+    [SectorFields]   // ⭐ CE-4979 (behaviors half, CE-2585): Left / Right / MaxRange are read — the squad's own arc (SquadDefendBehavior.Resolve)
     public struct SquadDefendParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.SquadDefend;
@@ -27,13 +29,26 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("Speed")]
         public float Speed;
 
-        /// <summary>Accepted — unused at this echelon (agg-behaviors R-8300: the Defend order's neutral DTO).</summary>
+        /// <summary>⭐ <c>CE-4979</c> (CE-2585) — the squad's OWN sector, clockwise from <see cref="Left"/> to <see cref="Right"/> (compass degrees) from
+        /// <see cref="Position"/>: when they differ the squad's commander gets it as his engagement area (its posts face it, DA-36). Equal = no arc of
+        /// its own (its commander's, or all-round) — a platoon's order to its squads leaves them 0 and gives each its split instead (DA-52).
+        /// ⛔ SUPERSEDED: "accepted — unused at this echelon" (R-8300).</summary>
         [JsonPropertyName("Left")]
         public Fdp.Core.Bearing Left;
 
-        /// <summary>Accepted — unused at this echelon (agg-behaviors R-8300: the Defend order's neutral DTO).</summary>
+        /// <summary>⭐ <c>CE-4979</c> — the sector's right edge (see <see cref="Left"/>).</summary>
         [JsonPropertyName("Right")]
         public Fdp.Core.Bearing Right;
+
+        /// <summary>⭐ <c>CE-4979</c> — the sector's reach from <see cref="Position"/> (m); 0 = no limit.</summary>
+        [JsonPropertyName("MaxRange")]
+        public float MaxRange;
+
+        /// <summary>⭐ <c>CE-4981</c> (CE-2585) — up to <c>EngagementArea.MaxNoFire</c> drawn areas no round of the squad may end in (a friendly
+        /// house, a civilian street): set on the squad's commander, honoured by every man under him, self-defence included (DA-L).</summary>
+        [JsonPropertyName("NoFire")]
+        [MapPickableEntity("tactical_graphics")]
+        public Fdp.Toolkit.Replication.EntityLink[]? NoFire;
 
         /// <summary>Accepted — unused at this echelon (agg-behaviors R-8300: the Defend order's neutral DTO).</summary>
         [JsonPropertyName("FallBackTo")]

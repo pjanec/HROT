@@ -40,6 +40,11 @@ namespace Hrot.AI.Behaviors.Brains
         public float ShootAndMove;
         /// <summary>⭐ <c>CE-8327</c> — 1 = a re-send to the point already held: posts from where the squad stands (see <c>AlreadyInTheArea</c>).</summary>
         public byte InPlace;
+        /// <summary>⭐ <c>CE-2585</c> (CE-4979 / CE-4981) — the sector the ORDER gave this squad: 1 = an arc (<see cref="SectorLeft"/> ≠
+        /// <see cref="SectorRight"/>, from <see cref="Position"/>) or NoFire areas to set on the commander when the play starts.</summary>
+        public byte SectorGiven;
+        public float SectorLeft, SectorRight, SectorMaxRange;
+        public Fdp.Toolkit.Behavior.Components.NoFireAreaList NoFire;
     }
 
     /// <summary>⭐ <c>CE-2275</c> D-2f (DA-5, DA-46) — the authored fighting positions of a <c>SquadDefend</c> order (from
@@ -313,7 +318,44 @@ namespace Hrot.AI.Behaviors.Brains
             block.Order.InitiatedBy = authored.InitiatedBy.Ref.NetworkId;      // ⭐ CE-2306 (DA-96)
             block.Order.ShootAndMove = authored.ShootAndMoveSeconds;           // ⭐ CE-7007
             block.Order.InPlace = authored.InPlace ? (byte)1 : (byte)0;        // ⭐ CE-8327
+            SectorOf(in authored, ref block.Order);                            // ⭐ CE-2585 (CE-4979 / CE-4981)
             block.State = default;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2585</c> (CE-4979 / CE-4981; R-4397 "Defend area … accepting your leans") — the order's OWN sector: an arc when Left ≠ Right
+        /// (as the platoon builds <c>plan.Area</c>), and up to <see cref="EngagementArea.MaxNoFire"/> NoFire areas. ⛔ A platoon's order to its squads
+        /// carries neither (Left = Right = 0): each squad gets its split from the platoon (DA-52), never overwritten here.
+        /// </summary>
+        internal static void SectorOf(in SquadDefendParamsJsonDto authored, ref SquadDefendParams p)
+        {
+            p.SectorGiven = 0;
+            p.NoFire = default;
+            if (authored.NoFire != null)
+                for (int i = 0; i < authored.NoFire.Length && p.NoFire.Count < EngagementArea.MaxNoFire; i++)
+                {
+                    int id = authored.NoFire[i].Ref.NetworkId;
+                    if (id != 0) p.NoFire.Items[p.NoFire.Count++] = id;
+                }
+            float left = SectorSplit.Norm(authored.Left), right = SectorSplit.Norm(authored.Right);
+            bool arc = SectorSplit.Norm(right - left) > 0f;
+            p.SectorLeft = arc ? left : 0f;
+            p.SectorRight = arc ? right : 0f;
+            p.SectorMaxRange = arc ? MathF.Max(0f, authored.MaxRange) : 0f;
+            p.SectorGiven = arc ? (byte)1 : p.NoFire.Count > 0 ? (byte)2 : (byte)0;   // 1 = an arc (and its NoFire), 2 = NoFire only
+        }
+
+        /// <summary>⭐ <c>CE-2585</c> — the order's sector onto the squad's commander (its <see cref="EngagementArea"/>, Superior: the order's), once, as the
+        /// play starts. Nothing given ⇒ nothing changes (a platoon's split, an operator's sector stay).</summary>
+        internal static void GiveSector(in SquadDefendParams p, EntityRepository world, Entity commander)
+        {
+            if (p.SectorGiven == 0 || !world.Bus.IsRegistered<SetEngagementAreaEvent>()) return;
+            world.Bus.Publish(new SetEngagementAreaEvent
+            {
+                Entity = commander, Origin = BehaviorOrigin.Superior,
+                ArcSet = p.SectorGiven == 1 ? (byte)1 : (byte)0, ArcOrigin = p.Position,
+                LeftBearing = p.SectorLeft, RightBearing = p.SectorRight, MaxRange = p.SectorMaxRange, NoFire = p.NoFire,
+            });
         }
 
         private static readonly int DefendHash = BehaviorHash.FromName(BehaviorNames.SquadDefend);
@@ -417,6 +459,7 @@ namespace Hrot.AI.Behaviors.Brains
             unsafe { for (int i = 0; i < DefencePosts.Capacity; i++) { p.Posts.PostOf[i] = DefencePosts.None; p.Posts.MovedAt[i] = double.NegativeInfinity; p.Posts.DwellFrom[i] = double.NegativeInfinity; } }
             p.Posts.Hunter = DefencePosts.None;   // ⭐ CE-2359
             if (!SquadManeuverRunner.AnyLive(in ctx)) return PlayStart.Fail;
+            SquadDefendBehavior.GiveSector(in p, ctx.World, ctx.Commander);   // ⭐ CE-2585 — the order's own sector (DA-36: the posts face it)
             var march = MarchTo(in p);
             default(SquadMarchPlay).Start(ref march, ref ws, in ctx, partition);   // ⭐ D-13 — the move IN is the squad's march (a wedge on its lead)
             return PlayStart.Go;

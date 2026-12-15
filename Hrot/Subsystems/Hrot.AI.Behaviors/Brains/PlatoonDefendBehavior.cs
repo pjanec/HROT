@@ -205,6 +205,9 @@ namespace Hrot.AI.Behaviors.Brains
                     ArcSet = 1, ArcOrigin = authored.Position, LeftBearing = SectorSplit.Norm(authored.Left), RightBearing = SectorSplit.Norm(authored.Right),
                     MinRange = Math.Max(0f, authored.MinRange), MaxRange = Math.Max(0f, authored.MaxRange),
                 };
+            if (authored.NoFire != null)   // ⭐ CE-2585 (CE-4981) — the platoon's NoFire areas, given to every squad with its sector
+                for (int i = 0; i < authored.NoFire.Length && plan.Area.NoFire.Count < EngagementArea.MaxNoFire; i++)
+                    if (authored.NoFire[i].Ref.NetworkId != 0) plan.Area.NoFire.Items[plan.Area.NoFire.Count++] = authored.NoFire[i].Ref.NetworkId;
             if (authored.Squads == null) return;
             foreach (var s in authored.Squads)
             {
@@ -477,14 +480,16 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.Bus.IsRegistered<SetEngagementAreaEvent>()) return;
             if (p.Role[slot] != PlatoonDefencePlan.Line || p.Falling != 0 || (p.Area.ArcSet == 0 && p.Area.AllowArea == 0))
             {
-                EngagementAreas.WithdrawSuperior(world, squad);
+                // ⭐ CE-2585 (CE-4981) — no arc of its own, but the platoon's NoFire still binds it
+                if (p.Area.NoFire.Count > 0) world.Bus.Publish(new SetEngagementAreaEvent { Entity = squad, Origin = BehaviorOrigin.Superior, NoFire = p.Area.NoFire });
+                else EngagementAreas.WithdrawSuperior(world, squad);
                 return;
             }
             world.Bus.Publish(new SetEngagementAreaEvent
             {
                 Entity = squad, Origin = BehaviorOrigin.Superior,
                 ArcSet = p.Area.ArcSet, ArcOrigin = p.Area.ArcOrigin, LeftBearing = p.Left[slot], RightBearing = p.Right[slot],
-                MinRange = p.Area.MinRange, MaxRange = p.Area.MaxRange, AllowArea = p.Area.AllowArea,
+                MinRange = p.Area.MinRange, MaxRange = p.Area.MaxRange, AllowArea = p.Area.AllowArea, NoFire = p.Area.NoFire,   // ⭐ CE-2585
             });
         }
 
