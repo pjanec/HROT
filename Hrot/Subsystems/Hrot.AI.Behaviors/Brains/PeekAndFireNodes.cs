@@ -183,7 +183,8 @@ namespace Hrot.AI.Behaviors.Brains
         public int PeeksPicked;
         /// <summary>⭐ <c>CE-2545</c> — 1 while he fires on his way to a hide (a seen enemy in close quarters); stopped when the move ends.</summary>
         public byte MoveFire;
-        /// <summary>⭐ <c>CE-2568</c> — 1 while his hide is under a roof (a room): he holds his firing stance, prone only under heavy fire.</summary>
+        /// <summary>⭐ <c>CE-2568</c> — 1 while his hide is in a room (the MUSCLE said so, CE-2578): he holds his firing stance, prone only when
+        /// broken · 0 outdoors or unknown · 2 asked, no answer yet (<see cref="PeekAndFireNodes.IndoorAsked"/>).</summary>
         public byte Indoor;
     }
 
@@ -200,6 +201,8 @@ namespace Hrot.AI.Behaviors.Brains
     {
         /// <summary>The two sensor sites (with the run's owner stamp they find this run's sensors again).</summary>
         public const int CoverSite = 0x31360001, PeekSite = 0x31360002;
+        /// <summary>⭐ <c>CE-2578</c> (R-2037) — the hide point's "in a room?" point survey, asked of the muscle.</summary>
+        public const int RoofSite = 0x31360003;
 
         /// <summary>Arrival radius of the node's moves (m) · a stance change's blend time (s).</summary>
         public const float ArrivalRadius = 0.5f, StanceBlendSeconds = 0.6f;
@@ -432,8 +435,10 @@ namespace Hrot.AI.Behaviors.Brains
                                      Vector3 point, StanceId? stance, byte kind)
         {
             ws.PeekIsStep = (byte)(ChoosePeek(in p, stance, kind, StanceRequest.CanCarry(world, self), out var hide, out var peek) ? 1 : 0);
-            ws.Indoor = 0;
-            if (UnderARoof(world, point)) { Indoors(ref hide, ref peek); ws.Indoor = 1; }   // ⭐ CE-2565 / CE-2568 — inside a building
+            // ⭐⭐ CE-2578 (R-2037) — "is the hide in a room?" is ASKED of the muscle (a point survey); the stances are the outdoor ones until it
+            //   answers (on the way there, usually), then CE-2565 / CE-2568 apply (ResolveIndoor, in Hidden). ⛔ Was: the brain's terrain copy.
+            AskIndoor(world, self, point);
+            ws.Indoor = IndoorAsked;
             ws.HideStance = hide;
             ws.PeekStance = peek;
             ws.Waiting = 0;
@@ -510,14 +515,36 @@ namespace Hrot.AI.Behaviors.Brains
         internal static bool HeavyFire(EntityRepository world, Entity self)
             => Fdp.Toolkit.Behavior.Components.Stresses.IsBroken(world, self);
 
-        /// <summary>⭐ <c>CE-2565</c> — <paramref name="point"/> is inside a building's footprint AND under its roof (something stops sight straight
-        /// up): a room, never the roof itself, never a yard behind a wall. No terrain ⇒ false (outdoors, as before).</summary>
-        internal static bool UnderARoof(EntityRepository world, Vector3 point)
+        /// <summary>⭐ <c>CE-2578</c> — <see cref="PeekAndFireState.Indoor"/>: 0 outdoors (or not known), 1 in a room, 2 asked of the muscle.</summary>
+        public const byte IndoorAsked = 2;
+
+        /// <summary>⭐ <c>CE-2578</c> (R-2037) — asks the muscle whether <paramref name="point"/> is in a room (one point survey at <see cref="RoofSite"/>).</summary>
+        private static void AskIndoor(EntityRepository world, Entity self, Vector3 point)
         {
-            if (!Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, point, out _)) return false;
-            if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return false;
-            var head = point + new Vector3(0f, 0f, 1.0f);
-            return terrain.SightBlocked(head, head + new Vector3(0f, 0f, 30f));
+            var request = Fdp.Toolkit.Perception.Survey.WorldSurveyRequest.OfPoints(new[] { point });
+            var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(world, self, RoofSite);
+            if (child.IsNull) Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Ensure(world, self, RoofSite, request);
+            else Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Configure(world, child, request);
+        }
+
+        /// <summary>⭐ <c>CE-2578</c> — reads the muscle's answer once it is in: the hide point INDOORS (in a room, under its roof — never the roof
+        /// itself, never a yard) ⇒ the stances inside a building (<see cref="Indoors"/>) and <see cref="PeekAndFireState.Indoor"/> = 1; outdoors ⇒ 0.
+        /// No answer yet ⇒ unchanged (the outdoor stances). Only an answer for THIS hide counts (the point it carries).</summary>
+        internal static void ResolveIndoor(ref PeekAndFireState ws, Entity self, EntityRepository world, double now)
+        {
+            if (ws.Indoor != IndoorAsked) return;
+            var read = Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Read(world, Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(world, self, RoofSite), now);
+            if (!read.Ready || read.Payload is not { Kind: Fdp.Toolkit.Perception.Survey.WorldSurveyKind.PointSurvey } answer || answer.Points.Count == 0) return;
+            var pt = answer.Points[0];
+            if (MathF.Abs(pt.X - ws.HidePoint.X) > 0.5f || MathF.Abs(pt.Y - ws.HidePoint.Y) > 0.5f) return;   // an earlier hide's answer
+            if (pt.Indoors)
+            {
+                var hide = ws.HideStance; var peek = ws.PeekStance;
+                Indoors(ref hide, ref peek);
+                ws.HideStance = hide; ws.PeekStance = peek;
+                ws.Indoor = 1;
+            }
+            else ws.Indoor = 0;
         }
 
         /// <summary>True when <paramref name="a"/> is a taller stance than <paramref name="b"/> (Standing &gt; Crouched &gt; Prone).</summary>
@@ -591,7 +618,8 @@ namespace Hrot.AI.Behaviors.Brains
                                    EntityRepository world, double now, in ThreatAim threat)
         {
             if (ws.Framed == 1) { FrameHidden(ref ws, in p, ref mem, self, world, now); return; }   // ⭐ CE-2275 D-2l
-            StanceRequest.Set(world, self, ws.Indoor != 0 && HeavyFire(world, self) ? StanceId.Prone : ws.HideStance, StanceBlendSeconds);   // ⭐ CE-2568
+            ResolveIndoor(ref ws, self, world, now);   // ⭐ CE-2578 — the muscle's answer, once it is in
+            StanceRequest.Set(world, self, ws.Indoor == 1 && HeavyFire(world, self) ? StanceId.Prone : ws.HideStance, StanceBlendSeconds);   // ⭐ CE-2568
 
             // B4/D8 — a used-up position: move on if there is somewhere else. ⭐ CE-2366 (R-2078) — a burned one with nowhere to go is still
             //   PEEKED from, only slower (EnterHidden's HotWaitFactor). ⛔ SUPERSEDED: it waited unpeeked until it cooled (📐 64 s live)
@@ -1446,6 +1474,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Moving == 1) LocomotionMoveTo.Stop(world, self);
             if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(self))
                 world.GetComponentRW<CoverClaim>(self).Until = (SimInstant)0d;   // ⭐ CE-3158 G5 — the point is free at once
+            var roof = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(world, self, RoofSite);   // ⭐ CE-2578 — the room survey goes with the node
+            if (!roof.IsNull) Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Release(world, roof);
             ws = default;
         }
 

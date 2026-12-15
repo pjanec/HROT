@@ -430,6 +430,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2579</c> — A DRY CREST IS LEFT AT ONCE: a lane run that loses sight of its target while it aims holds no longer than
+        /// <c>LaneLostSightSeconds</c> on the crest, then backs into its hide; a run that keeps the sight keeps aiming. 🔒 User, 2026-12-15:
+        /// <i>"only for as long as to aim and fire one shot at the target, then they need to back immediately"</i>. 📐 hill-attack: an M1 lost
+        /// its T-72 2 s into a 3.5 s aim and sat on the crest 8 s (ExposeSeconds) with no shot. 🔴 Red-proof: drop the lost-sight withdraw ⇒
+        /// still Engaging at 3 s ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2579_ALaneRunThatLosesSight_BacksOffWithinASecond_OneThatSeesKeepsAiming()
+        {
+            VehiclePhase After(bool keepsSight, double seconds)
+            {
+                var d = HillDuel(seesFromX: 55f);
+                d.Aims = true;   // a 3.5 s lay: no round yet
+                Assert.Equal(VehiclePhase.Engaging, d.RunUntil(VehiclePhase.Engaging, 30));
+                d.SeesFromX = null;
+                d.SeesWhen = () => keepsSight;
+                d.Run(seconds);
+                return d.Ws.Phase;
+            }
+            Assert.Equal(VehiclePhase.Engaging, After(keepsSight: false, 0.6));   // a bob of the hull is not a dry crest
+            Assert.Equal(VehiclePhase.Withdrawing, After(keepsSight: false, 1.5));
+            Assert.Equal(VehiclePhase.Engaging, After(keepsSight: true, 3.0));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2232</c> / CE-4035 G-5 — an ATTACK order gives the cycle its named target too: <c>ResolveAttack</c> fills
         /// <c>Fight.DesignatePacked</c>, so on the first frames, with nothing sensed yet, the cycle designates the target and fights
         /// (Running) instead of ending "nothing left to fight" (Success). With no target named the run still ends.

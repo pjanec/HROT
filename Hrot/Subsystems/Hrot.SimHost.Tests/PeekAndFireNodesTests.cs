@@ -399,35 +399,53 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Combat.LeanSide.LeanNone, LeanOf(d));
         }
 
+        /// <summary>⭐ <c>CE-2578</c> — the muscle's answer to the hide's "in a room?" survey (<see cref="PeekAndFireNodes.RoofSite"/>).</summary>
+        private static void AnswerRoom(Duel d, bool indoors)
+        {
+            var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(d.Repo, d.Self, PeekAndFireNodes.RoofSite);
+            Assert.False(child.IsNull, "the node asks the muscle whether its hide is in a room");
+            var at = d.Ws.HidePoint;
+            d.Repo.SetComponent(child, new Fdp.Toolkit.Perception.Survey.WorldSurveyStatus { LastUpdateTick = 1, LastUpdateTimeSeconds = (float)d.Time, Version = 1 });
+            d.Repo.SetManagedComponent(child, new Fdp.Toolkit.Perception.Survey.WorldSurveyAnswer
+            {
+                Payload = new Fdp.Toolkit.Perception.Survey.WorldSurveyPayload
+                {
+                    Kind = Fdp.Toolkit.Perception.Survey.WorldSurveyKind.PointSurvey,
+                    Points = { new Fdp.Toolkit.Perception.Survey.SurveyPoint { X = at.X, Y = at.Y, Z = at.Z, Indoors = indoors, Building = indoors ? 1 : -1 } },
+                },
+            });
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-2565</c> / <c>CE-2568</c> — the STANCE PEEK at a window INSIDE a roofed house: he holds the stance he fires from, CROUCHED,
         /// hidden and exposed alike (no bobbing, never standing at the sill, never prone in a room) — and goes prone only when the fire has BROKEN him;
         /// a near miss, or his post called untenable, keeps him crouched. 🔒 User, 2026-12-15: <i>"If he was able to fire from crouched position, I think
         /// he can stay crouched all the time … The only thing what was weird before was that they were lying on the floor inside the building, which
         /// is believable only if the room is under heavy fire. And the guys panic."</i> — prone only when the fire has BROKEN him; his post called untenable
-        /// alone keeps him crouched (📐 bt-window-duel). 🔴 Red-proofs: <c>UnderARoof</c> false ⇒ prone hide ⇒ red; the broken branch dropped ⇒ red.
+        /// alone keeps him crouched (📐 bt-window-duel). ⭐ CE-2578: "in a room?" is the muscle's answer (R-2037). 🔴 Red-proofs: the answer ignored ⇒
+        /// prone hide ⇒ red; the broken branch dropped ⇒ red.
         /// </summary>
         [Fact]
         public void CE2568_AStancePeekInsideAHouse_HoldsCrouched_NeverStandsNorLies_ProneOnlyUnderHeavyFire()
         {
+            // ⭐ CE-2578 (R-2037) — "in a room?" is the MUSCLE's answer (a point survey), never the brain's terrain: outdoors (or no answer
+            //   yet) the window keeps P6_R1's prone hide; the answer "indoors" turns it into the room's stances
+            var outside = new Duel(Window());
+            outside.Step();
+            outside.Answer(PeekAndFireNodes.CoverSite, 5, (2f, 3f, StanceId.Crouched));
+            Assert.Equal(PeekPhase.Hidden, outside.RunUntil(PeekPhase.Hidden));
+            Assert.Equal(StanceId.Prone, outside.Ws.HideStance);   // no answer: the outdoor stances
+            AnswerRoom(outside, indoors: false);
+            outside.Step();
+            Assert.Equal((byte)0, outside.Ws.Indoor);
+            Assert.Equal(StanceId.Prone, outside.Ws.HideStance);
+
             var d = new Duel(Window());
-            d.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
-                { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [-100, -100, 100, 100], "groundZ": 0 },
-                  "features": [ { "type": "Feature",
-                    "properties": { "kind": "building", "label": "H",
-                      "building": { "footprint": [[0,0],[10,0],[10,8],[0,8]],
-                        "storeys": [ { "height": 3, "walls": [
-                          { "from": [0,0], "to": [10,0], "thickness": 0.3, "material": "brick" },
-                          { "from": [10,0], "to": [10,8], "thickness": 0.3, "material": "brick" },
-                          { "from": [10,8], "to": [0,8], "thickness": 0.3, "material": "brick" },
-                          { "from": [0,8], "to": [0,0], "thickness": 0.3, "material": "brick" } ] } ] } },
-                    "geometry": { "type": "Point", "coordinates": [-3, -2] } } ] }
-                """, "ce2565-house"));
-            Assert.True(PeekAndFireNodes.UnderARoof(d.Repo, new Vector3(2f, 3f, 0f)), "the window point is in a roofed room");
-            Assert.False(PeekAndFireNodes.UnderARoof(d.Repo, new Vector3(30f, 3f, 0f)), "the open ground is not");
             d.Step();
             d.Answer(PeekAndFireNodes.CoverSite, 5, (2f, 3f, StanceId.Crouched));
             Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
+            AnswerRoom(d, indoors: true);
+            d.Step();
             Assert.Equal(StanceId.Crouched, d.Stance);
             Assert.Equal(StanceId.Crouched, d.Ws.HideStance);
             Assert.Equal(StanceId.Crouched, d.Ws.PeekStance);
