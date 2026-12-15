@@ -27,7 +27,7 @@ giving them the instructions how they should behave, maybe using mission plan �
 |---|---|---|---|---|
 | **T1** | one defender upstairs in a house · one attacker in the street | new scenario on a terrain · pick and place · upper floor · cover cars · a squad of one · a task · Preview | `bt-window-duel` | ⏳ blocked by LC-22, LC-24 |
 | **T1b** | the same attacker follows a PLAN: move to cover → attack | the Orders tab · *+ Add task* · map picks · the target list | `TUTORIAL_Universal_Soldier` §4 | ✅ walkable today |
-| **T2** | a squad defends the house · a squad attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
+| **T2** | a squad defends the house · a squad gathers round the corner, then attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
 | **T3** | a helicopter and an armed vehicle ADDED while it runs, ordered to Move, then Attack | Add Entity in Preview · the Orders tab on a live unit | — | ⏳ Move ✅, the vehicle's Attack blocked by CE-4975 (§7) |
 
 **Stage** (walked): `demo-city-green`, the residential "battle street" (x ≈ 650, north–south). Defender in `res-bw-05` (house-3f, west side,
@@ -69,17 +69,28 @@ Take types as in [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md): 🖥 editor clip ·
 ⚠ The design's *right-click the ground ▸ Add task ▸ Move here* ([Mission Plan Editor §2.1](../UX/DESIGN_Mission_Plan_Editor.md)) is NOT built
 (§5.12: waits for the action catalogue's ground target, ui A5) — the takes use the Orders tab.
 
-## 4. T2 — squad against squad (walked live `2026-12-14`, answer key `tut-2-squad-house`)
+## 4. T2 — squad against squad (rebuilt `2026-12-15` per R-4395, answer key `tut-2-squad-house`)
+
+🔒 User, `2026-12-15`: *"replace the T2, the goal is to make tutorials, not regression tests"*. The enemy squad now starts **round the corner**,
+out of the house's sight, gathers, then assaults.
 
 | # | type | on screen | subtitles | walked |
 |---|---|---|---|---|
-| 3.1 | 🖥 | right-click behind the house ▸ *Add Entity ▸ Friendly…* ▸ *Units* ▸ *Infantry Squad* (the tile says *"9 — a squad leader and two fire teams of four, with their roles"*; **with its men** ticked) ▸ *Place on map* | A squad comes with its men. | ✅ (9 men, each named by role) |
-| 3.2 | 🖥 | the ORBAT: expand the squad — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman; a man's *Role* row | Each man has his role. | ✅ (roles set by the switch — nothing to type) |
-| 3.3 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Defend* (now in the squad's own orders) ▸ *Pick Map* the house ▸ **Search radius 8** ▸ Speed 2 ▸ Apply | The squad posts its men at the windows. | ✅ |
-| 3.4 | 🖥 | right-click ~120 m up the street ▸ *Hostile…* ▸ *Units ▸ Infantry Squad* (with its men) ▸ Orders ▸ *Move* (*Pick Map* the assembly point) ▸ *+ Add task* ▸ *Attack* ▸ Target *Infantry Squad 1* ▸ Apply ▸ Ctrl+S | They gather, then assault. | ✅ authored · ⚠ see below |
-| 3.5 | 🎬 | the fight | — | 📐 measured (deterministic, 180 s) |
+| 3.1 | 🖥 | right-click behind the house ▸ *Add Entity ▸ Friendly…* ▸ *Units* ▸ *Infantry Squad* (**with its men** ticked) ▸ *Place on map* | A squad comes with its men. | ✅ (9 men, each named by role) |
+| 3.2 | 🖥 | the ORBAT: expand the squad — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman | Each man has his role. | ✅ |
+| 3.3 | 🖥 | the squad ▸ Orders ▸ *+ Add task* ▸ *Defend* ▸ *Pick Map* the house ▸ **Search radius 8** ▸ Speed 2 ▸ Apply | The squad posts its men at the windows. | ✅ |
+| 3.4 | 🖥 | right-click on the CROSS STREET, west of the corner (≈ 470, 158) ▸ *Hostile…* ▸ *Units ▸ Infantry Squad* (with its men) | The enemy gathers out of sight. | ✅ — ⚠ the walk MOVED a placed squad: a band select + a drag on a member (CE-4977, a squad drag snaps back) |
+| 3.5 | 🖥 | its Orders ▸ *Move* ▸ *Pick Map* the assembly point behind the corner houses (≈ 605, 160) ▸ **Speed 3** ▸ *+ Add task* ▸ *Attack* ▸ Target *Infantry Squad 1* ▸ Apply ▸ Ctrl+S | First to the corner, then the assault. | ✅ |
+| 3.6 | 🎬 | Preview: the gathering (×4 time, or a cut), the squad coming round the corner, the fight at the windows | — | 📐 measured (deterministic, 240 s) |
 
-📐 **What the fight actually is (measured; re-measured `2026-12-14` on behaviors' `58111f39e0` — hit model, rifle spread with height):** Squad 2 sees the house from its start, opens fire at ~117 m at 14 s and **never reaches its assembly point** — the contact cuts the *Move* short, so it is a slow long-range firefight, not an assault. 8 of 9 defenders fire; in 300 s **no defender is hit**, one attacker is wounded (79.75 s) and one falls (166.75 s). (Before that change it ran the other way: the defence lost two men by 137.5 s.) ⭐ Lean for the video: start Squad 2 **out of the house's sight** (round the corner of the cross street) so the *Move* to the assembly point plays before contact — a scenario choice, not a defect.
+📐 **What the fight is (measured `2026-12-15`, editor at `40082d3754`):** Squad 2 walks unseen to its assembly point (the Leader there at **125 s**),
+the attack starts and one of them comes past the corner toward the house at **155 s**; the fight opens at **~180 s** (Squad 2's B Team Leader and
+Squad 1's A Grenadier fire within a second of each other), and each side has a man down by **~186 s**. ⭐ The walk is two minutes: film it at ×4
+or cut. ⚠ Starting closer (545, 158) puts the attackers in sight of the defenders while they are still walking to their window posts (contact at
+15 s) — the 75 m of extra street is what lets the defence get in first.
+
+⛔ **HISTORY — the first T2 (`2026-12-14`):** Squad 2 started in the battle street at (650, 186), in the house's view, opened fire at ~117 m at 14 s and
+never reached its assembly point — a long-range firefight, no assault.
 
 ## 5. The answer-key scenarios — the tutorial's regression tests (R-4277)
 
@@ -89,7 +100,7 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 |---|---|
 | ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
 | ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire · the defender holds: the attacker is down (39.5 s) — re-measured on `592eaaa089` |
-| ✅ `tut-2-squad-house` — **built in the UI and committed `2026-12-14`** | two defenders fire (19.5 s / 22.0 s) · the attackers fire (21.75 s) · one of Squad 2's men is down by 180 s (166.75 s) — PASS, golden re-captured on `58111f39e0` and repeated · ⚠ no assault (see §4) |
+| ✅ `tut-2-squad-house` — **rebuilt in the UI `2026-12-15` (R-4395)** | Squad 2's Leader at the assembly point (125 s) · one of them past the corner (155 s) · Squad 2's B Team Leader fires (~180 s) · Squad 1's A Grenadier fires (~180 s) · a man down on each side (~186 s) |
 
 ## 7. T3 — an aircraft and an armed vehicle ADDED WHILE IT RUNS (measured live `2026-12-15`, editor at `40082d3754`)
 
