@@ -282,7 +282,8 @@ namespace Fdp.Toolkit.Utility
         /// blind fire into a slab suppresses nobody; the man fighting through a house goes up (or down) to him instead. ⭐ From his own memory's
         /// positions only — the brain reads no world geometry (R-2037); a man he SEES there is fought as before (the stairwell's line of fire).
         /// 📐 tut-1-house-duel with the room alert: the attacker heard the defender 3 m above the stair, Suppress won on "engaged", and he stood
-        /// at the stair foot, then backed into a corner, his weapon "hold: not seen" — never climbing.
+        /// at the stair foot, then backed into a corner, his weapon "hold: not seen" — never climbing. ⭐ <c>CE-2586</c> — nor an unseen man whose last
+        /// round the muscle refused as MASKED (<see cref="MaskedAt"/>): a wall between, the same floor.
         /// </summary>
         [UtilityInput("HaveSuppressibleTarget")]
         public static float HaveSuppressibleTarget(in UtilityInputCtx ctx) => Engaged(in ctx, suppressible: true);
@@ -306,8 +307,37 @@ namespace Fdp.Toolkit.Utility
                         || (gunReach > 0f && new Vector2(mem.PositionsX[i] - at.X, mem.PositionsY[i] - at.Y).LengthSquared() <= gunReach * gunReach))
                     && !ThreatDanger.IsOutOfTheFight(ctx.Repo, new Entity((ulong)mem.EntityIds[i]))
                     && !ThreatDanger.IsNeutralFor(ctx.Repo, ctx.Self, new Entity((ulong)mem.EntityIds[i]))
-                    && !(placed && OnAnotherFloor(in mem, i, me) && !SeesNow(ctx.Repo, ctx.Self, mem.EntityIds[i]))) return 1f;
+                    && !(suppressible && Unsuppressible(ctx.Repo, ctx.Self, in mem, i, placed, me))) return 1f;
             return 0f;
+        }
+
+        // ⭐ CE-2583 / CE-2586 — an engaged man Suppress cannot reach: unseen now AND (on another floor close by, or his last round at him refused MASKED)
+        private static bool Unsuppressible(EntityRepository repo, Entity self, in TargetMemory mem, int i, bool placed, Vector3 me)
+        {
+            long id = mem.EntityIds[i];
+            if (SeesNow(repo, self, id)) return false;
+            return (placed && OnAnotherFloor(in mem, i, me)) || MaskedAt(repo, self, id);
+        }
+
+        /// <summary>⭐ CE-2586 — how long a MASKED refusal of a round at an unseen man counts (s): over the posture's 0.2 s cadence and the
+        /// re-aim between rounds.</summary>
+        public const double MaskedHoldSeconds = 1.5;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2586</c> — his weapon row says <see cref="Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Masked"/> AT this man, written within
+        /// <see cref="MaskedHoldSeconds"/>: the MUSCLE refused the round because the world stops it (a wall — R-3018; the brain traces nothing,
+        /// R-2037). With the man unseen (<see cref="Unsuppressible"/>) that is "cannot suppress from here": Suppress loses and the posture takes him
+        /// to a line. 📐 tut-1b-house-duel-plan: 4 m apart either side of a wall, every round Masked for 50 s, he never moved.
+        /// ⛔ Not for a man he SEES (a window man's sill-masked muzzle keeps his Suppress — PeekAndFire re-peeks, CE-2218).
+        /// </summary>
+        private static bool MaskedAt(EntityRepository repo, Entity self, long id)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>()
+                || !repo.HasComponent<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>(self)) return false;
+            ref readonly var row = ref repo.GetComponentRO<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>(self).Weapon;
+            if (row.Reason != Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Masked || (long)row.Target.PackedValue != id) return false;
+            double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+            return now - (double)row.At <= MaskedHoldSeconds;
         }
 
         private static bool OnAnotherFloor(in TargetMemory mem, int i, Vector3 me)
