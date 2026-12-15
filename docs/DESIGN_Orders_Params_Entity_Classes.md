@@ -2971,3 +2971,18 @@ assembly nothing scans — ⚠ a second `Hrot.Core` in a test process makes `Par
 | a plan row reads the task's WORDS (`TaskNames.Words` / `OrderWords`) | `OrdersPlanModel.VerbOf` | *"SquadDefend, then when done"* → *"Squad defend, then when done"* — the picker's own words, one source |
 
 Rails: `BehaviorFitTests.CE4972_…` (squad ⇒ SquadDefend only; `BreakContact` keeps every echelon) · the golden `OfferedBehaviours.golden.txt` (regenerated; its diff is the as-built list) · `TheTaskPickerTests` · `TheOrdersAddTaskPopupFitsTheEntityTests`.
+
+### 14.5 AS BUILT — a coordinate survives the params form's edit session *(ui, `2026-12-15`, CE-4974 / walk 4)*
+
+📐 **The cause, measured:** the form opens a StructEdit session over the params value. A DTO holding an ARRAY (`SquadDefendParamsJsonDto.Posts`) is
+non-blittable ⇒ `BoxedStructEditBuffer` deep-clones it through JSON with PLAIN options (`IncludeFields` only). `PointLinkJsonConverter.Write` wrote its
+point through the OPTIONS' `Vector3` writer ⇒ there `{"X":…,"Y":…,"Z":…}`, a form its own `Read` skips ⇒ every `PointLink` in such a DTO opened as
+`0, 0, 0`, and any edit wrote it back. `DefendOrder` (no array) took the byte-copy buffer — why the *Order.Defend* form was fine and T1's saved
+*SquadDefend* was not.
+
+| rule | where | why |
+|---|---|---|
+| a `PointLink` writes `[x, y, z]` WHATEVER the options — the shared `Vector3ArrayConverter` (the one the file options already use ⇒ identical text) | `Links.cs` `PointLinkJsonConverter.Write` (FDP, cross-area) | a converter writes what its own reader reads; ⛔ not a StructEdit change — any host's options would have hit it. `AreaLink` reads AND writes through the options, so it already round-trips |
+
+Rails: `TheOrdersTabEditsTests.CE4974_…` (both `SquadDefend` and `Order.Defend`: re-opened ⇒ 635.4; edit Search radius ⇒ Position kept) ·
+`S0TypesTests.CE4974_…` (plain options round trip; file-option text unchanged).

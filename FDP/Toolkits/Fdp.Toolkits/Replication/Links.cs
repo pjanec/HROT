@@ -384,13 +384,21 @@ namespace Fdp.Toolkit.Replication
             return new Vector3(v[0], v[1], n == 3 ? v[2] : 0f);
         }
 
+        /// <summary>
+        /// ⭐ CE-4974 (walk 4) — the point is written as <c>[x, y, z]</c> WHATEVER the options, because <see cref="ReadLocal"/> reads exactly that and nothing else.
+        /// 📐 It went through the options' <c>Vector3</c> writer: under options with no array converter (StructEdit's deep clone of a non-blittable params DTO —
+        /// <c>BoxedStructEditBuffer</c>, plain <c>IncludeFields</c>) that wrote <c>{"X":…,"Y":…,"Z":…}</c>, which <see cref="Read"/> skips ⇒ a saved squad Defend's
+        /// Position re-opened in the Orders tab as <c>0, 0, 0</c> and an Apply stored it. The same writer the usual options use ⇒ identical text there.
+        /// </summary>
+        private static readonly Fdp.Core.Serialization.Converters.Vector3ArrayConverter LocalWriter = new();
+
         public override void Write(Utf8JsonWriter writer, PointLink value, JsonSerializerOptions options)
         {
-            if (value.Spec.IsNone) { JsonSerializer.Serialize(writer, (Vector3)value.Local, options); return; }
+            if (value.Spec.IsNone) { LocalWriter.Write(writer, (Vector3)value.Local, options); return; }
             if (value.Local == WorldPoint.Zero) { writer.WriteStringValue(value.Spec.ToString()); return; }   // not resolved yet
             writer.WriteStartObject();
             writer.WritePropertyName("Local");
-            JsonSerializer.Serialize(writer, (Vector3)value.Local, options);
+            LocalWriter.Write(writer, (Vector3)value.Local, options);
             writer.WriteString("Ref", value.Spec.ToString());
             writer.WriteEndObject();
         }
