@@ -1,5 +1,7 @@
 // U-20: building destruction - see HrotBuildingDamage.h and DRAFT_Unreal_Image_Generator.md "U-20 Building destruction in Unreal".
 #include "HrotBuildingDamage.h"
+#include "HrotShotRenderer.h"
+#include "DynamicMesh/MeshNormals.h"
 
 #include "Components/DynamicMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -451,7 +453,8 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 	if (H.Footprint.Num() < 3) return;
 	// HROT's own rubble rule (RubbleMound): a heap whose top is 55 % of the footprint, blocks on it
 	FVector2D C2(0, 0); for (const FVector2D& P : H.Footprint) C2 += P; C2 /= H.Footprint.Num();
-	const float Height = FMath::Clamp((H.Top - H.Base) * 0.4f + 0.6f, 1.2f, 5.0f);
+	// T-101: a solid's heap height is HROT's (SolidCollapse.RubbleHeight, 18 % of its height: a tank drives over it); a house's is our own rule
+	const float Height = House.RubbleHeight > 0.f ? FMath::Max(House.RubbleHeight, 0.3f) : FMath::Clamp((H.Top - H.Base) * 0.4f + 0.6f, 1.2f, 5.0f);
 	auto L = [&](double X, double Y, double Z) { return FVector3d(Ue(X, Y, Z) - House.TileOrigin); };
 	const int32 N = H.Footprint.Num();
 	// the heap's height at a point: rising over a 2.5 m ramp from the footprint's edge (signed distance, inside > 0) to Height, rough
@@ -501,6 +504,9 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 			if (Tid >= 0) M.Attributes()->GetMaterialID()->SetValue(Tid, House.WallMaterial);
 		}
 	}
+	// the heap's own normals: the grid is built by hand, so its normal overlay is EMPTY, and RecomputeNormals below only refreshes elements that
+	// exist ⇒ zero normals, drawn unlit (black) - measured on solid-yard 2026-12-15 (the blocks, from AppendBox, carry their own)
+	UE::Geometry::FMeshNormals::InitializeOverlayToPerVertexNormals(M.Attributes()->PrimaryNormals(), false);
 	FTransform At(House.TileOrigin);
 	AActor* R = SpawnDynamic(World, At, MoveTemp(M), SM, TEXT("HrotRubble"));
 	if (UDynamicMeshComponent* RC = DynOf(R))
@@ -528,7 +534,9 @@ void UHrotBuildingDamage::Collapse(UWorld* World, FHouse& House, const FIndexed&
 	House.Rubble = R;
 	if (bLive)
 	{
-		UHrotExplosionFx::Explode(World, Ue(C2.X, C2.Y, H.Base + 1.0), FVector::UpVector, EHrotBlast::TankHE);   // the dust cloud
+		if (House.bBlastCollapse) UHrotExplosionFx::Explode(World, Ue(C2.X, C2.Y, H.Base + 1.0), FVector::UpVector, EHrotBlast::TankHE);   // the dust cloud
+		else if (UHrotShotRenderer* SR = UHrotShotRenderer::Get(World))   // T-101: rammed / pushed down by a tank or a dozer - dust, no blast
+			for (int32 K = 0; K < 4; ++K) SR->AddPuff(Ue(C2.X, C2.Y, H.Base + 0.8) + FVector(FMath::FRandRange(-300.0, 300.0), FMath::FRandRange(-300.0, 300.0), 0), 250.f, 900.f, 7.f, 0.7f);
 		SpawnDebris(World, Ue(C2.X, C2.Y, H.Base + Height), FVector::UpVector, 50, 15.f, 55.f, 700.f, House.WallMat.Get(), 300.f);
 	}
 	UE_LOG(LogHrotBuildings, Display, TEXT("buildings: house %d collapsed to rubble%s"), H.Index, bLive ? TEXT(" (live)") : TEXT(""));
@@ -603,6 +611,7 @@ void UHrotBuildingDamage::Apply(UWorld* World, const FString& Terrain, const FHr
 	}
 	if (In.bCollapsed)
 	{
+		House->RubbleHeight = In.RubbleHeight; House->bBlastCollapse = In.bBlastCollapse;
 		Collapse(World, *House, *H, Live(In.CollapsedAt));
 		for (TPair<FString, FDoor>& D : Doors) if (D.Value.House == In.Key) if (AActor* A = D.Value.Leaf.Get()) A->SetActorHiddenInGame(true);   // DD-041: under the rubble
 	}

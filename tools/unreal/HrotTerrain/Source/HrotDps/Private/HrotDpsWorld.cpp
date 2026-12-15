@@ -368,6 +368,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_Ambience"), &UHrotDpsWorld::OnAmbience);   // U-19d (DD-028): the war layers
 	Sub(TEXT("DPS_Weather"), &UHrotDpsWorld::OnWeather);
 	Sub(TEXT("DPS_BuildingDamage"), &UHrotDpsWorld::OnBuildingDamage);   // U-20
+	Sub(TEXT("DPS_SolidCollapse"), &UHrotDpsWorld::OnSolidCollapse);     // T-101: garages, sheds
 	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
 	Sub(TEXT("DPS_HeightPatch"), &UHrotDpsWorld::OnHeightPatch);   // U-21 (DD-036): the scenario's reshaped ground + dug soil
 	Sub(TEXT("DPS_GroundDamage"), &UHrotDpsWorld::OnGroundDamage);   // U-21: the craters
@@ -1895,6 +1896,24 @@ void UHrotDpsWorld::OnBuildingDamage(const FHrotDpsSample& S)
 	Buildings()->Queue(MoveTemp(In));
 }
 
+void UHrotDpsWorld::OnSolidCollapse(const FHrotDpsSample& S)
+{
+	// T-101 (gateway DD-043, R-173): a garage / shed / hut HROT flattened - keyed <terrain>/<body label> like a house, so it goes the house's way
+	// (our damage index holds it with "panels": false): cut out of its tile, a heap of HROT's height. Disposed = standing again (a seek back)
+	const SimNetGateway_Protocol_DdsPlayer_SolidCollapse& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_SolidCollapse*>(S.Data);
+	FHrotBuildingDamageIn In;
+	In.Key = UTF8_TO_TCHAR(D.Key);
+	In.bAlive = S.bValid && S.bAlive;
+	if (In.bAlive)
+	{
+		In.bCollapsed = true; In.CollapsedAt = D.CollapsedAt; In.RubbleHeight = D.RubbleHeight;
+		In.bBlastCollapse = D.CollapseCause == SimNetGateway_Protocol_DdsPlayer_BreachCauseDetonation || D.CollapseCause == SimNetGateway_Protocol_DdsPlayer_BreachCauseUnknown;
+	}
+	Count(TEXT("solid collapse"));
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("solid collapse %s: alive %d, cause %d, rubble %.2f m, at %.1f s"), *In.Key, In.bAlive, int32(D.CollapseCause), D.RubbleHeight, D.CollapsedAt);
+	Buildings()->Queue(MoveTemp(In));
+}
+
 void UHrotDpsWorld::HouseFire(const FString& Key, double Since, float Seconds)
 {
 	FHouseFire& F = HouseFires.FindOrAdd(Key);
@@ -2572,10 +2591,19 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 	UWorld* W = GetWorld();
 	if (!Sheet || !HoleMat || !W) { Count(TEXT("not drawn: wall mark (no M_HrotHole)")); return; }
 	N = N.GetSafeNormal(); if (N.IsNearlyZero()) N = FVector::UpVector;
-	// onto OUR wall: HROT's point is on HROT's wall, which ours is built from - a short trace along the normal snaps it to the drawn face
-	// (a plaster skin, a window frame); nothing of ours within 25 cm ⇒ HROT's own point
-	FHitResult H; FCollisionQueryParams Qp(TEXT("HrotWallMark"), true);
-	const bool bSnap = W->LineTraceSingleByObjectType(H, At + N * 25.0, At - N * 25.0, FCollisionObjectQueryParams(ECC_WorldStatic), Qp);
+	// onto OUR wall: HROT's point is on HROT's wall, which ours is built from - a trace along the normal snaps it to the drawn face
+	// (a plaster skin, a window frame); nothing of ours from 80 cm out to 25 cm in ⇒ HROT's own point
+	FHitResult H; FCollisionQueryParams Qp(TEXT("HrotWallMark"), true); Qp.bReturnFaceIndex = true;
+	// a mark on a parked car / a vehicle: HitMarks draws it on the car (CE-11117/11119) - this one would float at HROT's point beside it.
+	// By the drawn bounds (a trace sees only the first surface; measured 2026-12-15: two of three such marks were still drawn on cars)
+	for (const TPair<int32, FEnt>& E : Ents)
+	{
+		const AActor* Ea = E.Value.Actor.Get();
+		if (!Ea || E.Value.bHasPerson) continue;
+		if (Ea->GetComponentsBoundingBox(false, true).ExpandBy(30.0).IsInside(At)) { Count(TEXT("not drawn: wall mark on an entity (its HitMarks draw it)")); return; }
+	}
+	// HROT's point lies up to ~45 cm inside our wall (measured on demo-city's shop front, 2026-12-15): the trace starts 80 cm out, so it meets the face
+	const bool bSnap = W->LineTraceSingleByObjectType(H, At + N * 80.0, At - N * 25.0, FCollisionObjectQueryParams(ECC_WorldStatic), Qp);
 	if (bSnap) { At = H.ImpactPoint; if (FVector::DotProduct(H.ImpactNormal, N) > 0.5) N = H.ImpactNormal.GetSafeNormal(); }
 	Count(bSnap ? TEXT("wall mark (on our wall)") : TEXT("wall mark (at HROT's point)"));
 	if (!WallMarkHolder.IsValid())
@@ -2593,9 +2621,19 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 		if (UStaticMeshComponent* Old = WallMarks[0].Comp.Get()) Old->DestroyComponent();
 		WallMarks.RemoveAt(0);
 	}
-	// a rifle's mark: plaster chipped round a dark hole; a big one (a grenade's 1.8 m): a scorch, no hole
+	// the user, 2026-12-15: a different hole in a wall and in glass. By OUR material where it landed: glass - a crushed star with cracks; a wall - the
+	// face spalled off round the hole, the fresh material under it lighter (brick red, plaster white, concrete grey, wood pale); a big mark (a
+	// grenade's 1.8 m): a scorch, no hole
 	const bool bScorch = SizeM > 0.5f;
-	const double Cm = FMath::Max(SizeM * 100.0 * WallMarkScale, 5.0);
+	const FString MatName = bSnap ? HrotMark::HitMaterialName(H) : FString();
+	const HrotMark::ESurface Sf = HrotMark::SurfaceOf(MatName);
+	const bool bGlass = !bScorch && Sf == HrotMark::ESurface::Glass;
+	const FLinearColor Fresh = Sf == HrotMark::ESurface::Brick ? FLinearColor(0.42f, 0.17f, 0.10f)
+		: Sf == HrotMark::ESurface::Concrete ? FLinearColor(0.46f, 0.45f, 0.42f)
+		: Sf == HrotMark::ESurface::Wood ? FLinearColor(0.55f, 0.42f, 0.27f)
+		: FLinearColor(0.62f, 0.6f, 0.56f);   // plaster (and anything else)
+	Count(FString::Printf(TEXT("wall mark material %s"), MatName.IsEmpty() ? TEXT("(none)") : *MatName));
+	const double Cm = bGlass ? FMath::Max(SizeM * 100.0 * 3.3, 12.0) : bScorch ? FMath::Max(SizeM * 100.0 * WallMarkScale, 5.0) : FMath::Max(SizeM * 100.0 * WallChipScale, 5.0);
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(WallMarkHolder.Get());
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetStaticMesh(Sheet);
@@ -2608,9 +2646,9 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 	C->SetWorldLocationAndRotation(At + N * 0.4, Rot);
 	C->SetWorldScale3D(FVector(Cm / 100.0, Cm / 100.0, 1.0));
 	UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
-	Mi->SetVectorParameterValue(TEXT("Color"), bScorch ? FLinearColor(0.03f, 0.027f, 0.024f) : FLinearColor(0.55f, 0.53f, 0.5f));
-	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : 0.34f);
-	Mi->SetScalarParameterValue(TEXT("Metallic"), 0.f);
+	Mi->SetVectorParameterValue(TEXT("Color"), bScorch ? FLinearColor(0.03f, 0.027f, 0.024f) : Fresh);
+	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : bGlass ? 0.07f : 0.2f);
+	Mi->SetScalarParameterValue(TEXT("Style"), bScorch ? 3.f : bGlass ? 1.f : 2.f);
 	C->SetMaterial(0, Mi);
 	WallMarks.Add({ C, Born, Born + FMath::Max(Life, 1.f) });
 	WallMarksShown = WallMarks.Num();

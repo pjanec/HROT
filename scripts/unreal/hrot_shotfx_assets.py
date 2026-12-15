@@ -8,7 +8,7 @@
 /Game/Hrot/Fx/M_HrotTracer  additive, unlit: a hot core fading to the edges, along a short streak (data 0 = intensity)
 /Game/Hrot/Fx/M_HrotTrailSmoke  translucent, lit: a missile trail's puff (data 0 = opacity, 1 = brightness)
 /Game/Hrot/Fx/M_HrotBloodMark   a deferred decal: a hit mark on a body (CE-11089), its colour the "Color" parameter
-/Game/Hrot/Fx/M_HrotHole    masked, lit, on the engine Plane: a hole a round made in a vehicle (CE-11113) - a dark ragged centre in a chipped ring
+/Game/Hrot/Fx/M_HrotHole    masked, lit, on the engine Plane: a bullet hole - "Style" 0 car tin, 1 glass, 2 wall, 3 scorch (CE-11113, U-26)
 /Game/Hrot/Fx/M_HrotCrater   a deferred decal, permanent: a crater's bowl (U-21), lit by a normal from HROT's crater profile
 Instanced (one draw call per material for every shot of the world): the renderer writes the custom data, no per-shot material state.
 """
@@ -189,10 +189,89 @@ def bloodmark():
     return m
 
 
+HOLE_HLSL = r"""
+float2 c = (UV - 0.5) * 2.0;
+float r = max(length(c), 1e-4);
+float a = atan2(c.y, c.x);
+float s = frac(sin(dot(ObjPos, float3(12.9898, 78.233, 37.719))) * 43758.5453);   // one seed per hole: no two alike
+float n1 = 0.5 + 0.22 * sin(a * 3.0 + s * 17.0) + 0.16 * sin(a * 7.0 + s * 31.0) + 0.12 * sin(a * 13.0 + s * 47.0);
+float n2 = 0.5 + 0.25 * sin(a * 5.0 + s * 23.0) + 0.15 * sin(a * 11.0 + s * 59.0) + 0.10 * sin(a * 29.0 + s * 71.0);
+float2 g = floor(UV * 48.0);
+float grain = frac(sin(dot(g + s * 13.0, float2(12.9898, 78.233))) * 43758.5453);
+float3 col = Tint; float mask = 0; float metal = 0; float rough = 0.6; float2 nrm = float2(0, 0);
+float2 out_ = -c / r;   // toward the centre (a dent's slope faces it)
+int st = (int)round(Style);
+if (st == 0)
+{
+    // CAR TIN: the round's hole, its torn lip of bare steel bent inward, and round it the paint flaked off the bent tin (primer, dull steel)
+    float h = HoleFrac * (0.8 + 0.4 * n2);
+    float lip = h + 0.12 * (0.7 + 0.6 * n1);
+    float chip = min(0.55 + 0.42 * n1 + 0.10 * (grain - 0.5), 0.97);
+    float flake = step(0.86, grain) * step(chip, r) * step(r, chip + 0.14);
+    if (r < h) { col = float3(0.006, 0.006, 0.006); mask = 1; rough = 1; }
+    else if (r < lip) { float t = (r - h) / (lip - h); col = Tint * lerp(0.75, 1.6, t); mask = 1; metal = 1; rough = 0.32; nrm = out_ * 0.7 * (1 - t); }
+    else if (r < chip)
+    {
+        float t = (r - lip) / max(chip - lip, 1e-3);
+        float3 primer = float3(0.30, 0.31, 0.30), steel = Tint * 0.95;
+        col = lerp(steel, primer, step(0.45, grain) * t) * lerp(1.0, 0.78, smoothstep(0.75, 1.0, t));   // grime at the paint's broken edge
+        mask = 1; metal = lerp(0.85, 0.2, t); rough = lerp(0.4, 0.65, t); nrm = out_ * 0.3 * (1 - t);
+    }
+    else if (flake > 0) { col = float3(0.30, 0.31, 0.30); mask = 1; rough = 0.65; }
+}
+else if (st == 1)
+{
+    // GLASS: a small hole in a crushed frosted star; spokes of cracks running out, some broken arcs between them
+    float h = HoleFrac * (0.85 + 0.3 * n2);
+    float N = 11.0;
+    float sa = (a / 6.28318 + 0.5) * N + 0.22 * sin(a * 4.0 + s * 11.0);
+    float id = floor(sa); float fr = frac(sa) - 0.5;
+    float len = 0.40 + 0.58 * frac(sin((id + s * 7.0) * 91.7) * 4375.85);
+    float spoke = step(abs(fr) * 6.28318 * r / N, 0.008 * (1.25 - r)) * step(r, len);
+    float arcs = 0;
+    for (int k = 0; k < 3; ++k)
+    {
+        float R = (0.2 + 0.22 * k) * (1.0 + 0.10 * sin(s * (5.0 + k)));
+        float on = step(0.45, frac(sin((id + k * 17.0 + s * 3.0) * 13.1) * 437.5));
+        arcs += on * step(abs(r - R * (1.0 + 0.08 * sin(a * 6.0 + s * 13.0 + k))), 0.006) * step(R, len + 0.1);
+    }
+    float crush = step(r, h * 2.3 + 0.06 * n1);
+    if (r < h) { col = float3(0.015, 0.016, 0.018); mask = 1; rough = 1; }
+    else if (crush > 0) { col = float3(0.62, 0.66, 0.68) * (0.8 + 0.4 * grain); mask = 1; rough = 0.35; }
+    else if (spoke + arcs > 0) { col = float3(0.82, 0.86, 0.88); mask = 1; rough = 0.2; }
+}
+else if (st == 2)
+{
+    // WALL: the face spalled off - a ragged crater of fresh, lighter material, darker (shadowed) toward its depth, the hole in it; dust specks round
+    float h = HoleFrac * (0.75 + 0.5 * n2);
+    float edge = min(0.6 + 0.38 * n1 + 0.12 * (grain - 0.5), 0.97);
+    float speck = step(0.9, grain) * step(edge, r) * step(r, edge + 0.16);
+    if (r < h) { col = float3(0.012, 0.011, 0.01); mask = 1; rough = 1; }
+    else if (r < edge)
+    {
+        float t = saturate((edge - r) / edge);
+        float side = saturate(dot(c / r, float2(0.6, 0.8))) * step(edge - 0.08, r);   // the crater's rim shades one side
+        col = Tint * (1.2 + 0.3 * grain) * lerp(1.0, 0.5, t * t) * (1 - 0.35 * side);
+        mask = 1; rough = 0.95; nrm = out_ * 0.55 * sin(t * 3.14159);
+    }
+    else if (speck > 0) { col = Tint * 0.7; mask = 1; rough = 0.95; }
+}
+else
+{
+    // SCORCH (a burn, an anti-tank round's crater): a ragged ring of Tint darker outward, a hole of HoleFrac (0 = none)
+    float edge = min(0.65 + 0.33 * n1, 0.98);
+    float h = HoleFrac * (0.85 + 0.3 * n2);
+    if (r < edge) { col = lerp(Tint, Tint * 0.35, r / edge); mask = 1; rough = 0.9; }
+    if (r < h) { col = float3(0.006, 0.006, 0.006); }
+}
+"""
+
+
 def hole():
-    """/Game/Hrot/Fx/M_HrotHole — a hole in a vehicle (CE-11113, HROT's HitMarks placed on the vehicle; vehicles receive no decals, U-21, so the
-    hole is a small Plane laid on the surface): a ragged dark centre ("HoleFrac" of the radius; 0 = a scorch with no hole) in a chipped ring of
-    "Color" (bare metal, crazed glass, soot), fading to darker at its ragged outer edge. The noise is in WORLD space, so no two holes are alike."""
+    """/Game/Hrot/Fx/M_HrotHole — a bullet hole on a small Plane laid on the surface (vehicles receive no decals, U-21): one material, four looks
+    by "Style" - 0 car tin (the hole, its bent bare-steel lip, the paint flaked off round it), 1 glass (a crushed star, spoke and arc cracks),
+    2 wall (a spalled crater of fresh material, "Color" = the wall's), 3 scorch (a burn / an AT crater, the old look). "HoleFrac" = the hole's
+    share of the radius, "Color" the tint. The pattern is HLSL (a Custom node), seeded by the plane's position so no two holes are alike."""
     m = fresh("M_HrotHole")
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
@@ -201,32 +280,36 @@ def hole():
     E, c1, c3, link, op, one, data = builder(m)
     def param(name, v, x, y):
         e = E(unreal.MaterialExpressionScalarParameter, x, y); e.set_editor_property("parameter_name", name); e.set_editor_property("default_value", v); return e
-    def noise(scale, x, y):
-        e = E(unreal.MaterialExpressionNoise, x, y)
-        for k, v in (("scale", scale), ("levels", 3), ("output_min", 0.0), ("output_max", 1.0)): e.set_editor_property(k, v)
+    tc = E(unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    pos = E(unreal.MaterialExpressionObjectPositionWS, -900, 100)
+    style, frac = param("Style", 0.0, -900, 200), param("HoleFrac", 0.15, -900, 300)
+    tint = E(unreal.MaterialExpressionVectorParameter, -900, 400)
+    tint.set_editor_property("parameter_name", "Color"); tint.set_editor_property("default_value", unreal.LinearColor(0.36, 0.35, 0.33, 1.0))
+    def custom(ret, y):
+        e = E(unreal.MaterialExpressionCustom, -500, y)
+        e.set_editor_property("code", HOLE_HLSL + ret)
+        e.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+        ins = []
+        for n in ("UV", "ObjPos", "Style", "HoleFrac", "Tint"):
+            ci = unreal.CustomInput(); ci.set_editor_property("input_name", n); ins.append(ci)
+        e.set_editor_property("inputs", ins)
+        for src, n in ((tc, "UV"), (pos, "ObjPos"), (style, "Style"), (frac, "HoleFrac"), (tint, "Tint")): link(src, e, n)
         return e
-    tc = E(unreal.MaterialExpressionTextureCoordinate, -1400, 0)
-    centred = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, tc, c1(0.5, -1300, 100), -1200, 0), c1(2.0, -1200, 100), -1050, 0)
-    r = one(unreal.MaterialExpressionLength, centred, -900, 0)                       # 0 at the centre, 1 at the plane's edge
-    n1, n2 = noise(1.4, -1050, 250), noise(3.0, -1050, 450)                          # the ring's ragged edge, the hole's
-    ragged = op(unreal.MaterialExpressionAdd, r, op(unreal.MaterialExpressionMultiply, n1, c1(0.35, -900, 300), -750, 250), -600, 100)
-    MEL.connect_material_property(one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply,
-        op(unreal.MaterialExpressionSubtract, c1(1.0, -450, 250), ragged, -450, 150), c1(6.0, -300, 250), -300, 150), -150, 150), "", unreal.MaterialProperty.MP_OPACITY_MASK)
-    frac = param("HoleFrac", 0.37, -900, 600)
-    hr = op(unreal.MaterialExpressionAdd, r, op(unreal.MaterialExpressionMultiply, n2, c1(0.18, -750, 550), -600, 500), -450, 450)
-    inhole = one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, frac, hr, -300, 500), c1(12.0, -300, 600), -150, 500), 0, 500)
-    colour = E(unreal.MaterialExpressionVectorParameter, -600, -300)
-    colour.set_editor_property("parameter_name", "Color"); colour.set_editor_property("default_value", unreal.LinearColor(0.32, 0.31, 0.29, 1.0))
-    rim = E(unreal.MaterialExpressionLinearInterpolate, -300, -250)   # bright next to the hole, darker (chipped paint, grime) toward the edge
-    link(colour, rim, "A"); link(op(unreal.MaterialExpressionMultiply, colour, c1(0.3, -600, -150), -450, -150), rim, "B"); link(r, rim, "Alpha")
-    base = E(unreal.MaterialExpressionLinearInterpolate, 150, -200)
-    link(rim, base, "A"); link(c3((0.004, 0.004, 0.004), 0, -100), base, "B"); link(inhole, base, "Alpha")
-    MEL.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    metal = op(unreal.MaterialExpressionMultiply, param("Metallic", 0.8, -150, 700), op(unreal.MaterialExpressionSubtract, c1(1.0, 0, 800), inhole, 150, 750), 300, 700)
-    MEL.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
-    rough = E(unreal.MaterialExpressionLinearInterpolate, 300, 900)
-    link(c1(0.45, 150, 900), rough, "A"); link(c1(1.0, 150, 1000), rough, "B"); link(inhole, rough, "Alpha")
-    MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    look = custom("return float4(col, mask);", 0)
+    surf = custom("return float4(metal, rough, nrm.x, nrm.y);", 400)
+    def mask(src, rgba, x, y):
+        e = E(unreal.MaterialExpressionComponentMask, x, y)
+        for k, v in zip("rgba", rgba): e.set_editor_property(k, v)
+        link(src, e, ""); return e
+    MEL.connect_material_property(mask(look, (1, 1, 1, 0), -200, 0), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(mask(look, (0, 0, 0, 1), -200, 100), "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    MEL.connect_material_property(mask(surf, (1, 0, 0, 0), -200, 400), "", unreal.MaterialProperty.MP_METALLIC)
+    MEL.connect_material_property(mask(surf, (0, 1, 0, 0), -200, 500), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    xy = mask(surf, (0, 0, 1, 1), -200, 600)
+    z = one(unreal.MaterialExpressionSquareRoot, one(unreal.MaterialExpressionSaturate,
+        op(unreal.MaterialExpressionSubtract, c1(1.0, -100, 700), op(unreal.MaterialExpressionDotProduct, xy, xy, -100, 650), 0, 700), 100, 700), 200, 700)
+    nrm = op(unreal.MaterialExpressionAppendVector, xy, z, 300, 650)
+    MEL.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
     return m
 
 

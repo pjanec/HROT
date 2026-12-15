@@ -291,21 +291,22 @@ void UHrotDpsHitMarks::Apply(int32 EntityId, FBody& B)
 
 namespace HrotMark
 {
-	/** a hole on a vehicle (CE-11113), drawn by M_HrotHole: the ring's size (cm) and colour, the hole's share of its radius (0 = a scorch, no hole),
-	 *  how metallic the ring is (bare steel; not glass, not soot) */
-	struct FHoleLook { double RingCm = 3.4, HoleFrac = 0.37, Metallic = 0.8; FLinearColor Ring = FLinearColor(0.36f, 0.35f, 0.33f); bool bShaft = false; };
+	/** a hole on a vehicle (CE-11113), drawn by M_HrotHole: the plane's size (cm), the hole's share of its radius (0 = a scorch, no hole), the look
+	 *  (M_HrotHole's Style: 0 tin - the paint flaked off round a bent bare-steel lip, 1 glass - a crushed star with cracks, 3 scorch) and its tint.
+	 *  The user, 2026-12-15: "make them bigger ... where the paint goes off when the tin is bent", and a different hole in the glass */
+	struct FHoleLook { double SizeCm = 7.0, HoleFrac = 0.15; int32 Style = 0; FLinearColor Tint = FLinearColor(0.42f, 0.41f, 0.39f); bool bShaft = false; };
 	static FHoleLook HoleOf(EKind Kind, bool bGlass)
 	{
 		FHoleLook L;
 		switch (Kind)
 		{
-		case EKind::Fragment: L.RingCm = 2.4; L.HoleFrac = 0.33; break;
-		case EKind::Penetration: L.RingCm = 20; L.HoleFrac = 0.4; L.Metallic = 0.2; L.Ring = FLinearColor(0.05f, 0.045f, 0.04f); break;   // an AT round: a scorched crater round it
-		case EKind::Burn: L.RingCm = 30; L.HoleFrac = 0; L.Metallic = 0; L.Ring = FLinearColor(0.025f, 0.022f, 0.02f); break;
-		case EKind::Arrow: case EKind::Bolt: L.bShaft = true; break;
+		case EKind::Fragment: L.SizeCm = 5.0; L.HoleFrac = 0.17; break;
+		case EKind::Penetration: L.SizeCm = 22; L.HoleFrac = 0.35; L.Style = 3; L.Tint = FLinearColor(0.05f, 0.045f, 0.04f); return L;   // an AT round: a scorched crater
+		case EKind::Burn: L.SizeCm = 30; L.HoleFrac = 0; L.Style = 3; L.Tint = FLinearColor(0.025f, 0.022f, 0.02f); return L;
+		case EKind::Arrow: case EKind::Bolt: L.bShaft = true; return L;
 		default: break;
 		}
-		if (bGlass && L.HoleFrac > 0) { L.RingCm = FMath::Max(L.RingCm, 9.0); L.HoleFrac = 0.12; L.Metallic = 0; L.Ring = FLinearColor(0.7f, 0.72f, 0.72f); }   // a window: a crazed star
+		if (bGlass) { L.Style = 1; L.SizeCm = Kind == EKind::Fragment ? 12.0 : 20.0; L.HoleFrac = 0.07; }
 		return L;
 	}
 }
@@ -399,16 +400,9 @@ void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
 			continue;
 		}
 		USceneComponent* On = bAtPoint ? A->GetRootComponent() : Best.GetComponent();
-		bool bGlass = false;
-		if (!bAtPoint && Best.FaceIndex >= 0)
-		{
-			int32 Section = 0;
-			if (UMaterialInterface* Mat = Best.GetComponent()->GetMaterialFromCollisionFaceIndex(Best.FaceIndex, Section))
-			{
-				const FString N = Mat->GetName();
-				bGlass = N.Contains(TEXT("glass")) || N.Contains(TEXT("window")) || N.Contains(TEXT("Glass")) || N.Contains(TEXT("Window"));
-			}
-		}
+		FString MatName;
+		if (!bAtPoint) MatName = HrotMark::HitMaterialName(Best);
+		const bool bGlass = HrotMark::SurfaceOf(MatName) == HrotMark::ESurface::Glass;
 		const HrotMark::FHoleLook L = HrotMark::HoleOf(M.Kind, bGlass);
 		const FVector N = Best.ImpactNormal.GetSafeNormal();
 		const FQuat Rot = FRotationMatrix::MakeFromZ(N).ToQuat();
@@ -436,18 +430,47 @@ void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
 		}
 		else   // the hole: a Plane just proud of the surface, M_HrotHole's ragged centre and chipped ring
 		{
-			UStaticMeshComponent* C = Part(Sheet, FVector(L.RingCm / 100.0, L.RingCm / 100.0, 1.0), 0.15);
+			UStaticMeshComponent* C = Part(Sheet, FVector(L.SizeCm / 100.0, L.SizeCm / 100.0, 1.0), 0.15);
 			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
-			Mi->SetVectorParameterValue(TEXT("Color"), L.Ring);
+			Mi->SetVectorParameterValue(TEXT("Color"), L.Tint);
 			Mi->SetScalarParameterValue(TEXT("HoleFrac"), L.HoleFrac);
-			Mi->SetScalarParameterValue(TEXT("Metallic"), L.Metallic);
+			Mi->SetScalarParameterValue(TEXT("Style"), float(L.Style));
 			C->SetMaterial(0, Mi);
 			C->SetRelativeRotation(C->GetRelativeRotation().Quaternion() * FQuat(FVector::UpVector, FMath::FRandRange(0.0, 2.0 * PI)));   // turned at random: no two alike
 			Made = C;
 		}
 		B.Drawn.Add(M.Seq, { Made, false });
-		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: hole %d (part %u, kind %u, frame %u at %s m%s) on %s %.0f cm from HROT's point%s"), EntityId, M.Seq, uint8(M.Part), uint8(M.Kind), M.Frame,
-			*M.Metres.ToString(), bAlong ? TEXT(", projected along HROT's direction") : bGrazing && !bAtPoint ? TEXT(", grazing: snapped to the nearest surface") : bAtPoint ? TEXT(", at HROT's point") : Rays.Num() == 3 ? TEXT(", along the round") : TEXT(""), *On->GetName(), BestD, bGlass ? TEXT(" (glass)") : TEXT(""));
+		UE_LOG(LogHrotHitMarks, Display, TEXT("entity %d: hole %d (part %u, kind %u, frame %u at %s m%s) on %s (%s) %.0f cm from HROT's point%s"), EntityId, M.Seq, uint8(M.Part), uint8(M.Kind), M.Frame,
+			*M.Metres.ToString(), bAlong ? TEXT(", projected along HROT's direction") : bGrazing && !bAtPoint ? TEXT(", grazing: snapped to the nearest surface") : bAtPoint ? TEXT(", at HROT's point") : Rays.Num() == 3 ? TEXT(", along the round") : TEXT(""), *On->GetName(), *MatName, BestD, bGlass ? TEXT(" (glass)") : TEXT(""));
+	}
+}
+
+namespace HrotMark
+{
+	FString HitMaterialName(const FHitResult& H)
+	{
+		UPrimitiveComponent* C = H.GetComponent();
+		if (!C) return FString();
+		int32 Section = 0;
+		UMaterialInterface* M = H.FaceIndex >= 0 ? C->GetMaterialFromCollisionFaceIndex(H.FaceIndex, Section) : nullptr;
+		if (!M) M = C->GetMaterial(0);
+		if (!M) return FString();
+		// the SLOT's name too: the city cars' instances are numbered (MI_vehCar_vehicle02_6), their slots say what they are (veh_windshield)
+		const TArray<FName> Slots = C->GetMaterialSlotNames();
+		for (int32 I = 0; I < C->GetNumMaterials() && I < Slots.Num(); ++I)
+			if (C->GetMaterial(I) == M) return Slots[I].ToString() + TEXT("/") + M->GetName();
+		return M->GetName();
+	}
+
+	ESurface SurfaceOf(const FString& N)
+	{
+		auto Has = [&N](const TCHAR* W) { return N.Contains(W, ESearchCase::IgnoreCase); };
+		if (Has(TEXT("glass")) || Has(TEXT("window")) || Has(TEXT("windshield")) || Has(TEXT("windscreen"))) return ESurface::Glass;
+		if (Has(TEXT("brick"))) return ESurface::Brick;
+		if (Has(TEXT("wood")) || Has(TEXT("door")) || Has(TEXT("frame")) || Has(TEXT("plank"))) return ESurface::Wood;
+		if (Has(TEXT("concrete")) || Has(TEXT("cement"))) return ESurface::Concrete;
+		if (Has(TEXT("plaster")) || Has(TEXT("stucco"))) return ESurface::Plaster;
+		return ESurface::Other;
 	}
 }
 

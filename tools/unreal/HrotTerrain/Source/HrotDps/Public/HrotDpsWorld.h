@@ -96,6 +96,8 @@ public:
 	 *  the effect's own lifetime (HROT: a bullet mark 6 cm, 60 s); at most WallMarkCap, oldest first (HROT's DecalCap); WallMarkScale × HROT's size */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") int32 WallMarkCap = 256;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float WallMarkScale = 1.4f;
+	/** a bullet's chip in a wall: × HROT's mark size (6 cm ⇒ 13 cm across - the face spalled round the hole; the user, 2026-12-15: "bigger ... better visible") */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") float WallChipScale = 2.2f;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|DPS") int32 WallMarksShown = 0;
 	/** U-26 — the wall marks shown: (point, normal) pairs, world cm, oldest first (a camera script frames them) */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") TArray<FVector> WallMarkPoses() const;
@@ -564,6 +566,7 @@ private:
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;
 	void GunOnCarrier(FEnt& E, FTransform& T);
 	void OnBuildingDamage(const FHrotDpsSample& S);
+	void OnSolidCollapse(const FHrotDpsSample& S);   // T-101
 	void OnDoorState(const FHrotDpsSample& S);   // DD-041
 	void OnHeightPatch(const FHrotDpsSample& S);   // U-21 (DD-036)
 	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)

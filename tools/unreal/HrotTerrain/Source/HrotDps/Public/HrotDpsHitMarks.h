@@ -22,6 +22,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "HrotDpsHitMarks.generated.h"
 
+struct FHitResult;
 class USkinnedMeshComponent;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -54,6 +55,12 @@ namespace HrotMark
 	/** what a mark looks like (Map 3D §6y HM-2): its diameter (cm; a shaft's length for an arrow / bolt), its colour; Fresh = one of the newest three */
 	struct FMarkLook { double SizeCm = 9; FLinearColor Colour; bool bShaft = false; };
 	HROTDPS_API FMarkLook LookOf(EKind Kind, bool bFresh);
+
+	/** what a bullet hole is drawn as, by the material OUR mesh has where it landed (the user, 2026-12-15: a different hole in tin, glass, a wall) */
+	enum class ESurface : uint8 { Other, Glass, Brick, Plaster, Concrete, Wood };
+	HROTDPS_API ESurface SurfaceOf(const FString& MaterialName);
+	/** the name of the material at a trace's hit (its face's section; else the component's first) */
+	HROTDPS_API FString HitMaterialName(const FHitResult& Hit);
 }
 
 UCLASS()
