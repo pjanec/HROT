@@ -300,6 +300,16 @@ namespace CarKinem.Systems
             //   their own integrators (ManualMotion) — the autonomous models below are untouched. No ManualDrive yet ⇒ it holds still.
             if (nav.Mode == KinematicsMode.Manual)
             {
+                // ⭐⭐ CE-3574 (R-3027; Motion Domains §5h) — a man (or an animal) DOWN lies where he fell even when an operator holds him: the operator's
+                //   axes are ignored. 🔒 User, 2026-12-15: "a dead body can still be moved when possessed by player". 📌 The manual branch ran before
+                //   CE-2321's down rule, so it never applied here
+                if (_health && (@params.Class == VehicleClass.Pedestrian || @params.Class == VehicleClass.Quadruped)
+                    && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))
+                {
+                    state.Speed = 0f;
+                    FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, Vector2.Zero, 0f, @params.Class == VehicleClass.Pedestrian, dt, hull: @params);
+                    return;
+                }
                 bool hasDrive = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.ManualDrive>()
                                 && repo.HasComponent<Fdp.Toolkit.Navigation.ManualDrive>(entity);
                 var drive = hasDrive ? repo.GetComponentRO<Fdp.Toolkit.Navigation.ManualDrive>(entity) : default;
@@ -1403,6 +1413,12 @@ namespace CarKinem.Systems
                 // ⭐ CE-2304 — another storey is not a neighbour
                 if (!neighborEntity.IsNull && repo.HasComponent<SimTransform>(neighborEntity)
                     && MathF.Abs(repo.GetComponentRO<SimTransform>(neighborEntity).Position.Z - selfZ) > AvoidanceStoreyGapM) continue;
+                // ⭐⭐ CE-3573 — a DEAD body is no obstacle to a walker: he walks over it, room or not. 🔒 User, 2026-12-15: "the dead bodies should not
+                //   be considered movement obstacles, they are now blocking the movement of soldiers, in narrow places this creates congestion".
+                //   A man down and ALIVE (incapacitated) keeps the rule below. Vehicles keep theirs (CE-6014).
+                if (@params.Class == VehicleClass.Pedestrian && _health && !neighborEntity.IsNull
+                    && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)
+                    && Fdp.Toolkit.Combat.Injury.StateOf(repo, neighborEntity) == Fdp.Toolkit.Combat.InjuryState.Dead) continue;
                 // ⭐⭐ AQ99 C (R-2065; Motion Domains §5h) — a MAN DOWN is walked round where there is room (R-3027) and STEPPED OVER
                 //   where there is not: a walker skips him as a neighbour when the walkable mesh beside him holds no way past on either
                 //   side (a doorway, a narrow corridor). 📌 bc-room-clear: one body 0.9 m inside room A's door walled it off for every man

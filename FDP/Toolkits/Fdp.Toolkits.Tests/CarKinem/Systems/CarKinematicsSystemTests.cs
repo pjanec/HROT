@@ -1406,14 +1406,15 @@ namespace CarKinem.Tests.Systems
 
         /// <summary>
         /// ⭐ <c>CE-2321</c> — and a WALKER still steps round a man lying on his path (the man down is an obstacle, not a ghost).
-        /// 🔴 Red-proof: no avoidance at all ⇒ the walker walks over him.
+        /// 🔴 Red-proof: no avoidance at all ⇒ the walker walks over him. ⭐ <c>CE-3573</c> — an INCAPACITATED (alive) man: a DEAD one is walked over
+        /// (<see cref="CE3573_AWalker_WalksStraightOverADeadBody"/>).
         /// </summary>
         [Fact]
         public void CE2321_AWalker_StillStepsRoundAManDown()
         {
             var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
             var lying = Stander(repo, new Vector3(5f, 0.1f, 0f));
-            Hurt(repo, lying, 0f);
+            Hurt(repo, lying, 20f);   // incapacitated
             var spatial = new SpatialHashSystem();
             var kin = new CarKinematicsSystem(pool);
             float closest = float.MaxValue;
@@ -1428,6 +1429,39 @@ namespace CarKinem.Tests.Systems
             var at = repo.GetComponent<SimTransform>(lying).Position;
             Assert.True(closest > 0.3f, $"the walker came within {closest:F2} m of the man down — over him");
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(5f, 0.1f)) < 0.01f, "the man down was pushed");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3573</c> — a DEAD body is no obstacle: a walker whose path crosses it walks straight over it in a corridor with room to go round
+        /// (and the body stays where it fell). 🔒 User, 2026-12-15: dead bodies blocked soldiers and congested narrow places. 🔴 Red-proof: drop the
+        /// dead skip ⇒ he walks round (closest > 0.3 m).
+        /// </summary>
+        [Fact]
+        public void CE3573_AWalker_WalksStraightOverADeadBody()
+        {
+            var preset = VehiclePresets.GetPreset(VehicleClass.Pedestrian);
+            preset.AvoidanceRadius = 0.3f;
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 0f, vehicle: preset);
+            repo.SetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>(new Corridor(2f));   // room to walk round
+            var body = Stander(repo, new Vector3(5f, 0f, 0f));
+            Hurt(repo, body, 0f);   // dead
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float closest = float.MaxValue, x = 0f;
+            for (int i = 0; i < 10 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                x = p.X;
+                closest = MathF.Min(closest, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(5f, 0f)));
+            }
+            Assert.True(x > 7f, $"the walker never got past the body (x {x:F2})");
+            Assert.True(closest < 0.15f, $"he went {closest:F2} m round the dead body — it still blocks");
+            var at = repo.GetComponent<SimTransform>(body).Position;
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(5f, 0f)) < 0.01f, "the body was pushed");
             pool.Dispose();
             repo.Dispose();
         }
@@ -1465,7 +1499,7 @@ namespace CarKinem.Tests.Systems
             var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 0f, vehicle: preset);
             repo.SetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>(new Corridor(half));
             var lying = Stander(repo, new Vector3(5f, 0f, 0f));
-            Hurt(repo, lying, 0f);
+            Hurt(repo, lying, 20f);   // ⭐ CE-3573 — an incapacitated (alive) man: a dead one is no obstacle at all
             var spatial = new SpatialHashSystem();
             var kin = new CarKinematicsSystem(pool);
             float closest = float.MaxValue, x = 0f;
@@ -1961,6 +1995,31 @@ namespace CarKinem.Tests.Systems
         {
             var f = Vector3.Transform(Vector3.UnitX, repo.GetComponent<SimTransform>(e).Rotation);
             return MathF.Atan2(f.Y, f.X);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3574</c> (R-3027) — a POSSESSED man down (dead or incapacitated) lies where he fell: the operator's full forward and a turn move him
+        /// nowhere; the same man fit (the control) walks and turns. 🔒 User, 2026-12-15: "a dead body can still be moved when possessed by player".
+        /// 🔴 Red-proof: drop the down test on the manual branch ⇒ the dead man walks.
+        /// </summary>
+        [Theory]
+        [InlineData(0f, false)]    // dead
+        [InlineData(20f, false)]   // incapacitated
+        [InlineData(100f, true)]   // fit — the control
+        public void CE3574_APossessedManDown_IgnoresTheOperator(float health, bool moves)
+        {
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f, Yaw = MathF.PI / 2f });
+            Hurt(repo, e, health);
+            Run(repo, 2f);
+            var pos = repo.GetComponent<SimTransform>(e).Position;
+            float moved = new Vector2(pos.X, pos.Y).Length();
+            if (moves) Assert.True(moved > 0.5f, $"the fit man did not walk ({moved:F2} m)");
+            else
+            {
+                Assert.True(moved < 0.01f, $"a man down walked {moved:F2} m under the operator");
+                Assert.InRange(YawOf(repo, e), -0.01f, 0.01f);   // nor turned
+            }
+            repo.Dispose();
         }
 
         [Fact]
