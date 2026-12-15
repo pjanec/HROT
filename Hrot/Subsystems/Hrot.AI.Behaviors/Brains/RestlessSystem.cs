@@ -252,14 +252,25 @@ namespace Hrot.AI.Behaviors.Brains
             if (!Hrot.MuscleCharacter.Animation.Look.LookRequest.CanCarry(world, self)) return;
             ref readonly var ch = ref world.GetComponentRO<LookAtChannel>(self);
             bool mine = ch.BehaviorInstanceId == GlanceInstance && ch.ActiveAction == LookAtActionIds.LookAtPoint;
+            bool hasRestless = world.HasComponent<Restless>(self);
             if (Gestures.Of(world, self) != GestureKind.IdleLookAbout)
             {
                 if (mine) Hrot.MuscleCharacter.Animation.Look.LookRequest.Release(world, self, GlanceInstance);
+                if (hasRestless && world.GetComponentRO<Restless>(self).GlanceHeld != 0) world.GetComponentRW<Restless>(self).GlanceHeld = 0;   // ⭐ CE-3572 — the next glance takes its own centre
                 return;
             }
             bool free = mine || ch.ActiveAction == 0 || ch.ActiveAction == LookAtActionIds.ReleaseLook;
             if (!free) return;
             float facing = LookAt.FacingBearing(world.GetComponentRO<SimTransform>(self).Rotation);
+            // ⭐⭐ CE-3572 — scan about the facing he had when the glance STARTED, never his facing now: the gait turns a standing man's body to his look
+            //   (CE-3252), so a scan centred on the current facing re-centres on every turn and he spins on the spot. 📌 uf-corner-fight (measured):
+            //   the look stayed 60° ahead of the body while it turned 190° in 3 s
+            if (hasRestless)
+            {
+                ref var r = ref world.GetComponentRW<Restless>(self);
+                if (r.GlanceHeld == 0) { r.GlanceCentre = facing; r.GlanceHeld = 1; }
+                facing = r.GlanceCentre;
+            }
             float bearing = LookAt.ScanBearing(facing, GlanceHalfDegrees, GlanceStepSeconds, now + (self.Index % 7));
             Hrot.MuscleCharacter.Animation.Look.LookRequest.AtPoint(world, self, LookAt.PointAt(at, bearing, GlanceMetres),
                 behaviorInstance: GlanceInstance, blendSeconds: GlanceBlendSeconds);

@@ -35,5 +35,11 @@ namespace Fdp.Toolkit.Behavior.Components
         public SimInstant GestureUntil, NextGestureAt;
         /// <summary>⭐ AQ103 I — when his calm is next judged (s): at most once a second.</summary>
         public SimInstant GestureCheckAt;
+        /// <summary>⭐ <c>CE-3572</c> — the bearing (compass °) the idle look-about scans around: his facing when the glance STARTED, held while it lasts.
+        /// ⛔ Never his facing now — the gait turns a standing man's body to his look (CE-3252), so a scan about the CURRENT facing chases itself
+        /// and he turns in circles. Meaningful while <see cref="GlanceHeld"/> is 1.</summary>
+        public float GlanceCentre;
+        /// <summary>⭐ <c>CE-3572</c> — 1 while <see cref="GlanceCentre"/> holds the running glance's centre.</summary>
+        public byte GlanceHeld;
     }
 }
