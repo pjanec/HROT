@@ -2989,7 +2989,7 @@ Rails: `TheOrdersTabEditsTests.CE4974_…` (both `SquadDefend` and `Order.Defend
 
 ### 14.6 *Pick sector on map* — a person DRAWS a Defend sector *(ui, `2026-12-15`, CE-4979 / walk 6 S-1, R-4397; build-state: BUILT — mockup [`UX/defend-sector-visual.svg`](UX/defend-sector-visual.svg))*
 
-**INVENTORY** *(grep + `scripts/cbm.sh search_graph name_pattern ".*(Sector|PickPrompts|MapPick).*"`; ⚠ coverage not checkable through the CLI).* A sector reaches the map as
+**INVENTORY** *(grep only — ⚠ the graph was still indexing: `scripts/cbm.sh search_graph name_pattern ".*(Sector|PickPrompts|MapPick).*"` did not return in 15 min; unconfirmed by the graph, coverage not checked).* A sector reaches the map as
 `EngagementArea` arcs drawn by `CommandPictureGizmo.SectorArcGizmo.DrawArc` · picks are asked through `IMapPickContext` (one broker, `MapPickBroker`, scoped per
 form by `ScopedMapPickContext`) and run as gizmos by `CanvasMapPickAdapter` (`IMapPickService`) · the two-click precedent is `SegmentPickerGizmo` (CE-6500) · the ONE
 params form is `BehaviorParamsForm.DrawFields` (orders tab, order form, AI details). ⇒ nothing drew a sector from a pick; every piece around it existed and is reused.
