@@ -21,6 +21,7 @@ public sealed class MapPickBroker : IMapPickContext
     private Task<int>? _entityPickTask;
     private Task<Fdp.Core.WorldPoint>? _locationPickTask;
     private Task<AreaLink>? _areaEditTask;   // ⭐ CE-4206 R2
+    private Task<Fdp.Toolkit.Vis2D.Gizmos.PickedSector>? _sectorTask;   // ⭐ CE-4979
 
     /// <summary>A broker over a fixed pick service.</summary>
     public MapPickBroker(Hrot.UI.Common.Facades.IMapPickService pickService)
@@ -103,7 +104,7 @@ public sealed class MapPickBroker : IMapPickContext
 
     /// <inheritdoc/>
     public bool IsPickPendingFor(string jsonPath)
-        => _pendingPath == jsonPath && (IsEntityPickPending || IsLocationPickPending || _areaEditTask is { IsCompleted: false });
+        => _pendingPath == jsonPath && (IsEntityPickPending || IsLocationPickPending || _areaEditTask is { IsCompleted: false } || _sectorTask is { IsCompleted: false });
 
     /// <inheritdoc/>
     public bool CanShowOnMap => _pickService()?.CanShowOnMap ?? false;
@@ -141,6 +142,7 @@ public sealed class MapPickBroker : IMapPickContext
         _areaEditTask     = service.EditAreaAsync(start);
         _entityPickTask   = null;
         _locationPickTask = null;
+        _sectorTask       = null;
     }
 
     /// <inheritdoc/>
@@ -157,6 +159,30 @@ public sealed class MapPickBroker : IMapPickContext
     }
 
     /// <inheritdoc/>
+    public void RequestSectorPick(string jsonPath, Fdp.Core.WorldPoint apex, bool withRange)
+    {
+        var service = _pickService();
+        if (service == null) return;
+        _pendingPath      = jsonPath;
+        _sectorTask       = service.PickSectorAsync(apex, withRange);
+        _entityPickTask   = null;
+        _locationPickTask = null;
+        _areaEditTask     = null;
+    }
+
+    /// <inheritdoc/>
+    public bool TryConsumeSectorPick(string jsonPath, out Fdp.Toolkit.Vis2D.Gizmos.PickedSector sector)
+    {
+        sector = default;
+        if (_pendingPath != jsonPath || _sectorTask is not { IsCompleted: true } task) return false;
+        _pendingPath = null;
+        _sectorTask  = null;
+        if (!task.IsCompletedSuccessfully) return false;   // cancelled (Esc / right-click) or faulted
+        sector = task.Result;
+        return true;
+    }
+
+    /// <inheritdoc/>
     public void RequestEntityPick(string jsonPath, string[]? filterPresets)
     {
         var service = _pickService();
@@ -165,6 +191,7 @@ public sealed class MapPickBroker : IMapPickContext
         _entityPickTask   = service.PickEntityAsync(filterPresets, Hrot.ScenarioEditor.Tools.PickPrompts.For("a unit", jsonPath));   // ⭐ B-17 P4 — the banner names the asking field
         _locationPickTask = null;
         _areaEditTask     = null;
+        _sectorTask       = null;
     }
 
     /// <inheritdoc/>
@@ -176,6 +203,7 @@ public sealed class MapPickBroker : IMapPickContext
         _locationPickTask = service.PickLocalAsync(Hrot.ScenarioEditor.Tools.PickPrompts.For("a point", jsonPath));   // ⭐ B-17 P4 banner;  ⭐ S0 item 5: local metres, written as a PointLink
         _entityPickTask   = null;
         _areaEditTask     = null;
+        _sectorTask       = null;
     }
 
     /// <inheritdoc/>

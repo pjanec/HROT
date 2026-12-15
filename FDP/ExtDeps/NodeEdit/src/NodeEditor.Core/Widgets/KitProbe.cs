@@ -35,6 +35,9 @@ public static class KitProbe
     /// <summary>⭐ CE-4955 — 78 = the last location row's <i>Pick Map</i> button (a rail reads that it is not clipped at the panel's edge).</summary>
     public const int PickMap = 78;
 
+    /// <summary>⭐ CE-4979 — 79 = the params form's <i>Pick sector on map</i> button.</summary>
+    public const int PickSector = 79;
+
     private static readonly Vector4[] Rects = new Vector4[80];
     private static readonly bool[] Has = new bool[80];
 

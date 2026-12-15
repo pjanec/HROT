@@ -11,6 +11,7 @@ namespace Hrot.Map.Definitions.Behavior
     /// reported inside the area. A zero field keeps its default. 📄 docs/designs/group-maneuvers/DESIGN_Defend_And_Attack_Position.md §8d.
     /// </summary>
     [ParamsDto]   // CE-3185 (R-2000): a params DTO, listed by the one registry with its origin
+    [SectorFields]   // CE-4979 (ui, walk 6 S-1): Left / Right / MaxRange are read (Resolve → plan.Area), so the form offers "Pick sector on map"
     public struct PlatoonDefendParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.PlatoonDefend;

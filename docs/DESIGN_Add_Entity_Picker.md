@@ -1087,6 +1087,59 @@ T-72` with an icon. *Map Graphics… → Area* ⇒ the area tool is armed, no si
 | ✅ live walk `2026-12-13` (editor under Xvfb, `test-move`) | *Add Entity ▸ Friendly… ▸ Units ▸ Infantry Squad*: switch ON ⇒ the ORBAT (`GET /panels/editor_shared_orbat`, chevron opened) shows *Infantry Squad 1* with **9 men** — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman each; the switch OFF (a second squad) ⇒ *Infantry Squad 2*, no chevron, +1 entity; the switch stayed OFF for the next open (session memory); `POST /scenario/save` + `POST /scenario/load/edit` ⇒ 49 entities again, the same 9 men, **no duplicate names**. Side-by-side with the mockup: the Men text and the switch row (checkbox, label, blue info mark, own row above *Place on map*) match; the picker's own button order is unchanged (R-4393) |
 | rails | `AddEntityActionTests.CE4953_W1_*` (the mark reaches the armed point tool ON, not OFF, not for a type that cannot have men; offered for a squad, not for a person / tank / child-blueprint platoon; the Men fact follows the switch) · `WithItsMenSwitchFrameRail` (the real gallery under Xvfb: the switch row measured — own row, left edge, one frame high, the info mark on the same row — squad only; ON/OFF → *Place on map* → the armed JSON) |
 
+### 2k.3 A unit of UNITS — *with its men* recurses (platoon → squads → men) *(ui, `2026-12-15`; CE-4980, walk 6 S-2, R-4397; build-state: BUILT)*
+
+📐 **The defect (handoff, editor at `40082d3754`):** *Infantry Platoon* placed *with its men* gave **4 entities** — the platoon and 3 squads,
+each squad EMPTY. Step 5b spawned one member per slot and stopped: a member that is itself a unit (a composition, no child blueprints)
+never got its own men, and the 3 squads were named *"1st Platoon Member 1…3"*.
+
+**INVENTORY** (grep `CompositeMembers`, `TkbCompositionDef`, `MenCount`, `OnText`; the graph was unavailable this session — grep only, coverage not
+checked): `CompositeMembers.Of` — the creation tail (5b) and the picker's *Men* fact (`WithItsMenSwitch.MenCount` / `OnText`) are its only callers;
+the shipped nesting is `Unit_InfantryCompany` → 3 × `Unit_InfantryPlatoon` → 3 × `Unit_InfantrySquad` → 9 men (`NedTkbCatalog.cs:1803-1840`).
+
+```mermaid
+classDiagram
+  class CompositeMembers { <<static pure>> +Of(comp, name) +Of(comp, name, unitOf) ⭐ +UnitsIn(ITkbDatabase) ⭐ +MenIn(comp, unitOf) ⭐ +UnitGap = 10 ⭐ +MaxDepth = 4 ⭐ }
+  class CompositeMember { +TkbType +Designation +FireTeam +Name +Offset +Composition ⭐ (a sub-unit's own) }
+  class CreateEntityRequestSystem { step 5b → SpawnMembers ⭐ recursive · SpawnChild(+commander ⭐) }
+  class WithItsMenSwitch { +MenCount(comp, tkb?) ⭐ +OnText(comp, tkb?) ⭐ }
+  class AddEntityPane { Rows → EntityRoleLine.Facts(…, tkb ⭐) }
+  CompositeMembers ..> CompositeMember
+  CreateEntityRequestSystem ..> CompositeMembers : Of(…, UnitsIn(tkb))
+  WithItsMenSwitch ..> CompositeMembers : MenIn / Of(…, UnitsIn(tkb))
+  AddEntityPane ..> WithItsMenSwitch
+```
+*What the picture shows that prose hid:* ONE rule says which child type is a unit (`UnitsIn` — a composition with slots and no child
+blueprints, 5b's own gate) and both the spawner and the picker's count use it, so the pane can never promise a number the tail does not place.
+
+```mermaid
+sequenceDiagram
+  participant T as CreateEntityRequestSystem (5b)
+  participant M as CompositeMembers
+  T->>M: Of(platoon, "1st Platoon", UnitsIn(tkb))
+  M-->>T: 3 members "1st Platoon Squad 1…3", each with its Composition, side by side
+  loop each squad
+    T->>T: SpawnChild(squad, commander = the platoon, guid slot member:k)
+    T->>M: Of(squad, "1st Platoon Squad k", UnitsIn(tkb))
+    M-->>T: 9 men around the squad
+    T->>T: SpawnChild(man, commander = THE SQUAD, guid slot member:k/member:j)
+  end
+```
+
+| ⭐ decision | as built | rejected |
+|---|---|---|
+| where it recurses | `SpawnMembers` — 5b's loop as one method that calls itself for a member with a `Composition`; every entity still through `SpawnChild` | a second spawner per echelon |
+| the commander | `SpawnChild` takes it (`commanderNetworkId`); a man's intent names HIS squad, a squad's the platoon | the root for all: 27 men under the platoon, squads empty |
+| names | a sub-unit is *"<unit> <its Echelon> k"* (*"1st Platoon Squad 2"*); its men take that as their stem (*"1st Platoon Squad 2 A Grenadier"*) | *"Member k"* (the old generic) |
+| layout | sub-units of one slot stand level with the unit, side by side, as far apart as one is WIDE (its members' reach, recursively) + `UnitGap` 10 m: squads 16 m apart, platoons 48 m | the 3 m man spacing: three squads on top of each other |
+| GUIDs | derived from the placed unit's GUID and the member's PATH (`member:1/member:4`) — the same on every load and node | a flat index: a re-ordered composition would re-key everyone |
+| a loop | `MaxDepth` 4 (company → platoon → squad → man is 3): a composition that names itself stops | none — a TKB typo would hang the creating node |
+| the *Men* fact | counts the men down through the sub-units: *"27 - three squads of nine, with their roles"*, a company *"81 - three platoons of 27"* | the slot count ("3") — a lie once the tail recursed |
+
+Rails: `CreateEntityRequestSystemTests.CE4980_*` (a platoon = 1 + 3 + 27, each man under his own squad, named by role, no two squads' men within the gap;
+a company = 1 + 3 + 9 + 81 with distinct ids and GUIDs; no flag ⇒ empty) · `CompositeMembersTests` (names, spacing, `MenIn`, the depth stop) ·
+`AddEntityActionTests.CE4980_APlatoonsMenFact_CountsTheMenOfItsSquads`. One undo step: measured live (§ walk-6 report).
+
 ### 2j.1 Every type shows a picture — photo, symbol or glyph, never a bare tile *(ui, `2026-12-13`; CE-4967, handoff W-2; build-state: BUILT)*
 
 📐 **Recount `2026-12-13` (built-in TKB, `HrotEnvironment.RegisterBuiltInTkb`; the TKB the editor loads from files adds more — those go through the same rail):** the picker offers **144** entries (133 types + 11 map graphics); the atlas held 94 of them; **50 had no picture.**
