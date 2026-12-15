@@ -679,8 +679,13 @@ namespace Hrot.UI.Common.Adapters
                 reliableInitTimeout:   cmd.ReliableInitTimeout,
                 spawnHeight:           cmd.SpawnHeight,
                 withMembers:           cmd.WithMembers);   // ⭐ CE-4953
-            if (cmd.RequestId != System.Guid.Empty) { Send(cmd.RequestId); return; }
-            Fdp.Toolkit.Replication.Edits.Edits.Submit(_creation.World, Fdp.Toolkit.Replication.Edits.EditOp.Create(Send, "Place an entity"));
+            // ⭐⭐ CE-6556 — a caller's own id (every map tool mints one) goes THROUGH Submit: the gate, the journal and the undo bracket. ⛔ Was
+            //   `if (cmd.RequestId != Empty) { Send(id); return; }` — so no placement, area, zone or route recorded an undo step (measured live:
+            //   "Undo (nothing to undo)" after placing a platoon). ⭐ A threaded node submits on its presentation world (A): A's bracket is posted to the
+            //   simulation world's recorder in order with the sim jobs (EditSteps, CE-4342), as every other UI-thread edit does.
+            var world = _creation.World;
+            var submitOn = Hrot.Common.Infrastructure.StagedPresentation.PresentationOf(world) ?? world;
+            Fdp.Toolkit.Replication.Edits.Edits.Submit(submitOn, Fdp.Toolkit.Replication.Edits.EditOp.Create(Send, "Place an entity"), cmd.RequestId);
         }
     }
 }

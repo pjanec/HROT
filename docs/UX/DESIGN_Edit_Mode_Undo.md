@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — top-level, ✅ APPROVED Q1–Q7 by the user 2026-11-06 (R-4133); the building lanes detail it (R-4123)
-updated: 2026-11-08 (§1.5 U4 + U5 History BUILT — Z-2, ui) · 2026-11-06 (✅ Q1–Q7 approved — R-4133) · 2026-11-06 (§1.1 what a world snapshot misses — authored NoPreview components, singletons, files, version-compare caches, pure UI state; §2.3 the restore = the dry run's sequence, not a raw SyncFrom) · 2026-11-06 (first version — coordinator; editing-UX design queue item 5: D1)
+updated: 2026-12-15 (§1.4a a placement is one step — CE-6556, ui) · 2026-11-08 (§1.5 U4 + U5 History BUILT — Z-2, ui) · 2026-11-06 (✅ Q1–Q7 approved — R-4133) · 2026-11-06 (§1.1 what a world snapshot misses — authored NoPreview components, singletons, files, version-compare caches, pure UI state; §2.3 the restore = the dry run's sequence, not a raw SyncFrom) · 2026-11-06 (first version — coordinator; editing-UX design queue item 5: D1)
 current-answer: §2 the model · §3 stages · §4 questions with leans
 stale-below: nothing
 known-rot: the node called IG here is the Player node since CE-3371 (backend, 2026-11-06): Hrot.IG → Hrot.Player, IgApplication → PlayerApplication (line numbers cited before the rename may have moved)
@@ -106,6 +106,17 @@ Rails: `WorldSnapshotRingTests` (restore with participants, eviction, redo branc
 ring keeps the newest, so a depth of 2+ is required (the default is 100).
 
 Rails: `WorldUndoTests` (Presentation.Tests).
+
+### 1.4a ⭐ FOUND + FIXED — a placement recorded NO step *(ui, `2026-12-15`, CE-6556)*
+
+📌 Measured live: after placing an entity (one fighter, or a platoon with its 27 men), *Edit ▸ Undo* read *(nothing to undo)* and History held only
+*Scenario as opened* — in the threaded node and with `HROT_THREADED_KERNEL=0` alike; a map-menu Delete DID record a step.
+🔴 Cause: every map tool mints its own request id (`EntityPlacementGizmo`, `AreaAuthoringArm`, `RouteWaypointGizmo`, `VertexEditGizmo`, the route tail),
+and `ScenarioSpawnAdapter.Request` sent a command that carried one **around** `Edits.Submit` (`if (cmd.RequestId != Empty) { Send(id); return; }`) ⇒
+no bracket (§1.4 "`Edits.Submit` brackets every accepted authoring edit"), no journal entry and no gate.
+⭐ Fix: `Edits.Submit(repo, op, requestId)` takes a caller's id (the refusal, the threaded route and the plain route all keep it); the adapter submits
+every creation, on the presentation world when the node is threaded (`StagedPresentation.PresentationOf`), whose bracket `EditSteps` posts to the
+sim world's recorder (CE-4342). ⇒ placements, areas, zones and routes are one step each. Rail: `EditorSpawnAdapterTests.CE6556_…` (Editor.Tests).
 
 ### 1.5 ⭐ AS-BUILT — U4 + U5 *Edit ▸ History…* *(ui, `2026-11-08`, Z-2)*
 
