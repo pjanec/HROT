@@ -2689,6 +2689,42 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3575</c> (R-3129) — a man WATCHING east (a look, no aim) sent 3 m BEHIND him backs there still facing east; sent 8 m he turns and walks;
+        /// and hit or nearly missed a moment ago he turns and runs even for 3 m (for cover the quick way). 📐 pc-defend-house: a man watching north-east
+        /// walked south, then swung back, > 120° each way. 🔴 Red-proof: the look-step rule off ⇒ he turns ~180° for the 3 m move.
+        /// </summary>
+        [Theory]
+        [InlineData(3f, false, true)]    // a short move: he backs, facing his look
+        [InlineData(8f, false, false)]   // a long move: he turns and walks
+        [InlineData(3f, true, false)]    // under fire: he turns and runs
+        public void CE3575_AManWatching_BacksAShortMoveFacingHisLook(float behindM, bool underFire, bool keepsFacing)
+        {
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(-behindM, 0f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.1f });
+            repo.RegisterComponent<Fdp.Toolkit.Perception.Look.LookState>();
+            repo.AddComponent(e, new Fdp.Toolkit.Perception.Look.LookState { Target = new Vector3(30f, 0f, 0f), HasTarget = 1 });   // watching east
+            if (underFire)
+            {
+                repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 10.0 });
+                repo.RegisterComponent<Fdp.Toolkit.Combat.Components.UnderFire>();
+                repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.UnderFire { LastTime = (SimInstant)9.9 });
+            }
+            float worst = 0f;
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            for (int i = 0; i < 90; i++)   // 1.5 s, under way
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                worst = MathF.Max(worst, Off(repo, e, 0f));
+            }
+            float x = repo.GetComponent<SimTransform>(e).Position.X;
+            Assert.True(x < -0.3f, $"he moved back: x {x:F2}");
+            if (keepsFacing) Assert.True(worst < 15f * MathF.PI / 180f, $"he turned {worst * 180f / MathF.PI:F0}° off his look for a {behindM} m move");
+            else Assert.True(Off(repo, e, MathF.PI) < 30f * MathF.PI / 180f, $"he should have turned round to go: {Off(repo, e, MathF.PI) * 180f / MathF.PI:F0}° off west");
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3252</c> (LD-C, R-2049) — a STANDING man told to look 90° to his left turns his BODY to it with the aim's lag (W-14):
         /// a lasting look ends with him facing it. While he AIMS the other way, the aim wins and the look turns nothing.
         /// ✅ Red-proof: drop the <c>lookingPerson</c> branch ⇒ he never turns.

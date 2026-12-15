@@ -594,18 +594,38 @@ namespace CarKinem.Systems
                 }
             }
 
+            // ⭐⭐ CE-3575 (R-3129) — a man WATCHING something (a look, no aim) whose move ends within HumanGait.LookStepMetres keeps facing it and
+            //   backs or sidesteps there (the aimed gait, W-14d), instead of turning his back to walk and swinging round again when he stops.
+            //   🔒 User, 2026-12-15: "Yes" (backend's proposal: up to 5 m, not when running for cover under fire). Hit or nearly missed within
+            //   LookStepUnderFireSeconds ⇒ he turns and runs. 📐 pc-defend-house: a man watching north-east walked south, then swung back (> 120° each way)
+            bool lookStep = false;
+            if (!aimedPerson && !lookingPerson && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed > 0.01f && nav.HasArrived == 0
+                && Vector2.DistanceSquared(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) <= HumanGait.LookStepMetres * HumanGait.LookStepMetres
+                && repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Look.LookState>()
+                && repo.HasComponent<Fdp.Toolkit.Perception.Look.LookState>(entity)
+                && !(repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.UnderFire>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.UnderFire>(entity)
+                     && Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo) - repo.GetComponentRO<Fdp.Toolkit.Combat.Components.UnderFire>(entity).LastTime < HumanGait.LookStepUnderFireSeconds))
+            {
+                ref readonly var look = ref repo.GetComponentRO<Fdp.Toolkit.Perception.Look.LookState>(entity);
+                if (look.HasTarget != 0)
+                {
+                    toAim = new Vector2(look.Target.X - pos2D.X, look.Target.Y - pos2D.Y);
+                    lookStep = toAim.LengthSquared() > 0.01f;
+                }
+            }
+
             // ⭐ CE-2528 (part 2) — a SHORT step keeps the body's facing: a person who neither aims nor looks and whose move ends within
             //   HumanGait.ShortStepMetres of him side-steps or backs into it (the aimed gait, faced where he already faces) instead of turning
             //   round to walk it. 📐 uf-car-shootout: a 0.3 m step into cover swung a man 120–180° away from the enemy and back, every 2 s.
             bool shortStep = false;
-            if (!aimedPerson && !lookingPerson && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed > 0.01f && nav.HasArrived == 0
+            if (!aimedPerson && !lookingPerson && !lookStep && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed > 0.01f && nav.HasArrived == 0
                 && Vector2.DistanceSquared(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) <= HumanGait.ShortStepMetres * HumanGait.ShortStepMetres
                 && fwd2D.LengthSquared() > 1e-6f)
             {
                 toAim = fwd2D * 10f;
                 shortStep = true;
             }
-            bool facingMove = aimedPerson || shortStep;   // ⭐ CE-2528 — the gait that moves off the heading (W-14d), aimed or stepping
+            bool facingMove = aimedPerson || shortStep || lookStep;   // ⭐ CE-2528 — the gait that moves off the heading (W-14d), aimed or stepping · CE-3575 or watching
 
             // Calculate desired velocity
             // ⭐⭐ CE-3457 (P5, the bug queue; Animals AR-17) — a DRIVING vehicle YIELDS to an animal in its way: it slows so it can stop short of the
@@ -708,12 +728,12 @@ namespace CarKinem.Systems
                 float pathAccel = SpeedController.CalculateAcceleration(state0.Speed, pathTarget, @params.AccelGain, @params.MaxAccel,
                                                                         MathF.Max(@params.MaxDecel, HumanGait.StopDecel));
                 return IntegratePerson(ref p, ref f, ref st, out planar, desiredVelocity, movedBefore, toAim,
-                                       aimedPerson || lookingPerson || shortStep, pathSpeed, pathAccel, dt);
+                                       aimedPerson || lookingPerson || shortStep || lookStep, pathSpeed, pathAccel, dt);
             }
             if (person)
             {
                 yawRate = IntegratePerson(ref pos2D, ref fwd2D, ref state, out planarOut, avoidanceVelocity, movedBefore, toAim,
-                                          aimedPerson || lookingPerson || shortStep, targetSpeedAfterAvoidance, accel, dt);
+                                          aimedPerson || lookingPerson || shortStep || lookStep, targetSpeedAfterAvoidance, accel, dt);
                 // ⭐⭐ CE-2450 (CE-6014's rule for a hull, now for a PERSON) — AVOIDANCE NEVER WALKS A MAN INTO A WALL: when avoidance bent his
                 //   step and the bent step crosses a closed barrier, his PATH's step is taken instead (the give-way is dropped for this tick).
                 //   📌 Live (pc-defend-house): a rifleman 0.38 m off his path beside a wall had every bent step refused below (FinishMove's
