@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-25 (§9 REVIVE — approved and BUILT, ui, CE-11061) · 2026-10-13
+updated: 2026-12-15 (§10 HIT SHOCK — designed, leans HS-1…HS-8 for the user, behaviors, CE-2571) · 2026-11-25 (§9 REVIVE — approved and BUILT, ui, CE-11061) · 2026-10-13
 build-state: BUILT (I-a) — I1–I6 approved 2026-10-13 (R-2011); behaviors lane; CE-2155; I-b wounded SPEED built 2026-10-14 (ui, CE-1082: WoundedSpeedFactor 0.6, DESIGN_Map_3D_Mode §6m); wounded AIM still open
-current-answer: ⭐ §9 REVIVE (built — §9.3 as built) · §8 I-a as built · §8a CE-2318 (a man down is no target, and lies) · §3 classes · §4 sequence · §5 modules · §6 decisions (leans) · §7 slices
+current-answer: ⭐ §10 HIT SHOCK (design, awaiting HS-1…HS-8) · §9 REVIVE (built — §9.3 as built) · §8 I-a as built · §8a CE-2318 (a man down is no target, and lies) · §3 classes · §4 sequence · §5 modules · §6 decisions (leans) · §7 slices
 stale-below: nothing
 known-rot: ⛔ 2026-10-20 (live, user) — a man down is still moved and turned by collision avoidance — CE-2321 (backend). ⛔ SUPERSEDED: "§6 I4 'units stop shooting him' does NOT hold" — fixed 2026-10-20 by CE-2318, §8a.
 known-conflict: none
@@ -11,7 +11,8 @@ related-designs:
   - UX/DESIGN_Details_Forms.md — OWNS the Unit form; §9 adds the Strength row's trailing Revive action
   - DESIGN_Man_Downed_Event.md — OWNS the ONE event raised when a HIT moves a man out of the fight (CE-3364): the downing, with who fired, read by kills / assists / team kills
   - OVERVIEW_Rules_And_Demos.md — the INDEX of the rules and demos built across the behaviour designs (rule → what implements it → demo); this design OWNS the rows that cite it
-  - designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS hit location: limb wounds derived from PartDamage like the states here from Health (HL-7), filling this file's open wounded AIM
+  - Combat/Effects.cs's EffectState (CV-6, DESIGN_Civilians_And_Crowd_Control.md §7.3) — OWNS the stored knockdown §10 writes through HitEffect.Impact
+  - designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS hit location (§10 adds two shock-seconds fields to its BodyZoneDto): limb wounds derived from PartDamage like the states here from Health (HL-7), filling this file's open wounded AIM
   - docs/DESIGN_Map_3D_Mode.md §6m — DRAWS the wounded limp and the incapacitated figure, and builds slice I-b (WoundedSpeedFactor 0.6)
   - OVERVIEW_Behaviour_Building_Blocks.md — §8a OWNS the one-table summary of what a behaviour can rely on from these states
   - DESIGN_Operations_Behaviour_Catalogue.md — §10.1 D1 OWNS the RULING (R-263): four human states + bleed-out, the vehicle damage states; this file is the human half's build design
@@ -316,3 +317,164 @@ first branch and never needs it.
 
 Rails: `InjuryTests.CE11061_*` (3) · `EditOutcomeOwnerTests.CE11061_ReviveOnANonOwner…` · `TheAppliersBelongToTheWorldTests.CE11061_ReviveOnAThreadedNode…` ·
 `TheUnitFormDrawsTests.CE11061_TheStrengthRow…` (frame, `unit-form-revive.png` matches the mockup). Scenario: `ua-revive`.
+
+## 10. HIT SHOCK — a man hit by a round goes down for a while *(`2026-12-15`, behaviors, `CE-2571`; build-state: DESIGN — HS-1…HS-8 leans for the user)*
+
+🔒 *User, 2026-12-15: "Now when we hit a character, a soldier, he mostly doesn't change his behavior … I guess he must get shocked at least for
+a while, probably depending where to what body part he is hit … The modern soldier, they use bulletproof vests, but this is still just
+something that saves their life but doesn't remove the energy of impact, which might have stunning effect. If the soldier doesn't have a
+bulletproof vest … the incapacitation is probably much bigger."* → *"yes write up the hit shock design"*.
+
+**The proven solution, and why it fits.** Wound-ballistics and after-action literature agree: a rifle round has no knock-back worth the
+name; what drops a man is the physiological and psychological response. Most men hit go down at once (reflex or deliberate) for seconds;
+only a brain / upper-spine hit switches a man off instantly; an unarmoured torso hit is a wound that takes him out over minutes (blood loss —
+here the existing wounded → incapacitated → bleed-out chain); a limb hit drops him (leg) or costs him his weapon hand (arm); a round a plate
+or a helmet STOPS is no wound but a blunt blow — winded, often down, back in the fight in seconds to half a minute. ⇒ ⭐ **a short KNOCKDOWN
+on every person hit, its length by the zone and by whether the armour took the round**, then the wound's own lasting effect (I-b, HL-7).
+⛔ Not adopted: a knock-back impulse (not real), a random "shock roll" that ignores the zone (the zone and the armour are the data we have).
+
+### 10.1 INVENTORY *(codebase-memory CLI `search_graph` `.*(EffectState|Stun|Knock|FlashBang|HitApplication|ApplyHit).*` (146, paged; the
+production hits below), `.*(Injur|Wound|Armou?r|BodyPart|HitLocation).*` Class (9); `scripts/find.sh "Effects.Apply|IsKnockedDown|IsStunned"`;
+grep of `HitEffect.` producers; `2026-12-15` — coverage not checkable through the CLI)*
+
+| what exists | where | what it means here |
+|---|---|---|
+| ⭐ `EffectState` — STORED `StunnedUntil` / `KnockedDownUntil` / … (unmanaged, Brain group beside `Health`, replicated `dtEffectState`, recorded) | `Combat/Effects.cs:46-58` | ⭐ the knockdown's home — no new component (CV-6's "stunned at full health" case, rule I1) |
+| `Effects.Apply` — the ONE writer rule (extends, never shortens) | `Effects.cs:64-78` | reused as is |
+| ⭐ `HitEffect.Impact` — *"a LETHAL blow that also knocks the man down"* (no non-lethal floor) | `Effects.cs`, CE-1967 (a vehicle striking a man) | ⭐ the effect a bullet's shock rides — one kind, no new wire value |
+| `DamageCalculationSystem` — the round's zone (`evt.BodyPart`), the face entered, that zone's armour, the penetration, the multiplier | `Combat/Systems/DamageCalculationSystem.cs:73-125` | ⭐ where the shock is DECIDED: every input is already in hand; today it publishes `Kinetic`, no effect |
+| `HealthApplicationSystem` stores a non-Kinetic effect on the Health owner | `HealthApplicationSystem.cs:155-160` | unchanged — it already stores Impact's knockdown |
+| `BodyZones` — per-class zones with per-face armour and multiplier (HL-4, HL-12), the Torso inheriting the platform's armour | `Physics/BodyParts/BodyZones.cs:145-170, 369-370` | ⭐ where the shock SECONDS live (per class, overridable per type) — and who wears a plate is already data |
+| `ArmorModel.PenetrationChance` | `Combat/ArmorModel.cs:129` | "the armour took it" = the chance below one half |
+| the fire gate reads only `IsStunned` | `AimAndFireExecutor.cs:774`, `FireAtPointExecutor.cs:309` | ⛔ a KNOCKED-DOWN man still fires today — the gap HS-5 closes |
+| the move gate reads only `IsStunned` (pedestrians, animals) | `CarKinematicsSystem.cs:531` | ⛔ a knocked-down man still walks — same gap |
+| the 3-D figure lies while knocked down | `Hrot.Look/People/Carriage.cs:96` | ✅ the look is already there |
+| the hit is already a sense (`SensorChange.Hit`) and stress +0.25 | `RecentSenses`, `StressSystem` | ✅ the brain's reaction after he is up again needs nothing new |
+| the wound's LASTING effect: leg ⇒ `WoundedSpeedFactor` (built, I-b); arm ⇒ aim (HL-7, open) | §7 I-b, hit-location HL-7 | the second half of the user's ask — HS-8 |
+
+### 10.2 Classes
+
+```mermaid
+classDiagram
+    class DamageCalculationSystem {
+        <<existing, Muscle>>
+        +Execute()
+    }
+    class HitShock {
+        <<NEW, static rule>>
+        +Of(zone, armourTook, damage, healthMax) float
+    }
+    class BodyZone {
+        <<existing, data>>
+        +Armour[5]
+        +Multiplier
+        +ShockSeconds NEW
+        +ShockStoppedSeconds NEW
+    }
+    class DamageAssessedEvent {
+        <<existing>>
+        +Effect HitEffect
+        +EffectSeconds
+    }
+    class HealthApplicationSystem {
+        <<existing, Health owner>>
+    }
+    class EffectState {
+        <<existing, unmanaged, replicated>>
+        +KnockedDownUntil
+        +StunnedUntil
+    }
+    class Effects {
+        <<existing>>
+        +Apply()
+        +IsDown() NEW
+    }
+    class AimAndFireExecutor {
+        <<existing>>
+        fire gate: IsDown
+    }
+    class CarKinematicsSystem {
+        <<existing>>
+        move gate: IsDown
+    }
+    DamageCalculationSystem ..> HitShock : decides the seconds
+    HitShock ..> BodyZone : reads
+    DamageCalculationSystem --> DamageAssessedEvent : Effect = Impact
+    DamageAssessedEvent --> HealthApplicationSystem
+    HealthApplicationSystem --> EffectState : Effects.Apply
+    AimAndFireExecutor ..> Effects : IsDown
+    CarKinematicsSystem ..> Effects : IsDown
+```
+*What the picture shows that prose could not: ONE new rule class and two new data fields; everything else is an existing box, and the
+knockdown travels the same road a vehicle's impact already does.*
+
+### 10.3 Sequence — a regular's plate stops a rifle round
+
+```mermaid
+sequenceDiagram
+    participant M as Muscle: DamageCalculationSystem
+    participant H as HitShock
+    participant O as Health owner: HealthApplicationSystem
+    participant E as EffectState
+    participant G as fire / move gates
+    participant B as his brain
+    M->>M: zone Torso, face Front, plate 14 mm vs the round's 8 mm
+    M->>H: Of(Torso, armourTook=true, damage≈0)
+    H-->>M: ShockStoppedSeconds (5 s)
+    M->>O: DamageAssessedEvent(Effect=Impact, EffectSeconds=5, damage≈0)
+    O->>E: KnockedDownUntil = now + 5 s
+    G->>E: IsDown? yes — no round, no step, drawn lying
+    B->>B: Hit sense, stress +0.25 (as today)
+    Note over G,B: 5 s later: up again — his posture node picks his stance, the hit's fear keeps him low if fire goes on
+```
+*What it shows: the man's own brain is never paused — the gates hold his body while he is down, exactly as a stun does, so no behaviour
+needs to know about hit shock.*
+
+### 10.4 Modules — who runs it, every frame
+
+```mermaid
+graph TD
+    CGF[Combat module - Muscle] --> DC[DamageCalculationSystem - per detonation]
+    DC --> HS[HitShock.Of - NEW rule]
+    HO[Health owner - Brain group] --> HA[HealthApplicationSystem - per DamageAssessedEvent]
+    HA --> ES[EffectState - replicated, recorded]
+    WD[Weapon dispatcher - every frame] --> FG[AimAndFire / FireAtPoint gate]
+    KIN[CarKinematicsSystem - every frame] --> MG[move gate]
+    LOOK[Hrot.Look Carriage - every frame] --> LIE[drawn lying]
+    FG -.reads.-> ES
+    MG -.reads.-> ES
+    LIE -.reads.-> ES
+```
+*What it shows: every reader already runs every frame on every host that draws or simulates the man; the one new decision sits in the
+system that already owns the hit — no host can lack it (shared by construction).*
+
+### 10.5 Decisions — leans for the user
+
+| # | question | ⭐ lean | rejected — one line each |
+|---|---|---|---|
+| **HS-1** | which effect | ⭐ `HitEffect.Impact` (lethal + knockdown), already stored and floored correctly | a new `Shock` kind: a second wire value for the same state · `Blunt`: its non-lethal floor would make bullets unable to kill |
+| **HS-2** | where decided | ⭐ `DamageCalculationSystem`, beside the zone and armour it already resolves | the Health owner: it no longer knows the face and the penetration |
+| **HS-3** | "the armour took it" | ⭐ the zone's armour on the face entered > 0 and `PenetrationChance` < 0.5 | a separate stop roll: the model already says how likely the round got through |
+| **HS-4** | how long | ⭐ per ZONE, as data on `BodyZoneDto` (class profile, overridable per type — HL-12): `ShockSeconds` (round through) and `ShockStoppedSeconds` (armour took it). Starter: Head — 0 / 3 s (through ⇒ ×4 damage: usually dead or incapacitated anyway; helmet ⇒ dazed) · Torso — 8 s / 5 s · Arm — 2 s / 2 s · Leg — 4 s / 3 s | constants in code (a militia and a soldier would react alike — the armour data already tells them apart) |
+| **HS-5** | what "down" stops | ⭐ ONE predicate `Effects.IsDown` = stunned OR knocked down, read by the two fire gates and the move gate | a separate check per behaviour: N copies of one rule |
+| **HS-6** | variation | ⭐ deterministic ±30 % from the hit's own seed (shooter, round ordinal — the sequence the spread already uses), so replays repeat | a random roll: breaks deterministic replay |
+| **HS-7** | after he is up | ⭐ nothing new: the Hit sense and +0.25 stress already drive cover, return fire or breaking; the knockdown leaves him PRONE and his posture node decides from there | a scripted "get up and run to cover": that is the posture's job |
+| **HS-8** | the lasting wound | ⭐ unchanged now — leg speed is built (I-b); the ARM aim penalty (HL-7) is its own row, filed with this one | folding it in: a second feature in one slice |
+
+⚠ What would change the leans: a scenario where a trained soldier must NOT drop when hit (an assault under fire) ⇒ a proficiency factor on
+the seconds; the user wanting militia to differ beyond their (missing) armour ⇒ a temperament factor.
+
+### 10.6 Slices, rails and scenarios *(R-4277 — the feature is DONE when its scenarios pass)*
+
+| slice | what | rails |
+|---|---|---|
+| **HS-a** | `BodyZoneDto` fields + resolver; `HitShock.Of`; `DamageCalculationSystem` publishes Impact + seconds for a person part; `Effects.IsDown` at the three gates | `HitShockTests`: a plate-stopped torso round ⇒ knocked down 5 s ± 30 %, health unchanged · an unarmoured torso round ⇒ 8 s and the damage · a leg ⇒ 4 s · a vehicle part ⇒ no shock · a second hit extends, never shortens · down ⇒ no round fired, no step · deterministic: the same hit, the same seconds. Run under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+
+| scenario (new, `checks.json` + `golden`) | what happens · how to judge it |
+|---|---|
+| `hs-plate-knockdown` | a Regular with a plate on open ground is hit in the torso by a lone rifleman · ⭐ he is down (knocked down) within 0.1 s of the hit, fires NO round for the next 3 s, fires again within 15 s, health ≥ 90 % |
+| `hs-militia-torso` | the same shot at a militiaman (no vest) · ⭐ down within 0.1 s, no round for 5 s, his health below the wounded line, and he moves slower afterwards |
+| `hs-leg-hit` | a leg hit · ⭐ down, then moves at most `WoundedSpeedFactor` × his speed |
+
+## ⛔ HISTORY
+*(nothing superseded in §10 yet)*
