@@ -453,10 +453,10 @@ namespace Fdp.Toolkit.Tests.Utility
             if (!repo.IsComponentTypeRegistered<ActiveSensorTracks>()) repo.RegisterComponent<ActiveSensorTracks>();
             var self  = _world.SpawnAgent(1f, 1f);
             var enemy = repo.CreateEntity();
-            _world.SeedContact(self, enemy, 3f, 1f, -1f, false);   // heard, fresh
+            _world.SeedContact(self, enemy, 9f, 1f, -1f, false);   // heard, fresh — 9 m across: past CE-2588's CloseUnseenMetres, so the floor rule alone decides
             ref var mem = ref repo.GetComponentRW<TargetMemory>(self);
             mem.LastSeenTick[0] = 10_000;
-            mem.PositionsZ[0] = 3f;                                   // upstairs, right above the stair foot
+            mem.PositionsZ[0] = 3f;                                   // upstairs, in the same house
             Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
             Assert.Equal(0f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
 
@@ -464,7 +464,7 @@ namespace Fdp.Toolkit.Tests.Utility
             Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
             mem.PositionsZ[0] = 3f; mem.PositionsX[0] = 25f;          // a window up the street
             Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
-            mem.PositionsX[0] = 3f;                                   // above him again, but SEEN now (the stairwell's line)
+            mem.PositionsX[0] = 9f;                                   // above him again, but SEEN now (the stairwell's line)
             var tracks = new ActiveSensorTracks { Count = 1 };
             tracks.EntityIds[0] = (long)enemy.PackedValue;
             tracks.Modalities[0] = (byte)SensorModality.Visual;
@@ -490,7 +490,7 @@ namespace Fdp.Toolkit.Tests.Utility
                 repo.RegisterComponent<Fdp.Toolkit.Behavior.Diagnostics.ActionStatus>();
             var self  = _world.SpawnAgent(1f, 1f);
             var enemy = repo.CreateEntity();
-            _world.SeedContact(self, enemy, 4f, 1f, -1f, false);   // heard, fresh, the same floor
+            _world.SeedContact(self, enemy, 10f, 1f, -1f, false);   // heard, fresh, the same floor — past CE-2588's CloseUnseenMetres, so MaskedAt alone decides
             repo.GetComponentRW<TargetMemory>(self).LastSeenTick[0] = 10_000;
             var status = new Fdp.Toolkit.Behavior.Diagnostics.ActionStatus();
             status.Weapon = new Fdp.Toolkit.Behavior.Diagnostics.ActionStatusRow
@@ -510,6 +510,41 @@ namespace Fdp.Toolkit.Tests.Utility
             tracks.Modalities[0] = (byte)SensorModality.Visual;
             repo.AddComponent(self, tracks);
             Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));      // SEEN now: the window man keeps his Suppress
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2588</c> — an enemy he does not see now, remembered within <c>CloseUnseenMetres</c> (8 m, 3-D), is not suppressible: so near and
+        /// unseen, a wall or a floor is between them. The same man 1.9 m below him on a stair (under the other-floor rule's 2 m) counts as close;
+        /// 9 m off still counts for Suppress; SEEN now at 5 m he is fought as before. (The peek's blind burst reads the same test —
+        /// <c>PeekAndFireNodesTests.CE2588_*</c>.)
+        /// 🔴 Red-proof: <c>CloseUnseen</c> always false ⇒ the stair case reads 1.
+        /// </summary>
+        [Fact]
+        public unsafe void CE2588_HaveSuppressibleTarget_NotAnUnseenEnemyCloseBy()
+        {
+            var repo = _world.Repo;
+            if (!repo.HasSingletonUnmanaged<Fdp.Core.GlobalTime>())
+                repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { DeltaTime = 1f / 60f, FrameNumber = 10_000, TimeScale = 1f });
+            if (!repo.IsComponentTypeRegistered<ActiveSensorTracks>()) repo.RegisterComponent<ActiveSensorTracks>();
+            var self  = _world.SpawnAgent(1f, 1f);
+            var enemy = repo.CreateEntity();
+            _world.SeedContact(self, enemy, 5f, 1f, -1f, false);   // heard, fresh, 5 m off
+            ref var mem = ref repo.GetComponentRW<TargetMemory>(self);
+            mem.LastSeenTick[0] = 10_000;
+            mem.PositionsZ[0] = -1.9f;                                // on the stair below him: not "another floor" (< 2 m)
+            Assert.Equal(1f, StandardInputs.HaveEngagedTarget(MakeCtx(self)));
+            Assert.Equal(0f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
+
+            mem.PositionsZ[0] = 0f;                                   // the next room, through a wall
+            Assert.Equal(0f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
+            mem.PositionsX[0] = 9f;                                   // 9 m off: a fighting range — Suppress as before
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
+            mem.PositionsX[0] = 5f;                                   // close again, but SEEN now
+            var tracks = new ActiveSensorTracks { Count = 1 };
+            tracks.EntityIds[0] = (long)enemy.PackedValue;
+            tracks.Modalities[0] = (byte)SensorModality.Visual;
+            repo.AddComponent(self, tracks);
+            Assert.Equal(1f, StandardInputs.HaveSuppressibleTarget(MakeCtx(self)));
         }
 
         /// <summary>
