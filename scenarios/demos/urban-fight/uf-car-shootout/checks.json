@@ -99,10 +99,11 @@
       }
     },
     {
-      "name": "L3 Red hits a Blue man",
+      "name": "L3 Red engages: its 5th AIMED round at a Blue man (CE-3575: Blue backing into cover facing Red can win this one run without a Red hit — an outcome needs several seeds, DESIGN_Urban_Fight_Suite §2)",
       "on": "shot",
       "by": "*Red Squad ",
-      "hit": "*Blue Squad "
+      "at": "*Blue Squad ",
+      "n": 5
     }
   ]
 }
