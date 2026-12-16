@@ -5,6 +5,7 @@ current-answer: the whole file — §§ the battlefield as researched; the last 
 stale-below: nothing
 known-rot: none — ⚠ a RESEARCH record (web sources to 2026-12): numbers are dated estimates, many Ukrainian claims; re-check before quoting one as current
 related-designs:
+  - designs/modern-front/PLAN_Modern_Front.md — the programme that models this research (CE-13000, MF-1…MF-6)
   - designs/group-maneuvers/DESIGN_Assault_Under_Fire.md — OWNS the modern assault (R-4254: find · suppress · obscure · small-group rush · shift); this research confirms and extends its §3
   - designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — OWNS one vehicle's shoot and scoot / reverse; this research gives the exposure and survival numbers
   - designs/vehicle-tactics/DESIGN_Urban_Armour_Tactics.md — OWNS the armour programme (V1–V8); its threats are this research's drones / ATGMs / mines

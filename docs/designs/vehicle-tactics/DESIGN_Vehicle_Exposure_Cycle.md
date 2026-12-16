@@ -8,6 +8,7 @@ known-rot: ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.
 known-rot: ~~§3 VehicleFootprint's box lies length ALONG the wall (a side-on park) but the follower drives to a hide nose-first — measured live 2026-10-20 (CE-3286, docs/designs/motion-models/DESIGN_Motion_Domains.md §5e): the nose enters the building.~~ ✅ FIXED 2026-11-23 (CE-5048, §3 as-built row): a hide is also sized in the pose the hull ARRIVES in, a firing point too (HullFitsTest), and a hide whose move FAILED is burned at the hull's length.
 known-conflict: docs/designs/weapons/DESIGN_Weapon_Systems.md (R-2016) — §6 builds the technicals 104 / 105 as pickup TYPES with a pintle turret; the weapon-systems design turns them into presets (a bare pickup + a weapon in its bed station). §6 stays true until WS-4 lands.
 related-designs:
+  - ../modern-front/PLAN_Modern_Front.md — the modern-front programme; MF-5's hidden gun builds on this cycle
   - ../../RESEARCH_Modern_Battlefield.md — the researched 2023–2026 battlefield: how long a vehicle may stay exposed, its survival measures, why columns die (R-4401)
   - docs/OVERVIEW_Rules_And_Demos.md — the INDEX of the rules and demos built across the behaviour designs (rule → what implements it → demo); this design OWNS the rows that cite it
   - docs/designs/weapons/DESIGN_Weapon_Systems.md — OWNS the weapon systems that turn the technicals 104 / 105 into presets (a bare pickup host + a weapon in its bed station, R-2016)
