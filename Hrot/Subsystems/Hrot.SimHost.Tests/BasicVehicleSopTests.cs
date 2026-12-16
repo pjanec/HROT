@@ -208,6 +208,32 @@ namespace Hrot.SimHost.Tests
             Assert.False(Runs("", BehaviorOrigin.Superior));                         // no task
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3577</c> — the infantry twin (the soldier SOP's row, <c>BasicInfantrySop</c>): a man's attack order (<c>PersonAttack</c>, the
+        /// <c>CombatPosture</c> fight with the target named) already does what <c>FightFromCover</c> does, so his contact row adds nothing; not for
+        /// the reaction itself, another order or no task. The end-to-end proof is the scenario <c>ia-attack-order-live</c>.
+        /// 🔴 Red-proof: <c>PersonAttack</c>'s declared conduct removed ⇒ the first assert is false.
+        /// </summary>
+        [Fact]
+        public void CE3577_TheTaskRunsTheFight_ForAPersonAttackOrder_NotForAReactionOrAnotherTask()
+        {
+            Hrot.AI.Behaviors.Orders.OrderKinds.Build();
+            var w = new World();
+            bool Runs(string behaviour, BehaviorOrigin origin)
+            {
+                var bs = w.Repo.HasComponent<BehaviorState>(w.Unit) ? w.Repo.GetComponentRO<BehaviorState>(w.Unit) : default;
+                bs.ActiveBehaviorHash = behaviour == "" ? BehaviorIds.None : Fdp.Toolkit.Behavior.BehaviorHash.FromName(behaviour);
+                bs.Origin = origin;
+                if (w.Repo.HasComponent<BehaviorState>(w.Unit)) w.Repo.SetComponent(w.Unit, bs); else w.Repo.AddComponent(w.Unit, bs);
+                return Hrot.AI.Behaviors.Brains.CoverFightConditions.TaskRunsTheFight(w.Unit, w.Repo);
+            }
+            Assert.True(Runs("PersonAttack", BehaviorOrigin.Superior));               // an attack order: the contact row adds nothing
+            Assert.True(Runs("PersonAttack", BehaviorOrigin.Operator));
+            Assert.False(Runs("FightFromCover", BehaviorOrigin.Reaction));            // a reaction: the reaction rows decide
+            Assert.False(Runs("PersonMove", BehaviorOrigin.Superior));                // not the fight: contact still reacts
+            Assert.False(Runs("", BehaviorOrigin.Superior));                          // no task
+        }
+
         /// <summary>A carrier: <paramref name="passenger"/> ⇒ a soldier aboard (a passenger seat); <paramref name="speed"/> its velocity
         /// east (m/s); <paramref name="mobile"/> false ⇒ a mobility kill (no CanMove).</summary>
         private static World Carrier(bool passenger, float speed, bool mobile = true, bool crewOnly = false, bool brainNode = false)
