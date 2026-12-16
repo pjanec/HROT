@@ -55,15 +55,6 @@
         },
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        2,
-        225,
-        21,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -217,15 +208,6 @@
         "Vehicle": "3ff0310f-533f-5db7-8f5e-d03660b0a4cb",
         "Seat": 8
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -415,15 +397,6 @@
         "Vehicle": "3ff0310f-533f-5db7-8f5e-d03660b0a4cb",
         "Seat": 9
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        2,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1523,
@@ -543,15 +516,6 @@
         "Vehicle": "3ff0310f-533f-5db7-8f5e-d03660b0a4cb",
         "Seat": 10
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -741,15 +705,6 @@
         "Vehicle": "3ff0310f-533f-5db7-8f5e-d03660b0a4cb",
         "Seat": 11
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        2,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1523,
@@ -874,15 +829,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        11,
-        1,
-        225,
-        1,
-        2,
-        1,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -964,15 +910,6 @@
         "CommanderGuid": "58a9f37a-0683-54ab-bdc9-cc888dc6eccf",
         "Designation": "SquadLeader"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -1165,15 +1102,6 @@
         "CommanderGuid": "58a9f37a-0683-54ab-bdc9-cc888dc6eccf",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -1366,15 +1294,6 @@
         "CommanderGuid": "58a9f37a-0683-54ab-bdc9-cc888dc6eccf",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -1567,15 +1486,6 @@
         "CommanderGuid": "58a9f37a-0683-54ab-bdc9-cc888dc6eccf",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -1768,15 +1678,6 @@
         "CommanderGuid": "58a9f37a-0683-54ab-bdc9-cc888dc6eccf",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,
@@ -1969,15 +1870,6 @@
         "CommanderGuid": "58a9f37a-0683-54ab-bdc9-cc888dc6eccf",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1520,

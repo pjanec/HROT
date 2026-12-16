@@ -2,8 +2,8 @@
 state: LIVE
 updated: 2026-12-16
 build-state: DESIGN — awaiting the user's approval of §3 (the numbering) and §4 (the one file); nothing built
-current-answer: §2 decision, §3 numbering, §4 the one file, §5 the load rule, §7 work items
-stale-below: nothing
+current-answer: §8 (round 2, 2026-12-16) supersedes §2's "Extra only" and §5's "template wins"; §4 the one file stands
+stale-below: §2 'Rejected: SISO' and §3 (Extra-only numbering) and §5 (template DIS overrides the scenario) — overturned by the user in §8
 known-rot: none
 related-designs:
   - docs/DESIGN_Orders_Params_Entity_Classes.md — owns rule K1 (an entity's class = the most specific DIS mask in EntityClassTable) and K2 (units' Kind 11 layout); this design must not collide with either
@@ -164,3 +164,33 @@ graph TD
 | 6 | the Unreal header generated from `DisCodes` (tell unreal-ig: a NOTE) | the header matches the file |
 
 Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regression.sh`) — every scenario whose golden moves must differ ONLY in `DisEntityType`.
+
+
+## 8. Round 2 — the user's corrections and what was measured *(`2026-12-16`)*
+
+🔒 User: *"of course we want "proper" subcategory codes wherever possible … You are also well suited to resolve the collisions with existing HROT-defined categories."* · *"We can not override stuff loaded from scenarios with stuff from TKB. Either we remove the DIS types from scenario or we honor what is written there."*
+
+**SISO source:** SISO-REF-010 **v37** (open-dis `open-dis7-source-generator/xml/SISO/SISO-REF-010.xml`, 27 366 entity rows parsed). Not committed (6.6 MB); the step that uses it generates the constants.
+
+| area | SISO v37 | HROT today | fit |
+|---|---|---|---|
+| people (kind 3, land) | category = organisation (11 Army · 30 SOF · 50 law enforcement · 101 terrorist · 102 insurgent · 110 paramilitary · 130 civilian · 131-133 EMT / firefighter / press); subcategory = equipment class (5 assault rifle · 15 sniper · 25 shotgun · 35 MG · 45 AT rocket · 65 flamethrower · 75 mortar · 80 handgun · 85 MANPADS · 95 drone gun …); specific = the weapon (enums 474-531); extra = sex / age / ethnicity (enum 477) | category 1 infantry / 2 civilian / 3 security (the PRE-v30 scheme: category 1 + weapon subcategory per country) | ⭐ **the v37 scheme distinguishes almost every HROT person type properly** — the rifleman / sniper / MG / Stinger / shotgun by weapon, SF by category 30, the civilians by category 130 + extra (sex/age) + country (Afghanistan 1) |
+| animals | 200-206 mammal … marsupial | 200-209 | ✅ already aligned |
+| land vehicles | M1 Abrams `1.1.225.1.1.1`, M2A2 `1.1.225.2.1.1`, HMMWV M998 w/ M2HB `1.1.225.6.1.1.1`, T-72 `1.1.222.1.2.1`, M109 `1.1.225.4.3`, D9R `1.1.225.3.22`, M1 AVLB `1.1.225.3.4.1`, motorcycle `1.1.225.6.25` / category 80 | most at subcategory 0 | ✅ real codes exist for most named vehicles |
+| ⛔ collisions | land 50 = **Unmanned**; 42 = fixed gun, 43 = fixed missile launcher; 18 = engineer equipment | **50 = HROT weapon system** (`1.1.*.50.1-10`); bulldozer / mine clearer / bridge layer at `1.1.*.9.1-3` | ⇒ move weapon systems to 42 / 43, the engineer vehicles to their SISO codes; `DisCodes` names them |
+| air | UH-60A `1.2.225.21.2.1` | `1.2.225.21` | ✅ |
+
+**Scenario DIS — measured:** the editor's save (`DisEntityTypeTranslator.Extract`, `:31-56`) writes every entity's DIS, falling back to its template's; 30 tracked + 32 `data/` scenarios carry it. Of 513 stored values checked against the template of the entity's own `TkbType`: **479 equal, 0 differ**, 34 belong to types outside the checked list (units / weapon systems). No design record says why it is stored (searched `docs/` + `.dev/` for `DisEntityTypeTranslator` / `"DisEntityType"`). No production path gives an entity a DIS other than its template's: `EntityCreation.Request(disType = 0)`, the composite / preset paths copy the template's (`CreateEntityRequestSystem.cs:445,578`); the only others are the wire copy (`EntityMasterIngressTranslator.cs:263`) and a Player test hook (`PlayerApplication.cs:1791`).
+
+### 8.1 Decided *(user, `2026-12-16`)*
+
+🔒 *"Agreed with your leans, remove DIS from scenarios and write the SISO table, give one TKB type exactly one DIS nad make it a rule that is checked"* (R-1068).
+
+| ⭐ | as built |
+|---|---|
+| a scenario stores the TKB type only | `DisEntityTypeTranslator` writes nothing and still CLAIMS the retired key (the serializer throws on an unclaimed one), ignoring a stored value — so a pre-R-1068 file loads. The 30 committed scenarios stripped (245 entries; each file parses equal to the original minus the key). Untracked `data/` copies are left: the loader ignores the key |
+| one TKB type, exactly one DIS — checked | `NetworkSpawningSystem` (the one funnel every spawned entity passes; a spawn without a template is skipped) stamps the TEMPLATE's DIS always; a command asking for another is logged and counted (`DisMismatches`), never honoured |
+| rails | `DisEntityTypeTranslatorTests.R1068_*` (no DIS written · an old file's DIS claimed and ignored · no committed scenario stores one) · `SpawnSystemTests.R1068_ASpawnAskingForAnotherDis_GetsItsTypesDis_AndIsCounted` |
+| next | the SISO table (§9) for approval, then the numbering + the rail "no two built-in types share a DIS" |
+
+⛔ §5 (the template overriding a stored value) is SUPERSEDED: nothing is stored to override.

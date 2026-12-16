@@ -75,15 +75,6 @@
      ]
     }
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      650.148132,
@@ -161,15 +152,6 @@
     "CommanderGuid": "1824c5f3-fe15-4c3b-aed8-a40d9ca0e623",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      650.148132,
@@ -363,15 +345,6 @@
     "Designation": "TeamLeader",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      647.148132,
@@ -565,15 +538,6 @@
     "Designation": "AutomaticRifleman",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      647.148132,
@@ -767,15 +731,6 @@
     "Designation": "Grenadier",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      647.148132,
@@ -965,15 +920,6 @@
     "Designation": "Wingman",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      647.148132,
@@ -1167,15 +1113,6 @@
     "Designation": "TeamLeader",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      653.148132,
@@ -1369,15 +1306,6 @@
     "Designation": "AutomaticRifleman",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      653.148132,
@@ -1571,15 +1499,6 @@
     "Designation": "Grenadier",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      653.148132,
@@ -1769,15 +1688,6 @@
     "Designation": "Wingman",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      653.148132,
@@ -2001,15 +1911,6 @@
      ]
     }
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      540.702209,
@@ -2087,15 +1988,6 @@
     "CommanderGuid": "9e9c33da-e5d8-4bcc-be29-f06e6aafc9b4",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      540.702271,
@@ -2289,15 +2181,6 @@
     "Designation": "TeamLeader",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      537.702271,
@@ -2491,15 +2374,6 @@
     "Designation": "AutomaticRifleman",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      537.702271,
@@ -2693,15 +2567,6 @@
     "Designation": "Grenadier",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      537.702271,
@@ -2891,15 +2756,6 @@
     "Designation": "Wingman",
     "FireTeam": "A"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      537.702271,
@@ -3093,15 +2949,6 @@
     "Designation": "TeamLeader",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      543.702271,
@@ -3295,15 +3142,6 @@
     "Designation": "AutomaticRifleman",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      543.702271,
@@ -3497,15 +3335,6 @@
     "Designation": "Grenadier",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      543.702271,
@@ -3695,15 +3524,6 @@
     "Designation": "Wingman",
     "FireTeam": "B"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      543.702271,
