@@ -75,7 +75,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.DriveBy, Params = typeof(DriveByParamsJsonDto), Classes = new[] { "Motorcycle" },
             Description = "Rides up to a target, passes it slowly while the pillion fires, and escapes at speed.")]
-        [BTreeDefinition(BehaviorNames.DriveBy, Curated = true, Group = "Library/Insurgent", ParamsType = typeof(DriveByBlackboard))]
+        [BTreeDefinition(BehaviorNames.DriveBy, Curated = true, Group = "Library/Combat", ParamsType = typeof(DriveByBlackboard))]
         public static BTreeBuilder<DriveByBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<DriveByBlackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Params, bb => bb.State, Tick);

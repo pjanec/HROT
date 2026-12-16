@@ -134,7 +134,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.ClearObstacle, Params = typeof(ClearObstacleOrder), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Drives to an obstacle and pushes it away with the blade (a bulldozer).")]
-        [BTreeDefinition(BehaviorNames.ClearObstacle, Curated = true, Group = "Library/Engineer", ParamsType = typeof(ClearObstacleBlackboard))]
+        [BTreeDefinition(BehaviorNames.ClearObstacle, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(ClearObstacleBlackboard))]
         public static BTreeBuilder<ClearObstacleBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<ClearObstacleBlackboard, BTreeContext>()
                 .Action(bb => bb.Clear, Clear);

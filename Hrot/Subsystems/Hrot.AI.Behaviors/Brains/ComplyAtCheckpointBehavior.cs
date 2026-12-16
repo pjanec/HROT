@@ -30,7 +30,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.ComplyAtCheckpoint, Params = typeof(global::Hrot.Map.Definitions.Behavior.NoParams), Categories = BehaviorCategory.Civilian | BehaviorCategory.Insurgent,
             Description = "A stopped driver or passenger answers the checkpoint: gets out and stands with his hands up.")]
-        [BTreeDefinition(BehaviorNames.ComplyAtCheckpoint, Curated = true, Group = "Library/Civilian", ParamsType = typeof(ComplyBlackboard))]
+        [BTreeDefinition(BehaviorNames.ComplyAtCheckpoint, Curated = true, Group = "Library/Crowd and surrender", ParamsType = typeof(ComplyBlackboard))]
         public static BTreeBuilder<ComplyBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<ComplyBlackboard, BTreeContext>()
                 .Sequence(s => s
