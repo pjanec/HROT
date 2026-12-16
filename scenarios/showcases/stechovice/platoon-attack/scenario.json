@@ -993,15 +993,6 @@
     },
     "Origin": "Superior"
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    4,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986.80017,
@@ -1070,15 +1061,6 @@
     "CommanderGuid": "e42ef32d-6020-5bb6-9bb1-4d7bd14843cb",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986.80005,
@@ -1156,15 +1138,6 @@
     "CommanderGuid": "11337134-813a-5927-9aa4-20ce28a333c3",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1982,
@@ -1353,15 +1326,6 @@
     "CommanderGuid": "11337134-813a-5927-9aa4-20ce28a333c3",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986,
@@ -1550,15 +1514,6 @@
     "CommanderGuid": "11337134-813a-5927-9aa4-20ce28a333c3",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1990,
@@ -1747,15 +1702,6 @@
     "CommanderGuid": "11337134-813a-5927-9aa4-20ce28a333c3",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986,
@@ -1944,15 +1890,6 @@
     "CommanderGuid": "11337134-813a-5927-9aa4-20ce28a333c3",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1990,
@@ -2132,15 +2069,6 @@
     "CommanderGuid": "e42ef32d-6020-5bb6-9bb1-4d7bd14843cb",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986.80005,
@@ -2218,15 +2146,6 @@
     "CommanderGuid": "2eba836f-791f-54d3-b72c-88621a47cffb",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1982,
@@ -2415,15 +2334,6 @@
     "CommanderGuid": "2eba836f-791f-54d3-b72c-88621a47cffb",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986,
@@ -2612,15 +2522,6 @@
     "CommanderGuid": "2eba836f-791f-54d3-b72c-88621a47cffb",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1990,
@@ -2809,15 +2710,6 @@
     "CommanderGuid": "2eba836f-791f-54d3-b72c-88621a47cffb",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986,
@@ -3006,15 +2898,6 @@
     "CommanderGuid": "2eba836f-791f-54d3-b72c-88621a47cffb",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1990,
@@ -3194,15 +3077,6 @@
     "CommanderGuid": "e42ef32d-6020-5bb6-9bb1-4d7bd14843cb",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986.80005,
@@ -3280,15 +3154,6 @@
     "CommanderGuid": "c858d2c2-cce4-52cd-a5d4-ad1bbb07fcef",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1982,
@@ -3477,15 +3342,6 @@
     "CommanderGuid": "c858d2c2-cce4-52cd-a5d4-ad1bbb07fcef",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986,
@@ -3674,15 +3530,6 @@
     "CommanderGuid": "c858d2c2-cce4-52cd-a5d4-ad1bbb07fcef",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1990,
@@ -3871,15 +3718,6 @@
     "CommanderGuid": "c858d2c2-cce4-52cd-a5d4-ad1bbb07fcef",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1986,
@@ -4068,15 +3906,6 @@
     "CommanderGuid": "c858d2c2-cce4-52cd-a5d4-ad1bbb07fcef",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1990,
@@ -4265,15 +4094,6 @@
     },
     "Origin": "Superior"
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1796.66663,
@@ -4351,15 +4171,6 @@
     "CommanderGuid": "b451cd7c-24b4-505d-a604-b8ff35a67134",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1798,
@@ -4548,15 +4359,6 @@
     "CommanderGuid": "b451cd7c-24b4-505d-a604-b8ff35a67134",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1802,
@@ -4745,15 +4547,6 @@
     "CommanderGuid": "b451cd7c-24b4-505d-a604-b8ff35a67134",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1802,
@@ -4942,15 +4735,6 @@
     "CommanderGuid": "b451cd7c-24b4-505d-a604-b8ff35a67134",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1794,
@@ -5139,15 +4923,6 @@
     "CommanderGuid": "b451cd7c-24b4-505d-a604-b8ff35a67134",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1794,
@@ -5336,15 +5111,6 @@
     "CommanderGuid": "b451cd7c-24b4-505d-a604-b8ff35a67134",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1790,

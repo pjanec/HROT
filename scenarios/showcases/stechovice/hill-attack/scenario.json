@@ -83,15 +83,6 @@
      ]
     }
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    2,
-    4,
-    2,
-    0
-   ],
    "SimTransform": {
     "Position": [
      3150,
@@ -163,15 +154,6 @@
     "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    1,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      3120,
@@ -355,15 +337,6 @@
     "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    1,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      3140,
@@ -547,15 +520,6 @@
     "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    1,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      3160,
@@ -739,15 +703,6 @@
     "CommanderGuid": "9abe5a03-1153-5842-9a42-3b028f659117",
     "Designation": "Wingman"
    },
-   "DisEntityType": [
-    1,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      3180,
@@ -927,15 +882,6 @@
    "TargetMemory": {
     "Entries": []
    },
-   "DisEntityType": [
-    1,
-    1,
-    222,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      3130,
@@ -1115,15 +1061,6 @@
    "TargetMemory": {
     "Entries": []
    },
-   "DisEntityType": [
-    1,
-    1,
-    222,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      3175,

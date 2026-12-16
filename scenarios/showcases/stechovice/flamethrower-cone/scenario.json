@@ -65,15 +65,6 @@
         "ForceLevel": "Lethal",
         "Incendiary": "IncendiaryUnset"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2504,
@@ -264,15 +255,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2504,
@@ -438,15 +420,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2504,
@@ -612,15 +585,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2516,
@@ -777,15 +741,6 @@
         "Seats": [],
         "Modes": []
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        81,
-        10,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2504,

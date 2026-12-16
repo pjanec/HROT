@@ -181,3 +181,16 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | air | UH-60A `1.2.225.21.2.1` | `1.2.225.21` | ✅ |
 
 **Scenario DIS — measured:** the editor's save (`DisEntityTypeTranslator.Extract`, `:31-56`) writes every entity's DIS, falling back to its template's; 30 tracked + 32 `data/` scenarios carry it. Of 513 stored values checked against the template of the entity's own `TkbType`: **479 equal, 0 differ**, 34 belong to types outside the checked list (units / weapon systems). No design record says why it is stored (searched `docs/` + `.dev/` for `DisEntityTypeTranslator` / `"DisEntityType"`). No production path gives an entity a DIS other than its template's: `EntityCreation.Request(disType = 0)`, the composite / preset paths copy the template's (`CreateEntityRequestSystem.cs:445,578`); the only others are the wire copy (`EntityMasterIngressTranslator.cs:263`) and a Player test hook (`PlayerApplication.cs:1791`).
+
+### 8.1 Decided *(user, `2026-12-16`)*
+
+🔒 *"Agreed with your leans, remove DIS from scenarios and write the SISO table, give one TKB type exactly one DIS nad make it a rule that is checked"* (R-1068).
+
+| ⭐ | as built |
+|---|---|
+| a scenario stores the TKB type only | `DisEntityTypeTranslator` writes nothing and still CLAIMS the retired key (the serializer throws on an unclaimed one), ignoring a stored value — so a pre-R-1068 file loads. The 30 committed scenarios stripped (245 entries; each file parses equal to the original minus the key). Untracked `data/` copies are left: the loader ignores the key |
+| one TKB type, exactly one DIS — checked | `NetworkSpawningSystem` (the one funnel every spawned entity passes; a spawn without a template is skipped) stamps the TEMPLATE's DIS always; a command asking for another is logged and counted (`DisMismatches`), never honoured |
+| rails | `DisEntityTypeTranslatorTests.R1068_*` (no DIS written · an old file's DIS claimed and ignored · no committed scenario stores one) · `SpawnSystemTests.R1068_ASpawnAskingForAnotherDis_GetsItsTypesDis_AndIsCounted` |
+| next | the SISO table (§9) for approval, then the numbering + the rail "no two built-in types share a DIS" |
+
+⛔ §5 (the template overriding a stored value) is SUPERSEDED: nothing is stored to override.
