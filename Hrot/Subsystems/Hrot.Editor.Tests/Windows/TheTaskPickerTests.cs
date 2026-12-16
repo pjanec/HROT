@@ -89,8 +89,10 @@ public sealed class TheTaskPickerTests : IDisposable
         var shown = Folders(entries, hidden: false);
         Assert.Equal(new[] { TaskPicker.OrdersFolder, "Movement", "Combat", "Weapons and vehicles", "Casualties and engineering", "Crowd and surrender", "Reactions" },
             TaskPicker.FolderOrder.Where(shown.ContainsKey).ToArray());                                        // the fixed order, "My behaviours" absent (no authored asset)
-        Assert.Equal(new[] { 4, 8, 14, 7, 6, 2, 3 }, TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count).ToArray());
-        Assert.Equal(44, shown.Values.Sum(l => l.Count));                                                      // 90 offered → 44 real tasks (+ the Wait leaf)
+        Assert.Equal(new[] { 4, 8, 18, 7, 8, 3, 5 }, TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count).ToArray());   // ⭐ CE-6555 (2026-12-16): +air defence / drone / seat fire / track target (Combat), +Parked bomb, Recon minefield, +Comply at checkpoint, +Back out, Mine strike — the library grew since the 44
+        Assert.Equal(53, shown.Values.Sum(l => l.Count));                                                      // 98 offered → 53 real tasks (+ the Wait leaf)
+        Assert.All(shown.Keys, f => Assert.Contains(f, TaskPicker.FolderOrder));                              // ⭐ CE-6555 ② — every curated group is one of the fixed folders (R-4184 Q-P4): no Civilian / Insurgent / Engineers root
+        Assert.DoesNotContain(entries, e => e.Id is "beh:RamTarget" or "beh:StopAtSignal");                 // ⭐ CE-6555 ① — the vehicle drills fit vehicles, never a man on foot
         Assert.Equal(new[] { "Move", "Hold", "Attack", "Observe and fire" }, shown[TaskPicker.OrdersFolder]); // the class's generic orders, fixed order, named without the class
         Assert.Contains("Fight from cover", shown["Combat"]);
         Assert.Contains("Move to location", shown["Movement"]);
@@ -98,7 +100,7 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.DoesNotContain(entries, e => e.Id is "beh:PersonMove");                                         // the order is in the Orders folder once, not twice
         int hidden = entries.Count(e => ((TaskInfo)e.Tag!).Hidden);
         Assert.Equal(44, hidden);                                                                              // Tests/* 27 · Samples* 10 · Demos/* 7
-        Assert.Equal(44 + 1 + 44, entries.Count);                                                              // + Wait
+        Assert.Equal(53 + 1 + 44, entries.Count);                                                              // + Wait
     }
 
     [Fact]
