@@ -58,7 +58,9 @@ namespace Hrot.AI.Behaviors.Brains
                     .StatefulAction(bb => bb.Designate, bb => bb.DesignateState, PostureNodes.UntilTargetDown)
                     .StatefulAction(bb => bb.Fight, bb => bb.FightState, VehicleFightFromCoverNodes.VehicleFightFromCover));
 
-        [Behavior(BehaviorNames.LandPlatformAttack, Params = typeof(AttackOrder), Categories = BehaviorCategory.MilitaryApc)]
+        // ⭐ CE-4975 — the attack IS the cycle (BuildTree, with a named target): it declares the cycle's conduct, so the SOP's contact row sees it
+        //   already runs the fight (VehicleTaskConditions) and never pauses it. ⚠ An order's own conduct is read by nothing else (the gate reads a REACTION's).
+        [Behavior(BehaviorNames.LandPlatformAttack, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.SeeksCover, Params = typeof(AttackOrder), Categories = BehaviorCategory.MilitaryApc)]
         [BTreeDefinition(BehaviorNames.LandPlatformAttack, Curated = true, Group = "Library/Orders", ParamsType = typeof(VehicleFightFromCoverBlackboard))]
         public static BTreeBuilder<VehicleFightFromCoverBlackboard, BTreeContext> BuildLandPlatformAttack() => BuildTree();
     }
