@@ -1,0 +1,35 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md). R-4402: written BEFORE the feature, red until it lands. R-3130: every row here is a REALISM row (strict); outcomes are not judged. CE-13008.",
+ "runFor": 60,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) Blue Foxhole's pair: someone opens fire within 20 s (CE-13008)",
+   "on": "shot",
+   "by": "Blue Foxhole",
+   "n": 1,
+   "before": 20
+  },
+  {
+   "name": "(1) the Red across from him opens fire within 20 s (CE-13008)",
+   "on": "shot",
+   "by": "Red F",
+   "n": 1,
+   "before": 20
+  },
+  {
+   "name": "(1) the open pair: Blue Open opens fire within 20 s (CE-13008)",
+   "on": "shot",
+   "by": "Blue Open",
+   "n": 1,
+   "before": 20
+  },
+  {
+   "name": "(1) the open pair: Red O opens fire within 20 s (CE-13008)",
+   "on": "shot",
+   "by": "Red O",
+   "n": 1,
+   "before": 20
+  }
+ ]
+}

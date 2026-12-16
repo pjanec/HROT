@@ -1,0 +1,805 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: M1 tanks (TKB 100) and technicals (TKB 104) ordered (MoveToLocation, 8 m/s, after 2 s) across anti-tank ditches and berms and up the hill's west flank of city-battle's 1 m grid ((1290, 700/770) -> (1400, 700/770); the straight line crosses 23 deg). D-2 (R-4403): a grade per vehicle type (tank ~30, IFV ~30, wheeled ~25, pickup ~20 deg), the speed falling with the grade, the same limit off the navmesh. Judge: (1) control: the flat drive ends within 22 s; (2) ditches and berms are driven round and the drive still ends; (3) both hill drives end, each by a way its grade allows. \u23f3 The GRADE rows - no vehicle on ground steeper than its type's grade; never at full ordered speed on 15+ deg (measured 2026-12-16: an M1 climbed 19 deg at the full 8 m/s, CE-13004); the tank climbs what the pickup cannot (CE-13005); the same off the navmesh (CE-13006) - need a ground-grade cue: backend adds it (handoff B-2) and the rows here. Check: scripts/scenario-regression.sh front-slope-vehicles"
+ },
+ "entities": {
+  "f1305001-0000-4000-8000-000000000028": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "at-ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690027
+   },
+   "SimTransform": {
+    "Position": [
+     700,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Q3 AT ditch A",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1305001-0000-4000-8000-000000000030": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "at-ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690029
+   },
+   "SimTransform": {
+    "Position": [
+     800,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Q3 AT ditch B",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1305001-0000-4000-8000-000000000032": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "berm",
+    "HeadingDeg": 0,
+    "Pad": 3,
+    "Seed": 49690031
+   },
+   "SimTransform": {
+    "Position": [
+     700,
+     120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Q3 Berm 3m",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1305001-0000-4000-8000-000000000034": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "berm",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690033
+   },
+   "SimTransform": {
+    "Position": [
+     800,
+     120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Q3 Berm",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1305003-0000-4000-8000-000000000038": {
+   "SimTransform": {
+    "Position": [
+     730,
+     170,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "EntityInfo": {
+    "Name": "Tank AT",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000035",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000036",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         730,
+         230,
+         0
+        ],
+        "speed": 8
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000037",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1305003-0000-4000-8000-000000000042": {
+   "SimTransform": {
+    "Position": [
+     830,
+     170,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 104
+   },
+   "EntityInfo": {
+    "Name": "Technical AT",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 300,
+    "Max": 300
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000039",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000040",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         830,
+         230,
+         0
+        ],
+        "speed": 8
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000041",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1305003-0000-4000-8000-000000000046": {
+   "SimTransform": {
+    "Position": [
+     730,
+     95,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "EntityInfo": {
+    "Name": "Tank Berm3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000043",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000044",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         730,
+         145,
+         0
+        ],
+        "speed": 8
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000045",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1305003-0000-4000-8000-000000000050": {
+   "SimTransform": {
+    "Position": [
+     830,
+     95,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 104
+   },
+   "EntityInfo": {
+    "Name": "Technical Berm",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 300,
+    "Max": 300
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000047",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000048",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         830,
+         145,
+         0
+        ],
+        "speed": 8
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000049",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1305003-0000-4000-8000-000000000054": {
+   "SimTransform": {
+    "Position": [
+     900,
+     40,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "EntityInfo": {
+    "Name": "Tank Flat",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000051",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000052",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         1010,
+         40,
+         0
+        ],
+        "speed": 8
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000053",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1305003-0000-4000-8000-000000000058": {
+   "SimTransform": {
+    "Position": [
+     1290,
+     700,
+     3.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "EntityInfo": {
+    "Name": "Tank Hill",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 3000,
+    "Max": 3000
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000055",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000056",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         1400,
+         700,
+         0
+        ],
+        "speed": 8
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000057",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1305003-0000-4000-8000-000000000062": {
+   "SimTransform": {
+    "Position": [
+     1290,
+     770,
+     3.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 104
+   },
+   "EntityInfo": {
+    "Name": "Technical Hill",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 300,
+    "Max": 300
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000059",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000060",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         1400,
+         770,
+         0
+        ],
+        "speed": 8
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1305fff-0000-4000-9000-000000000061",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

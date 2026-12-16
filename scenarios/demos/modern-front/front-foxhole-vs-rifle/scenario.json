@@ -1,0 +1,206 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: each Red rifleman is ordered to ATTACK his Blue from 150 m (Order.Attack, the tut-1 pattern). Blue Foxhole stands in a foxhole at (620, 60), Blue Open in the open at (960, 60); neither Blue has a task. Judge: (1) each Red opens fire; (2) a Blue under aimed fire RETURNS it within 10 s of the first round at him (CE-13008: measured never); (3) the man in the foxhole is LOW in it - never upright in the sight of his enemy for 3 s once the fight has begun (CE-13010: measured standing at the floor); (4) the man in the open goes down or to cover too - never upright in sight for 5 s. Outcomes (who dies first) are NOT judged here: one run is not an outcome (R-3130). Check: scripts/scenario-regression.sh front-foxhole-vs-rifle"
+ },
+ "entities": {
+  "f1302001-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "foxhole",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690001
+   },
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Foxhole F",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1302002-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     1.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Foxhole",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1302002-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     620,
+     210,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red F",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1302aaa-0000-4000-9000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1001,
+         "Ref": "f1302002-0000-4000-8000-000000000003"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "f1302002-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     960,
+     60,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Open",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1302002-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     960,
+     210,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red O",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1302aaa-0000-4000-9000-000000000003",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1003,
+         "Ref": "f1302002-0000-4000-8000-000000000005"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

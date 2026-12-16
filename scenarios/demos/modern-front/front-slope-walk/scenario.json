@@ -1,0 +1,585 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: five riflemen ordered (MoveToLocation, 2 m/s, after 2 s) across the ground of city-battle's 1 m grid: Man Flat 105 m on the flat (control); Man Hill 105 m up the hill's west flank, (1290, 736) -> (1395, 736), z 5 -> 40, the grade rising 8 -> 25 deg; Man Ditch 20 m across a 1 m ditch; Man Berm 20 m over a 3 m berm with 45 deg flanks; Man AT 20 m across a 2 m anti-tank ditch whose banks are 63 deg. D-1 (R-4403): a man walks up to 35 deg at a speed that falls with the grade, scrambles 35-45 deg at ~0.3 m/s, never above 45 deg. Judge: (1) the flat walk takes ~55 s (control); (2) the hill SLOWS him - he is not at the top by 65 s (measured 2026-12-16: 2.0 m/s every second, at the top at 57 s, the same as the flat, CE-13003); (3) he still gets to the top (25 deg is walkable); (4) the 45 deg berm costs time - he is not over it by 20 s (measured: straight over at 2 m/s, 13 s); (5) he crosses the 1 m ditch within 30 s; (6) he gets past the anti-tank ditch (round its 63 deg banks, or across a bank D-1 allows - CE-13002) within 60 s. Check: scripts/scenario-regression.sh front-slope-walk"
+ },
+ "entities": {
+  "f1304001-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "at-ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690001
+   },
+   "SimTransform": {
+    "Position": [
+     700,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 40,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Q2 AT ditch",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1304001-0000-4000-8000-000000000004": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "berm",
+    "HeadingDeg": 0,
+    "Pad": 3,
+    "Seed": 49690003
+   },
+   "SimTransform": {
+    "Position": [
+     760,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 40,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Q2 Berm 3m",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1304001-0000-4000-8000-000000000006": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690005
+   },
+   "SimTransform": {
+    "Position": [
+     820,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 40,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Q2 Ditch",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1304002-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     720,
+     290,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Man AT",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000007",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000008",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         720,
+         310,
+         0
+        ],
+        "speed": 2
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000009",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1304002-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     780,
+     290,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Man Berm",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000011",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000012",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         780,
+         310,
+         0
+        ],
+        "speed": 2
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000013",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1304002-0000-4000-8000-000000000018": {
+   "SimTransform": {
+    "Position": [
+     840,
+     290,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Man Ditch",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000015",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000016",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         840,
+         310,
+         0
+        ],
+        "speed": 2
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000017",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1304002-0000-4000-8000-000000000022": {
+   "SimTransform": {
+    "Position": [
+     900,
+     290,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Man Flat",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000019",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000020",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         900,
+         395,
+         0
+        ],
+        "speed": 2
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000021",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1304002-0000-4000-8000-000000000026": {
+   "SimTransform": {
+    "Position": [
+     1290,
+     736,
+     3.9
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Man Hill",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000023",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "2"
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000024",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 1,
+        "target": [
+         1395,
+         736,
+         0
+        ],
+        "speed": 2
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "f1304fff-0000-4000-9000-000000000025",
+       "executingEngine": "",
+       "behaviorName": "HoldStance",
+       "behaviorParams": {
+        "stance": "Standing"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

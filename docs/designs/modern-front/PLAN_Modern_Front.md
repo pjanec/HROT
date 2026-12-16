@@ -1,11 +1,11 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-16
-build-state: DESIGN — a programme frame; each feature gets its own design (with UML) when it is dispatched. Decisions D-1…D-6 await the user (§6).
-current-answer: §2 the picture · §3 what the probes measured · §4 the features, each with its feature scenario and its tutorial · §5 the order · §6 decisions with leans · §7 tracker
+build-state: DESIGN — a programme frame; each feature gets its own design (with UML) when it is dispatched. D-1…D-6 DECIDED (R-4403, 2026-12-16); MF-1 DISPATCHED (§8).
+current-answer: §2 the picture · §3 what the probes measured · §4 the features, each with its feature scenario and its tutorial · §5 the order · §6 decisions (DECIDED) · §7 tracker · §8 MF-1 dispatch
 stale-below: nothing
 known-rot: none
-known-conflict: R-4254 ("drones are unjammable") — D-3 proposes it become a scenario setting (the fibre-optic share), default unchanged
+known-conflict: none — R-4254 ("drones are unjammable") stays the DEFAULT; D-3 (R-4403) makes the fibre-optic share a scenario setting
 related-designs:
   - ../../RESEARCH_Modern_Battlefield.md — OWNS the researched battlefield (2023–2026) this programme models; its last section lists the rules and parameters
   - PROBES_Trench_Slope.md — the measurements of 2026-12-16 behind §3 (trenches, slopes, foxholes, vehicles)
@@ -16,7 +16,8 @@ related-designs:
   - ../group-maneuvers/DESIGN_Defend_And_Attack_Position.md — DA-8 planned the FightingPosition (foxhole, trench section) as phase 2; MF-1 builds it
   - ../../DESIGN_Terrain_Height.md — OWNS the height grid and the navmesh slope limits (CE-13003…13006 change them)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS how earthworks carve the ground (CE-13001, CE-13002)
-  - ../../presentation/TUTORIAL_Editor_House_Defence.md — OWNS the tutorial series; the M-series of §4 is added there
+  - ../../presentation/TUTORIAL_Modern_Front.md — OWNS the M-series tutorials (D-6): Build / Watch / Weak spots per layer
+  - ../../presentation/TUTORIAL_Editor_House_Defence.md — OWNS the house-defence series T1–T4b (not the M-series)
 -->
 # PLAN — the modern front (CE-13000)
 
@@ -58,24 +59,24 @@ the probes (§3) show the ground itself does not yet slow, stop or protect anyon
 
 ## 4. The features — each with its feature scenario (first) and its tutorial (alongside)
 
-Status: ✅ exists · ⚠ partly · ⛔ missing. Scenarios go to `scenarios/demos/modern-front/mf-*`, tutorials to `scenarios/tutorials/tut-m*`.
+Status: ✅ exists · ⚠ partly · ⛔ missing. Scenarios go to `scenarios/demos/modern-front/front-*` (⚠ not `mf-*`: that prefix is the minefield scenarios'), tutorials to `scenarios/tutorials/tut-m*`.
 
 | id | feature | state | feature scenario(s) — the strict realism rows | tutorial + editor path | lane |
 |---|---|---|---|---|---|
-| **MF-1a** | slope-aware movement: speed falls with grade; people walk ≤ ~35°, scramble ≤ ~45° slowly; vehicle grade per type; the same limits OFF the navmesh | ⛔ (CE-13003–13006) | `mf-slope-walk` (a man up 25° / 45° is slower than on the flat; never climbs > 45°) · `mf-slope-vehicles` (a tank climbs what a pickup cannot; slower uphill; a possessed / formation drive stops at its grade) | M1 · *Terrain ▸ Earthworks ▸ Raise*, a vehicle's grade in its type | backend |
-| **MF-1b** | trench and foxhole as a **FightingPosition** (DA-8 phase 2): the occupant is lowered, crouches / ducks, gets in and out at set points or slowly | ⚠ earthworks form + cover points; ⛔ the position object | `mf-foxhole-vs-rifle` (in the hole he crouches, fires back, is hit less than in the open — band over seeds) | M1 · place *Foxhole* / *Ditch*, a squad *Defend* in them | backend + behaviors |
-| **MF-1c** | dugout = overhead cover for people; netted road segment | ⛔ | `mf-dugout-vs-bomber` (under the dugout a drop does not hit him) | M1 · a new *Dugout* / *Netting* pick | backend + ui |
-| **MF-1d** | earthworks on a coarse grid: refuse or refine | ⛔ CE-13001 | `mf-earthworks-forms` (each preset's depth at its centre, on 1 m and on 10 m) | the G-37 warning becomes a real choice | backend |
-| **MF-2a** | the kill chain: a recon drone's sighting becomes a report; the drone team strikes it after a set delay | ⚠ recon orbit, FPV dive, operator exist; ⛔ the chain | `mf-seen-then-struck` (a man seen in the open is struck within the delay band; one in cover is not) | M2 · a *Drone team*, its recon orbit, strike delay | behaviors + backend |
-| **MF-2b** | battlefield settings: drone density, strike delay, night / fog / rain grounding drones, EW strength, fibre-optic share (D-3) | ⛔ | `mf-weather-grounds-drones` (in fog no strike; at night thermal only) | the *Scenario ▸ Conditions* form | backend + ui |
-| **MF-3a** | soldiers vs drones in a trench: get DOWN (not out), sky-watcher calls it, drone gunner engages, the rest freeze under cover | ⚠ AU-7 (shotgun, drone gunners); ⛔ in-trench drill (CE-13009) | `mf-trench-vs-fpv` (nobody leaves the trench; the drone gunner fires; survival band beats the open) | M3 | behaviors |
-| **MF-3b** | thermal cloak / stillness lowers detection | ⛔ | `mf-cloak-vs-recon` (a cloaked still man is not reported; a moving one is) | M3 · a *Thermal cloak* kit item | backend + behaviors |
-| **MF-4** | light vehicles vs drones: buggy / quad types on the motorcycle plays; at a dive: swerve, bail out, hide | ⚠ GreyZoneDash, SwarmRaid, MC-4 swerve; ⛔ buggy / quad, bail-and-hide | `mf-dash-under-drones` (spacing kept; at a dive he swerves or bails; nobody rides on with a drone on him) | M4 · *GreyZoneDash* order, waypoints, spacing | behaviors + backend |
-| **MF-5a** | armoured **taxi**: dash, drop the group in seconds at cover, withdraw | ⛔ (CE-4993) | `mf-taxi-drop` (the carrier stops ≤ N s; it never waits in the open; the group is in cover before it leaves) | M5 · route, *Hold: Unload*, return leg | behaviors |
-| **MF-5b** | tank as a **hidden gun**: fires on a drone-reported target from a hide, short exposure, relocates | ⚠ shoot and scoot; ⛔ fire on a report | `mf-hidden-gun` (never exposed > budget; relocates after firing) | M5 | behaviors |
-| **MF-5c** | vehicles held back: a reserve in hides, out only on an order | ⛔ (CE-4993) | `mf-reserve-held` (no vehicle in the kill band until ordered) | M5 | behaviors |
-| **MF-6a** | infiltration: 1–5-man groups walk, hide, gather near the objective, strike in bad weather | ⛔ | `mf-infiltrate` (groups ≤ 5; they hide when a drone is up; they gather before striking) | M6 | behaviors |
-| **MF-6b** | dispersed defence: 2–3-man holes ~50 m apart, report to the drone team, rotate at night | ⛔ | `mf-hold-sector` (posts dispersed; posts report; drones do the killing) | M6 | behaviors |
+| **MF-1a** | slope-aware movement: speed falls with grade; people walk ≤ ~35°, scramble ≤ ~45° slowly; vehicle grade per type; the same limits OFF the navmesh | ⛔ (CE-13003–13006) | `front-slope-walk` (a man up 25° / 45° is slower than on the flat; never climbs > 45°) · `front-slope-vehicles` (a tank climbs what a pickup cannot; slower uphill; a possessed / formation drive stops at its grade) | M1 · *Terrain ▸ Earthworks ▸ Raise*, a vehicle's grade in its type | backend |
+| **MF-1b** | trench and foxhole as a **FightingPosition** (DA-8 phase 2): the occupant is lowered, crouches / ducks, gets in and out at set points or slowly | ⚠ earthworks form + cover points; ⛔ the position object | `front-foxhole-vs-rifle` (in the hole he crouches, fires back, is hit less than in the open — band over seeds) | M1 · place *Foxhole* / *Ditch*, a squad *Defend* in them | backend + behaviors |
+| **MF-1c** | dugout = overhead cover for people; netted road segment | ⛔ | `front-dugout-vs-bomber` (under the dugout a drop does not hit him) | M1 · a new *Dugout* / *Netting* pick | backend + ui |
+| **MF-1d** | earthworks on a coarse grid: refuse or refine | ⛔ CE-13001 | `front-earthworks-forms` (each preset's depth at its centre, on 1 m and on 10 m) | the G-37 warning becomes a real choice | backend |
+| **MF-2a** | the kill chain: a recon drone's sighting becomes a report; the drone team strikes it after a set delay | ⚠ recon orbit, FPV dive, operator exist; ⛔ the chain | `front-seen-then-struck` (a man seen in the open is struck within the delay band; one in cover is not) | M2 · a *Drone team*, its recon orbit, strike delay | behaviors + backend |
+| **MF-2b** | battlefield settings: drone density, strike delay, night / fog / rain grounding drones, EW strength, fibre-optic share (D-3) | ⛔ | `front-weather-grounds-drones` (in fog no strike; at night thermal only) | the *Scenario ▸ Conditions* form | backend + ui |
+| **MF-3a** | soldiers vs drones in a trench: get DOWN (not out), sky-watcher calls it, drone gunner engages, the rest freeze under cover | ⚠ AU-7 (shotgun, drone gunners); ⛔ in-trench drill (CE-13009) | `front-trench-vs-fpv` (nobody leaves the trench; the drone gunner fires; survival band beats the open) | M3 | behaviors |
+| **MF-3b** | thermal cloak / stillness lowers detection | ⛔ | `front-cloak-vs-recon` (a cloaked still man is not reported; a moving one is) | M3 · a *Thermal cloak* kit item | backend + behaviors |
+| **MF-4** | light vehicles vs drones: buggy / quad types on the motorcycle plays; at a dive: swerve, bail out, hide | ⚠ GreyZoneDash, SwarmRaid, MC-4 swerve; ⛔ buggy / quad, bail-and-hide | `front-dash-under-drones` (spacing kept; at a dive he swerves or bails; nobody rides on with a drone on him) | M4 · *GreyZoneDash* order, waypoints, spacing | behaviors + backend |
+| **MF-5a** | armoured **taxi**: dash, drop the group in seconds at cover, withdraw | ⛔ (CE-4993) | `front-taxi-drop` (the carrier stops ≤ N s; it never waits in the open; the group is in cover before it leaves) | M5 · route, *Hold: Unload*, return leg | behaviors |
+| **MF-5b** | tank as a **hidden gun**: fires on a drone-reported target from a hide, short exposure, relocates | ⚠ shoot and scoot; ⛔ fire on a report | `front-hidden-gun` (never exposed > budget; relocates after firing) | M5 | behaviors |
+| **MF-5c** | vehicles held back: a reserve in hides, out only on an order | ⛔ (CE-4993) | `front-reserve-held` (no vehicle in the kill band until ordered) | M5 | behaviors |
+| **MF-6a** | infiltration: 1–5-man groups walk, hide, gather near the objective, strike in bad weather | ⛔ | `front-infiltrate` (groups ≤ 5; they hide when a drone is up; they gather before striking) | M6 | behaviors |
+| **MF-6b** | dispersed defence: 2–3-man holes ~50 m apart, report to the drone team, rotate at night | ⛔ | `front-hold-sector` (posts dispersed; posts report; drones do the killing) | M6 | behaviors |
 
 ⭐ **Every tutorial M1–M6 has three parts** (R-4402): *Build* (the editor steps), *Watch* (its answer key, green), *Weak spots* — each
 weakness is its feature scenario above, red until the feature lands. ⛔ A feature with no editor path is itself a finding (ui).
@@ -86,9 +87,9 @@ weakness is its feature scenario above, red until the feature lands. ⛔ A featu
 scenario would measure nothing. Within MF-1: CE-13008 first (a man who never fires back makes every fight scenario meaningless), then
 MF-1a (slopes), then MF-1b (the fighting position).
 
-## 6. Decisions — with leans (the user decides)
+## 6. Decisions — ✅ DECIDED `2026-12-16`: every lean approved (R-4403; user: *"Decisions approved."*)
 
-| # | question | ⭐ lean | rejected — one line each |
+| # | question | ✅ decided (the lean) | rejected — one line each |
 |---|---|---|---|
 | **D-1** | slope limits for people | walk ≤ 35° at falling speed, scramble 35–45° at ~0.3 m/s, never > 45° | keep 60°: no one walks up 60° · one limit with no speed fall: the probes' defect |
 | **D-2** | vehicle grade | per type in its TKB (tank ~30°, IFV ~30°, wheeled ~25°, pickup ~20°), speed falling with grade, enforced in the movement model too | one 20° layer: a tank and a pickup equal (CE-13005) |
@@ -108,5 +109,22 @@ MF-1a (slopes), then MF-1b (the fighting position).
 | CE-13009 · 13010 | the drone reaction drives a man out of his foxhole; he stands in it | behaviors |
 | CE-4993 | vehicle-unit tactics, re-scoped (R-4401) — becomes MF-5 | behaviors |
 
-⏭ On the user's decisions: each MF gets a handoff to its lane that names its feature scenario(s) and expect rows UPFRONT (R-4277) and
+⭐ Each MF gets a handoff to its lane that names its feature scenario(s) and expect rows UPFRONT (R-4277) and
 its tutorial step; the lane writes the feature's own design with UML (CLAUDE.md) as step 1.
+
+## 8. MF-1 — dispatched `2026-12-16`
+
+⭐ The feature scenarios were written FIRST (R-4402), from the probes, and are red now for the reason each row names:
+
+| scenario | rows | red now because | owner |
+|---|---|---|---|
+| `front-open-fire` | 4 — each of two un-ordered pairs at 60 m opens fire within 20 s | CE-13008 (ROE unset ⇒ AtEase) | behaviors |
+| `front-foxhole-vs-rifle` | 6 — Reds fire; each Blue returns fire within 10 s; the foxhole man never upright in sight 3 s; the open man never upright in sight 5 s | CE-13008, CE-13010 | behaviors (+ backend's FightingPosition, D-4) |
+| `front-foxhole-vs-fpv` | 1 — the foxhole man never more than 3 m from its centre | CE-13009 | behaviors |
+| `front-slope-walk` | 6 — control flat; the hill slows him; he still tops it; the 45° berm costs time; the ditch is crossed; the anti-tank ditch is passed | CE-13003 (CE-13002) | backend |
+| `front-slope-vehicles` | 7 — control flat; ditches / berms driven round; both hill drives end · ⏳ grade rows wait for a ground-grade cue | CE-13004…13006 | backend |
+| `front-vehicle-unreachable` | 5 — the 30° tank drives up 24.7°; sent where it cannot go it drives to the nearest reachable point; the 20° pickup never tops 24.7° | CE-13005, CE-13007 | backend |
+
+Handoffs: [backend](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_MF1.md) ·
+[behaviors](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Modern_Front_MF1.md). Tutorial: [M1](../../presentation/TUTORIAL_Modern_Front.md).
+⏳ Not yet dispatched in MF-1: MF-1c (dugout, netting) and MF-1d / CE-13001 (earthworks on a coarse grid) — the next MF-1 batch, after these land.

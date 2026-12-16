@@ -1,0 +1,160 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: an FPV drone (TKB 403, AirPlatformAttack) dives from 460 m at 60 m on a rifleman in a foxhole at (620, 60); a second dives on a rifleman in the open at (960, 60). Judge: (1) the man in the foxhole STAYS IN IT - never more than 3 m from its centre (a hole is where a man survives a drone: he gets down, not out; measured 2026-12-16: ShelterFromAir flees, he climbs out at 10 s and runs 64 m, CE-13009); (2) he reacts to the drone at all (not upright in the drone's sight for 5 s once it is within 300 m - see the handoff: the drone-sight row is authored with the MF-3 drill). Outcome (who survives) is a band over seeds, NOT judged here (R-3130). Check: scripts/scenario-regression.sh front-foxhole-vs-fpv"
+ },
+ "entities": {
+  "f1303001-0000-4000-8000-000000000010": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "foxhole",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690009
+   },
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Foxhole D",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1303002-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     1.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Foxhole",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1303002-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     960,
+     60,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Open",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1303003-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     620,
+     520,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone F",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1303002-0000-4000-8000-000000000007"
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1303003-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     960,
+     520,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone O",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1303002-0000-4000-8000-000000000008"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

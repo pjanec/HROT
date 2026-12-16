@@ -1,0 +1,152 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: two pairs of riflemen (Rifleman 200, the default SOP, NO task, no ROE authored), Blue vs Red, 60 m apart in the open on city-battle's 1 m ground; the pairs are 340 m apart. Judge: (1) a man who sees a hostile soldier at 60 m opens fire within 20 s - measured 2026-12-16: 0 rounds in 150 s, ROE 'FireUnset (set by Unmarked)', WeaponPosture stays AtEase (CE-13008). Fail: 150 s of two armed enemies looking at each other at 60 m. \u26a0 If behaviors rules an unset ROE must stay silent, the scenario authors an explicit ROE and row (1) stays. Check: scripts/scenario-regression.sh front-open-fire"
+ },
+ "entities": {
+  "f1301001-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "foxhole",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690001
+   },
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Foxhole F",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1301002-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     1.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Foxhole",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1301002-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     620,
+     120.0,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red F",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1301002-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     960,
+     60,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Open",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1301002-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     960,
+     120.0,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red O",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  }
+ }
+}
