@@ -114,7 +114,7 @@ namespace Fdp.Toolkits.Tests.Aggregate
             var civilian = Row(0);   // the engine's "Person" body: no armour
             // ⭐ and the table carries the ZONES a hit draws from: shares sum to 1, share × factor sums to 1 (the mean), the head is 4× a bare torso
             var db2 = new TkbDatabase();
-            var sold = new TkbTemplate("Man", Rifleman) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = 1 } };
+            var sold = new TkbTemplate("Man", Rifleman) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army } };
             sold.AddDescriptor(new WeaponSuiteDto { Mounts = new() { new WeaponMountDto
                 { DispersionMils = 2f, Penetration = 5f, DamagePerHit = 25f, Range = 300f, AimSeconds = 0.8f, MagazineSize = 30, ReloadSeconds = 3f } } });
             sold.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 25f });
@@ -127,7 +127,7 @@ namespace Fdp.Toolkits.Tests.Aggregate
             Assert.Equal(1f, shares, 4); Assert.Equal(1f, mean, 4);
             var back = KillerVictimTable.FromJson(tz.ToJson());
             Assert.Equal(tz.ManZoneFactor, back.ManZoneFactor);
-            var soldier = Row(1);    // the "Soldier" body (DIS 3.1.*.1): a vest, front 5 on the torso (bodies.json)
+            var soldier = Row(Fdp.Core.DisCodes.LifeFormCategory.Army);    // the "Soldier" body (⭐ R-1067: a SISO v37 combatant organisation, here Army 11): a vest, front 5 on the torso (bodies.json)
             Assert.Equal(25f * KillerVictimGenerator.MeanZoneFactor, civilian.DamagePerHit, 3);   // body 25 HP = slot 25: scale 1
             // the soldier's torso share loses half (5 mm vs 5 mm: ArmorModel's penetration chance 0.5); head, arms and legs are bare in front
             float lost = KillerVictimGenerator.TorsoShare * 1f * (25f - ArmorModel.HitDamage(5f, 25f, 5f));

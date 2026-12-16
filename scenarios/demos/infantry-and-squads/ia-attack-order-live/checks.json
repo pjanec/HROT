@@ -1,0 +1,31 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3577: a lone rifleman's Attack order is carried through. From the header's Judge (1)-(3).",
+  "runFor": 150,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "(1) Rifleman 1 fires",
+      "on": "shot",
+      "by": "Rifleman 1"
+    },
+    {
+      "name": "(2) Rifleman 2 is down by 120 s",
+      "on": "field",
+      "who": "Rifleman 2",
+      "path": "Health.Current",
+      "op": "==",
+      "value": 0,
+      "before": 120
+    },
+    {
+      "name": "(3) the attack is never replaced by the contact reaction (FightFromCover)",
+      "never": {
+        "on": "task",
+        "who": "Rifleman 1",
+        "is": "FightFromCover"
+      }
+    }
+  ]
+}

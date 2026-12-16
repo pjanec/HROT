@@ -3488,7 +3488,7 @@ namespace CarKinem.Tests.Systems
             var t = Fdp.Toolkit.Terrain.ContactBreachTable.Shared;
             var tank = t.For(tracked: true, 60000f)!;
             Assert.True(tank.Solids); Assert.Equal(40f, tank.SolidsMaxAreaM2); Assert.Equal(0.6f, tank.SpeedKept);
-            var dozer = t.For(tracked: true, 40000f, false, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 9, Subcategory = 1 })!;
+            var dozer = t.For(tracked: true, 40000f, false, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = Fdp.Core.DisCodes.LandCategory.ArmoredUtilityVehicle, Subcategory = Fdp.Core.DisCodes.Engineer.BulldozerSub })!;
             Assert.Equal("bulldozer", dozer.Name); Assert.True(dozer.Solids); Assert.Equal(40f, dozer.SolidsMaxAreaM2);
             Assert.False(t.For(tracked: true, 25000f)!.Solids); Assert.Equal(40f, t.For(tracked: true, 25000f)!.SolidsMaxAreaM2);   // the IFV would fit by area: the FLAG is what holds it
             Assert.Null(t.For(tracked: false, 12000f));
@@ -3507,7 +3507,7 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-4629</c> ① — a possessed BULLDOZER (its own row, DIS 1.1.*.9.1, a blade) at speed into a BUILDING wall opens a BLADE-WIDE passage (its 4.3 m blade +
+        /// ⭐⭐ <c>CE-4629</c> ① — a possessed BULLDOZER (its own row, DIS 1.1.*.3.22 — SISO D9R, R-1067 — a blade) at speed into a BUILDING wall opens a BLADE-WIDE passage (its 4.3 m blade +
         /// the cut margin each side) of the wall's FULL height (3 m), centred on the hull — and is still held outside (B-D4, R-3025). A TANK's bump stays door-sized
         /// (1.2 × 2.2 m) but is centred on the hull too (it used to sit on the contact corner). 🔴 Red-proof: drop the <c>blade</c> branch in <c>ContactBreach.OnContact</c>
         /// ⇒ the dozer opens 1.2 × 2.2 m; centre on <c>hit.At</c> again ⇒ the tank's hole sits ~1.6 m off the hull's centreline.
@@ -3517,7 +3517,7 @@ namespace CarKinem.Tests.Systems
         {
             var (repo, e) = Possessed(VehicleClass.Tank, 49000f, 1f, HouseAtX15);
             ref var vp = ref repo.GetComponentRW<VehicleParams>(e); vp.Width = 4.3f; vp.Length = 8f;
-            repo.SetDisType(e, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 9, Subcategory = 1 });
+            repo.SetDisType(e, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = Fdp.Core.DisCodes.LandCategory.ArmoredUtilityVehicle, Subcategory = Fdp.Core.DisCodes.Engineer.BulldozerSub });
             var (nose, breaches, _) = DriveInto(repo, e, 8f);
             Assert.NotEmpty(breaches);
             float wide = 0f; foreach (var b in breaches) { wide += b.To - b.From; Assert.Equal(3f, b.Top - b.Bottom, 2); }
@@ -3568,7 +3568,7 @@ namespace CarKinem.Tests.Systems
 
             var (dozer, d) = Possessed(VehicleClass.Tank, 49000f, 1f, HouseAtX15);   // a bulldozer's blade on a building
             ref var vp = ref dozer.GetComponentRW<VehicleParams>(d); vp.Width = 4.3f; vp.Length = 8f;
-            dozer.SetDisType(d, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 9, Subcategory = 1 });
+            dozer.SetDisType(d, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = Fdp.Core.DisCodes.LandCategory.ArmoredUtilityVehicle, Subcategory = Fdp.Core.DisCodes.Engineer.BulldozerSub });
             All(DriveInto(dozer, d, 8f).Breaches, d, Fdp.Toolkit.Terrain.BreachCause.Blade);
             dozer.Dispose();
         }
@@ -3585,7 +3585,7 @@ namespace CarKinem.Tests.Systems
         {
             var (repo, e) = Possessed(VehicleClass.Tank, 49000f, 1f, HouseAtX15);
             ref var vp = ref repo.GetComponentRW<VehicleParams>(e); vp.Width = 4.3f; vp.Length = 8f;
-            if (dozer) repo.SetDisType(e, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 9, Subcategory = 1 });
+            if (dozer) repo.SetDisType(e, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = Fdp.Core.DisCodes.LandCategory.ArmoredUtilityVehicle, Subcategory = Fdp.Core.DisCodes.Engineer.BulldozerSub });
             if (!possessed) repo.RemoveComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(e);
             var spatial = new SpatialHashSystem();
             var kin = new CarKinematicsSystem(new TrajectoryPoolManager());

@@ -72,7 +72,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.Checkpoint, Params = typeof(CheckpointParamsJsonDto), Categories = BehaviorCategory.Commander,
             Description = "A squad mans a vehicle checkpoint at the end of an approach route: a stopper, two searchers, the machine gun and the reaction, watching who comes in.")]
-        [BTreeDefinition(BehaviorNames.Checkpoint, Curated = true, Group = "Library/Security", ParamsType = typeof(CheckpointBlackboard))]
+        [BTreeDefinition(BehaviorNames.Checkpoint, Curated = true, Group = "Library/Combat", ParamsType = typeof(CheckpointBlackboard))]
         public static BTreeBuilder<CheckpointBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<CheckpointBlackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Order, bb => bb.State, Run);

@@ -48,21 +48,21 @@ namespace Fdp.Toolkit.Physics.Tests
             _world.RegisterEvent<DamageAssessedEvent>();
             _world.RegisterManagedEvent<DestroyEntityCommand>();
 
-            _db.Register(Type(Soldier, new DISEntityType { Kind = 3, Domain = 1, Category = 1 }));
+            _db.Register(Type(Soldier, new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army }));
             _db.Register(Type(Civilian, new DISEntityType { Kind = 3, Domain = 1 }));
-            var militia = Type(Militia, new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            var militia = Type(Militia, new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army });
             militia.AddDescriptor(new BodyZonesDto { Zones = { new BodyZoneDto { Zone = "Torso", ArmourFront = 0, ArmourRear = 0 } } });
             _db.Register(militia);
-            var vested = Type(Vested, new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            var vested = Type(Vested, new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army });
             vested.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 100f, ArmorFront = 8f });
             _db.Register(vested);
             _db.Register(Type(Truck, new DISEntityType { Kind = 1, Domain = 1, Category = 7 }));
             var tank = Type(Tank, new DISEntityType { Kind = 1, Domain = 1, Category = 1 });
             tank.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000f, ArmorFront = 500f, ArmorSide = 80f, ArmorRear = 40f, ArmorTop = 30f });
             _db.Register(tank);
-            foreach (var (id, sub) in new[] { (Hmg, (byte)1), (Atgm, (byte)3) })   // ⭐ CE-3214 — weapon systems (§5b's casing and health)
+            foreach (var (id, cat, sub) in new[] { (Hmg, DisCodes.LandCategory.FixedGun, DisCodes.WeaponSystem.GunHmg), (Atgm, DisCodes.LandCategory.FixedLauncher, DisCodes.WeaponSystem.LauncherAtgm) })   // ⭐ CE-3214 — weapon systems (§5b's casing and health)
             {
-                var w = Type(id, new DISEntityType { Kind = 1, Domain = 1, Category = 50, Subcategory = sub });
+                var w = Type(id, new DISEntityType { Kind = 1, Domain = 1, Category = cat, Subcategory = sub });
                 w.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 80f, ArmorFront = 1.5f, ArmorSide = 1.5f, ArmorRear = 1.5f, ArmorTop = 1.5f });
                 _db.Register(w);
             }

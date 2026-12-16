@@ -20,7 +20,7 @@ namespace Fdp.Toolkit.Tests.Combat
     public sealed class HeldItemsTests : IDisposable
     {
         private const long PhoneCivType = 9401, SpotterType = 9402, PistolCivType = 9403, SniperType = 9404, BulletAmmo = 9490;
-        private static readonly DISEntityType CivilianDis = new() { Kind = 3, Domain = 1, Category = 2 };
+        private static readonly DISEntityType CivilianDis = new() { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Civilian };
 
         private readonly UtilityTestWorld _world = new();
 

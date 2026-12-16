@@ -149,7 +149,12 @@ namespace Hrot.Core.Tkb
             //   uses Kind 5 below the level). The mask names the level Kind 5 · Domain 0 · Category 90, so the picker names it (DisNameTable).
             yield return C("ScenarioMacro", "Scenario Macro (HROT)", "5.0.*.90");
             // ⭐ CE-4624 (minefields §3a, MS-T1) — the minefield: a cultural feature (5.0.*.91, beside the scenario macro's 5.0.*.90), one entity per field
-            yield return C("Minefield", "Minefield (HROT)", "5.0.*.91");
+            yield return C("Minefield", "Minefield", "5.1.*.5.10-12");   // ⭐ R-1067 (CE-6557) — SISO obstacle minefields (hasty 10 · prepared 11 · scatterable 12) was HROT 5.0.*.91;
+            // ⭐ R-1067 (CE-6557) — SISO cultural features are LAND (domain 1): the levels the built-in obstacles / bridges / targets use
+            yield return C("LandFeature", "Land", "5.1");
+            yield return C("FeatureBridge", "Bridge", "5.1.*.1");
+            yield return C("FeatureObstacle", "Obstacle", "5.1.*.5");
+            yield return C("TemporaryBuilding", "Temporary Building Structure", "5.1.*.30");
             yield return C("Supply", "Supply", "6");
             yield return C("Radio", "Radio", "7");
             yield return C("Expendable", "Expendable", "8");
@@ -164,7 +169,7 @@ namespace Hrot.Core.Tkb
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
-            yield return C("WheeledUtility", "Wheeled Utility", "1.1.*.3,6,7");
+            yield return C("WheeledUtility", "Wheeled Utility", "1.1.*.6,7");   // ⭐ R-1067 (CE-6557) — no longer 3: SISO's ARMOURED utility holds the tracked engineer vehicles (D9R, ABV, AVLB); a generic 3 keeps the wheeled-utility LOOK through VisualFamily["ArmoredUtilityVehicle"]
             yield return C("Tank", "Tank", "1.1.*.1");
             yield return C("Afv", "Armored Fighting Vehicle", "1.1.*.2");
             yield return C("ArmoredUtilityVehicle", "Armored Utility Vehicle", "1.1.*.3");
@@ -175,12 +180,12 @@ namespace Hrot.Core.Tkb
             yield return C("SmallTrackedUtilityVehicle", "Small Tracked Utility Vehicle", "1.1.*.8");
             yield return C("LargeTrackedUtilityVehicle", "Large Tracked Utility Vehicle", "1.1.*.9");
             // ⭐ CE-6006 (showcase world, D-6) — the bulldozer: a large tracked utility vehicle (a D9) with its own subcategory, so the 3-D map draws a dozer, not a box
-            yield return C("Bulldozer", "Bulldozer (HROT)", "1.1.*.9.1");
+            yield return C("Bulldozer", "Bulldozer", "1.1.*.3.22");   // ⭐ R-1067 — SISO Armored Bulldozer D9R (was HROT 1.1.*.9.1)
             // ⭐ CE-4624 (minefields MS-T4, MF-9) — the mine-clearing vehicle (TKB 116): a heavier large tracked utility vehicle, beside the dozer; ui maps the class to its 3-D family (MS-U4)
-            yield return C("MineClearer", "Mine Clearer (HROT)", "1.1.*.9.2");
+            yield return C("MineClearer", "Mine Clearer", "1.1.*.3.31");   // ⭐ R-1067 — SISO M1150 Assault Breacher Vehicle (was HROT 1.1.*.9.2)
             // ⭐ CE-4693 (bridge laying BL-S3 / BL-S4) — the bridge engineers: an assault bridge layer on a tracked chassis (TKB 118), a floating-bridge transporter on wheels (TKB 119)
-            yield return C("AssaultBridgeLayer", "Assault Bridge Layer (HROT)", "1.1.*.9.3");
-            yield return C("FloatingBridgeEngineer", "Floating Bridge Engineer (HROT)", "1.1.*.7.1");
+            yield return C("AssaultBridgeLayer", "Assault Bridge Layer", "1.1.*.3.4");   // ⭐ R-1067 — SISO AVLB (was HROT 1.1.*.9.3)
+            yield return C("FloatingBridgeEngineer", "Floating Bridge Engineer (HROT)", "1.1.*.7.200");   // ⭐ R-1067 — HROT subcategory 200 (SISO has the ribbon BRIDGE, not its truck)
             // ⭐ CE-4617 (B-2, the ids note) — the radar SAM vehicle: SISO category 28 "Air Defense / Missile Defense Unit Equipment"; ui maps
             //   the class to its 3-D family (VisualFamily.AirDefenceVehicle) — the ONE key both lanes share
             yield return C("AirDefenceVehicle", "Air Defence Vehicle", "1.1.*.28");
@@ -194,19 +199,21 @@ namespace Hrot.Core.Tkb
             yield return C("Motorcycle", "Motorcycle", "1.1.*.80");
             // ⭐ Weapon systems WS-1 (R-2016, docs/designs/weapons/DESIGN_Weapon_Systems.md §5) — a weapon that is an entity: Category 50
             //   (HROT; free on land), subcategories by kind.
-            yield return C("WeaponSystem", "Weapon System (HROT)", "1.1.*.50");
-            yield return C("HmgWeaponSystem", "Heavy Machine Gun (HROT)", "1.1.*.50.1");
-            yield return C("MinigunWeaponSystem", "Minigun (HROT)", "1.1.*.50.2");
-            yield return C("AtgmWeaponSystem", "ATGM Launcher (HROT)", "1.1.*.50.3");
-            yield return C("LauncherWeaponSystem", "Rocket Launcher (HROT)", "1.1.*.50.4");
-            yield return C("SentryWeaponSystem", "Sentry Gun (HROT)", "1.1.*.50.5");
+            yield return C("WeaponSystem", "Weapon System (HROT)", "1.1.*.42-43");
+            yield return C("FixedGun", "Fixed Gun", "1.1.*.42");             // ⭐ R-1067 — the SISO levels name the picker folders
+            yield return C("FixedLauncher", "Fixed Missile Launcher", "1.1.*.43");   // ⭐ R-1067 (CE-6557) — SISO 42 fixed gun / 43 fixed launcher ⛔ was 50, which SISO names Unmanned;
+            yield return C("HmgWeaponSystem", "Heavy Machine Gun (HROT)", "1.1.*.42.1");
+            yield return C("MinigunWeaponSystem", "Minigun (HROT)", "1.1.*.42.2");
+            yield return C("AtgmWeaponSystem", "ATGM Launcher (HROT)", "1.1.*.43.1");
+            yield return C("LauncherWeaponSystem", "Rocket Launcher (HROT)", "1.1.*.43.2");
+            yield return C("SentryWeaponSystem", "Sentry Gun (HROT)", "1.1.*.42.3-4");
             // ⭐ CE-1112 (docs/DESIGN_Map_3D_Mode.md §6v AD-V1) — backend's air defence (CE-2187 / CE-2190, Weapon Systems §5c)
-            yield return C("ManpadsWeaponSystem", "MANPADS (HROT)", "1.1.*.50.6");
-            yield return C("AaGunWeaponSystem", "Anti-Aircraft Gun (HROT)", "1.1.*.50.7");
+            yield return C("ManpadsWeaponSystem", "MANPADS (HROT)", "1.1.*.43.3");
+            yield return C("AaGunWeaponSystem", "Anti-Aircraft Gun (HROT)", "1.1.*.42.5");
             // ⭐ CE-1169 / CE-1179 (ui; backend's pick-up weapons and charge, CE-3233 B-11) — drawn as what they are, not the generic HMG
-            yield return C("PickUpRifleWeaponSystem", "Rifle, pick-up (HROT)", "1.1.*.50.8");
-            yield return C("PickUpPistolWeaponSystem", "Pistol, pick-up (HROT)", "1.1.*.50.9");
-            yield return C("ExplosiveChargeWeaponSystem", "Explosive Charge (HROT)", "1.1.*.50.10");
+            yield return C("PickUpRifleWeaponSystem", "Rifle, pick-up (HROT)", "1.1.*.42.6");
+            yield return C("PickUpPistolWeaponSystem", "Pistol, pick-up (HROT)", "1.1.*.42.7");
+            yield return C("ExplosiveChargeWeaponSystem", "Explosive Charge (HROT)", "1.1.*.43.4");
 
             // Air platforms: groups, then categories
             yield return C("Helicopter", "Helicopter", "1.2.*.20-25");
@@ -216,7 +223,7 @@ namespace Hrot.Core.Tkb
             yield return C("AttackAircraft", "Attack/Strike", "1.2.*.2");
             // ⭐ CE-10000 (air lane, AC-7, R-10002) — the MiG-29 class (409): a HROT subcategory under Fighter (the LandAnimal 200+ precedent), so its
             //   twin-fin body is keyed by a class, never a country (DESIGN_Air_Combat §4d; the look is ui's, AC-15)
-            yield return C("TwinEngineFighter", "Twin-Engine Fighter (HROT)", "1.2.*.1.200");
+            yield return C("TwinEngineFighter", "Twin-Engine Fighter", "1.2.222.1.2");   // ⭐ R-1067 — SISO MiG-29 Fulcrum (was HROT 1.2.*.1.200)
             yield return C("Bomber", "Bomber", "1.2.*.3");
             yield return C("CargoTanker", "Cargo/Tanker", "1.2.*.4");
             yield return C("PatrolAircraft", "ASW/Patrol/Observation", "1.2.*.5");
@@ -226,7 +233,7 @@ namespace Hrot.Core.Tkb
             yield return C("AttackHelicopter", "Attack Helicopter", "1.2.*.20");
             // ⭐ CE-4634 (ui, DESIGN_Dragon §8.2 K-1; cross-lane: behaviors owns the dragon, TKB 411 DIS 1.2.0.20.99) — a HROT subcategory under the attack
             //   helicopter (the TwinEngineFighter precedent), so the dragon's look is keyed by a class: more specific, so it is not drawn as an AH-64
-            yield return C("Dragon", "Dragon (HROT)", "1.2.*.20.99");
+            yield return C("Dragon", "Dragon (HROT)", "1.2.*.20.199");   // ⭐ R-1067 — 199 (SISO uses the attack-helicopter subcategories 1-…)
             yield return C("UtilityHelicopter", "Utility Helicopter", "1.2.*.21");
             yield return C("PatrolHelicopter", "ASW/Patrol Helicopter", "1.2.*.22");
             yield return C("CargoHelicopter", "Cargo Helicopter", "1.2.*.23");
@@ -242,24 +249,36 @@ namespace Hrot.Core.Tkb
             yield return C("AirPerson", "Air", "3.2");
             yield return C("SurfacePerson", "Surface", "3.3");
             yield return C("SubsurfacePerson", "Subsurface", "3.4");
-            yield return C("Infantry", "Infantry (HROT)", "3.1.*.1");
+            yield return C("Infantry", "Infantry", "3.1.*.10-49,90-119");   // ⭐ R-1067 (CE-6557) — SISO v37 organisations: armed forces 10-49 (11 army, 13 air force, 30 special forces …), irregular / insurgent / paramilitary 90-119 was HROT 3.1.*.1;
             // ⭐ CE-3220 (civilians B-2, CV-1, R-3013) — the civilian family and the security forces (CivilianTkbCatalog), HROT's own categories
-            yield return C("Civilian", "Civilian (HROT)", "3.1.*.2");
-            yield return C("SecurityForce", "Security Force (HROT)", "3.1.*.3");
+            yield return C("Civilian", "Civilian", "3.1.*.120-139");   // ⭐ R-1067 — SISO v37 humanitarian 120, civilian 130, EMT / firefighter / press 131-133 was HROT 3.1.*.2;
+            yield return C("SecurityForce", "Security Force", "3.1.*.50-89");   // ⭐ R-1067 — SISO v37 law enforcement 50, non-military government 70 was HROT 3.1.*.3;
+            // ⭐ R-1067 (CE-6557) — the SISO v37 ORGANISATION levels (enum 472) a built-in person uses: each names its category, so the picker's
+            //   folders read "Army", "Insurgent", "Civilian" (a range above names no level). More specific than the three ranges, so they win.
+            yield return C("ConventionalForces", "Conventional Armed Forces", "3.1.*.10");
+            yield return C("Army", "Army", "3.1.*.11");
+            yield return C("AirForcePersonnel", "Air Force", "3.1.*.13");
+            yield return C("SpecialForces", "Special Operations Forces", "3.1.*.30");
+            yield return C("LawEnforcement", "Law Enforcement", "3.1.*.50");
+            yield return C("IrregularForces", "Irregular Forces", "3.1.*.100");
+            yield return C("TerroristCombatant", "Terrorist Combatant", "3.1.*.101");
+            yield return C("Insurgent", "Insurgent", "3.1.*.102");
+            yield return C("CivilianPeople", "Civilian", "3.1.*.130");
             // ⭐ CE-4623 AB-1 (DESIGN_Animals §4a, AR-19) — the ANIMALS: parents split by domain (a range below "LandPerson" in rank would lose to
             //   it — these are more specific, so they win, R-279), then the species. ⛔ Never "Person": nothing that means a man may match an animal.
             yield return C("LandAnimal", "Land Animal (HROT)", "3.1.*.200-209");
-            yield return C("AirAnimal", "Air Animal (HROT)", "3.2.*.205-209");   // ⚠ a range (L-A1): "Bird" holds the exact 3.2.*.205 and two classes may not share a mask
-            yield return C("Cattle", "Cattle (HROT)", "3.1.*.200");
-            yield return C("Sheep", "Sheep (HROT)", "3.1.*.201");
-            yield return C("Horse", "Horse (HROT)", "3.1.*.202");
-            yield return C("Dog", "Dog (HROT)", "3.1.*.203");
-            yield return C("Cat", "Cat (HROT)", "3.1.*.204");
-            yield return C("Poultry", "Poultry (HROT)", "3.1.*.206");
-            yield return C("Pig", "Pig (HROT)", "3.1.*.207");
-            yield return C("Goat", "Goat (HROT)", "3.1.*.208");
-            yield return C("Rabbit", "Rabbit (HROT)", "3.1.*.209");   // ⭐ the rabbit (TKB 715, AN-21e): without a class of its own it fell back to Person and was drawn as a child
-            yield return C("Bird", "Bird (HROT)", "3.2.*.205");
+            yield return C("AirAnimal", "Air Animal", "3.2.*.200-209");   // ⚠ a range (L-A1): "Bird" holds the exact 3.2.*.200 and two classes may not share a mask
+            yield return C("Mammal", "Mammal", "3.1.*.200");   // ⭐ R-1067 — SISO land mammal: names the level; the species below it
+            yield return C("Cattle", "Cattle", "3.1.*.200.60-70");   // ⭐ R-1067 — SISO mammal 200, the species in the subcategory (enum 100): cow 60, ox 61, ox with cart 70
+            yield return C("Sheep", "Sheep", "3.1.*.200.40");
+            yield return C("Horse", "Horse", "3.1.*.200.80-95");   // horse 80 … mule with cargo 95
+            yield return C("Dog", "Dog", "3.1.*.200.1-39");   // small 1 … very large 31
+            yield return C("Cat", "Cat (HROT)", "3.1.*.200.220");
+            yield return C("Poultry", "Poultry", "3.2.*.200.22");   // SISO puts the chicken among the air birds
+            yield return C("Pig", "Pig", "3.1.*.200.50");
+            yield return C("Goat", "Goat", "3.1.*.200.41");
+            yield return C("Rabbit", "Rabbit (HROT)", "3.1.*.200.221");   // ⭐ the rabbit (TKB 715, AN-21e): without a class of its own it fell back to Person and was drawn as a child
+            yield return C("Bird", "Bird", "3.2.*.200");
 
             // ⭐ CE-2139 (C3, R-278) — UNITS, under their own Kind (UnitDis): Category = arm, Subcategory = echelon. The Kind's
             //   display name is the picker's units folder (EntityTypeCatalog.UnitsFolder, which ExCon's ORBAT list keys on).
@@ -290,11 +309,14 @@ namespace Hrot.Core.Tkb
         public const ushort Russia = 222;
         public const ushort UnitedKingdom = 224;
         public const ushort UnitedStates = 225;
+        // ⭐ R-1067 (CE-6557) — the countries the SISO codes of the built-in types use (DisCodes.Country)
+        public const ushort Afghanistan = DisCodes.Country.Afghanistan, Iraq = DisCodes.Country.Iraq, Israel = DisCodes.Country.Israel, Sweden = DisCodes.Country.Sweden;
 
         private static readonly Dictionary<ushort, string> s_names = new()
         {
             [France] = "France", [Germany] = "Germany", [Russia] = "Russia",
             [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States",
+            [Afghanistan] = "Afghanistan", [Iraq] = "Iraq", [Israel] = "Israel", [Sweden] = "Sweden",
         };
 
         /// <summary>Every named country.</summary>

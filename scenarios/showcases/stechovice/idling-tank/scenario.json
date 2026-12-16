@@ -26,15 +26,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1737.86792,
@@ -222,15 +213,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        1,
-        222,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2056.06592,
@@ -415,15 +397,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        1,
-        222,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2197.4873,

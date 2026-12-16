@@ -3523,7 +3523,7 @@ public sealed class Map3DFrameRail
     /// <summary>
     /// ⭐ CE-4648 (docs/designs/person-looks/DESIGN_Person_Outfits.md §6) — the (V) acceptance for the Middle-East wardrobes, drawn with the data path's STAND-INS
     /// (robe and abaya = a long box, scarves = the long-hair box in the cloth's colour, chest rig = the vest box): a row each of men, women, boys, girls and the
-    /// elderly (1105–1110), and the fighters (2003, 2010, 2011, 2012) with their rifles. Face-on, then the fighters closer. Screenshots <c>ce4648-*.png</c>.
+    /// elderly (1105–1110), and the fighters (2003, 2010, 2012; 2011 merged into 2003, CE-6557) with their rifles. Face-on, then the fighters closer. Screenshots <c>ce4648-*.png</c>.
     /// </summary>
     [SkippableFact]
     public void CE4648_V_MiddleEastPeople_AndFighters_AreDressedFromTheirWardrobes()
@@ -3560,7 +3560,7 @@ public sealed class Map3DFrameRail
         for (int row = 0; row < cast.Length; row++)
             for (int i = 0; i < 6; i++) Person(cast[row], 0.9f * (row % 2), 4.5f - (row * 6 + i) * 0.26f);
         long[] fighters = [Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastFighter,
-                           Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastFighterRpg, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner];
+                           Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner];
         for (int i = 0; i < 8; i++) Person(fighters[i % fighters.Length], 3.0f, 2.6f - i * 0.7f, ForceId.Hostile);
 
         using var frame = UiFrameHarness.Begin(1280, 800);
@@ -4600,8 +4600,8 @@ Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud change
         var tkb = Map3DTests.BuiltIn();
         Fdp.Core.DISEntityType Dis(byte category, byte sub = 0) => new() { Kind = 1, Domain = 1, Country = 225, Category = category, Subcategory = sub };
         void Type(int id, string name, Fdp.Core.DISEntityType dis) => tkb.Register(new Fdp.Interfaces.TkbTemplate(name, id) { DisType = dis });
-        Type(990001, "M2 HMG (test)", Dis(50, 1)); Type(990002, "M134 minigun (test)", Dis(50, 2)); Type(990003, "Kornet (test)", Dis(50, 3));
-        Type(990004, "Javelin (test)", Dis(50, 4)); Type(990005, "Sentry gun (test)", Dis(50, 5)); Type(990006, "81 mm mortar (test)", Dis(10));
+        Type(990001, "M2 HMG (test)", Dis(42, 1)); Type(990002, "M134 minigun (test)", Dis(42, 2)); Type(990003, "Kornet (test)", Dis(43, 1));
+        Type(990004, "Javelin (test)", Dis(43, 2)); Type(990005, "Sentry gun (test)", Dis(42, 4)); Type(990006, "81 mm mortar (test)", Dis(10));
         Type(990007, "M119 105 mm (test)", Dis(5)); Type(990008, "M109 155 mm (test)", Dis(4));
         var pickup = new Fdp.Interfaces.TkbTemplate("Technical (test)", 990009) { DisType = Dis(6) };
         pickup.AddDescriptor(new CarrierDefDto

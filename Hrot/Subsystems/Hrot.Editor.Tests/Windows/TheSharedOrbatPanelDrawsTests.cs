@@ -447,9 +447,9 @@ public sealed class TheSharedOrbatPanelDrawsTests : IDisposable
             w.AddComponent(e, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = plt, Designation = role });
             return e;
         }
-        Member("Sgt Dvorak", new DISEntityType { Kind = 3, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.SquadLeader);
-        Member("Pvt Svoboda", new DISEntityType { Kind = 3, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
-        var enemy = Member("Pvt Hostile", new DISEntityType { Kind = 3, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
+        Member("Sgt Dvorak", new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army }, Fdp.Core.CommandHierarchy.TacticalDesignation.SquadLeader);
+        Member("Pvt Svoboda", new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
+        var enemy = Member("Pvt Hostile", new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
         w.SetComponent(enemy, new EntityInfo { Name = new FixedString64("Pvt Hostile"), ForceId = ForceId.Hostile });   // ⭐ CE-4973 (LC-47) — a Hostile man's glyph is red, never the Friend blue
         Member("M1 #1", new DISEntityType { Kind = 1, Domain = 1, Category = 1 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);
         Member("HMMWV", new DISEntityType { Kind = 1, Domain = 1, Category = 6 }, Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman);

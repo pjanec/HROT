@@ -28,21 +28,21 @@ public static class MapLayerRegistry
     // Matches IEEE 1278.1 enumeration table.
 
     /// <summary>DIS Domain: Land (ground vehicles, infantry).</summary>
-    private const byte DomainLand = 1;
+    private const byte DomainLand = Fdp.Core.DisCodes.Domain.Land;
 
     /// <summary>DIS Domain: Air (fixed-wing, rotary, UAV).</summary>
-    private const byte DomainAir = 2;
+    private const byte DomainAir = Fdp.Core.DisCodes.Domain.Air;
 
     /// <summary>DIS Kind: Platform (armored vehicles, aircraft).</summary>
-    private const byte KindPlatform = 1;
+    private const byte KindPlatform = Fdp.Core.DisCodes.Kind.Platform;
 
     /// <summary>DIS Kinds whose domain is not a unit's: a Munition (its domain is its TARGET) and an Expendable (its medium).</summary>
-    private const byte KindMunition = 2, KindExpendable = 8;
+    private const byte KindMunition = Fdp.Core.DisCodes.Kind.Munition, KindExpendable = Fdp.Core.DisCodes.Kind.Expendable, KindCulturalFeature = Fdp.Core.DisCodes.Kind.CulturalFeature;
 
     /// <summary>⭐ <c>CE-3213</c> (backend, cross-lane) — a domain means "land / air" only for a unit: a platform, a life form, a composite
     /// unit (kind 11). A munition's domain is its target (1 anti-air, 2 anti-armour …) and an expendable's its medium, so neither belongs in
     /// a units layer.</summary>
-    private static bool IsUnit(DISEntityType dis) => dis.Kind is not (KindMunition or KindExpendable);
+    private static bool IsUnit(DISEntityType dis) => dis.Kind is not (KindMunition or KindExpendable or KindCulturalFeature);   // ⭐ R-1067 — a SISO cultural feature is LAND (domain 1): an obstacle / target is not a ground unit
 
     // ── Bit allocations ──────────────────────────────────────────────────────
     //

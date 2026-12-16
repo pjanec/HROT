@@ -48,15 +48,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1930,
@@ -275,15 +266,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1970,
@@ -502,15 +484,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1930,
@@ -729,15 +702,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2050,
@@ -967,15 +931,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1930,
@@ -1205,15 +1160,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           2130,

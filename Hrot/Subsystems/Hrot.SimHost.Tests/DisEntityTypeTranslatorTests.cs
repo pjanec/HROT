@@ -13,109 +13,52 @@ namespace Hrot.SimHost.Tests
     {
         private const string SubsystemType = "Test.Scenario";
 
-        // ── (a) Direct round-trip ─────────────────────────────────────────────
+        // ⭐⭐ R-1068 (CE-6557; user 2026-12-16: "remove DIS from scenarios … give one TKB type exactly one DIS") — a scenario stores the TKB type
+        //   only; the entity's DIS comes from its type on spawn (NetworkSpawningSystem). These rails replace the old round-trip / fallback ones,
+        //   which pinned the stored copy. 🔴 Red-proof: the old Extract (writes the array) ⇒ (a) red; the old Inject (SetDisType) ⇒ (b) red.
 
-        /// <summary>
-        /// Entity with explicit non-zero DisType: serialise → deserialise into a fresh repo,
-        /// assert that GetDisType returns a value whose .Value equals the original.
-        /// </summary>
+        /// <summary>(a) Saving an entity with a DIS type writes NO <c>DisEntityType</c> into the scenario.</summary>
         [Fact]
-        public void RoundTrip_ExplicitDisType_PreservesAllFields()
+        public void R1068_ASavedScenario_StoresNoDisType()
         {
             using var repo = new EntityRepository();
             var entity = repo.CreateEntity();
+            repo.SetDisType(entity, new DISEntityType { Kind = 3, Domain = 1, Country = 225, Category = DisCodes.LifeFormCategory.Army });
 
-            var original = new DISEntityType
-            {
-                Kind        = 1,
-                Domain      = 2,
-                Country     = 225,
-                Category    = 3,
-                Subcategory = 4,
-                Specific    = 5,
-                Extra       = 6,
-            };
-            repo.SetDisType(entity, original);
-
-            var serializer = new ScenarioSerializerBuilder(SubsystemType)
-                .RegisterTranslator(new DisEntityTypeTranslator())
-                .Build();
-
+            var serializer = new ScenarioSerializerBuilder(SubsystemType).RegisterTranslator(new DisEntityTypeTranslator()).Build();
             var dom = serializer.Serialize(repo, new ScenarioHeader(SubsystemType));
 
-            using var freshRepo = new EntityRepository();
-            serializer.Deserialize(freshRepo, dom);
-
-            // Locate the first live entity in the fresh repository.
-            Entity loaded = Entity.Null;
-            for (int i = 0; i <= freshRepo.MaxEntityIndex; i++)
-            {
-                var candidate = new Entity(i, freshRepo.GetEntityIndex().GetMetadata(i).Generation);
-                if (freshRepo.IsAlive(candidate))
-                {
-                    loaded = candidate;
-                    break;
-                }
-            }
-
-            Assert.NotEqual(Entity.Null, loaded);
-            var result = freshRepo.GetDisType(loaded);
-            Assert.Equal(original.Value, result.Value);
+            Assert.DoesNotContain(DisEntityTypeTranslator.Key, dom.ToJsonString());
+            Assert.Empty(new DisEntityTypeTranslator().Extract(repo, entity, NullGuidResolver.Instance));
         }
 
-        // ── (b) TKB fallback: zeroed DisType resolved via ITkbDatabase singleton ─
-
-        /// <summary>
-        /// Entity with zeroed DisType but a <see cref="TkbIdentity"/> component and a
-        /// registered <see cref="ITkbDatabase"/> singleton whose matching template carries a
-        /// known DisType: Extract must emit a non-empty JSON array with the template's values.
-        /// </summary>
+        /// <summary>(b) A scenario saved BEFORE R-1068 still loads (the key stays claimed, the serializer throws on an unclaimed one) and its stored DIS
+        /// is ignored — the entity keeps no DIS until its spawn stamps the type's.</summary>
         [Fact]
-        public void Extract_ZeroDisType_WithTkbIdentity_FallsBackToTkbTemplate()
+        public void R1068_AnOldScenariosStoredDis_IsClaimedAndIgnored()
         {
-            using var repo = new EntityRepository();
-            repo.RegisterComponent<TkbIdentity>();
-
-            const long tkbType = 1001L;
-            var expectedDis = new DISEntityType
-            {
-                Kind        = 1,
-                Domain      = 1,
-                Country     = 222,
-                Category    = 2,
-                Subcategory = 3,
-                Specific    = 4,
-                Extra       = 0,
-            };
-
-            // Build a TKB database with a template that has the expected DIS type.
-            var tkb = new TkbDatabase();
-            var template = new TkbTemplate("TestVehicle", tkbType) { DisType = expectedDis };
-            tkb.Register(template);
-
-            // Register ITkbDatabase as an ECS singleton.
-            repo.SetSingletonManaged<ITkbDatabase>(tkb);
-
-            // Create an entity with zero DisType but with TkbIdentity.
-            var entity = repo.CreateEntity();
-            repo.SetComponent(entity, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(tkbType) });
-            // DisType is zero by default — no call to SetDisType.
-
             var translator = new DisEntityTypeTranslator();
-            var dom = translator.Extract(repo, entity, NullGuidResolver.Instance);
+            Assert.Contains(DisEntityTypeTranslator.Key, translator.GetOutputDomKeys());
 
-            Assert.True(dom.ContainsKey("DisEntityType"), "Translator should emit 'DisEntityType' key via TKB fallback.");
-            var arr = Assert.IsType<JsonArray>(dom["DisEntityType"]);
-            Assert.Equal(7, arr.Count);
+            using var repo = new EntityRepository();
+            var entity = repo.CreateEntity();
+            var stored = new JsonArray(3, 1, 225, 1, 0, 0, 0);
+            translator.Inject(repo, entity, new Dictionary<string, object> { [DisEntityTypeTranslator.Key] = stored }, NullGuidResolver.Instance);
+            Assert.Equal(0UL, repo.GetDisType(entity).Value);
+        }
 
-            // arr layout: Kind, Domain, Country, Category, Subcategory, Specific, Extra
-            Assert.Equal((int)expectedDis.Kind,        arr[0]!.GetValue<int>());
-            Assert.Equal((int)expectedDis.Domain,      arr[1]!.GetValue<int>());
-            Assert.Equal((int)expectedDis.Country,     arr[2]!.GetValue<int>());
-            Assert.Equal((int)expectedDis.Category,    arr[3]!.GetValue<int>());
-            Assert.Equal((int)expectedDis.Subcategory, arr[4]!.GetValue<int>());
-            Assert.Equal((int)expectedDis.Specific,    arr[5]!.GetValue<int>());
-            Assert.Equal((int)expectedDis.Extra,       arr[6]!.GetValue<int>());
+        /// <summary>(c) THE CHECK on the data: no committed scenario stores a DIS type (they were stripped when R-1068 landed; 245 entries in 30 files).</summary>
+        [Fact]
+        public void R1068_NoCommittedScenario_StoresADisType()
+        {
+            var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+            while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "HROT.sln"))) dir = dir.Parent;
+            Assert.NotNull(dir);
+            var scenarios = System.IO.Path.Combine(dir!.FullName, "scenarios");
+            var offenders = new List<string>();
+            foreach (var f in System.IO.Directory.EnumerateFiles(scenarios, "scenario.json", System.IO.SearchOption.AllDirectories))
+                if (System.IO.File.ReadAllText(f).Contains("\"" + DisEntityTypeTranslator.Key + "\"")) offenders.Add(System.IO.Path.GetRelativePath(dir.FullName, f));
+            Assert.True(offenders.Count == 0, "scenarios storing a DIS (R-1068: a scenario stores the TKB type only): " + string.Join(", ", offenders));
         }
 
         // ── Minimal stub IGuidResolver ─────────────────────────────────────────

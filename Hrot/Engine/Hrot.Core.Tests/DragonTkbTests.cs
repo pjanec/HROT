@@ -36,7 +36,7 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal((20f, 26f), (body.Length, body.Width));
             Assert.Equal(4, body.GroundContacts.Count);   // four legs: it lands and takes off as a wheeled helicopter does
             var dis = t.DisType;
-            Assert.Equal((1, 2, 20, FunTkbCatalog.DragonDisSubcategory), (dis.Kind, dis.Domain, dis.Category, dis.Subcategory));
+            Assert.Equal((1, 2, 20, Fdp.Core.DisCodes.Hrot.DragonSub), (dis.Kind, dis.Domain, dis.Category, dis.Subcategory));
         }
 
         [Fact]

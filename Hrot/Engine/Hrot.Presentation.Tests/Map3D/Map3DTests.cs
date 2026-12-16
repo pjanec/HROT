@@ -424,7 +424,7 @@ public sealed class Map3DTests
     public void S1_TheIconFallback_IsUnchangedByTheExtraction_ForEveryBuiltInType()
     {
         foreach (var t in BuiltIn().GetAll())
-            Assert.Equal(VisualFamilies.Of(t) is VisualFamily.MineClearer or VisualFamily.BridgeLayer or VisualFamily.FloatingBridge   // ⭐ CE-1955 — the mine clearer (CE-4624) and ⭐ CE-6502 the
+            Assert.Equal(VisualFamilies.Of(t) is VisualFamily.MineClearer or VisualFamily.BridgeLayer or VisualFamily.FloatingBridge or VisualFamily.Bulldozer   // ⭐ R-1067 — the D9R is SISO armoured utility (3.22), which the OLD switch reads as wheeled; its icon is its family's, unchanged · ⭐ CE-1955 — the mine clearer (CE-4624) and ⭐ CE-6502 the
                              ? VisualFamilies.IconName(VisualFamilies.Of(t)) : OldFallbackIconName(t),                                     //   bridge engineers have their own families, on purpose
                          EntityTypeCatalog.FallbackIconName(t));
     }
@@ -529,7 +529,7 @@ public sealed class Map3DTests
                 1 => VisualFamily.Tank, 2 => VisualFamily.Afv, 81 or 82 or 83 => VisualFamily.WheeledCar,   // ⭐ CE-11042 — the bus and the cargo truck draw as wheeled cars, on purpose
                
                 3 or 6 or 7 => VisualFamily.WheeledUtility,
-                4 => VisualFamily.SpArtillery, 5 or 10 or 50 => VisualFamily.WeaponSystem,   // ⭐ CE-1087 / CE-1089 — deliberately moved off Unknown
+                4 => VisualFamily.SpArtillery, 5 or 10 or 42 or 43 => VisualFamily.WeaponSystem,   // ⭐ CE-1087 / CE-1089 — deliberately moved off Unknown; ⭐ R-1067 — the weapon systems are SISO 42 / 43 now (50 is SISO's Unmanned: Unknown)
                 28 => VisualFamily.AirDefenceVehicle,   // ⭐ CE-4618 — the radar SAM truck's class (1.1.*.28), deliberately new
                 80 => VisualFamily.Motorcycle,   // ⭐ CE-4621 — the motorcycle's class (1.1.*.80), deliberately new
                 _ => VisualFamily.Unknown,
@@ -702,7 +702,7 @@ public sealed class Map3DTests
         Assert.False(In("units_air", new DISEntityType { Kind = 2, Domain = 2, Country = 225, Category = 1, Subcategory = 8 }));      // Javelin
         Assert.False(In("units_air", new DISEntityType { Kind = 8, Domain = 2, Category = 2 }));                                     // a flare
         Assert.True(In("units_ground", new DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 1 }));                    // a tank
-        Assert.True(In("units_ground", new DISEntityType { Kind = 3, Domain = 1, Country = 225, Category = 1 }));                    // a soldier
+        Assert.True(In("units_ground", new DISEntityType { Kind = 3, Domain = 1, Country = 225, Category = DisCodes.LifeFormCategory.Army }));                    // a soldier
         Assert.True(In("units_air", new DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 20 }));                      // a helicopter
     }
 
@@ -956,7 +956,7 @@ public sealed class Map3DTests
 
     /// <summary>
     /// ⭐ CE-1169 / CE-1179 (People Display U7, U8, U18) — a pick-up rifle, a pick-up pistol and an explosive charge are drawn as what they
-    /// are, not as the generic HMG on its tripod: their classes (DIS 1.1.*.50.8 / .9 / .10) name their kits; the catalogue's types resolve
+    /// are, not as the generic HMG on its tripod: their classes (DIS 1.1.*.42.6 / 42.7 / 43.4 — R-1067; was 50.8 / .9 / .10) name their kits; the catalogue's types resolve
     /// to them; a pistol not in his hands sits on his hip, a rifle slung on his back, a hand weapon in his hands is held level in front.
     /// 🔒 User, live, 2026-10-19: <i>"pistol weapon carried by person as entity appears as a big machine gun; same if dropped — shown as MG
     /// on a tripod"</i>.
@@ -964,9 +964,9 @@ public sealed class Map3DTests
     [Fact]
     public void CE1169_APickUpWeaponOrACharge_IsDrawnAsWhatItIs()
     {
-        Assert.Equal(WeaponKind.Rifle, WeaponKits.KindOf(Dis(50, 8)));
-        Assert.Equal(WeaponKind.Pistol, WeaponKits.KindOf(Dis(50, 9)));
-        Assert.Equal(WeaponKind.Charge, WeaponKits.KindOf(Dis(50, 10)));
+        Assert.Equal(WeaponKind.Rifle, WeaponKits.KindOf(Dis(42, 6)));
+        Assert.Equal(WeaponKind.Pistol, WeaponKits.KindOf(Dis(42, 7)));
+        Assert.Equal(WeaponKind.Charge, WeaponKits.KindOf(Dis(43, 4)));
         var db = BuiltIn();
         using var world = new EntityRepository();
         world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
@@ -1015,18 +1015,18 @@ public sealed class Map3DTests
     [Fact]
     public void CE1087_EveryWeaponSystemClass_HasItsKit_StowedAndDeployed_Blending()
     {
-        Assert.Equal(VisualFamily.WeaponSystem, VisualFamilies.Of(Dis(50, 1)));
+        Assert.Equal(VisualFamily.WeaponSystem, VisualFamilies.Of(Dis(42, 1)));
         Assert.Equal(VisualFamily.WeaponSystem, VisualFamilies.Of(Dis(10)));      // Mortar
         Assert.Equal(VisualFamily.WeaponSystem, VisualFamilies.Of(Dis(5)));       // TowedArtillery
         Assert.Equal(VisualFamily.SpArtillery, VisualFamilies.Of(Dis(4)));        // SelfPropelledArtillery
-        Assert.Equal(WeaponKind.Hmg, WeaponKits.KindOf(Dis(50, 1)));
-        Assert.Equal(WeaponKind.Minigun, WeaponKits.KindOf(Dis(50, 2)));
-        Assert.Equal(WeaponKind.Atgm, WeaponKits.KindOf(Dis(50, 3)));
-        Assert.Equal(WeaponKind.Launcher, WeaponKits.KindOf(Dis(50, 4)));
-        Assert.Equal(WeaponKind.Sentry, WeaponKits.KindOf(Dis(50, 5)));
-        Assert.Equal(WeaponKind.Manpads, WeaponKits.KindOf(Dis(50, 6)));        // ⭐ CE-1112 — Stinger / Igla
-        Assert.Equal(WeaponKind.AaGun, WeaponKits.KindOf(Dis(50, 7)));          // ⭐ CE-1112 — ZU-23-2
-        Assert.Equal(WeaponKind.Hmg, WeaponKits.KindOf(Dis(50)));                // a plain weapon system
+        Assert.Equal(WeaponKind.Hmg, WeaponKits.KindOf(Dis(42, 1)));
+        Assert.Equal(WeaponKind.Minigun, WeaponKits.KindOf(Dis(42, 2)));
+        Assert.Equal(WeaponKind.Atgm, WeaponKits.KindOf(Dis(43, 1)));
+        Assert.Equal(WeaponKind.Launcher, WeaponKits.KindOf(Dis(43, 2)));
+        Assert.Equal(WeaponKind.Sentry, WeaponKits.KindOf(Dis(42, 4)));
+        Assert.Equal(WeaponKind.Manpads, WeaponKits.KindOf(Dis(43, 3)));        // ⭐ CE-1112 — Stinger / Igla
+        Assert.Equal(WeaponKind.AaGun, WeaponKits.KindOf(Dis(42, 5)));          // ⭐ CE-1112 — ZU-23-2
+        Assert.Equal(WeaponKind.Hmg, WeaponKits.KindOf(Dis(42)));                // a plain weapon system
         Assert.Equal(WeaponKind.Mortar, WeaponKits.KindOf(Dis(10)));
         Assert.Equal(WeaponKind.TowedGun, WeaponKits.KindOf(Dis(5)));
 
@@ -1062,7 +1062,7 @@ public sealed class Map3DTests
         var (world, db) = HeldWorld();
         using (world)
         {
-            var hmgType = new TkbTemplate("Test HMG", 990001) { DisType = Dis(50, 1) };
+            var hmgType = new TkbTemplate("Test HMG", 990001) { DisType = Dis(42, 1) };
             ((TkbDatabase)db).Register(hmgType);
             var hmg = WeaponSystem(world, new Vector3(100f, 50f, 0f));
             world.AddComponent(hmg, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(990001) });
@@ -1115,7 +1115,7 @@ public sealed class Map3DTests
             Assert.Equal(17 - 5, WeaponKits.Mounted(WeaponKind.AaGun, WeaponKits.Kit(WeaponKind.AaGun, true).Parts).Length);
             Assert.Equal(WeaponKits.Kit(WeaponKind.Hmg, true).Parts.Length, WeaponKits.Mounted(WeaponKind.Hmg, WeaponKits.Kit(WeaponKind.Hmg, true).Parts).Length);
 
-            ((TkbDatabase)db).Register(new TkbTemplate("Test ZU-23", 990011) { DisType = Dis(50, 7) });
+            ((TkbDatabase)db).Register(new TkbTemplate("Test ZU-23", 990011) { DisType = Dis(42, 5) });
             var gun = WeaponSystem(world, new Vector3(100f, 50f, 0f));
             world.AddComponent(gun, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(990011) });
             var gunner = Man(world, new Vector3(100f, 50f, 0f));
@@ -1619,7 +1619,7 @@ public sealed class Map3DTests
     [Fact]
     public void CE4648_OF7_DressingFiveHundredPeople_AllocatesNothing()
     {
-        long[] types = [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 2002, 2003, 2010, 2011, 2012, 1201, 1203];
+        long[] types = [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 2002, 2003, 2010, 2012, 1201, 1203];   // CE-6557: 2011 merged into 2003
         var looks = new EntityBodyLayer3D.TypeLook[types.Length];
         for (int i = 0; i < types.Length; i++) looks[i] = LookOf(types[i]);
         var details = new System.Collections.Generic.List<PartDetail>(64);
@@ -1695,7 +1695,7 @@ public sealed class Map3DTests
 
         var db = BuiltIn();
         var t2003 = db.GetByType(UrbanCombatTkbCatalog.TkbInsurgent)!;
-        foreach (long type in new long[] { UrbanCombatTkbCatalog.TkbMiddleEastFighter, UrbanCombatTkbCatalog.TkbMiddleEastFighterRpg, UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner })
+        foreach (long type in new long[] { UrbanCombatTkbCatalog.TkbMiddleEastFighter, UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner })
         {
             var t = db.GetByType(type)!;
             Assert.Equal(t2003.GetDescriptor<BehaviorProfileDto>(), t.GetDescriptor<BehaviorProfileDto>());
@@ -1707,7 +1707,6 @@ public sealed class Map3DTests
         }
         var mounts = (long type) => db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts;
         Assert.Equal(2, mounts(UrbanCombatTkbCatalog.TkbInsurgent).Count);          // RPG + rifle, as ever
-        Assert.Equal(2, mounts(UrbanCombatTkbCatalog.TkbMiddleEastFighterRpg).Count);
         Assert.Equal(WeaponCategory.SmallArms, Assert.Single(mounts(UrbanCombatTkbCatalog.TkbMiddleEastFighter)).Category);
         var mg = Assert.Single(mounts(UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner));
         Assert.Equal(WeaponCategory.MachineGun, mg.Category);

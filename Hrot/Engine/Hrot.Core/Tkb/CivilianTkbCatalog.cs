@@ -11,8 +11,8 @@ namespace Hrot.Core.Tkb
     /// ⭐ <c>CE-3220</c> (civilians B-2, CV-1/CV-2/CV-11, R-3013; docs/DESIGN_Civilians_And_Crowd_Control.md §7.2) — the civilian family
     /// and the security-force people. A civilian is one family whose panic, riot or hostility is a MODE of one HSM, never a type.
     /// <para>⭐ Each is a person: health, injury, an unarmoured body, the person poses, can carry one casualty or a load, footsteps, and
-    /// hears 100 m / sees 30 m (CV-2). DIS Kind 3 / Domain 1 with Category <see cref="DisCategoryCivilian"/> or
-    /// <see cref="DisCategorySecurityForce"/>, which the class table names <c>Civilian</c> / <c>SecurityForce</c> (R-280).</para>
+    /// hears 100 m / sees 30 m (CV-2). DIS Kind 3 / Domain 1 with the SISO v37 organisation category (<c>DisCodes.LifeFormCategory</c> Civilian 130 or
+    /// LawEnforcement 50), which the class table names <c>Civilian</c> / <c>SecurityForce</c> (R-280).</para>
     /// <para>⭐ The civilians' <c>DefaultBehaviorHash</c> is <c>CivilianHsm</c> (<c>CE-2235</c>, behaviors): <c>BehaviorTkbTranslator</c>
     /// starts it on the brain owner, so a civilian placed with no behaviour lives his routine. The
     /// security forces carry the non-lethal loadouts of B-5 (<c>CE-3223</c>): stun grenades, a baton-round launcher.</para>
@@ -45,10 +45,7 @@ namespace Hrot.Core.Tkb
         public const int TkbSecurityBaton    = 1202;
         public const int TkbSecurityLauncher = 1203;
 
-        /// <summary>DIS life-form category for a civilian (HROT's own value, like <c>Infantry (HROT)</c> = 1).</summary>
-        public const byte DisCategoryCivilian = 2;
-        /// <summary>DIS life-form category for a security-force person (HROT's own value).</summary>
-        public const byte DisCategorySecurityForce = 3;
+        // ⛔ R-1067 (CE-6557): the DIS categories are SISO v37's now (Fdp.Core.DisCodes.LifeFormCategory: 130 civilian, 50 law enforcement); each type's DIS is its BuiltInDisTypes row.
 
         private const float CivilianMaxHealth = 100f;
 
@@ -87,7 +84,7 @@ namespace Hrot.Core.Tkb
                                       OutfitDto? outfit = null)
         {
             var t = new TkbTemplate(name, type);
-            UrbanCombatTkbCatalog.Master(t, name, new DISEntityType { Kind = 3, Domain = 1, Category = DisCategoryCivilian });
+            UrbanCombatTkbCatalog.Master(t, name);
             Person(t, height, radius, runSpeed);
             t.AddDescriptor(new PersonDto { Age = age, Sex = sex });   // ⭐ F-4 (design §7.6) — the outfits read who the person is
             if (outfit != null) t.AddDescriptor(outfit);               // ⭐ CE-4648 (OF-1) — and what he wears; absent ⇒ the everyday wardrobe
@@ -133,7 +130,7 @@ namespace Hrot.Core.Tkb
         private static void Security(ITkbDatabase tkb, string name, int type, params WeaponMountDto[] mounts)
         {
             var t = new TkbTemplate(name, type);
-            UrbanCombatTkbCatalog.Master(t, name, new DISEntityType { Kind = 3, Domain = 1, Category = DisCategorySecurityForce });
+            UrbanCombatTkbCatalog.Master(t, name);
             Person(t, height: 1.80f, radius: 0.30f, runSpeed: 5.5f, avoidance: VehicleParametersDto.CloseOrderAvoidanceRadius);   // ⭐ R-2065 — a line stands close; the class template's helmet and vest stay
             t.AddDescriptor(new PersonDto { Age = AgeBand.Adult });
             t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree,

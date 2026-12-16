@@ -898,13 +898,20 @@ namespace Hrot.AI.Behaviors.Brains
             float match = p.MatchRadius > 0f ? p.MatchRadius : PeekAndFireNodes.Defaults.MatchRadius;
             bool onAlternate = p.AnchorHasAlternate != 0 && Vector3.Distance(at, p.AnchorAlternate) <= match;
             float d = Vector3.Distance(at, p.Anchor);
+            // ⭐⭐ CE-2588 — a real hysteresis: OCCUPIED within the nearer of OccupiedMetres and his post's radius, sent BACK only beyond the farther.
+            //   ⛔ Was: occupied within 1.5 m, back beyond the radius — for a post smaller than 1.5 m (a clearing drill's stack point, 1.2 m) the two
+            //   inverted, and a man between them flipped every tick: the occupy branch exited (its move stopped) and re-entered (a new move, the
+            //   path dropped and planned again). 📐 bd-sixth-sense-clear-known: the clearer on the stair, 1.2–1.5 m from his stack point at its foot,
+            //   re-issued his move twice every 0.2 s for 7 s and never got off the stair.
+            float occupyAt = MathF.Min(OccupiedMetres, p.AnchorRadius);
+            float backBeyond = MathF.Max(p.AnchorRadius, OccupiedMetres);
             if (ws.Occupied == 0)
             {
-                if (d > OccupiedMetres && !onAlternate) return true;
+                if (d > occupyAt && !onAlternate) return true;
                 ws.Occupied = 1;
                 return false;
             }
-            if (d <= p.AnchorRadius || onAlternate) return false;
+            if (d <= backBeyond || onAlternate) return false;
             ws.Occupied = 0;   // carried out of his room: back to it
             return true;
         }

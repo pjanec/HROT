@@ -4204,6 +4204,10 @@ namespace Hrot.SimHost.Tests
         private static void Defend(Platoon p)
             => p.S.Order("{\"Position\":[0,0,0],\"Left\":330,\"Right\":30,\"MaxRange\":150}", BehaviorNames.PlatoonDefend);
 
+        /// <summary>⭐ CE-4988 — a WIDE front (180°), still shared out among the line squads (a narrow one is given whole to each — DA-52).</summary>
+        private static void DefendWide(Platoon p)
+            => p.S.Order("{\"Position\":[0,0,0],\"Left\":270,\"Right\":90,\"MaxRange\":150}", BehaviorNames.PlatoonDefend);
+
         private static Fdp.Toolkit.Behavior.Components.RoeFire FireOf(Platoon p, Entity squad)
             => p.S.Repo.HasComponent<Fdp.Toolkit.Behavior.Components.Roe>(squad)
                 ? p.S.Repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.Roe>(squad).Fire : Fdp.Toolkit.Behavior.Components.RoeFire.FireUnset;
@@ -4224,21 +4228,22 @@ namespace Hrot.SimHost.Tests
                    Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
 
         /// <summary>⭐⭐ <c>CE-2276</c> E-1 (DA-51, DA-52, DA-54) — three squads, none named: the first two hold the line at the position and
-        /// each gets one half of the area (30° each, 10 % wider: 328.5°…1.5° and 358.5°…31.5°), the third is the reserve 40 m behind with no
+        /// each gets one half of a WIDE area (⭐ CE-4988 — 180°: 90° each, 10 % wider: 265.5°…4.5° and 355.5°…94.5°), the third is the reserve 40 m behind with no
         /// sector; the line holds fire, the reserve returns fire; each order is given once and kept. ✅ Red-proofs: no overlap ⇒ the slices
         /// meet edge to edge · every squad on the line ⇒ the reserve gets a sector · the order re-sent every tick ⇒ more than one order.</summary>
         [Fact]
         public void CE2276_PlatoonDefend_OrdersEverySquad_SplitsTheAreaAmongTheLine_AndHoldsItsFire()
         {
             var p = new Platoon(squads: 3);
-            Defend(p);
+            // ⭐ CE-4988 — a WIDE front (180°): a narrow one is no longer split (CE4988_ANarrowSector_*)
+            p.S.Order("{\"Position\":[0,0,0],\"Left\":270,\"Right\":90,\"MaxRange\":150}", BehaviorNames.PlatoonDefend);
             p.Ticks(6);
             Assert.Equal((1, 1, 1), (p.OrdersTo(p.Alpha, BehaviorNames.SquadDefend), p.OrdersTo(p.Bravo, BehaviorNames.SquadDefend),
                                      p.OrdersTo(p.Charlie, BehaviorNames.SquadDefend)));
             var a = SectorOf(p, p.Alpha);
             var b = SectorOf(p, p.Bravo);
-            Assert.Equal((1, 328.5f, 1.5f, 150f), (a.ArcSet, MathF.Round(a.LeftBearing, 2), MathF.Round(a.RightBearing, 2), a.MaxRange));
-            Assert.Equal((1, 358.5f, 31.5f), (b.ArcSet, MathF.Round(b.LeftBearing, 2), MathF.Round(b.RightBearing, 2)));
+            Assert.Equal((1, 265.5f, 4.5f, 150f), (a.ArcSet, MathF.Round(a.LeftBearing, 2), MathF.Round(a.RightBearing, 2), a.MaxRange));
+            Assert.Equal((1, 355.5f, 94.5f), (b.ArcSet, MathF.Round(b.LeftBearing, 2), MathF.Round(b.RightBearing, 2)));
             Assert.Equal(0, SectorOf(p, p.Charlie).ArcSet);
             var reserve = DefendOrderTo(p, p.Charlie).Position;
             Assert.True(Vector3.Distance(reserve, new Vector3(0f, -40f, 0f)) < 0.01f, $"the reserve's point {reserve}");
@@ -5605,11 +5610,11 @@ namespace Hrot.SimHost.Tests
         public void CE2276_E2_ALineSquadReportingRed_WithTheEnemyInItsSlice_GetsTheReserveBehindIt()
         {
             var p = new Platoon(squads: 3);
-            Defend(p);
+            DefendWide(p);   // ⭐ CE-4988 — slices exist on a wide front only
             p.Ticks(6);
             Assert.Equal(PlatoonDefendBehavior.SitrepSeconds,
                 (float)(p.S.Repo.GetComponentRO<Fdp.Toolkit.Squad.Command.ReportingRequirements>(p.Bravo).SitrepEverySeconds));
-            p.ReportSpot(p.Alpha, new Vector3(30f, 100f, 0f), 2);   // ~17°: inside Bravo's slice (358.5°…31.5°), not Alpha's
+            p.ReportSpot(p.Alpha, new Vector3(30f, 100f, 0f), 2);   // ~17°: inside Bravo's slice (355.5°…94.5°), not Alpha's
             p.Ticks(4);
             Assert.Equal(1, DefendOrders(p, p.Charlie));
             Sitrep(p, p.Alpha, Fdp.Toolkit.Squad.Command.StatusColour.Red);   // Alpha is red, but nothing in ITS slice
@@ -5677,10 +5682,10 @@ namespace Hrot.SimHost.Tests
 
         private static void EngagedThreeLines(Platoon p)
         {
-            Defend(p);
+            DefendWide(p);   // ⭐ CE-4988 — slices exist on a wide front only
             p.Ticks(6);
             p.ReportSet(p.Alpha); p.ReportSet(p.Bravo); p.ReportSet(p.Charlie);
-            p.ReportSpot(p.Charlie, new Vector3(30f, 100f, 0f), 3);   // ~17°: inside the area, Charlie's slice only
+            p.ReportSpot(p.Charlie, new Vector3(87f, 50f, 0f), 3);   // ~60°: inside the area, Charlie's slice only
             p.Ticks(8);
         }
 
@@ -5853,11 +5858,50 @@ namespace Hrot.SimHost.Tests
             Near(new Vector3(40f, 0f, 0f), DefendOrderTo(p, p.Bravo).Position, "Bravo 40 m to the right");
 
             var q = new Platoon(squads: 2);
-            DefendArea(q, radius: 30f);
+            DefendArea(q, radius: 15f);
             q.Ticks(5);   // E-3 (CE-4509) ① — production frame order: the order enters Input (ingress) one frame later
             Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(q.S.Repo, q.S.Commander, PlatoonDefendBehavior.PositionsSite).IsNull,
-                "30 m is one position: no survey");
+                "15 m is one position (one building): no survey");
             Assert.Equal((Vector3.Zero, Vector3.Zero), ((Vector3)DefendOrderTo(q, q.Alpha).Position, (Vector3)DefendOrderTo(q, q.Bravo).Position));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-4988</c> (DA-52 revised) — a NARROW platoon sector (60°: one street) is given WHOLE to every line squad — overlapping fields of
+        /// fire — and the reserve still none. 📐 Tutorial T4b: halving a street sector left the squad that saw the street holding fire while the
+        /// enemy came round in the other half. 🔴 Red-proof: <c>NarrowSectorDegrees</c> 0 ⇒ the halves (328.5° / 358.5°).
+        /// </summary>
+        [Fact]
+        public void CE4988_ANarrowSector_IsGivenWholeToEveryLineSquad()
+        {
+            var p = new Platoon(squads: 3);
+            Defend(p);   // 330° → 30°
+            p.Ticks(6);
+            var a = SectorOf(p, p.Alpha);
+            var b = SectorOf(p, p.Bravo);
+            Assert.Equal((1, 330f, 30f), (a.ArcSet, MathF.Round(a.LeftBearing, 2), MathF.Round(a.RightBearing, 2)));
+            Assert.Equal((1, 330f, 30f), (b.ArcSet, MathF.Round(b.LeftBearing, 2), MathF.Round(b.RightBearing, 2)));
+            Assert.Equal(0, SectorOf(p, p.Charlie).ArcSet);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-4988</c> (R-4399) — an order of 30 m (the Orders tab's default: a crossroads, a place) is an AREA: the platoon asks its survey and,
+        /// with no answer, spreads its two line squads across it (the centre, then right) — never both on the one point. 📐 Tutorial T4b crowded both
+        /// line squads 15–28 m south of the crossroads. 🔴 Red-proof: <c>AreaMetres</c> back at 40 ⇒ no survey, both orders at the centre.
+        /// </summary>
+        [Fact]
+        public void CE4988_AThirtyMetreOrder_IsAnArea_TheLineSquadsSpread()
+        {
+            var p = new Platoon(squads: 2);
+            DefendArea(p, radius: 30f);
+            p.Ticks(4);
+            Assert.False(Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(p.S.Repo, p.S.Commander, PlatoonDefendBehavior.PositionsSite).IsNull,
+                "30 m is an area: the survey is asked");
+            p.S.Pause(PlatoonDefendBehavior.PositionsTimeoutSeconds + 0.5);
+            p.Ticks(4);
+            var alpha = (Vector3)DefendOrderTo(p, p.Alpha).Position;
+            var bravo = (Vector3)DefendOrderTo(p, p.Bravo).Position;
+            Assert.True(Vector3.Distance(alpha, bravo) > 10f, $"the line squads spread: {alpha} / {bravo}");
+            Assert.True(Vector3.Distance(Vector3.Zero, bravo) <= 30f, $"inside the area: {bravo}");
         }
 
         // ── ⭐ CE-2257 BC-1 — clear ONE room (Building Clearing §7.1, CB-48…CB-56) ──────────────────────────────────────────────
@@ -7195,14 +7239,14 @@ namespace Hrot.SimHost.Tests
         public void CE2276_PlatoonDefend_NamedSquads_TakeTheirPoints_AndTheSlicesFollowTheirBearings()
         {
             var p = new Platoon(squads: 3);
-            p.S.Order("{\"Position\":[0,0,0],\"Left\":330,\"Right\":30,\"MaxRange\":150,\"Squads\":["
+            p.S.Order("{\"Position\":[0,0,0],\"Left\":270,\"Right\":90,\"MaxRange\":150,\"Squads\":["
                     + "{\"Squad\":1,\"Point\":[30,10,0]},{\"Squad\":2,\"Point\":[-30,10,0]},{\"Squad\":3,\"Reserve\":true,\"Point\":[0,-50,0]}]}",
-                      BehaviorNames.PlatoonDefend);
+                      BehaviorNames.PlatoonDefend);   // ⭐ CE-4988 — a WIDE front: a narrow one is no longer split
             p.Ticks(6);
             Assert.Equal<Vector3>(new Vector3(30f, 10f, 0f), DefendOrderTo(p, p.Alpha).Position);
             Assert.Equal<Vector3>(new Vector3(0f, -50f, 0f), DefendOrderTo(p, p.Charlie).Position);
-            Assert.Equal(328.5f, MathF.Round(SectorOf(p, p.Bravo).LeftBearing, 2));
-            Assert.Equal(358.5f, MathF.Round(SectorOf(p, p.Alpha).LeftBearing, 2));
+            Assert.Equal(265.5f, MathF.Round(SectorOf(p, p.Bravo).LeftBearing, 2));
+            Assert.Equal(355.5f, MathF.Round(SectorOf(p, p.Alpha).LeftBearing, 2));
             Assert.Equal(0, SectorOf(p, p.Charlie).ArcSet);
         }
 

@@ -32,15 +32,6 @@
         "ForceLevel": "Lethal",
         "Incendiary": "IncendiaryUnset"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3080,
@@ -231,15 +222,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3080,
@@ -409,15 +391,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        2,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3080,
@@ -630,15 +603,6 @@
         "ForceLevel": "Lethal",
         "Incendiary": "IncendiaryForbidden"
       },
-      "DisEntityType": [
-        1,
-        1,
-        225,
-        1,
-        20,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3180,
@@ -816,15 +780,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3180,
@@ -1002,15 +957,6 @@
         "ForceLevel": "Lethal",
         "Incendiary": "IncendiaryUnset"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3280,
@@ -1201,15 +1147,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3280,
@@ -1383,15 +1320,6 @@
         "ForceLevel": "Lethal",
         "Incendiary": "IncendiaryUnset"
       },
-      "DisEntityType": [
-        1,
-        1,
-        225,
-        1,
-        20,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3380,
@@ -1569,15 +1497,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3380,

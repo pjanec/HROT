@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Tests.Combat
                            KnifeCivType = 9206, BatonLauncherType = 9207, FlaresOnlyType = 9208;
         private const long BulletAmmo = 9290, BatonRoundAmmo = 9291, StoneAmmo = 9292, FlareAmmo = 9293;
 
-        private static readonly DISEntityType CivilianDis = new() { Kind = 3, Domain = 1, Category = 2 };
+        private static readonly DISEntityType CivilianDis = new() { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Civilian };
 
         private static readonly SeeingConditions Day = new(1f, float.PositiveInfinity, 1f);
         private static readonly SeeingConditions Night = new(0.001f, float.PositiveInfinity, 1f);

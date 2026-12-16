@@ -277,90 +277,90 @@ namespace Hrot.Core.Tkb
             //   exactly gets its specific; a generic one stops at its calibre; a field the enumeration does not give stays 0 (a
             //   wildcard) — ⛔ never invented. ⚠ The coarse domains of 2026-10-08 were WRONG (anti-armour coded 9, the SAMs 2): SISO's
             //   munition domain is 1 anti-air · 2 anti-armour · 8 anti-personnel · 9 battlefield support.
-            Register(tkb, M67GrenadeName, TkbM67Grenade, Dis(9, Usa, 2, 85, 1));                 // "Grenade, Hand / Fragmentation M67"
-            Register(tkb, Mortar81mmHeName, Tkb81mmMortarHe, Dis(9, Usa, 2, 8),                   // "81 mm" (battlefield support)
+            Register(tkb, M67GrenadeName, TkbM67Grenade, BuiltInDisTypes.Of(TkbM67Grenade));                 // "Grenade, Hand / Fragmentation M67"
+            Register(tkb, Mortar81mmHeName, Tkb81mmMortarHe, BuiltInDisTypes.Of(Tkb81mmMortarHe),                   // "81 mm" (battlefield support)
                      charges: ChargesFor(Mortar81RangesKm));   // ⭐ IF-1 (I7) — charges only (no pen/damage: the MortarTeam 2005 reads nothing new)
             // ⭐ LR-1 — DIS kind 2 (munition), domain 9 anti-armour / 8 anti-personnel, category 2 ballistic / 1 guided
-            Register(tkb, Ball556Name, Tkb556Ball, Dis(8, Usa, 2, 1, 4), g7Bc: 0.151f);   // ⭐ SD-S7 R-2 — G7 0.151: the BRL value for SS109 / M855                         // "5.56 mm / 5.56 x 45"
-            Register(tkb, Tracer556Name, Tkb556Tracer, Dis(8, Usa, 2, 1));                        // "5.56 mm"
+            Register(tkb, Ball556Name, Tkb556Ball, BuiltInDisTypes.Of(Tkb556Ball), g7Bc: 0.151f);   // ⭐ SD-S7 R-2 — G7 0.151: the BRL value for SS109 / M855                         // "5.56 mm / 5.56 x 45"
+            Register(tkb, Tracer556Name, Tkb556Tracer, BuiltInDisTypes.Of(Tkb556Tracer));                        // "5.56 mm"
             // ⭐ CE-3231 (B-9, §7.12 PI-3) — the pistol round: anti-personnel, ballistic; its calibre fields stay 0 (R-3011: never invented)
-            Register(tkb, Pistol9mmName, TkbPistol9mm, Dis(8, Usa, 2), penetrationMm: Pistol9mmPenetrationMm, damage: Pistol9mmDamage);
+            Register(tkb, Pistol9mmName, TkbPistol9mm, BuiltInDisTypes.Of(TkbPistol9mm), penetrationMm: Pistol9mmPenetrationMm, damage: Pistol9mmDamage);
             // ⭐ CE-3233 (B-11b, §7.13 ST-8) — the charge: anti-personnel, its numbers the library's by name (calibre fields 0, R-3011)
-            Register(tkb, ExplosiveChargeName, TkbExplosiveCharge, Dis(9, 0, 2));   // no entry: a demolition charge — battlefield support, no calibre
-            Register(tkb, Apds25Name, Tkb25mmApdsT, Dis(2, Usa, 2, 3, 2));                        // "25 mm / M791 APDS-T" (the Bradley's)
-            Register(tkb, Apfsds120Name, Tkb120mmApfsds, Dis(2, Usa, 2, 13));                     // "120 mm"
-            Register(tkb, Apfsds125Name, Tkb125mmApfsds, Dis(2, Russia, 2, 11));                  // "125 mm"
+            Register(tkb, ExplosiveChargeName, TkbExplosiveCharge, BuiltInDisTypes.Of(TkbExplosiveCharge));   // no entry: a demolition charge — battlefield support, no calibre
+            Register(tkb, Apds25Name, Tkb25mmApdsT, BuiltInDisTypes.Of(Tkb25mmApdsT));                        // "25 mm / M791 APDS-T" (the Bradley's)
+            Register(tkb, Apfsds120Name, Tkb120mmApfsds, BuiltInDisTypes.Of(Tkb120mmApfsds));                     // "120 mm"
+            Register(tkb, Apfsds125Name, Tkb125mmApfsds, BuiltInDisTypes.Of(Tkb125mmApfsds));                  // "125 mm"
             // ⭐ M5 — the TOW and the RPG gain their flight (§5): the TOW a command-guided 280 m/s for 15 s (it flew at the 1875 m/s the
             //   NED builder derives from its range), the PG-7V an unguided 300 m/s (its mount's own muzzle speed) for 4.5 s (self-destruct).
             //   Their penetration and damage stay on the mounts (LR-1: every mount states its own).
-            Register(tkb, TowName, TkbTowMissile, Dis(2, Usa, 1, 1, 3), ShapedChargeOf(TowLibraryName),   // "BGM-71 TOW / BGM-71D TOW 2"
+            Register(tkb, TowName, TkbTowMissile, BuiltInDisTypes.Of(TkbTowMissile), ShapedChargeOf(TowLibraryName),   // "BGM-71 TOW / BGM-71D TOW 2"
                      missile: new MissileDto { Guidance = GuidanceKind.Command, SpeedMps = 280f, MaxFlightSeconds = 15f, MinRangeM = 65f,
                                                TargetDomain = TargetDomain.Ground });   // ⭐ CE-2187 (AD1) — the ATGMs: ground targets only
-            Register(tkb, Rpg7Name, TkbRpg7Rocket, Dis(2, Russia, 2, 8), ShapedChargeOf(Rpg7LibraryName),   // "85 mm" (the PG-7V's warhead)
+            Register(tkb, Rpg7Name, TkbRpg7Rocket, BuiltInDisTypes.Of(TkbRpg7Rocket), ShapedChargeOf(Rpg7LibraryName),   // "85 mm" (the PG-7V's warhead)
                      missile: Rocket(300f, 4.5f));
 
             // ⭐ M5 — the §5 table: name, id, DIS (domain 9 anti-armour / 8 anti-personnel, category 1 guided / 2 ballistic), warhead,
             //   penetration (mm RHA), damage, flight.
-            Register(tkb, Pg7vlName, TkbPg7vlRocket, Dis(2, Russia, 2, 27, 1), ShapedChargeOf(Rpg7LibraryName), 500f, 450f, Rocket(300f, 4.5f));   // "93 mm / PG-7VL HEAT"
-            Register(tkb, Pg7vrName, TkbPg7vrRocket, Dis(2, Russia, 2, 23, 5), ShapedChargeOf(Rpg7LibraryName, tandem: true), 650f, 500f, Rocket(280f, 4.5f));   // "105 mm / PG-7VR HEAT Tandem"
-            Register(tkb, LawName, TkbLawRocket, Dis(2, Usa, 2, 5), ShapedChargeOf(Rpg7LibraryName), 300f, 350f, Rocket(145f, 3f));   // "66 mm 72 LAW"
-            Register(tkb, NlawName, TkbNlawMissile, Dis(2, Sweden, 1, 2), ShapedChargeOf(Rpg7LibraryName), 500f, 900f,   // "NLAW/MBT-LAW"
+            Register(tkb, Pg7vlName, TkbPg7vlRocket, BuiltInDisTypes.Of(TkbPg7vlRocket), ShapedChargeOf(Rpg7LibraryName), 500f, 450f, Rocket(300f, 4.5f));   // "93 mm / PG-7VL HEAT"
+            Register(tkb, Pg7vrName, TkbPg7vrRocket, BuiltInDisTypes.Of(TkbPg7vrRocket), ShapedChargeOf(Rpg7LibraryName, tandem: true), 650f, 500f, Rocket(280f, 4.5f));   // "105 mm / PG-7VR HEAT Tandem"
+            Register(tkb, LawName, TkbLawRocket, BuiltInDisTypes.Of(TkbLawRocket), ShapedChargeOf(Rpg7LibraryName), 300f, 350f, Rocket(145f, 3f));   // "66 mm 72 LAW"
+            Register(tkb, NlawName, TkbNlawMissile, BuiltInDisTypes.Of(TkbNlawMissile), ShapedChargeOf(Rpg7LibraryName), 500f, 900f,   // "NLAW/MBT-LAW"
                      new MissileDto { Guidance = GuidanceKind.FireAndForget, SpeedMps = 200f, MaxFlightSeconds = 5f, MinRangeM = 20f, TargetDomain = TargetDomain.Ground,
                                       Overfly = true, OverflyHeightM = 1f });   // ⭐ CE-3198 — the overfly top attack (§3b)
-            Register(tkb, JavelinName, TkbJavelinMissile, Dis(2, Usa, 1, 8), ShapedChargeOf(TowLibraryName, tandem: true), 760f, 1500f,   // "Javelin"
+            Register(tkb, JavelinName, TkbJavelinMissile, BuiltInDisTypes.Of(TkbJavelinMissile), ShapedChargeOf(TowLibraryName, tandem: true), 760f, 1500f,   // "Javelin"
                      new MissileDto { Guidance = GuidanceKind.FireAndForget, SpeedMps = 140f, MaxFlightSeconds = 20f, MinRangeM = 65f, TargetDomain = TargetDomain.Ground,
                                       TopAttack = true, TopAttackMinRangeM = 150f, CruiseAltitudeM = 150f, DiveAngleDeg = 60f,
                                       // ⭐ CE-2222 — a missile, not a 30 °/s airframe: at 120 °/s and a 45° climb the profile FITS from its own
                                       //   150 m (apex ~48 m at 200 m); at the engine's 30 °/s it fitted only beyond ~610 m, so every closer shot flew direct
                                       TurnRateDegPerSec = 120f, ClimbAngleDeg = 45f });
-            Register(tkb, KornetName, TkbKornetMissile, Dis(2, Russia, 1, 15), ShapedChargeOf(TowLibraryName, tandem: true), 1100f, 2000f,   // "AT-14"
+            Register(tkb, KornetName, TkbKornetMissile, BuiltInDisTypes.Of(TkbKornetMissile), ShapedChargeOf(TowLibraryName, tandem: true), 1100f, 2000f,   // "AT-14"
                      new MissileDto { Guidance = GuidanceKind.Command, SpeedMps = 300f, MaxFlightSeconds = 20f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
-            Register(tkb, MalyutkaName, TkbMalyutkaMissile, Dis(2, Russia, 1, 4), ShapedChargeOf(Rpg7LibraryName), 400f, 1000f,   // "AT-3 Sagger / 9M14 Malyutka" (SD-S4b D-97)
+            Register(tkb, MalyutkaName, TkbMalyutkaMissile, BuiltInDisTypes.Of(TkbMalyutkaMissile), ShapedChargeOf(Rpg7LibraryName), 400f, 1000f,   // "AT-3 Sagger / 9M14 Malyutka" (SD-S4b D-97)
                      new MissileDto { Guidance = GuidanceKind.Manual, SpeedMps = 115f, MaxFlightSeconds = 26f, MinRangeM = 100f, TargetDomain = TargetDomain.Ground });
-            Register(tkb, SpikeName, TkbSpikeMissile, Dis(2, Usa, 1, 9), ShapedChargeOf(TowLibraryName, tandem: true), 800f, 1500f,   // SD-S4d (D-176): linked fire-and-forget ATGM
+            Register(tkb, SpikeName, TkbSpikeMissile, BuiltInDisTypes.Of(TkbSpikeMissile), ShapedChargeOf(TowLibraryName, tandem: true), 800f, 1500f,   // SD-S4d (D-176): linked fire-and-forget ATGM
                      new MissileDto { Guidance = GuidanceKind.FireAndForget, Link = GuidanceLink.Wire, SpeedMps = 140f, MaxFlightSeconds = 25f,
                                       MinRangeM = 100f, TargetDomain = TargetDomain.Ground, SeekerConeDeg = 40f });
-            Register(tkb, FpvWarheadName, TkbFpvWarhead, Dis(2, 0, 1), ShapedChargeOf(Rpg7LibraryName), 400f, 450f);   // no entry: anti-armour, guided
-            Register(tkb, TankHeatMpName, TkbTankHeatMp, Dis(2, Usa, 2, 13, 6), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
-            Register(tkb, TankHeFragName, TkbTankHeFrag, Dis(9, 0, 2), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
-            Register(tkb, HmgApName, TkbHmgAp, Dis(8, Usa, 2, 5), null, 25f, 60f);               // "12.7 mm"
-            Register(tkb, Ball762Name, Tkb762Ball, Dis(8, Usa, 2, 2), g7Bc: 0.200f);      // ⭐ SD-S7 R-2 — G7 0.200: an M80-class 147 gr ball                            // "7.62 mm"
-            Register(tkb, Tracer762Name, Tkb762Tracer, Dis(8, Usa, 2, 2));                        // "7.62 mm"
+            Register(tkb, FpvWarheadName, TkbFpvWarhead, BuiltInDisTypes.Of(TkbFpvWarhead), ShapedChargeOf(Rpg7LibraryName), 400f, 450f);   // no entry: anti-armour, guided
+            Register(tkb, TankHeatMpName, TkbTankHeatMp, BuiltInDisTypes.Of(TkbTankHeatMp), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
+            Register(tkb, TankHeFragName, TkbTankHeFrag, BuiltInDisTypes.Of(TkbTankHeFrag), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
+            Register(tkb, HmgApName, TkbHmgAp, BuiltInDisTypes.Of(TkbHmgAp), null, 25f, 60f);               // "12.7 mm"
+            Register(tkb, Ball762Name, Tkb762Ball, BuiltInDisTypes.Of(Tkb762Ball), g7Bc: 0.200f);      // ⭐ SD-S7 R-2 — G7 0.200: an M80-class 147 gr ball                            // "7.62 mm"
+            Register(tkb, Tracer762Name, Tkb762Tracer, BuiltInDisTypes.Of(Tkb762Tracer));                        // "7.62 mm"
             // ⭐ Air Ops slice 4 — a free-fall bomb: indirect + area from the library (falls under gravity, bursts where it lands)
-            Register(tkb, Mk82Name, TkbMk82Bomb, Dis(9, Usa, 2, 73),                                // "Mk-82" (ballistic)
+            Register(tkb, Mk82Name, TkbMk82Bomb, BuiltInDisTypes.Of(TkbMk82Bomb),                                // "Mk-82" (ballistic)
                      LibraryWarhead(Mk82Name), 50f, 1200f);   // CE-3201: the library's own bomb entry (indirect, 94 kg)
             // SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-118) - GBU-12 Paveway II: Mk-82 warhead + laser seeker (1688, cone 30 deg, 2 g)
-            Register(tkb, Gbu12Name, TkbGbu12Bomb, Dis(9, Usa, 1, 1),
+            Register(tkb, Gbu12Name, TkbGbu12Bomb, BuiltInDisTypes.Of(TkbGbu12Bomb),
                      LibraryWarhead(Mk82Name), 50f, 1200f,
                      new MissileDto { Guidance = GuidanceKind.Laser, LaserCode = 1688, SeekerConeDeg = 30f, MaxG = 2f, MaxFlightSeconds = 60f, TargetDomain = TargetDomain.Ground });
             // ⭐ CE-3487 FL-3 — the napalm firebomb: falls like the Mk 82 (indirect), bursts into the ellipse of fire (NapalmSystem) under a smoke cloud
-            Register(tkb, Mk77Name, TkbMk77Firebomb, Dis(9, Usa, 2),
+            Register(tkb, Mk77Name, TkbMk77Firebomb, BuiltInDisTypes.Of(TkbMk77Firebomb),
                      new WarheadDto { Kind = WarheadKind.Incendiary, Indirect = true, AreaLengthM = NapalmLengthM, AreaWidthM = NapalmWidthM,
                                       BurnSeconds = NapalmBurnSeconds, FlameIntensity = 1f, CloudRadiusM = 30f, CloudHeightM = 12f });
             // ⭐ Air Ops 6a (AW-2, AW-4) — the air weapons' rounds: every number from the library entry (its generic pair: penetration
             //   and damage; its generated warhead); the rocket's flight is its own (700 m/s, self-destruct after 6 s, ~4 km).
-            Register(tkb, Gau8HeiName, TkbGau8Hei, Dis(2, Usa, 2, 4),     // "30 mm" (SISO lists only the PGU-14 / PGU-13 belts, not each round)
+            Register(tkb, Gau8HeiName, TkbGau8Hei, BuiltInDisTypes.Of(TkbGau8Hei),     // "30 mm" (SISO lists only the PGU-14 / PGU-13 belts, not each round)
                      LibraryWarhead(Gau8HeiLibraryName), LibraryPenetration(Gau8HeiLibraryName), LibraryDamage(Gau8HeiLibraryName));
-            Register(tkb, Gau8ApiName, TkbGau8Api, Dis(2, Usa, 2, 4),     // "30 mm"
+            Register(tkb, Gau8ApiName, TkbGau8Api, BuiltInDisTypes.Of(TkbGau8Api),     // "30 mm"
                      null, LibraryPenetration(Gau8ApiLibraryName), LibraryDamage(Gau8ApiLibraryName));
-            Register(tkb, Hydra70Name, TkbHydra70Rocket, Dis(9, Usa, 2, 21),   // "Hydra 70 Rocket System (70 mm, 2.75 in)"
+            Register(tkb, Hydra70Name, TkbHydra70Rocket, BuiltInDisTypes.Of(TkbHydra70Rocket),   // "Hydra 70 Rocket System (70 mm, 2.75 in)"
                      LibraryWarhead(Hydra70LibraryName), LibraryPenetration(Hydra70LibraryName), LibraryDamage(Hydra70LibraryName),
                      Rocket(700f, 6f));
             // ⭐ IF-1 (I7, IF-A) — the indirect rounds: warheads BY NAME from the library (like the 81 mm), their charges on the generic profile
-            Register(tkb, Mortar60mmHeName, Tkb60mmMortarHe, Dis(9, Usa, 2, 5), charges: ChargesFor(Mortar60RangesKm));            // "60 mm"
-            Register(tkb, Mortar120mmHeName, Tkb120mmMortarHe, Dis(9, Usa, 2, 11), charges: ChargesFor(Mortar120RangesKm));       // "120 mm"
-            Register(tkb, Howitzer105HeName, Tkb105mmHowitzerHe, Dis(9, Usa, 2, 10), charges: ChargesFor(Howitzer105RangesKm));   // "105 mm"
-            Register(tkb, Howitzer155HeName, Tkb155mmHowitzerHe, Dis(9, Usa, 2, 14), charges: ChargesFor(Howitzer155RangesKm));   // "155 mm"
+            Register(tkb, Mortar60mmHeName, Tkb60mmMortarHe, BuiltInDisTypes.Of(Tkb60mmMortarHe), charges: ChargesFor(Mortar60RangesKm));            // "60 mm"
+            Register(tkb, Mortar120mmHeName, Tkb120mmMortarHe, BuiltInDisTypes.Of(Tkb120mmMortarHe), charges: ChargesFor(Mortar120RangesKm));       // "120 mm"
+            Register(tkb, Howitzer105HeName, Tkb105mmHowitzerHe, BuiltInDisTypes.Of(Tkb105mmHowitzerHe), charges: ChargesFor(Howitzer105RangesKm));   // "105 mm"
+            Register(tkb, Howitzer155HeName, Tkb155mmHowitzerHe, BuiltInDisTypes.Of(Tkb155mmHowitzerHe), charges: ChargesFor(Howitzer155RangesKm));   // "155 mm"
 
             // ⭐⭐ CE-2187 (DESIGN_Missiles_And_Ammo §3c, AD1/AD2) — the MANPADS: an IR seeker, AIR targets only, a proximity-fused
             //   fragmentation warhead (the library's, its fuze switched to proximity). Public figures, rounded: Stinger Mach ~2.2, 8 km
             //   flight, 200 m minimum; Igla ~570 m/s, 500 m minimum, an older seeker (more easily decoyed). The cone and rejections are
             //   starter values — tuning starts here.
-            Register(tkb, StingerName, TkbStingerMissile, Dis(1, Usa, 1, 15), ProximityFused(StingerLibraryName), 0f, LibraryDamage(StingerLibraryName),   // "Stinger" (anti-air)
+            Register(tkb, StingerName, TkbStingerMissile, BuiltInDisTypes.Of(TkbStingerMissile), ProximityFused(StingerLibraryName), 0f, LibraryDamage(StingerLibraryName),   // "Stinger" (anti-air)
                      new MissileDto { Guidance = GuidanceKind.InfraRed, SpeedMps = 700f, MaxFlightSeconds = 12f, MinRangeM = 200f,
                                       TargetDomain = TargetDomain.Air, SeekerConeDeg = 20f, FlareRejection = 0.82f,
                                       BurnSeconds = 2f, MaxG = 25f, DragPerS = 60f, MinSpeedMps = 250f, SteerLagS = 0.4f });   // ⭐ CE-10002 (AC-6, §5b) — the motor · ⭐ R-10018 MaxG 20 → 25, flares rejected 0.6 → 0.82
-            Register(tkb, IglaName, TkbIglaMissile, Dis(1, Russia, 1, 30), ProximityFused(IglaLibraryName), 0f, LibraryDamage(IglaLibraryName),   // "SA-18 Grouse (9M39)"
+            Register(tkb, IglaName, TkbIglaMissile, BuiltInDisTypes.Of(TkbIglaMissile), ProximityFused(IglaLibraryName), 0f, LibraryDamage(IglaLibraryName),   // "SA-18 Grouse (9M39)"
                      new MissileDto { Guidance = GuidanceKind.InfraRed, SpeedMps = 570f, MaxFlightSeconds = 14f, MinRangeM = 500f,
                                       TargetDomain = TargetDomain.Air, SeekerConeDeg = 20f, FlareRejection = 0.7f,
                                       BurnSeconds = 2f, MaxG = 23f, DragPerS = 60f, MinSpeedMps = 250f, SteerLagS = 0.4f });   // ⭐ CE-10002 (AC-6, §5b)
@@ -368,15 +368,15 @@ namespace Hrot.Core.Tkb
             //   ~800 m/s, 0.5–8 km, 15 kg-class fragmentation warhead). The seeker cone is WIDE (60°) so a crossing jet's lead (~21° at
             //   250 / 700 m/s) stays inside it; it flies 18 s (8 km at 800 m/s with margin); chaff is rejected 9 in 10, and only in the
             //   end-game (CountermeasureSystem.InChaffEndGame). Starter values — lane decisions L-7…L-9.
-            Register(tkb, RadarSamName, TkbRadarSamMissile, Dis(1, Russia, 1, 0), ProximityFused(RadarSamLibraryName), 0f, LibraryDamage(RadarSamLibraryName),
+            Register(tkb, RadarSamName, TkbRadarSamMissile, BuiltInDisTypes.Of(TkbRadarSamMissile), ProximityFused(RadarSamLibraryName), 0f, LibraryDamage(RadarSamLibraryName),
                      new MissileDto { Guidance = GuidanceKind.Radar, SpeedMps = 800f, MaxFlightSeconds = 18f, MinRangeM = 500f,
                                       TargetDomain = TargetDomain.Air, SeekerConeDeg = 60f, ChaffRejection = 0.9f,
                                       MinTargetRcsM2 = 0.03f,   // ⭐ RS-8 — refuses an FPV (0.01 m²), takes a recon drone (0.05)
                                       BurnSeconds = 4f, MaxG = 38f, DragPerS = 40f, MinSpeedMps = 300f, SteerLagS = 0.4f });   // ⭐ CE-10002 (AC-6, §5b) · ⭐ R-10018 MaxG 30 → 38
             // ⭐ CE-2190 (Weapon Systems §5c, AD5) — the ZU-23-2's rounds: plain (no proximity fuze), AT2's lead aims them
-            Register(tkb, Zu23HeiName, Tkb23mmHei, Dis(1, Russia, 2, 3, 5),   // "23 mm / 23 mm ZSU AAA HEI OFZ" (the ZU-23's 23×152 round)
+            Register(tkb, Zu23HeiName, Tkb23mmHei, BuiltInDisTypes.Of(Tkb23mmHei),   // "23 mm / 23 mm ZSU AAA HEI OFZ" (the ZU-23's 23×152 round)
                      LibraryWarhead(Zu23HeiLibraryName), LibraryPenetration(Zu23HeiLibraryName), LibraryDamage(Zu23HeiLibraryName));
-            Register(tkb, Zu23ApiName, Tkb23mmApi, Dis(1, Russia, 2, 3),      // "23 mm"
+            Register(tkb, Zu23ApiName, Tkb23mmApi, BuiltInDisTypes.Of(Tkb23mmApi),      // "23 mm"
                      null, LibraryPenetration(Zu23ApiLibraryName), LibraryDamage(Zu23ApiLibraryName));
 
             // ⭐⭐ CE-2188 / CE-1111 (BS-1-DESIGN §5.4c) — the EXPENDABLES a dispenser mount carries: DIS kind 8 (expendable), domain 2
@@ -387,29 +387,29 @@ namespace Hrot.Core.Tkb
             // ⭐⭐ CE-10000 (air lane, AC-6 / AC-8; DESIGN_Air_Combat §5b) — the air-to-air missiles: public figures, rounded (the design's table). The
             //   motor: SpeedMps is the BURN-OUT speed reached over BurnSeconds from the launcher's speed, then DragPerS is lost (more while turning);
             //   the g available = MaxG·(v / SpeedMps)²; the steering follows the lead through SteerLagS; below MinSpeedMps the round is Defeated.
-            Register(tkb, Aim9xName, TkbAim9x, Dis(1, Usa, 1, 1), AamFused(IrAamLibraryName, IrAamFuzeM), 0f, LibraryDamage(IrAamLibraryName),
+            Register(tkb, Aim9xName, TkbAim9x, BuiltInDisTypes.Of(TkbAim9x), AamFused(IrAamLibraryName, IrAamFuzeM), 0f, LibraryDamage(IrAamLibraryName),
                      IrAam(seekerConeDeg: 90f, flareRejection: 0.82f));
-            Register(tkb, Aim120Name, TkbAim120, Dis(1, Usa, 1, 2), AamFused(RadarAamLibraryName, RadarAamFuzeM), 0f, LibraryDamage(RadarAamLibraryName),
+            Register(tkb, Aim120Name, TkbAim120, BuiltInDisTypes.Of(TkbAim120), AamFused(RadarAamLibraryName, RadarAamFuzeM), 0f, LibraryDamage(RadarAamLibraryName),
                      RadarAam(chaffRejection: 0.9f));
-            Register(tkb, R73Name, TkbR73, Dis(1, Russia, 1, 2), AamFused(IrAamLibraryName, IrAamFuzeM), 0f, LibraryDamage(IrAamLibraryName),
+            Register(tkb, R73Name, TkbR73, BuiltInDisTypes.Of(TkbR73), AamFused(IrAamLibraryName, IrAamFuzeM), 0f, LibraryDamage(IrAamLibraryName),
                      IrAam(seekerConeDeg: 90f, flareRejection: 0.82f));
-            Register(tkb, R77Name, TkbR77, Dis(1, Russia, 1, 3), AamFused(RadarAamLibraryName, RadarAamFuzeM), 0f, LibraryDamage(RadarAamLibraryName),
+            Register(tkb, R77Name, TkbR77, BuiltInDisTypes.Of(TkbR77), AamFused(RadarAamLibraryName, RadarAamFuzeM), 0f, LibraryDamage(RadarAamLibraryName),
                      RadarAam(chaffRejection: 0.9f));
             // ⭐ CE-10000 (AC-8) — the fighter guns' rounds: plain HEI (no proximity fuze), led by the gun lead (the target's acceleration included)
-            Register(tkb, M61HeiName, TkbM61Hei, Dis(2, Usa, 2, 3),     // "20 mm"
+            Register(tkb, M61HeiName, TkbM61Hei, BuiltInDisTypes.Of(TkbM61Hei),     // "20 mm"
                      LibraryWarhead(M61HeiLibraryName), LibraryPenetration(M61HeiLibraryName), LibraryDamage(M61HeiLibraryName));
-            Register(tkb, Gsh30HeiName, TkbGsh30Hei, Dis(2, Russia, 2, 4),   // "30 mm"
+            Register(tkb, Gsh30HeiName, TkbGsh30Hei, BuiltInDisTypes.Of(TkbGsh30Hei),   // "30 mm"
                      LibraryWarhead(Gau8HeiLibraryName), LibraryPenetration(Gau8HeiLibraryName), LibraryDamage(Gau8HeiLibraryName));
 
-            Register(tkb, FlareName, TkbFlare, new DISEntityType { Kind = 8, Domain = 2, Category = 2 },
+            Register(tkb, FlareName, TkbFlare, BuiltInDisTypes.Of(TkbFlare),
                      expendable: new ExpendableDto { LifeSeconds = 5f, SinkMps = 8f });
-            Register(tkb, ChaffName, TkbChaff, new DISEntityType { Kind = 8, Domain = 2, Category = 1 },
+            Register(tkb, ChaffName, TkbChaff, BuiltInDisTypes.Of(TkbChaff),
                      expendable: new ExpendableDto { LifeSeconds = 8f, SinkMps = 2f });
             // ⭐⭐ CE-3223 (civilians B-5, CV-9, R-3013; docs/DESIGN_Civilians_And_Crowd_Control.md §7.5) — the NON-LETHAL rounds and the
             //   rioter's stone. Their WarheadDto names the effect (CE-3219's HitEffect, stored by the Health owner); none has fragments,
             //   and no name matches an explosive reference entry (the resolver's by-name fallback). Starter values — tuning starts here.
             //   DIS kind 2 (munition), domain 8 (anti-personnel), category 2 (ballistic); a generic round names no country ⇒ 0.
-            Register(tkb, BatonRoundName, TkbBatonRound, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, BatonRoundName, TkbBatonRound, BuiltInDisTypes.Of(TkbBatonRound),
                      new WarheadDto { Kind = WarheadKind.Blunt, EffectSeconds = 4f }, damage: 5f);
             // ⭐ CE-4624 (minefields §3a, MS-T1, MR-17) — the mines' bursts, their blast from the library by name: an anti-personnel mine a small frag blast at the foot (no direct
             //   hit), an anti-tank mine a large blast whose direct hit lands on the hull's BOTTOM (the trigger sends it travelling UP), the line charge (MS-T4) a big one.
@@ -418,77 +418,71 @@ namespace Hrot.Core.Tkb
             //   bursts are its 8 m strip's.
             //   ⭐ CE-2446 — and the blast law's DAMAGE (the reference library's one value): with radii alone the damage inside them was 0, so an AP mine under a man hurt nobody.
             float blast = Fdp.Toolkit.Tkb.Reference.ReferenceLibrary.Shared.BlastLethalDamage;
-            Register(tkb, MineAntiPersonnelName, TkbMineAntiPersonnel, Dis(8, 0, 2),
+            Register(tkb, MineAntiPersonnelName, TkbMineAntiPersonnel, BuiltInDisTypes.Of(TkbMineAntiPersonnel),
                      new WarheadDto { Kind = WarheadKind.HighExplosive, BlastLethalRadiusM = 1f, BlastInjuryRadiusM = MineApInjuryRadiusM, BlastLethalDamage = blast });
-            Register(tkb, MineAntiTankName, TkbMineAntiTank, Dis(2, 0, 2),
+            Register(tkb, MineAntiTankName, TkbMineAntiTank, BuiltInDisTypes.Of(TkbMineAntiTank),
                      new WarheadDto { Kind = WarheadKind.HighExplosive, BlastLethalRadiusM = 3f, BlastInjuryRadiusM = MineAtInjuryRadiusM, BlastLethalDamage = blast },
                      penetrationMm: AntiTankMinePenetrationMm, damage: AntiTankMineDamage);
-            Register(tkb, LineChargeName, TkbLineCharge, Dis(9, 0, 2),
+            Register(tkb, LineChargeName, TkbLineCharge, BuiltInDisTypes.Of(TkbLineCharge),
                      new WarheadDto { Kind = WarheadKind.HighExplosive, BlastLethalRadiusM = 4f, BlastInjuryRadiusM = LineChargeInjuryRadiusM, BlastLethalDamage = blast });
-            Register(tkb, StunGrenadeName, TkbStunGrenade, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, StunGrenadeName, TkbStunGrenade, BuiltInDisTypes.Of(TkbStunGrenade),
                      new WarheadDto { Kind = WarheadKind.Stun, BlastLethalRadiusM = 0.5f, BlastInjuryRadiusM = 8f, EffectSeconds = 8f,
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true });   // ⭐ CE-3230 (B-8, AW-7) — thrown on the arc
-            Register(tkb, StoneName, TkbStone, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, StoneName, TkbStone, BuiltInDisTypes.Of(TkbStone),
                      new WarheadDto { Kind = WarheadKind.Blunt, EffectSeconds = 2f, Indirect = true }, damage: 3f);   // ⭐ CE-3230 — a stone arcs
             // ⭐⭐ CE-3247 (B-17, TC-1/TC-2) — the thrown blades: KINETIC rounds on the stone's arc (a direct hit, no burst), each a hand item
-            Register(tkb, ThrowingHatchetName, TkbThrowingHatchet, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, ThrowingHatchetName, TkbThrowingHatchet, BuiltInDisTypes.Of(TkbThrowingHatchet),
                      new WarheadDto { Kind = WarheadKind.Kinetic, Indirect = true }, penetrationMm: ThrownBladePenetrationMm, damage: ThrowingHatchetDamage);
-            Register(tkb, ThrowingSpearName, TkbThrowingSpear, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, ThrowingSpearName, TkbThrowingSpear, BuiltInDisTypes.Of(TkbThrowingSpear),
                      new WarheadDto { Kind = WarheadKind.Kinetic, Indirect = true }, penetrationMm: ThrownBladePenetrationMm, damage: ThrowingSpearDamage);
             // ⭐⭐ CE-4649 (bows BW-2, BW-4, BW-6, BW-9) — the arrow and the bolt: the hatchet's arc path, silent, sticking
-            Register(tkb, ArrowName, TkbArrow, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, ArrowName, TkbArrow, BuiltInDisTypes.Of(TkbArrow),
                      new WarheadDto { Kind = WarheadKind.Kinetic, Indirect = true, Silent = true }, penetrationMm: ArrowPenetrationMm, damage: ArrowDamage);
-            Register(tkb, CrossbowBoltName, TkbCrossbowBolt, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, CrossbowBoltName, TkbCrossbowBolt, BuiltInDisTypes.Of(TkbCrossbowBolt),
                      new WarheadDto { Kind = WarheadKind.Kinetic, Indirect = true, Silent = true }, penetrationMm: BoltPenetrationMm, damage: BoltDamage);
-            Register(tkb, ThrowingStarName, TkbThrowingStar, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, ThrowingStarName, TkbThrowingStar, BuiltInDisTypes.Of(TkbThrowingStar),
                      new WarheadDto { Kind = WarheadKind.Kinetic, Indirect = true }, penetrationMm: ThrownBladePenetrationMm, damage: ThrowingStarDamage);
             // ⭐⭐ CE-3219 part 3 (§7.3b) — the CLOUD rounds: no blast, no fragments; the warhead's Cloud* fields make AreaEffectSystem ask
             //   for an AreaEffectCloud where it bursts. A CS grenade's cloud ≈ 6 m across the first minute (public M7A3 figures, rounded);
             //   a smoke grenade's screen ≈ 8 m for about a minute (M18). Starter values — tuning starts here.
-            Register(tkb, TearGasGrenadeName, TkbTearGasGrenade, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, TearGasGrenadeName, TkbTearGasGrenade, BuiltInDisTypes.Of(TkbTearGasGrenade),
                      new WarheadDto { Kind = WarheadKind.Irritant, EffectSeconds = 2f, CloudRadiusM = 6f, CloudHeightM = 3f, CloudSeconds = 60f,
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f });
-            Register(tkb, TearGasCanisterName, TkbTearGasCanister, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, TearGasCanisterName, TkbTearGasCanister, BuiltInDisTypes.Of(TkbTearGasCanister),
                      new WarheadDto { Kind = WarheadKind.Irritant, EffectSeconds = 2f, CloudRadiusM = 8f, CloudHeightM = 3f, CloudSeconds = 90f });
             // ⭐ CE-4670 (VA-S5, VA-9) — the discharger's grenade: a SCREENING round (red phosphorus class) — it blocks the thermal sight too (CE-4662,
             //   TD-12), a larger, taller cloud than the hand signal smoke, burst a moment after it leaves the tube (starter values)
-            Register(tkb, VehicleSmokeGrenadeName, TkbVehicleSmokeGrenade, new DISEntityType { Kind = 2, Domain = 9, Category = 2 },
+            Register(tkb, VehicleSmokeGrenadeName, TkbVehicleSmokeGrenade, BuiltInDisTypes.Of(TkbVehicleSmokeGrenade),
                      new WarheadDto { Kind = WarheadKind.Smoke, CloudRadiusM = 10f, CloudHeightM = 6f, CloudSeconds = 60f,
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true, SmokeBlocksInfrared = true });
             // ⭐ CE-4635 FL-1 — the flamethrower's fuel: no round flies (FireProcessingSystem); FlameJets reads this jet off the burst record
-            Register(tkb, FlameFuelName, TkbFlameFuel, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, FlameFuelName, TkbFlameFuel, BuiltInDisTypes.Of(TkbFlameFuel),
                      new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = FlameReachM, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
             // ⭐ CE-3486 FL-2 — the flame tank's fuel
-            Register(tkb, TankFlameFuelName, TkbTankFlameFuel, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, TankFlameFuelName, TkbTankFlameFuel, BuiltInDisTypes.Of(TkbTankFlameFuel),
                      new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = TankFlameReachM, FlameHalfAngleDeg = 5f, FlameIntensity = 1f, BurnSeconds = 60f });
             // ⭐ CE-4634 D-1 — a dragon's breath (the fun pack's carrier of the shared flame, DESIGN_Flame_Weapons F-11)
-            Register(tkb, DragonFireName, TkbDragonFire, new DISEntityType { Kind = 2, Domain = 8, Category = 2 },
+            Register(tkb, DragonFireName, TkbDragonFire, BuiltInDisTypes.Of(TkbDragonFire),
                      new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = DragonFireReachM, FlameHalfAngleDeg = 9f, FlameIntensity = 1f, BurnSeconds = 60f });
-            Register(tkb, SmokeGrenadeName, TkbSmokeGrenade, new DISEntityType { Kind = 2, Domain = 9, Category = 2 },
+            Register(tkb, SmokeGrenadeName, TkbSmokeGrenade, BuiltInDisTypes.Of(TkbSmokeGrenade),
                      new WarheadDto { Kind = WarheadKind.Smoke, CloudRadiusM = 8f, CloudHeightM = 4f, CloudSeconds = 75f,
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true });   // ⭐ CE-2278 — thrown on the arc (as the stun grenade, CE-3230)
             // ⭐ CE-4662 (TD-12) — the mortar bombs are phosphorus screens and block infrared too (starter); the hand grenade is a signal
             //   smoke that blocks only the eye.
             // ⭐ CE-7025 (IF-5) — the mortar smoke bombs: a screen ≈ 15 / 20 / 25 m across for 90 s where each lands (starter values; an M302-
             //   class 81 mm WP/RP screen is of that order). Impact-fused, indirect, the HE bomb's charges; DIS battlefield support, its calibre.
-            Register(tkb, Mortar60mmSmokeName, Tkb60mmMortarSmoke, Dis(9, Usa, 2, 5),
+            Register(tkb, Mortar60mmSmokeName, Tkb60mmMortarSmoke, BuiltInDisTypes.Of(Tkb60mmMortarSmoke),
                      new WarheadDto { Kind = WarheadKind.Smoke, CloudRadiusM = 15f, CloudHeightM = 6f, CloudSeconds = 90f, Indirect = true, SmokeBlocksInfrared = true },
                      charges: ChargesFor(Mortar60RangesKm));
-            Register(tkb, Mortar81mmSmokeName, Tkb81mmMortarSmoke, Dis(9, Usa, 2, 8),
+            Register(tkb, Mortar81mmSmokeName, Tkb81mmMortarSmoke, BuiltInDisTypes.Of(Tkb81mmMortarSmoke),
                      new WarheadDto { Kind = WarheadKind.Smoke, CloudRadiusM = 20f, CloudHeightM = 8f, CloudSeconds = 90f, Indirect = true, SmokeBlocksInfrared = true },
                      charges: ChargesFor(Mortar81RangesKm));
-            Register(tkb, Mortar120mmSmokeName, Tkb120mmMortarSmoke, Dis(9, Usa, 2, 11),
+            Register(tkb, Mortar120mmSmokeName, Tkb120mmMortarSmoke, BuiltInDisTypes.Of(Tkb120mmMortarSmoke),
                      new WarheadDto { Kind = WarheadKind.Smoke, CloudRadiusM = 25f, CloudHeightM = 10f, CloudSeconds = 90f, Indirect = true, SmokeBlocksInfrared = true },
                      charges: ChargesFor(Mortar120RangesKm));
         }
 
-        // ⭐ CE-3213 — the SISO-REF-010 countries the munition codes use (enumeration 29, Country).
-        private const ushort Usa = 225, Russia = 222, Sweden = 205;
-
-        /// <summary>⭐ <c>CE-3213</c> — a munition's DIS type (kind 2): domain (1 anti-air · 2 anti-armour · 8 anti-personnel · 9 battlefield
-        /// support), country, category (1 guided · 2 ballistic), subcategory and specific, as SISO-REF-010 v37 enumerates them.</summary>
-        private static DISEntityType Dis(byte domain, ushort country, byte category, byte subcategory = 0, byte specific = 0)
-            => new() { Kind = 2, Domain = domain, Country = country, Category = category, Subcategory = subcategory, Specific = specific };
+        // ⭐ R-1067 (CE-6557) — each munition's DIS is its BuiltInDisTypes row (SISO-REF-010 v37; the codes that named another round fixed, §9).
 
         /// <summary>⭐ <c>CE-2187</c> — the library's warhead for <paramref name="libraryName"/>, its fuze a proximity fuze of
         /// <see cref="SamProximityFuzeM"/>.</summary>

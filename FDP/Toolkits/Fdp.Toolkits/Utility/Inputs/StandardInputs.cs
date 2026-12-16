@@ -311,13 +311,37 @@ namespace Fdp.Toolkit.Utility
             return 0f;
         }
 
-        // ⭐ CE-2583 / CE-2586 — an engaged man Suppress cannot reach: unseen now AND (on another floor close by, or his last round at him refused MASKED)
+        // ⭐ CE-2583 / CE-2586 / CE-2588 — an engaged man Suppress cannot reach: unseen now AND (on another floor close by, within CloseUnseenMetres,
+        //   or his last round at him refused MASKED)
         private static bool Unsuppressible(EntityRepository repo, Entity self, in TargetMemory mem, int i, bool placed, Vector3 me)
         {
             long id = mem.EntityIds[i];
             if (SeesNow(repo, self, id)) return false;
-            return (placed && OnAnotherFloor(in mem, i, me)) || MaskedAt(repo, self, id);
+            return (placed && (OnAnotherFloor(in mem, i, me) || CloseUnseen(in mem, i, me))) || MaskedAt(repo, self, id);
         }
+
+        /// <summary>⭐ <c>CE-2588</c> — how close (m, 3-D) an UNSEEN man is "behind a wall or a floor": not seeing a man this near whom he hears
+        /// means something solid is between them — a room's wall, a floor, a stair's slab.</summary>
+        public const float CloseUnseenMetres = 8f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2588</c> (user, 2026-12-16: <i>"why does the defender want to suppress anyone inside the house? Does it make sense?"</i>) —
+        /// an enemy he does not see now, remembered within <see cref="CloseUnseenMetres"/>: suppressing him fires into the wall or the floor
+        /// between them, gives the shooter away and spends the laid aim the 6th sense gave him (CE-2583). He keeps his weapon up toward the
+        /// sound (FaceHeard) and fires when he SEES him; an attacker takes him to a line (AdvanceAndAttack). 📐 bd-sixth-sense-clear: the
+        /// posted defender upstairs fired two blind rounds at the attacker heard 5.4 m off on the stair (1.9 m below his floor — under
+        /// <see cref="OtherFloorMetres"/>); the floor slab stopped both 3.6 m out, and the attacker came up and saw him first. Those were the
+        /// PEEK's burst (<c>PeekAndFireNodes.StartBurst</c>, which reads <see cref="CloseUnseen(Vector3, Vector3)"/> too); this keeps Suppress
+        /// from doing the same. ⭐ The remembered positions only — the brain traces nothing (R-2037).
+        /// </summary>
+        private static bool CloseUnseen(in TargetMemory mem, int i, Vector3 me)
+            => CloseUnseen(me, new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]));
+
+        /// <summary>⭐ <c>CE-2588</c> — the ONE "too close to fire at unseen" test: <paramref name="at"/> (where he places an enemy he does not
+        /// see) within <see cref="CloseUnseenMetres"/> of <paramref name="me"/>. Read by Suppress's engagement (above) and by the peek's blind
+        /// burst (<c>PeekAndFireNodes.StartBurst</c>).</summary>
+        public static bool CloseUnseen(Vector3 me, Vector3 at)
+            => Vector3.DistanceSquared(me, at) <= CloseUnseenMetres * CloseUnseenMetres;
 
         /// <summary>⭐ CE-2586 — how long a MASKED refusal of a round at an unseen man counts (s): over the posture's 0.2 s cadence and the
         /// re-aim between rounds.</summary>

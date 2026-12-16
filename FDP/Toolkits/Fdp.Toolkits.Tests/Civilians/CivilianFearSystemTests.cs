@@ -58,9 +58,9 @@ namespace Fdp.Toolkit.Civilians.Tests
         {
             var w = World();
             var civilian = Person(w, Vector3.Zero, civilian: false);
-            w.SetDisType(civilian, new DISEntityType { Kind = 3, Domain = 1, Category = 2 });   // the Civilian class (3.1.*.2)
+            w.SetDisType(civilian, new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Civilian });   // the Civilian class (3.1.*.120-139, R-1067)
             var soldier = Person(w, Vector3.Zero, civilian: false);
-            w.SetDisType(soldier, new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            w.SetDisType(soldier, new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army });
             w.Bus.Publish(new SoundContactEvent { Observer = civilian, X = 20, Y = 0, SourceClass = (byte)SoundSourceClass.SmallArms });
             w.Bus.Publish(new SoundContactEvent { Observer = soldier, X = 20, Y = 0, SourceClass = (byte)SoundSourceClass.SmallArms });
             w.Bus.Publish(new SensorChangedEvent { Unit = civilian, What = SensorChange.NearMiss });
