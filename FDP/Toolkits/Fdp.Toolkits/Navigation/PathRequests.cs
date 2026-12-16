@@ -12,10 +12,15 @@ namespace Fdp.Toolkit.Navigation
     /// </summary>
     public static class PathRequests
     {
-        /// <summary>The request for <paramref name="entity"/>'s <paramref name="intent"/>, from <paramref name="from"/>.</summary>
-        public static PathfindingRequestEvent FromIntent(EntityRepository repo, Entity entity, in NavigationIntent intent, Vector3 from, long requestId)
+        /// <summary>
+        /// The request for <paramref name="entity"/>'s <paramref name="intent"/>, from <paramref name="from"/>. ⭐⭐ <c>CE-2581</c> — its id is
+        /// <see cref="RequestIdOf"/>: the entity and the MOVE (intent id), so every request of one move — the first plan, a re-ask while waiting (CE-11076),
+        /// a replan, a restore — carries the same id, and an answer is judged by the move it was asked for (<see cref="IsStale"/>).
+        /// </summary>
+        public static PathfindingRequestEvent FromIntent(EntityRepository repo, Entity entity, in NavigationIntent intent, Vector3 from)
         {
-            Expect(repo, entity, requestId);   // ⭐ CE-2581 — this move waits for THIS answer
+            long requestId = RequestIdOf(entity, in intent);
+            Expect(repo, entity, requestId);   // ⭐ CE-2581 — this move waits for an answer to THIS move
             var profile = repo.IsComponentTypeRegistered<NavAgentProfile>() && repo.HasComponent<NavAgentProfile>(entity)
                 ? repo.GetComponent<NavAgentProfile>(entity)
                 : default;
@@ -39,6 +44,12 @@ namespace Fdp.Toolkit.Navigation
         /// 48 of 794 path answers landed on a newer move; the old path ended where the man stood, the follower latched <c>HasArrived</c> on its
         /// first frame, and the new 15 m move reported <c>Arrived</c> without a step.
         /// </summary>
+        public static long RequestIdOf(Entity entity, in NavigationIntent intent) => ((long)entity.Index << 32) | intent.IntentId;
+
+        /// <summary>⭐ <c>CE-2581</c> — record that <paramref name="entity"/>'s current move waits for an answer to <paramref name="requestId"/>.
+        /// ⚠ The id names the MOVE, not one request: ⛔ SUPERSEDED (same day) a per-request id (the world version) — a move still waiting re-asks
+        /// every few seconds (CE-11076) under a NEW id, so a busy solver's every answer arrived for an overtaken request and was dropped: 📐
+        /// of-platoon-attack's men stood 60 s (the "ditch war") and the line was not taken.</summary>
         public static void Expect(EntityRepository repo, Entity entity, long requestId)
         {
             if (!repo.IsComponentTypeRegistered<NavigationApplied>() || !repo.IsAlive(entity)) return;

@@ -88,6 +88,13 @@ namespace Hrot.AI.Behaviors.Brains
     {
         /// <summary>The threat the weapon is aimed at (Null = not firing).</summary>
         public Entity Threat;
+        /// <summary>⭐ <c>CE-4989</c> — when this fire step last SAW its threat (sim s; 0 = never): blind fire is for a man just lost
+        /// (<see cref="PostureNodes.BlindLostSeconds"/>).</summary>
+        public SimInstant SeenAt;
+        /// <summary>⭐ <c>CE-4989</c> — when the reach of a blind round was last measured (sim s) and its answer (1 = some stance's line reaches
+        /// the spot): re-measured at most every <see cref="PostureNodes.BlindReachRecheckSeconds"/>.</summary>
+        public SimInstant ReachCheckedAt;
+        public byte Reaches;
     }
 
     /// <summary>⭐⭐ <c>CE-8311</c> (D-15) — <see cref="PostureNodes.Suppress"/>'s values: its fire, and the move to a firing position on the
@@ -319,7 +326,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Suppress(ref SuppressParams p, ref SuppressRunState ws, Entity self, EntityRepository world)
         {
-            if (!Fire(world, self, ref ws.Fire, p.Engage.CooldownSeconds, blind: true)) return NodeStatus.Failure;
+            if (!Fire(world, self, ref ws.Fire, p.Engage.CooldownSeconds, blind: true, disciplined: p.Assault == 0)) return NodeStatus.Failure;   // ⭐ CE-4989 — an ordered assault keeps its blind fire
             PlaceSuppressor(ref p.From, ref ws.Place, self, world, ws.Fire.Threat, default, p.Assault != 0);
             return NodeStatus.Running;
         }
@@ -549,7 +556,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// untouched (the post set it). Running; Failure when he has no weapon.</summary>
         [SharedAiAction]
         public static NodeStatus SuppressFromPost(ref EngageParams p, ref EngageState ws, Entity self, EntityRepository world)
-            => Fire(world, self, ref ws, p.CooldownSeconds, blind: true) ? NodeStatus.Running : NodeStatus.Failure;
+            => Fire(world, self, ref ws, p.CooldownSeconds, blind: true, disciplined: true) ? NodeStatus.Running : NodeStatus.Failure;   // ⭐ CE-4989
 
         /// <summary>Leaving a posted man's suppression: the fire stops; he keeps his stance and his place.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.PostureNodes.SuppressFromPost")]
@@ -1058,7 +1065,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Aims the weapon at the top threat (a new command only when the target changed or the last one failed).
         /// False when the unit has no weapon channel. ⭐ <c>CE-2108</c>: the ONE fire step — <see cref="EqsTacticsNodes"/>
         /// fires on the move through it too.</summary>
-        internal static bool Fire(EntityRepository world, Entity self, ref EngageState ws, float cooldown, int rounds = 0, bool blind = false)
+        internal static bool Fire(EntityRepository world, Entity self, ref EngageState ws, float cooldown, int rounds = 0, bool blind = false, bool disciplined = false)
         {
             if (!world.HasComponent<WeaponChannel>(self)) return false;
             if (!EqsTacticsNodes.TopThreat(world, self, ws.Threat, out var threat) || !world.IsAlive(threat))
@@ -1081,7 +1088,44 @@ namespace Hrot.AI.Behaviors.Brains
                 threat = EqsTacticsNodes.FirstAllowedRemembered(world, self, hurtableOnly: true);
                 if (threat.IsNull) { StopFiring(world, self, ref ws); return true; }
             }
-            return Fire(world, self, ref ws, cooldown, rounds, threat, blind);
+            return Fire(world, self, ref ws, cooldown, rounds, threat, blind, disciplined);
+        }
+
+        /// <summary>⭐ <c>CE-4989</c> — blind fire goes on this long (s) after the threat was last SEEN: a man just lost — the peek's own
+        /// <c>PeekAndFireNodes.BlindFreshSeconds</c>.</summary>
+        public const double BlindLostSeconds = PeekAndFireNodes.BlindFreshSeconds;
+
+        /// <summary>⭐ <c>CE-4989</c> — how often (s) a suppressor re-measures whether his blind round reaches the spot (up to three line casts).</summary>
+        public const double BlindReachRecheckSeconds = 0.5;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-4989</c> (coordinator's lean, user: <i>"go ahead with all"</i>) — FIRE DISCIPLINE: blind fire (rounds at where a hidden man
+        /// was) only at a man just lost (SEEN within <see cref="BlindLostSeconds"/>) or where the round REACHES — some stance's line from here to the
+        /// remembered spot is clear (<c>StanceToReach</c>, the same measure D-15 places the suppressor by); else the step
+        /// is aimed-only — he fires when he sees him and holds his rounds while he does not. ⭐ Only the suppress POSTURE's own choice is disciplined
+        /// (<see cref="Suppress"/> without an ordered assault, <see cref="SuppressFromPost"/>): an ORDER to suppress (<c>SuppressBehavior</c>), an
+        /// ordered assault (AQ115) and a man closing to throw under his own fire (AQ89 C, <c>FireAlways</c>) keep their blind fire — 🔒 AQ89's user
+        /// words: blind fire buys time for closing, for a man brave enough or told to. ⚠ Disciplining the assault too was measured and dropped:
+        /// T1b's defender then never fires — the attacker's shots are his only cue (CE-4991). 📐 Tutorial T4, since the blind-fire hold shrank to the muzzle (CE-2584): the attacking
+        /// squad fired 216 rounds in 57 s, 205 stopped by terrain a median 100 m short of a defender it could not see — the suppress posture's
+        /// blind fire (probed: 26 of 30 blind orders were <c>PostureNodes.Suppress</c>, 4 <c>SuppressFromPost</c>, none the peek). Records when
+        /// it sees the threat (<see cref="EngageState.SeenAt"/>).
+        /// </summary>
+        internal static bool BlindJustified(EntityRepository world, Entity self, ref EngageState ws, Entity threat)
+        {
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+            if (Fdp.Toolkit.Perception.SightNow.Sees(world, self, threat)) { ws.SeenAt = (SimInstant)now; return true; }
+            if ((double)ws.SeenAt > 0d && now - (double)ws.SeenAt <= BlindLostSeconds) return true;
+            if (!world.HasComponent<SimTransform>(self) || Fdp.Toolkit.World.WorldQuery.Of(world) == null) return true;   // nothing to judge the line by: the old rule
+            if ((double)ws.ReachCheckedAt > 0d && now - (double)ws.ReachCheckedAt < BlindReachRecheckSeconds) return ws.Reaches != 0;
+            ws.ReachCheckedAt = (SimInstant)System.Math.Max(now, 1e-6);
+            // no known spot: the executor holds a blind round anyway (HoldNotSeen) — the flag stays as asked, so it never flips and re-issues the
+            //   weapon order (📐 village-street-mg-flank: flipping it restarted the gunner's aim each time; the gun was never silenced)
+            bool reaches = true;
+            if (HiddenTargetThrow.LastKnown(world, self, threat, out var at, out byte seenStance))
+                StanceToReach(world, self, at, seenStance == 0 ? null : (StanceId)(seenStance - 1), out reaches);
+            ws.Reaches = reaches ? (byte)1 : (byte)0;
+            return reaches;
         }
 
         /// <summary>⭐ <c>CE-8317</c> — the TKB, or null (then every target counts as hurtable).</summary>
@@ -1092,10 +1136,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐ <c>CE-3158</c> G4 / L5 — the same ONE aimed step at a NAMED target (no re-ranking): what the caller checked for sight is
         /// what is shot at. Used by the fire-from-cover node's locked target and by <c>CgfNodes.Action_FireAtTarget</c>.
         /// </summary>
-        internal static unsafe bool Fire(EntityRepository world, Entity self, ref EngageState ws, float cooldown, int rounds, Entity threat, bool blind = false)
+        internal static unsafe bool Fire(EntityRepository world, Entity self, ref EngageState ws, float cooldown, int rounds, Entity threat, bool blind = false, bool disciplined = false)
         {
             if (!world.HasComponent<WeaponChannel>(self)) return false;
             if (threat.IsNull || !world.IsAlive(threat)) { StopFiring(world, self, ref ws); return true; }
+            if (blind && disciplined) blind = BlindJustified(world, self, ref ws, threat);   // ⭐ CE-4989 — fire discipline (the suppress posture's own choice)
             ref var channel = ref world.GetComponentRW<WeaponChannel>(self);
             if (world.HasComponent<BehaviorState>(self)) channel.BehaviorInstanceId = world.GetComponent<BehaviorState>(self).InstanceId;
             byte blindFire = blind ? (byte)1 : (byte)0;

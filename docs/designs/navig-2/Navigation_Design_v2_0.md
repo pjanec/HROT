@@ -176,9 +176,12 @@ Three key invariants this pipeline preserves:
 > 794** answers landed on a newer move; a rush man's previous move ended where he stood, its late path (ending at his feet) was installed under the new
 > 15 m move, the follower latched `HasArrived` on its first frame and the move reported `Arrived` without a step (the new path came a moment too late —
 > `Arrived` is terminal). ⇒ `PathRequests.FromIntent` — the ONE builder every move's request goes through (bridge, replan, restore, door passage, bridge
-> closure) — records the request on the mover (`NavigationApplied.PathRequestId`); both consumers drop an answer whose request is not that one
-> (`PathRequests.IsStale`). A mover with nothing recorded (an aggregate unit's own batch, a brain's PlanRoute) is as before. ⛔ Rejected: the intent id
-> in the request id's low half (a replan of the same move would carry the same id; the aggregate's ids differ in shape). Rail:
+> closure) — builds the request id from the MOVE (`PathRequests.RequestIdOf` = entity · intent id) and records it on the mover
+> (`NavigationApplied.PathRequestId`); both consumers drop an answer for any other move (`PathRequests.IsStale`). A mover with nothing recorded (an
+> aggregate unit's own batch, a brain's PlanRoute) is as before. ⛔ SUPERSEDED the same day: an id per REQUEST (the world version) — a move still
+> waiting re-asks every few seconds (CE-11076) under a new id, so a busy solver's every answer was for an overtaken request and was dropped: 📐
+> `of-platoon-attack`'s men stood 60 s and the line was not taken. ⭐ Every request of one move (first plan, re-ask, replan, restore) now shares its id —
+> any answer for the current move is a good one. Rail:
 > `NavigationIntentBridgePipelineTests.CE2581_ALateAnswerForAnOlderMove_IsNotPutOnTheNewMove_ItsOwnAnswerIs` (red-proved).
 
 ```mermaid
