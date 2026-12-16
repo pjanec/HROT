@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Defend_And_Attack_Position.md AT-6 (the lift = ReturnFire at the assault's start) — A-3 replaces it with a SHIFT; DA-11 (lift at Foothold) is kept
 related-designs:
+  - ../../RESEARCH_Modern_Battlefield.md — the researched 2023–2026 battlefield (kill-zone depth, drones, small-group infiltration, vehicles as taxis / hidden guns); confirms §3 with sourced numbers (R-4401)
   - DESIGN_Defend_And_Attack_Position.md — OWNS the attack's doctrine and the built `PlatoonAttack` (DA-9…DA-19, §8f AT-1…AT-13); this design REVISES AT-4 / AT-5 / AT-6 and builds DA-11 / DA-12's open halves (crossing smoke, shift fire)
   - DESIGN_City_Battle_Showcase.md — §6a the company attack (tempo, base of fire 250 m) this revises (A-5, A-6); §6b mortar smoke; §11 C-5 vehicles over the dismounted squad
   - DESIGN_Squad_Tactics.md — §7.6 the squad drills (bounding before contact, fire and movement in contact) A-7 relies on

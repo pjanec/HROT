@@ -658,6 +658,49 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-4989</c> — FIRE DISCIPLINE: the suppress posture fires blind at a hidden man only when he was just lost or the round REACHES
+        /// his remembered spot (some stance's line is clear — <c>StanceToReach</c>). On bt-range: 50 m north through the 2 m wall at y 40
+        /// (x 10-18) ⇒ no blind round; the same 50 m through the gap at x 141 ⇒ blind fire; through the wall under an ordered ASSAULT ⇒ blind
+        /// fire (it buys the time to close, AQ89 / AQ115). 📐 Tutorial T4: 205 of the attackers' 216 rounds struck the houses a median 100 m short
+        /// of a defender they never saw; ⚠ a "near" rule instead silenced village-street-mg-flank's base of fire on the gun's window.
+        /// 🔴 Red-proof: the discipline off ⇒ blind fire through the wall.
+        /// </summary>
+        [Fact]
+        public unsafe void CE4989_SuppressFiresBlind_OnlyAtAManJustLostOrWhereTheRoundReaches()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "bt-range.world.geojson")),
+                "bt-range", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            int BlindFrom(float x, bool assault = false)
+            {
+                var w = new World();
+                w.Repo.SetSingletonManaged(terrain);
+                w.Arm();
+                w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+                SeesNothing(w);
+                w.Contact(armed: true);
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.PositionsX[mem.Count - 1] = x;
+                mem.PositionsY[mem.Count - 1] = 80f;
+                w.Order("CombatPosture", assault ? Objective[..^1] + ",\"assault\":true}" : Objective);
+                Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
+                w.Repo.AddComponent(w.Unit, new SimTransform { Position = new Vector3(x, 30f, 0f), Rotation = Quaternion.Identity });
+                PostureNodes.StanceToReach(w.Repo, w.Unit, new Vector3(x, 80f, 0f), null, out bool reaches);
+                Assert.Equal(x > 100f, reaches);   // the geometry this rail stands on
+                for (int i = 0; i < 10; i++)
+                {
+                    if (w.TaskName == "CombatPosture") Block(w, hash)->Choice.Winner = (byte)Fdp.Toolkit.Utility.Posture.Suppress;
+                    w.Tick();
+                }
+                Assert.Equal("CombatPosture", w.TaskName);
+                return BlindFireAsked(w);
+            }
+            Assert.Equal(0, BlindFrom(14f));                  // never seen, the wall in the way: he holds his rounds until he sees him
+            Assert.Equal(1, BlindFrom(141f));                 // the line is clear: the rounds reach the spot
+            Assert.Equal(1, BlindFrom(14f, assault: true));   // ordered to assault: blind fire buys the time to close (AQ89, AQ115)
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-8311</c> (D-15, user-approved 2026-11-20) — a man SUPPRESSING a hidden enemy never does it standing in the open, and never stops
         /// FIRING: while his firing-position search on the enemy's last-known spot has no answer he suppresses from the lowest stance whose line
         /// clears (no terrain here ⇒ prone); once it answers a point 4 m off he runs there crouched, still suppressing blind.

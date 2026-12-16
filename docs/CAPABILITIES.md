@@ -519,6 +519,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - **Stand-off:** a 25 mm IFV kills RPG men at 300 m and more without being touched. Up close, an RPG hits it. ▶ `ua-ifv-standoff` ✅
 - **Hull-down platoon:** four tanks attack over a crest in alternating pairs, one round per exposure, then back down.
   ▶ `ua-hill-attack` ✅
+- ⏳ **MISSING (CE-4993, R-4400): vehicle-unit tactics** — a vehicle platoon's own move in formation, attack by bounding overwatch on any ground, defend from battle positions, delay, support by fire, contact drills and the mechanised overwatch of its dismounts. Today only the crest attack above and the road convoy exist; the other platoon plays are infantry plays and are not used for vehicles.
 - **Anti-tank infantry:** an RPG man moves from window to window; a TOW gunner holds his sight on the target for the whole flight.
   ▶ `ua-rpg-window` ✅
 - **Convoy under attack:** a carrier hit with troops aboard pushes through. A stopped carrier unloads its squad, and the squad fights.
