@@ -1,0 +1,89 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: Test-town. \"Rifleman 1\" (a lone Friend rifleman, BasicInfantrySop, no squad) at (250,70) beside the 4-storey block is given an ATTACK order (PersonAttack, as the Orders tab gives it) against \"Rifleman 2\", a Hostile standing still 210 m off at (100,225) behind the block's corner; nothing is seeded in his memory (CE-3577, the infantry twin of va-attack-order-live). Shows a man's attack order carried through: his own contact reaction never replaces it, he closes, fires and puts the target out of the fight. Judge: (1) Rifleman 1 fires (2) Rifleman 2 is down by 120 s (3) the attack is never replaced by FightFromCover (the contact reaction). Fail: the attack is paused for FightFromCover, or the target is still up at 120 s. Check: scripts/scenario-regression.sh ia-attack-order-live"
+ },
+ "entities": {
+  "c3577d00-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     250,
+     70,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "PersonAttack",
+    "Params": {
+     "Target": "c3577d00-0000-4000-8000-000000000002"
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "BasicInfantrySop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "c3577d00-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     100,
+     225,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 2",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

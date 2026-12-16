@@ -114,6 +114,9 @@ namespace Hrot.AI.Behaviors.Brains
                         .Label("React: FallBack"),
                     Id("c2080000-0000-0000-0000-000000000020"))
                     .Label("Contact + hold fire → withdraw")
+                .Condition(CoverFightConditions.TaskRunsTheFight, Id("c3577000-0000-0000-0000-0000000000c1"))
+                    .Label("The task already runs the fight → nothing to add")
+                    .Comment("CE-3577 (CE-4975's shape, the vehicle SOP's row): true = the row wins and nothing is ordered — an attack order (PersonAttack: CombatPosture with the target named, assault on) already halts, takes cover and fires, so the contact row below could only pause it and lose the target. Read from the task's declared conduct, not a name list. Self-defence stays: the hit and near-miss rows are ABOVE this row; the hold-fire withdraw row too. Measured (backend, a lone rifleman on an attack): FightFromCover replaced the attack at 0.75 s and the target was not down in 120 s.")
                 .Sequence(row => row
                     .Condition(bb => bb.ThreatSense, SopConditions.SensedFresh, Id("c2080000-0000-0000-0000-000000000031"))
                         .Label("First threat (fresh, 3 s)")

@@ -1273,6 +1273,8 @@ decides whether it may be interrupted; and the gate — not the drill author —
 | ③ a running reaction yields only to a MORE urgent reaction or a new order; same or lower urgency is refused |
 | ④ at most ONE thing is paused: the task (a more urgent reaction replaces a less urgent one, it is not stacked) |
 
+⭐ **AS-BUILT `2026-12-16` — ② has an SOP-side guard: a reaction that ADDS NOTHING to the task never asks to pause it.** The SOP's *"the task already runs the fight"* row sits above the contact row and below the self-defence rows (hit, near miss, launch, air, hold-fire withdraw): true when the task's declared conduct covers the reaction's (`SopConditions.TaskDoes`, the conduct table — no name list). Vehicles: `BasicVehicleSop` → `VehicleFightFromCover` (`CE-4975`, backend; `LandPlatformAttack` declares Halts | SeeksCover). Infantry: `BasicInfantrySop` → `FightFromCover` (`CE-3577`; `PersonAttack` / `PlatformAttack` — the `CombatPosture` fight — declare Halts | SeeksCover). 📐 Measured: a lone rifleman's attack was replaced by `FightFromCover` at 0.75 s and his target was not down in 120 s; scenario `ia-attack-order-live` (rail `BasicVehicleSopTests.CE3577_*`).
+
 ⭐ **AS-BUILT `CE-2078` (`2026-10-04`) — the four rules are in the gate.** `BehaviorIngressSystem.AdmitsWithReactions`
 applies them; a reaction is an assignment with `Origin = Reaction` and an `Urgency` (`Alert < Contact < UnderFire < Hit`;
 none given ⇒ `Alert`), both stored on `BehaviorState`.

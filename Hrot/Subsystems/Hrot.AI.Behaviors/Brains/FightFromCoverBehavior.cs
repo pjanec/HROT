@@ -234,6 +234,14 @@ namespace Hrot.AI.Behaviors.Brains
         public const uint InSightTicks = 60;
 
         private static readonly int IdleHash = BehaviorHash.FromName(BehaviorNames.Idle);
+        private static readonly int FightFromCoverHash = BehaviorHash.FromName(BehaviorNames.FightFromCover);
+
+        /// <summary>⭐ <c>CE-3577</c> — the soldier SOP's "the task already runs the fight" row (the infantry twin of <c>CE-4975</c>'s
+        /// <c>VehicleTaskConditions.TaskRunsTheVehicleFight</c>): the running task's declared conduct covers <see cref="BehaviorNames.FightFromCover"/>'s
+        /// (<see cref="SopConditions.TaskDoes"/>) — an attack order (<c>PersonAttack</c>: <c>CombatPosture</c> with the target named and assault on)
+        /// already halts, takes cover and fires, so a contact reaction that would replace it can only lose the target.</summary>
+        [SharedAiCondition]
+        public static bool TaskRunsTheFight(Entity self, EntityRepository world) => SopConditions.TaskDoes(world, self, FightFromCoverHash);
 
         /// <summary>A hostile he SAW (not only heard) within <see cref="InSightTicks"/>, alive and in the fight.</summary>
         [SharedAiCondition]
