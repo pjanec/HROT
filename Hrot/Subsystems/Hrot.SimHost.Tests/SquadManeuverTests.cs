@@ -832,6 +832,32 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2535</c> — a man BEHIND the overwatch is not past it: Bravo's straggler, 80 m behind Alpha's centre (📐 of-platoon-attack:
+        /// Squad 1's leader, left 108 m back by a stress break, was ordered his own spot every bound — CE-8321's distance clamp read "behind"
+        /// as "too far ahead" — so his element and the assault were never set), is ordered forward, at least to the overwatch's line.
+        /// 🔴 Red-proof: the behind-branch dropped ⇒ he is ordered where he stands ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2535_AManBehindTheOverwatch_ClosesUp_NeverHoldsWhereHeIs()
+        {
+            var s = new Squad(members: 4);
+            s.Order("{\"Objective\":[0,300,0],\"BoundMetres\":30,\"ArrivalRadius\":15}");
+            s.Tick(); s.Tick(); s.Tick();
+            var first = s.LastObjectives();
+            var alpha = s.Members.Take(2).ToArray();
+            var bravo = s.Members.Skip(2).ToArray();
+            foreach (var m in alpha) s.Teleport(m, first[m]);                                  // Alpha arrives, 30 m north
+            var watch = (s.At(alpha[0]) + s.At(alpha[1])) * 0.5f;
+            s.Teleport(bravo[1], new Vector3(s.At(bravo[1]).X, watch.Y - 80f, 0f));            // Bravo's straggler far behind
+            var from = s.At(bravo[1]);
+            s.Orders.Clear();
+            s.Tick(); s.Tick();
+            Assert.Equal(BoundingOverwatchManeuver.PhaseElement1Moving, s.Phase);
+            var to = s.LastObjectives()[bravo[1]];
+            Assert.True(to.Y >= watch.Y - 0.5f, $"80 m behind: ordered to y {to.Y:0.0}, the overwatch's line is y {watch.Y:0.0} (he stood at y {from.Y:0.0})");
+        }
+
         [Fact]
         public void CE507_BoundingOverwatch_ABoundThatNeverCompletes_TimesOut_AndTheOtherElementMoves()
         {
