@@ -106,6 +106,7 @@ public class CgfSubsystemTests : IDisposable
         "Fdp.Toolkit.Replication.Systems.LightweightRoundIdentitySystem",
         "Hrot.Common.Systems.EntityRequestFinalizationSystem",
         "Fdp.Toolkit.NetworkSpawning.Systems.SpawnLevelSystem",
+        "Fdp.Toolkit.Replication.Systems.SubEntityCleanupSystem",   // ⭐ CE-4982 — moved from the NED module to the shared creation pack (every host, the editor too)
         "Fdp.ModuleHost.Diagnostics.EventHistoryCaptureSystem",
         "Fdp.ModuleHost.Diagnostics.EventHistoryCaptureSystem",
         "Hrot.ScenarioEditor.Systems.SelectionInteractionSystemAdapter",
@@ -114,7 +115,6 @@ public class CgfSubsystemTests : IDisposable
         "Hrot.Presentation.Map.MapLayerAssignmentSystem",
         "Hrot.Diagnostics.Breakpoints.DataBreakpointSystem",
         "Fdp.Modules.Geographic.Systems.CoordinateTransformSystem",
-        "Fdp.Toolkit.Replication.Systems.SubEntityCleanupSystem",
         "Hrot.Common.Systems.DeadReckoningSyncSystem",
         "Fdp.Toolkit.Replication.Systems.DisposalMonitoringSystem",
         "Hrot.ScenarioEditor.Systems.SelectionRequestSystem",

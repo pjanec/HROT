@@ -623,6 +623,24 @@ public class SelectionInteractionSystemTests
         Assert.DoesNotContain(Net(m1), DestroyedNetIds());     // nothing goes before the answer
     }
 
+    /// <summary>⭐ CE-4982 finding 3 (P3) — a platoon over a squad of two men asks about "1 unit and 2 men", never "3 men". 🔴 Red-proof: count every member
+    /// as a man ⇒ "3 men" ⇒ red.</summary>
+    [Fact]
+    public void CE4982_TheQuestion_CountsSubUnitsApartFromMen()
+    {
+        var (squad, _, _, asked) = SquadWithTwoMen();
+        _world.SetComponent(squad, new SelectionState { IsSelected = false });
+        var platoon = CreateSelectableEntity();
+        var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
+        Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, squad);
+        _world.AddComponent(platoon, roster);
+        _system.Delete(new[] { platoon });
+        _system.Tick(0f);
+        var q = Assert.Single(asked);
+        Assert.Contains("its 1 unit and 2 men", q.WithMen);
+        Assert.Contains("1 unit and 2 men under it", q.Text);
+    }
+
     private sealed class StepLog : Fdp.Toolkit.Replication.Edits.IEditStepRecorder
     {
         public readonly List<string> Log = new();

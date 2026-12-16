@@ -692,6 +692,84 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.True(drawer.CellReadsDefault(radius), "Search radius 0 reads default, not a bare 0");
     }
 
+    /// <summary>⭐ CE-4984 (T4, found live by the coordinator) — the person's path: a plan's <i>Defend</i> ORDER in the real Orders tab (the neutral
+    /// <c>DefendOrder</c>, not a play DTO) offers <i>Pick sector on map</i> and its NoFire chooser is narrowed to drawn areas. 🔴 Red-proof: drop
+    /// <c>[SectorFields]</c> from <c>DefendOrder</c> ⇒ no sector row ⇒ red.</summary>
+    [SkippableFact]
+    public void CE4984_TheDefendOrder_InTheOrdersTab_OffersPickSector_AndAnAreaOnlyNoFire()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<MissionPlanQueue>();
+        var unit = world.CreateEntity(); world.AddComponent(unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(5));
+        world.SetDisType(unit, new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 0, Category = 1, Subcategory = 2 });
+        var task = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Defend" };
+        var svc = new FakeMissions { Plan = new MissionPlan { Tasks = { task } } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null);
+        var tab = new OrdersTab(() => svc, () => world, pick: () => broker);
+        Assert.Equal(typeof(Hrot.AI.Behaviors.Orders.DefendOrder), tab.ParamsTypeOfTask(task.BehaviorId));
+        var ctx = new DetailsContext(Hrot.Editor.AiShared.Selection.SelectionOrigin.Unknown, Array.Empty<Hrot.Editor.AiShared.Selection.IAssetSubSelection>(), new[] { unit }, null, "Scenario", Hrot.Editor.AiShared.Variables.VariableRunState.Planning);
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(900, 700);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input = null, int n = 1)
+        {
+            for (int i = 0; i < n; i++) frame.Step(() =>
+            {
+                input?.Invoke(ImGuiNET.ImGui.GetIO());
+                ImGuiNET.ImGui.SetNextWindowPos(new System.Numerics.Vector2(0, 0)); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(880, 680));
+                ImGuiNET.ImGui.Begin("##orders-ce4984", ImGuiNET.ImGuiWindowFlags.NoDecoration | ImGuiNET.ImGuiWindowFlags.NoMove | ImGuiNET.ImGuiWindowFlags.NoSavedSettings);
+                tab.Draw(ctx, "o");
+                ImGuiNET.ImGui.End();
+            });
+        }
+        Step(null, 6);
+        Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListBody, out var bMin, out var bMax), "the task row");
+        float cx = (bMin.X + bMax.X) * 0.5f, cy = (bMin.Y + bMax.Y) * 0.5f;
+        Step(io => io.AddMousePosEvent(cx, cy), 2); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, true); }); Step(io => { io.AddMousePosEvent(cx, cy); io.AddMouseButtonEvent(0, false); }, 4);
+        var forms = (System.Collections.IDictionary)typeof(OrdersTab).GetField("_forms", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(tab)!;
+        var session = ((Hrot.Presentation.Behavior.BehaviorParamsEditor)forms[task.TaskId]!).Session!;
+        Assert.NotNull(Hrot.Presentation.Behavior.BehaviorParamsForm.SectorRowFor(session));   // the row the form draws "Pick sector on map" in
+        var noFire = Fdp.Presentation.Editing.ComponentEditDrawer.FieldsOwner(session.Document.Root)!.Children.First(c => c.Name == "NoFire");
+        var pick = Assert.Single(noFire.Metadata.CustomAttributes.OfType<Fdp.Toolkit.Behavior.Attributes.MapPickableEntityAttribute>());
+        Assert.Equal(new[] { "tactical_graphics" }, pick.FilterPresets);
+    }
+
+    /// <summary>⭐ CE-4984 ② — the coordinator's wider worry, made a rail: the Orders tab edits a plan task as its NEUTRAL order DTO, so a form
+    /// attribute that only a PLAY DTO carries never reaches the person. For every <c>[Order]</c> DTO and every play that fulfils it (R-8300):
+    /// <c>[SectorFields]</c> on any play ⇒ on the neutral DTO; every picker attribute (<c>Fdp.Toolkit.Behavior.Attributes</c>) on a play's field
+    /// ⇒ on the neutral field of the same name. 🔴 Red-proof: drop NoFire's <c>[MapPickableEntity]</c> from <c>DefendOrder</c> ⇒ red.</summary>
+    [Fact]
+    public void CE4984_EveryNeutralOrderDto_CarriesThePickerAttributes_OfThePlaysThatFulfilIt()
+    {
+        var plays = typeof(Hrot.AI.Behaviors.Orders.OrderKind).Assembly;   // loaded BEFORE the registry scans
+        var registry = Hrot.Map.Definitions.Behavior.ParamsDtoRegistry.Default;
+        var missing = new System.Collections.Generic.List<string>();
+        int pairs = 0;
+        foreach (var neutral in plays.GetTypes())
+        {
+            var order = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<Hrot.Map.Definitions.Behavior.Orders.OrderAttribute>(neutral);
+            if (order == null) continue;
+            foreach (var play in registry.Behaviors.Where(b => registry.OrderNameOf(b.Name) == order.Name))
+            {
+                if (play.ParamsType is not { } dto || dto == neutral) continue;
+                pairs++;
+                if (dto.IsDefined(typeof(Hrot.Map.Definitions.Behavior.SectorFieldsAttribute), false) && !neutral.IsDefined(typeof(Hrot.Map.Definitions.Behavior.SectorFieldsAttribute), false))
+                    missing.Add($"{neutral.Name}: [SectorFields] (on {dto.Name})");
+                foreach (var pf in dto.GetFields())
+                {
+                    var nf = neutral.GetField(pf.Name);
+                    if (nf == null) continue;
+                    foreach (var a in pf.GetCustomAttributes(false))
+                        if (a.GetType().Namespace == "Fdp.Toolkit.Behavior.Attributes" && !nf.IsDefined(a.GetType(), false))
+                            missing.Add($"{neutral.Name}.{nf.Name}: [{a.GetType().Name}] (on {dto.Name})");
+                }
+            }
+        }
+        Assert.True(pairs >= 10, $"the walk finds the order / play pairs (not vacuous): {pairs}");
+        Assert.True(missing.Count == 0, "a neutral order DTO lacks a form attribute its play carries:\n" + string.Join("\n", missing.Distinct()));
+    }
+
     /// <summary>⭐ CE-4974 (walk 4, Y-1) — a SAVED plan re-opened in the Orders tab keeps its coordinate Position: drawn as its x / y / z, and an edit of
     /// ANOTHER field (Search radius) writes the Position back unchanged. The walk saw <c>0, 0, 0</c> and Apply stored <c>[0,0,0]</c>. 📐 Only <c>SquadDefend</c>
     /// broke: its DTO holds an array (<c>Posts</c>) ⇒ StructEdit deep-clones it through JSON with plain options, and <c>PointLinkJsonConverter</c> wrote the point
