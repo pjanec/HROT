@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-26 (§ near miss: CE-4700 only a hit ends an exposure before its first round · § hide: CE-4691 a hide hides the whole hull; hit in it ⇒ another, backend) · 2026-11-25 (§ drive-out: CE-4691 seen on the drive out, it stops and fires, backend) · 2026-10-22 (§4a CE-2232 the reach term, CE-2351 the sensors' aim)
+updated: 2026-12-16 (§ run 3: CE-4975 a seeded target raises no FirstThreat; the attack order is not paused by the contact row — backend) · 2026-11-26 (§ near miss: CE-4700 only a hit ends an exposure before its first round · § hide: CE-4691 a hide hides the whole hull; hit in it ⇒ another, backend) · 2026-11-25 (§ drive-out: CE-4691 seen on the drive out, it stops and fires, backend) · 2026-10-22 (§4a CE-2232 the reach term, CE-2351 the sensors' aim)
 build-state: BUILDING — V1, V3, V4, V8 built (as-built rows in §2–§4, §8); V6 compositions + demos to do. 🔒 user, 2026-10-14: "Leans accepted. Write the designs" (V1–V8, D-H, D-J, D-K approved)
 current-answer: §2 danger to me (V1), §3 vehicle points (V3), §4 the node (V4), §5 reverse (V5), §6 technicals (M9), §7 the AT side (V6), §8 counter-drone (V8), §9 who runs it, §10 rails — §1 is the measured ground.
 stale-below: nothing.
@@ -342,6 +342,15 @@ tank's memory, the cycle's EQS answers), four scenario faults and one cycle defe
 | 6, 7 | ✅ **the lock is denied** in both: one exposure each, A's lock reached 1.5 / 4 s, then 2.5 / 4 s; the tank was back in cover and nothing was launched | — |
 | 8 | the tank fought (2 rounds), but at Javelin **B**: A was never seen, his seeded slot expired, and the designation lapsed with it (it holds only while remembered) | vignette ② moved to the open north strip, out of the cycling tank's view |
 | 9 | A never saw the tank: the cycle's firing points vary run to run, and from (100, 225) A sees only some of them | ⏸ **stopped here** |
+
+⭐ **As built `2026-12-16` — `CE-4975` (backend; tutorial T3, a Bradley's Attack never fired):** ⚠ run 3's line was true only of a memory seeded AT LOAD (the edge's
+first count already holds it). 📐 Mid-run it was false: the attack re-seeds its named target whenever it is forgotten (`PostureNodes.Designate`, CE-2232), each
+re-seed after an `AllClear` was a `FirstThreat`, and the SOP's contact row paused the attack for `VehicleFightFromCover` — the same cycle without the target —
+again and again (90 s, no round). ⭐ Two parts, both needed: ① the edge counts SENSED threats — a slot no sense detected (`Modalities` 0: only the designation
+writes one) is a target he was told of, never a first threat (`ThreatEvaluationSystem.ThreatCount`); a real sighting still is. ② `LandPlatformAttack` declares the
+cycle's conduct (Halts | SeeksCover) and `BasicVehicleSop` gains a row above the contact row — *"the task already runs the vehicle fight"*
+(`VehicleTaskConditions.TaskRunsTheVehicleFight` → `SopConditions.TaskDoes`, read from the conduct table) — so a real first sight does not pause the attack
+either; the hit / launch / air rows stay above it. Rails `SensorChangedEventTests.CE4975_*`, `BasicVehicleSopTests.CE4975_*`; scenario `va-attack-order-live`.
 
 ⏸ **Status of `ua-javelin-lock` (`2026-10-16`):** ② passes every run. Javelin B locks the open tank and hits it direct, and the face read is
 correct: a FRONT hit, 760 mm against the M1's 900 mm, did 378. Of ①, **the lock denial is demonstrated (runs 6–7)**. The tank firing
