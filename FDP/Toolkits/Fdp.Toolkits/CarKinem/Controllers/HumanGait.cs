@@ -100,6 +100,13 @@ namespace CarKinem.Controllers
         /// side-steps or backs into it (a step into cover, a shuffle at a window) — he does not turn round to walk a metre.</summary>
         public const float ShortStepMetres = 1.5f;
 
+        /// <summary>⭐ <c>CE-3575</c> (R-3129) — a man with a LOOK whose move ends within this (m) keeps facing his look and backs or sidesteps there
+        /// (the aimed gait, W-14d) instead of turning his back on it to walk and turning round again when he stops; longer moves turn and walk.</summary>
+        public const float LookStepMetres = 5f;
+
+        /// <summary>⭐ <c>CE-3575</c> — hit or nearly missed within this (s), a man runs for cover the quick way: he turns and runs, no backing.</summary>
+        public const double LookStepUnderFireSeconds = 2.0;
+
         /// <summary>
         /// ⭐⭐ <c>CE-3195</c> (W-14c) — turn an AIMED person's heading <paramref name="fwd"/> toward <paramref name="toAim"/>: at
         /// <see cref="TurnRate"/> while the aim is beyond <see cref="MaxAimTwist"/> (he must turn to shoot), else at
