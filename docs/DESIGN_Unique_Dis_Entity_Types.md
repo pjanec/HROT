@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-16
 build-state: DESIGN — awaiting the user's approval of §3 (the numbering) and §4 (the one file); nothing built
-current-answer: §8 (round 2, 2026-12-16) supersedes §2's "Extra only" and §5's "template wins"; §4 the one file stands
+current-answer: §9 THE SISO TABLE (for approval) · §8.1 built (no DIS in scenarios, one DIS per type, checked) · §4 the one file
 stale-below: §2 'Rejected: SISO' and §3 (Extra-only numbering) and §5 (template DIS overrides the scenario) — overturned by the user in §8
 known-rot: none
 related-designs:
@@ -47,7 +47,7 @@ related-designs:
 | Unreal still picks the right kit | ✅ TypeId first (`HrotDpsWorld.cpp:1606`), prefix ≤ subcategory | ✅ the traffic NOTE |
 | template DIS winning on load loses nothing a person set | ⛔ **assumed** — no editor control sets a per-instance DIS that I found; §7 step 1 measures it before the rule changes | ✅ CE-2139 made the same call for units |
 
-## 3. The numbering *(for approval)*
+## 3. ⛔ SUPERSEDED by §9 — the first proposal (Extra only)
 
 Rule: within each shared DIS, ascending TKB id → Extra 0, 1, 2 … (generated from the catalogue, then frozen as literals — a new type takes the next free Extra, never renumbers the others).
 
@@ -194,3 +194,296 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | next | the SISO table (§9) for approval, then the numbering + the rail "no two built-in types share a DIS" |
 
 ⛔ §5 (the template overriding a stored value) is SUPERSEDED: nothing is stored to override.
+
+## 9. The SISO table *(for approval — 241 physical types; the 215 non-physical ones keep "no DIS")*
+
+**Source:** SISO-REF-010 v37 (§8). **Validated by script:** every proposed DIS is distinct; every ✅ row's code exists in SISO (people: the v37 life-form enums 472-531, which the entity rows do not list). **157 ✅ SISO · 84 🔧 HROT-local.**
+
+| ⭐ convention | |
+|---|---|
+| ✅ a proper SISO code wherever SISO has the thing | vehicles, aircraft, most munitions, cultural features, every soldier by organisation + weapon, civilians by sex / age (+ country: Iraq 102 for the Middle-East set, Afghanistan 1) |
+| 🔧 HROT-local only where SISO has nothing, and ONLY in a range SISO leaves free at that level | extra ≥ 200 for variants (SISO person extra = 0-190); subcategory / specific ≥ 200 where SISO numbers low; every 🔧 value is a named constant in `DisCodes` |
+| ⛔ collisions resolved | HROT land **50 = weapon system** ⇒ SISO 50 is **Unmanned** ⇒ weapon systems → **42** fixed gun / **43** fixed launcher · engineer vehicles `1.1.*.9.1-3` ⇒ their SISO rows (D9R `3.22`, ABV `3.31`, AVLB `3.4.1`) · animals `3.1.*.200-209` per SPECIES ⇒ SISO **200 = mammal, species in the subcategory** (SISO 201 is reptile) · birds `3.2.*.205` ⇒ SISO **200 = bird**, flocks by the SISO flock variant · cultural features domain 0 ⇒ SISO **domain 1** · people category 1/2/3 (pre-v30) ⇒ v37 organisation categories · six munition codes that named ANOTHER round (R-73, R-77, GSh-30, RPG-7, M61, Spike-LR, GBU-12) |
+| ⚠ rows marked *verify* | the proposal reads the type's NAME; the build step checks each against the type's real weapon / variant before writing it (11 rows) |
+| ⭐ what the numbers move (build step) | `EntityClassTable` rows (weapon systems, engineer vehicles, animals, birds, people's Infantry / Civilian / SecurityForce masks, minefield / macro), `bodies.json`, `contact-breach.json`, the Unreal kit prefixes (jammer, dragon) and life-form family (category), `Armament` / `AnimalTkbTranslator` / `EntityClassShapeLibrary` branches — every one through `DisCodes` (§4) |
+
+#### People (55)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 2017 | TraineeBody | `3.1.0.1.0.0.0` | `3.1.0.10.0.0.0` | ✅ Conventional forces · no weapon (trainee body) |
+| 2004 | Grenadier | `3.1.0.1.0.0.0` | `3.1.0.10.30.0.0` | ✅ Conventional forces · grenade launcher (verify: thrown grenades ⇒ 1.20 hand grenade) |
+| 2028 | InfantryMachineGunner | `3.1.0.1.0.0.0` | `3.1.0.10.35.0.0` | ✅ Conventional forces · machine gun |
+| 2002 | InfantrySoldier | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.0` | ✅ Conventional forces · assault rifle |
+| 2009 | AssaultRifleman | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.200` | 🔧 Conventional forces · assault rifle + extra 200 = assault role (verify what differs from InfantrySoldier) |
+| 2006 | JavelinTeam | `3.1.0.1.0.0.0` | `3.1.0.10.50.60.0` | ✅ Conventional forces · AT missile · FGM-148 Javelin |
+| 2007 | NlawGunner | `3.1.0.1.0.0.0` | `3.1.0.10.50.83.0` | ✅ Conventional forces · AT missile · RB-57 NLAW |
+| 2022 | FlamethrowerSoldier | `3.1.0.1.0.0.0` | `3.1.0.10.65.0.0` | ✅ Conventional forces · flame thrower |
+| 2005 | MortarTeam | `3.1.0.1.0.0.0` | `3.1.0.10.75.0.0` | ✅ Conventional forces · mortar |
+| 2008 | UnarmedFighter | `3.1.0.1.0.0.0` | `3.1.0.100.0.0.0` | ✅ Irregular forces · no weapon |
+| 2013 | Archer | `3.1.0.1.0.0.0` | `3.1.0.100.1.200.0` | 🔧 Irregular · weapon non-specific · specific 200 = bow (SISO 0-160 used) |
+| 2014 | Crossbowman | `3.1.0.1.0.0.0` | `3.1.0.100.1.201.0` | 🔧 Irregular · weapon non-specific · specific 201 = crossbow |
+| 2016 | Native American warrior | `3.1.0.1.0.0.0` | `3.1.0.100.1.202.0` | 🔧 Irregular · weapon non-specific · specific 202 = warrior (bow + spear) (verify weapon) |
+| 2012 | MiddleEastMachineGunner | `3.1.0.1.0.0.0` | `3.1.0.102.35.140.0` | ✅ Insurgent · machine gun · PK |
+| 2003 | Insurgent | `3.1.0.1.0.0.0` | `3.1.0.102.45.110.0` | ✅ Insurgent · AT rocket · RPG-7 |
+| 2011 | MiddleEastFighterRpg | `3.1.0.1.0.0.0` | `3.1.0.102.45.110.200` | 🔧 Insurgent · RPG-7 + extra 200 (⚠ same outfit + weapons as Insurgent 2003 today — verify the difference or merge) |
+| 2010 | MiddleEastFighter | `3.1.0.1.0.0.0` | `3.1.0.102.5.112.0` | ✅ Insurgent · assault rifle · AK-47 |
+| 1102 | CivilianAdultFemale | `3.1.0.2.0.0.0` | `3.1.0.130.0.0.170` | ✅ Civilian · adult female |
+| 1103 | CivilianMinor | `3.1.0.2.0.0.0` | `3.1.0.130.0.0.30` | ✅ Civilian · child (male) — "minor" |
+| 1101 | CivilianAdultMale | `3.1.0.2.0.0.0` | `3.1.0.130.0.0.70` | ✅ Civilian · adult male |
+| 1104 | CivilianElderly | `3.1.0.2.0.0.0` | `3.1.0.130.0.0.90` | ✅ Civilian · elderly male |
+| 1202 | SecurityBaton | `3.1.0.3.0.0.0` | `3.1.0.50.1.0.0` | ✅ Law enforcement · weapon non-specific (baton) |
+| 1201 | SecurityShield | `3.1.0.3.0.0.0` | `3.1.0.50.150.0.0` | ✅ Law enforcement · equipment non-specific (shield) |
+| 1203 | SecurityLauncher | `3.1.0.3.0.0.0` | `3.1.0.50.30.0.0` | ✅ Law enforcement · grenade launcher (40 mm baton / gas) |
+| 2021 | AfghanMachineGunner | `3.1.0.1.0.0.0` | `3.1.1.101.35.140.0` | ✅ Afghanistan · terrorist combatant · PK |
+| 2020 | AfghanFighterRpg | `3.1.0.1.0.0.0` | `3.1.1.101.45.110.0` | ✅ Afghanistan · terrorist combatant · RPG-7 |
+| 2019 | AfghanFighter | `3.1.0.1.0.0.0` | `3.1.1.101.5.112.0` | ✅ Afghanistan · terrorist combatant · AK-47 |
+| 1114 | CivilianAfghanGirl | `3.1.0.2.0.0.0` | `3.1.1.130.0.0.130` | ✅ Afghanistan · civilian · girl |
+| 1112 | CivilianAfghanWoman | `3.1.0.2.0.0.0` | `3.1.1.130.0.0.170` | ✅ Afghanistan · civilian · adult female |
+| 1116 | CivilianAfghanElderlyWoman | `3.1.0.2.0.0.0` | `3.1.1.130.0.0.190` | ✅ Afghanistan · civilian · elderly woman |
+| 1113 | CivilianAfghanBoy | `3.1.0.2.0.0.0` | `3.1.1.130.0.0.30` | ✅ Afghanistan · civilian · boy |
+| 1111 | CivilianAfghanMan | `3.1.0.2.0.0.0` | `3.1.1.130.0.0.70` | ✅ Afghanistan · civilian · adult male |
+| 1115 | CivilianAfghanElderlyMan | `3.1.0.2.0.0.0` | `3.1.1.130.0.0.90` | ✅ Afghanistan · civilian · elderly man |
+| 1108 | CivilianMiddleEastGirl | `3.1.0.2.0.0.0` | `3.1.102.130.0.0.130` | ✅ Iraq · civilian · girl |
+| 1106 | CivilianMiddleEastWoman | `3.1.0.2.0.0.0` | `3.1.102.130.0.0.170` | ✅ Iraq · civilian · adult female |
+| 1110 | CivilianMiddleEastElderlyWoman | `3.1.0.2.0.0.0` | `3.1.102.130.0.0.190` | ✅ Iraq · civilian · elderly woman |
+| 1107 | CivilianMiddleEastBoy | `3.1.0.2.0.0.0` | `3.1.102.130.0.0.30` | ✅ Iraq · civilian · boy |
+| 1105 | CivilianMiddleEastMan | `3.1.0.2.0.0.0` | `3.1.102.130.0.0.70` | ✅ Iraq · civilian · adult male |
+| 1109 | CivilianMiddleEastElderlyMan | `3.1.0.2.0.0.0` | `3.1.102.130.0.0.90` | ✅ Iraq · civilian · elderly man |
+| 211 | Marksman (SVD) | `3.1.222.1.0.0.0` | `3.1.222.11.15.40.0` | ✅ Army · sniper · SVD |
+| 213 | Rifleman (anti-drone shotgun, red) | `3.1.222.1.0.0.0` | `3.1.222.11.25.41.0` | ✅ Army · shotgun · Mossberg 590 12 ga (anti-drone, red) |
+| 208 | Machine gunner (PKM) | `3.1.222.1.0.0.0` | `3.1.222.11.35.140.0` | ✅ Army · machine gun · PK GPMG |
+| 203 | Rifleman (Igla) | `3.1.222.1.0.0.0` | `3.1.222.11.85.22.0` | ✅ Army · MANPADS · 9K38 Igla |
+| 209 | Sniper (M24) | `3.1.225.1.0.0.0` | `3.1.225.11.15.37.0` | ✅ Army · sniper · M24 |
+| 210 | Marksman (M110) | `3.1.225.1.0.0.0` | `3.1.225.11.15.46.0` | ✅ Army · sniper · M110 SASS |
+| 215 | Observer (thermal sight) | `3.1.225.1.0.0.0` | `3.1.225.11.151.0.0` | ✅ Army · sensors (thermal sight) |
+| 212 | Rifleman (anti-drone shotgun) | `3.1.225.1.0.0.0` | `3.1.225.11.25.41.0` | ✅ Army · shotgun · Mossberg 590 12 ga (anti-drone) |
+| 207 | Automatic rifleman (M249) | `3.1.225.1.0.0.0` | `3.1.225.11.35.20.0` | ✅ Army · machine gun · M249 |
+| 200 | Rifleman | `3.1.225.1.0.0.0` | `3.1.225.11.5.42.0` | ✅ Army · assault rifle · Colt M4 |
+| 204 | Paratrooper | `3.1.225.1.0.0.0` | `3.1.225.11.5.42.200` | 🔧 Army · assault rifle · M4 + extra 200 = airborne (SISO extra = personal data 0-190; 200+ free) |
+| 201 | Officer | `3.1.225.1.0.0.0` | `3.1.225.11.80.37.0` | ✅ Army · handgun · SIG Sauer M17 (verify: the TKB Officer's weapon) |
+| 202 | Rifleman (Stinger) | `3.1.225.1.0.0.0` | `3.1.225.11.85.2.0` | ✅ Army · MANPADS · FIM-92 Stinger |
+| 206 | Pilot | `3.1.225.1.0.0.0` | `3.1.225.13.80.31.0` | ✅ Air Force · handgun · M9 |
+| 214 | Hunter (12-gauge) | `3.1.225.1.0.0.0` | `3.1.225.130.25.38.0` | ✅ Civilian · shotgun · Mossberg 500 12 ga (hunter) |
+| 205 | SF operator | `3.1.225.1.0.0.0` | `3.1.225.30.5.43.0` | ✅ Special Forces · assault rifle · M4 SOPMOD |
+
+#### Animals (16)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 705 | Dog | `3.1.0.203.1.0.0` | `3.1.0.200.10.0.0` | ✅ Mammal · medium dog |
+| 716 | HuntingDog | `3.1.0.203.2.0.0` | `3.1.0.200.20.0.0` | ✅ Mammal · large dog (hunting) |
+| 706 | Cat | `3.1.0.204.1.0.0` | `3.1.0.200.220.0.0` | 🔧 Mammal · subcategory 220 = cat (SISO 1-200 used) |
+| 715 | Rabbit | `3.1.0.209.1.0.0` | `3.1.0.200.221.0.0` | 🔧 Mammal · subcategory 221 = rabbit |
+| 701 | Sheep | `3.1.0.201.1.0.0` | `3.1.0.200.40.0.0` | ✅ Mammal · sheep |
+| 711 | Goat | `3.1.0.208.1.0.0` | `3.1.0.200.41.0.0` | ✅ Mammal · goat |
+| 710 | Pig | `3.1.0.207.1.0.0` | `3.1.0.200.50.0.0` | ✅ Mammal · pig |
+| 700 | Cattle | `3.1.0.200.1.0.0` | `3.1.0.200.60.0.0` | ✅ Mammal · cow |
+| 702 | HorseHerd | `3.1.0.202.1.0.0` | `3.1.0.200.80.0.0` | ✅ Mammal · horse (herd) |
+| 703 | HorseRiding | `3.1.0.202.2.0.0` | `3.1.0.200.90.0.0` | ✅ Mammal · horse with rider |
+| 704 | HorseWar | `3.1.0.202.3.0.0` | `3.1.0.200.90.0.200` | 🔧 Mammal · horse with rider + extra 200 = war horse (SISO variants 1-6) |
+| 708 | Bird | `3.2.0.205.1.0.0` | `3.2.0.200.0.0.0` | ✅ Bird · other |
+| 707 | BirdFlock | `3.2.0.205.2.0.0` | `3.2.0.200.0.0.4` | ✅ Bird · other · irregular flock |
+| 713 | Duck | `3.2.0.205.3.0.0` | `3.2.0.200.13.0.0` | ✅ Bird · duck |
+| 714 | DuckFlock | `3.2.0.205.4.0.0` | `3.2.0.200.13.0.4` | ✅ Bird · duck · irregular flock |
+| 709 | Hen | `3.1.0.206.1.0.0` | `3.2.0.200.22.0.0` | ✅ Bird · chicken (hen) |
+
+#### Land vehicles (35)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 2001 | MilitaryAPC | `1.1.0.2.0.0.0` | `1.1.0.2.0.0.0` (unchanged) | ✅ Armored fighting vehicle (generic APC) |
+| 106 | Pickup (Toyota) | `1.1.0.6.0.0.0` | `1.1.0.6.4.0.0` | 🔧 Small wheeled · sub 4 · pickup |
+| 104 | Technical (HMG) | `1.1.0.6.0.0.0` | `1.1.0.6.4.0.1` | 🔧 Small wheeled · sub 4 Toyota 4x4 class + extra 1 = technical HMG (SISO 1.1.110.6.4 is the Japanese Mega Cruiser — country 0 keeps it generic) |
+| 105 | Technical (ATGM) | `1.1.0.6.0.0.0` | `1.1.0.6.4.0.2` | 🔧 … technical ATGM |
+| 108 | Technical (DShK) | `1.1.0.6.0.0.0` | `1.1.0.6.4.0.3` | 🔧 … technical DShK |
+| 109 | Technical (minigun) | `1.1.0.6.0.0.0` | `1.1.0.6.4.0.4` | 🔧 … technical minigun |
+| 110 | Technical (ZU-23-2) | `1.1.0.6.0.0.0` | `1.1.0.6.4.0.5` | 🔧 … technical ZU-23-2 |
+| 115 | Motorcycle | `1.1.0.80.1.0.0` | `1.1.0.80.0.0.0` | ✅ Motorcycle |
+| 8806 | Car | `1.1.0.81.0.0.0` | `1.1.0.81.0.0.0` (unchanged) | ✅ Car |
+| 8851 | SUMO car | `1.1.0.81.0.0.0` | `1.1.0.81.0.0.200` | 🔧 Car + extra 200 = SUMO traffic car |
+| 1002 | CivilianCar | `1.1.0.81.10.0.0` | `1.1.0.81.10.0.0` (unchanged) | ✅ Car (sub 10 — as the traffic NOTE) |
+| 1056 | Suv | `1.1.0.81.113.0.0` | `1.1.0.81.113.0.0` (unchanged) | ✅ Car · SUV |
+| 1054 | Sedan | `1.1.0.81.43.0.0` | `1.1.0.81.43.0.0` (unchanged) | ✅ Car · sedan |
+| 1050 | Hatchback | `1.1.0.81.52.0.0` | `1.1.0.81.52.0.0` (unchanged) | ✅ Car · hatchback |
+| 1055 | Estate | `1.1.0.81.63.0.0` | `1.1.0.81.63.0.0` (unchanged) | ✅ Car · estate |
+| 1052 | CityBus | `1.1.0.82.1.0.0` | `1.1.0.82.1.0.0` (unchanged) | ✅ Bus · commuter |
+| 1053 | BoxTruck | `1.1.0.83.101.0.0` | `1.1.0.83.101.0.0` (unchanged) | ✅ Delivery truck, box |
+| 1051 | DeliveryVan | `1.1.0.83.74.0.0` | `1.1.0.83.74.0.0` (unchanged) | ✅ Van, delivery |
+| 103 | T-72 | `1.1.222.1.0.0.0` | `1.1.222.1.2.1.0` | ✅ T-72 |
+| 114 | Radar SAM vehicle | `1.1.222.28.1.0.0` | `1.1.222.28.200.0.0` | 🔧 Air defence equipment · subcategory 200 = radar SAM vehicle (verify a SISO Tor/Buk row) |
+| 100 | M1 Abrams | `1.1.225.1.0.0.0` | `1.1.225.1.1.3.0` | ✅ M1A2 |
+| 117 | M67 flame tank | `1.1.225.1.20.0.0` | `1.1.225.1.1.3.200` | 🔧 M1A2 hull + extra 200 = M67-style flame tank (no SISO entry; was 1.1.225.1.20) |
+| 101 | M2 Bradley IFV | `1.1.225.2.0.0.0` | `1.1.225.2.1.1.0` | ✅ M2A2 Bradley IFV |
+| 112 | Bulldozer (D9-class) | `1.1.225.9.1.0.0` | `1.1.225.3.22.0.0` | ✅ Armored Bulldozer, D9R (was 1.1.225.9.1 — HROT class row moves) |
+| 116 | Mine Clearer (engineer tank) | `1.1.225.9.2.0.0` | `1.1.225.3.31.0.0` | ✅ M1150 Assault Breacher Vehicle (was 1.1.225.9.2) |
+| 118 | Assault Bridge Layer | `1.1.225.9.3.0.0` | `1.1.225.3.4.1.0` | ✅ M1 AVLB bridge layer (was 1.1.225.9.3) |
+| 107 | M109 155 mm self-propelled howitzer | `1.1.225.4.1.0.0` | `1.1.225.4.3.7.0` | ✅ M109A6 |
+| 102 | HMMWV (M2, crewed) | `1.1.225.6.0.0.0` | `1.1.225.6.1.18.0` | ✅ M1025 Armament Carrier w/ M2 |
+| 111 | HMMWV (M2, no crew) | `1.1.225.6.0.0.0` | `1.1.225.6.1.18.200` | 🔧 M1025 w/ M2 + extra 200 = no crew |
+| 121 | HMMWV (RWS) | `1.1.225.6.0.0.0` | `1.1.225.6.1.32.0` | ✅ M1151 Enhanced Armament Carrier (RWS) |
+| 123 | HMMWV (cabin, RWS) | `1.1.225.6.0.0.0` | `1.1.225.6.1.32.200` | 🔧 M1151 + extra 200 = cabin with RWS |
+| 113 | HMMWV (drone jammer) | `1.1.225.6.9.0.0` | `1.1.225.6.1.34.200` | 🔧 M1165 Up-Armored HMMWV + extra 200 = drone jammer (no SISO C-UAS HMMWV; was 1.1.225.6.9, Unreal's jammer prefix moves with it) |
+| 122 | HMMWV (cabin) | `1.1.225.6.0.0.0` | `1.1.225.6.1.7.0` | ✅ M1025 Armament Carrier (cabin) |
+| 120 | HMMWV (observer, rangefinder) | `1.1.225.6.0.0.0` | `1.1.225.6.1.7.200` | 🔧 M1025 Armament Carrier + extra 200 = observer (rangefinder) |
+| 119 | Floating Bridge Engineer | `1.1.225.7.1.0.0` | `1.1.225.7.200.0.0` | 🔧 Large wheeled · subcategory 200 = floating-bridge engineer (SISO has the M17 ribbon BRIDGE, a cultural feature, not its truck) |
+
+#### Weapon systems, mortars, guns (27)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 600 | M2 HMG | `1.1.0.50.1.0.0` | `1.1.0.42.1.1.0` | 🔧 Fixed gun · 1 HMG · 1 M2 |
+| 601 | DShK HMG | `1.1.0.50.1.0.0` | `1.1.0.42.1.2.0` | 🔧 Fixed gun · 1 HMG · 2 DShK |
+| 602 | M134 minigun | `1.1.0.50.2.0.0` | `1.1.0.42.2.0.0` | 🔧 Fixed gun · 2 minigun (M134) |
+| 620 | RWS 7.62 mm MG | `1.1.0.50.5.0.0` | `1.1.0.42.3.0.0` | 🔧 Fixed gun · 3 RWS 7.62 MG |
+| 608 | Sentry gun | `1.1.0.50.5.0.0` | `1.1.0.42.4.0.0` | 🔧 Fixed gun · 4 sentry gun |
+| 615 | ZU-23-2 | `1.1.0.50.7.0.0` | `1.1.0.42.5.0.0` | 🔧 Fixed gun · 5 AA gun (ZU-23-2) |
+| 616 | Rifle (pick-up) | `1.1.0.50.8.0.0` | `1.1.0.42.6.0.0` | 🔧 Fixed gun · 6 pick-up rifle |
+| 625 | M4A1 | `1.1.0.50.8.0.0` | `1.1.0.42.6.1.0` | 🔧 Fixed gun · 6 pick-up rifle · 1 M4A1 |
+| 617 | Pistol (pick-up) | `1.1.0.50.9.0.0` | `1.1.0.42.7.0.0` | 🔧 Fixed gun · 7 pick-up pistol |
+| 626 | Glock 17 | `1.1.0.50.9.0.0` | `1.1.0.42.7.1.0` | 🔧 Fixed gun · 7 pick-up pistol · 1 Glock 17 |
+| 603 | Javelin | `1.1.0.50.3.0.0` | `1.1.0.43.1.1.0` | 🔧 Fixed launcher · 1 ATGM · 1 Javelin |
+| 623 | Javelin (tripod, lock unit) | `1.1.0.50.3.0.0` | `1.1.0.43.1.1.1` | 🔧 … Javelin (tripod, lock unit) |
+| 606 | Kornet (tripod) | `1.1.0.50.3.0.0` | `1.1.0.43.1.2.0` | 🔧 … Kornet (tripod) |
+| 607 | TOW (tripod) | `1.1.0.50.3.0.0` | `1.1.0.43.1.3.0` | 🔧 … TOW (tripod) |
+| 619 | TOW (tripod, sight unit) | `1.1.0.50.3.0.0` | `1.1.0.43.1.3.1` | 🔧 … TOW (sight unit) |
+| 621 | Malyutka (suitcase) | `1.1.0.50.3.0.0` | `1.1.0.43.1.4.0` | 🔧 … Malyutka |
+| 622 | Spike-LR (tripod, lock unit) | `1.1.0.50.3.0.0` | `1.1.0.43.1.5.0` | 🔧 … Spike-LR (lock unit) |
+| 624 | Spike-LR (tripod, auto-view) | `1.1.0.50.3.0.0` | `1.1.0.43.1.5.1` | 🔧 … Spike-LR (auto-view) |
+| 604 | NLAW | `1.1.0.50.4.0.0` | `1.1.0.43.2.1.0` | 🔧 Fixed launcher · 2 AT rocket · 1 NLAW |
+| 605 | M72 LAW | `1.1.0.50.4.0.0` | `1.1.0.43.2.2.0` | 🔧 … M72 LAW |
+| 613 | Stinger (MANPADS) | `1.1.0.50.6.0.0` | `1.1.0.43.3.1.0` | 🔧 Fixed launcher · 3 MANPADS · 1 Stinger |
+| 614 | Igla (MANPADS) | `1.1.0.50.6.0.0` | `1.1.0.43.3.2.0` | 🔧 … Igla |
+| 618 | Explosive charge | `1.1.0.50.10.0.0` | `1.1.0.43.4.0.0` | 🔧 Fixed launcher · 4 explosive charge |
+| 609 | 60 mm mortar | `1.1.0.10.1.0.0` | `1.1.225.10.2.0.0` | ✅ M224 60-mm light company mortar |
+| 610 | 81 mm mortar | `1.1.0.10.2.0.0` | `1.1.225.10.8.0.0` | ✅ M252 81-mm |
+| 611 | 120 mm mortar | `1.1.0.10.3.0.0` | `1.1.225.10.9.0.0` | ✅ M120 120-mm |
+| 612 | 105 mm towed howitzer | `1.1.0.5.1.0.0` | `1.1.225.5.4.0.0` | ✅ M119 105-mm light howitzer |
+
+#### Aircraft and drones (14)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 411 | Dragon | `1.2.0.20.99.0.0` | `1.2.0.20.199.0.0` | 🔧 Attack helicopter class · subcategory 199 = dragon (fantasy; was 20.99) |
+| 403 | FPV drone | `1.2.0.50.0.0.0` | `1.2.0.50.200.0.0` | 🔧 Unmanned · subcategory 200 = FPV drone (SISO 0.50 has only 1 Generic UAV) |
+| 407 | Recon drone | `1.2.0.50.2.0.0` | `1.2.0.50.201.0.0` | 🔧 Unmanned · 201 = recon drone |
+| 408 | Bomber drone | `1.2.0.50.3.0.0` | `1.2.0.50.202.0.0` | 🔧 Unmanned · 202 = bomber drone |
+| 409 | MiG-29 Fulcrum | `1.2.222.1.200.0.0` | `1.2.222.1.2.0.0` | ✅ MiG-29 Fulcrum |
+| 401 | F-16C Fighting Falcon | `1.2.225.1.0.0.0` | `1.2.225.1.3.3.0` | ✅ F-16C |
+| 405 | A-10C Thunderbolt II | `1.2.225.2.0.0.0` | `1.2.225.2.4.3.0` | ✅ A-10C |
+| 410 | A-10C (napalm) | `1.2.225.2.0.1.0` | `1.2.225.2.4.3.200` | 🔧 A-10C + extra 200 = napalm load |
+| 413 | A-10C (GBU-12) | `1.2.225.2.0.2.0` | `1.2.225.2.4.3.201` | 🔧 A-10C + extra 201 = GBU-12 load |
+| 406 | AH-64 Apache (attack helicopter) | `1.2.225.20.0.0.0` | `1.2.225.20.1.7.0` | ✅ AH-64E (verify the variant) |
+| 412 | AH-64 (flame) | `1.2.225.20.0.1.0` | `1.2.225.20.1.7.200` | 🔧 AH-64E + extra 200 = flame |
+| 400 | UH-60A Black Hawk | `1.2.225.21.0.0.0` | `1.2.225.21.2.1.0` | ✅ UH-60A Blackhawk |
+| 404 | UH-60A Black Hawk (doors off) | `1.2.225.21.0.0.0` | `1.2.225.21.2.1.200` | 🔧 UH-60A + extra 200 = doors off |
+| 402 | C-130H Hercules | `1.2.225.4.0.0.0` | `1.2.225.4.1.23.0` | ✅ C-130H |
+
+#### Munitions and expendables (69)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 6062 | R-73 class missile | `2.1.222.1.2.0.0` | `2.1.222.1.11.1.0` | ✅ R-73 (was 1.2 = AA-2 Atoll) |
+| 6063 | R-77 class missile | `2.1.222.1.3.0.0` | `2.1.222.1.12.1.0` | ✅ R-77 (was 1.3 = AA-3 Anab) |
+| 6050 | radar SAM missile | `2.1.222.1.0.0.0` | `2.1.222.1.200.0.0` | 🔧 Anti-air guided · 200 = radar SAM missile (verify a SISO 9M33/9M38 row) |
+| 6031 | Igla missile | `2.1.222.1.30.0.0` | `2.1.222.1.30.0.0` (unchanged) | ✅ SA-18 Grouse (9M39) |
+| 6033 | ZU-23 23mm API | `2.1.222.2.3.0.0` | `2.1.222.2.3.0.0` (unchanged) | ✅ 23 mm |
+| 6032 | ZU-23 23mm HE-I | `2.1.222.2.3.5.0` | `2.1.222.2.3.5.0` (unchanged) | ✅ 23 mm ZSU AAA HEI OFZ |
+| 6060 | AIM-9X class missile | `2.1.225.1.1.0.0` | `2.1.225.1.1.0.0` (unchanged) | ✅ AIM-9 Sidewinder |
+| 6030 | Stinger missile | `2.1.225.1.15.0.0` | `2.1.225.1.15.0.0` (unchanged) | ✅ Stinger |
+| 6061 | AIM-120 class missile | `2.1.225.1.2.0.0` | `2.1.225.1.2.0.0` (unchanged) | ✅ AIM-120 AMRAAM |
+| 6016 | FPV warhead | `2.2.0.1.0.0.0` | `2.2.0.1.200.0.0` | 🔧 Anti-armor guided · 200 = FPV warhead |
+| 6075 | Spike-LR missile | `2.2.225.1.9.0.0` | `2.2.105.1.3.2.0` | ✅ Spike-LR (Israel; was 225.1.9 = Stinger ATAS) |
+| 6013 | NLAW missile | `2.2.205.1.2.0.0` | `2.2.205.1.2.0.0` (unchanged) | ✅ NLAW/MBT-LAW |
+| 6015 | Kornet missile | `2.2.222.1.15.0.0` | `2.2.222.1.15.0.0` (unchanged) | ✅ AT-14 Kornet |
+| 6073 | 9M14 Malyutka | `2.2.222.1.4.0.0` | `2.2.222.1.4.0.0` (unchanged) | ✅ AT-2 Swatter — ⚠ 9M14 Malyutka is AT-3 Sagger (verify row) |
+| 6007 | 125mm APFSDS | `2.2.222.2.11.0.0` | `2.2.222.2.11.1.0` | ✅ 125 mm BM-9 APFSDS-T |
+| 6065 | GSh-30-1 30mm HEI | `2.2.222.2.4.0.0` | `2.2.222.2.2.0.0` | ✅ 30 mm (was 2.4 = 73 mm) |
+| 6011 | PG-7VR rocket | `2.2.222.2.23.5.0` | `2.2.222.2.23.5.0` (unchanged) | ✅ PG-7VR HEAT tandem |
+| 6010 | PG-7VL rocket | `2.2.222.2.27.1.0` | `2.2.222.2.27.1.0` (unchanged) | ✅ PG-7VL HEAT |
+| 6009 | RPG-7 rocket | `2.2.222.2.8.0.0` | `2.2.222.2.4.7.0` | ✅ PG-7VM HEAT (RPG-7; was 2.8 = 85 mm) |
+| 6008 | TOW missile | `2.2.225.1.1.3.0` | `2.2.225.1.1.3.0` (unchanged) | ✅ BGM-71D TOW 2 |
+| 6014 | Javelin missile | `2.2.225.1.8.0.0` | `2.2.225.1.8.0.0` (unchanged) | ✅ Javelin |
+| 6017 | 120mm HEAT-MP round | `2.2.225.2.13.6.0` | `2.2.225.2.13.6.0` (unchanged) | ✅ M830A1 HEAT-MP-T |
+| 6006 | 120mm APFSDS | `2.2.225.2.13.0.0` | `2.2.225.2.13.9.0` | ✅ M829A3 APFSDS-T |
+| 6064 | M61 20mm HEI | `2.2.225.2.3.0.0` | `2.2.225.2.2.0.0` | ✅ 20 mm (M61; was 2.3 = 25 mm) |
+| 6005 | 25mm APDS-T | `2.2.225.2.3.2.0` | `2.2.225.2.3.2.0` (unchanged) | ✅ M791 APDS-T |
+| 6023 | GAU-8 30mm HEI | `2.2.225.2.4.0.0` | `2.2.225.2.4.2.0` | ✅ PGU-14/B API, PGU-13/B HEI 4:1 (GAU-8 HEI) |
+| 6024 | GAU-8 30mm API | `2.2.225.2.4.0.0` | `2.2.225.2.4.7.0` | ✅ PGU-14/B API, PGU-13/B HEI 1:1 (GAU-8 API) (verify the pairing) |
+| 6012 | M72 LAW rocket | `2.2.225.2.5.0.0` | `2.2.225.2.5.0.0` (unchanged) | ✅ 66 mm M72 LAW |
+| 6052 | anti-tank mine | `2.2.0.2.0.0.0` | `2.2.225.3.5.0.0` | ✅ M21 heavy anti-tank mine |
+| 6036 | 40mm baton round | `2.8.0.2.0.0.0` | `2.8.0.2.200.0.0` | 🔧 Anti-personnel ballistic · 200 = 40 mm baton round |
+| 6038 | thrown stone | `2.8.0.2.0.0.0` | `2.8.0.2.201.0.0` | 🔧 … 201 = thrown stone |
+| 6044 | throwing hatchet | `2.8.0.2.0.0.0` | `2.8.0.2.202.0.0` | 🔧 … 202 = throwing hatchet |
+| 6045 | throwing spear | `2.8.0.2.0.0.0` | `2.8.0.2.203.0.0` | 🔧 … 203 = throwing spear |
+| 6046 | throwing star | `2.8.0.2.0.0.0` | `2.8.0.2.204.0.0` | 🔧 … 204 = throwing star |
+| 6066 | arrow | `2.8.0.2.0.0.0` | `2.8.0.2.205.0.0` | 🔧 … 205 = arrow |
+| 6067 | crossbow bolt | `2.8.0.2.0.0.0` | `2.8.0.2.206.0.0` | 🔧 … 206 = crossbow bolt |
+| 6004 | 5.56x45 tracer | `2.8.225.2.1.0.0` | `2.8.225.2.1.2.0` | ✅ M193 tracer (5.56) |
+| 6003 | 5.56x45 ball | `2.8.225.2.1.4.0` | `2.8.225.2.1.5.0` | ✅ M855 (5.56 ball; was 1.4) |
+| 6021 | 7.62x51 tracer | `2.8.225.2.2.0.0` | `2.8.225.2.2.4.0` | ✅ 7.62x51 4 ball + 1 tracer |
+| 6020 | 7.62x51 ball | `2.8.225.2.2.0.0` | `2.8.225.2.2.5.0` | ✅ 7.62x51 ball M80 |
+| 6042 | 9x19 ball | `2.8.225.2.0.0.0` | `2.8.225.2.3.0.0` | ✅ 9.0 mm (was 2.0 = ballistic generic) |
+| 6019 | 12.7mm AP round | `2.8.225.2.5.0.0` | `2.8.225.2.5.3.0` | ✅ .50 API M8 (12.7 AP) |
+| 6051 | anti-personnel mine | `2.8.0.2.0.0.0` | `2.8.225.3.1.2.0` | ✅ M16A1 anti-personnel mine |
+| 6069 | flamethrower fuel | `2.8.0.2.0.0.0` | `2.9.0.2.200.0.0` | 🔧 Battlefield support ballistic · 200 = flamethrower fuel |
+| 6070 | flame tank fuel | `2.8.0.2.0.0.0` | `2.9.0.2.201.0.0` | 🔧 … 201 = flame tank fuel |
+| 6072 | dragon fire | `2.8.0.2.0.0.0` | `2.9.0.2.202.0.0` | 🔧 … 202 = dragon fire |
+| 6018 | tank HE-FRAG round | `2.9.0.2.0.0.0` | `2.9.0.2.203.0.0` | 🔧 Battlefield support · 203 = tank HE-FRAG (verify a SISO 120 mm HE row) |
+| 6074 | GBU-12 Paveway II | `2.9.225.1.1.0.0` | `2.9.225.1.14.1.0` | ✅ GBU-12 Mk 82 500-lb (was 1.1 = AGM-86) |
+| 6028 | 105mm howitzer HE | `2.9.225.2.10.0.0` | `2.9.225.2.10.0.0` (unchanged) | ✅ 105 mm |
+| 6027 | 120mm mortar HE | `2.9.225.2.11.0.0` | `2.9.225.2.11.1.0` | ✅ M933 120 mm HE |
+| 6049 | 120mm mortar smoke | `2.9.225.2.11.0.0` | `2.9.225.2.11.5.0` | ✅ M929 120 mm WP |
+| 6029 | 155mm howitzer HE | `2.9.225.2.14.0.0` | `2.9.225.2.14.0.0` (unchanged) | ✅ 155 mm |
+| 6025 | Hydra-70 HE rocket | `2.9.225.2.21.0.0` | `2.9.225.2.21.0.0` (unchanged) | ✅ Hydra 70 |
+| 6040 | 40mm tear gas canister | `2.8.0.2.0.0.0` | `2.9.225.2.4.14.0` | ✅ M651 tactical CS (40 mm) |
+| 6026 | 60mm mortar HE | `2.9.225.2.5.0.0` | `2.9.225.2.5.5.0` | ✅ M720 60 mm HE |
+| 6047 | 60mm mortar smoke | `2.9.225.2.5.0.0` | `2.9.225.2.5.8.0` | ✅ M722 60 mm smoke |
+| 6022 | Mk-82 bomb | `2.9.225.2.73.0.0` | `2.9.225.2.73.0.0` (unchanged) | ✅ Mk-82 |
+| 6071 | Mk-77 firebomb | `2.9.225.2.0.0.0` | `2.9.225.2.78.1.0` | ✅ MK-77 |
+| 6048 | 81mm mortar smoke | `2.9.225.2.8.0.0` | `2.9.225.2.8.10.0` | ✅ M370 81 mm smoke |
+| 6002 | 81mm mortar HE | `2.9.225.2.8.0.0` | `2.9.225.2.8.11.0` | ✅ M374 81 mm HE |
+| 6001 | M67 grenade | `2.9.225.2.85.1.0` | `2.9.225.2.85.1.0` (unchanged) | ✅ Fragmentation M67 |
+| 6039 | tear gas grenade | `2.8.0.2.0.0.0` | `2.9.225.2.85.10.0` | ✅ CS M7A3 (tear gas grenade) |
+| 6041 | smoke grenade | `2.9.0.2.0.0.0` | `2.9.225.2.85.11.0` | ✅ Smoke AN-M8HC |
+| 6068 | vehicle smoke grenade | `2.9.0.2.0.0.0` | `2.9.225.2.85.2.0` | ✅ HC white smoke M83 (vehicle smoke grenade) (verify) |
+| 6037 | stun grenade | `2.8.0.2.0.0.0` | `2.9.225.2.85.7.0` | ✅ Stun M84 |
+| 6043 | 8 kg demolition charge | `2.9.0.2.0.0.0` | `2.9.225.3.3.1.0` | ✅ COMP C-4 M112 (8 kg demolition charge) |
+| 6053 | line charge | `2.9.0.2.0.0.0` | `2.9.225.3.3.12.0` | ✅ Demo flex linear (MICLIC) M58 |
+| 6035 | chaff bundle | `8.2.0.1.0.0.0` | `8.2.225.1.0.0.0` | ✅ Chaff |
+| 6034 | IR decoy flare | `8.2.0.2.0.0.0` | `8.2.225.2.0.0.0` | ✅ Flare |
+
+#### Cultural features (19)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 8813 | Scenario Macro | `5.0.0.90.0.0.0` | `5.0.0.90.0.0.0` (unchanged) | 🔧 Scenario macro (not a DIS entity on the wire; unchanged) |
+| 8825 | Assault bridge | `5.0.0.0.0.0.0` | `5.1.0.1.11.0.0` | ✅ Bridge · AVLB |
+| 8826 | Floating bridge | `5.0.0.0.0.0.0` | `5.1.0.1.12.0.0` | ✅ Bridge · ribbon bridge |
+| 8822 | Guard booth | `5.0.0.0.0.0.0` | `5.1.0.30.0.0.0` | ✅ Temporary building structure (guard booth) |
+| 8830 | Minefield | `5.0.0.91.0.0.0` | `5.1.0.5.11.0.0` | ✅ Minefield, prepared (was HROT 5.0.*.91) |
+| 8808 | Concrete block | `5.0.0.0.0.0.0` | `5.1.0.5.15.0.0` | ✅ Barrier (concrete block) |
+| 8821 | Jersey barrier | `5.0.0.0.0.0.0` | `5.1.0.5.15.0.1` | 🔧 Barrier + extra 1 = Jersey barrier |
+| 8819 | Wreck | `5.0.0.0.0.0.0` | `5.1.0.5.200.0.0` | 🔧 Obstacle · 200 = vehicle wreck (SISO 31 is AIRCRAFT wreckage) |
+| 8809 | Crate | `5.0.0.0.0.0.0` | `5.1.0.5.21.0.0` | ✅ Cardboard boxes (crate) (verify) |
+| 2015 | ArcheryTarget | `5.0.0.0.0.0.0` | `5.1.0.5.25.200.0` | 🔧 Target · specific 200 = archery target |
+| 2023 | RoundTenRing | `5.0.0.0.0.0.0` | `5.1.0.5.25.201.0` | 🔧 Target · 201 = round ten-ring |
+| 2024 | FullSilhouette | `5.0.0.0.0.0.0` | `5.1.0.5.25.202.0` | 🔧 Target · 202 = full silhouette |
+| 2025 | HalfSilhouette | `5.0.0.0.0.0.0` | `5.1.0.5.25.203.0` | 🔧 Target · 203 = half silhouette |
+| 2026 | HeadTarget | `5.0.0.0.0.0.0` | `5.1.0.5.25.204.0` | 🔧 Target · 204 = head target |
+| 2027 | NoShootSilhouette | `5.0.0.0.0.0.0` | `5.1.0.5.25.205.0` | 🔧 Target · 205 = no-shoot silhouette |
+| 8807 | Sandbag wall | `5.0.0.0.0.0.0` | `5.1.0.5.47.0.0` | ✅ Sandbags |
+| 8820 | Barrel | `5.0.0.0.0.0.0` | `5.1.0.5.54.0.0` | ✅ Barrels, metal |
+| 8823 | Barrel, water-filled | `5.0.0.0.0.0.0` | `5.1.0.5.54.0.1` | 🔧 Barrels + extra 1 = water-filled |
+| 8824 | Barrel, sand-filled | `5.0.0.0.0.0.0` | `5.1.0.5.54.0.2` | 🔧 Barrels + extra 2 = sand-filled |
+
+#### Units (HROT kind 11) (6)
+
+| TKB | name | today | ⭐ proposed | basis |
+|---|---|---|---|---|
+| 302 | Infantry Squad | `11.1.225.1.2.1.0` | `11.1.225.1.2.1.0` (unchanged) | 🔧 unit K2 |
+| 305 | Infantry Platoon | `11.1.225.1.4.1.0` | `11.1.225.1.4.1.0` (unchanged) | 🔧 unit K2 |
+| 306 | Infantry Company | `11.1.225.1.5.1.0` | `11.1.225.1.5.1.0` (unchanged) | 🔧 unit K2 |
+| 301 | Tank Platoon | `11.1.225.2.4.1.0` | `11.1.225.2.4.1.0` (unchanged) | 🔧 unit K2 |
+| 303 | Tank Platoon (Auto Spawn) | `11.1.225.2.4.2.0` | `11.1.225.2.4.2.0` (unchanged) | 🔧 unit K2 |
+| 304 | Artillery Battery | `11.1.225.4.5.1.0` | `11.1.225.4.5.1.0` (unchanged) | 🔧 unit K2 |
