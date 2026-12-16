@@ -499,12 +499,13 @@ namespace Hrot.SimHost.Tests
         /// before: measured live (<c>sq-defend-house</c>) the first contact flipped the posture to Suppress on the stairs and he stood there.
         /// </summary>
         [Fact]
-        public void CE2275_APostedManNotYetOnHisPost_GoesThere_WhateverTheDecision()
+        public unsafe void CE2275_APostedManNotYetOnHisPost_GoesThere_WhateverTheDecision()
         {
             var w = new World();
             w.Arm();
             w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero });
             w.Contact(armed: true);
+            w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[0] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
             w.Order("CombatPosture", PostedAway);
             for (int i = 0; i < 6; i++) w.Tick();
             Assert.NotEqual((byte)Fdp.Toolkit.Utility.Posture.AdvanceAndAttack, w.Winner("CombatPosture"));
@@ -536,6 +537,30 @@ namespace Hrot.SimHost.Tests
             At(0f, 10.5f); Assert.False(PostureNodes.OffPost(ref p, ref ws2, w.Unit, w.Repo), "his alternate is his post too");
             var none = new PeekAndFireParams();
             Assert.False(PostureNodes.OffPost(ref none, ref ws2, w.Unit, w.Repo), "no post: never");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2588</c> — a post SMALLER than <see cref="PostureNodes.OccupiedMetres"/> (a clearing drill's stack point, 1.2 m): occupied only
+        /// within its radius, and called back only beyond 1.5 m — never a band where he flips every tick. 📐 bd-sixth-sense-clear-known: between
+        /// 1.2 and 1.5 m the latch flipped each tick, the occupy branch stopped and re-issued his move, and he stood on the stair for 7 s.
+        /// 🔴 Red-proof: the old latch (occupied within 1.5, back beyond the radius) ⇒ the 1.3 m reads flip true / false.
+        /// </summary>
+        [Fact]
+        public void CE2588_OffPost_ASmallPost_HasNoBandWhereTheLatchFlips()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero });
+            var p = new PeekAndFireParams { Anchor = new Vector3(10f, 0f, 0f), AnchorRadius = 1.2f, MatchRadius = 1f };
+            var ws = default(OccupyState);
+            void At(float x) => w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(x, 0f, 0f);
+            bool Off() => PostureNodes.OffPost(ref p, ref ws, w.Unit, w.Repo);
+
+            At(8.7f);                       // 1.3 m off: not yet within his post's 1.2 m
+            for (int i = 0; i < 5; i++) Assert.True(Off(), $"1.3 m off, read {i}: still going, every time");
+            At(9f);  Assert.False(Off());   // 1.0 m: occupied
+            At(8.7f);
+            for (int i = 0; i < 5; i++) Assert.False(Off(), $"1.3 m after occupying, read {i}: he stays — no flip");
+            At(8.4f); Assert.True(Off(), "1.6 m: carried out, back");
         }
 
         /// <summary>
@@ -647,6 +672,7 @@ namespace Hrot.SimHost.Tests
             w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
             SeesNothing(w);
             w.Contact(armed: true);
+            w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[w.Repo.GetComponentRO<TargetMemory>(w.Unit).Count - 1] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
             w.Order("CombatPosture", Objective);
             Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
             void Suppressing(int ticks, Entity firing = default)
@@ -692,6 +718,7 @@ namespace Hrot.SimHost.Tests
                 w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
                 SeesNothing(w);
                 w.Contact(armed: true);
+                w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[w.Repo.GetComponentRO<TargetMemory>(w.Unit).Count - 1] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
                 w.Order("CombatPosture", Objective);
                 Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
                 if (!w.Repo.HasComponent<SimTransform>(w.Unit)) w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
@@ -928,6 +955,7 @@ namespace Hrot.SimHost.Tests
             w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
             SeesNothing(w);
             w.Contact(armed: true);
+            w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[w.Repo.GetComponentRO<TargetMemory>(w.Unit).Count - 1] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
             w.Order("CombatPosture", Objective);
             Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
             if (!w.Repo.HasComponent<SimTransform>(w.Unit)) w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });

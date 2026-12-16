@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-13 (§9.10 O-7: a heavy vehicle's wreck blocks the street — CE-6005 · §9.9 O-6: an obstacle can be destroyed — CE-6003, showcase-world) · 2026-10-25 (§12.6 R-2078: a hot spot still peeked, no drop indoors, the duel's tasks) · 2026-10-25 (§12 the posted man's one cycle; a look is not a burst — R-2077, CE-2366) · 2026-10-20 (§11 look then shoot, aim at the chest — R-2064, CE-2325…CE-2329) · 2026-10-16 (§10.10 the muzzle line — CE-2218)
+updated: 2026-12-16 (§12.8 no blind burst at a man unseen within 8 m — CE-2588) · 2026-11-13 (§9.10 O-7: a heavy vehicle's wreck blocks the street — CE-6005 · §9.9 O-6: an obstacle can be destroyed — CE-6003, showcase-world) · 2026-10-25 (§12.6 R-2078: a hot spot still peeked, no drop indoors, the duel's tasks) · 2026-10-25 (§12 the posted man's one cycle; a look is not a burst — R-2077, CE-2366) · 2026-10-20 (§11 look then shoot, aim at the chest — R-2064, CE-2325…CE-2329) · 2026-10-16 (§10.10 the muzzle line — CE-2218)
 build-state: P-1–P-7 and P-7a (O1–O5) BUILT 2026-10-09 (§7, §9.7); P-8 (the duel scenario) next; READY-TO-BUILD for the rest of D1–D13 (APPROVED by the user 2026-10-09, R-234); §8 behaviour detail B1–B8 APPROVED 2026-10-09 (R-238); B1's storage rides on Q87 (unit memory, A–G APPROVED 2026-10-09, R-237)
 current-answer: ⭐ §12 THE POSTED MAN'S ONE CYCLE + A LOOK IS NOT A BURST (R-2077) · ⭐ §11 LOOK THEN SHOOT + THE CHEST (R-2064 — supersedes D1's "middle" for a person) · §10 GENERALISATION (R-256 L2: the library's fight-from-cover node, squad-aware) — G1–G8 APPROVED (R-257), READY-TO-BUILD (CE-3158) · §6 decisions (approved) · §8 behaviour detail (approved, R-238) · §9 P-7a static obstacles (§9.9 O-6: destroyed by a blast or a push, removed by its Health owner — CE-6003 · §9.10 O-7: a heavy vehicle's wreck — CE-6005)
 stale-below: nothing
@@ -1383,3 +1383,17 @@ should say so"* · *"and the task of the window man is to defend the house"*.
 | ✅ the Attack order | the street man fired 4 rounds, then flanked round the house (the approach decision) and came in by the back (13–42 s) |
 | ⛔ one floor apart | from 42 s the attacker stands on the GROUND floor at the window man's last-seen x/y (106, 101) — the attack's advance walks to the remembered spot's map position — and the defender, upstairs, has no window that sees an enemy INSIDE the house: his cycle finds no cover answer, fails after `NoCoverSeconds`, a decision branch steps him back to his post, and it starts again every ~3 s. Neither fires for 160 s |
 | ⏳ hot spot | not reached this run (§12.6's rail covers it) |
+
+### 12.8 No blind burst at a man unseen within 8 m *(behaviors, `2026-12-16` · `CE-2588`)*
+
+🔒 User: *"why does the defender want to suppress anyone inside the house? Does it make sense?"* — no. 📐 `bd-sixth-sense-clear`: the posted defender upstairs
+(the 6th sense had told him the attacker was coming, CE-2583) peeked, did not see him, and burst at the attacker heard 5.4 m off on the stair; the floor slab
+stopped both rounds 3.6 m out (past CE-3571's near half, so the muscle flew them), and the attacker came up and saw him first.
+
+| ⭐ as built | |
+|---|---|
+| `StartBurst` | no blind burst when the threat is not seen now and its freshest evidence is within `StandardInputs.CloseUnseenMetres` (8 m, 3-D) of him — so near and unseen, a wall or a floor is between them. The exposure is a LOOK (§12.4's shape): back down, his weapon toward the sound, an aimed round when he SEES him |
+| one test | `StandardInputs.CloseUnseen(me, at)` — the same test leaves such a man out of Suppress's engagement (`HaveSuppressibleTarget`, [Sensing §8.8b](DESIGN_Thermal_And_Acoustic_Sensing.md)) |
+| ⛔ rejected | a brain-side wall trace (R-2037) · widening the muscle's blind hold (`LineOfFire.BlindMasked`, backend's; CE-2584 open on it) — it would still fly rounds into a wall farther out |
+
+Rail `PeekAndFireNodesTests.CE2588_NotSeen_HeardWithin8m_ThePeekIsALook_NoBlindBurst` (5 m: no burst; 20 m: the burst, as `P6_R5`).

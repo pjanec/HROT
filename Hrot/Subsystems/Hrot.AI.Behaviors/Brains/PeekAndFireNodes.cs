@@ -806,6 +806,14 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!threat.IsPoint && !threat.Entity.IsNull && !Hurtable(world, self, threat.Entity)) return false;   // ⭐ CE-8317 — no blind burst at a tank
             if (!FreshestEvidence(world, self, in threat, out var at, out long slotId, p.HeardMatchRadius)) return false;
+            // ⭐⭐ CE-2588 (user, 2026-12-16: "why does the defender want to suppress anyone inside the house? Does it make sense?") — no blind
+            //   burst at a man he does not see within CloseUnseenMetres (8 m): so near and unseen, a wall or a floor is between them; the rounds
+            //   strike it, give him away and spend the aim the 6th sense laid (CE-2583). The peek is a LOOK: back down, the weapon toward the
+            //   sound, an aimed round when he SEES him. 📐 bd-sixth-sense-clear: the posted defender upstairs burst at the attacker heard 5.4 m
+            //   off on the stair — the slab stopped both rounds — and the attacker came up and saw him first. ⭐ Positions only (R-2037).
+            if (world.HasComponent<SimTransform>(self)
+                && (threat.IsPoint || threat.Entity.IsNull || !SightNow.Sees(world, self, threat.Entity))
+                && Fdp.Toolkit.Utility.StandardInputs.CloseUnseen(world.GetComponentRO<SimTransform>(self).Position, at)) return false;
             // ⭐ CE-2326 (R-3030; Peek and Fire §11.6a) — a body last SEEN there: the round names it (his feet + the stance he was seen in)
             //   and the muscle aims it — his chest, or the band that showed over a cover. Heard only (no stance): the spot + the height.
             byte stance = SeenStanceOf(world, self, slotId);
