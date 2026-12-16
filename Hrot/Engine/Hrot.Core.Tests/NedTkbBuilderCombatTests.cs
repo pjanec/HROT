@@ -1,3 +1,4 @@
+using Fdp.Core;
 using System.Linq;
 using Hrot.Map.Common;
 using Hrot.Map.Definitions.Tkb;
@@ -254,7 +255,9 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(("HMMWV (M2, crewed)", "HMMWV (M2, no crew)"), (db.GetByType(TkbEntityTypes.Truck_HMMWV)!.Name, bare.Name));
             var bareSeats = bare.GetDescriptor<CarrierDefDto>()!.Seats;
             Assert.Equal((6, 0L, TkbEntityTypes.WeaponSystem_M2Hmg), (bareSeats.Count, bareSeats[3].StartWith, bareSeats[4].StartWith));
-            Assert.Equal(db.GetByType(TkbEntityTypes.Truck_HMMWV)!.DisType, bare.DisType);
+            var crewed = db.GetByType(TkbEntityTypes.Truck_HMMWV)!.DisType;   // ⭐ R-1067 — the same SISO row, its own Extra (no two types share a DIS)
+            Assert.Equal(crewed with { Extra = 0 }, bare.DisType with { Extra = 0 });
+            Assert.NotEqual(crewed, bare.DisType);
         }
 
         /// <summary>
@@ -388,24 +391,24 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             foreach (var (type, kinds, portable, manned, turret, sub) in new[]
                      {
-                         (TkbEntityTypes.WeaponSystem_M2Hmg, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, 1),
-                         (TkbEntityTypes.WeaponSystem_DshkHmg, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, 1),
-                         (TkbEntityTypes.WeaponSystem_M134Minigun, MountKinds.Door | MountKinds.Pintle, WeaponPortability.Static, 1, true, 2),
-                         (TkbEntityTypes.WeaponSystem_Javelin, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, 3),
-                         (TkbEntityTypes.WeaponSystem_Nlaw, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, 4),
-                         (TkbEntityTypes.WeaponSystem_Law, MountKinds.Carried, WeaponPortability.OneMan, 1, false, 4),
-                         (TkbEntityTypes.WeaponSystem_KornetTripod, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, 3),
-                         (TkbEntityTypes.WeaponSystem_TowTripod, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, 3),
-                         (TkbEntityTypes.WeaponSystem_SentryGun, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.Static, 0, true, 5),
-                         (TkbEntityTypes.WeaponSystem_PickUpRifle, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, 8),    // ⭐ CE-3233
-                         (TkbEntityTypes.WeaponSystem_PickUpPistol, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, 9),   // ⭐ CE-3233
+                         (TkbEntityTypes.WeaponSystem_M2Hmg, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, (42, 1)),
+                         (TkbEntityTypes.WeaponSystem_DshkHmg, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, (42, 1)),
+                         (TkbEntityTypes.WeaponSystem_M134Minigun, MountKinds.Door | MountKinds.Pintle, WeaponPortability.Static, 1, true, (42, 2)),
+                         (TkbEntityTypes.WeaponSystem_Javelin, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, (43, 1)),
+                         (TkbEntityTypes.WeaponSystem_Nlaw, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, (43, 2)),
+                         (TkbEntityTypes.WeaponSystem_Law, MountKinds.Carried, WeaponPortability.OneMan, 1, false, (43, 2)),
+                         (TkbEntityTypes.WeaponSystem_KornetTripod, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, (43, 1)),
+                         (TkbEntityTypes.WeaponSystem_TowTripod, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, (43, 1)),
+                         (TkbEntityTypes.WeaponSystem_SentryGun, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.Static, 0, true, (42, 4)),
+                         (TkbEntityTypes.WeaponSystem_PickUpRifle, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, (42, 6)),    // ⭐ CE-3233
+                         (TkbEntityTypes.WeaponSystem_PickUpPistol, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, (42, 7)),   // ⭐ CE-3233
                      })
             {
                 var t = db.GetByType(type)!;
                 var ws = t.GetDescriptor<WeaponSystemDto>()!;
                 Assert.Equal((kinds, portable), (ws.MountKinds, ws.Portable));
                 Assert.Equal(portable == WeaponPortability.OneMan, ws.FireWhileCarried);
-                Assert.Equal((1, 1, 50, sub), (t.DisType.Kind, t.DisType.Domain, t.DisType.Category, (int)t.DisType.Subcategory));
+                Assert.Equal((1, 1, sub.Item1, sub.Item2), ((int)t.DisType.Kind, (int)t.DisType.Domain, (int)t.DisType.Category, (int)t.DisType.Subcategory));   // ⭐ R-1067 — 42 gun / 43 launcher (was 50)
                 Assert.Single(t.GetDescriptor<WeaponSuiteDto>()!.Mounts);
                 Assert.Equal(turret, t.GetDescriptor<TurretSuiteDto>() != null);
                 Assert.Equal(manned, t.GetDescriptor<CarrierDefDto>()?.Seats.Count ?? 0);
@@ -619,7 +622,7 @@ namespace Hrot.Map.Common.Tests
             var gun = db.GetByType(TkbEntityTypes.Heli_AH64)!;
             var flame = db.GetByType(TkbEntityTypes.Heli_AH64Flame)!;
             Assert.Equal((gun.DisType.Kind, gun.DisType.Domain, gun.DisType.Country, gun.DisType.Category), (flame.DisType.Kind, flame.DisType.Domain, flame.DisType.Country, flame.DisType.Category));
-            Assert.Equal((byte)1, flame.DisType.Specific);
+            Assert.Equal((gun.DisType.Subcategory, gun.DisType.Specific, DisCodes.Extra.HrotVariant), (flame.DisType.Subcategory, flame.DisType.Specific, flame.DisType.Extra));   // ⭐ R-1067 — the same AH-64 row, Extra 200 = the flame chin
             Assert.Equal(gun.GetDescriptor<FlightParamsDto>()!.MaxSpeedMps, flame.GetDescriptor<FlightParamsDto>()!.MaxSpeedMps);
             Assert.Equal(LocomotionClass.Rotorcraft, flame.GetDescriptor<LocomotionDto>()!.Class);
             var mounts = flame.GetDescriptor<WeaponSuiteDto>()!.Mounts;
@@ -702,10 +705,10 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             foreach (var (type, cat, sub, portable, seats, category, arc, minEl, maxEl, ammo) in new[]
                      {
-                         (TkbEntityTypes.WeaponSystem_Mortar60, 10, 1, WeaponPortability.OneMan, 1, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Mortar81, 10, 2, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Mortar120, 10, 3, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Howitzer105, 5, 1, WeaponPortability.Static, 1, WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb105mmHowitzerHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar60, 10, 2, WeaponPortability.OneMan, 1, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar81, 10, 8, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar120, 10, 9, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Howitzer105, 5, 4, WeaponPortability.Static, 1, WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb105mmHowitzerHe),
                      })
             {
                 var t = db.GetByType(type)!;
@@ -830,7 +833,7 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(400f, jammer.GetDescriptor<Fdp.Toolkit.Tkb.Domain.JammerDto>()!.RadiusM);
             Assert.Null(hmmwv.GetDescriptor<Fdp.Toolkit.Tkb.Domain.JammerDto>());
             Assert.Equal((hmmwv.DisType.Kind, hmmwv.DisType.Domain, hmmwv.DisType.Category), (jammer.DisType.Kind, jammer.DisType.Domain, jammer.DisType.Category));
-            Assert.NotEqual(hmmwv.DisType.Subcategory, jammer.DisType.Subcategory);
+            Assert.NotEqual(hmmwv.DisType, jammer.DisType);   // ⭐ R-1067 — its own DIS (SISO M1165 + HROT extra 200), no longer a subcategory 9
         }
 
         /// <summary>
@@ -846,7 +849,7 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             Assert.Equal(114L, TkbEntityTypes.AirDefence_RadarSam);   // a permanent wire value
             var sam = db.GetByType(TkbEntityTypes.AirDefence_RadarSam)!;
-            Assert.Equal((1, 1, NedTkbCatalog.Russia, 28, 1), ((int)sam.DisType.Kind, (int)sam.DisType.Domain, sam.DisType.Country, (int)sam.DisType.Category, (int)sam.DisType.Subcategory));
+            Assert.Equal((1, 1, NedTkbCatalog.Russia, 28, (int)DisCodes.Hrot.RadarSamSub), ((int)sam.DisType.Kind, (int)sam.DisType.Domain, sam.DisType.Country, (int)sam.DisType.Category, (int)sam.DisType.Subcategory));
             Assert.Equal("AirDefenceVehicle", Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(sam.DisType)!.Name);
 
             var mount = Assert.Single(sam.GetDescriptor<WeaponSuiteDto>()!.Mounts);
@@ -866,7 +869,7 @@ namespace Hrot.Map.Common.Tests
             var rounds = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(rounds);
             var missileType = rounds.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbRadarSamMissile)!;
-            Assert.Equal("2.1.222.1.0.0.0", missileType.DisType.ToString());   // anti-air, guided (CE-3213's rule)
+            Assert.Equal("2.1.222.1.200.0.0", missileType.DisType.ToString());   // anti-air, guided; HROT 200 = the generic radar SAM's missile (R-1067)
             var m = missileType.GetDescriptor<MissileDto>()!;
             Assert.Equal((GuidanceKind.Radar, 800f, 18f, 500f, TargetDomain.Air, 60f, 0.9f),
                          (m.Guidance, m.SpeedMps, m.MaxFlightSeconds, m.MinRangeM, m.TargetDomain, m.SeekerConeDeg, m.ChaffRejection));
@@ -888,7 +891,7 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             Assert.Equal(115L, TkbEntityTypes.Motorcycle);   // a permanent wire value
             var bike = db.GetByType(TkbEntityTypes.Motorcycle)!;
-            Assert.Equal((1, 1, 80, 1), ((int)bike.DisType.Kind, (int)bike.DisType.Domain, (int)bike.DisType.Category, (int)bike.DisType.Subcategory));
+            Assert.Equal((1, 1, 80, 0), ((int)bike.DisType.Kind, (int)bike.DisType.Domain, (int)bike.DisType.Category, (int)bike.DisType.Subcategory));
             Assert.Equal("Motorcycle", Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(bike.DisType)!.Name);
 
             var seats = bike.GetDescriptor<CarrierDefDto>()!.Seats;
@@ -1444,7 +1447,7 @@ namespace Hrot.Map.Common.Tests
                 rounds++;
                 Assert.True(d.Kind == 2, $"{t.Name}: kind {d.Kind}");
                 Assert.True(d.Domain is 1 or 2 or 8 or 9, $"{t.Name}: domain {d.Domain} is not a SISO munition domain this catalog uses");
-                Assert.True(d.Category is 1 or 2, $"{t.Name}: category {d.Category}");
+                Assert.True(d.Category is 1 or 2 or 3, $"{t.Name}: category {d.Category}");   // ⭐ R-1067 — SISO 3 = fixed (a mine, a demolition charge)
             }
             Assert.True(rounds >= 30, $"only {rounds} rounds");
             string Code(long type) => db.GetByType(type).DisType.ToString();
@@ -1453,9 +1456,9 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal("2.2.205.1.2.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbNlawMissile));       // NLAW/MBT-LAW
             Assert.Equal("2.1.225.1.15.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbStingerMissile));   // Stinger — anti-AIR
             Assert.Equal("2.9.225.2.85.1.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade));        // Fragmentation M67
-            Assert.Equal("2.8.225.2.1.4.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball));            // 5.56 x 45
+            Assert.Equal("2.8.225.2.1.5.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball));            // M855 (R-1067)
             Assert.Equal("2.2.225.2.3.2.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb25mmApdsT));          // M791 APDS-T
-            Assert.Equal("8.2.0.2.0.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare));                // an expendable, a flare
+            Assert.Equal("8.2.225.2.0.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare));              // an expendable, a flare (SISO, R-1067)
         }
 }
 }

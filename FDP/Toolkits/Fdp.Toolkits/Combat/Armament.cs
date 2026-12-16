@@ -174,9 +174,9 @@ namespace Fdp.Toolkit.Combat
     /// </summary>
     public static class Armament
     {
-        /// <summary>DIS kind 3 (life form) · domain 1 (land) · category 2 — the <c>Civilian</c> class (<c>EntityClassTable</c>'s
-        /// <c>3.1.*.2</c>; a rail keeps the two equal).</summary>
-        public const byte CivilianKind = 3, CivilianDomain = 1, CivilianCategory = 2;
+        /// <summary>DIS kind 3 (life form) · domain 1 (land) · category 130 — a civilian (⭐ R-1067: SISO v37; the <c>Civilian</c> class is the range
+        /// <c>3.1.*.120-139</c>, <see cref="DisCodes.LifeFormCategory"/>).</summary>
+        public const byte CivilianKind = DisCodes.Kind.LifeForm, CivilianDomain = DisCodes.Domain.Land, CivilianCategory = DisCodes.LifeFormCategory.Civilian;
 
         private static long _conductJudgements;
 
@@ -184,22 +184,22 @@ namespace Fdp.Toolkit.Combat
         /// the world it must not move.</summary>
         public static long ConductJudgements => Interlocked.Read(ref _conductJudgements);
 
-        /// <summary>⭐ <c>CE-2239</c> part 3 (B2, §5k EL-1) — the <c>SecurityForce</c> class's category (<c>3.1.*.3</c>, the class table's
-        /// police; <c>CivilianTkbCatalog.DisCategorySecurityForce</c>).</summary>
-        public const byte SecurityForceCategory = 3;
+        /// <summary>⭐ <c>CE-2239</c> part 3 (B2, §5k EL-1) — a police / security-force person's category (⭐ R-1067: SISO v37 law enforcement 50; the
+        /// <c>SecurityForce</c> class is the range <c>3.1.*.50-89</c>).</summary>
+        public const byte SecurityForceCategory = DisCodes.LifeFormCategory.LawEnforcement;
 
-        /// <summary>⭐ <c>CE-2239</c> part 3 (B2, §5k EL-1) — is <paramref name="unit"/> of the <c>SecurityForce</c> class (<c>3.1.*.3</c>)?
+        /// <summary>⭐ <c>CE-2239</c> part 3 (B2, §5k EL-1) — is <paramref name="unit"/> of the <c>SecurityForce</c> class (<c>3.1.*.50-89</c>, R-1067)?
         /// The ladder runs for these units only (AW-24: never a soldier).</summary>
         public static bool IsSecurityForce(ISimulationView view, Entity unit)
         {
             if (view is not EntityRepository world || unit.IsNull || !world.IsAlive(unit)) return false;
             var dis = world.GetDisType(unit);
-            return dis.Kind == CivilianKind && dis.Domain == CivilianDomain && dis.Category == SecurityForceCategory;
+            return dis.Kind == CivilianKind && dis.Domain == CivilianDomain && dis.Category >= DisCodes.LifeFormCategory.LawFirst && dis.Category <= DisCodes.LifeFormCategory.LawLast;
         }
 
-        /// <summary>Is <paramref name="dis"/> of the <c>Civilian</c> class (<c>3.1.*.2</c>)?</summary>
+        /// <summary>Is <paramref name="dis"/> of the <c>Civilian</c> class (<c>3.1.*.120-139</c>, R-1067)?</summary>
         public static bool IsCivilianClass(DISEntityType dis)
-            => dis.Kind == CivilianKind && dis.Domain == CivilianDomain && dis.Category == CivilianCategory;
+            => dis.Kind == CivilianKind && dis.Domain == CivilianDomain && dis.Category >= DisCodes.LifeFormCategory.CivilianFirst && dis.Category <= DisCodes.LifeFormCategory.CivilianLast;
 
         /// <summary>
         /// ⭐ AW-21 — is <paramref name="man"/> judged on STATUS: not of the <c>Civilian</c> class and not Neutral. An entity with no

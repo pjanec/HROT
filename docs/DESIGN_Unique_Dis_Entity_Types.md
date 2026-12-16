@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-16
-build-state: DESIGN — awaiting the user's approval of §3 (the numbering) and §4 (the one file); nothing built
-current-answer: §9 THE SISO TABLE (for approval) · §8.1 built (no DIS in scenarios, one DIS per type, checked) · §4 the one file
+build-state: BUILT 2026-12-16 (user: "DIS table approved, build") — as-built §10
+current-answer: §10 AS-BUILT · §9 the table (approved) · §8.1 no DIS in scenarios, one DIS per type
 stale-below: §2 'Rejected: SISO' and §3 (Extra-only numbering) and §5 (template DIS overrides the scenario) — overturned by the user in §8
 known-rot: none
 related-designs:
@@ -205,7 +205,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 🔧 HROT-local only where SISO has nothing, and ONLY in a range SISO leaves free at that level | extra ≥ 200 for variants (SISO person extra = 0-190); subcategory / specific ≥ 200 where SISO numbers low; every 🔧 value is a named constant in `DisCodes` |
 | ⛔ collisions resolved | HROT land **50 = weapon system** ⇒ SISO 50 is **Unmanned** ⇒ weapon systems → **42** fixed gun / **43** fixed launcher · engineer vehicles `1.1.*.9.1-3` ⇒ their SISO rows (D9R `3.22`, ABV `3.31`, AVLB `3.4.1`) · animals `3.1.*.200-209` per SPECIES ⇒ SISO **200 = mammal, species in the subcategory** (SISO 201 is reptile) · birds `3.2.*.205` ⇒ SISO **200 = bird**, flocks by the SISO flock variant · cultural features domain 0 ⇒ SISO **domain 1** · people category 1/2/3 (pre-v30) ⇒ v37 organisation categories · six munition codes that named ANOTHER round (R-73, R-77, GSh-30, RPG-7, M61, Spike-LR, GBU-12) |
 | ⭐ merged `2026-12-16` | 🔒 user: *"if they are identical in TKB, then you can merge. TKB defines if they are really different or not."* — measured descriptor by descriptor: **2011 MiddleEastFighterRpg = 2003 Insurgent** in all 14 descriptors but the name ⇒ 2011 removed (no scenario / macro / recipe used it); **2009 AssaultRifleman ≠ 2002 InfantrySoldier** (weapon suite) ⇒ kept. 240 physical types |
-| ⚠ rows marked *verify* | the proposal reads the type's NAME; the build step checks each against the type's real weapon / variant before writing it (11 rows) |
+| ✅ the *verify* rows, resolved in the build (`2026-12-16`) | measured against the TKB: Officer = rifle + binoculars ⇒ SISO equipment 150.30 binoculars · Grenadier = + M67 grenades ⇒ SISO 1.20 hand grenade · AssaultRifleman, the warrior (bow + tomahawk), the radar SAM (generic, 4 missiles / 8 km) stay HROT · AH-64 ⇒ the generic SISO AH-64 row (no variant named) · Malyutka ⇒ AT-3 Sagger · vehicle smoke ⇒ SISO M76 · the crate ⇒ boxes |
 | ⭐ what the numbers move (build step) | `EntityClassTable` rows (weapon systems, engineer vehicles, animals, birds, people's Infantry / Civilian / SecurityForce masks, minefield / macro), `bodies.json`, `contact-breach.json`, the Unreal kit prefixes (jammer, dragon) and life-form family (category), `Armament` / `AnimalTkbTranslator` / `EntityClassShapeLibrary` branches — every one through `DisCodes` (§4) |
 
 #### People (55)
@@ -213,10 +213,10 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | TKB | name | today | ⭐ proposed | basis |
 |---|---|---|---|---|
 | 2017 | TraineeBody | `3.1.0.1.0.0.0` | `3.1.0.10.0.0.0` | ✅ Conventional forces · no weapon (trainee body) |
-| 2004 | Grenadier | `3.1.0.1.0.0.0` | `3.1.0.10.30.0.0` | ✅ Conventional forces · grenade launcher (verify: thrown grenades ⇒ 1.20 hand grenade) |
+| 2004 | Grenadier | `3.1.0.1.0.0.0` | `3.1.0.10.1.20.0` | ✅ Conventional forces · weapon non-specific · hand grenade (TKB: rifle + M67 grenades + pistol — measured) |
 | 2028 | InfantryMachineGunner | `3.1.0.1.0.0.0` | `3.1.0.10.35.0.0` | ✅ Conventional forces · machine gun |
 | 2002 | InfantrySoldier | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.0` | ✅ Conventional forces · assault rifle |
-| 2009 | AssaultRifleman | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.200` | 🔧 Conventional forces · assault rifle + extra 200 = assault (TKB differs from InfantrySoldier: + stun and M67 grenades, no pistol — measured `2026-12-16`) |
+| 2009 | AssaultRifleman | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.200` | 🔧 Conventional forces · assault rifle + extra 200 = assault (TKB: + stun and M67 grenades, no pistol — measured) |
 | 2006 | JavelinTeam | `3.1.0.1.0.0.0` | `3.1.0.10.50.60.0` | ✅ Conventional forces · AT missile · FGM-148 Javelin |
 | 2007 | NlawGunner | `3.1.0.1.0.0.0` | `3.1.0.10.50.83.0` | ✅ Conventional forces · AT missile · RB-57 NLAW |
 | 2022 | FlamethrowerSoldier | `3.1.0.1.0.0.0` | `3.1.0.10.65.0.0` | ✅ Conventional forces · flame thrower |
@@ -224,7 +224,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 2008 | UnarmedFighter | `3.1.0.1.0.0.0` | `3.1.0.100.0.0.0` | ✅ Irregular forces · no weapon |
 | 2013 | Archer | `3.1.0.1.0.0.0` | `3.1.0.100.1.200.0` | 🔧 Irregular · weapon non-specific · specific 200 = bow (SISO 0-160 used) |
 | 2014 | Crossbowman | `3.1.0.1.0.0.0` | `3.1.0.100.1.201.0` | 🔧 Irregular · weapon non-specific · specific 201 = crossbow |
-| 2016 | Native American warrior | `3.1.0.1.0.0.0` | `3.1.0.100.1.202.0` | 🔧 Irregular · weapon non-specific · specific 202 = warrior (bow + spear) (verify weapon) |
+| 2016 | Native American warrior | `3.1.0.1.0.0.0` | `3.1.0.100.1.202.0` | 🔧 Irregular · weapon non-specific · specific 202 = warrior (TKB: bow + tomahawk — measured) |
 | 2012 | MiddleEastMachineGunner | `3.1.0.1.0.0.0` | `3.1.0.102.35.140.0` | ✅ Insurgent · machine gun · PK |
 | 2003 | Insurgent | `3.1.0.1.0.0.0` | `3.1.0.102.45.110.0` | ✅ Insurgent · AT rocket · RPG-7 |
 | 2010 | MiddleEastFighter | `3.1.0.1.0.0.0` | `3.1.0.102.5.112.0` | ✅ Insurgent · assault rifle · AK-47 |
@@ -261,7 +261,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 207 | Automatic rifleman (M249) | `3.1.225.1.0.0.0` | `3.1.225.11.35.20.0` | ✅ Army · machine gun · M249 |
 | 200 | Rifleman | `3.1.225.1.0.0.0` | `3.1.225.11.5.42.0` | ✅ Army · assault rifle · Colt M4 |
 | 204 | Paratrooper | `3.1.225.1.0.0.0` | `3.1.225.11.5.42.200` | 🔧 Army · assault rifle · M4 + extra 200 = airborne (SISO extra = personal data 0-190; 200+ free) |
-| 201 | Officer | `3.1.225.1.0.0.0` | `3.1.225.11.80.37.0` | ✅ Army · handgun · SIG Sauer M17 (verify: the TKB Officer's weapon) |
+| 201 | Officer | `3.1.225.1.0.0.0` | `3.1.225.11.150.30.0` | ✅ Army · equipment non-specific · binoculars (TKB: rifle + binoculars — measured) |
 | 202 | Rifleman (Stinger) | `3.1.225.1.0.0.0` | `3.1.225.11.85.2.0` | ✅ Army · MANPADS · FIM-92 Stinger |
 | 206 | Pilot | `3.1.225.1.0.0.0` | `3.1.225.13.80.31.0` | ✅ Air Force · handgun · M9 |
 | 214 | Hunter (12-gauge) | `3.1.225.1.0.0.0` | `3.1.225.130.25.38.0` | ✅ Civilian · shotgun · Mossberg 500 12 ga (hunter) |
@@ -311,7 +311,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 1053 | BoxTruck | `1.1.0.83.101.0.0` | `1.1.0.83.101.0.0` (unchanged) | ✅ Delivery truck, box |
 | 1051 | DeliveryVan | `1.1.0.83.74.0.0` | `1.1.0.83.74.0.0` (unchanged) | ✅ Van, delivery |
 | 103 | T-72 | `1.1.222.1.0.0.0` | `1.1.222.1.2.1.0` | ✅ T-72 |
-| 114 | Radar SAM vehicle | `1.1.222.28.1.0.0` | `1.1.222.28.200.0.0` | 🔧 Air defence equipment · subcategory 200 = radar SAM vehicle (verify a SISO Tor/Buk row) |
+| 114 | Radar SAM vehicle | `1.1.222.28.1.0.0` | `1.1.222.28.200.0.0` | 🔧 Air defence equipment · 200 = radar SAM vehicle (generic: 4 missiles, 8 km — no named SISO system) |
 | 100 | M1 Abrams | `1.1.225.1.0.0.0` | `1.1.225.1.1.3.0` | ✅ M1A2 |
 | 117 | M67 flame tank | `1.1.225.1.20.0.0` | `1.1.225.1.1.3.200` | 🔧 M1A2 hull + extra 200 = M67-style flame tank (no SISO entry; was 1.1.225.1.20) |
 | 101 | M2 Bradley IFV | `1.1.225.2.0.0.0` | `1.1.225.2.1.1.0` | ✅ M2A2 Bradley IFV |
@@ -373,8 +373,8 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 405 | A-10C Thunderbolt II | `1.2.225.2.0.0.0` | `1.2.225.2.4.3.0` | ✅ A-10C |
 | 410 | A-10C (napalm) | `1.2.225.2.0.1.0` | `1.2.225.2.4.3.200` | 🔧 A-10C + extra 200 = napalm load |
 | 413 | A-10C (GBU-12) | `1.2.225.2.0.2.0` | `1.2.225.2.4.3.201` | 🔧 A-10C + extra 201 = GBU-12 load |
-| 406 | AH-64 Apache (attack helicopter) | `1.2.225.20.0.0.0` | `1.2.225.20.1.7.0` | ✅ AH-64E (verify the variant) |
-| 412 | AH-64 (flame) | `1.2.225.20.0.1.0` | `1.2.225.20.1.7.200` | 🔧 AH-64E + extra 200 = flame |
+| 406 | AH-64 Apache (attack helicopter) | `1.2.225.20.0.0.0` | `1.2.225.20.1.0.0` | ✅ McDonnell-Douglas AH-64 Apache (the TKB names no variant) |
+| 412 | AH-64 (flame) | `1.2.225.20.0.1.0` | `1.2.225.20.1.0.200` | 🔧 AH-64 + extra 200 = flame chin |
 | 400 | UH-60A Black Hawk | `1.2.225.21.0.0.0` | `1.2.225.21.2.1.0` | ✅ UH-60A Blackhawk |
 | 404 | UH-60A Black Hawk (doors off) | `1.2.225.21.0.0.0` | `1.2.225.21.2.1.200` | 🔧 UH-60A + extra 200 = doors off |
 | 402 | C-130H Hercules | `1.2.225.4.0.0.0` | `1.2.225.4.1.23.0` | ✅ C-130H |
@@ -385,7 +385,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 |---|---|---|---|---|
 | 6062 | R-73 class missile | `2.1.222.1.2.0.0` | `2.1.222.1.11.1.0` | ✅ R-73 (was 1.2 = AA-2 Atoll) |
 | 6063 | R-77 class missile | `2.1.222.1.3.0.0` | `2.1.222.1.12.1.0` | ✅ R-77 (was 1.3 = AA-3 Anab) |
-| 6050 | radar SAM missile | `2.1.222.1.0.0.0` | `2.1.222.1.200.0.0` | 🔧 Anti-air guided · 200 = radar SAM missile (verify a SISO 9M33/9M38 row) |
+| 6050 | radar SAM missile | `2.1.222.1.0.0.0` | `2.1.222.1.200.0.0` | 🔧 Anti-air guided · 200 = the generic radar SAM's missile |
 | 6031 | Igla missile | `2.1.222.1.30.0.0` | `2.1.222.1.30.0.0` (unchanged) | ✅ SA-18 Grouse (9M39) |
 | 6033 | ZU-23 23mm API | `2.1.222.2.3.0.0` | `2.1.222.2.3.0.0` (unchanged) | ✅ 23 mm |
 | 6032 | ZU-23 23mm HE-I | `2.1.222.2.3.5.0` | `2.1.222.2.3.5.0` (unchanged) | ✅ 23 mm ZSU AAA HEI OFZ |
@@ -396,7 +396,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 6075 | Spike-LR missile | `2.2.225.1.9.0.0` | `2.2.105.1.3.2.0` | ✅ Spike-LR (Israel; was 225.1.9 = Stinger ATAS) |
 | 6013 | NLAW missile | `2.2.205.1.2.0.0` | `2.2.205.1.2.0.0` (unchanged) | ✅ NLAW/MBT-LAW |
 | 6015 | Kornet missile | `2.2.222.1.15.0.0` | `2.2.222.1.15.0.0` (unchanged) | ✅ AT-14 Kornet |
-| 6073 | 9M14 Malyutka | `2.2.222.1.4.0.0` | `2.2.222.1.4.0.0` (unchanged) | ✅ AT-2 Swatter — ⚠ 9M14 Malyutka is AT-3 Sagger (verify row) |
+| 6073 | 9M14 Malyutka | `2.2.222.1.4.0.0` | `2.2.222.1.5.0.0` | ✅ AT-3 Sagger (9M14 Malyutka) |
 | 6007 | 125mm APFSDS | `2.2.222.2.11.0.0` | `2.2.222.2.11.1.0` | ✅ 125 mm BM-9 APFSDS-T |
 | 6065 | GSh-30-1 30mm HEI | `2.2.222.2.4.0.0` | `2.2.222.2.2.0.0` | ✅ 30 mm (was 2.4 = 73 mm) |
 | 6011 | PG-7VR rocket | `2.2.222.2.23.5.0` | `2.2.222.2.23.5.0` (unchanged) | ✅ PG-7VR HEAT tandem |
@@ -408,8 +408,8 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 6006 | 120mm APFSDS | `2.2.225.2.13.0.0` | `2.2.225.2.13.9.0` | ✅ M829A3 APFSDS-T |
 | 6064 | M61 20mm HEI | `2.2.225.2.3.0.0` | `2.2.225.2.2.0.0` | ✅ 20 mm (M61; was 2.3 = 25 mm) |
 | 6005 | 25mm APDS-T | `2.2.225.2.3.2.0` | `2.2.225.2.3.2.0` (unchanged) | ✅ M791 APDS-T |
-| 6023 | GAU-8 30mm HEI | `2.2.225.2.4.0.0` | `2.2.225.2.4.2.0` | ✅ PGU-14/B API, PGU-13/B HEI 4:1 (GAU-8 HEI) |
-| 6024 | GAU-8 30mm API | `2.2.225.2.4.0.0` | `2.2.225.2.4.7.0` | ✅ PGU-14/B API, PGU-13/B HEI 1:1 (GAU-8 API) (verify the pairing) |
+| 6023 | GAU-8 30mm HEI | `2.2.225.2.4.0.0` | `2.2.225.2.4.2.0` | ✅ PGU-14/B API, PGU-13/B HEI 4:1 (the HEI-heavy GAU-8 belt) |
+| 6024 | GAU-8 30mm API | `2.2.225.2.4.0.0` | `2.2.225.2.4.7.0` | ✅ PGU-14/B API, PGU-13/B HEI 1:1 (the API-heavy GAU-8 belt; SISO lists belts, not rounds) |
 | 6012 | M72 LAW rocket | `2.2.225.2.5.0.0` | `2.2.225.2.5.0.0` (unchanged) | ✅ 66 mm M72 LAW |
 | 6052 | anti-tank mine | `2.2.0.2.0.0.0` | `2.2.225.3.5.0.0` | ✅ M21 heavy anti-tank mine |
 | 6036 | 40mm baton round | `2.8.0.2.0.0.0` | `2.8.0.2.200.0.0` | 🔧 Anti-personnel ballistic · 200 = 40 mm baton round |
@@ -429,7 +429,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 6069 | flamethrower fuel | `2.8.0.2.0.0.0` | `2.9.0.2.200.0.0` | 🔧 Battlefield support ballistic · 200 = flamethrower fuel |
 | 6070 | flame tank fuel | `2.8.0.2.0.0.0` | `2.9.0.2.201.0.0` | 🔧 … 201 = flame tank fuel |
 | 6072 | dragon fire | `2.8.0.2.0.0.0` | `2.9.0.2.202.0.0` | 🔧 … 202 = dragon fire |
-| 6018 | tank HE-FRAG round | `2.9.0.2.0.0.0` | `2.9.0.2.203.0.0` | 🔧 Battlefield support · 203 = tank HE-FRAG (verify a SISO 120 mm HE row) |
+| 6018 | tank HE-FRAG round | `2.9.0.2.0.0.0` | `2.9.0.2.203.0.0` | 🔧 Battlefield support · 203 = tank HE-FRAG (SISO lists no 120 mm tank HE-FRAG round) |
 | 6074 | GBU-12 Paveway II | `2.9.225.1.1.0.0` | `2.9.225.1.14.1.0` | ✅ GBU-12 Mk 82 500-lb (was 1.1 = AGM-86) |
 | 6028 | 105mm howitzer HE | `2.9.225.2.10.0.0` | `2.9.225.2.10.0.0` (unchanged) | ✅ 105 mm |
 | 6027 | 120mm mortar HE | `2.9.225.2.11.0.0` | `2.9.225.2.11.1.0` | ✅ M933 120 mm HE |
@@ -446,7 +446,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 6001 | M67 grenade | `2.9.225.2.85.1.0` | `2.9.225.2.85.1.0` (unchanged) | ✅ Fragmentation M67 |
 | 6039 | tear gas grenade | `2.8.0.2.0.0.0` | `2.9.225.2.85.10.0` | ✅ CS M7A3 (tear gas grenade) |
 | 6041 | smoke grenade | `2.9.0.2.0.0.0` | `2.9.225.2.85.11.0` | ✅ Smoke AN-M8HC |
-| 6068 | vehicle smoke grenade | `2.9.0.2.0.0.0` | `2.9.225.2.85.2.0` | ✅ HC white smoke M83 (vehicle smoke grenade) (verify) |
+| 6068 | vehicle smoke grenade | `2.9.0.2.0.0.0` | `2.9.225.2.40.0.0` | ✅ M76 vehicle smoke grenade |
 | 6037 | stun grenade | `2.8.0.2.0.0.0` | `2.9.225.2.85.7.0` | ✅ Stun M84 |
 | 6043 | 8 kg demolition charge | `2.9.0.2.0.0.0` | `2.9.225.3.3.1.0` | ✅ COMP C-4 M112 (8 kg demolition charge) |
 | 6053 | line charge | `2.9.0.2.0.0.0` | `2.9.225.3.3.12.0` | ✅ Demo flex linear (MICLIC) M58 |
@@ -465,7 +465,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 8808 | Concrete block | `5.0.0.0.0.0.0` | `5.1.0.5.15.0.0` | ✅ Barrier (concrete block) |
 | 8821 | Jersey barrier | `5.0.0.0.0.0.0` | `5.1.0.5.15.0.1` | 🔧 Barrier + extra 1 = Jersey barrier |
 | 8819 | Wreck | `5.0.0.0.0.0.0` | `5.1.0.5.200.0.0` | 🔧 Obstacle · 200 = vehicle wreck (SISO 31 is AIRCRAFT wreckage) |
-| 8809 | Crate | `5.0.0.0.0.0.0` | `5.1.0.5.21.0.0` | ✅ Cardboard boxes (crate) (verify) |
+| 8809 | Crate | `5.0.0.0.0.0.0` | `5.1.0.5.21.0.0` | ✅ Cardboard boxes (the crate) |
 | 2015 | ArcheryTarget | `5.0.0.0.0.0.0` | `5.1.0.5.25.200.0` | 🔧 Target · specific 200 = archery target |
 | 2023 | RoundTenRing | `5.0.0.0.0.0.0` | `5.1.0.5.25.201.0` | 🔧 Target · 201 = round ten-ring |
 | 2024 | FullSilhouette | `5.0.0.0.0.0.0` | `5.1.0.5.25.202.0` | 🔧 Target · 202 = full silhouette |
@@ -487,3 +487,43 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 301 | Tank Platoon | `11.1.225.2.4.1.0` | `11.1.225.2.4.1.0` (unchanged) | 🔧 unit K2 |
 | 303 | Tank Platoon (Auto Spawn) | `11.1.225.2.4.2.0` | `11.1.225.2.4.2.0` (unchanged) | 🔧 unit K2 |
 | 304 | Artillery Battery | `11.1.225.4.5.1.0` | `11.1.225.4.5.1.0` (unchanged) | 🔧 unit K2 |
+
+
+## 10. AS-BUILT *(`2026-12-16`, ui — user: "DIS table approved, build")*
+
+```mermaid
+classDiagram
+  class DisCodes {
+    <<NEW · Fdp.Core — every DIS code a branch names>>
+    Kind · Domain · Country · LifeFormCategory · Equipment · LandCategory · WeaponSystem · Engineer · Hrot · Mammal · AirLifeForm · Cultural · Extra
+  }
+  class BuiltInDisTypes {
+    <<NEW · Hrot.Core/Tkb — the §9 table, 234 rows>>
+    +Of(tkbType) DISEntityType
+    +Has(tkbType) bool
+  }
+  class Catalogues { <<EXISTING · Ned / UrbanCombat / Civilian / Animal / Fun / Munition>> every DIS site = BuiltInDisTypes.Of(type) }
+  class UnitDis { <<EXISTING>> a unit's DIS (K2) — not in the table }
+  class EntityClassTable { <<EXISTING>> masks moved; + the SISO level classes (Army, Insurgent, CivilianPeople, Mammal, FixedGun …) }
+  class HrotDisCodes_g_h { <<NEW · generated for the Unreal IG>> }
+  Catalogues ..> BuiltInDisTypes
+  BuiltInDisTypes ..> DisCodes
+  UnitDis ..> DisCodes
+  EntityClassTable ..> DisCodes
+  HrotDisCodes_g_h ..> DisCodes : generated (rail)
+```
+
+*What the picture shows:* a built-in type's DIS is written ONCE (`BuiltInDisTypes`), every number a branch reads is named ONCE (`DisCodes`), and the IG's
+copy is generated from the same file — three rails hold it (below).
+
+| ⭐ as built | |
+|---|---|
+| deviation from §4 | ⭐ TWO files, one role each: `DisCodes` (Fdp.Core — the codes branches name; FDP's branches need it) and `BuiltInDisTypes` (Hrot.Core — the per-type table: TKB data, the §9 table in code). ⛔ No DIS number literal elsewhere in production (rail) |
+| units | keep `UnitDis` (K2) as their DIS owner — not in the table (6 rows dropped from §9: 234 rows) |
+| catalogues | NedTkbCatalog (34 sites), UrbanCombat (`Master(t, name)` reads the table), Civilian, Animal (the row's DIS fields → one `Flies` flag: the hen is a SISO AIR bird that walks), Fun, Munition (69 sites); dead params removed (`WeaponSystemType` sub / category, `DefineAttackPlane` / `DefineAttackHelicopter` specific, `TrafficCar` category / sub, the obstacle helpers' DIS) |
+| classes | masks per §9; NEW level classes so the picker names SISO levels: `ConventionalForces` 10 · `Army` 11 · `AirForcePersonnel` 13 · `SpecialForces` 30 · `LawEnforcement` 50 · `IrregularForces` 100 · `TerroristCombatant` 101 · `Insurgent` 102 · `CivilianPeople` 130 · `Mammal` 3.1.*.200 · `FixedGun` 42 · `FixedLauncher` 43 · `LandFeature` 5.1 · `FeatureBridge` · `FeatureObstacle` · `TemporaryBuilding`; countries + Afghanistan, Iraq, Israel, Sweden |
+| data | `bodies.json` (Soldier = the combatant organisations; Tank profile + the ABV and AVLB — they matched NO row before; weapon systems 42 / 43; MiG-29), `contact-breach.json` (D9R) |
+| branches (`DisCodes` names) | Armament (civilian = 120-139, police = 50-89 — ranges), Countermeasures, DroneBattery, AnimalTkbTranslator, BodyZones, ParameterResolver, StochasticUnitFill, PersonLook, EntityBodyLayer3D, ParamFieldNotes, StaticObstacleBake, UnitDis, UnitSymbolDeriver (+ the engineer vehicles stay tracked SUPPORT vehicles, not carriers), ScenarioOrbatAdapter (weapons 42 / 43), MapLayerRegistry (a cultural feature — land now — is not a ground unit), EntityClassShapeLibrary (the flock = SISO Extra 4; the duck flock was missed before) |
+| ⚠ behaviour changes, accepted | the Hunter (214) is a CIVILIAN now (SISO 130 + shotgun): no helmet / vest, judged as a civilian · the ABV / AVLB get the Tank body profile (none before) · the picker's person folders read the SISO organisations (Army, Insurgent, Civilian …) and the animals sit under Mammal / Bird · the hen moves to the air-animal layer |
+| rails | `BuiltInDisTypesTests.R1067_NoTwoBuiltInTkbTypes_ShareADis` · `…_EveryBuiltInPhysicalType_TakesItsDisFromTheTable` · `…_NoDisNumberLiteral_OutsideTheOneFile` (source scan) · `DisCodesUnrealHeaderTests.R1067_TheUnrealHeader_IsGeneratedFromDisCodes` · the existing class / catalogue rails re-pinned to the SISO codes |
+| IG | not edited (no Unreal build here) — [NOTE_Ui_To_UnrealIg_Dis_Renumber.md](blueprints/batches/NOTE_Ui_To_UnrealIg_Dis_Renumber.md) lists the five sites |

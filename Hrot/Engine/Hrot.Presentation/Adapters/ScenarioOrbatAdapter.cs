@@ -321,7 +321,7 @@ namespace Hrot.UI.Common.Adapters
             if (unit) return Hrot.Common.Diagnostics.Gizmos.UnitSymbols.TryOf(_world, entity, out var symbol) ? SymbolKeyOf(symbol) : "orbat/unit";
             if (IsDestroyed(entity)) return "orbat/down";
             var dis = _world.GetDisType(entity);
-            if (dis.Kind == 3)
+            if (dis.Kind == Fdp.Core.DisCodes.Kind.LifeForm)
             {
                 var role = _world.IsComponentTypeRegistered<UnitSubordinate>() && _world.HasComponent<UnitSubordinate>(entity)
                     ? _world.GetComponentRO<UnitSubordinate>(entity).Designation : TacticalDesignation.Undefined;
@@ -332,10 +332,10 @@ namespace Hrot.UI.Common.Adapters
                     _ => SoldierKeyOf(entity),
                 };
             }
-            if (dis.Kind == 1)
-                return dis.Domain == 2 ? "orbat/aircraft"
-                     : dis.Category is 5 or 10 or 50 ? "orbat/weapon"
-                     : dis.Category is 6 or 7 or 80 or 81 ? "orbat/truck"
+            if (dis.Kind == Fdp.Core.DisCodes.Kind.Platform)   // ⭐ R-1067 — the weapon systems are 42 / 43 now (50 is SISO's Unmanned)
+                return dis.Domain == Fdp.Core.DisCodes.Domain.Air ? "orbat/aircraft"
+                     : dis.Category is Fdp.Core.DisCodes.LandCategory.TowedArtillery or Fdp.Core.DisCodes.LandCategory.Mortar or Fdp.Core.DisCodes.LandCategory.FixedGun or Fdp.Core.DisCodes.LandCategory.FixedLauncher ? "orbat/weapon"
+                     : dis.Category is Fdp.Core.DisCodes.LandCategory.SmallWheeledUtility or Fdp.Core.DisCodes.LandCategory.LargeWheeledUtility or Fdp.Core.DisCodes.LandCategory.Motorcycle or Fdp.Core.DisCodes.LandCategory.Car ? "orbat/truck"
                      : "orbat/vehicle";
             return "thing/entity";
         }

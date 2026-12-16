@@ -127,21 +127,24 @@ namespace Hrot.Core.Tkb
             var dis = t.DisType;
             var weapon = MainWeapon(t);
             bool carries = t.GetDescriptor<CarrierDefDto>() is { Seats.Count: > 0 };
-            bool tracked = t.GetDescriptor<SimVehicleDef>() is { } v ? v.Mobility == TerrainMobility.Tracked : dis.Category is 1 or 2 or 4 or 8 or 9;
-            if (dis.Kind == 3)   // a lifeform: a man
+            bool engineer = IsEngineerVehicle(dis);   // ⭐ R-1067 — the D9R / ABV / AVLB are SISO armoured-utility (3) rows now: tracked, and support vehicles, not carriers
+            bool tracked = t.GetDescriptor<SimVehicleDef>() is { } v ? v.Mobility == TerrainMobility.Tracked
+                         : engineer || dis.Category is DisCodes.LandCategory.Tank or DisCodes.LandCategory.ArmoredFightingVehicle or DisCodes.LandCategory.SelfPropelledArtillery
+                                                   or DisCodes.LandCategory.SmallTrackedUtility or DisCodes.LandCategory.LargeTrackedUtility;
+            if (dis.Kind == DisCodes.Kind.LifeForm)   // a lifeform: a man
                 return (Body.Man, authored ?? (weapon is WeaponCategory.Atgm or WeaponCategory.Rocket ? SymbolRole.AntiArmour : weapon == WeaponCategory.Mortar ? SymbolRole.Mortar : SymbolRole.Infantry), false);
-            if (dis.Kind != 1 || dis.Domain != 1) return (Body.None, SymbolRole.NoRole, false);   // not a land platform (aircraft, features, munitions)
-            if (t.GetDescriptor<WeaponSystemDto>() != null || dis.Category is 5 or 10)   // a crew-served weapon (a mortar, a towed gun, a tripod)
+            if (dis.Kind != DisCodes.Kind.Platform || dis.Domain != DisCodes.Domain.Land) return (Body.None, SymbolRole.NoRole, false);   // not a land platform (aircraft, features, munitions)
+            if (t.GetDescriptor<WeaponSystemDto>() != null || dis.Category is DisCodes.LandCategory.TowedArtillery or DisCodes.LandCategory.Mortar)   // a crew-served weapon (a mortar, a towed gun, a tripod)
                 return (Body.CrewWeapon, authored ?? weapon switch
                 {
                     WeaponCategory.Mortar => SymbolRole.Mortar, WeaponCategory.Howitzer => SymbolRole.Artillery,
-                    WeaponCategory.Atgm or WeaponCategory.Rocket => SymbolRole.AntiArmour, _ => dis.Category == 10 ? SymbolRole.Mortar : dis.Category == 5 ? SymbolRole.Artillery : SymbolRole.Infantry,
+                    WeaponCategory.Atgm or WeaponCategory.Rocket => SymbolRole.AntiArmour, _ => dis.Category == DisCodes.LandCategory.Mortar ? SymbolRole.Mortar : dis.Category == DisCodes.LandCategory.TowedArtillery ? SymbolRole.Artillery : SymbolRole.Infantry,
                 }, false);
-            switch (dis.Category)
+            switch (engineer ? (byte)0 : dis.Category)
             {
-                case 1: return (Body.CombatVehicle, authored ?? SymbolRole.Armour, tracked);                    // a tank
-                case 4: return (Body.CombatVehicle, authored ?? SymbolRole.Artillery, tracked);                 // self-propelled artillery
-                case 2: case 3: return authored is { } a2 && a2 != SymbolRole.Mechanized ? (Body.CombatVehicle, a2, tracked) : (Body.Carrier, SymbolRole.NoRole, tracked);   // IFV / APC
+                case DisCodes.LandCategory.Tank: return (Body.CombatVehicle, authored ?? SymbolRole.Armour, tracked);                    // a tank
+                case DisCodes.LandCategory.SelfPropelledArtillery: return (Body.CombatVehicle, authored ?? SymbolRole.Artillery, tracked);                 // self-propelled artillery
+                case DisCodes.LandCategory.ArmoredFightingVehicle: case DisCodes.LandCategory.ArmoredUtilityVehicle: return authored is { } a2 && a2 != SymbolRole.Mechanized ? (Body.CombatVehicle, a2, tracked) : (Body.Carrier, SymbolRole.NoRole, tracked);   // IFV / APC
             }
             if (authored is { } a) return (Body.CombatVehicle, a, tracked);
             if (carries) return (Body.Carrier, SymbolRole.NoRole, tracked);                                    // a truck, a technical with a bed
@@ -149,6 +152,11 @@ namespace Hrot.Core.Tkb
                  : weapon is WeaponCategory.TankGun ? (Body.CombatVehicle, SymbolRole.Armour, tracked)
                  : (Body.SupportVehicle, SymbolRole.Support, tracked);
         }
+
+        /// <summary>⭐ R-1067 — the engineer vehicles (SISO armoured utility 3 · D9R 22, ABV 31, AVLB 4).</summary>
+        private static bool IsEngineerVehicle(DISEntityType dis)
+            => dis.Category == DisCodes.LandCategory.ArmoredUtilityVehicle
+               && dis.Subcategory is DisCodes.Engineer.BulldozerSub or DisCodes.Engineer.MineClearerSub or DisCodes.Engineer.BridgeLayerSub;
 
         private static WeaponCategory MainWeapon(TkbTemplate t)
         {

@@ -112,6 +112,6 @@ namespace Fdp.Toolkit.Animals
         public static bool IsHunter(EntityRepository repo, Entity unit)
             => Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, unit, out var template) && template.GetDescriptor<HuntingRulesDto>() != null;
 
-        public static bool IsAnimalDis(DISEntityType dis) => dis.Kind == 3 && dis.Category >= 200 && dis.Category <= 209;
+        public static bool IsAnimalDis(DISEntityType dis) => dis.Kind == DisCodes.Kind.LifeForm && dis.Category >= DisCodes.LifeFormCategory.AnimalFirst && dis.Category <= DisCodes.LifeFormCategory.AnimalLast;
     }
 }
