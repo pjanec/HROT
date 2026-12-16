@@ -14,6 +14,9 @@ public enum ChipLevel
     Category,
     /// <summary>No chips for this group.</summary>
     None,
+    /// <summary>⭐ R-1067 (CE-6557) — the type's MOST SPECIFIC class (<c>EntityClassTable</c>): the animals' species, which SISO keeps in the subcategory
+    /// (a level <c>DisNameTable</c> does not name) — Cattle, Sheep, Horse … under one category 200.</summary>
+    Class,
 }
 
 /// <summary>One gallery group: a name, the DIS masks (side-bearing types) or placement tools (map graphics) it takes.</summary>
@@ -201,6 +204,7 @@ public sealed class GalleryGroups
             case ChipLevel.Kind: return Kind();
             case ChipLevel.Domain: return Domain();
             case ChipLevel.Category: return Category();
+            case ChipLevel.Class: return Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(t)?.ShownName;
             default:
                 // The named levels are Kind (0), Domain (1) and Category (3); Country (2) is not a class and is never a chip.
                 int pinned = mask.DeepestPinned;

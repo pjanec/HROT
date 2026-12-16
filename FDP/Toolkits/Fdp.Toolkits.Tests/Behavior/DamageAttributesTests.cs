@@ -32,7 +32,7 @@ namespace Fdp.Toolkit.Tests.Behavior
             _repo.RegisterComponent<IsEmbarkedTag>();
             _repo.RegisterComponent<IsAssistingTag>();
             var db = new TkbDatabase();
-            db.Register(new TkbTemplate($"T{Soldier}", Soldier) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = 1 } });
+            db.Register(new TkbTemplate($"T{Soldier}", Soldier) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army } });
             var tank = new TkbTemplate($"T{Tank}", Tank) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 1 } };
             tank.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000f, ArmorFront = 500f, ArmorSide = 80f, ArmorRear = 40f, ArmorTop = 30f });
             db.Register(tank);

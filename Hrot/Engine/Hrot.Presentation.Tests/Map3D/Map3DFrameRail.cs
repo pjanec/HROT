@@ -4600,8 +4600,8 @@ Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud change
         var tkb = Map3DTests.BuiltIn();
         Fdp.Core.DISEntityType Dis(byte category, byte sub = 0) => new() { Kind = 1, Domain = 1, Country = 225, Category = category, Subcategory = sub };
         void Type(int id, string name, Fdp.Core.DISEntityType dis) => tkb.Register(new Fdp.Interfaces.TkbTemplate(name, id) { DisType = dis });
-        Type(990001, "M2 HMG (test)", Dis(50, 1)); Type(990002, "M134 minigun (test)", Dis(50, 2)); Type(990003, "Kornet (test)", Dis(50, 3));
-        Type(990004, "Javelin (test)", Dis(50, 4)); Type(990005, "Sentry gun (test)", Dis(50, 5)); Type(990006, "81 mm mortar (test)", Dis(10));
+        Type(990001, "M2 HMG (test)", Dis(42, 1)); Type(990002, "M134 minigun (test)", Dis(42, 2)); Type(990003, "Kornet (test)", Dis(43, 1));
+        Type(990004, "Javelin (test)", Dis(43, 2)); Type(990005, "Sentry gun (test)", Dis(42, 4)); Type(990006, "81 mm mortar (test)", Dis(10));
         Type(990007, "M119 105 mm (test)", Dis(5)); Type(990008, "M109 155 mm (test)", Dis(4));
         var pickup = new Fdp.Interfaces.TkbTemplate("Technical (test)", 990009) { DisType = Dis(6) };
         pickup.AddDescriptor(new CarrierDefDto
