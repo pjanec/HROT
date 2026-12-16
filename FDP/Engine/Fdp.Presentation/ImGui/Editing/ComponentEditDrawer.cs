@@ -84,6 +84,10 @@ public sealed partial class ComponentEditDrawer
     /// right after a named field (the Defend form's <i>Sector</i> row after Max range). Null ⇒ nothing. ⚠ Set it once (a cached delegate), never per frame.</summary>
     public Action<EditNode>? AfterField { get; set; }
 
+    /// <summary>⭐ <c>CE-4986</c> — a host wrote field values from OUTSIDE the table (the Defend form's sector pick writes Left / Right / Max range): the cached cell text is
+    /// rebuilt next frame. ⛔ Without it a cell keeps the text it last formatted (Max range read <i>default</i> while the value was 200 m). Cheap: one counter.</summary>
+    public void ValuesWrittenOutside() => _epoch++;
+
     public void DrawRoot(EditNode root)
     {
         _btnRows = _chipRows = _redRows = 0;

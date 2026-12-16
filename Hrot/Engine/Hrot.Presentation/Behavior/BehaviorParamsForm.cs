@@ -92,7 +92,7 @@ public static class BehaviorParamsForm
             holder.SectorChecked |= TrySectorRow(holder, session);
             if (holder.Sector is { } sector && ComponentEditDrawer.FieldsOwner(session.Document.Root) is { } sectorOwner)
             {
-                sector.Picks = picks; sector.Bind(sectorOwner);
+                sector.Picks = picks; sector.Drawer = drawer; sector.Bind(sectorOwner);
                 drawer.AfterField = sector.AfterField;
             }
             else drawer.AfterField = null;

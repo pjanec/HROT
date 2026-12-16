@@ -45,6 +45,9 @@ public sealed class SectorPickRow
     /// <summary>The pick context of the frame being drawn (set by the form before it draws).</summary>
     public IMapPickContext? Picks { get; set; }
 
+    /// <summary>⭐ <c>CE-4986</c> — the form's drawer (set by the form before it draws): told after a pick writes the fields, so their cells show the new values.</summary>
+    public Fdp.Presentation.Editing.ComponentEditDrawer? Drawer { get; set; }
+
     /// <summary>The drawer hook (<see cref="ComponentEditDrawer.AfterField"/>) — cached, so assigning it allocates nothing.</summary>
     public Action<EditNode> AfterField { get; }
 
@@ -73,7 +76,8 @@ public sealed class SectorPickRow
     {
         _left?.Binding?.SetBoxed(new Fdp.Core.Bearing(s.Left));
         _right?.Binding?.SetBoxed(new Fdp.Core.Bearing(s.Right));
-        if (s.MaxRange > 0f) _range?.Binding?.SetBoxed(s.MaxRange);
+        _range?.Binding?.SetBoxed(s.MaxRange < 0f ? 0f : s.MaxRange);   // ⭐ CE-4985 — 0 too: a pick ended with Enter ("no limit") clears an earlier range
+        Drawer?.ValuesWrittenOutside();   // ⭐ CE-4986 — the cells re-read the values
     }
 
     private void OnField(EditNode node)
