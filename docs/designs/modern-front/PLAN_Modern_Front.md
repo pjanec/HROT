@@ -114,7 +114,7 @@ its tutorial step; the lane writes the feature's own design with UML (CLAUDE.md)
 
 ## 8. MF-1 — dispatched `2026-12-16`
 
-⭐ The feature scenarios were written FIRST (R-4402), from the probes, and are red now for the reason each row names:
+⭐ The feature scenarios were written FIRST (R-4402), from the probes, and are red now for the reason each row names — verified `2026-12-16` (one verify run, every control row green): open-fire 0/4 · foxhole-vs-rifle 2/6 · foxhole-vs-fpv 0/1 · slope-walk 4/6 · vehicle-unreachable 1/5 · slope-vehicles 7/7 (green until B-2 adds its grade rows):
 
 | scenario | rows | red now because | owner |
 |---|---|---|---|
