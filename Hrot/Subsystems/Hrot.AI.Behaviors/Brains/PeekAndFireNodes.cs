@@ -813,6 +813,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   off on the stair — the slab stopped both rounds — and the attacker came up and saw him first. ⭐ Positions only (R-2037).
             if (world.HasComponent<SimTransform>(self)
                 && (threat.IsPoint || threat.Entity.IsNull || !SightNow.Sees(world, self, threat.Entity))
+                && !HeardThroughAnOpening(world, self, slotId)   // ⭐ CE-4991 — a sound heard through an opening is placed AT the opening: the man is beyond it
                 && Fdp.Toolkit.Utility.StandardInputs.CloseUnseen(world.GetComponentRO<SimTransform>(self).Position, at)) return false;
             // ⭐ CE-2326 (R-3030; Peek and Fire §11.6a) — a body last SEEN there: the round names it (his feet + the stance he was seen in)
             //   and the muscle aims it — his chest, or the band that showed over a cover. Heard only (no stance): the spot + the height.
@@ -826,6 +827,18 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Phase = PeekPhase.Blind;
             ws.BlindAt = (SimInstant)(Now(world));   // ⭐ CE-2328
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-4991</c> — the memory slot <paramref name="slotId"/> is a sound heard THROUGH AN OPENING (<c>TargetMemory.IsHeardThroughAnOpening</c>):
+        /// its point is the opening the sound came through (AQ106 F), not where the man is. 📐 tut-1-house-duel: the defender's only evidence was the attacker's
+        /// shots placed at his own house's door, ~4 m from him; CE-2588's 8 m rule took that for a man behind a wall and he never fired.</summary>
+        private static unsafe bool HeardThroughAnOpening(EntityRepository world, Entity self, long slotId)
+        {
+            if (!world.HasComponent<TargetMemory>(self)) return false;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
+            for (int i = 0; i < mem.Count; i++)
+                if (mem.EntityIds[i] == slotId) return TargetMemory.IsHeardThroughAnOpening(in mem, i);
+            return false;
         }
 
         /// <summary>⭐ <c>CE-2326</c> — the stance the memory slot <paramref name="slotId"/> was last SEEN in, as <c>StanceId + 1</c>; 0 =

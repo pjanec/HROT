@@ -962,6 +962,40 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-4991</c> — CE-2588's 8 m rule (no blind burst at a man unseen this close) does NOT apply to a sound HEARD THROUGH AN OPENING:
+        /// its point is the opening the sound came through (AQ106 F), the way to him, not where he is. The freshest evidence is a sound 5 m off:
+        /// heard through an opening ⇒ the burst flies; heard straight (a man behind the wall) ⇒ no burst. 📐 tut-1-house-duel: the defender's only
+        /// evidence was the attacker's shots placed at his own house's door, ~4 m from him, and he never fired.
+        /// 🔴 Red-proof: the opening exemption dropped from <c>StartBurst</c> ⇒ no burst in the first case.
+        /// </summary>
+        [Fact]
+        public void CE4991_ASoundHeardThroughAnOpening_IsNotAManBehindAWall_TheBurstFlies()
+        {
+            bool BurstAt(byte heardHow)
+            {
+                var d = new Duel(Window(), seen: false);
+                d.Repo.AddComponent(d.Self, new Fdp.Core.SimTransform { Position = Vector3.Zero });
+                ref var mem = ref d.Repo.GetComponentRW<TargetMemory>(d.Self);
+                mem.LastSeenTick[0] = 10;
+                mem.EntityIds[1] = -7;
+                mem.Anonymous[1] = heardHow;
+                mem.Freshness[1] = Fdp.Toolkit.Perception.PerceptionConstants.FreshnessSaturation;
+                mem.Modalities[1] = (byte)SensorModality.Acoustic;
+                mem.PositionsX[1] = 5f; mem.PositionsY[1] = 0f; mem.PositionsZ[1] = 0f;
+                mem.LastSeenTick[1] = 50;
+                mem.Count = 2;
+                d.Step();
+                d.Answer(PeekAndFireNodes.CoverSite, 5, (0f, 0f, StanceId.Crouched));
+                Assert.Equal(PeekPhase.Expose, d.RunUntil(PeekPhase.Expose));
+                d.Run(12);
+                return d.Fires.Exists(f => f.Action == CombatConstants.ActionIdFireAtPoint);
+            }
+
+            Assert.True(BurstAt(TargetMemory.HeardThroughAnOpening), "heard through an opening: the way to him — the burst flies");
+            Assert.False(BurstAt(TargetMemory.HeardStraight), "heard straight 5 m off: a man behind the wall — no burst (CE-2588)");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2348</c> ③ (R-2071 E-1) — A BURST IS NOTHING TO FIGHT: a unit whose only memory is a heard burst has nothing to peek
         /// at or fire at — the node ends (Success) with no blind burst; the same slot heard as a rifle shot is a heard enemy it fights.
         /// 🔴 Red-proof: drop the <c>IsBurst</c> skip in <c>TopAim</c> and the first half keeps running against the impact point.
