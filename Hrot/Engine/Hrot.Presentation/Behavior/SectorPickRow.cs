@@ -76,7 +76,7 @@ public sealed class SectorPickRow
     {
         _left?.Binding?.SetBoxed(new Fdp.Core.Bearing(s.Left));
         _right?.Binding?.SetBoxed(new Fdp.Core.Bearing(s.Right));
-        _range?.Binding?.SetBoxed(s.MaxRange < 0f ? 0f : s.MaxRange);   // ⭐ CE-4985 — 0 too: a pick ended with Enter ("no limit") clears an earlier range
+        _range?.Binding?.SetBoxed(s.MaxRange <= 0f ? 0f : MathF.Round(s.MaxRange));   // ⭐ CE-4985 — 0 too: a pick ended with Enter ("no limit") clears an earlier range; ⭐ whole metres (a click is not finer — the field read 200.19757)
         Drawer?.ValuesWrittenOutside();   // ⭐ CE-4986 — the cells re-read the values
     }
 
