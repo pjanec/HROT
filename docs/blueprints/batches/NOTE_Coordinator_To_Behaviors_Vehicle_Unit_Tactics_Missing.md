@@ -4,6 +4,7 @@ updated: 2026-12-16
 current-answer: the whole note
 stale-below: nothing
 related-designs:
+  - docs/RESEARCH_Modern_Battlefield.md — the researched modern battlefield this gap is re-scoped to (R-4401); its last section lists the behaviour rules and parameters
   - docs/designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — OWNS one vehicle's fight (shoot and scoot / reverse); a unit play builds on it
   - docs/designs/hill-attack/DESIGN.md — OWNS PlatoonHillAttack, the one vehicle-unit attack that exists (a crest)
   - docs/designs/vehicle-tactics/DESIGN_Road_Convoy.md — OWNS the road column (PlatoonConvoy)
@@ -11,6 +12,8 @@ related-designs:
   - docs/designs/group-maneuvers/DESIGN_City_Battle_Showcase.md — its mechanised companies (IFVs + tanks) will need these plays
 -->
 # NOTE coordinator → behaviors — vehicle-unit tactics are missing (CE-4993, R-4400)
+
+⭐ **RE-SCOPED `2026-12-16` (R-4401):** build for the MODERN battlefield — taxi, stand-off fire from hides, survival under drones, vehicles held back — from [the research](../../RESEARCH_Modern_Battlefield.md) (its last section: behaviour rules + tunable parameters). The classic rows below (formations, bounding, battle positions in a line) are demoted.
 
 **Record only — not a dispatched batch.** The user decides when it is built.
 
