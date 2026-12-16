@@ -805,7 +805,6 @@ public sealed class EntityTypeCatalogTests
         2008 UnarmedFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
         2009 AssaultRifleman | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
         2010 MiddleEastFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2011 MiddleEastFighterRpg | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
         2012 MiddleEastMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
         2013 Archer | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
         2014 Crossbowman | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person

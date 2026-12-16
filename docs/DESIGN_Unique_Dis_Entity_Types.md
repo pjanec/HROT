@@ -197,13 +197,14 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 
 ## 9. The SISO table *(for approval — 241 physical types; the 215 non-physical ones keep "no DIS")*
 
-**Source:** SISO-REF-010 v37 (§8). **Validated by script:** every proposed DIS is distinct; every ✅ row's code exists in SISO (people: the v37 life-form enums 472-531, which the entity rows do not list). **157 ✅ SISO · 84 🔧 HROT-local.**
+**Source:** SISO-REF-010 v37 (§8). **240 types after the 2011 merge. Validated by script:** every proposed DIS is distinct; every ✅ row's code exists in SISO (people: the v37 life-form enums 472-531, which the entity rows do not list). **157 ✅ SISO · 84 🔧 HROT-local.**
 
 | ⭐ convention | |
 |---|---|
 | ✅ a proper SISO code wherever SISO has the thing | vehicles, aircraft, most munitions, cultural features, every soldier by organisation + weapon, civilians by sex / age (+ country: Iraq 102 for the Middle-East set, Afghanistan 1) |
 | 🔧 HROT-local only where SISO has nothing, and ONLY in a range SISO leaves free at that level | extra ≥ 200 for variants (SISO person extra = 0-190); subcategory / specific ≥ 200 where SISO numbers low; every 🔧 value is a named constant in `DisCodes` |
 | ⛔ collisions resolved | HROT land **50 = weapon system** ⇒ SISO 50 is **Unmanned** ⇒ weapon systems → **42** fixed gun / **43** fixed launcher · engineer vehicles `1.1.*.9.1-3` ⇒ their SISO rows (D9R `3.22`, ABV `3.31`, AVLB `3.4.1`) · animals `3.1.*.200-209` per SPECIES ⇒ SISO **200 = mammal, species in the subcategory** (SISO 201 is reptile) · birds `3.2.*.205` ⇒ SISO **200 = bird**, flocks by the SISO flock variant · cultural features domain 0 ⇒ SISO **domain 1** · people category 1/2/3 (pre-v30) ⇒ v37 organisation categories · six munition codes that named ANOTHER round (R-73, R-77, GSh-30, RPG-7, M61, Spike-LR, GBU-12) |
+| ⭐ merged `2026-12-16` | 🔒 user: *"if they are identical in TKB, then you can merge. TKB defines if they are really different or not."* — measured descriptor by descriptor: **2011 MiddleEastFighterRpg = 2003 Insurgent** in all 14 descriptors but the name ⇒ 2011 removed (no scenario / macro / recipe used it); **2009 AssaultRifleman ≠ 2002 InfantrySoldier** (weapon suite) ⇒ kept. 240 physical types |
 | ⚠ rows marked *verify* | the proposal reads the type's NAME; the build step checks each against the type's real weapon / variant before writing it (11 rows) |
 | ⭐ what the numbers move (build step) | `EntityClassTable` rows (weapon systems, engineer vehicles, animals, birds, people's Infantry / Civilian / SecurityForce masks, minefield / macro), `bodies.json`, `contact-breach.json`, the Unreal kit prefixes (jammer, dragon) and life-form family (category), `Armament` / `AnimalTkbTranslator` / `EntityClassShapeLibrary` branches — every one through `DisCodes` (§4) |
 
@@ -215,7 +216,7 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 2004 | Grenadier | `3.1.0.1.0.0.0` | `3.1.0.10.30.0.0` | ✅ Conventional forces · grenade launcher (verify: thrown grenades ⇒ 1.20 hand grenade) |
 | 2028 | InfantryMachineGunner | `3.1.0.1.0.0.0` | `3.1.0.10.35.0.0` | ✅ Conventional forces · machine gun |
 | 2002 | InfantrySoldier | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.0` | ✅ Conventional forces · assault rifle |
-| 2009 | AssaultRifleman | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.200` | 🔧 Conventional forces · assault rifle + extra 200 = assault role (verify what differs from InfantrySoldier) |
+| 2009 | AssaultRifleman | `3.1.0.1.0.0.0` | `3.1.0.10.5.0.200` | 🔧 Conventional forces · assault rifle + extra 200 = assault (TKB differs from InfantrySoldier: + stun and M67 grenades, no pistol — measured `2026-12-16`) |
 | 2006 | JavelinTeam | `3.1.0.1.0.0.0` | `3.1.0.10.50.60.0` | ✅ Conventional forces · AT missile · FGM-148 Javelin |
 | 2007 | NlawGunner | `3.1.0.1.0.0.0` | `3.1.0.10.50.83.0` | ✅ Conventional forces · AT missile · RB-57 NLAW |
 | 2022 | FlamethrowerSoldier | `3.1.0.1.0.0.0` | `3.1.0.10.65.0.0` | ✅ Conventional forces · flame thrower |
@@ -226,7 +227,6 @@ Scenarios to run (R-4277): the scenario regression suite (`scripts/scenario-regr
 | 2016 | Native American warrior | `3.1.0.1.0.0.0` | `3.1.0.100.1.202.0` | 🔧 Irregular · weapon non-specific · specific 202 = warrior (bow + spear) (verify weapon) |
 | 2012 | MiddleEastMachineGunner | `3.1.0.1.0.0.0` | `3.1.0.102.35.140.0` | ✅ Insurgent · machine gun · PK |
 | 2003 | Insurgent | `3.1.0.1.0.0.0` | `3.1.0.102.45.110.0` | ✅ Insurgent · AT rocket · RPG-7 |
-| 2011 | MiddleEastFighterRpg | `3.1.0.1.0.0.0` | `3.1.0.102.45.110.200` | 🔧 Insurgent · RPG-7 + extra 200 (⚠ same outfit + weapons as Insurgent 2003 today — verify the difference or merge) |
 | 2010 | MiddleEastFighter | `3.1.0.1.0.0.0` | `3.1.0.102.5.112.0` | ✅ Insurgent · assault rifle · AK-47 |
 | 1102 | CivilianAdultFemale | `3.1.0.2.0.0.0` | `3.1.0.130.0.0.170` | ✅ Civilian · adult female |
 | 1103 | CivilianMinor | `3.1.0.2.0.0.0` | `3.1.0.130.0.0.30` | ✅ Civilian · child (male) — "minor" |
