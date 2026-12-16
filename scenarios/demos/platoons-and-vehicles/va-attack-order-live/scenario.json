@@ -1,0 +1,89 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: Test-town. \"M2 Bradley IFV 1\" (BasicVehicleSop) at (250,70) beside the 4-storey block is given an ATTACK order (LandPlatformAttack, as the Orders tab gives it) against \"Rifleman 2\", a Hostile standing still 210 m off at (100,225) behind the block's corner; nothing is seeded in the Bradley's memory (the tutorial T3 case, CE-4975). Shows a vehicle's attack order carried through: its own contact reaction never pauses it, it finds the target and fires. Judge: (1) the Bradley fires (2) Rifleman 2 is down by 90 s (3) the attack is never replaced by VehicleFightFromCover (the contact reaction). Fail: the attack is paused for VehicleFightFromCover, or 90 s pass with no round. Check: scripts/scenario-regression.sh va-attack-order-live"
+  },
+  "entities": {
+    "c4975d00-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          250,
+          70,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 101
+      },
+      "EntityInfo": {
+        "Name": "M2 Bradley IFV 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 2000,
+        "Max": 2000
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "LandPlatformAttack",
+        "Params": {
+          "Target": "c4975d00-0000-4000-8000-000000000002"
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "BasicVehicleSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "c4975d00-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          100,
+          225,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 2",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}
