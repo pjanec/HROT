@@ -169,7 +169,7 @@ namespace Hrot.Core.Tkb
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
-            yield return C("WheeledUtility", "Wheeled Utility", "1.1.*.3,6,7");
+            yield return C("WheeledUtility", "Wheeled Utility", "1.1.*.6,7");   // ⭐ R-1067 (CE-6557) — no longer 3: SISO's ARMOURED utility holds the tracked engineer vehicles (D9R, ABV, AVLB); a generic 3 keeps the wheeled-utility LOOK through VisualFamily["ArmoredUtilityVehicle"]
             yield return C("Tank", "Tank", "1.1.*.1");
             yield return C("Afv", "Armored Fighting Vehicle", "1.1.*.2");
             yield return C("ArmoredUtilityVehicle", "Armored Utility Vehicle", "1.1.*.3");

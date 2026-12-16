@@ -125,6 +125,7 @@ public static class VisualFamilies
         ["Car"] = VisualFamily.WheeledCar,
         ["Bus"] = VisualFamily.WheeledCar, ["CargoTruck"] = VisualFamily.WheeledCar,   // ⭐ CE-11042 — drawn as before (sized per type) until they get kits of their own
         ["WheeledUtility"] = VisualFamily.WheeledUtility,
+        ["ArmoredUtilityVehicle"] = VisualFamily.WheeledUtility,   // ⭐ R-1067 — a generic SISO armoured utility (1.1.*.3) keeps the look it had under "WheeledUtility" (3,6,7)
         ["Helicopter"] = VisualFamily.Helicopter,
         ["Jet"] = VisualFamily.Jet,
         ["CargoPlane"] = VisualFamily.CargoPlane,

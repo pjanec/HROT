@@ -67,7 +67,7 @@ namespace Hrot.AI.Behaviors.Brains
             return NodeStatus.Running;
         }
 
-        [Behavior(BehaviorNames.Hunt, Params = typeof(NoParams), Categories = BehaviorCategory.AllMilitary)]
+        [Behavior(BehaviorNames.Hunt, Params = typeof(NoParams), Categories = BehaviorCategory.AllMilitary, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* ⭐ R-1067 (CE-6557, ui cross-lane) — a hunter is any armed PERSON: the Hunter (214) is a SISO civilian (130 + shotgun) now */)]
         [BTreeDefinition(BehaviorNames.Hunt, Curated = true, Group = "Library/Combat", ParamsType = typeof(HuntBlackboard))]
         public static BTreeBuilder<HuntBlackboard, BTreeContext> BuildHunt()
             => new BTreeBuilder<HuntBlackboard, BTreeContext>().Action(bb => bb.Engage, Tick);

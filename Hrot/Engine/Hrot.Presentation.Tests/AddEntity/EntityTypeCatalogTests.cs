@@ -175,7 +175,7 @@ public sealed class EntityTypeCatalogTests
         Assert.Equal("Ground vehicles/Tank", Of(c, TkbEntityTypes.Tank_T72).GalleryCategory);
         Assert.Equal(names.CategoryName(1, 2, 21), Of(c, TkbEntityTypes.Heli_UH60).Chip);   // an aircraft chip is its category
         Assert.Equal(names.CategoryName(11, 1, 2), Of(c, TkbEntityTypes.Unit_TankPlatoon).Chip);  // a unit chip is its arm ("Armor")
-        Assert.Equal("Soldiers/" + names.CategoryName(3, 1, 1), Of(c, TkbEntityTypes.Infantry_Rifleman).GalleryCategory);
+        Assert.Equal("Soldiers/" + names.CategoryName(3, 1, Fdp.Core.DisCodes.LifeFormCategory.Army), Of(c, TkbEntityTypes.Infantry_Rifleman).GalleryCategory);   // "Soldiers/Army" (SISO v37, R-1067)
     }
 
     [Fact]
@@ -669,93 +669,93 @@ public sealed class EntityTypeCatalogTests
     /// must keep every line; C3 (CE-2139) moves only the three units, on purpose: DIS 1.1.225 → 11.1.225.&lt;arm&gt;.&lt;echelon&gt;.&lt;variant&gt;,
     /// folder Units/United States → Units/Land/United States/&lt;arm&gt; (family and icon unchanged).</summary>
     private const string BuiltInGolden = """
-        100 M1 Abrams | dis 1.1.225.1.0.0.0 | family Tank | folder Platform/Land/United States/Tank | icon _tank
-        101 M2 Bradley IFV | dis 1.1.225.2.0.0.0 | family Afv | folder Platform/Land/United States/Armored Fighting Vehicle | icon _afv
-        102 HMMWV (M2, crewed) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        103 T-72 | dis 1.1.222.1.0.0.0 | family Tank | folder Platform/Land/Russia/Tank | icon _tank
-        104 Technical (HMG) | dis 1.1.0.6.0.0.0 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
-        105 Technical (ATGM) | dis 1.1.0.6.0.0.0 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
-        106 Pickup (Toyota) | dis 1.1.0.6.0.0.0 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
-        107 M109 155 mm self-propelled howitzer | dis 1.1.225.4.1.0.0 | family SpArtillery | folder Platform/Land/United States/Self-Propelled Artillery | icon _tank
-        108 Technical (DShK) | dis 1.1.0.6.0.0.0 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
-        109 Technical (minigun) | dis 1.1.0.6.0.0.0 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
-        110 Technical (ZU-23-2) | dis 1.1.0.6.0.0.0 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
-        111 HMMWV (M2, no crew) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        112 Bulldozer (D9-class) | dis 1.1.225.9.1.0.0 | family Bulldozer | folder Platform/Land/United States/Large Tracked Utility Vehicle | icon -
-        113 HMMWV (drone jammer) | dis 1.1.225.6.9.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        114 Radar SAM vehicle | dis 1.1.222.28.1.0.0 | family AirDefenceVehicle | folder Platform/Land/Russia/Air Defence Vehicle | icon _wheeled
-        115 Motorcycle | dis 1.1.0.80.1.0.0 | family Motorcycle | folder Platform/Land/Motorcycle | icon _motorcycle
-        116 Mine Clearer (engineer tank) | dis 1.1.225.9.2.0.0 | family MineClearer | folder Platform/Land/United States/Large Tracked Utility Vehicle | icon _tank
-        117 M67 flame tank | dis 1.1.225.1.20.0.0 | family Tank | folder Platform/Land/United States/Tank | icon _tank
-        118 Assault Bridge Layer | dis 1.1.225.9.3.0.0 | family BridgeLayer | folder Platform/Land/United States/Large Tracked Utility Vehicle | icon _tank
-        119 Floating Bridge Engineer | dis 1.1.225.7.1.0.0 | family FloatingBridge | folder Platform/Land/United States/Large Wheeled Utility Vehicle | icon _wheeled
-        120 HMMWV (observer, rangefinder) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        121 HMMWV (RWS) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        122 HMMWV (cabin) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        123 HMMWV (cabin, RWS) | dis 1.1.225.6.0.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        200 Rifleman | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        201 Officer | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        202 Rifleman (Stinger) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        203 Rifleman (Igla) | dis 3.1.222.1.0.0.0 | family Person | folder Life Form/Land/Russia/Infantry | icon _person
-        204 Paratrooper | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        205 SF operator | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        206 Pilot | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        207 Automatic rifleman (M249) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        208 Machine gunner (PKM) | dis 3.1.222.1.0.0.0 | family Person | folder Life Form/Land/Russia/Infantry | icon _person
-        209 Sniper (M24) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        210 Marksman (M110) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        211 Marksman (SVD) | dis 3.1.222.1.0.0.0 | family Person | folder Life Form/Land/Russia/Infantry | icon _person
-        212 Rifleman (anti-drone shotgun) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        213 Rifleman (anti-drone shotgun, red) | dis 3.1.222.1.0.0.0 | family Person | folder Life Form/Land/Russia/Infantry | icon _person
-        214 Hunter (12-gauge) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
-        215 Observer (thermal sight) | dis 3.1.225.1.0.0.0 | family Person | folder Life Form/Land/United States/Infantry | icon _person
+        100 M1 Abrams | dis 1.1.225.1.1.3.0 | family Tank | folder Platform/Land/United States/Tank | icon _tank
+        101 M2 Bradley IFV | dis 1.1.225.2.1.1.0 | family Afv | folder Platform/Land/United States/Armored Fighting Vehicle | icon _afv
+        102 HMMWV (M2, crewed) | dis 1.1.225.6.1.18.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        103 T-72 | dis 1.1.222.1.2.1.0 | family Tank | folder Platform/Land/Russia/Tank | icon _tank
+        104 Technical (HMG) | dis 1.1.0.6.4.0.1 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
+        105 Technical (ATGM) | dis 1.1.0.6.4.0.2 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
+        106 Pickup (Toyota) | dis 1.1.0.6.4.0.0 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
+        107 M109 155 mm self-propelled howitzer | dis 1.1.225.4.3.7.0 | family SpArtillery | folder Platform/Land/United States/Self-Propelled Artillery | icon _tank
+        108 Technical (DShK) | dis 1.1.0.6.4.0.3 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
+        109 Technical (minigun) | dis 1.1.0.6.4.0.4 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
+        110 Technical (ZU-23-2) | dis 1.1.0.6.4.0.5 | family WheeledUtility | folder Platform/Land/Small Wheeled Utility Vehicle | icon _wheeled
+        111 HMMWV (M2, no crew) | dis 1.1.225.6.1.18.200 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        112 Bulldozer (D9-class) | dis 1.1.225.3.22.0.0 | family Bulldozer | folder Platform/Land/United States/Armored Utility Vehicle | icon -
+        113 HMMWV (drone jammer) | dis 1.1.225.6.1.34.200 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        114 Radar SAM vehicle | dis 1.1.222.28.200.0.0 | family AirDefenceVehicle | folder Platform/Land/Russia/Air Defence Vehicle | icon _wheeled
+        115 Motorcycle | dis 1.1.0.80.0.0.0 | family Motorcycle | folder Platform/Land/Motorcycle | icon _motorcycle
+        116 Mine Clearer (engineer tank) | dis 1.1.225.3.31.0.0 | family MineClearer | folder Platform/Land/United States/Armored Utility Vehicle | icon _tank
+        117 M67 flame tank | dis 1.1.225.1.1.3.200 | family Tank | folder Platform/Land/United States/Tank | icon _tank
+        118 Assault Bridge Layer | dis 1.1.225.3.4.1.0 | family BridgeLayer | folder Platform/Land/United States/Armored Utility Vehicle | icon _tank
+        119 Floating Bridge Engineer | dis 1.1.225.7.200.0.0 | family FloatingBridge | folder Platform/Land/United States/Large Wheeled Utility Vehicle | icon _wheeled
+        120 HMMWV (observer, rangefinder) | dis 1.1.225.6.1.7.200 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        121 HMMWV (RWS) | dis 1.1.225.6.1.32.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        122 HMMWV (cabin) | dis 1.1.225.6.1.7.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        123 HMMWV (cabin, RWS) | dis 1.1.225.6.1.32.200 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        203 Rifleman (Igla) | dis 3.1.222.11.85.22.0 | family Person | folder Life Form/Land/Russia/Army | icon _person
+        204 Paratrooper | dis 3.1.225.11.5.42.200 | family Person | folder Life Form/Land/United States/Army | icon _person
+        205 SF operator | dis 3.1.225.30.5.43.0 | family Person | folder Life Form/Land/United States/Special Operations Forces | icon _person
+        206 Pilot | dis 3.1.225.13.80.31.0 | family Person | folder Life Form/Land/United States/Air Force | icon _person
+        207 Automatic rifleman (M249) | dis 3.1.225.11.35.20.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        208 Machine gunner (PKM) | dis 3.1.222.11.35.140.0 | family Person | folder Life Form/Land/Russia/Army | icon _person
+        209 Sniper (M24) | dis 3.1.225.11.15.37.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        210 Marksman (M110) | dis 3.1.225.11.15.46.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        211 Marksman (SVD) | dis 3.1.222.11.15.40.0 | family Person | folder Life Form/Land/Russia/Army | icon _person
+        212 Rifleman (anti-drone shotgun) | dis 3.1.225.11.25.41.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        213 Rifleman (anti-drone shotgun, red) | dis 3.1.222.11.25.41.0 | family Person | folder Life Form/Land/Russia/Army | icon _person
+        214 Hunter (12-gauge) | dis 3.1.225.130.25.38.0 | family Person | folder Life Form/Land/United States/Civilian | icon _person
+        215 Observer (thermal sight) | dis 3.1.225.11.151.0.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         301 Tank Platoon | dis 11.1.225.2.4.1.0 | family Unit | folder Units/Land/United States/Armor | icon _unit
         302 Infantry Squad | dis 11.1.225.1.2.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         303 Tank Platoon (Auto Spawn) | dis 11.1.225.2.4.2.0 | family Unit | folder Units/Land/United States/Armor | icon _unit
         304 Artillery Battery | dis 11.1.225.4.5.1.0 | family Unit | folder Units/Land/United States/Artillery | icon _unit
         305 Infantry Platoon | dis 11.1.225.1.4.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         306 Infantry Company | dis 11.1.225.1.5.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
-        400 UH-60A Black Hawk | dis 1.2.225.21.0.0.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
-        401 F-16C Fighting Falcon | dis 1.2.225.1.0.0.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
-        402 C-130H Hercules | dis 1.2.225.4.0.0.0 | family CargoPlane | folder Platform/Air/United States/Cargo/Tanker | icon -
-        403 FPV drone | dis 1.2.0.50.0.0.0 | family Drone | folder Platform/Air/Unmanned Air Vehicle | icon -
-        404 UH-60A Black Hawk (doors off) | dis 1.2.225.21.0.0.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
-        405 A-10C Thunderbolt II | dis 1.2.225.2.0.0.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
-        406 AH-64 Apache (attack helicopter) | dis 1.2.225.20.0.0.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
-        407 Recon drone | dis 1.2.0.50.2.0.0 | family Drone | folder Platform/Air/Unmanned Air Vehicle | icon -
-        408 Bomber drone | dis 1.2.0.50.3.0.0 | family Drone | folder Platform/Air/Unmanned Air Vehicle | icon -
-        409 MiG-29 Fulcrum | dis 1.2.222.1.200.0.0 | family TwinEngineJet | folder Platform/Air/Russia/Fighter/Air Defense | icon -
-        410 A-10C (napalm) | dis 1.2.225.2.0.1.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
-        411 Dragon | dis 1.2.0.20.99.0.0 | family Dragon | folder Platform/Air/Attack Helicopter | icon -
-        412 AH-64 (flame) | dis 1.2.225.20.0.1.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
-        413 A-10C (GBU-12) | dis 1.2.225.2.0.2.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
-        600 M2 HMG | dis 1.1.0.50.1.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        601 DShK HMG | dis 1.1.0.50.1.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        602 M134 minigun | dis 1.1.0.50.2.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        603 Javelin | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        604 NLAW | dis 1.1.0.50.4.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        605 M72 LAW | dis 1.1.0.50.4.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        606 Kornet (tripod) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        607 TOW (tripod) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        608 Sentry gun | dis 1.1.0.50.5.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        609 60 mm mortar | dis 1.1.0.10.1.0.0 | family WeaponSystem | folder Platform/Land/Mortar | icon -
-        610 81 mm mortar | dis 1.1.0.10.2.0.0 | family WeaponSystem | folder Platform/Land/Mortar | icon -
-        611 120 mm mortar | dis 1.1.0.10.3.0.0 | family WeaponSystem | folder Platform/Land/Mortar | icon -
-        612 105 mm towed howitzer | dis 1.1.0.5.1.0.0 | family WeaponSystem | folder Platform/Land/Towed Artillery | icon -
-        613 Stinger (MANPADS) | dis 1.1.0.50.6.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        614 Igla (MANPADS) | dis 1.1.0.50.6.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        615 ZU-23-2 | dis 1.1.0.50.7.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        616 Rifle (pick-up) | dis 1.1.0.50.8.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        617 Pistol (pick-up) | dis 1.1.0.50.9.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        618 Explosive charge | dis 1.1.0.50.10.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        619 TOW (tripod, sight unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        620 RWS 7.62 mm MG | dis 1.1.0.50.5.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        621 Malyutka (suitcase) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        622 Spike-LR (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        623 Javelin (tripod, lock unit) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        624 Spike-LR (tripod, auto-view) | dis 1.1.0.50.3.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        625 M4A1 | dis 1.1.0.50.8.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
-        626 Glock 17 | dis 1.1.0.50.9.0.0 | family WeaponSystem | folder Platform/Land/Weapon System | icon -
+        400 UH-60A Black Hawk | dis 1.2.225.21.2.1.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
+        401 F-16C Fighting Falcon | dis 1.2.225.1.3.3.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
+        402 C-130H Hercules | dis 1.2.225.4.1.23.0 | family CargoPlane | folder Platform/Air/United States/Cargo/Tanker | icon -
+        403 FPV drone | dis 1.2.0.50.200.0.0 | family Drone | folder Platform/Air/Unmanned Air Vehicle | icon -
+        404 UH-60A Black Hawk (doors off) | dis 1.2.225.21.2.1.200 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
+        405 A-10C Thunderbolt II | dis 1.2.225.2.4.3.0 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
+        406 AH-64 Apache (attack helicopter) | dis 1.2.225.20.1.0.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
+        407 Recon drone | dis 1.2.0.50.201.0.0 | family Drone | folder Platform/Air/Unmanned Air Vehicle | icon -
+        408 Bomber drone | dis 1.2.0.50.202.0.0 | family Drone | folder Platform/Air/Unmanned Air Vehicle | icon -
+        409 MiG-29 Fulcrum | dis 1.2.222.1.2.0.0 | family TwinEngineJet | folder Platform/Air/Russia/Fighter/Air Defense | icon -
+        410 A-10C (napalm) | dis 1.2.225.2.4.3.200 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
+        411 Dragon | dis 1.2.0.20.199.0.0 | family Dragon | folder Platform/Air/Attack Helicopter | icon -
+        412 AH-64 (flame) | dis 1.2.225.20.1.0.200 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
+        413 A-10C (GBU-12) | dis 1.2.225.2.4.3.201 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
+        600 M2 HMG | dis 1.1.0.42.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        601 DShK HMG | dis 1.1.0.42.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        602 M134 minigun | dis 1.1.0.42.2.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        603 Javelin | dis 1.1.0.43.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        604 NLAW | dis 1.1.0.43.2.1.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        605 M72 LAW | dis 1.1.0.43.2.2.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        606 Kornet (tripod) | dis 1.1.0.43.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        607 TOW (tripod) | dis 1.1.0.43.1.3.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        608 Sentry gun | dis 1.1.0.42.4.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        609 60 mm mortar | dis 1.1.225.10.2.0.0 | family WeaponSystem | folder Platform/Land/United States/Mortar | icon -
+        610 81 mm mortar | dis 1.1.225.10.8.0.0 | family WeaponSystem | folder Platform/Land/United States/Mortar | icon -
+        611 120 mm mortar | dis 1.1.225.10.9.0.0 | family WeaponSystem | folder Platform/Land/United States/Mortar | icon -
+        612 105 mm towed howitzer | dis 1.1.225.5.4.0.0 | family WeaponSystem | folder Platform/Land/United States/Towed Artillery | icon -
+        613 Stinger (MANPADS) | dis 1.1.0.43.3.1.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        614 Igla (MANPADS) | dis 1.1.0.43.3.2.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        615 ZU-23-2 | dis 1.1.0.42.5.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        616 Rifle (pick-up) | dis 1.1.0.42.6.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        617 Pistol (pick-up) | dis 1.1.0.42.7.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        618 Explosive charge | dis 1.1.0.43.4.0.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        619 TOW (tripod, sight unit) | dis 1.1.0.43.1.3.1 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        620 RWS 7.62 mm MG | dis 1.1.0.42.3.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        621 Malyutka (suitcase) | dis 1.1.0.43.1.4.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        622 Spike-LR (tripod, lock unit) | dis 1.1.0.43.1.5.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        623 Javelin (tripod, lock unit) | dis 1.1.0.43.1.1.1 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        624 Spike-LR (tripod, auto-view) | dis 1.1.0.43.1.5.1 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
+        625 M4A1 | dis 1.1.0.42.6.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        626 Glock 17 | dis 1.1.0.42.7.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         640 Laser rangefinder | dis - | family Device | folder Devices | icon -
         641 Binoculars | dis - | family Device | folder Devices | icon -
         642 Drone station | dis - | family Device | folder Devices | icon -
@@ -776,58 +776,59 @@ public sealed class EntityTypeCatalogTests
         1054 Sedan | dis 1.1.0.81.43.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1055 Estate | dis 1.1.0.81.63.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1056 Suv | dis 1.1.0.81.113.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        1101 CivilianAdultMale | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1102 CivilianAdultFemale | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1103 CivilianMinor | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1104 CivilianElderly | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1105 CivilianMiddleEastMan | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1106 CivilianMiddleEastWoman | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1107 CivilianMiddleEastBoy | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1108 CivilianMiddleEastGirl | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1109 CivilianMiddleEastElderlyMan | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1110 CivilianMiddleEastElderlyWoman | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1111 CivilianAfghanMan | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1112 CivilianAfghanWoman | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1113 CivilianAfghanBoy | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1114 CivilianAfghanGirl | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1115 CivilianAfghanElderlyMan | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1116 CivilianAfghanElderlyWoman | dis 3.1.0.2.0.0.0 | family Person | folder Life Form/Land/Civilian | icon _person
-        1201 SecurityShield | dis 3.1.0.3.0.0.0 | family Person | folder Life Form/Land/Security Force | icon _person
-        1202 SecurityBaton | dis 3.1.0.3.0.0.0 | family Person | folder Life Form/Land/Security Force | icon _person
-        1203 SecurityLauncher | dis 3.1.0.3.0.0.0 | family Person | folder Life Form/Land/Security Force | icon _person
+        1101 CivilianAdultMale | dis 3.1.0.130.0.0.70 | family Person | folder Life Form/Land/Civilian | icon _person
+        1102 CivilianAdultFemale | dis 3.1.0.130.0.0.170 | family Person | folder Life Form/Land/Civilian | icon _person
+        1103 CivilianMinor | dis 3.1.0.130.0.0.30 | family Person | folder Life Form/Land/Civilian | icon _person
+        1104 CivilianElderly | dis 3.1.0.130.0.0.90 | family Person | folder Life Form/Land/Civilian | icon _person
+        1105 CivilianMiddleEastMan | dis 3.1.102.130.0.0.70 | family Person | folder Life Form/Land/Iraq/Civilian | icon _person
+        1106 CivilianMiddleEastWoman | dis 3.1.102.130.0.0.170 | family Person | folder Life Form/Land/Iraq/Civilian | icon _person
+        1107 CivilianMiddleEastBoy | dis 3.1.102.130.0.0.30 | family Person | folder Life Form/Land/Iraq/Civilian | icon _person
+        1108 CivilianMiddleEastGirl | dis 3.1.102.130.0.0.130 | family Person | folder Life Form/Land/Iraq/Civilian | icon _person
+        1109 CivilianMiddleEastElderlyMan | dis 3.1.102.130.0.0.90 | family Person | folder Life Form/Land/Iraq/Civilian | icon _person
+        1110 CivilianMiddleEastElderlyWoman | dis 3.1.102.130.0.0.190 | family Person | folder Life Form/Land/Iraq/Civilian | icon _person
+        1111 CivilianAfghanMan | dis 3.1.1.130.0.0.70 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
+        1112 CivilianAfghanWoman | dis 3.1.1.130.0.0.170 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
+        1113 CivilianAfghanBoy | dis 3.1.1.130.0.0.30 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
+        1114 CivilianAfghanGirl | dis 3.1.1.130.0.0.130 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
+        1115 CivilianAfghanElderlyMan | dis 3.1.1.130.0.0.90 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
+        1116 CivilianAfghanElderlyWoman | dis 3.1.1.130.0.0.190 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
+        1201 SecurityShield | dis 3.1.0.50.150.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
+        1202 SecurityBaton | dis 3.1.0.50.1.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
+        1203 SecurityLauncher | dis 3.1.0.50.30.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
         2001 MilitaryAPC | dis 1.1.0.2.0.0.0 | family Afv | folder Platform/Land/Armored Fighting Vehicle | icon _afv
-        2002 InfantrySoldier | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2003 Insurgent | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2004 Grenadier | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2005 MortarTeam | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2006 JavelinTeam | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2007 NlawGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2008 UnarmedFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2009 AssaultRifleman | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2010 MiddleEastFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2012 MiddleEastMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2013 Archer | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2014 Crossbowman | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2015 ArcheryTarget | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
-        2016 Native American warrior | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2017 TraineeBody | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2019 AfghanFighter | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2020 AfghanFighterRpg | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2021 AfghanMachineGunner | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2022 FlamethrowerSoldier | dis 3.1.0.1.0.0.0 | family Person | folder Life Form/Land/Infantry | icon _person
-        2023 RoundTenRing | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
-        2024 FullSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
-        2025 HalfSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
-        2026 HeadTarget | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
-        2027 NoShootSilhouette | dis 5.0.0.0.0.0.0 | family Target | folder Cultural Feature | icon -
+        2002 InfantrySoldier | dis 3.1.0.10.5.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2003 Insurgent | dis 3.1.0.102.45.110.0 | family Person | folder Life Form/Land/Insurgent | icon _person
+        2004 Grenadier | dis 3.1.0.10.1.20.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2005 MortarTeam | dis 3.1.0.10.75.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2006 JavelinTeam | dis 3.1.0.10.50.60.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2007 NlawGunner | dis 3.1.0.10.50.83.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2008 UnarmedFighter | dis 3.1.0.100.0.0.0 | family Person | folder Life Form/Land/Irregular Forces | icon _person
+        2009 AssaultRifleman | dis 3.1.0.10.5.0.200 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2010 MiddleEastFighter | dis 3.1.0.102.5.112.0 | family Person | folder Life Form/Land/Insurgent | icon _person
+        2012 MiddleEastMachineGunner | dis 3.1.0.102.35.140.0 | family Person | folder Life Form/Land/Insurgent | icon _person
+        2013 Archer | dis 3.1.0.100.1.200.0 | family Person | folder Life Form/Land/Irregular Forces | icon _person
+        2014 Crossbowman | dis 3.1.0.100.1.201.0 | family Person | folder Life Form/Land/Irregular Forces | icon _person
+        2015 ArcheryTarget | dis 5.1.0.5.25.200.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
+        2016 Native American warrior | dis 3.1.0.100.1.202.0 | family Person | folder Life Form/Land/Irregular Forces | icon _person
+        2017 TraineeBody | dis 3.1.0.10.0.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2019 AfghanFighter | dis 3.1.1.101.5.112.0 | family Person | folder Life Form/Land/Afghanistan/Terrorist Combatant | icon _person
+        2020 AfghanFighterRpg | dis 3.1.1.101.45.110.0 | family Person | folder Life Form/Land/Afghanistan/Terrorist Combatant | icon _person
+        2021 AfghanMachineGunner | dis 3.1.1.101.35.140.0 | family Person | folder Life Form/Land/Afghanistan/Terrorist Combatant | icon _person
+        2022 FlamethrowerSoldier | dis 3.1.0.10.65.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2023 RoundTenRing | dis 5.1.0.5.25.201.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
+        2024 FullSilhouette | dis 5.1.0.5.25.202.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
+        2025 HalfSilhouette | dis 5.1.0.5.25.203.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
+        2026 HeadTarget | dis 5.1.0.5.25.204.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
+        2027 NoShootSilhouette | dis 5.1.0.5.25.205.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
+        2028 InfantryMachineGunner | dis 3.1.0.10.35.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
         8801 TacGraphic_FireLine | dis - | family Unknown | folder Other | icon -
         8802 TacGraphic_Route | dis - | family Unknown | folder Other | icon -
         8803 TacGraphic_Area | dis - | family Unknown | folder Other | icon -
         8805 Door | dis - | family Unknown | folder Other | icon -
         8806 Car | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
-        8807 Sandbag wall | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8808 Concrete block | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8809 Crate | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
+        8807 Sandbag wall | dis 5.1.0.5.47.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8808 Concrete block | dis 5.1.0.5.15.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8809 Crate | dis 5.1.0.5.21.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         8810 World Environment | dis - | family Unknown | folder Other | icon -
         8811 Weather Region | dis - | family Unknown | folder Other | icon -
         8812 Stone Source | dis - | family Unknown | folder Other | icon -
@@ -837,19 +838,19 @@ public sealed class EntityTypeCatalogTests
         8816 Point | dis - | family Unknown | folder Other | icon -
         8817 Terrain Block | dis - | family Unknown | folder Other | icon -
         8818 Terrain Feature | dis - | family Unknown | folder Other | icon -
-        8819 Wreck | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8820 Barrel | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8821 Jersey barrier | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8822 Guard booth | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8823 Barrel, water-filled | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8824 Barrel, sand-filled | dis 5.0.0.0.0.0.0 | family Unknown | folder Cultural Feature | icon -
-        8825 Assault bridge | dis 5.0.0.0.0.0.0 | family LaidAssaultBridge | folder Cultural Feature | icon -
-        8826 Floating bridge | dis 5.0.0.0.0.0.0 | family LaidFloatingBridge | folder Cultural Feature | icon -
-        8830 Minefield | dis 5.0.0.91.0.0.0 | family Unknown | folder Cultural Feature/Minefield | icon -
+        8819 Wreck | dis 5.1.0.5.200.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8820 Barrel | dis 5.1.0.5.54.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8821 Jersey barrier | dis 5.1.0.5.15.0.1 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8822 Guard booth | dis 5.1.0.30.0.0.0 | family Unknown | folder Cultural Feature/Land/Temporary Building Structure | icon -
+        8823 Barrel, water-filled | dis 5.1.0.5.54.0.1 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8824 Barrel, sand-filled | dis 5.1.0.5.54.0.2 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8825 Assault bridge | dis 5.1.0.1.11.0.0 | family LaidAssaultBridge | folder Cultural Feature/Land/Bridge | icon -
+        8826 Floating bridge | dis 5.1.0.1.12.0.0 | family LaidFloatingBridge | folder Cultural Feature/Land/Bridge | icon -
+        8830 Minefield | dis 5.1.0.5.11.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         8840 Air Arena | dis - | family Unknown | folder Other | icon -
         8841 Ambience Layer | dis - | family Unknown | folder Other | icon -
         8850 Traffic | dis - | family Unknown | folder Other | icon -
-        8851 SUMO car | dis 1.1.0.81.0.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        8851 SUMO car | dis 1.1.0.81.0.0.200 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         8860 Objective | dis - | family Unknown | folder Other | icon -
         8861 Trigger | dis - | family Unknown | folder Other | icon -
         8870 Course | dis - | family Unknown | folder Other | icon -
@@ -872,7 +873,8 @@ public sealed class EntityTypeCatalogTests
         1.1.*.9 Large Tracked Utility Vehicle
         1.1.*.10 Mortar
         1.1.*.28 Air Defence Vehicle
-        1.1.*.50 Weapon System
+        1.1.*.42 Fixed Gun
+        1.1.*.43 Fixed Missile Launcher
         1.1.*.80 Motorcycle
         1.1.*.81 Car
         1.1.*.82 Bus
@@ -902,24 +904,26 @@ public sealed class EntityTypeCatalogTests
         2 Munition
         3 Life Form
         3.1 Land
-        3.1.*.1 Infantry
-        3.1.*.2 Civilian
-        3.1.*.3 Security Force
-        3.1.*.200 Cattle
-        3.1.*.201 Sheep
-        3.1.*.202 Horse
-        3.1.*.203 Dog
-        3.1.*.204 Cat
-        3.1.*.206 Poultry
-        3.1.*.207 Pig
-        3.1.*.208 Goat
-        3.1.*.209 Rabbit
+        3.1.*.10 Conventional Armed Forces
+        3.1.*.11 Army
+        3.1.*.13 Air Force
+        3.1.*.30 Special Operations Forces
+        3.1.*.50 Law Enforcement
+        3.1.*.100 Irregular Forces
+        3.1.*.101 Terrorist Combatant
+        3.1.*.102 Insurgent
+        3.1.*.130 Civilian
+        3.1.*.200 Mammal
         3.2 Air
-        3.2.*.205 Bird
+        3.2.*.200 Bird
         3.3 Surface
         3.4 Subsurface
         4 Environmental
         5 Cultural Feature
+        5.1 Land
+        5.1.*.1 Bridge
+        5.1.*.5 Obstacle
+        5.1.*.30 Temporary Building Structure
         6 Supply
         7 Radio
         8 Expendable
@@ -931,8 +935,12 @@ public sealed class EntityTypeCatalogTests
         11.1.*.3 Mechanized Infantry
         11.1.*.4 Artillery
         11.1.*.5 Reconnaissance
+        country 1 Afghanistan
         country 71 France
         country 78 Germany
+        country 102 Iraq
+        country 105 Israel
+        country 205 Sweden
         country 222 Russia
         country 224 United Kingdom
         country 225 United States
