@@ -2693,6 +2693,27 @@ namespace CarKinem.Tests.Systems
         /// and hit or nearly missed a moment ago he turns and runs even for 3 m (for cover the quick way). 📐 pc-defend-house: a man watching north-east
         /// walked south, then swung back, > 120° each way. 🔴 Red-proof: the look-step rule off ⇒ he turns ~180° for the 3 m move.
         /// </summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-3575</c> (behaviors' bisect: pc-defend-house's window man) — "short" is the WALK: a point 3 m behind him that his PATH reaches by a
+        /// 15 m detour (round a wall, up a stair) is walked facing the way, not backed. 📐 Measured: judged by the straight line, men backed up and
+        /// down staircases (one stuck at z 3.6) and a window post was reached late. 🔴 Red-proof: the straight line again ⇒ he backs (faces his look).
+        /// </summary>
+        [Fact]
+        public void CE3575_AShortHopReachedByALongWalk_IsWalked_NotBacked()
+        {
+            var pool = new TrajectoryPoolManager();
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            pool.RegisterTrajectoryWithKey(new[] { new Vector2(0f, 0f), new Vector2(0f, 6f), new Vector2(-3f, 6f), new Vector2(-3f, 0f) }, 41);   // 15 m round
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 41, FinalDestination = new Vector3(-3f, 0f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.3f });
+            repo.RegisterComponent<Fdp.Toolkit.Perception.Look.LookState>();
+            repo.AddComponent(e, new Fdp.Toolkit.Perception.Look.LookState { Target = new Vector3(30f, 0f, 0f), HasTarget = 1 });   // watching east
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 90; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            Assert.True(Off(repo, e, MathF.PI / 2f) < 30f * MathF.PI / 180f, $"he should walk his path north, facing it: {Off(repo, e, MathF.PI / 2f) * 180f / MathF.PI:F0}° off north");
+            repo.Dispose(); pool.Dispose();
+        }
+
         [Theory]
         [InlineData(3f, false, true)]    // a short move: he backs, facing his look
         [InlineData(8f, false, false)]   // a long move: he turns and walks

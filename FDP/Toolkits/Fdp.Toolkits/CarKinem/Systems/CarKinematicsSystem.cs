@@ -599,8 +599,12 @@ namespace CarKinem.Systems
             //   🔒 User, 2026-12-15: "Yes" (backend's proposal: up to 5 m, not when running for cover under fire). Hit or nearly missed within
             //   LookStepUnderFireSeconds ⇒ he turns and runs. 📐 pc-defend-house: a man watching north-east walked south, then swung back (> 120° each way)
             bool lookStep = false;
+            // ⭐⭐ CE-3575 (behaviors' bisect of pc-defend-house's window row) — "short" is the WALK, on his own floor: the path left to walk
+            //   (≤ LookStepMetres) and the same level (OnLevelOf, arrival's own test). 📐 Measured: judged by the straight line, a window post 2.2 m
+            //   away but one floor up was backed into up the stairs at 60 % (posted at 14 s), and a man backing down a staircase stuck at z 3.6
+            //   (toGo frozen); 2 777 of 15 447 look-step frames were floor changes
             if (!aimedPerson && !lookingPerson && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed > 0.01f && nav.HasArrived == 0
-                && Vector2.DistanceSquared(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) <= HumanGait.LookStepMetres * HumanGait.LookStepMetres
+                && WalkLeft(in nav, pos2D) <= HumanGait.LookStepMetres && OnLevelOf(in @params, tf.Position, nav.FinalDestination)
                 && repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Look.LookState>()
                 && repo.HasComponent<Fdp.Toolkit.Perception.Look.LookState>(entity)
                 && !(repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.UnderFire>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.UnderFire>(entity)
@@ -1112,6 +1116,15 @@ namespace CarKinem.Systems
             var f3 = Vector3.Transform(Vector3.UnitX, rotation);
             var f = new Vector2(f3.X, f3.Y);
             return f.LengthSquared() < 0.0001f ? Vector2.UnitX : Vector2.Normalize(f);
+        }
+
+        /// <summary>⭐ <c>CE-3575</c> — how far he still has to WALK: what is left of his path (a trajectory's length past his progress), else the
+        /// straight line to the destination. ⛔ Not the straight line when a path exists — a point beside him can be a long way round (a stair, a wall).</summary>
+        private float WalkLeft(in NavState nav, Vector2 pos2D)
+        {
+            if (nav.Mode == KinematicsMode.CustomTrajectory && _trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj) && traj.IsLooped == 0)
+                return MathF.Max(0f, traj.TotalLength - nav.ProgressS);
+            return Vector2.Distance(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y));
         }
 
         /// <summary>⭐ AQ104 I (R-2079) — a PERSON arrives only on the destination's level (<see cref="Fdp.Toolkit.World.Levels.Same"/>):
