@@ -3560,7 +3560,7 @@ public sealed class Map3DFrameRail
         for (int row = 0; row < cast.Length; row++)
             for (int i = 0; i < 6; i++) Person(cast[row], 0.9f * (row % 2), 4.5f - (row * 6 + i) * 0.26f);
         long[] fighters = [Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastFighter,
-                           Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastFighterRpg, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner];
+                           Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner];
         for (int i = 0; i < 8; i++) Person(fighters[i % fighters.Length], 3.0f, 2.6f - i * 0.7f, ForceId.Hostile);
 
         using var frame = UiFrameHarness.Begin(1280, 800);

@@ -86,8 +86,8 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ <c>CE-4648</c> (OF-10, docs/designs/person-looks/DESIGN_Person_Outfits.md) — a Middle-East FIGHTER with a rifle: the Insurgent's body,
         /// senses, temperament and brain in the local dress of <see cref="OutfitCatalog.MiddleEastFighter"/>.</summary>
         public const int TkbMiddleEastFighter  = 2010;
-        /// <summary>⭐ <c>CE-4648</c> — a Middle-East fighter with an RPG and a rifle (what 2003 carries).</summary>
-        public const int TkbMiddleEastFighterRpg = 2011;
+        // ⛔ 2011 MiddleEastFighterRpg MERGED into 2003 Insurgent (CE-6557, user 2026-12-16: "if they are identical in TKB, then you can merge") — measured:
+        //   all 14 descriptors equal but the name (the same Insurgent() call, outfit and RPG + rifle); used by no scenario, macro or recipe. The id stays free.
         /// <summary>⭐ <c>CE-4648</c> — a Middle-East machine gunner: a man-portable machine gun (the PKM class) as his mount 0.</summary>
         public const int TkbMiddleEastMachineGunner = 2012;
         /// <summary>⭐ <c>CE-4648</c> (R-1066) — the Afghan fighters (the insurgent template in <see cref="OutfitCatalog.AfghanFighter"/>): a rifleman, an RPG + rifle, a machine gunner (PKM class).</summary>
@@ -417,7 +417,6 @@ namespace Hrot.Core.Tkb
             //   soldier of the hostile side). Behaviour, body, senses and the RPG + rifle of the 2003 are unchanged.
             Insurgent(tkb, "Insurgent", TkbInsurgent, OutfitCatalog.MiddleEastFighter, RpgLauncher(), AkRifle());
             Insurgent(tkb, "MiddleEastFighter", TkbMiddleEastFighter, OutfitCatalog.MiddleEastFighter, AkRifle());
-            Insurgent(tkb, "MiddleEastFighterRpg", TkbMiddleEastFighterRpg, OutfitCatalog.MiddleEastFighter, RpgLauncher(), AkRifle());
             Insurgent(tkb, "MiddleEastMachineGunner", TkbMiddleEastMachineGunner, OutfitCatalog.MiddleEastFighter, MachineGun());
             // ⭐ CE-4648 (R-1066) — the Afghan fighters: the SAME helper, the Afghan wardrobe
             Insurgent(tkb, "AfghanFighter", TkbAfghanFighter, OutfitCatalog.AfghanFighter, AkRifle());

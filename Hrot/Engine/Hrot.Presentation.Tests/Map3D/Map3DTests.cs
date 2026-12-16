@@ -1695,7 +1695,7 @@ public sealed class Map3DTests
 
         var db = BuiltIn();
         var t2003 = db.GetByType(UrbanCombatTkbCatalog.TkbInsurgent)!;
-        foreach (long type in new long[] { UrbanCombatTkbCatalog.TkbMiddleEastFighter, UrbanCombatTkbCatalog.TkbMiddleEastFighterRpg, UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner })
+        foreach (long type in new long[] { UrbanCombatTkbCatalog.TkbMiddleEastFighter, UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner })
         {
             var t = db.GetByType(type)!;
             Assert.Equal(t2003.GetDescriptor<BehaviorProfileDto>(), t.GetDescriptor<BehaviorProfileDto>());
@@ -1707,7 +1707,6 @@ public sealed class Map3DTests
         }
         var mounts = (long type) => db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts;
         Assert.Equal(2, mounts(UrbanCombatTkbCatalog.TkbInsurgent).Count);          // RPG + rifle, as ever
-        Assert.Equal(2, mounts(UrbanCombatTkbCatalog.TkbMiddleEastFighterRpg).Count);
         Assert.Equal(WeaponCategory.SmallArms, Assert.Single(mounts(UrbanCombatTkbCatalog.TkbMiddleEastFighter)).Category);
         var mg = Assert.Single(mounts(UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner));
         Assert.Equal(WeaponCategory.MachineGun, mg.Category);
