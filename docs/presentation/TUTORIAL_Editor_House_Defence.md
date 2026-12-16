@@ -144,9 +144,10 @@ enemy reaches the far crossroads unopposed at **70.5 s** and the defence's first
 
 | P | LC | gap | tracker | lane · handoff |
 |---|---|---|---|---|
-| P1 (T4) | — | a Defend order's sector can only be typed, never drawn | CE-4979 | ui · [walk-6](../blueprints/batches/HANDOFF_Coordinator_To_UI_Defend_Area.md) S-1 |
-| P1 (T4) | — | a platoon placed with its men has empty squads | CE-4980 | ui · walk-6 S-2 |
-| P2 (T4) | — | no NoFire areas in the Defend order | CE-4981 | behaviors (field) + ui · walk-6 S-3 |
+| ✅ (T4) | — | ~~a Defend order's sector can only be typed, never drawn~~ — drawn on the map (squad, platoon, the Orders tab: CE-4979, CE-4984) | CE-4979 | ui · [walk-6](../blueprints/batches/HANDOFF_Coordinator_To_UI_Defend_Area.md) S-1 |
+| ✅ (T4) | — | ~~a platoon placed with its men has empty squads~~ — 27 men in 3 squads, checked live | CE-4980 | ui · walk-6 S-2 |
+| ⚠ (T4) | — | NoFire areas in the Defend order: the field (behaviors CE-2585) and the chooser (ui) are built; not yet seen live with a drawn area | CE-4981 | behaviors + ui · walk-6 S-3 |
+| P2 (T4b) | — | re-picking a sector with *Enter = no limit* keeps the old range · the *Max range* field shows `default` while the sector holds a range | CE-4985, CE-4986 | ui · [note](../blueprints/batches/NOTE_Coordinator_To_Ui_Sector_Range.md) |
 | ⏸ (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) — ⏸ PARKED by the user `2026-12-15`: *"1:1 duel … mostly useless scenario for a military trainer"* | AQ104 H · CE-2582 | behaviors (parked) · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
 | P1 (T2) | — | a placed squad cannot be dragged to a new place (it snaps back to its men; a band select works but takes street lamps too) | CE-4977 | ui · [walk-5](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Walk_5.md) V-1 |
 | P2 | — | deleting a squad leaves its men behind, no question | CE-4976 | ui · walk-5 V-2 |
