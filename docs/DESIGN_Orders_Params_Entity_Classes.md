@@ -3010,6 +3010,11 @@ form attribute again, a rail walks every `[Order]` DTO against the plays that fu
 (`Fdp.Toolkit.Behavior.Attributes`) on a play ⇒ on the neutral DTO (`TheOrdersTabEditsTests.CE4984_*`; it found only these two). Rails `BehaviorParamsFormTests.CE4979_*`,
 `CE4981_*`.
 
+⭐ **CE-4985 / CE-4986 (`2026-12-16`, found live building T4b).** The pick writes ALL of the sector's fields it was asked for, the range included when it
+is 0 (Enter = no limit clears an earlier range). ⭐ It writes them from OUTSIDE the drawer's table, so it then calls `ComponentEditDrawer.ValuesWrittenOutside()`:
+a number cell caches its text and re-reads its value only when the drawer's epoch moves — without the call *Max range* kept its pre-pick `default`.
+⭐ Any host that writes a form's fields from outside the table makes the same call. Rails `BehaviorParamsFormTests.CE4985_*` / `CE4986_*`.
+
 ```mermaid
 classDiagram
   class SectorFieldsAttribute { <<new, Hrot.Core>> Apex Left Right MaxRange }
