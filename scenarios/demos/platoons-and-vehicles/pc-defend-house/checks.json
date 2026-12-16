@@ -107,7 +107,7 @@
       "before": 120
     },
     {
-      "name": "HOUSE a man of Red Squad 2 is upstairs in H1 at its south window (z > 2.5) (CE-2555: the window the sector's middle missed)",
+      "name": "HOUSE the defence posts a man of Red Squad 2 upstairs in H1 at its south window (z > 2.5) within 30 s (CE-2555: the window the sector's middle missed) - R-3130: was 'there between 60 and 120 s', an outcome; a posted man can fall there (measured CE-3575 run: an aimed head hit at 142 m, 14.9 s)",
       "on": "field",
       "who": "*Red Squad 2 ",
       "fighting": true,
@@ -115,8 +115,7 @@
       "op": ">",
       "value": 2.5,
       "quantifier": "any",
-      "after": 60,
-      "before": 120
+      "before": 30
     }
   ]
 }
