@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T1b's answer key (R-4277, R-4390): built in the editor UI 2026-12-14. Re-measured on backend's 592eaaa089 (CE-3571: a blind shot its own side's cover would stop is held): the attacker reaches the car at 3.5 s, holds his fire behind it until 36.3 s, wounds the defender at 37.5 s and is shot down at 39.5 s \u2014 the duel now goes to the WINDOW (before: the attacker cleared the house at 41.75 s).",
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T1b's answer key (R-4277, R-4390): built in the editor UI 2026-12-14. Re-measured 2026-12-16 after backend's CE-2584 (the blind-fire hold reaches only 4 m from the muzzle): the attacker reaches the car at 3.5 s and fires from it at 4.9 s (before: held until 36.3 s), the defender fires at 9.8 s, and the attacker wins — he hits the defender at 40.85 s, the defender is down at 41.25 s. T1b teaches the PLAN (move to cover, then attack); the duel's winner is not the lesson (R-4398).",
  "runFor": 90,
  "golden": {
   "every": 10
@@ -26,9 +26,9 @@
    "by": "Rifleman 2"
   },
   {
-   "name": "the duel is decided: the defender holds \u2014 the attacker, breaking cover from the car, is down (Rifleman 2 at health 7 or less = 30%)",
+   "name": "the duel is decided: the attacker, following his plan, puts the defender down (Rifleman 1 at health 7 or less = 30%)",
    "on": "field",
-   "who": "Rifleman 2",
+   "who": "Rifleman 1",
    "path": "Health.Current",
    "op": "<=",
    "value": 7
