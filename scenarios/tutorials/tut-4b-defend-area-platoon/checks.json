@@ -1,0 +1,41 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T4b's answer key (CE-4988, R-4399; R-4277): T4 (tut-4-defend-area) with an INFANTRY PLATOON — 3 squads, 27 men — in place of Squad 1, the same Defend order on the platoon: the crossroads (650, 403), search radius 30, sector Left 330° → Right 30°. Squad 2 (the enemy) starts round the corner of the next cross street (541, 650), moves (speed 3) to the far crossroads (650, 650), then attacks. Judge: the platoon spreads its line squads across its frontage itself (R-4399: \"let the platoon spread its squads itself\"), a line squad fires before the enemy reaches the far crossroads, the enemy never gets there, the enemy fires back and loses a man; the platoon, dug in and first to fire, need not lose one (measured: none in 240 s). ⛔ Before CE-4988 (measured by the coordinator, the same scene built in the UI): both line squads went to the order's one point, their posts 15–28 m south of the crossroads behind the houses; the first defender shot came at 113.7 s, the enemy fired first (56.8 s) and nobody of the enemy was hit in 200 s.",
+ "runFor": 240,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "a line squad fires before the enemy reaches the far crossroads (before 90 s)",
+   "on": "shot",
+   "by": "*Infantry Platoon 1 Squad ",
+   "before": 90
+  },
+  {
+   "name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)",
+   "never": {
+    "on": "near",
+    "who": "Infantry Squad 2 Leader",
+    "point": [
+     650,
+     650,
+     0
+    ],
+    "within": 12
+   }
+  },
+  {
+   "name": "the defence draws blood: one of the enemy squad's men is down (health 7 or less = 30%)",
+   "on": "field",
+   "who": "*Infantry Squad 2 ",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 7
+  },
+  {
+   "name": "the enemy fires back: a man of the enemy squad",
+   "on": "shot",
+   "by": "*Infantry Squad 2 "
+  }
+ ]
+}

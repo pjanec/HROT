@@ -394,11 +394,25 @@ namespace Hrot.AI.Behaviors.Brains
                         (key[j], key[j - 1]) = (key[j - 1], key[j]);
                         (lines[j], lines[j - 1]) = (lines[j - 1], lines[j]);
                     }
+            // ⭐⭐ CE-4988 (DA-52 revised; user, 2026-12-16: "go ahead with overlap") — a NARROW sector (one avenue of approach: a street, a gap) is
+            //   given WHOLE to every line squad: overlapping fields of fire into the one approach. 📐 Tutorial T4b: a 60° street sector cut in
+            //   two gave the squad whose house sees the street the eastern half; the enemy came round the far corner at ~336°, in the other
+            //   half, whose house could not see — the first defender shot at 123 s. A wide front is still shared out (two squads would fire at
+            //   the same man and leave a flank unwatched).
+            if (SectorSplit.Norm(p.Area.RightBearing - p.Area.LeftBearing) < NarrowSectorDegrees)
+            {
+                for (int i = 0; i < k; i++) { p.Left[lines[i]] = p.Area.LeftBearing; p.Right[lines[i]] = p.Area.RightBearing; }
+                return;
+            }
             Span<float> lefts = stackalloc float[k];
             Span<float> rights = stackalloc float[k];
             SectorSplit.Split(p.Area.LeftBearing, p.Area.RightBearing, lefts, rights);
             for (int i = 0; i < k; i++) { p.Left[lines[i]] = lefts[i]; p.Right[lines[i]] = rights[i]; }
         }
+
+        /// <summary>⭐ <c>CE-4988</c> (DA-52 revised) — a platoon sector narrower than this (°) is one avenue of approach: every line squad gets
+        /// all of it (<see cref="Slice"/>); a wider one is split among them.</summary>
+        public const float NarrowSectorDegrees = 90f;
 
         // ── the orders ───────────────────────────────────────────────────────────────────────────────────────────────
 

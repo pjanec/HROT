@@ -1,0 +1,41 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-4988's WIDE-sector case (the narrow one is tutorial T4b): T4b's stage and forces, the platoon's Defend order as Štěchovice's Bridgehead Platoon gives it — search radius 25 m (now an AREA, DA-85: its line squads get their own places, never the order's one point) and a WIDE sector, Left 300° → Right 60° (120°: still SHARED among the line squads, DA-52 — a narrow one is given whole). The enemy squad comes round the corner of the next cross street (541, 650) to the far crossroads (650, 650), then attacks. Judge: the platoon fights the approach from its own places — a line squad fires before the enemy reaches the far crossroads, the enemy never gets there, he fires back and loses a man.",
+ "runFor": 240,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "a line squad fires before the enemy reaches the far crossroads (before 90 s)",
+   "on": "shot",
+   "by": "*Infantry Platoon 1 Squad ",
+   "before": 90
+  },
+  {
+   "name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)",
+   "never": {
+    "on": "near",
+    "who": "Infantry Squad 2 Leader",
+    "point": [
+     650,
+     650,
+     0
+    ],
+    "within": 12
+   }
+  },
+  {
+   "name": "the defence draws blood: one of the enemy squad's men is down (health 7 or less = 30%)",
+   "on": "field",
+   "who": "*Infantry Squad 2 ",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 7
+  },
+  {
+   "name": "the enemy fires back: a man of the enemy squad",
+   "on": "shot",
+   "by": "*Infantry Squad 2 "
+  }
+ ]
+}
