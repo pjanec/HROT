@@ -1,6 +1,6 @@
 {
-  "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify dv-lock-lost --verify-capture (or POST /director/verify {scenario, capture: true})",
-  "scenario": "dv-lock-lost",
+  "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify demos/devices/dv-lock-lost --verify-capture (or POST /director/verify {scenario, capture: true})",
+  "scenario": "demos/devices/dv-lock-lost",
   "meaning": 2,
   "steps": 961,
   "times": {
@@ -48,7 +48,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "e2d69ccc0f06149b",
             "EntityInfo": "4d89cff537eb162f",
             "Health": "0f219ed767f52caf",
@@ -77,7 +76,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "a5677dcbebff6de4",
             "EntityInfo": "a7d5b614e287f6c9",
             "Health": "0f219ed767f52caf",
@@ -106,7 +104,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "434296d28e3b58f6",
             "EntityInfo": "d6dee47f36251b1e",
             "Health": "0f219ed767f52caf",
@@ -135,7 +132,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "39cd6dd288a67f3d",
             "EntityInfo": "6978a33f18426b2f",
             "Health": "0f219ed767f52caf",
@@ -164,7 +160,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "53c9e4d2975e8570",
             "EntityInfo": "e4cd76ee8d037cc4",
             "Health": "0f219ed767f52caf",
@@ -193,7 +188,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "eb8cc5cc13f8124c",
             "EntityInfo": "baf0113555cdc61e",
             "Health": "0f219ed767f52caf",
@@ -222,7 +216,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "d0b74ecc04881b59",
             "EntityInfo": "8be6e2cb0230a1c9",
             "Health": "0f219ed767f52caf",
@@ -251,7 +244,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "da2c77cc0a1cf512",
             "EntityInfo": "081033835d97a5f0",
             "Health": "0f219ed767f52caf",
@@ -280,7 +272,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "057c40cc22a594ef",
             "EntityInfo": "5dd033a9860a4c5b",
             "Health": "0f219ed767f52caf",
@@ -309,7 +300,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "0e3369cc279945a0",
             "EntityInfo": "de9a4d8434d9ad1a",
             "Health": "0f219ed767f52caf",
@@ -338,7 +328,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "f35cf2cc18279bad",
             "EntityInfo": "854ddf29ceb9d6f5",
             "Health": "0f219ed767f52caf",
@@ -367,7 +356,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "fbf91bcc1d0484a6",
             "EntityInfo": "7d7e2bf45036a5bc",
             "Health": "0f219ed767f52caf",
@@ -396,7 +384,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "9cb054cbe70bbd33",
             "EntityInfo": "1fb443f950154b27",
             "Health": "0f219ed767f52caf",
@@ -454,7 +441,6 @@
             "CarrierStations": "31583316a1057357",
             "CharacterAnimationDefRuntime": "74998346b5218a53",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "e80a67e99de5c2a2",
             "EntityGuid": "88fc02ba31b23167",
             "EntityInfo": "4cab4720273322bd",
             "FormationController": "900200110e4d4dfd",
@@ -537,7 +523,6 @@
             "CarrierSeats": "5f89c1a8fb09018a",
             "CarrierStations": "cf14305a7c975a43",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "904838cbc583675d",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "8051ddba2cc911de",
             "EntityInfo": "2f2a7011c43b011c",
@@ -648,7 +633,6 @@
             "BrainJournal": "fd594d934ee6a0fe",
             "CarrierSeats": "63366e71ace942ef",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "4a36ead612cba223",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "e5f6d8d22e57d5d7",
             "EntityInfo": "f7f02a707069f75f",
@@ -718,7 +702,6 @@
             "CarrierSeats": "4aafb360e220b63e",
             "CarrierStations": "167d86d5a1f79152",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "edb6f632c4bff2ee",
             "EntityAppearance": "77ba8a8d7b884e92",
             "EntityGuid": "928c2bba375dd2d8",
             "EntityInfo": "09101bbd069917f6",
@@ -779,7 +762,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "e2d69ccc0f06149b",
             "EntityInfo": "4d89cff537eb162f",
             "Health": "0f219ed767f52caf",
@@ -808,7 +790,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "a5677dcbebff6de4",
             "EntityInfo": "a7d5b614e287f6c9",
             "Health": "0f219ed767f52caf",
@@ -837,7 +818,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "434296d28e3b58f6",
             "EntityInfo": "d6dee47f36251b1e",
             "Health": "0f219ed767f52caf",
@@ -866,7 +846,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "39cd6dd288a67f3d",
             "EntityInfo": "6978a33f18426b2f",
             "Health": "0f219ed767f52caf",
@@ -895,7 +874,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "53c9e4d2975e8570",
             "EntityInfo": "e4cd76ee8d037cc4",
             "Health": "0f219ed767f52caf",
@@ -924,7 +902,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "eb8cc5cc13f8124c",
             "EntityInfo": "baf0113555cdc61e",
             "Health": "0f219ed767f52caf",
@@ -953,7 +930,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "d0b74ecc04881b59",
             "EntityInfo": "8be6e2cb0230a1c9",
             "Health": "0f219ed767f52caf",
@@ -982,7 +958,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "da2c77cc0a1cf512",
             "EntityInfo": "081033835d97a5f0",
             "Health": "0f219ed767f52caf",
@@ -1011,7 +986,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "057c40cc22a594ef",
             "EntityInfo": "5dd033a9860a4c5b",
             "Health": "0f219ed767f52caf",
@@ -1040,7 +1014,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "0e3369cc279945a0",
             "EntityInfo": "de9a4d8434d9ad1a",
             "Health": "0f219ed767f52caf",
@@ -1069,7 +1042,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "f35cf2cc18279bad",
             "EntityInfo": "854ddf29ceb9d6f5",
             "Health": "0f219ed767f52caf",
@@ -1098,7 +1070,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "fbf91bcc1d0484a6",
             "EntityInfo": "7d7e2bf45036a5bc",
             "Health": "0f219ed767f52caf",
@@ -1127,7 +1098,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "9cb054cbe70bbd33",
             "EntityInfo": "1fb443f950154b27",
             "Health": "0f219ed767f52caf",
@@ -1189,7 +1159,6 @@
             "CarrierStations": "31583316a1057357",
             "CharacterAnimationDefRuntime": "74998346b5218a53",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "e80a67e99de5c2a2",
             "EntityGuid": "88fc02ba31b23167",
             "EntityInfo": "4cab4720273322bd",
             "FormationController": "900200110e4d4dfd",
@@ -1226,7 +1195,7 @@
             "PossessedBy": "00bd77aefdbe2177",
             "PreviousCapabilities": "80530e87bef19b2d",
             "ResolvedStyle": "c58932ed5da1f213",
-            "Restless": "11abc4735fa8aa22",
+            "Restless": "0f35a217220e594c",
             "Roe": "b23a785496f51560",
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "37b5e72475a9f39e",
@@ -1283,7 +1252,6 @@
             "CarrierSeats": "5f89c1a8fb09018a",
             "CarrierStations": "cf14305a7c975a43",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "904838cbc583675d",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "8051ddba2cc911de",
             "EntityInfo": "2f2a7011c43b011c",
@@ -1401,7 +1369,6 @@
             "BrainJournal": "fd594d934ee6a0fe",
             "CarrierSeats": "63366e71ace942ef",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "4a36ead612cba223",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "e5f6d8d22e57d5d7",
             "EntityInfo": "f7f02a707069f75f",
@@ -1478,7 +1445,6 @@
             "CarrierSeats": "4aafb360e220b63e",
             "CarrierStations": "167d86d5a1f79152",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "edb6f632c4bff2ee",
             "EntityAppearance": "77ba8a8d7b884e92",
             "EntityGuid": "928c2bba375dd2d8",
             "EntityInfo": "09101bbd069917f6",
@@ -1549,7 +1515,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "e2d69ccc0f06149b",
             "EntityInfo": "4d89cff537eb162f",
             "Health": "0f219ed767f52caf",
@@ -1578,7 +1543,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "a5677dcbebff6de4",
             "EntityInfo": "a7d5b614e287f6c9",
             "Health": "0f219ed767f52caf",
@@ -1607,7 +1571,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "434296d28e3b58f6",
             "EntityInfo": "d6dee47f36251b1e",
             "Health": "0f219ed767f52caf",
@@ -1636,7 +1599,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "39cd6dd288a67f3d",
             "EntityInfo": "6978a33f18426b2f",
             "Health": "0f219ed767f52caf",
@@ -1665,7 +1627,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "53c9e4d2975e8570",
             "EntityInfo": "e4cd76ee8d037cc4",
             "Health": "0f219ed767f52caf",
@@ -1694,7 +1655,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "eb8cc5cc13f8124c",
             "EntityInfo": "baf0113555cdc61e",
             "Health": "0f219ed767f52caf",
@@ -1723,7 +1683,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "d0b74ecc04881b59",
             "EntityInfo": "8be6e2cb0230a1c9",
             "Health": "0f219ed767f52caf",
@@ -1752,7 +1711,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "da2c77cc0a1cf512",
             "EntityInfo": "081033835d97a5f0",
             "Health": "0f219ed767f52caf",
@@ -1781,7 +1739,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "057c40cc22a594ef",
             "EntityInfo": "5dd033a9860a4c5b",
             "Health": "0f219ed767f52caf",
@@ -1810,7 +1767,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "0e3369cc279945a0",
             "EntityInfo": "de9a4d8434d9ad1a",
             "Health": "0f219ed767f52caf",
@@ -1839,7 +1795,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "f35cf2cc18279bad",
             "EntityInfo": "854ddf29ceb9d6f5",
             "Health": "0f219ed767f52caf",
@@ -1868,7 +1823,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "fbf91bcc1d0484a6",
             "EntityInfo": "7d7e2bf45036a5bc",
             "Health": "0f219ed767f52caf",
@@ -1897,7 +1851,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "9cb054cbe70bbd33",
             "EntityInfo": "1fb443f950154b27",
             "Health": "0f219ed767f52caf",
@@ -1959,7 +1912,6 @@
             "CarrierStations": "31583316a1057357",
             "CharacterAnimationDefRuntime": "74998346b5218a53",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "e80a67e99de5c2a2",
             "EntityGuid": "88fc02ba31b23167",
             "EntityInfo": "4cab4720273322bd",
             "FormationController": "900200110e4d4dfd",
@@ -1996,7 +1948,7 @@
             "PossessedBy": "00bd77aefdbe2177",
             "PreviousCapabilities": "80530e87bef19b2d",
             "ResolvedStyle": "c58932ed5da1f213",
-            "Restless": "a9ed6c68de36fe3e",
+            "Restless": "45496110b88bcaf0",
             "Roe": "b23a785496f51560",
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "37b5e72475a9f39e",
@@ -2053,7 +2005,6 @@
             "CarrierSeats": "5f89c1a8fb09018a",
             "CarrierStations": "cf14305a7c975a43",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "904838cbc583675d",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "8051ddba2cc911de",
             "EntityInfo": "2f2a7011c43b011c",
@@ -2171,7 +2122,6 @@
             "BrainJournal": "fd594d934ee6a0fe",
             "CarrierSeats": "63366e71ace942ef",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "4a36ead612cba223",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "e5f6d8d22e57d5d7",
             "EntityInfo": "f7f02a707069f75f",
@@ -2248,7 +2198,6 @@
             "CarrierSeats": "4aafb360e220b63e",
             "CarrierStations": "167d86d5a1f79152",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "edb6f632c4bff2ee",
             "EntityAppearance": "77ba8a8d7b884e92",
             "EntityGuid": "928c2bba375dd2d8",
             "EntityInfo": "09101bbd069917f6",
@@ -2322,7 +2271,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "e2d69ccc0f06149b",
             "EntityInfo": "4d89cff537eb162f",
             "Health": "0f219ed767f52caf",
@@ -2353,7 +2301,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "a5677dcbebff6de4",
             "EntityInfo": "a7d5b614e287f6c9",
             "Health": "0f219ed767f52caf",
@@ -2382,7 +2329,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "434296d28e3b58f6",
             "EntityInfo": "d6dee47f36251b1e",
             "Health": "0f219ed767f52caf",
@@ -2411,7 +2357,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "39cd6dd288a67f3d",
             "EntityInfo": "6978a33f18426b2f",
             "Health": "0f219ed767f52caf",
@@ -2440,7 +2385,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "53c9e4d2975e8570",
             "EntityInfo": "e4cd76ee8d037cc4",
             "Health": "0f219ed767f52caf",
@@ -2469,7 +2413,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "eb8cc5cc13f8124c",
             "EntityInfo": "baf0113555cdc61e",
             "Health": "0f219ed767f52caf",
@@ -2498,7 +2441,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "d0b74ecc04881b59",
             "EntityInfo": "8be6e2cb0230a1c9",
             "Health": "0f219ed767f52caf",
@@ -2527,7 +2469,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "da2c77cc0a1cf512",
             "EntityInfo": "081033835d97a5f0",
             "Health": "0f219ed767f52caf",
@@ -2556,7 +2497,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "057c40cc22a594ef",
             "EntityInfo": "5dd033a9860a4c5b",
             "Health": "0f219ed767f52caf",
@@ -2585,7 +2525,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "0e3369cc279945a0",
             "EntityInfo": "de9a4d8434d9ad1a",
             "Health": "0f219ed767f52caf",
@@ -2614,7 +2553,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "f35cf2cc18279bad",
             "EntityInfo": "854ddf29ceb9d6f5",
             "Health": "0f219ed767f52caf",
@@ -2643,7 +2581,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "fbf91bcc1d0484a6",
             "EntityInfo": "7d7e2bf45036a5bc",
             "Health": "0f219ed767f52caf",
@@ -2672,7 +2609,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "9cb054cbe70bbd33",
             "EntityInfo": "1fb443f950154b27",
             "Health": "0f219ed767f52caf",
@@ -2734,7 +2670,6 @@
             "CarrierStations": "31583316a1057357",
             "CharacterAnimationDefRuntime": "74998346b5218a53",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "e80a67e99de5c2a2",
             "EntityGuid": "88fc02ba31b23167",
             "EntityInfo": "4cab4720273322bd",
             "FormationController": "900200110e4d4dfd",
@@ -2771,7 +2706,7 @@
             "PossessedBy": "00bd77aefdbe2177",
             "PreviousCapabilities": "80530e87bef19b2d",
             "ResolvedStyle": "c58932ed5da1f213",
-            "Restless": "b6a42b2ab13d2247",
+            "Restless": "a4eb807c5551d14d",
             "Roe": "b23a785496f51560",
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "37b5e72475a9f39e",
@@ -2828,7 +2763,6 @@
             "CarrierSeats": "5f89c1a8fb09018a",
             "CarrierStations": "cf14305a7c975a43",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "904838cbc583675d",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "8051ddba2cc911de",
             "EntityInfo": "2f2a7011c43b011c",
@@ -2946,7 +2880,6 @@
             "BrainJournal": "fd594d934ee6a0fe",
             "CarrierSeats": "63366e71ace942ef",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "4a36ead612cba223",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "e5f6d8d22e57d5d7",
             "EntityInfo": "f7f02a707069f75f",
@@ -3023,7 +2956,6 @@
             "CarrierSeats": "4aafb360e220b63e",
             "CarrierStations": "167d86d5a1f79152",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "edb6f632c4bff2ee",
             "EntityAppearance": "77ba8a8d7b884e92",
             "EntityGuid": "928c2bba375dd2d8",
             "EntityInfo": "09101bbd069917f6",
@@ -3097,7 +3029,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "e2d69ccc0f06149b",
             "EntityInfo": "4d89cff537eb162f",
             "Health": "0f219ed767f52caf",
@@ -3128,7 +3059,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "a5677dcbebff6de4",
             "EntityInfo": "a7d5b614e287f6c9",
             "Health": "0f219ed767f52caf",
@@ -3157,7 +3087,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "434296d28e3b58f6",
             "EntityInfo": "d6dee47f36251b1e",
             "Health": "0f219ed767f52caf",
@@ -3186,7 +3115,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "39cd6dd288a67f3d",
             "EntityInfo": "6978a33f18426b2f",
             "Health": "0f219ed767f52caf",
@@ -3215,7 +3143,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "53c9e4d2975e8570",
             "EntityInfo": "e4cd76ee8d037cc4",
             "Health": "0f219ed767f52caf",
@@ -3244,7 +3171,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "eb8cc5cc13f8124c",
             "EntityInfo": "baf0113555cdc61e",
             "Health": "0f219ed767f52caf",
@@ -3273,7 +3199,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "d0b74ecc04881b59",
             "EntityInfo": "8be6e2cb0230a1c9",
             "Health": "0f219ed767f52caf",
@@ -3302,7 +3227,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "da2c77cc0a1cf512",
             "EntityInfo": "081033835d97a5f0",
             "Health": "0f219ed767f52caf",
@@ -3331,7 +3255,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "057c40cc22a594ef",
             "EntityInfo": "5dd033a9860a4c5b",
             "Health": "0f219ed767f52caf",
@@ -3360,7 +3283,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "0e3369cc279945a0",
             "EntityInfo": "de9a4d8434d9ad1a",
             "Health": "0f219ed767f52caf",
@@ -3389,7 +3311,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "f35cf2cc18279bad",
             "EntityInfo": "854ddf29ceb9d6f5",
             "Health": "0f219ed767f52caf",
@@ -3418,7 +3339,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "fbf91bcc1d0484a6",
             "EntityInfo": "7d7e2bf45036a5bc",
             "Health": "0f219ed767f52caf",
@@ -3447,7 +3367,6 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "b4d71143b2b884e0",
             "EntityGuid": "9cb054cbe70bbd33",
             "EntityInfo": "1fb443f950154b27",
             "Health": "0f219ed767f52caf",
@@ -3509,7 +3428,6 @@
             "CarrierStations": "31583316a1057357",
             "CharacterAnimationDefRuntime": "74998346b5218a53",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "e80a67e99de5c2a2",
             "EntityGuid": "88fc02ba31b23167",
             "EntityInfo": "4cab4720273322bd",
             "FormationController": "900200110e4d4dfd",
@@ -3546,7 +3464,7 @@
             "PossessedBy": "00bd77aefdbe2177",
             "PreviousCapabilities": "80530e87bef19b2d",
             "ResolvedStyle": "c58932ed5da1f213",
-            "Restless": "a3a894978888c4a6",
+            "Restless": "69defa3de1accd48",
             "Roe": "b23a785496f51560",
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "37b5e72475a9f39e",
@@ -3603,7 +3521,6 @@
             "CarrierSeats": "5f89c1a8fb09018a",
             "CarrierStations": "cf14305a7c975a43",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "904838cbc583675d",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "8051ddba2cc911de",
             "EntityInfo": "2f2a7011c43b011c",
@@ -3721,7 +3638,6 @@
             "BrainJournal": "fd594d934ee6a0fe",
             "CarrierSeats": "63366e71ace942ef",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "4a36ead612cba223",
             "EntityAppearance": "df8ad9873d7864e2",
             "EntityGuid": "e5f6d8d22e57d5d7",
             "EntityInfo": "f7f02a707069f75f",
@@ -3796,7 +3712,6 @@
             "CarrierSeats": "4aafb360e220b63e",
             "CarrierStations": "167d86d5a1f79152",
             "CullingState": "9c97051fd4b28240",
-            "DisEntityType": "edb6f632c4bff2ee",
             "EntityAppearance": "77ba8a8d7b884e92",
             "EntityGuid": "928c2bba375dd2d8",
             "EntityInfo": "09101bbd069917f6",
