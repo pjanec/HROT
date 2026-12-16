@@ -37,7 +37,7 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(new[] { TacticalDesignation.TeamLeader, TacticalDesignation.AutomaticRifleman, TacticalDesignation.Grenadier, TacticalDesignation.Wingman },
                              t.Select(m => m.Designation).ToArray());
                 Assert.Equal(new TkbTypeId[] { (TkbTypeId)TkbEntityTypes.Infantry_Rifleman, (TkbTypeId)TkbEntityTypes.Infantry_AutomaticRifleman,
-                                               (TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier, (TkbTypeId)TkbEntityTypes.Infantry_Rifleman },
+                                               (TkbTypeId)TkbEntityTypes.Infantry_Grenadier,   /* ⭐ CE-4987 — the US grenadier (was the urban 2004) */ (TkbTypeId)TkbEntityTypes.Infantry_Rifleman },
                              t.Select(m => m.TkbType).ToArray());
             }
         }

@@ -174,20 +174,20 @@ namespace Hrot.Core.Tkb
         // ⭐ CE-1032 (W-8) — the warhead mounts. Their numbers are the munition's (MunitionTkbCatalog → the reference library by name);
         //   the mount states only how it is fired: a THROW (15 m/s ⇒ ~23 m at 45°) and a mortar on a reduced charge (60 m/s ⇒ up to
         //   ~370 m, fired high). No DamagePerHit/Penetration: a direct hit is the flat default; the warhead does the work.
-        private const int   GrenadeCount = 4;
+        internal const int   GrenadeCount = 4;   // ⭐ CE-4987 — shared with the NED catalog's US grenadier (one figure, not a copy)
         /// <summary>⭐ CE-2260 (CB-71) — the assault rifleman's stun grenades and fragmentation grenades.</summary>
         private const int   AssaultStunGrenades = 2, AssaultFragGrenades = 2;
         /// <summary>⭐ <c>CE-2278</c> (DA-12, DA-G) — smoke grenades a Grenadier / AssaultRifleman carries beside his M67s: a second LOADOUT entry of
         /// the same grenade mount (⛔ not a new mount — the replicated per-mount ammo carries mounts 0…3 and the AssaultRifleman's are full). The
         /// M67 stays entry 0 (the weapon brain's throw); a squad's <c>ThrowSmoke</c> loads the smoke for one throw (FireAtPoint, round Smoke).</summary>
-        private const int   SmokeGrenades = 2;
+        internal const int   SmokeGrenades = 2;
 
         private static List<AmmoLoadDto> FragAndSmoke(int frags) => new()
         {
             new AmmoLoadDto { AmmoGuid = MunitionTkbCatalog.TkbM67Grenade, Rounds = frags },
             new AmmoLoadDto { AmmoGuid = MunitionTkbCatalog.TkbSmokeGrenade, Rounds = SmokeGrenades },
         };
-        private const float GrenadeThrowSpeed = 15f, GrenadeRange = 25f;
+        internal const float GrenadeThrowSpeed = 15f, GrenadeRange = 25f;
         private const int   MortarBombs = 10;
         private const float MortarMuzzleVelocity = 60f, MortarRange = 360f;
 

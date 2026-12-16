@@ -133,6 +133,20 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDisType(type, new DISEntityType { Kind = 3, Domain = 1, Country = UnitedStates, Category = 1 });
         }
 
+        /// <summary>⭐ <c>CE-4987</c> — the soldier's hand grenades: M67s and smoke on ONE mount (CE-2278's loadout: the M67 entry 0, smoke entry 1), the urban
+        /// Grenadier's count, throw speed and range (<see cref="Hrot.Core.Tkb.UrbanCombatTkbCatalog"/> — one figure, not a copy).</summary>
+        private static WeaponMount HandGrenades() => new()
+        {
+            WeaponType = "M67_HandGrenade", Ammunition = Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeCount, Range = Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeRange,
+            MuzzleVelocity = Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeThrowSpeed, Category = WeaponCategory.Grenade,
+            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade),
+            Loadout = new List<(long AmmoTkb, int Rounds)>
+            {
+                (Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade, Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeCount),
+                (Hrot.Core.Tkb.MunitionTkbCatalog.TkbSmokeGrenade, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SmokeGrenades),
+            },
+        };
+
         /// <summary>⭐ <c>CE-3253</c> (BR-8) — an infantry MACHINE GUNNER: the rifleman's body, sensor, injury, carrier and brain with an LMG
         /// as mount 0. DIS type the rifleman's (3.1.country.1) — the role rides <c>TacticalDesignation</c>, never the type. ⭐ <c>CE-3254</c>:
         /// the sniper and the marksmen are the same man with a scoped rifle.</summary>
@@ -1720,6 +1734,8 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3253 (BR-8, DA-19) — the infantry machine guns: an M249-class AR (5.56, ~750 rpm cyclic, 800 m, 200-round belt) and a
             //   PKM-class gunner for the other side (7.62 — the catalogue's 7.62 ball — ~650 rpm, 1000 m, 100-round box). A scenario gives
             //   the man his role ("Designation": "AutomaticRifleman" / "MachineGunner"); the squad's composition is behaviors' (CE-2281).
+            // ⭐ CE-4987 — the US GRENADIER: the rifleman's carbine on mount 0, hand grenades on mount 1 (PI-2: the grenade is mount 1), the urban Grenadier's figures
+            MachineGunner(builder, TkbEntityTypes.Infantry_Grenadier, "Rifleman (grenadier)", M4Carbine(), UnitedStates, faction: 1, second: HandGrenades());
             MachineGunner(builder, TkbEntityTypes.Infantry_AutomaticRifleman, "Automatic rifleman (M249)",
                 InfantryLmg("M249_LMG", 600, 200, 800, 750, 5, 25, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer),
                 UnitedStates, faction: 1);
@@ -1789,7 +1805,7 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_Rifleman), Count = 1, Designation = TacticalDesignation.TeamLeader, FireTeam = team });
                         comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_AutomaticRifleman), Count = 1, Designation = TacticalDesignation.AutomaticRifleman, FireTeam = team });
-                        comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier), Count = 1, Designation = TacticalDesignation.Grenadier, FireTeam = team });
+                        comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_Grenadier), Count = 1, Designation = TacticalDesignation.Grenadier, FireTeam = team });   // ⭐ CE-4987 — the US grenadier: one body per squad (was the urban 2004)
                         comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Infantry_Rifleman), Count = 1, Designation = TacticalDesignation.Wingman, FireTeam = team });
                     }
                     comp.Echelon = "Squad";
