@@ -76,7 +76,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.CircleRaid, Params = typeof(CircleRaidParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Dash), Categories = BehaviorCategory.Commander,
             Description = "A mounted group circles its objective at a gallop at 40-80 m, each rider shooting inward while riding; a hit rider breaks off and rejoins.")]
-        [BTreeDefinition(BehaviorNames.CircleRaid, Curated = true, Group = "Library/Insurgent", ParamsType = typeof(CircleRaidBlackboard))]
+        [BTreeDefinition(BehaviorNames.CircleRaid, Curated = true, Group = "Library/Combat", ParamsType = typeof(CircleRaidBlackboard))]
         public static BTreeBuilder<CircleRaidBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<CircleRaidBlackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Params, bb => bb.State, Tick);

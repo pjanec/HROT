@@ -111,22 +111,22 @@ namespace Hrot.AI.Behaviors.Brains
         // ── the plays ──
         [Behavior(AssaultBridgeLayerLayBridge, Params = typeof(LayBridgeOrder), Fulfils = nameof(OrderKind.LayBridge), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Lays the assault bridge across the water between two banks (refused over a gap wider than its span).")]
-        [BTreeDefinition(AssaultBridgeLayerLayBridge, Curated = true, Group = "Library/Engineer", ParamsType = typeof(BridgeBlackboard))]
+        [BTreeDefinition(AssaultBridgeLayerLayBridge, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(BridgeBlackboard))]
         public static BTreeBuilder<BridgeBlackboard, BTreeContext> BuildAssaultLay() => LayTree();
 
         [Behavior(FloatingBridgeEngineerLayBridge, Params = typeof(LayBridgeOrder), Fulfils = nameof(OrderKind.LayBridge), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Lays the floating bridge across the water between two banks (refused over a gap wider than its span).")]
-        [BTreeDefinition(FloatingBridgeEngineerLayBridge, Curated = true, Group = "Library/Engineer", ParamsType = typeof(BridgeBlackboard))]
+        [BTreeDefinition(FloatingBridgeEngineerLayBridge, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(BridgeBlackboard))]
         public static BTreeBuilder<BridgeBlackboard, BTreeContext> BuildFloatingLay() => LayTree();
 
         [Behavior(AssaultBridgeLayerRecoverBridge, Params = typeof(RecoverBridgeOrder), Fulfils = nameof(OrderKind.RecoverBridge), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Drives to the nearer end of a laid assault bridge and takes it back on board.")]
-        [BTreeDefinition(AssaultBridgeLayerRecoverBridge, Curated = true, Group = "Library/Engineer", ParamsType = typeof(BridgeBlackboard))]
+        [BTreeDefinition(AssaultBridgeLayerRecoverBridge, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(BridgeBlackboard))]
         public static BTreeBuilder<BridgeBlackboard, BTreeContext> BuildAssaultRecover() => RecoverTree();
 
         [Behavior(FloatingBridgeEngineerRecoverBridge, Params = typeof(RecoverBridgeOrder), Fulfils = nameof(OrderKind.RecoverBridge), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Drives to the nearer end of a laid floating bridge and takes it back on board.")]
-        [BTreeDefinition(FloatingBridgeEngineerRecoverBridge, Curated = true, Group = "Library/Engineer", ParamsType = typeof(BridgeBlackboard))]
+        [BTreeDefinition(FloatingBridgeEngineerRecoverBridge, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(BridgeBlackboard))]
         public static BTreeBuilder<BridgeBlackboard, BTreeContext> BuildFloatingRecover() => RecoverTree();
 
         private static BTreeBuilder<BridgeBlackboard, BTreeContext> LayTree()
