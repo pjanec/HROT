@@ -106,18 +106,107 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Equal("300°→30° · 180 m", row.Readout);
         }
 
-        /// <summary>⭐ <c>CE-4979</c> — the pick is offered only where the behaviour READS the sector: the platoon (<c>plan.Area</c>), not the squad or the company
-        /// (their Left / Right are "accepted — unused at this echelon", R-8300; NOTE_Ui_To_Behaviors_Squad_Sector).</summary>
+        /// <summary>
+        /// ⭐ <c>CE-4985</c> (T4b, NOTE_Coordinator_To_Ui_Sector_Range) — a re-pick ended with Enter (the banner: "Enter = no limit") clears the earlier range:
+        /// the stored MaxRange is 0 and the row reads the bare arc. 🔴 Red-proof: write the range only when &gt; 0 (the old <c>SectorPickRow.Apply</c>) ⇒ 180 stays ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4985_ARePickEndedWithEnter_ClearsTheRange()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(PlatoonDefendParamsJsonDto), "{}");
+            var picks = new SectorContext();
+            FieldOf(session, nameof(PlatoonDefendParamsJsonDto.Position)).Binding!.SetBoxed(new PointLink(new Fdp.Core.WorldPoint(120f, 80f, 0f)));
+            DrawOneFrame(session, picks);
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180f);
+            DrawOneFrame(session, picks);
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(330f, 30f, 0f);   // the re-pick, Enter at the range step
+            DrawOneFrame(session, picks);
+            DrawOneFrame(session, picks);
+            var dto = (PlatoonDefendParamsJsonDto)session.Commit();
+            Assert.Equal((330f, 30f, 0f), (dto.Left.Degrees, dto.Right.Degrees, dto.MaxRange));
+            Assert.Equal("330°→30°", BehaviorParamsForm.SectorRowFor(session)!.Readout);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4986</c> (T4b) — after a pick writes the range, the <i>Max range</i> cell SHOWS it: it read the "default" placeholder (its text was formatted before the
+        /// pick and never re-read) while the row said 180 m. 🔴 Red-proof: drop <c>Drawer?.ValuesWrittenOutside()</c> in <c>SectorPickRow.Apply</c> ⇒ the cell still reads default ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4986_AfterAPick_TheMaxRangeCell_ShowsThePickedRange()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(PlatoonDefendParamsJsonDto), "{}");
+            var picks = new SectorContext();
+            FieldOf(session, nameof(PlatoonDefendParamsJsonDto.Position)).Binding!.SetBoxed(new PointLink(new Fdp.Core.WorldPoint(120f, 80f, 0f)));
+            DrawOneFrame(session, picks);
+            var range = FieldOf(session, nameof(PlatoonDefendParamsJsonDto.MaxRange));
+            var drawer = BehaviorParamsForm.DrawerFor(session)!;
+            string before = drawer.CellTextOf(range) ?? "";
+            Assert.True(before == "0" || drawer.CellReadsDefault(range), $"before the pick Max range reads 0 or default (cell text '{before}')");   // the live path (DefendOrder) reads "default"; this DTO a bare 0 — either way, the pre-pick text
+
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180f);
+            DrawOneFrame(session, picks);   // the row (drawn after the Max range cell) consumes the pick
+            DrawOneFrame(session, picks);   // the cell's next frame
+            Assert.False(drawer.CellReadsDefault(range), "after the pick Max range does not read default");
+            Assert.Equal("180", drawer.CellTextOf(range));
+        }
+
+        /// <summary>⭐ <c>CE-4979</c> — the pick is offered only where the behaviour READS the sector: the platoon (<c>plan.Area</c>) and, since behaviors' CE-2585
+        /// (<c>d6edd7d65c</c>), the squad (its commander's engagement area); not the company (its Left / Right are "accepted — unused at this echelon", R-8300).</summary>
         [Fact]
         public void CE4979_OnlyADefendThatReadsItsSector_OffersThePick()
         {
             Assert.NotNull(SectorPickRow.For(typeof(PlatoonDefendParamsJsonDto)));
-            Assert.Null(SectorPickRow.For(typeof(SquadDefendParamsJsonDto)));
+            Assert.NotNull(SectorPickRow.For(typeof(SquadDefendParamsJsonDto)));
             Assert.Null(SectorPickRow.For(typeof(CompanyDefendParamsJsonDto)));
-            var squad = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
-            DrawOneFrame(squad, new SectorContext());
-            Assert.Null(BehaviorParamsForm.SectorRowFor(squad));
+            var company = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(CompanyDefendParamsJsonDto), "{}");
+            DrawOneFrame(company, new SectorContext());
+            Assert.Null(BehaviorParamsForm.SectorRowFor(company));
             Assert.Equal("300°→30°", SectorPickRow.FormatReadout(-60f, 390f, 0f));   // normalised, no range when none
+        }
+
+        /// <summary>⭐ <c>CE-4979</c> (the squad half, walk 6 S-1) — a squad's Defend form writes the picked arc and its range (behaviors reads <c>MaxRange</c>, 0 = no limit).
+        /// 🔴 Red-proof: drop <c>[SectorFields]</c> from <c>SquadDefendParamsJsonDto</c> ⇒ no row ⇒ red.</summary>
+        [Fact]
+        public void CE4979_ASquadsDefendForm_WritesThePickedSector()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
+            var picks = new SectorContext();
+            FieldOf(session, nameof(SquadDefendParamsJsonDto.Position)).Binding!.SetBoxed(new PointLink(new Fdp.Core.WorldPoint(10f, 20f, 0f)));
+            DrawOneFrame(session, picks);
+            var row = BehaviorParamsForm.SectorRowFor(session);
+            Assert.NotNull(row);
+            Assert.True(row!.HasApex);
+
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(45f, 135f, 90f);
+            DrawOneFrame(session, picks);
+            DrawOneFrame(session, picks);
+            var dto = (SquadDefendParamsJsonDto)session.Commit();
+            Assert.Equal((45f, 135f, 90f), (dto.Left.Degrees, dto.Right.Degrees, dto.MaxRange));
+        }
+
+        /// <summary>⭐ <c>CE-4981</c> (walk 6 S-3) — the NoFire areas are a LIST of area pickers on both Defend forms, narrowed to drawn areas (tactical graphics):
+        /// the field's <c>[MapPickableEntity]</c> rides on the list and on each element (StructEdit passes it down), which is what the entity chip reads.</summary>
+        [Fact]
+        public void CE4981_BothDefendForms_OfferNoFireAreas_PickedFromTheDrawnAreas()
+        {
+            foreach (var type in new[] { typeof(SquadDefendParamsJsonDto), typeof(PlatoonDefendParamsJsonDto) })
+            {
+                var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), type, "{}");
+                var field = FieldOf(session, "NoFire");
+                Assert.Equal(typeof(Fdp.Toolkit.Replication.EntityLink[]), field.ClrType);
+                var pickable = Assert.Single(field.Metadata.CustomAttributes.OfType<Fdp.Toolkit.Behavior.Attributes.MapPickableEntityAttribute>());
+                Assert.Equal(new[] { "tactical_graphics" }, pickable.FilterPresets);
+
+                // ⭐ the list starts NULL and must still take an area: StructEdit binds an empty container (🔴 red before: no binding ⇒ a fixed list, no Add)
+                var ops = Assert.IsAssignableFrom<StructEdit.Core.IContainerOps>(field.Binding);
+                Assert.True(ops.CanInsertRemove);
+                ops.Insert(0, new EntityLink(new EntityRef(42)));
+                var noFire = (EntityLink[]?)type.GetField("NoFire")!.GetValue(session.Commit());
+                Assert.Equal(42, Assert.Single(noFire!).Ref.NetworkId);
+                var s2 = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), type, "{\"NoFire\":[42]}");
+                var el = Assert.Single(FieldOf(s2, "NoFire").Children);
+                Assert.Equal(new[] { "tactical_graphics" }, Assert.Single(el.Metadata.CustomAttributes.OfType<Fdp.Toolkit.Behavior.Attributes.MapPickableEntityAttribute>()).FilterPresets);   // what the element's chip filters by (🔴 red before: the custom-editor path dropped it)
+            }
         }
 
         /// <summary>⭐ P-7 7d — the pick scope of a task's form (what the retired <c>Task0</c> answered): a field <c>X</c> picks at <c>$.tasks[0].X</c>.</summary>

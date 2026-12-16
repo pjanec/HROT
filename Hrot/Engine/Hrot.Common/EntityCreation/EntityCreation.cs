@@ -104,6 +104,12 @@ namespace Hrot.Common.EntityCreation
         /// </summary>
         public SeatPresetSystem SeatPresetSystem { get; }
 
+        /// <summary>⭐⭐ CE-4982 — a part (<c>PartMetadata</c>: a weapon mount, an EQS sensor) dies with its parent, on EVERY host. ⛔ It was registered by
+        /// <c>NedReplicationModule</c> only (CE-3053), so the offline editor (<c>NullReplicationModule</c>) never ran it: every deleted unit's parts lived on for
+        /// the session (a platoon deleted with its men left 93). The pack is what every host composes, so the cleanup lives here — the same MOVE as ghost
+        /// promotion (P2). 📄 docs/DESIGN_Sensors_And_Doctrine.md CE-3053 row.</summary>
+        public Fdp.Toolkit.Replication.Systems.SubEntityCleanupSystem PartCleanupSystem { get; } = new();
+
         /// <summary>⭐ Macros S3a ④ — expands the macro instances this node creates (§15).</summary>
         public Hrot.Common.Macros.MacroExpansionSystem MacroExpansionSystem { get; }
 
@@ -350,12 +356,13 @@ namespace Hrot.Common.EntityCreation
             kernel.RegisterGlobalSystem(SeatPresetSystem);     // WS-4 (W-I) — a host's seat presets board their seats
             kernel.RegisterGlobalSystem(SpawnLevelSystem);     // CE-3271 (Q94 D) — the birth level, where the position is owned
             kernel.RegisterGlobalSystem(MacroExpansionSystem); // macros S3a ④ — an instance created here expands here
+            kernel.RegisterGlobalSystem(PartCleanupSystem);    // CE-4982 — a part dies with its parent, on every host (PostSimulation)
             kernel.RegisterModule(new Fdp.ModuleHost.Scheduling.SingleSystemModule("NetworkSpawning", SpawnSystem));   // BeforeSync
 
             var missing = Unserviceable(new object[]
             {
                 SpawnSystem, RequestSystem, FinalizationSystem, PromotionSystem, ObstacleBakeSystem, SeatPresetSystem, SpawnLevelSystem,
-                MacroExpansionSystem, HeldChildParticipant, RoundIdentitySystem,
+                MacroExpansionSystem, HeldChildParticipant, RoundIdentitySystem, PartCleanupSystem,
             }.Concat(NetworkSystems));
             if (missing.Length > 0)
                 Fdp.Core.Logging.FdpLog<EntityCreation>.Warn(missing);
@@ -400,6 +407,9 @@ namespace Hrot.Common.EntityCreation
             if (!seen.Contains(RoundIdentitySystem))
                 missing.Add($"{nameof(RoundIdentitySystem)} (LightweightRoundIdentitySystem, CE-11050) — visible rounds (shells, grenades, rockets, tracers) never get a network id, " +
                             "so no viewer and no gateway sees them (R-271)");
+            if (!seen.Contains(PartCleanupSystem))
+                missing.Add($"{nameof(PartCleanupSystem)} (SubEntityCleanupSystem, CE-4982) — a deleted unit's parts (weapon mounts, EQS sensors) outlive it " +
+                            "for the session. ⚠ This USED to be registered by NedReplicationModule");
             if (!seen.Contains(FinalizationSystem))
                 missing.Add($"{nameof(FinalizationSystem)} — phase-2 ACKs will never be dispatched, so a " +
                             "requester waits forever");

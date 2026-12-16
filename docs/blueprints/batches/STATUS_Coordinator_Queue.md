@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-02 · current-answer: §1
+state: LIVE · updated: 2026-12-16 · current-answer: §1
 related-designs:
   - ../../designs/training/PLAN_Training_Build.md — the plan this queue follows (coordinator: stages 1–4, 7, the 9 host + web app)
   - ../RESUME_Coordinator_Training_Build.md — the lane's resume doc (what is built, how the worker is used)
@@ -11,6 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-16 09:05` — idle — waiting for a handoff.** The tutorial programme ([TUTORIAL_Editor_House_Defence](../../presentation/TUTORIAL_Editor_House_Defence.md)) waits on: behaviors CE-4988 (R-4399, a platoon's Defend spreads its line squads ⇒ T4b answer key) · backend CE-4987 (the squads' grenadiers) and CE-4975 (the vehicle's Attack ⇒ T3) · backend CE-2584 (T1b re-capture). ui CE-4985/4986 checked live and closed. Lanes merged hourly.
 ⭐ **`2026-12-03` — engagement dispatched** (user: *"i wish you keep working on the determinism while ui and backend can together work on marksmanship engagement"*): → backend CE-4809 (E-1 the shot record for a figure, E-2 the indicators, E-3 the scenario family) · → ui CE-4817 (the debrief cards, the seek into DAR), after backend's H-E1. ⇒ **coordinator: CE-4796 (building) → CE-4794 → CE-4792.**
 ⭐ **`2026-12-03` — lanes merged** (backend 25, ui 54; two tracker conflicts resolved row by row). ui DONE: CE-4814 (the Start-surface button, font fixes) and CE-4815 (ONE `TrainingComposition` + ONE station core / bundle, the CGF brain node runs self-training — `scripts/tr-cgf-self-training.py`). Backend: CE-4813 done; P-5 (CE-3516) handed back = CE-4794 ②; `tr-cabin-replay` waits on CE-4792. ⇒ coordinator queue: **CE-4796 now SERIOUS** (a false GO on navigation, ui's NOTE) · CE-4794 · CE-4792.
 ⭐ **`2026-12-02` — R-4310 (refines R-1059)** — 🔒 user: *"brain separate from muscle nodes connected over the network"* — self-training also runs on a CGF brain node WITH its UI, the muscle nodes separate processes; the brain node hosts the service and controls the station. → ui [HANDOFF_Coordinator_To_UI_Self_Training_On_The_CGF_Node.md](HANDOFF_Coordinator_To_UI_Self_Training_On_The_CGF_Node.md) (CE-4815, a frame: ONE station composition shared by the editor and the CGF node).

@@ -169,10 +169,17 @@ namespace Fdp.Toolkit.Combat
             return Stops(world, terrain, mount, ammo, warhead, origin, aim);
         }
 
+        /// <summary>⭐ <c>CE-2584</c> — how far from the muzzle a blind round's stop counts as the shooter's OWN cover (m). 📐 Measured: own cover 2.0–2.6 m
+        /// (<c>uf-car-shootout</c>); the nearest other stop that was held, 9 m; a building on a 150 m line ~30 m (<c>pc-defend-house</c>).</summary>
+        public const float BlindCoverMetres = 4f;
+
         /// <summary>
         /// ⭐⭐ <c>CE-3571</c> (user, <c>2026-12-15</c>: option A) — the hold for a DIRECT round at a POINT (blind fire at where the enemy was last known, a
-        /// burst at a spot): <see cref="MuzzleMasked"/>, AND held when the terrain stops the round in the half of its line NEARER THE SHOOTER — a blind
-        /// round is meant for the cover round the enemy's spot, never the cover in front of the man firing it. 📐 Measured (<c>uf-car-shootout</c>): every
+        /// burst at a spot): <see cref="MuzzleMasked"/>, AND held when the terrain stops the round within <see cref="BlindCoverMetres"/> of the
+        /// muzzle — the cover he fires from; a blind round is meant for the cover round the enemy's spot, never the cover in front of the man firing it.
+        /// ⭐ <c>CE-2584</c> (behaviors' finding, <c>2026-12-16</c>): ⛔ SUPERSEDED "the half of its line nearer the shooter" — that grows with range: in
+        /// <c>pc-defend-house</c> it refused 420 blind rounds Blue fired 150 m past a building ~30 m out, and a <c>Masked</c> refusal moves the shooter
+        /// (CE-2218), so the base of fire never settled. 📐 Measured (<c>uf-car-shootout</c>): every
         /// round a man fired into his OWN cover car was a blind round at a point, the car 2.16–2.42 m out — just past <see cref="MuzzleClearanceM"/>;
         /// an AIMED round takes <c>AimPoint.For</c> (Peek and Fire §10.10) and all 66 were clear. ⛔ Not an arc or a bomb (as <see cref="MuzzleMasked"/>).
         /// </summary>
@@ -189,7 +196,8 @@ namespace Fdp.Toolkit.Combat
             if (Vector3.DistanceSquared(origin, aim) < 1e-6f) return false;
             var (penetration, _) = CombatTkb.RoundOf(world, mount, ammo);
             float damage = 1f;
-            return TerrainPenetration.Carry(terrain, origin, aim, ref damage, ref penetration, out float stopT) && stopT < 0.5f;
+            return TerrainPenetration.Carry(terrain, origin, aim, ref damage, ref penetration, out float stopT)
+                && stopT * Vector3.Distance(origin, aim) < BlindCoverMetres;   // ⭐ CE-2584 — a distance from the muzzle, never a share of the line
         }
 
         /// <summary>

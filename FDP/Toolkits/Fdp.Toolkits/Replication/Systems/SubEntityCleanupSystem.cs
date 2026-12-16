@@ -17,17 +17,20 @@ namespace Fdp.Toolkit.Replication.Systems
 
             EnsureQueriesInitialized(repo);
 
-            using var ecb = new EntityCommandBuffer();
-
+            // ⭐ CE-4982 — 0 B per steady frame (it now runs on every host, the editor included): the dead parts are gathered into a reused buffer and
+            //   destroyed after the walk. ⛔ Was a `new EntityCommandBuffer()` every frame.
+            _dead.Clear();
             foreach (var entity in _partQuery!)
             {
                 var meta = repo.GetComponent<PartMetadata>(entity);
                 if (!repo.IsAlive(meta.ParentEntity))
-                    ecb.DestroyEntity(entity);
+                    _dead.Add(entity);
             }
-
-            ecb.Playback(repo);
+            for (int i = 0; i < _dead.Count; i++)
+                if (repo.IsAlive(_dead[i])) repo.DestroyEntity(_dead[i]);
         }
+
+        private readonly System.Collections.Generic.List<Entity> _dead = new();
 
         private void EnsureQueriesInitialized(EntityRepository repo)
         {

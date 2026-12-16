@@ -1747,6 +1747,8 @@ namespace Fdp.Toolkit.Combat.Tests
         /// ⭐⭐ <c>CE-3571</c> (option A) — a BLIND round at a point is refused <see cref="FireRefusal.Masked"/> when its own side's cover stops it — a car whose near
         /// face is 2.25 m out, past <see cref="Fdp.Toolkit.Combat.LineOfFire.MuzzleClearanceM"/> (the measured <c>uf-car-shootout</c> case); the same burst at a
         /// point just behind a car near the TARGET (the far half) flies. 🔴 Red-proof: the at-point branch back on <c>MuzzleMasked</c> ⇒ the first round flies.
+        /// ⭐ <c>CE-2584</c> — and a burst 95 m out past a car ~28 m out (a building in <c>pc-defend-house</c>) flies too: that is not his cover. 🔴 Red-proof:
+        /// the near-half rule (<c>stopT &lt; 0.5</c>) back ⇒ the third round is held.
         /// </summary>
         [Fact]
         public void CE3571_ABlindRoundStoppedByItsOwnSidesCover_IsRefused_ABurstAtTheEnemysCover_Flies()
@@ -1764,6 +1766,13 @@ namespace Fdp.Toolkit.Combat.Tests
             _world.Bus.SwapBuffers();
             _sys.Execute(_world, 0.016f);
             Assert.Equal(1, RoundsFlown());
+            Assert.True(TheAnswer().Fired);
+
+            CarWorld(30f);    // ⭐ CE-2584 — something ~28 m out on a 95 m line: the near half, but not his own cover
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = new Vector3(95f, 0f, 1f), RequestId = 23 });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            Assert.Equal(2, RoundsFlown());
             Assert.True(TheAnswer().Fired);
         }
 
