@@ -190,7 +190,7 @@ public sealed class PersonOutfitsRail
     }
 
     private const string BeardPin1105 = "00011121010210120201202202201120202201200020112112212222220212200221002201221201";
-    private static readonly long[] Fighters = [2003, 2010, 2011, 2012];
+    private static readonly long[] Fighters = [2003, 2010, 2012];   // CE-6557: 2011 merged into 2003
 
     /// <summary>⭐ CE-4648 polish — the odds the user asked for, pinned over seeds 1–500 of the REAL catalogue: a Middle-East fighter wears head cover (shemagh, face wrap or skullcap)
     /// in ≥ 75 % of seeds and a chest rig in ≥ 60 %; a boy often wears a small thobe. (Also writes the thumbnails' "typical" seed table when HROT_GEN_THUMB_SEEDS=1.)</summary>
@@ -236,7 +236,7 @@ public sealed class PersonOutfitsRail
                 _ => o.HeadKind is OutfitHead.Shemagh or OutfitHead.ShemaghFaceWrap && o.OverKind == OutfitOver.ChestRig,
             };
             var json = new System.Text.StringBuilder("{\n");
-            long[] types = [1105, 1107, 1109, 1111, 1112, 1113, 1114, 1115, 1116, 2003, 2010, 2011, 2012, 2019, 2020, 2021];
+            long[] types = [1105, 1107, 1109, 1111, 1112, 1113, 1114, 1115, 1116, 2003, 2010, 2012, 2019, 2020, 2021];   // CE-6557: 2011 merged into 2003
             for (int k = 0; k < types.Length; k++)
             {
                 var seeds = new List<long>();

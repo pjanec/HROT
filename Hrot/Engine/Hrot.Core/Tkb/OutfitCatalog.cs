@@ -203,7 +203,7 @@ namespace Hrot.Core.Tkb
         };
 
         /// <summary>
-        /// 2003 / 2010 / 2011 / 2012 — a Middle-East FIGHTER (OF-10, OF-12): drab shirt, military jacket or robe, often an ammunition chest rig (60 %), a
+        /// 2003 / 2010 / 2012 — a Middle-East FIGHTER (2011 merged into 2003, CE-6557) (OF-10, OF-12): drab shirt, military jacket or robe, often an ammunition chest rig (60 %), a
         /// shemagh (sometimes across the face — khaki, drab, check or black), a cap or nothing, straight trousers or the baggy shalwar (a third), short hair,
         /// almost always bearded. ⛔ No camouflage: his top is no <c>Uniform</c>.
         /// </summary>
