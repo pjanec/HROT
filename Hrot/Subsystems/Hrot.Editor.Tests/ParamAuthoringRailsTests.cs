@@ -163,7 +163,7 @@ public sealed class ParamAuthoringRailsTests
         Assert.True(n.ZeroReadsDefault(move, "Speed"));
         Assert.Equal("The asked speed (m/s); 0 = the behaviour's default.", n.Help(move, "Speed"));
         Assert.False(string.IsNullOrEmpty(n.Help(move, "Location")));
-        n.HasUnit = true; n.Dis = new DISEntityType { Kind = 3, Domain = 1, Category = 1 };
+        n.HasUnit = true; n.Dis = new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army };
         Assert.True(n.Hidden(move, "Lights"));
         var attack = typeof(Hrot.AI.Behaviors.Orders.AttackOrder);
         Assert.Equal("Target (or position)", n.Label(attack, "Target"));

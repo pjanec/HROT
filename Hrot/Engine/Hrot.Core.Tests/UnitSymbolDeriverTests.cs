@@ -33,7 +33,7 @@ namespace Hrot.Core.Tests
             Unit(db, MotPlt, "Platoon", (TkbEntityTypes.Infantry_Rifleman, 28), (Truck, 3));
             Unit(db, TankCoy, "Company", (TkbEntityTypes.Tank_M1Abrams, 14), (TkbEntityTypes.IFV_Bradley, 1));
             Unit(db, EnemyCoy, "Company", (TkbEntityTypes.Infantry_Rifleman, 90), (TkbEntityTypes.WeaponSystem_Mortar81, 6));
-            var scout = new TkbTemplate("Test scout", ReconMan) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = 1 } };
+            var scout = new TkbTemplate("Test scout", ReconMan) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army } };
             scout.AddDescriptor(new MapVisualDef { SymbolRole = SymbolRole.Reconnaissance });
             db.Register(scout);
             Unit(db, ReconSquad, "Squad", (ReconMan, 6));

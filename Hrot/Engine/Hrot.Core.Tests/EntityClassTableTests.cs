@@ -64,7 +64,7 @@ namespace Hrot.Map.Common.Tests
         {
             var civilian = EntityClassTable.Default.Find("Civilian");
             Assert.NotNull(civilian);
-            foreach (var dis in new[] { "3.1.0.2.0.0.0", "3.1.225.2.1.1.0", "3.1.0.3.0.0.0", "3.1.0.1.0.0.0", "1.1.0.2.0.0.0", "3.2.0.2.0.0.0" })
+            foreach (var dis in new[] { "3.1.0.130.0.0.0", "3.1.225.120.1.1.0", "3.1.0.139.0.0.0", "3.1.0.140.0.0.0", "3.1.0.50.0.0.0", "3.1.0.11.0.0.0", "1.1.0.130.0.0.0", "3.2.0.130.0.0.0" })   // ⭐ R-1067 — the SISO civilian range 120-139, its edges and neighbours
             {
                 Assert.True(DISEntityType.TryParse(dis, out var t), dis);
                 Assert.Equal(civilian!.Mask.Matches(t), Fdp.Toolkit.Combat.Armament.IsCivilianClass(t));

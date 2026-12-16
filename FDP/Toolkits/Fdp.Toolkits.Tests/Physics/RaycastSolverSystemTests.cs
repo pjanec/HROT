@@ -704,7 +704,7 @@ namespace Fdp.Toolkit.Physics.Tests
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.WeaponSystemState>()) _world.RegisterComponent<Fdp.Toolkit.Combat.WeaponSystemState>();
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
             var db = new Fdp.Toolkit.Tkb.TkbDatabase();
-            var t = new Fdp.Interfaces.TkbTemplate("T-test HMG", HmgType) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 50, Subcategory = 1 } };
+            var t = new Fdp.Interfaces.TkbTemplate("T-test HMG", HmgType) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = DisCodes.LandCategory.FixedGun, Subcategory = DisCodes.WeaponSystem.GunHmg } };
             t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 80f, ArmorFront = 1.5f, ArmorSide = 1.5f, ArmorRear = 1.5f, ArmorTop = 1.5f });
             db.Register(t);
             _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);

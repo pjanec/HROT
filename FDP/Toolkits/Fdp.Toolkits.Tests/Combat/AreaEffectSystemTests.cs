@@ -745,7 +745,7 @@ namespace Fdp.Toolkit.Combat.Tests
             frag.AddDescriptor(new WarheadDto { Kind = WarheadKind.Fragmentation, ExplosiveKg = 0.2f, FragmentRadiusM = 30f, FragmentCount = 800f,
                                                 FragmentHitDamage = 5f, FragmentWoundDamage = 20f, FragmentPenetrationMm = 3.5f });
             db.Register(frag);
-            db.Register(new TkbTemplate("S3 soldier", SoldierType) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = 1 } });
+            db.Register(new TkbTemplate("S3 soldier", SoldierType) { DisType = new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army } });
             db.Register(new TkbTemplate("S3 civilian", CivilianType) { DisType = new DISEntityType { Kind = 3, Domain = 1 } });
             if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>())
                 _w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();

@@ -27,21 +27,22 @@ namespace Hrot.Presentation.Tests.Map3D;
 [Collection(Map3DFrameRail.Serial)]
 public sealed class AnimalModelRail
 {
-    private static DISEntityType Dis(byte domain, byte category) => new() { Kind = 3, Domain = domain, Category = category, Subcategory = 1 };
+    /// <summary>⭐ R-1067 — SISO: an animal is category 200 (land mammal / air bird), its SPECIES the subcategory.</summary>
+    private static DISEntityType Dis(byte domain, byte species) => new() { Kind = 3, Domain = domain, Category = 200, Subcategory = species };
 
     // ── ⭐ AU-2: every animal resolves to its family — never the man ──────────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(1, 200, VisualFamily.Cattle)] [InlineData(1, 201, VisualFamily.Sheep)] [InlineData(1, 202, VisualFamily.Horse)] [InlineData(1, 203, VisualFamily.Dog)]
-    [InlineData(1, 204, VisualFamily.Cat)] [InlineData(2, 205, VisualFamily.Bird)] [InlineData(1, 206, VisualFamily.Poultry)] [InlineData(1, 207, VisualFamily.Pig)] [InlineData(1, 208, VisualFamily.Goat)] [InlineData(1, 209, VisualFamily.Rabbit)]
+    [InlineData(1, 60, VisualFamily.Cattle)] [InlineData(1, 40, VisualFamily.Sheep)] [InlineData(1, 80, VisualFamily.Horse)] [InlineData(1, 10, VisualFamily.Dog)]
+    [InlineData(1, 220, VisualFamily.Cat)] [InlineData(2, 0, VisualFamily.Bird)] [InlineData(2, 22, VisualFamily.Poultry)] [InlineData(1, 50, VisualFamily.Pig)] [InlineData(1, 41, VisualFamily.Goat)] [InlineData(1, 221, VisualFamily.Rabbit)]
     public void EveryAnimalDisType_ResolvesToItsFamily_NeverThePerson_AndHasAPickerGlyph(byte domain, byte category, VisualFamily family)
     {
         Assert.Equal(family, VisualFamilies.Of(Dis(domain, category)));
         Assert.True(VisualFamilies.IsAnimal(family));
         Assert.NotNull(VisualFamilies.IconName(family));
         Assert.NotEqual(VisualFamily.Person, VisualFamilies.Of(Dis(domain, category)));
-        // a person (3.1.*.1-3) is still a person
-        Assert.Equal(VisualFamily.Person, VisualFamilies.Of(new DISEntityType { Kind = 3, Domain = 1, Category = 1 }));
+        // a person (SISO v37 organisations, R-1067) is still a person
+        Assert.Equal(VisualFamily.Person, VisualFamilies.Of(new DISEntityType { Kind = 3, Domain = 1, Category = Fdp.Core.DisCodes.LifeFormCategory.Army }));
     }
 
     // ── ⭐ AU-2 (2-D): the map draws an animal as a body outline, never the man's line ────────────────────────────────────────────
@@ -50,16 +51,16 @@ public sealed class AnimalModelRail
     public void TheTwoDMap_DrawsEveryAnimalAsABodyOutline_TheFlockAsACluster_NeverAsTheMansLine()
     {
         var lib = new Hrot.Presentation.Map.EntityClassShapeLibrary();
-        var man = lib.GetShape(null, new DISEntityType { Kind = 3, Domain = 1, Category = 1, Subcategory = 1 }.Value);
+        var man = lib.GetShape(null, new DISEntityType { Kind = 3, Domain = 1, Category = Fdp.Core.DisCodes.LifeFormCategory.Army, Subcategory = 5 }.Value);
         Assert.Equal(GizmoMap.Presentation.Shapes.DefaultEntityShapeLibrary.Humanoid, man.Name);   // a person is still the line
-        foreach (var (domain, category, expected) in new (byte, byte, string)[] { (1, 200, "animal_quadruped"), (1, 201, "animal_quadruped"), (1, 202, "animal_quadruped"), (1, 203, "animal_quadruped"),
-                                                                                  (1, 204, "animal_quadruped"), (1, 206, "animal_quadruped"), (1, 207, "animal_quadruped"), (1, 208, "animal_quadruped"), (2, 205, "animal_bird") })
+        foreach (var (domain, category, expected) in new (byte, byte, string)[] { (1, 60, "animal_quadruped"), (1, 40, "animal_quadruped"), (1, 80, "animal_quadruped"), (1, 10, "animal_quadruped"),
+                                                                                  (1, 220, "animal_quadruped"), (2, 22, "animal_quadruped"), (1, 50, "animal_quadruped"), (1, 41, "animal_quadruped"), (2, 0, "animal_bird") })
         {
-            var shape = lib.GetShape(null, new DISEntityType { Kind = 3, Domain = domain, Category = category, Subcategory = 1 }.Value);
+            var shape = lib.GetShape(null, Dis(domain, category).Value);
             Assert.Equal(expected, shape.Name);
             Assert.True(shape.Elements[0].IsClosed && shape.Elements[0].LocalVertices.Length >= 8 || expected == "animal_bird", "a closed body, not a stroke");
         }
-        var flock = lib.GetShape(null, new DISEntityType { Kind = 3, Domain = 2, Category = 205, Subcategory = 2 }.Value);
+        var flock = lib.GetShape(null, new DISEntityType { Kind = 3, Domain = 2, Category = 200, Extra = Fdp.Core.DisCodes.Extra.IrregularFlock }.Value);   // ⭐ R-1067 — SISO's flock variant (Extra 4)
         Assert.Equal("animal_flock", flock.Name);
         Assert.True(flock.Elements.Count >= 4, "a cluster of small birds");
     }

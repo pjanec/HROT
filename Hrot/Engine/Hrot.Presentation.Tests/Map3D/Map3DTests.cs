@@ -702,7 +702,7 @@ public sealed class Map3DTests
         Assert.False(In("units_air", new DISEntityType { Kind = 2, Domain = 2, Country = 225, Category = 1, Subcategory = 8 }));      // Javelin
         Assert.False(In("units_air", new DISEntityType { Kind = 8, Domain = 2, Category = 2 }));                                     // a flare
         Assert.True(In("units_ground", new DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 1 }));                    // a tank
-        Assert.True(In("units_ground", new DISEntityType { Kind = 3, Domain = 1, Country = 225, Category = 1 }));                    // a soldier
+        Assert.True(In("units_ground", new DISEntityType { Kind = 3, Domain = 1, Country = 225, Category = DisCodes.LifeFormCategory.Army }));                    // a soldier
         Assert.True(In("units_air", new DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 20 }));                      // a helicopter
     }
 

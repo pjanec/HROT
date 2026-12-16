@@ -23,7 +23,7 @@ namespace Hrot.SimHost.Tests
         {
             using var repo = new EntityRepository();
             var entity = repo.CreateEntity();
-            repo.SetDisType(entity, new DISEntityType { Kind = 3, Domain = 1, Country = 225, Category = 1 });
+            repo.SetDisType(entity, new DISEntityType { Kind = 3, Domain = 1, Country = 225, Category = DisCodes.LifeFormCategory.Army });
 
             var serializer = new ScenarioSerializerBuilder(SubsystemType).RegisterTranslator(new DisEntityTypeTranslator()).Build();
             var dom = serializer.Serialize(repo, new ScenarioHeader(SubsystemType));

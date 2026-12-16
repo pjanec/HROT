@@ -682,7 +682,7 @@ namespace Hrot.Editor.Tests.Adapters
         private static int NetIdFor(Entity e) => 1000 + e.Index;
 
         /// <summary>⭐ CE-4350 — the DIS type of the Insurgent template (life form · land · Infantry class).</summary>
-        private static DISEntityType InsurgentDis => new() { Kind = 3, Domain = 1, Category = 1 };
+        private static DISEntityType InsurgentDis => new() { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Insurgent };
 
         [Fact]
         public void GetAvailableBehaviors_InsurgentWithRegisteredCombatPosture_ReturnsIt()

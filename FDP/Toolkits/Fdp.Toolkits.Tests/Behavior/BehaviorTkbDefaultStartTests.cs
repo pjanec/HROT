@@ -54,7 +54,7 @@ namespace Fdp.Toolkit.Behavior.Tests
                 return e;
             }
             var civilian = Make(new DISEntityType { Kind = Fdp.Toolkit.Combat.Armament.CivilianKind, Domain = Fdp.Toolkit.Combat.Armament.CivilianDomain, Category = Fdp.Toolkit.Combat.Armament.CivilianCategory });
-            var soldier = Make(new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            var soldier = Make(new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Army });
             Assert.True(world.HasComponent<Fdp.Toolkit.Creatures.Demeanour>(civilian));
             Assert.Equal(Fdp.Toolkit.Combat.GestureKind.None, world.GetComponentRO<Fdp.Toolkit.Creatures.Demeanour>(civilian).Kind);
             Assert.False(world.HasComponent<Fdp.Toolkit.Creatures.Demeanour>(soldier));
