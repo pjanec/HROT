@@ -4,7 +4,7 @@
     {
       "name": "Soldier",
       "plan": "Person",
-      "dis": "3.1.*.1",
+      "dis": ["3.1.*.10", "3.1.*.11", "3.1.*.13", "3.1.*.30", "3.1.*.100", "3.1.*.101", "3.1.*.102", "3.1.*.110"],
       "zones": [
         { "zone": "Head",  "parts": [5],          "armour": { "front": 0, "side": 3, "rear": 3, "top": 3 }, "multiplier": 4.0, "effect": "None", "shockSeconds": 0, "shockStoppedSeconds": 3 },
         { "zone": "Torso", "parts": [4],          "armour": { "front": 5, "side": 0, "rear": 5, "top": 0 }, "multiplier": 1.0, "effect": "None", "shockSeconds": 8, "shockStoppedSeconds": 5 },
@@ -26,7 +26,7 @@
     {
       "name": "Tank",
       "plan": "TrackedVehicle",
-      "dis": "1.1.*.1",
+      "dis": ["1.1.*.1", "1.1.*.3.31", "1.1.*.3.4"],
       "ammoStowage": [1],
       "fuelStowage": [5],
       "smoulderSeconds": 1800,
@@ -170,7 +170,7 @@
     {
       "name": "Bulldozer",
       "plan": "TrackedVehicle",
-      "dis": "1.1.*.9.1",
+      "dis": "1.1.*.3.22",
       "fuelStowage": [
         5
       ],
@@ -210,7 +210,7 @@
     {
       "name": "HmgWeapon",
       "plan": "WeaponSystem",
-      "dis": ["1.1.*.50", "1.1.*.50.1"],
+      "dis": ["1.1.*.42", "1.1.*.42.1"],
       "kit": "Hmg",
       "inheritArmour": true,
       "zones": [
@@ -222,7 +222,7 @@
     {
       "name": "MinigunWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.2",
+      "dis": "1.1.*.42.2",
       "kit": "Minigun",
       "inheritArmour": true,
       "zones": [
@@ -234,7 +234,7 @@
     {
       "name": "AtgmWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.3",
+      "dis": "1.1.*.43.1",
       "kit": "Atgm",
       "inheritArmour": true,
       "zones": [
@@ -246,7 +246,7 @@
     {
       "name": "LauncherWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.4",
+      "dis": "1.1.*.43.2",
       "kit": "Launcher",
       "inheritArmour": true,
       "zones": [
@@ -258,7 +258,7 @@
     {
       "name": "SentryWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.5",
+      "dis": ["1.1.*.42.3", "1.1.*.42.4"],
       "kit": "Sentry",
       "inheritArmour": true,
       "zones": [
@@ -270,7 +270,7 @@
     {
       "name": "ManpadsWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.6",
+      "dis": "1.1.*.43.3",
       "kit": "Manpads",
       "inheritArmour": true,
       "zones": [
@@ -282,7 +282,7 @@
     {
       "name": "AaGunWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.7",
+      "dis": "1.1.*.42.5",
       "kit": "AaGun",
       "inheritArmour": true,
       "zones": [
@@ -294,7 +294,7 @@
     {
       "name": "RifleWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.8",
+      "dis": "1.1.*.42.6",
       "kit": "Rifle",
       "inheritArmour": true,
       "zones": [
@@ -306,7 +306,7 @@
     {
       "name": "PistolWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.9",
+      "dis": "1.1.*.42.7",
       "kit": "Pistol",
       "inheritArmour": true,
       "zones": [
@@ -318,7 +318,7 @@
     {
       "name": "ChargeWeapon",
       "plan": "WeaponSystem",
-      "dis": "1.1.*.50.10",
+      "dis": "1.1.*.43.4",
       "kit": "Charge",
       "inheritArmour": true,
       "zones": [
@@ -440,7 +440,7 @@
     {
       "name": "TwinEngineJet",
       "plan": "FixedWing",
-      "dis": "1.2.*.1.200",
+      "dis": "1.2.222.1.2",
       "ammoStowage": [7],
       "fuelStowage": [2],
       "smoulderSeconds": 600,

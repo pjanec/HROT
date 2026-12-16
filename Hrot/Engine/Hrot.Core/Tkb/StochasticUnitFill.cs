@@ -55,7 +55,7 @@ namespace Hrot.Core.Tkb
             if (!db.TryGetByType(type, out var t) || t == null) return false;
             var loco = t.GetDescriptor<LocomotionDto>();
             if (loco != null && loco.Class != LocomotionClass.Unknown) return loco.Class == LocomotionClass.Pedestrian;
-            return t.DisType.Kind == 3;
+            return t.DisType.Kind == DisCodes.Kind.LifeForm;
         }
 
         /// <summary>The slot role of a person: from the slot's designation, else from his first mount's category.</summary>

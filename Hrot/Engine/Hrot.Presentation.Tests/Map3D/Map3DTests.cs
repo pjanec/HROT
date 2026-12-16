@@ -1619,7 +1619,7 @@ public sealed class Map3DTests
     [Fact]
     public void CE4648_OF7_DressingFiveHundredPeople_AllocatesNothing()
     {
-        long[] types = [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 2002, 2003, 2010, 2011, 2012, 1201, 1203];
+        long[] types = [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 2002, 2003, 2010, 2012, 1201, 1203];   // CE-6557: 2011 merged into 2003
         var looks = new EntityBodyLayer3D.TypeLook[types.Length];
         for (int i = 0; i < types.Length; i++) looks[i] = LookOf(types[i]);
         var details = new System.Collections.Generic.List<PartDetail>(64);

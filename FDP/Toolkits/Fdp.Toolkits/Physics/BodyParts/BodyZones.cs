@@ -138,7 +138,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
             var dis = t.DisType;
             if (Fdp.Toolkit.Animals.Animals.IsAnimalDis(dis) && own == null) return null;   // ⭐ CE-4623 AB-1 (AR-19): an animal is hit as a whole body, never a man's zones
             var (profile, pattern) = Match(dis);
-            if (profile == null && dis.Kind != 3 && own == null) return null;   // ⛔ a profile never adds a body to a non-person
+            if (profile == null && dis.Kind != DisCodes.Kind.LifeForm && own == null) return null;   // ⛔ a profile never adds a body to a non-person
             var plan = profile?.Plan ?? BodyPlan.Person;
             var platform = t.GetDescriptor<CombatPlatformDefDto>();
             if (plan != BodyPlan.Person && platform == null) return null;   // ⛔ HL-12 / S2-5: a vehicle with no combat platform has no body

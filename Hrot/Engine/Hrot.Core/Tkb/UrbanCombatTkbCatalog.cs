@@ -220,7 +220,7 @@ namespace Hrot.Core.Tkb
             // CivilianCar (1002)
             {
                 var t = new TkbTemplate("CivilianCar", TkbCivilianCar);
-                Master(t, "CivilianCar", new DISEntityType { Kind = 1, Domain = 1, Category = 81, Subcategory = 10 });   // ⭐ CE-11042 — SISO-REF-010 Car › Generic
+                Master(t, "CivilianCar");   // ⭐ CE-11042 — SISO-REF-010 Car › Generic
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = 1.5f });
                 var car = CarrierDefDto.PassengerSeats(4);   // ⭐ CE-2151 (R-2009) — a car seats four beside its (abstract) driver
                 // ⭐ CE-3233 (civilians B-11b, AW-12, §7.13 ST-9) — and its BOOT: one cargo station, stowed and concealed (a car bomb's load
@@ -244,18 +244,18 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-11042 (R-11020) — each kind its own SISO-REF-010 DIS type, so a DIS-only image generator tells a bus from a sedan:
             //   Car 81 › 43 sedan / 63 wagon / 52 5-door hatchback (compact) / 113 SUV; Single Unit Cargo Truck 83 › 74 delivery van / 101 box
             //   delivery truck; Bus 82 › 1 commuter (flat nose). Values from open-dis7's enumerations (generated from SISO-REF-010).
-            TrafficCar(tkb, "Sedan", TkbTrafficSedan, 4.6f, 1.8f, 1.45f, 24f, "passenger", 3f, "Sedan", 81, 43);
-            TrafficCar(tkb, "Estate", TkbTrafficEstate, 4.7f, 1.82f, 1.5f, 24f, "passenger", 2f, "Estate", 81, 63);
-            TrafficCar(tkb, "Hatchback", TkbTrafficHatchback, 3.7f, 1.66f, 1.5f, 22f, "passenger", 3f, "SmallHatch", 81, 52);
-            TrafficCar(tkb, "Suv", TkbTrafficSuv, 4.6f, 1.9f, 1.75f, 23f, "passenger", 2f, "Suv", 81, 113);
-            TrafficCar(tkb, "DeliveryVan", TkbTrafficVan, 5.3f, 2.0f, 2.3f, 20f, "delivery", 1.5f, "Van", 83, 74);
-            TrafficCar(tkb, "CityBus", TkbTrafficBus, 12.0f, 2.55f, 3.0f, 15f, "bus", 0.4f, "Bus", 82, 1);
-            TrafficCar(tkb, "BoxTruck", TkbTrafficTruck, 8.0f, 2.5f, 3.4f, 18f, "truck", 0.6f, "BoxTruck", 83, 101);
+            TrafficCar(tkb, "Sedan", TkbTrafficSedan, 4.6f, 1.8f, 1.45f, 24f, "passenger", 3f, "Sedan");
+            TrafficCar(tkb, "Estate", TkbTrafficEstate, 4.7f, 1.82f, 1.5f, 24f, "passenger", 2f, "Estate");
+            TrafficCar(tkb, "Hatchback", TkbTrafficHatchback, 3.7f, 1.66f, 1.5f, 22f, "passenger", 3f, "SmallHatch");
+            TrafficCar(tkb, "Suv", TkbTrafficSuv, 4.6f, 1.9f, 1.75f, 23f, "passenger", 2f, "Suv");
+            TrafficCar(tkb, "DeliveryVan", TkbTrafficVan, 5.3f, 2.0f, 2.3f, 20f, "delivery", 1.5f, "Van");
+            TrafficCar(tkb, "CityBus", TkbTrafficBus, 12.0f, 2.55f, 3.0f, 15f, "bus", 0.4f, "Bus");
+            TrafficCar(tkb, "BoxTruck", TkbTrafficTruck, 8.0f, 2.5f, 3.4f, 18f, "truck", 0.6f, "BoxTruck");
 
             // MilitaryAPC (2001)
             {
                 var t = new TkbTemplate("MilitaryAPC", TkbMilitaryApc);
-                Master(t, "MilitaryAPC", new DISEntityType { Kind = 1, Domain = 1, Category = 2 });
+                Master(t, "MilitaryAPC");
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = 2.5f });
                 var apc = CarrierDefDto.PassengerSeats(8);   // ⭐ CE-2151 (R-2009) — the APC carries a squad (the convoy ambush boards five)
                 // ⭐ BR-16 (Urban Battle §4 ⑧; R-1001 — a vehicle's weapon is a TKB preset) — a 12.7 mm REMOTE weapon station: a Gunner
@@ -291,7 +291,7 @@ namespace Hrot.Core.Tkb
             //   un-stowed weapon). ⛔ never armed here: an armed body would hold TWO rifles and PrimaryMount prefers his own (§22.6 R-4).
             {
                 var t = new TkbTemplate("TraineeBody", TkbTraineeBody);
-                Master(t, "TraineeBody", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                Master(t, "TraineeBody");
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });
                 t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });
@@ -309,7 +309,7 @@ namespace Hrot.Core.Tkb
             //   who has done nothing hostile is no target, whatever his side. The scenarios' unarmed hostiles and decoys are these.
             {
                 var t = new TkbTemplate("UnarmedFighter", TkbUnarmedFighter);
-                Master(t, "UnarmedFighter", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                Master(t, "UnarmedFighter");
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.7f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });
                 t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = 0, CanMove = true, CanInteract = true });
@@ -321,7 +321,7 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-1032 — Grenadier (2004): the InfantrySoldier, plus hand grenades on mount 1
             {
                 var t = new TkbTemplate("Grenadier", TkbGrenadier);
-                Master(t, "Grenadier", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                Master(t, "Grenadier");
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });   // ⭐ AQ88 A (R-265) — a person can RUN (was 2.0, every run clamped to a walk); the stance scales it (StanceSpeed)
                 t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });
@@ -344,7 +344,7 @@ namespace Hrot.Core.Tkb
             //   FLAMETHROWER as his ONLY mount (so an order to fire uses it — mount 0, the one FlameJets reads); its fuel is the flame munition
             {
                 var t = new TkbTemplate("FlamethrowerSoldier", TkbFlamethrowerSoldier);
-                Master(t, "FlamethrowerSoldier", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                Master(t, "FlamethrowerSoldier");
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });   // ⭐ AQ88 A (R-265) — a person can RUN (was 2.0, every run clamped to a walk); the stance scales it (StanceSpeed)
                 t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });
@@ -367,7 +367,7 @@ namespace Hrot.Core.Tkb
             //   stays grenade-free, so no other demo's weapon brain starts throwing (R-261).
             {
                 var t = new TkbTemplate("AssaultRifleman", TkbAssaultRifleman);
-                Master(t, "AssaultRifleman", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                Master(t, "AssaultRifleman");
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });
                 t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });
@@ -389,7 +389,7 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-1032 — MortarTeam (2005): an 81 mm mortar, fired high at a point
             {
                 var t = new TkbTemplate("MortarTeam", TkbMortarTeam);
-                Master(t, "MortarTeam", new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+                Master(t, "MortarTeam");
                 t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 4.0f, MaxAccel = 2.0f });   // ⭐ AQ88 A (R-265) — a loaded crew runs slower than a rifleman (was 1.5)
                 t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true });
@@ -434,7 +434,7 @@ namespace Hrot.Core.Tkb
         private static void Soldier(ITkbDatabase tkb, string name, int type, params WeaponMountDto[] mounts)
         {
             var t = new TkbTemplate(name, type);
-            Master(t, name, new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            Master(t, name);
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
             t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });   // ⭐ AQ88 A (R-265) — a person can RUN (was 2.0, every run clamped to a walk); the stance scales it (StanceSpeed)   // ⭐ CE-3112 — a human: the Infantry navmesh layer + the pedestrian presets (was unset ⇒ PersonalCar)
             t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });   // ⭐ 5d-2 — doors
@@ -458,7 +458,7 @@ namespace Hrot.Core.Tkb
         internal static void Insurgent(ITkbDatabase tkb, string name, int type, OutfitDto outfit, params WeaponMountDto[] mounts)
         {
             var t = new TkbTemplate(name, type);
-            Master(t, name, new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            Master(t, name);
             t.AddDescriptor(TemperamentDto.Insurgent());   // ⭐ CE-2269 TS-2/TS-3 — an insurgent obeys little (0.3, ± his own spread)
             t.AddDescriptor(new PocketItemsDto { Phone = true });   // ⭐ CE-3234 (B-12, HI-3/HI-6) — a phone: his charge's remote trigger
             t.AddDescriptor(outfit);   // ⭐ CE-4648 (OF-11) — what he wears; the wardrobe wins over his Infantry class
@@ -503,9 +503,7 @@ namespace Hrot.Core.Tkb
             var t = new TkbTemplate("ArcheryTarget", TkbArcheryTarget);
             // a culture feature (a prop). ✅ In the palette since CE-4806 (ui gave it its stand and face picture; the rail
             //   S1_EveryPlaceableBuiltInType_HasAFamily): a scenario still places it by its id (2015).
-            var dis = new DISEntityType { Kind = 5 };
-            t.DisType = dis;
-            t.AddDescriptor(new TkbMasterDto { CustomName = "ArcheryTarget", DisType = dis.ToString() });
+            Master(t, "ArcheryTarget");
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = 1.4f });
             t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = 1.2f, Height = 1.4f });
             t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = 1.2f, MaxSpeedFwd = 0f, MaxAccel = 0f });
@@ -570,9 +568,7 @@ namespace Hrot.Core.Tkb
         private static void ScoringProp(ITkbDatabase tkb, string name, int id, float propWidth, float propHeight, ScoringFaceDto face)
         {
             var t = new TkbTemplate(name, id);
-            var dis = new DISEntityType { Kind = 5 };
-            t.DisType = dis;
-            t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString() });
+            Master(t, name);
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = propHeight });
             t.AddDescriptor(new BodyGeometryDto { Length = 0.3f, Width = propWidth, Height = propHeight });
             t.AddDescriptor(new VehicleParametersDto { Length = 0.3f, Width = propWidth, MaxSpeedFwd = 0f, MaxAccel = 0f });
@@ -640,7 +636,7 @@ namespace Hrot.Core.Tkb
         private static void AntiTank(ITkbDatabase tkb, string name, int type, float sightRange, WeaponMountDto launcher)
         {
             var t = new TkbTemplate(name, type);
-            Master(t, name, new DISEntityType { Kind = 3, Domain = 1, Category = 1 });
+            Master(t, name);
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton", ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.8f });
             t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, AvoidanceRadius = VehicleParametersDto.CloseOrderAvoidanceRadius, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 5.0f, MaxAccel = 2.0f });   // a loaded man runs a little slower
             t.AddDescriptor(new BehaviorProfileDto { DefaultSop = SoldierSop, SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree, CanMove = true, CanShoot = true, CanInteract = true });
@@ -663,10 +659,10 @@ namespace Hrot.Core.Tkb
         /// </summary>
         /// <summary>⭐ AQ93 T1 — a civilian road vehicle SUMO may drive: a car's descriptors at its own size, plus its SUMO class and weight.</summary>
         private static void TrafficCar(ITkbDatabase tkb, string name, int type, float length, float width, float height, float maxSpeed,
-                                       string vClass, float weight, string bodyStyle, byte disCategory, byte disSubcategory)
+                                       string vClass, float weight, string bodyStyle)
         {
             var t = new TkbTemplate(name, type);
-            Master(t, name, new DISEntityType { Kind = 1, Domain = 1, Category = disCategory, Subcategory = disSubcategory });
+            Master(t, name);
             t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/Box2x1x1", ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = height });
             t.AddDescriptor(new VehicleParametersDto { Length = length, Width = width, MaxSpeedFwd = maxSpeed, MaxAccel = 2.0f });
             t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierCivilian, BrainTier = 0, CanMove = true });
@@ -677,8 +673,10 @@ namespace Hrot.Core.Tkb
             tkb.Register(t);
         }
 
-        internal static void Master(TkbTemplate t, string name, DISEntityType dis)
+        /// <summary>⭐ R-1067 (CE-6557) — the type's DIS is its <see cref="BuiltInDisTypes"/> row (one table for every built-in type).</summary>
+        internal static void Master(TkbTemplate t, string name)
         {
+            var dis = BuiltInDisTypes.Of(t.TkbType);
             t.DisType = dis;
             t.AddDescriptor(new TkbMasterDto { CustomName = name, DisType = dis.ToString() });
         }

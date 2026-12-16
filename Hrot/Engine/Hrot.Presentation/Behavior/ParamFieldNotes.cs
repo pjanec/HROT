@@ -25,7 +25,7 @@ public sealed class ParamFieldNotes : IFieldNotes
     /// <summary>Fields only some kinds of unit have: the field name → who it applies to. <i>Lights</i> (CE-4670) is a vehicle's light discipline — DIS kind 3 is a lifeform.</summary>
     private static bool Applies(string field, DISEntityType dis) => field switch
     {
-        "Lights" => dis.Kind != 3,
+        "Lights" => dis.Kind != Fdp.Core.DisCodes.Kind.LifeForm,
         _ => true,
     };
 

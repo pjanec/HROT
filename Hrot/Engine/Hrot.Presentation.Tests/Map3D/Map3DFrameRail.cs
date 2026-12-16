@@ -3523,7 +3523,7 @@ public sealed class Map3DFrameRail
     /// <summary>
     /// ⭐ CE-4648 (docs/designs/person-looks/DESIGN_Person_Outfits.md §6) — the (V) acceptance for the Middle-East wardrobes, drawn with the data path's STAND-INS
     /// (robe and abaya = a long box, scarves = the long-hair box in the cloth's colour, chest rig = the vest box): a row each of men, women, boys, girls and the
-    /// elderly (1105–1110), and the fighters (2003, 2010, 2011, 2012) with their rifles. Face-on, then the fighters closer. Screenshots <c>ce4648-*.png</c>.
+    /// elderly (1105–1110), and the fighters (2003, 2010, 2012; 2011 merged into 2003, CE-6557) with their rifles. Face-on, then the fighters closer. Screenshots <c>ce4648-*.png</c>.
     /// </summary>
     [SkippableFact]
     public void CE4648_V_MiddleEastPeople_AndFighters_AreDressedFromTheirWardrobes()

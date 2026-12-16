@@ -99,7 +99,7 @@ namespace Fdp.Toolkit.Tkb.Parameters
                     list.Add(ReloadSeconds(template, i));
                 }
             var (warhead, source, provenance) = Warhead(template);
-            if (warhead != null || template.DisType.Kind == 2)
+            if (warhead != null || template.DisType.Kind == Fdp.Core.DisCodes.Kind.Munition)
                 list.AddRange(WarheadParameters(warhead, source, provenance));
             // ⭐ CE-3210 (HL-12) — a body's zones: armour per face and multiplier, each with where it came from.
             list.AddRange(Fdp.Toolkit.Physics.BodyParts.BodyZones.Parameters(template));

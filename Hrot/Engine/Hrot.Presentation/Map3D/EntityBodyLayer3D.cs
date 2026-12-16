@@ -2351,7 +2351,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             return new TypeLook(VisualFamily.Unit, Vector3.Zero, DefaultColour(VisualFamily.Unit), false);
         // ⭐ LR-3 (DESIGN_Visual_Effects.md §8.5, R-271) — a MUNITION type (DIS kind 2, or one with a Munition.Visual) is a round, not a body:
         //   ProjectileLayer draws it. ⛔ Without this a replicated round (TkbIdentity = its munition) drew as an unknown purple box.
-        if (t.DisType.Kind == 2 || t.GetDescriptor<MunitionVisualDto>() != null)
+        if (t.DisType.Kind == Fdp.Core.DisCodes.Kind.Munition || t.GetDescriptor<MunitionVisualDto>() != null)
             return new TypeLook(VisualFamily.Unit, Vector3.Zero, DefaultColour(VisualFamily.Unit), false);
         var family = VisualFamilies.Of(t);
         if (family == VisualFamily.Device)   // ⭐ SD-S5d (D-163) — a device: its kind's size and colour from the shared rule (never the vehicle box it was defined with)
