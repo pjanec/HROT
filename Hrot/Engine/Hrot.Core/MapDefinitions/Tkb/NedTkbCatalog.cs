@@ -130,7 +130,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(type, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SoldierSop)   // ⭐ CE-2322 (AQ97 A)
                 .WithPocketItems(type, new Fdp.Toolkit.Tkb.Domain.PocketItemsDto { Binoculars = binoculars })
                 .WithSignatures(type, Heard(Hrot.Core.Tkb.UrbanCombatTkbCatalog.FootstepsRange, SoundSourceClass.Footsteps, RifleReport))   // ⭐ CE-3281
-                .WithDisType(type, new DISEntityType { Kind = 3, Domain = 1, Country = UnitedStates, Category = 1 });
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>⭐ <c>CE-4987</c> — the soldier's hand grenades: M67s and smoke on ONE mount (CE-2278's loadout: the M67 entry 0, smoke entry 1), the urban
@@ -170,7 +170,7 @@ namespace Hrot.Map.Definitions.Tkb
                 // ⭐ CE-3281 — an LMG's report is the 7.62 mm RWS figure; a scoped rifle's the rifle's
                 .WithSignatures(type, Heard(Hrot.Core.Tkb.UrbanCombatTkbCatalog.FootstepsRange, SoundSourceClass.Footsteps,
                                             lmg.Category == WeaponCategory.MachineGun ? MgReport : RifleReport))
-                .WithDisType(type, new DISEntityType { Kind = 3, Domain = 1, Country = country, Category = 1 });
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>⭐ M9 (Exposure Cycle §6) — a pickup: drives like a car, no armour, a 2.2 m eye in the bed, hostile. ⭐⭐ WS-4 (W-F, W-I;
@@ -229,7 +229,7 @@ namespace Hrot.Map.Definitions.Tkb
                 } })
                 .WithFaction(type, 2)
                 .WithBehavior(type, weapon != 0 ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired) — a bare pickup stays inert
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Category = 6 });   // 1.1.*.6 small wheeled utility vehicle
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));   // 1.1.*.6 small wheeled utility vehicle
         }
 
         /// <summary>
@@ -665,7 +665,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// ⭐⭐ Weapon systems WS-4 (W-F; DESIGN_Weapon_Systems §5) — a WEAPON SYSTEM type: an entity of its own (Gen.WeaponSystem) whose gun is
         /// its mount 0 and whose pintle / tripod is its own turret 0; manned through a Gunner seat (+ a loader's for a two-man weapon); seen,
         /// hit and destroyed — ⭐ CE-3203 (§5b) by <paramref name="breaks"/>: its own area, casing and health (a fragment hits it as EQUIPMENT,
-        /// Building Interiors §3k.1). DIS 1.1.*.50.<paramref name="sub"/> (the WeaponSystem class). Every one has a BRAIN (§6: it runs only
+        /// Building Interiors §3k.1). DIS = its BuiltInDisTypes row, 1.1.*.42 (gun) / 43 (launcher) (the WeaponSystem class, R-1067). Every one has a BRAIN (§6: it runs only
         /// while the weapon controls itself, else it holds — and the Brain group must own its Health and deploy state, CE-523); an AUTOMATIC one
         /// (<c>NeedsOperator = false</c>) also sees (a sensor) and so fights on its own.
         /// ⭐ BR-14 (Urban Battle §4 ②; DESIGN_Thermal_And_Acoustic_Sensing §6 B) — and its REPORT (<paramref name="report"/>: how far its
@@ -673,8 +673,8 @@ namespace Hrot.Map.Definitions.Tkb
         /// <c>FireAtPointExecutor</c>), so the sound is stamped on the weapon's own emitter, from where the weapon stands — a host's or a
         /// soldier's own firing range never sounds for it. None (a charge never fires) = no acoustic signature.
         /// </summary>
-        private static void WeaponSystemType(NedTkbBuilder builder, long type, string name, byte sub, WeaponSystemDto ws, WeaponMount weapon,
-                                             TurretDto? turret, WeaponBreaks breaks, float sensorRange = 0f, byte category = 50,
+        private static void WeaponSystemType(NedTkbBuilder builder, long type, string name, WeaponSystemDto ws, WeaponMount weapon,
+                                             TurretDto? turret, WeaponBreaks breaks, float sensorRange = 0f,
                                              Report report = default, SeatDto? deviceStation = null)
         {
             builder
@@ -690,7 +690,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.Weapons.Add(weapon);
                 })
                 .WithWeaponSystem(type, ws)
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Category = category, Subcategory = sub })   // ⭐ IF-1 — a mortar 10, a towed gun 5
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type))   // ⭐ R-1067 — its BuiltInDisTypes row (guns 42, launchers 43, a mortar 10, a towed gun 5)
                 // ⭐ hidden from the Add Entity picker until the ui lane draws the class (WS-5: the stowed / deployed drawings and its
                 //   picker entries — a weapon has no 3-D family yet, Map3D S1). It is created by presets and scenarios meanwhile.
                 .HiddenFromPalette(type);
@@ -750,7 +750,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithCarrier(type, carrier)
                 .WithBehavior(type, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SoldierSop)   // ⭐ CE-2322 (AQ97 A)
                 .WithSignatures(type, Heard(Hrot.Core.Tkb.UrbanCombatTkbCatalog.FootstepsRange, SoundSourceClass.Footsteps, RifleReport))   // ⭐ CE-3281 — his launcher reports as its own weapon system (BR-14)
-                .WithDisType(type, new DISEntityType { Kind = 3, Domain = 1, Country = country, Category = 1 });
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>
@@ -783,7 +783,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithParachute(type, new Fdp.Toolkit.Tkb.Domain.ParachuteDto { Canopy = canopy, OpenSeconds = openSeconds })
                 .WithBehavior(type, defaultSop ?? Hrot.Core.Tkb.UrbanCombatTkbCatalog.SoldierSop)   // ⭐ CE-2322 (AQ97 A) — a paratrooper is a soldier; the pilot keeps PilotSop
                 .WithSignatures(type, Heard(Hrot.Core.Tkb.UrbanCombatTkbCatalog.FootstepsRange, SoundSourceClass.Footsteps, RifleReport))   // ⭐ CE-3281
-                .WithDisType(type, new DISEntityType { Kind = 3, Domain = 1, Country = UnitedStates, Category = 1 });
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>⭐ WS-4 — a pintle / tripod turret of a weapon system: all round, its pivot <see cref="WeaponPivotZ"/> above its base.</summary>
@@ -856,9 +856,9 @@ namespace Hrot.Map.Definitions.Tkb
         {
             var heavy = new WeaponSystemDto { Portable = WeaponPortability.TwoMan, MountKinds = MountKinds.Ground | MountKinds.Pintle,
                                               DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.5f };
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M2Hmg, "M2 HMG", 1, heavy, Hmg("12.7mm_M2"), Pintle(-10f, 70f, 90f, 45f, 0.4f), new(0.35f, 1.5f, 80f), report: HmgReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_DshkHmg, "DShK HMG", 1, heavy, Hmg("12.7mm_DShK"), Pintle(-10f, 70f, 90f, 45f, 0.4f), new(0.35f, 1.5f, 80f), report: HmgReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M134Minigun, "M134 minigun", 2,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M2Hmg, "M2 HMG", heavy, Hmg("12.7mm_M2"), Pintle(-10f, 70f, 90f, 45f, 0.4f), new(0.35f, 1.5f, 80f), report: HmgReport);
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_DshkHmg, "DShK HMG", heavy, Hmg("12.7mm_DShK"), Pintle(-10f, 70f, 90f, 45f, 0.4f), new(0.35f, 1.5f, 80f), report: HmgReport);
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M134Minigun, "M134 minigun",
                 new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Door | MountKinds.Pintle },
                 new WeaponMount { WeaponType = "7.62mm_M134", Ammunition = 3000, Range = 1000, RateOfFire = 3000, Penetration = 8, DamagePerHit = 30,
                     DispersionMils = 6f, MagazineSize = 1500, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
@@ -867,25 +867,25 @@ namespace Hrot.Map.Definitions.Tkb
                 Pintle(-60f, 30f, 120f, 90f, 0.3f), new(0.25f, 1f, 40f), report: HmgReport);
             var shoulder = new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground | MountKinds.Carried,
                                                  FireWhileCarried = true, CarrySpeedFactor = 0.9f, DeploySeconds = 2f, PackSeconds = 2f };
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Javelin, "Javelin", 3, shoulder with { CarrySpeedFactor = 0.8f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Javelin, "Javelin", shoulder with { CarrySpeedFactor = 0.8f },
                 new WeaponMount { WeaponType = "Javelin_ATGM", Ammunition = 2, Range = 2500, RateOfFire = 3, DamagePerHit = 1500,
                     AimSeconds = 4f, MagazineSize = 1, ReloadSeconds = 20f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile), Category = WeaponCategory.Atgm }, turret: null, new(0.3f, 0f, 20f), report: LauncherReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Nlaw, "NLAW", 4, shoulder,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Nlaw, "NLAW", shoulder,
                 new WeaponMount { WeaponType = "NLAW", Ammunition = 1, Range = 800, RateOfFire = 3, DamagePerHit = 900,
                     AimSeconds = 2.5f, MagazineSize = 1, ReloadSeconds = 3f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbNlawMissile), Category = WeaponCategory.Atgm }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Law, "M72 LAW", 4, shoulder with { MountKinds = MountKinds.Carried },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Law, "M72 LAW", shoulder with { MountKinds = MountKinds.Carried },
                 new WeaponMount { WeaponType = "M72_LAW", Ammunition = 1, Range = 200, RateOfFire = 3, DamagePerHit = 600,
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 3f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbLawRocket) }, turret: null, new(0.1f, 0f, 10f), report: LauncherReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_KornetTripod, "Kornet (tripod)", 3, heavy with { DeploySeconds = 30f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_KornetTripod, "Kornet (tripod)", heavy with { DeploySeconds = 30f },
                 new WeaponMount { WeaponType = "Kornet_ATGM", Ammunition = 4, Range = 5000, RateOfFire = 2, DamagePerHit = 2000,   // as the M9 technical carried it
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 20f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbKornetMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
                     MuzzleOffset = new System.Numerics.Vector3(0.6f, 0f, 0.2f) },
                 Pintle(-10f, 20f, 40f, 20f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_TowTripod, "TOW (tripod)", 3, heavy with { DeploySeconds = 30f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_TowTripod, "TOW (tripod)", heavy with { DeploySeconds = 30f },
                 new WeaponMount { WeaponType = "TOW_ATGM", Ammunition = 4, Range = 3750, RateOfFire = 2, DamagePerHit = 1800,
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 15f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
@@ -893,7 +893,7 @@ namespace Hrot.Map.Definitions.Tkb
                 Pintle(-10f, 20f, 30f, 15f, 0.3f), new(0.4f, 0f, 25f), report: AtgmReport);
             // SD-S4 (devices sec 3.13b D-98) - the trainee's TOW: the same tripod and missile (the AI TOW 607 is untouched, no golden moves) with a DEVICE STATION its Gunner seat
             //   (0) operates, starting with the sight unit. The tripod's seats: Gunner 0, loader 1, the station 2.
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_TowTripodSight, "TOW (tripod, sight unit)", 3, heavy with { DeploySeconds = 30f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_TowTripodSight, "TOW (tripod, sight unit)", heavy with { DeploySeconds = 30f },
                 new WeaponMount { WeaponType = "TOW_ATGM", Ammunition = 4, Range = 3750, RateOfFire = 2, DamagePerHit = 1800,
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 15f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
@@ -901,7 +901,7 @@ namespace Hrot.Map.Definitions.Tkb
                 Pintle(-10f, 20f, 30f, 15f, 0.3f), new(0.4f, 0f, 25f), report: AtgmReport,
                 deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
                                              X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_AtgmSight });
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_SentryGun, "Sentry gun", 5,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_SentryGun, "Sentry gun",
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Ground | MountKinds.Pintle },
                 new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 1000, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
@@ -909,35 +909,35 @@ namespace Hrot.Map.Definitions.Tkb
                 Pintle(-20f, 60f, 120f, 60f, 0.2f), new(0.3f, 1f, 30f), sensorRange: 1200f, report: MgReport);
             // SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: the sentry's gun with NO sensor (it never fights by itself) and an all-round pintle ring, for a vehicle's station; its controller is
             //   the host / the possessed gunner (ControllerOf), who fires it from the console (D-150). 200-round belt of 600 rpm, the sentry's own ammunition.
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_RwsMg, "RWS 7.62 mm MG", 5,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_RwsMg, "RWS 7.62 mm MG",
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Pintle },
                 new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 400, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 90f, 60f, 0.2f), new(0.3f, 1f, 30f), report: MgReport);
             // SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 Malyutka suitcase launcher: uncrewed (NeedsOperator = false, no sensor), commanded by a 9S415 box via RemoteOperated.
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Malyutka, "Malyutka (suitcase)", 3,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Malyutka, "Malyutka (suitcase)",
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground, DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.7f },
                 new WeaponMount { WeaponType = "9M14_Malyutka", Ammunition = 1, Range = 3000, RateOfFire = 2, DamagePerHit = 1000,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 25f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMalyutkaMissile), MuzzleOffset = new System.Numerics.Vector3(0.4f, 0f, 0.25f) },
                 Pintle(-5f, 15f, 30f, 15f, 0.15f), new(0.25f, 0f, 20f), report: AtgmReport);
             // SD-S4d (devices sec 3.13g D-176 / D-179) - tripod lock-on ATGM launchers (622 linked Spike-LR, 623 unlinked Javelin) with Device_LockMissileUnit in their device station.
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncher, "Spike-LR (tripod, lock unit)", 3, heavy with { DeploySeconds = 20f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncher, "Spike-LR (tripod, lock unit)", heavy with { DeploySeconds = 20f },
                 new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
                 deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
                                              X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_NoLinkLauncher, "Javelin (tripod, lock unit)", 3, heavy with { DeploySeconds = 20f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_NoLinkLauncher, "Javelin (tripod, lock unit)", heavy with { DeploySeconds = 20f },
                 new WeaponMount { WeaponType = "Javelin_ATGM", Ammunition = 4, Range = 2500, RateOfFire = 10, DamagePerHit = 1500,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
                 deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
                                              X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncherAuto, "Spike-LR (tripod, auto-view)", 3, heavy with { DeploySeconds = 20f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncherAuto, "Spike-LR (tripod, auto-view)", heavy with { DeploySeconds = 20f },
                 new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
@@ -949,37 +949,37 @@ namespace Hrot.Map.Definitions.Tkb
             //   systems crewed through their Gunner seat (+ a loader's for a two-man tube), class Mortar 1.1.*.10 / TowedArtillery 1.1.*.5.
             //   Each fires at a POINT by a fire solution (Arc HighOnly / Both + the elevation limits) at its round's charges (I7). Public
             //   figures, rounded; the dispersion, rates and deploy times are starter values — tuning starts here.
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar60, "60 mm mortar", 1,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar60, "60 mm mortar",
                 new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground, DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.8f },
                 Laid(IndirectMount("60mm_M224", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar60mmHeName,
                               WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 20, rangeM: 3490f, dispersionMils: 6f, reloadSeconds: 3f) with { Loadout = MortarLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe, 20, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarSmoke, 6) }),
-                LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.2f, 2f, 60f), category: 10, report: Mortar60Report);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar81, "81 mm mortar", 2,
+                LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.2f, 2f, 60f), report: Mortar60Report);
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar81, "81 mm mortar",
                 new WeaponSystemDto { Portable = WeaponPortability.TwoMan, MountKinds = MountKinds.Ground, DeploySeconds = 60f, PackSeconds = 45f, CarrySpeedFactor = 0.5f },
                 Laid(IndirectMount("81mm_M252", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar81mmHeName,
                               WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 30, rangeM: 5600f, dispersionMils: 5f, reloadSeconds: 3f) with { Loadout = MortarLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe, 30, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarSmoke, 10) }),
-                LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.3f, 2f, 80f), category: 10, report: Mortar81Report);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar120, "120 mm mortar", 3,
+                LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.3f, 2f, 80f), report: Mortar81Report);
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar120, "120 mm mortar",
                 new WeaponSystemDto { Portable = WeaponPortability.TwoMan, MountKinds = MountKinds.Ground, DeploySeconds = 90f, PackSeconds = 60f, CarrySpeedFactor = 0.4f },
                 Laid(IndirectMount("120mm_M120", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar120mmHeName,
                               WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 20, rangeM: 7200f, dispersionMils: 4f, reloadSeconds: 6f) with { Loadout = MortarLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe, 20, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarSmoke, 6) }),
-                LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.5f, 2f, 120f), category: 10, report: Mortar120Report);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Howitzer105, "105 mm towed howitzer", 1,
+                LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.5f, 2f, 120f), report: Mortar120Report);
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Howitzer105, "105 mm towed howitzer",
                 new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Ground },   // emplaced: no towing yet (IF-G)
                 Laid(IndirectMount("105mm_M119", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb105mmHowitzerHe, Hrot.Core.Tkb.MunitionTkbCatalog.Howitzer105HeName,
                               WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, rounds: 40, rangeM: 11500f, dispersionMils: 3f, reloadSeconds: 8f)),
-                LayingTurret(-5f, 70f, pivotZ: 1.0f), new(3.0f, 6f, 400f, BlastShare: 0.5f), category: 5, report: Howitzer105Report);
+                LayingTurret(-5f, 70f, pivotZ: 1.0f), new(3.0f, 6f, 400f, BlastShare: 0.5f), report: Howitzer105Report);
 
             // ⭐⭐ CE-2187 / CE-2190 (DESIGN_Weapon_Systems §5c; Air Ops §7d AD1/AD5) — air defence. The MANPADS are the shoulder pattern
             //   (the Javelin's: carried, fires carried); the lock is the aim time. The ZU-23-2 is the M2's station pattern with a two-man
             //   ground crew: twin 23 mm, −10…+90°, a fast traverse; its rounds are aimed by AT2's lead (no proximity fuze). Public figures,
             //   rounded — tuning starts here.
             var manpads = shoulder with { CarrySpeedFactor = 0.85f };
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Stinger, "Stinger (MANPADS)", 6, manpads,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Stinger, "Stinger (MANPADS)", manpads,
                 new WeaponMount { WeaponType = "Stinger_SAM", Ammunition = 1, Range = 4800, RateOfFire = 3, DamagePerHit = 400,
                     AimSeconds = 4f, MagazineSize = 1, ReloadSeconds = 8f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbStingerMissile), Category = WeaponCategory.Sam }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Igla, "Igla (MANPADS)", 6, manpads,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Igla, "Igla (MANPADS)", manpads,
                 new WeaponMount { WeaponType = "Igla_SAM", Ammunition = 1, Range = 5200, RateOfFire = 3, DamagePerHit = 300,
                     AimSeconds = 4f, MagazineSize = 1, ReloadSeconds = 8f, FireOnMove = false,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbIglaMissile), Category = WeaponCategory.Sam }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
@@ -987,7 +987,7 @@ namespace Hrot.Map.Definitions.Tkb
             //   (FireWhileCarried) — not from his back or his hidden station (ST-5). Their mounts are the built-in soldier's rifle and pistol
             //   (UrbanCombatTkbCatalog), muzzle speed stated (the range fallback would fly them at 150 / 25 m/s).
             var pickUp = shoulder with { CarrySpeedFactor = 1f, DeploySeconds = 0f, PackSeconds = 0f };
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpRifle, "Rifle (pick-up)", 8, pickUp,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpRifle, "Rifle (pick-up)", pickUp,
                 new WeaponMount { WeaponType = "5.56mm_rifle", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
@@ -995,7 +995,7 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3510 (training §22 RW-1, R-3122) — the replica's REAL weapon: the M4A1 a trainee carries in his hands. One weapon type per real
             //   weapon; the replica row names it ("weapon": 625) and the deploy server makes it in his batch. The 616 pattern and numbers (a 30-round
             //   magazine, 5.56 ball / tracer every 5th, 800 m/s near the M4's 14.5" barrel's ~880 — kept at 616's until a range rail asks otherwise).
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M4A1, "M4A1", 8 /* a rifle, as 616 */, pickUp,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_M4A1, "M4A1", pickUp,
                 new WeaponMount { WeaponType = "M4A1_5.56mm", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
                     RateOfFire = 700,   // ⭐ CE-3511 — the M4 class's cyclic rate (the soldier's Rifle(), CE-11033); 616 states none ⇒ an AUTO replica fired 3 rounds/s (dv-rifle-crosshair, measured)
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
@@ -1003,14 +1003,14 @@ namespace Hrot.Map.Definitions.Tkb
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
             // ⭐ CE-3512 (training §22 RW-8, R-7) — the PISTOL replica's real weapon: 617's mount (9 mm ball, 360 m/s) as a Glock 17: 17 rounds, semi only (no manual safety).
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Glock17, "Glock 17", 9, pickUp,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Glock17, "Glock 17", pickUp,
                 new WeaponMount { WeaponType = "Glock17_9mm", Ammunition = 51, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 17, ReloadSeconds = 2f,
                     MuzzleVelocity = 360f, FireOnMove = true, Category = WeaponCategory.SmallArms, Look = ItemLook.Pistol,
                     FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi,   // ⭐ CE-3512 (RW-8) — no manual safety, no auto
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm) },
                 turret: null, new(0.02f, 0f, 5f), report: PistolReport);
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpPistol, "Pistol (pick-up)", 9, pickUp,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpPistol, "Pistol (pick-up)", pickUp,
                 new WeaponMount { WeaponType = "9mm_pistol", Ammunition = 45, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 15, ReloadSeconds = 2f,
                     MuzzleVelocity = 360f, FireOnMove = true, Category = WeaponCategory.SmallArms, Look = ItemLook.Pistol,
@@ -1018,13 +1018,13 @@ namespace Hrot.Map.Definitions.Tkb
                 turret: null, new(0.02f, 0f, 5f), report: PistolReport);
             // ⭐ CE-3233 (B-11b, AW-12, §7.13 ST-8) — the EXPLOSIVE CHARGE: one man carries it (worn hidden), it lies where it is placed, or
             //   it rides a vehicle's cargo station; a CHARGE never fires — Charges.Detonate sets it off where it stands.
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_ExplosiveCharge, "Explosive charge", 10,
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_ExplosiveCharge, "Explosive charge",
                 new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground | MountKinds.Carried | MountKinds.Cargo,
                                       Charge = true, CarrySpeedFactor = 0.9f, DeploySeconds = 0f, PackSeconds = 0f },
                 new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbExplosiveCharge) },
                 turret: null, new(0.05f, 0f, 20f));
-            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Zu23, "ZU-23-2", 7, heavy with { DeploySeconds = 30f, PackSeconds = 20f, CarrySpeedFactor = 0.3f },
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Zu23, "ZU-23-2", heavy with { DeploySeconds = 30f, PackSeconds = 20f, CarrySpeedFactor = 0.3f },
                 new WeaponMount { WeaponType = "2A14_23mm", Ammunition = 100, Range = 2500, RateOfFire = 400,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.Zu23ApiLibraryName),
                     DispersionMils = 3f, MagazineSize = 50, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
@@ -1129,7 +1129,7 @@ namespace Hrot.Map.Definitions.Tkb
                 } })
                 .WithTraffic(type, new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "motorcycle", Weight = 0f })   // ⭐ MV-10
                 .WithBehavior(type)
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Category = 80, Subcategory = 1 });   // 1.1.*.80.1 SISO Motorcycle
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));   // 1.1.*.80.1 SISO Motorcycle
         }
 
         private static void RadarSam(NedTkbBuilder builder)
@@ -1182,7 +1182,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(type, 2)
                 .WithBehavior(type, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — the radar SAM engages aircraft by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine, LauncherReport))
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = Russia, Category = 28, Subcategory = 1 });
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>⭐ <c>CE-4617</c> (RV-17) — the radar SAM's mast: its radar's (and so its sight's) height above the ground, m.</summary>
@@ -1226,7 +1226,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithCarrier(type, cabinRws ? CabinRwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : cabin ? CabinSeats(HmmwvSeats(crewed, ringWeapon: 0L)) : rws ? RwsSeats(HmmwvSeats(crewed, TkbEntityTypes.WeaponSystem_RwsMg)) : observer ? ObserverSeats(HmmwvSeats(crewed)) : HmmwvSeats(crewed))   // ⭐ CE-2151 three passengers; ⭐ ui P1 + the roof ring; ⭐ 2026-10-31 a driver seat a player can take
                 .WithBehavior(type, cabin || cabinRws ? Hrot.Map.Definitions.Behavior.BehaviorNames.CabinVehicle : crewed && !rws ? Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop : null)   // ⭐ CE-4748 — a cabin vehicle drives from its driver device   // SD-S4c: a remote weapon station is the trainee's, not the vehicle SOP's;  ⭐ CE-8318 — the crewed HMMWV (its roof M2 manned) fights by default
                 .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))   // ⭐ CE-3281 — its M2 reports as its own weapon system
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6 });   // CE-1017 S0: 6 = small wheeled utility vehicle (SISO-REF-010); 3 read "armored utility vehicle"
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));   // CE-1017 S0: 6 = small wheeled utility vehicle (SISO-REF-010); 3 read "armored utility vehicle"
         }
 
         private static void DefineSelfPropelledHowitzer(NedTkbBuilder builder)
@@ -1283,7 +1283,7 @@ namespace Hrot.Map.Definitions.Tkb
                 } })
                 .WithFaction(type, 1)
                 .WithBehavior(type)
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 4, Subcategory = 1 });
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>
@@ -1330,8 +1330,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(type, 1)
                 .WithBehavior(type)
                 .WithSignatures(type, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine))
-                // Large Tracked Utility Vehicle (1.1.*.9) · subcategory 1 = the bulldozer (HROT, EntityClassTable "Bulldozer")
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 9, Subcategory = 1 });
+                // ⭐ R-1067 — SISO Armored Bulldozer D9R 1.1.225.3.22 (EntityClassTable "Bulldozer"; was HROT 1.1.*.9.1)
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>
@@ -1388,7 +1388,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(type, 1)
                 .WithBehavior(type)
                 .WithSignatures(type, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, FlameRoarReport))
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 1, Subcategory = 20 });
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         /// <summary>⭐ <c>CE-4693</c> (Bridge Laying §12d, Q-6) — the assault bridge's figures (the M104 Wolverine): a 26 m bridge over a 24 m gap, 4 m wide, MLC 70
@@ -1422,8 +1422,8 @@ namespace Hrot.Map.Definitions.Tkb
                 {
                     BridgeType = TkbEntityTypes.Obstacle_AssaultBridge, Carried = 1, SpanMaxM = 24f, BuildSeconds = 300f, RecoverSeconds = 600f, Source = AssaultBridgeSource,
                 })
-                // Large Tracked Utility Vehicle (1.1.*.9) · subcategory 3 = the assault bridge layer (HROT, EntityClassTable "AssaultBridgeLayer")
-                .WithDisType(assault, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 9, Subcategory = 3 });
+                // ⭐ R-1067 — SISO M1 AVLB 1.1.225.3.4.1 (EntityClassTable "AssaultBridgeLayer"; was HROT 1.1.*.9.3)
+                .WithDisType(assault, Hrot.Core.Tkb.BuiltInDisTypes.Of(assault));
 
             // the floating-bridge engineer: a wheeled transporter laying a floating span as long as its river (BL-S4)
             const long floating = TkbEntityTypes.Engineer_FloatingBridge;
@@ -1445,8 +1445,8 @@ namespace Hrot.Map.Definitions.Tkb
                 {
                     BridgeType = TkbEntityTypes.Obstacle_FloatingBridge, Carried = 1, SpanMaxM = 100f, BuildSeconds = 1200f, RecoverSeconds = 1200f, Source = FloatingBridgeSource,
                 })
-                // Large Wheeled Utility Vehicle (1.1.*.7) · subcategory 1 = the floating-bridge engineer (HROT, EntityClassTable "FloatingBridgeEngineer")
-                .WithDisType(floating, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 7, Subcategory = 1 });
+                // ⭐ R-1067 — HROT large wheeled utility · 200 = the floating-bridge engineer (EntityClassTable "FloatingBridgeEngineer"; was 7.1)
+                .WithDisType(floating, Hrot.Core.Tkb.BuiltInDisTypes.Of(floating));
         }
 
         private static void DefineMineClearer(NedTkbBuilder builder)
@@ -1481,8 +1481,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(type, 1)
                 .WithBehavior(type)
                 .WithSignatures(type, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine))
-                // Large Tracked Utility Vehicle (1.1.*.9) · subcategory 2 = the mine clearer (HROT, EntityClassTable "MineClearer")
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 9, Subcategory = 2 });
+                // ⭐ R-1067 — SISO M1150 Assault Breacher Vehicle 1.1.225.3.31 (EntityClassTable "MineClearer"; was HROT 1.1.*.9.2)
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
         public static void RegisterAll(TkbDatabase tkbDb)
@@ -1554,7 +1554,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Tank_M1Abrams, 1)
                 .WithBehavior(TkbEntityTypes.Tank_M1Abrams, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired)
                 .WithSignatures(TkbEntityTypes.Tank_M1Abrams, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, TankGunReport))   // ⭐ CE-3281
-                .WithDisType(TkbEntityTypes.Tank_M1Abrams, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 1 });
+                .WithDisType(TkbEntityTypes.Tank_M1Abrams, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Tank_M1Abrams));
             
             // Bradley IFV
             builder
@@ -1611,7 +1611,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithCarrier(TkbEntityTypes.IFV_Bradley, Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(6))   // ⭐ CE-2151 — six dismounts; the crew stay abstract (R-2009 B5)
                 .WithBehavior(TkbEntityTypes.IFV_Bradley, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired)
                 .WithSignatures(TkbEntityTypes.IFV_Bradley, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, CannonReport))   // ⭐ CE-3281 — the 25 mm as the catalogue's autocannon
-                .WithDisType(TkbEntityTypes.IFV_Bradley, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 2 });
+                .WithDisType(TkbEntityTypes.IFV_Bradley, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.IFV_Bradley));
             
             // HMMWV — ⭐ 2026-10-31 two variants of ONE definition (Hmmwv): 102 crewed (as before), 111 with no crew
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV, "HMMWV (M2, crewed)", crewed: true);
@@ -1624,7 +1624,7 @@ namespace Hrot.Map.Definitions.Tkb
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_CabinRws, "HMMWV (cabin, RWS)", crewed: false, cabinRws: true);   // ⭐ CE-4827 — the fire-control cabin's vehicle: the RWS console on the Gunner seat (§20a E-4798)
             // ⭐ CE-7014 (City Battle R-2) — the HMMWV with a DRONE JAMMER: the crewed HMMWV plus the jammer's bubble; DIS subcategory 9 (HROT-local) tells it apart
             Hmmwv(builder, TkbEntityTypes.Ew_DroneJammer, "HMMWV (drone jammer)", crewed: true);
-            builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, new DISEntityType { Kind = 1, Domain = 1, Country = UnitedStates, Category = 6, Subcategory = 9 });
+            builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ew_DroneJammer));
             if (tkbDb.TryGetByType(TkbEntityTypes.Ew_DroneJammer, out var jammer) && jammer != null)
                 jammer.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 400f });
             RadarSam(builder);
@@ -1682,7 +1682,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Tank_T72, 2)
                 .WithBehavior(TkbEntityTypes.Tank_T72, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-8318 — an armed vehicle with no SOP authored fights by default (village-street-fight: the M1 and the T-72 never fired)
                 .WithSignatures(TkbEntityTypes.Tank_T72, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, TankGunReport))   // ⭐ CE-3281
-                .WithDisType(TkbEntityTypes.Tank_T72, new DISEntityType { Kind = 1, Domain = 1, Country = Russia, Category = 1 });
+                .WithDisType(TkbEntityTypes.Tank_T72, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Tank_T72));
 
             // ⭐⭐ M9 (docs/designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md §6, D-K) — the TECHNICALS: an unarmoured pickup
             //   (5 mm all round, 300 hp, a mobility kill below 60 %) with one weapon on a pintle in the bed. No armour, so speed and
@@ -1882,11 +1882,11 @@ namespace Hrot.Map.Definitions.Tkb
             //   Public figures, rounded; the gear's X is from the CG. DIS subcategory left 0 (generic) — not verified.
             //   📄 docs/DESIGN_Body_Geometry_And_Ground_Contact.md G4.
             DefineAircraft(builder, TkbEntityTypes.Heli_UH60, "UH-60A Black Hawk", "SFAPMHU-------", "#56604F",
-                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 21 }, Uh60Geometry());
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Heli_UH60), Uh60Geometry());
             // ⭐ CE-1083 (docs/DESIGN_Map_3D_Mode.md §6m C-3) — the same Black Hawk with its cabin doors off: Gen.Carrier OPEN, eight seats,
             //   four in each door on the cabin floor's edge (the drawn fuselage: ±1.15 m wide, its floor ~0.9 m under the CG), legs out.
             DefineAircraft(builder, TkbEntityTypes.Heli_UH60_DoorsOff, "UH-60A Black Hawk (doors off)", "SFAPMHU-------", "#56604F",
-                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 21 }, Uh60Geometry());
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Heli_UH60_DoorsOff), Uh60Geometry());
             builder.WithCarrier(TkbEntityTypes.Heli_UH60_DoorsOff, DoorSeats());
             // ⭐ CE-2185 (AT4, R-2021, DESIGN_Air_Operations §7c) — both Black Hawks can be downed: the AH-64 class's numbers (health 800, a
             //   helicopter's blast susceptibility 0.8 — armour covers the crew, not the rotors). Source: the attack helicopter's entry
@@ -1916,7 +1916,7 @@ namespace Hrot.Map.Definitions.Tkb
                 HoverHeightM = 30f, TurnRadiusM = 60f, AccelMps2 = 3f,   // R-3007: a heavy helicopter eases into its speed
             });
             DefineAircraft(builder, TkbEntityTypes.Jet_F16, "F-16C Fighting Falcon", "SFAPMFF-------", "#8A929C",
-                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 1 },
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Jet_F16),
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
@@ -1932,7 +1932,7 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-10000 (air lane, AC-7; DESIGN_Air_Combat §5a) — the MiG-29 class (409): the body (public figures, rounded: 17.3 m long, 11.4 m
             //   span, 4.7 m high, a tricycle gear), the hostile symbol; DIS 1.2.222.1.200 (R-10002). Flight, weapons, radar and brain arrive in S3.
             DefineAircraft(builder, TkbEntityTypes.Jet_MiG29, "MiG-29 Fulcrum", "SHAPMFF-------", "#7C8A96",
-                new DISEntityType { Kind = 1, Domain = 2, Country = Russia, Category = 1, Subcategory = 200 },
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Jet_MiG29),
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
@@ -2008,7 +2008,7 @@ namespace Hrot.Map.Definitions.Tkb
             builder.WithEjection(TkbEntityTypes.Jet_MiG29, new Fdp.Toolkit.Tkb.Domain.EjectionDto
                 { PilotType = TkbEntityTypes.Infantry_Pilot, SeatX = 4.5f, SeatZ = 1.1f, AutoEjectBelowFraction = 0.2f });
             DefineAircraft(builder, TkbEntityTypes.Cargo_C130, "C-130H Hercules", "SFAPMFC-------", "#7A8076",
-                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 4 },
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Cargo_C130),
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
@@ -2026,7 +2026,7 @@ namespace Hrot.Map.Definitions.Tkb
             DefineBomberDrone(builder);  // ⭐ CE-7027
             DefineAttackPlane(builder);   // ⭐ Air Ops slice 4
             DefineAttackHelicopter(builder);   // ⭐ Air Ops slice 6a
-            DefineAttackHelicopter(builder, TkbEntityTypes.Heli_AH64Flame, "AH-64 (flame)", FlameChin(), specific: 1);   // ⭐ CE-3490 BA-9 — the same airframe
+            DefineAttackHelicopter(builder, TkbEntityTypes.Heli_AH64Flame, "AH-64 (flame)", FlameChin());   // ⭐ CE-3490 BA-9 — the same airframe
             // ⭐⭐ CE-3281 (Sensing §8.6) — the aircraft are HEARD: rotors 3 km, jets 15 km (⚠ a fixed-wing engine is class Rotor — "an aircraft
             //   overhead", the 3-bit class is full); the AH-64's Hydra-70 as the ATGM's report; the A-10's GAU-8 as the catalogue's autocannon,
             //   its burst a Mk-82's (the larger of its two).
@@ -2138,7 +2138,7 @@ namespace Hrot.Map.Definitions.Tkb
             tkbDb.Register(weather);
             // ⭐ macros S3a ③ (SR-178) — a Scenario Macro instance marker: a bare template like the World Environment's, but it HAS a position (a
             //   SimTransform arrives with the request, SR-70) and a DIS type (Kind 5, Category 90 — the ScenarioMacro class) so the map draws it.
-            tkbDb.Register(new TkbTemplate("Scenario Macro", TkbEntityTypes.ScenarioMacro) { DisType = new DISEntityType { Kind = 5, Category = 90 } });
+            tkbDb.Register(new TkbTemplate("Scenario Macro", TkbEntityTypes.ScenarioMacro) { DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.ScenarioMacro) });
             // ⭐ CE-3235 (B-13, AW-8) — a Stone Source: an area like the Weather Region; its template names what a hand takes there
             var stones = new TkbTemplate("Stone Source", TkbEntityTypes.StoneSource);
             stones.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.ItemSourceDto { Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone, UpTo = 5 });
@@ -2163,7 +2163,7 @@ namespace Hrot.Map.Definitions.Tkb
             tkbDb.Register(terrainFeature);
             // ⭐ CE-4624 (minefields §3a, MS-T1) — the MINEFIELD: one authored entity per field (DIS 5.0.0.91, class "Minefield"), a map graphic like a terrain feature;
             //   its Minefield component and its ONE EditablePolyline outline arrive when it is placed / loaded (the mines are derived, never entities).
-            var minefield = new TkbTemplate("Minefield", TkbEntityTypes.Minefield) { DisType = new DISEntityType { Kind = 5, Category = 91 } };
+            var minefield = new TkbTemplate("Minefield", TkbEntityTypes.Minefield) { DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Minefield) };
             minefield.AddDescriptor(new MapGraphicDef());
             tkbDb.Register(minefield);
             // ⭐ CE-10004 (air combat AC-10, R-10013) — the AIR ARENA: an authored stage (a map graphic like the minefield); its AirArena component
@@ -2186,7 +2186,7 @@ namespace Hrot.Map.Definitions.Tkb
             tkbDb.Register(course);
             // ⭐ AQ93 R-4038 — a SUMO car's replica: the TYPE only (like an obstacle — ⛔ no TkbMasterDto, so it is not in the Add Entity
             //   picker, and ⛔ no VehicleParametersDto, so no car kinematics fights the mirror that poses it). Its collider comes with it.
-            tkbDb.Register(new TkbTemplate("SUMO car", TkbEntityTypes.TrafficCar) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } });
+            tkbDb.Register(new TkbTemplate("SUMO car", TkbEntityTypes.TrafficCar) { DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.TrafficCar) });
 
             RegisterObstacles(tkbDb);
         }
@@ -2200,29 +2200,28 @@ namespace Hrot.Map.Definitions.Tkb
         {
             // ⭐ CE-3148 — every obstacle states its DIS type (they drew the magenta unknown-type box): the parked car is a car
             //   (1.1.0.81, the civilian car's), the rest are cultural features (5 — no domain pinned: an unnamed level is a rail failure)
-            var car = new DISEntityType { Kind = 1, Domain = 1, Category = 81 };
-            var feature = new DISEntityType { Kind = 5 };
+            // ⭐ R-1067 (CE-6557) — each obstacle's DIS is its own row in BuiltInDisTypes (SISO cultural features, domain 1)
             // ⭐ T-2 (CE-4429 G-3) — the sizes and materials are the CLUTTER table's (Fdp.Toolkit.Terrain.ClutterTypes): a baked clutter item and the live obstacle of the same name are one box of one material
             // ⭐ CE-6003 (city battle O-1, Peek and Fire §9.9) — every obstacle is DESTRUCTIBLE; MaxHealth in Fdp.Toolkit.Combat.ObstacleDamage's unit
             //   (100 per kg of explosive at contact): a concrete block takes a 6 kg contact charge (the 8 kg demolition charge removes it; a 120 mm
             //   mortar round, 3 kg, needs two direct hits; an 81 mm, five), a sandbag wall 3 kg, a parked car 1.5 kg (one tank HE round), a crate
             //   0.6 kg. ⚠ Starter values to tune, like the sizes.
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Car,           TkbEntityTypes.Obstacle_Car,           car,     maxHealth: 150f);
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.SandbagWall,   TkbEntityTypes.Obstacle_SandbagWall,   feature, maxHealth: 300f);
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.ConcreteBlock, TkbEntityTypes.Obstacle_ConcreteBlock, feature, maxHealth: 600f);
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Crate,         TkbEntityTypes.Obstacle_Crate,         feature, maxHealth: 60f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Car,           TkbEntityTypes.Obstacle_Car,     maxHealth: 150f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.SandbagWall,   TkbEntityTypes.Obstacle_SandbagWall, maxHealth: 300f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.ConcreteBlock, TkbEntityTypes.Obstacle_ConcreteBlock, maxHealth: 600f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Crate,         TkbEntityTypes.Obstacle_Crate, maxHealth: 60f);
             // ⭐ CE-5010 (TE-5, R-4264) — the clutter-only boxes as obstacle types, from the SAME ClutterTypes entries. ⚠ Starter MaxHealth values (the unit above): a barrel 50, a jersey barrier 400, a guard booth 120 — to tune.
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Barrel,        TkbEntityTypes.Obstacle_Barrel,        feature, maxHealth: 50f);
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.JerseyBarrier, TkbEntityTypes.Obstacle_JerseyBarrier, feature, maxHealth: 400f);
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.GuardBooth,    TkbEntityTypes.Obstacle_GuardBooth,    feature, maxHealth: 120f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Barrel,        TkbEntityTypes.Obstacle_Barrel, maxHealth: 50f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.JerseyBarrier, TkbEntityTypes.Obstacle_JerseyBarrier, maxHealth: 400f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.GuardBooth,    TkbEntityTypes.Obstacle_GuardBooth, maxHealth: 120f);
             // ⭐ CE-3473 — the FILLED drums (the empty one is 8820): ~200 kg of water / ~350 kg of sand absorb a blast better than an empty shell. ⚠ Starter values.
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.BarrelWater,   TkbEntityTypes.Obstacle_BarrelWater,   feature, maxHealth: 150f);
-            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.BarrelSand,    TkbEntityTypes.Obstacle_BarrelSand,    feature, maxHealth: 250f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.BarrelWater,   TkbEntityTypes.Obstacle_BarrelWater, maxHealth: 150f);
+            RegisterObstacle(tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.BarrelSand,    TkbEntityTypes.Obstacle_BarrelSand, maxHealth: 250f);
             // ⭐ CE-6005 (city battle O-2, Peek and Fire §9.10) — the WRECK of a heavy vehicle: a box of car-body (sight 0) sized per instance from
             //   the hulk, as tough as a concrete block (the 8 kg charge or a blade clears it); and the heavy types that leave one (tanks, the IFV —
             //   a light car stays as it is). A host whose smaller catalogue lacks a type skips it.
-            RegisterObstacle(tkbDb, "Wreck", TkbEntityTypes.Obstacle_Wreck, 6.5f, 3.4f, 2.4f, "car-body", feature, maxHealth: 600f);
-            RegisterBridges(tkbDb, feature);   // ⭐ CE-4692 BL-1
+            RegisterObstacle(tkbDb, "Wreck", TkbEntityTypes.Obstacle_Wreck, 6.5f, 3.4f, 2.4f, "car-body", maxHealth: 600f);
+            RegisterBridges(tkbDb);   // ⭐ CE-4692 BL-1
             foreach (long heavy in new[] { TkbEntityTypes.Tank_M1Abrams, TkbEntityTypes.Tank_T72, TkbEntityTypes.IFV_Bradley })
                 if (tkbDb.TryGetByType(heavy, out var vehicle) && vehicle.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WreckObstacleDto>() == null)
                     vehicle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WreckObstacleDto { ObstacleType = TkbEntityTypes.Obstacle_Wreck });
@@ -2234,18 +2233,18 @@ namespace Hrot.Map.Definitions.Tkb
         /// above the bank; a floating span of 60 m × 4.5 m, 0.6 m above the bank. Destructible by the obstacle blast law (100 hp per kg at contact): 600 hp, a concrete block's ⇒ the 8 kg demolition charge
         /// at the deck. Q-6 replaces them with sourced values in BL-S3. Cultural-feature DIS kind: the terrain mesh draws the deck (no entity kit for a bridge).
         /// </summary>
-        private static void RegisterBridges(TkbDatabase tkbDb, DISEntityType feature)
+        private static void RegisterBridges(TkbDatabase tkbDb)
         {
             // ⭐ CE-4693 (Q-6) — the SOURCED spans (the placeholders were 18 m and 60 m): the Wolverine's 26 m deck; the floating span as long as its longest gap (an
             //   ESTIMATE, said — a laid floating span's ObstacleShape is its river's width, BL-20). The deck heights stay terrain's.
-            RegisterBridge(tkbDb, "Assault bridge",  TkbEntityTypes.Obstacle_AssaultBridge,  26f,  4f,   1.2f, feature, maxHealth: 600f);
-            RegisterBridge(tkbDb, "Floating bridge", TkbEntityTypes.Obstacle_FloatingBridge, 100f, 4.5f, 0.6f, feature, maxHealth: 600f);
+            RegisterBridge(tkbDb, "Assault bridge",  TkbEntityTypes.Obstacle_AssaultBridge,  26f,  4f,   1.2f, maxHealth: 600f);
+            RegisterBridge(tkbDb, "Floating bridge", TkbEntityTypes.Obstacle_FloatingBridge, 100f, 4.5f, 0.6f, maxHealth: 600f);
         }
 
-        private static void RegisterBridge(TkbDatabase tkbDb, string name, long type, float span, float width, float deckHeight, DISEntityType dis, float maxHealth)
+        private static void RegisterBridge(TkbDatabase tkbDb, string name, long type, float span, float width, float deckHeight, float maxHealth)
         {
             var t = new TkbTemplate(name, type);
-            t.DisType = dis;
+            t.DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(type);
             t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StaticObstacleDto
             {
                 Length = span, Width = width, Height = deckHeight, Material = "steel-plate", MaxHealth = maxHealth, Kind = Fdp.Toolkit.Terrain.ObstacleKind.WalkableDeck,
@@ -2253,14 +2252,14 @@ namespace Hrot.Map.Definitions.Tkb
             tkbDb.Register(t);
         }
 
-        private static void RegisterObstacle(TkbDatabase tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Type type, long tkbType, DISEntityType dis, float maxHealth)
-            => RegisterObstacle(tkbDb, type.Name, tkbType, type.Length, type.Width, type.Height, type.Material, dis, maxHealth);
+        private static void RegisterObstacle(TkbDatabase tkbDb, Fdp.Toolkit.Terrain.ClutterTypes.Type type, long tkbType, float maxHealth)
+            => RegisterObstacle(tkbDb, type.Name, tkbType, type.Length, type.Width, type.Height, type.Material, maxHealth);
 
         private static void RegisterObstacle(TkbDatabase tkbDb, string name, long type, float length, float width, float height, string material,
-                                             DISEntityType dis, float maxHealth)
+                                             float maxHealth)
         {
             var t = new TkbTemplate(name, type);
-            t.DisType = dis;   // ⭐ CE-3148 — the TYPE only: ⛔ no TkbMasterDto, which would list an obstacle in the Add Entity picker as a sided unit
+            t.DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(type);   // ⭐ R-1067 · ⭐ CE-3148 — the TYPE only: ⛔ no TkbMasterDto, which would list an obstacle in the Add Entity picker as a sided unit
             t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StaticObstacleDto { Length = length, Width = width, Height = height, Material = material, MaxHealth = maxHealth });
             tkbDb.Register(t);
         }
@@ -2299,7 +2298,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
                 .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50 });   // air, 50 = unmanned (generic country)
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));   // air, 50 = unmanned (generic country)
         }
 
         /// <summary>
@@ -2344,7 +2343,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 5000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
                 .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 2 });   // unmanned, 2 = recon (HROT-local)
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));   // unmanned, 2 = recon (HROT-local)
         }
 
         /// <summary>⭐ <c>CE-7026</c> / <c>CE-7027</c> / <c>CE-7028</c> — the quadcopters' one airframe body: 0.35 m square, four fixed feet (a
@@ -2391,7 +2390,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
                 .WithMalfunctions(type, DroneMalfunctionKinds())   // ⭐ CE-2509 (drone §10.2, MF-3) — a drone flown from a ground station has the five drone kinds
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Category = 50, Subcategory = 3 });   // unmanned, 3 = bomber (HROT-local)
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));   // unmanned, 3 = bomber (HROT-local)
         }
 
         /// <summary>
@@ -2402,18 +2401,18 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         private static void DefineAttackPlane(NedTkbBuilder builder)
         {
-            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10, "A-10C Thunderbolt II", "Mk-82 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb, 1200f, 0);
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10, "A-10C Thunderbolt II", "Mk-82 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb, 1200f);
             // ⭐ CE-3487 (flame FL-3, N-8) — the same aircraft with a Mk 77 FIREBOMB rack (napalm): one definition, the rack its only difference
-            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Napalm, "A-10C (napalm)", "Mk-77 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk77Firebomb, 0f, 1);
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Napalm, "A-10C (napalm)", "Mk-77 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk77Firebomb, 0f);
             // SD-S6b (devices sec 3.13d D-118) - the same aircraft with a GBU-12 Paveway II laser-guided bomb rack
-            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Gbu12, "A-10C (GBU-12)", "GBU-12 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbGbu12Bomb, 1200f, 2);
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Gbu12, "A-10C (GBU-12)", "GBU-12 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbGbu12Bomb, 1200f);
         }
 
-        /// <summary>The A-10 with its bomb rack of <paramref name="bomb"/> (<paramref name="disSpecific"/> tells the variants apart).</summary>
-        private static void DefineAttackPlane(NedTkbBuilder builder, long type, string name, string rack, int bomb, float bombDamage, byte disSpecific)
+        /// <summary>The A-10 with its bomb rack of <paramref name="bomb"/> (each variant its own DIS row, BuiltInDisTypes — R-1067).</summary>
+        private static void DefineAttackPlane(NedTkbBuilder builder, long type, string name, string rack, int bomb, float bombDamage)
         {
             DefineAircraft(builder, type, name, "SFAPMFA-------", "#7A8076",
-                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 2, Specific = disSpecific },
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(type),
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
@@ -2479,7 +2478,7 @@ namespace Hrot.Map.Definitions.Tkb
                 DispersionMils = 6f, MagazineSize = 4000, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
                 AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Tracer), TracerEvery = 5,
                 MuzzleOffset = new System.Numerics.Vector3(0.8f, 0f, 0f),
-            }, specific: 0);
+            });
 
         /// <summary>⭐⭐ <c>CE-3490</c> BA-9 — the flame helicopter's chin weapon: a flame projector on the chin turret throwing the flame TANK's fuel
         /// (<see cref="Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankFlameFuel"/>, 60 m, 5°) — a pump-fed projector like the tank's, not a man's backpack; 600 shots
@@ -2494,11 +2493,11 @@ namespace Hrot.Map.Definitions.Tkb
         };
 
         /// <summary>The AH-64 airframe with <paramref name="chin"/> on its chin turret (mount 0) — ⭐ CE-3490 BA-9: shared by the gun ship (406) and the
-        /// flame helicopter (412, DIS specific 1), so the two cannot differ in anything but the chin weapon.</summary>
-        private static void DefineAttackHelicopter(NedTkbBuilder builder, long type, string name, WeaponMount chin, byte specific)
+        /// flame helicopter (412, its own DIS row — R-1067), so the two cannot differ in anything but the chin weapon.</summary>
+        private static void DefineAttackHelicopter(NedTkbBuilder builder, long type, string name, WeaponMount chin)
         {
             DefineAircraft(builder, type, name, "SFAPMHA-------", "#56604F",
-                new DISEntityType { Kind = 1, Domain = 2, Country = UnitedStates, Category = 20, Specific = specific },
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(type),
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,

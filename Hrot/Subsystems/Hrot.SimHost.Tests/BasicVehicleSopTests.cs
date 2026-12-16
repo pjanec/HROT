@@ -180,6 +180,34 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("VehicleFightFromCover", alone.TaskName);             // no commander: contact is its own
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-4975</c> (tutorial T3) — the SOP's "the task already runs the vehicle fight" row (<c>VehicleTaskConditions.TaskRunsTheVehicleFight</c>,
+        /// placed above the contact row, below the hit / launch / air rows): TRUE while an ORDER runs <c>LandPlatformAttack</c> (the fight-from-cover cycle
+        /// with a named target — it declares the cycle's conduct), so a first threat orders nothing; FALSE for the same behaviour running as a
+        /// REACTION (the reaction rows decide), for an order that is not the fight (Idle — contact still reacts), and with no task. Read from the
+        /// declared conduct, not a name list. ⚠ The attack cannot RUN in this terrain-less world (no hide ⇒ the cycle ends at once): the end-to-end
+        /// proof is the scenario <c>va-attack-order-live</c>. 🔴 Red-proof: the attack's declared conduct removed ⇒ the first assert is false.
+        /// </summary>
+        [Fact]
+        public void CE4975_TheTaskRunsTheVehicleFight_ForAnAttackOrder_NotForAReactionOrAnotherTask()
+        {
+            Hrot.AI.Behaviors.Orders.OrderKinds.Build();   // the conduct table, as a host installs it at load (CurrentOrders)
+            var w = new World();
+            bool Runs(string behaviour, BehaviorOrigin origin)
+            {
+                var bs = w.Repo.HasComponent<BehaviorState>(w.Unit) ? w.Repo.GetComponentRO<BehaviorState>(w.Unit) : default;
+                bs.ActiveBehaviorHash = behaviour == "" ? BehaviorIds.None : Fdp.Toolkit.Behavior.BehaviorHash.FromName(behaviour);
+                bs.Origin = origin;
+                if (w.Repo.HasComponent<BehaviorState>(w.Unit)) w.Repo.SetComponent(w.Unit, bs); else w.Repo.AddComponent(w.Unit, bs);
+                return Hrot.AI.Behaviors.Brains.VehicleTaskConditions.TaskRunsTheVehicleFight(w.Unit, w.Repo);
+            }
+            Assert.True(Runs("LandPlatformAttack", BehaviorOrigin.Superior));        // an attack order: the contact row adds nothing
+            Assert.True(Runs("LandPlatformAttack", BehaviorOrigin.Operator));
+            Assert.False(Runs("VehicleFightFromCover", BehaviorOrigin.Reaction));    // a reaction: the reaction rows decide
+            Assert.False(Runs("Idle", BehaviorOrigin.Superior));                     // not the fight: contact still reacts
+            Assert.False(Runs("", BehaviorOrigin.Superior));                         // no task
+        }
+
         /// <summary>A carrier: <paramref name="passenger"/> ⇒ a soldier aboard (a passenger seat); <paramref name="speed"/> its velocity
         /// east (m/s); <paramref name="mobile"/> false ⇒ a mobility kill (no CanMove).</summary>
         private static World Carrier(bool passenger, float speed, bool mobile = true, bool crewOnly = false, bool brainNode = false)

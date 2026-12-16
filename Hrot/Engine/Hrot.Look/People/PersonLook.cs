@@ -46,7 +46,7 @@ public static class PersonLook
 
         static PersonFacts? Compute(TkbTemplate t)
         {
-            if (t.GetDescriptor<EffectVisualDto>() != null || t.DisType.Kind == 2 || t.GetDescriptor<MunitionVisualDto>() != null) return null;
+            if (t.GetDescriptor<EffectVisualDto>() != null || t.DisType.Kind == Fdp.Core.DisCodes.Kind.Munition || t.GetDescriptor<MunitionVisualDto>() != null) return null;
             if (VisualFamilies.Of(t) != VisualFamily.Person) return null;
             var person = t.GetDescriptor<PersonDto>();
             var typeColour = Rgba.FromHex(t.GetDescriptor<VisualDefinitionDto>()?.ColorHex);

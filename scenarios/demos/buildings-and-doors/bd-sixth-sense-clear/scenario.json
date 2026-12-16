@@ -51,15 +51,6 @@
     "CommanderGuid": "89554a73-d833-46af-b1a5-2099db4e1a77",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      635.551331,
@@ -280,15 +271,6 @@
      ]
     }
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      635.551331,

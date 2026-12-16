@@ -104,7 +104,7 @@ namespace Hrot.AI.Behaviors.Brains
         [Behavior(BehaviorNames.GreyZoneDash, Params = typeof(GreyZoneDashParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Dash),
             Categories = BehaviorCategory.Commander,
             Description = "Bikes cross an exposed zone at full speed, spaced, never stopping; they break across a diving drone and dismount at the edge.")]
-        [BTreeDefinition(BehaviorNames.GreyZoneDash, Curated = true, Group = "Library/Insurgent", ParamsType = typeof(GreyZoneDashBlackboard))]
+        [BTreeDefinition(BehaviorNames.GreyZoneDash, Curated = true, Group = "Library/Movement", ParamsType = typeof(GreyZoneDashBlackboard))]
         public static BTreeBuilder<GreyZoneDashBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<GreyZoneDashBlackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Params, bb => bb.State, Tick);
@@ -208,7 +208,7 @@ namespace Hrot.AI.Behaviors.Brains
         [Behavior(BehaviorNames.DashRide, Params = typeof(DashRideParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Dash),
             Classes = new[] { "Motorcycle" },
             Description = "A bike's dash: the legs at full speed, a hard break across a diving drone, the riders out at the end.")]
-        [BTreeDefinition(BehaviorNames.DashRide, Curated = true, Group = "Library/Insurgent", ParamsType = typeof(DashRideBlackboard))]
+        [BTreeDefinition(BehaviorNames.DashRide, Curated = true, Group = "Library/Movement", ParamsType = typeof(DashRideBlackboard))]
         public static BTreeBuilder<DashRideBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<DashRideBlackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Params, bb => bb.State, Tick);

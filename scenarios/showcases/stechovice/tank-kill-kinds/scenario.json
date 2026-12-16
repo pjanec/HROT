@@ -13,15 +13,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3550,
@@ -201,15 +192,6 @@
       "TargetMemory": {
         "Entries": []
       },
-      "DisEntityType": [
-        1,
-        1,
-        222,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3550,
@@ -389,15 +371,6 @@
       "TargetMemory": {
         "Entries": []
       },
-      "DisEntityType": [
-        1,
-        1,
-        222,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3150,

@@ -65,7 +65,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
     {
         var family = Hrot.UI.Common.Map3D.VisualFamilies.Of(dis);   // the class table: Cattle … Goat are more specific than Person
         if (!Hrot.UI.Common.Map3D.VisualFamilies.IsAnimal(family)) return null;
-        return family == Hrot.UI.Common.Map3D.VisualFamily.Bird ? (dis.Subcategory == 2 ? AnimalFlock : AnimalBird) : AnimalQuadruped;
+        return family == Hrot.UI.Common.Map3D.VisualFamily.Bird ? (dis.Extra == Fdp.Core.DisCodes.Extra.IrregularFlock ? AnimalFlock : AnimalBird)   /* ⭐ R-1067 — SISO's flock is the bird's Extra (enum 136); was subcategory 2, which missed the duck flock (4) */ : AnimalQuadruped;
     }
 
     public EntityShapeProfile GetShape(string? shapeName, ulong fallbackDisType)

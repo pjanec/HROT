@@ -98,16 +98,17 @@ namespace Hrot.Map.Common.Tests
             Assert.True(unnamed.Count == 0, string.Join(", ", unnamed));
         }
 
-        /// <summary>⭐ Weapon systems WS-1 (R-2016, DESIGN_Weapon_Systems §5) — a weapon system is Kind 1 · Domain 1 · Category 50 on land,
-        /// its kind the subcategory; the air FPV drone's Category 50 stays a Jet.</summary>
+        /// <summary>⭐ Weapon systems WS-1 (R-2016, DESIGN_Weapon_Systems §5) — a weapon system is Kind 1 · Domain 1 · ⭐ R-1067: Category 42 (a gun) or
+        /// 43 (a launcher), SISO's fixed gun / fixed missile launcher (50 is SISO's Unmanned), its kind the subcategory; the air FPV drone's Category 50 stays a Jet.</summary>
         [Fact]
         public void WS1_AWeaponSystem_IsLandCategory50_ItsKindTheSubcategory()
         {
-            var hmg = new DISEntityType { Kind = 1, Domain = 1, Country = CountryTable.UnitedStates, Category = 50, Subcategory = 1 };
-            Assert.Equal(new[] { "Platform", "LandPlatform", "WeaponSystem", "HmgWeaponSystem" },
+            var hmg = new DISEntityType { Kind = 1, Domain = 1, Country = CountryTable.UnitedStates, Category = DisCodes.LandCategory.FixedGun, Subcategory = DisCodes.WeaponSystem.GunHmg };
+            Assert.Equal(new[] { "Platform", "LandPlatform", "WeaponSystem", "FixedGun", "HmgWeaponSystem" },
                          EntityClassTable.Default.Chain(hmg).Select(c => c.Name));
-            Assert.Equal("SentryWeaponSystem", EntityClassTable.Default.MostSpecific(hmg with { Subcategory = 5 })!.Name);
-            Assert.Equal("WeaponSystem", EntityClassTable.Default.MostSpecific(hmg with { Subcategory = 0 })!.Name);
+            Assert.Equal("SentryWeaponSystem", EntityClassTable.Default.MostSpecific(hmg with { Subcategory = DisCodes.WeaponSystem.GunSentry })!.Name);
+            Assert.Equal("ManpadsWeaponSystem", EntityClassTable.Default.MostSpecific(hmg with { Category = DisCodes.LandCategory.FixedLauncher, Subcategory = DisCodes.WeaponSystem.LauncherManpads })!.Name);
+            Assert.Equal("FixedGun", EntityClassTable.Default.MostSpecific(hmg with { Subcategory = 0 })!.Name);
             Assert.NotEqual("WeaponSystem", EntityClassTable.Default.MostSpecific(hmg with { Domain = 2 })!.Name);
         }
 
@@ -128,7 +129,8 @@ namespace Hrot.Map.Common.Tests
             })
             {
                 var dis = db.GetByType(type)!.DisType;
-                Assert.Equal(new[] { "Person", "LandPerson", cls }, EntityClassTable.Default.Chain(dis).Select(c => c.Name));
+                // ⭐ R-1067 — the SISO v37 organisation level sits below the class (Civilian › CivilianPeople 130; SecurityForce › LawEnforcement 50)
+                Assert.Equal(new[] { "Person", "LandPerson", cls, cls == "Civilian" ? "CivilianPeople" : "LawEnforcement" }, EntityClassTable.Default.Chain(dis).Select(c => c.Name));
             }
 
             // ⭐ ui finding F-4 (§7.6) — each person type says who it is, so the outfits need not guess from a name or a height
@@ -248,8 +250,9 @@ namespace Hrot.Map.Common.Tests
                 var dis = t!.DisType;
                 Assert.Equal(3, dis.Kind);
                 Assert.Equal(species[i], table.MostSpecific(dis)!.Name);
-                bool air = type is 707 or 708;
-                Assert.True(table.ChainContains(dis, air ? "AirAnimal" : "LandAnimal"), $"{type} is an animal by class");
+                bool air = type is 707 or 708;   // flies
+                // ⭐ R-1067 — SISO puts the HEN (709) among the air birds (3.2.*.200.22, chicken); it still walks (its row's Flies, not its DIS)
+                Assert.True(table.ChainContains(dis, air || type == 709 ? "AirAnimal" : "LandAnimal"), $"{type} is an animal by class");
                 foreach (var man in new[] { "Infantry", "Civilian", "SecurityForce" }) Assert.False(table.ChainContains(dis, man), $"{type} is no {man}");
                 var loco = t.GetDescriptor<LocomotionDto>();
                 Assert.Equal(air ? LocomotionClass.Bird : LocomotionClass.Quadruped, loco!.Class);

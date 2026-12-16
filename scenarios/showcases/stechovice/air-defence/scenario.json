@@ -18,15 +18,6 @@
         },
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        2,
-        225,
-        20,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           342.857544,
@@ -183,15 +174,6 @@
         },
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        2,
-        225,
-        21,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3439.98535,
@@ -345,15 +327,6 @@
         "Vehicle": "bac465de-0b14-534a-a7d3-47e830e7e5b1",
         "Seat": 8
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3439.98535,
@@ -543,15 +516,6 @@
         "Vehicle": "bac465de-0b14-534a-a7d3-47e830e7e5b1",
         "Seat": 9
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        2,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3438.8186,
@@ -671,15 +635,6 @@
         "Vehicle": "bac465de-0b14-534a-a7d3-47e830e7e5b1",
         "Seat": 10
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3439.98535,
@@ -869,15 +824,6 @@
         "Vehicle": "bac465de-0b14-534a-a7d3-47e830e7e5b1",
         "Seat": 11
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        2,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3436.90942,
@@ -993,15 +939,6 @@
         "Seats": [],
         "Modes": []
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        6,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1841.92383,
@@ -1165,15 +1102,6 @@
         "Seats": [],
         "Modes": []
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        6,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1813.63965,
@@ -1348,15 +1276,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1502.51257,
@@ -1549,15 +1468,6 @@
         "Vehicle": "c8c95c55-47e5-5ec9-bb97-adc6726888b6",
         "Seat": 1
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        6,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1502.51257,
@@ -1687,15 +1597,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        6,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1898.49243,
@@ -1866,15 +1767,6 @@
         "Vehicle": "a48ee291-e2fd-5038-93ab-d97ee1aa4db9",
         "Seat": 1
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1898.49243,
@@ -2064,15 +1956,6 @@
         "Vehicle": "a48ee291-e2fd-5038-93ab-d97ee1aa4db9",
         "Seat": 2
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        7,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1899.41162,

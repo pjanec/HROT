@@ -51,15 +51,6 @@
         },
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        11,
-        1,
-        225,
-        1,
-        2,
-        1,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3410,
@@ -137,15 +128,6 @@
         "CommanderGuid": "d9e17374-f46b-5236-8d6c-b1cea45af898",
         "Designation": "SquadLeader"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3400,
@@ -334,15 +316,6 @@
         "CommanderGuid": "d9e17374-f46b-5236-8d6c-b1cea45af898",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3404,
@@ -531,15 +504,6 @@
         "CommanderGuid": "d9e17374-f46b-5236-8d6c-b1cea45af898",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3408,
@@ -728,15 +692,6 @@
         "CommanderGuid": "d9e17374-f46b-5236-8d6c-b1cea45af898",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3412,
@@ -925,15 +880,6 @@
         "CommanderGuid": "d9e17374-f46b-5236-8d6c-b1cea45af898",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3416,
@@ -1122,15 +1068,6 @@
         "CommanderGuid": "d9e17374-f46b-5236-8d6c-b1cea45af898",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3420,
@@ -1320,15 +1257,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3405,
@@ -1518,15 +1446,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        3,
-        1,
-        0,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           3415,

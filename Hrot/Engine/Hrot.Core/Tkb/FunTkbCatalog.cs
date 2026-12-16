@@ -27,9 +27,8 @@ namespace Hrot.Core.Tkb
             if (tkb is TkbDatabase db) DefineDragon(new NedTkbBuilder(db));
         }
 
-        /// <summary>The dragon's DIS subcategory under the attack-helicopter category (1.2.0.20.<b>99</b>): the air orders resolve as for any attack
-        /// helicopter (<c>EntityClassTable</c> 1.2.*.20); the look tells a dragon from a helicopter by it (the ui NOTE).</summary>
-        public const byte DragonDisSubcategory = 99;
+        // ⭐ R-1067 (CE-6557) — the dragon's DIS subcategory is Fdp.Core.DisCodes.Hrot.DragonSub (1.2.0.20.199; was 99): the air orders resolve as for any
+        //   attack helicopter (EntityClassTable 1.2.*.20); the look tells a dragon from a helicopter by it.
 
         /// <summary>
         /// ⭐⭐ <c>CE-4634</c> D-1 (docs/designs/fun/DESIGN_Dragon.md DR-1…DR-7, R-3112) — the DRAGON, TKB <see cref="TkbEntityTypes.Dragon"/>: a helicopter in
@@ -57,7 +56,7 @@ namespace Hrot.Core.Tkb
                         Leg("hind left",  -2.5f,  1.8f), Leg("hind right", -2.5f, -1.8f),
                     },
                 })
-                .WithDisType(type, new DISEntityType { Kind = 1, Domain = 2, Country = 0, Category = 20, Subcategory = DragonDisSubcategory })
+                .WithDisType(type, BuiltInDisTypes.Of(type))
                 .WithFlight(type, LocomotionClass.Rotorcraft, new FlightParamsDto
                 {
                     MaxSpeedMps = 35f, ClimbMps = 8f, TurnRateDeg = 60f, EnduranceSeconds = 14400f,

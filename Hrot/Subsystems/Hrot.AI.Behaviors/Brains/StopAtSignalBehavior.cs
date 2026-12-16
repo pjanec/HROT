@@ -60,8 +60,8 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         [Behavior(BehaviorNames.StopAtSignal, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts, Params = typeof(StopAtSignalParamsJsonDto),
-            Categories = BehaviorCategory.Civilian | BehaviorCategory.Insurgent, Description = "A vehicle signalled by a checkpoint slows and stops at the line until it is let go.")]
-        [BTreeDefinition(BehaviorNames.StopAtSignal, Curated = true, Group = "Library/Civilian", ParamsType = typeof(StopAtSignalBlackboard))]
+            Categories = BehaviorCategory.Civilian | BehaviorCategory.Insurgent, Classes = new[] { "LandPlatform" } /* ⭐ CE-6555 (ui, cross-lane) — a VEHICLE drill: the vehicle runs it, never a man on foot (the category alone fitted every infantryman) */, Description = "A vehicle signalled by a checkpoint slows and stops at the line until it is let go.")]
+        [BTreeDefinition(BehaviorNames.StopAtSignal, Curated = true, Group = "Library/Reactions", ParamsType = typeof(StopAtSignalBlackboard))]
         public static BTreeBuilder<StopAtSignalBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<StopAtSignalBlackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Params, bb => bb.State, Tick);

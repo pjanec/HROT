@@ -51,15 +51,6 @@
     "CommanderGuid": "89554a73-d833-46af-b1a5-2099db4e1a77",
     "Designation": "SquadLeader"
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      635.551331,
@@ -280,15 +271,6 @@
      ]
     }
    },
-   "DisEntityType": [
-    11,
-    1,
-    225,
-    1,
-    2,
-    1,
-    0
-   ],
    "SimTransform": {
     "Position": [
      635.551331,
@@ -406,15 +388,6 @@
     "Seats": [],
     "Modes": []
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      652.272156,
@@ -598,15 +571,6 @@
    }
   },
   "6893254d-6016-48a3-b4e1-c3a56a89e26b": {
-   "DisEntityType": [
-    1,
-    1,
-    0,
-    81,
-    43,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      644.93335,

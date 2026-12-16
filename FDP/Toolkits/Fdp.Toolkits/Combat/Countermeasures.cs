@@ -18,11 +18,11 @@ namespace Fdp.Toolkit.Combat
     public static class Munitions
     {
         /// <summary>DIS entity kind 8 — an expendable (a flare, chaff, a decoy).</summary>
-        public const byte ExpendableKind = 8;
+        public const byte ExpendableKind = DisCodes.Kind.Expendable;
         /// <summary>DIS 8.2.1 — chaff.</summary>
-        public const byte ChaffCategory = 1;
+        public const byte ChaffCategory = DisCodes.ExpendableCategory.Chaff;
         /// <summary>DIS 8.2.2 — a flare.</summary>
-        public const byte FlareCategory = 2;
+        public const byte FlareCategory = DisCodes.ExpendableCategory.Flare;
 
         /// <summary>Is the munition type <paramref name="ammoGuid"/> an expendable (DIS kind 8)? False for 0, an unknown type or no TKB.</summary>
         public static bool IsExpendable(ITkbDatabase? tkb, long ammoGuid)

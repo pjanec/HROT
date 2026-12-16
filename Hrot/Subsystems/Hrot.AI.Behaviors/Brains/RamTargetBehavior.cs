@@ -62,9 +62,9 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.RamTarget, Params = typeof(RamTargetParamsJsonDto), Categories = BehaviorCategory.Insurgent,
+        [Behavior(BehaviorNames.RamTarget, Params = typeof(RamTargetParamsJsonDto), Categories = BehaviorCategory.Insurgent, Classes = new[] { "LandPlatform" } /* ⭐ CE-6555 (ui, cross-lane) — a VEHICLE drill */,
             Description = "A vehicle drives into a person or a crowd: it does not swerve for its target and may break a weak barrier; the car commits a lethal hostile act.")]
-        [BTreeDefinition(BehaviorNames.RamTarget, Curated = true, Group = "Library/Insurgent", ParamsType = typeof(RamTargetBlackboard))]
+        [BTreeDefinition(BehaviorNames.RamTarget, Curated = true, Group = "Library/Combat", ParamsType = typeof(RamTargetBlackboard))]
         public static BTreeBuilder<RamTargetBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<RamTargetBlackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Params, bb => bb.State, Tick);

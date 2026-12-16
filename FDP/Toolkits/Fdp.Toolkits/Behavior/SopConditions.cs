@@ -116,6 +116,21 @@ namespace Fdp.Toolkit.Behavior
             return Fdp.Toolkit.Squad.CombatEffective.IsInTheFight(world, commander) || RunsHisOrder(self, world);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-4975</c> — the unit's TASK (not a reaction) already DOES what the reaction <paramref name="reactionHash"/> would do: its declared
+        /// <see cref="Conduct"/> (<see cref="BehaviorConduct.Of"/>, CD-1) covers the reaction's. A reaction that adds nothing to the running task must not
+        /// pause it — 📌 measured (tutorial T3): a Bradley's <c>LandPlatformAttack</c> was paused for <c>VehicleFightFromCover</c> — the same cycle without
+        /// the named target — over and over, and never fired. False when the reaction declares nothing (a reaction that only shoots, CD-6).
+        /// </summary>
+        public static bool TaskDoes(EntityRepository world, Entity self, int reactionHash)
+        {
+            var does = BehaviorConduct.Of(reactionHash);
+            if (does == Conduct.None || !world.IsComponentTypeRegistered<BehaviorState>() || !world.HasComponent<BehaviorState>(self)) return false;
+            ref readonly var task = ref world.GetComponentRO<BehaviorState>(self);
+            if (task.ActiveBehaviorHash == BehaviorIds.None || task.Origin == BehaviorOrigin.Reaction) return false;
+            return (BehaviorConduct.Of(task.ActiveBehaviorHash) & does) == does;
+        }
+
         /// <summary>⭐ <c>CE-2436</c> (R-2115) — <paramref name="self"/> runs a task its superior gave (not a reaction, not empty).</summary>
         private static bool RunsHisOrder(Entity self, EntityRepository world)
         {

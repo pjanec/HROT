@@ -94,15 +94,6 @@
         },
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        1,
-        2,
-        225,
-        21,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -256,15 +247,6 @@
         "Vehicle": "46cdfb2e-f8c6-52e2-a622-a04d6f9aab5f",
         "Seat": 8
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -454,15 +436,6 @@
         "Vehicle": "46cdfb2e-f8c6-52e2-a622-a04d6f9aab5f",
         "Seat": 9
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        2,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1023,
@@ -582,15 +555,6 @@
         "Vehicle": "46cdfb2e-f8c6-52e2-a622-a04d6f9aab5f",
         "Seat": 10
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -780,15 +744,6 @@
         "Vehicle": "46cdfb2e-f8c6-52e2-a622-a04d6f9aab5f",
         "Seat": 11
       },
-      "DisEntityType": [
-        1,
-        1,
-        0,
-        50,
-        2,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1023,
@@ -900,15 +855,6 @@
         "Params": {},
         "Origin": "Superior"
       },
-      "DisEntityType": [
-        11,
-        1,
-        225,
-        1,
-        2,
-        1,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -990,15 +936,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "SquadLeader"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -1195,15 +1132,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -1400,15 +1328,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -1605,15 +1524,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -1810,15 +1720,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -2015,15 +1916,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -2220,15 +2112,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,
@@ -2425,15 +2308,6 @@
         "CommanderGuid": "caa8737a-7fb5-5a82-9439-c45762facafb",
         "Designation": "Wingman"
       },
-      "DisEntityType": [
-        3,
-        1,
-        225,
-        1,
-        0,
-        0,
-        0
-      ],
       "SimTransform": {
         "Position": [
           1020,

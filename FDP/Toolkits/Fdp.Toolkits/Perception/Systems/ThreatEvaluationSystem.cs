@@ -353,7 +353,14 @@ namespace Fdp.Toolkit.Perception.Systems
         {
             int n = 0;
             for (int i = 0; i < mem.Count; i++)
+            {
+                // ⭐⭐ CE-4975 (Exposure Cycle §339: "a SEEDED memory never fires the FirstThreat sense") — a slot no sense ever detected (Modalities 0:
+                //   only an attack's designation writes one, PostureNodes.Designate) is a target he was TOLD of, not a threat he met — it makes no edge.
+                //   📌 Measured (tutorial T3): the attack re-seeds its target whenever it is forgotten (CE-2232), and each re-seed raised a FirstThreat.
+                //   A sighting sets Visual (|=), so the first real sight of it still counts.
+                if (!TargetMemory.IsAnonymous(in mem, i) && mem.Modalities[i] == 0) continue;
                 if (TargetMemory.IsAnonymous(in mem, i) || !ThreatDanger.IsNeutralFor(view, observer, new Entity((ulong)mem.EntityIds[i]))) n++;
+            }
             return n;
         }
 

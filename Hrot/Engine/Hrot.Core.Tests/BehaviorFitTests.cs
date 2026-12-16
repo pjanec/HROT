@@ -19,7 +19,7 @@ public class BehaviorFitTests
     private static DISEntityType Dis(string text) { Assert.True(DISEntityType.TryParse(text, out var t)); return t; }
 
     private static readonly DISEntityType Tank = Dis("1.1.225.1.1.0.0");     // Platform · Land · Tank
-    private static readonly DISEntityType Man = Dis("3.1.225.1.1.0.0");      // Life form · Land · Infantry
+    private static readonly DISEntityType Man = Dis("3.1.225.11.5.42.0");    // Life form · Land · US Army · assault rifle (SISO v37, R-1067)
     private static readonly DISEntityType Squad = Dis("11.1.225.1.2.1.0");   // Unit · Land · InfantrySquad
 
     private static (BehaviorAttribute, string) Decl(string name, System.Type dto, BehaviorCategory cats = BehaviorCategory.None, string[]? classes = null, System.Type[]? requires = null)
@@ -70,7 +70,7 @@ public class BehaviorFitTests
         Assert.False(Fits(r, Dis("1.1.0.81.0.0.0"), "Wheels"));   // a civilian car (Car, 1.1.*.81) is no military vehicle
         Assert.True(Fits(r, Squad, "Boss")); Assert.False(Fits(r, Tank, "Boss"));
         Assert.False(Fits(r, Man, "Civvy"));
-        Assert.True(Fits(r, Dis("3.1.0.2.0.0.0"), "Civvy"));
+        Assert.True(Fits(r, Dis("3.1.0.130.0.0.70"), "Civvy"));   // ⭐ R-1067 — a SISO v37 civilian (130, adult male)
     }
 
     [Fact]

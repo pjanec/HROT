@@ -50,10 +50,13 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             return repo;
         }
 
+        /// <summary>⭐ R-1068 — the test type's ONE DIS (the spawn stamps it on every entity of the type).</summary>
+        private const ulong TemplateDis = 123UL;
+
         private static TkbDatabase CreateTkb(long tkbType = DefaultTkbType)
         {
             var db = new TkbDatabase();
-            var template = new TkbTemplate("TestTemplate", tkbType);
+            var template = new TkbTemplate("TestTemplate", tkbType) { DisType = new DISEntityType { Value = TemplateDis } };
             db.Register(template);
             return db;
         }
@@ -440,7 +443,32 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
 
             // DisType is now stored natively in EntityHeader — verify via GetHeader.
             var disType = repo.GetMetadata(entity.Index).DisType.Value;
-            Assert.Equal(123UL, disType);
+            Assert.Equal(TemplateDis, disType);
+            Assert.Equal(0, system.DisMismatches);   // the command's DIS equals the type's: not a mismatch
+        }
+
+        /// <summary>
+        /// ⭐⭐ R-1068 (CE-6557; user 2026-12-16: "give one TKB type exactly one DIS … make it a rule that is checked") — a spawn command that asks
+        /// for a DIS OTHER than its TKB type's gets the TYPE's DIS, and the mismatch is counted (and logged): one TKB type can never show two DIS types.
+        /// 🔴 Red-proof: the old <c>cmd.DisType != 0 ? cmd.DisType : template.DisType</c> ⇒ the entity carries 999 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void R1068_ASpawnAskingForAnotherDis_GetsItsTypesDis_AndIsCounted()
+        {
+            var repo        = CreateWorld();
+            var tkb         = CreateTkb();
+            var elm         = CreateElm(tkb);
+            var networkMap  = new NetworkEntityMap();
+            var system      = CreateSystem(repo, networkMap, new StubIdAllocator(), tkb, elm);
+
+            RunSpawn(repo, system, new SpawnEntityCommand { NetworkId = 91, TkbType = (Fdp.Core.TkbTypeId)(DefaultTkbType), DisType = 999UL, OwnerNodeId = (Fdp.Core.NodeId)(5) });
+            RunSpawn(repo, system, new SpawnEntityCommand { NetworkId = 92, TkbType = (Fdp.Core.TkbTypeId)(DefaultTkbType), OwnerNodeId = (Fdp.Core.NodeId)(5) });   // no DIS asked: the type's
+
+            Assert.True(networkMap.TryGetEntity(91, out var asked));
+            Assert.True(networkMap.TryGetEntity(92, out var plain));
+            Assert.Equal(TemplateDis, repo.GetMetadata(asked.Index).DisType.Value);
+            Assert.Equal(TemplateDis, repo.GetMetadata(plain.Index).DisType.Value);
+            Assert.Equal(1, system.DisMismatches);
         }
 
         [Fact]

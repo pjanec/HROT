@@ -489,7 +489,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// </summary>
     public static bool DrawsItsOwnBody(EntityRepository world, Entity e, Fdp.Interfaces.ITkbDatabase? tkb, bool tkbKnown)
         => tkb != null && tkbKnown && world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
-           && tkb.TryGetByType((long)world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var t) && t.DisType.Kind == 1;
+           && tkb.TryGetByType((long)world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var t) && t.DisType.Kind == Fdp.Core.DisCodes.Kind.Platform;
 
     /// <summary>
     /// ⭐ O-8 (CE-4420) — the hash of the obstacle set read STRAIGHT FROM THE COMPONENTS, allocating nothing (HOT PATH: the Replay Browser asks it on every tick at playback speeds above one frame per tick):

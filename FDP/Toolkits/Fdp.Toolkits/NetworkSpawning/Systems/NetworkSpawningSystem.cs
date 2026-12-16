@@ -23,6 +23,9 @@ namespace Fdp.Toolkit.NetworkSpawning.Systems
     [Fdp.Core.NotState("a system/module, classified on its own")]
     public class NetworkSpawningSystem : IEcsModuleSystem
     {
+        /// <summary>⭐ R-1068 — spawns whose command asked for a DIS other than its TKB type's (reported and not honoured). For rails and diagnostics.</summary>
+        public int DisMismatches { get; private set; }
+
         private readonly ITkbDatabase _tkbDb;
         private readonly EntityLifecycleModule _elm;
         private readonly NetworkEntityMap _networkMap;
@@ -155,12 +158,16 @@ namespace Fdp.Toolkit.NetworkSpawning.Systems
             // the GhostPromotionSystem query on the receiver side.
             world.AddComponent(entity, new TkbIdentity { TkbType = cmd.TkbType });
 
-            // Store the DIS entity type natively in the entity header so all systems
-            // can access it without a component lookup. When the spawn command does not
-            // carry an explicit DIS type (e.g. editor placement, or scenario load that
-            // doesn't populate it), fall back to the TKB template's DIS type so the header
-            // is always correctly stamped rather than left zero.
-            ulong disValue = cmd.DisType != 0 ? cmd.DisType : template.DisType.Value;
+            // ⭐⭐ R-1068 (CE-6557, user 2026-12-16: "give one TKB type exactly one DIS") — the entity's DIS IS its TKB type's DIS, always.
+            //   A command carrying a DIFFERENT one is a defect upstream (no scenario stores a DIS any more, R-1068): it is reported and NOT honoured,
+            //   so one TKB type can never show two DIS types. A command's DIS that equals the template's (the wire copy, a pass-through) is fine.
+            ulong disValue = template.DisType.Value;
+            if (cmd.DisType != 0 && cmd.DisType != disValue)
+            {
+                DisMismatches++;
+                Console.Error.WriteLine(
+                    "[NS] R-1068: spawn of network entity " + networkId + " (TkbType " + cmd.TkbType + ") asked for DIS " + new DISEntityType { Value = cmd.DisType } + " — its type's DIS is " + template.DisType + "; the type's is used.");
+            }
             world.SetDisType(entity, new DISEntityType { Value = disValue });
 
             // 7. Optional reliable-init handshake component

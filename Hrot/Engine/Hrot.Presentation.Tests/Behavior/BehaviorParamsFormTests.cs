@@ -143,11 +143,11 @@ namespace Hrot.Presentation.Tests.Behavior
             string before = drawer.CellTextOf(range) ?? "";
             Assert.True(before == "0" || drawer.CellReadsDefault(range), $"before the pick Max range reads 0 or default (cell text '{before}')");   // the live path (DefendOrder) reads "default"; this DTO a bare 0 — either way, the pre-pick text
 
-            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180f);
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180.19757f);   // a click's range, unrounded (the coordinator's live check read 200.19757 in the field)
             DrawOneFrame(session, picks);   // the row (drawn after the Max range cell) consumes the pick
             DrawOneFrame(session, picks);   // the cell's next frame
             Assert.False(drawer.CellReadsDefault(range), "after the pick Max range does not read default");
-            Assert.Equal("180", drawer.CellTextOf(range));
+            Assert.Equal("180", drawer.CellTextOf(range));   // whole metres
         }
 
         /// <summary>⭐ <c>CE-4979</c> — the pick is offered only where the behaviour READS the sector: the platoon (<c>plan.Area</c>) and, since behaviors' CE-2585

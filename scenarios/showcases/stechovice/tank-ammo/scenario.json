@@ -46,15 +46,6 @@
     "Params": {},
     "Origin": "Superior"
    },
-   "DisEntityType": [
-    1,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1750,
@@ -234,15 +225,6 @@
    "TargetMemory": {
     "Entries": []
    },
-   "DisEntityType": [
-    1,
-    1,
-    222,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1990,
@@ -437,15 +419,6 @@
      0
     ]
    },
-   "DisEntityType": [
-    1,
-    1,
-    0,
-    6,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1900,
@@ -616,15 +589,6 @@
     "Vehicle": "1685b2e6-1949-5a4b-9235-de97db6edc9e",
     "Seat": 1
    },
-   "DisEntityType": [
-    3,
-    1,
-    225,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1900,
@@ -814,15 +778,6 @@
     "Vehicle": "1685b2e6-1949-5a4b-9235-de97db6edc9e",
     "Seat": 2
    },
-   "DisEntityType": [
-    1,
-    1,
-    0,
-    50,
-    1,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1900,
@@ -954,15 +909,6 @@
     "Params": {},
     "Origin": "Superior"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1910,
@@ -1163,15 +1109,6 @@
     "Params": {},
     "Origin": "Superior"
    },
-   "DisEntityType": [
-    3,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0
-   ],
    "SimTransform": {
     "Position": [
      1916,

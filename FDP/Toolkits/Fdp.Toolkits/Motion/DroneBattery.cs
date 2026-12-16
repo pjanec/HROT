@@ -30,7 +30,7 @@ namespace Fdp.Toolkit.Motion
         /// ⭐ The unmanned-aircraft rule: a DIS type in SISO's unmanned air category (1.2.*.50) — the FPV, recon and bomber quadcopters
         /// (<c>NedTkbCatalog.DefineFpvDrone / DefineReconDrone / DefineBomberDrone</c>). ⭐ ONE rule: the radar SAM's "is it unmanned" reads it too.
         /// </summary>
-        public static bool IsUnmannedAir(in DISEntityType t) => t.Kind == 1 && t.Domain == 2 && t.Category == 50;
+        public static bool IsUnmannedAir(in DISEntityType t) => t.Kind == DisCodes.Kind.Platform && t.Domain == DisCodes.Domain.Air && t.Category == DisCodes.AirCategory.Unmanned;
 
         /// <summary>A type that gets a <see cref="DroneBattery"/> at creation: an unmanned aircraft whose flight has an endurance (a helicopter's
         /// <c>EnduranceSeconds</c> is no battery anybody flies down on, so it gets none).</summary>
