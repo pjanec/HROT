@@ -106,6 +106,50 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Equal("300°→30° · 180 m", row.Readout);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-4985</c> (T4b, NOTE_Coordinator_To_Ui_Sector_Range) — a re-pick ended with Enter (the banner: "Enter = no limit") clears the earlier range:
+        /// the stored MaxRange is 0 and the row reads the bare arc. 🔴 Red-proof: write the range only when &gt; 0 (the old <c>SectorPickRow.Apply</c>) ⇒ 180 stays ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4985_ARePickEndedWithEnter_ClearsTheRange()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(PlatoonDefendParamsJsonDto), "{}");
+            var picks = new SectorContext();
+            FieldOf(session, nameof(PlatoonDefendParamsJsonDto.Position)).Binding!.SetBoxed(new PointLink(new Fdp.Core.WorldPoint(120f, 80f, 0f)));
+            DrawOneFrame(session, picks);
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180f);
+            DrawOneFrame(session, picks);
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(330f, 30f, 0f);   // the re-pick, Enter at the range step
+            DrawOneFrame(session, picks);
+            DrawOneFrame(session, picks);
+            var dto = (PlatoonDefendParamsJsonDto)session.Commit();
+            Assert.Equal((330f, 30f, 0f), (dto.Left.Degrees, dto.Right.Degrees, dto.MaxRange));
+            Assert.Equal("330°→30°", BehaviorParamsForm.SectorRowFor(session)!.Readout);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-4986</c> (T4b) — after a pick writes the range, the <i>Max range</i> cell SHOWS it: it read the "default" placeholder (its text was formatted before the
+        /// pick and never re-read) while the row said 180 m. 🔴 Red-proof: drop <c>Drawer?.ValuesWrittenOutside()</c> in <c>SectorPickRow.Apply</c> ⇒ the cell still reads default ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE4986_AfterAPick_TheMaxRangeCell_ShowsThePickedRange()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(PlatoonDefendParamsJsonDto), "{}");
+            var picks = new SectorContext();
+            FieldOf(session, nameof(PlatoonDefendParamsJsonDto.Position)).Binding!.SetBoxed(new PointLink(new Fdp.Core.WorldPoint(120f, 80f, 0f)));
+            DrawOneFrame(session, picks);
+            var range = FieldOf(session, nameof(PlatoonDefendParamsJsonDto.MaxRange));
+            var drawer = BehaviorParamsForm.DrawerFor(session)!;
+            string before = drawer.CellTextOf(range) ?? "";
+            Assert.True(before == "0" || drawer.CellReadsDefault(range), $"before the pick Max range reads 0 or default (cell text '{before}')");   // the live path (DefendOrder) reads "default"; this DTO a bare 0 — either way, the pre-pick text
+
+            picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180f);
+            DrawOneFrame(session, picks);   // the row (drawn after the Max range cell) consumes the pick
+            DrawOneFrame(session, picks);   // the cell's next frame
+            Assert.False(drawer.CellReadsDefault(range), "after the pick Max range does not read default");
+            Assert.Equal("180", drawer.CellTextOf(range));
+        }
+
         /// <summary>⭐ <c>CE-4979</c> — the pick is offered only where the behaviour READS the sector: the platoon (<c>plan.Area</c>) and, since behaviors' CE-2585
         /// (<c>d6edd7d65c</c>), the squad (its commander's engagement area); not the company (its Left / Right are "accepted — unused at this echelon", R-8300).</summary>
         [Fact]
