@@ -30,6 +30,10 @@ giving them the instructions how they should behave, maybe using mission plan �
 | **T2** | a squad defends the house · a squad gathers round the corner, then attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
 | **T4** | a squad defends a crossroads with a DRAWN SECTOR; an enemy squad comes down the street | the Defend order · search radius · the sector | — | ✅ answer key `tut-4-defend-area` (the sector now drawn, CE-4984 ✅) · ⏳ T4b (a platoon) after CE-4988 |
 | **T3** | a helicopter and an armed vehicle ADDED while it runs, ordered to Move, then Attack | Add Entity in Preview · the Orders tab on a live unit | — | ⏳ Move ✅, the vehicle's Attack blocked by CE-4975 (§7) |
+| **T5** *(proposed `2026-12-16`)* | a vehicle duel: a Bradley vs an ATGM technical in the streets | shoot and scoot: the technical scoots, the Bradley reverses into its hide, smoke on a launch — no order needed (`BasicVehicleSop`) | `ua-tank-corner` ✅ · `ua-technical-scoot` ⏸ | ⏳ walk first (CE-2232 unmeasured) |
+| **T6** *(proposed)* | a tank platoon attacks | the platoon's own tactics | `ua-hill-attack` ✅ (a crest only) | ⛔ waits on **CE-4993** — vehicle-unit tactics are missing; ⛔ not the squad plays (R-4400) |
+| **T7** *(proposed)* | a mechanised column ambushed | a hit carrier: its squad dismounts under fire and fights | `uc-convoy-hit-ifv` ✅ | ⏳ (the vehicles overwatching their dismounts: CE-4993) |
+| **T8a–c** *(proposed)* | embark / ride / dismount: an APC drop-off (T8a), a helicopter air assault (T8b), embark during the run (T8c) | *Put aboard*, a route with *Hold: Unload / Pickup*, the squad's order after it dismounts | `ua-air-assault` ✅, `uc-convoy-hit` ✅ | ⏳ walk T8a first — 4 editor questions unmeasured |
 
 **Stage** (walked): `demo-city-green`, the residential "battle street" (x ≈ 650, north–south). Defender in `res-bw-05` (house-3f, west side,
 door to the street), floor 1 of 0–2 → z 3 m, at (635.5, 70). Attacker 50 m north in the street (650, 118). Cars at (657, 92) and (645, 108).
