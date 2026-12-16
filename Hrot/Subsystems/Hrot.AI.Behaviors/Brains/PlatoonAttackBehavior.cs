@@ -474,9 +474,11 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus EnterApproach(ref PlatoonAttackPlan p, Entity self, EntityRepository world)
         {
             SetPhase(ref p, PlatoonAttackPlan.PhaseApproach);
-            // ⏳ CE-2535 (A-7, R-2155) — contact should be read again here (the support phase began before the first round, so the flag says "no
-            //   contact" for the whole attack); NOT YET: with it, of-platoon-attack's rushing men's moves end at once without moving and the line
-            //   is not taken in time — that defect first (tracker CE-2535). ObjectiveReported below is the read, ready.
+            // ⭐⭐ CE-2535 (A-7, R-2155) — contact is read AGAIN here: the support phase began before the first round, so the flag said "no contact"
+            //   for the whole attack and the assault BOUNDED across the open in the line's fire. 📐 of-platoon-attack (verify run): approach from
+            //   55 s, the assault never at its position, all three squads lost by 187 s, the attack broken off. Held back until backend's CE-2581
+            //   (a rushing man's move "arrived" at once) — fixed. Contact only ever turns ON here.
+            if (p.Contact == 0 && ObjectiveReported(ref p, world, self)) p.Contact = 1;
             return NodeStatus.Success;
         }
 

@@ -263,7 +263,7 @@ namespace Hrot.SimHost.Tests
         /// still makes the assault close by fire and movement: the flag is read again when the assault is ordered. 📐 of-platoon-attack: posts
         /// read at 0.25 s, Red's first round 13.9 s, the assault bounded from 62 s. 🔴 Red-proof: no re-read ⇒ it bounds.
         /// </summary>
-        [Fact(Skip = "CE-2535: the re-read waits for the rush's instant-arrival defect (tracker CE-2535)")]
+        [Fact]
         public void CE2535_PlatoonAttack_ContactAfterTheStart_TheAssaultStillClosesByFireAndMovement()
         {
             var p = new Platoon(squads: 3);

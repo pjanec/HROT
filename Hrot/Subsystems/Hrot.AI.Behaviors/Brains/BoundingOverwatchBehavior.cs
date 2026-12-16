@@ -309,6 +309,26 @@ namespace Hrot.AI.Behaviors.Brains
             //   overwatch can cover — bounds of 20–50 m). 📐 live village-street-mg-flank: his teammate's move stalled, the element's centre
             //   lagged, and each bound sent the front man 30 m beyond where he stood — 75 m ahead of his overwatch, alone in the open
             var watch = ctx.Centre((byte)(1 - element), out bool watched);
+            var dir = new Vector2(ws.Scratch.X, ws.Scratch.Y);
+            // ⭐⭐ CE-2535 — a man more than MaxLeadMetres BEHIND the overwatch is not past it: he closes up to its line at least (the bound, or farther). ⛔ Was: the
+            //   lead below is a plain distance, so a straggler 50 m+ BEHIND took the "already that far" branch and was told to stay where he
+            //   stood, every bound. 📐 of-platoon-attack: Squad 1's leader, back 108 m after a stress break, got his own spot as his bound target
+            //   from 227 s on; his element (strict majority of two) was never set, nor the assault, and the play sat in its approach with Red dead.
+            if (watched && dir.LengthSquared() > 1e-6f)
+            {
+                dir = Vector2.Normalize(dir);
+                float behind = -Vector2.Dot(new Vector2(at.X - watch.X, at.Y - watch.Y), dir);
+                if (behind > MaxLeadMetres)   // a straggler, not the bounding element one bound behind its overwatch (the leapfrog's normal state)
+                {
+                    if (!cover || Vector2.Dot(new Vector2(point.X - watch.X, point.Y - watch.Y), dir) < 0f)
+                    {
+                        float step = MathF.Max(ws.Scratch.Length(), behind);
+                        point = new Vector3(at.X + dir.X * step, at.Y + dir.Y * step, at.Z);
+                        cover = false;
+                    }
+                    return point;
+                }
+            }
             if (watched)
             {
                 var off = point - watch; off.Z = 0f;
