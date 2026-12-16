@@ -381,6 +381,25 @@ on every new behaviour.
 | ⭐⭐ **DONE = `scripts/scenario-regression.sh <name>` passes** in the deterministic editor run (and, once built, the nightly cluster run with replication) — ⚠ the 1 / 4 / 8-thread `stepped-hash.py` is a DIFFERENT test (parallel safety), kept under the parallel rule, never part of a scenario's verdict (user, `2026-11-16`) | ⛔ green rails alone are not "the feature works" |
 | ⭐⭐ **every handoff lists its scenarios and their expect rows UPFRONT**, and `docs/CAPABILITIES.md` marks the feature by them (✅ / ⚠ / ⏳) | the suite runs in the background (T3), never a foreground blocker |
 
+
+### ⭐⭐⭐ A BEHAVIOUR CHANGE IS JUDGED BY REALISM, NOT BY WHETHER AN OLD SCENARIO STILL ENDS THE SAME *(user, `2026-12-16`, R-3130)*
+
+> 🔒 **User, verbatim:** *"the measure of success is not whether a scenario which was created before the change is still passing. What we
+> should measure is whether the soldiers are behaving realistically, and then it is not important if the scenario takes longer to reach
+> the desired state, or if it reaches the desired state at all. We need to reconsider those."*
+
+| a check is… | e.g. | ⭐ treat it as |
+|---|---|---|
+| ⭐ **REALISM** — a soldier does what no real soldier would | upright in the open in enemy sight · stance / heading flicker · a whole squad frozen mid-fight · backing up a staircase · walking into his own cover's line of fire | ⛔ **strict** — a red is a defect to fix, whoever's change caused it |
+| ⭐ **OUTCOME / TIMING** — what the fight produced, and when | "the line is taken within 420 s" · "Red hits a Blue man" · "the defender holds" · "a man is at the window between 60 and 120 s" | ⛔ **never blocks a behaviour change.** One deterministic run is not an outcome (DESIGN_Scenario_Regression · Urban Fight Suite §2: outcomes need several seeds) |
+
+| ⭐ the habit, when a behaviour change turns an OUTCOME / TIMING row red | |
+|---|---|
+| ⭐⭐ **look at what the soldiers actually do instead** (a probe, the trace, the film) — is it realistic? | ⛔ never revert or bend a realistic behaviour to restore an old ending |
+| ⭐ realistic ⇒ **reword the row** to the realism it was standing in for (📌 "Red hits a Blue man" → "Red engages: its 5th aimed round", CE-3575), or move it to an outcome band | ⭐ say so in the commit and the scenario's design |
+| ⭐ unrealistic ⇒ it is a **realism defect** — fix it (or file it for the owning lane) | ⛔ "the scenario passes again" is not the proof; the realism row is |
+| ⚠ R-4277 still holds for what a scenario PROVES a feature does | ⭐ every new feature still ships scenarios with machine-checked rows — written as realism rows wherever a realism cue exists |
+
 ## ⭐⭐⭐ NEW COMPONENTS — **UNMANAGED when recorded; a managed one is IMMUTABLE and REPLACED whole** *(user, `2026-11-02`)*
 
 > 🔒 **User, verbatim:** *"when creating new components, we should prefer unmanaged ones, for those that are going to be saved into the
