@@ -158,6 +158,33 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Contains(last, e => e.What == SensorChange.AllClear && e.Unit == unit);   // forgotten (CE-3046) ⇒ all clear
         }
 
+        /// <summary>⭐⭐ <c>CE-4975</c> (Exposure Cycle §339) — a slot NO sense detected (an attack's designation: <c>Modalities</c> 0) is a target he was told
+        /// of, not a threat he met: seeding it raises no FirstThreat; the first real SIGHT of the same target does. 📌 Measured (tutorial T3): the attack
+        /// re-seeds its target whenever it is forgotten, and each re-seed was a FirstThreat that paused the attack. 🔴 Red-proof: count the unsensed
+        /// slot ⇒ the seed is an edge.</summary>
+        [Fact]
+        public unsafe void CE4975_ASeededTarget_IsNoFirstThreat_ItsFirstSightIs()
+        {
+            var w = World();
+            var unit = w.CreateEntity();
+            var target = w.CreateEntity();
+            w.AddComponent(unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            w.AddComponent(unit, new TargetMemory());
+            var sys = new ThreatEvaluationSystem();
+            Assert.Empty(Run(w, sys, 1f));                                                   // empty: no edge
+
+            ref var mem = ref w.GetComponentRW<TargetMemory>(unit);                          // the attack's seed (PostureNodes.Designate): no modality
+            TargetMemory.AddOrUpdateTarget(ref mem, (long)target.PackedValue, 50f, 0f, Fdp.Toolkit.Perception.PerceptionConstants.FreshnessSaturation, 1u, (SensorModality)0, 0f);
+            Assert.DoesNotContain(Run(w, sys, 1f), e => e.What == SensorChange.FirstThreat); // told of him — no first threat
+            Assert.Equal(1, w.GetComponentRO<TargetMemory>(unit).Count);
+
+            var tracks = new ActiveSensorTracks();                                           // now he is SEEN
+            tracks.EntityIds[0] = (long)target.PackedValue;
+            tracks.Count = 1;
+            w.AddComponent(unit, tracks);
+            Assert.Contains(Run(w, sys, 1f), e => e.What == SensorChange.FirstThreat && e.Unit == unit);
+        }
+
         /// <summary>⭐ <c>CE-2233</c> (CIV-0, 📄 docs/DESIGN_Civilians_And_Crowd_Control.md §5b) — the edges count THREATS: a NEUTRAL in
         /// memory raises no FirstThreat, a Hostile seen while he is still remembered does, and so does the neutral turning Hostile; with
         /// only neutrals left the memory is all clear although it is not empty.</summary>
