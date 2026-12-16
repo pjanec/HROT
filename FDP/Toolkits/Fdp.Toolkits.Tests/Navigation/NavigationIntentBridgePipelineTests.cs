@@ -94,6 +94,8 @@ namespace Fdp.Toolkit.Navigation.Tests
             var kinematics = new global::CarKinem.Systems.CarKinematicsSystem(_pool);
             void Muscle() { grid.Execute(_repo, 0.016f); kinematics.Execute(_repo, 0.016f); }
             _system.Execute(_repo, 0.016f);
+            _repo.Bus.SwapBuffers();
+            long asked = _view.ReadEvents<PathfindingRequestEvent>()[0].RequestId;   // ⭐ CE-2581 — the answer must be to THIS request
             for (int i = 0; i < 30; i++) Muscle();   // the solver has not answered yet
             Assert.InRange(((System.Numerics.Vector3)_repo.GetComponent<SimTransform>(entity).Position).Length(), 0f, 0.01f);
             Assert.Equal(0, _repo.GetComponent<NavState>(entity).HasArrived);
@@ -101,7 +103,7 @@ namespace Fdp.Toolkit.Navigation.Tests
             _pool.RegisterTrajectoryWithKey(new[] { new Vector2(0f, 0f), new Vector2(0f, 100f) }, 7);
             _repo.Bus.Publish(new PathfindingResultEvent
             {
-                RequestId = ((long)entity.Index << 32) | 1L, IsReachable = true, RouteHandle = 7, TotalDistanceMeters = 100f,
+                RequestId = asked, IsReachable = true, RouteHandle = 7, TotalDistanceMeters = 100f,
             });
             _repo.Bus.SwapBuffers();
             new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathResponseSystem(
@@ -159,6 +161,60 @@ namespace Fdp.Toolkit.Navigation.Tests
             var kinematics = new global::CarKinem.Systems.CarKinematicsSystem(_pool);
             for (int i = 0; i < 30; i++) { grid.Execute(_repo, 0.016f); kinematics.Execute(_repo, 0.016f); }
             Assert.InRange(((System.Numerics.Vector3)_repo.GetComponent<SimTransform>(entity).Position).Length(), 0f, 0.01f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2581</c> — a LATE answer for an OLDER move is not put on the newer one: a man given move 1 (to where he will stand) and then
+        /// move 2 (15 m on) before move 1's path came back keeps waiting for move 2's own path — move 1's answer (a path ending at his feet) installs
+        /// nothing and reports nothing (neither following nor unreachable); move 2's answer installs. 📌 Measured (of-platoon-attack, a probe): 48 of
+        /// 794 answers landed on a newer move, and the follower latched arrival on the old path's first frame — the new move "Arrived" without a step.
+        /// ⭐ And a RE-ASK of move 2 carries move 2's id, so its answer still installs after the re-ask. 🔴 Red-proofs: the stale check dropped ⇒ move 1's
+        /// path is installed; the id by the world version (per request) ⇒ the re-ask's id differs.
+        /// </summary>
+        [Fact]
+        public void CE2581_ALateAnswerForAnOlderMove_IsNotPutOnTheNewMove_ItsOwnAnswerIs()
+        {
+            _repo.RegisterEvent<PathfindingResultEvent>();
+            var entity = _repo.CreateEntity();
+            _repo.AddComponent(entity, new SimTransform { Position = Vector3.Zero });
+            _repo.AddComponent(entity, new NavState());
+            _repo.AddComponent(entity, new NavigationStatus());
+            _repo.AddComponent(entity, PathToPoint(1, new Vector3(0f, 0.5f, 0f)));   // move 1: where he (about) stands
+            _system.Execute(_repo, 0.016f);
+            _repo.Bus.SwapBuffers();
+            long first = _view.ReadEvents<PathfindingRequestEvent>()[0].RequestId;
+
+            _repo.Tick();                                                              // a later frame
+            _repo.SetComponent(entity, PathToPoint(2, new Vector3(0f, 15f, 0f)));     // move 2: 15 m on, before move 1's answer
+            _system.Execute(_repo, 0.016f);
+            _repo.Bus.SwapBuffers();
+            long second = _view.ReadEvents<PathfindingRequestEvent>()[0].RequestId;
+            Assert.NotEqual(first, second);
+            // ⭐ a RE-ASK of move 2 while it waits (CE-11076) is the same move ⇒ the same id, so move 2's first answer still counts after it
+            //   (📐 a per-request id made every answer of a busy solver stale: of-platoon-attack's men stood 60 s)
+            _repo.Tick();
+            Assert.Equal(second, PathRequests.FromIntent(_repo, entity, _repo.GetComponent<NavigationIntent>(entity), Vector3.Zero).RequestId);
+
+            _repo.SetSingleton(new PathfindingBatchData { Results = new Fdp.Core.Collections.NativeArray<PathResult>(PathfindingBatchData.DefaultCapacity, Fdp.Core.Collections.Allocator.Persistent) });
+            var install = new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathResponseSystem(new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathRegistry(_pool));
+            var materialize = new Fdp.Toolkit.Navigation.Systems.PathfindingResultMaterializationSystem();
+            void Answer(long request, int handle, bool reachable)
+            {
+                _repo.Bus.Publish(new PathfindingResultEvent { RequestId = request, IsReachable = reachable, RouteHandle = handle, TotalDistanceMeters = 0.5f });
+                _repo.Bus.SwapBuffers();
+                install.Execute(_repo, 0.016f);
+                materialize.Execute(_repo, 0.016f);
+            }
+            _pool.RegisterTrajectoryWithKey(new[] { new Vector2(0f, 0f), new Vector2(0f, 0.5f) }, 7);    // move 1's path: ends at his feet
+            Answer(first, 7, reachable: true);
+            Assert.Equal((KinematicsMode.None, 0), (_repo.GetComponent<NavState>(entity).Mode, _repo.GetComponent<NavState>(entity).TrajectoryId));   // still waiting for move 2's path
+            Answer(first, 0, reachable: false);                                                              // a late "unreachable" for move 1
+            Assert.Equal(NavigationResult.InProgress, _repo.GetComponent<NavigationStatus>(entity).Result);  // move 2 is not failed by it
+
+            _pool.RegisterTrajectoryWithKey(new[] { new Vector2(0f, 0f), new Vector2(0f, 15f) }, 8);     // move 2's own path
+            Answer(second, 8, reachable: true);
+            Assert.Equal((KinematicsMode.CustomTrajectory, 8), (_repo.GetComponent<NavState>(entity).Mode, _repo.GetComponent<NavState>(entity).TrajectoryId));
+            _repo.GetSingleton<PathfindingBatchData>().Results.Dispose();
         }
 
         /// <summary>⭐ <c>CE-2445</c> (RM-2, R-2129; docs/designs/vehicle-tactics/DESIGN_Checkpoint_And_Ramming.md §5b) — a RAMMING hull's move whose end is inside

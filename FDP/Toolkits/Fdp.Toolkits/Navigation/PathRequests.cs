@@ -12,9 +12,15 @@ namespace Fdp.Toolkit.Navigation
     /// </summary>
     public static class PathRequests
     {
-        /// <summary>The request for <paramref name="entity"/>'s <paramref name="intent"/>, from <paramref name="from"/>.</summary>
-        public static PathfindingRequestEvent FromIntent(EntityRepository repo, Entity entity, in NavigationIntent intent, Vector3 from, long requestId)
+        /// <summary>
+        /// The request for <paramref name="entity"/>'s <paramref name="intent"/>, from <paramref name="from"/>. ⭐⭐ <c>CE-2581</c> — its id is
+        /// <see cref="RequestIdOf"/>: the entity and the MOVE (intent id), so every request of one move — the first plan, a re-ask while waiting (CE-11076),
+        /// a replan, a restore — carries the same id, and an answer is judged by the move it was asked for (<see cref="IsStale"/>).
+        /// </summary>
+        public static PathfindingRequestEvent FromIntent(EntityRepository repo, Entity entity, in NavigationIntent intent, Vector3 from)
         {
+            long requestId = RequestIdOf(entity, in intent);
+            Expect(repo, entity, requestId);   // ⭐ CE-2581 — this move waits for an answer to THIS move
             var profile = repo.IsComponentTypeRegistered<NavAgentProfile>() && repo.HasComponent<NavAgentProfile>(entity)
                 ? repo.GetComponent<NavAgentProfile>(entity)
                 : default;
@@ -31,6 +37,31 @@ namespace Fdp.Toolkit.Navigation
                 TurnRadius      = TurnRadiusOf(repo, entity),   // ⭐ CE-3029 (§5.2b C2)
             };
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2581</c> — the mover's current move waits for <paramref name="requestId"/>: recorded on its <see cref="NavigationApplied"/>, so an
+        /// answer to an EARLIER request (the solver carries requests across runs, CE-11076) is recognised as stale. 📌 Measured (of-platoon-attack, a probe):
+        /// 48 of 794 path answers landed on a newer move; the old path ended where the man stood, the follower latched <c>HasArrived</c> on its
+        /// first frame, and the new 15 m move reported <c>Arrived</c> without a step.
+        /// </summary>
+        public static long RequestIdOf(Entity entity, in NavigationIntent intent) => ((long)entity.Index << 32) | intent.IntentId;
+
+        /// <summary>⭐ <c>CE-2581</c> — record that <paramref name="entity"/>'s current move waits for an answer to <paramref name="requestId"/>.
+        /// ⚠ The id names the MOVE, not one request: ⛔ SUPERSEDED (same day) a per-request id (the world version) — a move still waiting re-asks
+        /// every few seconds (CE-11076) under a NEW id, so a busy solver's every answer arrived for an overtaken request and was dropped: 📐
+        /// of-platoon-attack's men stood 60 s (the "ditch war") and the line was not taken.</summary>
+        public static void Expect(EntityRepository repo, Entity entity, long requestId)
+        {
+            if (!repo.IsComponentTypeRegistered<NavigationApplied>() || !repo.IsAlive(entity)) return;
+            if (repo.HasComponent<NavigationApplied>(entity)) repo.GetComponentRW<NavigationApplied>(entity).PathRequestId = requestId;
+            else repo.AddComponent(entity, new NavigationApplied { PathRequestId = requestId });
+        }
+
+        /// <summary>⭐⭐ <c>CE-2581</c> — is <paramref name="requestId"/>'s answer for an OLDER move of <paramref name="entity"/> than the one it runs now?
+        /// False when nothing was recorded (a host or a caller that does not build its requests through <see cref="FromIntent"/> — as before).</summary>
+        public static bool IsStale(EntityRepository repo, Entity entity, long requestId)
+            => repo.IsComponentTypeRegistered<NavigationApplied>() && repo.HasComponent<NavigationApplied>(entity)
+               && repo.GetComponentRO<NavigationApplied>(entity).PathRequestId is long expected && expected != 0 && expected != requestId;
 
         /// <summary>
         /// ⭐ <c>CE-3029</c> (§5.2b C2) — the radius the solver rounds this entity's corners for: its <c>VehicleParams</c>'

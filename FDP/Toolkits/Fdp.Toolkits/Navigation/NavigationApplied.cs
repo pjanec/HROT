@@ -21,5 +21,9 @@ namespace Fdp.Toolkit.Navigation
         public uint ActionInstanceId;
         public byte HasIntent;
         public byte HasAction;
+        /// <summary>⭐ <c>CE-2581</c> — the path request this mover's CURRENT move waits for (<see cref="PathfindingRequestEvent.RequestId"/>; 0 = none
+        /// recorded): stamped by <see cref="PathRequests.FromIntent"/> (every move's request is built there), read by the two answer consumers so a
+        /// LATE answer for an older move is never put on the newer one (<see cref="PathRequests.IsStale"/>).</summary>
+        public long PathRequestId;
     }
 }
