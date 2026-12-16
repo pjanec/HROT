@@ -168,7 +168,8 @@ namespace Fdp.Toolkit.Navigation.Tests
         /// move 2 (15 m on) before move 1's path came back keeps waiting for move 2's own path — move 1's answer (a path ending at his feet) installs
         /// nothing and reports nothing (neither following nor unreachable); move 2's answer installs. 📌 Measured (of-platoon-attack, a probe): 48 of
         /// 794 answers landed on a newer move, and the follower latched arrival on the old path's first frame — the new move "Arrived" without a step.
-        /// 🔴 Red-proof: the stale check dropped ⇒ move 1's path is installed.
+        /// ⭐ And a RE-ASK of move 2 carries move 2's id, so its answer still installs after the re-ask. 🔴 Red-proofs: the stale check dropped ⇒ move 1's
+        /// path is installed; the id by the world version (per request) ⇒ the re-ask's id differs.
         /// </summary>
         [Fact]
         public void CE2581_ALateAnswerForAnOlderMove_IsNotPutOnTheNewMove_ItsOwnAnswerIs()
@@ -189,6 +190,10 @@ namespace Fdp.Toolkit.Navigation.Tests
             _repo.Bus.SwapBuffers();
             long second = _view.ReadEvents<PathfindingRequestEvent>()[0].RequestId;
             Assert.NotEqual(first, second);
+            // ⭐ a RE-ASK of move 2 while it waits (CE-11076) is the same move ⇒ the same id, so move 2's first answer still counts after it
+            //   (📐 a per-request id made every answer of a busy solver stale: of-platoon-attack's men stood 60 s)
+            _repo.Tick();
+            Assert.Equal(second, PathRequests.FromIntent(_repo, entity, _repo.GetComponent<NavigationIntent>(entity), Vector3.Zero).RequestId);
 
             _repo.SetSingleton(new PathfindingBatchData { Results = new Fdp.Core.Collections.NativeArray<PathResult>(PathfindingBatchData.DefaultCapacity, Fdp.Core.Collections.Allocator.Persistent) });
             var install = new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathResponseSystem(new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathRegistry(_pool));
