@@ -260,6 +260,7 @@ namespace Hrot.AI.Behaviors.Orders
     /// fulfilling play's own default. Field names and types are the plays' own, so the JSON is the same whichever resolves it.
     /// </summary>
     [Order(nameof(OrderKind.Defend))]
+    [Hrot.Map.Definitions.Behavior.SectorFields]   // ⭐ CE-4984 (ui, cross-lane) — the Orders tab edits a plan's Defend as THIS DTO: the form's "Pick sector on map" reads the attribute from here (the plays carry it too)
     [StructLayout(LayoutKind.Sequential)]
     public struct DefendOrder
     {
@@ -293,6 +294,7 @@ namespace Hrot.AI.Behaviors.Orders
 
         /// <summary>⭐ <c>CE-4981</c> (CE-2585) — drawn areas no round may end in, passed to the defending play (≤ <c>EngagementArea.MaxNoFire</c>).</summary>
         [JsonPropertyName("NoFire")]
+        [Fdp.Toolkit.Behavior.Attributes.MapPickableEntity("tactical_graphics")]   // ⭐ CE-4984 — the same chooser filter as the plays' NoFire (drawn areas only)
         public Fdp.Toolkit.Replication.EntityLink[]? NoFire;
 
         /// <summary>Where to fall back to when the position fails (local metres); zero = the play's own choice.</summary>
