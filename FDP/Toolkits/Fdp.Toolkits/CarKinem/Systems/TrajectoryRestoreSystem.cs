@@ -78,7 +78,7 @@ namespace CarKinem.Systems
                     && repo.GetComponentRO<NavigationIntent>(e) is { Mode: NavigationMode.PathToPoint } intent)
                 {
                     var from = repo.HasComponent<SimTransform>(e) ? repo.GetComponentRO<SimTransform>(e).Position : default;
-                    repo.Bus.Publish(PathRequests.FromIntent(repo, e, in intent, from, ((long)e.Index << 32) | (uint)repo.GlobalVersion));
+                    repo.Bus.Publish(PathRequests.FromIntent(repo, e, in intent, from));   // ⭐ CE-2581 — the id names the move
                     ReplannedCount++;
                 }
             }

@@ -60,6 +60,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                     ? repo.GetComponent<LocomotionChannel>(entity).ActiveAction
                     : (ushort)0;
 
+                if (pathToPoint && PathRequests.IsStale(repo, entity, evt.RequestId)) continue;   // ⭐ CE-2581 — an older move's answer: neither "following" nor "unreachable" for this one
                 if (pathToPoint)
                 {
                     if (evt.IsReachable)

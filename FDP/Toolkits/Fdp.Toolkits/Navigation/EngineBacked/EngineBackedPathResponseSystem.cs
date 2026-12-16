@@ -51,6 +51,10 @@ namespace Fdp.Toolkit.Navigation.EngineBacked
                 var entity = repo.GetEntityByIndex(entityIndex);
                 if (!repo.IsAlive(entity)) continue;
                 if (!repo.HasComponent<NavState>(entity)) continue;
+                // ⭐⭐ CE-2581 — an answer for an OLDER move (its request was overtaken by a newer one) is not put on the current move: its path
+                //   ends at the old point — where he already stands after the old move — so the follower would latch arrival on its first frame
+                //   and the new move would report Arrived without a step. 📌 Measured: 48 of 794 answers in of-platoon-attack.
+                if (PathRequests.IsStale(repo, entity, evt.RequestId)) continue;
                 // ⭐ CE-2245 — a path answered AFTER the move it was planned for was stopped (intent None: the bridge's explicit
                 //   stop) must not revive that move. Measured: a civilian shot while walking dropped prone and then crawled
                 //   2 m along the old path. The handle stays registered above; only the drive is refused.

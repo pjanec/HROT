@@ -367,8 +367,7 @@ namespace CarKinem.Systems
                     if ((int)(frustration.PathWaitSeconds / PathRetrySeconds) > (int)(waited / PathRetrySeconds))
                     {
                         PathRetries++;
-                        repo.Bus.Publish(PathRequests.FromIntent(repo, entity, in intent, tf.Position,
-                            ((long)entity.Index << 32) | (uint)repo.GlobalVersion));
+                        repo.Bus.Publish(PathRequests.FromIntent(repo, entity, in intent, tf.Position));   // ⭐ CE-2581 — the same move ⇒ the same id
                     }
                     repo.SetComponent(entity, frustration);
                     repo.SetComponent(entity, status);   // ProgressS persisted, as on the steady-state path
@@ -526,8 +525,7 @@ namespace CarKinem.Systems
             // ⭐ CE-3128 — the same request the first plan made (PathRequests.FromIntent): the order's backend, layer and road
             //   use. ⛔ Before, this was built by hand and dropped BackendForce and the intent's layer mask (it passed 0 — the
             //   entity's own layer, CE-3025 — which FromIntent still yields when the intent asks for none).
-            repo.Bus.Publish(Fdp.Toolkit.Navigation.PathRequests.FromIntent(repo, entity, in intent, from,
-                (long)entity.Index << 32 | (uint)status.ReplanCount));
+            repo.Bus.Publish(Fdp.Toolkit.Navigation.PathRequests.FromIntent(repo, entity, in intent, from));   // ⭐ CE-2581 — the id names the move (was the replan count)
 
             repo.Bus.Publish(new PathReplannedEvent
             {

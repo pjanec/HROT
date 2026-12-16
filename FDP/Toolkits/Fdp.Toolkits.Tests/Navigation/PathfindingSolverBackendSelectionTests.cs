@@ -770,7 +770,7 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.Equal(0f, PathRequests.TurnRadiusOf(repo, soldier));
             Assert.Equal(0f, PathRequests.TurnRadiusOf(repo, bare));
             var intent = new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(50, 60, 0) };
-            Assert.Equal(PathRequests.TurnRadiusOf(repo, tank), PathRequests.FromIntent(repo, tank, in intent, Vector3.Zero, 1).TurnRadius);
+            Assert.Equal(PathRequests.TurnRadiusOf(repo, tank), PathRequests.FromIntent(repo, tank, in intent, Vector3.Zero).TurnRadius);
         }
 }
 }
