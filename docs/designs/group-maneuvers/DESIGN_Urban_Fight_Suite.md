@@ -90,7 +90,7 @@ each (leader, rifle and grenadier, mortal), no order: the default squad SOP figh
 | nobody in the fight stands UPRIGHT in an enemy's sight 15 s once the shooting starts | 1 | `never` `exposed` `by` the other squad `upright` `fighting` `m` 2.5 `for` 15 (CE-2459: in the OPEN — no cover within 2.5 m), after the first round — ⛔ was `cover` `open`: 📐 the first run's "open" men were inside or behind buildings (no cover point within 2.5 m, yet unseen); exposure is the sin, not distance from a marker |
 | no knot of the squad (all within 3 m) held 10 s after the first half minute | 1 | `never` `bunched` `fighting` `for` 10 |
 | no friendly hits | 1 | `never` `shot` `by` `*Blue ` `hit` `*Blue ` (and Red) |
-| both sides take losses (the fight is real, not two walls) | 3 | `shot` `hit` each side |
+| both sides take losses (the fight is real, not two walls) | 3 | `shot` `hit` for Blue · ⭐ for RED, `shot` `at` a Blue man, `n` 5 — **its 5th AIMED round** (as built `2026-12-15`, CE-3575, user: *"check that Red fires aimed shots instead"*): with Blue backing into cover facing Red (W-14g) Blue won the one deterministic run without a Red hit, and one sample is not an outcome band (§2); an engaging Red still proves the fight is no wall. ⛔ SUPERSEDED: Red's `hit` row |
 
 **Review checklist (layer 4)** — read from the recording and the probes, a verdict per item: ① who peeks from which side of the car (the
 side away from the enemy?) · ② does anyone fire from the open while cover is 2 m away · ③ are rounds aimed at men or at cars · ④ does a
