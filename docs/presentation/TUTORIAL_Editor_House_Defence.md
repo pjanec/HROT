@@ -116,6 +116,16 @@ nothing; this would be a good other part to show working"*. Walked in Preview of
 | M2 Bradley IFV (*Ground vehicles ▸ Armored Fighting Vehicle*) | *Move* (Pick Map, 150 m) | drove there in ~20 s; Done | ✅ works |
 | M2 Bradley IFV | *Attack* ▸ Target *Rifleman 2* (→ `LandPlatformAttack`), 221 m | **never fires** (300 / 7 / 2 rounds unchanged in 90 s): the attack starts, its own target raises *FirstThreat*, the SOP's contact row pauses it for `VehicleFightFromCover`, which shuffles within 20 m of where it stands, aims at a remembered man it cannot see, ends after 75 s, the attack resumes — and is paused again at once | ⛔ **CE-4975** — the user's *"did nothing"* |
 
+📐 **Re-walked live `2026-12-16`** on `coordinator` (backend's CE-4975 merged), stage `tut-walk-t3` (T1's street + two Hostile *Technical (HMG)*
+at crossroads (650, 650) and (600, 650), placed with *Add Entity ▸ Hostile*):
+
+| unit, added live in Preview | order | what happened | verdict |
+|---|---|---|---|
+| M2 Bradley IFV at (650, 300) | *Attack* ▸ Target *Technical (HMG) 1*, 327 m ▸ Apply (65 s) | **one TOW (7 → 6), the technical KnockedOut** between 91 and 112 s; the task done, the Bradley idle | ✅ **works — CE-4975 fixed** |
+| AH-64 Apache at (650, 200) | *Attack* ▸ Target *Technical (HMG) 2*, 454 m ▸ Apply (239 s) | 7 rockets from ~1.5–1.6 km, bursting hundreds of metres off; a few gun rounds into the street's buildings; the task **Failed** at ~400 s, the helicopter hovers 1.67 km away; the technical untouched | ⛔ **CE-4992** (→ behaviors) |
+
+⚠ The target list still offers the knocked-out Technical 1 as a Hostile target (cosmetic; noted, not filed).
+
 ⭐ **Lean for the take** (once CE-4975 is fixed): the vehicle and the helicopter attack a **vehicle in the open** (an enemy technical down the street), not a man
 inside the house — the Apache's run-in and rockets are built for that, and the take shows a kill instead of a miss. The answer key
 `tut-3-live-orders` is built through the UI after the fix (expect rows: the Bradley fires · the Apache fires · the target is out of the fight).
@@ -172,7 +182,8 @@ at **68.0 s**, the enemy never reaches the far crossroads, an enemy man down at 
 | ⏸ (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) — ⏸ PARKED by the user `2026-12-15`: *"1:1 duel … mostly useless scenario for a military trainer"* | AQ104 H · CE-2582 | behaviors (parked) · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
 | P1 (T2) | — | a placed squad cannot be dragged to a new place (it snaps back to its men; a band select works but takes street lamps too) | CE-4977 | ui · [walk-5](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Walk_5.md) V-1 |
 | P2 | — | deleting a squad leaves its men behind, no question | CE-4976 | ui · walk-5 V-2 |
-| P1 (T3) | — | an armed vehicle's *Attack* never fires: its own contact reaction keeps pausing it (§7) | CE-4975 | backend · [backend T3](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_T3_Vehicle_Attack.md) |
+| ✅ (T3) | — | ~~an armed vehicle's *Attack* never fires~~ — fixed by backend; the Bradley kills a technical with one TOW, walked live `2026-12-16` | CE-4975 |
+| P1 (T3) | — | an Apache ordered to Attack a technical never hits it (rockets from 1.5 km, gun into buildings) and gives up | CE-4992 | behaviors · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Apache_Attack_T3.md) | backend · [backend T3](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_T3_Vehicle_Attack.md) |
 | P1 | LC-34 | 3-D places on the ROOF only — no floor inside a building (fix: PgUp / PgDn choose / move to a floor, no cutaway — R-4392) | CE-4961 | ui · [2nd ui handoff](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring_3D.md) |
 | P1 | LC-22 | an empty squad cannot take a member | CE-4950 | ui · [ui](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Authoring.md) U-1 |
 | P1 | LC-24 | the Brain tab's Assign is lost on the threaded editor | CE-4952 | backend · [backend](../blueprints/batches/HANDOFF_Coordinator_To_Backend_Tutorial_Authoring.md) B-1 |
