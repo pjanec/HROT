@@ -685,7 +685,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ WS-6 (Weapon Systems §10) — with the PRODUCTION registry, a WEAPON SYSTEM's (class 1.1.*.50) ATTACK resolves to
+        /// ⭐⭐ WS-6 (Weapon Systems §10) — with the PRODUCTION registry, a WEAPON SYSTEM's (class 1.1.*.42-43, SISO fixed gun / launcher — CE-6557) ATTACK resolves to
         /// <c>WeaponSystemAttack</c> and its HOLD to <c>WeaponSystemHold</c> — not the land platform's exposure cycle (it cannot move) nor
         /// <c>PlatformHold</c> (Idle: a holding sentry gun never fired); a tank's attack stays <c>LandPlatformAttack</c>. 🔴 Red-proof: rename the
         /// behaviour (<c>BehaviorNames.WeaponSystemAttack</c> ≠ "WeaponSystem" + "Attack") and the sentry gun resolves to <c>LandPlatformAttack</c>.
@@ -698,8 +698,8 @@ namespace Hrot.SimHost.Tests
             Hrot.CGF.Configuration.CgfBehaviorSetup.LoadFromAiAssembly(registry);
             using var repo = CreateTestWorld();
             var system = new TacticalIntentResolutionSystem(new TacticalIntentMapperRegistry(), registry);
-            var sentry = Typed(repo, Dis(1, 1, 225, 50, 5));
-            var hmg    = Typed(repo, Dis(1, 1, 225, 50, 1));
+            var sentry = Typed(repo, Dis(1, 1, 225, 42, 4));   // DisCodes.WeaponSystem.GunSentry
+            var hmg    = Typed(repo, Dis(1, 1, 225, 42, 1));   // DisCodes.WeaponSystem.GunHmg
             var t72    = Typed(repo, Dis(1, 1, 222, 1, 2, 1));
             Assert.Equal("WeaponSystemAttack", Assert.Single(Order(repo, system, sentry, "Attack", "{}")).BehaviorName);
             Assert.Equal("WeaponSystemHold", Assert.Single(Order(repo, system, sentry, "Hold", "{}")).BehaviorName);
