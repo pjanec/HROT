@@ -98,10 +98,11 @@ Built THROUGH THE UI once the blockers are fixed, saved under `scenarios/tutoria
 
 | scenario | expect rows |
 |---|---|
-| ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (17.9 s) · the attacker fires (4.5 s) · the attacker clears the house (the defender ≤ 30 %, 55 s) — PASS, golden captured |
-| ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire (4.9 s / 9.8 s) · the attacker, following his plan, puts the defender down (41.25 s) — re-keyed `2026-12-16` after CE-2584 (it was the defender holding, 39.5 s) |
+| ✅ `tut-1-house-duel` — **built in the UI and committed `2026-12-14`** | the defender fires (12.75 s) · the attacker fires (0.35 s) · the attacker clears the house (the defender ≤ 30 %, 50.75 s) — PASS; re-measured `2026-12-16` on `coordinator` after backend's CE-4975 and behaviors' CE-4991 (was 17.9 / 4.5 / 55 s) |
+| ✅ `tut-1b-house-duel-plan` — **built in the UI and committed `2026-12-14`** | the attacker reaches the car (3.5 s) · both fire (4.9 s / 9.8 s) · the attacker, following his plan, puts the defender down (38.75 s) — re-keyed `2026-12-16` after CE-2584 (it was the defender holding, 39.5 s); re-measured after CE-4975 / CE-4991 |
 | ⚠ `tut-4-defend-area` — **built in the UI `2026-12-15` (R-4397)** | the defence fires before 90 s (66.9 s) · the enemy never reaches the far crossroads · the enemy fires back (67.6 s) · a man down each side (100 s / 68.5 s) — ⛔ **RED since CE-2584 (`2026-12-16`): no attacker down in 240 s** (CE-4989); the sector beats still pass. Kept red on purpose: the row caught a behaviour change |
 | ✅ `tut-2-squad-house` — **rebuilt in the UI `2026-12-15` (R-4395)** | Squad 2's Leader at the assembly point (125 s) · one of them past the corner (155 s) · Squad 2's B Team Leader fires (169 s) · Squad 1's A Grenadier fires (182 s) · a man down on each side (182 / 189 s) |
+| ✅ `tut-4b-defend-area-platoon` — **written by behaviors from T4's file `2026-12-16` (CE-4988)** | a line squad fires before 90 s (68.0 s) · the enemy never reaches the far crossroads · an enemy man down (100.75 s) · the enemy fires back (67.9 s) — PASS; ⏳ re-walk through the UI for the take |
 
 ## 7. T3 — an aircraft and an armed vehicle ADDED WHILE IT RUNS (measured live `2026-12-15`, editor at `40082d3754`)
 
@@ -136,7 +137,7 @@ defend this area"* · *"what about the sectors … how can user draw/specify the
 reaches the far crossroads, and a man falls on each side (defenders 68.5 s, attackers 100 s). Without it (Left = Right = 0, all-round) the
 enemy reaches the far crossroads unopposed at **70.5 s** and the defence's first shot comes at **119.9 s**.
 
-### T4b — the same with an *Infantry Platoon* (walked live `2026-12-16`, scenario `tut-walk-t4b`; ⏳ answer key after CE-4988)
+### T4b — the same with an *Infantry Platoon* (walked live `2026-12-16`, scenario `tut-walk-t4b`; answer key `tut-4b-defend-area-platoon` ✅ after CE-4988)
 
 Built entirely in the UI: Squad 1 deleted *and its men* · *Add Entity ▸ Infantry Platoon* (with its 27 men) at the crossroads · Orders ▸
 *Defend* ▸ Pick Map ▸ **Pick sector on map** (330° → 30°) ▸ Apply · Squad 2's Attack showed its dead target as *gone · #1002* (worth a
@@ -147,6 +148,13 @@ subtitle: *"the editor tells you when a target is gone"*) ▸ target ▸ *Infant
 **113.7 s** against one squad's 66.9 s; the enemy fires first and loses nobody. ⇒ not filmable yet: **CE-4988** (the line squads crowd
 one point) and **CE-4987** (every squad's two grenadiers: health 100, vision 150 m, beside 25 / 500 m).
 
+✅ **FIXED `2026-12-16`** — behaviors' CE-4988 (R-4399): a platoon Defend of 20 m or more is an AREA, each line squad gets its own place,
+and a narrow sector (< 90°) is given whole to every line squad. Behaviors wrote the key `tut-4b-defend-area-platoon` from T4's file
+(⚠ not walked through the UI — the coordinator re-walks it for the take). 📐 On `coordinator` after merging all lanes: a line squad fires
+at **68.0 s**, the enemy never reaches the far crossroads, an enemy man down at **100.75 s**, the enemy fires back at 67.9 s — PASS.
+⭐ Behaviors replaced *"a man down each side"* with *"the enemy fires back"*: dug in and first to fire, the platoon lost nobody in 240 s
+(measured) — the right story for a defence, accepted.
+
 ## 6. What blocks filming — by priority
 
 **P1** = a step of authoring cannot be done · **P2** = it can, but a person stumbles or gets a wrong result · **P3** = looks / words (waits).
@@ -156,9 +164,9 @@ one point) and **CE-4987** (every squad's two grenadiers: health 100, vision 150
 | ✅ (T4) | — | ~~a Defend order's sector can only be typed, never drawn~~ — drawn on the map (squad, platoon, the Orders tab: CE-4979, CE-4984) | CE-4979 | ui · [walk-6](../blueprints/batches/HANDOFF_Coordinator_To_UI_Defend_Area.md) S-1 |
 | ✅ (T4) | — | ~~a platoon placed with its men has empty squads~~ — 27 men in 3 squads, checked live | CE-4980 | ui · walk-6 S-2 |
 | ⚠ (T4) | — | NoFire areas in the Defend order: the field (behaviors CE-2585) and the chooser (ui) are built; not yet seen live with a drawn area | CE-4981 | behaviors + ui · walk-6 S-3 |
-| P1 (T1, T1b) | — | the defender never fires once behaviors' CE-2588 and backend's CE-4975 are both in (each alone passes) | CE-4991 | behaviors · [handoff](../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Tutorial_Fights.md) ① |
+| ✅ (T1, T1b) | — | ~~the defender never fires once behaviors' CE-2588 and backend's CE-4975 are both in~~ — fixed by behaviors (a sound heard through an opening is not a man behind a wall): T1 12.75 s, T1b 9.8 s | CE-4991 | behaviors · [handoff](../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Tutorial_Fights.md) ① |
 | P1 (T4) | — | since the blind-fire hold shrank to 4 m, the attackers fire ~95 % of their rounds into buildings 100 m short of the defenders, and the defence no longer puts anyone down | CE-4989 | behaviors (owner moved `2026-12-16`) · [note](../blueprints/batches/NOTE_Coordinator_To_Backend_Behaviors_Blind_Fire_Into_Buildings.md) |
-| P1 (T4b) | — | a platoon ordered to Defend crowds both line squads onto one point and fires late (113.7 s vs a squad's 66.9 s) | CE-4988 | behaviors · [note](../blueprints/batches/NOTE_Coordinator_To_Backend_Behaviors_Platoon_Defend_T4b.md) |
+| ✅ (T4b) | — | ~~a platoon ordered to Defend crowds both line squads onto one point and fires late~~ — fixed by behaviors (R-4399): first shot 68.0 s | CE-4988 | behaviors · [note](../blueprints/batches/NOTE_Coordinator_To_Backend_Behaviors_Platoon_Defend_T4b.md) |
 | ⚠ (T2, T4) | — | ~~every squad's two grenadiers are another body~~ — fixed by backend `2026-12-16` (US grenadier 216). ⚠ T2's and T4's answer keys still hold the OLD grenadiers (2004, saved with full state) — a person following the tutorial now gets 216; re-place those squads through the UI when the takes are re-cut | CE-4987 | coordinator |
 | ✅ (T4b) | — | ~~re-picking a sector with *Enter = no limit* keeps the old range · the *Max range* field shows `default` while the sector holds a range~~ — fixed by ui (`f98fb510dd`), checked live `2026-12-16`: the field shows the picked range, Enter clears it (⚠ nit: the field prints `200.19757`, unrounded) | CE-4985, CE-4986 | ui · [note](../blueprints/batches/NOTE_Coordinator_To_Ui_Sector_Range.md) |
 | ⏸ (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) — ⏸ PARKED by the user `2026-12-15`: *"1:1 duel … mostly useless scenario for a military trainer"* | AQ104 H · CE-2582 | behaviors (parked) · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
