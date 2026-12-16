@@ -28,7 +28,7 @@ giving them the instructions how they should behave, maybe using mission plan �
 | **T1** — ⭐ the EDITING tutorial (R-4398: *"T1 good as editing tutorial"*) | one defender upstairs in a house · one attacker in the street | new scenario on a terrain · pick and place · upper floor · cover cars · a squad of one · a task · Preview | `bt-window-duel` | ⏳ blocked by LC-22, LC-24 |
 | **T1b** | the same attacker follows a PLAN: move to cover → attack | the Orders tab · *+ Add task* · map picks · the target list | `TUTORIAL_Universal_Soldier` §4 | ✅ walkable today |
 | **T2** | a squad defends the house · a squad gathers round the corner, then attacks it | squads with their men · roles · squad tasks | `sq-defend-house` | ⏳ blocked by LC-22, LC-23, LC-25 |
-| **T4** | a squad defends a crossroads with a DRAWN SECTOR; an enemy squad comes down the street | the Defend order · search radius · the sector | — | ✅ answer key `tut-4-defend-area` · ⚠ the sector typed until CE-4984 |
+| **T4** | a squad defends a crossroads with a DRAWN SECTOR; an enemy squad comes down the street | the Defend order · search radius · the sector | — | ✅ answer key `tut-4-defend-area` (the sector now drawn, CE-4984 ✅) · ⏳ T4b (a platoon) after CE-4988 |
 | **T3** | a helicopter and an armed vehicle ADDED while it runs, ordered to Move, then Attack | Add Entity in Preview · the Orders tab on a live unit | — | ⏳ Move ✅, the vehicle's Attack blocked by CE-4975 (§7) |
 
 **Stage** (walked): `demo-city-green`, the residential "battle street" (x ≈ 650, north–south). Defender in `res-bw-05` (house-3f, west side,
@@ -136,7 +136,16 @@ defend this area"* · *"what about the sectors … how can user draw/specify the
 reaches the far crossroads, and a man falls on each side (defenders 68.5 s, attackers 100 s). Without it (Left = Right = 0, all-round) the
 enemy reaches the far crossroads unopposed at **70.5 s** and the defence's first shot comes at **119.9 s**.
 
-⏭ T4b — the same with an *Infantry Platoon* (with its men; the platoon splits its sector among its squads, CE-4980 / DA-52), after CE-4984.
+### T4b — the same with an *Infantry Platoon* (walked live `2026-12-16`, scenario `tut-walk-t4b`; ⏳ answer key after CE-4988)
+
+Built entirely in the UI: Squad 1 deleted *and its men* · *Add Entity ▸ Infantry Platoon* (with its 27 men) at the crossroads · Orders ▸
+*Defend* ▸ Pick Map ▸ **Pick sector on map** (330° → 30°) ▸ Apply · Squad 2's Attack showed its dead target as *gone · #1002* (worth a
+subtitle: *"the editor tells you when a target is gone"*) ▸ target ▸ *Infantry Platoon 1* ▸ Apply ▸ Ctrl+S.
+
+📐 **Measured** (deterministic, 200 s): the platoon splits the sector right (Squad 1 329° → 1°, Squad 2 359° → 31°, Squad 3 the reserve
+40 m behind) — ⛔ but both line squads take posts round ONE point, mostly behind the crossroads, and the platoon's first shot comes at
+**113.7 s** against one squad's 66.9 s; the enemy fires first and loses nobody. ⇒ not filmable yet: **CE-4988** (the line squads crowd
+one point) and **CE-4987** (every squad's two grenadiers: health 100, vision 150 m, beside 25 / 500 m).
 
 ## 6. What blocks filming — by priority
 
@@ -147,6 +156,8 @@ enemy reaches the far crossroads unopposed at **70.5 s** and the defence's first
 | ✅ (T4) | — | ~~a Defend order's sector can only be typed, never drawn~~ — drawn on the map (squad, platoon, the Orders tab: CE-4979, CE-4984) | CE-4979 | ui · [walk-6](../blueprints/batches/HANDOFF_Coordinator_To_UI_Defend_Area.md) S-1 |
 | ✅ (T4) | — | ~~a platoon placed with its men has empty squads~~ — 27 men in 3 squads, checked live | CE-4980 | ui · walk-6 S-2 |
 | ⚠ (T4) | — | NoFire areas in the Defend order: the field (behaviors CE-2585) and the chooser (ui) are built; not yet seen live with a drawn area | CE-4981 | behaviors + ui · walk-6 S-3 |
+| P1 (T4b) | — | a platoon ordered to Defend crowds both line squads onto one point and fires late (113.7 s vs a squad's 66.9 s) | CE-4988 | behaviors · [note](../blueprints/batches/NOTE_Coordinator_To_Backend_Behaviors_Platoon_Defend_T4b.md) |
+| P2 (all squads) | — | every squad's two grenadiers are another body: health 100, vision 150 m (the rest 25 / 500 m) | CE-4987 | backend · same note |
 | P2 (T4b) | — | re-picking a sector with *Enter = no limit* keeps the old range · the *Max range* field shows `default` while the sector holds a range | CE-4985, CE-4986 | ui · [note](../blueprints/batches/NOTE_Coordinator_To_Ui_Sector_Range.md) |
 | ⏸ (T1) | — | the defender who knows the attacker is inside does not wait for him at the way in, and waiting gives no first-shot advantage (R-4396) — ⏸ PARKED by the user `2026-12-15`: *"1:1 duel … mostly useless scenario for a military trainer"* | AQ104 H · CE-2582 | behaviors (parked) · [note](../blueprints/batches/NOTE_Coordinator_To_Behaviors_Defender_Waits_Inside.md) |
 | P1 (T2) | — | a placed squad cannot be dragged to a new place (it snaps back to its men; a band select works but takes street lamps too) | CE-4977 | ui · [walk-5](../blueprints/batches/HANDOFF_Coordinator_To_UI_Tutorial_Walk_5.md) V-1 |
