@@ -10,6 +10,7 @@ known-rot: (2026-10-19, CE-3271) §2e / §5 "NetworkSpawningSystem resolves" —
 known-rot: (2026-10-31, CE-259ax) §2e's "eleven direct SpawnEntityCommand publishers" was measured 2026-10-07; CE-259ax routed them through CreateEntityRequestSystem (docs/DESIGN_Scenario_Entity_Keys.md §00c)
 known-conflict: none
 related-designs:
+  - docs/DESIGN_Unique_Dis_Entity_Types.md — owns R-1067: no two entity types share a DIS (Extra numbering), the ONE DisCodes file for every DIS value code branches on, and a TKB type's DIS comes from its template on load
   - designs/devices/DESIGN_Simulated_Devices.md — §3.10b (SD-S5e Equip): the picker gains a Devices filter, opened by the Unit form's Equip…; device types keep HiddenFromPalette for the map palette
   - designs/person-looks/DESIGN_Person_Outfits.md — six new person types 1105–1110 need thumbnails (CE-4648)
   - UX/DESIGN_Map_Interaction.md — E8: how the armed placement tool behaves (level choice, airborne aircraft, heading, the ghost look)
