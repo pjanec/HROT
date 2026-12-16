@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-27 (N6–N8 CE-11076: a move waiting for its first path re-asks instead of failing blocked; a failed-unreachable re-plan on a changing mesh at most every 5 s; the solver answers within its run's budget and carries the rest) · 2026-11-25 (N5 CE-11057: the 2 s speed rule is decided in seconds, not frames) · 2026-10-22 (§3.4a pointer: a crowded door takes turns — CE-4040, Building Interiors 5d-5) · 2026-10-20 (§5.2b CE-3200: the scale-out path request carries the turn radius) · 2026-10-19 (§3.4a CE-2304: a walker in a crowded house — a re-sent move continues, the no-progress watchdog, kept on the mesh, the storey gap) · 2026-10-19 (§14: a partial path ends at the goal's height — completeness is PathExists', ui CE-1189) · 2026-10-08 (§14 P2 as built: tiled bake + tile cache + touched-tile rebuild, CE-3111/CE-1029 · §15 allocation, R-220 · §14 runtime navmesh change, R-218 — P1 snapshot built) · 2026-10-03 (CE-3026 — MoveTo is a PathToPoint intent planned on the vehicle side on every host; CE-2059/2060 — the path ends at the destination, driven at the requested speed)
+updated: 2026-12-16 (§3.1 CE-2581: a path answer is put only on the move it was asked for — NavigationApplied.PathRequestId; backend) · 2026-11-27 (N6–N8 CE-11076: a move waiting for its first path re-asks instead of failing blocked; a failed-unreachable re-plan on a changing mesh at most every 5 s; the solver answers within its run's budget and carries the rest) · 2026-11-25 (N5 CE-11057: the 2 s speed rule is decided in seconds, not frames) · 2026-10-22 (§3.4a pointer: a crowded door takes turns — CE-4040, Building Interiors 5d-5) · 2026-10-20 (§5.2b CE-3200: the scale-out path request carries the turn radius) · 2026-10-19 (§3.4a CE-2304: a walker in a crowded house — a re-sent move continues, the no-progress watchdog, kept on the mesh, the storey gap) · 2026-10-19 (§14: a partial path ends at the goal's height — completeness is PathExists', ui CE-1189) · 2026-10-08 (§14 P2 as built: tiled bake + tile cache + touched-tile rebuild, CE-3111/CE-1029 · §15 allocation, R-220 · §14 runtime navmesh change, R-218 — P1 snapshot built) · 2026-10-03 (CE-3026 — MoveTo is a PathToPoint intent planned on the vehicle side on every host; CE-2059/2060 — the path ends at the destination, driven at the requested speed)
 current-answer: §5.2b (CE-3029 — a vehicle's corners rounded for its turn radius, R-3006); §5.2a (CE-3128 — the road network as a chosen layer, DESIGN 2026-10-08, R-230/R-231); §3.1's AS-BUILT block (the command path and its sequenceDiagram) and §7.1's AS-BUILT note; §14 (runtime
   navmesh change, rewritten 2026-10-08, R-218; "P2 as built" for the tiled bake and the tile cache); the rest is the architectural contract.
 stale-below: §3.1's ASCII flow and §7.1's pseudo-code key a MoveTo on ActiveAction/ActionInstanceId riding the intent —
@@ -169,6 +169,17 @@ Three key invariants this pipeline preserves:
 > it starts the trajectory. ⛔ Rejected: re-meaning `None` as hold everywhere (wide blast radius, see above) and a
 > new `Pending` kinematics mode (every `switch` default-branches into Direct). Rail:
 > `NavigationIntentBridgePipelineTests.CE3176_*` (still for 30 muscle frames, then drives at the requested speed).
+
+> ⭐ **AS-BUILT `2026-12-16` (`CE-2581`, backend; behaviors' finding): an answer is for ONE move.** The answer consumers (`EngineBackedPathResponseSystem`,
+> `PathfindingResultMaterializationSystem`) found the mover by the request id's ENTITY half only — so the answer to an OLDER move, still in flight (the
+> solver carries requests across runs, CE-11076), was put on a NEWER one. 📐 Measured (`of-platoon-attack` with CE-2535's contact re-read, a probe): **48 of
+> 794** answers landed on a newer move; a rush man's previous move ended where he stood, its late path (ending at his feet) was installed under the new
+> 15 m move, the follower latched `HasArrived` on its first frame and the move reported `Arrived` without a step (the new path came a moment too late —
+> `Arrived` is terminal). ⇒ `PathRequests.FromIntent` — the ONE builder every move's request goes through (bridge, replan, restore, door passage, bridge
+> closure) — records the request on the mover (`NavigationApplied.PathRequestId`); both consumers drop an answer whose request is not that one
+> (`PathRequests.IsStale`). A mover with nothing recorded (an aggregate unit's own batch, a brain's PlanRoute) is as before. ⛔ Rejected: the intent id
+> in the request id's low half (a replan of the same move would carry the same id; the aggregate's ids differ in shape). Rail:
+> `NavigationIntentBridgePipelineTests.CE2581_ALateAnswerForAnOlderMove_IsNotPutOnTheNewMove_ItsOwnAnswerIs` (red-proved).
 
 ```mermaid
 sequenceDiagram
