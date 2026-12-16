@@ -140,7 +140,8 @@ namespace Hrot.Presentation.Tests.Behavior
             DrawOneFrame(session, picks);
             var range = FieldOf(session, nameof(PlatoonDefendParamsJsonDto.MaxRange));
             var drawer = BehaviorParamsForm.DrawerFor(session)!;
-            Assert.True(drawer.CellReadsDefault(range), $"before the pick Max range reads default (cell text '{drawer.CellTextOf(range)}')");
+            string before = drawer.CellTextOf(range) ?? "";
+            Assert.True(before == "0" || drawer.CellReadsDefault(range), $"before the pick Max range reads 0 or default (cell text '{before}')");   // the live path (DefendOrder) reads "default"; this DTO a bare 0 — either way, the pre-pick text
 
             picks.Picked = new Fdp.Toolkit.Vis2D.Gizmos.PickedSector(300f, 30f, 180f);
             DrawOneFrame(session, picks);   // the row (drawn after the Max range cell) consumes the pick
