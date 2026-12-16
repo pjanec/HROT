@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-16
-current-answer: the two findings below
+current-answer: the two findings below; CE-4988 decided (option A, R-4399)
 stale-below: nothing
 related-designs:
   - docs/designs/group-maneuvers/DESIGN_Defend_And_Attack_Position.md — DA-51 (where each squad goes), DA-52 (the squad's sector), DA-54 (fire control)
@@ -35,6 +35,8 @@ soldier (TKB 200 / 201 / 207). Measured on every man:
 scenarios' goldens move — re-capture them in the same batch.
 
 ## CE-4988 → behaviors (+ ui) — the line squads crowd one point
+
+⭐⭐ **DECIDED `2026-12-16` — option A (R-4399).** 🔒 User: *"accepting your lean, let the platoon spread its squads itself"*. Behaviors designs the spread (fold it into DA-51 as the new default, mark the old one superseded) and ships it with the T4b scenario row below.
 
 The Orders tab edits the neutral `DefendOrder`, which has no `Squads[]`. So `PlatoonDefendBehavior.cs:211` always takes DA-51's
 default: **both line squads at the order's one point** (radius 30), the third as the reserve 40 m behind. Measured: the platoon's slice
