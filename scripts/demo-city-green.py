@@ -7,7 +7,7 @@ walking paths there) and some vegetation in other areas so the city does not loo
 Writes a NEW terrain beside demo-city (28 scenarios keep the original, some rely on its open sight lines); demo-city's roads, houses and
 data buildings are copied unchanged, the greenery is ADDED, all of it as HROT terrain data so HROT and Unreal show the same world:
 
-  park paths   pedestrian-only edges appended to the SUMO net (Sim.Scene draws them in HROT and, through hrot-roadscene, in Unreal);
+  park paths   pedestrian-only edges appended to the SUMO net (Sim.Scene draws them in HROT and, through `hrot-ig-export roads`, in Unreal);
                every existing lane / junction stays byte-identical (a netconvert round trip moved 9 lanes - measured)
   trees        kind "tree" Points: lone trees (a trunk in the sim: sight, cover, a navmesh obstacle); park alleys, clumps,
                street trees, garden trees

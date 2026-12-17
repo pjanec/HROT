@@ -535,7 +535,7 @@ def road_material():
 
 
 def step_roads():
-    """UL-14: HROT's OWN road scene (hrot-roadscene → TrafficRoadScene, SumoSharp's Sim.Scene): lane ribbons, junction fills, sidewalks,
+    """UL-14: HROT's OWN road scene (`hrot-ig-export roads` → TrafficRoadScene, SumoSharp's Sim.Scene): lane ribbons, junction fills, sidewalks,
     lane markings, crosswalks — the geometry HROT's 3-D map draws, laid on our ground."""
     spec = JOB.get("roadMeshes")
     A = JOB.get("assets") or {}

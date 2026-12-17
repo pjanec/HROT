@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CE-11121 (R-11026): ONE export tool for any DPS image generator (Unreal first): the terrain's building panels, its SUMO road scene as mesh
+       tiles and its ground heights (core + band), each from HROT's OWN loader and rules. Replaces hrot-building-panels and hrot-roadscene.
+       docs/designs/IG/DESIGN_IG_Export_Tool.md -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>hrot-ig-export</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Engine\Hrot.Traffic\Hrot.Traffic.csproj" />
+  </ItemGroup>
+</Project>

@@ -11,7 +11,7 @@ using Xunit;
 namespace Fdp.Toolkit.Terrain.Tests
 {
     /// <summary>
-    /// ⭐ <c>CE-11052</c> (the tool <c>hrot-building-panels</c>; 📄 docs/designs/IG/DRAFT_Unreal_Image_Generator.md "Building panels for Unreal") — a terrain's panels and openings as JSON,
+    /// ⭐ <c>CE-11052</c> (the tool <c>hrot-ig-export panels</c> (was hrot-building-panels); 📄 docs/designs/IG/DRAFT_Unreal_Image_Generator.md "Building panels for Unreal") — a terrain's panels and openings as JSON,
     /// IN THE ORDER HROT's own damage code indexes them. The judge is HROT's own code: a breach and a window hit are written through the damage records and the SAVE
     /// (<see cref="TerrainObjectsSection"/>, the same <see cref="BuildingPanelIndex"/> rank the wire uses), and the dump must show, at the (key, panel, opening) the save wrote,
     /// the very wall and opening the damage was applied to.
