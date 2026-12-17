@@ -179,6 +179,13 @@ needs behaviors and waits for their MF-1 / trench batches.
 
 ### 11.1 The dugout's geometry (CE-13020, user `2026-12-17`)
 
+⚠ **CORRECTED `2026-12-17` by backend's measurement (CE-13020 design, [DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2](../../DESIGN_Ground_Patches_And_Road_Blockage.md)):**
+the roof is a solid `prism` (timber, ~0.7 m), **not a `slab`** — `QueryFireCore` (`TerrainWorld.cs:1269`) traces the ground and prisms but no
+walkables, so a slab roof would hide a man from sight and stop no fragment. A man stands under it once `TryStandAt` reads a solid's height band
+(their DG-3). The reconciled layout (backend's design + this section): **a 1 m fighting hole at the front** (the open side — where he watches and
+fires, a fighting position) and **a 2 m shelter behind it under the roof**, the shelter's back and sides steep (this section's per-side banks), the
+way between them the gentle side. The drawing below shows the shelter; read "slab" in it as the roof prism.
+
 ![Dugout geometry](DUGOUT_Geometry.svg)
 
 *What the picture shows that prose hid:* the roof is a bridge-style `slab`, so sight, fire and `OverheadCoverTest` need nothing new; the only NEW
