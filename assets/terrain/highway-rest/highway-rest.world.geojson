@@ -9,7 +9,7 @@
    300
   ],
   "groundZ": 0,
-  "heightGrid": "highway-rest.height.asc",
+  "heightGrid": "highway-rest.heights",
   "description": "CE-1034 H5d test terrain on a height grid: an east-west highway at grade, an overpass (a deck 6 m up on two buried-foot ramps) carrying a local road from the near side (south) to a drivers' rest area (north), with the navmesh over the deck and under it. Local metres, X east, Y north, Z up."
  },
  "features": [

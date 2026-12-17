@@ -76,7 +76,7 @@ public class IgExportToolTests
             var world = TerrainFolderWorld.ReadWorld(def, definition, definition.Name)!;
             using var fs = File.OpenRead(Path.Combine(a, "core.heights"));
             var core = TerrainHeightTiles.Read(fs, "core", out var origin, out float cell);
-            Assert.Equal(1f, cell);   // a terrain stored at 10 m
+            Assert.Equal(1f, cell);   // the core is 1 m (basic-desert is stored at 1 m since CE-11123)
             int bad = 0;
             for (int r = 0; r < core.Rows; r++)
                 for (int c = 0; c < core.Cols; c++)
@@ -102,6 +102,26 @@ public class IgExportToolTests
             Assert.Equal(22, Directory.GetFiles(Path.Combine(b, "roads")).Length);
         }
         finally { Directory.Delete(a, true); Directory.Delete(b, true); }
+    }
+
+    /// <summary>CE-11122 (R-11028) — a base terrain's own foxhole is carved when it loads, so `ground` exports the carved ground (the core's post at the hole's centre is ground - depth), the same ground a node stands on.</summary>
+    [Fact]
+    public void Ground_OfATerrainWithItsOwnFoxhole_ExportsTheCarvedGround()
+    {
+        string t = Fresh("fox"), o = Fresh("foxout");
+        try
+        {
+            File.WriteAllText(Path.Combine(t, "terrain.json"), "{\"schemaVersion\":2,\"origin\":{\"lat\":52.52,\"lon\":13.405,\"alt\":0.0},\"name\":\"fox\",\"world\":\"fox.world.geojson\"}");
+            File.WriteAllText(Path.Combine(t, "fox.world.geojson"),
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,40,40],\"groundZ\":5},\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"ground\",\"mode\":\"lower\",\"value\":1.5},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[18,18],[22,18],[22,22],[18,22],[18,18]]]}}]}");
+            Assert.Equal(0, Run("ground", t, o).Exit);
+            using var fs = File.OpenRead(Path.Combine(o, "core.heights"));
+            var core = TerrainHeightTiles.Read(fs, "core", out _, out float cell);
+            Assert.Equal(1f, cell);
+            Assert.Equal(5f - 1.5f, core[20, 20], 3);
+            Assert.Equal(5f, core[3, 3], 3);
+        }
+        finally { Directory.Delete(t, true); Directory.Delete(o, true); }
     }
 
     [Fact]

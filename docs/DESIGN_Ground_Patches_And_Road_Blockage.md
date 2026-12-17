@@ -982,3 +982,16 @@ and the production 2-D map. Each view must change ≥ 1 % of the frame against t
 
 Rails `TheDynamicTerrainLooksTests.EveryDynamicTerrainChange_ReachesTheFrame` (3-D), `TheBuildingDamagePlanTests.TheProductionMap_DrawsADitchAsADugBand_AndACraterAsAnEarthDisc` (2-D) — both real frames under Xvfb.
 
+
+### 9.18 As built — a BASE terrain's own `ground` features are carved when it loads *(`unreal-ig`, `2026-12-17`, CE-11122, R-11028)*
+
+> 🔒 **User, `2026-12-17`:** *"hrot should also allow carving built-in ground features on load"*. ⭐ **Found by CE-11121** (`hrot-ig-export ground`): a base world file's `ground` features (ditch / foxhole / raise / lower / level) were PARSED into `world.GroundShapes` but never CARVED — `GroundShapes.Apply` had one caller, `TerrainWorldMerge.Merge`, which applies only a scenario OVERLAY's shapes. No committed terrain had one; a trench authored into a terrain would have been missing in sight, cover and a man's height (and in every IG).
+
+| piece | as built |
+|---|---|
+| where | **one place**: `TerrainFolderWorld.ReadWorld` (the folder → world step `TerrainResidency.Prepare`, the editor, the importer and `hrot-ig-export` all pass) calls `TerrainWorldParser.Parse(..., carveOwnGround: true)`; the parser's private `CarveOwnGround` runs the merge's own rule once for the base. Every other `Parse` caller (an overlay's, a live overlay's, tests) keeps `carveOwnGround: false` — an overlay's shapes are carved by the merge |
+| the rule | `GroundShapes.OffCorridors` (a ditch stops at a road) → `GroundShapes.Apply(grid ?? TerrainWorldMerge.FlatGrid(bounds, GroundZ, shapes), shapes, the world's building footprints as islands)` → `RoadCorridors.Relevel` — exactly the merge's three steps for the overlay (`TerrainWorldMerge.cs:255`); a flat terrain gets the 1 m carve grid (`FlatGrid`, ≤ 2049 posts a side) |
+| measured | **`PadHeights` is NOT applied to the base**: it cuts the OVERLAY's house pads into the base ground at merge; a base house's own pad (the importer's `Pad` buildings) is already part of the stored grid. **`RoadCorridors.Relevel` and `OffCorridors` ARE applied** (the base's own corridors), only when the base has shapes — a terrain with no shapes loads the very grid it always did (rail) |
+| the overlay on top | `Merge` applies `overlay.GroundShapes` only and concatenates `@base.GroundShapes` for the navmesh / soil readers (`GroundSoil`, `NavDoorways`, `TerrainCoverProvider` read `world.GroundShapes`): base shapes carved first (at load), overlay shapes after (at merge), **each once** — the merge never re-applies the base's |
+| not done | a base shape's `Order` is relative to the base's own shapes only (the overlay's always come after); the merge's `IslandsOf` still lists base + overlay buildings for the overlay's shapes |
+| rails | `GroundCarveOnLoadTests` (a base foxhole loads carved: centre = ground − depth; no shapes ⇒ no grid, as before; base foxhole + overlay ditch each carved once; the base's ground unchanged by a merged overlay away from it), `IgExportToolTests.Ground_OfATerrainWithItsOwnFoxhole_ExportsTheCarvedGround` (`hrot-ig-export ground` exports the carved core). 🔴 Mutations: the base not carved (3 rails red), carved twice (3 red) |

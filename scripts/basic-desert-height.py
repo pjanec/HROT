@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CE-3086 / Terrain Height H4 — writes basic-desert's height grid (ESRI ASCII, north row first).
+"""CE-3086 / Terrain Height H4 — writes basic-desert's height grid. CE-11123 (R-11027): at 1 m, as an HRTH v1 store (assets/terrain/basic-desert/basic-desert.heights; was 10 m ESRI ASCII).
 
 The relief (docs/DESIGN_Terrain_Height.md §5d owns the numbers and why they sit where they do):
   * a RIDGE south of the track: crest RIDGE_H m high along y = RIDGE_Y from x = RIDGE_X0 to RIDGE_X1, falling to the
@@ -9,11 +9,11 @@ The relief (docs/DESIGN_Terrain_Height.md §5d owns the numbers and why they sit
   * the plain at 0 everywhere else — under every rock, the compound, the track's verges and every desert scenario's
     entity, so nothing that already stands on basic-desert moves.
 
-Usage: python3 scripts/basic-desert-height.py > assets/terrain/basic-desert/basic-desert.height.asc
+Usage: python3 scripts/basic-desert-height.py            (writes assets/terrain/basic-desert/basic-desert.heights)
 """
 import math
 
-SIZE, CELL = 600, 10
+SIZE, CELL = 600, 1
 RIDGE_H, RIDGE_Y, RIDGE_X0, RIDGE_X1, RIDGE_FALL = 10.0, 210.0, 230.0, 320.0, 50.0
 WADI_X, WADI_D, WADI_BED, WADI_BANK = 520.0, 3.0, 20.0, 15.0
 
@@ -35,11 +35,19 @@ def height(x, y):
 
 
 def main():
+    import os
+    import sys
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from hrth import write_hrth
     n = SIZE // CELL + 1
-    print(f"ncols {n}\nnrows {n}\nxllcenter 0\nyllcenter 0\ncellsize {CELL}\nNODATA_value -9999")
+    z = np.zeros((n, n), dtype=np.float32)   # row 0 = SOUTH (the store's order)
     for row in range(n):
-        y = (n - 1 - row) * CELL  # north row first
-        print(" ".join(f"{height(col * CELL, y):.2f}".replace("-0.00", "0.00") for col in range(n)))
+        y = row * CELL
+        z[row] = [round(height(col * CELL, y), 2) + 0.0 for col in range(n)]   # 0.01 m posts, as the ASCII grid held them
+    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "terrain", "basic-desert", "basic-desert.heights")
+    write_hrth(out, z, 0.0, 0.0, CELL)
+    print(f"{out}: {n}x{n} at {CELL} m")
 
 
 if __name__ == "__main__":

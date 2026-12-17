@@ -10,7 +10,7 @@ namespace Fdp.Toolkit.Terrain.Tests
 {
     /// <summary>
     /// ⭐ <c>CE-11121</c> (📄 docs/designs/IG/DESIGN_IG_Export_Tool.md §5) — <see cref="GroundExport"/>: HROT's ground as a core (the terrain's bounds on a fine grid) and a band (the apron's coarse lattice beyond it) for an external image
-    /// generator. On the REAL <c>basic-desert</c> (stored at 10 m): the core is 1 m and every post is the world's own <c>GroundHeightAt</c>; a carved ground (a foxhole an overlay merged onto a flat terrain) is in the core; the band's lattice
+    /// generator. On the REAL <c>basic-desert</c> (stored at 1 m since CE-11123; a synthetic 10 m grid stands for a coarse terrain): the core is 1 m and every post is the world's own <c>GroundHeightAt</c>; a carved ground (a foxhole an overlay merged onto a flat terrain) is in the core; the band's lattice
     /// is the apron's, its posts under the core are skipped and hold the core's EDGE heights (no crack), its other posts are the world's ground. 🔴 Mutations: the band's skip-the-core dropped; the core at the stored cell
     /// instead of ≤ 1 m; the collar's margin dropped.
     /// </summary>
@@ -29,20 +29,30 @@ namespace Fdp.Toolkit.Terrain.Tests
         [Fact]
         public void TheCore_OfATerrainStoredAt10m_Is1m_AndEveryPostIsTheWorldsOwnGround()
         {
-            var w = Desert.Value;
-            Assert.Equal(10f, w.Height!.CellSize);
+            // ⭐ CE-11123 (R-11027): every SHIPPED terrain is stored at 1 m now, so the 10 m terrain is built in code (a coarse hand-made terrain the loader still accepts)
+            const int n = 61;
+            var z = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) z[r * n + c] = 3f * MathF.Sin(c * 0.3f) * MathF.Cos(r * 0.2f);
+            var coarse = new TerrainWorld { Name = "coarse", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(600f, 600f), Height = new TerrainHeightGrid(Vector2.Zero, 10f, n, n, z) };
+            AssertCoreIsTheWorldsGround(coarse, 601);
+            Assert.Equal(1f, Desert.Value.Height!.CellSize);           // the shipped basic-desert is stored at 1 m
+            AssertCoreIsTheWorldsGround(Desert.Value, 601);
+            // a terrain stored FINER than the request keeps its own cell
+            Assert.Equal(0.5f, GroundExport.CoreCellOf(new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 0.5f, 3, 3, new float[9]) }, 1f));
+            Assert.Equal(1f, GroundExport.CoreCellOf(new TerrainWorld(), 1f));   // a flat terrain: the request
+        }
+
+        private static void AssertCoreIsTheWorldsGround(TerrainWorld w, int posts)
+        {
             var core = GroundExport.Core(w, 1f);
-            Assert.Equal(1f, core.Cell);                         // min(1 m, the stored 10 m)
-            Assert.Equal(601, core.Cols); Assert.Equal(601, core.Rows);
+            Assert.Equal(1f, core.Cell);                         // min(1 m, the stored cell)
+            Assert.Equal(posts, core.Cols); Assert.Equal(posts, core.Rows);
             Assert.Equal(w.BoundsMin, core.Origin);
             int bad = 0;
             for (int r = 0; r < core.Rows; r++)
                 for (int c = 0; c < core.Cols; c++)
                     if (core.Tiles[c, r] != w.GroundHeightAt(core.X(c), core.Y(r))) bad++;
             Assert.Equal(0, bad);
-            // a terrain stored FINER than the request keeps its own cell
-            Assert.Equal(0.5f, GroundExport.CoreCellOf(new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 0.5f, 3, 3, new float[9]) }, 1f));
-            Assert.Equal(1f, GroundExport.CoreCellOf(new TerrainWorld(), 1f));   // a flat terrain: the request
         }
 
         /// <summary>A flat terrain with a FOXHOLE (a <c>ground</c> shape of an overlay merged the way a node merges it): the core at 1 m holds the hole; the same terrain unmerged does not.</summary>
