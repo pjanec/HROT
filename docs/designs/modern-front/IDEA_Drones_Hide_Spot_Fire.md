@@ -95,4 +95,29 @@ untouched.*
 
 ## 8. Independent review against the research
 
-*(pending — an independent reviewer checks §1–§6 against [RESEARCH_Modern_Battlefield.md](../../RESEARCH_Modern_Battlefield.md))*
+*(`2026-12-17` — an independent reviewer, given only this file and [RESEARCH_Modern_Battlefield.md](../../RESEARCH_Modern_Battlefield.md);
+the coordinator spot-checked its load-bearing lines L39 · L74 · L78 · L149 · L191.)*
+
+**Supported by the research:** hide in covered holes (L53, L148) · report, do not shoot; fire only at close range (L92, L171) · drones
+bait defenders into firing (L92, L162) · ~25 % small-arms success when the position is the target (L92) · dedicated anti-drone systems
+engage (L92, L165) · firing gives the position away (L92, L171).
+
+**Beyond the research (plausible, not sourced):** movement as the MAIN cue (only "leaf fall exposes movement", L39) · the designated drone
+gunner (the report has an air-WATCHER, L90) · the 1 500 m camera (the report: transparency within 3 km, L22).
+
+**Against the research — the proposed revisions (lean; the user decides):**
+
+| # | the idea said | the research | proposed revision |
+|---|---|---|---|
+| RV-1 | no overhead cover ⇒ keep moving (today's `ShelterFromAir`) | "daylight movement forbidden by default" (L149); "dismount … when a drone is overhead; go to ground" (L191) | no roof near ⇒ **go to ground and freeze** under any concealment; move only to cover a few metres away |
+| RV-2 | firing reveals him "for a few seconds" | it reveals the **position** (L171) | firing gives the enemy a contact that lasts (held in its memory / report), not a short window |
+| RV-3 | a still man is "not recognised at all" | 1 000–1 500 recon orbits a day (L64); dummy positions exist because real ones are found (L92) | cap the factor: a long stay under an orbit still ends in recognition |
+| RV-4 | camouflage works the same at night | thermal defeats visual camouflage; bombers fly at night (L78) | the camouflage part applies to daylight cameras only (thermal keeps its own rules) |
+| RV-5 | a bomb beside the dugout does not hurt him | bomber payloads 10–40 kg (L70); positions fall to "FPVs and bomb drops" (L86) | the row names the munition (a grenade-class drop), not "a bomb" |
+| RV-6 | (the FPV design) a person weighs 0.3 against a vehicle's 1 | most drone strikes now land on troops (L74); crews, antennas, EW first (L167) | FYI to the FPV design's owner — not this idea's to change |
+
+**Missed, and in scope:** the sky-watch ROTATION (one watches, one sleeps; one per fireteam watches the air — L90, L92) · drones that BAIT
+fire with low passes, as a scenario row (L92, L162) · the report goes to the drone cell, not only the squad (L171).
+**Missed, rightly out of scope:** the sighting → strike delay (MF-2a — but without it "recognised" costs nothing in these scenarios) ·
+decoy positions · season / burned tree belts · EW as the common counter (a jammer is NOT the "dedicated anti-drone system" branch) ·
+interceptors, fibre FPVs · netting as one more cover.
