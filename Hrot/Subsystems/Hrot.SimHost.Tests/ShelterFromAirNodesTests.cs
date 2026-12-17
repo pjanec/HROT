@@ -195,6 +195,35 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐⭐ <c>CE-13009</c> (MF-1 H-3) — A MAN IN A HOLE GETS DOWN IN IT: carrying his replicated <c>FightingPositionOccupant</c> (R-4405: never
+        /// the terrain) he crouches where he is and holds — no shelter query, no move — even when a shelter would answer; out of the hole he
+        /// shelters as before. 📐 front-foxhole-vs-fpv: he left the hole for overhead cover at 5 s, ran 64 m, died at 20 s.
+        /// 🔴 Red-proof: drop the hole branch and he asks the shelter query and drives to the deck.
+        /// </summary>
+        [Fact]
+        public void CE13009_AManInAFoxhole_GetsDownInIt_NeverLeavesItForShelter()
+        {
+            var r = new Raid(new ShelterFromAirParams { FindSeconds = 1f, ClearSeconds = 30f });
+            r.Repo.AddComponent(r.Self, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            if (!r.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) r.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            r.Repo.AddComponent(r.Self, new Fdp.Toolkit.Terrain.FightingPositionOccupant
+                { At = Vector3.Zero, LipFacing = new Vector2(0f, 1f), Depth = 1.2f, Kind = Fdp.Toolkit.Terrain.FightingPositionKind.Foxhole });
+            Assert.Equal(NodeStatus.Running, r.Run(5.0, sensed: true));   // past FindSeconds: a man in the open would evade by now
+            r.Repo.FlushCommandBuffers();
+            Assert.True(r.Sensor.IsNull, "no shelter query from a hole");
+            Assert.Empty(r.Moves);
+            Assert.Equal(ShelterPhase.Holding, r.Ws.Phase);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched,
+                r.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(r.Self).TargetStance);
+
+            r.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(r.Self);   // out of the hole: the shelter drill as before
+            r.Step();
+            r.AnswerShelter(ShelterAt);
+            r.Step(); r.Step();
+            Assert.Equal((ShelterAt, true), Assert.Single(r.Moves));
+        }
+
+        /// <summary>
         /// ⭐⭐⭐ <c>CE-2212</c> — A DRONE THAT MOVES DOES NOT RESET THE SHELTER QUERY: its remembered spot moves 3 m every frame (a 30 m/s
         /// FPV drone), yet the sensor keeps its epoch, an answer that arrives is not wiped, and the vehicle drives under the deck.
         /// 🔴 Red-proof: re-point past 2 m (the PeekAndFire rule) and every frame clears the answer — the vehicle evades instead.

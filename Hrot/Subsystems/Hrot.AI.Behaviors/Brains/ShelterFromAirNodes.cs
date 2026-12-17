@@ -15,6 +15,8 @@ using Fdp.Toolkit.Perception.Components;
 using Fdp.Toolkit.Spatial.Eqs;
 using Hrot.Map.Definitions.Behavior;
 using Fdp.Toolkit.Behavior.Diagnostics;
+using Fdp.Toolkit.Tkb.Domain;
+using Hrot.MuscleCharacter.Animation.Stance;
 
 namespace Hrot.AI.Behaviors.Brains
 {
@@ -55,6 +57,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2501</c> — the shelter point the vehicle could not reach (its move failed), never picked again this run.</summary>
         public Vector3 FailedShelter;
         public byte HasFailed;
+        /// <summary>⭐ <c>CE-13009</c> — 1 once he got down in the hole he is in (the stance asked once).</summary>
+        public byte InHole;
     }
 
     /// <summary>
@@ -107,8 +111,27 @@ namespace Hrot.AI.Behaviors.Brains
                 Release(ref ws, self, world);
                 return NodeStatus.Success;   // the sky is clear
             }
-            KeepSensor(ref ws, in p, self, world);
             FireAtDrone(ref ws, self, world, drone, now);
+            // ⭐⭐ CE-13009 (MF-1 H-3) — a man in a fighting position gets DOWN in it, never out of it (the drill against drones:
+            //   RESEARCH_Modern_Battlefield.md). 📐 front-foxhole-vs-fpv: he left the hole for overhead cover at 5 s, ran 64 m, died at 20 s.
+            //   His own replicated occupant state says he is in one (R-4405: never the terrain); a vehicle never carries it.
+            if (world.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(self))
+            {
+                if (ws.InHole == 0)
+                {
+                    if (ws.Moving == 1) LocomotionMoveTo.Stop(world, self);
+                    ws.Moving = 0;
+                    PostureNodes.Drop(world, ws.Sensor);
+                    ws.Sensor = default;
+                    ws.SensorSlot = 0;   // out of the hole again ⇒ the query starts afresh, pointed at the drone
+                    StanceRequest.Set(world, self, StanceId.Crouched, UnderFire.DropBlendSeconds);
+                    ws.InHole = 1;
+                }
+                ws.Phase = ShelterPhase.Holding;
+                return NodeStatus.Running;
+            }
+            if (ws.InHole == 1) { ws.InHole = 0; ws.Phase = ShelterPhase.Find; ws.StartedAt = (SimInstant)now; }   // out of the hole: the drill from its start
+            KeepSensor(ref ws, in p, self, world);
 
             switch (ws.Phase)
             {

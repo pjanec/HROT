@@ -395,7 +395,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (PickHide(ref ws, in p, ref mem, world, now, relocating: false, out var point, out var stance, out byte kind, self))
             {
-                if (ws.Waiting == 2) PostureNodes.StopFiring(world, self, ref ws.Fire);
+                if (ws.Waiting != 0) PostureNodes.StopFiring(world, self, ref ws.Fire);   // CE-13008: the wait's fire too
                 ws.Waiting = 0;
                 GoToHide(ref ws, in p, self, world, point, stance, kind);
                 return true;
@@ -404,14 +404,33 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 // every point burned (or claimed): fight from here — the aimed step, only at a SEEN enemy (D4)
                 ws.Waiting = 2;
-                var target = LockTarget(world, self, in threat);
-                if (!target.IsNull && SightNow.Sees(world, self, target))
-                    PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, 0, target);
-                else PostureNodes.StopFiring(world, self, ref ws.Fire);
+                FireFromHere(ref ws, in p, self, world, in threat);
                 return true;
             }
             if (ws.Waiting != 1) { ws.Waiting = 1; ws.WaitingSince = (SimInstant)now; }
+            // ⭐⭐ CE-13008 (MF-1 H-1) — while the cover search has not answered he fights from where he is too (aimed, a SEEN enemy only),
+            //   never silent for NoCoverSeconds. 📐 front-open-fire: Red F looked for cover for 3 s, silent, 60 m from a rifleman in a
+            //   foxhole who found his at once, fired at 3.8 s and hit him first. ⭐ After WaitFireAfterSeconds: a search that answers at
+            //   once sends him to cover first (AQ98: cover, then the fight), never a round on the spot and then a run
+            if (now - ws.WaitingSince >= WaitFireAfterSeconds) FireFromHere(ref ws, in p, self, world, in threat);
+            // ⭐ CE-13008 (row 4) — fired on while no cover has answered: DOWN where he stands (TakeCover's DownInTheOpen rule, CE-2322), not
+            //   upright for the whole wait. 📐 front-foxhole-vs-rifle: Blue Open stood 5.5 s in Red O's sight under aimed fire.
+            //   A cover answer's crouched move gets him up again (LocomotionMoveTo sets the gait's stance)
+            if (now - UnderFire.LastFire(world, self) <= UnderFire.FreshFireSeconds)
+                StanceRequest.Set(world, self, StanceId.Prone, UnderFire.DropBlendSeconds);
             return now - ws.WaitingSince < p.NoCoverSeconds;
+        }
+
+        /// <summary>⭐ <c>CE-13008</c> — a cover search unanswered this long (s) and he fights from where he is while it goes on.</summary>
+        public const double WaitFireAfterSeconds = 1.0;
+
+        /// <summary>The aimed step from where he stands, at the locked target when he SEES it (D4); otherwise his fire stops.</summary>
+        private static void FireFromHere(ref PeekAndFireState ws, in PeekAndFireParams p, Entity self, EntityRepository world, in ThreatAim threat)
+        {
+            var target = LockTarget(world, self, in threat);
+            if (!target.IsNull && SightNow.Sees(world, self, target))
+                PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, 0, target);
+            else PostureNodes.StopFiring(world, self, ref ws.Fire);
         }
 
         /// <summary>The cover sensor has answered with at least one point.</summary>

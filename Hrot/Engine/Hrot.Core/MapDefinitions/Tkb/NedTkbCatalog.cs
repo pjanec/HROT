@@ -126,6 +126,7 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .WithFaction(type, 1)
                 .WithInjury(type, new Fdp.Toolkit.Tkb.Domain.InjuryDefDto())   // ⭐ CE-2155 — wounded, incapacitated, bleeds out (R-2011)
+                .WithSoldierBody(type)   // ⭐ CE-2595 — the regular soldier's body: stances (crouch, prone) and their clips; was none, so every drop and crouch was inert
                 .WithCarrier(type, Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PersonCarrier())   // ⭐ CE-2152 — carries or drags one casualty (R-2011 C1)
                 .WithBehavior(type, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SoldierSop)   // ⭐ CE-2322 (AQ97 A)
                 .WithPocketItems(type, new Fdp.Toolkit.Tkb.Domain.PocketItemsDto { Binoculars = binoculars })
@@ -165,6 +166,7 @@ namespace Hrot.Map.Definitions.Tkb
                                          c.ThermalRange = thermalRange; c.ThermalMinContrastK = thermalMin; })   // ⭐ CE-4658 — a hand-held thermal sight (0 = none)
                 .WithFaction(type, faction)
                 .WithInjury(type, new Fdp.Toolkit.Tkb.Domain.InjuryDefDto())
+                .WithSoldierBody(type)   // ⭐ CE-2595 — the regular soldier's body: stances (crouch, prone) and their clips; was none, so every drop and crouch was inert
                 .WithCarrier(type, Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PersonCarrier())
                 .WithBehavior(type, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SoldierSop)   // ⭐ CE-2322 (AQ97 A)
                 // ⭐ CE-3281 — an LMG's report is the 7.62 mm RWS figure; a scoped rifle's the rifle's
@@ -747,6 +749,7 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .WithFaction(type, faction)
                 .WithInjury(type, new Fdp.Toolkit.Tkb.Domain.InjuryDefDto())
+                .WithSoldierBody(type)   // ⭐ CE-2595 — the regular soldier's body: stances (crouch, prone) and their clips; was none, so every drop and crouch was inert
                 .WithCarrier(type, carrier)
                 .WithBehavior(type, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SoldierSop)   // ⭐ CE-2322 (AQ97 A)
                 .WithSignatures(type, Heard(Hrot.Core.Tkb.UrbanCombatTkbCatalog.FootstepsRange, SoundSourceClass.Footsteps, RifleReport))   // ⭐ CE-3281 — his launcher reports as its own weapon system (BR-14)

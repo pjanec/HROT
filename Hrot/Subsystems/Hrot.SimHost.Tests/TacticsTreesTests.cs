@@ -743,6 +743,34 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐⭐ <c>CE-13008</c> (MF-1 H-1) — A MAN IN THE OPEN WITH NO COVER TO RUN TO FIGHTS FROM WHERE HE IS: fight-from-cover's open half
+        /// (<c>TakeCover</c>, DownInTheOpen) with a SEEN armed enemy and no cover answer fires AIMED at him, not blind, and makes no move.
+        /// 📐 front-open-fire: four riflemen saw two enemies for 25 s and never fired a round. 🔴 Red-proof: drop the holding branch from
+        /// <c>FireOnTheMove</c> ⇒ the weapon is stopped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13008_InTheOpenWithNoCoverAnswer_HeFiresAimedAtTheEnemyHeSees()
+        {
+            var w = new World();
+            w.Arm();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var enemy = w.Contact(armed: true);
+            w.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(80f, 0f, 0f), Rotation = Quaternion.Identity });
+            var p = FightFromCoverBehavior.OpenDefaults;
+            var ws = new EqsTacticsState();
+            for (int i = 0; i < 10; i++)
+            {
+                w.Tick();
+                Assert.Equal(Fbt.NodeStatus.Running, EqsTacticsNodes.TakeCover(ref p, ref ws, w.Unit, w.Repo));
+                w.Repo.FlushCommandBuffers();
+            }
+            Assert.False(EqsChildSensor.Find(w.Repo, w.Unit, EqsTacticsNodes.TakeCoverSite).IsNull, "the cover search is up, unanswered");
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActiveAction);
+            Assert.Equal(Fdp.Toolkit.Combat.CombatConstants.ActionIdAimAndFire, w.Repo.GetComponentRO<WeaponChannel>(w.Unit).ActiveAction);
+            Assert.Equal(0, BlindFireAsked(w));   // aimed at the man he sees
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-8326</c> — suppressors of one squad take firing positions APART: the first man's pick is the best-ranked point and he CLAIMS it
         /// (<c>CoverClaim</c>, PeekAndFire's mechanism); the second man, whose search ranks that SAME point first, skips it (within
         /// <see cref="DefencePlan.DispersalMetres"/> of a squad-mate's live claim) and takes the next point 6 m away. 📐 live village-street-fight:

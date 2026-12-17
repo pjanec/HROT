@@ -1350,6 +1350,10 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐⭐ <c>G2_R1</c> — NO COVER: the cover sensor answers nothing ⇒ the node answers <c>Failure</c> once <c>NoCoverSeconds</c>
         /// (3 s) have passed — not before — so the posture can pick something else. 🔴 Red-proof: before G2 it ran forever.
+        /// ⭐⭐ <c>CE-13008</c> (MF-1 H-1) — and the wait is no longer SILENT: once the search has gone <c>WaitFireAfterSeconds</c> unanswered
+        /// he fires aimed at the enemy he sees from where he is (never before it — a search that answers at once sends him to cover first).
+        /// ⛔ SUPERSEDED: <c>Assert.Empty(Fires)</c> — 📐 front-open-fire: a man silent for 3 s in the open was hit first. 🔴 Red-proof: drop
+        /// the wait's fire ⇒ no round ⇒ red.
         /// </summary>
         [Fact]
         public void G2_R1_NoCover_FailsAfterNoCoverSeconds()
@@ -1357,11 +1361,37 @@ namespace Hrot.SimHost.Tests
             var d = new Duel(Rifleman());
             var status = NodeStatus.Running;
             double start = d.Time;
-            while (d.Time - start < 10 && status == NodeStatus.Running) status = d.Step();
+            int firesInGrace = -1;
+            while (d.Time - start < 10 && status == NodeStatus.Running)
+            {
+                status = d.Step();
+                if (firesInGrace < 0 && d.Time - start >= PeekAndFireNodes.WaitFireAfterSeconds - 0.05) firesInGrace = d.Fires.Count;
+            }
             Assert.Equal(NodeStatus.Failure, status);
             Assert.InRange(d.Time - start, 3.0, 3.3);
             Assert.True(d.Sensor(PeekAndFireNodes.CoverSite).IsNull, "a failed run releases its sensors");
-            Assert.Empty(d.Fires);
+            Assert.Equal(0, firesInGrace);   // not in the grace
+            Assert.NotEmpty(d.Fires);        // then aimed fire from where he is
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13008</c> (MF-1 H-1, row 4) — FIRED ON WHILE NO COVER HAS ANSWERED, HE GOES DOWN where he stands (TakeCover's
+        /// DownInTheOpen rule) instead of standing through the wait; unfired-on he does not. 📐 front-foxhole-vs-rifle: Blue Open stood 5.5 s
+        /// upright in Red O's sight under aimed fire. 🔴 Red-proof: drop the wait's drop ⇒ he stays standing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13008_FiredOnWhileNoCoverHasAnswered_HeGoesDownWhereHeStands()
+        {
+            var quiet = new Duel(Rifleman());
+            for (int i = 0; i < 5; i++) quiet.Step();
+            Assert.NotEqual(StanceId.Prone, quiet.Stance);   // not fired on: no drop
+
+            var d = new Duel(Rifleman());
+            d.Step();
+            d.Sense(SensorChange.NearMiss);
+            d.Step(); d.Step();
+            Assert.Equal(NodeStatus.Running, d.Step());     // still waiting on the cover search
+            Assert.Equal(StanceId.Prone, d.Stance);
         }
 
         /// <summary>
