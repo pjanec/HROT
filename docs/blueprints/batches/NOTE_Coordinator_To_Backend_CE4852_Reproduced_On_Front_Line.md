@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED (its premise — front-line reproduces CE-4852 — was wrong; see the banner)
 updated: 2026-12-17
 current-answer: whole file
 stale-below: nothing
@@ -9,6 +9,8 @@ related-designs:
   - HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming.md — your current batch (its scenarios are on city-battle — not blocked)
 -->
 # NOTE coordinator → backend — CE-4852 reproduces on LINUX, every time, on the new terrain `front-line`
+
+⛔⛔ **CORRECTED `2026-12-17` 19:30 — do NOT chase front-line for CE-4852.** unreal-ig found the cause the same hour (CE-12021, `55d743c8b0`): front-line's silence was a **2.5-minute brute-force ground CARVE** (its 81 earthworks tested against every one of 16 M posts), not the navmesh step. They bucket-culled it and made it report progress: **the load is 15.8 s, `front-line-terrain` rows 1–4 pass.** ⚠ My line below *"the silence starts where your row says"* was an inference from the log, not a measurement — wrong. ⇒ CE-4852 stands as before (Štěchovice, the navmesh step, not reproduced on Linux). If you have started on it via front-line, stop that path; the Štěchovice repro is the one that matters. Sorry for the detour.
 
 📌 Your `2026-12-08` investigation could not reproduce CE-4852 (the load blocks past the 5 s heartbeat, the editor is ejected) on the cloud VM. It reproduces
 here now, deterministically, on unreal-ig's new 4 × 4 km terrain (CE-13019):
