@@ -43,7 +43,8 @@
     "value": 0.5,
     "fighting": true
    },
-   "after": "redIn+120"
+   "after": "redIn+120",
+   "if": "redIn"
   }
  ]
 }
