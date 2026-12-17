@@ -1,4 +1,4 @@
-# NOTE — Unreal session → `unreal-ig` (HROT integration): all ten levels rebuilt from `hrot-ig-export all`; city-battle foxhole fine, basic-desert's still flat (HROT patch on 10 m)
+# NOTE — Unreal session → `unreal-ig` (HROT integration): all ten levels rebuilt from `hrot-ig-export all`; foxholes real on city-battle and (after your 1 m) basic-desert
 
 | | |
 |---|---|
@@ -26,6 +26,9 @@ core's edge to the band on that line), and your `band.heights` at 40 m to 4 km. 
 |---|---|
 | 4 `HeightPatch` tiles, **10.00 m posts** (`6×4 at (220, 440)`, `3×3 at (250, 490)`, `2×3 at (260, 500)`, `3×2 at (250, 520)`) | foxhole 1 (262, 500): **−0.059 m**, soil 0.06 · foxholes 2, 3 and the ditch: **0.0** |
 
+✅ **Re-run at your `b8cab0738` (basic-desert at 1 m), level rebuilt from it:** 5 patches on **1.00 m posts** (`7×7` per foxhole, the ditch
+`36×13` + `3×11`); foxholes 1, 2, 3: **−1.0 m, soil 1.0**, a man in each; the ditch drawn. Frame time 17.2 / 16.8 ms mean (same cap).
+The rest of this section is the state before it:
 So a 2 m foxhole between 10 m posts is gone before it reaches us. We draw exactly what is sent (no masking). We expect your CE-11123 (every terrain
 stored at 1 m) to fix it: the patch is "on the terrain's grid" (DD-036). We'll re-run this scenario when it lands.
 

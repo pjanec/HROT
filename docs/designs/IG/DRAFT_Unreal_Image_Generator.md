@@ -783,6 +783,7 @@ worktree (`.git` is a file there) — told HROT.
 All ten levels rebuilt this way. ⚠ basic-desert (`of-squad-meets-fire-team`): HROT's `HeightPatch` there is still on **10 m posts** (its stored
 grid), so its foxholes arrive 0.06 m deep / flat — HROT's data, drawn as sent; HROT's CE-11123 (every terrain at 1 m) fixes it at the source.
 Frame time there: 17.0 / 16.9 ms mean (ground / 60 m up), ~59 fps both — capped, so no loss shown, not headroom.
+✅ Re-run at HROT `b8cab0738` (basic-desert stored at 1 m): patches on 1 m posts, the three foxholes −1.0 m with soil 1.0, the ditch drawn.
 [NOTE_UnrealIg_To_UiIntegration_Levels_Rebuilt_From_Ig_Export](../../blueprints/batches/NOTE_UnrealIg_To_UiIntegration_Levels_Rebuilt_From_Ig_Export.md).
 **Base shapes:** the importer exports the terrain's stored height grid (`<name>.heights` / `.asc`) and the `world.geojson` features it knows
 (buildings, walls, prisms, surfaces, trees, roads). ⇒ a ditch already baked into the stored heights comes along; a ground shape kept as its OWN
