@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none (the first draft's PointMassFlightSystem and Stride registration are in §HISTORY).
 known-conflict: none. ⚠ §2's FpvAttackNodes / FpvAttackParams / FpvAttackState are SUPERSEDED by B5 (R-2015): the drone's attack is AirAttack's Dive profile (DESIGN_Air_Operations.md §7); the phases and DroneTargetDecision carry over.
 related-designs:
+  - ../modern-front/IDEA_Drones_Hide_Spot_Fire.md — an IDEA (not built): how a drone's camera should recognise a still, camouflaged man; soldiers hide first and fire last
   - ../modern-front/PLAN_Modern_Front.md — the modern-front programme; MF-2's kill chain tasks this drone
   - ../training/DESIGN_Drone_Operator_Training.md — OWNS drone operator training: in-flight MALFUNCTIONS injected on the drone (DroneFaults, §10) and the ATTI mode + wind it needs (DT-0)
   - ../devices/DESIGN_Simulated_Devices.md — §3.13c (SD-S2, READY-TO-BUILD): ONE `DroneBattery` the AI timers read (D-108), `DroneLink` (range + this design's jamming), `RemotePilot` with a failsafe, and the trainee's ground station that flies a drone

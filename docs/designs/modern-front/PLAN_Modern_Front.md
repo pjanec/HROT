@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none — R-4254 ("drones are unjammable") stays the DEFAULT; D-3 (R-4403) makes the fibre-optic share a scenario setting
 related-designs:
+  - IDEA_Drones_Hide_Spot_Fire.md — the IDEA (user revising) for MF-3a/MF-3b: hide first, keep still, fire last; the concealment factor
   - DESIGN_Fighting_Position.md — OWNS MF-1b / D-4's build (B-3): the position, the occupant state, the EQS source
   - ../../RESEARCH_Modern_Battlefield.md — OWNS the researched battlefield (2023–2026) this programme models; its last section lists the rules and parameters
   - PROBES_Trench_Slope.md — the measurements of 2026-12-16 behind §3 (trenches, slopes, foxholes, vehicles)
