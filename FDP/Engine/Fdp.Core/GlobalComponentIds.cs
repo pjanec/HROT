@@ -1201,6 +1201,12 @@ namespace Fdp.Core
         /// act — when he first committed one and the gravest kind so far; Brain group, replicated as <c>dtHostileAct</c> (145). ⚠ 404 measured
         /// free on backend, ui, behaviors and coordinator 2026-10-17.</summary>
         public const int HostileAct = 404;
+
+        /// <summary><c>FightingPositionOccupant</c> — ⭐ CE-13010 (MF-1 B-3, FP-3; docs/designs/modern-front/DESIGN_Fighting_Position.md): the man is IN a fighting position —
+        /// its point, the lip he faces, its depth, its kind; written by the muscle, replicated, recorded (R-4405: the brain's only view of a hole). ⚠ 195 measured
+        /// production-free on backend, behaviors, ui, coordinator, unreal-ig, terrain, convoy, main, missile-training and dynamic-terrain `2026-12-17` (only
+        /// <c>Fdp.Core.Tests</c>' own <c>SingletonTests</c> struct sits on it — test-exempt: that suite never loads the toolkit type); the backend block 434–449 is full.</summary>
+        public const int FightingPositionOccupant = 195;
         /// <summary><c>KnownCombatantList</c> — ⭐ CE-2238 part 4 (AW-22; docs/DESIGN_Civilians_And_Crowd_Control.md §5h.6 KC-1, as revised): the
         /// civilians a unit SAW commit a lethal act — brain-local, never saved, its own component so the memory's copy-and-write-back cannot
         /// erase it. ⚠ 405 measured free on backend, ui and behaviors 2026-10-17.</summary>

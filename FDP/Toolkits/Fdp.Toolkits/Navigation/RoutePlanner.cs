@@ -46,8 +46,12 @@ namespace Fdp.Toolkit.Navigation
         /// between coincident points.</summary>
         public const float ShortMoveMeters = 0.5f;
 
-        /// <summary>⭐ CE-13007 (VG-5) — how far from a destination it cannot stand on a mover looks for the nearest point it can (m).</summary>
+        /// <summary>⭐ CE-13007 (VG-5) — how far from a destination it cannot stand on a vehicle looks for the nearest point it can (m).</summary>
         public const float NearestReachableMeters = 25f;
+
+        /// <summary>⭐ CE-13007 — a request planned on the vehicle layer and not the infantry one (a vehicle's mask, not a man's).</summary>
+        private static bool IsVehicleLayer(uint mask)
+            => (mask & (uint)NavLayerMask.Vehicle) != 0 && (mask & (uint)NavLayerMask.Infantry) == 0;
 
         /// <summary>Waypoints a single navmesh leg may produce.</summary>
         public const int MaxNavWaypoints = 128;
@@ -153,12 +157,19 @@ namespace Fdp.Toolkit.Navigation
 
             if (direct >= float.MaxValue)
             {
-                // ⭐⭐ CE-13007 (MF-1 B-2 VG-5; 📄 docs/DESIGN_Terrain_Height.md §10.1) — sent to a point it cannot STAND on (a ditch floor, a berm top, a slope past its
-                //   layer), a mover goes to the nearest point it can, within NearestReachableMeters — as a driver does. ⚠ Only for an END OFF the mesh: an end ON it that
-                //   is cut off (a locked room — Stage 5c) stays unreachable. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
-                if (navmesh.ProjectToNavmesh(q.End, out _, q.LayerMask) || !navmesh.ProjectNear(q.End, NearestReachableMeters, out var near, q.LayerMask)) return null;
-                if (navmesh.PathCost(q.Start, near, q.LayerMask, doors) >= float.MaxValue) return null;
-                return AppendNavmesh(navmesh, q.Start, near, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
+                // ⭐⭐ CE-13007 (MF-1 B-2 VG-5; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a VEHICLE sent where the GROUND keeps it out (a ditch floor off its mesh, a berm's
+                //   crest that is a mesh island no hull climbs to) drives as near as it can get, as a driver does: the corridor toward the goal — the nearest point
+                //   within NearestReachableMeters for a goal off the mesh — ending at the reachable polygon nearest it (Detour's partial path). ⚠ Not for a closed
+                //   DOOR (the same goal is reachable with the doors ignored — Stage 5c keeps that unreachable), and not for people (an unreachable order is an answer
+                //   their behaviours read). 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s; the berm's crest measured as an island (walkable y 18–22, flanks not).
+                if (!IsVehicleLayer(q.LayerMask)) return null;
+                var goal = q.End;
+                if (!navmesh.ProjectToNavmesh(q.End, out _, q.LayerMask))
+                {
+                    if (!navmesh.ProjectNear(q.End, NearestReachableMeters, out goal, q.LayerMask)) return null;
+                }
+                else if (doors != null && navmesh.PathCost(q.Start, q.End, q.LayerMask, null) < float.MaxValue) return null;   // a door, not the ground
+                return AppendNavmesh(navmesh, q.Start, goal, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
             }
             return AppendNavmesh(navmesh, q.Start, q.End, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
         }

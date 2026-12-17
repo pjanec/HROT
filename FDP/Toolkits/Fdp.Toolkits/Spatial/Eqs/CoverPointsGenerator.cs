@@ -38,8 +38,31 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// the sill (meaningful on every point of a set-back pass; unset = the room was too shallow and the point stayed at the sill).</summary>
         public const short FlagSetBack = 1 << 8;
 
+        /// <summary>⭐ <c>CE-13010</c> (MF-1 B-3, FP-5) — only points no OTHER man stands in (a <see cref="Fdp.Toolkit.Terrain.FightingPositionOccupant"/> at the point —
+        /// the muscle's own record, replicated): the nearest FREE hole. The self's own hole stays free for him.</summary>
+        public bool FreeOnly { get; set; }
+
         [ThreadStatic] private static System.Collections.Generic.List<CoverPoint>? _vehicleScratch;
+        [ThreadStatic] private static System.Collections.Generic.List<Vector3>? _takenScratch;   // ⭐ CE-13010 — the occupied points, per thread, reused
         [ThreadStatic] private static System.Collections.Generic.List<CoverPoint>? _craterScratch;   // ⭐ CE-4591 (G-35)
+
+        /// <summary>⭐ CE-13010 — the points other men stand in (their <see cref="Fdp.Toolkit.Terrain.FightingPositionOccupant.At"/>), into a per-thread list.</summary>
+        private static System.Collections.Generic.List<Vector3> Taken(EntityRepository repo, Entity self)
+        {
+            var taken = _takenScratch ??= new System.Collections.Generic.List<Vector3>();
+            taken.Clear();
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) return taken;
+            foreach (var e in repo.Query().With<Fdp.Toolkit.Terrain.FightingPositionOccupant>().Build())
+                if (e != self) taken.Add(repo.GetComponentRO<Fdp.Toolkit.Terrain.FightingPositionOccupant>(e).At);
+            return taken;
+        }
+
+        private static bool IsTaken(System.Collections.Generic.List<Vector3> taken, Vector3 at)
+        {
+            for (int k = 0; k < taken.Count; k++)
+                if (Vector2.DistanceSquared(new Vector2(taken[k].X, taken[k].Y), new Vector2(at.X, at.Y)) < 0.25f) return true;
+            return false;
+        }
 
         /// <inheritdoc/>
         public int Generate(Entity observer, ref EqsSensor sensor, ISimulationView view, Span<EqsResult> candidates)
@@ -66,10 +89,12 @@ namespace Fdp.Toolkit.Spatial.Eqs
             Vector3? hullFrom = hull && repo.HasComponent<SimTransform>(self) ? repo.GetComponentRO<SimTransform>(self).Position : null;   // ⭐ CE-5048 (b)
             var terrain = Kind == CoverKind.WindowFiring && SetBackMetres > 0f ? EqsTerrainSight.World(repo) : null;   // ⭐ D-2b
 
+            var taken = FreeOnly ? Taken(repo, EqsContext.Self(repo, observer, sensor)) : null;   // ⭐ CE-13010 (FP-5)
             int rawCount = 0;
             for (int i = 0; i < found && rawCount < candidates.Length; i++)
             {
                 var at = new Vector3(rawPoints[i].PositionX, rawPoints[i].PositionY, rawPoints[i].PositionZ);
+                if (taken != null && IsTaken(taken, at)) continue;
                 if (RoofOnly && (roofWorld == null || !OnRoof(roofWorld, at))) continue;   // ⭐ D-2g
                 if (hull && !Sized(world, ref at, new Vector2(rawPoints[i].DirectionX, rawPoints[i].DirectionY), hullLength, hullWidth, hullHeight, hullFrom)) continue;
                 short flags = 0, meaningful = 0;

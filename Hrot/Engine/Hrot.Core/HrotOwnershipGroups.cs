@@ -179,6 +179,7 @@ public static class HrotOwnershipGroups
         // ⛔ CE-3533 (marksmanship §26 D-5) — CourseProgress is NOT the Muscle's: the course runs on the brain (CgfLogicPack), which created the controller and keeps it.
         // ⭐ CE-3252 (LD-1 / LD-2) — where a person looks: the Muscle turns the head and the body (dtLookState).
         muscle.SetBit(GlobalComponentIds.LookState);
+        muscle.SetBit(GlobalComponentIds.FightingPositionOccupant);   // ⭐ CE-13010 (MF-1 B-3; R-4405) — a man in a hole: the Muscle tests it where the terrain is (dtFightingPosition)
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
         muscle.SetBit(GlobalComponentIds.Descent);
         muscle.SetBit(GlobalComponentIds.GuidedFlight);   // SD-S4b - the flight of a device's round, written by the muscle ON THE WEAPON (a Muscle-group entity; dtGuidedFlight)

@@ -280,6 +280,9 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-3238 (civilians B-16) — a man's hostile act and its kind (Brain → every node).
             yield return new EntityHostileActEgressTranslator(participant);
             yield return new EntityHostileActIngressTranslator(participant, entityMap);
+            // ⭐ CE-13010 (MF-1 B-3; R-4405) — a man in a fighting position (Muscle → every node: the brain's view of a hole).
+            yield return new EntityFightingPositionEgressTranslator(participant);
+            yield return new EntityFightingPositionIngressTranslator(participant, entityMap);
             // ⭐ CE-3219 part 3 (civilians B-1) — a gas / smoke cloud's description (creator → every node).
             yield return new EntityAreaEffectCloudEgressTranslator(participant);
             yield return new EntityAreaEffectCloudIngressTranslator(participant, entityMap);
