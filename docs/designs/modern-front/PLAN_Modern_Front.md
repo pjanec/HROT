@@ -133,4 +133,6 @@ its tutorial step; the lane writes the feature's own design with UML (CLAUDE.md)
 
 Handoffs: [backend](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_MF1.md) ·
 [behaviors](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Modern_Front_MF1.md). Tutorial: [M1](../../presentation/TUTORIAL_Modern_Front.md).
-⏳ Not yet dispatched in MF-1: MF-1c (dugout, netting) and MF-1d / CE-13001 (earthworks on a coarse grid) — the next MF-1 batch, after these land.
+⏳ Not yet dispatched in MF-1: MF-1c (dugout, netting) — the next MF-1 batch. ✅ MF-1d / CE-13001 (earthworks on a coarse grid) is settled by R-11027 (user, `2026-12-17`, unreal-ig lane: every terrain stored at 1 m — CE-11123) — no MF item; re-verified when its terrains land.
+
+✅ `2026-12-17`: **backend's MF-1 DONE** ([report](../../blueprints/batches/REPORT_Backend_To_Coordinator_MF1.md)) — `front-slope-walk` 6/6, `front-slope-vehicles` 13/13, `front-vehicle-unreachable` 5/5; B-3's fighting position built (DESIGN_Fighting_Position). Behaviors' H-1…H-3 not started.
