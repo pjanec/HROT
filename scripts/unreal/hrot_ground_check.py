@@ -3,7 +3,7 @@
     HROT_GROUND_JOB = { "domain", "partition", "map", "out" (result json), "shots" (dir), "ready" (written once joined),
                         "go" (the orchestrator writes it once the scenario plays), "settle" (s to wait after go, default 20), "spec" (a file with probes / acts),
                         "probes": [ {"name", "x", "y"} ]   HROT m - the drawn change / soil there, and the landscape under it,
-                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround", "atEntity": id} ]   HROT m, a picture each (z above the ground with aboveGround; with atEntity "eye" is the offset from that entity)
+                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround", "atEntity": id, "cvars": [console commands] } ]   HROT m, a picture each (z above the ground with aboveGround; with atEntity "eye" is the offset from that entity)
                                   or {"name", "holes": true, "dist": m, "max": n}: one picture per vehicle hole drawn (CE-11113), from dist m out along its normal
                                   ("fell": [x, y, yaw rad] first fells the tree nearest x, y as HROT would - U-27; "next": s before the next act) }
 
@@ -191,6 +191,8 @@ def run():
         if acts[S["i"]].get("fell"):   # U-27: fell the tree nearest [x, y] (HROT m) along yaw (rad, ENU) as if HROT had sent it, fresh
             f = acts[S["i"]]["fell"]; tr = unreal.HrotDpsWorld.for_world(gw()).trees()
             log(f"fell at {f}: {tr.test_fell(f[0], f[1], f[2], True)} ({tr.tree_instance_count()} tree instances)")
+        for c in acts[S["i"]].get("cvars", []):   # console variables set before this act's picture (they stay set for later acts)
+            unreal.SystemLibrary.execute_console_command(gw(), c); log(f"{acts[S['i']]['name']}: {c}")
         aim(acts[S["i"]]); S.update(phase="act_shot", t=now + float(acts[S["i"]].get("wait", 2.5)))   # "wait": s for textures to stream in
     elif ph == "act_shot":
         a = JOB["acts"][S["i"]]

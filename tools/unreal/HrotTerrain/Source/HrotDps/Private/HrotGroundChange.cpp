@@ -67,7 +67,14 @@ bool UHrotGroundChange::FindLandscape(UWorld* World)
 	if (Land.IsValid()) return true;
 	bBound = false;
 	ALandscapeProxy* Best = nullptr;
-	for (TActorIterator<ALandscapeProxy> It(World); It; ++It) { Best = *It; if (Cast<ALandscape>(Best)) break; }
+	// U-29: a level may hold two landscapes - the terrain at 1 m and HROT's coarse band round it: the ground changes on the FINEST
+	for (TActorIterator<ALandscapeProxy> It(World); It; ++It)
+	{
+		ALandscapeProxy* P = *It;
+		if (!Cast<ALandscape>(P) || P->LandscapeComponents.Num() == 0) continue;
+		if (!Best || P->GetActorScale3D().X < Best->GetActorScale3D().X) Best = P;
+	}
+	if (!Best) for (TActorIterator<ALandscapeProxy> It(World); It; ++It) { Best = *It; break; }
 	if (!Best || Best->LandscapeComponents.Num() == 0) return false;
 	int32 X0 = MAX_int32, Y0 = MAX_int32, X1 = MIN_int32, Y1 = MIN_int32;
 	for (ULandscapeComponent* C : Best->LandscapeComponents)
@@ -125,6 +132,7 @@ bool UHrotGroundChange::EnsureTexture()
 	UE_LOG(LogHrotGround, Display, TEXT("ground change: %d dynamic material instances on %d components"), Mids, Land->LandscapeComponents.Num());
 	const FVector A = LandXf.TransformPosition(FVector(MinX - 0.5, MinY - 0.5, 0)), B = LandXf.TransformPosition(FVector(MinX + W - 0.5, MinY + H - 0.5, 0));
 	Land->SetLandscapeMaterialTextureParameterValue(HrotGround::TexParam, Tex);
+	Land->SetLandscapeMaterialScalarParameterValue(TEXT("HrotGcTexelCm"), float(LandXf.GetScale3D().X));   // U-28b: the slope's finite difference, one vertex
 	Land->SetLandscapeMaterialVectorParameterValue(HrotGround::AreaParam, FLinearColor(float(A.X), float(A.Y), float(B.X - A.X), float(B.Y - A.Y)));
 	if (Field)
 	{

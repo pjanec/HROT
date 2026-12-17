@@ -744,7 +744,42 @@ every terrain becomes TWO landscapes — the terrain's own bounds at **1 m**, th
 base ground's `kind: "ground"` shapes (`TerrainWorldParser.cs:325`, applied in the merge) and the hilly band (`TerrainWorld.Beyond`, `DESIGN_Map_3D_Mode.md`
 §6ad-2, read by `GroundHeightAt`) ⇒ asked HROT for one export tool `hrot-ground-heights` (core ≤ 1 m by `TerrainHeightGrid.Sample` of the merged base ground,
 band by `GroundHeightAt`, a collar seam): [NOTE_UnrealIg_To_UiIntegration_Ground_Heights_Export](../../blueprints/batches/NOTE_UnrealIg_To_UiIntegration_Ground_Heights_Export.md).
-A flat terrain needs nothing from HROT for this: `TerrainWorldMerge.FlatGrid` already carves shapes on 1 m posts. ⏳ waits for the tool.
+A flat terrain needs nothing from HROT for this: `TerrainWorldMerge.FlatGrid` already carves shapes on 1 m posts. ✅ HROT built it as `hrot-ig-export ground` (CE-11121) — used as U-29 below.
+
+### ⭐ U-28b — a dug wall lit as a wall, and shade that reads as shade *(`2026-12-17`, BUILT)*
+
+📌 User: *"what is the black spot in the foxhole? undesired"* · *"i am ok with dark shadow if it looks like a shadow, not like a pitch black hole"*.
+Measured (`front-foxhole-vs-rifle`, sun 23° up in the east): the black was the east wall's REAL shadow (shadows off ⇒ gone; Lumen / DFAO off ⇒ no
+change), black because ① the moved vertices kept the flat ground's normal — no wall shading, a flat patch with a stamp on it — and ② every shade was
+~black (16/255 in the hole, 18–29 under a man on grass, vs 108 in sun).
+
+| fix | where | why |
+|---|---|---|
+| the slope of the height change → the Normal (4 extra taps, one texel E/W/N/S, world → tangent, whiteout-blended with the ground's own) | `scripts/unreal/hrot_ground_normal.py` — ONE function, called by `hrot_look.py` (new levels) and `hrot_ground_change_material.py` (existing); `HrotGcTexelCm` set by `UHrotGroundChange` from the landscape scale | walls go light → dark with the sun |
+| sky fill ×4 (`SkyClear` 1.6 → 6.4) | `HrotSky.cpp` | measured with `r.SkylightIntensityMultiplier` 1 / 2.5 / 4: at 4 the shaded floor keeps the soil's colour, the sunlit ground is unchanged under auto-exposure |
+| soil drawn from `saturate(4 × Soil)` | `hrot_look.py` `ground_change` | HROT's `Soil` is the dug FRACTION (CE-11111: the skirt's height weight, by design) ⇒ a half-deep wall read as grass; freshly dug ground is bare. The value is HROT's, the look ours |
+
+### ⭐ U-29 — every look level from `hrot-ig-export`: the terrain at 1 m + HROT's own band *(`2026-12-17`, BUILT)*
+
+```mermaid
+graph TD
+  X["hrot-ig-export all (HROT, CE-11121)"] --> P[panels.json]
+  X --> R[roads/]
+  X --> G["ground/: core.heights (1 m) · band.heights (40 m) · ground.json (collar)"]
+  G --> T["terrain-to-unreal.py --ground"]
+  P --> T
+  T --> C["core r16: grown to the COLLAR, ring zipped edge→collar line, beyond sunk"]
+  T --> B["band r16: inside the collar sunk"]
+  C --> L["hrot_look.py: two landscapes, MI_HrotGround_*_core / _band clipped at the collar (HrotClip / Side / Bias)"]
+  B --> L
+  L --> U["UHrotGroundChange: binds the FINEST landscape"]
+```
+*What the picture shows that prose hid:* the two landscapes meet on ONE line — the collar, a band lattice line — where the core's 1 m posts are
+sampled from the band linearly, so both edges hold the same heights (no crack, no step); each hides the other's side by its opacity mask, and each
+side's hidden part is sunk 30 m below the lowest post so no trace (men, vehicles, the ground probe) ever lands on it.
+Measured on city-battle: core 1652 × 1652 at 1 m, band 253 × 253 at 40 m to 4 km (`sumo-field`); probes collar −40 m 2.006, ring −20 m 2.003,
+band −100 m 2.639 — continuous; the foxhole at (620, 60) −1.0 m with soil 1.0 as before. ⚠ `ground.json` `commit` reads `unknown` from a git
+worktree (`.git` is a file there) — told HROT.
 **Base shapes:** the importer exports the terrain's stored height grid (`<name>.heights` / `.asc`) and the `world.geojson` features it knows
 (buildings, walls, prisms, surfaces, trees, roads). ⇒ a ditch already baked into the stored heights comes along; a ground shape kept as its OWN
 feature in the base terrain does not — the exporter has no reader for one. Searched: no terrain in `assets/terrain` has such a feature today

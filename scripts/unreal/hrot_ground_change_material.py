@@ -3,8 +3,11 @@
 # (R = change of height in m), the surface goes to fresh soil by its G, and no grass grows there. hrot_look.py builds the same into a new
 # material (ground_change()). Idempotent: a material that already has the parameter HrotGroundChange is left alone.
 #   UnrealEditor HrotUnreal.uproject -ExecutePythonScript=<this> [-unattended]     env HROT_GC_MATERIALS = comma names (default: every M_HrotGround*)
-import os, glob, traceback
+import os, sys, glob, traceback
 import unreal
+sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0])) if sys.argv and sys.argv[0] else "")
+try: import hrot_ground_normal
+except ImportError: sys.path.insert(0, os.path.join(os.environ.get("HROT_REPO", "D:/Work/HROT"), "scripts", "unreal")); import hrot_ground_normal
 
 MEL = unreal.MaterialEditingLibrary
 LOG = []
@@ -163,7 +166,10 @@ def main():
         log(f"{len(mats)} ground material(s); soil texture {soil.get_path_name() if soil else 'NONE'}")
         for p in mats:
             m = unreal.load_asset(p)
-            try: patch(m, soil)
+            try:
+                patch(m, soil)
+                if hrot_ground_normal.add_slope(m, log):   # U-28b: the dug walls' slope
+                    MEL.recompile_material(m); log(f"{m.get_name()}: slope saved {unreal.EditorAssetLibrary.save_loaded_asset(m, False)}")
             except Exception: ok = False; log(f"{p}: FAILED " + traceback.format_exc().replace(chr(10), " | ")[-500:])
     except Exception:
         ok = False; log("FAILED " + traceback.format_exc().replace(chr(10), " | ")[-600:])
