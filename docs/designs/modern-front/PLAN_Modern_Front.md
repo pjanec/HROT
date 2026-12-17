@@ -167,3 +167,10 @@ under fire at once and his contact reaction replaced the move (0 m moved).
 villages, trench lines and anti-tank ditches (research §1–§2), and what is seen within 10–25 km is struck in minutes — city-battle is a 1.5 km town, and no other
 terrain fits (air-range: empty hills; the rest ≤ 600 m). ⇒ MF-1's feature scenarios stay on city-battle; MF-2 onward and the M-series tutorials use `front-line`. 🔒 *"best of some real place can be mimicked. AI is not good at designing real terrains"* ⇒ imported from a real place (OSM + the Copernicus GLO-30 DEM, the existing OSM pipeline); only the fortifications are authored, along its real tree lines.
 [Handoff](../../blueprints/batches/HANDOFF_Coordinator_To_UnrealIg_Front_Line_Terrain.md).
+
+## 11. Backend batch 2 — dugouts, netted roads, the fibre-optic share (`2026-12-17`)
+
+Backend idle after MF-1 ⇒ the backend-only items next: **CE-13020** the dugout (MF-1c) · **CE-13021** the netted road (MF-1c) · **CE-13022** the fibre-optic share
+(MF-2b, D-3). Feature scenarios named upfront (`front-dugout-vs-bomber`, `front-netted-road`, `front-fibre-vs-jammer`), written by backend as step 1.
+[Handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming.md). ⏭ The kill chain (MF-2a: report → strike after D-5's delay)
+needs behaviors and waits for their MF-1 / trench batches.
