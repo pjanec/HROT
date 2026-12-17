@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-17
-build-state: READY-TO-BUILD — approved R-11026 (the user, 2026-12-17: "ok to a single hrot-unreal-export tool"); tracker CE-11121
+build-state: READY-TO-BUILD — approved R-11026 (the user, 2026-12-17: "ok to a single hrot-unreal-export tool", then "is the tool really for unreal of for any external IG in general?" - renamed hrot-ig-export before any build); tracker CE-11121
 current-answer: §2 module diagram, §3 classes, §4 sequence, §5 the ground verb, §6 decisions
 stale-below: nothing
 known-rot: none
@@ -13,10 +13,11 @@ related-designs:
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS the ground shapes (`GroundShapes.Apply`) a terrain's own `ground` features are carved by
 -->
 
-# One HROT export tool for Unreal — `hrot-unreal-export`
+# One HROT export tool for external image generators — `hrot-ig-export`
 
+> 🔒 **User, `2026-12-17`:** *"btw is the tool really for unreal of for any external IG in general?"* ⇒ named for ANY DPS client: its outputs are IG-neutral (panels keyed as DPS `BuildingDamage`, plain road mesh tiles, HRTH heights; R-146) — Unreal is the first user.
 > 🔒 **User, `2026-12-17`:** *"terrain export tools needs aggregation into one tool executable to avoid having too many export tools"* · *"ok to a single
-> hrot-unreal-export tool"*. ⭐ Unreal's ask that triggered it: [NOTE_UnrealIg_To_UiIntegration_Ground_Heights_Export.md](../../blueprints/batches/NOTE_UnrealIg_To_UiIntegration_Ground_Heights_Export.md).
+> hrot-ig-export tool"*. ⭐ Unreal's ask that triggered it: [NOTE_UnrealIg_To_UiIntegration_Ground_Heights_Export.md](../../blueprints/batches/NOTE_UnrealIg_To_UiIntegration_Ground_Heights_Export.md).
 
 ## 1. The measured ground — INVENTORY
 
@@ -31,7 +32,7 @@ related-designs:
 
 ```mermaid
 graph TD
-  EXE["NEW hrot-unreal-export (Hrot/Tools/Hrot.Tools.UnrealExport)"] --> P["verb panels"]
+  EXE["NEW hrot-ig-export (Hrot/Tools/Hrot.Tools.IgExport)"] --> P["verb panels"]
   EXE --> R["verb roads"]
   EXE --> G["NEW verb ground"]
   EXE --> A["verb all (panels + roads + ground)"]
@@ -53,7 +54,7 @@ graph TD
 
 ```mermaid
 classDiagram
-  class Program { <<NEW, hrot-unreal-export>> Main(args) : dispatch on args[0] }
+  class Program { <<NEW, hrot-ig-export>> Main(args) : dispatch on args[0] }
   class PanelsVerb { <<moved from hrot-building-panels>> Run(folder, out.json) }
   class RoadsVerb { <<moved from hrot-roadscene>> Run(folder, outDir, tile, lift) }
   class GroundVerb { <<NEW>> Run(folder, outDir, coreCell, bandCell, bandExtent) }
@@ -74,7 +75,7 @@ classDiagram
 ```mermaid
 sequenceDiagram
   participant U as Unreal build (terrain-to-unreal.py)
-  participant X as hrot-unreal-export ground
+  participant X as hrot-ig-export ground
   participant L as TerrainFolderWorld (HROT's loader + merge)
   participant E as GroundExport
   U->>X: ground <terrain folder> <out folder>
@@ -101,7 +102,7 @@ Byte-identical output for the same terrain (the panels tool's rails are the mode
 
 | # | decision | rejected (one line each) |
 |---|---|---|
-| D-1 | one executable `hrot-unreal-export` with verbs `panels`, `roads`, `ground`, `all` | a third separate exe for ground: the user's "too many export tools" |
+| D-1 | one executable `hrot-ig-export` (any DPS client's terrain package, not Unreal's alone) with verbs `panels`, `roads`, `ground`, `all` | a third separate exe for ground: the user's "too many export tools" |
 | D-2 | the two old projects are REMOVED and their callers switched in the same change | keeping both names: two ways to do one thing |
 | D-3 | the verbs call the existing rules; the only new rule is `GroundExport` in `Fdp.Toolkits` (testable without the exe) | the grid walk in the exe: untestable, and Unreal's Python would be the only other copy |
 | D-4 | `all` writes every output for one terrain into one folder, one call per level build | Unreal's script calling three verbs: fine, but `all` is the common case |
