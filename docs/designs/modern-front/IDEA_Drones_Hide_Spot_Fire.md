@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: DESIGN_Drone_War_Behaviours.md (2026-12-17 — the idea, its review and the user's revisions are folded in there; §8 here keeps the review)
 updated: 2026-12-17
 build-state: DESIGN (an IDEA for the user to revise — not dispatched to any lane)
 current-answer: §1 goal, §2 the decision flow, §3–§5 the soldier and the drone's sight, §6 scenarios, §7 open questions, §8 the review (RV-1…RV-5 folded in), §9 the drone types, §10 the AI drone's behaviour

@@ -1,0 +1,340 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-17
+build-state: DESIGN (user revising; leans DW-1…DW-8 in §8 await approval — not dispatched)
+current-answer: §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+stale-below: nothing
+supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
+known-rot: none
+known-conflict: none
+related-designs:
+  - PLAN_Modern_Front.md — the programme: this design is MF-2a (the kill chain) + MF-3a (soldiers vs drones) + MF-3b (stillness, camouflage, the cloak)
+  - IDEA_Drones_Hide_Spot_Fire.md — SUPERSEDED by this file; keeps the independent review against the research (§8 there)
+  - DUGOUT_Geometry.svg / PLAN §11.1 — the roofed hole the soldier hides in (CE-13020)
+  - ../../RESEARCH_Modern_Battlefield.md — the evidence ("report, do not shoot", ~25 % small-arms success, baiting, bombers at night)
+  - ../vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the drone airframe, the Dive (§5e) and HoverDrop (§5d), DroneRecon (§5c), DroneOperator (§5b), jamming (§5a), DroneTargets
+  - ../air-attack/DESIGN_Air_Operations.md — OWNS AirAttack's profiles and AirArmedSearch (manned aircraft keep them unchanged)
+  - ../group-maneuvers/DESIGN_Command_Chain_Example.md — §8d OWNS SupportCommand and the FireSupport request this design routes drone strikes through
+  - ../group-maneuvers/DESIGN_Assault_Under_Fire.md — §9.6 OWNS DroneTeam (AU-5) and the drone gunner rule (AU-7)
+  - ../../DESIGN_Sensors_And_Doctrine.md — §5.7 OWNS the acquisition delay the concealment factor extends
+  - ../../DESIGN_Thermal_And_Acoustic_Sensing.md — OWNS thermal contrast (ContrastOf); the skin and the cloak change it
+  - ../sensor-view/DESIGN_Sensor_View.md — §5g left "skin in the AI's contrast" open; DW-7 closes it
+  - ../IG/DRAFT_Unreal_Image_Generator.md — U-28 draws the drones at its own sizes; DW-6 makes the TKB the one source
+  - ../../OVERVIEW_Behaviour_Building_Blocks.md — the "hide from a drone" row is updated when this is built
+-->
+# The drone war — named behaviours for the drones, the soldiers and the command
+
+## 1. Goal
+
+A player — on the ground or flying a drone — watches drones and soldiers behave **as on the Ukrainian front**: a recon drone circles high and
+lingers over what looks wrong; an FPV hunts low and fast and dives; a bomber works holes and parked vehicles at night; a drone team strikes what
+the recon drone reports, minutes later. Soldiers **hide, keep still and report**, and fire at a drone only when it attacks them. Every one of these
+is a NAMED behaviour a scenario can give, a player can see, and a machine check can judge.
+
+⚠ **Drones only.** Air defence against manned AIRCRAFT (an AA gun or a SAM against a plane or helicopter, `EngageAircraft` / `RadarSamEngage`)
+is unchanged. "A drone" = a small unmanned flyer (`DroneBattery.IsUnmannedAir`, `DroneBattery.cs:33`).
+
+## INVENTORY — the queries run (`2026-12-17`)
+
+| query | total | what it found |
+|---|---|---|
+| `search_graph` `.*(DroneRecon\|DroneOperator\|DroneTeam\|AirArmedSearch\|ShelterFromAir\|SquadShelterFromAir\|EngageAircraft\|AirAttack).*` Class | 28 | the existing behaviours of §4 (each with Params / State / Blackboard) — nothing drone-specific beyond DroneRecon / DroneOperator / DroneTeam |
+| `search_graph` `.*Drone.*` · `.*(Fpv\|Loiter\|Kamikaze\|Bomb\|Dropper\|Munition).*` · `.*(AirThreat\|ShelterFromAir\|Overhead).*` Class | 29 + 13 + 8 | `DroneBattery` (`IsUnmannedAir`), `DroneJamming`, `DroneLink`, `DroneImpactSystem`, `DroneTargets`, `OverheadCoverTest`; ⛔ no `AirThreat` |
+| `search_graph` `.*Thermal.*` Class | 15 | `ThermalPerception` (`ContrastOf`), `ThermalScene` (`Unit`, `SkinC`), `ThermalSensorDto`; ⛔ no cloak |
+| grep `BehaviorNames.cs` air / drone names | 12 | `DroneTeam`, `ShelterFromAir`, `EngageAircraft`, `AirArmedSearch`, `SquadShelterFromAir`, `DroneOperator`, `DroneRecon`, `AirPlatformStrike/Attack` |
+| grep `ComposeSupport` / `SupportCommand` | 2 sites | the staff composes FireSupport (`StaffSystems.cs:329`); the HQ answers it with plane / helicopter / battery (`SupportCommandBehavior.cs:50-55`) — the kill chain's path |
+| grep the three drone types in `NedTkbCatalog.cs:2279-2400` | 3 | one airframe (0.35 m), one speed, one daylight camera, one sound for all three; no thermal sensor |
+| `docs/DESIGN_Node_Roles_And_Policies.md` §2 | — | Brain = behaviours · MuscleGround = flight · Perception = sensors (SimHost) |
+
+⚠ `check_index_coverage` is not available through the CLI — the class counts are best-effort, corroborated by grep.
+
+## 2. Who runs what, each frame (module diagram)
+
+```mermaid
+graph TD
+  subgraph BRAIN["Brain node - BrainPhase, per-entity parallel"]
+    SOP["soldier SOP rows (BasicInfantrySop)"] --> SFA["ShelterFromAir (revised)"]
+    SOP --> EA["EngageAircraft - drone branch gated (revised)"]
+    SW["SkyWatch (NEW)"]
+    SQ["SquadShelterFromAir (revised)"]
+    DR["DroneRecon (extended)"]
+    FH["DroneFpvHunt (NEW)"]
+    BR["DroneBomberRaid (NEW)"]
+    DO["DroneOperator (extended)"]
+    DT["DroneTeam (extended)"]
+    HQ["SupportCommand (extended: a drone team is an asset)"]
+    STAFF["StaffComposerSystem - SPOT and FireSupport requests (unchanged)"]
+  end
+  subgraph PERC["Perception node (SimHost) - EQS solver"]
+    VIS["VisualPerception - body-point sight lines"]
+    TH["ThermalPerception - ContrastOf (+ skin, + cloak)"]
+    ACQ["Acquisition delay (+ concealment factor)"]
+    MEM["memory stage - TargetMemory"]
+  end
+  subgraph MUSCLE["MuscleGround node"]
+    AIR["AirMotionModule - RotorcraftModel"]
+    IMP["DroneImpactSystem"]
+    JAM["DroneJamming index (brain pre-pass reads it)"]
+  end
+  VIS --> ACQ --> MEM
+  TH --> ACQ
+  MEM -->|"replicated contacts"| BRAIN
+  DR -->|"its memory merges into the team pool"| STAFF
+  STAFF -->|"FireSupport request"| HQ
+  HQ -->|"order"| DT --> DO -->|"launch order"| FH
+  DO -->|"launch order"| BR
+  FH -->|"NavigationIntent"| AIR
+  BR -->|"NavigationIntent"| AIR
+  DR -->|"NavigationIntent"| AIR
+  AIR --> IMP
+```
+*What the picture shows that prose hid: the drones' and soldiers' BRAINS never see — every "seen" arrives as a replicated contact computed on the
+Perception node (R-4405: the brain reads no terrain); and the kill chain is the EXISTING staff → FireSupport → SupportCommand path, with the drone
+team as one more asset — nothing new is wired between the recon drone and the FPV.*
+
+## 3. Classes
+
+```mermaid
+classDiagram
+  class AirArmedSearchNodes { <<existing - shared>> FlyTo · Pick · Attack loop }
+  class AirAttackNodes { <<existing - shared>> Dive (operator delay 0.4 s, commit 0.7 s) · HoverDrop }
+  class DroneTargets { <<existing, extended>> Pick: freshness x damage x kind weight · +priority by role (DW-4) }
+  class DroneRecon { <<existing behaviour, extended>> Transit · Orbit · Follow · Linger · Evade · ReturnHome }
+  class DroneFpvHunt { <<NEW behaviour>> Transit · Search · Bait · Pursue · Dive · Loiter }
+  class DroneBomberRaid { <<NEW behaviour>> Transit · Search · HoverOver · Drop · ReturnToRearm }
+  class DroneOperator { <<existing, extended>> launches one at a time · +re-tasks one in flight }
+  class DroneTeam { <<existing, extended>> recon over the area · +answers strike requests after the delay }
+  class SupportCommand { <<existing, extended>> FireSupport answered by plane / helicopter / battery · +drone team }
+  class ShelterFromAir { <<existing, revised>> Classify · MoveToCover · GoToGround · Freeze · LastResortFire }
+  class SkyWatch { <<NEW behaviour>> Watch · Report · Handover }
+  class SquadShelterFromAir { <<existing, revised>> posts sky-watchers · names the drone gunner }
+  class AirThreat { <<NEW static rule>> Kind(contact) · AttackingMe(self, contact) }
+  class Acquisition { <<existing, extended>> delay x Concealment(still, camouflage, hole, leaves, fired) }
+  class ThermalCloak { <<NEW unmanaged component, replicated>> Leak }
+  class ThermalScene { <<existing, extended>> Unit: a cloaked body and face read the air + a leak }
+  class ThermalPerception { <<existing, extended>> ContrastOf: + skin when the head point is in sight }
+  DroneFpvHunt ..> AirArmedSearchNodes : Pick loop
+  DroneFpvHunt ..> AirAttackNodes : Dive
+  DroneBomberRaid ..> AirArmedSearchNodes : Pick loop
+  DroneBomberRaid ..> AirAttackNodes : HoverDrop
+  AirArmedSearchNodes ..> DroneTargets
+  DroneTeam ..> DroneRecon : orders
+  DroneTeam ..> DroneOperator : orders
+  DroneOperator ..> DroneFpvHunt : launch order
+  DroneOperator ..> DroneBomberRaid : launch order
+  SupportCommand ..> DroneTeam : strike order
+  ShelterFromAir ..> AirThreat
+  SkyWatch ..> AirThreat
+  ThermalPerception ..> ThermalScene
+  ThermalScene ..> ThermalCloak
+```
+*What the picture shows: the two new drone behaviours own only their STATE MACHINES — the pick loop, the dive and the hover drop stay the one
+shared implementation (`AirArmedSearchNodes`, `AirAttackNodes`), so a manned helicopter's search and an FPV's hunt cannot drift apart.*
+
+## 4. The behaviour catalogue
+
+| behaviour | who runs it | status | what a player sees |
+|---|---|---|---|
+| **DroneRecon** | a recon drone | ✅ exists (orbit), ⭐ extended | climbs high, circles the area, swings over to FOLLOW a moving man, LINGERS over a spot that looked wrong, goes home before its battery ends; its sightings become the company's targets |
+| **DroneFpvHunt** | an FPV | ⭐ NEW | races in low and fast, sweeps the area, sometimes makes a low BAIT pass, picks a target, closes and dives; a target that vanished is not forgotten — it circles the last known spot |
+| **DroneBomberRaid** | a bomber | ⭐ NEW | comes at night, slow and loud, hunts holes and parked vehicles with its thermal camera, hovers over one and drops into it, goes home to re-arm |
+| **DroneOperator** | the operator (a man) | ✅ exists, ⭐ extended | launches his drones one at a time; re-tasks one in the air onto a fresh report |
+| **DroneTeam** | the team leader | ✅ exists, ⭐ extended | keeps a recon drone over the area; answers the HQ's strike orders with the right drone after the delay |
+| **SupportCommand** | the HQ | ✅ exists, ⭐ extended | answers a fire-support request with a free drone team too (today: plane, helicopter, battery) |
+| **ShelterFromAir** | a soldier | ✅ exists, ⭐ revised | at a drone: to a roof or hole a few metres away, else DOWN where he is; then still; fires only when it attacks him |
+| **SkyWatch** | one man per fireteam / one awake in a hole | ⭐ NEW | scans the sky, reports a drone (to the squad and the drone cell), hands the watch over |
+| **SquadShelterFromAir** | the squad leader | ✅ exists, ⭐ revised | everyone down and still; posts the sky-watchers; names the drone gunner |
+| **EngageAircraft** (drone branch) | the drone gunner | ✅ exists, ⭐ gated | fires only at a drone ATTACKING his group, inside his weapon's reach (a shotgun's, an MG's) |
+
+## 5. The drones — state machines
+
+### 5.1 DroneRecon
+
+```mermaid
+stateDiagram-v2
+  [*] --> Transit
+  Transit --> Orbit : over the area, at cruise height (high - out of rifle reach)
+  Orbit --> Follow : a man or vehicle moving
+  Follow --> Orbit : lost him
+  Orbit --> Linger : a contact not yet recognised (heard, or seen too briefly)
+  Linger --> Orbit : recognised, or the linger budget spent
+  Orbit --> Evade : a known jammer bubble or drone gunner ahead
+  Evade --> Orbit
+  Orbit --> ReturnHome : battery at its reserve
+  Follow --> ReturnHome : battery at its reserve
+  ReturnHome --> [*] : landed by the operator
+  Orbit --> Down : jammed
+  Down --> [*]
+```
+*What it shows: LINGER is the state that makes hiding a contest, not a certainty — the concealment factor (§9) lengthens the time to recognise a
+still man, and the linger budget decides whether the drone waits long enough (the review's RV-3).*
+
+### 5.2 DroneFpvHunt
+
+```mermaid
+stateDiagram-v2
+  [*] --> Transit
+  Transit --> Search : over the area, low and fast
+  Search --> Bait : a suspected position, no target yet
+  Bait --> Search : nobody fired
+  Bait --> Pursue : someone fired - recognised
+  Search --> Pursue : a target picked (priority: drone crews, antennas, EW, then vehicles, then men)
+  Pursue --> Dive : in reach - operator delay 0.4 s, commit 0.7 s
+  Dive --> [*] : impact
+  Pursue --> Loiter : the target vanished
+  Loiter --> Pursue : seen again
+  Loiter --> Search : the loiter budget spent - reports the spot
+  Search --> Spent : battery out - down where it is
+  Spent --> [*]
+```
+*What it shows: a man who dives into a hole is NOT forgotten — LOITER circles his last spot, and its report hands the hole to a bomber.*
+
+### 5.3 DroneBomberRaid
+
+```mermaid
+stateDiagram-v2
+  [*] --> Transit
+  Transit --> Search : over the area (30 to 100 m), thermal camera at night
+  Search --> HoverOver : a static target picked (a hole, a parked vehicle, a dugout entrance)
+  HoverOver --> Drop : steady over it
+  Drop --> Search : rounds left
+  Drop --> ReturnToRearm : rack empty
+  ReturnToRearm --> [*] : the operator re-arms and re-launches
+  Search --> ReturnToRearm : battery at its reserve
+```
+
+## 6. The soldier — state machines
+
+### 6.1 ShelterFromAir (revised)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Classify
+  Classify --> MoveToCover : a roof or hole within a few metres
+  Classify --> GoToGround : none near
+  MoveToCover --> Freeze
+  GoToGround --> Freeze
+  Freeze --> LastResortFire : the drone ATTACKS him and (he is the drone gunner or nothing better)
+  LastResortFire --> Freeze : it is down or gone
+  Freeze --> [*] : nothing sensed for 10 s
+```
+*What it shows: firing is the END of two conditions — and `Classify` treats a drone only HEARD as an attacker (hide), while one SEEN and identified
+as a recon drone high up never reaches `LastResortFire`.*
+
+| state | rule | basis |
+|---|---|---|
+| Classify | `AirThreat.Kind`: heard only ⇒ unknown, hide; identified ⇒ its type (recon / FPV / bomber) | the memory's identification (`TargetMemory.IsAnonymous`) |
+| MoveToCover | overhead cover (`FindShelter` = `OverheadCoverTest`) or a free fighting position within a few metres | research L149, L191 |
+| GoToGround | prone where he is — no "keep moving" (today's behaviour, RV-1) | "daylight movement forbidden by default" L149 |
+| Freeze | still, weapon down, no fire — the concealment factor (§9) works only while he is still | L92, L171 |
+| LastResortFire | `AirThreat.AttackingMe`: a drone closing on him, diving, or hovering over his position, inside his weapon's reach (`AirDefenceWeapons.MayFireAtDrone`) | ~25 % success, it reveals him (L92) |
+
+### 6.2 SkyWatch (NEW)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Watch
+  Watch --> Report : an air contact
+  Report --> Watch : reported to the squad and the drone cell
+  Watch --> Handover : his watch is over
+  Handover --> [*] : the next man takes it - he rests
+```
+One man per fireteam on the move; in a 2–3-man hole one watches while one sleeps (research L90, L92). His sensor faces up; he raises the
+`AirThreat` sense for his group before anyone else hears it.
+
+## 7. The kill chain — a recon sighting becomes a strike (MF-2a)
+
+```mermaid
+sequenceDiagram
+  participant R as DroneRecon (recon drone)
+  participant P as Perception node
+  participant S as StaffComposerSystem (team, company)
+  participant H as SupportCommand (HQ)
+  participant T as DroneTeam
+  participant O as DroneOperator
+  participant F as DroneFpvHunt / DroneBomberRaid
+  R->>P: its camera looks (sensor interval)
+  P-->>R: contact recognised (after the delay x concealment)
+  R->>S: its memory merges into the team pool (existing)
+  S->>H: SPOT, then a FireSupport request (existing)
+  H->>T: strike order on the point (NEW: a drone team is an asset)
+  Note over T: waits the scenario's strike delay (D-5: 3 to 5 min default)
+  T->>O: launch on the point
+  O->>F: launch order (one drone at a time)
+  F->>F: Transit, Search, Pursue, Dive or HoverDrop
+```
+*What it shows: the only new link is H→T — the drone team answering a request it already sits beside in the HQ's roster. The delay sits in the
+TEAM, so a target that moves or hides in those minutes is really lost (LOITER and LINGER exist for exactly that).*
+
+## 8. Decisions (lean — the user approves)
+
+| # | decision | lean | rejected |
+|---|---|---|---|
+| **DW-1** | named drone behaviours per kind | `DroneRecon` (extended), `DroneFpvHunt`, `DroneBomberRaid` — state machines over the SHARED `AirArmedSearchNodes` / `AirAttackNodes` | one generic `AirArmedSearch` with flags — a player and an author cannot see what a drone is doing · separate hunt code per drone — a second implementation |
+| **DW-2** | the kill chain | the existing staff → FireSupport → `SupportCommand` path; `DroneTeam` is one more asset; the delay is the team's | a direct recon→FPV link — bypasses the HQ the research says authorises strikes (L80) |
+| **DW-3** | the soldier | revise `ShelterFromAir` (no new behaviour); new `SkyWatch`; the drone gunner through `EngageAircraft`'s drone branch, gated by `AttackingMe` | a second "hide from drone" behaviour beside `ShelterFromAir` |
+| **DW-4** | what an FPV picks | drone crews, antennas, EW first; then vehicles; then men (research L167) — a role weight in `DroneTargets` | today's vehicle 1 / person 0.3 only (most strikes now hit troops, L74) |
+| **DW-5** | AirThreat | ONE static rule (kind of a contact; "attacking me") read by `ShelterFromAir`, `SkyWatch`, `EngageAircraft` | each behaviour deciding it its own way |
+| **DW-6** | drone characteristics | per-kind TKB values (§9.3); the IG reads the size from the TKB body | the IG's own `SpanM` constants (two sources) |
+| **DW-7** | thermal | the AI's contrast reads the face (when the head point is in sight); a `ThermalCloak` kit flag sets body and face to the air + a leak; the barrel still betrays | contrast from clothing only (the face IS the hottest part) |
+| **DW-8** | concealment | one factor in the one acquisition delay: still × camouflage × in a hole × leaves; moving or firing cancels it; firing leaves a kept contact; capped | a random "maybe seen" (not deterministic) · a drone-only rule |
+
+## 9. Perception and type data (backend)
+
+### 9.1 The concealment factor (DW-8)
+
+| his state | how hard to recognise (× the delay — design values to tune) |
+|---|---|
+| moving | × 1 — camouflage barely helps |
+| still, in the open | a little longer |
+| still, camouflaged | much longer |
+| still, camouflaged, in a hole or behind leaves | very long — **capped**, so a drone that lingers still finds him |
+| has fired | the observer KEEPS the contact (the position is known, L171) |
+
+Inputs: camouflage = his type's kit · in a hole = `FightingPositionOccupant` (replicated, no terrain read) · leaves = the trace's transmittance ·
+still = no movement for a few seconds · fired = his weapon's last shot. Camouflage counts for DAYLIGHT cameras only. ⛔ Not measured: which
+component gives perception a target's speed.
+
+### 9.2 Thermal (DW-7)
+
+| change | where |
+|---|---|
+| contrast = max(body, **skin when his head point is clear**, hot end, barrel) − background | `ThermalPerception.ContrastOf` (`ThermalPerception.cs:56-70`) — §5g of Sensor View left it open |
+| `ThermalCloak` (unmanaged, replicated kit) ⇒ body AND face = the air + a leak (small when still, more when running, rising over a long stay) | `ThermalScene.Unit` (`ThermalScene.cs:244-276`) — the AI and the map's thermal view read the same function |
+| the barrel is NOT cloaked | firing betrays him for minutes |
+
+### 9.3 The drone types (DW-6) — ⚠ design values from general knowledge, to tune
+
+| | FPV 403 | recon 407 | bomber 408 |
+|---|---|---|---|
+| today (measured) | all three: body 0.35 m, 30 m/s, daylight camera 1 500 m, heard 300 m — the IG draws 0.35 / 0.5 / 1.2 m | | |
+| size | ~0.25 m | ~0.35 m | ~1.2 m |
+| speed | ~40 m/s | slow, hovers | ~15 m/s, hovers |
+| height | low, then dives | 100–300 m | 30–100 m over its target |
+| heard to | ~300–500 m, high whine | ~100 m at height | ~500 m, low hum |
+| camera | forward, daylight | zoom, ~3 km (research L22) | **thermal**, ~1 000 m, 2 K |
+| works | any time | any time | mostly at night (L78) |
+
+## 10. Scenarios (each behaviour's own; machine-checked rows)
+
+| scenario | proves | rows |
+|---|---|---|
+| `front-recon-orbit` | DroneRecon | it circles above rifle reach · it follows a man who starts walking · it lingers over a hidden man before moving on · it is home before its battery ends |
+| `front-seen-then-struck` | the kill chain (MF-2a) | a man recognised in the open is struck within the delay band · a man who hides within the delay is not struck |
+| `front-fpv-hunt` | DroneFpvHunt | it picks the drone crew before the riflemen · a man who drops into a hole is circled, not forgotten · it dives (commit) |
+| `front-fpv-bait` | DroneFpvHunt Bait + soldier Freeze | a low pass over a hole: nobody fires · variant: a man fires ⇒ the hole is recognised and kept |
+| `front-dugout-vs-bomber` | DroneBomberRaid + the dugout | the bomber drops into the open foxhole, not onto the man under the roof · a lone man runs under the roof when it comes |
+| `front-still-vs-recon` | the concealment factor | camouflaged men at one range: the walker is recognised first, the still man not before the linger budget, the mover soon after he moves |
+| `front-cloak-vs-bomber` (night) | thermal + cloak | the uncloaked still man is found, the cloaked one not · variant: the cloaked man fires ⇒ found |
+| `front-hold-fire` | ShelterFromAir + drone gunner | a recon drone circles: nobody fires · an FPV dives at the hole: the drone gunner fires, the others stay down |
+| `front-sky-watch` | SkyWatch | the watcher reports the drone before it is overhead · the watch is handed over |
+
+## 11. Build order and owners
+
+1. **backend** — the kill chain link (DW-2: `SupportCommand` → `DroneTeam`, the delay) · drone characteristics + IG size from the TKB (DW-6) ·
+   the concealment factor (DW-8) · skin + cloak (DW-7) · the bomber's thermal camera.
+2. **behaviors** — `AirThreat` (DW-5) · `ShelterFromAir` revised + `SkyWatch` + the drone gunner gate (DW-3) · `DroneRecon` extended ·
+   `DroneFpvHunt` · `DroneBomberRaid` · `DroneTargets` priority (DW-4).
+3. **unreal-ig** — draw each drone at its TKB size.
+
+Each lane's handoff names its scenarios from §10 upfront (R-4277); the realism rows are strict, the outcome rows never block (R-3130).
