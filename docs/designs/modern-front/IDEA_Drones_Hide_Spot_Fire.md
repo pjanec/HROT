@@ -175,3 +175,30 @@ and speed above are what make the identification delay realistic (a high quiet r
 
 ⭐ The order these unlock things in: **MF-2a (the kill chain)** first — without it being recognised costs nothing (the review's point) — then
 the recon drone's linger / follow, then the FPV's priority and lost-target rule, then the bomber's night work, then bait.
+
+## 11. The thermal cloak, and a drone's thermal camera *(user `2026-12-17`: "how can we model that? … do we have a thermal sensor for the drone?")*
+
+📐 **Measured — the thermal sensor exists and is the right hook:**
+
+| fact | where |
+|---|---|
+| a thermal sensor is vision's chain (range, FOV, the same body-point sight lines through ground, roofs, leaves) **plus a contrast test**: seen only when \|target's hottest part − what it is seen against\| ≥ the sensor's `MinContrastK` — a cold object on warm ground counts as much as a warm one | `ThermalPerception.cs:56-70` (`ContrastOf`, `Reaches`) |
+| the hottest part = max(body, hot end, barrel); a living man's body = his CLOTHING 28 °C + up to 6 K when working hard; a fired barrel + up to 120 K | `ThermalScene.cs:244-276` (`Unit`) |
+| ONE function for the AI sensor AND the 3-D map's thermal view | `ThermalPerception.cs:40-44` |
+| who has thermal sight today: the thermal observer (1 500 m, 4 K) and vehicles that author it; ⛔ **no drone** — the three drone types set only a daylight `SensorRange` | `NedTkbCatalog.cs:1760`, `:2279-2400` |
+
+**The cloak — a kit flag on the soldier, one change in the one heat function:**
+- ⭐ an unmanaged, replicated kit component (`ThermalCloak`) on the man — set by the scenario (the M3 tutorial's *Thermal cloak* kit item, MF-3b);
+  every node computes perception, so every node must have it.
+- ⭐ in `ThermalScene.Unit`, a cloaked living body's surface = **the air's temperature + a small leak** (design values: ~1 K still, more when
+  he runs; the cloak warms up over a long stay) instead of 28 °C ⇒ his contrast falls below most sensors' `MinContrastK`.
+- ⭐ it hides the BODY, not the **barrel**: a man who fires is a hot spot again for ~minutes (the barrel's own cooling) — RV-2 by physics.
+- ⭐ the contrast is two-sided, so a cloak at air temperature on ground the sun has warmed can show as a **cold** shape — realistic, free.
+- ⭐ the AI sensor and the 3-D map's thermal view read the same function ⇒ the cloaked man looks dim on the map exactly when the drone misses
+  him (no second copy). Daylight: the cloak also counts as camouflage in §5's factor.
+
+**The drone's thermal camera — TKB data, no new code:** give the **bomber** a thermal sensor (it works at night, L78; design value ~1 000 m,
+`MinContrastK` ~2 K); the recon drone stays a daylight zoom camera (a night recon variant later); a night FPV variant later.
+
+**Scenario** `front-cloak-vs-bomber` (night): two men still in the open under a bomber's orbit, one cloaked — the uncloaked man is found and
+attacked, the cloaked man is not · variant: the cloaked man fires — he is found soon after.
