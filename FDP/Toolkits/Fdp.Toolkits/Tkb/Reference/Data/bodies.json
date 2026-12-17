@@ -26,7 +26,7 @@
     {
       "name": "Tank",
       "plan": "TrackedVehicle",
-      "dis": ["1.1.*.1", "1.1.*.3.31", "1.1.*.3.4"],
+      "dis": "1.1.*.1",
       "ammoStowage": [1],
       "fuelStowage": [5],
       "smoulderSeconds": 1800,
@@ -114,7 +114,7 @@
     {
       "name": "WheeledUtility",
       "plan": "WheeledVehicle",
-      "dis": ["1.1.*.3", "1.1.*.6", "1.1.*.7"],
+      "dis": ["1.1.*.6", "1.1.*.7"],
       "fuelStowage": [5],
       "smoulderSeconds": 600,
       "kit": "WheeledUtility",
