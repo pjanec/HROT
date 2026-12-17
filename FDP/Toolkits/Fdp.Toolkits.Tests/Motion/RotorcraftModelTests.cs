@@ -225,6 +225,24 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(_w.GetComponent<FlightState>(d).VerticalSpeed < -9f);
         }
 
+        /// <summary>
+        /// ⭐ CE-3579 (unreal-ig's note) — a SPENT drone (down, no gear, dead) that burst in the air — on a man, 1.3 m up — FALLS onto the ground under it and stays there;
+        /// one already resting on the ground stays put. 📐 The wreck hung 1.3 m above the ground for the rest of the run. 🔴 Red-proof: <c>StaysDown</c> holding it
+        /// where it met ⇒ z stays 1.3.
+        /// </summary>
+        [Fact]
+        public void CE3579_ASpentDroneThatBurstInTheAir_FallsToTheGround_AndStaysThere()
+        {
+            var d = Drone(new Vector3(0, 0, 1.3f));
+            _w.SetComponent(d, new FlightState { Airborne = 0 });          // spent: DroneImpactSystem put it down where it met
+            _w.SetComponent(d, new Health { Current = 0, Max = 10 });
+            Run(60);
+            Assert.Equal(0f, _w.GetComponent<SimTransform>(d).Position.Z, 3);
+            Assert.Equal(Vector3.Zero, _w.GetComponent<SimVelocity>(d).Linear);
+            Run(60);
+            Assert.Equal(0f, _w.GetComponent<SimTransform>(d).Position.Z, 3);   // and stays
+        }
+
         /// <summary>⭐ CE-2168 (MD-C, MD-H) — the air module moves only air bodies; a class whose model is not built fails LOUDLY; and the
         /// projectile integrator leaves a body with a motion model alone (it was moving every SimTransform + SimVelocity body).</summary>
         [Fact]

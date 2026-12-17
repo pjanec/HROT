@@ -322,6 +322,12 @@ brain. ⭐ **The Brain half is BUILT `2026-10-16` as AirAttack's Dive profile** 
 > down. `DroneImpactSystem` skips a flyer whose `NavigationStatus.Phase` is TakingOff / Landing / Landed / Unloading / Loading — a
 > helicopter's landing meets the ground on purpose.
 
+> ⭐ **`2026-12-17` (CE-3579, backend; unreal-ig's note from `front-foxhole-vs-fpv`):** the spent drone's WRECK stays (the behaviour, the kill feed and the debrief
+> read "the drone dead"), but it no longer hangs where it burst: a down flyer above the surface under it (`SurfaceZ` near its height) FALLS onto it and then stays
+> (`RotorcraftModel.StaysDown`; ⛔ SUPERSEDED "the model then holds it still" — a burst on a man left it 1.3 m up). And it does not burn like an aircraft: the FPV
+> states `Thermal = ThermalDefaults.SmallDrone with { FireSeconds = 0 }` (its warhead is its fire); the recon / bomber quadcopters `SmallDrone` (a 30 s battery
+> fire) — ⛔ was the rotorcraft default's 900 s. ⚠ A burst on a tank's roof: the wreck falls to the ground inside the hull's footprint (a hull is no surface).
+
 ## ⛔ HISTORY
 
 - *2026-10-14, first draft (superseded the same day):* the drone had its own `PointMassFlightSystem` integrating its position (because
