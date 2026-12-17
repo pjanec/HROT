@@ -53,6 +53,11 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>A man whose feet are within this (m, horizontal) of a position stands in it.</summary>
         public const float OccupantRadius = 0.8f;
 
+        /// <summary>⭐ <c>CE-13016</c> (DESIGN_Terrain_Height §10.2 TR-1) — THE trench rule, read by the fighting positions below AND the navmesh bake (its floor is
+        /// <c>TrenchArea</c>, cheaper ground for infantry): a Ditch-mode OBSTACLE quad 0.9–1.8 m deep. One definition — never a copy.</summary>
+        public static bool IsTrench(GroundShape s)
+            => s.Mode == GroundShapeMode.Ditch && s.Obstacle && s.Polygon.Length == 4 && MathF.Abs(s.Value) >= MinDepth && MathF.Abs(s.Value) <= MaxDepth;
+
         /// <summary>The fighting positions of <paramref name="world"/>'s earthworks, appended to <paramref name="into"/>.</summary>
         public static void Of(TerrainWorld world, List<FightingPosition> into)
         {

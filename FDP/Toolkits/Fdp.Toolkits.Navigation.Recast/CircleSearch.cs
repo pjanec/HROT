@@ -129,13 +129,14 @@ internal sealed class CircleSearch
     /// then cost) — and whether the goal was reached; −1 when nothing was searched.
     /// </summary>
     public int RunAStar(DtNavMesh nav, long startRef, RcVec3f startPos, long endRef, RcVec3f endPos, IDtQueryFilter filter,
-                        int maxIterations, out bool reached, out bool capped)
+                        int maxIterations, out bool reached, out bool capped, float heuristicScale = 1f)
     {
         _node.Clear();
         _heap.Clear();
         Count = 0;
         reached = false; capped = false;
-        float h0 = RcVec3f.Distance(startPos, endPos) * HScale;
+        float hs = HScale * heuristicScale;   // ⭐ CE-13016 (TR-3) — a filter whose cheapest factor is below 1 scales the heuristic so it never over-estimates
+        float h0 = RcVec3f.Distance(startPos, endPos) * hs;
         int start = NewNode(startRef, -1, 0f, startPos);
         _h[start] = h0; _total[start] = h0;
         _heap.Push(h0, start);
@@ -183,7 +184,7 @@ internal sealed class CircleSearch
                 else
                 {
                     cost = Cost[best] + step;
-                    heuristic = RcVec3f.Distance(entry, endPos) * HScale;
+                    heuristic = RcVec3f.Distance(entry, endPos) * hs;
                 }
                 float total = cost + heuristic;
                 if (nb >= 0)

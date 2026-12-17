@@ -114,5 +114,49 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(repo.HasComponent<FightingPositionOccupant>(man));
             repo.Dispose();
         }
+
+        /// <summary>A flat world with a zig-zag 1 m trench (2 m wide) from (−30, 0) via (−15, 10), (0, 0), (15, 10) to (30, 0), and an anti-tank ditch along y = −30.</summary>
+        private static TerrainWorld ZigZag()
+        {
+            var doc = new System.Text.Json.Nodes.JsonObject
+            {
+                ["type"] = "FeatureCollection",
+                ["features"] = new System.Text.Json.Nodes.JsonArray(
+                    Earthwork("z", "ditch", 1, Vector2.Zero, 0f, new Vector2(-30f, 0f), new Vector2(-15f, 10f), new Vector2(0f, 0f), new Vector2(15f, 10f), new Vector2(30f, 0f)),
+                    Earthwork("a", "at-ditch", 2, Vector2.Zero, 0f, new Vector2(-30f, -30f), new Vector2(30f, -30f))),
+            };
+            return TerrainWorldMerge.Merge(FlatBase(), TerrainWorldParser.Parse(doc.ToJsonString(), "overlay"));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13016</c> (DESIGN_Terrain_Height §10.2 TR-1…TR-3; R-4406) — a man ordered from one end of a zig-zag trench to the other KEEPS TO IT: the trench floor is
+        /// <c>TrenchArea</c> (the one rule, <see cref="FightingPositions.IsTrench"/>), cheaper ground for infantry, so the route follows the bays instead of the straight line
+        /// through the open between them. The anti-tank ditch stays a plain crater; a vehicle never enters either. 🔴 Red-proof: drop the trench factor in
+        /// <c>DoorAwareQueryFilter.GetCost</c> ⇒ the route cuts across the open (passes within 3 m of (−15, 0) and (15, 0)).
+        /// </summary>
+        [Fact]
+        public void CE13016_AManKeepsToTheTrench_NotTheStraightLineThroughTheOpen()
+        {
+            var world = ZigZag();
+            Assert.True(world.GroundShapes.Any(FightingPositions.IsTrench), "the 1 m ditch is a trench");
+            Assert.Contains(world.GroundShapes, s => s.Obstacle && !FightingPositions.IsTrench(s));   // the anti-tank ditch is not
+            var nav = (Fdp.Toolkit.Navigation.Recast.DotRecastNavmeshProvider)new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(world)!;
+            Assert.True(nav.TrenchPolyCount(Fdp.Toolkit.Navigation.NavLayerMask.Infantry) > 0, "the trench floor is baked as TrenchArea");
+            Assert.True(Fdp.Toolkit.Navigation.Recast.NavDoorways.IsCrater(Fdp.Toolkit.Navigation.Recast.NavDoorways.TrenchArea), "a trench is still a crater to a vehicle");
+
+            Span<Fdp.Toolkit.Navigation.NavWaypoint> w = new Fdp.Toolkit.Navigation.NavWaypoint[256];
+            var from = new Vector3(-29f, 0.5f, -1f); var to = new Vector3(29f, 0.5f, -1f);
+            int n = nav.PlanPath(from, to, w, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(n > 1, "a route exists");
+            var open = new[] { new Vector2(-15f, 0f), new Vector2(15f, 0f) };
+            for (int i = 0; i + 1 < n; i++)
+                for (int s = 0; s <= 10; s++)   // the legs between waypoints, sampled — a straight leg through the open passes the point between two corners
+                {
+                    var p = Vector3.Lerp(w[i].Position, w[i + 1].Position, s / 10f);
+                    foreach (var o in open)
+                        Assert.True(Vector2.Distance(new Vector2(p.X, p.Y), o) > 3f, $"the route keeps to the trench: ({p.X:0.0}, {p.Y:0.0}) is within 3 m of the open point {o}");
+                }
+        }
+
     }
 }

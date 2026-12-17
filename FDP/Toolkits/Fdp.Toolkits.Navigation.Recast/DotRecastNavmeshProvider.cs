@@ -286,7 +286,8 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             var doorPolys = NavDoorways.DoorPolys(kv.Value, doorways);
             layers[kv.Key] = new LayerState(kv.Value, new DoorAwareQueryFilter(
                 doorPolys, DoorStates.Authored(world), canOpenDoors: kv.Key == NavLayerMask.Infantry,
-                NavDoorways.MinefieldPolys(kv.Value, world)));   // ⭐ CE-4624 MS-T3 — the minefield polygons → (field, cells, lane), priced per side
+                NavDoorways.MinefieldPolys(kv.Value, world),   // ⭐ CE-4624 MS-T3 — the minefield polygons → (field, cells, lane), priced per side
+                NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea)));   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
             // ⭐ CE-2468 UF-5 (K4) — the mesh's route cost under fire, built per side by the serial sight pass (UnderFireSight), keyed by this layer's door-poly map
             Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(world, kv.Key, new UnderFirePolyMap(kv.Value, doorPolys));
         }
@@ -298,6 +299,9 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
     /// <summary>⭐ CE-4624 MS-T3 — how many polygons of <paramref name="layer"/> belong to a minefield (a rail reads it).</summary>
     public int MinefieldPolyCount(NavLayerMask layer) => Current.Layers.TryGetValue(layer, out var ls) ? ls.Filter.MinefieldPolyCount : 0;
+
+    /// <summary>⭐ CE-13016 — how many polygons of <paramref name="layer"/> are trench floors (a rail reads it).</summary>
+    public int TrenchPolyCount(NavLayerMask layer) => Current.Layers.TryGetValue(layer, out var ls) ? ls.Filter.TrenchPolyCount : 0;
 
     /// <summary>⭐ CE-4624 MS-T3 — the minefield polygon map of <paramref name="layer"/> (a rail reads it), or null.</summary>
     public MinefieldPolyMap? MinefieldPolys(NavLayerMask layer) => Current.Layers.TryGetValue(layer, out var ls) ? ls.Filter.Minefields : null;
@@ -655,7 +659,8 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     {
         pathCount = 0;
         var search = t_search ??= new CircleSearch(MaxCirclePolys);
-        int last = search.RunAStar(query.GetAttachedNavMesh(), startRef, startPos, endRef, endPos, filter, maxIterations, out bool reached, out bool capped);
+        float hScale = filter is DoorAwareQueryFilter daf ? daf.HeuristicScale : 1f;   // ⭐ CE-13016 (TR-3) — admissible under a factor below 1
+        int last = search.RunAStar(query.GetAttachedNavMesh(), startRef, startPos, endRef, endPos, filter, maxIterations, out bool reached, out bool capped, hScale);
         if (last < 0) return DtStatus.DT_FAILURE;
         Fdp.Toolkit.Diagnostics.QueryTimings.Add(S_Iterations, search.Count);
         if (capped) Fdp.Toolkit.Diagnostics.QueryTimings.Add(S_Capped, 1);   // the cap answered: a partial path

@@ -113,11 +113,12 @@ public static class NavDoorways
             var c = (s.Polygon[0] + s.Polygon[2]) * 0.5f;
             float ground = world.BareGroundHeightAt(c.X, c.Y);
             float lo = ground - MathF.Abs(s.Value) - 2f, hi = ground + 2f;
+            int area = Fdp.Toolkit.Terrain.FightingPositions.IsTrench(s) ? TrenchArea : CraterArea;   // ⭐ CE-13016 (TR-1) — a trench is cheaper ground for infantry; the one trench rule
             float grow = GroundShapes.SkirtOf(s);   // ⭐ CE-13002 — the banks the ground was built with (one rule; was a copy of CE-4593's 0.6·d + 0.3)
             var q = new Vector2[4];
             for (int k = 0; k < 4; k++) { var v = s.Polygon[k] - c; q[k] = s.Polygon[k] + (v.LengthSquared() > 1e-9f ? Vector2.Normalize(v) * grow : Vector2.Zero); }
             foreach (var (a, b, d) in new[] { (q[0], q[1], q[2]), (q[0], q[2], q[3]) })
-                (list ??= new List<Volume>()).Add(new Volume(-1, new float[] { a.X, lo, a.Y, b.X, lo, b.Y, d.X, lo, d.Y }, lo, hi) { Area = CraterArea });
+                (list ??= new List<Volume>()).Add(new Volume(-1, new float[] { a.X, lo, a.Y, b.X, lo, b.Y, d.X, lo, d.Y }, lo, hi) { Area = area });
         }
         return (IReadOnlyList<Volume>?)list ?? Array.Empty<Volume>();
     }
@@ -141,7 +142,14 @@ public static class NavDoorways
     /// <summary>True for the plain wood area and its minefield composite.</summary>
     public static bool IsWoods(int area) => area == WoodsArea || area == MinefieldWoodsArea;
     /// <summary>True for the plain crater area and its minefield composite.</summary>
-    public static bool IsCrater(int area) => area == CraterArea || area == MinefieldCraterArea;
+    public static bool IsCrater(int area) => area == CraterArea || area == MinefieldCraterArea || area == TrenchArea;   // ⭐ CE-13016 — a trench is a crater to every vehicle
+
+    /// <summary>⭐ <c>CE-13016</c> (DESIGN_Terrain_Height §10.2 TR-1) — the area a TRENCH floor carries (<see cref="Fdp.Toolkit.Terrain.FightingPositions.IsTrench"/>):
+    /// still a crater to every vehicle (<see cref="IsCrater"/>), and CHEAPER ground for infantry (<see cref="DoorAwareQueryFilter.TrenchCostFactor"/>). Free id: 2–7 and 63 in use.</summary>
+    public const int TrenchArea = 8;
+
+    /// <summary>⭐ <c>CE-13016</c> — is <paramref name="area"/> a trench floor?</summary>
+    public static bool IsTrench(int area) => area == TrenchArea;
     /// <summary>True for a minefield area (plain or composite).</summary>
     public static bool IsMinefield(int area) => area == MinefieldArea || area == MinefieldWoodsArea || area == MinefieldCraterArea;
 
@@ -298,6 +306,20 @@ public static class NavDoorways
     /// ⭐ <c>CE-4624</c> MS-T3 (MR-3, KR-14) — the polygons of <paramref name="mesh"/> that belong to a minefield: a polygon with a minefield area (<see cref="IsMinefield"/>) or lying in a lane strip of a field it is inside,
     /// each with its field, its lane (−1 = the field proper) and the knowledge cells it covers. Built once after the bake (the <see cref="DoorPolys"/> precedent), read-only afterwards.
     /// </summary>
+    /// <summary>⭐ CE-13016 (TR-3) — how many (ground) polygons of <paramref name="mesh"/> carry <paramref name="area"/>; once per layer at a bake.</summary>
+    public static int CountArea(DtNavMesh mesh, int area)
+    {
+        int n = 0;
+        for (int t = 0; t < mesh.GetMaxTiles(); t++)
+        {
+            var tile = mesh.GetTile(t);
+            if (tile?.data?.header == null) continue;
+            for (int p = 0; p < tile.data.header.polyCount; p++)
+                if (tile.data.polys[p].GetPolyType() != DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION && tile.data.polys[p].GetArea() == area) n++;
+        }
+        return n;
+    }
+
     public static MinefieldPolyMap MinefieldPolys(DtNavMesh mesh, TerrainWorld world)
     {
         var fields = world.Minefields;
@@ -484,8 +506,14 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     public DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, MinefieldPolyMap? mines)
         : this(doorPolys, doors, canOpenDoors, isWorkingCopy: false, canOpenDoors ? InfantryWoodsCost : WheeledWoodsCost, allowJump: false, mines) { }
 
-    private DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, bool isWorkingCopy, float woodsCost, bool allowJump = false, MinefieldPolyMap? mines = null)
+    /// <summary>⭐ CE-13016 (TR-3) — with the mesh's minefields AND how many TRENCH polygons it holds (<see cref="NavDoorways.CountArea"/>): an infantry filter on a mesh
+    /// with trenches prices them ×<see cref="TrenchCostFactor"/> and scales its A* heuristic by the same (<see cref="HeuristicScale"/>).</summary>
+    public DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, MinefieldPolyMap? mines, int trenchPolys)
+        : this(doorPolys, doors, canOpenDoors, isWorkingCopy: false, canOpenDoors ? InfantryWoodsCost : WheeledWoodsCost, allowJump: false, mines, trenchPolys) { }
+
+    private DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, bool isWorkingCopy, float woodsCost, bool allowJump = false, MinefieldPolyMap? mines = null, int trenchPolys = 0)
     {
+        _trenchPolys = trenchPolys;
         _mines = mines;
         _allowJump = allowJump;
         _doorPolys = doorPolys;
@@ -496,18 +524,18 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     }
 
     /// <summary>⭐ CE-4369 — the same doorways and doors, priced for another mover's woods cost.</summary>
-    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _allowJump, _mines);
+    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _allowJump, _mines, _trenchPolys);
 
     /// <summary>⭐ CE-4623 AB-6 — the same filter for a JUMPER: the navmesh's off-mesh jump links are open to it.</summary>
-    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, allowJump: true, _mines);
+    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, allowJump: true, _mines, _trenchPolys);
 
     /// <summary>The same doorway polygons and agent class, judged by <paramref name="doors"/> instead. ⚠ Allocates — a per-query
     /// caller uses a <see cref="WorkingCopy"/> (R-220).</summary>
-    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _allowJump, _mines);
+    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _allowJump, _mines, _trenchPolys);
 
     /// <summary>⭐ R-220 — a copy whose doors one THREAD re-points per query (<see cref="JudgeBy"/>): the provider keeps one per
     /// thread and layer, so a query judged by its caller's doors allocates nothing.</summary>
-    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _allowJump, _mines);
+    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _allowJump, _mines, _trenchPolys);
 
     /// <summary>⭐ R-220 — judge by <paramref name="doors"/> from now on (no side: no minefield knowledge applied). Only on a <see cref="WorkingCopy"/>, owned by one thread.</summary>
     public DoorAwareQueryFilter JudgeBy(DoorStates? doors) => JudgeBy(doors, 0);
@@ -529,6 +557,18 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
 
     /// <summary>⭐ CE-4624 MS-T3 — how many minefield polygons this filter prices (a rail reads it).</summary>
     public int MinefieldPolyCount => _mines?.Count ?? 0;
+
+    /// <summary>⭐ CE-13016 (TR-2) — what a TRENCH floor costs infantry, relative to open ground: a covered route up to 1 / 0.7 ≈ 1.43 × the straight line wins.</summary>
+    public const float TrenchCostFactor = 0.7f;
+
+    private readonly int _trenchPolys;   // ⭐ CE-13016 (TR-3) — the mesh's trench polygons (0 ⇒ no factor below 1, the heuristic unscaled)
+
+    /// <summary>⭐ CE-13016 — how many trench polygons this filter's mesh holds (a rail reads it).</summary>
+    public int TrenchPolyCount => _trenchPolys;
+
+    /// <summary>⭐ CE-13016 (TR-3) — the factor the A* scales its distance heuristic by so it never over-estimates: the cheapest factor this filter can return
+    /// (<see cref="TrenchCostFactor"/> for infantry on a mesh with trenches, else 1).</summary>
+    public float HeuristicScale => _canOpenDoors && _trenchPolys > 0 ? TrenchCostFactor : 1f;
 
     /// <summary>⭐ CE-4624 MS-T3 — the mesh's minefield polygon map (null = none).</summary>
     public MinefieldPolyMap? Minefields => _mines;
@@ -563,7 +603,10 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         // ⭐ CE-4624 MS-T3 (KR-10, MR-20) — a minefield polygon priced by what THIS mover's side knows of the cells it covers (never closed: a route goes round when it can, through only when it must); no side ⇒ no knowledge
         if (_sidePlus1 != 0 && _doors != null && _mines != null && _mines.TryGet(curRef, out var mine)) cost *= _mines.FactorFor(mine, _doors.Knowledge, _sidePlus1);
         // ⭐ CE-2468 UF-5 (K4, K8) — ground a known enemy of THIS mover's side covers (Direct only): its polygon's factor, one lookup in the map the serial pass built; never closed
-        if (_sidePlus1 != 0 && _doors != null && _doors.UnderFireSight.CostOf(_doorPolys, _sidePlus1) is { } underFire && underFire.TryGetValue(curRef, out float covered)) cost *= covered;
+        bool trench = _canOpenDoors && NavDoorways.IsTrench(curPoly.GetArea());
+        if (trench) cost *= TrenchCostFactor;   // ⭐ CE-13016 (TR-2) — a trench floor is cheaper ground for infantry, ALWAYS (the order is planned before any threat is known)
+        // ⭐ CE-13016 (TR-2) — and never priced as under fire: the floor is below the lip (the 5 m sight grid would price a 2 m trench in a seen cell as seen)
+        if (!trench && _sidePlus1 != 0 && _doors != null && _doors.UnderFireSight.CostOf(_doorPolys, _sidePlus1) is { } underFire && underFire.TryGetValue(curRef, out float covered)) cost *= covered;
         if (_doorPolys.TryGetValue(curRef, out int door)
             && !(prevRef != 0 && _doorPolys.TryGetValue(prevRef, out int prevDoor) && prevDoor == door)   // once per door, on entry
             && StateOf(door) == TerrainDoorState.Closed)
