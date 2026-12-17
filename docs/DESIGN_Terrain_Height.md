@@ -678,9 +678,9 @@ movement model is a stand-in — R-250).
 ```mermaid
 classDiagram
     direction LR
-    class NavLayerMask { <<enum, existing>> Infantry · Vehicle · Tracked NEW · Naval · Air }
-    class RecastNavmeshBaker { <<existing>> TrackedParams NEW (r 1.8 m, MaxSlope = VehicleGrade.TrackedLayerDegrees 30) · VehicleParams.MaxSlope = VehicleGrade.WheeledLayerDegrees 20 }
-    class NavLayerSelection { <<existing>> tracked ⇒ Tracked layer (+ TrackedModifier: woods, unchanged) }
+    class NavLayerMask { <<enum, existing, unchanged>> Infantry · Vehicle · Naval · Air }
+    class RecastNavmeshBaker { <<existing>> VehicleParams.MaxSlope = VehicleGrade.WheeledLayerDegrees 20 (one layer, every vehicle) }
+    class NavLayerSelection { <<existing, unchanged>> every vehicle ⇒ Vehicle layer (+ TrackedModifier: woods) }
     class DotRecastNavmeshProvider { <<existing>> PlanPathCore: end not found near ⇒ the nearest mesh point within FarSearch, path incomplete NEW }
     class VehicleGrade { <<static, new>> TrackedLayerDegrees 30 · WheeledLayerDegrees 20 · ClimbOf(VehicleParams, tracked) · SpeedFactor(grade, climb) }
     class VehicleParams { <<existing>> MaxClimbDegrees NEW (0 ⇒ the locomotion default) }
@@ -717,21 +717,18 @@ sequenceDiagram
 graph TD
     LOAD[terrain load / rebake] --> BAKE[RecastNavmeshBaker]
     BAKE --> L1[Infantry layer 46°]
-    BAKE --> L2[Vehicle layer 20° — wheeled]
-    BAKE --> L3[Tracked layer 30° — NEW]
+    BAKE --> L2[Vehicle layer 20° — every vehicle]
     REQ[every path request site] --> SEL[NavLayerSelection]
     SEL -->|Pedestrian, Quadruped| L1
-    SEL -->|wheeled| L2
-    SEL -->|tracked| L3
-    WIRE[DdsPathRequest layer mask] -.->|translator| SEL
+    SEL -->|every vehicle| L2
     KP[Kinematics phase per entity] --> CK[CarKinematicsSystem: HullPose · grade · limit · tilt]
 ```
-*What it shows:* the new layer is chosen in the ONE selection rule every request site already calls; the wire carries the mask through its translator (a new value,
-not a new field).
+*What it shows:* nothing new is baked or selected — the per-type grade lives entirely in the kinematics step every vehicle passes; the plan stays one conservative
+mesh (VG-1, the user's call on load time).
 
 | # | decision | lean / as built | rejected (one line each) |
 |---|---|---|---|
-| **VG-1** | planning per type | ⭐ two vehicle layers by locomotion: **Vehicle 20°** (wheeled), **Tracked 30°** (tracked) — `VehicleGrade.WheeledLayerDegrees` / `TrackedLayerDegrees` | slope areas on one 30° mesh: a third area axis multiplying woods / crater / minefield composites · a modifier bit: the user's "no hacks" · a layer per type: a bake per type |
+| **VG-1** | planning per type | ⭐⭐ **as decided `2026-12-17` (user: *"Adding next layers will likely double the loading time … I think we can have the same settings for all the vehicles"*): ONE vehicle layer for every vehicle, at the wheeled grade `VehicleGrade.WheeledLayerDegrees` (20°)** — no vehicle is planned up a slope it cannot climb; a tank plans conservatively; the TYPES differ in motion (VG-3 speed, VG-4 limit — a driven tank still climbs 25°, a pickup stops). Loading cost: unchanged (2 layers). ⇒ `front-vehicle-unreachable` (1) "the tank drives up the 24.7° flank" (planned, an outcome under R-3130) becomes a DRIVEN climb | ⛔ a Tracked 30° layer (designed first): +1 bake, measured ~+40 % navmesh memory and first-bake time (tile cache: Infantry 69 MB / 12 051 tiles, Vehicle 46 MB / 7 670) · slope areas on one 30° mesh: lossy under a minefield, ramps missed or DotRecast internals copied · a modifier bit: "no hacks" |
 | **VG-2** | the type's grade | ⭐ `VehicleParams.MaxClimbDegrees` from the TKB (`SimVehicleDef` → DTO → translator); 0 ⇒ tracked 30°, wheeled 20°. Authored: tanks / IFVs 30, wheeled military 25, pickups / cars 20 (D-2) | `NavAgentProfile.MaxSlopeDeg`: no production writer (§10 INVENTORY) |
 | **VG-3** | speed on a grade | ⭐ uphill × max(`Crawl` 0.15, 1 − sin θ / sin θmax); downhill steeper than 10° × max(0.5, 1 − ½ sin\|θ\| / sin θmax) (control) | full speed (the probe: an M1 at 29 km/h up 19°) · a power model: no data |
 | **VG-4** | the limit off the navmesh | ⭐ a step whose new hull pose pitches UP more than the type's grade is held (the wall rule's shape), in `FinishMove`; ⚠ which non-planned path climbs is measured first (CE-13006 was inferred) | only the navmesh: manual / formation / avoidance never plan |
