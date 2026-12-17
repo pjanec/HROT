@@ -113,7 +113,7 @@ public static class NavDoorways
             var c = (s.Polygon[0] + s.Polygon[2]) * 0.5f;
             float ground = world.BareGroundHeightAt(c.X, c.Y);
             float lo = ground - MathF.Abs(s.Value) - 2f, hi = ground + 2f;
-            float grow = 0.6f * MathF.Abs(s.Value) + 0.3f;
+            float grow = GroundShapes.SkirtOf(s);   // ⭐ CE-13002 — the banks the ground was built with (one rule; was a copy of CE-4593's 0.6·d + 0.3)
             var q = new Vector2[4];
             for (int k = 0; k < 4; k++) { var v = s.Polygon[k] - c; q[k] = s.Polygon[k] + (v.LengthSquared() > 1e-9f ? Vector2.Normalize(v) * grow : Vector2.Zero); }
             foreach (var (a, b, d) in new[] { (q[0], q[1], q[2]), (q[0], q[2], q[3]) })

@@ -4118,6 +4118,100 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        // ── ⭐⭐ CE-13003 (MF-1a SL-1…SL-3, D-1; 📄 docs/DESIGN_Terrain_Height.md §10) — a man feels the grade: Tobler's speed, a scramble, never above 45° ──
+
+        /// <summary>A 1 m grid, flat for y ≤ 0 and rising northwards at <paramref name="degrees"/> beyond (z = tan θ · y).</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld Incline(float degrees)
+        {
+            int n = 201; var h = new float[n * n]; float tan = MathF.Tan(degrees * MathF.PI / 180f);
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) h[r * n + c] = MathF.Max(0f, r - 100f) * tan;
+            return new Fdp.Toolkit.Terrain.TerrainWorld { Name = "incline", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f),
+                Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
+        }
+
+        /// <summary>A man at (0, <paramref name="startY"/>) on <paramref name="world"/>'s ground, sent north at <paramref name="speed"/>; walks <paramref name="seconds"/>, returns where he got.</summary>
+        private static Vector3 WalkNorth(Fdp.Toolkit.Terrain.TerrainWorld world, float startY, float speed, float seconds, bool manual = false)
+        {
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, manual ? new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f, Yaw = MathF.PI / 2f } : null);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(0f, startY, world.GroundHeightAt(0f, startY)), Rotation = SimMath.FacingNorth });
+            if (!manual) repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(0f, 90f, 0f), TargetSpeed = speed, ArrivalRadius = 0.3f });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            int frames = (int)(seconds * 60f);
+            for (int i = 0; i < frames; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            repo.Dispose();
+            return at;
+        }
+
+        /// <summary>⭐ SL-1 — Tobler, relative to the flat: fastest a touch downhill, 0.54 at 10°, 0.20 at 25°, the scramble floor from 35°; never above the wanted speed.</summary>
+        [Fact]
+        public void CE13003_SlopeSpeed_IsTobler_RelativeToTheFlat_FlooredAtTheScramble()
+        {
+            static float G(float deg) => MathF.Tan(deg * MathF.PI / 180f);
+            Assert.Equal(2f, global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, 0f), 3);
+            Assert.Equal(2f, global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(-2.9f)), 3);                // the fastest grade: no faster than wanted
+            Assert.InRange(global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(10f)) / 2f, 0.50f, 0.58f);
+            Assert.InRange(global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(25f)) / 2f, 0.18f, 0.22f);
+            Assert.True(global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(-25f)) < global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(-10f)));   // a steep descent is slower too
+            Assert.Equal(global::CarKinem.Controllers.HumanGait.ScrambleSpeed, global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(40f)), 3);
+            Assert.Equal(0.2f, global::CarKinem.Controllers.HumanGait.SlopeSpeed(0.2f, G(40f)), 3);               // a slower wish is kept
+            Assert.False(global::CarKinem.Controllers.HumanGait.SteeperThanWalkable(G(44f)));
+            Assert.True(global::CarKinem.Controllers.HumanGait.SteeperThanWalkable(G(46f)));
+        }
+
+        /// <summary>
+        /// ⭐ SL-1/SL-2 — up a 20° hill a man sent at 2 m/s keeps Tobler's share (~0.3), and on the flat all of it. 📐 PROBES_Trench_Slope Q2: 2.0 m/s on 0° and 25°.
+        /// 🔴 Red-proof: no SlopeSpeed in the person's target ⇒ he climbs ~2 m/s.
+        /// </summary>
+        [Fact]
+        public void CE13003_AManSentUpA20DegreeHill_KeepsToblersShare_OnTheFlatAllOfIt()
+        {
+            var flat = WalkNorth(Incline(20f), -60f, 2f, 10f);
+            Assert.InRange(flat.Y - -60f, 17f, 20.5f);                               // ~2 m/s on the flat
+            var hill = WalkNorth(Incline(20f), 5f, 2f, 10f);
+            float speed = (hill.Y - 5f) / 10f;
+            float tobler = global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, MathF.Tan(20f * MathF.PI / 180f));
+            Assert.InRange(speed, tobler * 0.85f, tobler * 1.1f);
+            Assert.Equal(hill.Y * MathF.Tan(20f * MathF.PI / 180f), hill.Z, 1);      // on the hillside
+        }
+
+        /// <summary>
+        /// ⭐ SL-1/SL-3 — a 40° bank is scrambled at 0.3 m/s; a 50° one is never climbed: he stops at its foot — sent by the AI or driven by an operator (FinishMove, CE-3173).
+        /// 🔴 Red-proof: no slope rule in FinishMove ⇒ he walks up the 50° bank.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13003_A40DegreeBankIsScrambled_A50DegreeOneNeverClimbed(bool manual)
+        {
+            var scramble = WalkNorth(Incline(40f), 2f, 2f, 10f, manual);
+            Assert.InRange(scramble.Y - 2f, 2f, 3.5f);                               // ~0.3 m/s up 40°
+            var wall = WalkNorth(Incline(50f), -3f, 2f, 10f, manual);
+            Assert.InRange(wall.Y, -1f, 0.6f);                                       // at the foot of the 50° slope
+            Assert.True(wall.Z < 0.6f, $"he must not climb it: z {wall.Z:F2}");
+        }
+
+        /// <summary>⭐ SL-3 — a man already on ground steeper than 45° (spawned there) may step DOWN off it: the rule never pins him. 🔴 Red-proof: drop the
+        /// downhill clause ⇒ he stands on the 50° slope for good.</summary>
+        [Fact]
+        public void CE13003_AManOnSteepGround_MayStepOffIt()
+        {
+            var w = Incline(50f);
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(w);
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(0f, 3f, w.GroundHeightAt(0f, 3f)), Rotation = SimMath.FromYaw(-MathF.PI / 2f) });
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(0f, -10f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.3f });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            for (int i = 0; i < 1500; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            Assert.True(repo.GetComponent<SimTransform>(e).Position.Y < 0f, $"he came down: y {repo.GetComponent<SimTransform>(e).Position.Y:F2}");
+            repo.Dispose();
+        }
+
         private static bool CarKem_MayBreak(EntityRepository repo, Entity e)
             => CarKinem.Controllers.HullBreakGate.MayBreak(repo, e, repo.GetComponent<NavState>(e));
     }

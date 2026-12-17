@@ -40,6 +40,37 @@ namespace CarKinem.Controllers
         /// <summary>Within this of the floor under him (m), a person is standing on it (the ledge rule applies).</summary>
         public const float OnFloorTolerance = 0.15f;
 
+        /// <summary>⭐⭐ <c>CE-13003</c> (D-1, R-4403; 📄 docs/DESIGN_Terrain_Height.md §10 SL-3) — the steepest GROUND a person goes onto (degrees): he
+        /// scrambles up to it, never beyond. THE people limit: the gait's step rule and the navmesh's Infantry layer (SL-4) both read it.</summary>
+        public const float MaxSlopeDegrees = 45f;
+
+        /// <summary>⭐ <c>CE-13003</c> (D-1) — from this grade (degrees) he no longer walks: he scrambles at <see cref="ScrambleSpeed"/>.</summary>
+        public const float ScrambleFromDegrees = 35f;
+
+        /// <summary>⭐ <c>CE-13003</c> (D-1) — a man's speed scrambling a steep bank (m/s); also the floor his speed never falls below on walkable ground.</summary>
+        public const float ScrambleSpeed = 0.3f;
+
+        private static readonly float MaxSlopeTan = MathF.Tan(MaxSlopeDegrees * MathF.PI / 180f);
+        private static readonly float ScrambleTan = MathF.Tan(ScrambleFromDegrees * MathF.PI / 180f);
+
+        /// <summary>⭐ <c>CE-13003</c> — is a ground grade (rise per metre, either sign) steeper than <see cref="MaxSlopeDegrees"/>?</summary>
+        public static bool SteeperThanWalkable(float grade) => MathF.Abs(grade) > MaxSlopeTan;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13003</c> (SL-1) — the speed a person keeps of <paramref name="wanted"/> on ground of <paramref name="grade"/> (rise per metre along his
+        /// travel; negative = downhill): Tobler's hiking function relative to the flat (fastest at −2.9°, never above <paramref name="wanted"/>), floored at
+        /// <see cref="ScrambleSpeed"/> (a man never stops on walkable ground); from <see cref="ScrambleFromDegrees"/> on, the scramble. 📐 Tobler at a run:
+        /// 10° ⇒ 0.54, 25° ⇒ 0.20 — the probe's man kept 2.0 m/s on 25° (PROBES_Trench_Slope Q2).
+        /// </summary>
+        public static float SlopeSpeed(float wanted, float grade)
+        {
+            if (wanted <= 0f) return wanted;
+            float floor = MathF.Min(wanted, ScrambleSpeed);
+            if (MathF.Abs(grade) > ScrambleTan) return floor;
+            float tobler = MathF.Min(1f, MathF.Exp(-3.5f * (MathF.Abs(grade + 0.05f) - 0.05f)));
+            return MathF.Max(wanted * tobler, floor);
+        }
+
         /// <summary>⭐ <c>CE-1208</c> (Entity Control §8b) — a person's WALK (m/s) when his type states none (<c>VehicleParams.WalkSpeed</c> 0):
         /// the operator's walking gait; his run is the type's top speed (R-265).</summary>
         public const float WalkSpeed = 1.5f;

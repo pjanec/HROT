@@ -68,7 +68,9 @@ public sealed class RecastNavmeshBaker
     private static readonly LayerParams InfantryParams = new()
     {
         AgentRadius   = 0.3f,
-        MaxSlope      = 60f,
+        // ⭐ CE-13003 (MF-1a SL-4; 📄 docs/DESIGN_Terrain_Height.md §10) — THE people limit, the gait's own (45°), + 1°: Recast keeps a triangle only when
+        //   STRICTLY flatter, and house-3f's upper flight is exactly 45°. ⛔ SUPERSEDED 60° (§10.1): men planned over ground no walker climbs.
+        MaxSlope      = global::CarKinem.Controllers.HumanGait.MaxSlopeDegrees + 1f,
         MaxStepHeight = 0.4f,
         AgentHeight   = 1.8f,
     };

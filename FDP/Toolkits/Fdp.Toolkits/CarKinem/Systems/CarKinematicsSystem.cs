@@ -325,6 +325,13 @@ namespace CarKinem.Systems
                     // ⭐ CE-1208 — Gait 1 WALKS at his type's walk (HumanGait.WalkOf, scaled above), never above his run; Gait 0 RUNS at
                     //   the type's top (R-265). Was a hard-coded half of the top: a BDC rifleman ran 2.5 and walked 1.25.
                     float top = drive.Gait == 1 ? MathF.Min(@params.WalkSpeed, @params.MaxSpeedFwd) : @params.MaxSpeedFwd;
+                    // ⭐ CE-13003 (SL-1) — an operator's man feels the grade too: his top speed is Tobler's share for the way he asks to go, on the ground
+                    if (_terrain != null && (drive.Forward != 0f || drive.Lateral != 0f) && GroundGrade.OnGround(_terrain, pos2D, tf.Position.Z))
+                    {
+                        var ahead = new Vector2(MathF.Cos(yawTo), MathF.Sin(yawTo));
+                        var asked = ahead * drive.Forward + new Vector2(-ahead.Y, ahead.X) * drive.Lateral;
+                        if (asked.LengthSquared() > 1e-6f) top = HumanGait.SlopeSpeed(top, GroundGrade.Along(_terrain, pos2D, Vector2.Normalize(asked)));
+                    }
                     var before = pos2D;
                     turnRate = ManualMotion.Person(ref pos2D, ref fwd2D, ref planar, ref state, drive.Forward, drive.Lateral, yawTo,
                         top, MathF.Max(@params.MaxAccel, HumanGait.StopDecel), dt);
@@ -692,10 +699,18 @@ namespace CarKinem.Systems
                 : float.MaxValue;
 
             float finalTargetSpeed = MathF.Min(targetSpeedAfterAvoidance, maxCorneringSpeed) * speedSign;
+            // ⭐⭐ CE-13003 (MF-1a SL-1/SL-2; 📄 docs/DESIGN_Terrain_Height.md §10) — a person ON THE GROUND keeps Tobler's share of his speed for the grade
+            //   along his travel (a stair, a floor, a roof is never a grade). 📐 PROBES_Trench_Slope Q2: 2.0 m/s on the flat, on 25° and on a 45° berm flank.
+            bool onGround = person && _terrain != null && GroundGrade.OnGround(_terrain, pos2D, tf.Position.Z);
+            Vector2 groundAt = pos2D;
             if (person)
+            {
                 finalTargetSpeed = facingMove
                     ? targetSpeedAfterAvoidance * HumanGait.FacingSpeedFactor(fwd2D, avoidanceVelocity)   // ⭐ CE-3195 W-14d — no turn-first
                     : HumanGait.SpeedTarget(fwd2D, avoidanceVelocity, targetSpeedAfterAvoidance);   // far off ⇒ turn first
+                if (onGround && avoidanceVelocity.LengthSquared() > 1e-6f)
+                    finalTargetSpeed = HumanGait.SlopeSpeed(finalTargetSpeed, GroundGrade.Along(_terrain!, groundAt, Vector2.Normalize(avoidanceVelocity)));
+            }
 
             if (finalTargetSpeed < 0f)
                 finalTargetSpeed = MathF.Max(finalTargetSpeed, -@params.MaxSpeedRev);
@@ -729,6 +744,8 @@ namespace CarKinem.Systems
                 float pathTarget = facingMove ? pathSpeed * HumanGait.FacingSpeedFactor(fwd0, desiredVelocity)
                                                : HumanGait.SpeedTarget(fwd0, desiredVelocity, pathSpeed);
                 pathTarget = MathF.Min(pathTarget, @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue);
+                if (onGround && desiredVelocity.LengthSquared() > 1e-6f)   // ⭐ CE-13003 — the path's step feels the same grade
+                    pathTarget = HumanGait.SlopeSpeed(pathTarget, GroundGrade.Along(_terrain!, groundAt, Vector2.Normalize(desiredVelocity)));
                 float pathAccel = SpeedController.CalculateAcceleration(state0.Speed, pathTarget, @params.AccelGain, @params.MaxAccel,
                                                                         MathF.Max(@params.MaxDecel, HumanGait.StopDecel));
                 return IntegratePerson(ref p, ref f, ref st, out planar, desiredVelocity, movedBefore, toAim,
@@ -991,6 +1008,26 @@ namespace CarKinem.Systems
                     z = tf.Position.Z;
                     state.Speed = 0f;
                     planar = Vector2.Zero;
+                }
+            }
+            // ⭐⭐ CE-13003 (MF-1a SL-3; 📄 docs/DESIGN_Terrain_Height.md §10) — A PERSON NEVER GOES ONTO GROUND STEEPER THAN HumanGait.MaxSlopeDegrees (45°): a
+            //   step on the ground whose grade along it is steeper than that is not taken — except DOWNHILL by a man already standing on such ground (he may
+            //   get off it; ⛔ "steeper than where he stands" (tried): a slope steepening a little per step was climbed, and a uniform one pinned him by float noise), — the ledge rule's shape. Here, so the manual (possessed) step meets it too (CE-3173). Stairs, ramps, floors: not ground, untouched.
+            if (person && _terrain != null && dt > 0f)
+            {
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var step = pos2D - here;
+                if (step.LengthSquared() > 1e-8f && GroundGrade.OnGround(_terrain, here, tf.Position.Z) && GroundGrade.OnGround(_terrain, pos2D, z))
+                {
+                    var dir = Vector2.Normalize(step);
+                    float ahead = GroundGrade.Along(_terrain, pos2D, dir);
+                    if (HumanGait.SteeperThanWalkable(ahead) && !(z < tf.Position.Z && HumanGait.SteeperThanWalkable(GroundGrade.Along(_terrain, here, dir))))
+                    {
+                        pos2D = here;
+                        z = tf.Position.Z;
+                        state.Speed = 0f;
+                        planar = Vector2.Zero;
+                    }
                 }
             }
             // ⭐ CE-4695 — NOTHING ON THE GROUND WADES INTO A RIVER FROM DRY GROUND (a man, an animal, a hull — nothing here floats): there is no water model
