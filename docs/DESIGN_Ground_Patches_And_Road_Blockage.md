@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
+  - designs/modern-front/DESIGN_Fighting_Position.md — a fighting position is DERIVED from a Ditch-mode ground shape here (foxhole, ditch): its occupant points beside G-36 / V-29 / V-30's cover points
   - designs/modern-front/PLAN_Modern_Front.md — the modern-front programme; earthworks on a coarse grid and the at-ditch's banks (CE-13001, CE-13002)
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
   - DESIGN_Terrain_OSM_Bridges.md — PROPOSES that the net re-elevation (G-25) takes the DECK's height on bridged edges (a per-edge override), not the levelled ground under them

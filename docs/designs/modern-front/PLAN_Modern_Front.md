@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none — R-4254 ("drones are unjammable") stays the DEFAULT; D-3 (R-4403) makes the fibre-optic share a scenario setting
 related-designs:
+  - DESIGN_Fighting_Position.md — OWNS MF-1b / D-4's build (B-3): the position, the occupant state, the EQS source
   - ../../RESEARCH_Modern_Battlefield.md — OWNS the researched battlefield (2023–2026) this programme models; its last section lists the rules and parameters
   - PROBES_Trench_Slope.md — the measurements of 2026-12-16 behind §3 (trenches, slopes, foxholes, vehicles)
   - ../group-maneuvers/DESIGN_Assault_Under_Fire.md — OWNS the modern assault (R-4254): find · suppress · obscure · small-group rush · shift; MF-6 extends it with infiltration
