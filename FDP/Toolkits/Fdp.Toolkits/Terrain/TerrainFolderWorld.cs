@@ -17,7 +17,7 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>
         /// The world <paramref name="definition"/> declares, read with its folder's side files (building templates, material and breach
-        /// overrides); null when it declares none. Throws when the declared world file is missing.
+        /// overrides) and its own <c>ground</c> features CARVED into its height grid (⭐ CE-11122); null when it declares none. Throws when the declared world file is missing.
         /// </summary>
         public static TerrainWorld? ReadWorld(string definitionPath, TerrainDefinition definition, string? terrainName)
         {
@@ -27,7 +27,7 @@ namespace Fdp.Toolkit.Terrain
             if (!File.Exists(worldPath))
                 throw new FileNotFoundException(
                     $"[Terrain] Terrain '{terrainName}' declares world '{definition.World}', which does not exist at '{worldPath}'.", worldPath);
-            return TerrainWorldParser.Parse(Fdp.Core.ProgressStream.ReadAllText(worldPath), terrainName, TerrainAssets.ForFolder(folder));
+            return TerrainWorldParser.Parse(Fdp.Core.ProgressStream.ReadAllText(worldPath), terrainName, TerrainAssets.ForFolder(folder), groundOf: null, carveOwnGround: true);   // ⭐ CE-11122 (R-11028) — the terrain's OWN ground features are carved HERE, once, for every consumer of a base load
         }
 
         /// <summary>

@@ -130,25 +130,25 @@
       "before": "leg2end"
     },
     {
-      "name": "leg 3 holds 625 m (never below \u00b115)",
+      "name": "leg 3 holds 626 m (never below \u00b115)",
       "never": {
         "on": "field",
         "who": "Viper",
         "path": "SimTransform.Position.2",
         "op": "<",
-        "value": 610
+        "value": 611
       },
       "after": "leg3",
       "before": "leg3end"
     },
     {
-      "name": "leg 3 holds 625 m (never above \u00b115)",
+      "name": "leg 3 holds 626 m (never above \u00b115)",
       "never": {
         "on": "field",
         "who": "Viper",
         "path": "SimTransform.Position.2",
         "op": ">",
-        "value": 640
+        "value": 641
       },
       "after": "leg3",
       "before": "leg3end"

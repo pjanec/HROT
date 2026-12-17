@@ -63,28 +63,39 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains("junk.heights", Assert.Throws<InvalidDataException>(() => TerrainHeightGrid.ReadStore(junk, "junk.heights")).Message);
         }
 
-        /// <summary>The shipped basic-desert (an .asc terrain) read twice: its own .asc, and the same grid as a .heights store — GroundHeightAt
-        /// and the ground trace agree everywhere (the store changes no caller).</summary>
+        /// <summary>An ESRI ASCII grid terrain (the format a small hand-made terrain may still use) read twice: its own .asc, and the same grid as a .heights store — GroundHeightAt
+        /// and the ground trace agree everywhere (the store changes no caller). ⭐ CE-11123 (R-11027): every SHIPPED terrain is now a store (basic-desert, highway-rest and air-range
+        /// were the last .asc ones), so the .asc side is a synthetic ridge-and-wadi relief of basic-desert's old shape (61 × 61 at 10 m).</summary>
         [Fact]
         public void CE4365_ATerrainFromItsStore_AnswersAsFromItsAsc()
         {
-            var folder = Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "basic-desert");
-            string worldText = File.ReadAllText(Path.Combine(folder, "basic-desert.world.geojson"));
-            var fromAsc = TerrainWorldParser.Parse(worldText, "basic-desert", TerrainAssets.ForFolder(folder));
+            const int n = 61;
+            var asc = new System.Text.StringBuilder($"ncols {n}\nnrows {n}\nxllcenter 0\nyllcenter 0\ncellsize 10\nNODATA_value -9999\n");
+            for (int row = 0; row < n; row++)
+            {
+                float y = (n - 1 - row) * 10f;   // north row first
+                var cells = new string[n];
+                for (int c = 0; c < n; c++)
+                {
+                    float x = c * 10f;
+                    float h = 10f * MathF.Max(0f, 1f - MathF.Abs(y - 210f) / 50f) * MathF.Max(0f, 1f - MathF.Max(MathF.Max(230f - x, 0f), MathF.Max(x - 320f, 0f)) / 50f) - 3f * MathF.Max(0f, 1f - MathF.Abs(x - 520f) / 25f);
+                    cells[c] = h.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+                }
+                asc.Append(string.Join(' ', cells)).Append('\n');
+            }
+
+            const string worldText = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,600,600],\"groundZ\":0,\"heightGrid\":\"relief.height.asc\"},\"features\":[]}";
+            var ascAssets = new TerrainAssets { ReadFile = f => f == "relief.height.asc" ? asc.ToString() : null };
+            var fromAsc = TerrainWorldParser.Parse(worldText, "relief", ascAssets);
             Assert.NotNull(fromAsc.Height);
 
             using var store = new MemoryStream();
             fromAsc.Height!.WriteStore(store);
             byte[] bytes = store.ToArray();
-            var baseAssets = TerrainAssets.ForFolder(folder);
-            var storeAssets = new TerrainAssets
-            {
-                Materials = baseAssets.Materials, Templates = baseAssets.Templates, ReadFile = baseAssets.ReadFile,
-                OpenFile = n => n == "basic-desert.heights" ? new MemoryStream(bytes) : null,
-            };
-            string storeWorld = worldText.Replace("basic-desert.height.asc", "basic-desert.heights");
+            var storeAssets = new TerrainAssets { OpenFile = f => f == "relief.heights" ? new MemoryStream(bytes) : null };
+            string storeWorld = worldText.Replace("relief.height.asc", "relief.heights");
             Assert.NotEqual(worldText, storeWorld);
-            var fromStore = TerrainWorldParser.Parse(storeWorld, "basic-desert", storeAssets);
+            var fromStore = TerrainWorldParser.Parse(storeWorld, "relief", storeAssets);
 
             var rng = new Random(4365);
             var lo = fromAsc.BoundsMin; var hi = fromAsc.BoundsMax;

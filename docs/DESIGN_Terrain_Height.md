@@ -358,7 +358,7 @@ stand past the map edge).*
 
 | piece | as built | why there / why that size |
 |---|---|---|
-| the grid | `basic-desert.height.asc`, 61 × 61 samples at 10 m (`xllcenter 0`), named by `heightGrid` in the world file — the H1 path, no code change | written by `scripts/basic-desert-height.py`, so the relief can be re-made from its numbers rather than hand-edited |
+| the grid | `basic-desert.heights` (HRTH v1), 601 × 601 posts at 1 m (origin 0, 0) — ⭐ CE-11123 (R-11027): was `basic-desert.height.asc`, 61 × 61 at 10 m, named by `heightGrid` in the world file — the H1 path, no code change | written by `scripts/basic-desert-height.py`, so the relief can be re-made from its numbers rather than hand-edited |
 | the ridge | crest **10 m** along y = 210 from x = 230 to 320; a cosine shoulder falls to the plain over **50 m** (footprint x 180–370, y 160–260) | south of the track so U7's squad crosses the track and open ground to reach it (Utility demo §U7); a 50 m shoulder keeps the steepest triangle at **17.9°**, under the vehicles' 20°; x ≤ 370 keeps the U5 Bradley→T-72 line clear; y ≥ 160 and x ≥ 180 keep the compound and Rock 1 on flat ground |
 | the wadi | a **3 m** deep, 20 m wide flat bed along x = 520, banks 15 m wide, through the whole map | crosses the track (a road into a dip — TH-J) and stays east of every demo's entities; banks ≤ 18° |
 | the plain | 0 everywhere else | ⭐ nothing that stood on basic-desert moves: the cover database checksum (`CE3134_…`) and every scenario's Z-0 entity stay valid |
@@ -749,3 +749,30 @@ mesh (VG-1, the user's call on load time).
 | VG-6 | `BodyGeometry.HullPose` shares `RestingPose`'s plane fit (`PlaneFit`, `PoseOn`); a corner **inside a solid** (`IWorldQuery.TryStandAt` false) reads the ground there, never the solid's top; a CRUSHING step neither lifts nor tilts the hull; the tilt is read back from the previous rotation (no new component in the parallel phase) and eased at 30 °/s | 📐 `CE4600`'s rail: two corners on a sandbag box lifted an IFV 0.5 m (the centre-only rule never saw the box until the centre rose into it — a wall ⇒ the crush) |
 | VG-7 | `SeatSwitch.Clamp(station, hull, yaw, pitch)` clamps in the hull frame through `BallisticAim.AnglesOf`; untouched inside the arc. ⚠ the possession camera stays horizon-level on a tilted hull (a stabilised view) — the arc is right, the view does not roll | rails `TiltedHullAimTests` |
 | heading readers | a sweep for the yaw-only form `2·atan2(q.Z, q.W)` found ONE production site, `TerrainBirth.cs:62` (the editor placing a NEW entity — level), so a tilted hull never reaches it; `FacingOf`, `HullYaw`, `LookState.YawOf`, `RotorcraftModel.YawOf`, `StaticObstacles.Yaw` take the forward vector or the full Euler yaw | ⚠ DIS / the Unreal IG: the bridge already converts pitch / roll (`SimTransformBridgeSystem.RotationToPitchRollDeg`, its rails); not measured end to end |
+
+## 11. ⭐ EVERY TERRAIN IS STORED AT 1 m — `R-11027`, `CE-11123` *(unreal-ig, `2026-12-17`; build-state: BUILT)*
+
+> 🔒 **User, `2026-12-17`:** *"hrot should load whatever resolution the terrain is in; unify all terrains to 1 m grid"*.
+
+**The rule.** The LOADER stays resolution-agnostic (`TerrainWorldParser` reads whatever grid the world file names; nothing resamples at load). The SHIPPED TERRAINS are all stored at 1 m, so foxholes, trenches and craters are 1 m everywhere, in HROT and in every IG (`hrot-ig-export ground` writes a 1 m core from any terrain anyway; this makes the stored grid the same surface).
+
+| terrain | before | now | how |
+|---|---|---|---|
+| basic-desert | `.asc`, 61 × 61 at 10 m | `basic-desert.heights`, 601 × 601 at 1 m | regenerated from the generator's own function (`scripts/basic-desert-height.py` now writes the store) — the surface follows the cosine ridge and wadi exactly; against the old 10 m piecewise-linear one it moved by at most 0.47 m (mean 2 cm), on the ridge's curved shoulders |
+| highway-rest | `.asc`, 41 × 31 at 10 m | `highway-rest.heights`, 401 × 301 at 1 m | no generator: resampled by `TerrainHeightGrid.Sample`'s own rule (`scripts/resample-height-to-1m.py`) — a 10 m cell's diagonal runs through the 1 m cells' corners, so the surface is **exactly** the old one (max difference 2e-7 m) |
+| air-range | `.asc`, 21 × 21 at 100 m | `air-range.heights`, 2001 × 2001 at 1 m | regenerated from `scripts/gen-air-combat-scenarios.py`'s `ground()` at 1 m; every check the script states is computed from the same function on the 1 m posts (`grid()`), so the checks cannot drift |
+
+**Format choice.** HRTH v1 (`.heights`, §9) for all three: a 1 m grid in ESRI ASCII is 2–3× the bytes and parses as text (air-range's 4 M numbers); the store is a memory-mapped-sized float array the loader reads at once. Sizes: basic-desert 2.3 MB, highway-rest 1.0 MB, air-range 16.8 MB raw (tiles are 256² and padded; **1.2 MB gzipped**, which is what git stores — smooth ground). `scripts/hrth.py` is the one Python writer / reader (the format's definition is §9.1). No `.asc` terrain remains in `assets/terrain`; the `.asc` reader stays for hand-made terrains (rail `HeightStoreTests`).
+
+**Cost** (measured `2026-12-17`, Debug build, this 4-core VM; before = the committed 10 m / 100 m grids, after = the 1 m stores):
+
+| | basic-desert | highway-rest | air-range |
+|---|---|---|---|
+| grid | 61² at 10 m → **601² at 1 m** | 41×31 at 10 m → **401×301 at 1 m** | 21² at 100 m → **2001² at 1 m** |
+| world load (`ReadWorld`) | 61 → 71 ms | 3 → 4-6 ms | 1 → 123-136 ms |
+| ground soup (`TerrainWorldMesh.Build`) | 7 248 → 716 802 tris; 21 → 298-334 ms | 2 412 → 236 426; 1 → 54-70 ms | 800 → **8 000 000** tris; 0 → 3.25 s |
+| navmesh bake (cold, all tiles) | 3.48 → 3.53-3.81 s | 0.77 → 0.98-1.18 s | **17.3 → 30.0 s** (14 112 tiles) |
+| 3-D map: one chunk, level 0 / coarsest | ≈1.4 k tris → 131 606 (26 ms) / 2 304 | ≈0.2 k → 12 904 (4 ms) / 264 | 18 → 133 120 (47 ms) / 2 304 |
+
+The 3-D map streams 256 m chunks with levels out to a 16 m cell (L-1..L-4): the coarse levels cost the same as before, a NEAR chunk at level 0 is now the 1 m surface (≈130 k triangles, 26-47 ms to build). The frame rail (display) was not run: no air-range / basic-desert frame rail exists. ⚠ air-range's 8 M-triangle soup and 30 s bake are the price of "every terrain at 1 m" for a 2 × 2 km range; the original note that an 8 or 24 km grid "did not load in the regression's 30 s" was about the bake — 2 km at 1 m is now at that edge too (a scenario load has the on-disk tile cache after its first bake).
+
