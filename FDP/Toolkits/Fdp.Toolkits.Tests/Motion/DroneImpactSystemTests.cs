@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Combat.Contracts;
@@ -74,9 +75,12 @@ namespace Fdp.Toolkit.Tests.Motion
             return d;
         }
 
+        private readonly DroneImpactSystem _impact = new();   // ⭐ CE-3580 — ONE instance, as in production: a burst is torn down on its next pass
+
         private (DetonationNotification[] Detonations, DamageAssessedEvent[] Damage) Step()
         {
-            new DroneImpactSystem().Execute(_w, Dt);
+            _impact.Execute(_w, Dt);
+            ((EntityCommandBuffer)((ISimulationView)_w).GetCommandBuffer()).Playback(_w);
             _w.Bus.SwapBuffers();
             return (_w.Bus.Read<DetonationNotification>().ToArray(), _w.Bus.Read<DamageAssessedEvent>().ToArray());
         }
@@ -100,6 +104,28 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(Vector3.Zero, _w.GetComponentRO<SimVelocity>(drone).Linear);
 
             Assert.Empty(Step().Detonations);   // spent: once
+        }
+
+        /// <summary>
+        /// ⭐ CE-3580 (user: <i>"shouldn't the drone after explosion (if it carries explosives) disappear?"</i>) — a drone that IS its warhead is destroyed by its burst: it is
+        /// still there the frame its blast and damage go out (the blast names it as the shooter, CE-4155), and GONE on the next; a drone that is NOT a munition crashes and
+        /// keeps its wreck. 🔴 Red-proof: no <c>_burst.Add</c> ⇒ the spent drone stays.
+        /// </summary>
+        [Fact]
+        public void CE3580_ADroneThatIsItsWarhead_IsGoneTheFrameAfterItsBurst_ACrashedAircraftKeepsItsWreck()
+        {
+            Tank(new Vector3(100, 0, 0));
+            var fpv = Drone(new Vector3(100, 0, 2.4f + 0.2f), new Vector3(15, 0, -26));
+            Assert.Single(Step().Detonations);
+            Assert.True(_w.IsAlive(fpv), "still there the frame it bursts: its blast names it");
+            Step();
+            Assert.False(_w.IsAlive(fpv), "the frame after: it was its warhead — gone");
+            Assert.Equal(1, _impact.Spent);
+
+            Tank(new Vector3(200, 0, 0));
+            var heli = Drone(new Vector3(200, 0, 2.4f + 0.2f), new Vector3(15, 0, -26), munition: false);
+            Step(); Step(); Step();
+            Assert.True(_w.IsAlive(heli), "a crashed aircraft keeps its wreck");
         }
 
         /// <summary>⭐ R-3007 — an aircraft that is NOT a munition (an A-10 with its bombs on the first mount, a helicopter) crashes into

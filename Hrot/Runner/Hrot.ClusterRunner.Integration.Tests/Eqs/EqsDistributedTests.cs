@@ -416,7 +416,10 @@ public sealed class EqsDistributedTests
         sim.SetSingletonManaged<ICoverProvider>(TerrainCoverProvider.Build(town));
 
         int threatNet    = SpawnOnMuscle(harness, TkbEntityTypes.Tank_T72);
-        int commanderNet = SpawnOnMuscle(harness, TkbEntityTypes.Tank_M1Abrams);   // Muscle-owned: its position is placed there
+        // ⭐ CE-13012 — the cover seeker is a MAN: since CE-4691 a vehicle's hide must hide its WHOLE HULL (DESIGN_Vehicle_Exposure_Cycle §hide), and none of
+        //   test-town's cover points near (300, 80) hides an M1's 2.44 m hull from the T72 — 📐 0 of 32 kept, where a crouched man keeps 19. The M1 this
+        //   rail used was the stale premise, not the cross-host path.
+        int commanderNet = SpawnOnMuscle(harness, TkbEntityTypes.Infantry_Rifleman);   // Muscle-owned: its position is placed there
         Assert.True(harness.PumpUntil(() => new[] { threatNet, commanderNet }.All(n =>
                 harness.SimHost.TestHook_EntityMap.TryGetEntity(n, out _)
              && harness.Cgf!.GhostEntityMap!.TryGetEntity(n, out _)), timeoutFrames: 3000),

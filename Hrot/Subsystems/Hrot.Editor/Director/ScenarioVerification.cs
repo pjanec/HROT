@@ -215,6 +215,10 @@ namespace Hrot.Editor.Director
         private long _reportSeen;
         private long _shotFloor = -1, _blastFloor = -1, _blastSeen = -1;
         private Dictionary<int, string> _nameOf = new();
+        /// <summary>⭐ CE-3580 — every unit's name seen during the run (a reused id takes the newest): an EVENT row names its units through this, so a unit gone before its
+        /// row is read keeps its name (📐 ua-drone-shelter: an FPV is gone the frame after its burst, and its blast row read "shooter 2041" — no "Drone B"). The field cues
+        /// keep <see cref="_nameOf"/> (live units only: a gone unit is no member of "all of them").</summary>
+        private readonly Dictionary<int, string> _nameEver = new();
         private double _rel;
         private readonly Dictionary<int, JsonObject?> _comps = new();
         // ⭐ CE-2455 — "for": since when each (cue, unit) has held without a break (unit -1 = the cue itself); "still": where each (cue, unit) settled
@@ -269,6 +273,7 @@ namespace Hrot.Editor.Director
             _vehiclePoints = null;
             _holder.Clear();
             _nameOf = _w.Named().GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            foreach (var (id, n) in _nameOf) _nameEver[id] = n;   // ⭐ CE-3580
             // ⭐ CE-2539 — when each named man was first seen dead (a round that strikes a BODY is not a hit on a man: no friendly fire)
             if (_hitCues) foreach (var id in _nameOf.Keys) if (!_diedAt.ContainsKey(id) && HealthOf(id) is <= 0f) _diedAt[id] = rel;
             ReadRows();
@@ -1350,7 +1355,7 @@ namespace Hrot.Editor.Director
                     if (Num(unit) is { } sid ? (int)sid == member : _nameOf.TryGetValue(member, out var snm) && string.Equals(snm, unit.ToString(), StringComparison.Ordinal)) return true;
                 return false;
             }
-            string? name = Num(unit) is { } id ? (_nameOf.TryGetValue((int)id, out var n) ? n : null) : unit.ToString();
+            string? name = Num(unit) is { } id ? (_nameEver.TryGetValue((int)id, out var n) ? n : null) : unit.ToString();
             if (name == null) return false;
             return who.StartsWith('*') ? name.Contains(who[1..], StringComparison.Ordinal) : string.Equals(name, who, StringComparison.Ordinal);
         }
@@ -1375,7 +1380,7 @@ namespace Hrot.Editor.Director
                     ["from"] = r["from"]?.DeepClone(), ["to"] = r["to"]?.DeepClone(),
                 };
                 foreach (var k in new[] { "from", "to" })
-                    if (Num(row[k]) is { } id && _nameOf.TryGetValue((int)id, out var n)) row[k] = n;
+                    if (Num(row[k]) is { } id && _nameEver.TryGetValue((int)id, out var n)) row[k] = n;
                 fresh.Add(row);
             }
             foreach (var row in fresh.OrderBy(r => Num(r["serial"])))
@@ -1398,7 +1403,7 @@ namespace Hrot.Editor.Director
                 var row = (JsonObject)r.DeepClone();
                 row.Remove("crossings");
                 foreach (var k in new[] { "shooter", "target", "hit" })
-                    if (Num(row[k]) is { } id && _nameOf.TryGetValue((int)id, out var n)) row[k] = n;
+                    if (Num(row[k]) is { } id && _nameEver.TryGetValue((int)id, out var n)) row[k] = n;
                 _shots[seq] = row;
             }
             var fresh = new List<JsonObject>();
@@ -1409,10 +1414,10 @@ namespace Hrot.Editor.Director
                 var row = (JsonObject)r.DeepClone();
                 row.Remove("rays");
                 foreach (var k in new[] { "shooter", "struck" })
-                    if (Num(row[k]) is { } id && _nameOf.TryGetValue((int)id, out var n)) row[k] = n;
+                    if (Num(row[k]) is { } id && _nameEver.TryGetValue((int)id, out var n)) row[k] = n;
                 if (row["effects"] is JsonArray fx)
                     foreach (var x in fx.OfType<JsonObject>())
-                        if (Num(x["entity"]) is { } eid && _nameOf.TryGetValue((int)eid, out var en)) x["entity"] = en;
+                        if (Num(x["entity"]) is { } eid && _nameEver.TryGetValue((int)eid, out var en)) x["entity"] = en;
                 row["seenAt"] = Math.Round(_rel, 4);
                 fresh.Add(row);
             }
