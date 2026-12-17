@@ -1395,6 +1395,78 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13010</c> (MF-1 H-2) — A MAN IN A FOXHOLE FIGHTS FROM IT: no cover search, his hole is a stance peek — crouched below the
+        /// lip, up STANDING to fire aimed, down again; fired on, never prone (flat on the floor he cannot see out), and he never leaves it.
+        /// 🔴 Red-proof: without the hole branch he waits on the cover search and, fired on, lies prone (📐 front-foxhole-vs-rifle: never fired).
+        /// </summary>
+        [Fact]
+        public void CE13010_AManInAFoxhole_RisesFromItToFire_NeverProne_NeverLeaves()
+        {
+            var d = new Duel(Rifleman());
+            var hole = new Vector3(0.3f, 0.2f, -1.2f);
+            if (!d.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) d.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            d.Repo.AddComponent(d.Self, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = hole, LipFacing = Vector2.UnitX, Depth = 1.2f });
+
+            var stances = new List<StanceId>();
+            bool exposedStanding = false;
+            for (int i = 0; i < 200; i++)
+            {
+                if (i == 15 || i == 80) d.Sense(SensorChange.NearMiss);
+                d.Step();
+                stances.Add(d.Stance);
+                if (d.Ws.Phase == PeekPhase.Expose && d.Stance == StanceId.Standing) exposedStanding = true;
+            }
+            Assert.All(d.Moves, m => Assert.Equal(hole, m));          // only ever to its own floor
+            Assert.Equal(hole, d.Ws.HidePoint);
+            Assert.DoesNotContain(StanceId.Prone, stances);
+            Assert.Contains(StanceId.Crouched, stances);              // below the lip
+            Assert.True(exposedStanding, "up standing to fire");
+            Assert.True(d.AimedRounds > 0, "he fires from his hole");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13010</c> — THE FOXHOLE PRESET (1.0 m) IS TOO SHALLOW TO CROUCH IN UNSEEN: a crouched eye (1.1 m) shows over its lip, so he
+        /// lies on its floor and comes up CROUCHED to fire. 🔴 Red-proof: hiding crouched in it (📐 front-foxhole-vs-rifle row 3: seen for 3 s
+        /// from 1.75 s while crouched, the cycle's first cut).
+        /// </summary>
+        [Fact]
+        public void CE13010_InAShallowFoxhole_HeLiesOnItsFloor_AndFiresCrouched()
+        {
+            var d = new Duel(Rifleman());
+            var hole = new Vector3(0.3f, 0.2f, -1f);
+            if (!d.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) d.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            d.Repo.AddComponent(d.Self, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = hole, LipFacing = Vector2.UnitX, Depth = 1.0f });
+
+            bool hidProne = false, firedCrouched = false, everStanding = false;
+            for (int i = 0; i < 200; i++)
+            {
+                d.Step();
+                if (d.Ws.Phase == PeekPhase.Hidden && d.Stance == StanceId.Prone) hidProne = true;
+                if (d.Ws.Phase == PeekPhase.Expose && d.Stance == StanceId.Crouched) firedCrouched = true;
+                if (d.Stance == StanceId.Standing) everStanding = true;
+            }
+            Assert.True(hidProne, "down on the floor, below the lip");
+            Assert.True(firedCrouched, "up crouched over the lip to fire");
+            Assert.False(everStanding);
+            Assert.True(d.AimedRounds > 0);
+        }
+
+        /// <summary>⭐ <c>CE-13010</c> — the hole's stances from its depth and a soldier's eyes (1.7 / 1.1 / 0.35 m).</summary>
+        [Theory]
+        [InlineData(0.9f, StanceId.Prone, StanceId.Crouched)]
+        [InlineData(1.0f, StanceId.Prone, StanceId.Crouched)]
+        [InlineData(1.2f, StanceId.Crouched, StanceId.Standing)]
+        [InlineData(1.5f, StanceId.Crouched, StanceId.Standing)]
+        [InlineData(1.8f, StanceId.Crouched, StanceId.Standing)]
+        public void CE13010_TheHoleStances_FromItsDepth(float depth, StanceId hide, StanceId peek)
+        {
+            var eyes = new Fdp.Toolkit.Perception.Components.SensorMount { Standing = 1.7f, Crouched = 1.1f, Prone = 0.35f };
+            PeekAndFireNodes.HoleStances(depth, in eyes, out var h, out var p);
+            Assert.Equal(hide, h);
+            Assert.Equal(peek, p);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>G2_R2</c> — AN UNREACHABLE POINT: a failed move heats it (<c>UnreachableHeat × BurnHeat</c>), so the node takes the next
         /// point instead of re-trying the same one. 🔴 Red-proof: before G2 a failed move only re-asked, and the best point was
         /// picked again forever.
