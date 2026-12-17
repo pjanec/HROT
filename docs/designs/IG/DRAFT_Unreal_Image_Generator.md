@@ -780,6 +780,10 @@ side's hidden part is sunk 30 m below the lowest post so no trace (men, vehicles
 Measured on city-battle: core 1652 × 1652 at 1 m, band 253 × 253 at 40 m to 4 km (`sumo-field`); probes collar −40 m 2.006, ring −20 m 2.003,
 band −100 m 2.639 — continuous; the foxhole at (620, 60) −1.0 m with soil 1.0 as before. ⚠ `ground.json` `commit` reads `unknown` from a git
 worktree (`.git` is a file there) — told HROT.
+All ten levels rebuilt this way. ⚠ basic-desert (`of-squad-meets-fire-team`): HROT's `HeightPatch` there is still on **10 m posts** (its stored
+grid), so its foxholes arrive 0.06 m deep / flat — HROT's data, drawn as sent; HROT's CE-11123 (every terrain at 1 m) fixes it at the source.
+Frame time there: 17.0 / 16.9 ms mean (ground / 60 m up), ~59 fps both — capped, so no loss shown, not headroom.
+[NOTE_UnrealIg_To_UiIntegration_Levels_Rebuilt_From_Ig_Export](../../blueprints/batches/NOTE_UnrealIg_To_UiIntegration_Levels_Rebuilt_From_Ig_Export.md).
 **Base shapes:** the importer exports the terrain's stored height grid (`<name>.heights` / `.asc`) and the `world.geojson` features it knows
 (buildings, walls, prisms, surfaces, trees, roads). ⇒ a ditch already baked into the stored heights comes along; a ground shape kept as its OWN
 feature in the base terrain does not — the exporter has no reader for one. Searched: no terrain in `assets/terrain` has such a feature today
