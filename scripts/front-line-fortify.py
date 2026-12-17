@@ -11,6 +11,9 @@ features (input set ground/ground.geojson -> the importer -> world `ground` feat
   strongpoint   every other OSM barrier=ditch inside the box, kept as mapped (the zig-zag cluster where the line crosses the Orikhiv-Tokmak road)
   at-ditch      an anti-tank ditch 450 m in front of trench 1 (the research's 300-600 m), offset from it and smoothed; a spoil berm 10 m behind it (south)
   trench 2      the second, older line ~1 km behind: along the diagonal windbreak at y ~ -1100 (where OSM maps a short ditch too), shallower (1.2 m)
+  windbreaks    every NARROW wood (mean width < 40 m: a planted shelterbelt, OSM natural=wood) gets a shelterbelt density, 1000 trees / ha (3 x 3 m
+                planting) instead of the forest default 115 (OSM gives none) - HROT hides a man in woods by density x depth (TerrainWoods), so at
+                115 / ha a man 16 m inside a belt was seen at 300 m (the scenario's row 5); at 1000 he is hidden and one at its edge is still seen
 
 Facing: the defence faces NORTH, toward Robotyne (the 2023 Russian first line south of the village).
 
@@ -39,6 +42,22 @@ FOXHOLE_EVERY, FOXHOLE_AHEAD = 60.0, 7.0
 AT_AHEAD, BERM_AHEAD = 450.0, 440.0           # in front (north) of trench 1; the spoil berm on the defender's side of the ditch
 TRENCH2_NEAR = (-200.0, -1100.0)             # a point on the diagonal windbreak the second line follows
 EDGE = 30.0                                   # nothing within this of the terrain's edge
+WINDBREAK_WIDTH, WINDBREAK_DENSITY = 40.0, 1000.0   # a wood narrower than this (mean: 2 x area / perimeter) is a shelterbelt: trees / ha
+
+
+def windbreaks(input_dir):
+    """Give every narrow wood the shelterbelt density (idempotent; the rest keep theirs). Returns (count, hectares)."""
+    path = os.path.join(input_dir, "vegetation", "woods.geojson")
+    doc = json.load(open(path, encoding="utf-8"))
+    n, ha = 0, 0.0
+    for f in doc["features"]:
+        g = Polygon(f["geometry"]["coordinates"][0], f["geometry"]["coordinates"][1:])
+        if 2 * g.area / max(g.length, 1e-9) < WINDBREAK_WIDTH:
+            f.setdefault("properties", {})["density"] = WINDBREAK_DENSITY
+            n += 1; ha += g.area / 1e4
+    with open(path, "w", encoding="utf-8", newline="\n") as fo:
+        json.dump(doc, fo, separators=(",", ":"))
+    return n, ha
 
 
 def osm_lines(osm, project):
@@ -171,6 +190,8 @@ def main():
     for f in feats:
         kinds[f["properties"]["mode"]] = kinds.get(f["properties"]["mode"], 0) + 1
     print(f"ground.geojson: {len(feats)} features {kinds}; trench 1 {main_line.length:.0f} m, trench 2 {t2.length:.0f} m")
+    wn, wha = windbreaks(a.input)
+    print(f"woods.geojson: {wn} windbreaks ({wha:.1f} ha) at {WINDBREAK_DENSITY:.0f} trees / ha")
     subprocess.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "input-set-native-heights.py"), a.input, "--rehash-only"])
 
 
