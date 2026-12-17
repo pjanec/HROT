@@ -79,5 +79,58 @@ namespace Fdp.Toolkit.Terrain.Tests
                 for (float y = 10f; y <= 30f; y += 0.5f)
                     Assert.Equal(@base.GroundHeightAt(x, y), merged.GroundHeightAt(x, y));
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-12021</c> — the shape carve's BUCKET CULL changes no post: many shapes (ditch strips, raises, lowers, overlapping, spread over many
+        /// 64 m buckets) and houses on sloped ground give exactly the answer of the brute-force rule (every shape's <c>Weight</c> at every post, every
+        /// house tested) the carve had before. 🔴 Mutation: a shape bucketed by its box WITHOUT its skirt (its banks cut off at the bucket edge).
+        /// </summary>
+        [Fact]
+        public void CE12021_TheBucketCull_GivesTheBruteForceCarve_AtEveryPost()
+        {
+            const int n = 301; var z = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) z[r * n + c] = 10f + 0.02f * c + 0.01f * r;
+            var grid = new TerrainHeightGrid(Vector2.Zero, 1f, n, n, z);
+            var rnd = new Random(12021);
+            var shapes = new System.Collections.Generic.List<GroundShape>();
+            for (int k = 0; k < 40; k++)
+            {
+                var a = new Vector2(rnd.Next(10, 290), rnd.Next(10, 290)); var b = a + new Vector2(rnd.Next(-120, 120), rnd.Next(-120, 120));
+                foreach (var q in DitchPresets.Strip(new[] { a, b }, k % 2 == 0 ? 2f : 4f))
+                    shapes.Add(new GroundShape(GroundShapeMode.Ditch, q, k % 2 == 0 ? 1.5f : 2f, (uint)(k % 3), "d" + k) { Obstacle = true });
+            }
+            for (int k = 0; k < 12; k++)
+            {
+                float x = rnd.Next(20, 270), y = rnd.Next(20, 270), w = rnd.Next(4, 25);
+                shapes.Add(new GroundShape(k % 2 == 0 ? GroundShapeMode.Raise : GroundShapeMode.Lower, new[] { new Vector2(x, y), new Vector2(x + w, y), new Vector2(x + w, y + w), new Vector2(x, y + w) }, 1.2f, (uint)(k % 4), "a" + k));
+            }
+            var islands = new System.Collections.Generic.List<Vector2[]>();
+            for (int k = 0; k < 15; k++) { float x = rnd.Next(10, 280), y = rnd.Next(10, 280); islands.Add(new[] { new Vector2(x, y), new Vector2(x + 9, y), new Vector2(x + 9, y + 7), new Vector2(x, y + 7) }); }
+
+            var culled = GroundShapes.Apply(grid, shapes, islands)!;
+
+            // the brute force: the rule as it was (every shape, every house, at every post), in draw order
+            var ordered = shapes.OrderBy(s => s.Order).ThenBy(s => s.Label, StringComparer.Ordinal).ToList();
+            var skirts = ordered.Select(s => GroundShapes.SkirtOf(s, grid)).ToArray();
+            int mismatches = 0; float worst = 0f;
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    var p = new Vector2(c, r); float natural = grid[c, r], h = natural;
+                    bool island = islands.Any(f => PolygonMath.Contains(f, p) || GroundShapes.DistanceTo(f, p) <= GroundShapes.IslandMargin);
+                    if (!island)
+                        for (int i = 0; i < ordered.Count; i++)
+                        {
+                            float w = GroundShapes.Weight(ordered[i].Polygon, p, skirts[i]);
+                            if (w > 0f) h += (GroundShapes.Target(ordered[i], natural) - h) * w;
+                        }
+                    float d = MathF.Abs(h - culled[c, r]);
+                    if (d > 1e-5f) { mismatches++; worst = MathF.Max(worst, d); }
+                }
+            Assert.True(mismatches == 0, $"{mismatches} posts differ from the brute-force carve (worst {worst} m)");
+            int changed = 0;
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) if (MathF.Abs(culled[c, r] - grid[c, r]) > 0.1f) changed++;
+            Assert.True(changed > 5000, $"the carve changed only {changed} posts");   // the comparison is about a real carve, not an untouched grid
+        }
     }
 }

@@ -527,20 +527,46 @@ namespace Fdp.Toolkit.Terrain
             var origin = grid.Origin; float cell = grid.CellSize;
             int c0 = (int)MathF.Floor((min.X - origin.X) / cell), r0 = (int)MathF.Floor((min.Y - origin.Y) / cell);
             int c1 = (int)MathF.Ceiling((max.X - origin.X) / cell), r1 = (int)MathF.Ceiling((max.Y - origin.Y) / cell);
-            var near = new List<Vector2[]>();
+            // ⭐ CE-12021 — a BUCKET CULL (64 m cells): a post tests only the shapes whose box + skirt and the houses whose box + IslandMargin reach its cell —
+            //   the same answer by construction (outside that box a shape's Weight is 0 and a house is no island), at a cost that no longer scales with
+            //   (the union box's posts × every shape × every house). 📌 front-line's 81 earthworks span the whole 4 × 4 km: ~1000 strip pieces × 16 M posts,
+            //   ~2.5 min of carve on every load with no progress report ⇒ the node was ejected (heartbeat) before the scenario could start.
+            float bucket = BucketSize;
+            int bx = Math.Max(1, (int)MathF.Ceiling((max.X - min.X) / bucket)), by = Math.Max(1, (int)MathF.Ceiling((max.Y - min.Y) / bucket));
+            var shapeBuckets = new List<int>?[bx * by];
+            var islandBuckets = new List<Vector2[]>?[bx * by];
+            void Add<T>(List<T>?[] into, Vector2 a, Vector2 b, T item)
+            {
+                int x0 = Math.Clamp((int)MathF.Floor((a.X - min.X) / bucket), 0, bx - 1), x1 = Math.Clamp((int)MathF.Floor((b.X - min.X) / bucket), 0, bx - 1);
+                int y0 = Math.Clamp((int)MathF.Floor((a.Y - min.Y) / bucket), 0, by - 1), y1 = Math.Clamp((int)MathF.Floor((b.Y - min.Y) / bucket), 0, by - 1);
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++) (into[y * bx + x] ??= new List<T>()).Add(item);
+            }
+            for (int i = 0; i < ordered.Count; i++)   // ascending ⇒ every bucket keeps the draw order
+            {
+                var (a, b) = Box(ordered[i].Polygon);
+                Add(shapeBuckets, a - new Vector2(skirts[i]), b + new Vector2(skirts[i]), i);
+            }
             if (islands != null)
                 foreach (var f in islands)
                 {
                     var (a, b) = Box(f);
-                    if (b.X + IslandMargin >= min.X && a.X - IslandMargin <= max.X && b.Y + IslandMargin >= min.Y && a.Y - IslandMargin <= max.Y) near.Add(f);
+                    if (b.X + IslandMargin >= min.X && a.X - IslandMargin <= max.X && b.Y + IslandMargin >= min.Y && a.Y - IslandMargin <= max.Y)
+                        Add(islandBuckets, a - new Vector2(IslandMargin), b + new Vector2(IslandMargin), f);
                 }
+            long done = 0, total = (long)(c1 - c0 + 1) * (r1 - r0 + 1);
             return grid.Patched(c0, r0, c1, r1, (c, r, z) =>
             {
+                if ((++done & 0xFFFF) == 0) Fdp.Core.LoadProgress.ReportDetail("ground shapes", done, total);   // ⭐ CE-12021 — a long carve says how far it has got
                 var p = new Vector2(origin.X + c * cell, origin.Y + r * cell);
-                foreach (var f in near)
-                    if (PolygonMath.Contains(f, p) || DistanceToPolygon(f, p) <= IslandMargin) return z;   // an island: the house's ground stays
+                int k = Math.Clamp((int)MathF.Floor((p.Y - min.Y) / bucket), 0, by - 1) * bx + Math.Clamp((int)MathF.Floor((p.X - min.X) / bucket), 0, bx - 1);
+                var here = shapeBuckets[k];
+                if (here == null) return z;   // no shape reaches this cell ⇒ the ground stays (as every shape's Weight would be 0)
+                if (islandBuckets[k] is { } near)
+                    foreach (var f in near)
+                        if (PolygonMath.Contains(f, p) || DistanceToPolygon(f, p) <= IslandMargin) return z;   // an island: the house's ground stays
                 float natural = z, h = z;
-                for (int i = 0; i < ordered.Count; i++)
+                foreach (int i in here)
                 {
                     var s = ordered[i];
                     float w = Weight(s.Polygon, p, skirts[i]);
@@ -550,6 +576,9 @@ namespace Fdp.Toolkit.Terrain
                 return h;
             });
         }
+
+        /// <summary>⭐ CE-12021 — the cell (m) of <see cref="Apply"/>'s bucket cull.</summary>
+        public const float BucketSize = 64f;
 
         /// <summary>The distance from <paramref name="p"/> to <paramref name="poly"/>'s edges (0 on an edge).</summary>
         public static float DistanceTo(Vector2[] poly, Vector2 p) => DistanceToPolygon(poly, p);
