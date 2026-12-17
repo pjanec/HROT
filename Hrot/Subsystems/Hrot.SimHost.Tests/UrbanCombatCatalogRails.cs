@@ -61,7 +61,7 @@ namespace Hrot.SimHost.Tests
         /// <para>📐 <c>UrbanCombatNewScenario</c> used to carry <b>two</b> copies of these templates: five
         /// private per-template methods used by the scenario's own run, and the public one the Editor
         /// called. They were identical <b>except</b> that the private copy omitted
-        /// <see cref="StrideRenderModelDefDto"/> from all five — so entities spawned through the
+        /// <see cref="CollisionShapeDto"/> from all five — so entities spawned through the
         /// scenario's own path had no render model and no collider. The Editor's copy was authoritative
         /// and the private one was deleted.</para>
         ///
@@ -74,11 +74,12 @@ namespace Hrot.SimHost.Tests
             ITkbDatabase tkb = HrotEnvironment.CreateTkb();
             Assert.True(tkb.TryGetByType(tkbType, out var template));
 
-            var render = template!.GetDescriptor<StrideRenderModelDefDto>();
+            var render = template!.GetDescriptor<CollisionShapeDto>();
             Assert.NotNull(render);
-            Assert.False(string.IsNullOrWhiteSpace(render!.ModelAssetRef),
-                $"{expectedName} carries a StrideRenderModelDefDto with no ModelAssetRef — the render-less " +
-                "duplicate that was deleted on 2026-08-31 may have returned.");
+            // ⭐ CE-6562 — the descriptor is the COLLISION SHAPE now (Stride's model asset reference went with Stride, R-1070); what the engine
+            //   reads from it is the height (the 3-D map, the person look, the kinematics and combat translators)
+            Assert.True(render!.ShapeHeight > 0f,
+                $"{expectedName} carries a CollisionShapeDto with no height — the shape-less duplicate that was deleted on 2026-08-31 may have returned.");
         }
 
         /// <summary>
@@ -172,7 +173,7 @@ namespace Hrot.SimHost.Tests
                 Assert.True(Fdp.Toolkit.Tkb.Parameters.ParameterResolver.MountPenetration(tkb, m[0]).Value > 0f);
                 Assert.Equal(WeaponCategory.SmallArms, m[1].Category);
                 Assert.Equal(range, t.GetDescriptor<SensorCapabilitiesDto>()!.VisionRange);
-                Assert.NotNull(t.GetDescriptor<StrideRenderModelDefDto>());
+                Assert.NotNull(t.GetDescriptor<CollisionShapeDto>());
             }
 
             var apc = tkb.GetByType(TkbEntityTypes.Urban_MilitaryApc).GetDescriptor<CombatPlatformDefDto>()!;

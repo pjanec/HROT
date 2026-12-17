@@ -30,7 +30,7 @@ namespace Fdp.Toolkit.Tkb.Domain
     /// Vehicle <i>height</i> deliberately does not live here: nothing on the kinematics
     /// path consumes it (<c>VehicleParams</c> has no height field and
     /// <c>PhysicsCollider</c> carries only <c>Radius</c>).  Its real home is the render /
-    /// collider descriptor -- <c>StrideRenderModelDefDto.ShapeHeight</c>.
+    /// collider descriptor -- <c>CollisionShapeDto.ShapeHeight</c>.
     /// </para>
     /// </remarks>
     [TkbDescriptor("Gen.VehicleParameters")]

@@ -197,7 +197,7 @@ namespace Hrot.Map.Definitions.Tkb
             // Height stays out of VehicleParametersDto on purpose -- nothing on the
             // kinematics path consumes it (VehicleParams has no height field,
             // PhysicsCollider carries only Radius).  Its home is the render/collider
-            // descriptor, StrideRenderModelDefDto.ShapeHeight.
+            // descriptor, CollisionShapeDto.ShapeHeight.
             // FuelCapacity / FuelConsumption likewise have no consumer yet.
             return this;
         }

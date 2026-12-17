@@ -290,7 +290,7 @@ namespace Fdp.Toolkit.Perception.Tests
 
         /// <summary>
         /// ⭐ <c>CE-3116</c> — a SOLDIER's collider is not a hull. On the live world every soldier carries a 1.8 m collider (its capsule,
-        /// <c>StrideRenderModelDefDto.ShapeHeight</c>), and the body profile used to scale by any collider height ⇒ a prone soldier was
+        /// <c>CollisionShapeDto.ShapeHeight</c>), and the body profile used to scale by any collider height ⇒ a prone soldier was
         /// sampled at 0.45/0.9/1.5 m and SEEN over a 0.5 m wall. The live composition reads <c>PhysicsColliderReaders.HullHeight</c>:
         /// 0 for a pedestrian, so its posture decides; the collider still BLOCKS other lines up to its full height.
         /// </summary>

@@ -75,7 +75,7 @@ namespace Hrot.Core.Tkb
             if (!bird)
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Quadruped, Length = r.Length, Width = r.Width,
                                                           MaxSpeedFwd = r.RunSpeed, MaxAccel = 4f });
-            t.AddDescriptor(new StrideRenderModelDefDto { ShapeKind = CollisionShapeKind.OrientedBox, ShapeRadius = r.Width * 0.5f, ShapeHeight = r.Height });
+            t.AddDescriptor(new CollisionShapeDto { ShapeKind = CollisionShapeKind.OrientedBox, ShapeRadius = r.Width * 0.5f, ShapeHeight = r.Height });
             t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = r.Health });
             t.AddDescriptor(new InjuryDefDto());   // AN-12: hit, injured, dead like a person
             t.AddDescriptor(r.Temperament);

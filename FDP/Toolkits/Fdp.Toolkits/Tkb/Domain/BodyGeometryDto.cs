@@ -53,7 +53,7 @@ namespace Fdp.Toolkit.Tkb.Domain
     /// ⭐ CE-1041 — the BODY's geometry relative to its reference point, engine-neutral (TKB descriptor <c>"Body.Geometry"</c>).
     /// 📄 docs/DESIGN_Body_Geometry_And_Ground_Contact.md. 🔒 User, 2026-10-10: <i>"the aircraft model need to 'know' where their
     /// landing gear is relative to their center of gravity (reference point) so that we can simulate the landing."</i>
-    /// <para>⛔ Not <see cref="VehicleParametersDto"/> (it gives the type CAR kinematics) and not <see cref="StrideRenderModelDefDto"/>
+    /// <para>⛔ Not <see cref="VehicleParametersDto"/> (it gives the type CAR kinematics) and not <see cref="CollisionShapeDto"/>
     /// (engine-specific by its own rule) — so an aircraft carries its size here.</para>
     /// </summary>
     [TkbDescriptor("Body.Geometry")]
