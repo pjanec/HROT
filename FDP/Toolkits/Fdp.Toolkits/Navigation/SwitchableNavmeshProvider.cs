@@ -86,6 +86,9 @@ namespace Fdp.Toolkit.Navigation
         public bool ProjectToNavmesh(Vector3 position, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
             => Current.ProjectToNavmesh(position, out snapped, layerMask);
 
+        public bool ProjectNear(Vector3 position, float radius, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
+            => Current.ProjectNear(position, radius, out snapped, layerMask);   // ⭐ CE-13007 — forwarded (a default member would answer the short search)
+
         public int SampleNavmeshPoints(Vector3 center, float radius, Span<Vector3> results, uint layerMask = 0xFFFFFFFF)
             => Current.SampleNavmeshPoints(center, radius, results, layerMask);
 

@@ -46,6 +46,9 @@ namespace Fdp.Toolkit.Navigation
         /// between coincident points.</summary>
         public const float ShortMoveMeters = 0.5f;
 
+        /// <summary>⭐ CE-13007 (VG-5) — how far from a destination it cannot stand on a mover looks for the nearest point it can (m).</summary>
+        public const float NearestReachableMeters = 25f;
+
         /// <summary>Waypoints a single navmesh leg may produce.</summary>
         public const int MaxNavWaypoints = 128;
 
@@ -148,7 +151,15 @@ namespace Fdp.Toolkit.Navigation
                 }
             }
 
-            if (direct >= float.MaxValue) return null;
+            if (direct >= float.MaxValue)
+            {
+                // ⭐⭐ CE-13007 (MF-1 B-2 VG-5; 📄 docs/DESIGN_Terrain_Height.md §10.1) — sent to a point it cannot STAND on (a ditch floor, a berm top, a slope past its
+                //   layer), a mover goes to the nearest point it can, within NearestReachableMeters — as a driver does. ⚠ Only for an END OFF the mesh: an end ON it that
+                //   is cut off (a locked room — Stage 5c) stays unreachable. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
+                if (navmesh.ProjectToNavmesh(q.End, out _, q.LayerMask) || !navmesh.ProjectNear(q.End, NearestReachableMeters, out var near, q.LayerMask)) return null;
+                if (navmesh.PathCost(q.Start, near, q.LayerMask, doors) >= float.MaxValue) return null;
+                return AppendNavmesh(navmesh, q.Start, near, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
+            }
             return AppendNavmesh(navmesh, q.Start, q.End, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
         }
 

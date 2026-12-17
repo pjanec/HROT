@@ -54,6 +54,14 @@ namespace Fdp.Toolkit.Navigation
         bool ProjectToNavmesh(Vector3 position, out Vector3 snapped, uint layerMask = 0xFFFFFFFF);
 
         /// <summary>
+        /// ⭐ <c>CE-13007</c> (MF-1 B-2 VG-5; 📄 docs/DESIGN_Terrain_Height.md §10.1) — the nearest walkable point within <paramref name="radius"/> (m, horizontally) of
+        /// <paramref name="position"/>: where a mover sent to a point it cannot stand on (a ditch floor, a berm top) goes instead. A provider with no wider search answers
+        /// <see cref="ProjectToNavmesh"/>.
+        /// </summary>
+        bool ProjectNear(Vector3 position, float radius, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
+            => ProjectToNavmesh(position, out snapped, layerMask);
+
+        /// <summary>
         /// Samples reachable points within <paramref name="radius"/> of <paramref name="center"/>.
         /// Returns the number of points written into <paramref name="results"/>.
         /// </summary>

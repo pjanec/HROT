@@ -563,23 +563,25 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
     
         /// <summary>
-        /// ⭐ CE-13007 (MF-1 B-2 VG-5, D-2; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a vehicle sent onto an anti-tank ditch's floor (off its mesh) gets a path to the NEAREST
-        /// point it can reach, not none; the path is incomplete, so "is there a path?" still answers no. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
-        /// 🔴 Red-proof: no far search in PlanPathCore ⇒ 0 waypoints.
+        /// ⭐ CE-13007 (MF-1 B-2 VG-5, D-2; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a vehicle sent onto an anti-tank ditch's FLOOR (a point it cannot stand on) is routed to
+        /// the NEAREST point it can reach, not refused; "is there a path to the floor?" still answers no. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
+        /// 🔴 Red-proof: no nearest-point step in RoutePlanner ⇒ no route.
         /// </summary>
         [Fact]
-        public void CE13007_SentOntoAnAntiTankDitchFloor_AVehicleGetsAPathToTheNearestPointItCanReach()
+        public void CE13007_SentOntoAnAntiTankDitchFloor_AVehicleIsRoutedToTheNearestPointItCanReach()
         {
             var merged = TerrainWorldMerge.Merge(FlatBase(), ShapeOverlay(
                 Ditch("a", "at-ditch", 0f, 1, Vector2.Zero, 0f, new Vector2(-20f, 30f), new Vector2(20f, 30f))));
             var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Vehicle, TileCache = null }.Build(merged)!;
-            var from = new Vector3(0f, -20f, 0f); var floor = new Vector3(0f, 30f, -2f);   // navmesh space is the world's (x, y, z) here as the provider takes it
-            var buf = new Fdp.Toolkit.Navigation.NavWaypoint[64];
-            int n = nav.PlanPath(from, floor, buf, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle);
-            Assert.True(n > 0, "a path to the nearest reachable point, not none");
-            var end = buf[n - 1].Position;
+            var from = new Vector3(0f, -20f, 0f); var floor = new Vector3(0f, 30f, -2f);
+            uint mask = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle;
+            var planner = new Fdp.Toolkit.Navigation.RoutePlanner();
+            var backend = planner.Plan(new Fdp.Toolkit.Navigation.RouteQuery(from, floor, Fdp.Toolkit.Navigation.RoadUse.Neutral, Fdp.Toolkit.Navigation.NavigationBackend.Auto, mask),
+                default, nav, null, out _);
+            Assert.NotNull(backend);
+            var end = planner.Points[^1];
             Assert.InRange(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(floor.X, floor.Y)), 2f, 12f);   // near the ditch, not in it
-            Assert.False(nav.PathExists(from, floor, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle));   // and still no complete path
+            Assert.False(nav.PathExists(from, floor, mask));                                                        // and still no path to the floor itself
         }
 
         /// <summary>

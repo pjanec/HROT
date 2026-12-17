@@ -121,14 +121,15 @@
    "before": 90
   },
   {
-   "name": "(6) and its hull is never more than 5 deg off the ground under it (CE-13011, B-2a)",
+   "name": "(6) and its hull is never more than 5 deg off the ground under it, once it has settled (CE-13011, B-2a; a hull is spawned level and eases onto the slope in < 0.5 s)",
    "never": {
     "on": "grade",
     "who": "*Tank",
     "metric": "tilt",
     "op": ">",
     "value": 5
-   }
+   },
+   "after": 1
   },
   {
    "name": "(6) on the flat the hull stays level: never more than 1 deg off (CE-13011, B-2a)",
