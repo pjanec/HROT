@@ -15,6 +15,8 @@ public sealed class MiniSet
     public List<(double X, double Y, double Z)> Trees = new();
     public List<WallFeature> Walls = new();
     public List<AreaFeature>? Woods, Water, Scrub;
+    /// <summary>⭐ CE-12020 — the authored earthworks, written raw as `ground/ground.geojson` (null = no file).</summary>
+    public string? GroundGeoJson;
     public List<Opening> Unassigned = new();
     /// <summary>The input set's name (its manifest's <c>name</c>) — ⭐ CE-5057: the committed synthetic sets are written through this too.</summary>
     public string Name = "mini";
@@ -51,6 +53,7 @@ public sealed class MiniSet
         if (Woods != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Woods);
         if (Water != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), Water);
         if (Scrub != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Scrub), Scrub);
+        if (GroundGeoJson != null) { Directory.CreateDirectory(Path.Combine(dir, "ground")); File.WriteAllText(Path.Combine(dir, InputSetLayout.Ground), GroundGeoJson); }
         if (Net)
         {
             Directory.CreateDirectory(Path.Combine(dir, "roads"));

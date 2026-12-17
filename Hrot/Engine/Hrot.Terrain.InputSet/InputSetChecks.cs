@@ -71,9 +71,25 @@ public static class InputSetChecks
             }
         foreach (var w in set.ReadWalls())
             if (w.Line.Count < 2 || !(w.Height > 0)) { problems.Add("walls: a wall needs ≥ 2 points and a positive height"); break; }
+        // ⭐ CE-12020 (§10.11) — the authored earthworks: a known mode (the world parser's vocabulary), enough points, a non-negative value / width
+        try
+        {
+            foreach (var g in set.ReadGround())
+            {
+                string who = $"{InputSetLayout.Ground} '{g.Label ?? "?"}'";
+                if (Array.IndexOf(GroundModes, g.Mode) < 0) { problems.Add($"{who}: mode '{g.Mode}' is not one of {string.Join(", ", GroundModes)}"); continue; }
+                if (g.Points.Count < (g.Area ? 3 : 2)) problems.Add($"{who}: {(g.Area ? "an area needs ≥ 3 points" : "a line needs ≥ 2 points")}");
+                if (g.Value is < 0 || g.Width is <= 0) problems.Add($"{who}: a negative value or a non-positive width");
+                if (g.Value is null && g.Mode is "level" or "raise" or "lower") problems.Add($"{who}: mode '{g.Mode}' needs a value (the world reads a missing one as 0 — the shape would do nothing)");
+            }
+        }
+        catch (InvalidDataException e) { problems.Add(e.Message); }
         try { set.ReadTrees(); } catch (FormatException e) { problems.Add("trees: " + e.Message); } catch (InvalidDataException e) { problems.Add("trees: " + e.Message); }
         return problems;
     }
+
+    /// <summary>⭐ CE-12020 — the <c>ground</c> modes the world parser reads (<c>GroundShapes.ModeOf</c>, Fdp.Toolkits — not referenced from this format library).</summary>
+    public static readonly string[] GroundModes = { "level", "raise", "lower", "ditch", "at-ditch", "foxhole", "berm" };
 
     private static void Ring(List<string> problems, string who, IReadOnlyList<(double X, double Y)> ring)
     {

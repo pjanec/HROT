@@ -798,6 +798,53 @@ public class ImporterTests : IDisposable
         Assert.Equal("concrete", world.Prisms.Single(p => p.Label == "b").Material.Name);
     }
 
+    // ---- ⭐ CE-12020 — the input set's authored earthworks (§10.11)
+    [Fact]
+    public async Task CE12020_AuthoredEarthworks_BecomeTheTerrainsOwnGroundFeatures_CarvedOnLoad()
+    {
+        var mini = new MiniSet
+        {
+            GroundGeoJson = """
+            {"type":"FeatureCollection","features":[
+             {"type":"Feature","geometry":{"type":"LineString","coordinates":[[-40,0],[0,10],[40,0]]},"properties":{"mode":"ditch","value":1.5,"label":"trench 1"}},
+             {"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[50,50],[70,50],[70,70],[50,70],[50,50]]]},"properties":{"mode":"raise","value":2,"order":3,"label":"mound"}},
+             {"type":"Feature","geometry":{"type":"LineString","coordinates":[[-40,-60],[40,-60]]},"properties":{"mode":"at-ditch","label":"at ditch"}}]}
+            """,
+        };
+        var (folder, world, rep) = await Import(mini);
+        Assert.Equal(3, rep.GroundFeatures);
+        Assert.Contains(world.GroundShapes, s => s.Label == "at ditch" && s.Value == 2f);   // no value ⇒ the at-ditch PRESET's depth (2 m), never 0
+        Assert.Contains(world.GroundShapes, s => s.Label == "trench 1" && s.Mode == GroundShapeMode.Ditch && s.Obstacle && s.Value == 1.5f);   // a ditch keeps vehicles out (its preset)
+        var mound = Assert.Single(world.GroundShapes, s => s.Label == "mound");
+        Assert.Equal(GroundShapeMode.Raise, mound.Mode); Assert.Equal(3u, mound.Order);
+        Assert.Contains(new Vector2(150, 150), mound.Polygon);                                   // terrain-local = input − (−100, −100)
+        // carved on load (R-11028) — through the real load path: a post on the trench's line is 1.5 m below the natural ground there, the mound's centre 2 m above
+        string def = Path.Combine(folder, "terrain.json");
+        var loaded = TerrainFolderWorld.ReadWorld(def, TerrainDefinitionParser.Parse(File.ReadAllText(def)), "mini")!;
+        float natural(float x) => 10 + 0.01f * (x - 100);
+        Assert.Equal(natural(80) - 1.5f, loaded.Height!.Sample(80, 105), 0.05f);
+        Assert.Equal(natural(160) + 2f, loaded.Height!.Sample(160, 160), 0.05f);
+        Assert.Equal(natural(100) - 2f, loaded.Height!.Sample(100, 40), 0.05f);
+    }
+
+    [Fact]
+    public void CE12020_AnAreaEarthworkWithNoValue_IsAFormatProblem()
+    {
+        string set = new MiniSet().Write(Path.Combine(_env.Root, "set-novalue"));
+        Directory.CreateDirectory(Path.Combine(set, "ground"));
+        File.WriteAllText(Path.Combine(set, InputSetLayout.Ground), """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,0]]]},"properties":{"mode":"raise","label":"mound"}}]}""");
+        Assert.Contains(InputSetChecks.Check(set), p => p.Contains("needs a value"));
+    }
+
+    [Fact]
+    public void CE12020_AnUnknownEarthworkMode_IsAFormatProblem()
+    {
+        string set = new MiniSet().Write(Path.Combine(_env.Root, "set-bad"));   // valid; then a bad earthwork file dropped in
+        Directory.CreateDirectory(Path.Combine(set, "ground"));
+        File.WriteAllText(Path.Combine(set, InputSetLayout.Ground), """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[0,0],[10,0]]},"properties":{"mode":"moat"}}]}""");
+        Assert.Contains(InputSetChecks.Check(set), p => p.Contains("mode 'moat'"));
+    }
+
     // ---- vegetation, water, walls
     [Fact]
     public async Task WoodsPolygons_WithDensity_BecomeForestSurfaces_AndPointsAreLoneTrees()

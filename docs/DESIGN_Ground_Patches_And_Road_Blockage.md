@@ -26,6 +26,7 @@ related-designs:
   - blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO traffic node; §15 the external bodies SUMO's cars brake for (SumoSharp H12)
   - DESIGN_Terrain_World.md — §11 the woods navmesh area priced per mover, the precedent G-9 follows
   - DESIGN_Visual_Effects.md — CH-1 the crater decal sized by explosive mass (kept; the crater record adds the ground)
+  - docs/designs/modern-front/DESIGN_Front_Line_Terrain.md — the first terrain whose OWN earthworks come from its import input (the input set `ground` layer, CE-12020) and are carved on load (§9.18)
 -->
 
 # DESIGN — ground patches (house pads, craters) and road blockage

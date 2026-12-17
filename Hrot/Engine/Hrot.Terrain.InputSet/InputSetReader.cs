@@ -99,6 +99,27 @@ public sealed class InputSetReader
         return list;
     }
 
+    /// <summary>⭐ CE-12020 — the authored earthworks (§10.11); empty when the optional file is absent. An area's ring is returned OPEN (no repeated first point).</summary>
+    public List<GroundFeature> ReadGround()
+    {
+        var list = new List<GroundFeature>();
+        if (!Has(InputSetLayout.Ground)) return list;
+        foreach (var f in Features(InputSetLayout.Ground))
+        {
+            var g = f.GetProperty("geometry");
+            var p = f.GetProperty("properties");
+            string type = g.GetProperty("type").GetString() ?? "";
+            bool area = type == "Polygon";
+            if (!area && type != "LineString") throw new InvalidDataException($"{InputSetLayout.Ground}: a ground feature is a LineString or a Polygon, not '{type}'");
+            var pts = Ring(area ? g.GetProperty("coordinates")[0] : g.GetProperty("coordinates"));
+            if (area && pts.Count > 1 && pts[0] == pts[^1]) pts.RemoveAt(pts.Count - 1);
+            list.Add(new GroundFeature(pts, area, Str(p, "mode") ?? "", p.TryGetProperty("value", out var v) ? v.GetDouble() : null,
+                                       p.TryGetProperty("width", out var wd) ? wd.GetDouble() : null, Str(p, "label"),
+                                       p.TryGetProperty("order", out var o) ? o.GetInt32() : 0));
+        }
+        return list;
+    }
+
     /// <summary>Water, scrub or woods (§10.9) — empty when the optional file is absent.</summary>
     public List<AreaFeature> ReadAreas(string relative)
     {

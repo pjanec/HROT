@@ -19,6 +19,7 @@ related-designs:
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS how earthworks carve the ground (CE-13001, CE-13002)
   - ../../presentation/TUTORIAL_Modern_Front.md — OWNS the M-series tutorials (D-6): Build / Watch / Weak spots per layer
   - ../../presentation/TUTORIAL_Editor_House_Defence.md — OWNS the house-defence series T1–T4b (not the M-series)
+  - docs/designs/modern-front/DESIGN_Front_Line_Terrain.md — OWNS the terrain `front-line` of §10 (the place, its earthworks, its feature scenario; unreal-ig, CE-13019)
 -->
 # PLAN — the modern front (CE-13000)
 

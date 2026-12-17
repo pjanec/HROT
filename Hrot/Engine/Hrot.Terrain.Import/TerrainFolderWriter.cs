@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Terrain;
 using System.Text;
 using System.Text.Json;
 using Fdp.Modules.Geographic.Transforms;
@@ -26,7 +27,8 @@ internal static class TerrainFolderWriter
                                   IReadOnlyList<(IReadOnlyList<(double X, double Y)> Ring, string? Kind)> water, IReadOnlyList<Wood> woods,
                                   IReadOnlyList<BuiltBuilding> buildings, IReadOnlyList<WorldWall> walls, IReadOnlyList<(double X, double Y)> trees,
                                   IReadOnlyList<EntranceSteps.Ramp>? entrances = null,
-                                  IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part> Parts)>? bridges = null)
+                                  IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part> Parts)>? bridges = null,
+                                  IReadOnlyList<GroundFeature>? ground = null)
     {
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         using var w = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
@@ -113,6 +115,25 @@ internal static class TerrainFolderWriter
                         foreach (var (x, y) in wl.Line) { w.WriteStartArray(); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); }
                         w.WriteEndArray();
                     });
+        // ⭐ CE-12020 (Terrain Import UTM §10.11) — the input set's AUTHORED earthworks as the terrain's own `ground` features (terrain-local); the world carves them on load (R-11028)
+        foreach (var g in ground ?? Array.Empty<GroundFeature>())
+            Feature(() =>
+            {
+                w.WriteString("kind", "ground"); w.WriteString("mode", g.Mode);
+                // a preset line (ditch / at-ditch / foxhole / berm) with no value gets its PRESET's depth — the world reads a missing value as 0, so the
+                // writer resolves it exactly as a scenario's feature does (FeatureKinds: pad > 0 ? pad : preset.Depth)
+                double? value = g.Value ?? (!g.Area && DitchPresets.Of(g.Mode) is { } preset ? preset.Depth : null);
+                if (value is double v) w.WriteNumber("value", v);
+                if (g.Width is double wd) w.WriteNumber("width", wd);
+                if (g.Order != 0) w.WriteNumber("order", g.Order);
+                if (g.Label != null) w.WriteString("label", g.Label);
+            }, g.Area ? "Polygon" : "LineString", () =>
+            {
+                if (g.Area) { Ring(g.Points); return; }
+                w.WriteStartArray("coordinates");
+                foreach (var (x, y) in g.Points) { w.WriteStartArray(); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); }
+                w.WriteEndArray();
+            });
         foreach (var (x, y) in trees)
             Feature(() => w.WriteString("kind", "tree"), "Point", () => { w.WriteStartArray("coordinates"); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); });
         w.WriteEndArray();

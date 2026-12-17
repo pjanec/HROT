@@ -120,6 +120,8 @@ assets/terrain-input/*
 !assets/terrain-input/Stechovice/
 !assets/terrain-input/village-street/
 !assets/terrain-input/te-osm-bridge/
+# CE-13019 / CE-12020 (unreal-ig, R-4407) - the modern-front terrain front-line: a real place (OSM + GLO-30 at its native 30 m) + authored earthworks (scripts/front-line-fortify.py), imported on first use
+!assets/terrain-input/front-line/
 
 # R-1065 — generated sounds (and their sidecar keys) are written here on first use; never audio in git
 assets/audio/*.wav

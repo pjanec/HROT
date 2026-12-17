@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "name": "front-line",
+  "frame": {
+    "utm": {
+      "zone": 36,
+      "hemisphere": "N",
+      "e0": 713000,
+      "n0": 5256900
+    }
+  },
+  "axes": "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise",
+  "bounds": [
+    -1983,
+    -2002,
+    2024,
+    2004
+  ],
+  "sumoAnchor": [
+    0,
+    0
+  ],
+  "source": {
+    "osm": "OSM API 0.6 map, fetched 2026-12-17 (no replication timestamp in that answer)",
+    "dem": "Copernicus DEM GLO-30",
+    "attribution": "\u00a9 OpenStreetMap contributors \u00b7 Copernicus DEM GLO-30",
+    "licence": "OpenStreetMap data: ODbL 1.0 (https://www.openstreetmap.org/copyright)",
+    "box": [
+      47.41202,
+      35.79727,
+      47.44944,
+      35.85243
+    ],
+    "generator": "hrot-terrain-osm"
+  },
+  "files": {
+    ".gitattributes": {
+      "sha256": "d2eec0f545bd003662acc2864b01c756e3b75632c20dda6369c98a8a444bf5b8",
+      "bytes": 90
+    },
+    "SOURCES.md": {
+      "sha256": "da74b461456e99a415dc21c881ab1c7cccd71727067d973c9bfebf37dcd50bcf",
+      "bytes": 1525
+    },
+    "buildings/buildings.geojson": {
+      "sha256": "b53df814d4092c19eb0e20ea30503f674ea319ac8fb4d5be8a999297efcdb63d",
+      "bytes": 246205,
+      "features": 67
+    },
+    "buildings/unassigned.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "ground/ground.geojson": {
+      "sha256": "79cea32d136f8b51090c005bc2b826f344c5264825f276d465ed7e9cfcd372a8",
+      "bytes": 35288,
+      "features": 81
+    },
+    "heights/heights.f32": {
+      "sha256": "10ae8098c62a209372026a1f67f083862c2f0360b43683b9adfd6d3fa29f0b86",
+      "bytes": 72900,
+      "rows": 135,
+      "cols": 135
+    },
+    "heights/heights.hdr": {
+      "sha256": "6e16d3a4285f49d775a021b56ca16aaf3b3a08c79cc305aecb4ab2a79ced7eb4",
+      "bytes": 181
+    },
+    "heights/heights.json": {
+      "sha256": "a1af00e520328cbeb8e8d1b39e8a82575b536e84b8e4444a51bc4273668cc184",
+      "bytes": 420
+    },
+    "roads/roads.net.xml": {
+      "sha256": "b202f9b7a1aa4e7381a8deb7513ce6a98cd4217eae25d8c9ae8ccbf6f3496523",
+      "bytes": 811730
+    },
+    "trees/trees.csv": {
+      "sha256": "61df65ac494be4d68d07f423c2d5249d06111071a576b60e4c69c391b8df6af0",
+      "bytes": 2918,
+      "rows": 137
+    },
+    "vegetation/woods.geojson": {
+      "sha256": "a28daed1c379c52b6caef3eb47862143e5d0126decf3cb6b26f2ec2065ffcf28",
+      "bytes": 12747,
+      "features": 33
+    },
+    "walls/walls.geojson": {
+      "sha256": "203e90e4e2ef99d64a80cd6a352de72f3322e884565d3299d49569afe0a3511c",
+      "bytes": 2482,
+      "features": 9
+    },
+    "water/water.geojson": {
+      "sha256": "4b801aa2ba9beb76ce201b4d0a3b04fa3666fc2a058cfdcfd2962bab9e984e6c",
+      "bytes": 1324,
+      "features": 3
+    }
+  }
+}

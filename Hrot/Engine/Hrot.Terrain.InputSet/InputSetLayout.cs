@@ -18,7 +18,10 @@ public static class InputSetLayout
     public const string Scrub = "vegetation/scrub.geojson";
     /// <summary>Optional (§10.9 ②): woods as polygons with a density; then trees.csv holds only trees outside woods.</summary>
     public const string Woods = "vegetation/woods.geojson";
+    /// <summary>⭐ CE-12020 — optional (§10.11): AUTHORED earthworks (a trench, an anti-tank ditch, a berm, a foxhole, a raised / lowered / levelled area) the terrain
+    /// carries as its OWN <c>ground</c> features — the importer writes them into the world, and the world carves them on load (R-11028). OSM does not map them reliably.</summary>
+    public const string Ground = "ground/ground.geojson";
 
     public static readonly string[] Required = { Manifest, HeightsF32, HeightsHdr, HeightsJson, Buildings, Unassigned, Trees, Walls };
-    public static readonly string[] Optional = { RoadsNet, Water, Scrub, Woods };
+    public static readonly string[] Optional = { RoadsNet, Water, Scrub, Woods, Ground };
 }
