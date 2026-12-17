@@ -137,7 +137,11 @@ entities[eid("Tank Across Ditch")]["MissionPlan"] = plan(
     {"behaviorName": "HoldStance", "behaviorParams": {"stance": "Standing"}, "triggers": [{"type": "TimerElapsed", "params": "2"}]},
     {"behaviorName": "MoveToLocation", "behaviorParams": {"arrivalRadius": 1, "target": local(cx, cy - 100) + [0], "speed": 8}, "triggers": [{"type": "BehaviorFinished", "params": ""}]},
     {"behaviorName": "HoldStance", "behaviorParams": {"stance": "Standing"}, "triggers": [{"type": "BehaviorFinished", "params": ""}]})
-ditch_floor = [at.interpolate(at.project(Point(cx + dx, 0))) for dx in (-20, 0, 20)]
+def crossing(x):   # where the north-south line x crosses the ditch (the tank's straight path at dx = 0)
+    hit = at.intersection(LineString([(x, cy - 400), (x, cy + 400)]))
+    assert hit.geom_type == "Point", f"the ditch crosses x={x} {hit.geom_type}"
+    return hit
+ditch_floor = [crossing(cx + dx) for dx in (-20, 0, 20)]
 
 # ⑤ the tree line: a N-S windbreak near x = -1050; a crouched man inside it and one in the open field, both ~300 m from a Red watcher to the west
 woods = [Polygon(f["geometry"]["coordinates"][0]) for f in load(os.path.join(INPUT, "vegetation", "woods.geojson"))["features"]]
