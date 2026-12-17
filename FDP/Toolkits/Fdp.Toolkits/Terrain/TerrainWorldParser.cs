@@ -52,7 +52,15 @@ namespace Fdp.Toolkit.Terrain
         /// vertices) on <paramref name="groundOf"/> — the BASE terrain's relief it is merged onto — instead of the flat <c>groundZ</c>. 📐 Measured: without it a fence
         /// drawn on a 50 m hill baked at base 0, under the ground. The result's <see cref="TerrainWorld.Height"/> stays the document's own (null): the merge keeps the base's.
         /// </summary>
-        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainHeightGrid? groundOf)
+        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainHeightGrid? groundOf) => Parse(geojson, name, assets, groundOf, carveOwnGround: false);
+
+        /// <summary>
+        /// ⭐ <c>CE-11122</c> (R-11028) — as above; with <paramref name="carveOwnGround"/> the world's OWN <c>ground</c> features (ditch / foxhole / raise / lower / level) are applied to its height grid as the world is built — by the
+        /// same <see cref="GroundShapes.Apply"/> a scenario overlay's shapes go through at <see cref="TerrainWorldMerge.Merge"/> (a flat terrain gets <see cref="TerrainWorldMerge.FlatGrid"/>; a shape stops at a road
+        /// corridor, leaves the world's buildings as islands, and the touched corridors are re-levelled). ONLY the BASE load path (<see cref="TerrainFolderWorld.ReadWorld"/>) passes it: an overlay's shapes are carved by the merge, once,
+        /// onto the (already carved) base — the merge never re-applies the base's. No shapes ⇒ the grid is exactly the one read.
+        /// </summary>
+        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainHeightGrid? groundOf, bool carveOwnGround)
         {
             assets ??= TerrainAssets.None;
             var materials = assets.Materials;
@@ -437,7 +445,7 @@ namespace Fdp.Toolkit.Terrain
                 BoundsMin = bMin,
                 BoundsMax = bMax,
                 GroundZ = groundZ,
-                Height = grid,
+                Height = carveOwnGround ? CarveOwnGround(grid, groundShapes, roadCorridors, sink.Buildings, bMin, bMax, groundZ) : grid,   // ⭐ CE-11122
                 Prisms = prisms,
                 Walkables = walkables,
                 Surfaces = surfaces,
@@ -452,6 +460,19 @@ namespace Fdp.Toolkit.Terrain
                 Solids = assets.Solids,   // ⭐ CE-11116
                 Warnings = warnings ?? (IReadOnlyList<string>)Array.Empty<string>(),
             };
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-11122</c> — the world's own ground shapes carved into <paramref name="grid"/> (a flat terrain: a <see cref="TerrainWorldMerge.FlatGrid"/> at its bounds first): the merge's rule for an overlay's shapes
+        /// (<see cref="GroundShapes.OffCorridors"/> → <see cref="GroundShapes.Apply"/> with the buildings as islands → <see cref="RoadCorridors.Relevel"/>), run once for the base. No shapes ⇒ <paramref name="grid"/> itself.
+        /// </summary>
+        private static TerrainHeightGrid? CarveOwnGround(TerrainHeightGrid? grid, IReadOnlyList<GroundShape> shapes, IReadOnlyList<RoadCorridor> corridors, IReadOnlyList<TerrainBuilding> buildings, Vector2 bMin, Vector2 bMax, float groundZ)
+        {
+            if (shapes.Count == 0) return grid;
+            var cut = GroundShapes.OffCorridors(shapes, corridors);
+            var islands = new List<Vector2[]>(buildings.Count);
+            foreach (var b in buildings) if (b.Footprint.Length >= 3) islands.Add(b.Footprint);
+            return RoadCorridors.Relevel(GroundShapes.Apply(grid ?? TerrainWorldMerge.FlatGrid(bMin, bMax, groundZ, cut), cut, islands), corridors, islands);
         }
 
         // ── helpers ───────────────────────────────────────────────────────────────────────────

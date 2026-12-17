@@ -138,9 +138,11 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-1963 — the grid a flat terrain's ground shapes are carved into: the world's bounds at <see cref="TerrainWorld.GroundZ"/>, 1 m cells (coarser on a world
         /// wider than 2 km, ≤ 2049 posts a side); with no bounds, the shapes' box + 50 m. Outside it the ground is <c>GroundZ</c> as before (the grid's untouched edge).</summary>
-        public static TerrainHeightGrid FlatGrid(TerrainWorld @base, IReadOnlyList<GroundShape> shapes)
+        public static TerrainHeightGrid FlatGrid(TerrainWorld @base, IReadOnlyList<GroundShape> shapes) => FlatGrid(@base.BoundsMin, @base.BoundsMax, @base.GroundZ, shapes);
+
+        /// <summary>⭐ CE-11122 — as above from the bounds and <c>GroundZ</c> themselves (a world still being parsed has no <see cref="TerrainWorld"/> yet).</summary>
+        public static TerrainHeightGrid FlatGrid(Vector2 min, Vector2 max, float groundZ, IReadOnlyList<GroundShape> shapes)
         {
-            Vector2 min = @base.BoundsMin, max = @base.BoundsMax;
             if (!(max.X > min.X && max.Y > min.Y))
             {
                 min = new Vector2(float.MaxValue); max = new Vector2(float.MinValue);
@@ -151,7 +153,7 @@ namespace Fdp.Toolkit.Terrain
             float cell = MathF.Max(1f, MathF.Ceiling(extent / 2048f));
             int cols = (int)MathF.Ceiling((max.X - min.X) / cell) + 1, rows = (int)MathF.Ceiling((max.Y - min.Y) / cell) + 1;
             var z = new float[cols * rows];
-            if (@base.GroundZ != 0f) Array.Fill(z, @base.GroundZ);
+            if (groundZ != 0f) Array.Fill(z, groundZ);
             return new TerrainHeightGrid(min, cell, cols, rows, z);
         }
 
