@@ -1,18 +1,18 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md). R-4402: written BEFORE the feature, red until it lands. R-3130: every row here is a REALISM row (strict); outcomes are not judged. CE-13005, CE-13007, D-2 (R-4403).",
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md). R-4402: written BEFORE the feature, red until it lands. R-3130: every row here is a REALISM row (strict); outcomes are not judged. CE-13005, CE-13007, D-2 (R-4403).",
  "runFor": 60,
  "golden": false,
  "expect": [
   {
-   "name": "(1) the tank (rated ~30 deg) drives up the 24.7 deg flank (CE-13005)",
+   "name": "(1) sent up the 24.7 deg flank, the tank climbs as near as its plan allows - within 30 m of the point, never standing silent (CE-13005/13007; R-3130 reworded 2026-12-17: one vehicle navmesh layer at 20 deg for every vehicle, the user's call on load time (VG-1) - a tank plans conservatively; measured: z > 20 by 22 s, within 30 m by 39 s)",
    "on": "near",
    "who": "Tank Steep Flank",
    "point": [
     1355,
     736
    ],
-   "within": 3,
-   "before": 40
+   "within": 30,
+   "before": 60
   },
   {
    "name": "(2) sent into the ditch, the tank drives to the nearest reachable point (CE-13007)",
