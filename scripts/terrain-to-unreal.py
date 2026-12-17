@@ -526,6 +526,74 @@ def offset_geometry(geom, de, dn):
     geom["coordinates"] = m(geom["coordinates"])
 
 
+# ── U-29: HROT's ground as two landscapes (`hrot-ig-export ground`, CE-11121) ────────────────────────────────────────────────────
+PIT = 30.0   # m below the lowest post: where a landscape must not be (it is also clipped out of sight there - this keeps it out of every trace)
+
+
+def bilinear(z, x0, y0, cell, x, y):
+    """the store's surface at (x, y) - bilinear between posts (on a grid line it is linear, so a landscape's edge there matches)"""
+    rows, cols = z.shape
+    fx = np.clip((np.asarray(x) - x0) / cell, 0, cols - 1); fy = np.clip((np.asarray(y) - y0) / cell, 0, rows - 1)
+    i = np.minimum(np.floor(fx).astype(int), cols - 2); j = np.minimum(np.floor(fy).astype(int), rows - 2)
+    tx = fx - i; ty = fy - j
+    return ((z[j, i] * (1 - tx) + z[j, i + 1] * tx) * (1 - ty) + (z[j + 1, i] * (1 - tx) + z[j + 1, i + 1] * tx) * ty)
+
+
+def ground_parts(gdir):
+    """the core grown to the COLLAR rectangle (HROT's apron rule: the band starts on the collar's lattice lines), the band with the collar's
+    inside sunk. Core posts: the terrain's own inside its bounds; in the ring between the bounds and the collar each post zips the core's edge
+    point (straight out) to the band on the collar line, as HROT's collar strip does - so the core's edge and the band's inner edge are the
+    same line with the same heights: no crack, no step. Returns (core z, x0, y0, cell), (band z, x0, y0, cell), collar (x0, y0, x1, y1) m."""
+    with open(os.path.join(gdir, "ground.json"), encoding="utf-8") as f:
+        g = json.load(f)
+    cz, cx0, cy0, cell = read_heights(os.path.join(gdir, g["core"]["file"]))
+    bz, bx0, by0, bcell = read_heights(os.path.join(gdir, g["band"]["file"]))
+    b = g["band"]; X0, Y0, X1, Y1 = b["collarMinX"], b["collarMinY"], b["collarMaxX"], b["collarMaxY"]
+    ex0, ey0 = cx0, cy0; ex1 = cx0 + (cz.shape[1] - 1) * cell; ey1 = cy0 + (cz.shape[0] - 1) * cell   # the core's own extent
+    n0 = int(round((cx0 - X0) / cell)); m0 = int(round((cy0 - Y0) / cell))
+    if abs(X0 + n0 * cell - cx0) > 1e-6 or abs(Y0 + m0 * cell - cy0) > 1e-6: raise SystemExit("the collar is not on the core's grid")
+    cols = int(round((X1 - X0) / cell)) + 1; rows = int(round((Y1 - Y0) / cell)) + 1
+    xs = X0 + np.arange(cols) * cell; ys = Y0 + np.arange(rows) * cell
+    gx, gy = np.meshgrid(xs, ys)
+    qx = np.clip(gx, ex0, ex1); qy = np.clip(gy, ey0, ey1)
+    z = bilinear(cz, cx0, cy0, cell, qx, qy).astype(np.float64)   # inside: the core itself (posts on posts)
+    dx = gx - qx; dy = gy - qy
+    ring = (dx != 0) | (dy != 0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sx = np.where(dx > 0, (X1 - qx) / dx, np.where(dx < 0, (X0 - qx) / dx, np.inf))
+        sy = np.where(dy > 0, (Y1 - qy) / dy, np.where(dy < 0, (Y0 - qy) / dy, np.inf))
+    s_ = np.minimum(sx, sy)   # q + d·s is on the collar
+    s_ = np.where(ring, s_, 1.0)
+    edge = bilinear(bz, bx0, by0, bcell, qx + dx * s_, qy + dy * s_)
+    z = np.where(ring, z + (edge - z) / s_, z)
+    # the band: its posts strictly inside the collar sunk (the core is drawn there)
+    bz = bz.astype(np.float64).copy()
+    bi0, bi1 = b["skippedColumns"]; bj0, bj1 = b["skippedRows"]
+    low = min(float(z.min()), float(bz.min())) - PIT
+    bz[bj0:bj1 + 1, bi0:bi1 + 1] = low
+    log_ = f"ground: core {cz.shape[1]} x {cz.shape[0]} at {cell} m grown to the collar {cols} x {rows}; band {bz.shape[1]} x {bz.shape[0]} at {bcell} m ({b['beyond']})"
+    print(log_)
+    return (z.astype(np.float32), X0, Y0, cell), (bz.astype(np.float32), bx0, by0, bcell), (X0, Y0, X1, Y1), low
+
+
+def landscape_of(z, x0, y0, cell, comp, out, fname, pad_low=None):
+    """the 16-bit heights + placement for HrotTerrainLibrary.import_heights (UL-9), padded east / north to whole components (UL-7) -
+    by the edge posts, or sunk to pad_low (a part that is clipped out there)"""
+    rows, cols = z.shape
+    pad_c = (-(cols - 1)) % comp; pad_r = (-(rows - 1)) % comp
+    if pad_c or pad_r:
+        z = (np.pad(z, ((0, pad_r), (0, pad_c)), mode="edge") if pad_low is None
+             else np.pad(z, ((0, pad_r), (0, pad_c)), mode="constant", constant_values=pad_low))
+        rows, cols = z.shape
+    zmin, zmax = float(z.min()), float(z.max())
+    rng = max(zmax - zmin, 0.01)
+    h16 = np.clip(np.rint((z - zmin) / rng * 65535.0), 0, 65535).astype("<u2")
+    h16[::-1].tofile(os.path.join(out, fname))
+    return z, {"r16": fname, "sizeX": cols, "sizeY": rows, "quadsPerSection": comp, "sectionsPerComponent": 1,
+               "locationCm": [x0 * 100.0, -(y0 + (rows - 1) * cell) * 100.0, zmin * 100.0 + 32768.0 * rng * 100.0 / 65535.0],
+               "scaleCm": [cell * 100.0, cell * 100.0, rng * 100.0 * 128.0 / 65535.0], "heightStep_m": rng / 65535.0}
+
+
 # ── main ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -537,6 +605,7 @@ def main():
     ap.add_argument("--look", action="store_true", help="also the look inputs: the cover mask, the tree scatter, the views (UL-10)")
     ap.add_argument("--panels", default=None, help="U-20: `hrot-ig-export panels` output (panels.json); template houses are built from HROT's panels")
     ap.add_argument("--no-pad", action="store_true", help="write the grid as it is (Unreal may resample it - UL-7)")
+    ap.add_argument("--ground", default=None, help="U-29: `hrot-ig-export ground` output folder - the core (1 m) + HROT's own band, two landscapes")
     a = ap.parse_args()
     import rasterio
     from rasterio.transform import from_origin
@@ -550,10 +619,14 @@ def main():
     name = terrain.get("name") or os.path.basename(folder)
     with open(os.path.join(folder, terrain["world"]), encoding="utf-8") as f:
         world = json.load(f)
-    hg = (world.get("hrot") or {}).get("heightGrid")
-    if not hg: raise SystemExit("the world names no heightGrid (a flat terrain) — nothing to export as a landscape")
-    hp = os.path.join(folder, hg)
-    z, x0, y0, cell = read_heights(hp) if hp.endswith(".heights") else read_asc(hp)
+    band = None
+    if a.ground:   # ⭐ U-29: HROT's own ground - every terrain (a flat one too) at 1 m, and HROT's band beyond it
+        (z, x0, y0, cell), band, collar, pit = ground_parts(a.ground)
+    else:
+        hg = (world.get("hrot") or {}).get("heightGrid")
+        if not hg: raise SystemExit("the world names no heightGrid (a flat terrain) — export with --ground (hrot-ig-export ground)")
+        hp = os.path.join(folder, hg)
+        z, x0, y0, cell = read_heights(hp) if hp.endswith(".heights") else read_asc(hp)
     rows, cols = z.shape
     hrot_posts = [cols, rows]
 
@@ -566,7 +639,8 @@ def main():
     comp = a.component_quads or (255 if quads > 2000 else 127 if quads > 400 else 63)
     pad_c = (-(cols - 1)) % comp; pad_r = (-(rows - 1)) % comp
     if not a.no_pad and (pad_c or pad_r):
-        z = np.pad(z, ((0, pad_r), (0, pad_c)), mode="edge")   # row 0 = south ⇒ the added rows are NORTH, the added columns EAST
+        z = (np.pad(z, ((0, pad_r), (0, pad_c)), mode="edge") if band is None
+             else np.pad(z, ((0, pad_r), (0, pad_c)), mode="constant", constant_values=pit))   # U-29: beyond the collar the band is drawn - sunk   # row 0 = south ⇒ the added rows are NORTH, the added columns EAST
         rows, cols = z.shape
 
     crs, (de, dn), what = frame_of(terrain, a.crs)
@@ -593,6 +667,12 @@ def main():
               "sectionsPerComponent": 1,
               "locationCm": [x0 * 100.0, -(y0 + (rows - 1) * cell) * 100.0, zmin * 100.0 + 32768.0 * rng * 100.0 / 65535.0],
               "scaleCm": [cell * 100.0, cell * 100.0, sz], "heightStep_m": rng / 65535.0}
+
+    if band is not None:   # U-29: the band landscape, and the collar both are clipped at (Unreal cm: Y south)
+        bz_, bx0_, by0_, bcell_ = band
+        bq = max(bz_.shape) - 1
+        _, unreal["band"] = landscape_of(bz_, bx0_, by0_, bcell_, 63 if bq > 100 else 31, a.out, f"{name}.band.r16", pad_low=None)
+        unreal["clipCm"] = [collar[0] * 100.0, -collar[3] * 100.0, collar[2] * 100.0, -collar[1] * 100.0]   # x0, y0, x1, y1 (Unreal)
 
     feats, counts = features(folder, terrain, world)
     for f in feats: offset_geometry(f["geometry"], de, dn)

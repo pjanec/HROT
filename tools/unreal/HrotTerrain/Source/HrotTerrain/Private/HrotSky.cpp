@@ -21,7 +21,10 @@ namespace
 	// stronger, so the shade keeps detail under auto-exposure (user 2026-12-12: "areas in sun are overburned and in shadow they are very dark")
 	constexpr float SunLux = 6.5f;
 	constexpr float MoonLux = 0.35f;
-	constexpr float SkyClear = 1.6f, SkyOvercastExtra = 0.8f;
+	// U-28 (2026-12-17): x4 - a foxhole's floor in the wall's shadow read as a pitch-black stamp (shade 16/255 vs sun 108/255, measured; a man's
+	// shadow on grass as black); at x4 the shade keeps the soil's colour and detail and the sunlit ground is unchanged under auto-exposure
+	// (user: "i am ok with dark shadow if it looks like a shadow, not like a pitch black hole")
+	constexpr float SkyClear = 6.4f, SkyOvercastExtra = 3.2f;
 	constexpr float BaseFogDensity = 0.0015f, BaseFogVisibilityM = 30000.f;
 	const FName MoonTag(TEXT("HrotMoon"));
 	constexpr float CoverClear = -0.7f, CoverOvercast = 0.45f;

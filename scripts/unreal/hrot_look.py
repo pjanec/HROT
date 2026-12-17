@@ -74,7 +74,16 @@ def step_ground():
                                                   unreal.Vector(*u["locationCm"]), unreal.Vector(*u["scaleCm"]), JOB["terrain"])
     if not ls: raise RuntimeError("HrotTerrain import failed")
     state["landscape"] = ls
-    log("ground imported")
+    state["band"] = None
+    if u.get("band"):   # ⭐ U-29: HROT's own band round the terrain (hrot-ig-export ground), coarse; the two meet on the collar line
+        bu = u["band"]
+        bl = unreal.HrotTerrainLibrary.import_heights(bu["r16"], bu["sizeX"], bu["sizeY"], bu["quadsPerSection"], bu["sectionsPerComponent"],
+                                                      unreal.Vector(*bu["locationCm"]), unreal.Vector(*bu["scaleCm"]), JOB["terrain"] + "-band")
+        if not bl: raise RuntimeError("HrotTerrain import of the band failed")
+        state["band"] = bl
+        log(f"ground imported: the terrain at {u['scaleCm'][0] / 100:g} m + HROT's band at {bu['scaleCm'][0] / 100:g} m")
+    else:
+        log("ground imported")
 
 
 def step_sky():
@@ -128,7 +137,10 @@ def ground_change(m, E, link, op, c1):
     r = ch(t, "r", -1800, 2600); g = ch(t, "g", -1800, 2700)
     up = E(unreal.MaterialExpressionConstant3Vector, -1800, 2800); up.set_editor_property("constant", unreal.LinearColor(0.0, 0.0, 100.0, 1.0))
     MEL.connect_material_property(op(unreal.MaterialExpressionMultiply, r, up, -1650, 2650), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-    soil = E(unreal.MaterialExpressionSaturate, -1650, 2750); link(g, soil, "")
+    # U-28 (2026-12-17): HROT's soil is the dug FRACTION (CE-11111: the skirt's height weight) - a foxhole wall half as deep read as grass.
+    # Freshly dug ground is bare: a quarter of the way dug already draws as soil (the value is HROT's; how it looks is ours)
+    g4 = E(unreal.MaterialExpressionMultiply, -1700, 2750); link(g, g4, "A"); link(c1(4.0, -1750, 2800), g4, "B")
+    soil = E(unreal.MaterialExpressionSaturate, -1650, 2750); link(g4, soil, "")
     state["ground_soil"] = soil
     # 2026-12-15: HROT's craters are CUT out of the ground (per pixel, any vertex spacing) - the client puts a bowl mesh of HROT's profile under
     # each cut. The same wiring hrot_ground_cut.py patches into existing levels
@@ -140,6 +152,74 @@ def ground_change(m, E, link, op, c1):
     else:
         log("ground material: MF_HrotGroundCut not built - craters drawn by vertex offset only")
     return soil
+
+
+def ground_slope(m):
+    import sys
+    sys.path.insert(0, os.path.dirname(ground_slope.__code__.co_filename))   # no __file__ under -ExecutePythonScript
+    import hrot_ground_normal
+    hrot_ground_normal.add_slope(m, log)
+
+
+def ground_clip(m):
+    """U-29: the two landscapes meet on the collar line - the terrain keeps the inside, the band the outside (5 cm over it: no hairline).
+    keep = saturate((side x inside distance + bias) x 10 + 0.5), inside distance = min(x - x0, x1 - x, y - y0, y1 - y) cm; multiplied into the
+    opacity mask (the crater cut's Keep when it is there)"""
+    E = lambda cls, x, y: MEL.create_material_expression(m, cls, x, y)
+    def link(a, b, pin, out=""): MEL.connect_material_expressions(a, out, b, pin)
+    def op(cls, a, b, x, y):
+        e = E(cls, x, y); link(a, e, "A"); link(b, e, "B"); return e
+    def mask(src, pins, x, y):
+        k = E(unreal.MaterialExpressionComponentMask, x, y)
+        for p_ in ("r", "g", "b", "a"): k.set_editor_property(p_, p_ in pins)
+        link(src, k, ""); return k
+    def far(pin, p, x, y):   # clip.<pin> - p (B, A from the parameter's own pins)
+        e = E(unreal.MaterialExpressionSubtract, x, y); MEL.connect_material_expressions(clip, pin, e, "A"); link(p, e, "B"); return e
+    def par(name, v, x, y):
+        e = E(unreal.MaterialExpressionScalarParameter, x, y); e.set_editor_property("parameter_name", name); e.set_editor_property("default_value", v); return e
+    def c1(v, x, y):
+        e = E(unreal.MaterialExpressionConstant, x, y); e.set_editor_property("r", v); return e
+    X, Y = -2600, 5400
+    wp = E(unreal.MaterialExpressionWorldPosition, X, Y)
+    try: wp.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    except Exception: pass
+    clip = E(unreal.MaterialExpressionVectorParameter, X, Y + 150)
+    clip.set_editor_property("parameter_name", "HrotClip"); clip.set_editor_property("default_value", unreal.LinearColor(-1e9, -1e9, 1e9, 1e9))
+    px, py = mask(wp, "r", X + 150, Y), mask(wp, "g", X + 150, Y + 60)
+    d = op(unreal.MaterialExpressionMin,
+           op(unreal.MaterialExpressionMin, op(unreal.MaterialExpressionSubtract, px, mask(clip, "r", X + 150, Y + 150), X + 300, Y),
+              op(unreal.MaterialExpressionSubtract, py, mask(clip, "g", X + 150, Y + 210), X + 300, Y + 80), X + 450, Y),
+           op(unreal.MaterialExpressionMin, far("B", px, X + 300, Y + 160), far("A", py, X + 300, Y + 240), X + 450, Y + 160), X + 600, Y)
+    v = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, d, par("HrotClipSide", 1.0, X + 600, Y + 120), X + 750, Y),
+           par("HrotClipBias", 0.0, X + 750, Y + 120), X + 850, Y)
+    keep = E(unreal.MaterialExpressionSaturate, X + 1050, Y)
+    link(op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, v, c1(10.0, X + 850, Y + 120), X + 950, Y), c1(0.5, X + 950, Y + 120), X + 1000, Y), keep, "")
+    old = MEL.get_material_property_input_node(m, unreal.MaterialProperty.MP_OPACITY_MASK)
+    if old is not None:
+        pin = ""
+        try: pin = MEL.get_material_property_input_node_output_name(m, unreal.MaterialProperty.MP_OPACITY_MASK) or ""
+        except Exception: pass
+        mul = E(unreal.MaterialExpressionMultiply, X + 1200, Y); MEL.connect_material_expressions(old, pin, mul, "A"); link(keep, mul, "B"); keep = mul
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    MEL.connect_material_property(keep, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+
+
+def assign_ground(m):
+    """the terrain's material on its landscape; with HROT's band (U-29) both get an instance clipped at the collar"""
+    u = JOB["unreal"]
+    if not state.get("band"):
+        state["landscape"].set_editor_property("landscape_material", m); return
+    ground_clip(m); MEL.recompile_material(m)
+    c = u["clipCm"]
+    for part, side, bias, ls in (("core", 1.0, 0.0, state["landscape"]), ("band", -1.0, 5.0, state["band"])):
+        mi = fresh_asset("/Game/Hrot", tname("MI_HrotGround") + "_" + part, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mi.set_editor_property("parent", m)
+        MEL.set_material_instance_vector_parameter_value(mi, "HrotClip", unreal.LinearColor(c[0], c[1], c[2], c[3]))
+        MEL.set_material_instance_scalar_parameter_value(mi, "HrotClipSide", side)
+        MEL.set_material_instance_scalar_parameter_value(mi, "HrotClipBias", bias)
+        MEL.update_material_instance(mi)
+        ls.set_editor_property("landscape_material", mi)
+    log(f"ground material: the terrain and HROT's band clipped at the collar {c}")
 
 
 def step_ground_material():
@@ -218,8 +298,9 @@ def step_ground_material():
         MEL.connect_material_property(nrm_, "", unreal.MaterialProperty.MP_NORMAL)
         MEL.connect_material_property(rough_, "", unreal.MaterialProperty.MP_ROUGHNESS)
         MEL.connect_material_property(ao_, "", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+        ground_slope(m)   # U-28b: a dug wall lit as a wall
         MEL.recompile_material(m)
-        state["landscape"].set_editor_property("landscape_material", m)
+        assign_ground(m)
         log("ground material: Megascans grass / wild grass / forest floor / rock by our cover mask and slope")
         return
     grass = lerp(c3((0.075, 0.13, 0.035), -600, -500), c3((0.13, 0.16, 0.05), -600, -420), noise, -400, -450)   # pass 1: too yellow
@@ -233,8 +314,9 @@ def step_ground_material():
     MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = lerp(c1(0.92, 0, 100), c1(0.06, 0, 160), ts, 200, 100, out_alpha="G")
     MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    ground_slope(m)   # U-28b
     MEL.recompile_material(m)
-    state["landscape"].set_editor_property("landscape_material", m)
+    assign_ground(m)
     log("ground material: our forest / water / open mask + slope")
 
 

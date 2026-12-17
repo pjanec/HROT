@@ -83,7 +83,9 @@ def main():
     level = "/Game/Maps/" + name.replace("-", "_") + "_look"
     umap = os.path.join(os.path.dirname(os.path.abspath(a.project)), "Content", "Maps", level.rsplit("/", 1)[1] + ".umap")
     if os.path.exists(umap): os.remove(umap)
-    job = {"terrain": name, "unreal": dict(frame["unreal"], r16=fwd(os.path.join(folder, frame["unreal"]["r16"]))),
+    u_ = dict(frame["unreal"], r16=fwd(os.path.join(folder, frame["unreal"]["r16"])))
+    if u_.get("band"): u_["band"] = dict(u_["band"], r16=fwd(os.path.join(folder, u_["band"]["r16"])))   # U-29: HROT's band, the second landscape
+    job = {"terrain": name, "unreal": u_,
            "cover": fwd(os.path.join(folder, f"{name}.cover.png")), "trees": fwd(os.path.join(folder, f"{name}.trees.bin")),
            "mask": views["mask"], "views": views["views"], "level": level, "shots": fwd(a.shots),
            "out": fwd(os.path.join(folder, "look-result.json")), "settleSeconds": a.settle, "width": a.width, "height": a.height,
