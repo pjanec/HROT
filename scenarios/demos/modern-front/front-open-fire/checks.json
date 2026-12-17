@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md). R-4402: written BEFORE the feature, red until it lands. R-3130: every row here is a REALISM row (strict); outcomes are not judged. CE-13008.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md). R-4402: written BEFORE the feature, red until it lands. R-3130: every row here is a REALISM row (strict); outcomes are not judged. CE-13008. \u2b50 2026-12-17 (behaviors, CE-13008, R-3130): the row 'the Red across from him (Red F) opens fire within 20 s' is REMOVED as an OUTCOME row - measured (a probe, removed): Blue Foxhole, low in his hole, sees Red F at 0.1 s; Red F, upright in the open, first sees him at ~2 s and is down at ~3 s, before he could fire. Who sees first and survives is the fight's outcome, not the realism of the man. The realism it stood for (a man who SEES a hostile fires) is held by the other three rows. It returns as 'Red F fires OR is down within 20 s' once the 'any' combinator (DESIGN_Scenario_Regression.md, R-4077) is built.",
  "runFor": 60,
  "golden": false,
  "expect": [
@@ -7,13 +7,6 @@
    "name": "(1) Blue Foxhole's pair: someone opens fire within 20 s (CE-13008)",
    "on": "shot",
    "by": "Blue Foxhole",
-   "n": 1,
-   "before": 20
-  },
-  {
-   "name": "(1) the Red across from him opens fire within 20 s (CE-13008)",
-   "on": "shot",
-   "by": "Red F",
    "n": 1,
    "before": 20
   },
