@@ -80,28 +80,7 @@
    "MissionPlan": {
     "PlanData": {
      "activeTaskId": "00000000-0000-0000-0000-000000000000",
-     "tasks": [
-      {
-       "taskId": "c8f0ce7e-ca9a-54e4-8595-dd738510067c",
-       "executingEngine": "",
-       "behaviorName": "Order.Attack",
-       "behaviorParams": {
-        "Target": {
-         "NetworkId": 1001,
-         "Ref": "30ec7cf8-e5c5-5e26-8849-cd2a8471c9f0"
-        },
-        "Position": [
-         0,
-         0,
-         0
-        ],
-        "SearchRadius": 0,
-        "Speed": 0,
-        "HoldBack": true
-       },
-       "triggers": []
-      }
-     ]
+     "tasks": []
     }
    }
   },
@@ -246,6 +225,6 @@
     ]
    }
   },
-  "Description": "What: Blue Mover stands in the west end of a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground and is ordered to its east end (Order.Move to (649,100.5)); Red Watcher, 150 m north, is ordered to attack him (holding back). The straight line between the ends runs through the OPEN between the zig-zag's bays, 8 m from the trench at (605,100) and (635,100). Judge: (1) he moves; (2) he keeps to the trench \u2014 never within 3 m of the open points (605,100) or (635,100) (CE-13016: today a route takes the shortest line, ignoring cover \u2014 measured: none prefers a ditch); (3) moving along it he is never upright in the enemy's sight for 3 s (R-3130 realism: a man moves crouched in a 1 m trench). Check: scripts/scenario-regression.sh front-trench-move"
+  "Description": "What: Blue Mover stands in the west end of a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground and is ordered to its east end (Order.Move to (649,100.5)); Red Watcher, 150 m north, watches (no order: the scenario is about the route, and an attack order puts the mover under fire from the first second, where his contact reaction replaces the move \u2014 CE-3577's shape). The straight line between the ends runs through the OPEN between the zig-zag's bays, 8 m from the trench at (605,100) and (635,100). Judge: (1) he moves; (2) he keeps to the trench \u2014 never within 3 m of the open points (605,100) or (635,100) (CE-13016: today a route takes the shortest line, ignoring cover \u2014 measured: none prefers a ditch); (3) moving along it he is never upright in the enemy's sight for 3 s (R-3130 realism: a man moves crouched in a 1 m trench). Check: scripts/scenario-regression.sh front-trench-move"
  }
 }
