@@ -189,7 +189,14 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 case UnderFirePhase.Down:
                 {
-                    if (intentId != u.HoldIntentId) u.HoldIntentId = MoveToExecutor.Halt(world, self);   // a new move was handed to a man down
+                    if (intentId != u.HoldIntentId)   // a new move was handed to a man down
+                    {
+                        u.HoldIntentId = MoveToExecutor.Halt(world, self);
+                        // ⭐ CE-2593 — and he stays DOWN: the new move's issue asked its own gait's stance (LocomotionMoveTo.Issue), which
+                        //   stood him up to a crouch where he was halted. ⛔ Was: halted but crouched, still, in the open — 📐 of-platoon-attack:
+                        //   a play re-sending its move every few seconds raised a man down 103 times; Squad 3 Rifleman 1 crouched 7 s in the line's sight
+                        StanceRequest.Set(world, self, StanceId.Prone, DropBlendSeconds);
+                    }
                     if (lastFire > u.ReactedFireAt) u.ReactedFireAt = (SimInstant)lastFire;
                     bool lapsed = now - lastFire >= LapseSeconds;
                     bool covered = u.CoveredUntil > now;
