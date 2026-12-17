@@ -146,6 +146,8 @@ namespace Hrot.UI.Common.Adapters
                         && def.BrainTier != BehaviorConstants.BrainTierHsm
                         && def.BrainTier != BehaviorConstants.BrainTierBlueprint)
                         continue;
+                    // ⭐ CE-6558 (§14.7 D3) — an authored asset that names its classes fits only them; one that names none fits every entity
+                    if (registry.ClassesOf(name) is { Count: > 0 } classes && !BehaviorFit.FitsAnyClass(table, dis, tkbType, classes)) continue;
                 }
                 result.Add(name);
             }

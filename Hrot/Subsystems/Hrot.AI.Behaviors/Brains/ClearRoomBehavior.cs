@@ -62,7 +62,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.ClearRoom, Params = typeof(global::Hrot.Map.Definitions.Behavior.ClearRoomParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.ClearRoom, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.ClearRoomParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.ClearRoom, Curated = true, Group = "Library/Combat", ParamsType = typeof(ClearRoomBlackboard))]
         public static BTreeBuilder<ClearRoomBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<ClearRoomBlackboard, BTreeContext>()

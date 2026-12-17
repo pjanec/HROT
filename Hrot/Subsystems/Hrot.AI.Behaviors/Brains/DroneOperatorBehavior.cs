@@ -66,7 +66,7 @@ namespace Hrot.AI.Behaviors.Brains
             };
         }
 
-        [Behavior(BehaviorNames.DroneOperator, Params = typeof(DroneOperatorOrder), Categories = BehaviorCategory.Infantry,
+        [Behavior(BehaviorNames.DroneOperator, Classes = new[] { "Infantry" } /* CE-6558 */, Params = typeof(DroneOperatorOrder), Categories = BehaviorCategory.Infantry,
                   Description = "Launches his drones one at a time at an area (a drone operator).")]
         [BTreeDefinition(BehaviorNames.DroneOperator, Curated = true, Group = "Library/Combat", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()

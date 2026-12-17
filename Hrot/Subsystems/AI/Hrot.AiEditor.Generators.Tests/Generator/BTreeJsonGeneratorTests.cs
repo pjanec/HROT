@@ -133,6 +133,23 @@ public sealed class BTreeJsonGeneratorTests
         else bridge.Should().MatchRegex($@"\bGroup\s+= ""{group}"",");
     }
 
+    /// <summary>⭐ CE-6558 (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D3) — the asset's <c>Classes</c> reach the generated registration (the picker
+    /// then offers it only to those classes); an asset with none writes no line (offered to every entity). 🔴 Red-proof: drop the <c>Classes</c> line in
+    /// <c>BTreeBridgeEmitCore</c> ⇒ the first case fails.</summary>
+    [Theory]
+    [InlineData(new[] { "Infantry", "Armor" }, @"\bClasses\s+= new\[\] \{ ""Infantry"", ""Armor"" \},")]
+    [InlineData(null, null)]
+    public void CE6558_TheAssetsClasses_AreTheRegisteredClasses(string[]? classes, string? pattern)
+    {
+        var dto = BehaviorTreeAssetMapper.ToDto(LoadSampleScout());
+        dto.Classes = classes is null ? null : new System.Collections.Generic.List<string>(classes);
+        string json = BTreeJsonServices.Serialize(dto);
+        var bridge = RunGenerator(MakeAdditionalText("/repo/assets/behaviors/BTrees/Library/Tactics/SampleScout.btree.json", json)).GeneratedTrees
+            .First(t => t.FilePath.Contains("Registrar")).ToString();
+        if (pattern == null) bridge.Should().NotMatchRegex(@"\bClasses\s+=");
+        else bridge.Should().MatchRegex(pattern);
+    }
+
     /// <summary>⭐ CE-3164 — the group rule itself: Windows or Unix separators, any kind root, root-level ⇒ none.</summary>
     [Theory]
     [InlineData(@"C:\repo\assets\behaviors\BTrees\Demos\Urban\Ambush.btree.json", "Demos/Urban")]

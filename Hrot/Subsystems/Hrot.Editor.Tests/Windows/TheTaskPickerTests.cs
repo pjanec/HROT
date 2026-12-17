@@ -64,7 +64,7 @@ public sealed class TheTaskPickerTests : IDisposable
     private List<PickerEntry> EntriesOf(long tkbType)
     {
         var u = Unit(tkbType);
-        return TaskPicker.Entries(u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default);
+        return TaskPicker.Entries(u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default, developer: true);   // ⭐ CE-6558 — these rails count the tests behind the tick
     }
 
     private static Dictionary<string, List<string>> Folders(IEnumerable<PickerEntry> entries, bool hidden)
@@ -89,8 +89,8 @@ public sealed class TheTaskPickerTests : IDisposable
         var shown = Folders(entries, hidden: false);
         Assert.Equal(new[] { TaskPicker.OrdersFolder, "Movement", "Combat", "Weapons and vehicles", "Casualties and engineering", "Crowd and surrender", "Reactions" },
             TaskPicker.FolderOrder.Where(shown.ContainsKey).ToArray());                                        // the fixed order, "My behaviours" absent (no authored asset)
-        Assert.Equal(new[] { 4, 8, 18, 7, 8, 3, 5 }, TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count).ToArray());   // ⭐ CE-6555 (2026-12-16): +air defence / drone / seat fire / track target (Combat), +Parked bomb, Recon minefield, +Comply at checkpoint, +Back out, Mine strike — the library grew since the 44
-        Assert.Equal(53, shown.Values.Sum(l => l.Count));                                                      // 98 offered → 53 real tasks (+ the Wait leaf)
+        Assert.Equal("4,7,16,7,7,1,5", string.Join(",", TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count)));   // ⭐ CE-6555 (2026-12-16): +air defence / drone / seat fire / track target (Combat), +Parked bomb, Recon minefield, +Comply at checkpoint, +Back out, Mine strike — the library grew since the 44 · ⭐ CE-6558 (2026-12-17): −Push through (vehicles), −Radar SAM, −2 more Combat, −Parked bomb, −Baton charge / Hold the line (security forces), −Comply at checkpoint (civilians)
+        Assert.Equal(47, shown.Values.Sum(l => l.Count));                                                      // ⭐ CE-6558: 47 real tasks (was 53) (+ the Wait leaf)
         Assert.All(shown.Keys, f => Assert.Contains(f, TaskPicker.FolderOrder));                              // ⭐ CE-6555 ② — every curated group is one of the fixed folders (R-4184 Q-P4): no Civilian / Insurgent / Engineers root
         Assert.DoesNotContain(entries, e => e.Id is "beh:RamTarget" or "beh:StopAtSignal");                 // ⭐ CE-6555 ① — the vehicle drills fit vehicles, never a man on foot
         Assert.Equal(new[] { "Move", "Hold", "Attack", "Observe and fire" }, shown[TaskPicker.OrdersFolder]); // the class's generic orders, fixed order, named without the class
@@ -100,7 +100,26 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.DoesNotContain(entries, e => e.Id is "beh:PersonMove");                                         // the order is in the Orders folder once, not twice
         int hidden = entries.Count(e => ((TaskInfo)e.Tag!).Hidden);
         Assert.Equal(44, hidden);                                                                              // Tests/* 27 · Samples* 10 · Demos/* 7
-        Assert.Equal(53 + 1 + 44, entries.Count);                                                              // + Wait
+        Assert.Equal(47 + 1 + 44, entries.Count);                                                              // + Wait
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-6558</c> (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D5) — developer mode OFF: the tests, samples and demos are not listed at all and the
+    /// picker has no <i>Show tests and demos</i> tick; ON: the same tasks plus the tests behind the tick. 🔒 User, 2026-12-17: <i>"hide demos behind a
+    /// developer-mode switch"</i>. 🔴 Red-proof: drop the <c>!dev</c> skip in <c>TaskPicker.Entries</c> ⇒ hidden entries listed with the mode off.
+    /// </summary>
+    [Fact]
+    public void CE6558_DeveloperModeOff_ListsNoTestOrDemo_AndHasNoTick_OnAddsThemBehindTheTick()
+    {
+        var u = Unit(TkbEntityTypes.Infantry_Rifleman);
+        var choices = u.Svc.GetAvailableBehaviorChoices(u.Net);
+        var off = TaskPicker.Entries(u.Dis, choices, ParamsDtoRegistry.Default, developer: false);
+        var on = TaskPicker.Entries(u.Dis, choices, ParamsDtoRegistry.Default, developer: true);
+        Assert.DoesNotContain(off, e => ((TaskInfo)e.Tag!).Hidden);
+        Assert.Contains(on, e => ((TaskInfo)e.Tag!).Hidden);
+        Assert.Equal(on.Count(e => !((TaskInfo)e.Tag!).Hidden), off.Count);                                       // the real tasks are the same either way
+        Assert.Null(TaskPicker.Request("Rifleman", u.Dis, choices, ParamsDtoRegistry.Default, developer: false).HideToggle);
+        Assert.NotNull(TaskPicker.Request("Rifleman", u.Dis, choices, ParamsDtoRegistry.Default, developer: true).HideToggle);
     }
 
     [Fact]
@@ -155,7 +174,7 @@ public sealed class TheTaskPickerTests : IDisposable
         var u = Unit(TkbEntityTypes.Infantry_Rifleman);
         var registry = new PickerRegistry();
         registry.SetServices(new NoIcons(), new NodeEditor.Core.DefaultTheme());
-        var request = TaskPicker.Request("Rifleman 1 (Infantry)", u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default);
+        var request = TaskPicker.Request("Rifleman 1 (Infantry)", u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default, developer: true);
         TaskPick? picked = null;
         using var frame = UiFrameHarness.Begin(1240, 640);
         new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
@@ -166,7 +185,7 @@ public sealed class TheTaskPickerTests : IDisposable
         var roots = rows.Where(r => r.IsFolder && r.Depth == 0).Select(r => r.Label).ToArray();
         Assert.Equal(new[] { TaskPicker.OrdersFolder, "Movement", "Combat", "Weapons and vehicles", "Casualties and engineering", "Crowd and surrender", "Reactions" }, roots);
         Assert.Equal("Wait", rows[^1].Label);                                                                  // the plan's pause: a root leaf after the folders
-        Assert.Equal(54, registry.ListedCount);                                                                // 53 tasks + Wait (CE-6555, 2026-12-16; was 44); the tests are hidden
+        Assert.Equal(48, registry.ListedCount);                                                                // 47 tasks + Wait (CE-6558, 2026-12-17; was 53); the tests are hidden
 
         for (int i = 0; i < 3; i++) frame.Step(registry.DrawFrame);
         Assert.Contains("Move to location", registry.TreeRows().Select(r => r.Label));                           // Orders and Movement start open, the rest closed
@@ -178,9 +197,9 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.Equal(new[] { "Move", "Hold", "Attack", "Observe and fire" }, labels.Skip(o + 1).Take(4).ToArray());
 
         registry.ShowHidden = true;                                                                            // the tick
-        Assert.Equal(54 + 44, registry.ListedCount);
+        Assert.Equal(48 + 44, registry.ListedCount);
         registry.ShowHidden = false;
-        Assert.Equal(54, registry.ListedCount);
+        Assert.Equal(48, registry.ListedCount);
 
         // 0 B: a drawn idle frame (the tree is built once per list, so the frames after a refilter are the warm-up)
         Action drawPicker = registry.DrawFrame;   // one delegate: a method group converted per call allocates

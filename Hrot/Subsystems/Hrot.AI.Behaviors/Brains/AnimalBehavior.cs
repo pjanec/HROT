@@ -140,7 +140,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>📄 AN-1: Graze ⇄ Rest (the herd's night); Graze / Rest ⇒ Alert (uneasy) ⇒ Flee (panic); Alert ⇒ Graze (calm); Flee ⇒ Recover once
         /// it has run and is below panic; Recover ⇒ Flee (a new panic) or Graze (calm, looked back); down ⇒ Casualty from every state, first.</summary>
-        [Behavior(BehaviorNames.AnimalHsm, Params = typeof(NoParams), Categories = BehaviorCategory.Civilian)]
+        [Behavior(BehaviorNames.AnimalHsm, Classes = new[] { "LandAnimal", "AirAnimal" } /* CE-6558 */, Params = typeof(NoParams), Categories = BehaviorCategory.Civilian)]
         [HsmDefinition(BehaviorNames.AnimalHsm, Curated = true, Group = "Library/Animals", ParamsType = typeof(AnimalBlackboard))]
         public static StateMachineGraph BuildAnimalMachine()
         {

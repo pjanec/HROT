@@ -187,6 +187,8 @@ public static class HsmBridgeEmitCore
         sb.AppendLine($"{pad2}{Indent}Name          = \"{name}\",");
         if (!string.IsNullOrEmpty(dto.Group))   // ⭐ CE-3164 (R-268) — the picker folder, from the asset's folder
             sb.AppendLine($"{pad2}{Indent}Group         = {BehaviorGroups.Literal(dto.Group!)},");
+        if (BehaviorGroups.ClassesLiteral(dto.Classes) is { } classes)   // ⭐ CE-6558 — the entity classes it fits (none ⇒ every entity)
+            sb.AppendLine($"{pad2}{Indent}Classes       = {classes},");
         sb.AppendLine($"{pad2}{Indent}BrainTier     = BehaviorConstants.BrainTierHsm,");
         sb.AppendLine($"{pad2}{Indent}HsmDefinition = blob,");
         // ⭐⭐ CE-370 — SYMBOLICATION. Three production consumers read

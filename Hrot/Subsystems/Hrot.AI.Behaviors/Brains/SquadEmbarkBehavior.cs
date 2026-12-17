@@ -56,7 +56,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.SquadEmbark, Params = typeof(SquadEmbarkParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Embark), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.SquadEmbark, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(SquadEmbarkParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Embark), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.SquadEmbark, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(SquadEmbarkBlackboard))]
         public static BTreeBuilder<SquadEmbarkBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SquadEmbarkBlackboard, BTreeContext>()
@@ -157,7 +157,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class SquadRideBehavior
     {
-        [Behavior(BehaviorNames.SquadRide, Params = typeof(global::Hrot.Map.Definitions.Behavior.NoParams), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.SquadRide, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.NoParams), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.SquadRide, Curated = true, Group = "Library/Weapons and vehicles")]
         public static BTreeBuilder<byte, BTreeContext> BuildTree()
             => new BTreeBuilder<byte, BTreeContext>()

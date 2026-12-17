@@ -94,7 +94,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.ClearLane, Params = typeof(ClearLaneParamsJsonDto), Categories = BehaviorCategory.MilitaryApc,
+        [Behavior(BehaviorNames.ClearLane, Classes = new[] { "MineClearer" } /* CE-6558 */, Params = typeof(ClearLaneParamsJsonDto), Categories = BehaviorCategory.MilitaryApc,
             Description = "The mine clearer drives a lane through a minefield with its plough / flail on.")]
         [BTreeDefinition(BehaviorNames.ClearLane, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(ClearLaneBlackboard))]
         public static BTreeBuilder<ClearLaneBlackboard, BTreeContext> BuildTree()
@@ -203,7 +203,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.CrossLane, Params = typeof(CrossLaneParamsJsonDto), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.CrossLane, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(CrossLaneParamsJsonDto), Categories = BehaviorCategory.Commander,
             Description = "A squad crosses a cleared minefield lane in single file along its axis.")]
         [BTreeDefinition(BehaviorNames.CrossLane, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(CrossLaneBlackboard))]
         public static BTreeBuilder<CrossLaneBlackboard, BTreeContext> BuildTree()
@@ -319,7 +319,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.Breach, Params = typeof(BreachParamsJsonDto), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.Breach, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Params = typeof(BreachParamsJsonDto), Categories = BehaviorCategory.Commander,
             Description = "Breaches a minefield: fire and smoke on the far side, the clearer cuts a lane, the assault crosses in single file.")]
         [BTreeDefinition(BehaviorNames.Breach, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(BreachBlackboard))]
         public static BTreeBuilder<BreachBlackboard, BTreeContext> BuildTree()

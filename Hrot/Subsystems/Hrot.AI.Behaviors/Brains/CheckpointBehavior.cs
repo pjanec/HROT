@@ -70,7 +70,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.Checkpoint, Params = typeof(CheckpointParamsJsonDto), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.Checkpoint, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(CheckpointParamsJsonDto), Categories = BehaviorCategory.Commander,
             Description = "A squad mans a vehicle checkpoint at the end of an approach route: a stopper, two searchers, the machine gun and the reaction, watching who comes in.")]
         [BTreeDefinition(BehaviorNames.Checkpoint, Curated = true, Group = "Library/Combat", ParamsType = typeof(CheckpointBlackboard))]
         public static BTreeBuilder<CheckpointBlackboard, BTreeContext> BuildTree()

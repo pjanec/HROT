@@ -101,7 +101,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.GreyZoneDash, Params = typeof(GreyZoneDashParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Dash),
+        [Behavior(BehaviorNames.GreyZoneDash, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Params = typeof(GreyZoneDashParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Dash),
             Categories = BehaviorCategory.Commander,
             Description = "Bikes cross an exposed zone at full speed, spaced, never stopping; they break across a diving drone and dismount at the edge.")]
         [BTreeDefinition(BehaviorNames.GreyZoneDash, Curated = true, Group = "Library/Movement", ParamsType = typeof(GreyZoneDashBlackboard))]

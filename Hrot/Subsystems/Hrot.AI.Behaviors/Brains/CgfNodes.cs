@@ -647,7 +647,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the MoveToLocation BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.MoveToLocation, Params = typeof(global::Hrot.Map.Definitions.Behavior.MoveToLocationParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Moves to a location.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.MoveToLocation, Classes = new[] { "Infantry", "SecurityForce", "Civilian", "LandPlatform", "AirPlatform" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.MoveToLocationParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Moves to a location.")]   // ⭐ CE-2134
         [BTreeDefinition("MoveToLocation", Curated = true, Group = "Library/Movement", ParamsType = typeof(MoveToLocationParams))]
         public static BTreeBuilder<MoveToBlackboard, BTreeContext> BuildMoveToLocationTree()
         {
@@ -658,7 +658,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the FollowRoute BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.FollowRoute, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.FollowRoute, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
         [BTreeDefinition("FollowRoute", Curated = true, Group = "Library/Movement", ParamsType = typeof(FollowRouteParams))]
         public static BTreeBuilder<FollowRouteBlackboard, BTreeContext> BuildFollowRouteTree()
         {
@@ -669,7 +669,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the JoinFormation BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.JoinFormation, Params = typeof(global::Hrot.AI.Behaviors.Brains.CgfNodes.JoinFormationParams), Categories = BehaviorCategory.Infantry, Description = "Takes its place in a formation and keeps it.")]   // ⭐ CE-2134 — what the identity parse fills (BEH003)
+        [Behavior(BehaviorNames.JoinFormation, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(global::Hrot.AI.Behaviors.Brains.CgfNodes.JoinFormationParams), Categories = BehaviorCategory.Infantry, Description = "Takes its place in a formation and keeps it.")]   // ⭐ CE-2134 — what the identity parse fills (BEH003)
         [BTreeDefinition("JoinFormation", Curated = true, Group = "Library/Movement", ParamsType = typeof(JoinFormationParams))]
         public static BTreeBuilder<JoinFormationBlackboard, BTreeContext> BuildJoinFormationTree()
         {
@@ -680,7 +680,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the WanderMilitary BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.WanderMilitary, Params = typeof(global::Hrot.Map.Definitions.Behavior.NoParams), Categories = BehaviorCategory.MilitaryApc)]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.WanderMilitary, Classes = new[] { "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.NoParams), Categories = BehaviorCategory.MilitaryApc)]   // ⭐ CE-2134
         [BTreeDefinition("WanderMilitary", Curated = true, Group = "Library/Movement")]
         // ⭐ P4-②: `byte` here, and it is the RAW-DELEGATE case so nothing is lost. A selector-form
         //   builder still needs a struct with fields (which is why the wrapper structs stay — §30.18);
@@ -696,7 +696,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the FireAtTarget BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.FireAtTarget, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtTargetParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a chosen target.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.FireAtTarget, Classes = new[] { "Infantry", "SecurityForce", "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle", "Helicopter" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtTargetParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a chosen target.")]   // ⭐ CE-2134
         [BTreeDefinition("FireAtTarget", Curated = true, Group = "Library/Combat", ParamsType = typeof(FireAtTargetParams))]
         public static BTreeBuilder<FireAtTargetBlackboard, BTreeContext> BuildFireAtTargetTree()
         {

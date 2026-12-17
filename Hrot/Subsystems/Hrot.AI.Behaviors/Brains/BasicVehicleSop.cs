@@ -50,7 +50,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe void Resolve(string json, byte* memory, int capacity, EntityRepository world, Entity self)
             => BehaviorParams.RequireNoStoredFields(json, BehaviorNames.BasicVehicleSop, typeof(NoParams).FullName!);
 
-        [Behavior(BehaviorNames.BasicVehicleSop, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.BasicVehicleSop, Classes = new[] { "LandPlatform" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.BasicVehicleSop, AssetId = "a2165000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop",
             ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> Build()

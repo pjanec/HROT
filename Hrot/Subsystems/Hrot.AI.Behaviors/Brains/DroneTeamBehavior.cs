@@ -44,7 +44,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in DroneTeamParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
             => block.Team = new DroneTeamParams { Watch = authored.Watch, Strike = authored.Strike };
 
-        [Behavior(BehaviorNames.DroneTeam, Params = typeof(DroneTeamParamsJsonDto), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.DroneTeam, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Params = typeof(DroneTeamParamsJsonDto), Categories = BehaviorCategory.Commander,
                   Description = "A drone team watches the objective with its recon drone and strikes the reported posts with the others.")]
         [BTreeDefinition(BehaviorNames.DroneTeam, Curated = true, Group = "Library/Orders", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()

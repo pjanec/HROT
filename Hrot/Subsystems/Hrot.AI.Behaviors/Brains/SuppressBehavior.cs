@@ -190,7 +190,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.Suppress, Params = typeof(SuppressParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Keeps a target under fire to pin it down.")]
+        [Behavior(BehaviorNames.Suppress, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(SuppressParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Keeps a target under fire to pin it down.")]
         [BTreeDefinition(BehaviorNames.Suppress, Curated = true, Group = "Library/Combat", ParamsType = typeof(SuppressBlackboard))]
         public static BTreeBuilder<SuppressBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SuppressBlackboard, BTreeContext>()

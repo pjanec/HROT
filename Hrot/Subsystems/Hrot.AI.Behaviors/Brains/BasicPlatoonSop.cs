@@ -37,7 +37,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe void Resolve(string json, byte* memory, int capacity, EntityRepository world, Entity self)
             => BehaviorParams.RequireNoStoredFields(json, BehaviorNames.BasicPlatoonSop, typeof(NoParams).FullName!);
 
-        [Behavior(BehaviorNames.BasicPlatoonSop, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.BasicPlatoonSop, Classes = new[] { "InfantryPlatoon", "TankPlatoon" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.BasicPlatoonSop, AssetId = "a2294000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop",
             ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> Build()

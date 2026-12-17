@@ -52,7 +52,7 @@ namespace Hrot.AI.Behaviors.Brains
             };
             block.State = default;
         }
-[Behavior(BehaviorNames.SquadHold, Params = typeof(global::Hrot.Map.Definitions.Behavior.SquadHoldParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Hold), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134
+[Behavior(BehaviorNames.SquadHold, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.SquadHoldParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Hold), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134
 
         [BTreeDefinition(BehaviorNames.SquadHold, Curated = true, Group = "Library/Combat", ParamsType = typeof(SquadHoldBlackboard))]
         public static BTreeBuilder<SquadHoldBlackboard, BTreeContext> BuildTree()
@@ -162,7 +162,7 @@ namespace Hrot.AI.Behaviors.Brains
             ArrivalRadius       = arrival > 0f ? arrival : 8f,
             BoundTimeoutSeconds = timeout > 0f ? timeout : 60f,
         };
-[Behavior(BehaviorNames.BreakContact, Params = typeof(global::Hrot.Map.Definitions.Behavior.BreakContactParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.BreakContact), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134
+[Behavior(BehaviorNames.BreakContact, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.BreakContactParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.BreakContact), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134
 
         [BTreeDefinition(BehaviorNames.BreakContact, Curated = true, Group = "Library/Reactions", ParamsType = typeof(BreakContactBlackboard))]
         public static BTreeBuilder<BreakContactBlackboard, BTreeContext> BuildTree()
@@ -536,7 +536,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Order.Unfit = new SquadHoldParams { Speed = speed };                                                 // ⭐ CE-2466 R5
             block.State = default;
         }
-[Behavior(BehaviorNames.ReactToContact, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-4621 M-3 (CD-1) */ Params = typeof(global::Hrot.Map.Definitions.Behavior.ReactToContactParamsJsonDto), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134
+[Behavior(BehaviorNames.ReactToContact, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-4621 M-3 (CD-1) */ Params = typeof(global::Hrot.Map.Definitions.Behavior.ReactToContactParamsJsonDto), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134
 
         [BTreeDefinition(BehaviorNames.ReactToContact, Curated = true, Group = "Library/Reactions", ParamsType = typeof(ReactToContactBlackboard))]
         public static BTreeBuilder<ReactToContactBlackboard, BTreeContext> BuildTree()

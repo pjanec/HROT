@@ -40,6 +40,10 @@ public sealed record CompileOptions(
     // the generator that holds the path (BehaviorGroups.FromAssetPath). Null ⇒ no group (the picker's "Other").
     string? BehaviorGroup = null,
 
+    // ⭐ CE-6558 (§14.7 D3) — the C# of a blueprint BEHAVIOUR's Classes line (new[] { "Infantry" }), formatted by the generator from the asset's
+    // Classes (BehaviorGroups.ClassesLiteral, the one formatter the BTree / HSM emitters use). Null ⇒ no line (fits every entity).
+    string? BehaviorClassesLiteral = null,
+
     // ⭐ CE-2135 P4 (R-2004, docs/DESIGN_Orders_Params_Entity_Classes.md §13.10 P4-a) — where a named params DTO's fields come from.
     // Null is the NORMAL case (ReflectionParamsDtoFieldSource over the loaded assemblies); the Roslyn generator supplies one over its
     // compilation, exactly as it supplies ClrSignatureResolver.

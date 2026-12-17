@@ -100,7 +100,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Plan.Count = n;
         }
 
-        [Behavior(BehaviorNames.UrbanMovement, Params = typeof(UrbanMovementParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.UrbanMovement, Classes = new[] { "InfantryPlatoon" } /* CE-6558 */, Params = typeof(UrbanMovementParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [HsmDefinition(BehaviorNames.UrbanMovement, Curated = true, Group = "Library/Movement", ParamsType = typeof(UrbanMovementBlackboard))]
         public static StateMachineGraph BuildUrbanMovement()
         {

@@ -194,7 +194,7 @@ namespace Hrot.AI.Behaviors.Brains
             p.Posts++;
         }
 
-        [Behavior(BehaviorNames.SupportByFire, Params = typeof(SupportByFireParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.SupportByFire), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.SupportByFire, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(SupportByFireParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.SupportByFire), Categories = BehaviorCategory.Commander,
                   Description = "A squad's base of fire: holds at the support point and keeps the reported posts under sustained fire.")]
         [BTreeDefinition(BehaviorNames.SupportByFire, Curated = true, Group = "Library/Combat", ParamsType = typeof(SupportByFireBlackboard))]
         public static BTreeBuilder<SupportByFireBlackboard, BTreeContext> BuildTree()

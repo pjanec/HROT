@@ -68,7 +68,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.HoldTheLine, Params = typeof(HoldTheLineParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Holds a position against attackers.")]
+        [Behavior(BehaviorNames.HoldTheLine, Classes = new[] { "SecurityForce" } /* CE-6558 */, Params = typeof(HoldTheLineParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Holds a position against attackers.")]
         [BTreeDefinition(BehaviorNames.HoldTheLine, Curated = true, Group = "Library/Combat", ParamsType = typeof(HoldTheLineBlackboard))]
         public static BTreeBuilder<HoldTheLineBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<HoldTheLineBlackboard, BTreeContext>()

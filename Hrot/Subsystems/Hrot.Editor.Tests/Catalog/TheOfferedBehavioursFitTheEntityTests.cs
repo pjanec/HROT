@@ -16,6 +16,7 @@ using Hrot.CGF.Configuration;
 using Hrot.Core;
 using Hrot.Core.Mission;
 using Hrot.Core.Tkb;
+using Hrot.Map.Definitions.Behavior;
 using Hrot.Map.Common;
 using Hrot.UI.Common.AddEntity;
 using Hrot.UI.Common.Adapters;
@@ -212,8 +213,62 @@ public sealed class TheOfferedBehavioursFitTheEntityTests : IDisposable
             foreach (var n in everything)
             {
                 if (_registry.TryGetId(n, out int bid) && _registry.TryGetDefinition(bid, out var d) && d.CarriesSopOrders) continue;   // an SOP is never a task
+                if (_registry.ClassesOf(n).Count > 0) continue;   // ⭐ CE-6558 D3 — an authored asset that names its classes fits only them
                 Assert.True(offered.Contains(n), $"{id} {name} lost the undeclared '{n}'");
             }
         }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-6558</c> (§14.7 D3) — an AUTHORED asset (BTree / HSM / blueprint, no <c>[Behavior]</c>) that names its classes in its JSON
+    /// (registered as <c>BehaviorDefinition.Classes</c>) is offered only to them; one that names none is still offered to every entity (§14 rule 2).
+    /// 🔴 Red-proof: drop the <c>ClassesOf</c> check in <c>ScenarioMissionService.FittingBehaviours</c> ⇒ the rifleman is offered the tank's tree.
+    /// </summary>
+    [Fact]
+    public void CE6558_AnAuthoredAssetThatNamesItsClasses_IsOfferedOnlyToThem_OneThatNamesNone_ToEveryEntity()
+    {
+        _registry.Register(9101, "MyTankTree", new BehaviorDefinition { Name = "MyTankTree", BrainTier = BehaviorConstants.BrainTierBTree, Classes = new[] { "Tank" } });
+        _registry.Register(9102, "MyAnyoneHsm", new BehaviorDefinition { Name = "MyAnyoneHsm", BrainTier = BehaviorConstants.BrainTierHsm });
+        Assert.Equal(new[] { "Tank" }, _registry.ClassesOf("MyTankTree"));
+        var tank = OfferedByTkb(TkbEntityTypes.Tank_M1Abrams);
+        var man = OfferedByTkb(TkbEntityTypes.Infantry_Rifleman);
+        Assert.Contains("MyTankTree", tank);
+        Assert.DoesNotContain("MyTankTree", man);
+        Assert.Contains("MyAnyoneHsm", tank);
+        Assert.Contains("MyAnyoneHsm", man);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-6558</c> (§14.7 D2) — EVERY curated behaviour names the classes that can run it: its own <c>Classes</c>, its order name's class
+    /// prefix or its echelon's routing rows — never the coarse categories (an <c>AllMilitary</c> door breach offered to a tank) and never nothing
+    /// (a curated behaviour offered to an archery target). 🔒 User, 2026-12-17: <i>"Are now all behaviors categorized properly? So are they offered per
+    /// entity type?"</i> 🔴 Red-proof: drop the <c>Classes</c> off any one curated <c>[Behavior]</c> ⇒ it is listed here.
+    /// </summary>
+    [Fact]
+    public void CE6558_EveryCuratedBehaviour_NamesItsClasses_NeverByCategory_NeverNone()
+    {
+        var declared = ParamsDtoRegistry.Default;
+        var wrong = new List<string>();
+        foreach (var d in declared.Behaviors)
+        {
+            var rule = BehaviorFit.RuleOf(declared, EntityClassTable.Default, d.Name);
+            // the Objective / Trigger categories are EXACT (each names one pseudo-class, the TKB 8860 / 8861 brain) — not the coarse kind
+            bool exactCategory = rule == FitRule.Category && d.Categories is BehaviorCategory.Objective or BehaviorCategory.Trigger;
+            // a behaviour gated only by EQUIPMENT (Requires: a device's DeviceInfo, a cabin's CarrierStations, a drone's battery) is exact as well —
+            //   a device entity has no DIS, so a class would hide it from the very entity that runs it
+            bool byEquipment = rule == FitRule.None && d.Requires.Count > 0;
+            if (rule is not (FitRule.Declared or FitRule.OrderPrefix or FitRule.Echelon) && !exactCategory && !byEquipment)
+                wrong.Add($"{d.Name} ({rule}{(d.Categories != BehaviorCategory.None ? ": " + d.Categories : "")}) — {d.DeclaredOn}");
+        }
+        Assert.True(wrong.Count == 0, $"{wrong.Count} curated behaviours name no classes of their own:\n  " + string.Join("\n  ", wrong));
+    }
+
+    /// <summary>⭐ CE-6558 (§14.7) — every class a curated behaviour declares is a class of the table (or a pseudo-class): a typo would fit nobody, silently.</summary>
+    [Fact]
+    public void CE6558_EveryDeclaredClass_IsAClassOfTheTable()
+    {
+        var known = new HashSet<string>(EntityClassTable.Default.Classes.Select(c => c.Name), StringComparer.Ordinal) { BehaviorFit.ObjectiveClass, BehaviorFit.TriggerClass };
+        var wrong = ParamsDtoRegistry.Default.Behaviors.SelectMany(d => d.Classes.Where(c => !known.Contains(c)).Select(c => d.Name + ": " + c)).ToList();
+        Assert.True(wrong.Count == 0, "unknown classes: " + string.Join(", ", wrong));
     }
 }

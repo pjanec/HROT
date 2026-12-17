@@ -80,7 +80,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.SupportCommand, Params = typeof(SupportCommandParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.SupportCommand, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(SupportCommandParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.SupportCommand, Curated = true, Group = "Library/Combat", ParamsType = typeof(SupportCommandBlackboard))]
         public static BTreeBuilder<SupportCommandBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SupportCommandBlackboard, BTreeContext>()

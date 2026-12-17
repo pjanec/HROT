@@ -61,7 +61,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.PushThrough, Params = typeof(PushThroughParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Drives through a contested area without stopping.")]
+        [Behavior(BehaviorNames.PushThrough, Classes = new[] { "Armor", "WheeledUtility", "ArmoredUtilityVehicle" } /* CE-6558 */, Params = typeof(PushThroughParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Drives through a contested area without stopping.")]
         [BTreeDefinition(BehaviorNames.PushThrough, Curated = true, Group = "Library/Movement", ParamsType = typeof(PushThroughBlackboard))]
         public static BTreeBuilder<PushThroughBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<PushThroughBlackboard, BTreeContext>()

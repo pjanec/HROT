@@ -55,7 +55,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe void Resolve(string json, byte* memory, int capacity, EntityRepository world, Entity self)
             => BehaviorParams.RequireNoStoredFields(json, BehaviorNames.FireFromSeat, typeof(NoParams).FullName!);
 
-        [Behavior(BehaviorNames.FireFromSeat, Params = typeof(NoParams), Categories = BehaviorCategory.AllMilitary,
+        [Behavior(BehaviorNames.FireFromSeat, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(NoParams), Categories = BehaviorCategory.AllMilitary,
             Description = "From a firing seat, fires at an enemy it sees inside the seat's arc.")]
         [BTreeDefinition(BehaviorNames.FireFromSeat, Curated = true, Group = "Library/Combat", ParamsType = typeof(FireFromSeatBlackboard))]
         public static BTreeBuilder<FireFromSeatBlackboard, BTreeContext> BuildTree()

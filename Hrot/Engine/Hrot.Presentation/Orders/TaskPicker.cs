@@ -95,9 +95,12 @@ public static class TaskPicker
         return IsHiddenGroup(group) ? group : MyBehaviours + "/" + group;
     }
 
-    /// <summary>The picker's entries for a unit of DIS type <paramref name="dis"/>. Allocates — built once, when the picker opens.</summary>
-    public static List<PickerEntry> Entries(DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry)
+    /// <summary>The picker's entries for a unit of DIS type <paramref name="dis"/>. Allocates — built once, when the picker opens.
+    /// ⭐ CE-6558 (§14.7 D5) — <paramref name="developer"/> (default: <see cref="DeveloperSettings.Current"/>): off ⇒ the tests, samples and demos are
+    /// not listed at all; on ⇒ listed behind the <see cref="HideLabel"/> tick.</summary>
+    public static List<PickerEntry> Entries(DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry, bool? developer = null)
     {
+        bool dev = developer ?? Hrot.UI.Common.DeveloperSettings.Current.DeveloperMode;
         var list = new List<PickerEntry>();
         var skip = new HashSet<string>(StringComparer.Ordinal);   // the behaviours the orders resolve to: they are in the Orders folder, once
 
@@ -127,6 +130,7 @@ public static class TaskPicker
             registry.TryGetBehavior(b.Name, out var decl);
             string folder = FolderOf(b.Group);
             bool hidden = IsHiddenGroup(b.Group);
+            if (hidden && !dev) continue;   // ⭐ CE-6558 — a test / sample / demo is a developer's, never an instructor's
             var info = new TaskInfo(new TaskPick(TaskPickKind.Behaviour, b.Name), TaskNames.Words(b.Name), folder + " · " + b.Name,
                 decl?.Description ?? "", decl != null ? ParamsOf(decl.ParamsType) : Array.Empty<(string, string)>(), FitsOf(decl), hidden);
             list.Add(new PickerEntry("beh:" + b.Name, info.Title, info.Description, hidden ? b.Group : folder,
@@ -140,22 +144,25 @@ public static class TaskPicker
     }
 
     /// <summary>The picker request for <i>+ Add task</i> on <paramref name="unitTitle"/>.</summary>
-    public static PickerRequest Request(string unitTitle, DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry)
-        => new()
+    public static PickerRequest Request(string unitTitle, DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry, bool? developer = null)
+    {
+        bool dev = developer ?? Hrot.UI.Common.DeveloperSettings.Current.DeveloperMode;
+        return new()
         {
             ContextKey = ContextKey,
             Title = "Add a task — " + unitTitle,
             Layout = PickerLayout.Tree,
-            ItemsProvider = () => Entries(dis, behaviours, registry),
+            ItemsProvider = () => Entries(dis, behaviours, registry, dev),
             FolderOrder = FolderOrder,
             InitiallyOpenFolders = new[] { OrdersFolder, "Movement" },   // the unit's own orders and the movement tasks are the first thing in view (mockup)
             KeepEntryOrder = true,
-            HideToggle = new PickerHideToggle(HideLabel, e => e.Tag is TaskInfo { Hidden: true }),
+            HideToggle = dev ? new PickerHideToggle(HideLabel, e => e.Tag is TaskInfo { Hidden: true }) : null,   // ⭐ CE-6558 — the tick only in developer mode
             DrawPane = DrawPane,
             SidePaneWidth = 340f,
             DefaultSize = new Vector2(900f, 560f),
             Actions = new[] { new PickerAction("add", "Add", IsDefault: true) },
         };
+    }
 
     /// <summary>⭐ CE-4954 (LC-26) — THE entry that opens the task picker for a unit, called by the Orders tab's <i>+ Add task</i> AND the Brain tab's <i>Assign</i> (one picker for one concept, ruling 9):
     /// the unit's title, its DIS type, what FITS it (<c>GetAvailableBehaviorChoices</c>, CE-4350). The answer arrives later through <paramref name="onPick"/> (a confirmed pick only). False when the entity has no network id.</summary>

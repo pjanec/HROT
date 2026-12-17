@@ -206,6 +206,7 @@ public static class HsmAssetMapper
             ? new Hrot.AiEditor.Persistence.BTree.BehaviorResolverRefDto { AssetId = resolver.AssetId, Name = resolver.Name, ShapeHash = resolver.ShapeHash }
             : null;
         dto.ParamsDtoTypeId = asset.ParamsDtoTypeId;   // ⭐ CE-2133 — must round-trip like the resolver
+        dto.Classes = asset.Classes is { Count: > 0 } c ? new System.Collections.Generic.List<string>(c) : null;   // ⭐ CE-6558 — round-trips
         dto.ParamsDefaultJson = Hrot.Editor.AiShared.Blackboard.ReservedParamsVariable.Find(asset.BlackboardVariables)?.DefaultValueJson
                                 ?? asset.ParamsDefaultJson;   // ⭐ CE-2135
 
@@ -444,6 +445,7 @@ public static class HsmAssetMapper
         asset.BlackboardTypeName = dto.BlackboardTypeName;
         if (dto.Resolver is { } rr) asset.Resolver = new BehaviorResolverRef(rr.AssetId, rr.Name, rr.ShapeHash);   // ⭐ CE-503
         asset.ParamsDtoTypeId = dto.ParamsDtoTypeId;   // ⭐ CE-2133
+        asset.Classes = dto.Classes is { Count: > 0 } cls ? new System.Collections.Generic.List<string>(cls) : null;   // ⭐ CE-6558
         asset.ParamsDefaultJson = dto.ParamsDefaultJson;   // ⭐ CE-2135
 
         asset.CanvasPanOffset = new Vector2(dto.Canvas.PanX, dto.Canvas.PanY);

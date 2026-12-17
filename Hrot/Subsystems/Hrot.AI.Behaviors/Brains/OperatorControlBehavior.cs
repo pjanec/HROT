@@ -562,7 +562,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in NoParams authored, ref OperatorControlBlackboard block, EntityRepository world, Entity self)
             => block.Control = default;
 
-        [Behavior(BehaviorNames.OperatorControl, Params = typeof(NoParams))]   // ⭐ CE-2135 (P3) — it takes nothing (P1: NoParams)
+        [Behavior(BehaviorNames.OperatorControl, Classes = new[] { "Person", "Platform" } /* CE-6558 */, Params = typeof(NoParams))]   // ⭐ CE-2135 (P3) — it takes nothing (P1: NoParams)
         [BTreeDefinition(BehaviorNames.OperatorControl, Curated = true, Group = "Operator", ParamsType = typeof(OperatorControlBlackboard))]
         public static BTreeBuilder<OperatorControlBlackboard, BTreeContext> BuildOperatorControlTree()
             => new BTreeBuilder<OperatorControlBlackboard, BTreeContext>()
