@@ -1402,6 +1402,7 @@ freezes"* but kept the hard filter, so its open-ground answer existed only when 
 | A5 | `CoverPointsGenerator` no longer writes `StanceHeight` into `Flags` — it was landing in §4.2 bits 0–1 | — |
 | A6 | `AccurateLineOfSightTest` got the same H4 gate fix, real heights (was a fixed Z 1.5 m) and §4.2 flag bits | ⛔ §19.6 "accurate LOS rework not in this slice" — only the defects, not a rework |
 | A7 | `TerrainCoverProvider` is built in `TerrainResidency.Prepare` (off-thread, beside the navmesh bake) and published at `Commit`; `Unload` publishes an empty one | §19.4 said "Commit" only |
+| A8 | ⭐ **`CE-13012` (`2026-12-17`): the cross-node rail's cover SEEKER is a man.** It used an M1; since `CE-4691` a vehicle's hide must hide its WHOLE HULL (`CheapLineOfSightTest`, `DESIGN_Vehicle_Exposure_Cycle` §hide), and no test-town point near (300, 80) hides 2.44 m of hull from the T72 — 📐 0 of 32 kept vs 19 for a crouched man, measured on the SimHost through the solver's own world query. The cross-host path was never broken | the rail's M1 under §19.5's crouched-eye rule |
 
 **Rails:** `TerrainEqsTests` (25 — sight both ways, no-terrain, the child-sensor self, cover provider, threat exposure,
 bearing, height, distance-far, the four generators, four templates on the real `test-town`, the template-id hashes) ·
