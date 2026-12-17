@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-17
-build-state: DESIGN (user revising; leans DW-1…DW-8 in §8 await approval — not dispatched)
-current-answer: §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12 the drone team's position: leans DW-9…DW-12 await the user; not dispatched
+current-answer: §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: none
@@ -266,7 +266,7 @@ sequenceDiagram
 *What it shows: the only new link is H→T — the drone team answering a request it already sits beside in the HQ's roster. The delay sits in the
 TEAM, so a target that moves or hides in those minutes is really lost (LOITER and LINGER exist for exactly that).*
 
-## 8. Decisions (lean — the user approves)
+## 8. Decisions — ✅ DW-1…DW-8 approved (R-4408; 🔒 user `2026-12-17`: *"Agreed."*)
 
 | # | decision | lean | rejected |
 |---|---|---|---|
@@ -338,3 +338,51 @@ component gives perception a target's speed.
 3. **unreal-ig** — draw each drone at its TKB size.
 
 Each lane's handoff names its scenarios from §10 upfront (R-4277); the realism rows are strict, the outcome rows never block (R-3130).
+
+## 12. The drone team's position — what the drones hunt *(user `2026-12-17`: "Do we have drone operators as a model? … antennas and jammers … Without these, the behaviors find no target.")*
+
+📐 **Measured — what exists:**
+
+| thing | exists? | where |
+|---|---|---|
+| a drone OPERATOR | ⚠ **no type** — any soldier given `DroneOperator` (city-battle: an `InfantrySoldier` 2002), his drones landed beside him | `scenarios/showcases/city-battle/city-battle`, `DroneOperatorBehavior` |
+| the drone's LINK | ✅ `DroneLink`: quality 1 inside its type's range from its **station device**, falling over the last 20 %; jammed; lost ⇒ failsafe (hover, return, land) | `DroneLink.cs:44-60` |
+| a ground station | ✅ `Device_DroneStation` 642 — the trainee's hand-held kit | `TkbEntityTypes.cs:146` |
+| an ANTENNA / relay mast | ⛔ none | grep of `TkbEntityTypes.cs` |
+| a JAMMER | ⚠ one: `Ew_DroneJammer` 113 — an HMMWV with a 400 m bubble (`JammerDto`); ⛔ no man-portable or trench jammer | `TkbEntityTypes.cs:44`, `NedTkbCatalog.cs:1632` |
+| a placeable SET | ✅ a TKB composition: a parent unit with child types and counts (a platoon of 4 tanks) | `TkbCompositionDef.cs` |
+| a target ROLE for drones | ⛔ — `DroneTargets` knows vehicle / person only | `AirAttackBehaviors.cs:1660-1690` |
+
+**How it is in reality** (⚠ general knowledge of the war, NOT from the research report — the report only ranks *"enemy drone crews, antennas, EW
+and radar first"*, L167): a crew of 2–3 (pilot, navigator, technician) works from a covered spot — a dugout, a basement, a tree-line shelter —
+a few km behind the line; its **antennas are set apart from it** (on a mast, a tree, a roof, a cable run of tens of metres) so the radiating
+antenna, not the crew, draws the strike; trench jammers guard the position; the enemy finds a crew by its antennas, by **following a drone home**,
+and by radio direction finding.
+
+```mermaid
+graph TD
+  subgraph POS["Drone team position (ONE TKB composition, placed as one)"]
+    OP["Drone operator x2-3 (NEW type) - in a dugout (CE-13020)"]
+    ANT["Antenna mast (NEW type) - 30-80 m away, on a cable"]
+    JAM["Trench jammer (NEW type) - 150-300 m bubble"]
+    STK["drone stock - landed FPV / recon / bomber (existing types)"]
+  end
+  OP -->|"controls through"| ANT
+  ANT -->|"DroneLink range measured from HERE"| DR["his drones in the air"]
+  JAM -->|"jams ENEMY drones"| ED["enemy drones"]
+  ED -->|"hunt: crew, antenna, EW first (DW-4)"| POS
+```
+*What the picture shows that prose hid: the antenna carries the LINK, so killing it grounds the team's drones without touching the crew — and
+the crew is hidden in the dugout, so a drone finds the position by the parts that SHOW: the mast, the jammer, a drone flying home.*
+
+| # | decision | lean | rejected |
+|---|---|---|---|
+| **DW-9** | the drone operator | a NEW soldier type (the regular body + a ground station kit; TKB role `DroneCrew`), so the IG and the map show him and a drone can rank him | any soldier with a behaviour — the drones cannot tell him from a rifleman |
+| **DW-10** | the antenna | a NEW static type `AntennaMast` (a 5 m mast, visible, role `Antenna`); a team's `DroneLink` range is measured from its mast when it has one, else the operator; the mast destroyed ⇒ the team's drones lose the link (the existing failsafe) | an antenna as a picture only — a target that changes nothing |
+| **DW-11** | the jammers | a NEW static `TrenchJammer` (a box with whips, 150–300 m bubble, role `EW`) beside the existing vehicle; **a jammer that is ON is recognised faster** (it radiates — the research: "an active jammer raises its own detectability", L167) | jammers as invisible areas |
+| **DW-12** | the set | ONE TKB composition **"Drone team position"**: 2–3 operators (+ the dugout), a mast 30–80 m away, a trench jammer, a stock of drones — placed as one | the author placing five things by hand and wiring the team |
+| ⏭ later | | a Starlink terminal, a generator (a thermal hot spot), DECOY masts, radio direction finding, and `DroneRecon` **following an enemy drone home** to its team | |
+
+**Its scenarios:** `front-hunt-the-team` — a recon drone over the enemy's drone position: it recognises the mast and the jammer before any man;
+an FPV strikes the mast first; once it is down the enemy team's drones in the air go to failsafe · `front-team-position` — the set places as one,
+its drones launch and fly inside the mast's range, a drone sent beyond it loses the link.
