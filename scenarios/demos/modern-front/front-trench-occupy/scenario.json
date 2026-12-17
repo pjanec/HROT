@@ -1,0 +1,3831 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 3
+ },
+ "Entities": {
+  "d634b7ea-ba4b-50b1-b70a-4e589e005f6e": {
+   "SimTransform": {
+    "Position": [
+     620,
+     150,
+     600
+    ],
+    "Rotation": [
+     -0.49955073,
+     0.4995507,
+     0.500448883,
+     0.500448883
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 7201
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   }
+  },
+  "9cd7fefe-93cb-577d-ad31-67812f5399fc": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "0a7b4e85-c6ae-5bfb-a7b7-3cd476dfa30b",
+       "executingEngine": "",
+       "behaviorName": "Order.Defend",
+       "behaviorParams": {
+        "Position": [
+         620,
+         100,
+         0
+        ],
+        "SearchRadius": 30,
+        "Speed": 2,
+        "ShootAndMoveSeconds": 0,
+        "Left": 330,
+        "Right": 30,
+        "MaxRange": 0,
+        "FallBackTo": [
+         0,
+         0,
+         0
+        ],
+        "Threat": [
+         0,
+         0,
+         0
+        ],
+        "InPlace": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "SimTransform": {
+    "Position": [
+     620.0,
+     80.0,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI---H----",
+    "ModelPath": "models/default.obj",
+    "ColorHex": "#0000FF",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1",
+    "ForceId": "Friend"
+   },
+   "EntityAppearance": {
+    "ColorRgba": 65535
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   }
+  },
+  "e3f0b1c8-bc23-5c6e-a3c0-cc2ff0ef03a7": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "SquadLeader"
+   },
+   "SimTransform": {
+    "Position": [
+     620.0,
+     85.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 201
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 Leader",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "0a4768c3-7541-526b-a296-a3b63783925a": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "TeamLeader",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     83.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 A Team Leader",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "3572b353-a83f-5251-9de4-52899c8b13da": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "AutomaticRifleman",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     80.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 600,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 400,
+    "MaxAmmo": 600,
+    "MagazineRounds": 200,
+    "MagazineSize": 200,
+    "ReloadSeconds": 7,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.02,
+    "HeatCoolPerSecond": 0.083333336
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 207
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 A Automatic Rifleman",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "c92500cf-7abf-5f6f-b7a6-87a3fb90ef4e": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "Grenadier",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     77.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 1.8
+   },
+   "WeaponState": {
+    "Ammo": 150,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 800,
+    "MaxAmmo": 150,
+    "MagazineRounds": 30,
+    "MagazineSize": 30,
+    "ReloadSeconds": 3,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 2004
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 A Grenadier",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 200,
+    "VisionRange": 150,
+    "FieldOfViewCos": -1
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "ec514511-564b-5cd7-866b-dc835f7f4f34": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "Wingman",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     74.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 A Rifleman",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "9d8b79ce-ef95-530c-855e-ba4e2ab8dca1": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "TeamLeader",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     83.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 B Team Leader",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "a415de57-42e8-517d-9220-cf1a4960c697": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "AutomaticRifleman",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     80.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 600,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 400,
+    "MaxAmmo": 600,
+    "MagazineRounds": 200,
+    "MagazineSize": 200,
+    "ReloadSeconds": 7,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.02,
+    "HeatCoolPerSecond": 0.083333336
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 207
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 B Automatic Rifleman",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "209f49af-f5ed-50e3-a69a-ef1a48b6cc17": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "Grenadier",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     77.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 1.8
+   },
+   "WeaponState": {
+    "Ammo": 150,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 800,
+    "MaxAmmo": 150,
+    "MagazineRounds": 30,
+    "MagazineSize": 30,
+    "ReloadSeconds": 3,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 2004
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 B Grenadier",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 200,
+    "VisionRange": 150,
+    "FieldOfViewCos": -1
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "519ccac6-bfb0-5c2b-b354-64466fbb7ab4": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "9cd7fefe-93cb-577d-ad31-67812f5399fc",
+    "Designation": "Wingman",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     74.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 1 B Rifleman",
+    "ForceId": "Friend"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "ca1309cb-9a46-5f93-877b-c78f89ea74bc": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "cafb08de-c5aa-5689-b7a7-9e104e450db6",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1002,
+         "Ref": "9cd7fefe-93cb-577d-ad31-67812f5399fc"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "SimTransform": {
+    "Position": [
+     620.0,
+     330.0,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI---H----",
+    "ModelPath": "models/default.obj",
+    "ColorHex": "#0000FF",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2",
+    "ForceId": "Hostile"
+   },
+   "EntityAppearance": {
+    "ColorRgba": 65535
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   }
+  },
+  "f564c414-4d08-5281-b055-842b90fc98e1": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "SquadLeader"
+   },
+   "SimTransform": {
+    "Position": [
+     620.0,
+     335.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 201
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 Leader",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "256a90c5-30b0-5942-8907-e057653ec0c0": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "TeamLeader",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     333.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 A Team Leader",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "f54bca51-b6d2-5a76-9050-246b068aae2d": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "AutomaticRifleman",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     330.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 600,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 400,
+    "MaxAmmo": 600,
+    "MagazineRounds": 200,
+    "MagazineSize": 200,
+    "ReloadSeconds": 7,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.02,
+    "HeatCoolPerSecond": 0.083333336
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 207
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 A Automatic Rifleman",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "a0c6f6fa-87ea-5474-8486-1ffe14b6bcb6": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "Grenadier",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     327.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 1.8
+   },
+   "WeaponState": {
+    "Ammo": 150,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 800,
+    "MaxAmmo": 150,
+    "MagazineRounds": 30,
+    "MagazineSize": 30,
+    "ReloadSeconds": 3,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 2004
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 A Grenadier",
+    "ForceId": "Hostile"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 200,
+    "VisionRange": 150,
+    "FieldOfViewCos": -1
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "704372a5-5a56-54b1-8542-19de1b8f0897": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "Wingman",
+    "FireTeam": "A"
+   },
+   "SimTransform": {
+    "Position": [
+     617.0,
+     324.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 A Rifleman",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "98f5c64f-478d-5ad6-8723-51a3ccf9b3ab": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "TeamLeader",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     333.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 B Team Leader",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "5314bba1-0d3f-59ac-ad0c-598bd8b6944e": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "AutomaticRifleman",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     330.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 600,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 400,
+    "MaxAmmo": 600,
+    "MagazineRounds": 200,
+    "MagazineSize": 200,
+    "ReloadSeconds": 7,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.02,
+    "HeatCoolPerSecond": 0.083333336
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 207
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 B Automatic Rifleman",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "cb2182f5-3017-516e-8ad7-e7deb1b9f71b": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "Grenadier",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     327.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 1.8
+   },
+   "WeaponState": {
+    "Ammo": 150,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 800,
+    "MaxAmmo": 150,
+    "MagazineRounds": 30,
+    "MagazineSize": 30,
+    "ReloadSeconds": 3,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 2004
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 B Grenadier",
+    "ForceId": "Hostile"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 200,
+    "VisionRange": 150,
+    "FieldOfViewCos": -1
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "c1afe139-1666-574d-978b-075ba2911666": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "ca1309cb-9a46-5f93-877b-c78f89ea74bc",
+    "Designation": "Wingman",
+    "FireTeam": "B"
+   },
+   "SimTransform": {
+    "Position": [
+     623.0,
+     324.778,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "VehicleState": {
+    "Speed": 0,
+    "SteerAngle": 0,
+    "Accel": 0,
+    "CurrentLaneIndex": 0
+   },
+   "NavState": {
+    "Mode": "None",
+    "RoadPhase": "Approaching",
+    "TrajectoryId": 0,
+    "CurrentSegmentId": 0,
+    "ProgressS": 0,
+    "TargetSpeed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "ArrivalRadius": 0,
+    "SpeedErrorInt": 0,
+    "LastSteerCmd": 0,
+    "ReverseAllowed": 0,
+    "HasArrived": 0,
+    "IsBlocked": 0
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "PhysicsCollider": {
+    "Radius": 0.3,
+    "CollisionLayer": 3,
+    "Height": 0
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "NavigationIntent": {
+    "Mode": "None",
+    "Flags": 0,
+    "MaxReplans": 0,
+    "ReverseAllowed": 0,
+    "FinalDestination": [
+     0,
+     0,
+     0
+    ],
+    "TargetSpeed": 0,
+    "ArrivalRadius": 0,
+    "IntentId": 0,
+    "TargetNodeId": 0,
+    "TrajectoryId": 0,
+    "RouteHandle": 0,
+    "ReplanTimeBudget": 0,
+    "LayerMask": 0,
+    "BackendForce": 0,
+    "RouteEntityId": 0
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "VisualData": {
+    "SymbolCode": "SFGPUCI--------",
+    "ModelPath": "models/soldier.obj",
+    "ColorHex": "#556B2F",
+    "MapShapeName": ""
+   },
+   "EntityInfo": {
+    "Name": "Infantry Squad 2 B Rifleman",
+    "ForceId": "Hostile"
+   },
+   "PerceptionReceptor": {
+    "HearingRange": 750,
+    "VisionRange": 500,
+    "FieldOfViewCos": -1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "c1b4ceae-36df-5d25-a563-bd21e77a9ca3": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 13015001
+   },
+   "SimTransform": {
+    "Position": [
+     590.0,
+     100.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 15,
+      "Y": 10
+     },
+     {
+      "X": 30,
+      "Y": 0
+     },
+     {
+      "X": 45,
+      "Y": 10
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  }
+ },
+ "Header": {
+  "TerrainName": "city-battle",
+  "World": {
+   "ScenarioClock": {
+    "Start": "2025-06-21T06:00:00+00:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 20000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "Since": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     2,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "Description": "What: Infantry Squad 1 (9 men) starts 20 m behind a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground and is ordered to DEFEND it (Order.Defend at (620,100), radius 30, sector north 330\u00b0\u219230\u00b0); Infantry Squad 2 (9 men) starts 230 m north and attacks it. Judge: (1) the squad TAKES UP the trench \u2014 at least 6 men in its fighting positions (FightingPositionOccupant) within 60 s (CE-13015: today the defend play never seeks the trench's bays \u2014 measured none); (2) from the trench the defence fires; (3) once the enemy fires, no defender stands upright in an enemy's sight for 5 s (R-3130 realism). Outcome (who wins) not judged. Check: scripts/scenario-regression.sh front-trench-occupy"
+ }
+}

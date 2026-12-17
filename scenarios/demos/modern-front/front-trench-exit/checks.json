@@ -1,0 +1,62 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md \u00a79, R-4406). R-4402: written BEFORE the feature, red until it lands. R-3130: realism rows strict; outcomes not judged. CE-13015, CE-13017.",
+ "runFor": 200,
+ "golden": false,
+ "anchors": {
+  "firstOut": {
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 115,
+   "fighting": true
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) in the trench before leaving: at least 6 men in fighting positions by 80 s (CE-13015)",
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "FightingPositionOccupant.Depth",
+   "op": ">",
+   "value": 0.5,
+   "quantifier": "atLeast:6",
+   "before": 80
+  },
+  {
+   "name": "(2) nobody leaves the trench before the order (no man north of y 115 before 90 s)",
+   "never": {
+    "on": "field",
+    "who": "*Squad 1 ",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 115,
+    "fighting": true
+   },
+   "before": 90
+  },
+  {
+   "name": "(3) on the order the squad climbs out: at least 6 men north of y 115 within 45 s",
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 115,
+   "quantifier": "atLeast:6",
+   "after": 90,
+   "before": 135
+  },
+  {
+   "name": "(4) it leaves together: no man still in a fighting position 20 s after the first is out (CE-13017)",
+   "never": {
+    "on": "field",
+    "who": "*Squad 1 ",
+    "path": "FightingPositionOccupant.Depth",
+    "op": ">",
+    "value": 0.5,
+    "fighting": true
+   },
+   "after": "firstOut+20"
+  }
+ ]
+}

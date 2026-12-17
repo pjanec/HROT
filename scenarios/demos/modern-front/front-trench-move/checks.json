@@ -1,0 +1,55 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md \u00a79, R-4406). R-4402: written BEFORE the feature, red until it lands. R-3130: realism rows strict; outcomes not judged. CE-13016 (route), CE-13017 (crouched in the trench).",
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) he moves: more than 10 m from his start within 30 s",
+   "on": "far",
+   "who": "Blue Mover",
+   "point": [
+    591,
+    100.5
+   ],
+   "m": 10,
+   "before": 30
+  },
+  {
+   "name": "(2) he keeps to the trench: never in the open at (605,100) (CE-13016)",
+   "never": {
+    "on": "near",
+    "who": "Blue Mover",
+    "point": [
+     605,
+     100,
+     0
+    ],
+    "within": 3
+   }
+  },
+  {
+   "name": "(2) he keeps to the trench: never in the open at (635,100) (CE-13016)",
+   "never": {
+    "on": "near",
+    "who": "Blue Mover",
+    "point": [
+     635,
+     100,
+     0
+    ],
+    "within": 3
+   }
+  },
+  {
+   "name": "(3) moving along the trench he is never upright in the enemy's sight for 3 s (CE-13017)",
+   "never": {
+    "on": "exposed",
+    "who": "Blue Mover",
+    "by": "Red Watcher",
+    "upright": true,
+    "for": 3,
+    "fighting": true
+   }
+  }
+ ]
+}

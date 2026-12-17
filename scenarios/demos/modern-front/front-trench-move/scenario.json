@@ -1,0 +1,251 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 3
+ },
+ "Entities": {
+  "30ec7cf8-e5c5-5e26-8849-cd2a8471c9f0": {
+   "SimTransform": {
+    "Position": [
+     591,
+     100.5,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Mover",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "d7ee10c4-58b1-57a6-8568-7d5662b0a97b",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         649,
+         100.5,
+         0
+        ],
+        "Speed": 2,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "765519a0-5f05-5ed6-899e-60d4d0de616c": {
+   "SimTransform": {
+    "Position": [
+     620,
+     250,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Watcher",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "c8f0ce7e-ca9a-54e4-8595-dd738510067c",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1001,
+         "Ref": "30ec7cf8-e5c5-5e26-8849-cd2a8471c9f0"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": true
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "3850b196-364b-5294-b4bb-c401158b3912": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 13015001
+   },
+   "SimTransform": {
+    "Position": [
+     590.0,
+     100.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 15,
+      "Y": 10
+     },
+     {
+      "X": 30,
+      "Y": 0
+     },
+     {
+      "X": 45,
+      "Y": 10
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  }
+ },
+ "Header": {
+  "TerrainName": "city-battle",
+  "World": {
+   "ScenarioClock": {
+    "Start": "2025-06-21T06:00:00+00:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 20000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "Since": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     2,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "Description": "What: Blue Mover stands in the west end of a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground and is ordered to its east end (Order.Move to (649,100.5)); Red Watcher, 150 m north, is ordered to attack him (holding back). The straight line between the ends runs through the OPEN between the zig-zag's bays, 8 m from the trench at (605,100) and (635,100). Judge: (1) he moves; (2) he keeps to the trench \u2014 never within 3 m of the open points (605,100) or (635,100) (CE-13016: today a route takes the shortest line, ignoring cover \u2014 measured: none prefers a ditch); (3) moving along it he is never upright in the enemy's sight for 3 s (R-3130 realism: a man moves crouched in a 1 m trench). Check: scripts/scenario-regression.sh front-trench-move"
+ }
+}

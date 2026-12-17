@@ -136,3 +136,21 @@ Handoffs: [backend](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Mode
 ⏳ Not yet dispatched in MF-1: MF-1c (dugout, netting) — the next MF-1 batch. ✅ MF-1d / CE-13001 (earthworks on a coarse grid) is settled by R-11027 (user, `2026-12-17`, unreal-ig lane: every terrain stored at 1 m — CE-11123) — no MF item; re-verified when its terrains land.
 
 ✅ `2026-12-17`: **backend's MF-1 DONE** ([report](../../blueprints/batches/REPORT_Backend_To_Coordinator_MF1.md)) — `front-slope-walk` 6/6, `front-slope-vehicles` 13/13, `front-vehicle-unreachable` 5/5; B-3's fighting position built (DESIGN_Fighting_Position). Behaviors' H-1…H-3 not started.
+
+## 9. Trenches for soldiers — filed `2026-12-17` (R-4406)
+
+🔒 User: *"shouldn't we consider the ditches the same? How can a soldier enter the ditch during the attack? How can it get out of it later?"*
+
+⭐ What exists (backend B-3, [DESIGN_Fighting_Position](DESIGN_Fighting_Position.md) §5): a ditch 0.9–1.8 m deep IS a fighting position — a bay
+every 2.5 m, a pair facing each bank; a man in one carries `FightingPositionOccupant`; `FindFightingPosition` finds a free one (EQS, R-4405); banks
+≤ 45° so a man climbs in and out anywhere (B-1); every vehicle keeps out. ⛔ What did not: anything that USES it on purpose.
+
+| id | the gap | feature scenario (written first, one trench: 590,100 → 650,100, zig-zag via (605,110), (635,110); T4's two squads) | lane |
+|---|---|---|---|
+| CE-13015 | the defend play takes up the trench's bays | `front-trench-occupy` — ≥ 6 men in bays by 60 s; fires from it; nobody upright in sight 5 s | behaviors |
+| CE-13016 | a route prefers the trench floor near an enemy | `front-trench-move` — never in the open between the bays | backend |
+| CE-13017 | crouched along it; out together on the move order | `front-trench-move` row 3 · `front-trench-exit` | behaviors |
+| CE-13018 | the trench assault drill (cover, grenade, enter, clear, hold) | `front-trench-assault` — red until MF-6 | behaviors (MF-6) |
+
+Handoffs: [behaviors](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Modern_Front_Trenches.md) ·
+[backend](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Trench_Route.md).
