@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-17
-build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12 the drone team's position: leans DW-9…DW-12 await the user; not dispatched
+build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post (ONE block, revised with the user): DW-9…DW-12 await approval; not dispatched
 current-answer: §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
@@ -361,28 +361,29 @@ and by radio direction finding.
 
 ```mermaid
 graph TD
-  subgraph POS["Drone team position (ONE TKB composition, placed as one)"]
-    OP["Drone operator x2-3 (NEW type) - in a dugout (CE-13020)"]
-    ANT["Antenna mast (NEW type) - 30-80 m away, on a cable"]
-    JAM["Trench jammer (NEW type) - 150-300 m bubble"]
-    STK["drone stock - landed FPV / recon / bomber (existing types)"]
-  end
-  OP -->|"controls through"| ANT
-  ANT -->|"DroneLink range measured from HERE"| DR["his drones in the air"]
-  JAM -->|"jams ENEMY drones"| ED["enemy drones"]
-  ED -->|"hunt: crew, antenna, EW first (DW-4)"| POS
+  POST["Drone team post (NEW, ONE entity): a covered bunker, antennas on it, the crew inside"]
+  POST -->|"runs DroneTeam + DroneOperator"| DR["its drones - launch and land at the post"]
+  POST -->|"DroneLink range measured from the post"| DR
+  POST -->|"optional jammer bubble (JammerDto)"| ED["enemy drones near it"]
+  ED -->|"see the antennas, or follow a drone home"| POST
 ```
-*What the picture shows that prose hid: the antenna carries the LINK, so killing it grounds the team's drones without touching the crew — and
-the crew is hidden in the dugout, so a drone finds the position by the parts that SHOW: the mast, the jammer, a drone flying home.*
+*What the picture shows: the post is found by what SHOWS — its antennas to a camera, and its own drones flying home — never by a radio
+detector on a drone; and everything the team needs (crew, link, launch point, jammer) is the one entity a strike can hit.*
 
-| # | decision | lean | rejected |
-|---|---|---|---|
-| **DW-9** | the drone operator | a NEW soldier type (the regular body + a ground station kit; TKB role `DroneCrew`), so the IG and the map show him and a drone can rank him | any soldier with a behaviour — the drones cannot tell him from a rifleman |
-| **DW-10** | the antenna | a NEW static type `AntennaMast` (a 5 m mast, visible, role `Antenna`); a team's `DroneLink` range is measured from its mast when it has one, else the operator; the mast destroyed ⇒ the team's drones lose the link (the existing failsafe) | an antenna as a picture only — a target that changes nothing |
-| **DW-11** | the jammers | a NEW static `TrenchJammer` (a box with whips, 150–300 m bubble, role `EW`) beside the existing vehicle; **a jammer that is ON is recognised faster** (it radiates — the research: "an active jammer raises its own detectability", L167) | jammers as invisible areas |
-| **DW-12** | the set | ONE TKB composition **"Drone team position"**: 2–3 operators (+ the dugout), a mast 30–80 m away, a trench jammer, a stock of drones — placed as one | the author placing five things by hand and wiring the team |
-| ⏭ later | | a Starlink terminal, a generator (a thermal hot spot), DECOY masts, radio direction finding, and `DroneRecon` **following an enemy drone home** to its team | |
+### 12.1 Revised `2026-12-17` — ONE block *(user: "Drone operator team is usually somewhere hidden in a bunker. So doesn't it make sense to make it one single block, like the operator place with antennas?")*
 
-**Its scenarios:** `front-hunt-the-team` — a recon drone over the enemy's drone position: it recognises the mast and the jammer before any man;
-an FPV strikes the mast first; once it is down the enemy team's drones in the air go to failsafe · `front-team-position` — the set places as one,
-its drones launch and fly inside the mast's range, a drone sent beyond it loses the link.
+| # | decision | lean |
+|---|---|---|
+| **DW-9** | the drone team | ONE new static type **"Drone team post"**: a covered bunker with antennas on it and its crew inside (role `DroneCrew` for DW-4). It runs `DroneTeam` / `DroneOperator`; its drones launch and land beside it; the drone link range is measured from it; it may carry a jammer bubble (`JammerDto`) that guards it |
+| **DW-10** | when it is hit | damaged ⇒ it launches nothing until repaired (a set delay); destroyed ⇒ the team is gone and its drones in the air lose the link (the existing failsafe: hover, fly home, land) |
+| **DW-11** | how it is found | ONLY by what shows: its antennas to a camera (a recognisable shape, the concealment rule as for anything else) and `DroneRecon` **following an enemy drone home**. ⛔ No "spotted faster while it transmits" — a drone carries no radio direction finder |
+| **DW-12** | jammers | the existing HMMWV jammer (113) stays; a post may carry a jammer; ⏭ a separate trench jammer only if a scenario needs it |
+| ⏭ later | radio direction finding | a ground EW unit with a direction-finding sensor (bearings from two or more sets ⇒ a position), feeding the staff → strike chain like a sighting — the research's "an active jammer raises its own detectability, so it attracts direction-finding and strikes" (L167) belongs THERE, not on a drone |
+
+⛔ **SUPERSEDED by §12.1 (user, same day):** a separate operator soldier type, an antenna mast 30–80 m away carrying the link, a trench jammer
+"recognised faster while on", and a five-part composition — more parts than the gameplay needs, and the "faster while on" rule put a radio
+detector on a camera.
+
+**Its scenarios:** `front-hunt-the-team` — a recon drone follows an enemy FPV home and the post is recognised; an FPV strikes the post first
+(before the riflemen); once it is destroyed its drones in the air go to failsafe · `front-team-post` — the post launches its drones, they fly
+inside its range, a drone sent beyond it loses the link.
