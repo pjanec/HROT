@@ -27,6 +27,7 @@ related-designs:
   - blueprints/Architect_Question_93_Sumo_Traffic_Node.md — E1 (R-4025): the existing UTM ↔ WGS84 maths (Hrot.Traffic/Utm.cs) this reuses
   - DESIGN_Map_3D_Mode.md — the 3-D terrain layer and BeyondGround (the procedural outer band) a heightmap would replace inside its bounds
   - DESIGN_Content_Layout.md — where a terrain folder lives (assets/terrain/<name>/)
+  - docs/designs/modern-front/DESIGN_Front_Line_Terrain.md — the first input set carrying the optional `ground` layer (§10.11, CE-12020)
 -->
 
 # DESIGN (preliminary) — importing UTM terrains: a UTM frame, a heightmap, many buildings
@@ -994,6 +995,15 @@ classDiagram
 | `HeightsInfo.SourceResolution` → `heights.json` `sourceResolution` (OSM F-9) | absent when not set ⇒ the synth's files unchanged |
 | `Netconvert.Locate` — the shared locator with the version check (`tools/sumo/version.txt` = 1.20.0); `HROT_SUMO_NO_LOCAL=1` hides the repo install (tests of "not found") | ⚠ a netconvert of another version is now REFUSED (the synth tool then keeps the plain files and warns) |
 | the synth tool rebuilt on it: **byte-identical** output — its 87 tests (the hash pins) green, and a regenerated `tiny` diffed equal to the earlier one, `manifest.json` and `roads.net.xml` included | |
+
+### 10.11 ✅ BUILT `2026-12-17` — a fourth optional file: the AUTHORED earthworks, `ground/ground.geojson` *(unreal-ig, CE-12020, for CE-13019)*
+
+| | |
+|---|---|
+| why | a terrain's OWN trench / anti-tank ditch / berm / foxhole (OSM does not map them reliably) had no way from an input set into the terrain: the importer wrote no `ground` feature, and an imported terrain is re-made from its input (CE-11037) — a hand edit of the terrain folder would be lost on the next import |
+| the file | GeoJSON in the input set's local metres: a `LineString` (modes `ditch`, `at-ditch`, `foxhole`, `berm`) or a `Polygon` (`raise`, `lower`, `level`); `properties: { mode, value?, width?, label?, order? }` — exactly the world's `ground` feature vocabulary (`GroundShapes.ModeOf`); `InputSetChecks` rejects another mode |
+| the importer | writes each as a world `ground` feature, terrain-local (input − the south-west corner, as every feature); `TerrainFolderWorld.ReadWorld` carves it on every load (R-11028, Ground Patches §9.18) |
+| first user | `assets/terrain-input/front-line` — [DESIGN_Front_Line_Terrain.md](designs/modern-front/DESIGN_Front_Line_Terrain.md) §3 |
 
 ## 11. ⭐ THE IMPORTER — input set → `assets/terrain/<name>/` *(coordinator, `2026-11-10`; CE-4368 — taken over from backend's L-6: the user, "The backend is now optimizing for the large terrain so it is not going to work in the import anytime soon. Is there something you can do yourselves instead?")*
 

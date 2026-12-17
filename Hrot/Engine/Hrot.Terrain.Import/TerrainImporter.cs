@@ -177,12 +177,15 @@ public sealed partial class TerrainImporter : ITerrainImporter
                 wl.Line.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), wl.Height, wl.Thickness,
                 wl.Kind == "fence" ? "fence" : "wall", WallMaterial(wl.Kind))).ToList();
             rep.Walls = walls.Count;
+            // ⭐ CE-12020 — the authored earthworks, terrain-local (input − the south-west corner, as every other feature)
+            var ground = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList() }).ToList();
+            rep.GroundFeatures = ground.Count;
             progress?.Report(new ImportProgress("vegetation", 1));
             Stage("vegetation");
             ct.ThrowIfCancellationRequested();
 
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, ground);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");

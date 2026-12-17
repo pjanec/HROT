@@ -13,6 +13,7 @@ related-designs:
   - DESIGN_Terrain_Import_UTM.md §10 — the import input set (the target format of this tool)
   - DESIGN_Terrain_Synth.md — the synthetic generator of the same input set
   - blueprints/Architect_Question_93_Sumo_Traffic_Node.md §11.3 — SUMO net placement (anchor), terrain-from-sumo.py; §4 E2b — what a flat net is drawn on (and why the importers now write the heights into the net)
+  - docs/designs/modern-front/DESIGN_Front_Line_Terrain.md — an OSM import of a real front-line place (south of Robotyne) through `--osm-file` when Overpass failed (§1 there), with authored earthworks
 -->
 
 # DESIGN — an HROT terrain from any place on OpenStreetMap

@@ -11,6 +11,7 @@ related-designs:
   - ../../DESIGN_Terrain_Height.md — §10 SL-5: the earthworks' banks ≤ 45° (a man scrambles out)
   - ../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Modern_Front_MF1.md — H-2 / H-3 read what this publishes
   - ../../blueprints/batches/STEER_Coordinator_To_Backend_MF1_B3_Brain_Reads_No_Terrain.md — R-4405: the hole reaches the brain through the muscle
+  - docs/designs/modern-front/DESIGN_Front_Line_Terrain.md — the terrain front-line: its trenches are fighting positions by construction (its scenario row 2)
 -->
 # DESIGN — the fighting position (MF-1 B-3, D-4, DA-8 phase 2)
 

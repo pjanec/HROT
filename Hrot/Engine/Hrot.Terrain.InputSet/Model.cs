@@ -25,6 +25,10 @@ public sealed record Building(
 /// <summary>A polygon of an optional file (water, scrub, woods): a closed counter-clockwise ring and its single property.</summary>
 public sealed record AreaFeature(IReadOnlyList<(double X, double Y)> Ring, string? Kind = null, double? Density = null);
 
+/// <summary>⭐ CE-12020 (§10.11) — one authored earthwork: a LINE (<paramref name="Area"/> false: a ditch / at-ditch / foxhole / berm strip) or an AREA's open outer ring
+/// (true: raise / lower / level), the world's <c>ground</c> mode, its value (depth or height, m; null = the preset's), its width (lines; null = the preset's), label and draw order.</summary>
+public sealed record GroundFeature(IReadOnlyList<(double X, double Y)> Points, bool Area, string Mode, double? Value, double? Width, string? Label, int Order);
+
 /// <summary>A wall, fence or hedge: a line with its height and thickness.</summary>
 public sealed record WallFeature(IReadOnlyList<(double X, double Y)> Line, double Height, double Thickness, string Kind);
 
