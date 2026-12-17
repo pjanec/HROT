@@ -10,19 +10,17 @@ namespace Hrot.Core.Tkb
 {
     /// <summary>
     /// ⭐⭐ <c>CE-4650</c> (docs/designs/weapons/DESIGN_Bows_And_Crossbows.md §9 NA-1, R-4281 — the FUN pack: content separate, engine shared) — the fun pack's TKB types. Today ONE: the <b>Native American warrior</b> (2016): the bow
-    /// (<see cref="UrbanCombatTkbCatalog.Bow"/>, mount 0) and a thrown tomahawk (the throwing hatchet, <see cref="MunitionTkbCatalog.TkbThrowingHatchet"/>, CE-3247 — mount 1), no armour, the INSURGENT's template and temperament
+    /// (<see cref="UrbanCombatTkbCatalog.Bow"/>, mount 0) and a thrown tomahawk (the throwing hatchet, <see cref="TkbEntityTypes.Munition_ThrowingHatchet"/>, CE-3247 — mount 1), no armour, the INSURGENT's template and temperament
     /// (<see cref="UrbanCombatTkbCatalog.Insurgent"/> — no descriptor is copied here), his wardrobe <see cref="OutfitCatalog.NativeWarrior"/>. On a horse he is the same type (703, the firing seat, R-4269). ⚠ No knife-range melee: the engine has no
     /// melee MOUNT (<c>Melee</c> is the blow of a man's fists and a dog's bite), so none is declared.
     /// </summary>
     public static class FunTkbCatalog
     {
-        /// <summary>The Native American warrior — the next free person type after the archer (2013), crossbowman (2014) and archery target (2015), measured free on every lane 2026-11-17.</summary>
-        public const int TkbNativeWarrior = 2016;
 
         public static void RegisterAll(ITkbDatabase tkb)
         {
             if (tkb == null) throw new System.ArgumentNullException(nameof(tkb));
-            UrbanCombatTkbCatalog.Insurgent(tkb, "Native American warrior", TkbNativeWarrior, OutfitCatalog.NativeWarrior, UrbanCombatTkbCatalog.Bow(), Tomahawk());
+            UrbanCombatTkbCatalog.Insurgent(tkb, "Native American warrior", TkbEntityTypes.Fun_NativeWarrior, OutfitCatalog.NativeWarrior, UrbanCombatTkbCatalog.Bow(), Tomahawk());
             // ⭐ CE-4634 D-1 — the dragon is built with the vehicle builder (flight, turret, combat, seats); the product's TKB is always a TkbDatabase
             if (tkb is TkbDatabase db) DefineDragon(new NedTkbBuilder(db));
         }
@@ -33,7 +31,7 @@ namespace Hrot.Core.Tkb
         /// <summary>
         /// ⭐⭐ <c>CE-4634</c> D-1 (docs/designs/fun/DESIGN_Dragon.md DR-1…DR-7, R-3112) — the DRAGON, TKB <see cref="TkbEntityTypes.Dragon"/>: a helicopter in
         /// disguise. ⭐ It FLIES as a rotorcraft (<c>RotorcraftModel</c> unchanged: hover, route, land on its four legs — wheel contacts — and the player's
-        /// manual flight); its BREATH is a flamethrower (mount 0, the dragon fire <see cref="MunitionTkbCatalog.TkbDragonFire"/>: 50 m, 9°) on TURRET 0 — the
+        /// manual flight); its BREATH is a flamethrower (mount 0, the dragon fire <see cref="TkbEntityTypes.Munition_DragonFire"/>: 50 m, 9°) on TURRET 0 — the
         /// NECK (±70°, −60…+15°), leaving from the mouth (the muzzle); seat 0 the RIDER (Driver, ridden astride — <c>Drive</c> boards him and flies the
         /// dragon), seat 1 the PILLION (a firing seat over the flanks and rear: his own weapon, PF-1). An aircraft to radar and air defence; fireproof
         /// (the flame's <c>Ignition</c> never lights an aircraft). Its sound a beast's roar (<see cref="SoundSourceClass.Roar"/>), its fire the flame's.
@@ -82,7 +80,7 @@ namespace Hrot.Core.Tkb
                         Ammunition = 600, MagazineSize = 600, RateOfFire = 600, Range = MunitionTkbCatalog.DragonFireReachM, MuzzleVelocity = 40f,
                         FireOnMove = true,
                         MuzzleOffset = new System.Numerics.Vector3(1.5f, 0f, 0f),   // the mouth, at the end of the head
-                        AmmoTkb = (Fdp.Core.TkbTypeId)MunitionTkbCatalog.TkbDragonFire,
+                        AmmoTkb = (Fdp.Core.TkbTypeId)TkbEntityTypes.Munition_DragonFire,
                     });
                 })
                 .WithCarrier(type, DragonSeats())
@@ -108,7 +106,7 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ NA-1 — the TOMAHAWK as a mount: the thrown hatchet, two of them, thrown at 15 m/s inside 25 m (the grenade's throw).</summary>
         public static WeaponMountDto Tomahawk() => new()
         {
-            Category = WeaponCategory.Grenade, InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = MunitionTkbCatalog.TkbThrowingHatchet,
+            Category = WeaponCategory.Grenade, InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = TkbEntityTypes.Munition_ThrowingHatchet,
         };
     }
 }

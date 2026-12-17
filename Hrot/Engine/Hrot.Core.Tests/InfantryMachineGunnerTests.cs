@@ -21,8 +21,8 @@ namespace Hrot.Map.Common.Tests
         public void CE2562_TheMachineGunner_IsTheInfantrySoldier_WithTheMachineGunAsMountZero()
         {
             ITkbDatabase tkb = HrotEnvironment.CreateTkb();
-            Assert.True(tkb.TryGetByType(UrbanCombatTkbCatalog.TkbInfantrySoldier, out var rifleman));
-            Assert.True(tkb.TryGetByType(UrbanCombatTkbCatalog.TkbInfantryMachineGunner, out var gunner));
+            Assert.True(tkb.TryGetByType(TkbEntityTypes.Urban_InfantrySoldier, out var rifleman));
+            Assert.True(tkb.TryGetByType(TkbEntityTypes.Urban_InfantryMachineGunner, out var gunner));
             var parts = rifleman!.GetAllDescriptors().Select(d => (d.Type, d.PartId)).Where(d => d.Type.Name != "MasterDescriptor").OrderBy(d => d.Type.FullName).ThenBy(d => d.PartId).ToArray();
             var theirs = gunner!.GetAllDescriptors().Select(d => (d.Type, d.PartId)).Where(d => d.Type.Name != "MasterDescriptor").OrderBy(d => d.Type.FullName).ThenBy(d => d.PartId).ToArray();
             Assert.Equal(parts, theirs);

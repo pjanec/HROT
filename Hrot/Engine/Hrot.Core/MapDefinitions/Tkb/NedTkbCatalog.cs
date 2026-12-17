@@ -23,13 +23,13 @@ namespace Hrot.Map.Definitions.Tkb
         private static List<(long, int)> MortarLoadout(long he, int heRounds, long smoke, int smokeRounds) => new() { (he, heRounds), (smoke, smokeRounds) };
 
         private static List<(long, int)> TankLoadout(long apfsds, int kinetic, int heat, int he)
-            => new() { (apfsds, kinetic), (Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp, heat), (Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag, he) };
+            => new() { (apfsds, kinetic), (TkbEntityTypes.Munition_TankHeatMp, heat), (TkbEntityTypes.Munition_TankHeFrag, he) };
 
         /// <summary>⭐ M5 — a tank's coaxial machine gun: on the turret beside the gun, a 200-round belt (6 s to change), 1 in 5 traces;
         /// it fires on the move (a machine gun, D-L).</summary>
         /// <summary>
         /// ⭐ <c>CE-4670</c> (vehicle appearance VA-S5, VA-9) — a tank's / an IFV's SMOKE DISCHARGERS, its LAST mount: one fire is a salvo of
-        /// <paramref name="tubes"/> screening grenades (<see cref="Hrot.Core.Tkb.MunitionTkbCatalog.TkbVehicleSmokeGrenade"/>) laid in a 110° fan centred on
+        /// <paramref name="tubes"/> screening grenades (<see cref="TkbEntityTypes.Munition_VehicleSmokeGrenade"/>) laid in a 110° fan centred on
         /// the bearing it is fired towards, bursting 30 m out (each a cloud that blocks sight and the thermal sight); <paramref name="salvos"/> loads.
         /// Self-protection, never a weapon (<see cref="WeaponCategory.SmokeDischarger"/>). Starter values (a 4- or 6-tube bank, a 76 mm grenade at ~30 m/s).
         /// </summary>
@@ -39,14 +39,14 @@ namespace Hrot.Map.Definitions.Tkb
             Ammunition = salvos, MagazineSize = salvos, Range = 30f, MuzzleVelocity = 30f, RateOfFire = 6f,
             Pellets = tubes, PelletSpreadMils = 1920f,   // 110° in mils (÷1000 = the fan in radians, the pellet rule)
             MuzzleOffset = new System.Numerics.Vector3(0f, 0f, 2.2f),
-            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbVehicleSmokeGrenade),
+            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_VehicleSmokeGrenade),
         };
 
         private static WeaponMount Coax(System.Numerics.Vector3 muzzle) => new()
         {
             WeaponType = "7.62mm_coax", Ammunition = 2000, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30, DispersionMils = 3f,
             Category = WeaponCategory.MachineGun, TurretIndex = 0, MuzzleOffset = muzzle, MagazineSize = 200, ReloadSeconds = 6f,
-            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Tracer), TracerEvery = 5,
+            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Tracer), TracerEvery = 5,
         };
 
         /// <summary>⭐ <c>CE-3253</c> (BR-8, DA-19) — an INFANTRY light machine gun: a man's own mount (mount 0, where the rifleman has his M4),
@@ -65,7 +65,7 @@ namespace Hrot.Map.Definitions.Tkb
         {
             WeaponType = "M4_Carbine", Ammunition = 210, Range = 300, RateOfFire = 700, Penetration = 5, DamagePerHit = 25,
             DispersionMils = RifleDispersionMils,   // ⭐ AQ85 C — the first opt-in (~50 % at 100 m standing still)
-            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5,   // ⭐ LR-1 — 1 in 5 traces
+            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Tracer), TracerEvery = 5,   // ⭐ LR-1 — 1 in 5 traces
             Category = WeaponCategory.SmallArms,
         };
 
@@ -79,7 +79,7 @@ namespace Hrot.Map.Definitions.Tkb
         {
             WeaponType = "M1014_Shotgun", Ammunition = 40, Range = 60, MuzzleVelocity = 400f, RateOfFire = 120, Penetration = 1, DamagePerHit = 12,
             DispersionMils = RifleDispersionMils, Pellets = 12, PelletSpreadMils = 15f, MagazineSize = 7, ReloadSeconds = 6f,
-            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), Category = WeaponCategory.SmallArms,
+            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Ball), Category = WeaponCategory.SmallArms,
         };
 
         /// <summary>⭐ <c>CE-3254</c> (BR-9, DA-13) — a SCOPED rifle (mount 0): small arms, a slow precise shot, ×4 through a narrow scope while
@@ -89,7 +89,7 @@ namespace Hrot.Map.Definitions.Tkb
         {
             WeaponType = weaponType, Ammunition = ammunition, Range = range, RateOfFire = rateOfFire, Penetration = 8, DamagePerHit = 35,
             DispersionMils = dispersionMils, MagazineSize = magazine, ReloadSeconds = 4f, AimSeconds = 1.5f,
-            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), Category = WeaponCategory.SmallArms,
+            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), Category = WeaponCategory.SmallArms,
             ScopeMagnification = 4f, ScopeFovDegrees = scopeFovDegrees,
         };
 
@@ -139,11 +139,11 @@ namespace Hrot.Map.Definitions.Tkb
         {
             WeaponType = "M67_HandGrenade", Ammunition = Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeCount, Range = Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeRange,
             MuzzleVelocity = Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeThrowSpeed, Category = WeaponCategory.Grenade,
-            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade),
+            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_M67Grenade),
             Loadout = new List<(long AmmoTkb, int Rounds)>
             {
-                (Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade, Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeCount),
-                (Hrot.Core.Tkb.MunitionTkbCatalog.TkbSmokeGrenade, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SmokeGrenades),
+                (TkbEntityTypes.Munition_M67Grenade, Hrot.Core.Tkb.UrbanCombatTkbCatalog.GrenadeCount),
+                (TkbEntityTypes.Munition_SmokeGrenade, Hrot.Core.Tkb.UrbanCombatTkbCatalog.SmokeGrenades),
             },
         };
 
@@ -741,8 +741,8 @@ namespace Hrot.Map.Definitions.Tkb
                 {
                     c.ArmorFront = 5;
                     c.Weapons.Add(new WeaponMount { WeaponType = "M4_Carbine", Ammunition = 210, Range = 300, RateOfFire = 700, Penetration = 5, DamagePerHit = 25,
-                        DispersionMils = RifleDispersionMils, AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball),
-                        TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5, Category = WeaponCategory.SmallArms });
+                        DispersionMils = RifleDispersionMils, AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Ball),
+                        TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Tracer), TracerEvery = 5, Category = WeaponCategory.SmallArms });
                     c.SensorRange = 5000;   // the launcher's sight: he must see an aircraft as far as the missile reaches
                 })
                 .WithFaction(type, faction)
@@ -773,8 +773,8 @@ namespace Hrot.Map.Definitions.Tkb
                 {
                     c.ArmorFront = 5;
                     c.Weapons.Add(new WeaponMount { WeaponType = "M4_Carbine", Ammunition = 210, Range = 300, RateOfFire = 700, Penetration = 5, DamagePerHit = 25,
-                        DispersionMils = RifleDispersionMils, AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball),
-                        TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5, Category = WeaponCategory.SmallArms });
+                        DispersionMils = RifleDispersionMils, AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Ball),
+                        TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Tracer), TracerEvery = 5, Category = WeaponCategory.SmallArms });
                     c.SensorRange = 500;
                 })
                 .WithFaction(type, 1)
@@ -847,7 +847,7 @@ namespace Hrot.Map.Definitions.Tkb
         {
             WeaponType = name, Ammunition = 300, Range = 1500, RateOfFire = 600, DamagePerHit = 60,
             DispersionMils = 4f, MagazineSize = 50, ReloadSeconds = 8f, FireOnMove = true,
-            AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbHmgAp), Category = WeaponCategory.MachineGun, TurretIndex = 0,
+            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_HmgAp), Category = WeaponCategory.MachineGun, TurretIndex = 0,
             MuzzleOffset = new System.Numerics.Vector3(1.6f, 0f, 0f),
         };
 
@@ -862,7 +862,7 @@ namespace Hrot.Map.Definitions.Tkb
                 new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Door | MountKinds.Pintle },
                 new WeaponMount { WeaponType = "7.62mm_M134", Ammunition = 3000, Range = 1000, RateOfFire = 3000, Penetration = 8, DamagePerHit = 30,
                     DispersionMils = 6f, MagazineSize = 1500, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Tracer), TracerEvery = 5,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Tracer), TracerEvery = 5,
                     MuzzleOffset = new System.Numerics.Vector3(0.8f, 0f, 0f) },
                 Pintle(-60f, 30f, 120f, 90f, 0.3f), new(0.25f, 1f, 40f), report: HmgReport);
             var shoulder = new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground | MountKinds.Carried,
@@ -870,25 +870,25 @@ namespace Hrot.Map.Definitions.Tkb
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Javelin, "Javelin", shoulder with { CarrySpeedFactor = 0.8f },
                 new WeaponMount { WeaponType = "Javelin_ATGM", Ammunition = 2, Range = 2500, RateOfFire = 3, DamagePerHit = 1500,
                     AimSeconds = 4f, MagazineSize = 1, ReloadSeconds = 20f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile), Category = WeaponCategory.Atgm }, turret: null, new(0.3f, 0f, 20f), report: LauncherReport);
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_JavelinMissile), Category = WeaponCategory.Atgm }, turret: null, new(0.3f, 0f, 20f), report: LauncherReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Nlaw, "NLAW", shoulder,
                 new WeaponMount { WeaponType = "NLAW", Ammunition = 1, Range = 800, RateOfFire = 3, DamagePerHit = 900,
                     AimSeconds = 2.5f, MagazineSize = 1, ReloadSeconds = 3f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbNlawMissile), Category = WeaponCategory.Atgm }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_NlawMissile), Category = WeaponCategory.Atgm }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Law, "M72 LAW", shoulder with { MountKinds = MountKinds.Carried },
                 new WeaponMount { WeaponType = "M72_LAW", Ammunition = 1, Range = 200, RateOfFire = 3, DamagePerHit = 600,
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 3f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbLawRocket) }, turret: null, new(0.1f, 0f, 10f), report: LauncherReport);
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_LawRocket) }, turret: null, new(0.1f, 0f, 10f), report: LauncherReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_KornetTripod, "Kornet (tripod)", heavy with { DeploySeconds = 30f },
                 new WeaponMount { WeaponType = "Kornet_ATGM", Ammunition = 4, Range = 5000, RateOfFire = 2, DamagePerHit = 2000,   // as the M9 technical carried it
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 20f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbKornetMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_KornetMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
                     MuzzleOffset = new System.Numerics.Vector3(0.6f, 0f, 0.2f) },
                 Pintle(-10f, 20f, 40f, 20f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_TowTripod, "TOW (tripod)", heavy with { DeploySeconds = 30f },
                 new WeaponMount { WeaponType = "TOW_ATGM", Ammunition = 4, Range = 3750, RateOfFire = 2, DamagePerHit = 1800,
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 15f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_TowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
                     MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-10f, 20f, 30f, 15f, 0.3f), new(0.4f, 0f, 25f), report: AtgmReport);
             // SD-S4 (devices sec 3.13b D-98) - the trainee's TOW: the same tripod and missile (the AI TOW 607 is untouched, no golden moves) with a DEVICE STATION its Gunner seat
@@ -896,7 +896,7 @@ namespace Hrot.Map.Definitions.Tkb
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_TowTripodSight, "TOW (tripod, sight unit)", heavy with { DeploySeconds = 30f },
                 new WeaponMount { WeaponType = "TOW_ATGM", Ammunition = 4, Range = 3750, RateOfFire = 2, DamagePerHit = 1800,
                     AimSeconds = 1.5f, MagazineSize = 1, ReloadSeconds = 15f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_TowMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
                     MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-10f, 20f, 30f, 15f, 0.3f), new(0.4f, 0f, 25f), report: AtgmReport,
                 deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
@@ -905,7 +905,7 @@ namespace Hrot.Map.Definitions.Tkb
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Ground | MountKinds.Pintle },
                 new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 1000, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 120f, 60f, 0.2f), new(0.3f, 1f, 30f), sensorRange: 1200f, report: MgReport);
             // SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: the sentry's gun with NO sensor (it never fights by itself) and an all-round pintle ring, for a vehicle's station; its controller is
             //   the host / the possessed gunner (ControllerOf), who fires it from the console (D-150). 200-round belt of 600 rpm, the sentry's own ammunition.
@@ -913,34 +913,34 @@ namespace Hrot.Map.Definitions.Tkb
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Pintle },
                 new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 400, Range = 900, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 90f, 60f, 0.2f), new(0.3f, 1f, 30f), report: MgReport);
             // SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 Malyutka suitcase launcher: uncrewed (NeedsOperator = false, no sensor), commanded by a 9S415 box via RemoteOperated.
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Malyutka, "Malyutka (suitcase)",
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground, DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.7f },
                 new WeaponMount { WeaponType = "9M14_Malyutka", Ammunition = 1, Range = 3000, RateOfFire = 2, DamagePerHit = 1000,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 25f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMalyutkaMissile), MuzzleOffset = new System.Numerics.Vector3(0.4f, 0f, 0.25f) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_MalyutkaMissile), MuzzleOffset = new System.Numerics.Vector3(0.4f, 0f, 0.25f) },
                 Pintle(-5f, 15f, 30f, 15f, 0.15f), new(0.25f, 0f, 20f), report: AtgmReport);
             // SD-S4d (devices sec 3.13g D-176 / D-179) - tripod lock-on ATGM launchers (622 linked Spike-LR, 623 unlinked Javelin) with Device_LockMissileUnit in their device station.
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncher, "Spike-LR (tripod, lock unit)", heavy with { DeploySeconds = 20f },
                 new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_SpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
                 deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
                                              X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_NoLinkLauncher, "Javelin (tripod, lock unit)", heavy with { DeploySeconds = 20f },
                 new WeaponMount { WeaponType = "Javelin_ATGM", Ammunition = 4, Range = 2500, RateOfFire = 10, DamagePerHit = 1500,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_JavelinMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
                 deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
                                              X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnit });
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_LockLauncherAuto, "Spike-LR (tripod, auto-view)", heavy with { DeploySeconds = 20f },
                 new WeaponMount { WeaponType = "Spike_LR", Ammunition = 4, Range = 4000, RateOfFire = 10, DamagePerHit = 1500,
                     AimSeconds = 0f, MagazineSize = 1, ReloadSeconds = 6f, FireOnMove = false, Category = WeaponCategory.Atgm, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_SpikeMissile), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0.2f) },
                 Pintle(-15f, 35f, 90f, 60f, 0.3f), new(0.35f, 0f, 25f), report: AtgmReport,
                 deviceStation: new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Device, OperatedBy = 0,
                                              X = 0.1f, Z = 0.7f, StartWith = TkbEntityTypes.Device_LockMissileUnitAutoView });
@@ -951,22 +951,22 @@ namespace Hrot.Map.Definitions.Tkb
             //   figures, rounded; the dispersion, rates and deploy times are starter values — tuning starts here.
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar60, "60 mm mortar",
                 new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground, DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.8f },
-                Laid(IndirectMount("60mm_M224", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar60mmHeName,
-                              WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 20, rangeM: 3490f, dispersionMils: 6f, reloadSeconds: 3f) with { Loadout = MortarLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe, 20, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarSmoke, 6) }),
+                Laid(IndirectMount("60mm_M224", TkbEntityTypes.Munition_60mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar60mmHeName,
+                              WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 20, rangeM: 3490f, dispersionMils: 6f, reloadSeconds: 3f) with { Loadout = MortarLoadout(TkbEntityTypes.Munition_60mmMortarHe, 20, TkbEntityTypes.Munition_60mmMortarSmoke, 6) }),
                 LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.2f, 2f, 60f), report: Mortar60Report);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar81, "81 mm mortar",
                 new WeaponSystemDto { Portable = WeaponPortability.TwoMan, MountKinds = MountKinds.Ground, DeploySeconds = 60f, PackSeconds = 45f, CarrySpeedFactor = 0.5f },
-                Laid(IndirectMount("81mm_M252", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar81mmHeName,
-                              WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 30, rangeM: 5600f, dispersionMils: 5f, reloadSeconds: 3f) with { Loadout = MortarLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe, 30, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarSmoke, 10) }),
+                Laid(IndirectMount("81mm_M252", TkbEntityTypes.Munition_81mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar81mmHeName,
+                              WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 30, rangeM: 5600f, dispersionMils: 5f, reloadSeconds: 3f) with { Loadout = MortarLoadout(TkbEntityTypes.Munition_81mmMortarHe, 30, TkbEntityTypes.Munition_81mmMortarSmoke, 10) }),
                 LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.3f, 2f, 80f), report: Mortar81Report);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Mortar120, "120 mm mortar",
                 new WeaponSystemDto { Portable = WeaponPortability.TwoMan, MountKinds = MountKinds.Ground, DeploySeconds = 90f, PackSeconds = 60f, CarrySpeedFactor = 0.4f },
-                Laid(IndirectMount("120mm_M120", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar120mmHeName,
-                              WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 20, rangeM: 7200f, dispersionMils: 4f, reloadSeconds: 6f) with { Loadout = MortarLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe, 20, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarSmoke, 6) }),
+                Laid(IndirectMount("120mm_M120", TkbEntityTypes.Munition_120mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar120mmHeName,
+                              WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, rounds: 20, rangeM: 7200f, dispersionMils: 4f, reloadSeconds: 6f) with { Loadout = MortarLoadout(TkbEntityTypes.Munition_120mmMortarHe, 20, TkbEntityTypes.Munition_120mmMortarSmoke, 6) }),
                 LayingTurret(45f, 85f, pivotZ: 0.3f), new(0.5f, 2f, 120f), report: Mortar120Report);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Howitzer105, "105 mm towed howitzer",
                 new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Ground },   // emplaced: no towing yet (IF-G)
-                Laid(IndirectMount("105mm_M119", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb105mmHowitzerHe, Hrot.Core.Tkb.MunitionTkbCatalog.Howitzer105HeName,
+                Laid(IndirectMount("105mm_M119", TkbEntityTypes.Munition_105mmHowitzerHe, Hrot.Core.Tkb.MunitionTkbCatalog.Howitzer105HeName,
                               WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, rounds: 40, rangeM: 11500f, dispersionMils: 3f, reloadSeconds: 8f)),
                 LayingTurret(-5f, 70f, pivotZ: 1.0f), new(3.0f, 6f, 400f, BlastShare: 0.5f), report: Howitzer105Report);
 
@@ -978,11 +978,11 @@ namespace Hrot.Map.Definitions.Tkb
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Stinger, "Stinger (MANPADS)", manpads,
                 new WeaponMount { WeaponType = "Stinger_SAM", Ammunition = 1, Range = 4800, RateOfFire = 3, DamagePerHit = 400,
                     AimSeconds = 4f, MagazineSize = 1, ReloadSeconds = 8f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbStingerMissile), Category = WeaponCategory.Sam }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_StingerMissile), Category = WeaponCategory.Sam }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Igla, "Igla (MANPADS)", manpads,
                 new WeaponMount { WeaponType = "Igla_SAM", Ammunition = 1, Range = 5200, RateOfFire = 3, DamagePerHit = 300,
                     AimSeconds = 4f, MagazineSize = 1, ReloadSeconds = 8f, FireOnMove = false,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbIglaMissile), Category = WeaponCategory.Sam }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_IglaMissile), Category = WeaponCategory.Sam }, turret: null, new(0.15f, 0f, 15f), report: LauncherReport);
             // ⭐ CE-3233 (civilians B-11, AW-6, §7.13 ST-7) — the PICK-UP rifle and pistol: the shoulder carry of one man, fired from his hands
             //   (FireWhileCarried) — not from his back or his hidden station (ST-5). Their mounts are the built-in soldier's rifle and pistol
             //   (UrbanCombatTkbCatalog), muzzle speed stated (the range fallback would fly them at 150 / 25 m/s).
@@ -990,7 +990,7 @@ namespace Hrot.Map.Definitions.Tkb
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpRifle, "Rifle (pick-up)", pickUp,
                 new WeaponMount { WeaponType = "5.56mm_rifle", Ammunition = 150, Range = 300, Penetration = 5, DamagePerHit = 25, DispersionMils = 6f,
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
             // ⭐ CE-3510 (training §22 RW-1, R-3122) — the replica's REAL weapon: the M4A1 a trainee carries in his hands. One weapon type per real
             //   weapon; the replica row names it ("weapon": 625) and the deploy server makes it in his batch. The 616 pattern and numbers (a 30-round
@@ -1000,7 +1000,7 @@ namespace Hrot.Map.Definitions.Tkb
                     RateOfFire = 700,   // ⭐ CE-3511 — the M4 class's cyclic rate (the soldier's Rifle(), CE-11033); 616 states none ⇒ an AUTO replica fired 3 rounds/s (dv-rifle-crosshair, measured)
                     MagazineSize = 30, ReloadSeconds = 3f, MuzzleVelocity = 800f, FireOnMove = true, Category = WeaponCategory.SmallArms,
                     FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSafe | Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi | Fdp.Toolkit.Tkb.Domain.FireModes.FireAuto,   // ⭐ CE-3512 (RW-8) — safe / semi / auto
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer), TracerEvery = 5 },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_556Tracer), TracerEvery = 5 },
                 turret: null, new(0.1f, 0f, 10f), report: RifleReport);
             // ⭐ CE-3512 (training §22 RW-8, R-7) — the PISTOL replica's real weapon: 617's mount (9 mm ball, 360 m/s) as a Glock 17: 17 rounds, semi only (no manual safety).
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Glock17, "Glock 17", pickUp,
@@ -1008,13 +1008,13 @@ namespace Hrot.Map.Definitions.Tkb
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 17, ReloadSeconds = 2f,
                     MuzzleVelocity = 360f, FireOnMove = true, Category = WeaponCategory.SmallArms, Look = ItemLook.Pistol,
                     FireModes = Fdp.Toolkit.Tkb.Domain.FireModes.FireSemi,   // ⭐ CE-3512 (RW-8) — no manual safety, no auto
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Pistol9mm) },
                 turret: null, new(0.02f, 0f, 5f), report: PistolReport);
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PickUpPistol, "Pistol (pick-up)", pickUp,
                 new WeaponMount { WeaponType = "9mm_pistol", Ammunition = 45, Range = 50, Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmPenetrationMm,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = 12f, MagazineSize = 15, ReloadSeconds = 2f,
                     MuzzleVelocity = 360f, FireOnMove = true, Category = WeaponCategory.SmallArms, Look = ItemLook.Pistol,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Pistol9mm) },
                 turret: null, new(0.02f, 0f, 5f), report: PistolReport);
             // ⭐ CE-3233 (B-11b, AW-12, §7.13 ST-8) — the EXPLOSIVE CHARGE: one man carries it (worn hidden), it lies where it is placed, or
             //   it rides a vehicle's cargo station; a CHARGE never fires — Charges.Detonate sets it off where it stands.
@@ -1022,14 +1022,14 @@ namespace Hrot.Map.Definitions.Tkb
                 new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground | MountKinds.Carried | MountKinds.Cargo,
                                       Charge = true, CarrySpeedFactor = 0.9f, DeploySeconds = 0f, PackSeconds = 0f },
                 new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbExplosiveCharge) },
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_ExplosiveCharge) },
                 turret: null, new(0.05f, 0f, 20f));
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Zu23, "ZU-23-2", heavy with { DeploySeconds = 30f, PackSeconds = 20f, CarrySpeedFactor = 0.3f },
                 new WeaponMount { WeaponType = "2A14_23mm", Ammunition = 100, Range = 2500, RateOfFire = 400,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.Zu23ApiLibraryName),
                     DispersionMils = 3f, MagazineSize = 50, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
-                    AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb23mmApi), MuzzleOffset = new System.Numerics.Vector3(1.8f, 0f, 0f),
-                    Loadout = new() { (Hrot.Core.Tkb.MunitionTkbCatalog.Tkb23mmApi, 50), (Hrot.Core.Tkb.MunitionTkbCatalog.Tkb23mmHei, 50) } },   // one box each
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_23mmApi), MuzzleOffset = new System.Numerics.Vector3(1.8f, 0f, 0f),
+                    Loadout = new() { (TkbEntityTypes.Munition_23mmApi, 50), (TkbEntityTypes.Munition_23mmHei, 50) } },   // one box each
                 Pintle(-10f, 90f, 70f, 50f, 0.4f), new(1.0f, 3f, 120f), report: CannonReport);
         }
 
@@ -1168,7 +1168,7 @@ namespace Hrot.Map.Definitions.Tkb
                         AimSeconds = 2f,   // the lock (M4: "the lock IS the aim time")
                         FireOnMove = false,
                         MuzzleVelocity = 800f,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbRadarSamMissile),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_RadarSamMissile),
                         Category = WeaponCategory.Sam, TurretIndex = 0,
                         RoundsInFlight = 2, SalvoIntervalS = 2f,   // ⭐ RV-2 — a salvo of two, 2 s apart
                         // ⭐ CE-4618 (ui, cross-lane): the canister's MOUTH — hinge (−1.1) + 2.8 m, so the missile and its flash leave where the launcher ends (was 1.0 m: mid-launcher)
@@ -1248,7 +1248,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.BlastSusceptibility = 0.25f;   // ⭐ R-2019 D-M2 (AE3) — aluminium hull, 25 mm sides
                     c.EyeHeight = 2.8f;
                     c.SensorRange = 2000;
-                    var gun = IndirectMount("155mm_M284", Hrot.Core.Tkb.MunitionTkbCatalog.Tkb155mmHowitzerHe, Hrot.Core.Tkb.MunitionTkbCatalog.Howitzer155HeName,
+                    var gun = IndirectMount("155mm_M284", TkbEntityTypes.Munition_155mmHowitzerHe, Hrot.Core.Tkb.MunitionTkbCatalog.Howitzer155HeName,
                                             WeaponCategory.Howitzer, IndirectArc.Both, -3f, 75f, rounds: 39, rangeM: 18100f, dispersionMils: 3f, reloadSeconds: 10f);
                     gun.TurretIndex = 0;
                     gun.MuzzleOffset = new System.Numerics.Vector3(6.0f, 0f, 0f);
@@ -1377,7 +1377,7 @@ namespace Hrot.Map.Definitions.Tkb
                         WeaponType = "M7-6_flamethrower", Category = WeaponCategory.Flamethrower, TurretIndex = 0,
                         Ammunition = 600, MagazineSize = 600, RateOfFire = 600, Range = Hrot.Core.Tkb.MunitionTkbCatalog.TankFlameReachM, MuzzleVelocity = 40f,
                         MuzzleOffset = new System.Numerics.Vector3(2.4f, 0f, 0f),
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankFlameFuel),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_TankFlameFuel),
                     });
                     c.Weapons.Add(Coax(new System.Numerics.Vector3(1.0f, 0.5f, 0.1f)));
                     c.Weapons.Add(SmokeDischargers(tubes: 8, salvos: 2));
@@ -1537,10 +1537,10 @@ namespace Hrot.Map.Definitions.Tkb
                         AimSeconds = 3.5f,   // ⭐ R-2086 (B, amended 2026-11-10: 2.5 → 3.5 s, a real first-round time) — a tank gun's lay, declared (was the engine's 0.8 s fallback)
                         DispersionMils = 0.3f,   // ⭐ R-2086 (2026-11-10, an estimate) — a stabilised tank gun's spread (was 0: every round exact)
                         MuzzleOffset = new System.Numerics.Vector3(5.3f, 0f, 0f),   // ⭐ E4 — the 120 mm L/44 barrel from its trunnion
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds),   // ⭐ LR-1 (R-271)
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_120mmApfsds),   // ⭐ LR-1 (R-271)
                         // ⭐ M5 (DESIGN_Missiles_And_Ammo §2) — the 42 rounds as a loadout the weapon brain picks from: APFSDS for armour,
                         //   HEAT-MP, HE-FRAG for men and soft targets
-                        Loadout = TankLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, 20, 10, 12),
+                        Loadout = TankLoadout(TkbEntityTypes.Munition_120mmApfsds, 20, 10, 12),
                     });
                     c.Weapons.Add(Coax(new System.Numerics.Vector3(1.0f, 0.5f, 0.1f)));   // ⭐ M5 — the coaxial M240
                     c.Weapons.Add(SmokeDischargers(tubes: 12, salvos: 2));   // ⭐ CE-4670 (VA-S5) — the two M250 banks, fired together
@@ -1591,12 +1591,12 @@ namespace Hrot.Map.Definitions.Tkb
                     c.EyeHeight = 2.7f;   // ⭐ M5
                     c.Weapons.Add(new WeaponMount { WeaponType = "25mm_M242", Ammunition = 300, Range = 2500, RateOfFire = 200, Penetration = 60, DamagePerHit = 60,
                         DispersionMils = 0.5f,   // ⭐ R-2086 (2026-11-10, an estimate) — the 25 mm's spread (was 0). ⛔ No declared aim: a 1.0 s lay broke ua-rpg-window's IFV reply (measured), and at 1 mil the weapon choice spent a TOW on a man (ua-weapon-choice)
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb25mmApdsT),   // ⭐ LR-1
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_25mmApdsT),   // ⭐ LR-1
                         Category = WeaponCategory.Autocannon, TurretIndex = 0,   // ⭐ WL-1 — the 25 mm and the TOW share one turret
                         MuzzleOffset = new System.Numerics.Vector3(2.6f, 0f, 0f) });   // ⭐ E4
 
                     c.Weapons.Add(new WeaponMount { WeaponType = "TOW_ATGM", Ammunition = 7, Range = 3750, RateOfFire = 2, Penetration = 800, DamagePerHit = 2000,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile),   // ⭐ LR-1
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_TowMissile),   // ⭐ LR-1
                         AimSeconds = 1.5f,   // ⭐ M5 (§5) — the gunner's lay before the launch; the TOW then flies command-guided (MissileDto)
                         Category = WeaponCategory.Atgm, TurretIndex = 0,
                         MuzzleOffset = new System.Numerics.Vector3(0.4f, 1.0f, 0.35f) });   // ⭐ E4 — the launcher on the turret's left
@@ -1667,12 +1667,12 @@ namespace Hrot.Map.Definitions.Tkb
                     // ⭐ CE-4670 (VA-S1) — the autoloader's carousel sits in the HULL under the turret: a hull or turret kill sets the ammunition off (the turret thrown)
                     c.AmmoStowage = new[] { (int)Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull, (int)Fdp.Toolkit.Physics.BodyParts.VehiclePart.Turret };
                     c.Weapons.Add(new WeaponMount { WeaponType = "125mm_2A46", Ammunition = 39, Range = 2800, RateOfFire = 8, Penetration = 600, DamagePerHit = 1100,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb125mmApfsds),   // ⭐ LR-1
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_125mmApfsds),   // ⭐ LR-1
                         Category = WeaponCategory.TankGun, TurretIndex = 0,   // ⭐ WL-1
                         AimSeconds = 3.5f,   // ⭐ R-2086 (B) — as the M256
                         DispersionMils = 0.4f,   // ⭐ R-2086 (2026-11-10, an estimate) — a little wider than the M256
                         MuzzleOffset = new System.Numerics.Vector3(6.0f, 0f, 0f),   // ⭐ E4 — the 125 mm L/48 barrel
-                        Loadout = TankLoadout(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb125mmApfsds, 18, 9, 12) });   // ⭐ M5 — the 39 as a loadout
+                        Loadout = TankLoadout(TkbEntityTypes.Munition_125mmApfsds, 18, 9, 12) });   // ⭐ M5 — the 39 as a loadout
                     c.Weapons.Add(Coax(new System.Numerics.Vector3(1.0f, 0.5f, 0.1f)));   // ⭐ M5 — the coaxial PKT (7.62 × 51 stands in)
                     c.Weapons.Add(SmokeDischargers(tubes: 8, salvos: 1));   // ⭐ CE-4670 (VA-S5) — the 902 Tucha bank
                     c.SensorRange = 6000;
@@ -1737,10 +1737,10 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-4987 — the US GRENADIER: the rifleman's carbine on mount 0, hand grenades on mount 1 (PI-2: the grenade is mount 1), the urban Grenadier's figures
             MachineGunner(builder, TkbEntityTypes.Infantry_Grenadier, "Rifleman (grenadier)", M4Carbine(), UnitedStates, faction: 1, second: HandGrenades());
             MachineGunner(builder, TkbEntityTypes.Infantry_AutomaticRifleman, "Automatic rifleman (M249)",
-                InfantryLmg("M249_LMG", 600, 200, 800, 750, 5, 25, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Tracer),
+                InfantryLmg("M249_LMG", 600, 200, 800, 750, 5, 25, TkbEntityTypes.Munition_556Ball, TkbEntityTypes.Munition_556Tracer),
                 UnitedStates, faction: 1);
             MachineGunner(builder, TkbEntityTypes.Infantry_MachineGunnerPkm, "Machine gunner (PKM)",
-                InfantryLmg("PKM_LMG", 500, 100, 1000, 650, 8, 30, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Tracer),
+                InfantryLmg("PKM_LMG", 500, 100, 1000, 650, 8, 30, TkbEntityTypes.Munition_762Ball, TkbEntityTypes.Munition_762Tracer),
                 Russia, faction: 2);
             // ⭐ CE-3254 (BR-9, DA-13) — the scoped rifles: an M24-class sniper (≈ 0.3 mil, 5 rounds, 800 m, 4° scope), an M110-class DMR
             //   (≈ 1 mil, 20 rounds, 600 m, 6°) and an SVD-class DMR for the other side. Behaviour (the hide, few shots, relocate) is behaviors'.
@@ -1977,7 +1977,7 @@ namespace Hrot.Map.Definitions.Tkb
                     //   a 2° cone, ≤ 500 m by the employment rule), the IR rail pair (OUTBOARD), the radar rail pair (INBOARD), the dispenser LAST.
                     //   The guns' damage is their round's (the library); a missile's is its warhead's. The radar: 40 km stated against 10 m².
                     bool us = jet == TkbEntityTypes.Jet_F16;
-                    long gunRound = us ? Hrot.Core.Tkb.MunitionTkbCatalog.TkbM61Hei : Hrot.Core.Tkb.MunitionTkbCatalog.TkbGsh30Hei;
+                    long gunRound = us ? TkbEntityTypes.Munition_M61Hei : TkbEntityTypes.Munition_Gsh30Hei;
                     string gunLib = us ? Hrot.Core.Tkb.MunitionTkbCatalog.M61HeiLibraryName : Hrot.Core.Tkb.MunitionTkbCatalog.Gau8HeiLibraryName;
                     c.Weapons.Add(new WeaponMount
                     {
@@ -1990,13 +1990,13 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         WeaponType = us ? "AIM-9X rails" : "R-73 rails", Ammunition = 2, MagazineSize = 2, Range = 8000f, RateOfFire = 30, DamagePerHit = 400,
                         AimSeconds = 1f, FireOnMove = true, Category = WeaponCategory.AirToAir,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(us ? Hrot.Core.Tkb.MunitionTkbCatalog.TkbAim9x : Hrot.Core.Tkb.MunitionTkbCatalog.TkbR73),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(us ? TkbEntityTypes.Munition_Aim9x : TkbEntityTypes.Munition_R73),
                     });
                     c.Weapons.Add(new WeaponMount
                     {
                         WeaponType = us ? "AIM-120 rails" : "R-77 rails", Ammunition = 2, MagazineSize = 2, Range = 20000f, RateOfFire = 30, DamagePerHit = 600,
                         AimSeconds = 1f, FireOnMove = true, Category = WeaponCategory.AirToAir,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(us ? Hrot.Core.Tkb.MunitionTkbCatalog.TkbAim120 : Hrot.Core.Tkb.MunitionTkbCatalog.TkbR77),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(us ? TkbEntityTypes.Munition_Aim120 : TkbEntityTypes.Munition_R77),
                     });
                     c.RadarRange = 40000;
                     c.Weapons.Add(Dispenser(flares: 30, chaff: 30));
@@ -2141,7 +2141,7 @@ namespace Hrot.Map.Definitions.Tkb
             tkbDb.Register(new TkbTemplate("Scenario Macro", TkbEntityTypes.ScenarioMacro) { DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.ScenarioMacro) });
             // ⭐ CE-3235 (B-13, AW-8) — a Stone Source: an area like the Weather Region; its template names what a hand takes there
             var stones = new TkbTemplate("Stone Source", TkbEntityTypes.StoneSource);
-            stones.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.ItemSourceDto { Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone, UpTo = 5 });
+            stones.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.ItemSourceDto { Ammo = TkbEntityTypes.Munition_Stone, UpTo = 5 });
             stones.AddDescriptor(new MapGraphicDef());   // ⭐ CE-2324 — an area, not a body (ItemSources.At reads the world, not the grid)
             tkbDb.Register(stones);
             // ⭐ Player Join S2-b (D-11) — a Spawn Area: an area like the Stone Source; SpawnArea { Side, FacingDeg } is added when it is drawn.
@@ -2290,7 +2290,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.EyeHeight = 0.1f;   // the camera on its nose
                     c.SensorRange = 1500;
                     c.Weapons.Add(new WeaponMount { WeaponType = "FPV_warhead", Ammunition = 1, Range = flight.ContactRadiusM, DamagePerHit = 450,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbFpvWarhead) });   // penetration: the warhead's own (400 mm)
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_FpvWarhead) });   // penetration: the warhead's own (400 mm)
                 })
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto
                     { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
@@ -2382,7 +2382,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.EyeHeight = 0.1f;
                     c.SensorRange = 1500;
                     c.Weapons.Add(new WeaponMount { WeaponType = "Grenade drop rack", Ammunition = 2, Range = 200f,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade), Category = WeaponCategory.Bomb });
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_M67Grenade), Category = WeaponCategory.Bomb });
                 })
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto   // its grenades heard where they burst (CE-3281)
                     { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
@@ -2401,15 +2401,15 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         private static void DefineAttackPlane(NedTkbBuilder builder)
         {
-            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10, "A-10C Thunderbolt II", "Mk-82 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb, 1200f);
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10, "A-10C Thunderbolt II", "Mk-82 rack", TkbEntityTypes.Munition_Mk82Bomb, 1200f);
             // ⭐ CE-3487 (flame FL-3, N-8) — the same aircraft with a Mk 77 FIREBOMB rack (napalm): one definition, the rack its only difference
-            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Napalm, "A-10C (napalm)", "Mk-77 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk77Firebomb, 0f);
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Napalm, "A-10C (napalm)", "Mk-77 rack", TkbEntityTypes.Munition_Mk77Firebomb, 0f);
             // SD-S6b (devices sec 3.13d D-118) - the same aircraft with a GBU-12 Paveway II laser-guided bomb rack
-            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Gbu12, "A-10C (GBU-12)", "GBU-12 rack", Hrot.Core.Tkb.MunitionTkbCatalog.TkbGbu12Bomb, 1200f);
+            DefineAttackPlane(builder, TkbEntityTypes.Jet_AttackA10Gbu12, "A-10C (GBU-12)", "GBU-12 rack", TkbEntityTypes.Munition_Gbu12Bomb, 1200f);
         }
 
         /// <summary>The A-10 with its bomb rack of <paramref name="bomb"/> (each variant its own DIS row, BuiltInDisTypes — R-1067).</summary>
-        private static void DefineAttackPlane(NedTkbBuilder builder, long type, string name, string rack, int bomb, float bombDamage)
+        private static void DefineAttackPlane(NedTkbBuilder builder, long type, string name, string rack, long bomb, float bombDamage)
         {
             DefineAircraft(builder, type, name, "SFAPMFA-------", "#7A8076",
                 Hrot.Core.Tkb.BuiltInDisTypes.Of(type),
@@ -2450,8 +2450,8 @@ namespace Hrot.Map.Definitions.Tkb
                         Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryPenetration(Hrot.Core.Tkb.MunitionTkbCatalog.Gau8HeiLibraryName),
                         DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.Gau8HeiLibraryName),
                         Category = WeaponCategory.Autocannon, FixedConeDeg = 5f, FireOnMove = true,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Hei),
-                        Loadout = new() { (Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Hei, 575), (Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Api, 575) },
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Gau8Hei),
+                        Loadout = new() { (TkbEntityTypes.Munition_Gau8Hei, 575), (TkbEntityTypes.Munition_Gau8Api, 575) },
                         MuzzleOffset = new System.Numerics.Vector3(7.5f, 0f, -0.6f),
                     });
                     c.Weapons.Add(Dispenser(flares: 120, chaff: 240));   // ⭐ CE-2188 (BS-1 §5.4c) — the LAST mount
@@ -2476,12 +2476,12 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 WeaponType = "7.62mm_M134_chin", Ammunition = 4000, Range = 1000, RateOfFire = 3000, Penetration = 8, DamagePerHit = 30,
                 DispersionMils = 6f, MagazineSize = 4000, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
-                AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Tracer), TracerEvery = 5,
+                AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Tracer), TracerEvery = 5,
                 MuzzleOffset = new System.Numerics.Vector3(0.8f, 0f, 0f),
             });
 
         /// <summary>⭐⭐ <c>CE-3490</c> BA-9 — the flame helicopter's chin weapon: a flame projector on the chin turret throwing the flame TANK's fuel
-        /// (<see cref="Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankFlameFuel"/>, 60 m, 5°) — a pump-fed projector like the tank's, not a man's backpack; 600 shots
+        /// (<see cref="TkbEntityTypes.Munition_TankFlameFuel"/>, 60 m, 5°) — a pump-fed projector like the tank's, not a man's backpack; 600 shots
         /// at 10 a second (a minute of flame), from the nozzle 0.8 m past the turret.</summary>
         private static WeaponMount FlameChin() => new()
         {
@@ -2489,7 +2489,7 @@ namespace Hrot.Map.Definitions.Tkb
             Ammunition = 600, MagazineSize = 600, RateOfFire = 600, Range = Hrot.Core.Tkb.MunitionTkbCatalog.TankFlameReachM, MuzzleVelocity = 40f,
             FireOnMove = true,
             MuzzleOffset = new System.Numerics.Vector3(0.8f, 0f, 0f),
-            AmmoTkb = (Fdp.Core.TkbTypeId)Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankFlameFuel,
+            AmmoTkb = (Fdp.Core.TkbTypeId)TkbEntityTypes.Munition_TankFlameFuel,
         };
 
         /// <summary>The AH-64 airframe with <paramref name="chin"/> on its chin turret (mount 0) — ⭐ CE-3490 BA-9: shared by the gun ship (406) and the
@@ -2538,7 +2538,7 @@ namespace Hrot.Map.Definitions.Tkb
                         Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryPenetration(Hrot.Core.Tkb.MunitionTkbCatalog.Hydra70LibraryName),
                         DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.Hydra70LibraryName),
                         Category = WeaponCategory.Rocket, FixedConeDeg = 8f, FireOnMove = true,
-                        AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbHydra70Rocket),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Hydra70Rocket),
                         MuzzleOffset = new System.Numerics.Vector3(0.5f, 1.8f, -0.6f),   // the left stub wing
                     });
                     c.Weapons.Add(Dispenser(flares: 60, chaff: 60));   // ⭐ CE-2188 (BS-1 §5.4c) — the LAST mount
@@ -2555,8 +2555,8 @@ namespace Hrot.Map.Definitions.Tkb
         private static WeaponMount Dispenser(int flares, int chaff) => new()
         {
             WeaponType = "Flare / chaff dispenser", Ammunition = flares + chaff, RateOfFire = 120f, FireOnMove = true,
-            Category = WeaponCategory.Countermeasure, AmmoTkb = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare),
-            Loadout = new() { (Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare, flares), (Hrot.Core.Tkb.MunitionTkbCatalog.TkbChaff, chaff) },
+            Category = WeaponCategory.Countermeasure, AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Flare),
+            Loadout = new() { (TkbEntityTypes.Munition_Flare, flares), (TkbEntityTypes.Munition_Chaff, chaff) },
         };
 
         /// <summary>The UH-60's body (CE-1041): CG-referenced, resting on its tyres.</summary>

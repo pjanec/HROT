@@ -32,13 +32,13 @@ public sealed partial class AudioTests
         }
         Add(TestWeapon, new SoundSetDto
         {
-            Shot = SoundTkbCatalog.ShotPistol, Burst = SoundTkbCatalog.BurstSmg,
-            ByAmmo = { new SoundByAmmoDto { Ammo = TestAmmoPaired, Shot = SoundTkbCatalog.ShotRifleAk } },   // the pair: this round from THIS weapon (a subsonic one)
+            Shot = TkbEntityTypes.Sound_ShotPistol, Burst = TkbEntityTypes.Sound_BurstSmg,
+            ByAmmo = { new SoundByAmmoDto { Ammo = TestAmmoPaired, Shot = TkbEntityTypes.Sound_ShotRifleAk } },   // the pair: this round from THIS weapon (a subsonic one)
         });
         Add(TestEmptyWeapon, new SoundSetDto());                                                              // a weapon that names nothing
-        Add(TestAmmoPaired, new SoundSetDto { Shot = SoundTkbCatalog.ShotLarge, Burst = SoundTkbCatalog.BurstAutocannon });
-        Add(TestAmmoOther, new SoundSetDto { Shot = SoundTkbCatalog.ShotHowitzer });
-        Add(TestShooter, new SoundSetDto { Shot = SoundTkbCatalog.ShotMedium, ShotFar = SoundTkbCatalog.ShotFarLarge, Burst = SoundTkbCatalog.BurstMgHeavy });
+        Add(TestAmmoPaired, new SoundSetDto { Shot = TkbEntityTypes.Sound_ShotLarge, Burst = TkbEntityTypes.Sound_BurstAutocannon });
+        Add(TestAmmoOther, new SoundSetDto { Shot = TkbEntityTypes.Sound_ShotHowitzer });
+        Add(TestShooter, new SoundSetDto { Shot = TkbEntityTypes.Sound_ShotMedium, ShotFar = TkbEntityTypes.Sound_ShotFarLarge, Burst = TkbEntityTypes.Sound_BurstMgHeavy });
         return tkb;
     }
 
@@ -48,14 +48,14 @@ public sealed partial class AudioTests
     public void R1066_AShotsSound_IsTheWeaponsAmmoEntry_ThenTheWeapon_ThenTheAmmunition_ThenTheShooter_ThenTheSizeDefault()
     {
         var tkb = TkbWithSets();
-        Assert.Equal(SoundTkbCatalog.ShotRifleAk, SoundTkbCatalog.ShotFor(tkb, TestAmmoPaired, 25f, TestShooter, TestWeapon).Near);   // ① the pair beats the weapon, the ammunition and the shooter
-        Assert.Equal(SoundTkbCatalog.BurstSmg, SoundTkbCatalog.ShotFor(tkb, TestAmmoPaired, 25f, TestShooter, TestWeapon).Burst);     // the pair names no burst ⇒ the weapon's own
-        Assert.Equal(SoundTkbCatalog.ShotPistol, SoundTkbCatalog.ShotFor(tkb, TestAmmoOther, 25f, TestShooter, TestWeapon).Near);     // ② another round: the weapon's own beats the ammunition's and the shooter's
-        Assert.Equal(SoundTkbCatalog.ShotPistol, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, TestWeapon).Near);                 // no round named: the weapon's own
-        Assert.Equal(SoundTkbCatalog.ShotHowitzer, SoundTkbCatalog.ShotFor(tkb, TestAmmoOther, 25f, TestShooter, 0).Near);            // ③ no weapon: the ammunition's beats the shooter's
-        Assert.Equal(SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, 0).Near);                          // ④ no weapon, no ammunition set: the shooter's
-        Assert.Equal(SoundTkbCatalog.ShotFarLarge, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, TestWeapon).Far);                // per field: the weapon names no far shot ⇒ the shooter's
-        Assert.Equal((SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotFarSmall, SoundTkbCatalog.Burst), SoundTkbCatalog.ShotFor(tkb, 0, 25f, 0, 0));   // ⑤ nothing named: the size default
+        Assert.Equal(TkbEntityTypes.Sound_ShotRifleAk, SoundTkbCatalog.ShotFor(tkb, TestAmmoPaired, 25f, TestShooter, TestWeapon).Near);   // ① the pair beats the weapon, the ammunition and the shooter
+        Assert.Equal(TkbEntityTypes.Sound_BurstSmg, SoundTkbCatalog.ShotFor(tkb, TestAmmoPaired, 25f, TestShooter, TestWeapon).Burst);     // the pair names no burst ⇒ the weapon's own
+        Assert.Equal(TkbEntityTypes.Sound_ShotPistol, SoundTkbCatalog.ShotFor(tkb, TestAmmoOther, 25f, TestShooter, TestWeapon).Near);     // ② another round: the weapon's own beats the ammunition's and the shooter's
+        Assert.Equal(TkbEntityTypes.Sound_ShotPistol, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, TestWeapon).Near);                 // no round named: the weapon's own
+        Assert.Equal(TkbEntityTypes.Sound_ShotHowitzer, SoundTkbCatalog.ShotFor(tkb, TestAmmoOther, 25f, TestShooter, 0).Near);            // ③ no weapon: the ammunition's beats the shooter's
+        Assert.Equal(TkbEntityTypes.Sound_ShotMedium, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, 0).Near);                          // ④ no weapon, no ammunition set: the shooter's
+        Assert.Equal(TkbEntityTypes.Sound_ShotFarLarge, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, TestWeapon).Far);                // per field: the weapon names no far shot ⇒ the shooter's
+        Assert.Equal((TkbEntityTypes.Sound_ShotSmall, TkbEntityTypes.Sound_ShotFarSmall, TkbEntityTypes.Sound_Burst), SoundTkbCatalog.ShotFor(tkb, 0, 25f, 0, 0));   // ⑤ nothing named: the size default
     }
 
     /// <summary>⭐ R-1066 §2a — a weapon that names no sound falls to the ammunition's set, then the shooter's, then the generic (not to silence); an unknown weapon type is no weapon.
@@ -64,10 +64,10 @@ public sealed partial class AudioTests
     public void R1066_AWeaponWithNoSet_FallsToTheAmmunitionsSet_ThenTheShootersThenTheGeneric()
     {
         var tkb = TkbWithSets();
-        Assert.Equal(SoundTkbCatalog.ShotHowitzer, SoundTkbCatalog.ShotFor(tkb, TestAmmoOther, 25f, TestShooter, TestEmptyWeapon).Near);
-        Assert.Equal(SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, TestEmptyWeapon).Near);
-        Assert.Equal(SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotFor(tkb, 0, 25f, 0, TestEmptyWeapon).Near);
-        Assert.Equal(SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotFor(tkb, 0, 25f, 0, 123456789L).Near);   // a weapon type nobody registered
+        Assert.Equal(TkbEntityTypes.Sound_ShotHowitzer, SoundTkbCatalog.ShotFor(tkb, TestAmmoOther, 25f, TestShooter, TestEmptyWeapon).Near);
+        Assert.Equal(TkbEntityTypes.Sound_ShotMedium, SoundTkbCatalog.ShotFor(tkb, 0, 25f, TestShooter, TestEmptyWeapon).Near);
+        Assert.Equal(TkbEntityTypes.Sound_ShotSmall, SoundTkbCatalog.ShotFor(tkb, 0, 25f, 0, TestEmptyWeapon).Near);
+        Assert.Equal(TkbEntityTypes.Sound_ShotSmall, SoundTkbCatalog.ShotFor(tkb, 0, 25f, 0, 123456789L).Near);   // a weapon type nobody registered
     }
 
     /// <summary>⭐ R-1066 — the built-in weapons name their sound type (by <c>WeaponType</c>), every weapon type is a registered hidden TKB type whose sounds are models that exist, and the weapons with
@@ -79,19 +79,19 @@ public sealed partial class AudioTests
         WeaponMountDto Mount(long entity, int i = 0) { Assert.True(tkb.TryGetByType(entity, out var t), $"{entity}"); return t!.GetDescriptor<WeaponSuiteDto>()!.Mounts[i]; }
         var expected = new (long Entity, long Weapon)[]
         {
-            (TkbEntityTypes.Infantry_MachineGunnerPkm, SoundTkbCatalog.WeaponMgM240),
-            (UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner, SoundTkbCatalog.WeaponMgM240),
-            (UrbanCombatTkbCatalog.TkbMiddleEastFighter, SoundTkbCatalog.WeaponAk),
-            (UrbanCombatTkbCatalog.TkbAfghanFighter, SoundTkbCatalog.WeaponAk),
-            (TkbEntityTypes.WeaponSystem_M2Hmg, SoundTkbCatalog.WeaponMgHeavy),
-            (TkbEntityTypes.WeaponSystem_DshkHmg, SoundTkbCatalog.WeaponMgHeavy),
-            (TkbEntityTypes.WeaponSystem_Zu23, SoundTkbCatalog.WeaponAutocannon),
-            (TkbEntityTypes.WeaponSystem_Glock17, SoundTkbCatalog.WeaponPistol),
-            (TkbEntityTypes.WeaponSystem_PickUpPistol, SoundTkbCatalog.WeaponPistol),
-            (TkbEntityTypes.Infantry_Sniper, SoundTkbCatalog.WeaponSniper),
-            (TkbEntityTypes.Infantry_Marksman, SoundTkbCatalog.WeaponSniper),
-            (TkbEntityTypes.Infantry_MarksmanSvd, SoundTkbCatalog.WeaponSniper),
-            (TkbEntityTypes.WeaponSystem_Howitzer105, SoundTkbCatalog.WeaponHowitzer),
+            (TkbEntityTypes.Infantry_MachineGunnerPkm, TkbEntityTypes.Sound_WeaponMgM240),
+            (TkbEntityTypes.Urban_MiddleEastMachineGunner, TkbEntityTypes.Sound_WeaponMgM240),
+            (TkbEntityTypes.Urban_MiddleEastFighter, TkbEntityTypes.Sound_WeaponAk),
+            (TkbEntityTypes.Urban_AfghanFighter, TkbEntityTypes.Sound_WeaponAk),
+            (TkbEntityTypes.WeaponSystem_M2Hmg, TkbEntityTypes.Sound_WeaponMgHeavy),
+            (TkbEntityTypes.WeaponSystem_DshkHmg, TkbEntityTypes.Sound_WeaponMgHeavy),
+            (TkbEntityTypes.WeaponSystem_Zu23, TkbEntityTypes.Sound_WeaponAutocannon),
+            (TkbEntityTypes.WeaponSystem_Glock17, TkbEntityTypes.Sound_WeaponPistol),
+            (TkbEntityTypes.WeaponSystem_PickUpPistol, TkbEntityTypes.Sound_WeaponPistol),
+            (TkbEntityTypes.Infantry_Sniper, TkbEntityTypes.Sound_WeaponSniper),
+            (TkbEntityTypes.Infantry_Marksman, TkbEntityTypes.Sound_WeaponSniper),
+            (TkbEntityTypes.Infantry_MarksmanSvd, TkbEntityTypes.Sound_WeaponSniper),
+            (TkbEntityTypes.WeaponSystem_Howitzer105, TkbEntityTypes.Sound_WeaponHowitzer),
             (TkbEntityTypes.Infantry_Rifleman, 0L),            // the M4: the default model (7301 / 7307), no type of its own
             (TkbEntityTypes.WeaponSystem_M4A1, 0L),
             (TkbEntityTypes.WeaponSystem_M134Minigun, 0L),     // no minigun model yet
@@ -112,11 +112,11 @@ public sealed partial class AudioTests
                 Assert.True(File.Exists(Path.Combine(ModelFixtures.Folder(), model + ".json")), $"{name}: model {model}");
             }
         }
-        Assert.Equal(SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.WeaponSounds[SoundTkbCatalog.WeaponMgM240].Set.Burst);
-        Assert.Equal(SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.WeaponSounds[SoundTkbCatalog.WeaponMgHeavy].Set.Burst);
-        Assert.Equal(SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.WeaponSounds[SoundTkbCatalog.WeaponAk].Set.Burst);
-        Assert.Equal(SoundTkbCatalog.BurstSmg, SoundTkbCatalog.WeaponSounds[SoundTkbCatalog.WeaponSmg].Set.Burst);
-        Assert.Equal(SoundTkbCatalog.BurstAutocannon, SoundTkbCatalog.WeaponSounds[SoundTkbCatalog.WeaponAutocannon].Set.Burst);
+        Assert.Equal(TkbEntityTypes.Sound_BurstMgM240, SoundTkbCatalog.WeaponSounds[TkbEntityTypes.Sound_WeaponMgM240].Set.Burst);
+        Assert.Equal(TkbEntityTypes.Sound_BurstMgHeavy, SoundTkbCatalog.WeaponSounds[TkbEntityTypes.Sound_WeaponMgHeavy].Set.Burst);
+        Assert.Equal(TkbEntityTypes.Sound_BurstRifleAk, SoundTkbCatalog.WeaponSounds[TkbEntityTypes.Sound_WeaponAk].Set.Burst);
+        Assert.Equal(TkbEntityTypes.Sound_BurstSmg, SoundTkbCatalog.WeaponSounds[TkbEntityTypes.Sound_WeaponSmg].Set.Burst);
+        Assert.Equal(TkbEntityTypes.Sound_BurstAutocannon, SoundTkbCatalog.WeaponSounds[TkbEntityTypes.Sound_WeaponAutocannon].Set.Burst);
     }
 
     /// <summary>⭐ R-1066 — through the real spawner and layer: a PKM machine gunner's burst plays the M240 model's rounds, an insurgent's single shot the AK model, a sniper's the sniper model, a heavy MG's the heavy
@@ -136,15 +136,15 @@ public sealed partial class AudioTests
             output.Played.Clear();
             for (int k = 0; k < shots; k++) { Fire(world, shooter); layer.Update(0.05f); }
             for (int k = 0; k < 4; k++) layer.Update(0.05f);   // the sound travels 30 m (87 ms)
-            var types = output.Played.Select(v => SoundClipLibrary.TypeOf(v.Clip)).Where(t => t is not (SoundTkbCatalog.Wind or SoundTkbCatalog.Footsteps)).Distinct().ToArray();
+            var types = output.Played.Select(v => SoundClipLibrary.TypeOf(v.Clip)).Where(t => t is not (TkbEntityTypes.Sound_Wind or TkbEntityTypes.Sound_Footsteps)).Distinct().ToArray();
             Assert.True(types.Length == 1, $"{entityType}: heard {string.Join(",", types)}");
             return types[0];
         }
 
-        Assert.Equal(SoundTkbCatalog.BurstMgM240, Heard(TkbEntityTypes.Infantry_MachineGunnerPkm, 3));
-        Assert.Equal(SoundTkbCatalog.ShotRifleAk, Heard(UrbanCombatTkbCatalog.TkbMiddleEastFighter));
-        Assert.Equal(SoundTkbCatalog.ShotMedium, Heard(TkbEntityTypes.Infantry_Sniper));
-        Assert.Equal(SoundTkbCatalog.BurstMgHeavy, Heard(TkbEntityTypes.WeaponSystem_M2Hmg, 3));
-        Assert.Equal(SoundTkbCatalog.ShotSmall, Heard(TkbEntityTypes.Infantry_Rifleman));                    // the M4: the default, unchanged
+        Assert.Equal(TkbEntityTypes.Sound_BurstMgM240, Heard(TkbEntityTypes.Infantry_MachineGunnerPkm, 3));
+        Assert.Equal(TkbEntityTypes.Sound_ShotRifleAk, Heard(TkbEntityTypes.Urban_MiddleEastFighter));
+        Assert.Equal(TkbEntityTypes.Sound_ShotMedium, Heard(TkbEntityTypes.Infantry_Sniper));
+        Assert.Equal(TkbEntityTypes.Sound_BurstMgHeavy, Heard(TkbEntityTypes.WeaponSystem_M2Hmg, 3));
+        Assert.Equal(TkbEntityTypes.Sound_ShotSmall, Heard(TkbEntityTypes.Infantry_Rifleman));                    // the M4: the default, unchanged
     }
 }

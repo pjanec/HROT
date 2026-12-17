@@ -59,7 +59,7 @@ public sealed partial class AudioTests
             if (layer.Sources.DragonWhooshes > before) Assert.True(DragonPoses.DownStroke(t), $"a whoosh at sim {t} is on a down-stroke");
         }
         Assert.InRange(layer.Sources.DragonWhooshes - w0, 4, 6);
-        Assert.Contains(output.Played, v => v.Clip == SoundTkbCatalog.DragonWhoosh);
+        Assert.Contains(output.Played, v => v.Clip == TkbEntityTypes.Sound_DragonWhoosh);
         // fast and level: a glide — silent wings
         int w1 = layer.Sources.DragonWhooshes;
         for (int i = 0; i < 250; i++) Step(world, layer, dragon, ref sim, new Vector3(40f, 0f, 0f));   // 200 m on: still well inside the whoosh's 400 m
@@ -69,7 +69,7 @@ public sealed partial class AudioTests
         for (int i = 0; i < 150; i++) Step(world, layer, dragon, ref sim, Vector3.Zero);
         Assert.Equal(w1, layer.Sources.DragonWhooshes);
         // and it is not heard as a helicopter (no rotor loop) — its own class names no moving loop
-        Assert.DoesNotContain(output.Looping, v => v.Clip == SoundTkbCatalog.Rotor);
+        Assert.DoesNotContain(output.Looping, v => v.Clip == TkbEntityTypes.Sound_Rotor);
     }
 
     /// <summary>⭐ the ROAR — on take-off, on a hit (not inside 3 s of the last), on a new breath; a DYING roar once; nothing after death. 🔴 Red-proof: the quiet window dropped ⇒ the hit at +1 s roars.</summary>
@@ -104,7 +104,7 @@ public sealed partial class AudioTests
         if (!world.IsComponentTypeRegistered<WeaponPosture>()) world.RegisterComponent<WeaponPosture>();
         if (!world.IsComponentTypeRegistered<WeaponAmmo>()) world.RegisterComponent<WeaponAmmo>();
         world.AddComponent(dragon, new WeaponPosture { Kind = WeaponPostureKind.Aimed, Target = Entity.Null, Point = new Vector3(40f, 20f, 0f), ActiveMount = 0 });
-        world.AddComponent(dragon, new WeaponAmmo { Count = 1, Load0 = MunitionTkbCatalog.TkbDragonFire, LastShotAt0 = sim + 0.02, BurstStartedAt0 = sim + 0.02 });
+        world.AddComponent(dragon, new WeaponAmmo { Count = 1, Load0 = TkbEntityTypes.Munition_DragonFire, LastShotAt0 = sim + 0.02, BurstStartedAt0 = sim + 0.02 });
         r = layer.Sources.DragonRoars;
         for (int k = 0; k < 3 && layer.Sources.DragonRoars == r; k++) Step(world, layer, dragon, ref sim, Vector3.Zero);   // the audio collects at its own rate: within 60 ms
         Assert.Equal(r + 1, layer.Sources.DragonRoars);
@@ -115,8 +115,8 @@ public sealed partial class AudioTests
         for (int i = 0; i < 300; i++) Step(world, layer, dragon, ref sim, Vector3.Zero);
         Assert.Equal(1, layer.Sources.DragonDeathRoars);
         Assert.Equal(r, layer.Sources.DragonRoars);
-        Assert.Contains(output.Played, v => v.Clip == SoundTkbCatalog.DragonDeathRoar);
-        Assert.Contains(output.Played, v => v.Clip == SoundTkbCatalog.DragonRoar);
+        Assert.Contains(output.Played, v => v.Clip == TkbEntityTypes.Sound_DragonDeathRoar);
+        Assert.Contains(output.Played, v => v.Clip == TkbEntityTypes.Sound_DragonRoar);
     }
 
     /// <summary>⭐ now and then in flight: about once in <see cref="SoundSources.RoarEverySeconds"/>, the same on every host (a closed-form count of sim time and its id); never on the ground.</summary>
@@ -150,7 +150,7 @@ public sealed partial class AudioTests
         Assert.True(Peak(whoosh) > 3000 && Peak(roar) > 3000 && Peak(death) > 3000);
         Assert.InRange(whoosh.Length / (float)SoundSynthesizer.SampleRate, 0.5f, 1f);
         Assert.True(death.Length > roar.Length && roar.Length > whoosh.Length);
-        Assert.Equal(1500f, SoundTkbCatalog.SoundOf(null, SoundTkbCatalog.DragonRoar)!.RangeM);
-        Assert.False(SoundTkbCatalog.SoundOf(null, SoundTkbCatalog.DragonWhoosh)!.Loop);
+        Assert.Equal(1500f, SoundTkbCatalog.SoundOf(null, TkbEntityTypes.Sound_DragonRoar)!.RangeM);
+        Assert.False(SoundTkbCatalog.SoundOf(null, TkbEntityTypes.Sound_DragonWhoosh)!.Loop);
     }
 }

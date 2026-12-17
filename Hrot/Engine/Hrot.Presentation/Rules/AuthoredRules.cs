@@ -20,7 +20,6 @@ public static class AuthoredRules
     public static readonly IReadOnlySet<string> MeasureKinds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         { "Count", "HitRatio", "ReportLatency", "TimeTo", "Sample", "Points", "Best", "SelectionMean" };
 
-    public const long TkbObjective = 8860, TkbTrigger = 8861;
 
     public sealed record Authored(ObjectiveStatus Status, int ParentNetworkId, int SubjectNetworkId);
 

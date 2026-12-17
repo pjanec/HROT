@@ -10,10 +10,10 @@ internal static class Stage7_Emit
 {
     public static (string GeneratedSource, DebugMap DebugMap) Run(
         IrAsset asset, CompilerMode mode, DiagnosticSink sink,
-        IReadOnlyList<BlueprintSignature>? siblingSignatures = null, string? behaviorGroup = null)
+        IReadOnlyList<BlueprintSignature>? siblingSignatures = null, string? behaviorGroup = null, string? behaviorClassesLiteral = null)
     {
         CheckChannelsAreEngineChannels(asset, sink);
-        var ctx = new EmissionContext(asset, mode, siblingSignatures) { BehaviorGroup = behaviorGroup };
+        var ctx = new EmissionContext(asset, mode, siblingSignatures) { BehaviorGroup = behaviorGroup, BehaviorClassesLiteral = behaviorClassesLiteral };
         var emitter = new CSharpEmitter(ctx);
         return emitter.Emit(asset);
     }

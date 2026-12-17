@@ -18,7 +18,7 @@ namespace Hrot.Core.Tkb
     public static class VoiceTkbCatalog
     {
         /// <summary>The first voice type id; voice <c>v</c>, line <c>l</c> is <c>Base + v·<see cref="Lines"/> + l</c>.</summary>
-        public const long Base = 7400;
+        public const long Base = Hrot.Map.Common.TkbEntityTypes.Voice_First;   // ⭐ CE-6559 — the block's first id lives in the one id file
 
         /// <summary>Line slots per voice: a kind's line is its byte value; the contact sides follow at <see cref="ContactSides"/>.</summary>
         public const int Lines = 64;

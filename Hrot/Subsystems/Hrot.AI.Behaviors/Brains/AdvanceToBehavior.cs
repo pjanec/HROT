@@ -34,7 +34,7 @@ namespace Hrot.AI.Behaviors.Brains
             };
             block.State = default;
         }
-[Behavior(BehaviorNames.AdvanceTo, Params = typeof(global::Hrot.Map.Definitions.Behavior.AdvanceToParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Moves forward to a location in bounds, observing between moves.")]   // ⭐ CE-2134
+[Behavior(BehaviorNames.AdvanceTo, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.AdvanceToParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Moves forward to a location in bounds, observing between moves.")]   // ⭐ CE-2134
 
         [BTreeDefinition(BehaviorNames.AdvanceTo, Curated = true, Group = "Library/Movement", ParamsType = typeof(AdvanceToBlackboard))]
         public static BTreeBuilder<AdvanceToBlackboard, BTreeContext> BuildTree()

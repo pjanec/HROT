@@ -228,7 +228,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in NoParams authored, ref RadarSamBlackboard block, EntityRepository world, Entity self)
             => block = default;
 
-        [Behavior(BehaviorNames.RadarSamEngage, Params = typeof(NoParams), Categories = BehaviorCategory.AllMilitary, Description = "A radar SAM: radar on, a salvo at the aircraft it tracks, then radar off and relocate.")]
+        [Behavior(BehaviorNames.RadarSamEngage, Classes = new[] { "AirDefenceVehicle" } /* CE-6558 */, Params = typeof(NoParams), Categories = BehaviorCategory.AllMilitary, Description = "A radar SAM: radar on, a salvo at the aircraft it tracks, then radar off and relocate.")]
         [BTreeDefinition(BehaviorNames.RadarSamEngage, Curated = true, Group = "Library/Combat", ParamsType = typeof(RadarSamBlackboard))]
         public static BTreeBuilder<RadarSamBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<RadarSamBlackboard, BTreeContext>()

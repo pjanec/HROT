@@ -62,28 +62,54 @@ namespace Hrot.Core.Tkb
             return cache.GetOrAdd(behaviour, Compute(registry, table, behaviour));
         }
 
-        private static string[] Compute(ParamsDtoRegistry registry, EntityClassTable table, string behaviour)
+        /// <summary>⭐ CE-6558 (§14.7 D2) — WHICH rule names <paramref name="behaviour"/>'s classes (the rail holds every curated behaviour to
+        /// <see cref="FitRule.Declared"/>, <see cref="FitRule.OrderPrefix"/> or <see cref="FitRule.Echelon"/>: never the coarse categories, never none).</summary>
+        public static FitRule RuleOf(ParamsDtoRegistry registry, EntityClassTable table, string behaviour)
         {
+            Compute(registry, table, behaviour, out var rule);
+            return rule;
+        }
+
+        private static string[] Compute(ParamsDtoRegistry registry, EntityClassTable table, string behaviour) => Compute(registry, table, behaviour, out _);
+
+        private static string[] Compute(ParamsDtoRegistry registry, EntityClassTable table, string behaviour, out FitRule rule)
+        {
+            rule = FitRule.None;
             if (!registry.TryGetBehavior(behaviour, out var decl)) return Array.Empty<string>();
-            if (decl.Classes.Count > 0) { var a = new string[decl.Classes.Count]; for (int i = 0; i < a.Length; i++) a[i] = decl.Classes[i]; return a; }
+            if (decl.Classes.Count > 0) { rule = FitRule.Declared; var a = new string[decl.Classes.Count]; for (int i = 0; i < a.Length; i++) a[i] = decl.Classes[i]; return a; }
             if (registry.TryGetDto(decl.ParamsType, out var dto) && dto.OrderName is { } order
                 && OrderResolver.ClassOfBehaviour(table, behaviour, order) is { } prefix)
-                return new[] { prefix };
+            { rule = FitRule.OrderPrefix; return new[] { prefix }; }
             // ⭐ CE-4972 (LC-46) — an echelon's own play (SquadDefend, PlatoonDefend, CompanyDefend …: Categories = Commander only, so ③ said "Unit"
             //   and a squad was offered the company's defence) fits the echelons the routing table orders into it — the receiver's own rows
             //   ⚠ ONLY that case (Categories exactly Commander): a behaviour a category already narrows (an insurgent's, a civilian's) keeps it — the rows would WIDEN it to every person
             if (decl.Categories == BehaviorCategory.Commander && ReferenceEquals(table, EntityClassTable.Default) && ResolutionRoutingTable.Default.PhysicalOwnersOf(behaviour) is { Count: > 0 } owners)
             {
+                rule = FitRule.Echelon;
                 var a = new string[owners.Count]; for (int i = 0; i < a.Length; i++) a[i] = owners[i];
                 return a;
             }
             if (decl.Categories != BehaviorCategory.None)
             {
+                rule = FitRule.Category;
                 var c = CategoryClasses(decl.Categories);
                 var a = new string[c.Count]; for (int i = 0; i < a.Length; i++) a[i] = c[i];
                 return a;
             }
             return Array.Empty<string>();
+        }
+
+        /// <summary>⭐ CE-6558 — the ONE class match: any of <paramref name="classes"/> is in the class chain of <paramref name="dis"/> (or a pseudo-class
+        /// names <paramref name="tkbType"/>). A curated behaviour's classes (<see cref="Fits"/>) and an authored asset's (its registration's
+        /// <c>Classes</c>, §14.7 D3) both end here.</summary>
+        public static bool FitsAnyClass(EntityClassTable table, DISEntityType dis, long tkbType, IReadOnlyList<string> classes)
+        {
+            for (int i = 0; i < classes.Count; i++)
+            {
+                long pseudo = TkbTypeOfPseudoClass(classes[i]);
+                if (pseudo != 0 ? pseudo == tkbType : table.ChainContains(dis, classes[i])) return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -96,19 +122,25 @@ namespace Hrot.Core.Tkb
             Func<Entity, Type, bool>? probe, Entity entity)
         {
             var classes = ClassesOf(registry, table, behaviour);
-            if (classes.Count > 0)
-            {
-                bool any = false;
-                for (int i = 0; i < classes.Count && !any; i++)
-                {
-                    long pseudo = TkbTypeOfPseudoClass(classes[i]);
-                    any = pseudo != 0 ? pseudo == tkbType : table.ChainContains(dis, classes[i]);
-                }
-                if (!any) return false;
-            }
+            if (classes.Count > 0 && !FitsAnyClass(table, dis, tkbType, classes)) return false;
             if (registry.TryGetBehavior(behaviour, out var decl) && decl.Requires.Count > 0)
                 return probe is not null && ComponentRequirements.Met(probe, entity, decl.Requires);
             return true;
         }
+    }
+
+    /// <summary>⭐ CE-6558 — the rule of <see cref="BehaviorFit"/> that named a behaviour's classes, first match wins.</summary>
+    public enum FitRule
+    {
+        /// <summary>Nothing names it: an authored asset (fits every entity) or an undeclared name.</summary>
+        None,
+        /// <summary>① its own <see cref="BehaviorAttribute.Classes"/>.</summary>
+        Declared,
+        /// <summary>② an order behaviour's class prefix (<c>PersonMove</c> → <c>Person</c>).</summary>
+        OrderPrefix,
+        /// <summary>②a an echelon's own play, by the routing rows (CE-4972).</summary>
+        Echelon,
+        /// <summary>③ the coarse categories (CE-6558: no curated behaviour may rest on it).</summary>
+        Category,
     }
 }

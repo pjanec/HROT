@@ -121,8 +121,8 @@ public sealed partial class EffectTests
             Assert.Equal(look.Kind, t!.GetDescriptor<EffectVisualDto>()!.Kind);
             Assert.True(t.GetDescriptor<TkbMasterDto>()!.HideFromPalette, "an effect is not something anybody places");
         }
-        Assert.Equal(EffectTkbCatalog.ExplosionLarge, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb81mmMortarHe, 0f).Explosion);
-        Assert.Equal(0, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbM67Grenade, 0f).MuzzleFlash);   // a thrown grenade: no flash
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionLarge, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_81mmMortarHe, 0f).Explosion);
+        Assert.Equal(0, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_M67Grenade, 0f).MuzzleFlash);   // a thrown grenade: no flash
     }
 
     /// <summary>
@@ -137,27 +137,27 @@ public sealed partial class EffectTests
     public void CE4145_AnInertRound_DrawsDustAndAHole_NeverAnExplosion()
     {
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-        var m2 = EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbHmgAp, 60f);
-        Assert.Equal((EffectTkbCatalog.ImpactPuffMedium, EffectTkbCatalog.DecalHoleMedium), (m2.Explosion, m2.Decal));
-        Assert.Equal((EffectTkbCatalog.MuzzleFlashMedium, EffectTkbCatalog.Tracer), (m2.MuzzleFlash, m2.Tracer));   // K-3: by the damage class
-        var apfsds = EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb120mmApfsds, 1100f);
-        Assert.Equal((EffectTkbCatalog.ImpactPuffLarge, EffectTkbCatalog.DecalGouge, EffectTkbCatalog.MuzzleFlashLarge), (apfsds.Explosion, apfsds.Decal, apfsds.MuzzleFlash));
-        Assert.Equal(EffectTkbCatalog.ImpactPuffMedium, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb25mmApdsT, 60f).Explosion);
+        var m2 = EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_HmgAp, 60f);
+        Assert.Equal((TkbEntityTypes.Effect_ImpactPuffMedium, TkbEntityTypes.Effect_DecalHoleMedium), (m2.Explosion, m2.Decal));
+        Assert.Equal((TkbEntityTypes.Effect_MuzzleFlashMedium, TkbEntityTypes.Effect_Tracer), (m2.MuzzleFlash, m2.Tracer));   // K-3: by the damage class
+        var apfsds = EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_120mmApfsds, 1100f);
+        Assert.Equal((TkbEntityTypes.Effect_ImpactPuffLarge, TkbEntityTypes.Effect_DecalGouge, TkbEntityTypes.Effect_MuzzleFlashLarge), (apfsds.Explosion, apfsds.Decal, apfsds.MuzzleFlash));
+        Assert.Equal(TkbEntityTypes.Effect_ImpactPuffMedium, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_25mmApdsT, 60f).Explosion);
 
         // unchanged: a round with its own set, an explosive round, an ammo the TKB does not know, a rifle round, the damage-0 path
-        Assert.Equal((EffectTkbCatalog.ExplosionMedium, EffectTkbCatalog.DecalMedium), (EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbM67Grenade, 400f).Explosion, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbM67Grenade, 400f).Decal));
-        Assert.Equal(EffectTkbCatalog.ExplosionLarge, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb81mmMortarHe, 400f).Explosion);
-        Assert.Equal(EffectTkbCatalog.ExplosionMedium, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbGau8Hei, 60f).Explosion);   // 0.03 kg of explosive: still a burst
-        Assert.Equal((EffectTkbCatalog.ExplosionMedium, EffectTkbCatalog.DecalMedium), (EffectTkbCatalog.EffectsFor(tkb, 0, 60f).Explosion, EffectTkbCatalog.EffectsFor(tkb, 0, 60f).Decal));   // unknown ammo: the damage default
-        var rifle = EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb556Ball, 25f);
-        Assert.Equal((EffectTkbCatalog.ExplosionSmall, EffectTkbCatalog.DecalSmall), (rifle.Explosion, rifle.Decal));
-        Assert.Equal(EffectTkbCatalog.ExplosionHuge, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb155mmHowitzerHe, 0f).Explosion);   // the CH-1 path
+        Assert.Equal((TkbEntityTypes.Effect_ExplosionMedium, TkbEntityTypes.Effect_DecalMedium), (EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_M67Grenade, 400f).Explosion, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_M67Grenade, 400f).Decal));
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionLarge, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_81mmMortarHe, 400f).Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionMedium, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_Gau8Hei, 60f).Explosion);   // 0.03 kg of explosive: still a burst
+        Assert.Equal((TkbEntityTypes.Effect_ExplosionMedium, TkbEntityTypes.Effect_DecalMedium), (EffectTkbCatalog.EffectsFor(tkb, 0, 60f).Explosion, EffectTkbCatalog.EffectsFor(tkb, 0, 60f).Decal));   // unknown ammo: the damage default
+        var rifle = EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_556Ball, 25f);
+        Assert.Equal((TkbEntityTypes.Effect_ExplosionSmall, TkbEntityTypes.Effect_DecalSmall), (rifle.Explosion, rifle.Decal));
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionHuge, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_155mmHowitzerHe, 0f).Explosion);   // the CH-1 path
 
         // the looks: dust, not fire; the user's 8 cm
-        Assert.Equal(0.08f, EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.DecalHoleMedium)!.Size, 3);
-        Assert.Equal(0.3f, EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.DecalGouge)!.Size, 3);
-        Assert.Equal((EffectKind.Explosion, 1.4f, "#C8B89A"), (EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.ImpactPuffMedium)!.Kind, EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.ImpactPuffMedium)!.Size, EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.ImpactPuffMedium)!.ColorHex));
-        Assert.Equal((EffectKind.Explosion, 3f), (EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.ImpactPuffLarge)!.Kind, EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.ImpactPuffLarge)!.Size));
+        Assert.Equal(0.08f, EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_DecalHoleMedium)!.Size, 3);
+        Assert.Equal(0.3f, EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_DecalGouge)!.Size, 3);
+        Assert.Equal((EffectKind.Explosion, 1.4f, "#C8B89A"), (EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_ImpactPuffMedium)!.Kind, EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_ImpactPuffMedium)!.Size, EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_ImpactPuffMedium)!.ColorHex));
+        Assert.Equal((EffectKind.Explosion, 3f), (EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_ImpactPuffLarge)!.Kind, EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_ImpactPuffLarge)!.Size));
     }
 
     /// <summary>
@@ -172,17 +172,17 @@ public sealed partial class EffectTests
     public void CE1231_ABurstWithNoDamage_IsSizedByItsExplosive()
     {
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-        var charge = EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbExplosiveCharge, 0f);
-        Assert.Equal(EffectTkbCatalog.ExplosionHuge, charge.Explosion);
-        Assert.Equal(EffectTkbCatalog.DecalLarge, charge.Decal);   // the crater
-        Assert.Equal(EffectTkbCatalog.MuzzleFlashSmall, charge.MuzzleFlash);   // its flash is untouched (its damage class)
-        Assert.Equal(EffectTkbCatalog.ExplosionHuge, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb155mmHowitzerHe, 0f).Explosion);
-        Assert.Equal(EffectTkbCatalog.ExplosionHuge, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbMk82Bomb, 0f).Explosion);
-        Assert.Equal(EffectTkbCatalog.ExplosionLarge, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb120mmMortarHe, 0f).Explosion);
-        Assert.Equal(EffectTkbCatalog.ExplosionMedium, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.Tkb60mmMortarHe, 0f).Explosion);
-        Assert.Equal(EffectTkbCatalog.ExplosionMedium, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbM67Grenade, 0f).Explosion);   // its own set
-        Assert.Equal(EffectTkbCatalog.ExplosionSmall, EffectTkbCatalog.EffectsFor(tkb, MunitionTkbCatalog.TkbExplosiveCharge, 25f).Explosion);   // a damage decides
-        Assert.Equal(EffectTkbCatalog.ExplosionSmall, EffectTkbCatalog.EffectsFor(tkb, 0, 0f).Explosion);   // nothing known: the puff
+        var charge = EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_ExplosiveCharge, 0f);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionHuge, charge.Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_DecalLarge, charge.Decal);   // the crater
+        Assert.Equal(TkbEntityTypes.Effect_MuzzleFlashSmall, charge.MuzzleFlash);   // its flash is untouched (its damage class)
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionHuge, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_155mmHowitzerHe, 0f).Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionHuge, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_Mk82Bomb, 0f).Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionLarge, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_120mmMortarHe, 0f).Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionMedium, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_60mmMortarHe, 0f).Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionMedium, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_M67Grenade, 0f).Explosion);   // its own set
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionSmall, EffectTkbCatalog.EffectsFor(tkb, TkbEntityTypes.Munition_ExplosiveCharge, 25f).Explosion);   // a damage decides
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionSmall, EffectTkbCatalog.EffectsFor(tkb, 0, 0f).Explosion);   // nothing known: the puff
 
         // the classes agree with the damage classes for a round that hits and the same round that misses
         Assert.Equal(EffectTkbCatalog.CalibreClass.Medium, EffectTkbCatalog.ClassOfExplosive(0.03f));   // 25 mm HEI — damage 60, medium
@@ -191,8 +191,8 @@ public sealed partial class EffectTests
         Assert.Equal(EffectTkbCatalog.CalibreClass.Huge, EffectTkbCatalog.ClassOfExplosive(8f));
 
         // how it looks: bigger and longer than the large burst
-        var huge = EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.ExplosionHuge)!;
-        var large = EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.ExplosionLarge)!;
+        var huge = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_ExplosionHuge)!;
+        var large = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_ExplosionLarge)!;
         Assert.Equal(EffectKind.Explosion, huge.Kind);
         Assert.True(huge.Size > large.Size && huge.Duration > large.Duration, $"huge {huge.Size} m {huge.Duration} s");
         // an orange core inside a grey-brown cloud (the lean): only the huge burst raises the dust, which outlasts its core's first half
@@ -206,13 +206,13 @@ public sealed partial class EffectTests
     public void E1_AnAmmoWithNoSet_GetsItsCalibreClassDefault_FromTheRoundsDamage()
     {
         // the built-in mounts: rifle 25 · 25 mm cannon 60 · RPG 400 · 125 mm gun 1100 · ATGM 2000
-        Assert.Equal(EffectTkbCatalog.MuzzleFlashSmall, EffectTkbCatalog.EffectsFor(null, 0, 25f).MuzzleFlash);
-        Assert.Equal(EffectTkbCatalog.ExplosionMedium, EffectTkbCatalog.EffectsFor(null, 0, 60f).Explosion);
-        Assert.Equal(EffectTkbCatalog.DecalMedium, EffectTkbCatalog.EffectsFor(null, 0, 400f).Decal);
-        Assert.Equal(EffectTkbCatalog.ExplosionLarge, EffectTkbCatalog.EffectsFor(null, 0, 1100f).Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_MuzzleFlashSmall, EffectTkbCatalog.EffectsFor(null, 0, 25f).MuzzleFlash);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionMedium, EffectTkbCatalog.EffectsFor(null, 0, 60f).Explosion);
+        Assert.Equal(TkbEntityTypes.Effect_DecalMedium, EffectTkbCatalog.EffectsFor(null, 0, 400f).Decal);
+        Assert.Equal(TkbEntityTypes.Effect_ExplosionLarge, EffectTkbCatalog.EffectsFor(null, 0, 1100f).Explosion);
         Assert.Equal(0, EffectTkbCatalog.EffectsFor(null, 0, 25f).Tracer);   // rifles: no tracer by default
         // a host without a TKB (the replay browser) still knows how every built-in effect looks
-        Assert.Equal(EffectKind.Decal, EffectTkbCatalog.VisualOf(null, EffectTkbCatalog.DecalLarge)!.Kind);
+        Assert.Equal(EffectKind.Decal, EffectTkbCatalog.VisualOf(null, TkbEntityTypes.Effect_DecalLarge)!.Kind);
     }
 
     [Fact]
@@ -293,18 +293,18 @@ public sealed partial class EffectTests
         Tick(world, spawn, 0.016f);
 
         var fx = Effects(world);
-        Assert.Contains(fx, f => f.Type == EffectTkbCatalog.MuzzleFlashLarge);   // the 125 mm gun is large calibre
-        Assert.DoesNotContain(fx, f => f.Type == EffectTkbCatalog.Tracer);         // ⛔ LR-4: a tracer is a real, replicated round now
-        var flash = fx.Single(f => f.Type == EffectTkbCatalog.MuzzleFlashLarge).Entity;
+        Assert.Contains(fx, f => f.Type == TkbEntityTypes.Effect_MuzzleFlashLarge);   // the 125 mm gun is large calibre
+        Assert.DoesNotContain(fx, f => f.Type == TkbEntityTypes.Effect_Tracer);         // ⛔ LR-4: a tracer is a real, replicated round now
+        var flash = fx.Single(f => f.Type == TkbEntityTypes.Effect_MuzzleFlashLarge).Entity;
         var anchor = world.GetComponentRO<EffectAnchor>(flash);
         Assert.Equal(tank, anchor.Shooter);                                      // VE-J: attached, no position of its own
         Assert.Equal(new Vector3(800, 0, 5), anchor.Toward);
         Assert.True(world.HasComponent<Fdp.Toolkit.Scenario.ScenarioIgnoreTag>(flash), "VE-R: an effect is never saved with the scenario");
         // and no map layer draws it as a body: an effect type has none (the body layer would show an unknown box)
         Assert.Equal(Hrot.UI.Common.Map3D.VisualFamily.Unit,
-                     Hrot.UI.Common.Map3D.EntityBodyLayer3D.Resolve(Hrot.Map.Common.HrotEnvironment.CreateTkb().GetByType(EffectTkbCatalog.MuzzleFlashLarge)).Family);
+                     Hrot.UI.Common.Map3D.EntityBodyLayer3D.Resolve(Hrot.Map.Common.HrotEnvironment.CreateTkb().GetByType(TkbEntityTypes.Effect_MuzzleFlashLarge)).Family);
         Assert.Equal(Hrot.UI.Common.Map3D.VisualFamily.Unit,
-                     new Hrot.UI.Common.Map3D.EntityBodyLayer3D(() => null, () => null).LookOf(EffectTkbCatalog.DecalSmall, null).Family);
+                     new Hrot.UI.Common.Map3D.EntityBodyLayer3D(() => null, () => null).LookOf(TkbEntityTypes.Effect_DecalSmall, null).Family);
     }
 
     [Fact]
@@ -317,10 +317,10 @@ public sealed partial class EffectTests
         Tick(world, new EffectSpawnSystem(), 0.016f);
 
         var fx = Effects(world);
-        Assert.Contains(fx, f => f.Type == EffectTkbCatalog.ExplosionLarge);
-        Assert.Contains(fx, f => f.Type == EffectTkbCatalog.ExplosionSmall);
-        var decal = Assert.Single(fx, f => f.Type == EffectTkbCatalog.DecalLarge);   // VE-M: none for the hit on the tank
-        Assert.DoesNotContain(fx, f => f.Type == EffectTkbCatalog.DecalSmall);
+        Assert.Contains(fx, f => f.Type == TkbEntityTypes.Effect_ExplosionLarge);
+        Assert.Contains(fx, f => f.Type == TkbEntityTypes.Effect_ExplosionSmall);
+        var decal = Assert.Single(fx, f => f.Type == TkbEntityTypes.Effect_DecalLarge);   // VE-M: none for the hit on the tank
+        Assert.DoesNotContain(fx, f => f.Type == TkbEntityTypes.Effect_DecalSmall);
         Assert.Equal(0f, world.GetComponentRO<SimTransform>(decal.Entity).Position.Z); // on the ground under the hit (VE-I step 1)
     }
 
@@ -332,8 +332,8 @@ public sealed partial class EffectTests
     public void CE1194_AThrownStoneLandsAsDust_AGrenadeStillBursts()
     {
         var (world, tkb) = World();
-        long stone = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone, hatchet = Hrot.Core.Tkb.MunitionTkbCatalog.TkbThrowingHatchet;
-        long grenade = Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade, ball = Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball;
+        long stone = TkbEntityTypes.Munition_Stone, hatchet = TkbEntityTypes.Munition_ThrowingHatchet;
+        long grenade = TkbEntityTypes.Munition_M67Grenade, ball = TkbEntityTypes.Munition_556Ball;
         Assert.True(EffectSpawnSystem.IsInertHandItem(tkb, stone));
         Assert.True(EffectSpawnSystem.IsInertHandItem(tkb, hatchet));
         Assert.False(EffectSpawnSystem.IsInertHandItem(tkb, grenade));     // a hand item, but its warhead bursts
@@ -347,7 +347,7 @@ public sealed partial class EffectTests
         var fx = Effects(world);
         Vector3 At(Entity e) => world.GetComponentRO<SimTransform>(e).Position;
         var atStone = fx.Where(f => At(f.Entity).X == 10f).Select(f => f.Type).ToList();
-        Assert.Equal(new[] { EffectTkbCatalog.ExplosionSmall }, atStone);  // the dust puff only — no decal
+        Assert.Equal(new[] { TkbEntityTypes.Effect_ExplosionSmall }, atStone);  // the dust puff only — no decal
         var atGrenade = fx.Where(f => At(f.Entity).X == 30f).Select(f => f.Type).ToList();
         Assert.Contains(atGrenade, t => t == EffectTkbCatalog.DefaultFor(EffectTkbCatalog.ClassOf(400f)).Decal
                                         || t == EffectTkbCatalog.EffectsFor(tkb, grenade, 400f).Decal);   // the grenade scorches
@@ -386,8 +386,8 @@ public sealed partial class EffectTests
         Vector3 At(Entity e) => world.GetComponentRO<SimTransform>(e).Position;
         // ⭐ CE-4145 (§12 K-2) — the tank's round is INERT (APFSDS): a LARGE-class mark is the 30 cm gouge now, not the 4.5 m crater — still the
         //   tank's size class, still bigger than the bullet's
-        Assert.Equal(10f, At(fx.Single(f => f.Type == EffectTkbCatalog.DecalGouge).Entity).X);
-        Assert.Equal(30f, At(fx.Single(f => f.Type == EffectTkbCatalog.DecalSmall).Entity).X);
+        Assert.Equal(10f, At(fx.Single(f => f.Type == TkbEntityTypes.Effect_DecalGouge).Entity).X);
+        Assert.Equal(30f, At(fx.Single(f => f.Type == TkbEntityTypes.Effect_DecalSmall).Entity).X);
     }
 
     /// <summary>
@@ -401,7 +401,7 @@ public sealed partial class EffectTests
     {
         var (world, tkb) = World();
         world.RegisterEvent<RoundImpactNotification>();
-        long ball = Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball;
+        long ball = TkbEntityTypes.Munition_556Ball;
         world.Bus.Publish(new RoundImpactNotification { X = 10, Y = 19.9f, Z = 1.5f, NormalY = -1f, TravelY = 1f, Ammo = ball, Kind = (byte)Fdp.Toolkit.Combat.ImpactKind.Entry });
         world.Bus.Publish(new RoundImpactNotification { X = 30, Y = 5, Z = 0f, NormalZ = 1f, Ammo = ball, Kind = (byte)Fdp.Toolkit.Combat.ImpactKind.Stop });
         world.Bus.Publish(new RoundImpactNotification { X = 50, Y = 5, Z = 6f, NormalZ = 1f, Ammo = ball, Kind = (byte)Fdp.Toolkit.Combat.ImpactKind.Stop });
@@ -410,8 +410,8 @@ public sealed partial class EffectTests
 
         Assert.Equal(3, spawn.ImpactsDrawn);
         var fx = Effects(world);
-        Assert.Equal(3, fx.Count(f => f.Type == EffectTkbCatalog.ExplosionSmall));   // the small-arms impact puff
-        var marks = fx.Where(f => f.Type == EffectTkbCatalog.DecalSmall).Select(f => f.Entity).ToList();
+        Assert.Equal(3, fx.Count(f => f.Type == TkbEntityTypes.Effect_ExplosionSmall));   // the small-arms impact puff
+        var marks = fx.Where(f => f.Type == TkbEntityTypes.Effect_DecalSmall).Select(f => f.Entity).ToList();
         Assert.Equal(3, marks.Count);
         Vector3 Up(Entity e) => Vector3.Transform(Vector3.UnitZ, world.GetComponentRO<SimTransform>(e).Rotation);
         var wall = marks.Single(e => world.GetComponentRO<SimTransform>(e).Position.X == 10f);
@@ -441,20 +441,20 @@ public sealed partial class EffectTests
         var heli = Unit(world, Hrot.Map.Common.TkbEntityTypes.Heli_UH60, new Vector3(0, 0, 300));
         var origin = new Vector3(0, 0, 300);
         var velocity = new Vector3(60, 0, 0);
-        world.Bus.Publish(new WeaponFireNotification { Shooter = heli, WeaponIndex = 1, AmmoGuid = MunitionTkbCatalog.TkbFlare,
+        world.Bus.Publish(new WeaponFireNotification { Shooter = heli, WeaponIndex = 1, AmmoGuid = TkbEntityTypes.Munition_Flare,
                                                        Origin = origin, Velocity = velocity, Quantity = 1, FiredAt = (SimInstant)99.5 });
-        world.Bus.Publish(new WeaponFireNotification { Shooter = heli, WeaponIndex = 1, AmmoGuid = MunitionTkbCatalog.TkbChaff,
+        world.Bus.Publish(new WeaponFireNotification { Shooter = heli, WeaponIndex = 1, AmmoGuid = TkbEntityTypes.Munition_Chaff,
                                                        Origin = origin, Velocity = velocity, Quantity = 1, FiredAt = (SimInstant)99.5 });
-        world.Bus.Publish(new WeaponFireNotification { Shooter = heli, WeaponIndex = 1, AmmoGuid = MunitionTkbCatalog.TkbFlare,
+        world.Bus.Publish(new WeaponFireNotification { Shooter = heli, WeaponIndex = 1, AmmoGuid = TkbEntityTypes.Munition_Flare,
                                                        Origin = origin, Velocity = velocity, Quantity = 1, FiredAt = (SimInstant)90.0 });   // burnt out
         var spawn = new EffectSpawnSystem();
         Tick(world, spawn, 0.016f);
 
         var fx = Effects(world);
         Assert.DoesNotContain(fx, f => EffectTkbCatalog.VisualOf(tkb, f.Type)!.Kind == EffectKind.MuzzleFlash);   // a dispenser is no gun
-        var flare = Assert.Single(fx, f => f.Type == EffectTkbCatalog.Flare).Entity;                            // the late one: nothing
-        Assert.Single(fx, f => f.Type == EffectTkbCatalog.ChaffCloud);
-        var exp = Fdp.Toolkit.Combat.Munitions.ExpendableOf(tkb, MunitionTkbCatalog.TkbFlare)!;
+        var flare = Assert.Single(fx, f => f.Type == TkbEntityTypes.Effect_Flare).Entity;                            // the late one: nothing
+        Assert.Single(fx, f => f.Type == TkbEntityTypes.Effect_ChaffCloud);
+        var exp = Fdp.Toolkit.Combat.Munitions.ExpendableOf(tkb, TkbEntityTypes.Munition_Flare)!;
         Assert.Equal(99.5, world.GetComponentRO<Lifespan>(flare).BornAtSimSeconds);                            // DV-2: born at the release
         Assert.Equal(exp.LifeSeconds, (float)(world.GetComponentRO<Lifespan>(flare).Seconds));
         Assert.Equal<System.Numerics.Vector3>(Fdp.Toolkit.Combat.DecoyFlight.At(origin, velocity, exp.SinkMps, 0.5f), world.GetComponentRO<SimTransform>(flare).Position);
@@ -479,7 +479,7 @@ public sealed partial class EffectTests
         Hrot.Common.Infrastructure.StagedPresentation.Link(world, a);   // what StagedPresentation.Compose does
         At(world, 5.0);
         var man = Unit(world, Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman, new Vector3(0, 0, 0));
-        world.Bus.Publish(new WeaponFireNotification { Shooter = man, WeaponIndex = 0, AmmoGuid = MunitionTkbCatalog.Tkb556Ball, Quantity = 1 });
+        world.Bus.Publish(new WeaponFireNotification { Shooter = man, WeaponIndex = 0, AmmoGuid = TkbEntityTypes.Munition_556Ball, Quantity = 1 });
         Tick(world, new EffectSpawnSystem(), 0.016f);
         Assert.NotNull(RecentShots.Of(a));
         Assert.True(RecentShots.Of(a)!.FiredWithin(man, 5.0, 1.0, out _), "the shot the spawner recorded on S is seen on A");
@@ -507,19 +507,19 @@ public sealed partial class EffectTests
     {
         var (world, _) = World();
         At(world, 5.0);
-        var man = Unit(world, CivilianTkbCatalog.TkbCivilianAdultMale, new Vector3(0, 0, 0));
+        var man = Unit(world, TkbEntityTypes.Civilian_AdultMale, new Vector3(0, 0, 0));
         int hands = Fdp.Toolkit.Combat.PersonHands.MountIndex(world, man);
         Assert.True(hands >= 0, "a person type ends with hands");
-        world.Bus.Publish(new WeaponFireNotification { Shooter = man, WeaponIndex = hands, AmmoGuid = MunitionTkbCatalog.TkbStone, Quantity = 1 });
+        world.Bus.Publish(new WeaponFireNotification { Shooter = man, WeaponIndex = hands, AmmoGuid = TkbEntityTypes.Munition_Stone, Quantity = 1 });
         var spawn = new EffectSpawnSystem();
         Tick(world, spawn, 0.016f);
         Assert.Empty(Effects(world));
         Assert.True(RecentShots.Of(world)!.FiredWithin(man, 5.0, 1.0, out int mount) && mount == hands);
 
         var tank = Unit(world, Hrot.Map.Common.TkbEntityTypes.Tank_T72, new Vector3(50, 0, 3));
-        world.Bus.Publish(new WeaponFireNotification { Shooter = tank, WeaponIndex = 0, AmmoGuid = MunitionTkbCatalog.Tkb81mmMortarHe, Quantity = 1 });
+        world.Bus.Publish(new WeaponFireNotification { Shooter = tank, WeaponIndex = 0, AmmoGuid = TkbEntityTypes.Munition_81mmMortarHe, Quantity = 1 });
         Tick(world, spawn, 0.016f);
-        Assert.Contains(Effects(world), f => f.Type == EffectTkbCatalog.MuzzleFlashMedium);
+        Assert.Contains(Effects(world), f => f.Type == TkbEntityTypes.Effect_MuzzleFlashMedium);
     }
 
     /// <summary>⭐ CE-1115 (§9 DV-5, BS-1 §5.4b F3) — a shot draws the flash of the round actually FIRED (the fire carries it), not the
@@ -529,11 +529,11 @@ public sealed partial class EffectTests
     {
         var (world, _) = World();
         var tank = Unit(world, Hrot.Map.Common.TkbEntityTypes.Tank_T72, new Vector3(0, 0, 3));
-        world.Bus.Publish(new WeaponFireNotification { Shooter = tank, WeaponIndex = 0, AmmoGuid = MunitionTkbCatalog.Tkb81mmMortarHe, Quantity = 1 });
+        world.Bus.Publish(new WeaponFireNotification { Shooter = tank, WeaponIndex = 0, AmmoGuid = TkbEntityTypes.Munition_81mmMortarHe, Quantity = 1 });
         Tick(world, new EffectSpawnSystem(), 0.016f);
         var fx = Effects(world);
-        Assert.Contains(fx, f => f.Type == EffectTkbCatalog.MuzzleFlashMedium);
-        Assert.DoesNotContain(fx, f => f.Type == EffectTkbCatalog.MuzzleFlashLarge);
+        Assert.Contains(fx, f => f.Type == TkbEntityTypes.Effect_MuzzleFlashMedium);
+        Assert.DoesNotContain(fx, f => f.Type == TkbEntityTypes.Effect_MuzzleFlashLarge);
     }
 
     /// <summary>⭐ CE-1113 (DESIGN_Map_3D_Mode.md §6v AD-V6) — a burst in the AIR (a SAM's proximity fuze 400 m up, no target) draws its
@@ -547,10 +547,10 @@ public sealed partial class EffectTests
         Tick(world, new EffectSpawnSystem(), 0.016f);
 
         var fx = Effects(world);
-        var explosions = fx.Where(f => f.Type == EffectTkbCatalog.ExplosionLarge).ToArray();
+        var explosions = fx.Where(f => f.Type == TkbEntityTypes.Effect_ExplosionLarge).ToArray();
         Assert.Equal(2, explosions.Length);
         Assert.Contains(explosions, f => world.GetComponentRO<SimTransform>(f.Entity).Position.Z == 400f);   // drawn where it burst
-        var decal = Assert.Single(fx, f => f.Type == EffectTkbCatalog.DecalLarge);                         // only the low one scorches
+        var decal = Assert.Single(fx, f => f.Type == TkbEntityTypes.Effect_DecalLarge);                         // only the low one scorches
         Assert.Equal(90f, world.GetComponentRO<SimTransform>(decal.Entity).Position.X);
     }
 
@@ -569,7 +569,7 @@ public sealed partial class EffectTests
         Assert.Equal(before, Effects(world).Count);
         At(world, 102.0);                                            // past the explosion's 1.6 s, well inside the decal's 300 s
         Tick(world, life, 0f);
-        Assert.Equal(new[] { EffectTkbCatalog.DecalLarge }, Effects(world).Select(f => f.Type).ToArray());
+        Assert.Equal(new[] { TkbEntityTypes.Effect_DecalLarge }, Effects(world).Select(f => f.Type).ToArray());
         Assert.Equal(1, life.Removed);
     }
 
@@ -589,13 +589,13 @@ public sealed partial class EffectTests
         Tick(world, spawn, 0.016f);
         Assert.DoesNotContain(Effects(world), f => EffectTkbCatalog.VisualOf(tkb, f.Type)?.Kind == EffectKind.MuzzleFlash);
 
-        var gunner = Unit(world, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbJavelinTeam, new Vector3(100, 0, 0));
+        var gunner = Unit(world, TkbEntityTypes.Urban_JavelinTeam, new Vector3(100, 0, 0));
         var tank = Unit(world, Hrot.Map.Common.TkbEntityTypes.Tank_T72, new Vector3(100, 400, 2));
-        var suite = tkb.GetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbJavelinTeam)!.GetDescriptor<WeaponSuiteDto>()!;
+        var suite = tkb.GetByType(TkbEntityTypes.Urban_JavelinTeam)!.GetDescriptor<WeaponSuiteDto>()!;
         int launcher = suite.Mounts.FindIndex(m => m.Category == WeaponCategory.Atgm);
         world.Bus.Publish(new WeaponFireNotification { Shooter = gunner, Target = tank, WeaponIndex = launcher });
         Tick(world, spawn, 0.016f);
-        var blast = Effects(world).Single(f => f.Type == EffectTkbCatalog.Backblast).Entity;
+        var blast = Effects(world).Single(f => f.Type == TkbEntityTypes.Effect_Backblast).Entity;
         var at = world.GetComponentRO<SimTransform>(blast).Position;
         Assert.True(at.Y < -1.5f && MathF.Abs(at.X - 100f) < 0.1f, $"behind him, away from the tank ({at})");
         Assert.True(Hrot.UI.Common.Effects.RecentShots.Of(world)!.FiredWithin(gunner, 5.0, 1.0, out int mount) && mount == launcher);
@@ -681,7 +681,7 @@ public sealed partial class EffectTests
         {
             var d = world.CreateEntity();
             world.AddComponent(d, new SimTransform());
-            world.AddComponent(d, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(EffectTkbCatalog.DecalSmall) });
+            world.AddComponent(d, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Effect_DecalSmall) });
             world.AddComponent(d, Lifespan.Starting(i, 100_000f));   // decal i was made at sim second i
         }
         Tick(world, spawn, 0.001f);
@@ -912,12 +912,12 @@ public sealed partial class EffectTests
         var world = RoundsWorld(tkb);
         var W = Fdp.Toolkit.Combat.Components.WarheadRound.Arc | Fdp.Toolkit.Combat.Components.WarheadRound.TimeFuze
               | Fdp.Toolkit.Combat.Components.WarheadRound.Area;
-        Round(world, MunitionTkbCatalog.TkbM67Grenade, new Vector3(0, 0, 3), new Vector3(8, 0, 2), (byte)W, 3.5f);
-        Round(world, MunitionTkbCatalog.TkbM67Grenade, new Vector3(20, 5, 0.4f), Vector3.Zero,
+        Round(world, TkbEntityTypes.Munition_M67Grenade, new Vector3(0, 0, 3), new Vector3(8, 0, 2), (byte)W, 3.5f);
+        Round(world, TkbEntityTypes.Munition_M67Grenade, new Vector3(20, 5, 0.4f), Vector3.Zero,
               (byte)(W | Fdp.Toolkit.Combat.Components.WarheadRound.Landed), 2.7f);
-        Round(world, MunitionTkbCatalog.Tkb81mmMortarHe, new Vector3(50, 0, 80), new Vector3(30, 0, -40));
+        Round(world, TkbEntityTypes.Munition_81mmMortarHe, new Vector3(50, 0, 80), new Vector3(30, 0, -40));
         Round(world, 0, new Vector3(5, 5, 1), new Vector3(800, 0, 0));                                       // a bullet
-        Round(world, MunitionTkbCatalog.TkbM67Grenade, new Vector3(9, 9, 0), Vector3.Zero, (byte)(W | Fdp.Toolkit.Combat.Components.WarheadRound.Spent));
+        Round(world, TkbEntityTypes.Munition_M67Grenade, new Vector3(9, 9, 0), Vector3.Zero, (byte)(W | Fdp.Toolkit.Combat.Components.WarheadRound.Spent));
         var layer = new ProjectileLayer(() => world, () => tkb) { GroundHeight = (_, _) => 0.5f };
 
         var rounds = layer.Resolve();
@@ -970,13 +970,13 @@ public sealed partial class EffectTests
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
         var world = RoundsWorld(tkb);
         var v = new Vector3(12, 4, 1);
-        Round(world, MunitionTkbCatalog.TkbThrowingHatchet, new Vector3(0, 0, 3), v);
-        Round(world, MunitionTkbCatalog.TkbThrowingSpear, new Vector3(0, 5, 3), v);
-        Round(world, MunitionTkbCatalog.TkbThrowingStar, new Vector3(0, 10, 3), v);
+        Round(world, TkbEntityTypes.Munition_ThrowingHatchet, new Vector3(0, 0, 3), v);
+        Round(world, TkbEntityTypes.Munition_ThrowingSpear, new Vector3(0, 5, 3), v);
+        Round(world, TkbEntityTypes.Munition_ThrowingStar, new Vector3(0, 10, 3), v);
         const byte Landed = (byte)Fdp.Toolkit.Combat.Components.WarheadRound.Landed;
-        Round(world, MunitionTkbCatalog.TkbThrowingHatchet, new Vector3(20, 0, 0.1f), Vector3.Zero, Landed);
-        Round(world, MunitionTkbCatalog.TkbThrowingSpear, new Vector3(20, 5, 0.1f), Vector3.Zero, Landed);
-        Round(world, MunitionTkbCatalog.TkbThrowingStar, new Vector3(20, 10, 0.1f), Vector3.Zero, Landed);
+        Round(world, TkbEntityTypes.Munition_ThrowingHatchet, new Vector3(20, 0, 0.1f), Vector3.Zero, Landed);
+        Round(world, TkbEntityTypes.Munition_ThrowingSpear, new Vector3(20, 5, 0.1f), Vector3.Zero, Landed);
+        Round(world, TkbEntityTypes.Munition_ThrowingStar, new Vector3(20, 10, 0.1f), Vector3.Zero, Landed);
         var layer = new ProjectileLayer(() => world, () => tkb) { GroundHeight = (_, _) => 0.5f };
 
         List<Hrot.Look.Effects.RoundState> At(double t)
@@ -1020,8 +1020,8 @@ public sealed partial class EffectTests
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
         var world = RoundsWorld(tkb);
         var v = new Vector3(40, 10, -12);
-        Round(world, MunitionTkbCatalog.TkbArrow, new Vector3(0, 0, 3), v);
-        Round(world, MunitionTkbCatalog.TkbCrossbowBolt, new Vector3(0, 5, 3), v);
+        Round(world, TkbEntityTypes.Munition_Arrow, new Vector3(0, 0, 3), v);
+        Round(world, TkbEntityTypes.Munition_CrossbowBolt, new Vector3(0, 5, 3), v);
         // a stuck arrow: it came in 20 degrees nose-down and a bit sideways; its rotation takes +X onto the flight (BW-4), its point a third inside the wall
         var flight = Vector3.Normalize(new Vector3(0.9f, 0.3f, -0.33f));
         var axis = Vector3.Cross(Vector3.UnitX, flight);
@@ -1032,7 +1032,7 @@ public sealed partial class EffectTests
         world.AddComponent(stuck, new SimVelocity { Linear = Vector3.Zero });
         world.AddComponent(stuck, new Fdp.Toolkit.Combat.Components.BallisticProjectile
         {
-            Ammo = MunitionTkbCatalog.TkbArrow, Warhead = (byte)(Fdp.Toolkit.Combat.Components.WarheadRound.Landed | Fdp.Toolkit.Combat.Components.WarheadRound.Sticks), PreviousPosition = place,
+            Ammo = TkbEntityTypes.Munition_Arrow, Warhead = (byte)(Fdp.Toolkit.Combat.Components.WarheadRound.Landed | Fdp.Toolkit.Combat.Components.WarheadRound.Sticks), PreviousPosition = place,
         });
         var layer = new ProjectileLayer(() => world, () => tkb) { GroundHeight = (_, _) => 5f };
         List<Hrot.Look.Effects.RoundState> At(double t) { world.SetSingletonUnmanaged(new GlobalTime { TotalTime = t }); return layer.Resolve(); }
@@ -1126,27 +1126,27 @@ public sealed partial class EffectTests
     public void LR1_EveryBuiltInMountLoadsAMunitionType_AndNoCombatNumberMoved()
     {
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-        var explosive = new HashSet<long> { MunitionTkbCatalog.TkbM67Grenade, MunitionTkbCatalog.Tkb81mmMortarHe,
-                                            MunitionTkbCatalog.TkbRpg7Rocket, MunitionTkbCatalog.TkbTowMissile,   // ⭐ M3
-                                            MunitionTkbCatalog.TkbJavelinMissile, MunitionTkbCatalog.TkbNlawMissile,   // ⭐ M5 — the new AT teams' own launchers
-                                            MunitionTkbCatalog.TkbKornetMissile,     // ⭐ M9 — the ATGM technical's
-                                            MunitionTkbCatalog.TkbFpvWarhead,        // ⭐ M7 — the drone's own shaped charge
-                                            MunitionTkbCatalog.TkbMk82Bomb,          // ⭐ Air Ops slice 4 — the new bomb's area warhead (new type, no number moved)
-                                            MunitionTkbCatalog.TkbLawRocket,         // ⭐ WS-4 — the M72 LAW weapon system (605) is the first mount to load the existing LAW rocket (no number moved)
-                                            MunitionTkbCatalog.TkbGau8Hei, MunitionTkbCatalog.TkbHydra70Rocket,   // ⭐ Air Ops 6a — new types on new mounts (the A-10's gun, the AH-64's pod): no number moved
-                                            MunitionTkbCatalog.Tkb60mmMortarHe, MunitionTkbCatalog.Tkb120mmMortarHe,   // ⭐ IF-1 (I7) — the new guns' own rounds (new types on new mounts): no number moved
-                                            MunitionTkbCatalog.Tkb105mmHowitzerHe, MunitionTkbCatalog.Tkb155mmHowitzerHe,
-                                            MunitionTkbCatalog.TkbStingerMissile, MunitionTkbCatalog.TkbIglaMissile,   // ⭐ CE-2187 — the MANPADS' proximity-fused warheads (new types on new mounts): no number moved
-                                            MunitionTkbCatalog.Tkb23mmHei,           // ⭐ CE-2190 — the ZU-23-2's HE-I (a new type on a new mount)
-                                            MunitionTkbCatalog.TkbBatonRound, MunitionTkbCatalog.TkbStunGrenade,     // ⭐ CE-3223
-                                            MunitionTkbCatalog.TkbTearGasGrenade,
-                                            MunitionTkbCatalog.TkbM61Hei, MunitionTkbCatalog.TkbGsh30Hei,   // ⭐ CE-1955 — the air-combat guns' HE-I (CE-4647 S3, new types on new mounts; this list was left short)
-                                            MunitionTkbCatalog.TkbAim9x, MunitionTkbCatalog.TkbAim120, MunitionTkbCatalog.TkbR73, MunitionTkbCatalog.TkbR77,   // ⭐ CE-1955 — the air-to-air missiles' warheads
-                                            MunitionTkbCatalog.TkbThrowingHatchet,   // ⭐ CE-1955 — the warrior (CE-4650) is the first MOUNT to load the existing hatchet (its kinetic warhead since CE-3247; no number moved)
-                                            MunitionTkbCatalog.TkbArrow, MunitionTkbCatalog.TkbCrossbowBolt,   // ⭐ CE-1955 — the bows' rounds (CE-4649): their warhead carries the Sticks flag
-                                            MunitionTkbCatalog.TkbRadarSamMissile,   // ⭐ CE-4617 — the radar SAM's proximity-fused library warhead (a new type on a new mount; backend's B-2 left this list one short)
-                                            MunitionTkbCatalog.TkbMalyutkaMissile, MunitionTkbCatalog.TkbGbu12Bomb, MunitionTkbCatalog.TkbSpikeMissile,   // SD-S4b / SD-S6b / SD-S4d - new munitions on new mounts (no existing number moved)
-                                            MunitionTkbCatalog.TkbExplosiveCharge };   // ⭐ CE-3233 B-11b — the charge 618's 8 kg round (a new type on a new mount)   // ⭐ CE-3219 part 3 — the launcher man's gas grenades (a new type on a new mount); ⭐ CE-3223 — the security forces' non-lethal rounds (new types on new mounts)
+        var explosive = new HashSet<long> { TkbEntityTypes.Munition_M67Grenade, TkbEntityTypes.Munition_81mmMortarHe,
+                                            TkbEntityTypes.Munition_Rpg7Rocket, TkbEntityTypes.Munition_TowMissile,   // ⭐ M3
+                                            TkbEntityTypes.Munition_JavelinMissile, TkbEntityTypes.Munition_NlawMissile,   // ⭐ M5 — the new AT teams' own launchers
+                                            TkbEntityTypes.Munition_KornetMissile,     // ⭐ M9 — the ATGM technical's
+                                            TkbEntityTypes.Munition_FpvWarhead,        // ⭐ M7 — the drone's own shaped charge
+                                            TkbEntityTypes.Munition_Mk82Bomb,          // ⭐ Air Ops slice 4 — the new bomb's area warhead (new type, no number moved)
+                                            TkbEntityTypes.Munition_LawRocket,         // ⭐ WS-4 — the M72 LAW weapon system (605) is the first mount to load the existing LAW rocket (no number moved)
+                                            TkbEntityTypes.Munition_Gau8Hei, TkbEntityTypes.Munition_Hydra70Rocket,   // ⭐ Air Ops 6a — new types on new mounts (the A-10's gun, the AH-64's pod): no number moved
+                                            TkbEntityTypes.Munition_60mmMortarHe, TkbEntityTypes.Munition_120mmMortarHe,   // ⭐ IF-1 (I7) — the new guns' own rounds (new types on new mounts): no number moved
+                                            TkbEntityTypes.Munition_105mmHowitzerHe, TkbEntityTypes.Munition_155mmHowitzerHe,
+                                            TkbEntityTypes.Munition_StingerMissile, TkbEntityTypes.Munition_IglaMissile,   // ⭐ CE-2187 — the MANPADS' proximity-fused warheads (new types on new mounts): no number moved
+                                            TkbEntityTypes.Munition_23mmHei,           // ⭐ CE-2190 — the ZU-23-2's HE-I (a new type on a new mount)
+                                            TkbEntityTypes.Munition_BatonRound, TkbEntityTypes.Munition_StunGrenade,     // ⭐ CE-3223
+                                            TkbEntityTypes.Munition_TearGasGrenade,
+                                            TkbEntityTypes.Munition_M61Hei, TkbEntityTypes.Munition_Gsh30Hei,   // ⭐ CE-1955 — the air-combat guns' HE-I (CE-4647 S3, new types on new mounts; this list was left short)
+                                            TkbEntityTypes.Munition_Aim9x, TkbEntityTypes.Munition_Aim120, TkbEntityTypes.Munition_R73, TkbEntityTypes.Munition_R77,   // ⭐ CE-1955 — the air-to-air missiles' warheads
+                                            TkbEntityTypes.Munition_ThrowingHatchet,   // ⭐ CE-1955 — the warrior (CE-4650) is the first MOUNT to load the existing hatchet (its kinetic warhead since CE-3247; no number moved)
+                                            TkbEntityTypes.Munition_Arrow, TkbEntityTypes.Munition_CrossbowBolt,   // ⭐ CE-1955 — the bows' rounds (CE-4649): their warhead carries the Sticks flag
+                                            TkbEntityTypes.Munition_RadarSamMissile,   // ⭐ CE-4617 — the radar SAM's proximity-fused library warhead (a new type on a new mount; backend's B-2 left this list one short)
+                                            TkbEntityTypes.Munition_MalyutkaMissile, TkbEntityTypes.Munition_Gbu12Bomb, TkbEntityTypes.Munition_SpikeMissile,   // SD-S4b / SD-S6b / SD-S4d - new munitions on new mounts (no existing number moved)
+                                            TkbEntityTypes.Munition_ExplosiveCharge };   // ⭐ CE-3233 B-11b — the charge 618's 8 kg round (a new type on a new mount)   // ⭐ CE-3219 part 3 — the launcher man's gas grenades (a new type on a new mount); ⭐ CE-3223 — the security forces' non-lethal rounds (new types on new mounts)
         int mounts = 0, tracerMixed = 0;
         foreach (var t in tkb.GetAll())
         {
@@ -1176,9 +1176,9 @@ public sealed partial class EffectTests
         }
         Assert.True(mounts >= 6, $"only {mounts} mounts found");
         Assert.True(tracerMixed >= 3, "the rifles mix tracers (the M4 and both insurgent rifles)");
-        Assert.Null(MunitionTkbCatalog.VisualOf(tkb, MunitionTkbCatalog.Tkb556Ball));          // an ordinary bullet: no look, never sent
-        foreach (var visible in new[] { MunitionTkbCatalog.Tkb556Tracer, MunitionTkbCatalog.Tkb25mmApdsT, MunitionTkbCatalog.Tkb120mmApfsds,
-                                        MunitionTkbCatalog.Tkb125mmApfsds, MunitionTkbCatalog.TkbTowMissile, MunitionTkbCatalog.TkbRpg7Rocket })
+        Assert.Null(MunitionTkbCatalog.VisualOf(tkb, TkbEntityTypes.Munition_556Ball));          // an ordinary bullet: no look, never sent
+        foreach (var visible in new[] { TkbEntityTypes.Munition_556Tracer, TkbEntityTypes.Munition_25mmApdsT, TkbEntityTypes.Munition_120mmApfsds,
+                                        TkbEntityTypes.Munition_125mmApfsds, TkbEntityTypes.Munition_TowMissile, TkbEntityTypes.Munition_Rpg7Rocket })
             Assert.NotNull(tkb.GetByType(visible).GetDescriptor<MunitionVisualDto>());
     }
 
@@ -1188,8 +1188,8 @@ public sealed partial class EffectTests
     public void M3_TheRpgAndTowRounds_CarryAShapedChargeWarhead()
     {
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-        foreach (var (type, library) in new[] { (MunitionTkbCatalog.TkbRpg7Rocket, MunitionTkbCatalog.Rpg7LibraryName),
-                                                 (MunitionTkbCatalog.TkbTowMissile, MunitionTkbCatalog.TowLibraryName) })
+        foreach (var (type, library) in new[] { (TkbEntityTypes.Munition_Rpg7Rocket, MunitionTkbCatalog.Rpg7LibraryName),
+                                                 (TkbEntityTypes.Munition_TowMissile, MunitionTkbCatalog.TowLibraryName) })
         {
             var (w, source, provenance) = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(tkb, type);
             Assert.NotNull(w);
@@ -1213,16 +1213,16 @@ public sealed partial class EffectTests
         var sc = WarheadKind.ShapedCharge;
         foreach (var (type, pen, dmg, kind, tandem, guidance, speed) in new (long, float, float, WarheadKind?, bool, GuidanceKind?, float)[]
                  {
-                     (MunitionTkbCatalog.TkbPg7vlRocket, 500, 450, sc, false, GuidanceKind.Unguided, 300),
-                     (MunitionTkbCatalog.TkbPg7vrRocket, 650, 500, sc, true, GuidanceKind.Unguided, 280),
-                     (MunitionTkbCatalog.TkbLawRocket, 300, 350, sc, false, GuidanceKind.Unguided, 145),
-                     (MunitionTkbCatalog.TkbNlawMissile, 500, 900, sc, false, GuidanceKind.FireAndForget, 200),
-                     (MunitionTkbCatalog.TkbJavelinMissile, 760, 1500, sc, true, GuidanceKind.FireAndForget, 140),
-                     (MunitionTkbCatalog.TkbKornetMissile, 1100, 2000, sc, true, GuidanceKind.Command, 300),
-                     (MunitionTkbCatalog.TkbFpvWarhead, 400, 450, sc, false, null, 0),
-                     (MunitionTkbCatalog.TkbTankHeatMp, 600, 1200, sc, false, null, 0),
-                     (MunitionTkbCatalog.TkbTankHeFrag, 50, 600, WarheadKind.HighExplosive, false, null, 0),
-                     (MunitionTkbCatalog.TkbHmgAp, 25, 60, null, false, null, 0),
+                     (TkbEntityTypes.Munition_Pg7vlRocket, 500, 450, sc, false, GuidanceKind.Unguided, 300),
+                     (TkbEntityTypes.Munition_Pg7vrRocket, 650, 500, sc, true, GuidanceKind.Unguided, 280),
+                     (TkbEntityTypes.Munition_LawRocket, 300, 350, sc, false, GuidanceKind.Unguided, 145),
+                     (TkbEntityTypes.Munition_NlawMissile, 500, 900, sc, false, GuidanceKind.FireAndForget, 200),
+                     (TkbEntityTypes.Munition_JavelinMissile, 760, 1500, sc, true, GuidanceKind.FireAndForget, 140),
+                     (TkbEntityTypes.Munition_KornetMissile, 1100, 2000, sc, true, GuidanceKind.Command, 300),
+                     (TkbEntityTypes.Munition_FpvWarhead, 400, 450, sc, false, null, 0),
+                     (TkbEntityTypes.Munition_TankHeatMp, 600, 1200, sc, false, null, 0),
+                     (TkbEntityTypes.Munition_TankHeFrag, 50, 600, WarheadKind.HighExplosive, false, null, 0),
+                     (TkbEntityTypes.Munition_HmgAp, 25, 60, null, false, null, 0),
                  })
         {
             var t = tkb.GetByType(type);
@@ -1238,13 +1238,13 @@ public sealed partial class EffectTests
             Assert.Equal(guidance, m?.Guidance);
             if (m != null) Assert.Equal(speed, m.SpeedMps);
         }
-        var javelin = tkb.GetByType(MunitionTkbCatalog.TkbJavelinMissile).GetDescriptor<MissileDto>()!;
+        var javelin = tkb.GetByType(TkbEntityTypes.Munition_JavelinMissile).GetDescriptor<MissileDto>()!;
         Assert.True(javelin.TopAttack && javelin.TopAttackMinRangeM == 150f && javelin.MinRangeM == 65f);
-        var tow = tkb.GetByType(MunitionTkbCatalog.TkbTowMissile).GetDescriptor<MissileDto>()!;
+        var tow = tkb.GetByType(TkbEntityTypes.Munition_TowMissile).GetDescriptor<MissileDto>()!;
         Assert.Equal((GuidanceKind.Command, 280f, 65f), (tow.Guidance, tow.SpeedMps, tow.MinRangeM));
-        Assert.Equal(GuidanceKind.Unguided, tkb.GetByType(MunitionTkbCatalog.TkbRpg7Rocket).GetDescriptor<MissileDto>()!.Guidance);
-        Assert.Null(Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(tkb, MunitionTkbCatalog.Tkb762Ball).Warhead);
-        Assert.True(MunitionTkbCatalog.VisualOf(tkb, MunitionTkbCatalog.Tkb762Tracer)?.Tracer == true);
+        Assert.Equal(GuidanceKind.Unguided, tkb.GetByType(TkbEntityTypes.Munition_Rpg7Rocket).GetDescriptor<MissileDto>()!.Guidance);
+        Assert.Null(Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(tkb, TkbEntityTypes.Munition_762Ball).Warhead);
+        Assert.True(MunitionTkbCatalog.VisualOf(tkb, TkbEntityTypes.Munition_762Tracer)?.Tracer == true);
     }
 
     /// <summary>⭐ LR-3 (§8.5, R-271) — a VIEWER draws a replicated round from nothing but its master and position: the look from its
@@ -1267,11 +1267,11 @@ public sealed partial class EffectTests
             world.AddComponent(e, default(LightweightRound));
             return e;
         }
-        var tracer = Replicated(MunitionTkbCatalog.Tkb556Tracer, new Vector3(100, 0, 2), new Vector3(900, 0, 0));
-        Replicated(MunitionTkbCatalog.TkbM67Grenade, new Vector3(30, 4, 0), Vector3.Zero);                 // lying, no fuze known
-        Replicated(MunitionTkbCatalog.Tkb556Ball, new Vector3(50, 0, 2), new Vector3(900, 0, 0));         // never sent; drawn as nothing
-        var muscleRound = Round(world, MunitionTkbCatalog.TkbRpg7Rocket, new Vector3(60, 0, 3), new Vector3(120, 0, 0));
-        world.AddComponent(muscleRound, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(MunitionTkbCatalog.TkbRpg7Rocket) });
+        var tracer = Replicated(TkbEntityTypes.Munition_556Tracer, new Vector3(100, 0, 2), new Vector3(900, 0, 0));
+        Replicated(TkbEntityTypes.Munition_M67Grenade, new Vector3(30, 4, 0), Vector3.Zero);                 // lying, no fuze known
+        Replicated(TkbEntityTypes.Munition_556Ball, new Vector3(50, 0, 2), new Vector3(900, 0, 0));         // never sent; drawn as nothing
+        var muscleRound = Round(world, TkbEntityTypes.Munition_Rpg7Rocket, new Vector3(60, 0, 3), new Vector3(120, 0, 0));
+        world.AddComponent(muscleRound, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Rpg7Rocket) });
         world.AddComponent(muscleRound, default(LightweightRound));
         var layer = new ProjectileLayer(() => world, () => tkb) { GroundHeight = (_, _) => 0.5f };
 
@@ -1287,9 +1287,9 @@ public sealed partial class EffectTests
         Assert.Single(rounds, r => r.Look.Shape == MunitionShape.Rocket);
 
         Assert.Equal(Hrot.UI.Common.Map3D.VisualFamily.Unit,
-                     Hrot.UI.Common.Map3D.EntityBodyLayer3D.Resolve(tkb.GetByType(MunitionTkbCatalog.Tkb556Tracer)).Family);
+                     Hrot.UI.Common.Map3D.EntityBodyLayer3D.Resolve(tkb.GetByType(TkbEntityTypes.Munition_556Tracer)).Family);
         Assert.Equal(Hrot.UI.Common.Map3D.VisualFamily.Unit,                                    // a host whose TKB lacks it (replay browser)
-                     new Hrot.UI.Common.Map3D.EntityBodyLayer3D(() => null, () => null).LookOf(MunitionTkbCatalog.Tkb556Ball, null).Family);
+                     new Hrot.UI.Common.Map3D.EntityBodyLayer3D(() => null, () => null).LookOf(TkbEntityTypes.Munition_556Ball, null).Family);
         var buffer = new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer();
         new Hrot.ScenarioEditor.Gizmos.LightweightRoundGizmo().Draw(world, tracer, buffer);
         Assert.Equal(2, buffer.GetFrame().ToArray().Length);                                   // the streak + its glow
@@ -1308,7 +1308,7 @@ public sealed partial class EffectTests
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
         var world = RoundsWorld(tkb);
         var W = Fdp.Toolkit.Combat.Components.WarheadRound.Arc | Fdp.Toolkit.Combat.Components.WarheadRound.TimeFuze;
-        var lying = Round(world, MunitionTkbCatalog.TkbM67Grenade, new Vector3(20, 5, 0), Vector3.Zero,
+        var lying = Round(world, TkbEntityTypes.Munition_M67Grenade, new Vector3(20, 5, 0), Vector3.Zero,
                           (byte)(W | Fdp.Toolkit.Combat.Components.WarheadRound.Landed), 2.74f);
         var bullet = Round(world, 0, new Vector3(5, 5, 1), new Vector3(800, 0, 0));
         var gizmo = new Hrot.ScenarioEditor.Gizmos.ProjectilePresentationGizmo();
@@ -1386,7 +1386,7 @@ public sealed partial class EffectTests
 
         var recorded = world.CreateEntity();                // an effect the replay restored, its time long past
         world.AddComponent(recorded, new SimTransform());
-        world.AddComponent(recorded, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(EffectTkbCatalog.ExplosionLarge) });
+        world.AddComponent(recorded, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Effect_ExplosionLarge) });
         world.AddComponent(recorded, Lifespan.Starting(1.0, 1f));
         Tick(world, mi.Lifespan, 0.016f);
         Assert.Single(Effects(world));                      // the replay removes it when the recording does, not the collector
@@ -1407,8 +1407,8 @@ public sealed partial class EffectTests
         // ⭐ LR-4 — shots spawn no tracer effect any more; one RECORDED before it (a replay) still draws, so it is made here directly
         var recorded = world.CreateEntity();
         world.AddComponent(recorded, new SimTransform { Position = new Vector3(0, 0, 0), Rotation = Quaternion.Identity });
-        world.AddComponent(recorded, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(EffectTkbCatalog.Tracer) });
-        world.AddComponent(recorded, Lifespan.Starting(0.0, EffectTkbCatalog.BuiltIn[EffectTkbCatalog.Tracer].Visual.Duration));
+        world.AddComponent(recorded, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Effect_Tracer) });
+        world.AddComponent(recorded, Lifespan.Starting(0.0, EffectTkbCatalog.BuiltIn[TkbEntityTypes.Effect_Tracer].Visual.Duration));
         world.AddComponent(recorded, new EffectAnchor { Shooter = tank, WeaponIndex = 0, Toward = new Vector3(300, 0, 0) });
         var bodies = new Hrot.UI.Common.Map3D.EntityBodyLayer3D(() => world, () => tkb);
         var layer = new EffectLayer(() => world, () => tkb, bodies);
@@ -1416,7 +1416,7 @@ public sealed partial class EffectTests
         var r = layer.Resolve();
         var flash = Assert.Single(r, x => x.Look.Kind == EffectKind.MuzzleFlash);
         Assert.True(flash.At.X > 2f && flash.At.Z > 0.5f, $"the flash is at the hull's front, up: {flash.At}");
-        Assert.Equal(EffectTkbCatalog.BuiltIn[EffectTkbCatalog.MuzzleFlashLarge].Visual.Size, flash.Look.Size);
+        Assert.Equal(EffectTkbCatalog.BuiltIn[TkbEntityTypes.Effect_MuzzleFlashLarge].Visual.Size, flash.Look.Size);
         var tracer = Assert.Single(r, x => x.Look.Kind == EffectKind.Tracer);
         Assert.True(EffectLayer.TracerSpan(tracer with { Phase = 0.5f }, out var a, out var b));
         Assert.True(a.X > flash.At.X && b.X < 300f && b.X > a.X, $"mid-flight streak {a} → {b}");

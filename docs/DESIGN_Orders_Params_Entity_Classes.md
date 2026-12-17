@@ -3073,3 +3073,110 @@ sequenceDiagram
 **Rails:** `SectorPickerGizmoTests` (clicks ⇒ bearings, range, Enter, Esc, the arc drawn) · `SectorPickRowTests` (the attribute selects the DTOs; Apply writes
 Left / Right / MaxRange; the read-out). **Rejected:** a sector as a NEW area entity per order — R-2003 rules a sector IS an area, but the Defend order's fields are
 bearings today, and the handoff asks to fill them; · drawing the row last in the table — off the mockup.
+
+### 14.7 Every behaviour names its classes · authored assets may too · tests and demos only in developer mode *(ui, `2026-12-17`, CE-6558; build-state: BUILT — as built §14.7.1)*
+
+🔒 User, `2026-12-17`: *"Are now all behaviors categorized properly? So are they offered per entity type?"* → *"go, hide demos behind a developer-mode switch"*.
+
+**INVENTORY** *(measured `2026-12-17`; the graph had no project indexed — `scripts/cbm.sh list_projects` → `projects: 0`, an index was started — so grep only, coverage not checked)*
+
+| asked | answer |
+|---|---|
+| `grep '\[Behavior('` over production `Hrot/` `FDP/` | **209** declarations; **5** declare `Classes` (Hunt, RamTarget, DriveBy, Eject, AirArmedSearch); the rest fall to `Categories` (Commander 54 · Objective 47 · AllMilitary 21 · MilitaryApc 18 · …) or to nothing |
+| `OfferedBehaviours.golden.txt` (135 types) | **50** behaviours fit EVERY type, an archery target included; an M1 tank is offered BatonCharge, BreachDoor, DoorLocksmith, Surrender, WindowDuel, TriggerIed (AllMilitary → every military class, `BehaviorFit.cs` `CategoryClasses`) |
+| of the 50 | ~40 are authored assets under `Tests/` `Samples/` `Demos/` (`assets/behaviors/**`: 70 files, ALL in those three folders); the rest are curated with no category (LibraryTactics: TakeCover, FallBack, Flank, FiringPosition, Sentry; OperatorControl; InertSop) |
+| prior art for hiding demos | ⭐ `TaskPicker.IsHiddenGroup` (`TaskPicker.cs:80`) + the picker's *Show tests and demos* tick (`HideToggle`, `:153`) — demos are ALREADY off by default in the picker; the SERVICE list (`ScenarioMissionService.GetAvailableBehaviorChoices`) and the HTTP list still hold them |
+| prior art for a user setting | `PerformanceSettings` (`Fdp.Core/Jobs/PerformanceSettings.cs`, user-folder JSON) + `PerformanceMenu` (`View ▸ Settings ▸ Performance`) — no developer-mode setting exists (`grep DeveloperMode` → only the hot-reload PDB option) |
+| an asset's group | `BehaviorGroups.FromAssetPath` (the folder) → `BehaviorDefinition.Group` → `BehaviorRegistry.GroupOf` |
+
+```mermaid
+classDiagram
+  direction LR
+  class BehaviorAttribute { <<EXISTING>> Classes : string[]  ⭐ now REQUIRED in effect · Categories (no longer read by the fit) }
+  class BehaviorFit { <<EXISTING>> ClassesOf: ① Classes ② order prefix ②a echelon rows ③ categories ④ authored Classes  · Fits }
+  class BehaviorDefinition { <<EXISTING · Fdp.Toolkits>> Group · +Classes : string[]  NEW (authored assets) }
+  class AssetJson { <<EXISTING .btree/.hsm/.bp.json>> +Classes : string[] optional NEW }
+  class AssetGenerators { <<EXISTING BTree/Hsm/Blueprint JsonGenerator>> emit Classes into the registrar }
+  class DeveloperSettings { <<NEW · Hrot.Presentation, beside UserFiles>> DeveloperMode : bool · Load · Change · Current }
+  class DeveloperMenu { <<NEW · ClusterRunner, beside PerformanceMenu>> View ▸ Settings ▸ Developer mode (applies at once) }
+  class TaskPicker { <<EXISTING>> IsHiddenGroup · HideToggle only when DeveloperMode }
+  class EveryBehaviourNamesItsClasses { <<NEW rail · Hrot.Core.Tests>> ClassesOf ≠ ③, ≠ empty, for every curated declaration }
+  AssetJson --> AssetGenerators
+  AssetGenerators --> BehaviorDefinition
+  BehaviorFit --> BehaviorAttribute
+  BehaviorFit --> BehaviorDefinition : ④
+  DeveloperMenu --> DeveloperSettings
+  TaskPicker --> DeveloperSettings
+  EveryBehaviourNamesItsClasses ..> BehaviorFit
+```
+
+*What the picture shows that prose hid:* nothing new decides a fit — the curated half is the EXISTING rule ① filled in on 200 attributes and held there by a rail; the authored half is one field travelling the path `Group` already travels; and demos keep the picker's existing hide, now gated by one setting.
+
+```mermaid
+sequenceDiagram
+  participant U as user: + Add task
+  participant P as TaskPicker
+  participant S as ScenarioMissionService
+  participant F as BehaviorFit
+  participant D as DeveloperSettings.Current
+  U->>P: open for entity
+  P->>S: GetAvailableBehaviorChoices(net)
+  S->>F: Fits(behaviour) for each registered one
+  F-->>S: ① declared Classes / ④ authored Classes / none → fits all
+  S-->>P: fitting choices (with Group)
+  P->>D: DeveloperMode?
+  alt off
+    P->>P: drop every IsHiddenGroup entry, no tick
+  else on
+    P->>P: today's picker: hidden behind "Show tests and demos"
+  end
+```
+
+```mermaid
+graph TD
+  CR[Hrot.ClusterRunner DeveloperMenu] --> DS[Hrot.Presentation DeveloperSettings]
+  TP[Hrot.Presentation TaskPicker] --> DS
+  TP --> SMS[Hrot.Presentation ScenarioMissionService]
+  SMS --> BF[Hrot.Core BehaviorFit]
+  BF --> REG[Fdp.Toolkits BehaviorRegistry · BehaviorDefinition.Classes]
+  GEN[Hrot.AiEditor.Generators x3] --> REG
+  HTTP[Hrot.Editor DebugApi GET behaviours] --> SMS
+```
+
+*Module picture:* the HTTP / MCP list goes through the service, never the picker ⇒ **agents and scenario tests keep seeing the test trees** whatever the setting (they author with them); only the person's picker is gated.
+
+| decision | lean (user said go) | why |
+|---|---|---|
+| D1 every curated behaviour declares `Classes` | ✅ all ~200, from the behaviour's BODY (what it moves, fires, opens, commands), never from its category | the categories are the coarse cause (AllMilitary → a tank breaches doors) |
+| D2 the rule is CHECKED | ✅ rail: every curated declaration's classes come from ①, ② or ②a — never ③, never empty | the same shape as R-1068's one-DIS rail: a convention nothing checks decays |
+| D3 authored assets | ✅ an optional `Classes` in the asset JSON → `BehaviorDefinition.Classes` → rule ④; absent ⇒ still fits every entity (§14 rule 2: never hide what a user wrote) | today no production asset exists outside the dev folders, so nothing moves; the field is for the user's next asset |
+| D4 what is "developer only" | ✅ the existing `TaskPicker.IsHiddenGroup` (`Tests` · `Demos` · `Samples`) — ONE function, no new flag | the folder already says it; a second flag would be a second source |
+| D5 the switch | ✅ `View ▸ Settings ▸ Developer mode`, default OFF, user-folder `developer.json` (`UserFiles`, the folder `AudioSettings` / `UserRecentPicks` use), applies at once | the Performance menu is the precedent for the menu; ⚠ the setting lives in **Hrot.Presentation** beside `UserFiles`, not in Fdp.Core beside `PerformanceSettings` as first drawn — only the editor's picker reads it, and `UserFiles` is there |
+| D6 a body-less static object (a target) | ✅ falls out of D1 + D4: no curated behaviour names its class ⇒ nothing is offered | no special case |
+
+**Rails:** `EveryCuratedBehaviourNamesItsClassesTests` (Hrot.Core.Tests, D2) · `OfferedBehaviours.golden.txt` regenerated, every removal accounted for by class (Hrot.Editor.Tests) · `TaskPicker` in developer mode off / on (Hrot.Presentation.Tests: no hidden entry and no tick when off) · `DeveloperSettings` load / save round trip.
+⛔ Rejected: *keep `Categories` and narrow the translation table* — a category cannot say "a person who can open a door"; *hide demos in the service* — the HTTP list feeds agents and scenario tests that use the test trees; *a `Developer` flag on assets* — the folder already says it (D4).
+
+#### 14.7.1 AS BUILT *(ui, `2026-12-17`, CE-6558)*
+
+| what | where |
+|---|---|
+| D2 the rail: `BehaviorFit.RuleOf` + `FitRule` say WHICH rule named a behaviour's classes; every curated declaration must be `Declared`, `OrderPrefix` or `Echelon` — two exact exceptions measured on the way: the `Objective` / `Trigger` categories (each names one pseudo-class) and an EQUIPMENT-gated behaviour (`Requires` only — a device has no DIS, so a class would hide it from the device itself) | `BehaviorFit.cs` (`RuleOf`, `FitRule`, `FitsAnyClass`) · rails `TheOfferedBehavioursFitTheEntityTests.CE6558_EveryCuratedBehaviour_NamesItsClasses_*`, `CE6558_EveryDeclaredClass_IsAClassOfTheTable` |
+| D1 the classes: **115** curated `[Behavior]`s declare `Classes` (`/* CE-6558 */` beside each) — a draft from every behaviour's summary, then each unsure row read in code; three draft errors the rails and the golden diff caught: `WanderMilitary` (10 m/s over 1 km ⇒ a VEHICLE wander, not a man), the fire / track / air-defence behaviours (`LandPlatform` gave a sedan *Fire at target* ⇒ the military vehicle classes `Armor` · `WheeledUtility` · `SelfPropelledArtillery` · `AirDefenceVehicle`), the raid plays (`LandUnit` gave an artillery battery a motorbike raid ⇒ `InfantrySquad` · `InfantryPlatoon`, the 302 commander their scenarios use) | `Hrot.AI.Behaviors/**` (behaviors' files, attribute only) · `Hrot.Editor/ExampleBehaviorDeclarations.cs` |
+| D3 authored assets: `Classes` on the BTree / HSM / blueprint asset JSON → the editor models + both mappers (round trip: a save never drops it) → `BehaviorGroups.ClassesLiteral` (the ONE formatter) → the registrar's `BehaviorDefinition.Classes` → `BehaviorRegistry.ClassesOf` (kept across a hot-reload merge like the group) → `ScenarioMissionService.FittingBehaviours` | rails `CE6558_AnAuthoredAssetThatNamesItsClasses_*` (Editor.Tests), `BTreeJsonGeneratorTests.CE6558_TheAssetsClasses_AreTheRegisteredClasses` |
+| D5 developer mode: `DeveloperSettings` (`developer.json`) + `View ▸ Settings ▸ Developer mode` (`DeveloperMenu`, beside `PerformanceMenu`); `TaskPicker.Entries` / `Request` take `developer` (default the setting): off ⇒ no `IsHiddenGroup` entry, no tick | `Hrot.Presentation/DeveloperSettings.cs` · `Hrot.ClusterRunner/Presentation/DeveloperMenu.cs` · rail `TheTaskPickerTests.CE6558_DeveloperModeOff_*` |
+
+**The golden** (`OfferedBehaviours.golden.txt`, 136 types) — curated + non-demo behaviours offered, before → after:
+
+| types | before → after | what left |
+|---|---|---|
+| 19 tanks, IFVs, HMMWVs, technicals | 46–48 → 23–25 | the person drills (door breach, baton, surrender, window duel, IED), the infantry EQS tactics |
+| 35 soldiers | 56 → 50 | baton charge, hold the line (security forces), checkpoint compliance (civilians), parked bomb, push through, radar SAM |
+| 3 security forces | 56 → 46 | the IED / charge / drone / recon / spotting drills |
+| 17 civilians (the Hunter included) | 26 → 21 | the EQS tactics, the animal brain, parked bomb; gained *Idle* and *Surrender* |
+| 16 animals | 11 → 8 | every person tactic; gained their own `AnimalHsm` (it was filed under *Civilian*) |
+| 14 aircraft | 48 → 13–14 | every ground behaviour |
+| 6 units | 48–55 → 8–43 | the other echelons' plays (a tank platoon is no longer offered squad drills) |
+| 10 devices and targets | 7 → **0** | everything — a target is offered nothing |
+
+⚠ **Known, NOT changed here (the orders' rule, §8):** an order behaviour's class is its name prefix (`PlatformMove` → `Platform`), so a civilian sedan is still offered *Platform attack* and a helicopter *Platform move* beside its own *Air platform move*. They were offered before too; narrowing them is the order resolver's question, not this filter's.

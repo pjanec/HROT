@@ -28,7 +28,7 @@ public class BehaviorCatalogTests
     [Fact]
     public void GetValidBehaviors_Insurgent_ContainsAmbush_NotWanderCivil()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Urban_Insurgent);
 
         Assert.Contains("Ambush", behaviors);
         Assert.DoesNotContain("WanderCivil", behaviors);
@@ -41,7 +41,7 @@ public class BehaviorCatalogTests
     [Fact]
     public void GetValidBehaviors_CivilianPedestrian_ContainsWanderCivil_NotAmbush()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Civilian_AdultMale);
 
         Assert.Contains("WanderCivil", behaviors);
         Assert.DoesNotContain("Ambush", behaviors);
@@ -68,8 +68,8 @@ public class BehaviorCatalogTests
     [Fact]
     public void GetValidBehaviors_SameListInstanceReturnedOnRepeatedCalls()
     {
-        var first  = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier);
-        var second = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier);
+        var first  = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Urban_InfantrySoldier);
+        var second = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Urban_InfantrySoldier);
 
         Assert.True(ReferenceEquals(first, second),
             "Expected the same list instance on repeated calls to avoid per-call allocation.");
@@ -84,7 +84,7 @@ public class BehaviorCatalogTests
     [Fact]
     public void GetValidBehaviors_CivilianCar_ContainsWanderCivilAndPanicFlee()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Urban_CivilianCar);
 
         Assert.Contains("WanderCivil", behaviors);
         Assert.Contains("PanicFlee", behaviors);
@@ -97,7 +97,7 @@ public class BehaviorCatalogTests
     [Fact]
     public void GetValidBehaviors_MilitaryApc_ContainsConvoyEscort_NotCivilian()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMilitaryApc);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Urban_MilitaryApc);
 
         Assert.Contains("ConvoyEscort", behaviors);
         Assert.DoesNotContain("WanderCivil", behaviors);

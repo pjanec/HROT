@@ -122,10 +122,10 @@ namespace Hrot.Map.Common.Tests
             CivilianTkbCatalog.RegisterAll(db);
             foreach (var (type, cls) in new[]
             {
-                (CivilianTkbCatalog.TkbCivilianAdultMale, "Civilian"), (CivilianTkbCatalog.TkbCivilianAdultFemale, "Civilian"),
-                (CivilianTkbCatalog.TkbCivilianChild, "Civilian"), (CivilianTkbCatalog.TkbCivilianElderly, "Civilian"),
-                (CivilianTkbCatalog.TkbSecurityShield, "SecurityForce"), (CivilianTkbCatalog.TkbSecurityBaton, "SecurityForce"),
-                (CivilianTkbCatalog.TkbSecurityLauncher, "SecurityForce"),
+                (TkbEntityTypes.Civilian_AdultMale, "Civilian"), (TkbEntityTypes.Civilian_AdultFemale, "Civilian"),
+                (TkbEntityTypes.Civilian_Child, "Civilian"), (TkbEntityTypes.Civilian_Elderly, "Civilian"),
+                (TkbEntityTypes.Security_Shield, "SecurityForce"), (TkbEntityTypes.Security_Baton, "SecurityForce"),
+                (TkbEntityTypes.Security_Launcher, "SecurityForce"),
             })
             {
                 var dis = db.GetByType(type)!.DisType;
@@ -136,11 +136,11 @@ namespace Hrot.Map.Common.Tests
             // ⭐ ui finding F-4 (§7.6) — each person type says who it is, so the outfits need not guess from a name or a height
             foreach (var (type, age, sex) in new[]
             {
-                (CivilianTkbCatalog.TkbCivilianAdultMale, AgeBand.Adult, PersonSex.Male),
-                (CivilianTkbCatalog.TkbCivilianAdultFemale, AgeBand.Adult, PersonSex.Female),
-                (CivilianTkbCatalog.TkbCivilianChild, AgeBand.Child, PersonSex.Unspecified),
-                (CivilianTkbCatalog.TkbCivilianElderly, AgeBand.Elderly, PersonSex.Unspecified),
-                (CivilianTkbCatalog.TkbSecurityLauncher, AgeBand.Adult, PersonSex.Unspecified),
+                (TkbEntityTypes.Civilian_AdultMale, AgeBand.Adult, PersonSex.Male),
+                (TkbEntityTypes.Civilian_AdultFemale, AgeBand.Adult, PersonSex.Female),
+                (TkbEntityTypes.Civilian_Child, AgeBand.Child, PersonSex.Unspecified),
+                (TkbEntityTypes.Civilian_Elderly, AgeBand.Elderly, PersonSex.Unspecified),
+                (TkbEntityTypes.Security_Launcher, AgeBand.Adult, PersonSex.Unspecified),
             })
             {
                 var person = db.GetByType(type)!.GetDescriptor<PersonDto>();

@@ -76,7 +76,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.ParkedBomb, Params = typeof(ParkedBombParamsJsonDto), Categories = BehaviorCategory.Civilian | BehaviorCategory.AllMilitary,
+        [Behavior(BehaviorNames.ParkedBomb, Classes = new[] { "Car", "Motorcycle", "CargoTruck" } /* CE-6558 */, Params = typeof(ParkedBombParamsJsonDto), Categories = BehaviorCategory.Civilian | BehaviorCategory.AllMilitary,
             Description = "Rides its cargo bomb to a spot, parks, sets the timer and puts the riders out.")]
         [BTreeDefinition(BehaviorNames.ParkedBomb, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(ParkedBombBlackboard))]
         public static BTreeBuilder<ParkedBombBlackboard, BTreeContext> BuildTree()

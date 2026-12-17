@@ -397,6 +397,12 @@ public sealed class BehaviorTreeAssetDto
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Group { get; set; }
 
+    /// <summary>⭐ <c>CE-6558</c> (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D3) — the entity classes this behaviour fits (names of
+    /// <c>EntityClassTable</c>, e.g. <c>"Infantry"</c>, <c>"Armor"</c>); emitted into the registrar's <c>BehaviorDefinition.Classes</c>.
+    /// Absent / empty ⇒ it is offered to every entity. Persisted, and omitted from the file when absent.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public System.Collections.Generic.List<string>? Classes { get; set; }
+
     // ── Topology ──────────────────────────────────────────────────────────────
     public List<BTreeNodeDto> Nodes { get; set; } = new();
 

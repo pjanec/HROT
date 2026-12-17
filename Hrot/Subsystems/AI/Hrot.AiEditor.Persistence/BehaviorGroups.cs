@@ -35,4 +35,22 @@ public static class BehaviorGroups
 
     /// <summary>A C# string literal for a generated <c>Group = …</c> line (the group is folder names: no quotes, no escapes).</summary>
     public static string Literal(string group) => "\"" + group.Replace("\\", "/").Replace("\"", "") + "\"";
+
+    /// <summary>⭐ <c>CE-6558</c> (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D3) — the C# for a generated <c>Classes = …</c> line: an
+    /// asset's entity classes as <c>new[] { "Infantry", "Armor" }</c>, or <c>null</c> when it names none (then the line is not written).
+    /// Class names are identifiers (letters, digits); anything else is dropped.</summary>
+    public static string? ClassesLiteral(System.Collections.Generic.IEnumerable<string>? classes)
+    {
+        if (classes is null) return null;
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in classes)
+        {
+            if (string.IsNullOrWhiteSpace(c)) continue;
+            var clean = new System.Text.StringBuilder();
+            foreach (char ch in c.Trim()) if (char.IsLetterOrDigit(ch) || ch == '_') clean.Append(ch);
+            if (clean.Length == 0) continue;
+            sb.Append(sb.Length == 0 ? "" : ", ").Append('"').Append(clean).Append('"');
+        }
+        return sb.Length == 0 ? null : "new[] { " + sb + " }";
+    }
 }

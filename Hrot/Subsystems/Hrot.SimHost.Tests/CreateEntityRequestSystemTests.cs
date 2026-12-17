@@ -14,6 +14,7 @@ using Fdp.Toolkit.Replication.Patching;
 using Fdp.Toolkit.Tkb;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.NetworkSpawning;
+using Hrot.Map.Common;
 
 namespace Hrot.SimHost.Tests
 {
@@ -257,8 +258,8 @@ namespace Hrot.SimHost.Tests
         [InlineData(Hrot.Map.Common.TkbEntityTypes.Technical_Minigun, Hrot.Map.Common.TkbEntityTypes.WeaponSystem_M134Minigun, 1, 2, 0, Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman)]
         [InlineData(Hrot.Map.Common.TkbEntityTypes.Technical_Zu23, Hrot.Map.Common.TkbEntityTypes.WeaponSystem_Zu23, 1, 2, 0, Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman)]   // ⭐ CE-2190
         // ⭐ BR-16 — the urban APC's 12.7 mm RWS: an M2 in roof station 9, worked by an enclosed soldier in gunner seat 8; its squad's 8 seats stay free
-        [InlineData((long)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMilitaryApc, Hrot.Map.Common.TkbEntityTypes.WeaponSystem_M2Hmg, 8, 9, 8,
-                    (long)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier)]
+        [InlineData((long)TkbEntityTypes.Urban_MilitaryApc, Hrot.Map.Common.TkbEntityTypes.WeaponSystem_M2Hmg, 8, 9, 8,
+                    (long)TkbEntityTypes.Urban_InfantrySoldier)]
         public void P1_APlacedArmedVariant_HoldsItsWeaponAndGunner_AndALoadAddsNeither(long hostType, long weaponType, int gunnerSeat,
                                                                                         int stationSeat, int riders, long gunnerType)
         {

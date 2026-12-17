@@ -50,7 +50,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>The cycle beside the target's designation, in one Parallel (RequireOne — the attack ends when the target is down,
         /// or when the cycle ends: nothing left to fight, or no hide).</summary>
-        [Behavior(BehaviorNames.VehicleFightFromCover, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-4621 M-3 (CD-1) */ Params = typeof(NoParams), Categories = BehaviorCategory.MilitaryApc)]   // it takes nothing (P1): the cycle at its defaults
+        [Behavior(BehaviorNames.VehicleFightFromCover, Classes = new[] { "Armor", "WheeledUtility" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-4621 M-3 (CD-1) */ Params = typeof(NoParams), Categories = BehaviorCategory.MilitaryApc)]   // it takes nothing (P1): the cycle at its defaults
         [BTreeDefinition(BehaviorNames.VehicleFightFromCover, Curated = true, Group = "Library/Combat", ParamsType = typeof(VehicleFightFromCoverBlackboard))]
         public static BTreeBuilder<VehicleFightFromCoverBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<VehicleFightFromCoverBlackboard, BTreeContext>()
@@ -117,7 +117,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Support.Posts = authored.Posts;
         }
 
-        [Behavior(BehaviorNames.VehicleSupportByFire, Params = typeof(VehicleSupportByFireParamsJsonDto), Categories = BehaviorCategory.MilitaryApc,
+        [Behavior(BehaviorNames.VehicleSupportByFire, Classes = new[] { "Armor", "WheeledUtility" } /* CE-6558 */, Params = typeof(VehicleSupportByFireParamsJsonDto), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Supports an attack by fire from a stand-off point: fights from cover and relocates after each engagement; fires on the reported posts it cannot see.")]
         [BTreeDefinition(BehaviorNames.VehicleSupportByFire, Curated = true, Group = "Library/Combat", ParamsType = typeof(VehicleSupportByFireBlackboard))]
         public static BTreeBuilder<VehicleSupportByFireBlackboard, BTreeContext> BuildTree()

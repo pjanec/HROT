@@ -59,7 +59,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Hold = new StochasticDefendParams { Position = at };
         }
 
-        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Defend, Params = typeof(DefendOrder), Fulfils = nameof(OrderKind.Defend), Categories = BehaviorCategory.Commander,
+        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Defend, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(DefendOrder), Fulfils = nameof(OrderKind.Defend), Categories = BehaviorCategory.Commander,
                   Description = "A stochastic unit moves to its position as a line when it is not there (ST-1), then holds it and becomes better prepared with time.")]
         [BTreeDefinition(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Defend, Curated = true, Group = "Library/Combat", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()

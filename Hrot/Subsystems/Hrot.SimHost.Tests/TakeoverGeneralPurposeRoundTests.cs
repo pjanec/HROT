@@ -92,23 +92,23 @@ namespace Hrot.SimHost.Tests
         {
             using var r = new Rig();
             Assert.Equal(3, r.Load.Count);
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));        // the catalogue's order: the dart first
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));        // the catalogue's order: the dart first
             r.Frame(); r.Frame();                                                              // nobody possesses it: the brain is not running as an operator… (called by hand: no PossessedBy ⇒ no takeover)
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));        // no takeover ⇒ no change
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));        // no takeover ⇒ no change
             Assert.False(r.W.HasComponent<OperatorWeaponOrders>(r.Tank) && r.Orders.Takeovers != 0);
 
             r.Possess(station: 5);
             r.Frame();
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag, Loaded(r));         // the blast round
+            Assert.Equal(TkbEntityTypes.Munition_TankHeFrag, Loaded(r));         // the blast round
             Assert.Equal(0f, r.Load.SwitchRemaining);                                         // no reload delay: a takeover is not a combat switch
             Assert.Equal(Entity.Null, r.Load.ChosenFor);                                      // an AI that takes the gun back chooses afresh
             Assert.Equal((1u, 1u), (r.Orders.Takeovers, r.Orders.AppliedTakeovers));
             for (int i = 0; i < 30; i++) r.Frame();                                           // once per takeover, not every frame
             Assert.Equal((1u, 1u), (r.Orders.Takeovers, r.Orders.AppliedTakeovers));
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_TankHeFrag, Loaded(r));
 
             r.Frame(f: true);                                                              // F: the next round from HE-FRAG (wraps to the dart), costing one reload
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));
             Assert.True(r.Load.SwitchRemaining > 0f, "an F switch is a combat switch: one reload");
         }
 
@@ -123,21 +123,21 @@ namespace Hrot.SimHost.Tests
             using var r = new Rig();
             r.Possess(5); r.Frame();
             r.Frame(f: true);                                                              // the first gunner switches to the dart himself
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));
             r.Frame(); r.Frame();
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));        // (his F counter did not move: no further switch, and no second takeover)
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));        // (his F counter did not move: no further switch, and no second takeover)
             r.Possess(6);                                                                     // another station takes the tank over
             r.Frame();
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_TankHeFrag, Loaded(r));
             Assert.Equal((2u, 2u), (r.Orders.Takeovers, r.Orders.AppliedTakeovers));
 
             r.Frame(f: true);                                                              // he too goes to the dart …
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));
             r.Release();                                                                      // … and leaves; the AI's own choice resumes (nothing of the takeover lingers on the gun)
             r.Frame();
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));
             r.Possess(5); r.Frame();                                                          // a new possession: epoch 1 again, a fresh brain state
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_TankHeFrag, Loaded(r));
             Assert.Equal((3u, 3u), (r.Orders.Takeovers, r.Orders.AppliedTakeovers));
         }
 
@@ -150,7 +150,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void ARoundPick_LoadsTheNamedRoundAfterOneReload_IgnoresSpentUnknownAndLoaded_AndTheNewestWins()
         {
-            const long Apfsds = Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Heat = Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp, He = Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag;
+            const long Apfsds = TkbEntityTypes.Munition_120mmApfsds, Heat = TkbEntityTypes.Munition_TankHeatMp, He = TkbEntityTypes.Munition_TankHeFrag;
             using var r = new Rig();
             r.Possess(5); r.Frame();                                                           // the takeover: HE-FRAG (index 2), no reload
             Assert.Equal(He, Loaded(r));
@@ -188,7 +188,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void TwoPicksInOneTick_TheNewestWins_AndAFrameWithNoPickChangesNothing()
         {
-            const long Apfsds = Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Heat = Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp;
+            const long Apfsds = TkbEntityTypes.Munition_120mmApfsds, Heat = TkbEntityTypes.Munition_TankHeatMp;
             using var r = new Rig();
             r.Possess(5); r.Frame();
             for (int i = 0; i < 5; i++) r.Frame();
@@ -197,7 +197,7 @@ namespace Hrot.SimHost.Tests
             OperatorControlBehavior.OperateWeaponWith(r.W, r.Tank, ref r.Brain, 0u, new OperatorInput { Mount = 0, Seq = 99, RoundPickSeq = 2, RoundPickSlot = 0, RoundPickIndex = 1 });
             Assert.Equal((1u, 1u), (r.Orders.PickSeq, r.Orders.PickIndex));
             r.Task();
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp, Loaded(r));
+            Assert.Equal(TkbEntityTypes.Munition_TankHeatMp, Loaded(r));
         }
 
         /// <summary>
@@ -210,11 +210,11 @@ namespace Hrot.SimHost.Tests
             using var r = new Rig();
             r.W.SetComponent(r.Tank, AmmoLoadout.From(new System.Collections.Generic.List<AmmoLoadDto>
             {
-                new() { AmmoGuid = (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Rounds = 20 },
-                new() { AmmoGuid = (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp, Rounds = 10 },
+                new() { AmmoGuid = (ulong)TkbEntityTypes.Munition_120mmApfsds, Rounds = 20 },
+                new() { AmmoGuid = (ulong)TkbEntityTypes.Munition_TankHeatMp, Rounds = 10 },
             }));
             r.Possess(5); r.Frame();
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, Loaded(r));         // no blast round in the loadout: the loaded round stays
+            Assert.Equal(TkbEntityTypes.Munition_120mmApfsds, Loaded(r));         // no blast round in the loadout: the loaded round stays
             Assert.Equal((1u, 1u), (r.Orders.Takeovers, r.Orders.AppliedTakeovers));
 
             using var carbine = new Rig();

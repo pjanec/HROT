@@ -30,12 +30,12 @@ namespace Hrot.SimHost.Tests
         public static TheoryData<long, string> AllFive => new()
         {
             // ⛔ CE-3220 part 2 — CivilianPedestrian (1001) retired; people are CivilianTkbCatalog's family
-            { UrbanCombatTkbCatalog.TkbCivilianCar,        "CivilianCar"        },
-            { UrbanCombatTkbCatalog.TkbMilitaryApc,        "MilitaryAPC"        },
-            { UrbanCombatTkbCatalog.TkbInfantrySoldier,    "InfantrySoldier"    },
-            { UrbanCombatTkbCatalog.TkbInsurgent,          "Insurgent"          },
-            { UrbanCombatTkbCatalog.TkbJavelinTeam,        "JavelinTeam"        },   // ⭐ M5
-            { UrbanCombatTkbCatalog.TkbNlawGunner,         "NlawGunner"         },   // ⭐ M5
+            { TkbEntityTypes.Urban_CivilianCar,        "CivilianCar"        },
+            { TkbEntityTypes.Urban_MilitaryApc,        "MilitaryAPC"        },
+            { TkbEntityTypes.Urban_InfantrySoldier,    "InfantrySoldier"    },
+            { TkbEntityTypes.Urban_Insurgent,          "Insurgent"          },
+            { TkbEntityTypes.Urban_JavelinTeam,        "JavelinTeam"        },   // ⭐ M5
+            { TkbEntityTypes.Urban_NlawGunner,         "NlawGunner"         },   // ⭐ M5
         };
 
         /// <summary>
@@ -151,18 +151,18 @@ namespace Hrot.SimHost.Tests
         {
             ITkbDatabase tkb = HrotEnvironment.CreateTkb();
 
-            var rpgMan = tkb.GetByType(UrbanCombatTkbCatalog.TkbInsurgent).GetDescriptor<WeaponSuiteDto>()!.Mounts;
+            var rpgMan = tkb.GetByType(TkbEntityTypes.Urban_Insurgent).GetDescriptor<WeaponSuiteDto>()!.Mounts;
             Assert.Equal(3, rpgMan.Count);
             Assert.True(rpgMan[2].Hands);   // ⭐ CE-3230 (H-1) — every person ends with his hands
-            Assert.Equal((ulong)MunitionTkbCatalog.TkbRpg7Rocket, rpgMan[0].AmmoGuid);
+            Assert.Equal((ulong)TkbEntityTypes.Munition_Rpg7Rocket, rpgMan[0].AmmoGuid);
             Assert.Equal(4, rpgMan[0].InitialAmmunition);
             Assert.Equal(2f, rpgMan[0].AimSeconds);
             Assert.Equal(6f, rpgMan[0].ReloadSeconds);
             Assert.False(rpgMan[0].FireOnMove);
             Assert.Equal(WeaponCategory.SmallArms, rpgMan[1].Category);
 
-            foreach (var (type, missile, range) in new[] { (UrbanCombatTkbCatalog.TkbJavelinTeam, MunitionTkbCatalog.TkbJavelinMissile, 2500f),
-                                                            (UrbanCombatTkbCatalog.TkbNlawGunner, MunitionTkbCatalog.TkbNlawMissile, 800f) })
+            foreach (var (type, missile, range) in new[] { (TkbEntityTypes.Urban_JavelinTeam, TkbEntityTypes.Munition_JavelinMissile, 2500f),
+                                                            (TkbEntityTypes.Urban_NlawGunner, TkbEntityTypes.Munition_NlawMissile, 800f) })
             {
                 var t = tkb.GetByType(type);
                 var m = t.GetDescriptor<WeaponSuiteDto>()!.Mounts;
@@ -175,7 +175,7 @@ namespace Hrot.SimHost.Tests
                 Assert.NotNull(t.GetDescriptor<StrideRenderModelDefDto>());
             }
 
-            var apc = tkb.GetByType(UrbanCombatTkbCatalog.TkbMilitaryApc).GetDescriptor<CombatPlatformDefDto>()!;
+            var apc = tkb.GetByType(TkbEntityTypes.Urban_MilitaryApc).GetDescriptor<CombatPlatformDefDto>()!;
             Assert.Equal(500f, apc.MaxHealth);
             Assert.True(apc.ArmorFront > 5f && apc.ArmorRear > 5f, "a rifle round (5 mm) must not defeat the APC");
             Assert.True(apc.ArmorFront < 300f, "an RPG (300 mm) must");
@@ -186,11 +186,11 @@ namespace Hrot.SimHost.Tests
         /// the no-shoot silhouette scores every zone −1 and Requires it (0 hits). The ids are the permanent 2023…2027 (a collision with another type would throw at registration).
         /// </summary>
         [Theory]
-        [InlineData(UrbanCombatTkbCatalog.TkbRoundTenRing, "RoundTenRing", false)]
-        [InlineData(UrbanCombatTkbCatalog.TkbFullSilhouette, "FullSilhouette", false)]
-        [InlineData(UrbanCombatTkbCatalog.TkbHalfSilhouette, "HalfSilhouette", false)]
-        [InlineData(UrbanCombatTkbCatalog.TkbHeadTarget, "HeadTarget", false)]
-        [InlineData(UrbanCombatTkbCatalog.TkbNoShootSilhouette, "NoShootSilhouette", true)]
+        [InlineData(TkbEntityTypes.Urban_RoundTenRing, "RoundTenRing", false)]
+        [InlineData(TkbEntityTypes.Urban_FullSilhouette, "FullSilhouette", false)]
+        [InlineData(TkbEntityTypes.Urban_HalfSilhouette, "HalfSilhouette", false)]
+        [InlineData(TkbEntityTypes.Urban_HeadTarget, "HeadTarget", false)]
+        [InlineData(TkbEntityTypes.Urban_NoShootSilhouette, "NoShootSilhouette", true)]
         public void CreateTkb_CarriesTheScoringFaceTargets(int id, string name, bool noShoot)
         {
             ITkbDatabase tkb = HrotEnvironment.CreateTkb();

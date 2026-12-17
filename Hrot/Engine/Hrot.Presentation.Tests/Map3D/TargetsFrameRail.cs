@@ -5,6 +5,7 @@ using Hrot.Editor.UiFrameRail;
 using Hrot.UI.Common.Map3D;
 using Raylib_cs;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.Presentation.Tests.Map3D;
 
@@ -16,8 +17,8 @@ namespace Hrot.Presentation.Tests.Map3D;
 [Collection(Map3DFrameRail.Serial)]
 public sealed class TargetsFrameRail
 {
-    private static readonly int[] Six = { UrbanCombatTkbCatalog.TkbArcheryTarget, UrbanCombatTkbCatalog.TkbRoundTenRing, UrbanCombatTkbCatalog.TkbFullSilhouette, UrbanCombatTkbCatalog.TkbHalfSilhouette,
-                                          UrbanCombatTkbCatalog.TkbHeadTarget, UrbanCombatTkbCatalog.TkbNoShootSilhouette };
+    private static readonly int[] Six = { (int)TkbEntityTypes.Urban_ArcheryTarget, (int)TkbEntityTypes.Urban_RoundTenRing, (int)TkbEntityTypes.Urban_FullSilhouette, (int)TkbEntityTypes.Urban_HalfSilhouette,
+                                          (int)TkbEntityTypes.Urban_HeadTarget, (int)TkbEntityTypes.Urban_NoShootSilhouette };
 
     /// <summary>Looks at <paramref name="at"/> from the FRONT of a target (+x of it) at <paramref name="dist"/>.</summary>
     private static void FromFront(AirCombatLooksRail.JetScene s, Vector3 at, float dist) => s.Look(at, dist, FrontYaw, 0.0f);
@@ -31,12 +32,12 @@ public sealed class TargetsFrameRail
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         using var s = new AirCombatLooksRail.JetScene();
         TargetFacePictures.Reset();
-        var face = TargetScoring.FaceOf(s.Tkb.GetByType(UrbanCombatTkbCatalog.TkbFullSilhouette), out float plane)!;
+        var face = TargetScoring.FaceOf(s.Tkb.GetByType(TkbEntityTypes.Urban_FullSilhouette), out float plane)!;
         var centre = new Vector3(s.Spot.X + plane + 0.02f, s.Spot.Y, s.Ground + face.FaceCentreZ);   // a hair in front of the face's centre
         FromFront(s, centre, 5f);
         for (int i = 0; i < 4; i++) s.Render();   // settle: the trees stream in over the first frames
         var without = AirCombatLooksRail.ScreenOf(s);
-        var target = s.Jet(UrbanCombatTkbCatalog.TkbFullSilhouette, 0f, 0f);
+        var target = s.Jet(TkbEntityTypes.Urban_FullSilhouette, 0f, 0f);
         var with = AirCombatLooksRail.ScreenOf(s);
         s.Shot(AirCombatLooksRail.ShotsDir(), "targets-silhouette.png");
         Assert.True(AirCombatLooksRail.Diff(without, with) > 500, "the target is drawn");
@@ -45,7 +46,7 @@ public sealed class TargetsFrameRail
         var px = with.Colours[(int)p.Y * with.W + (int)p.X];
         var torso = TargetFacePictures.TintOf(2, face.Zones.Count, false);   // the zone at the face centre: the torso rectangle
         Assert.True(Dist(px, torso) < 45, $"the face centre shows the picture's torso tint ({torso.R},{torso.G},{torso.B}), got ({px.R},{px.G},{px.B})");
-        Assert.True(TargetFacePictures.Loaded(UrbanCombatTkbCatalog.TkbFullSilhouette));
+        Assert.True(TargetFacePictures.Loaded((int)TkbEntityTypes.Urban_FullSilhouette));
         Assert.True(s.Bodies.TargetFacesDrawn >= 1);
 
         // the stand: a leg point (behind the frame, 5 cm up) differs from the bare scene

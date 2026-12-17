@@ -11,6 +11,7 @@ using Fdp.Toolkit.ScenarioRules;
 using Fdp.Toolkit.Squad.Command;
 using Fdp.Toolkit.Utility;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.SimHost.Tests
 {
@@ -41,7 +42,7 @@ namespace Hrot.SimHost.Tests
             var archer = w.Man(new Vector3(0, 0, 0), ForceId.Friend);
             var rival = w.Man(new Vector3(5, 0, 0), ForceId.Friend);
             var target = w.Man(new Vector3(30, 0, 0), ForceId.Hostile);
-            w.Repo.AddComponent(target, new TkbIdentity { TkbType = (TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbArcheryTarget });
+            w.Repo.AddComponent(target, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Urban_ArcheryTarget });
             var wall = w.Man(new Vector3(40, 0, 0), ForceId.Hostile);   // a prop that is no archery target
             var score = w.Objective("ArcheryScore", MeasureJson(w, archer));
             w.Run(1);
@@ -49,16 +50,16 @@ namespace Hrot.SimHost.Tests
 
             void Strike(Entity by, Entity at, float dz, long ammo)
                 => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = at, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = ammo });
-            Strike(archer, target, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);       // ring 10
-            Strike(rival, target, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);        // another archer's
+            Strike(archer, target, 0f, TkbEntityTypes.Munition_Arrow);       // ring 10
+            Strike(rival, target, 0f, TkbEntityTypes.Munition_Arrow);        // another archer's
             w.Tick();
-            Strike(archer, target, 0.19f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);    // ring 7
+            Strike(archer, target, 0.19f, TkbEntityTypes.Munition_Arrow);    // ring 7
             Strike(archer, target, 0f, 0);                                                // no munition type: not an arrow
-            Strike(archer, wall, 0f, Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow);         // not an archery target
+            Strike(archer, wall, 0f, TkbEntityTypes.Munition_Arrow);         // not an archery target
             // a dead-centre arrow that struck the front of the prop 0.57 m before its origin (travelling +Y): the depth is no miss ⇒ ring 10, not 0
             // ⭐ B-2: the face plane is the prop's own — turned to face the archer at -y (its front, local +X, points -y), so the arrow's LINE meets the plane through the origin at the centre
             w.Repo.GetComponentRW<SimTransform>(target).Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
-            w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = archer, Target = target, HitX = 30f, HitY = -0.57f, HitZ = 1.0f, TravelY = 1f, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
+            w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = archer, Target = target, HitX = 30f, HitY = -0.57f, HitZ = 1.0f, TravelY = 1f, Ammo = TkbEntityTypes.Munition_Arrow });
             w.Tick();
             w.Run(1);
             Assert.Equal(27f, w.S(score).Value);
@@ -78,7 +79,7 @@ namespace Hrot.SimHost.Tests
             var a1 = w.Man(new Vector3(0, 0, 0), ForceId.Friend); w.Repo.GetComponentRW<EntityInfo>(a1).Name = "Archer 1";
             var a2 = w.Man(new Vector3(5, 0, 0), ForceId.Friend); w.Repo.GetComponentRW<EntityInfo>(a2).Name = "Archer 2";
             var target = w.Man(new Vector3(30, 0, 0), ForceId.Hostile);
-            w.Repo.AddComponent(target, new TkbIdentity { TkbType = (TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbArcheryTarget });
+            w.Repo.AddComponent(target, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Urban_ArcheryTarget });
             var root = w.Objective("Points", $"{{\"common\":{{\"title\":\"Contest\",\"subject\":{w.Net(a1)},\"scored\":false}}}}");
             string Child(Entity who) => $"{{\"common\":{{\"title\":\"Archery score\",\"subject\":{w.Net(who)},\"parent\":{w.Net(root)},\"group\":\"score\"}}}}";
             var s1 = w.Objective("ArcheryScore", Child(a1));
@@ -86,7 +87,7 @@ namespace Hrot.SimHost.Tests
             var best = w.Objective("Best", $"{{\"common\":{{\"title\":\"Best\",\"parent\":{w.Net(root)},\"scored\":false}},\"among\":{w.Net(root)},\"measure\":\"Archery score\",\"min\":1}}");
             w.Run(1);
             void Strike(Entity by, float dz)
-                => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
+                => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = TkbEntityTypes.Munition_Arrow });
             Strike(a1, 0f); Strike(a2, 0.19f);
             w.Tick();
             w.Run(1);
@@ -108,7 +109,7 @@ namespace Hrot.SimHost.Tests
             var a1 = w.Man(new Vector3(0, 0, 0), ForceId.Friend); w.Repo.GetComponentRW<EntityInfo>(a1).Name = "Archer 1";
             var a2 = w.Man(new Vector3(5, 0, 0), ForceId.Friend); w.Repo.GetComponentRW<EntityInfo>(a2).Name = "Archer 2";
             var target = w.Man(new Vector3(30, 0, 0), ForceId.Hostile);
-            w.Repo.AddComponent(target, new TkbIdentity { TkbType = (TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbArcheryTarget });
+            w.Repo.AddComponent(target, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Urban_ArcheryTarget });
             var root = w.Objective("Points", $"{{\"common\":{{\"title\":\"Contest\",\"subject\":{w.Net(a1)},\"scored\":false}}}}");
             string Child(Entity who) => $"{{\"common\":{{\"title\":\"Archery score\",\"subject\":{w.Net(who)},\"parent\":{w.Net(root)},\"group\":\"score\"}}}}";
             w.Objective("ArcheryScore", Child(a1));
@@ -116,7 +117,7 @@ namespace Hrot.SimHost.Tests
             var best = w.Objective("Best", $"{{\"common\":{{\"title\":\"Best\",\"parent\":{w.Net(root)},\"scored\":false}},\"among\":{w.Net(root)},\"measure\":\"Archery score\",\"min\":1}}");
             w.Run(5);
             void Strike(Entity by, float dz)
-                => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbArrow });
+                => w.Repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Shooter = by, Target = target, HitX = 30f, HitY = 0f, HitZ = 1.0f + dz, Ammo = TkbEntityTypes.Munition_Arrow });
             Strike(a1, 0f); Strike(a2, 0.19f);
             w.Tick();
             w.Run(5);

@@ -76,7 +76,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>⭐ <c>HunterSop</c> — see <see cref="HunterBehavior"/>.</summary>
     public static class HunterSop
     {
-        [Behavior(BehaviorNames.HunterSop, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.HunterSop, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.HunterSop, AssetId = "a4649000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop")]
         public static BTreeBuilder<byte, BTreeContext> Build()
             => new BTreeBuilder<byte, BTreeContext>()

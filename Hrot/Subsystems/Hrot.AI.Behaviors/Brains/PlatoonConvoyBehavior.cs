@@ -103,7 +103,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Plan.ClearSeconds = authored.ClearSeconds > 0f ? authored.ClearSeconds : DefaultClearSeconds;
         }
 
-        [Behavior(BehaviorNames.PlatoonConvoy, Params = typeof(PlatoonConvoyParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.PlatoonConvoy, Classes = new[] { "InfantryPlatoon" } /* CE-6558 */, Params = typeof(PlatoonConvoyParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [HsmDefinition(BehaviorNames.PlatoonConvoy, Curated = true, Group = "Library/Movement", ParamsType = typeof(PlatoonConvoyBlackboard))]
         public static StateMachineGraph BuildPlatoonConvoy()
         {

@@ -9,6 +9,7 @@ using Fdp.Toolkit.Tkb.Domain;
 using Hrot.Core.Tkb;
 using Hrot.Map.Common.Components;
 using Hrot.UI.Common.Map3D;
+using Hrot.Map.Common;
 
 namespace Hrot.Look.Effects;
 
@@ -89,7 +90,7 @@ public static class EffectRules
         var kind = (Fdp.Toolkit.Terrain.ContactBreachKind)b.Kind;
         if (kind is not (Fdp.Toolkit.Terrain.ContactBreachKind.Broke or Fdp.Toolkit.Terrain.ContactBreachKind.Bumped)) return 0;
         bool heavy = kind == Fdp.Toolkit.Terrain.ContactBreachKind.Broke;
-        return Add(into, tkb, heavy ? EffectTkbCatalog.ImpactPuffLarge : EffectTkbCatalog.ImpactPuffMedium, new Vector3(b.X, b.Y, b.Z), Quaternion.Identity,
+        return Add(into, tkb, heavy ? TkbEntityTypes.Effect_ImpactPuffLarge : TkbEntityTypes.Effect_ImpactPuffMedium, new Vector3(b.X, b.Y, b.Z), Quaternion.Identity,
                    null, heavy ? EffectTkbCatalog.CalibreClass.Large : EffectTkbCatalog.CalibreClass.Medium, EffectSurface.Building, default);
     }
 
@@ -132,14 +133,14 @@ public static class EffectRules
             {
                 var aimAt = toward != Vector3.Zero ? (Vector3)toward : AimPointOf(world, fire.Shooter);
                 var back = FiringBlasts.BackblastPoint(at, world.GetComponentRO<SimTransform>(fire.Shooter).Rotation, aimAt);
-                n += Add(into, tkb, EffectTkbCatalog.Backblast, back, Quaternion.Identity, null, size, EffectSurface.Ground, dis);
+                n += Add(into, tkb, TkbEntityTypes.Effect_Backblast, back, Quaternion.Identity, null, size, EffectSurface.Ground, dis);
                 break;
             }
             case FiringBlast.Ground:
-                n += Add(into, tkb, EffectTkbCatalog.GunBlast, at + new Vector3(0f, 0f, 0.3f), Quaternion.Identity, null, size, EffectSurface.Ground, dis);
+                n += Add(into, tkb, TkbEntityTypes.Effect_GunBlast, at + new Vector3(0f, 0f, 0.3f), Quaternion.Identity, null, size, EffectSurface.Ground, dis);
                 break;
             case FiringBlast.Launch:   // ⭐ CE-4618 — the smoke where the round left (the shot's origin), staying there
-                n += Add(into, tkb, EffectTkbCatalog.MissileLaunchSmoke, fire.Origin != Vector3.Zero ? fire.Origin : at, Quaternion.Identity, null, size,
+                n += Add(into, tkb, TkbEntityTypes.Effect_MissileLaunchSmoke, fire.Origin != Vector3.Zero ? fire.Origin : at, Quaternion.Identity, null, size,
                          EffectSurface.Air, dis);
                 break;
         }
@@ -200,7 +201,7 @@ public static class EffectRules
         var point = new Vector3(hit.HitX, hit.HitY, hit.HitZ);
         var dis = DisOf(tkb, hit.Ammo);
         if (IsInertHandItem(tkb, hit.Ammo))
-            return Add(into, tkb, EffectTkbCatalog.ExplosionSmall, point, Quaternion.Identity, null, EffectTkbCatalog.CalibreClass.Small, EffectSurface.Ground, dis);
+            return Add(into, tkb, TkbEntityTypes.Effect_ExplosionSmall, point, Quaternion.Identity, null, EffectTkbCatalog.CalibreClass.Small, EffectSurface.Ground, dis);
         var set = EffectTkbCatalog.EffectsFor(tkb, hit.Ammo, hit.Damage);
         var size = SizeOf(tkb, hit.Ammo, hit.Damage);
         bool hitABody = hit.Target != Entity.Null && world.IsAlive(hit.Target);

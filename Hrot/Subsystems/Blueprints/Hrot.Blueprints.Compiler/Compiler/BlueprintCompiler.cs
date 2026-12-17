@@ -65,6 +65,7 @@ public sealed class BlueprintCompiler : IBlueprintCompiler
             Dispatch           = asset.Dispatch,
             TierHint           = asset.TierHint,
             IsWorldSingleton   = asset.IsWorldSingleton,
+            Classes            = asset.Classes,           // ⭐ CE-6558 — the entity classes it fits
             Primitive          = asset.Primitive,
             ResolverSubject    = asset.ResolverSubject,   // ⭐ CE-428 — measured: omitting it silently turned a resolver asset into a plain Library
             ParamsDtoTypeId    = asset.ParamsDtoTypeId,   // ⭐ CE-2133 — the named params DTO
@@ -161,7 +162,7 @@ public sealed class BlueprintCompiler : IBlueprintCompiler
 
         // Stage 7 -- Emit C# source
         var (generatedSource, debugMap) = Stage7_Emit.Run(
-            lowered, options.Mode, sink, options.SiblingSignatures, options.BehaviorGroup);
+            lowered, options.Mode, sink, options.SiblingSignatures, options.BehaviorGroup, options.BehaviorClassesLiteral);
         if (sink.HasErrors) return FailResult(sink, typed.Asset);
 
         byte[]? pe = null;

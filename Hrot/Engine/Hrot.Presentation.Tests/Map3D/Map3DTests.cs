@@ -446,11 +446,11 @@ public sealed class Map3DTests
     [InlineData(TkbEntityTypes.Tank_M1Abrams, VisualFamily.Tank)]
     [InlineData(TkbEntityTypes.Tank_T72, VisualFamily.Tank)]
     [InlineData(TkbEntityTypes.IFV_Bradley, VisualFamily.Afv)]
-    [InlineData(UrbanCombatTkbCatalog.TkbMilitaryApc, VisualFamily.Afv)]
+    [InlineData(TkbEntityTypes.Urban_MilitaryApc, VisualFamily.Afv)]
     [InlineData(TkbEntityTypes.Truck_HMMWV, VisualFamily.WheeledUtility)]
-    [InlineData(UrbanCombatTkbCatalog.TkbCivilianCar, VisualFamily.WheeledCar)]
+    [InlineData(TkbEntityTypes.Urban_CivilianCar, VisualFamily.WheeledCar)]
     [InlineData(TkbEntityTypes.Infantry_Rifleman, VisualFamily.Person)]
-    [InlineData(CivilianTkbCatalog.TkbCivilianAdultMale, VisualFamily.Person)]
+    [InlineData(TkbEntityTypes.Civilian_AdultMale, VisualFamily.Person)]
     [InlineData(TkbEntityTypes.Unit_TankPlatoon, VisualFamily.Unit)]
     public void S1_BuiltInTypes_MapToTheirKit(long type, VisualFamily expected)
         => Assert.Equal(expected, VisualFamilies.Of(BuiltIn().GetByType(type)));
@@ -460,7 +460,7 @@ public sealed class Map3DTests
     {
         var db = BuiltIn();
         Assert.True(EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Infantry_Rifleman)).Soldier);
-        Assert.False(EntityBodyLayer3D.Resolve(db.GetByType(CivilianTkbCatalog.TkbCivilianAdultMale)).Soldier);
+        Assert.False(EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Civilian_AdultMale)).Soldier);
         Assert.Equal(BlockFigure.Parts(StanceId.Standing, false).Length + 1, BlockFigure.Parts(StanceId.Standing, true).Length);
     }
 
@@ -1167,9 +1167,9 @@ public sealed class Map3DTests
         using (world)
         {
             world.SetSingletonManaged<ITkbDatabase>(db);
-            var javelin = Man(world, Vector3.Zero, type: UrbanCombatTkbCatalog.TkbJavelinTeam);
+            var javelin = Man(world, Vector3.Zero, type: TkbEntityTypes.Urban_JavelinTeam);
             int launcher = -1;
-            var suite = db.GetByType(UrbanCombatTkbCatalog.TkbJavelinTeam)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>()!;
+            var suite = db.GetByType(TkbEntityTypes.Urban_JavelinTeam)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>()!;
             for (int i = 0; i < suite.Mounts.Count; i++) if (suite.Mounts[i].Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.Atgm) launcher = i;
             Assert.True(launcher >= 0);
             Assert.Equal(FiringBlast.Backblast, WeaponKits.BlastOf(world, db, javelin, suite.Mounts[launcher]));
@@ -1208,7 +1208,7 @@ public sealed class Map3DTests
                 world.SetComponent(man, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = WeaponPostureKind.Aimed, ActiveMount = (byte)mount });
                 return EntityBodyLayer3D.Shouldering(world, man, Carriage.Of(world, man, db), db, now: 5.0);
             }
-            var javelin = Man(world, Vector3.Zero, type: UrbanCombatTkbCatalog.TkbJavelinTeam);
+            var javelin = Man(world, Vector3.Zero, type: TkbEntityTypes.Urban_JavelinTeam);
             world.AddComponent(javelin, new Fdp.Toolkit.Combat.Components.WeaponPosture());
             Assert.True(Shoulders(javelin, 0), "his launcher selected");
             Assert.False(Shoulders(javelin, 1), "his rifle selected");
@@ -1566,9 +1566,9 @@ public sealed class Map3DTests
     [Fact]
     public void CE4648_OF2_ATypesSex_DecidesWhoHeIs_AnUnspecifiedTypeDrawsBoth()
     {
-        var woman = LookOf(CivilianTkbCatalog.TkbCivilianAdultFemale);
-        var man = LookOf(CivilianTkbCatalog.TkbCivilianAdultMale);
-        var either = LookOf(CivilianTkbCatalog.TkbCivilianElderly);   // Unspecified
+        var woman = LookOf(TkbEntityTypes.Civilian_AdultFemale);
+        var man = LookOf(TkbEntityTypes.Civilian_AdultMale);
+        var either = LookOf(TkbEntityTypes.Civilian_Elderly);   // Unspecified
         int women = 0, men = 0, eitherWomen = 0, eitherMen = 0;
         for (int seed = 1; seed <= 200; seed++)
         {
@@ -1592,8 +1592,8 @@ public sealed class Map3DTests
     [Fact]
     public void CE4648_OF6_TheSameSeedIsTheSameOutfit_AndAnOptionAddedToOneSlot_MovesNoOtherSlot()
     {
-        var a = LookOf(CivilianTkbCatalog.TkbCivilianMiddleEastMan);
-        var b = LookOf(CivilianTkbCatalog.TkbCivilianMiddleEastMan);
+        var a = LookOf(TkbEntityTypes.Civilian_MiddleEastMan);
+        var b = LookOf(TkbEntityTypes.Civilian_MiddleEastMan);
         Assert.NotSame(a.Wardrobe, b.Wardrobe);   // two looks, flattened separately
         var plain = Wardrobe.Of(OutfitCatalog.MiddleEastMan)!;
         var grown = Wardrobe.Of(OutfitCatalog.MiddleEastMan with
@@ -1601,7 +1601,7 @@ public sealed class Map3DTests
             Legs = SlotOf(OutfitCatalog.MiddleEastMan.Legs.Options[0], OptionOf("Shorts", 0.001f, colours: [OutfitCatalog.Bottoms[0]])),
         })!;
         var neutral = Fdp.Core.ForceId.Neutral;
-        var men = LookOf(CivilianTkbCatalog.TkbCivilianAdultMale);
+        var men = LookOf(TkbEntityTypes.Civilian_AdultMale);
         for (int seed = 1; seed <= 500; seed++)
         {
             Assert.Equal(DressedLike(a, seed, 1105, neutral, null), DressedLike(b, seed, 1105, neutral, null));
@@ -1612,7 +1612,7 @@ public sealed class Map3DTests
         }
         // and a type that has no wardrobe (1101) does not know 1105's lists at all
         var before = DressedLike(men, 7, 1101, neutral, null);
-        Assert.Equal(before, DressedLike(LookOf(CivilianTkbCatalog.TkbCivilianAdultMale), 7, 1101, neutral, null));
+        Assert.Equal(before, DressedLike(LookOf(TkbEntityTypes.Civilian_AdultMale), 7, 1101, neutral, null));
     }
 
     /// <summary>⭐ CE-4648 OF-7 — dressing a street of 500 people (every wardrobe, old and new) allocates NOTHING in the steady state.</summary>
@@ -1647,7 +1647,7 @@ public sealed class Map3DTests
     [Fact]
     public void CE4648_OF11_TheWardrobeWinsOverTheClass_UnlessHisTopIsAUniformBySide()
     {
-        var fighter = LookOf(UrbanCombatTkbCatalog.TkbMiddleEastFighter);
+        var fighter = LookOf(TkbEntityTypes.Urban_MiddleEastFighter);
         Assert.True(fighter.Soldier);   // he still carries the rifle (the held weapon follows the class)
         Assert.Equal(PersonKit.Soldier, fighter.Kit);
         Assert.NotNull(fighter.Wardrobe);
@@ -1677,7 +1677,7 @@ public sealed class Map3DTests
     [Fact]
     public void CE4648_OF12_TheInsurgent_WearsTheFighterWardrobe_AndTheFightersShareHisTemplate()
     {
-        var insurgent = LookOf(UrbanCombatTkbCatalog.TkbInsurgent);
+        var insurgent = LookOf(TkbEntityTypes.Urban_Insurgent);
         Assert.NotNull(insurgent.Wardrobe);
         var heads = new System.Collections.Generic.HashSet<OutfitHead>();
         int rigs = 0;
@@ -1694,8 +1694,8 @@ public sealed class Map3DTests
         Assert.InRange(rigs, 200, 400);   // 60 % wear an ammunition chest rig
 
         var db = BuiltIn();
-        var t2003 = db.GetByType(UrbanCombatTkbCatalog.TkbInsurgent)!;
-        foreach (long type in new long[] { UrbanCombatTkbCatalog.TkbMiddleEastFighter, UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner })
+        var t2003 = db.GetByType(TkbEntityTypes.Urban_Insurgent)!;
+        foreach (long type in new long[] { TkbEntityTypes.Urban_MiddleEastFighter, TkbEntityTypes.Urban_MiddleEastMachineGunner })
         {
             var t = db.GetByType(type)!;
             Assert.Equal(t2003.GetDescriptor<BehaviorProfileDto>(), t.GetDescriptor<BehaviorProfileDto>());
@@ -1706,11 +1706,11 @@ public sealed class Map3DTests
             Assert.Same(OutfitCatalog.MiddleEastFighter, t.GetDescriptor<OutfitDto>());
         }
         var mounts = (long type) => db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts;
-        Assert.Equal(2, mounts(UrbanCombatTkbCatalog.TkbInsurgent).Count);          // RPG + rifle, as ever
-        Assert.Equal(WeaponCategory.SmallArms, Assert.Single(mounts(UrbanCombatTkbCatalog.TkbMiddleEastFighter)).Category);
-        var mg = Assert.Single(mounts(UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner));
+        Assert.Equal(2, mounts(TkbEntityTypes.Urban_Insurgent).Count);          // RPG + rifle, as ever
+        Assert.Equal(WeaponCategory.SmallArms, Assert.Single(mounts(TkbEntityTypes.Urban_MiddleEastFighter)).Category);
+        var mg = Assert.Single(mounts(TkbEntityTypes.Urban_MiddleEastMachineGunner));
         Assert.Equal(WeaponCategory.MachineGun, mg.Category);
-        Assert.Equal(MunitionTkbCatalog.Tkb762Ball, (int)mg.AmmoGuid);
+        Assert.Equal(TkbEntityTypes.Munition_762Ball, (int)mg.AmmoGuid);
     }
 
     /// <summary>⭐ CE-4648 OF-8 — the six Middle-East civilians are authored through the one civilian helper: who they are (age, sex), what they wear (an
@@ -1926,10 +1926,10 @@ public sealed class Map3DTests
     {
         var db = BuiltIn();
         HeldLook Mount(long type, int i) => HeldWeapons.LookOf(db, db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[i]);
-        Assert.Equal((HeldLook.Rifle, HeldLook.Pistol), (Mount(UrbanCombatTkbCatalog.TkbInfantrySoldier, 0), Mount(UrbanCombatTkbCatalog.TkbInfantrySoldier, 1)));
-        Assert.Equal((HeldLook.Rpg, HeldLook.Rifle), (Mount(UrbanCombatTkbCatalog.TkbInsurgent, 0), Mount(UrbanCombatTkbCatalog.TkbInsurgent, 1)));
-        Assert.Equal(HeldLook.MissileTube, Mount(UrbanCombatTkbCatalog.TkbJavelinTeam, 0));
-        Assert.Equal(HeldLook.Mortar, Mount(UrbanCombatTkbCatalog.TkbMortarTeam, 0));
+        Assert.Equal((HeldLook.Rifle, HeldLook.Pistol), (Mount(TkbEntityTypes.Urban_InfantrySoldier, 0), Mount(TkbEntityTypes.Urban_InfantrySoldier, 1)));
+        Assert.Equal((HeldLook.Rpg, HeldLook.Rifle), (Mount(TkbEntityTypes.Urban_Insurgent, 0), Mount(TkbEntityTypes.Urban_Insurgent, 1)));
+        Assert.Equal(HeldLook.MissileTube, Mount(TkbEntityTypes.Urban_JavelinTeam, 0));
+        Assert.Equal(HeldLook.Mortar, Mount(TkbEntityTypes.Urban_MortarTeam, 0));
         Assert.Equal(HeldLook.MachineGun, Mount(TkbEntityTypes.Infantry_MachineGunnerPkm, 0));
         Assert.Equal(HeldLook.ScopedRifle, Mount(TkbEntityTypes.Infantry_Sniper, 0));
         Assert.Equal(HeldLook.Manpads, HeldWeapons.LookOf(WeaponKind.Manpads));   // a carried Igla / Stinger
@@ -1940,7 +1940,7 @@ public sealed class Map3DTests
         {
             world.SetSingletonManaged<ITkbDatabase>(db);
             world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
-            var rpg = Man(world, Vector3.Zero, type: UrbanCombatTkbCatalog.TkbInsurgent);
+            var rpg = Man(world, Vector3.Zero, type: TkbEntityTypes.Urban_Insurgent);
             world.AddComponent(rpg, new Fdp.Toolkit.Combat.Components.WeaponPosture { ActiveMount = 1 });
             Assert.Equal((HeldLook.Rifle, HeldLook.Rpg), HeldWeapons.Of(world, rpg, db, out _));
             world.SetComponent(rpg, new Fdp.Toolkit.Combat.Components.WeaponPosture { ActiveMount = 0 });
@@ -2018,9 +2018,9 @@ public sealed class Map3DTests
     {
         var db = Hrot.Map.Common.HrotEnvironment.CreateTkb();   // the whole catalogue: the archer, the crossbowman, the fun pack's warrior
         HeldLook Mount(long type, int i) => HeldWeapons.LookOf(db, db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[i]);
-        Assert.Equal(HeldLook.Bow, Mount(UrbanCombatTkbCatalog.TkbArcher, 0));
-        Assert.Equal(HeldLook.Crossbow, Mount(UrbanCombatTkbCatalog.TkbCrossbowman, 0));
-        Assert.Equal(HeldLook.Bow, Mount(FunTkbCatalog.TkbNativeWarrior, 0));          // the warrior's bow (his hatchet is the second mount)
+        Assert.Equal(HeldLook.Bow, Mount(TkbEntityTypes.Urban_Archer, 0));
+        Assert.Equal(HeldLook.Crossbow, Mount(TkbEntityTypes.Urban_Crossbowman, 0));
+        Assert.Equal(HeldLook.Bow, Mount(TkbEntityTypes.Fun_NativeWarrior, 0));          // the warrior's bow (his hatchet is the second mount)
 
         var aimed = BlockFigure.Parts(StanceId.Standing, soldier: true, WeaponPostureKind.Aimed);
         var bow = BlockFigure.Held(aimed, HeldLook.Bow, WeaponPostureKind.Aimed);
@@ -2088,7 +2088,7 @@ public sealed class Map3DTests
         Assert.Equal(Outfits.CarColour(33, 1002, null), Outfits.CarColour(33, 1002, null));
         var red = new Hrot.Look.Rgba(180, 30, 30, 255);
         Assert.All(Enumerable.Range(1, 20).Select(s => Outfits.CarColour(s, 1002, red)), c => Assert.True(c.R > 3 * c.G, "a red car stays red"));
-        Assert.Equal(VisualFamily.WheeledCar, EntityBodyLayer3D.Resolve(BuiltIn().GetByType(UrbanCombatTkbCatalog.TkbCivilianCar)).Family);
+        Assert.Equal(VisualFamily.WheeledCar, EntityBodyLayer3D.Resolve(BuiltIn().GetByType(TkbEntityTypes.Urban_CivilianCar)).Family);
     }
 
     /// <summary>⭐ CE-1104 (docs/DESIGN_Map_3D_Mode.md §6t) — a team carry is found from the carrier's list and the derived tag: the casualty
@@ -2194,12 +2194,12 @@ public sealed class Map3DTests
     public void CE1099_TheChildType_IsASmallPerson_DrawnAsAChild()
     {
         var db = BuiltIn();
-        var child = EntityBodyLayer3D.Resolve(db.GetByType(CivilianTkbCatalog.TkbCivilianChild));
+        var child = EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Civilian_Child));
         Assert.Equal(VisualFamily.Person, child.Family);
         Assert.True(child.Child);
         Assert.False(child.Soldier);
         Assert.InRange(child.Size.Z, 1.2f, 1.3f);
-        var grown = EntityBodyLayer3D.Resolve(db.GetByType(CivilianTkbCatalog.TkbCivilianAdultMale));
+        var grown = EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Civilian_AdultMale));
         Assert.False(grown.Child);
         Assert.False(grown.TypeColoured);   // ⇒ his clothes come from the everyday palette, not the family green
     }
@@ -2214,11 +2214,11 @@ public sealed class Map3DTests
     public void CE1162_ThePersonKit_ComesFromTheClass_PoliceWearTheirUniform_CiviliansTheirClothes()
     {
         var db = BuiltIn();
-        var civilian = EntityBodyLayer3D.Resolve(db.GetByType(Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale));
-        var police = EntityBodyLayer3D.Resolve(db.GetByType(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityShield));
+        var civilian = EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Civilian_AdultMale));
+        var police = EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Security_Shield));
         Assert.Equal((VisualFamily.Person, PersonKit.Civilian, false), (civilian.Family, civilian.Kit, civilian.Soldier));
         Assert.Equal((VisualFamily.Person, PersonKit.Security, false), (police.Family, police.Kit, police.Soldier));   // stun grenades only
-        var launcher = EntityBodyLayer3D.Resolve(db.GetByType(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityLauncher));
+        var launcher = EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Security_Launcher));
         Assert.Equal((PersonKit.Security, true), (launcher.Kit, launcher.Soldier));   // a baton launcher is held: he carries it
         foreach (var t in db.GetAll())
             if (t.DisType.Kind == 3 && t.DisType.Category == 1 && EntityBodyLayer3D.Resolve(t).Family == VisualFamily.Person)
@@ -2226,10 +2226,10 @@ public sealed class Map3DTests
 
         foreach (var side in new[] { ForceId.Neutral, ForceId.Friend, ForceId.Hostile })
         {
-            var uniform = Outfits.For(7, Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityShield, police.Soldier, false, null, side, police.Kit);
+            var uniform = Outfits.For(7, TkbEntityTypes.Security_Shield, police.Soldier, false, null, side, police.Kit);
             Assert.Equal((Outfits.PoliceUniform, CamoPattern.None, Legwear.Trousers), (uniform.Top, uniform.Camo, uniform.Legwear));
         }
-        var clothes = Outfits.For(7, Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale, civilian.Soldier, false, null, ForceId.Neutral, civilian.Kit);
+        var clothes = Outfits.For(7, TkbEntityTypes.Civilian_AdultMale, civilian.Soldier, false, null, ForceId.Neutral, civilian.Kit);
         Assert.NotEqual(Outfits.PoliceUniform, clothes.Top);
         Assert.False(clothes.Soldier);
     }
@@ -2240,13 +2240,13 @@ public sealed class Map3DTests
     public void CE1162_AnElderlyType_IsDressedAndGreyedAsOne()
     {
         var db = BuiltIn();
-        var old = EntityBodyLayer3D.Resolve(db.GetByType(Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianElderly));
-        var adult = EntityBodyLayer3D.Resolve(db.GetByType(Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale));
+        var old = EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Civilian_Elderly));
+        var adult = EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Civilian_AdultMale));
         Assert.Equal((true, false, false), (old.Elderly, adult.Elderly, old.Child));
         int grey = 0;
         for (long seed = 1; seed <= 40; seed++)
         {
-            var o = Outfits.For(seed, Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianElderly, false, false, null, ForceId.Neutral, old.Kit, old.Elderly);
+            var o = Outfits.For(seed, TkbEntityTypes.Civilian_Elderly, false, false, null, ForceId.Neutral, old.Kit, old.Elderly);
             Assert.NotEqual(Legwear.Shorts, o.Legwear);
             float sat = MathF.Max(o.Hair.R, MathF.Max(o.Hair.G, o.Hair.B)) - MathF.Min(o.Hair.R, MathF.Min(o.Hair.G, o.Hair.B));
             Assert.True(sat <= 8f && o.Hair.R >= 130, $"seed {seed}: hair {o.Hair.R},{o.Hair.G},{o.Hair.B} is not grey");
@@ -2437,9 +2437,9 @@ public sealed class Map3DTests
             world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             Assert.Equal(HeldMarking.Toy, HeldWeapons.MarkingOf(world, toy));
             Assert.Equal(HeldMarking.None, HeldWeapons.MarkingOf(world, oldMount));
-            var launcher = new WeaponMountDto { Category = WeaponCategory.SmallArms, AmmoGuid = (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbBatonRound };
+            var launcher = new WeaponMountDto { Category = WeaponCategory.SmallArms, AmmoGuid = (ulong)TkbEntityTypes.Munition_BatonRound };
             Assert.Equal(HeldMarking.LessLethal, HeldWeapons.MarkingOf(world, launcher));
-            var rifle = new WeaponMountDto { Category = WeaponCategory.SmallArms, AmmoGuid = (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball };
+            var rifle = new WeaponMountDto { Category = WeaponCategory.SmallArms, AmmoGuid = (ulong)TkbEntityTypes.Munition_556Ball };
             Assert.Equal(HeldMarking.None, HeldWeapons.MarkingOf(world, rifle));
             Assert.Equal(HeldMarking.None, HeldWeapons.MarkingOf(world, Fdp.Toolkit.Combat.PersonHands.Mount()));
         }
@@ -2475,30 +2475,30 @@ public sealed class Map3DTests
         Assert.Contains(BlockFigure.PoliceHead(riot: true), p => p.Shade == FaceShade.Visor);
         Assert.Equal(Outfits.CapBand.ToColor(), EntityBodyLayer3D.FaceColour(FaceShade.CapBand, Outfits.PoliceUniform.ToColor()));
 
-        var baton = Outfits.For(7, Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityBaton, soldier: false, child: false, own: null, ForceId.Friend, PersonKit.Security);
-        var shield = Outfits.For(7, Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityShield, soldier: false, child: false, own: null, ForceId.Friend, PersonKit.Security);
+        var baton = Outfits.For(7, TkbEntityTypes.Security_Baton, soldier: false, child: false, own: null, ForceId.Friend, PersonKit.Security);
+        var shield = Outfits.For(7, TkbEntityTypes.Security_Shield, soldier: false, child: false, own: null, ForceId.Friend, PersonKit.Security);
         Assert.True(baton.Police && !baton.Riot);
         Assert.True(shield.Police && shield.Riot);
         var details = new List<PartDetail>();
         Outfits.Details(baton, 7, details);
         Assert.Contains(details, d => d.Colour.Equals(Outfits.PoliceBelt));
         Assert.Contains(details, d => d.Colour.Equals(Outfits.PoliceVest));
-        var civilian = Outfits.For(7, Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale, false, false, null, ForceId.Neutral);
+        var civilian = Outfits.For(7, TkbEntityTypes.Civilian_AdultMale, false, false, null, ForceId.Neutral);
         Assert.False(civilian.Police);
 
         var plain = BlockFigure.Parts(StanceId.Standing, soldier: false);
         var (world, _) = HeldWorld();
         using (world)
         {
-            var man = Man(world, Vector3.Zero, type: Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityBaton);
-            var withBaton = EntityBodyLayer3D.PoliceKit(world, man, Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityBaton, FigureCarriage.Free, plain);
+            var man = Man(world, Vector3.Zero, type: TkbEntityTypes.Security_Baton);
+            var withBaton = EntityBodyLayer3D.PoliceKit(world, man, TkbEntityTypes.Security_Baton, FigureCarriage.Free, plain);
             Assert.Equal(plain.Length + 1, withBaton.Length);
             var stick = withBaton[^1].Centre * new Vector3(0.35f, 0.55f, 1.8f);
             Assert.True(stick.Z < 0.9f && stick.Y < 0f, $"the baton hangs from his right hand ({stick})");
-            var withShield = EntityBodyLayer3D.PoliceKit(world, man, Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityShield, FigureCarriage.Free, plain);
+            var withShield = EntityBodyLayer3D.PoliceKit(world, man, TkbEntityTypes.Security_Shield, FigureCarriage.Free, plain);
             Assert.True(withShield[^1].Centre.X > 0f && withShield[^1].Centre.Y > 0f, "the shield in front of his left side");
-            Assert.Same(plain, EntityBodyLayer3D.PoliceKit(world, man, Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityLauncher, FigureCarriage.Free, plain));
-            Assert.Same(plain, EntityBodyLayer3D.PoliceKit(world, man, Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityBaton, new FigureCarriage(CarriageKind.Carrying), plain));
+            Assert.Same(plain, EntityBodyLayer3D.PoliceKit(world, man, TkbEntityTypes.Security_Launcher, FigureCarriage.Free, plain));
+            Assert.Same(plain, EntityBodyLayer3D.PoliceKit(world, man, TkbEntityTypes.Security_Baton, new FigureCarriage(CarriageKind.Carrying), plain));
         }
     }
 
@@ -4444,7 +4444,7 @@ public sealed class Map3DTests
         Assert.True(muzzle.Y > 20f + 4f, $"the muzzle is at the barrel's end: {muzzle}");
 
         var r = new Hrot.UI.Common.Effects.EffectLayer.Resolved(
-            EffectTkbCatalog.VisualOf(BuiltIn(), EffectTkbCatalog.MuzzleFlashLarge)!, muzzle, Vector3.Zero, 0f, 1f, default, Forward: forward);
+            EffectTkbCatalog.VisualOf(BuiltIn(), TkbEntityTypes.Effect_MuzzleFlashLarge)!, muzzle, Vector3.Zero, 0f, 1f, default, Forward: forward);
         float radius = 2f;
         var centre = Hrot.UI.Common.Effects.EffectLayer.FlashCentre(r, radius);
         Assert.InRange(Vector3.Distance(centre, muzzle + forward * radius * Hrot.UI.Common.Effects.EffectLayer.FlashForwardOfMuzzle), 0f, 1e-4f);
@@ -4713,7 +4713,7 @@ public sealed class Map3DTests
     {
         var e = w.CreateEntity();
         w.AddComponent(e, Hrot.UI.Common.Map3D.MapCameraPose.ToTransform(pose));
-        w.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.MapCameraTkb.Type) });
+        w.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.MapCamera) });
         return e;
     }
 
@@ -4875,7 +4875,7 @@ public sealed class Map3DTests
         for (int i = 0; i < 40; i++) layer.Update(0.016f);     // still for > SettleSeconds
 
         var r = Assert.Single(Asked());                          // one request, not one per frame
-        Assert.Equal(Hrot.Core.Tkb.MapCameraTkb.Type, r.TkbType);
+        Assert.Equal(TkbEntityTypes.MapCamera, r.TkbType);
         Assert.Equal(Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor, r.OwnerAppInstanceId);   // R-140: unowned
         Assert.True(layer.Requested);
 
@@ -4938,7 +4938,7 @@ public sealed class Map3DTests
     public void S5_TheCameraIsTheView_NotAThingOnTheMap_NoBody_NoPickBox_NoSymbol()
     {
         var bodies = new EntityBodyLayer3D(() => null, () => null);
-        Assert.Equal(VisualFamily.Unit, bodies.LookOf(Hrot.Core.Tkb.MapCameraTkb.Type, null).Family);   // no body, not pickable
+        Assert.Equal(VisualFamily.Unit, bodies.LookOf(TkbEntityTypes.MapCamera, null).Family);   // no body, not pickable
 
         using var w = CameraWorld();
         var cam = SaveCamera(w, new CameraPose(Vector3.Zero, 300f, 0.3f, -0.4f));
@@ -4948,7 +4948,7 @@ public sealed class Map3DTests
         Assert.Equal(0, draw.GetFrame().Length);
 
         var tkb = HrotEnvironment.CreateTkb();
-        Assert.True(tkb.TryGetByType(Hrot.Core.Tkb.MapCameraTkb.Type, out var t) && t!.GetDescriptor<TkbMasterDto>()!.HideFromPalette);
+        Assert.True(tkb.TryGetByType(TkbEntityTypes.MapCamera, out var t) && t!.GetDescriptor<TkbMasterDto>()!.HideFromPalette);
     }
 
     /// <summary>
@@ -5662,10 +5662,10 @@ public sealed class Map3DTests
         var tkb = BuiltIn();
         var expected = new (long Type, CarBodyStyle Style)[]
         {
-            (UrbanCombatTkbCatalog.TkbCivilianCar, CarBodyStyle.Sedan), (UrbanCombatTkbCatalog.TkbTrafficSedan, CarBodyStyle.Sedan),
-            (UrbanCombatTkbCatalog.TkbTrafficEstate, CarBodyStyle.Estate), (UrbanCombatTkbCatalog.TkbTrafficHatchback, CarBodyStyle.SmallHatch),
-            (UrbanCombatTkbCatalog.TkbTrafficSuv, CarBodyStyle.Suv), (UrbanCombatTkbCatalog.TkbTrafficVan, CarBodyStyle.Van),
-            (UrbanCombatTkbCatalog.TkbTrafficBus, CarBodyStyle.Bus), (UrbanCombatTkbCatalog.TkbTrafficTruck, CarBodyStyle.BoxTruck),
+            (TkbEntityTypes.Urban_CivilianCar, CarBodyStyle.Sedan), (TkbEntityTypes.Urban_TrafficSedan, CarBodyStyle.Sedan),
+            (TkbEntityTypes.Urban_TrafficEstate, CarBodyStyle.Estate), (TkbEntityTypes.Urban_TrafficHatchback, CarBodyStyle.SmallHatch),
+            (TkbEntityTypes.Urban_TrafficSuv, CarBodyStyle.Suv), (TkbEntityTypes.Urban_TrafficVan, CarBodyStyle.Van),
+            (TkbEntityTypes.Urban_TrafficBus, CarBodyStyle.Bus), (TkbEntityTypes.Urban_TrafficTruck, CarBodyStyle.BoxTruck),
         };
         foreach (var (type, style) in expected)
         {
@@ -5693,11 +5693,11 @@ public sealed class Map3DTests
         var tkb = BuiltIn();
         var expected = new (long Type, byte Category, byte Sub, string Group)[]
         {
-            (UrbanCombatTkbCatalog.TkbCivilianCar, 81, 10, "Car"),
-            (UrbanCombatTkbCatalog.TkbTrafficSedan, 81, 43, "Car"), (UrbanCombatTkbCatalog.TkbTrafficEstate, 81, 63, "Car"),
-            (UrbanCombatTkbCatalog.TkbTrafficHatchback, 81, 52, "Car"), (UrbanCombatTkbCatalog.TkbTrafficSuv, 81, 113, "Car"),
-            (UrbanCombatTkbCatalog.TkbTrafficVan, 83, 74, "Cargo Truck"), (UrbanCombatTkbCatalog.TkbTrafficTruck, 83, 101, "Cargo Truck"),
-            (UrbanCombatTkbCatalog.TkbTrafficBus, 82, 1, "Bus"),
+            (TkbEntityTypes.Urban_CivilianCar, 81, 10, "Car"),
+            (TkbEntityTypes.Urban_TrafficSedan, 81, 43, "Car"), (TkbEntityTypes.Urban_TrafficEstate, 81, 63, "Car"),
+            (TkbEntityTypes.Urban_TrafficHatchback, 81, 52, "Car"), (TkbEntityTypes.Urban_TrafficSuv, 81, 113, "Car"),
+            (TkbEntityTypes.Urban_TrafficVan, 83, 74, "Cargo Truck"), (TkbEntityTypes.Urban_TrafficTruck, 83, 101, "Cargo Truck"),
+            (TkbEntityTypes.Urban_TrafficBus, 82, 1, "Bus"),
         };
         var seen = new System.Collections.Generic.HashSet<(byte, byte)>();
         foreach (var (type, category, sub, group) in expected)

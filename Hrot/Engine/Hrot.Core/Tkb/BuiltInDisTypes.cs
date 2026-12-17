@@ -125,128 +125,128 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Animal_DuckFlock] = D(3, 2, 0, 200, 13, 0, 4),   // DuckFlock — SISO Bird · duck · irregular flock
             [TkbEntityTypes.Animal_Rabbit] = D(3, 1, 0, 200, 221, 0, 0),   // Rabbit — HROT Mammal · subcategory 221 = rabbit
             [TkbEntityTypes.Animal_HuntingDog] = D(3, 1, 0, 200, 20, 0, 0),   // HuntingDog — SISO Mammal · large dog (hunting)
-            [UrbanCombatTkbCatalog.TkbCivilianCar] = D(1, 1, 0, 81, 10, 0, 0),   // CivilianCar — SISO Car (sub 10 — as the traffic NOTE)
-            [UrbanCombatTkbCatalog.TkbTrafficHatchback] = D(1, 1, 0, 81, 52, 0, 0),   // Hatchback — SISO Car · hatchback
-            [UrbanCombatTkbCatalog.TkbTrafficVan] = D(1, 1, 0, 83, 74, 0, 0),   // DeliveryVan — SISO Van, delivery
-            [UrbanCombatTkbCatalog.TkbTrafficBus] = D(1, 1, 0, 82, 1, 0, 0),   // CityBus — SISO Bus · commuter
-            [UrbanCombatTkbCatalog.TkbTrafficTruck] = D(1, 1, 0, 83, 101, 0, 0),   // BoxTruck — SISO Delivery truck, box
-            [UrbanCombatTkbCatalog.TkbTrafficSedan] = D(1, 1, 0, 81, 43, 0, 0),   // Sedan — SISO Car · sedan
-            [UrbanCombatTkbCatalog.TkbTrafficEstate] = D(1, 1, 0, 81, 63, 0, 0),   // Estate — SISO Car · estate
-            [UrbanCombatTkbCatalog.TkbTrafficSuv] = D(1, 1, 0, 81, 113, 0, 0),   // Suv — SISO Car · SUV
-            [CivilianTkbCatalog.TkbCivilianAdultMale] = D(3, 1, 0, 130, 0, 0, 70),   // CivilianAdultMale — SISO Civilian · adult male
-            [CivilianTkbCatalog.TkbCivilianAdultFemale] = D(3, 1, 0, 130, 0, 0, 170),   // CivilianAdultFemale — SISO Civilian · adult female
-            [CivilianTkbCatalog.TkbCivilianChild] = D(3, 1, 0, 130, 0, 0, 30),   // CivilianMinor — SISO Civilian · child (male) — 'minor'
-            [CivilianTkbCatalog.TkbCivilianElderly] = D(3, 1, 0, 130, 0, 0, 90),   // CivilianElderly — SISO Civilian · elderly male
-            [CivilianTkbCatalog.TkbCivilianMiddleEastMan] = D(3, 1, 102, 130, 0, 0, 70),   // CivilianMiddleEastMan — SISO Iraq · civilian · adult male
-            [CivilianTkbCatalog.TkbCivilianMiddleEastWoman] = D(3, 1, 102, 130, 0, 0, 170),   // CivilianMiddleEastWoman — SISO Iraq · civilian · adult female
-            [CivilianTkbCatalog.TkbCivilianMiddleEastBoy] = D(3, 1, 102, 130, 0, 0, 30),   // CivilianMiddleEastBoy — SISO Iraq · civilian · boy
-            [CivilianTkbCatalog.TkbCivilianMiddleEastGirl] = D(3, 1, 102, 130, 0, 0, 130),   // CivilianMiddleEastGirl — SISO Iraq · civilian · girl
-            [CivilianTkbCatalog.TkbCivilianMiddleEastElderlyMan] = D(3, 1, 102, 130, 0, 0, 90),   // CivilianMiddleEastElderlyMan — SISO Iraq · civilian · elderly man
-            [CivilianTkbCatalog.TkbCivilianMiddleEastElderlyWoman] = D(3, 1, 102, 130, 0, 0, 190),   // CivilianMiddleEastElderlyWoman — SISO Iraq · civilian · elderly woman
-            [CivilianTkbCatalog.TkbCivilianAfghanMan] = D(3, 1, 1, 130, 0, 0, 70),   // CivilianAfghanMan — SISO Afghanistan · civilian · adult male
-            [CivilianTkbCatalog.TkbCivilianAfghanWoman] = D(3, 1, 1, 130, 0, 0, 170),   // CivilianAfghanWoman — SISO Afghanistan · civilian · adult female
-            [CivilianTkbCatalog.TkbCivilianAfghanBoy] = D(3, 1, 1, 130, 0, 0, 30),   // CivilianAfghanBoy — SISO Afghanistan · civilian · boy
-            [CivilianTkbCatalog.TkbCivilianAfghanGirl] = D(3, 1, 1, 130, 0, 0, 130),   // CivilianAfghanGirl — SISO Afghanistan · civilian · girl
-            [CivilianTkbCatalog.TkbCivilianAfghanElderlyMan] = D(3, 1, 1, 130, 0, 0, 90),   // CivilianAfghanElderlyMan — SISO Afghanistan · civilian · elderly man
-            [CivilianTkbCatalog.TkbCivilianAfghanElderlyWoman] = D(3, 1, 1, 130, 0, 0, 190),   // CivilianAfghanElderlyWoman — SISO Afghanistan · civilian · elderly woman
-            [CivilianTkbCatalog.TkbSecurityShield] = D(3, 1, 0, 50, 150, 0, 0),   // SecurityShield — SISO Law enforcement · equipment non-specific (shield)
-            [CivilianTkbCatalog.TkbSecurityBaton] = D(3, 1, 0, 50, 1, 0, 0),   // SecurityBaton — SISO Law enforcement · weapon non-specific (baton)
-            [CivilianTkbCatalog.TkbSecurityLauncher] = D(3, 1, 0, 50, 30, 0, 0),   // SecurityLauncher — SISO Law enforcement · grenade launcher (40 mm baton / gas)
-            [UrbanCombatTkbCatalog.TkbMilitaryApc] = D(1, 1, 0, 2, 0, 0, 0),   // MilitaryAPC — SISO Armored fighting vehicle (generic APC)
-            [UrbanCombatTkbCatalog.TkbInfantrySoldier] = D(3, 1, 0, 10, 5, 0, 0),   // InfantrySoldier — SISO Conventional forces · assault rifle
-            [UrbanCombatTkbCatalog.TkbInsurgent] = D(3, 1, 0, 102, 45, 110, 0),   // Insurgent — SISO Insurgent · AT rocket · RPG-7
-            [UrbanCombatTkbCatalog.TkbGrenadier] = D(3, 1, 0, 10, 1, 20, 0),   // Grenadier — SISO Conventional forces · weapon non-specific · hand grenade (TKB: rifle + M67 grenades + pistol — measured)
-            [UrbanCombatTkbCatalog.TkbMortarTeam] = D(3, 1, 0, 10, 75, 0, 0),   // MortarTeam — SISO Conventional forces · mortar
-            [UrbanCombatTkbCatalog.TkbJavelinTeam] = D(3, 1, 0, 10, 50, 60, 0),   // JavelinTeam — SISO Conventional forces · AT missile · FGM-148 Javelin
-            [UrbanCombatTkbCatalog.TkbNlawGunner] = D(3, 1, 0, 10, 50, 83, 0),   // NlawGunner — SISO Conventional forces · AT missile · RB-57 NLAW
-            [UrbanCombatTkbCatalog.TkbUnarmedFighter] = D(3, 1, 0, 100, 0, 0, 0),   // UnarmedFighter — SISO Irregular forces · no weapon
-            [UrbanCombatTkbCatalog.TkbAssaultRifleman] = D(3, 1, 0, 10, 5, 0, 200),   // AssaultRifleman — HROT Conventional forces · assault rifle + extra 200 = assault (TKB: + stun and M67 grenades, no pistol — measured)
-            [UrbanCombatTkbCatalog.TkbMiddleEastFighter] = D(3, 1, 0, 102, 5, 112, 0),   // MiddleEastFighter — SISO Insurgent · assault rifle · AK-47
-            [UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner] = D(3, 1, 0, 102, 35, 140, 0),   // MiddleEastMachineGunner — SISO Insurgent · machine gun · PK
-            [UrbanCombatTkbCatalog.TkbArcher] = D(3, 1, 0, 100, 1, 200, 0),   // Archer — HROT Irregular · weapon non-specific · specific 200 = bow (SISO 0-160 used)
-            [UrbanCombatTkbCatalog.TkbCrossbowman] = D(3, 1, 0, 100, 1, 201, 0),   // Crossbowman — HROT Irregular · weapon non-specific · specific 201 = crossbow
-            [UrbanCombatTkbCatalog.TkbArcheryTarget] = D(5, 1, 0, 5, 25, 200, 0),   // ArcheryTarget — HROT Target · specific 200 = archery target
-            [FunTkbCatalog.TkbNativeWarrior] = D(3, 1, 0, 100, 1, 202, 0),   // Native American warrior — HROT Irregular · weapon non-specific · specific 202 = warrior (TKB: bow + tomahawk — measured)
-            [UrbanCombatTkbCatalog.TkbTraineeBody] = D(3, 1, 0, 10, 0, 0, 0),   // TraineeBody — SISO Conventional forces · no weapon (trainee body)
-            [UrbanCombatTkbCatalog.TkbAfghanFighter] = D(3, 1, 1, 101, 5, 112, 0),   // AfghanFighter — SISO Afghanistan · terrorist combatant · AK-47
-            [UrbanCombatTkbCatalog.TkbAfghanFighterRpg] = D(3, 1, 1, 101, 45, 110, 0),   // AfghanFighterRpg — SISO Afghanistan · terrorist combatant · RPG-7
-            [UrbanCombatTkbCatalog.TkbAfghanMachineGunner] = D(3, 1, 1, 101, 35, 140, 0),   // AfghanMachineGunner — SISO Afghanistan · terrorist combatant · PK
-            [UrbanCombatTkbCatalog.TkbFlamethrowerSoldier] = D(3, 1, 0, 10, 65, 0, 0),   // FlamethrowerSoldier — SISO Conventional forces · flame thrower
-            [UrbanCombatTkbCatalog.TkbRoundTenRing] = D(5, 1, 0, 5, 25, 201, 0),   // RoundTenRing — HROT Target · 201 = round ten-ring
-            [UrbanCombatTkbCatalog.TkbFullSilhouette] = D(5, 1, 0, 5, 25, 202, 0),   // FullSilhouette — HROT Target · 202 = full silhouette
-            [UrbanCombatTkbCatalog.TkbHalfSilhouette] = D(5, 1, 0, 5, 25, 203, 0),   // HalfSilhouette — HROT Target · 203 = half silhouette
-            [UrbanCombatTkbCatalog.TkbHeadTarget] = D(5, 1, 0, 5, 25, 204, 0),   // HeadTarget — HROT Target · 204 = head target
-            [UrbanCombatTkbCatalog.TkbNoShootSilhouette] = D(5, 1, 0, 5, 25, 205, 0),   // NoShootSilhouette — HROT Target · 205 = no-shoot silhouette
-            [UrbanCombatTkbCatalog.TkbInfantryMachineGunner] = D(3, 1, 0, 10, 35, 0, 0),   // InfantryMachineGunner — SISO Conventional forces · machine gun
-            [MunitionTkbCatalog.TkbM67Grenade] = D(2, 9, 225, 2, 85, 1, 0),   // M67 grenade — SISO Fragmentation M67
-            [MunitionTkbCatalog.Tkb81mmMortarHe] = D(2, 9, 225, 2, 8, 11, 0),   // 81mm mortar HE — SISO M374 81 mm HE
-            [MunitionTkbCatalog.Tkb556Ball] = D(2, 8, 225, 2, 1, 5, 0),   // 5.56x45 ball — SISO M855 (5.56 ball; was 1.4)
-            [MunitionTkbCatalog.Tkb556Tracer] = D(2, 8, 225, 2, 1, 2, 0),   // 5.56x45 tracer — SISO M193 tracer (5.56)
-            [MunitionTkbCatalog.Tkb25mmApdsT] = D(2, 2, 225, 2, 3, 2, 0),   // 25mm APDS-T — SISO M791 APDS-T
-            [MunitionTkbCatalog.Tkb120mmApfsds] = D(2, 2, 225, 2, 13, 9, 0),   // 120mm APFSDS — SISO M829A3 APFSDS-T
-            [MunitionTkbCatalog.Tkb125mmApfsds] = D(2, 2, 222, 2, 11, 1, 0),   // 125mm APFSDS — SISO 125 mm BM-9 APFSDS-T
-            [MunitionTkbCatalog.TkbTowMissile] = D(2, 2, 225, 1, 1, 3, 0),   // TOW missile — SISO BGM-71D TOW 2
-            [MunitionTkbCatalog.TkbRpg7Rocket] = D(2, 2, 222, 2, 4, 7, 0),   // RPG-7 rocket — SISO PG-7VM HEAT (RPG-7; was 2.8 = 85 mm)
-            [MunitionTkbCatalog.TkbPg7vlRocket] = D(2, 2, 222, 2, 27, 1, 0),   // PG-7VL rocket — SISO PG-7VL HEAT
-            [MunitionTkbCatalog.TkbPg7vrRocket] = D(2, 2, 222, 2, 23, 5, 0),   // PG-7VR rocket — SISO PG-7VR HEAT tandem
-            [MunitionTkbCatalog.TkbLawRocket] = D(2, 2, 225, 2, 5, 0, 0),   // M72 LAW rocket — SISO 66 mm M72 LAW
-            [MunitionTkbCatalog.TkbNlawMissile] = D(2, 2, 205, 1, 2, 0, 0),   // NLAW missile — SISO NLAW/MBT-LAW
-            [MunitionTkbCatalog.TkbJavelinMissile] = D(2, 2, 225, 1, 8, 0, 0),   // Javelin missile — SISO Javelin
-            [MunitionTkbCatalog.TkbKornetMissile] = D(2, 2, 222, 1, 15, 0, 0),   // Kornet missile — SISO AT-14 Kornet
-            [MunitionTkbCatalog.TkbFpvWarhead] = D(2, 2, 0, 1, 200, 0, 0),   // FPV warhead — HROT Anti-armor guided · 200 = FPV warhead
-            [MunitionTkbCatalog.TkbTankHeatMp] = D(2, 2, 225, 2, 13, 6, 0),   // 120mm HEAT-MP round — SISO M830A1 HEAT-MP-T
-            [MunitionTkbCatalog.TkbTankHeFrag] = D(2, 9, 0, 2, 203, 0, 0),   // tank HE-FRAG round — HROT Battlefield support · 203 = tank HE-FRAG (SISO lists no 120 mm tank HE-FRAG round)
-            [MunitionTkbCatalog.TkbHmgAp] = D(2, 8, 225, 2, 5, 3, 0),   // 12.7mm AP round — SISO .50 API M8 (12.7 AP)
-            [MunitionTkbCatalog.Tkb762Ball] = D(2, 8, 225, 2, 2, 5, 0),   // 7.62x51 ball — SISO 7.62x51 ball M80
-            [MunitionTkbCatalog.Tkb762Tracer] = D(2, 8, 225, 2, 2, 4, 0),   // 7.62x51 tracer — SISO 7.62x51 4 ball + 1 tracer
-            [MunitionTkbCatalog.TkbMk82Bomb] = D(2, 9, 225, 2, 73, 0, 0),   // Mk-82 bomb — SISO Mk-82
-            [MunitionTkbCatalog.TkbGau8Hei] = D(2, 2, 225, 2, 4, 2, 0),   // GAU-8 30mm HEI — SISO PGU-14/B API, PGU-13/B HEI 4:1 (the HEI-heavy GAU-8 belt)
-            [MunitionTkbCatalog.TkbGau8Api] = D(2, 2, 225, 2, 4, 7, 0),   // GAU-8 30mm API — SISO PGU-14/B API, PGU-13/B HEI 1:1 (the API-heavy GAU-8 belt; SISO lists belts, not rounds)
-            [MunitionTkbCatalog.TkbHydra70Rocket] = D(2, 9, 225, 2, 21, 0, 0),   // Hydra-70 HE rocket — SISO Hydra 70
-            [MunitionTkbCatalog.Tkb60mmMortarHe] = D(2, 9, 225, 2, 5, 5, 0),   // 60mm mortar HE — SISO M720 60 mm HE
-            [MunitionTkbCatalog.Tkb120mmMortarHe] = D(2, 9, 225, 2, 11, 1, 0),   // 120mm mortar HE — SISO M933 120 mm HE
-            [MunitionTkbCatalog.Tkb105mmHowitzerHe] = D(2, 9, 225, 2, 10, 0, 0),   // 105mm howitzer HE — SISO 105 mm
-            [MunitionTkbCatalog.Tkb155mmHowitzerHe] = D(2, 9, 225, 2, 14, 0, 0),   // 155mm howitzer HE — SISO 155 mm
-            [MunitionTkbCatalog.TkbStingerMissile] = D(2, 1, 225, 1, 15, 0, 0),   // Stinger missile — SISO Stinger
-            [MunitionTkbCatalog.TkbIglaMissile] = D(2, 1, 222, 1, 30, 0, 0),   // Igla missile — SISO SA-18 Grouse (9M39)
-            [MunitionTkbCatalog.Tkb23mmHei] = D(2, 1, 222, 2, 3, 5, 0),   // ZU-23 23mm HE-I — SISO 23 mm ZSU AAA HEI OFZ
-            [MunitionTkbCatalog.Tkb23mmApi] = D(2, 1, 222, 2, 3, 0, 0),   // ZU-23 23mm API — SISO 23 mm
-            [MunitionTkbCatalog.TkbFlare] = D(8, 2, 225, 2, 0, 0, 0),   // IR decoy flare — SISO Flare
-            [MunitionTkbCatalog.TkbChaff] = D(8, 2, 225, 1, 0, 0, 0),   // chaff bundle — SISO Chaff
-            [MunitionTkbCatalog.TkbBatonRound] = D(2, 8, 0, 2, 200, 0, 0),   // 40mm baton round — HROT Anti-personnel ballistic · 200 = 40 mm baton round
-            [MunitionTkbCatalog.TkbStunGrenade] = D(2, 9, 225, 2, 85, 7, 0),   // stun grenade — SISO Stun M84
-            [MunitionTkbCatalog.TkbStone] = D(2, 8, 0, 2, 201, 0, 0),   // thrown stone — HROT … 201 = thrown stone
-            [MunitionTkbCatalog.TkbTearGasGrenade] = D(2, 9, 225, 2, 85, 10, 0),   // tear gas grenade — SISO CS M7A3 (tear gas grenade)
-            [MunitionTkbCatalog.TkbTearGasCanister] = D(2, 9, 225, 2, 4, 14, 0),   // 40mm tear gas canister — SISO M651 tactical CS (40 mm)
-            [MunitionTkbCatalog.TkbSmokeGrenade] = D(2, 9, 225, 2, 85, 11, 0),   // smoke grenade — SISO Smoke AN-M8HC
-            [MunitionTkbCatalog.TkbPistol9mm] = D(2, 8, 225, 2, 3, 0, 0),   // 9x19 ball — SISO 9.0 mm (was 2.0 = ballistic generic)
-            [MunitionTkbCatalog.TkbExplosiveCharge] = D(2, 9, 225, 3, 3, 1, 0),   // 8 kg demolition charge — SISO COMP C-4 M112 (8 kg demolition charge)
-            [MunitionTkbCatalog.TkbThrowingHatchet] = D(2, 8, 0, 2, 202, 0, 0),   // throwing hatchet — HROT … 202 = throwing hatchet
-            [MunitionTkbCatalog.TkbThrowingSpear] = D(2, 8, 0, 2, 203, 0, 0),   // throwing spear — HROT … 203 = throwing spear
-            [MunitionTkbCatalog.TkbThrowingStar] = D(2, 8, 0, 2, 204, 0, 0),   // throwing star — HROT … 204 = throwing star
-            [MunitionTkbCatalog.Tkb60mmMortarSmoke] = D(2, 9, 225, 2, 5, 8, 0),   // 60mm mortar smoke — SISO M722 60 mm smoke
-            [MunitionTkbCatalog.Tkb81mmMortarSmoke] = D(2, 9, 225, 2, 8, 10, 0),   // 81mm mortar smoke — SISO M370 81 mm smoke
-            [MunitionTkbCatalog.Tkb120mmMortarSmoke] = D(2, 9, 225, 2, 11, 5, 0),   // 120mm mortar smoke — SISO M929 120 mm WP
-            [MunitionTkbCatalog.TkbRadarSamMissile] = D(2, 1, 222, 1, 200, 0, 0),   // radar SAM missile — HROT Anti-air guided · 200 = the generic radar SAM's missile
-            [MunitionTkbCatalog.TkbMineAntiPersonnel] = D(2, 8, 225, 3, 1, 2, 0),   // anti-personnel mine — SISO M16A1 anti-personnel mine
-            [MunitionTkbCatalog.TkbMineAntiTank] = D(2, 2, 225, 3, 5, 0, 0),   // anti-tank mine — SISO M21 heavy anti-tank mine
-            [MunitionTkbCatalog.TkbLineCharge] = D(2, 9, 225, 3, 3, 12, 0),   // line charge — SISO Demo flex linear (MICLIC) M58
-            [MunitionTkbCatalog.TkbAim9x] = D(2, 1, 225, 1, 1, 0, 0),   // AIM-9X class missile — SISO AIM-9 Sidewinder
-            [MunitionTkbCatalog.TkbAim120] = D(2, 1, 225, 1, 2, 0, 0),   // AIM-120 class missile — SISO AIM-120 AMRAAM
-            [MunitionTkbCatalog.TkbR73] = D(2, 1, 222, 1, 11, 1, 0),   // R-73 class missile — SISO R-73 (was 1.2 = AA-2 Atoll)
-            [MunitionTkbCatalog.TkbR77] = D(2, 1, 222, 1, 12, 1, 0),   // R-77 class missile — SISO R-77 (was 1.3 = AA-3 Anab)
-            [MunitionTkbCatalog.TkbM61Hei] = D(2, 2, 225, 2, 2, 0, 0),   // M61 20mm HEI — SISO 20 mm (M61; was 2.3 = 25 mm)
-            [MunitionTkbCatalog.TkbGsh30Hei] = D(2, 2, 222, 2, 2, 0, 0),   // GSh-30-1 30mm HEI — SISO 30 mm (was 2.4 = 73 mm)
-            [MunitionTkbCatalog.TkbArrow] = D(2, 8, 0, 2, 205, 0, 0),   // arrow — HROT … 205 = arrow
-            [MunitionTkbCatalog.TkbCrossbowBolt] = D(2, 8, 0, 2, 206, 0, 0),   // crossbow bolt — HROT … 206 = crossbow bolt
-            [MunitionTkbCatalog.TkbVehicleSmokeGrenade] = D(2, 9, 225, 2, 40, 0, 0),   // vehicle smoke grenade — SISO M76 vehicle smoke grenade
-            [MunitionTkbCatalog.TkbFlameFuel] = D(2, 9, 0, 2, 200, 0, 0),   // flamethrower fuel — HROT Battlefield support ballistic · 200 = flamethrower fuel
-            [MunitionTkbCatalog.TkbTankFlameFuel] = D(2, 9, 0, 2, 201, 0, 0),   // flame tank fuel — HROT … 201 = flame tank fuel
-            [MunitionTkbCatalog.TkbMk77Firebomb] = D(2, 9, 225, 2, 78, 1, 0),   // Mk-77 firebomb — SISO MK-77
-            [MunitionTkbCatalog.TkbDragonFire] = D(2, 9, 0, 2, 202, 0, 0),   // dragon fire — HROT … 202 = dragon fire
-            [MunitionTkbCatalog.TkbMalyutkaMissile] = D(2, 2, 222, 1, 5, 0, 0),   // 9M14 Malyutka — SISO AT-3 Sagger (9M14 Malyutka)
-            [MunitionTkbCatalog.TkbGbu12Bomb] = D(2, 9, 225, 1, 14, 1, 0),   // GBU-12 Paveway II — SISO GBU-12 Mk 82 500-lb (was 1.1 = AGM-86)
-            [MunitionTkbCatalog.TkbSpikeMissile] = D(2, 2, 105, 1, 3, 2, 0),   // Spike-LR missile — SISO Spike-LR (Israel; was 225.1.9 = Stinger ATAS)
+            [TkbEntityTypes.Urban_CivilianCar] = D(1, 1, 0, 81, 10, 0, 0),   // CivilianCar — SISO Car (sub 10 — as the traffic NOTE)
+            [TkbEntityTypes.Urban_TrafficHatchback] = D(1, 1, 0, 81, 52, 0, 0),   // Hatchback — SISO Car · hatchback
+            [TkbEntityTypes.Urban_TrafficVan] = D(1, 1, 0, 83, 74, 0, 0),   // DeliveryVan — SISO Van, delivery
+            [TkbEntityTypes.Urban_TrafficBus] = D(1, 1, 0, 82, 1, 0, 0),   // CityBus — SISO Bus · commuter
+            [TkbEntityTypes.Urban_TrafficTruck] = D(1, 1, 0, 83, 101, 0, 0),   // BoxTruck — SISO Delivery truck, box
+            [TkbEntityTypes.Urban_TrafficSedan] = D(1, 1, 0, 81, 43, 0, 0),   // Sedan — SISO Car · sedan
+            [TkbEntityTypes.Urban_TrafficEstate] = D(1, 1, 0, 81, 63, 0, 0),   // Estate — SISO Car · estate
+            [TkbEntityTypes.Urban_TrafficSuv] = D(1, 1, 0, 81, 113, 0, 0),   // Suv — SISO Car · SUV
+            [TkbEntityTypes.Civilian_AdultMale] = D(3, 1, 0, 130, 0, 0, 70),   // CivilianAdultMale — SISO Civilian · adult male
+            [TkbEntityTypes.Civilian_AdultFemale] = D(3, 1, 0, 130, 0, 0, 170),   // CivilianAdultFemale — SISO Civilian · adult female
+            [TkbEntityTypes.Civilian_Child] = D(3, 1, 0, 130, 0, 0, 30),   // CivilianMinor — SISO Civilian · child (male) — 'minor'
+            [TkbEntityTypes.Civilian_Elderly] = D(3, 1, 0, 130, 0, 0, 90),   // CivilianElderly — SISO Civilian · elderly male
+            [TkbEntityTypes.Civilian_MiddleEastMan] = D(3, 1, 102, 130, 0, 0, 70),   // CivilianMiddleEastMan — SISO Iraq · civilian · adult male
+            [TkbEntityTypes.Civilian_MiddleEastWoman] = D(3, 1, 102, 130, 0, 0, 170),   // CivilianMiddleEastWoman — SISO Iraq · civilian · adult female
+            [TkbEntityTypes.Civilian_MiddleEastBoy] = D(3, 1, 102, 130, 0, 0, 30),   // CivilianMiddleEastBoy — SISO Iraq · civilian · boy
+            [TkbEntityTypes.Civilian_MiddleEastGirl] = D(3, 1, 102, 130, 0, 0, 130),   // CivilianMiddleEastGirl — SISO Iraq · civilian · girl
+            [TkbEntityTypes.Civilian_MiddleEastElderlyMan] = D(3, 1, 102, 130, 0, 0, 90),   // CivilianMiddleEastElderlyMan — SISO Iraq · civilian · elderly man
+            [TkbEntityTypes.Civilian_MiddleEastElderlyWoman] = D(3, 1, 102, 130, 0, 0, 190),   // CivilianMiddleEastElderlyWoman — SISO Iraq · civilian · elderly woman
+            [TkbEntityTypes.Civilian_AfghanMan] = D(3, 1, 1, 130, 0, 0, 70),   // CivilianAfghanMan — SISO Afghanistan · civilian · adult male
+            [TkbEntityTypes.Civilian_AfghanWoman] = D(3, 1, 1, 130, 0, 0, 170),   // CivilianAfghanWoman — SISO Afghanistan · civilian · adult female
+            [TkbEntityTypes.Civilian_AfghanBoy] = D(3, 1, 1, 130, 0, 0, 30),   // CivilianAfghanBoy — SISO Afghanistan · civilian · boy
+            [TkbEntityTypes.Civilian_AfghanGirl] = D(3, 1, 1, 130, 0, 0, 130),   // CivilianAfghanGirl — SISO Afghanistan · civilian · girl
+            [TkbEntityTypes.Civilian_AfghanElderlyMan] = D(3, 1, 1, 130, 0, 0, 90),   // CivilianAfghanElderlyMan — SISO Afghanistan · civilian · elderly man
+            [TkbEntityTypes.Civilian_AfghanElderlyWoman] = D(3, 1, 1, 130, 0, 0, 190),   // CivilianAfghanElderlyWoman — SISO Afghanistan · civilian · elderly woman
+            [TkbEntityTypes.Security_Shield] = D(3, 1, 0, 50, 150, 0, 0),   // SecurityShield — SISO Law enforcement · equipment non-specific (shield)
+            [TkbEntityTypes.Security_Baton] = D(3, 1, 0, 50, 1, 0, 0),   // SecurityBaton — SISO Law enforcement · weapon non-specific (baton)
+            [TkbEntityTypes.Security_Launcher] = D(3, 1, 0, 50, 30, 0, 0),   // SecurityLauncher — SISO Law enforcement · grenade launcher (40 mm baton / gas)
+            [TkbEntityTypes.Urban_MilitaryApc] = D(1, 1, 0, 2, 0, 0, 0),   // MilitaryAPC — SISO Armored fighting vehicle (generic APC)
+            [TkbEntityTypes.Urban_InfantrySoldier] = D(3, 1, 0, 10, 5, 0, 0),   // InfantrySoldier — SISO Conventional forces · assault rifle
+            [TkbEntityTypes.Urban_Insurgent] = D(3, 1, 0, 102, 45, 110, 0),   // Insurgent — SISO Insurgent · AT rocket · RPG-7
+            [TkbEntityTypes.Urban_Grenadier] = D(3, 1, 0, 10, 1, 20, 0),   // Grenadier — SISO Conventional forces · weapon non-specific · hand grenade (TKB: rifle + M67 grenades + pistol — measured)
+            [TkbEntityTypes.Urban_MortarTeam] = D(3, 1, 0, 10, 75, 0, 0),   // MortarTeam — SISO Conventional forces · mortar
+            [TkbEntityTypes.Urban_JavelinTeam] = D(3, 1, 0, 10, 50, 60, 0),   // JavelinTeam — SISO Conventional forces · AT missile · FGM-148 Javelin
+            [TkbEntityTypes.Urban_NlawGunner] = D(3, 1, 0, 10, 50, 83, 0),   // NlawGunner — SISO Conventional forces · AT missile · RB-57 NLAW
+            [TkbEntityTypes.Urban_UnarmedFighter] = D(3, 1, 0, 100, 0, 0, 0),   // UnarmedFighter — SISO Irregular forces · no weapon
+            [TkbEntityTypes.Urban_AssaultRifleman] = D(3, 1, 0, 10, 5, 0, 200),   // AssaultRifleman — HROT Conventional forces · assault rifle + extra 200 = assault (TKB: + stun and M67 grenades, no pistol — measured)
+            [TkbEntityTypes.Urban_MiddleEastFighter] = D(3, 1, 0, 102, 5, 112, 0),   // MiddleEastFighter — SISO Insurgent · assault rifle · AK-47
+            [TkbEntityTypes.Urban_MiddleEastMachineGunner] = D(3, 1, 0, 102, 35, 140, 0),   // MiddleEastMachineGunner — SISO Insurgent · machine gun · PK
+            [TkbEntityTypes.Urban_Archer] = D(3, 1, 0, 100, 1, 200, 0),   // Archer — HROT Irregular · weapon non-specific · specific 200 = bow (SISO 0-160 used)
+            [TkbEntityTypes.Urban_Crossbowman] = D(3, 1, 0, 100, 1, 201, 0),   // Crossbowman — HROT Irregular · weapon non-specific · specific 201 = crossbow
+            [TkbEntityTypes.Urban_ArcheryTarget] = D(5, 1, 0, 5, 25, 200, 0),   // ArcheryTarget — HROT Target · specific 200 = archery target
+            [TkbEntityTypes.Fun_NativeWarrior] = D(3, 1, 0, 100, 1, 202, 0),   // Native American warrior — HROT Irregular · weapon non-specific · specific 202 = warrior (TKB: bow + tomahawk — measured)
+            [TkbEntityTypes.Urban_TraineeBody] = D(3, 1, 0, 10, 0, 0, 0),   // TraineeBody — SISO Conventional forces · no weapon (trainee body)
+            [TkbEntityTypes.Urban_AfghanFighter] = D(3, 1, 1, 101, 5, 112, 0),   // AfghanFighter — SISO Afghanistan · terrorist combatant · AK-47
+            [TkbEntityTypes.Urban_AfghanFighterRpg] = D(3, 1, 1, 101, 45, 110, 0),   // AfghanFighterRpg — SISO Afghanistan · terrorist combatant · RPG-7
+            [TkbEntityTypes.Urban_AfghanMachineGunner] = D(3, 1, 1, 101, 35, 140, 0),   // AfghanMachineGunner — SISO Afghanistan · terrorist combatant · PK
+            [TkbEntityTypes.Urban_FlamethrowerSoldier] = D(3, 1, 0, 10, 65, 0, 0),   // FlamethrowerSoldier — SISO Conventional forces · flame thrower
+            [TkbEntityTypes.Urban_RoundTenRing] = D(5, 1, 0, 5, 25, 201, 0),   // RoundTenRing — HROT Target · 201 = round ten-ring
+            [TkbEntityTypes.Urban_FullSilhouette] = D(5, 1, 0, 5, 25, 202, 0),   // FullSilhouette — HROT Target · 202 = full silhouette
+            [TkbEntityTypes.Urban_HalfSilhouette] = D(5, 1, 0, 5, 25, 203, 0),   // HalfSilhouette — HROT Target · 203 = half silhouette
+            [TkbEntityTypes.Urban_HeadTarget] = D(5, 1, 0, 5, 25, 204, 0),   // HeadTarget — HROT Target · 204 = head target
+            [TkbEntityTypes.Urban_NoShootSilhouette] = D(5, 1, 0, 5, 25, 205, 0),   // NoShootSilhouette — HROT Target · 205 = no-shoot silhouette
+            [TkbEntityTypes.Urban_InfantryMachineGunner] = D(3, 1, 0, 10, 35, 0, 0),   // InfantryMachineGunner — SISO Conventional forces · machine gun
+            [TkbEntityTypes.Munition_M67Grenade] = D(2, 9, 225, 2, 85, 1, 0),   // M67 grenade — SISO Fragmentation M67
+            [TkbEntityTypes.Munition_81mmMortarHe] = D(2, 9, 225, 2, 8, 11, 0),   // 81mm mortar HE — SISO M374 81 mm HE
+            [TkbEntityTypes.Munition_556Ball] = D(2, 8, 225, 2, 1, 5, 0),   // 5.56x45 ball — SISO M855 (5.56 ball; was 1.4)
+            [TkbEntityTypes.Munition_556Tracer] = D(2, 8, 225, 2, 1, 2, 0),   // 5.56x45 tracer — SISO M193 tracer (5.56)
+            [TkbEntityTypes.Munition_25mmApdsT] = D(2, 2, 225, 2, 3, 2, 0),   // 25mm APDS-T — SISO M791 APDS-T
+            [TkbEntityTypes.Munition_120mmApfsds] = D(2, 2, 225, 2, 13, 9, 0),   // 120mm APFSDS — SISO M829A3 APFSDS-T
+            [TkbEntityTypes.Munition_125mmApfsds] = D(2, 2, 222, 2, 11, 1, 0),   // 125mm APFSDS — SISO 125 mm BM-9 APFSDS-T
+            [TkbEntityTypes.Munition_TowMissile] = D(2, 2, 225, 1, 1, 3, 0),   // TOW missile — SISO BGM-71D TOW 2
+            [TkbEntityTypes.Munition_Rpg7Rocket] = D(2, 2, 222, 2, 4, 7, 0),   // RPG-7 rocket — SISO PG-7VM HEAT (RPG-7; was 2.8 = 85 mm)
+            [TkbEntityTypes.Munition_Pg7vlRocket] = D(2, 2, 222, 2, 27, 1, 0),   // PG-7VL rocket — SISO PG-7VL HEAT
+            [TkbEntityTypes.Munition_Pg7vrRocket] = D(2, 2, 222, 2, 23, 5, 0),   // PG-7VR rocket — SISO PG-7VR HEAT tandem
+            [TkbEntityTypes.Munition_LawRocket] = D(2, 2, 225, 2, 5, 0, 0),   // M72 LAW rocket — SISO 66 mm M72 LAW
+            [TkbEntityTypes.Munition_NlawMissile] = D(2, 2, 205, 1, 2, 0, 0),   // NLAW missile — SISO NLAW/MBT-LAW
+            [TkbEntityTypes.Munition_JavelinMissile] = D(2, 2, 225, 1, 8, 0, 0),   // Javelin missile — SISO Javelin
+            [TkbEntityTypes.Munition_KornetMissile] = D(2, 2, 222, 1, 15, 0, 0),   // Kornet missile — SISO AT-14 Kornet
+            [TkbEntityTypes.Munition_FpvWarhead] = D(2, 2, 0, 1, 200, 0, 0),   // FPV warhead — HROT Anti-armor guided · 200 = FPV warhead
+            [TkbEntityTypes.Munition_TankHeatMp] = D(2, 2, 225, 2, 13, 6, 0),   // 120mm HEAT-MP round — SISO M830A1 HEAT-MP-T
+            [TkbEntityTypes.Munition_TankHeFrag] = D(2, 9, 0, 2, 203, 0, 0),   // tank HE-FRAG round — HROT Battlefield support · 203 = tank HE-FRAG (SISO lists no 120 mm tank HE-FRAG round)
+            [TkbEntityTypes.Munition_HmgAp] = D(2, 8, 225, 2, 5, 3, 0),   // 12.7mm AP round — SISO .50 API M8 (12.7 AP)
+            [TkbEntityTypes.Munition_762Ball] = D(2, 8, 225, 2, 2, 5, 0),   // 7.62x51 ball — SISO 7.62x51 ball M80
+            [TkbEntityTypes.Munition_762Tracer] = D(2, 8, 225, 2, 2, 4, 0),   // 7.62x51 tracer — SISO 7.62x51 4 ball + 1 tracer
+            [TkbEntityTypes.Munition_Mk82Bomb] = D(2, 9, 225, 2, 73, 0, 0),   // Mk-82 bomb — SISO Mk-82
+            [TkbEntityTypes.Munition_Gau8Hei] = D(2, 2, 225, 2, 4, 2, 0),   // GAU-8 30mm HEI — SISO PGU-14/B API, PGU-13/B HEI 4:1 (the HEI-heavy GAU-8 belt)
+            [TkbEntityTypes.Munition_Gau8Api] = D(2, 2, 225, 2, 4, 7, 0),   // GAU-8 30mm API — SISO PGU-14/B API, PGU-13/B HEI 1:1 (the API-heavy GAU-8 belt; SISO lists belts, not rounds)
+            [TkbEntityTypes.Munition_Hydra70Rocket] = D(2, 9, 225, 2, 21, 0, 0),   // Hydra-70 HE rocket — SISO Hydra 70
+            [TkbEntityTypes.Munition_60mmMortarHe] = D(2, 9, 225, 2, 5, 5, 0),   // 60mm mortar HE — SISO M720 60 mm HE
+            [TkbEntityTypes.Munition_120mmMortarHe] = D(2, 9, 225, 2, 11, 1, 0),   // 120mm mortar HE — SISO M933 120 mm HE
+            [TkbEntityTypes.Munition_105mmHowitzerHe] = D(2, 9, 225, 2, 10, 0, 0),   // 105mm howitzer HE — SISO 105 mm
+            [TkbEntityTypes.Munition_155mmHowitzerHe] = D(2, 9, 225, 2, 14, 0, 0),   // 155mm howitzer HE — SISO 155 mm
+            [TkbEntityTypes.Munition_StingerMissile] = D(2, 1, 225, 1, 15, 0, 0),   // Stinger missile — SISO Stinger
+            [TkbEntityTypes.Munition_IglaMissile] = D(2, 1, 222, 1, 30, 0, 0),   // Igla missile — SISO SA-18 Grouse (9M39)
+            [TkbEntityTypes.Munition_23mmHei] = D(2, 1, 222, 2, 3, 5, 0),   // ZU-23 23mm HE-I — SISO 23 mm ZSU AAA HEI OFZ
+            [TkbEntityTypes.Munition_23mmApi] = D(2, 1, 222, 2, 3, 0, 0),   // ZU-23 23mm API — SISO 23 mm
+            [TkbEntityTypes.Munition_Flare] = D(8, 2, 225, 2, 0, 0, 0),   // IR decoy flare — SISO Flare
+            [TkbEntityTypes.Munition_Chaff] = D(8, 2, 225, 1, 0, 0, 0),   // chaff bundle — SISO Chaff
+            [TkbEntityTypes.Munition_BatonRound] = D(2, 8, 0, 2, 200, 0, 0),   // 40mm baton round — HROT Anti-personnel ballistic · 200 = 40 mm baton round
+            [TkbEntityTypes.Munition_StunGrenade] = D(2, 9, 225, 2, 85, 7, 0),   // stun grenade — SISO Stun M84
+            [TkbEntityTypes.Munition_Stone] = D(2, 8, 0, 2, 201, 0, 0),   // thrown stone — HROT … 201 = thrown stone
+            [TkbEntityTypes.Munition_TearGasGrenade] = D(2, 9, 225, 2, 85, 10, 0),   // tear gas grenade — SISO CS M7A3 (tear gas grenade)
+            [TkbEntityTypes.Munition_TearGasCanister] = D(2, 9, 225, 2, 4, 14, 0),   // 40mm tear gas canister — SISO M651 tactical CS (40 mm)
+            [TkbEntityTypes.Munition_SmokeGrenade] = D(2, 9, 225, 2, 85, 11, 0),   // smoke grenade — SISO Smoke AN-M8HC
+            [TkbEntityTypes.Munition_Pistol9mm] = D(2, 8, 225, 2, 3, 0, 0),   // 9x19 ball — SISO 9.0 mm (was 2.0 = ballistic generic)
+            [TkbEntityTypes.Munition_ExplosiveCharge] = D(2, 9, 225, 3, 3, 1, 0),   // 8 kg demolition charge — SISO COMP C-4 M112 (8 kg demolition charge)
+            [TkbEntityTypes.Munition_ThrowingHatchet] = D(2, 8, 0, 2, 202, 0, 0),   // throwing hatchet — HROT … 202 = throwing hatchet
+            [TkbEntityTypes.Munition_ThrowingSpear] = D(2, 8, 0, 2, 203, 0, 0),   // throwing spear — HROT … 203 = throwing spear
+            [TkbEntityTypes.Munition_ThrowingStar] = D(2, 8, 0, 2, 204, 0, 0),   // throwing star — HROT … 204 = throwing star
+            [TkbEntityTypes.Munition_60mmMortarSmoke] = D(2, 9, 225, 2, 5, 8, 0),   // 60mm mortar smoke — SISO M722 60 mm smoke
+            [TkbEntityTypes.Munition_81mmMortarSmoke] = D(2, 9, 225, 2, 8, 10, 0),   // 81mm mortar smoke — SISO M370 81 mm smoke
+            [TkbEntityTypes.Munition_120mmMortarSmoke] = D(2, 9, 225, 2, 11, 5, 0),   // 120mm mortar smoke — SISO M929 120 mm WP
+            [TkbEntityTypes.Munition_RadarSamMissile] = D(2, 1, 222, 1, 200, 0, 0),   // radar SAM missile — HROT Anti-air guided · 200 = the generic radar SAM's missile
+            [TkbEntityTypes.Munition_MineAntiPersonnel] = D(2, 8, 225, 3, 1, 2, 0),   // anti-personnel mine — SISO M16A1 anti-personnel mine
+            [TkbEntityTypes.Munition_MineAntiTank] = D(2, 2, 225, 3, 5, 0, 0),   // anti-tank mine — SISO M21 heavy anti-tank mine
+            [TkbEntityTypes.Munition_LineCharge] = D(2, 9, 225, 3, 3, 12, 0),   // line charge — SISO Demo flex linear (MICLIC) M58
+            [TkbEntityTypes.Munition_Aim9x] = D(2, 1, 225, 1, 1, 0, 0),   // AIM-9X class missile — SISO AIM-9 Sidewinder
+            [TkbEntityTypes.Munition_Aim120] = D(2, 1, 225, 1, 2, 0, 0),   // AIM-120 class missile — SISO AIM-120 AMRAAM
+            [TkbEntityTypes.Munition_R73] = D(2, 1, 222, 1, 11, 1, 0),   // R-73 class missile — SISO R-73 (was 1.2 = AA-2 Atoll)
+            [TkbEntityTypes.Munition_R77] = D(2, 1, 222, 1, 12, 1, 0),   // R-77 class missile — SISO R-77 (was 1.3 = AA-3 Anab)
+            [TkbEntityTypes.Munition_M61Hei] = D(2, 2, 225, 2, 2, 0, 0),   // M61 20mm HEI — SISO 20 mm (M61; was 2.3 = 25 mm)
+            [TkbEntityTypes.Munition_Gsh30Hei] = D(2, 2, 222, 2, 2, 0, 0),   // GSh-30-1 30mm HEI — SISO 30 mm (was 2.4 = 73 mm)
+            [TkbEntityTypes.Munition_Arrow] = D(2, 8, 0, 2, 205, 0, 0),   // arrow — HROT … 205 = arrow
+            [TkbEntityTypes.Munition_CrossbowBolt] = D(2, 8, 0, 2, 206, 0, 0),   // crossbow bolt — HROT … 206 = crossbow bolt
+            [TkbEntityTypes.Munition_VehicleSmokeGrenade] = D(2, 9, 225, 2, 40, 0, 0),   // vehicle smoke grenade — SISO M76 vehicle smoke grenade
+            [TkbEntityTypes.Munition_FlameFuel] = D(2, 9, 0, 2, 200, 0, 0),   // flamethrower fuel — HROT Battlefield support ballistic · 200 = flamethrower fuel
+            [TkbEntityTypes.Munition_TankFlameFuel] = D(2, 9, 0, 2, 201, 0, 0),   // flame tank fuel — HROT … 201 = flame tank fuel
+            [TkbEntityTypes.Munition_Mk77Firebomb] = D(2, 9, 225, 2, 78, 1, 0),   // Mk-77 firebomb — SISO MK-77
+            [TkbEntityTypes.Munition_DragonFire] = D(2, 9, 0, 2, 202, 0, 0),   // dragon fire — HROT … 202 = dragon fire
+            [TkbEntityTypes.Munition_MalyutkaMissile] = D(2, 2, 222, 1, 5, 0, 0),   // 9M14 Malyutka — SISO AT-3 Sagger (9M14 Malyutka)
+            [TkbEntityTypes.Munition_Gbu12Bomb] = D(2, 9, 225, 1, 14, 1, 0),   // GBU-12 Paveway II — SISO GBU-12 Mk 82 500-lb (was 1.1 = AGM-86)
+            [TkbEntityTypes.Munition_SpikeMissile] = D(2, 2, 105, 1, 3, 2, 0),   // Spike-LR missile — SISO Spike-LR (Israel; was 225.1.9 = Stinger ATAS)
             [TkbEntityTypes.Obstacle_Car] = D(1, 1, 0, 81, 0, 0, 0),   // Car — SISO Car
             [TkbEntityTypes.Obstacle_SandbagWall] = D(5, 1, 0, 5, 47, 0, 0),   // Sandbag wall — SISO Sandbags
             [TkbEntityTypes.Obstacle_ConcreteBlock] = D(5, 1, 0, 5, 15, 0, 0),   // Concrete block — SISO Barrier (concrete block)

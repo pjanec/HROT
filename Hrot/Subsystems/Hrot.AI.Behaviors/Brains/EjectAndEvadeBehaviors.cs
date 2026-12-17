@@ -181,7 +181,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.HoldState = default;
         }
 
-        [Behavior(BehaviorNames.EvadeAndSignal, Params = typeof(EvadeAndSignalParamsJsonDto), Categories = BehaviorCategory.Infantry, Description = "Evades the threat and signals for help.")]
+        [Behavior(BehaviorNames.EvadeAndSignal, Classes = new[] { "Infantry" } /* CE-6558 */, Params = typeof(EvadeAndSignalParamsJsonDto), Categories = BehaviorCategory.Infantry, Description = "Evades the threat and signals for help.")]
         [BTreeDefinition(BehaviorNames.EvadeAndSignal, Curated = true, Group = "Library/Reactions", ParamsType = typeof(EvadeAndSignalBlackboard))]
         public static BTreeBuilder<EvadeAndSignalBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<EvadeAndSignalBlackboard, BTreeContext>()

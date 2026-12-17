@@ -9,6 +9,11 @@ public sealed class BlueprintAsset
     public BlackboardTierHint TierHint { get; set; } = BlackboardTierHint.Auto;
     public bool IsWorldSingleton { get; set; }
 
+    /// <summary>⭐ <c>CE-6558</c> (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D3) — the entity classes a blueprint BEHAVIOUR fits (names of
+    /// <c>EntityClassTable</c>); emitted into its <c>BehaviorDefinition.Classes</c>. Absent ⇒ offered to every entity.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Classes { get; set; }
+
     // For AiPrimitive only:
     public AiPrimitiveDecl? Primitive { get; set; }
 

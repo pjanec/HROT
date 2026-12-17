@@ -44,7 +44,7 @@ namespace Hrot.Map.Common.Tests
             }
             var mounts = db.GetByType((TkbTypeId)TkbEntityTypes.Infantry_Grenadier)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>()!.Mounts;
             Assert.Equal(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Grenade, mounts[1].Category);
-            Assert.Equal(new[] { (ulong)MunitionTkbCatalog.TkbM67Grenade, (ulong)MunitionTkbCatalog.TkbSmokeGrenade }, mounts[1].Loadout.ConvertAll(l => l.AmmoGuid).ToArray());
+            Assert.Equal(new[] { (ulong)TkbEntityTypes.Munition_M67Grenade, (ulong)TkbEntityTypes.Munition_SmokeGrenade }, mounts[1].Loadout.ConvertAll(l => l.AmmoGuid).ToArray());
         }
 
         [Fact]

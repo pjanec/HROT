@@ -21,7 +21,7 @@ public static class RuleAdd
             .OrderBy(n => n == TriggerKind ? 0 : 1).ThenBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>The TKB type a rule of <paramref name="kind"/> is created as: a trigger = 8861, every objective / measure kind = 8860 (a brain with no body that runs one behaviour).</summary>
-    public static long TkbOf(string kind) => kind == TriggerKind ? AuthoredRules.TkbTrigger : AuthoredRules.TkbObjective;
+    public static long TkbOf(string kind) => kind == TriggerKind ? Hrot.Map.Common.TkbEntityTypes.Trigger : Hrot.Map.Common.TkbEntityTypes.Objective;
 
     public static string TitleOf(string kind) => $"New {kind}";
 

@@ -34,7 +34,7 @@ namespace Hrot.AI.Behaviors.Brains
             Hrot.MuscleCharacter.Animation.Stance.StanceRequest.Set(world, self, p.Stance, BlendSeconds);
             return NodeStatus.Running;
         }
-[Behavior(BehaviorNames.HoldStance, Params = typeof(global::Hrot.Map.Definitions.Behavior.HoldStanceParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Keeps the current stance.")]   // ⭐ CE-2134
+[Behavior(BehaviorNames.HoldStance, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.HoldStanceParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Keeps the current stance.")]   // ⭐ CE-2134
 
         [BTreeDefinition(BehaviorNames.HoldStance, Curated = true, Group = "Library/Combat", ParamsType = typeof(HoldStanceBlackboard))]
         public static BTreeBuilder<HoldStanceBlackboard, BTreeContext> BuildHoldStanceTree()

@@ -157,7 +157,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in MoveOrder order, ref Blackboard block, EntityRepository world, Entity self)
             => block.Move = new StochasticMoveParams { Target = (Vector3)order.Location };
 
-        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Move, Params = typeof(MoveOrder), Fulfils = nameof(OrderKind.Move), Categories = BehaviorCategory.Commander,
+        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Move, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(MoveOrder), Fulfils = nameof(OrderKind.Move), Categories = BehaviorCategory.Commander,
                   Description = "A stochastic unit marches to a point as a column (a route from the one planner, a path follower); Set on arrival.")]
         [BTreeDefinition(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Move, Curated = true, Group = "Library/Movement", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
@@ -187,7 +187,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Move = new StochasticMoveParams { Target = to };
         }
 
-        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.BreakContact, Params = typeof(BreakContactOrder), Fulfils = nameof(OrderKind.BreakContact), Categories = BehaviorCategory.Commander,
+        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.BreakContact, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(BreakContactOrder), Fulfils = nameof(OrderKind.BreakContact), Categories = BehaviorCategory.Commander,
                   Description = "A stochastic unit withdraws as a column: to the ordered point, else 300 m away from the nearest contact (else behind its heading); Set on arrival.")]
         [BTreeDefinition(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.BreakContact, Curated = true, Group = "Library/Combat", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
@@ -237,7 +237,7 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public const string Name = "StochasticUnitHold";
 
-        [Behavior(Name, Params = typeof(NoParams), Categories = BehaviorCategory.Commander,
+        [Behavior(Name, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(NoParams), Categories = BehaviorCategory.Commander,
                   Description = "A suppressed stochastic unit stops where it stands until the suppression falls (the SOP's reaction).")]
         [BTreeDefinition(Name, Curated = true, Group = "Library/Combat")]
         public static BTreeBuilder<byte, BTreeContext> BuildTree()

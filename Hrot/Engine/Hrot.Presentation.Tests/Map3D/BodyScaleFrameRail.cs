@@ -68,10 +68,10 @@ public sealed class BodyScaleFrameRail
         for (int i = 0; i < riflemen; i++)
             Unit(TkbEntityTypes.Infantry_Rifleman, (i % 4) * 1.4f, (i / 4) * 1.4f - 2f, i == 5 ? StanceId.Crouched : StanceId.Standing, i == 3 ? 40f : 100f,
                  i == 1 ? Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed : Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);
-        Unit(CivilianTkbCatalog.TkbCivilianAdultMale, -1.5f, -2f);
-        Unit(CivilianTkbCatalog.TkbCivilianAdultMale, -1.5f, 0f);
+        Unit(TkbEntityTypes.Civilian_AdultMale, -1.5f, -2f);
+        Unit(TkbEntityTypes.Civilian_AdultMale, -1.5f, 0f);
         Unit(TkbEntityTypes.Infantry_Rifleman, -2.5f, 2f, health: 0f);   // dead: lies there
-        Unit(UrbanCombatTkbCatalog.TkbCivilianCar, 2f, 6f);
+        Unit(TkbEntityTypes.Urban_CivilianCar, 2f, 6f);
         return (world, tkb, spot, G);
     }
 

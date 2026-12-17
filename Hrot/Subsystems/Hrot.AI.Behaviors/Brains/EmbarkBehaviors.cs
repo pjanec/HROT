@@ -25,7 +25,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in EmbarkParamsJsonDto authored, ref EmbarkBlackboard block, EntityRepository world, Entity self)
             => block.Board = new EmbarkNodeParams { Vehicle = authored.Vehicle.Ref.Resolve(world), Speed = authored.Speed };
 
-        [Behavior(BehaviorNames.Embark, Params = typeof(EmbarkParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Embark), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Gets into a vehicle.")]   // ⭐ CE-2134 (moved off the DTO at the merge)
+        [Behavior(BehaviorNames.Embark, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* CE-6558 */, Params = typeof(EmbarkParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Embark), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Gets into a vehicle.")]   // ⭐ CE-2134 (moved off the DTO at the merge)
         [BTreeDefinition(BehaviorNames.Embark, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(EmbarkBlackboard))]
         public static BTreeBuilder<EmbarkBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<EmbarkBlackboard, BTreeContext>()
@@ -53,7 +53,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Vehicle = authored.Weapon.Ref.Resolve(world), Speed = authored.Speed, Role = Fdp.Toolkit.Behavior.Components.SeatRole.Gunner,
             };
 
-        [Behavior(BehaviorNames.ManWeapon, Params = typeof(ManWeaponParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Takes a seat at a weapon and operates it.")]
+        [Behavior(BehaviorNames.ManWeapon, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(ManWeaponParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Takes a seat at a weapon and operates it.")]
         [BTreeDefinition(BehaviorNames.ManWeapon, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(ManWeaponBlackboard))]
         public static BTreeBuilder<ManWeaponBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<ManWeaponBlackboard, BTreeContext>()
@@ -81,7 +81,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Exit = (Fdp.Toolkit.Motion.ExitKind)authored.Exit, AnchorIndex = authored.AnchorIndex, Landing = authored.Landing,
             };
 
-        [Behavior(BehaviorNames.Disembark, Params = typeof(DisembarkParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Gets out of a vehicle.")]   // ⭐ CE-1118 — was NoParams (CE-2134)
+        [Behavior(BehaviorNames.Disembark, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* CE-6558 */, Params = typeof(DisembarkParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Gets out of a vehicle.")]   // ⭐ CE-1118 — was NoParams (CE-2134)
         [BTreeDefinition(BehaviorNames.Disembark, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(DisembarkBlackboard))]
         public static BTreeBuilder<DisembarkBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<DisembarkBlackboard, BTreeContext>()
@@ -128,7 +128,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Leave = new PutDownNodeParams { Skip = authored.Keep ? (byte)1 : (byte)0 };   // ⭐ CE-2173 slice 3c
         }
 
-        [Behavior(BehaviorNames.CarryCasualty, Params = typeof(CarryCasualtyParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Carries a casualty to safety.")]
+        [Behavior(BehaviorNames.CarryCasualty, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(CarryCasualtyParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Carries a casualty to safety.")]
         [BTreeDefinition(BehaviorNames.CarryCasualty, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(CarryCasualtyBlackboard))]
         public static BTreeBuilder<CarryCasualtyBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<CarryCasualtyBlackboard, BTreeContext>()
@@ -160,7 +160,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Board = new EmbarkNodeParams { Vehicle = vehicle, Speed = authored.Speed };
         }
 
-        [Behavior(BehaviorNames.LoadCasualty, Params = typeof(LoadCasualtyParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Loads a casualty into a vehicle.")]
+        [Behavior(BehaviorNames.LoadCasualty, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(LoadCasualtyParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Loads a casualty into a vehicle.")]
         [BTreeDefinition(BehaviorNames.LoadCasualty, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(LoadCasualtyBlackboard))]
         public static BTreeBuilder<LoadCasualtyBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<LoadCasualtyBlackboard, BTreeContext>()

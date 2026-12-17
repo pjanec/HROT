@@ -2,6 +2,7 @@ using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Tkb.Domain;
 using Hrot.Core.Tkb;
+using Hrot.Map.Common;
 using Color = Hrot.Look.Rgba;   // ⭐ CE-4671 LK-S2 — plain bytes, no renderer colour (the map converts when it draws)
 
 namespace Hrot.UI.Common.Map3D;
@@ -130,7 +131,7 @@ public static class Outfits
             // ⭐ CE-1172 (People Display U11) — the police look: a cap (the shield man a riot helmet), a vest and a belt
             return new Outfit(uniform, uniform, trousers, trousers, skin, hair, HairStyle.Short, Legwear.Trousers, false, default, CamoPattern.None,
                               child, true, FaceOf(seed, type, woman: false, child), Police: true, TopKind: OutfitTop.Uniform,
-                              Riot: type == Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityShield);
+                              Riot: type == TkbEntityTypes.Security_Shield);
         }
         if (soldier)
         {

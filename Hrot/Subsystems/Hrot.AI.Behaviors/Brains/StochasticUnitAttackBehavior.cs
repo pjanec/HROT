@@ -98,7 +98,7 @@ namespace Hrot.AI.Behaviors.Brains
             };
         }
 
-        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Attack, Params = typeof(AttackOrder), Fulfils = nameof(OrderKind.Attack), Categories = BehaviorCategory.Commander,
+        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Attack, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(AttackOrder), Fulfils = nameof(OrderKind.Attack), Categories = BehaviorCategory.Commander,
                   Description = "A stochastic unit attacks a place or a target: approaches in line firing, assaults from 100 m, secures the objective when no enemy stands near it; HoldBack = support by fire (never closes).")]
         [BTreeDefinition(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Attack, Curated = true, Group = "Library/Combat", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()

@@ -9,6 +9,7 @@ using Fdp.Toolkit.Vis2D.Abstractions;
 using Fdp.Toolkit.Vis3D;
 using Hrot.Core.Tkb;
 using Raylib_cs;
+using Hrot.Map.Common;
 
 namespace Hrot.UI.Common.Audio
 {
@@ -340,12 +341,12 @@ namespace Hrot.UI.Common.Audio
             var right = new Vector3(fwd.Y, -fwd.X, 0f);
             if (_testStep == 1)
             {
-                Mixer.Request(SoundTkbCatalog.EmptyClick, ear.Position - right * 5f, true, 1f, 1f, SoundTkbCatalog.PriorityOwn, _now, 0.0);
+                Mixer.Request(TkbEntityTypes.Sound_EmptyClick, ear.Position - right * 5f, true, 1f, 1f, SoundTkbCatalog.PriorityOwn, _now, 0.0);
                 _testStep = 2;
             }
             else if (_now - _testAt >= 0.5)
             {
-                Mixer.Request(SoundTkbCatalog.EmptyClick, ear.Position + right * 5f, true, 1f, 1f, SoundTkbCatalog.PriorityOwn, _now, 0.0);
+                Mixer.Request(TkbEntityTypes.Sound_EmptyClick, ear.Position + right * 5f, true, 1f, 1f, SoundTkbCatalog.PriorityOwn, _now, 0.0);
                 _testStep = 0;
             }
         }

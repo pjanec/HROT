@@ -374,7 +374,7 @@ public sealed class RulesWindowFrameRail : IDisposable
             if (_world.GetComponent<NetworkIdentity>(e).Value == 10)
             {
                 _world.AddComponent(e, new EntityInfo { Name = new FixedString64("Hold the bridge") });
-                _world.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)AuthoredRules.TkbObjective });
+                _world.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Objective });
             }
         var picks = new Hrot.Presentation.Facades.MapPickBroker(() => null) { References = AuthoredRules.ScopeOf(_world), Preview = new Fdp.Presentation.Editing.MapPreview() };   // ⭐ U-10 — the Thing row draws its ⌖
         Assert.Equal("Objective: Hold the bridge", AuthoredRules.ScopeOf(_world).ChipLabelOf(new EntityRef(10)));
