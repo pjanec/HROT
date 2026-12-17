@@ -12,7 +12,7 @@ namespace Fdp.Toolkit.Terrain
     /// <see cref="BuildingDamage"/> uses on the wire — its panels in <see cref="BuildingPanelIndex"/> rank order (the wire's <c>BuildingDamage.Panel</c> /
     /// <c>WindowDamage.Panel</c>, within the group), and on each panel its <see cref="TerrainOpening"/>s in list order (the wire's <c>Opening</c>).
     /// <para>⛔ Nothing here re-derives the split: the panels are those the <see cref="TerrainWorld"/> the loader built holds, the rank is <see cref="BuildingPanelIndex.ToGlobal"/>
-    /// (the one the save, the load and the wire use). The tool <c>hrot-building-panels</c> only reads a terrain folder through <see cref="TerrainFolderWorld"/> and calls this.
+    /// (the one the save, the load and the wire use). The tool <c>hrot-ig-export panels</c> only reads a terrain folder through <see cref="TerrainFolderWorld"/> and calls this.
     /// 📄 docs/designs/IG/DRAFT_Unreal_Image_Generator.md "Building panels for Unreal".</para>
     /// <para>Culture-invariant, deterministic (no timestamps, no hash ordering): the same world writes the same bytes.</para>
     /// </summary>

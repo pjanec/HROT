@@ -112,7 +112,7 @@ def main():
         ex, ey, ez = vw["eye"]
         vw["unreal"] = {"locationCm": [ex * 100, -ey * 100, ez * 100], "pitch": vw["pitch"], "yaw": vw["yaw"] - 90.0}
         job["views"] = [w for w in job["views"] if w["name"] != vw["name"]] + [vw]
-    rm = os.path.join(folder, "roads", f"{name}.roads-mesh.json")   # hrot-roadscene: HROT's own TrafficRoadScene (UL-14)
+    rm = os.path.join(folder, "roads", f"{name}.roads-mesh.json")   # hrot-ig-export roads: HROT's own TrafficRoadScene (UL-14)
     if os.path.exists(rm) and opts.get("roadMeshes", True):
         job["roadMeshes"] = json.load(open(rm, encoding="utf-8")); job["roadMeshDir"] = fwd(os.path.join(folder, "roads"))
     bm = os.path.join(folder, f"{name}.buildings-mesh.json")

@@ -1,9 +1,9 @@
 """hrot_add_roads.py - CE-4651 (U-19h): lay HROT's road scene into an EXISTING look level (only the roads; nothing else is rebuilt).
 
     UnrealEditor.exe <project> -ExecutePythonScript=<this> -unattended -nosplash
-        HROT_ROADS_JOB = { "level": "/Game/Maps/demo_city_look", "meshes": <hrot-roadscene out folder>, "terrain": "demo-city", "out": <json> }
+        HROT_ROADS_JOB = { "level": "/Game/Maps/demo_city_look", "meshes": <hrot-ig-export roads out folder>, "terrain": "demo-city", "out": <json> }
 
-The meshes are hrot-roadscene's tiles (HROT's own TrafficRoadScene laid on our ground, Hrot/Tools/Hrot.Tools.RoadScene) - the same as
+The meshes are `hrot-ig-export roads` tiles (HROT's own TrafficRoadScene laid on our ground, Hrot/Tools/Hrot.Tools.IgExport) - the same as
 hrot_look.py's step_roads (UL-14) builds for a NEW level. Here the level exists (demo-city was built before UL-14, the user: "so many sumo
 cars, but there are no roads rendered at all"), so: earlier Road_* actors of this level are removed, each tile becomes
 /Game/Hrot/Roads/SM_<terrain>_<kind>_<tx>_<ty> placed at its origin, and the level and the new assets are saved.

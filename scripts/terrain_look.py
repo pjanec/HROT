@@ -261,7 +261,7 @@ def door_index(house_key, panels, t, overrides, ring_):
 
 
 def build_panels(mesh, bid, panels, wall_slot):
-    """U-20: a template house from HROT's OWN panels (hrot-building-panels, BuildingDamage's numbering): every panel a wall of its
+    """U-20: a template house from HROT's OWN panels (`hrot-ig-export panels`, BuildingDamage's numbering): every panel a wall of its
     thickness with its openings CUT through (reveals at the cut), a window's frame and glass and a door's leaf in the opening's middle
     plane tagged with (panel, opening) in UV1, so the client can break exactly the window HROT names. Returns the top of the walls."""
     top = max(p["top"] for p in panels)

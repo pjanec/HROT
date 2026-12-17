@@ -15,6 +15,8 @@ related-designs:
 
 # DRAFT — Unreal Engine as an image generator next to HROT (option B) — CE-4651
 
+> ⭐ **`2026-12-17` (CE-11121, R-11026; cross-lane pointer from the ui lane):** the exporters named below as `hrot-building-panels` and `hrot-roadscene` are now the verbs `panels` and `roads` of ONE tool, **`hrot-ig-export`**, which also writes the ground (`ground`: core 1 m + band, §U-28's two landscapes) — see [DESIGN_IG_Export_Tool.md](DESIGN_IG_Export_Tool.md). The old executables are gone; the output bytes are unchanged. Older lines below keep the names they were written with.
+
 🔒 User, `2026-11-16`: *"Is there any real possibility how to embed the HROT engine into an Unreal based application?"* — then, on the two options:
 *"Yes, the option B looks very attractive."* · `2026-11-17`: *"we talked about Unreal Engine integration using option B, which is actually HROT engine running
 in parallel to Unreal Engine plugin, and they talk over DDS. Is that recorded somewhere?"* — recorded here.

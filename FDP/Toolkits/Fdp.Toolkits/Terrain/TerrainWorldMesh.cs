@@ -229,6 +229,31 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-4122 (HB3) — the apron's coarse cell (m): SUMO's own lattice size.</summary>
         public const float ApronCoarseCell = 40f;
+        /// <summary>The apron's default reach (m) beyond the collar.</summary>
+        public const float ApronDefaultExtent = 4000f;
+
+        /// <summary>
+        /// ⭐ <c>CE-11121</c> — the apron's COARSE LATTICE in lattice indices (a vertex at <c>i·cell, j·cell</c>): the collar's outer rectangle (coarse lines 20..60 m clear of the terrain's
+        /// edge) <c>[Ci0..Ci1] × [Cj0..Cj1]</c> and the whole grid <c>[Gi0..Gi1] × [Gj0..Gj1]</c> out to <c>extent</c> beyond it. Split out of <see cref="BuildApron"/> so the ground export lays its band on the SAME lattice.
+        /// </summary>
+        public readonly record struct ApronLattice(int Ci0, int Ci1, int Cj0, int Cj1, int Gi0, int Gi1, int Gj0, int Gj1);
+
+        /// <summary>The apron's lattice for a terrain spanning <paramref name="min"/>..<paramref name="max"/> (the ground layout's corners) with coarse cell <paramref name="c"/> out to <paramref name="extent"/>.</summary>
+        public static ApronLattice ApronLatticeOf(Vector2 min, Vector2 max, float extent, float c = ApronCoarseCell)
+        {
+            int ci0 = (int)MathF.Floor((min.X - 20f) / c), ci1 = (int)MathF.Ceiling((max.X + 20f) / c);
+            int cj0 = (int)MathF.Floor((min.Y - 20f) / c), cj1 = (int)MathF.Ceiling((max.Y + 20f) / c);
+            int ring = (int)MathF.Ceiling(extent / c);
+            return new ApronLattice(ci0, ci1, cj0, cj1, ci0 - ring, ci1 + ring, cj0 - ring, cj1 + ring);
+        }
+
+        /// <summary>The apron lattice of <paramref name="world"/> as <see cref="BuildApron"/> lays it out (default cell size, <see cref="ApronCoarseCell"/>).</summary>
+        public static ApronLattice ApronLatticeOf(TerrainWorld world, float extent = ApronDefaultExtent, float c = ApronCoarseCell)
+        {
+            var (min, max, _, _, _) = GroundLayout(world, DefaultCellSize(world));
+            return ApronLatticeOf(min, max, extent, c);
+        }
+
         /// <summary>⭐ CE-4122 (HB3) — how far (m) an apron vertex under the SUMO net's ground is sunk, so SUMO's own mesh wins without a gap.</summary>
         public const float ApronOverlapDrop = 0.3f;
 
@@ -244,7 +269,7 @@ namespace Fdp.Toolkit.Terrain
         /// (its footprint may be rotated) wins without a gap.
         /// ⛔ Never in <see cref="Build"/>: the navmesh is baked from that soup, and units must not path onto the apron.</para>
         /// </summary>
-        public static void BuildApron(TerrainWorld world, out Vector3[] verts, out int[] indices, float cellSize = 0f, float extent = 4000f)
+        public static void BuildApron(TerrainWorld world, out Vector3[] verts, out int[] indices, float cellSize = 0f, float extent = ApronDefaultExtent)
         {
             if (cellSize <= 0f) cellSize = DefaultCellSize(world);
             var (min, max, cell, nx, ny) = GroundLayout(world, cellSize);
@@ -253,11 +278,8 @@ namespace Fdp.Toolkit.Terrain
             float Y(int j) => MathF.Min(min.Y + j * cell, max.Y);
             const float C = ApronCoarseCell;
             float x0 = min.X, x1 = max.X, y0 = min.Y, y1 = max.Y;
-            // the collar's outer rectangle: coarse lines 20..60 m clear of the terrain's edge
-            int ci0 = (int)MathF.Floor((x0 - 20f) / C), ci1 = (int)MathF.Ceiling((x1 + 20f) / C);
-            int cj0 = (int)MathF.Floor((y0 - 20f) / C), cj1 = (int)MathF.Ceiling((y1 + 20f) / C);
-            int ring = (int)MathF.Ceiling(extent / C);
-            int gi0 = ci0 - ring, gi1 = ci1 + ring, gj0 = cj0 - ring, gj1 = cj1 + ring;
+            var lat = ApronLatticeOf(min, max, extent, C);   // ⭐ CE-11121 — the ONE lattice rule, shared with GroundExport.Band
+            int ci0 = lat.Ci0, ci1 = lat.Ci1, cj0 = lat.Cj0, cj1 = lat.Cj1, gi0 = lat.Gi0, gi1 = lat.Gi1, gj0 = lat.Gj0, gj1 = lat.Gj1;
             int w = gi1 - gi0 + 1, h = gj1 - gj0 + 1;
             var beyond = world.Beyond is { HasField: true } bg ? bg : null;
 
