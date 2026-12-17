@@ -175,3 +175,18 @@ basic-desert's steepest slope is 17.2° (the ridge, y 180–190), so it has **no
 - **Statistics for Q4.** One duel per condition, deterministic. The 28 s vs 32 s difference is one sample, not a rate.
 - **A slope steeper than 25° on real terrain.** None exists. The 45° berm (Pad 3) is the steepest the tools allow: `Raise` skirt ≥ 1.5 × height (`GroundPatches.cs:58`, V-16).
 - **Why an off-mesh order stands still.** The journal of the q3b vehicles was not read.
+
+---
+
+## Q1 re-measured `2026-12-17` — basic-desert now at 1 m (CE-11123, R-11027)
+
+| earthwork | desert, line on an old post row | desert, line between old post rows (was 0.00 m) |
+|---|---|---|
+| at-ditch | ✅ −2.0 m | ✅ −2.0 m |
+| ditch | ✅ −1.0 m | ✅ −1.0 m |
+| foxhole | ✅ −0.99 m | ✅ −0.99 m |
+| berm | ✅ +1.5 m | ✅ +1.5 m |
+| berm Pad 3 | ✅ +3.0 m | ✅ +3.0 m |
+
+*(the probe man's z on each centre line, `probe-q1-desert` golden at t 40, `coordinator@7c97e067d6`.)* ⇒ CE-13001 closed: the coarse-grid failure is gone because no
+terrain is coarse any more.
