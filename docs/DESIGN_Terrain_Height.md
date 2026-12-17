@@ -655,3 +655,86 @@ and the bake and the earthworks meet the same limit at load.
 | **SL-3** | the limit | ⭐ never onto ground steeper than **45°** (`HumanGait.MaxSlopeDegrees`): a step whose grade exceeds it and exceeds the grade where he stands is refused | 60° (the old navmesh layer): the probe's at-ditch man and the 45° berm walked at full speed |
 | **SL-4** | the navmesh | ⭐ Infantry layer `MaxSlope = HumanGait.MaxSlopeDegrees + 1` — Recast keeps a triangle only when STRICTLY flatter, and `house-3f`'s upper flight is exactly 45° (3 m over 3 m) | exactly 45: drops that flight · its own 60: the path plans over ground the gait refuses |
 | **SL-5** | the earthworks' banks (CE-13002) | ⭐ a ditch's skirt = `SkirtPerMetreOfCut` (1.5) × depth — the smoothstep's steepest is 1.5·d/w ⇒ ≤ 45°, the rule a raise already follows (V-16): a man scrambles a bank, a vehicle (≤ 30°) cannot. A 1 m ditch is 1.2 m wider, an at-ditch 3 m | the old 0.6·d + 0.3 (CE-4593): 63° at-ditch, above every walker's limit — G-38 says "~45°, walkable" |
+
+### 10.1 B-2 + B-2a — vehicles: a climb grade per type, a hull that rests on the ground *(CE-13004…13007, CE-13011; D-2, R-4404; build-state: DESIGN → BUILDING)*
+
+🔒 User, `2026-12-17` (on the navmesh layer): *"Changing wire format is no issue if it is required … the internals … are completely separated from the network data
+types, and they are translated by translators"* · *"No hacks"* ⇒ the tracked mover gets a REAL layer, not a bit or an area folded into the vehicle mesh.
+
+**INVENTORY** (`2026-12-17`, grep — the graph CLI was busy indexing for another query): `NavLayerMask` (Infantry 1, Vehicle 2, Naval 4, Air 8) — 17
+production `NavLayerMask.Vehicle/Infantry` sites (bake layer list + params `RecastNavmeshBaker.cs:620-632`, the factory's default layers `RecastNavmeshFactory.cs:61`,
+`NavLayerSelection.cs:92-104`, placement `PlacementSolverSystem.cs:121`, CGF `TerrainFacts.cs:92`, the navmesh gizmo, Stride's own). The tracked mover today:
+`Locomotions.Of == Tracked` ⇒ Vehicle layer + `TrackedModifier` (CE-4369, woods priced). ⭐ **Existing pose math: `BodyGeometry.RestingPose`** (CE-1041,
+`BodyGeometryDto.cs:111`) — a least-squares plane through the ground under a body's contacts ⇒ Z, pitch, roll, and `BodyGeometry.Rotation` — used by the
+rotorcraft, fixed-wing and descent models; ⇒ B-2a **reuses it**, it does not write a second plane fit. The per-type authoring path to mirror:
+`OffRoadForest` (MC-2a) `SimVehicleDef` → `NedTkbBuilder` → `VehicleParametersDto` → `VehicleKinematicsTkbTranslator` → `VehicleParams`.
+The end-poly search: `DotRecastNavmeshProvider.SearchExtents` 2 × 4 × 2 m — the reason an off-mesh destination gives no path (CE-13007).
+
+⭐ **Proven solution:** a vehicle's gradeability is a per-type rating (tracked ~30°/60 %, wheeled 4×4 ~25°, road vehicles less); on a grade the drive
+force left for speed is the rated force minus m·g·sin θ, so the speed falls with sin θ toward a crawl at the rating; a hull rests on the plane its track/wheel
+contacts make with the ground, with suspension smoothing the change. Adopted as below; a full tractive/power model is rejected (no per-type power data, and the
+movement model is a stand-in — R-250).
+
+```mermaid
+classDiagram
+    direction LR
+    class NavLayerMask { <<enum, existing>> Infantry · Vehicle · Tracked NEW · Naval · Air }
+    class RecastNavmeshBaker { <<existing>> TrackedParams NEW (r 1.8 m, MaxSlope = VehicleGrade.TrackedLayerDegrees 30) · VehicleParams.MaxSlope = VehicleGrade.WheeledLayerDegrees 20 }
+    class NavLayerSelection { <<existing>> tracked ⇒ Tracked layer (+ TrackedModifier: woods, unchanged) }
+    class DotRecastNavmeshProvider { <<existing>> PlanPathCore: end not found near ⇒ the nearest mesh point within FarSearch, path incomplete NEW }
+    class VehicleGrade { <<static, new>> TrackedLayerDegrees 30 · WheeledLayerDegrees 20 · ClimbOf(VehicleParams, tracked) · SpeedFactor(grade, climb) }
+    class VehicleParams { <<existing>> MaxClimbDegrees NEW (0 ⇒ the locomotion default) }
+    class BodyGeometry { <<existing>> RestingPose(dto,…) · HullPose(length, width, xy, yaw, ground) NEW · Rotation }
+    class CarKinematicsSystem { <<existing>> hull pose → pitch along travel ⇒ speed fall + the climb limit · tilt rate-limited · rotation = yaw·pitch·roll }
+    class HullTilt { <<component, new, unmanaged>> Pitch · Roll  (the smoothed pose, per hull) }
+    RecastNavmeshBaker ..> VehicleGrade
+    CarKinematicsSystem ..> VehicleGrade
+    CarKinematicsSystem ..> BodyGeometry
+    CarKinematicsSystem ..> HullTilt
+    NavLayerSelection ..> NavLayerMask
+```
+*What the picture shows that prose hid:* ONE grade table (`VehicleGrade`) feeds the two bakes, the speed fall and the limit; ONE plane fit (`BodyGeometry`) gives both
+the pose B-2a draws and the grade B-2 limits — the four corner samples are read once per step.
+
+```mermaid
+sequenceDiagram
+    participant K as CarKinematicsSystem (a hull, per entity)
+    participant B as BodyGeometry.HullPose
+    participant W as IWorldQuery
+    K->>B: HullPose(length, width, pos, yaw)
+    B->>W: HullPointZ at the four corners
+    B-->>K: Z, pitch, roll (the ground plane)
+    K->>K: grade along travel = tan(pitch) (reversing: −)
+    K->>K: target speed × VehicleGrade.SpeedFactor(grade, climb)
+    K->>K: integrate (bicycle model, unchanged)
+    K->>K: FinishMove: a step whose new pose pitches above climb (uphill) is held — the wall rule's shape, every step (AI, manual, formation, avoidance)
+    K->>K: HullTilt eases toward the plane (rate limit) → Rotation = yaw · pitch · roll
+```
+*What it shows:* the limit sits in `FinishMove`, which every vehicle step passes (manual drive, formation slots, avoidance swerves and evade legs included) — CE-13006's
+"no limit off the navmesh" closes where all of them meet.
+
+```mermaid
+graph TD
+    LOAD[terrain load / rebake] --> BAKE[RecastNavmeshBaker]
+    BAKE --> L1[Infantry layer 46°]
+    BAKE --> L2[Vehicle layer 20° — wheeled]
+    BAKE --> L3[Tracked layer 30° — NEW]
+    REQ[every path request site] --> SEL[NavLayerSelection]
+    SEL -->|Pedestrian, Quadruped| L1
+    SEL -->|wheeled| L2
+    SEL -->|tracked| L3
+    WIRE[DdsPathRequest layer mask] -.->|translator| SEL
+    KP[Kinematics phase per entity] --> CK[CarKinematicsSystem: HullPose · grade · limit · tilt]
+```
+*What it shows:* the new layer is chosen in the ONE selection rule every request site already calls; the wire carries the mask through its translator (a new value,
+not a new field).
+
+| # | decision | lean / as built | rejected (one line each) |
+|---|---|---|---|
+| **VG-1** | planning per type | ⭐ two vehicle layers by locomotion: **Vehicle 20°** (wheeled), **Tracked 30°** (tracked) — `VehicleGrade.WheeledLayerDegrees` / `TrackedLayerDegrees` | slope areas on one 30° mesh: a third area axis multiplying woods / crater / minefield composites · a modifier bit: the user's "no hacks" · a layer per type: a bake per type |
+| **VG-2** | the type's grade | ⭐ `VehicleParams.MaxClimbDegrees` from the TKB (`SimVehicleDef` → DTO → translator); 0 ⇒ tracked 30°, wheeled 20°. Authored: tanks / IFVs 30, wheeled military 25, pickups / cars 20 (D-2) | `NavAgentProfile.MaxSlopeDeg`: no production writer (§10 INVENTORY) |
+| **VG-3** | speed on a grade | ⭐ uphill × max(`Crawl` 0.15, 1 − sin θ / sin θmax); downhill steeper than 10° × max(0.5, 1 − ½ sin\|θ\| / sin θmax) (control) | full speed (the probe: an M1 at 29 km/h up 19°) · a power model: no data |
+| **VG-4** | the limit off the navmesh | ⭐ a step whose new hull pose pitches UP more than the type's grade is held (the wall rule's shape), in `FinishMove`; ⚠ which non-planned path climbs is measured first (CE-13006 was inferred) | only the navmesh: manual / formation / avoidance never plan |
+| **VG-5** | sent off the mesh (CE-13007) | ⭐ drives to the nearest point it can reach: the end poly searched again within `FarSearchExtents` (25 m) and the path reported INCOMPLETE — the partial-path rule Detour already gives a disconnected end | a refusal with a reason: a driver does not refuse, he goes as near as he can (the handoff's lean) |
+| **VG-6** | the hull's pose (B-2a) | ⭐ `BodyGeometry.HullPose`: the ground at the four corners (length × width) through `RestingPose`'s plane fit (one implementation); the centre rests on the plane (a hull bridges a ditch); pitch / roll ease at ≤ `TiltRateDegPerSec` 30 °/s (the 1 m grid must not shake it), kept in an unmanaged `HullTilt`; people stay upright | heading-only rotation (today: level on any slope) · the centre's ground only: a hull dips into every ditch it crosses |
+| **VG-7** | turret aim / a gunner's arc on a tilted hull | ⭐ the AI gun already solves in the hull frame (`BallisticAim.AnglesOf`, `WeaponTaskDispatcherSystem.cs:81`) — unchanged; the station arc (`SeatSwitch.Clamp`) and the possession view's hull yaw route through `BallisticAim.AnglesOf` too (one implementation) | a second hull-frame conversion beside `BallisticAim` |
