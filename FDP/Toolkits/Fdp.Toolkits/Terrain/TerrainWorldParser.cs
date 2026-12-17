@@ -545,7 +545,7 @@ namespace Fdp.Toolkit.Terrain
         public const float RampFootTolerance = 0.01f;
 
         /// <summary>The steepest ramp the Vehicle navmesh layer walks (degrees; <c>RecastNavmeshBaker</c>'s Vehicle MaxSlope).</summary>
-        public const float VehicleRampMaxSlopeDegrees = 20f;
+        public const float VehicleRampMaxSlopeDegrees = global::CarKinem.Controllers.VehicleGrade.WheeledLayerDegrees;   // ⭐ CE-13005 — the one grade table (was a copy of 20)
 
         /// <summary>The steepest triangle of a walkable (degrees from horizontal).</summary>
         public static float MaxSlopeDegrees(TerrainWalkable w)

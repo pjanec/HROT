@@ -49,6 +49,13 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     private static readonly RcVec3f SearchExtents = new(2f, 4f, 2f);
 
+    /// <summary>
+    /// ⭐ <c>CE-13007</c> (MF-1 B-2 VG-5, D-2; 📄 docs/DESIGN_Terrain_Height.md §10.1) — where a path's END is looked for again when it is not on the mesh within
+    /// <see cref="SearchExtents"/>: a destination a mover cannot stand on (a ditch floor, a berm top, a slope past its layer) is driven to the NEAREST point it can
+    /// reach, as a driver does, and the path is reported incomplete. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
+    /// </summary>
+    private static readonly RcVec3f FarSearchExtents = new(25f, 12f, 25f);
+
     // ── Per-layer state ──────────────────────────────────────────────────────
 
     private sealed class LayerState : IDisposable
@@ -222,9 +229,12 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
     /// <summary>⭐ R-220 — <c>FindNearestPoly</c> without its per-call allocation.</summary>
     private static DtStatus FindNearestPoly(DtNavMeshQuery query, RcVec3f center, IDtQueryFilter filter, out long nearestRef, out RcVec3f nearestPt)
+        => FindNearestPoly(query, center, SearchExtents, filter, out nearestRef, out nearestPt);
+
+    private static DtStatus FindNearestPoly(DtNavMeshQuery query, RcVec3f center, RcVec3f extents, IDtQueryFilter filter, out long nearestRef, out RcVec3f nearestPt)
     {
         var q = (t_nearest ??= new NearestPolyQuery()).Reset(query, center);
-        var status = query.QueryPolygons(center, SearchExtents, filter, q);
+        var status = query.QueryPolygons(center, extents, filter, q);
         nearestRef = status.Failed() ? 0 : q.NearestRef;
         nearestPt  = status.Failed() ? center : q.NearestPt;
         return status;
@@ -671,7 +681,15 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             var endStatus   = FindNearestPoly(ls.Query, endPos,   filter, out long endRef,   out _);
 
             if (startStatus.Failed() || startRef == 0) continue;
-            if (endStatus.Failed()   || endRef   == 0) continue;
+            // ⭐ CE-13007 (VG-5) — an end off the mesh: the nearest point the mover can stand on, within FarSearchExtents; the path is then incomplete
+            bool endMoved = false;
+            if (endStatus.Failed() || endRef == 0)
+            {
+                endStatus = FindNearestPoly(ls.Query, endPos, FarSearchExtents, filter, out endRef, out var nearEnd);
+                if (endStatus.Failed() || endRef == 0) continue;
+                endPos = nearEnd;
+                endMoved = true;
+            }
 
             // Polygon path.
             long tf = Fdp.Toolkit.Diagnostics.QueryTimings.Begin();   // ⭐ CE-3427 — the A* alone
@@ -698,7 +716,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
             if (straightStatus.Failed() || straightCount == 0) continue;
 
-            complete = polyPathBuf[pathCount - 1] == endRef;
+            complete = polyPathBuf[pathCount - 1] == endRef && !endMoved;
             int count = Math.Min(straightCount, waypoints.Length);
             for (int i = 0; i < count; i++)
             {

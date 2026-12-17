@@ -81,7 +81,8 @@ public sealed class RecastNavmeshBaker
     private static readonly LayerParams VehicleParams = new()
     {
         AgentRadius   = 1.8f,
-        MaxSlope      = 20f,
+        // ⭐ CE-13005 (MF-1 B-2 VG-1; user 2026-12-17: one layer for every vehicle) — the wheeled grade, read from the one grade table
+        MaxSlope      = global::CarKinem.Controllers.VehicleGrade.WheeledLayerDegrees,
         // ⭐ CE-1048 (user-approved 2026-10-11) — at least ONE voxel (CellHeight 0.2 m): Recast's climb is floor(step / cell), and on
         //   relief neighbouring spans sit one voxel apart, so a step below a voxel filtered EVERY span on a slope as a ledge — the
         //   Vehicle layer was empty on any hill. 0.3 m covers a 20° slope over a 0.3 m cell (0.11 m) and a curb.

@@ -121,7 +121,7 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
 
@@ -1396,7 +1396,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1502,7 +1502,14 @@ namespace Hrot.Editor.Director
                 if (parsed.By == null) problems.Add($"{where}: a slow cue needs by (the enemies whose eyes count)");
                 if (!(speed > 0d)) problems.Add($"{where}: a slow cue needs speed (m/s > 0)");
             }
-            else if (speed != 0d) problems.Add($"{where}: speed belongs to a slow cue");
+            else if (on == "grade")   // ⭐ CE-13004 (MF-1 B-2; DESIGN_Terrain_Height §10.1) — the ground's grade under a unit, its hull's pitch against it
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a grade cue needs who (the units judged)");
+                if (metric is not ("ground" or "pitch" or "tilt" or "excess")) problems.Add($"{where}: a grade cue's metric is ground, pitch, tilt or excess (degrees)");
+                if (value is not JsonValue gv || !gv.TryGetValue<double>(out _)) problems.Add($"{where}: a grade cue's value is degrees");
+                if (speed < 0d) problems.Add($"{where}: a grade cue's speed is m/s (>= 0): only units moving faster count");
+            }
+            else if (speed != 0d) problems.Add($"{where}: speed belongs to a slow or grade cue");
             if (on == "perceives")   // ⭐ CE-2476 (Sensing §8.6e) — a unit's beliefs against the real enemies
             {
                 if (parsed.Who == null) problems.Add($"{where}: a perceives cue needs who (the men, or with squad: true the commanders, whose beliefs are judged)");
@@ -1511,7 +1518,7 @@ namespace Hrot.Editor.Director
                 if (value is not JsonValue pv2 || !pv2.TryGetValue<int>(out _)) problems.Add($"{where}: a perceives cue's value is a whole count");
                 if (m < 0f) problems.Add($"{where}: m is metres (>= 0)");
             }
-            else if (truth != null || metric != null || squad || !through) problems.Add($"{where}: truth, metric, squad and through belong to a perceives cue");
+            else if (truth != null || (metric != null && on != "grade") || squad || !through) problems.Add($"{where}: truth, metric, squad and through belong to a perceives cue (metric to a grade cue too)");
             if (forSeconds < 0d) problems.Add($"{where}: for is seconds (>= 0)");
             if (forSeconds > 0d && on is "shot" or "blast" or "hit" or "report") problems.Add($"{where}: for belongs to a state cue (a {on} is an event)");
             if (on == "report")   // ⭐ CE-4676 — a report the inbox saw: by (the sender), target (the addressee), is (its kind or kinds)

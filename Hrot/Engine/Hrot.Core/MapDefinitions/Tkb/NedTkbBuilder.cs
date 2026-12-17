@@ -174,6 +174,7 @@ namespace Hrot.Map.Definitions.Tkb
                 TurnRate    = physicsDef.TurnRate,
                 AvoidanceRadius = physicsDef.AvoidanceRadius,   // ⭐ CE-2336 (R-2065)
                 OffRoadOpen = physicsDef.OffRoadOpen, OffRoadScrub = physicsDef.OffRoadScrub, OffRoadForest = physicsDef.OffRoadForest,   // ⭐ CE-4621 MC-2
+                MaxClimbDegrees = physicsDef.MaxClimbDegrees,   // ⭐ CE-13005 (VG-2)
                 VehicleClass = physicsDef.Preset ?? MapMobility(physicsDef.Mobility),   // ⭐ M9 — a stated preset wins
             });
             // ⭐ B8 (M6, DESIGN_Armour_Hit_Model §2) — the hull's SIZE, engine-neutral (Body.Geometry, ground-centred): it gives the

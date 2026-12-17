@@ -1776,7 +1776,7 @@ namespace Hrot.UI.Common.Map3D
         private void ClampToGun()
         {
             if (_world() is not { } w || !SeatSwitch.StationOf(w, Unit, out var vehicle, out var gun, out _) || !w.HasComponent<SimTransform>(vehicle)) return;
-            (_yaw, _pitch) = SeatSwitch.Clamp(gun, HullYaw(w.GetComponentRO<SimTransform>(vehicle).Rotation), _yaw, _pitch);
+            (_yaw, _pitch) = SeatSwitch.Clamp(gun, w.GetComponentRO<SimTransform>(vehicle), _yaw, _pitch);   // ⭐ CE-13011 — in the hull's frame
         }
 
         /// <summary>⭐ CE-1073 — where the eye is this frame (world metres).</summary>

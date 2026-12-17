@@ -563,6 +563,26 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
     
         /// <summary>
+        /// ⭐ CE-13007 (MF-1 B-2 VG-5, D-2; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a vehicle sent onto an anti-tank ditch's floor (off its mesh) gets a path to the NEAREST
+        /// point it can reach, not none; the path is incomplete, so "is there a path?" still answers no. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
+        /// 🔴 Red-proof: no far search in PlanPathCore ⇒ 0 waypoints.
+        /// </summary>
+        [Fact]
+        public void CE13007_SentOntoAnAntiTankDitchFloor_AVehicleGetsAPathToTheNearestPointItCanReach()
+        {
+            var merged = TerrainWorldMerge.Merge(FlatBase(), ShapeOverlay(
+                Ditch("a", "at-ditch", 0f, 1, Vector2.Zero, 0f, new Vector2(-20f, 30f), new Vector2(20f, 30f))));
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Vehicle, TileCache = null }.Build(merged)!;
+            var from = new Vector3(0f, -20f, 0f); var floor = new Vector3(0f, 30f, -2f);   // navmesh space is the world's (x, y, z) here as the provider takes it
+            var buf = new Fdp.Toolkit.Navigation.NavWaypoint[64];
+            int n = nav.PlanPath(from, floor, buf, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle);
+            Assert.True(n > 0, "a path to the nearest reachable point, not none");
+            var end = buf[n - 1].Position;
+            Assert.InRange(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(floor.X, floor.Y)), 2f, 12f);   // near the ditch, not in it
+            Assert.False(nav.PathExists(from, floor, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle));   // and still no complete path
+        }
+
+        /// <summary>
         /// ⭐ CE-5014 (user finding `2026-11-16`: "fences or ditches … are shown under the terrain, probably at zero altitude") — an overlay's pieces stand on the BASE's
         /// relief: a fence and a lone tree drawn on a 50 m slope have their base on the ground under them (the LOWEST along / under, TH-C), not at the overlay's flat
         /// groundZ; the overlay keeps no height of its own. 📐 Measured before the fix: base 0, top 1.6 on 50 m ground. 🔴 Red-proof: drop <c>groundOf</c> in the parser ⇒ base 0.

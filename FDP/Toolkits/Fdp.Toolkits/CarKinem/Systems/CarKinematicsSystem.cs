@@ -176,6 +176,8 @@ namespace CarKinem.Systems
         // THREAD-SAFE: Method operates on unique entity and uses read-only shared data
         /// <summary>The terrain world for this tick (W8), or null on a flat / terrain-less world.</summary>
         private Fdp.Toolkit.World.IWorldQuery? _terrain;
+        /// <summary>⭐ CE-13011 (B-2a VG-6) — how fast a hull's pitch and roll follow the ground (rad/s, 30°/s): a suspension's lag, so the 1 m grid never shakes it.</summary>
+        public const float HullTiltRadPerS = 30f * MathF.PI / 180f;
         private Fdp.Toolkit.Terrain.TerrainWoods? _woods;
         private Fdp.Toolkit.Terrain.TerrainWorld? _terrainWorld;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
@@ -699,6 +701,14 @@ namespace CarKinem.Systems
                 : float.MaxValue;
 
             float finalTargetSpeed = MathF.Min(targetSpeedAfterAvoidance, maxCorneringSpeed) * speedSign;
+            // ⭐⭐ CE-13004 (MF-1 B-2 VG-3; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a HULL's speed falls with the grade under it (the plane of its four corners,
+            //   B-2a's pose: one reading), toward a crawl at its type's rating. 📐 PROBES_Trench_Slope Q3: an M1 and a technical kept 8 m/s on 19°.
+            float hullClimb = person ? 0f : VehicleGrade.ClimbOf(in @params);
+            if (hullClimb > 0f && _terrain != null && HullClearance.HasHull(in @params))
+            {
+                var under = Fdp.Toolkit.Tkb.Domain.BodyGeometry.HullPose(@params.Length, @params.Width, pos2D, MathF.Atan2(fwd2D.Y, fwd2D.X), _terrain, tf.Position.Z);
+                finalTargetSpeed *= VehicleGrade.SpeedFactor(speedSign * MathF.Tan(under.Pitch), hullClimb);
+            }
             // ⭐⭐ CE-13003 (MF-1a SL-1/SL-2; 📄 docs/DESIGN_Terrain_Height.md §10) — a person ON THE GROUND keeps Tobler's share of his speed for the grade
             //   along his travel (a stair, a floor, a roof is never a grade). 📐 PROBES_Trench_Slope Q2: 2.0 m/s on the flat, on 25° and on a 45° berm flank.
             bool onGround = person && _terrain != null && GroundGrade.OnGround(_terrain, pos2D, tf.Position.Z);
@@ -988,6 +998,7 @@ namespace CarKinem.Systems
             bool bentWalker = false, in VehicleParams hull = default)
         {
             bool held = false;
+            bool crushing = false;   // ⭐ CE-13011 — this step broke through an obstacle whose box still stands
             // Output conversion
             // ⭐⭐ W8 (R-182) — the movement model itself puts the vehicle on the surface under it: the
             //   ground, a roof, or the floor nearest its current Z (a garage deck). There is NO separate
@@ -1102,6 +1113,7 @@ namespace CarKinem.Systems
                         planar *= kept;
                         // a crushed obstacle's box stays in the world until it is removed and rebaked: its top is not the hull's ground
                         if (barrier.Rise) z = MathF.Min(z, _terrain.GroundHeightAt(pos2D.X, pos2D.Y));
+                        crushing = true;   // ⭐ CE-13011 — nor is it under a corner: the hull is not lifted onto it (found by CE4600's rail)
                     }
                 }
                 if (wall)
@@ -1127,6 +1139,42 @@ namespace CarKinem.Systems
                     }
                 }
             }
+            // ⭐⭐ CE-13005 / CE-13006 / CE-13011 (MF-1 B-2 VG-4, B-2a VG-6; 📄 docs/DESIGN_Terrain_Height.md §10.1) — A HULL RESTS ON THE GROUND UNDER ITS FOUR
+            //   CORNERS and NEVER CLIMBS PAST ITS TYPE'S GRADE: the step's pose (BodyGeometry.HullPose — the same plane fit as a parked aircraft) pitching up beyond
+            //   the rating is held like a wall (every step passes here: the AI path, manual drive, formation slots, avoidance, evade); otherwise the centre sits on
+            //   the corners' plane when that is higher (a hull bridges a ditch) and the hull eases its pitch and roll toward the plane (HullTiltRadPerS — the
+            //   1 m grid must not shake it). People and animals stay upright.
+            bool tilted = false;
+            float tiltPitch = 0f, tiltRoll = 0f;
+            if (!person && _terrain != null && HullClearance.HasHull(in hull) && Clamped(repo, entity))
+            {
+                float climb = VehicleGrade.ClimbOf(in hull);
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var pose = Fdp.Toolkit.Tkb.Domain.BodyGeometry.HullPose(hull.Length, hull.Width, pos2D, MathF.Atan2(fwd2D.Y, fwd2D.X), _terrain, tf.Position.Z);
+                var moved = pos2D - here;
+                float travel = Vector2.Dot(moved, fwd2D) >= 0f ? 1f : -1f;
+                if (!held && moved.LengthSquared() > 1e-8f && pose.Z > tf.Position.Z && VehicleGrade.Beyond(travel * MathF.Tan(pose.Pitch), climb))
+                {
+                    pos2D = here; fwd2D = FacingOf(tf.Rotation); yawRate = 0f;
+                    z = tf.Position.Z;
+                    state.Speed = 0f;
+                    planar = Vector2.Zero;
+                    held = true;
+                    pose = Fdp.Toolkit.Tkb.Domain.BodyGeometry.HullPose(hull.Length, hull.Width, here, MathF.Atan2(fwd2D.Y, fwd2D.X), _terrain, tf.Position.Z);
+                }
+                else if (!crushing) z = MathF.Max(z, pose.Z);
+                // the tilt the hull had (read back from its rotation — yaw · pitch · roll), eased toward the plane
+                var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                var l3 = Vector3.Transform(Vector3.UnitY, tf.Rotation);
+                float pitchWas = MathF.Asin(Math.Clamp(f3.Z, -1f, 1f));
+                float rollWas = MathF.Asin(Math.Clamp(l3.Z / MathF.Max(MathF.Cos(pitchWas), 1e-3f), -1f, 1f));
+                float most = HullTiltRadPerS * MathF.Max(dt, 0f);
+                float wantPitch = crushing ? pitchWas : (float)pose.Pitch, wantRoll = crushing ? rollWas : (float)pose.Roll;   // crushing: the box is not its ground
+                tiltPitch = pitchWas + Math.Clamp(wantPitch - pitchWas, -most, most);
+                tiltRoll = rollWas + Math.Clamp(wantRoll - rollWas, -most, most);
+                tilted = true;
+            }
+
             float dz = z - tf.Position.Z;
             tf.Position = new Vector3(pos2D.X, pos2D.Y, z);
             float yaw = MathF.Atan2(fwd2D.Y, fwd2D.X);
@@ -1134,7 +1182,9 @@ namespace CarKinem.Systems
             // X-forward, Y-left, Z-up convention.
             // Yaw is rotation around Z. 
             // We use CreateFromAxisAngle directly because CreateFromYawPitchRoll uses Y-axis for Yaw.
-            tf.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+            tf.Rotation = tilted
+                ? Fdp.Toolkit.Tkb.Domain.BodyGeometry.Rotation(yaw, new Fdp.Toolkit.Tkb.Domain.RestingPose(0f, (Fdp.Core.Angle)(tiltPitch), (Fdp.Core.Angle)(tiltRoll)))
+                : Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
 
             vel.Linear = new Vector3(planar.X, planar.Y, dt > 0f ? dz / dt : 0f);
             vel.Angular = new Vector3(0, 0, yawRate); // Yaw rate around Z
