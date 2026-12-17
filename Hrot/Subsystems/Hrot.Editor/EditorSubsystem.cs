@@ -13,7 +13,6 @@ using Fbt.HotReload;
 using Fbt.Runtime;
 using Fdp.Core;
 using Fdp.Core.Logging;
-using Fdp.Examples.Scenarios.Integrated;
 using Fdp.Modules.Geographic;
 using Fdp.Toolkit.Runner;
 using Fdp.Toolkit.Behavior;

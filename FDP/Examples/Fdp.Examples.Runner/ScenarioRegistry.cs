@@ -1,7 +1,6 @@
 using Fdp.Examples.Common;
 using Fdp.Examples.Common.Constants;
 using Fdp.Examples.Scenarios.Cognitive;
-using Fdp.Examples.Scenarios.Integrated;
 using Fdp.Examples.Scenarios.Kinematics;
 using Fdp.Examples.Scenarios.Network;
 using Fdp.Examples.Scenarios.Perception;
@@ -45,7 +44,6 @@ namespace Fdp.Examples.Runner
             ScenarioNames.DistributedTank => new DistributedTankScenario(),
 
             // ── Phase 6 demos (BATCH-15) ──────────────────────────────────────
-            ScenarioNames.UrbanCombat => new UrbanCombatNewScenario(),
 
             _ => throw new ArgumentException($"Unknown scenario: '{name}'. " +
                  $"Check {nameof(ScenarioNames)} for valid keys.", nameof(name))

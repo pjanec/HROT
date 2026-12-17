@@ -10,7 +10,7 @@ namespace Fdp.Examples.Common.Helpers
     /// <para>
     /// The graph has 5 nodes (centre + 4 cardinal endpoints) and 8 directed segments
     /// (one inbound + one outbound per arm), matching the layout used in
-    /// <c>Fdp.Examples.UrbanCombat.Setup.DemoEnvironmentSetup</c>.
+    /// <c>Fdp.Examples.UrbanCombat.Setup.DemoEnvironmentSetup</c> (that demo was retired `2026-12-17`).
     /// The caller is responsible for <see cref="RoadNetworkBlob.Dispose"/>ing the returned blob.
     /// </para>
     /// </summary>

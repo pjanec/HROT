@@ -40,7 +40,6 @@
 
     <ProjectReference Include="..\..\..\FDP\Engine\Fdp.Presentation\Fdp.Presentation.csproj" />
     <ProjectReference Include="..\..\Engine\Hrot.Presentation\Hrot.Presentation.csproj" />
-    <ProjectReference Include="..\..\..\FDP\Examples\Fdp.Examples.Scenarios\Fdp.Examples.Scenarios.csproj" />
     <!-- PACK3-Z006: ZoneScenarioLoadIntegrationTests uses ZoneEnvironmentData and PhysicsCollider directly -->  </ItemGroup>
 
   <ItemGroup>

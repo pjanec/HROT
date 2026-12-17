@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Fdp.Core;
-using Fdp.Examples.Scenarios.Integrated;
 using Fdp.Interfaces;
 using Fdp.ModuleHost;
 using Fdp.ModuleHost.Abstractions;

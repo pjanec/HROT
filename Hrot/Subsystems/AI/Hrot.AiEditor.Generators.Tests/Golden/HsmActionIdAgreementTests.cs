@@ -136,32 +136,8 @@ public sealed class HsmActionIdAgreementTests
         Assert.Equal(Fnv1a16("Fire"), Fnv1a16("Fire"));
     }
 
-    /// <summary>
-    /// ⭐ <b>INVERTED (Batch 72): the hand-built consumers now address by FQN too.</b> It asserted they
-    /// used the simple name — the measurement that made the identity a decision. The ruling took (A),
-    /// so the four example call sites moved, and this pins them there.
-    /// </summary>
-    [Fact]
-    public void TheHandBuiltConsumersAddressByFullyQualifiedName()
-    {
-        foreach (var (relative, fqnPrefix) in new[]
-                 {
-                     (System.IO.Path.Combine("FDP", "Examples", "Fdp.Examples.UrbanCombat", "Brains",
-                                             "ApcHsmSetup.cs"),
-                      "Fdp.Examples.UrbanCombat.Brains.ApcHsmActions"),
-                     (System.IO.Path.Combine("FDP", "Examples", "Fdp.Examples.Scenarios", "Integrated",
-                                             "UrbanCombatNewScenario.cs"),
-                      "Fdp.Examples.Scenarios.Integrated.UrbanCombatApcBrainActions"),
-                 })
-        {
-            var source = System.IO.File.ReadAllText(FindUp(relative));
-            Assert.Contains($".Activity(\"{fqnPrefix}.Activity_Cruise\")", source);
-            Assert.Contains($".OnEntry(\"{fqnPrefix}.OnEnter_Disabled\")", source);
-            // ⛔ No bare simple name survives anywhere in the addressing.
-            Assert.DoesNotContain(".Activity(\"Activity_Cruise\")", source);
-            Assert.DoesNotContain(".OnEntry(\"OnEnter_Disabled\")", source);
-        }
-    }
+    // ⛔ 2026-12-17 — TheHandBuiltConsumersAddressByFullyQualifiedName retired with its only two subjects, the FDP UrbanCombat demos
+    //   (Fdp.Examples.UrbanCombat, UrbanCombatNewScenario). The addressing rule (FQN) is the generator's and stays pinned by the corpus tests above.
 
     // ── helpers ─────────────────────────────────────────────────────────────
 

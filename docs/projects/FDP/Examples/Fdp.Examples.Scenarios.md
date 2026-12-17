@@ -25,7 +25,7 @@ Scenarios are organized by the subsystem they primarily exercise:
 | Folder | Subsystem | Scenarios |
 |---|---|---|
 | `Cognitive/` | Behavior trees, HSMs, mission command | `BehaviorValidationScenario`, `MissionCommandScenario` |
-| `Integrated/` | Full-stack multi-system demos | `UrbanCombatNewScenario`, `UrbanCombatValidator` |
+| `Integrated/` | ⛔ empty — `UrbanCombatNewScenario` and `UrbanCombatValidator` RETIRED `2026-12-17` (CE-6560) | — |
 | `Kinematics/` | Vehicle kinematics, component damage | `AutoDriveScenario`, `ComponentDamageScenario` |
 | `Network/` | Distributed simulation, DDS replication | `DistributedTankScenario` |
 | `Perception/` | Sensor grids, terrain clamping | `SensorGridScenario`, `TerrainClampingScenario` |

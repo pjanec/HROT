@@ -13,7 +13,6 @@ using Fbt.HotReload;
 using Fbt.Runtime;
 using Fdp.Core;
 using Fdp.Core.Logging;
-using Fdp.Examples.Scenarios.Integrated;
 using Fdp.Modules.Geographic;
 using Fdp.Toolkit.Runner;
 using Fdp.Toolkit.Behavior;
@@ -199,9 +198,9 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
     {
         if (_behaviorRegistry != null) return _behaviorRegistry;
         var behaviorRegistry = new BehaviorRegistry();
-        // Register Urban Combat behaviors so MissionAdapterSystem can resolve Ambush and InfantryCombat behavior trees when loading UrbanCombatNew scenario files.
-        // (CGF behaviors — MoveToLocation, FollowRoute, … — are loaded asynchronously from Hrot.AI.Behaviors.dll by the host's hot-reload coordinator.)
-        UrbanCombatNewScenario.RegisterUrbanCombatBehaviors(behaviorRegistry);
+        // The CGF behaviours — MoveToLocation, FollowRoute, … — are loaded asynchronously from Hrot.AI.Behaviors.dll by the host's hot-reload
+        // coordinator. ⛔ 2026-12-17: the FDP UrbanCombatNew demo's own behaviours (Ambush, InfantryCombat, ConvoyEscort, WanderCivil) are no
+        // longer registered here — the demo is retired (user: "Retire UrbanCombatNew after measuring each place that uses it").
         _behaviorRegistry = behaviorRegistry;
         return behaviorRegistry;
     }
