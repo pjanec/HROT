@@ -169,7 +169,17 @@ namespace Fdp.Toolkit.Navigation
                     if (!navmesh.ProjectNear(q.End, NearestReachableMeters, out goal, q.LayerMask)) return null;
                 }
                 else if (doors != null && navmesh.PathCost(q.Start, q.End, q.LayerMask, null) < float.MaxValue) return null;   // a door, not the ground
-                return AppendNavmesh(navmesh, q.Start, goal, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
+                if (!AppendNavmesh(navmesh, q.Start, goal, q.LayerMask, doors)) return null;
+                // ⚠ "as near as it can" is for a goal it cannot STAND on, not for a whole region cut off: the corridor must end within NearestReachableMeters of the
+                //   goal. 📐 va-dozer-breach-wall: a SUMO car whose road a wall closes drove off-road round the wall's end to the river bank, 125 m short of its goal,
+                //   instead of waiting at the roadblock as it did before.
+                float shortBy = Vector2.Distance(Xy(_points[^1]), Xy(goal));
+                // ⚠ and on the mesh, only a corridor that really STOPS SHORT (Detour's partial): one that reaches the goal while PathCost called it incomplete is the
+                //   planner's own disagreement (📐 va-dozer-breach-wall: the end polygon picked under the goal is a stacked one the corridor never enters) — today's
+                //   answer stands (unreachable), never a new off-road route. Filed: CE-3578.
+                bool reachesIt = goal == q.End && shortBy < 1f;
+                if (reachesIt || Vector2.Distance(Xy(_points[^1]), Xy(q.End)) > NearestReachableMeters) { _points.Clear(); _traversals.Clear(); return null; }
+                return Finish(out distance, NavigationBackend.Navmesh);
             }
             return AppendNavmesh(navmesh, q.Start, q.End, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
         }
