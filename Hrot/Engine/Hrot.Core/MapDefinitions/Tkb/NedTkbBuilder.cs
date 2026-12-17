@@ -256,6 +256,17 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-2595</c> — the type's people have the regular soldier's BODY: its animation definition (stances — standing, crouched,
+        /// prone — and their clips; <see cref="Hrot.Core.Tkb.UrbanCombatTkbCatalog.BuildMannequinAnimationDef"/>, the ONE body every humanoid
+        /// template uses). A person without it has no stance at all: every crouch, drop and peek of his brain is inert.</summary>
+        public NedTkbBuilder WithSoldierBody(long tkbId)
+        {
+            var template = _db.GetByType(tkbId)
+                ?? throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(Hrot.Core.Tkb.UrbanCombatTkbCatalog.BuildMannequinAnimationDef());
+            return this;
+        }
+
         public NedTkbBuilder WithInjury(long tkbId, Fdp.Toolkit.Tkb.Domain.InjuryDefDto injury)
         {
             var template = _db.GetByType(tkbId)
