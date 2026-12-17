@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-build-state: DESIGN (backend MF-1 B-3, 2026-12-17)
+build-state: BUILT (backend MF-1 B-3, 2026-12-17) — §5 as built
 updated: 2026-12-17
-current-answer: §3 the diagrams · §4 the decisions with leans
+current-answer: §3 the diagrams · §4 the decisions · §5 as built
 stale-below: nothing
 related-designs:
   - PLAN_Modern_Front.md — OWNS the programme (MF-1b) and D-4 (R-4403): "the trench is a FightingPosition"
@@ -93,3 +93,13 @@ graph TD
 | **FP-5** | finding a free hole (EQS) | ⭐ the existing `CoverPointsGenerator` with `Kind = FightingPosition` and `FreeOnly` (no live man within 0.8 m of the point) — a template `FindFightingPosition` beside `FindWindowFiringPosition` | a new query path: "extend the existing EQS generators; no second query path" (the steer) |
 | **FP-6** | the editor pick | ⭐ nothing to add: placing a Foxhole / Ditch already places the earthwork (FP-1) | a UI step to place a position object: unneeded once FP-1 holds |
 | **FP-7** | proof across processes | ⭐ an `EqsDistributedTests`-style rail (the CE-3249 precedent): a CGF brain's ask answered by the SimHost solver; and the occupant component arriving on the CGF replica through NED | the single-process editor only: the brain could read the terrain there by accident (the steer) |
+
+## 5. As built `2026-12-17` (backend)
+
+| | as built | where / rail |
+|---|---|---|
+| FP-1 / FP-2 | ⭐ `FightingPositions.Of` (`Fdp.Toolkits/Terrain/FightingPositions.cs`) — THE derivation; Ditch-mode shapes 0.9–1.8 m deep; a foxhole's pair, a trench bay every 2.5 m (a pair facing each bank) | `FightingPositionTests` |
+| FP-3 | ⭐ `FightingPositionOccupant` — component id **195** (the backend block 434–449 was full; 195 measured production-free on ten lanes, only a test struct sits on it); muscle-group (`HrotOwnershipGroups`), registered in `HrotSharedComponentRegistry`; `dtFightingPosition` **270** (backend's ordinals from 264), egress on change + one Kind-0 "over" sample when he leaves (the `dtDescent` shape), ingress removes on Kind 0 | `FightingPositionReplicationTests`, the descriptor-map and role-group rails |
+| FP-4 | ⭐ `FightingPositionOccupancySystem` — serial, `GroundKinematicsModule` post-simulation after `CarKinematicsSystem`; writes only bodies this node owns; off in a replay; 0 B per steady frame (positions rebuilt only when the terrain instance changes) | `FightingPositionTests.AManOnTheFloorIsInIt…` |
+| FP-5 | ⭐ `CoverKind.FightingPosition` points (`TerrainCoverProvider.AddFightingPositions`); `CoverPointsGenerator.FreeOnly` (a per-thread scratch of the occupants' points, the query-per-call shape `VehicleCover` already uses); template `FindFightingPosition` (`0x9E1FAE0E`) | `FightingPositionTests.TheCoverDatabase…`; ⚠ `CE4593_ADitchGivesCover…` now counts the foxhole's four COVER points by kind (the two new points sit there too) |
+| FP-7 | ⭐ across processes: `EqsDistributedTests.CE13010_AHoleReachesTheBrainThroughTheMuscle…` (SimHost + CGF over DDS) — the solver answers the brain; the occupant arrives on the replica | passed `2026-12-17` |
