@@ -175,3 +175,22 @@ Backend idle after MF-1 ⇒ the backend-only items next: **CE-13020** the dugout
 (MF-2b, D-3). Feature scenarios named upfront (`front-dugout-vs-bomber`, `front-netted-road`, `front-fibre-vs-jammer`), written by backend as step 1.
 [Handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming.md). ⏭ The kill chain (MF-2a: report → strike after D-5's delay)
 needs behaviors and waits for their MF-1 / trench batches.
+
+### 11.1 The dugout's geometry (CE-13020, user `2026-12-17`)
+
+![Dugout geometry](DUGOUT_Geometry.svg)
+
+*What the picture shows that prose hid:* the roof is a bridge-style `slab`, so sight, fire and `OverheadCoverTest` need nothing new; the only NEW
+code is the hole's **per-side** bank; and the way out is **no piece at all** — just the side the roof leaves open. Generated from the rule itself by
+[`DUGOUT_Geometry.py`](DUGOUT_Geometry.py) (the profiles and the 1 m grid samples are computed, not drawn by hand).
+
+| decision | why |
+|---|---|
+| ⭐ one pick → **two pieces**: a Ditch-mode hole + one `slab` roof (`FeatureKinds` expands it, like `Bridge` at `FeatureKinds.cs:256-273`) | user: the roof hides a man from an overhead drone; ⛔ a roof entity (two things in step) · ⛔ a "roofed hole" flag (every sensor, fragment and render path special-cased) · ⛔ wall prisms (user: steep ground, not walls) |
+| ⭐ banks **per side**: back + sides 0.5 × d (1 m at 2 m deep, ≈ 63°), the open side 1.5 × d (3 m, ≤ 45°) | user: steep where roofed, climbable where open. Today one skirt per shape (`GroundPatches.cs:494-498`) |
+| ⭐ the rule: `n = max over sides (excess ÷ that side's skirt)`, depth = d · smoothstep(1 − n) — rectangular contours | ⛔ "the larger of the edges' weights" (Euclidean per edge) lets the 3 m open slope fan into the side walls: 1.72 m deep where the wall should be 1.0 m (computed) |
+| ⭐ floor 2.5 × 2 m, 2 m deep; roof 4.5 × 6 m, top at ground + 0.3 m, 1 m past the rim on three sides, front edge at the floor's front | 📐 1 m grid, worst alignment: steep ≤ 63.4°, open ≤ 43.9°, the floor keeps 2–3 full-depth rows; the overhang keeps the roof's ground-relative corners off carved cells |
+| ⭐ the open side faces the heading; default away from the enemy, the author turns it | a 30° drone through the opening sees 1.15 m of the floor; the rest is hidden |
+
+⛔ Not measured, the scenario proves it: the floor under the roof stays navmesh-walkable (agent 1.8 m high, 0.3 m radius — `RecastNavmeshBaker.cs:70-75`).
+⏭ Later, its own item: the same per-side banks for ordinary foxholes and trenches (changes every earthwork scenario).
