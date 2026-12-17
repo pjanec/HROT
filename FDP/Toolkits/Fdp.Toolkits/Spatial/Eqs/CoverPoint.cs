@@ -46,5 +46,8 @@ namespace Fdp.Toolkit.Spatial.Eqs
         Cover = 0,
         /// <summary>Inside a window, facing out — a position to fire from, at <see cref="CoverPoint.StanceHeight"/>.</summary>
         WindowFiring = 1,
+        /// <summary>⭐ <c>CE-13010</c> (MF-1 B-3, FP-2) — a FIGHTING POSITION: the floor of a foxhole or a trench bay, facing its lip
+        /// (<see cref="Fdp.Toolkit.Terrain.FightingPositions"/>) — where a man fights from in a hole. 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md.</summary>
+        FightingPosition = 2,
     }
 }

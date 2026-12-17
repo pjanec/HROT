@@ -1505,6 +1505,23 @@ namespace Hrot.NED.Descriptors
         public byte Kind;
     }
 
+    // ⭐ CE-13010 (MF-1 B-3, FP-3; R-4405) — a man IN a fighting position, the Muscle → every node (the brain reads it, never the terrain). Reliable + TransientLocal +
+    //   KeepLast 1: a late joiner must know who is in a hole. Kind 0 = he left it (the dtDescent shape: one "over" sample, then forgotten).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityFightingPosition
+    {
+        [DdsKey] public int EntityId;
+        public float AtX;
+        public float AtY;
+        public float AtZ;
+        public float LipX;
+        public float LipY;
+        public float Depth;
+        public byte Kind;
+    }
+
     // ⭐ CE-3219 part 3 (civilians B-1, R-3014) — a gas / smoke cloud, its creator → every node. Reliable + TransientLocal + KeepLast 1:
     //   a late joiner must see a cloud still hanging there. Its position is the entity's ordinary transform.
     [DdsTopic]

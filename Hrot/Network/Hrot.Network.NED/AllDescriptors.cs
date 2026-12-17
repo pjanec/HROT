@@ -294,6 +294,9 @@ namespace Hrot.NED.Descriptors
         dtPlaceRequest                = 267,
         // ⭐ CE-6016 (devices §3.13h LS-5; backend's ordinals from 264) — the scenario's lethality scales (LethalitySettings), the Brain group's, applied on every other node (the muscle resolving damage reads it).
         dtLethalitySettings           = 268,
+        // ⭐ CE-13010 (MF-1 B-3, FP-3; R-4405; backend's ordinals from 264; 270 measured free on behaviors, ui, coordinator, unreal-ig, terrain, convoy 2026-12-17) — a man IN a
+        //   fighting position (FightingPositionOccupant), the Muscle → every node: the brain's only view of a hole (docs/designs/modern-front/DESIGN_Fighting_Position.md).
+        dtFightingPosition            = 270,
         // etc., all known descriptor types here
     }
 

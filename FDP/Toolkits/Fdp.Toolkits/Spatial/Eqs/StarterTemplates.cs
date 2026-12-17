@@ -45,6 +45,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
         };
     }
 
+    /// <summary>⭐⭐ <c>CE-13010</c> (MF-1 B-3, FP-5; R-4405; 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md) — the nearest FREE fighting positions (a foxhole's
+    /// floor, a trench bay — <see cref="CoverKind.FightingPosition"/> points from <see cref="TerrainCoverProvider"/>) round the self within SearchRadius, nearer and cheaper to
+    /// reach scoring more, unreachable dropped. The brain's ONLY way to find a hole: it never reads the terrain (R-4405) — the SimHost solver answers.</summary>
+    [EqsTemplate(AssetId)]
+    public static class FindFightingPosition
+    {
+        public const string AssetId = "7d4c1f8e-2b6a-4e93-9a5d-13f6e8c0b241";
+        public const uint BlueprintId = 0x9E1FAE0Eu;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId    = BlueprintId,
+            Generator      = new CoverPointsGenerator { Kind = CoverKind.FightingPosition, FreeOnly = true },
+            ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
+            ScoreExpensive = new IEqsTest[] { new PathCostScoreTest() },
+            MaxCandidates  = 32,
+        };
+    }
+
     /// <summary>⭐ <c>CE-2275</c> D-1 (DA-34) — a squad's defensive window POSTS: the window firing positions of every storey near the self
     /// (the man standing at the defended position) whose eye at the point's stance sees the engagement area's point (slot 1, a point),
     /// nearer scoring more. The squad play picks one per man from the answer (3-D spacing) and keeps the rest as alternates.

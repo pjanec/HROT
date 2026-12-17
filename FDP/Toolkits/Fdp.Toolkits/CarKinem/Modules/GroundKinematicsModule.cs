@@ -104,6 +104,7 @@ namespace Fdp.Toolkit.CarKinem.Modules
                 new CarKinematicsSystem(TrajectoryPool),
                 new Fdp.Toolkit.Motion.VehicleImpactSystem(),   // ⭐ CE-4622 K-1 (RM-1) — after the move: a hull that reached a person this frame strikes him
                 new GroundClampWhilePausedSystem(),   // ⭐ CE-3293 S5 — the movement model's paused-time half: a drag lands on the surface
+                new Fdp.Toolkit.Terrain.FightingPositionOccupancySystem(),   // ⭐ CE-13010 (MF-1 B-3) — after the move: is he in a hole? (serial; the muscle tells the brain, R-4405)
                 new Fdp.Toolkit.Perception.Look.LookFollowSystem(),   // ⭐ CE-3252 (LD-1) — the head, after the gait moved the body
                 new LinearKinematicsSystem(),
                 new PathTraceSystem(TrajectoryPool),   // ⭐ CE-3117 — the planned path as recorded state, for the map

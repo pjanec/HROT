@@ -572,6 +572,58 @@ public sealed class EqsDistributedTests
         Assert.Equal((byte)Fdp.Toolkit.Terrain.TerrainDoorState.Locked, front.DoorState);
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-13010</c> (MF-1 B-3, FP-5 / FP-7; R-4405; 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md) — a hole reaches the brain THROUGH THE MUSCLE, across
+    /// hosts: ① a Brain sensor's <c>FindFightingPosition</c> is answered by the SimHost solver with the foxhole's points (the brain reads no terrain); ② a rifleman put on the
+    /// foxhole's floor on the SimHost is "in it" on the Brain (<c>FightingPositionOccupant</c> over <c>dtFightingPosition</c>), with its lip and depth. Only the split shows
+    /// the brain does not see the hole by accident (the steer). 🔴 Red-proof: drop the translators from the pack ⇒ ② never arrives.
+    /// </summary>
+    [Fact(Timeout = 90_000)]
+    public void CE13010_AHoleReachesTheBrainThroughTheMuscle_TheSolverFindsIt_TheOccupantIsReplicated()
+    {
+        int domainId = Interlocked.Increment(ref _domainCounter);
+        using var harness = new HrotRunnerHarness("simhost,cgf", domainId);
+        var sim = harness.SimHost.World!;
+        var cgf = harness.Cgf!.World!;
+
+        int n = 401;
+        var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new Vector2(0f), BoundsMax = new Vector2(400f),
+            Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(0f), 1f, n, n, new float[n * n]) };
+        var fox = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "f", "foxhole", 90f, 0f, 1, new Vector2(300f, 80f),
+            Array.Empty<Vector2>(), flat, new Fdp.Toolkit.Terrain.TerrainAssets(), Array.Empty<string?>());
+        var world = Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+            Fdp.Toolkit.Terrain.OverlayExpansion.WorldDocument(flat, fox).ToJsonString(), "o", new Fdp.Toolkit.Terrain.TerrainAssets(), flat.Height));
+        sim.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+        sim.SetSingletonManaged(world);
+        sim.SetSingletonManaged<ICoverProvider>(TerrainCoverProvider.Build(world));
+
+        int manNet = SpawnOnMuscle(harness, TkbEntityTypes.Infantry_Rifleman);
+        Assert.True(harness.PumpUntil(() => harness.SimHost.TestHook_EntityMap.TryGetEntity(manNet, out _)
+             && harness.Cgf!.GhostEntityMap!.TryGetEntity(manNet, out _), timeoutFrames: 3000), "The man must exist on the Muscle and the Brain.");
+        Place(sim, SimEntity(harness, manNet), 306f, 80f, ForceId.Friend);
+        harness.Cgf!.GhostEntityMap!.TryGetEntity(manNet, out Entity cgfMan);
+
+        // ① the Brain asks, the SimHost answers
+        Entity sensor = cgf.CreateEntity();
+        cgf.AddComponent(sensor, new PartMetadata { ParentEntity = cgfMan, InstanceId = 4 });
+        cgf.AddComponent(sensor, new EqsSensor { BlueprintId = FindFightingPosition.BlueprintId, Epoch = 1, SearchRadius = 30f });
+        cgf.AddComponent(sensor, new EqsCognitiveBuffer());
+        Assert.True(harness.PumpUntil(() => cgf.GetComponentRO<EqsCognitiveBuffer>(sensor).IsReady && cgf.GetComponentRO<EqsCognitiveBuffer>(sensor).Count > 0,
+            timeoutFrames: 3000), "The SimHost must answer the Brain's FindFightingPosition with the foxhole. " + DiagnoseCover(harness, sensor));
+        var span = cgf.GetComponentRO<EqsCognitiveBuffer>(sensor).GetSpanRO();
+        Assert.True(Vector2.Distance(new Vector2(span[0].PositionX, span[0].PositionY), new Vector2(300f, 80f)) < 0.5f, $"the foxhole, not ({span[0].PositionX:F1},{span[0].PositionY:F1})");
+
+        // ② he steps into it on the Muscle; the Brain learns it over the wire
+        var simMan = SimEntity(harness, manNet);
+        sim.GetComponentRW<SimTransform>(simMan) = new SimTransform { Position = new Vector3(300f, 80f, world.GroundHeightAt(300f, 80f)), Rotation = Quaternion.Identity };
+        Assert.True(harness.PumpUntil(() => cgf.IsAlive(cgfMan) && cgf.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()
+             && cgf.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(cgfMan), timeoutFrames: 3000),
+            $"The Brain must hold the man's hole (dtFightingPosition). On the Muscle: {sim.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(simMan)}, z {sim.GetComponentRO<SimTransform>(simMan).Position.Z:F2}");
+        var o = cgf.GetComponentRO<Fdp.Toolkit.Terrain.FightingPositionOccupant>(cgfMan);
+        Assert.Equal(Fdp.Toolkit.Terrain.FightingPositionKind.Foxhole, o.Kind);
+        Assert.Equal(1f, o.Depth, 2);
+    }
+
     // CE-3138 — what the Brain's rating read: the watcher's danger on the Brain, and whether the terrain blocks its sight.
     private static string DiagnoseRating(EntityRepository cgf, Entity unit, Entity watcher,
         Fdp.Toolkit.Squad.DangerArea.DangerAreaDescriptor area)

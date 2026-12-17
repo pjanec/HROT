@@ -63,6 +63,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 if (panel.Building >= 0) AddPanelFaces(world, panel, points);
             }
             AddGroundCover(world, points);   // ⭐ CE-4593 (P-6, G-27, G-36) — ditches and foxholes
+            AddFightingPositions(world, points);   // ⭐ CE-13010 (MF-1 B-3, FP-2) — the same earthworks as fighting positions
             Fdp.Core.LoadProgress.Report();
             var built = new TerrainCoverProvider(points.ToArray());
             Fdp.Core.LoadProgress.Report();
@@ -109,6 +110,23 @@ namespace Fdp.Toolkit.Spatial.Eqs
                         points.Add(Point(world, a + dir * ((k + 0.5f) * len / n) - toBank * DitchInset, toBank, stance));
                 }
             }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13010</c> (MF-1 B-3, FP-2 / FP-5; 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md) — every fighting position (<see cref="FightingPositions.Of"/>, THE one
+        /// derivation) as a <see cref="CoverKind.FightingPosition"/> point on the hole's floor facing its lip, at the stance its depth covers — what a brain's EQS search
+        /// (<see cref="FindFightingPosition"/>) finds, answered by the SimHost solver. The earthwork's plain cover points (<see cref="AddGroundCover"/>) stay as they were.
+        /// </summary>
+        public static void AddFightingPositions(TerrainWorld world, List<CoverPoint> points)
+        {
+            var positions = new List<FightingPosition>();
+            FightingPositions.Of(world, positions);
+            foreach (var p in positions)
+                points.Add(new CoverPoint
+                {
+                    PositionX = p.At.X, PositionY = p.At.Y, PositionZ = p.At.Z, DirectionX = p.LipFacing.X, DirectionY = p.LipFacing.Y, Quality = 1f,
+                    StanceHeight = p.Depth >= 1.5f ? (byte)2 : (byte)1, Kind = CoverKind.FightingPosition,
+                });
         }
 
         private static CoverPoint Point(TerrainWorld world, Vector2 p, Vector2 facing, byte stance) => new()

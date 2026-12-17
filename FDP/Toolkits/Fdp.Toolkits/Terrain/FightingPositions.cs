@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Fdp.Core;
+
+namespace Fdp.Toolkit.Terrain
+{
+    /// <summary>⭐ <c>CE-13010</c> (MF-1 B-3, FP-3) — what kind of hole a fighting position is.</summary>
+    public enum FightingPositionKind : byte { None = 0, Foxhole = 1, Trench = 2 }
+
+    /// <summary>⭐ <c>CE-13010</c> (MF-1 B-3, FP-2) — one place a man fights from in a hole: on its floor at <paramref name="At"/>, the lip he faces
+    /// (<paramref name="LipFacing"/>, a horizontal unit vector), the hole's depth below the ground round it.</summary>
+    public readonly record struct FightingPosition(Vector3 At, Vector2 LipFacing, float Depth, FightingPositionKind Kind);
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13010</c> (MF-1 B-3, FP-3 / FP-4; R-4405; 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md) — the man is IN a fighting position: its point (the hole's floor), the lip
+    /// he faces, its depth, its kind. Written ONLY by the muscle (<c>FightingPositionOccupancySystem</c>, where the terrain is), replicated to the brain's node and recorded: the
+    /// brain's one view of a hole — it never reads the terrain (R-4405). Absent ⇒ not in one. Unmanaged (CLAUDE.md "NEW COMPONENTS"): it changes only on entering / leaving.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.FightingPositionOccupant)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct FightingPositionOccupant
+    {
+        /// <summary>The position's point on the hole's floor (world metres).</summary>
+        public Vector3 At;
+        /// <summary>The lip he faces (horizontal unit vector): where his fire goes and his head comes up.</summary>
+        public Vector2 LipFacing;
+        /// <summary>The hole's depth below the ground round it (m).</summary>
+        public float Depth;
+        /// <summary>Foxhole or trench.</summary>
+        public FightingPositionKind Kind;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13010</c> (MF-1 B-3, D-4; 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md FP-1 / FP-2) — THE one derivation of fighting positions: an earthwork IS
+    /// its fighting position (a Ditch-mode ground shape, a foxhole or a ditch / trench, deep enough to fight from and not too deep to fire out of). The cover
+    /// database's <c>FightingPosition</c> points (the brain's EQS search) and the occupancy test (the muscle) both read THIS list — never a second model of a hole.
+    /// A foxhole gives its centre, facing each long side (a pair); a trench a bay every <see cref="BaySpacing"/> m along its floor, facing each bank.
+    /// </summary>
+    public static class FightingPositions
+    {
+        /// <summary>The shallowest hole a man fights from (m): a crouch's cover (the ground-cover stance rule, CE-4593).</summary>
+        public const float MinDepth = 0.9f;
+
+        /// <summary>The deepest (m): past it he cannot fire over the lip (an anti-tank ditch is an obstacle, not a position).</summary>
+        public const float MaxDepth = 1.8f;
+
+        /// <summary>One man's frontage along a trench (m).</summary>
+        public const float BaySpacing = 2.5f;
+
+        /// <summary>A man whose feet are within this (m, horizontal) of a position stands in it.</summary>
+        public const float OccupantRadius = 0.8f;
+
+        /// <summary>The fighting positions of <paramref name="world"/>'s earthworks, appended to <paramref name="into"/>.</summary>
+        public static void Of(TerrainWorld world, List<FightingPosition> into)
+        {
+            foreach (var s in world.GroundShapes)
+            {
+                if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4) continue;
+                float depth = MathF.Abs(s.Value);
+                if (depth < MinDepth || depth > MaxDepth) continue;
+                var q = s.Polygon;
+                var along = q[3] - q[0]; var across = q[1] - q[0];   // the quad's long axis q0→q3 and short axis q0→q1 (the ditch strip's and the foxhole's)
+                float len = along.Length(), wide = across.Length();
+                if (len < 1e-3f || wide < 1e-3f) continue;
+                along /= len; across /= wide;
+                if (!s.Obstacle)
+                {
+                    var c = (q[0] + q[2]) * 0.5f;
+                    Add(world, into, c, across, depth, FightingPositionKind.Foxhole);
+                    Add(world, into, c, -across, depth, FightingPositionKind.Foxhole);
+                    continue;
+                }
+                var mid = (q[0] + q[1]) * 0.5f;   // the floor's centre line starts mid-way across the strip
+                int n = Math.Max(1, (int)MathF.Ceiling(len / BaySpacing - 1e-3f));
+                for (int k = 0; k < n; k++)
+                {
+                    var p = mid + along * ((k + 0.5f) * len / n);
+                    Add(world, into, p, across, depth, FightingPositionKind.Trench);
+                    Add(world, into, p, -across, depth, FightingPositionKind.Trench);
+                }
+            }
+        }
+
+        private static void Add(TerrainWorld world, List<FightingPosition> into, Vector2 p, Vector2 facing, float depth, FightingPositionKind kind)
+            => into.Add(new FightingPosition(new Vector3(p, world.GroundHeightAt(p.X, p.Y)), facing, depth, kind));
+
+        /// <summary>The position <paramref name="feet"/> stands in — within <see cref="OccupantRadius"/> of its point and at least half its depth below the
+        /// ground round it (on its floor, not walking over its edge) — facing the lip nearest <paramref name="facing"/>; false when none.</summary>
+        public static bool TryStandingIn(IReadOnlyList<FightingPosition> positions, Vector3 feet, Vector2 facing, out FightingPosition position)
+        {
+            position = default;
+            float best = float.MaxValue, bestDot = float.MinValue;
+            for (int i = 0; i < positions.Count; i++)
+            {
+                var p = positions[i];
+                float d = Vector2.DistanceSquared(new Vector2(feet.X, feet.Y), new Vector2(p.At.X, p.At.Y));
+                if (d > OccupantRadius * OccupantRadius || feet.Z > p.At.Z + p.Depth * 0.5f) continue;
+                float dot = Vector2.Dot(facing, p.LipFacing);
+                if (d < best - 1e-4f || (MathF.Abs(d - best) <= 1e-4f && dot > bestDot)) { best = d; bestDot = dot; position = p; }
+            }
+            return best < float.MaxValue;
+        }
+    }
+}

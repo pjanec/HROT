@@ -678,8 +678,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains(ditch, p => p.DirectionY > 0.99f && p.PositionY > 0f);   // the north bank, facing north
             Assert.Contains(ditch, p => p.DirectionY < -0.99f && p.PositionY < 0f);  // the south bank, facing south
             Assert.All(ditch, p => { Assert.Equal((byte)1, p.StanceHeight); Assert.Equal(-1f, p.PositionZ, 2); });
-            var fox = cover.Where(p => MathF.Abs(p.PositionY + 40f) < 0.1f && MathF.Abs(p.PositionX) < 0.1f).ToList();
-            Assert.Equal(4, fox.Count);
+            var fox = cover.Where(p => p.Kind == Fdp.Toolkit.Spatial.Eqs.CoverKind.Cover && MathF.Abs(p.PositionY + 40f) < 0.1f && MathF.Abs(p.PositionX) < 0.1f).ToList();
+            Assert.Equal(4, fox.Count);   // the four all-round COVER points (⭐ CE-13010: its two FightingPosition points sit there too — FightingPositionTests)
         }
     
         /// <summary>
