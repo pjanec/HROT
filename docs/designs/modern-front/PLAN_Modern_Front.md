@@ -154,3 +154,9 @@ every 2.5 m, a pair facing each bank; a man in one carries `FightingPositionOccu
 
 Handoffs: [behaviors](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Modern_Front_Trenches.md) ·
 [backend](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Trench_Route.md).
+
+📐 **Measured `2026-12-17`** (coordinator verify, `coordinator@b6878b5dd5`, backend's CE-13016 in): `front-trench-occupy` 1/3 (fires ✅; nobody in the bays
+⛔ CE-13015; upright in sight ⛔) · `front-trench-move` 3/4 — ✅ **CE-13016 works: he moves and never crosses the open between the bays**; upright in sight ⛔
+CE-13017 · `front-trench-exit` 2/4 (in the trench first ⛔ CE-13015; leaves together ⛔ CE-13017) · `front-trench-assault` 2/4 → row (4) now judged only after
+an entry (it passed with none): no grenade, nobody enters ⛔ CE-13018. Tutorials 5/5. ⚠ `front-trench-move`'s Red only WATCHES: an attack order put the mover
+under fire at once and his contact reaction replaced the move (0 m moved).
