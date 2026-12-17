@@ -126,6 +126,8 @@ its tutorial step; the lane writes the feature's own design with UML (CLAUDE.md)
 | `front-slope-vehicles` | 7 — control flat; ditches / berms driven round; both hill drives end · ⏳ grade rows wait for a ground-grade cue | CE-13004…13006 | backend |
 | `front-vehicle-unreachable` | 5 — the 30° tank drives up 24.7°; sent where it cannot go it drives to the nearest reachable point; the 20° pickup never tops 24.7° | CE-13005, CE-13007 | backend |
 
+⭐ `2026-12-17` (R-4405, user): **in cluster mode the brain (CGF) never reads the terrain or the holes** — the muscle writes "in a fighting position, lip faces X" on the occupant (replicated) and serves "the nearest hole" as an EQS query; every MF feature scenario must also pass in the cluster tier. Behaviors' handoff re-dispatched unstarted with it; backend got [a steer for B-3](../../blueprints/batches/STEER_Coordinator_To_Backend_MF1_B3_Brain_Reads_No_Terrain.md).
+
 ⭐ `2026-12-17` (R-4404, user): the hull follows the ground — four corner samples write pitch and roll in the simulation, folded into B-2 as **B-2a** (CE-13011); the backend handoff was re-dispatched unstarted.
 
 Handoffs: [backend](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_MF1.md) ·
