@@ -481,6 +481,21 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(Fdp.Core.ForceId.Hostile, t.GetDescriptor<BehaviorProfileDto>()!.Faction);
         }
 
+        /// <summary>⭐ CE-3579 (unreal-ig's note) — a destroyed drone does not burn like an aircraft: the FPV (403) is spent on its burst (no lasting fire), the recon (407) and
+        /// bomber (408) quadcopters burn their battery 30 s; their heat in flight is still the aircraft's. 📐 A spent FPV burned 900 s, a 1.8 m fire spot.
+        /// 🔴 Red-proof: drop the drones' Thermal ⇒ 900 s (the rotorcraft default).</summary>
+        [Fact]
+        public void CE3579_ADestroyedDrone_BurnsItsBatteryNotAnAircraftsFuel_TheFpvNotAtAll()
+        {
+            var db = BuildDatabase();
+            float Fire(long type) => Fdp.Toolkit.Perception.Signatures.ThermalDefaults.Of(db.GetByType(type))!.FireSeconds;
+            Assert.Equal(0f, Fire(TkbEntityTypes.Drone_Fpv));
+            Assert.Equal(30f, Fire(TkbEntityTypes.Drone_Recon));
+            Assert.Equal(30f, Fire(TkbEntityTypes.Drone_Bomber));
+            Assert.Equal(Fdp.Toolkit.Perception.Signatures.ThermalDefaults.For(LocomotionClass.Rotorcraft)!.RunningHeat,
+                Fdp.Toolkit.Perception.Signatures.ThermalDefaults.Of(db.GetByType(TkbEntityTypes.Drone_Fpv))!.RunningHeat);   // its heat in flight unchanged
+        }
+
         /// <summary>⭐ Air Ops slice 2 (docs/designs/air-attack/DESIGN_Air_Operations.md §5, §6) — the doors-off Black Hawk (404) FLIES routes:
         /// a rotorcraft with <c>Gen.Flight</c> (it holds 30 m over the ground, rounds its corners at 60 m), standing on its three wheels
         /// (what it lands on), still the eight-seat carrier. The plain UH-60 (400) stays a static body.</summary>

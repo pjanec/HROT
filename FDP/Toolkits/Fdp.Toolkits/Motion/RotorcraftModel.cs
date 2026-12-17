@@ -48,7 +48,7 @@ namespace Fdp.Toolkit.Motion
         public void Autonomous(ref MotionFrame f, in NavigationIntent intent, float dt)
         {
             var p = Params(f);
-            if (StaysDown(ref f)) return;
+            if (StaysDown(ref f, dt)) return;
             if (Falling(ref f, dt)) return;
             if (intent.Mode == NavigationMode.None || intent.Mode == NavigationMode.Manual) { Hover(ref f, p, dt); return; }
 
@@ -116,7 +116,7 @@ namespace Fdp.Toolkit.Motion
         public void Manual(ref MotionFrame f, in ManualDrive d, float dt)
         {
             var p = Params(f);
-            if (StaysDown(ref f)) return;
+            if (StaysDown(ref f, dt)) return;
             if (Falling(ref f, dt)) return;
             if (OnGear(ref f))
             {
@@ -448,13 +448,30 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>A flyer that is down (<c>Airborne = 0</c>) and cannot take off again — dead, or without gear (a drone that has met
-        /// something, <c>DroneImpactSystem</c>) — stays where it is.</summary>
-        private static bool StaysDown(ref MotionFrame f)
+        /// something, <c>DroneImpactSystem</c>) — stays where it is ⭐ ONCE IT RESTS ON A SURFACE: ⭐ CE-3579 (unreal-ig's note, `2026-12-17`) — one that went down in
+        /// the air (an FPV that burst on a man, 1.3 m up) FALLS onto the surface under it (the ground, a deck, a roof — <c>SurfaceZ</c> near its height) and then
+        /// stays. ⛔ SUPERSEDED: held where it met, so a wreck hung 1.3 m above the ground for the rest of the run.</summary>
+        private static bool StaysDown(ref MotionFrame f, float dt)
         {
             if (!IsDown(f) || (Alive(f) && Geometry(f) != null)) return false;
+            var p = f.Transform.Position;
+            float surface = f.Terrain?.SurfaceZ(p.X, p.Y, p.Z) ?? f.Ground(p.X, p.Y);
+            if (p.Z > surface + RestToleranceM && dt > 0f)
+            {
+                float vz = MathF.Min(0f, f.Velocity.Linear.Z) - Gravity * dt;
+                float z = MathF.Max(surface, p.Z + vz * dt);
+                f.Transform.Position = new Vector3(p.X, p.Y, z);
+                f.Velocity.Linear = z <= surface ? Vector3.Zero : new Vector3(0f, 0f, vz);
+                SetVertical(ref f, z <= surface ? 0f : vz);
+                return true;
+            }
+            if (p.Z > surface) f.Transform.Position = new Vector3(p.X, p.Y, surface);   // within the tolerance: it rests ON the surface
             f.Velocity.Linear = Vector3.Zero;
             return true;
         }
+
+        /// <summary>⭐ CE-3579 — within this of the surface under it (m) a down flyer rests on it.</summary>
+        public const float RestToleranceM = 0.05f;
 
         /// <summary>A live body with gear standing on the ground.</summary>
         /// <summary>⭐⭐ CE-2524 (CE-4866) — on its gear: put down by its model (<c>Airborne</c> 0) OR standing on the ground still — <see cref="FlightGround.OnTheGround"/>,

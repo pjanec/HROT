@@ -45,6 +45,14 @@ namespace Fdp.Toolkit.Perception.Signatures
         };
 
         /// <summary>
+        /// ⭐ <c>CE-3579</c> (unreal-ig's note, `2026-12-17`) — a SMALL DRONE (a quadcopter of a few kilograms): an aircraft's heat while it flies, but a destroyed one
+        /// burns its battery for <c>FireSeconds</c> 30 s, never an aircraft's 900 s (📐 a spent FPV in <c>front-foxhole-vs-fpv</c> burned for 15 minutes, a 1.8 m fire spot
+        /// beside the man it struck). A type's OWN thermal data (the catalogue's drones) — the designed per-type override, not a class rule. An FPV states 0: its
+        /// warhead's burst is its fire.
+        /// </summary>
+        public static readonly ThermalSignatureDto SmallDrone = Aircraft with { FireSeconds = 30f };
+
+        /// <summary>
         /// ⭐ <c>CE-4660</c> — the thermal data <paramref name="t"/> has: its own (<c>SignaturesDto.Thermal</c>), else its body's default — the body read from its
         /// <see cref="LocomotionDto"/>, else its <c>VehicleParametersDto.VehicleClass</c> (📐 the urban catalogue's hand-built types — the civilian car, the
         /// APC — carry no <c>LocomotionDto</c>, so CE-4658's stamp left them cold and a destroyed car never burned). ONE rule for the stamp and the fire.

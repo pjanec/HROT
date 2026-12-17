@@ -2293,7 +2293,9 @@ namespace Hrot.Map.Definitions.Tkb
                         AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_FpvWarhead) });   // penetration: the warhead's own (400 mm)
                 })
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto
-                    { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
+                    { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion },
+                    // ⭐ CE-3579 — spent on its burst: no lasting fire (was the aircraft default's 900 s)
+                    Thermal = Fdp.Toolkit.Perception.Signatures.ThermalDefaults.SmallDrone with { FireSeconds = 0f } })
                 .WithFaction(type, 2)
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
@@ -2338,7 +2340,8 @@ namespace Hrot.Map.Definitions.Tkb
                     c.EyeHeight = 0.1f;
                     c.SensorRange = 1500;
                 })
-                .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor } })
+                .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor },
+                    Thermal = Fdp.Toolkit.Perception.Signatures.ThermalDefaults.SmallDrone })   // ⭐ CE-3579 — shot down, its battery burns 30 s, not an aircraft's 900 s
                 .WithFaction(type, 1)
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 5000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
@@ -2385,7 +2388,8 @@ namespace Hrot.Map.Definitions.Tkb
                         AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_M67Grenade), Category = WeaponCategory.Bomb });
                 })
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto   // its grenades heard where they burst (CE-3281)
-                    { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion } })
+                    { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion },
+                    Thermal = Fdp.Toolkit.Perception.Signatures.ThermalDefaults.SmallDrone })   // ⭐ CE-3579 — shot down, its battery burns 30 s
                 .WithFaction(type, 2)
                 .WithBehavior(type)
                 .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })   // ⭐ SD-S2c (D-106) — flyable from a ground station
