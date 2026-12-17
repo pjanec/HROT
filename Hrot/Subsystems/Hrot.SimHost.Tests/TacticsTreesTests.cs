@@ -2068,6 +2068,16 @@ namespace Hrot.SimHost.Tests
             new Fdp.Toolkit.Navigation.Executors.MoveToExecutor().Execute(w.Unit, ref ch, w.Repo, 0.016f);
             Assert.Equal(Fbt.NodeStatus.Running, ch.Status);
 
+            // ⭐ CE-2593 — his play sends its move AGAIN while he is down (the issue asks the move's crouch): he is halted and stays PRONE.
+            //   🔴 Red-proof: the Down phase's stance request removed ⇒ crouched ⇒ red
+            Assert.True(LocomotionMoveTo.Issue(w.Repo, w.Unit, move.Destination, 2f, 1f, MoveGait.Tactical));
+            new Fdp.Toolkit.Navigation.Executors.MoveToExecutor().OnEnter(w.Unit, ref w.Repo.GetComponentRW<LocomotionChannel>(w.Unit), w.Repo);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Stance(w));   // what the issue asked
+            StepAt(w, 21.0);
+            Assert.Equal(UnderFirePhase.Down, Reflex(w).Phase);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Stance(w));
+            Assert.Equal(Fdp.Toolkit.Navigation.NavigationMode.None, Intent(w).Mode);
+
             // still under fire: a round every 2 s keeps him down
             ShotAt(w, 22.0);
             StepAt(w, 22.5);

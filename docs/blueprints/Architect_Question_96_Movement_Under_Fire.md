@@ -290,8 +290,9 @@ As §2a–§2c, with these differences (each measured during the build):
 | ⑦ C3 is stamped by `FireAndMovement` only (its rush phases, while the other half's `Covering` holds) | `CasualtyCare`'s carry is exempt from the drop anyway (`CarryLoad`); BoundingOverwatch has no covering gate yet |
 | ⑧ the crawl asks the terrain's `ICoverProvider` (synchronous radius query) for the nearest point within 10 m whose cover faces his nearest remembered threat | the EQS query is asynchronous; the provider answers in the same frame |
 | ⑨ the system runs in `CgfLogicPack` AFTER the action dispatchers | a move issued this frame must already have its intent when the reflex halts it |
+| ⑩ *(CE-2593, `2026-12-17`)* a NEW move handed to a man in the `Down` phase is halted AND he is set prone again (`UnderFireMoveSystem`, the Down case) | the issue asks its own gait's stance (`LocomotionMoveTo.Issue` → `TacticalGait.StanceFor`, a crouch when threatened), so a play re-sending its move every few seconds stood a man down up to a crouch, and the halt left him there — still, crouched, in the open. 📐 of-platoon-attack: 103 such raises from `PostureNodes.AdvanceAndAttack`; Squad 3 Rifleman 1 crouched 7 s in the line's sight (L1, CE-2494). With the fix: platoon-attack's L1 green; eight open-field / street scenarios otherwise unchanged against base |
 
-Rails (`TacticsTreesTests`): `AQ96_AThreatMidMove_CrouchesHim_AndRushes_TheSameMove` · `AQ96_ANearMissInTheOpen_DropsHim_HeStaysDownUnderFire_ThenShiftsAndRises`
+Rails (`TacticsTreesTests`): `AQ96_AThreatMidMove_CrouchesHim_AndRushes_TheSameMove` · `AQ96_ANearMissInTheOpen_DropsHim_HeStaysDownUnderFire_ThenShiftsAndRises` (+ ⑩: his play re-sends its move while he is down ⇒ he stays prone)
 · `AQ96_CoveredByHisHalf_HeRisesUnderFire_AloneHeStaysDown` · `AQ96_NoDropWhenArriving_AndAnUprightRunIsNotKept`.
 Demos: `uf-alone-under-fire` (one man, nobody covers him) and `uf-squad-under-fire` (the fire-and-movement cast) — the first scenarios that
 carry `header.description` (what they show and how to judge them; the round-trip is backend's, handoff).
