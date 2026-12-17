@@ -551,3 +551,107 @@ repeats the edge post. Written by `hrot-heights` (the one resampler: bilinear; a
 
 **Rails:** `HeightStoreTests` — every post across partial tiles, the store bit for bit, a truncated / foreign file refused by name, basic-desert from
 its `.heights` answers `GroundHeightAt` and the ground trace exactly as from its `.asc`, the resampler's plane + NODATA fill.
+
+## 10. ⭐ MOVING ON SLOPES — people and vehicles feel the grade *(MF-1a, `CE-13002`…`CE-13007`, `CE-13011`; backend `2026-12-17`; D-1 / D-2 / R-4404 (R-4403); build-state: B-1 BUILDING · B-2 / B-2a DESIGN)*
+
+🔒 User, `2026-12-16`: *"the navigation doesn't take into account the steepness of the hill … every soldier and every vehicle can go upwards an extremely steep
+hill, including the sides of the trenches."* 📄 Measured: [`PROBES_Trench_Slope.md`](designs/modern-front/PROBES_Trench_Slope.md) Q2/Q3 · programme:
+[`PLAN_Modern_Front.md`](designs/modern-front/PLAN_Modern_Front.md) MF-1a · feature scenarios `scenarios/demos/modern-front/front-slope-walk`,
+`front-slope-vehicles`, `front-vehicle-unreachable`.
+
+**INVENTORY** (`2026-12-17`): `search_graph name_pattern=".*(Grade|Slope|Climb|Incline|Tilt).*" label=Class` → **7**, none a movement grade (a DR rail, four IR ops,
+`SlopeFixture`, a Map3D rail); `label=Method` → 3, none on the ground (`GuidedRoundSystem.ClimbOf`, `AirAttackNodes.ClimbOut`, a rail). grep
+`GroundNormal|SlopeAt|GradeAt|GroundGrade|SlopeDeg|MaxSlope`: the Recast layer params (`RecastNavmeshBaker.cs:71/82/94/102`), the ramp warning
+(`TerrainWorldParser.VehicleRampMaxSlopeDegrees`), `OpenGroundTest.MaxSlopeDegrees` (an EQS placement test), the Stride character's 45°
+(`BulletPhysicsBodyService.cs:462`), and **`NavAgentProfile.MaxSlopeDeg` — no production writer** (Navigation v2 §8.3, superseded for layers by
+CE-3112: the class comes from the TKB `VehicleClass`) ⇒ not the home for a per-type limit. ⚠ Index coverage cannot be checked through the CLI.
+
+⭐ **The proven solution for the problem class:** a walker's speed on a grade is **Tobler's hiking function** (`v = 6·e^(−3.5·|tan θ + 0.05|)` km/h, the GIS
+standard for walking time over relief), relative to the flat; a vehicle's is its **tractive limit** (a gradeability per type, speed falling as the grade
+eats the drive force). Adopted for people because it is measured on walkers and falls smoothly to a scramble by ~30°; adapted with a floor (a man
+never stops on walkable ground — he scrambles) and a hard 45° limit (D-1).
+
+```mermaid
+classDiagram
+    direction LR
+    class GroundGrade {
+        <<static, new>>
+        +SampleMetres = 0.5
+        +Along(IWorldQuery, at, dir) float  rise per metre
+        +OnGround(IWorldQuery, at, z) bool
+    }
+    class HumanGait {
+        <<static, existing>>
+        +MaxSlopeDegrees = 45  NEW
+        +ScrambleSpeed = 0.3  NEW
+        +SlopeSpeed(wanted, grade) float  NEW
+        +SteeperThanWalkable(grade) bool  NEW
+        +MaxStepDown, OnFloorTolerance
+    }
+    class CarKinematicsSystem {
+        <<existing>>
+        person target speed × slope  NEW
+        FinishMove: the slope rule  NEW
+    }
+    class RecastNavmeshBaker {
+        <<existing>>
+        InfantryParams.MaxSlope = HumanGait.MaxSlopeDegrees + 1
+    }
+    class GroundShapes {
+        <<existing>>
+        SkirtOf(ditch) = 1.5 × depth  CHANGED
+    }
+    class IWorldQuery {
+        <<interface, existing>>
+        +GroundHeightAt(x, y)
+    }
+    CarKinematicsSystem ..> HumanGait
+    CarKinematicsSystem ..> GroundGrade
+    GroundGrade ..> IWorldQuery
+    RecastNavmeshBaker ..> HumanGait : the one people limit
+```
+*What the picture shows that prose hid:* the 45° lives in ONE place (`HumanGait`) and both the gait and the navmesh read it; the grade is read from the
+GROUND grid only (`GroundHeightAt`), so stairs, ramps, roofs and floors are untouched — they are authored walkable (stairs 31–45°, steps 33°).
+
+```mermaid
+sequenceDiagram
+    participant K as CarKinematicsSystem (a person, per entity)
+    participant G as GroundGrade
+    participant W as IWorldQuery
+    K->>G: OnGround(pos, z)?
+    G->>W: GroundHeightAt(pos)
+    alt on the ground
+        K->>G: Along(pos, travel dir)
+        G->>W: GroundHeightAt(pos ± 0.5 m · dir)
+        K->>K: target speed = HumanGait.SlopeSpeed(target, grade)
+    end
+    K->>K: integrate the gait (unchanged)
+    K->>K: FinishMove: z = SurfaceZ(new pos)
+    alt on the ground and the step's grade is steeper than 45° and steeper than where he stands
+        K->>K: step refused (stays, speed 0) — the ledge rule's shape
+    end
+```
+*What it shows:* the speed fall and the 45° refusal are two reads of the same grade; the refusal lives in `FinishMove`, which the autonomous AND the
+manual (possessed) steps both pass through (CE-3173), so an operator meets the same limit. A man already on steeper ground may step to gentler ground.
+
+```mermaid
+graph TD
+    KP["Kinematics phase (per entity, parallel)"] --> CK[CarKinematicsSystem]
+    CK -->|every moving person, each tick| GG[GroundGrade.Along]
+    CK -->|every step| FM[FinishMove: ledge · water · SLOPE · wall]
+    MAN[ManualMotion / possession] --> FM
+    BAKE[navmesh bake, at load / rebake] --> RB[RecastNavmeshBaker Infantry layer]
+    RB -.->|reads| HG[HumanGait.MaxSlopeDegrees]
+    GG -.->|reads| HG
+    LOAD[terrain load] --> GS[GroundShapes.Apply: ditch banks ≤ 45°]
+```
+*What it shows:* nothing new is registered — the grade runs inside the existing per-entity kinematics step (read-only world query, no shared state),
+and the bake and the earthworks meet the same limit at load.
+
+| # | decision | lean / as built | rejected (one line each) |
+|---|---|---|---|
+| **SL-1** | a walker's speed on a grade | ⭐ `HumanGait.SlopeSpeed`: wanted × Tobler (relative to the flat, never above 1), floored at `min(wanted, ScrambleSpeed 0.3 m/s)`; above 35° the scramble speed (D-1) — Tobler already reaches it by ~30° at a run | a linear fall: no measured basis · a fall only uphill: a man slows down a steep descent too (Tobler is asymmetric, fastest at −2.9°) |
+| **SL-2** | which grade | ⭐ the ground grid's grade ALONG his travel (central difference ±0.5 m, `GroundGrade.Along`), only while he stands on the ground (within `OnFloorTolerance`) | the step's own Δz/Δxy: centimetres per tick, all noise · the surface (`SurfaceZ`): would slow him on authored stairs |
+| **SL-3** | the limit | ⭐ never onto ground steeper than **45°** (`HumanGait.MaxSlopeDegrees`): a step whose grade exceeds it and exceeds the grade where he stands is refused | 60° (the old navmesh layer): the probe's at-ditch man and the 45° berm walked at full speed |
+| **SL-4** | the navmesh | ⭐ Infantry layer `MaxSlope = HumanGait.MaxSlopeDegrees + 1` — Recast keeps a triangle only when STRICTLY flatter, and `house-3f`'s upper flight is exactly 45° (3 m over 3 m) | exactly 45: drops that flight · its own 60: the path plans over ground the gait refuses |
+| **SL-5** | the earthworks' banks (CE-13002) | ⭐ a ditch's skirt = `SkirtPerMetreOfCut` (1.5) × depth — the smoothstep's steepest is 1.5·d/w ⇒ ≤ 45°, the rule a raise already follows (V-16): a man scrambles a bank, a vehicle (≤ 30°) cannot. A 1 m ditch is 1.2 m wider, an at-ditch 3 m | the old 0.6·d + 0.3 (CE-4593): 63° at-ditch, above every walker's limit — G-38 says "~45°, walkable" |
