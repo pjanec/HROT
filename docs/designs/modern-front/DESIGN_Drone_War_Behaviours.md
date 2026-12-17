@@ -224,7 +224,7 @@ as a recon drone high up never reaches `LastResortFire`.*
 | state | rule | basis |
 |---|---|---|
 | Classify | `AirThreat.Kind`: heard only ⇒ unknown, hide; identified ⇒ its type (recon / FPV / bomber) | the memory's identification (`TargetMemory.IsAnonymous`) |
-| MoveToCover | overhead cover (`FindShelter` = `OverheadCoverTest`) or a free fighting position within a few metres | research L149, L191 |
+| MoveToCover | overhead cover (`FindShelter` = `OverheadCoverTest`) or a free fighting position within a few metres — ⚠ backend measured that the EQS's XY-only placement (`InsideSolid`) treats a roof's footprint as solid, so `FindShelter` never proposes the dugout's shelter floor until it reads the Z band ([§4c-2](../../DESIGN_Ground_Patches_And_Road_Blockage.md), asked of backend) | research L149, L191 |
 | GoToGround | prone where he is — no "keep moving" (today's behaviour, RV-1) | "daylight movement forbidden by default" L149 |
 | Freeze | still, weapon down, no fire — the concealment factor (§9) works only while he is still | L92, L171 |
 | LastResortFire | `AirThreat.AttackingMe`: a drone closing on him, diving, or hovering over his position, inside his weapon's reach (`AirDefenceWeapons.MayFireAtDrone`) | ~25 % success, it reveals him (L92) |
