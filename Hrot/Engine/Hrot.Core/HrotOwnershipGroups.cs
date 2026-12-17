@@ -118,6 +118,8 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.RuleLeaves);
         // ⭐ CE-3216 S1 — authored weather: the Brain that creates the World Environment / a Weather Region owns it (dtWeather).
         brain.SetBit(GlobalComponentIds.WeatherConditions);
+        // ⭐ CE-13022 — the fibre-optic share: the Brain that loads the scenario owns it with the World Environment.
+        brain.SetBit(GlobalComponentIds.FibreOpticShare);
         // ⭐ CE-4623 AB-3 — an animal's state and a flock's: written by its brain (the fear system, the animal HSM) on the node running it (dtAnimalState, dtFlockState).
         brain.SetBit(GlobalComponentIds.AnimalState);
         brain.SetBit(GlobalComponentIds.FlockState);

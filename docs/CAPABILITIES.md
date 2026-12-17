@@ -584,7 +584,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - *(added `2026-11-16`)* **A realistic FPV pilot:** the drone dives on what its camera saw a moment ago, with the operator's delay, so a
   vehicle that turns hard at the last second can make it miss — though rarely by more than the warhead's wounding radius. ▶ `ua-drone-shelter` ✅
 - *(added `2026-11-16`)* **Shooting drones down:** an anti-drone shotgun, machine guns, cannon, air defence, and any rifle at close range;
-  the gunners stand and fire, everyone else takes cover. Drones can be made immune to jamming with one switch. (shown in `cc-battalion`)
+  the gunners stand and fire, everyone else takes cover. A scenario setting, the fibre-optic share (default 100 %), decides which drones a jammer can down: the drones it names as radio-guided lose their link inside an enemy jammer's bubble and come down where they are, the fibre-guided ones fly on (`header.world.FibreOpticShare`; the draw is fixed per drone). (CE-13022; shown in `cc-battalion`) ▶ ✅ `front-fibre-vs-jammer` · ✅ `front-radio-vs-jammer` (no editor row yet - NOTE to ui)
 - *(added `2026-11-15`)* **A radar SAM site:** a search radar finds aircraft, a tracking radar guides the missiles; aircraft get a radar
   warning when they are painted. ▶ `sam-site` ✅ (3 of 3, the same at 1, 4 and 8 threads) ([DESIGN_Radar_SAM](designs/air-attack/DESIGN_Radar_SAM.md))
 

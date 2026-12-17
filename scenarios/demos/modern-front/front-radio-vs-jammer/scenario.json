@@ -1,0 +1,70 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: the same FPV and jammer as front-fibre-vs-jammer (460 m apart, 400 m bubble), but the header sets World.FibreOpticShare.Share = 0: no drone is fibre-guided, every one is radio-guided (CE-13022, DESIGN_FPV_Drone 5f, D-3 / R-4403). Judge: (1) the drone is JAMMED where it crosses the bubble edge (DroneJamming.Jammed, the dive's BatteryOut = 2 - node state, so judged by its effect): it never gets within 300 m of the jammer and comes down short of it (its ground burst lands beyond y=100); (2) it never bursts on the jammer (within ~60 m of its start; it drives off under the dive). Check: scripts/scenario-regression.sh front-radio-vs-jammer",
+  "World": {
+   "FibreOpticShare": {
+    "Share": 0
+   }
+  }
+ },
+ "entities": {
+  "f1302201-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     960,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 113
+   },
+   "EntityInfo": {
+    "Name": "Jammer",
+    "ForceId": "Friend"
+   }
+  },
+  "f1302201-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     960,
+     520,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone Radio",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1302201-0000-4000-8000-000000000001"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

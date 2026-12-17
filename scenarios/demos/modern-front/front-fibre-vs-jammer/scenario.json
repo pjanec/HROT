@@ -1,0 +1,65 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: an FPV drone (TKB 403, AirPlatformAttack) starts 460 m from an enemy drone-jammer HMMWV (TKB 113, a 400 m bubble) at 60 m height and attacks it. The scenario sets NO fibre-optic share, so the default holds: 100 % - every drone is fibre-guided (CE-13022, DESIGN_FPV_Drone 5f; R-2109 'drones unjammable', now data). Judge: (1) the drone bursts on the jammer (within ~60 m of its start; it drives off under the dive) (the jammer cannot down a fibre drone); (2) the drone is never jammed - it never comes down short of the bubble's edge: it is never stuck outside 300 m of the jammer at the end, and it bursts. Check: scripts/scenario-regression.sh front-fibre-vs-jammer"
+ },
+ "entities": {
+  "f1302201-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     960,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 113
+   },
+   "EntityInfo": {
+    "Name": "Jammer",
+    "ForceId": "Friend"
+   }
+  },
+  "f1302201-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     960,
+     520,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone Fibre",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1302201-0000-4000-8000-000000000001"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

@@ -2,12 +2,13 @@
 state: LIVE
 build-state: READY-TO-BUILD after §9 — the critical review's decisions are RULED (R-4232…R-4235, 2026-11-14) and §9.5 re-cuts the slices with every fix; ⭐ where §9 and an earlier row disagree, §9 wins. Was: READY-TO-BUILD P-1…P-4 — ✅ APPROVED 2026-11-14 (R-4228 G-1…G-3, R-4229 G-7…G-10, R-4230 G-12, R-4231 road corridors G-21…G-25); P-5 the ground-shaping tool and P-6 ditches ✅ approved in principle, their mockup UX/ground-shaping-and-ditches.svg (2026-11-14); §4d binds the later terrain-editor design
 updated: 2026-11-14
-current-answer: ⭐ §9 the critical review (read FIRST — it overrides the rows it names) · the whole file — §1 the request, §2 INVENTORY, §3 the diagrams, §4 decisions, §4a the ground-shaping tool (P-5), §4b road corridors at import (P-1), §4c ditches (P-6), §4c-1 crater cover and foxholes, §4d ready for the terrain editor, §5 slices, §6 acceptance
+current-answer: ⭐ §9 the critical review (read FIRST — it overrides the rows it names) · the whole file — §1 the request, §2 INVENTORY, §3 the diagrams, §4 decisions, §4a the ground-shaping tool (P-5), §4b road corridors at import (P-1), §4c ditches (P-6), §4c-1 crater cover and foxholes, §4c-2 the dugout (CE-13020), §4d ready for the terrain editor, §5 slices, §6 acceptance
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
   - designs/modern-front/DESIGN_Fighting_Position.md — a fighting position is DERIVED from a Ditch-mode ground shape here (foxhole, ditch): its occupant points beside G-36 / V-29 / V-30's cover points
+  - designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — OWNS `OverheadCoverTest` (V3 / V8), which judges §4c-2's dugout roof
   - designs/modern-front/PLAN_Modern_Front.md — the modern-front programme; earthworks on a coarse grid and the at-ditch's banks (CE-13001, CE-13002)
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
   - DESIGN_Terrain_OSM_Bridges.md — PROPOSES that the net re-elevation (G-25) takes the DECK's height on bridged edges (a per-edge override), not the levelled ground under them
@@ -322,6 +323,138 @@ cover points are built once with the bake and immutable (`TerrainCoverProvider`)
 ### G-39 AS BUILT *(CE-11111, `2026-12-13`, unreal-ig)*
 
 `GroundPatches.SoilOf(world, x, y)` → `GroundSoil` (`FDP/Toolkits/Fdp.Toolkits/Terrain/GroundSoil.cs`), memoised per world, null mask (0 B) when nothing is dug. **The rule**: a `Ditch` / foxhole and a `Lower` shape are 255 inside their polygon and, over their skirt (the banks and spoil), `GroundShapes.Weight` — the SAME smooth weight the height uses, so the soil is exactly as far as the ground was dug; `Level`, `Raise` and berms are 0; a crater (`CraterTable`, the runtime `GroundDamage` ones too) is 255 inside its radius and fades linearly to 0 at its outer radius (the rim); overlapping diggings take the largest. **HROT's map**: `TerrainWorldMesh.GroundBins.GroundMaterialAt` tags every ground cell (plain and chunked) `soil-1`…`soil-4` (a quarter … all the way, from soil ≥ 32), `TerrainLayer3D.ColourOf` lerps `GroundColor` → `SoilColor` and the earth pattern shows from `soil-3`. ⚠ There was no "steep-bank earth rule" in the ground colouring to sit beside (measured: the 3-D layer colours a ground triangle by its material tag only) — the soil blend is the first slope-free ground tint. **The IG**: `HeightPatch.Soil` per sample (gateway DD-036 P-9); a crater is always soil by the client guide. Granularity: a ground cell is one tag (1–2 m cells), so the blend steps in four tints — the gateway sends the per-sample values, a client may blend finer.
+
+## 4c-2. The dugout — a covered hole for people *(CE-13020, MF-1c; backend, `2026-12-17`)*
+
+<!-- build-state of this section: READY-TO-BUILD (dispatched in HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming C-1; R-4402 scenario first) -->
+
+🔒 Handoff C-1 (coordinator, `2026-12-17`): *"ONE earthwork pick `dugout`: a foxhole carved as today + a log-and-earth roof slab over it (a solid prism
+the sight / fire queries already know) + an entry on one side; its hole stays a fighting position (FP-1). Reuse: the terrain's slab / prism kinds,
+`OverheadCoverTest`; ⛔ no second cover system."* · Research (`RESEARCH_Modern_Battlefield.md` §Fortifications): *"2025-style covered 2–3-person pits,
+a log-and-earth platoon dugout"*.
+
+### INVENTORY *(queries run `2026-12-17`)*
+
+| query | result |
+|---|---|
+| `search_graph name_pattern ".*OverheadCover.*"` | **1 class** `OverheadCoverTest` (`Spatial/Eqs/OverheadCoverTest.cs`) + 3 rails (`TerrainEqsTests.V3_*`); ⇒ the roof is judged by it, no second test |
+| grep `"foxhole"` over `FDP` `Hrot` (non-test) | **10 sites**: `FeatureKinds.Ditch` (the compile), `DitchPresets.Of`, `GroundShapes.ModeOf`, `InputSetChecks.GroundModes`, `TerrainPicks` (the Earthworks pick), `TerrainBirth` (its name), `TerrainFeatureGizmo` (the point tool), `GroundFeatureDetailsView` ×3 (presets, read-outs) |
+| terrain part kinds (`TerrainWorldParser`) | `prism` = a SOLID polygon from `baseZ` (default the LOWEST ground under it) to `baseZ + height` — in sight, fire, the navmesh soup; `slab` = a WALKABLE surface |
+| `QueryFireCore` (`TerrainWorld.cs:1269`) | the ground + **prisms** + door / pane leaves; ⛔ **no walkables** ⇒ a `slab` roof would hide a man from sight and stop no fragment ⇒ the roof is a **prism** |
+| `InsideFootprint(x, y)` callers | `TerrainWorldQuery.TryStandAt:84`, `EqsTerrainSight.InsideSolid:67`, `GroundDamage:205`, `VehicleFootprint:88` (band form when it has a height) — ⛔ **a prism's footprint is solid at EVERY height** ⇒ nothing could stand under a raised roof |
+| the band form `InsideFootprint(x, y, zLo, zHi)` | exists (CE-4366); used by `TerrainCoverProvider:318`, `ProneClearance:97` |
+| blast (`AreaEffectSystem.cs:212-245`) | fragments: the trace's resistance (a 0.7 m `timber` roof = 84 mm RHA ⇒ none through); blast: a CLOSED barrier multiplies `exp(−R/100)` (`IsClosedBarrier`: slab / ramp / door / a building's panel), an OPEN one shadows by diffraction, **floor 0.3** (`ShadowFloor`) |
+| `FightingPositions.Of` | a !Obstacle Ditch quad 0.9–1.8 m deep ⇒ a foxhole: two positions at its centre; deeper ⇒ none (`MaxDepth`: he cannot fire over the lip) |
+| infantry navmesh | `AgentHeight 1.8`, slope ≤ 46°, step 0.4 (`RecastNavmeshBaker.cs:68-75`) |
+| materials | `timber` 120 mm/m, `earth-berm` 60, `sandbags` 100 (`Terrain/Data/materials.json`) — no new material |
+
+### The parts — one pick, three terrain parts
+
+```mermaid
+classDiagram
+    class TerrainFeature {
+      <<existing, unmanaged>>
+      Kind = Ground
+      Template = "dugout"
+      HeadingDeg
+      Pad : depth override (0 = preset)
+    }
+    class FeatureKinds {
+      <<existing>>
+      Ditch(label, mode, …) JsonObject
+      +Dugout(key, at, heading) JsonObject[3]  «new»
+    }
+    class DitchPresets {
+      <<existing>>
+      Of(mode)
+      FoxholeLength
+      +Dugout dims «new consts»
+    }
+    class GroundShape {
+      <<existing>>
+      Mode Ditch · Obstacle false · Value depth · Polygon quad
+    }
+    class TerrainPrism {
+      <<existing>>
+      Kind Wall · BaseZ · TopZ · Material timber
+    }
+    class FightingPositions {
+      <<existing, unchanged>>
+      Of(world) : the open hole's 2 positions
+    }
+    class OverheadCoverTest {
+      <<existing, unchanged>>
+    }
+    class TerrainWorldQuery {
+      <<existing>>
+      TryStandAt(x, y, zHint) «band form: DG-3»
+    }
+    TerrainFeature --> FeatureKinds : compiled at save / live overlay
+    FeatureKinds --> GroundShape : ① fighting hole (foxhole, 1.0 m)
+    FeatureKinds --> GroundShape : ② shelter (2.0 m)
+    FeatureKinds --> TerrainPrism : ③ roof over ②
+    GroundShape --> FightingPositions : ① only (② is past MaxDepth)
+    TerrainPrism --> OverheadCoverTest : blocks the vertical line
+```
+*What the picture shows that prose hid:* nothing new is stored — the pick is ONE existing `TerrainFeature`, and every effect comes from three parts
+that existing readers already understand. The one changed READER is `TryStandAt` (DG-3).
+
+```mermaid
+sequenceDiagram
+    participant FPV as FPV / bomb (burst on the roof)
+    participant AE as AreaEffectSystem
+    participant TW as TerrainWorld.QueryFire
+    participant Man as the man on the shelter floor (−2.0 m)
+    FPV->>AE: DetonationNotification (burst at the roof top, +0.7 m)
+    loop each body point
+        AE->>TW: Trace(burst → point, Fire)
+        TW-->>AE: roof prism (timber, 0.7 m ⇒ 84 mm) [+ ground]
+        AE->>AE: fragments: transmission(84 mm) ⇒ 0
+    end
+    AE->>AE: blast: barrier × shadow(roof TopZ − his feet, ~0 m behind) — DG-4 decides which
+    AE-->>Man: damage = frag 0 + blast × (0.3 shadow | exp(−R/100) closed)
+```
+*What it shows:* fragments are already stopped; the open question is only the BLAST factor — the reason DG-4 is measured, not assumed.
+
+```mermaid
+graph TD
+    Pick["Earthworks pick 'Dugout' (TerrainPicks, ui lane catalogue)"] --> Feat["TerrainFeature.Ground template=dugout"]
+    Feat -->|save: OverlayCompiler / editor live overlay| FK["FeatureKinds.Dugout → 3 GeoJSON parts"]
+    FK --> Parser["TerrainWorldParser (every node, at load)"]
+    Parser --> Merge["TerrainWorldMerge: GroundShapes carve ①②"]
+    Parser --> Prisms["Prisms: roof ③"]
+    Merge --> Nav["navmesh bake (Recast: floor under the roof, 2.1 m clear ≥ 1.8)"]
+    Prisms --> Nav
+    Prisms --> Sight["sight / OverheadCoverTest"]
+    Prisms --> Fire["QueryFire → AreaEffectSystem (each frame, on bursts)"]
+    Merge --> FP["FightingPositions.Of (① only)"]
+    Prisms --> Stand["TryStandAt — band form (DG-3)"]
+```
+*What it shows:* every consumer is reached through the parse every node already does — no host can lack the roof; no new system, no new component.
+
+### Decisions
+
+| # | lean | why | rejected |
+|---|---|---|---|
+| **DG-1** | **one pick `dugout` = a `TerrainFeature.Ground` with template `dugout`** (a click + a heading, the foxhole's point tool), compiled into THREE parts: ① the **fighting hole** at the front — the foxhole part as built (2 × 1.5 × 1.0 m); ② the **shelter** behind it along the heading — a foxhole-mode quad 2.5 m long × 2.0 m wide × **2.0 m** deep; ③ the **roof** over ② — a `prism`, `timber`, **0.7 m** thick (logs + earth), footprint ② + 0.4 m on the back and the sides (resting on the ground), `baseZ` = the parser's default (the lowest natural ground under it) | three parts every reader knows; the front hole is the "entry on one side" AND the fighting position (FP-1) | a new `GroundShapeMode` or a dugout component (a second cover system) |
+| **DG-2** | **the shelter is NOT a fighting position**: 2.0 m > `MaxDepth` 1.8 ⇒ `FightingPositions.Of` skips it by its existing rule; the fighting hole ① keeps its two positions | a man under a roof cannot fire over a lip; no code change in FP | a dugout flag in `FightingPositions` |
+| **DG-3** | **standing under a RAISED solid**: `TryStandAt` (and `EqsTerrainSight.TryPlace`, which has a Z) reject a point only when a solid's height band meets the man's — `InsideFootprint(x, y, z, z + 1.8)` at the surface found — so a building (its base on the ground) is still solid at every standing height, a roof 2 m over the floor is not | the band form exists (CE-4366) and is index-backed; the one rule change that makes a covered space usable | ⛔ the XY-only callers that have no Z (`InsideSolid` on a bare XY, `GroundDamage`'s burst-on-a-solid) stay as they are — a burst ON the roof is a burst on a solid (no crater), correct |
+| **DG-4** | **the roof's blast factor is MEASURED by the scenario first** (row ②): fragments are stopped by the 84 mm already; the blast reaches him through the open-obstacle shadow (floor 0.3). ⭐ Lean if row ② is red: the dugout roof is a **CLOSED barrier** (the burst and the man are on opposite sides — he is enclosed), marked by the prism's label prefix `dugout-roof` → `IsClosedBarrier`; its transmission `exp(−R/100)` with R = the roof's resistance — so the roof's THICKNESS sets it (0.7 m timber ⇒ 0.43; the preset thickens to **1.2 m** (log + earth layers, R ≈ 144 ⇒ 0.24) only if 0.43 still wounds) | a roof is the textbook closed barrier; one data-driven factor, no special case per warhead | ⛔ a fixed "dugout blocks all blast" (a heavy bomb on a field dugout does kill — the scale follows R) |
+| **DG-5** | **the vehicles**: ① and ② are !Obstacle holes — closed to vehicles by their walls' slope (G-38), as the foxhole; the roof prism is a solid in the soup | nothing new | — |
+| **DG-6** | **the editor**: a *Dugout* tile in Earthworks (the foxhole's point tool) and its name in `TerrainBirth`, its preset in `DitchPresets` / `InputSetChecks.GroundModes`; the Details view's preset list is the ui lane's (a NOTE) | the pick reaches the author by the existing path | — |
+
+**Limitations (said):** TR-like coarseness — at 1 m posts the two holes merge into one sloped pit (G-37's limit; terrains are stored at 1 m since R-11027);
+the roof does not collapse or burn (a later item, beside `SolidDamage`); the XY-only EQS placement (`InsideSolid` without a Z) still treats the roof's
+footprint as solid, so an EQS generator that places by XY alone never proposes the shelter floor — the scenario places the man; the brain's own use of
+the dugout (seek it under a drone threat) is behaviors' (`OverheadCoverTest` already scores it).
+
+### Done when *(feature scenario first — R-4402)*
+
+`front-dugout-vs-bomber` (city-battle): a man on the shelter floor of a dugout and a man in an open foxhole, each under a drone's burst (an FPV dive /
+a bomber's drop at him). ① the dugout man is under overhead cover (a `field` row on the probe of `OverheadCoverTest` at his point, or an equivalent the
+grammar has) · ② `never` the dugout man's health < 100 · ③ control: the open-foxhole man is hit (his health < 100). Rails: the compile of a dugout
+(three parts, the roof over the shelter), `TryStandAt` under the roof true / inside a building false, `FightingPositions.Of` = the front hole's two
+only, `OverheadCoverTest` covered at the shelter, the blast through the roof (DG-4) — each red-proved.
 
 ## 4d. Ready for the terrain editor — what this design fixes NOW so later tools fit *(user `2026-11-14`)*
 
