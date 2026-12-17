@@ -346,7 +346,15 @@ namespace CarKinem.Systems
                 }
                 else
                 {
-                    turnRate = ManualMotion.Vehicle(ref pos2D, ref fwd2D, ref state, in @params, drive.Forward, drive.Steer, dt, drive.Brake, drive.Gear);   // ⭐ CE-4747 — + brake and gear (0 / 0 = as before)
+                    // ⭐⭐ CE-13013 — an OPERATOR's hull feels the grade too: the engine does not know who drives, so his top speeds take the AI's fall
+                    //   (HullGradeFactor — ONE rule), forward for the nose's way, reverse for the tail's. 📌 Was: the throttle's full speed on any grade
+                    var graded = @params;
+                    if (HullGrade(in @params, pos2D, fwd2D, tf.Position.Z, out float grade, out float climb))
+                    {
+                        graded.MaxSpeedFwd *= VehicleGrade.SpeedFactor(grade, climb);
+                        graded.MaxSpeedRev *= VehicleGrade.SpeedFactor(-grade, climb);
+                    }
+                    turnRate = ManualMotion.Vehicle(ref pos2D, ref fwd2D, ref state, in graded, drive.Forward, drive.Steer, dt, drive.Brake, drive.Gear);   // ⭐ CE-4747 — + brake and gear (0 / 0 = as before)
                     planar = fwd2D * state.Speed;
                 }
                 FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, planar, turnRate, walker, dt, hull: @params);
@@ -703,12 +711,7 @@ namespace CarKinem.Systems
             float finalTargetSpeed = MathF.Min(targetSpeedAfterAvoidance, maxCorneringSpeed) * speedSign;
             // ⭐⭐ CE-13004 (MF-1 B-2 VG-3; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a HULL's speed falls with the grade under it (the plane of its four corners,
             //   B-2a's pose: one reading), toward a crawl at its type's rating. 📐 PROBES_Trench_Slope Q3: an M1 and a technical kept 8 m/s on 19°.
-            float hullClimb = person ? 0f : VehicleGrade.ClimbOf(in @params);
-            if (hullClimb > 0f && _terrain != null && HullClearance.HasHull(in @params))
-            {
-                var under = Fdp.Toolkit.Tkb.Domain.BodyGeometry.HullPose(@params.Length, @params.Width, pos2D, MathF.Atan2(fwd2D.Y, fwd2D.X), _terrain, tf.Position.Z);
-                finalTargetSpeed *= VehicleGrade.SpeedFactor(speedSign * MathF.Tan(under.Pitch), hullClimb);
-            }
+            if (!person) finalTargetSpeed *= HullGradeFactor(in @params, pos2D, fwd2D, tf.Position.Z, speedSign);
             // ⭐⭐ CE-13003 (MF-1a SL-1/SL-2; 📄 docs/DESIGN_Terrain_Height.md §10) — a person ON THE GROUND keeps Tobler's share of his speed for the grade
             //   along his travel (a stair, a floor, a roof is never a grade). 📐 PROBES_Trench_Slope Q2: 2.0 m/s on the flat, on 25° and on a 45° berm flank.
             bool onGround = person && _terrain != null && GroundGrade.OnGround(_terrain, pos2D, tf.Position.Z);
@@ -993,6 +996,24 @@ namespace CarKinem.Systems
         /// ledge rule, the pose and the velocity (<paramref name="planar"/> — a manual person's carries his strafe). Returns whether a WALL
         /// held the step (⭐ CE-3286 — the recovery's trigger); <paramref name="hull"/> is the vehicle's, for its corners.
         /// </summary>
+        /// <summary>⭐⭐ CE-13004 (MF-1 B-2 VG-3; 📄 docs/DESIGN_Terrain_Height.md §10.1) — the share of its speed a HULL keeps on the grade under it (the plane of its
+        /// four corners, B-2a's pose: one reading), toward a crawl at its type's rating; <paramref name="sign"/> +1 driving nose-first, -1 tail-first. 1 with no
+        /// hull, no climb rating or no terrain. 📐 PROBES_Trench_Slope Q3: an M1 and a technical kept 8 m/s on 19°. ⭐ CE-13013 — the ONE rule for the AI's
+        /// target speed and an operator's top speeds alike.</summary>
+        private float HullGradeFactor(in VehicleParams p, Vector2 pos2D, Vector2 fwd2D, float z, float sign)
+            => HullGrade(in p, pos2D, fwd2D, z, out float grade, out float climb) ? VehicleGrade.SpeedFactor(sign * grade, climb) : 1f;
+
+        /// <summary>The grade (rise over run, nose-up positive) under a hull and its type's climb rating; false with no hull, no rating or no terrain.</summary>
+        private bool HullGrade(in VehicleParams p, Vector2 pos2D, Vector2 fwd2D, float z, out float grade, out float climb)
+        {
+            grade = 0f;
+            climb = VehicleGrade.ClimbOf(in p);
+            if (climb <= 0f || _terrain == null || !HullClearance.HasHull(in p)) return false;
+            var under = Fdp.Toolkit.Tkb.Domain.BodyGeometry.HullPose(p.Length, p.Width, pos2D, MathF.Atan2(fwd2D.Y, fwd2D.X), _terrain, z);
+            grade = MathF.Tan(under.Pitch);
+            return true;
+        }
+
         private bool FinishMove(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav,
             ref SimTransform tf, ref SimVelocity vel, Vector2 pos2D, Vector2 fwd2D, Vector2 planar, float yawRate, bool person, float dt,
             bool bentWalker = false, in VehicleParams hull = default)

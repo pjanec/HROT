@@ -4265,15 +4265,20 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>⭐ VG-3 — a tank sent at 8 m/s up 19° keeps ~1/3 of it (8 m/s on the flat). 📐 PROBES_Trench_Slope Q3: 7.9–8.0 m/s on 15–19°.
-        /// 🔴 Red-proof: no SpeedFactor in the hull's target ⇒ 8 m/s up the hill.</summary>
-        [Fact]
-        public void CE13004_ATankSentUp19Degrees_KeepsAThird_OnTheFlatAll()
+        /// 🔴 Red-proof: no SpeedFactor in the hull's target ⇒ 8 m/s up the hill. ⭐ CE-13013 — the same for an OPERATOR on full throttle (the engine does not
+        /// know who drives); 🔴 no grade on his top speeds ⇒ the hill run keeps the flat's speed.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13004_ATankSentUp19Degrees_KeepsAThird_OnTheFlatAll(bool manual)
         {
-            var flat = DriveNorth(Incline(19f), VehicleClass.Tank, -80f, 8f, 6f);
-            var hill = DriveNorth(Incline(19f), VehicleClass.Tank, 5f, 8f, 6f);
+            var flat = DriveNorth(Incline(19f), VehicleClass.Tank, -80f, 8f, 6f, manual);
+            var hill = DriveNorth(Incline(19f), VehicleClass.Tank, 5f, 8f, 6f, manual);
             float flatSpeed = (flat.At.Y + 80f) / 6f, hillSpeed = (hill.At.Y - 5f) / 6f;
             Assert.True(flatSpeed > 5f, $"flat {flatSpeed:F2} m/s");
-            Assert.InRange(hillSpeed / flatSpeed, 0.2f, 0.5f);
+            // ⚠ an operator starts from a standstill on full throttle: the flat run spends its 6 s accelerating (its mean is under the top) while the
+            //   hill's slowed cap is reached early ⇒ his ratio reads higher (📐 0.58); with no grade on his top speeds both runs accelerate alike (≈ 1)
+            Assert.InRange(hillSpeed / flatSpeed, 0.2f, manual ? 0.7f : 0.5f);
         }
 
         /// <summary>
