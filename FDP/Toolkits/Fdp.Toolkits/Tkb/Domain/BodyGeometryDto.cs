@@ -119,28 +119,68 @@ namespace Fdp.Toolkit.Tkb.Domain
 
             // Least-squares plane g = a + b·u + c·v in BODY-horizontal axes (u forward, v left) through the ground under each contact.
             float cos = MathF.Cos(yaw), sin = MathF.Sin(yaw);
-            double su = 0, sv = 0, sg = 0, suu = 0, svv = 0, suv = 0, sug = 0, svg = 0;
             int n = contacts.Count;
-            foreach (var c in contacts)
+            Span<float> u = n <= 32 ? stackalloc float[n] : new float[n];
+            Span<float> v = n <= 32 ? stackalloc float[n] : new float[n];
+            Span<float> g = n <= 32 ? stackalloc float[n] : new float[n];
+            for (int i = 0; i < n; i++)
             {
+                var c = contacts[i];
                 float wx = xy.X + c.X * cos - c.Y * sin, wy = xy.Y + c.X * sin + c.Y * cos;
-                double g = groundHeightAt(wx, wy);
-                su += c.X; sv += c.Y; sg += g; suu += c.X * c.X; svv += c.Y * c.Y; suv += c.X * c.Y; sug += c.X * g; svg += c.Y * g;
+                u[i] = c.X; v[i] = c.Y; g[i] = groundHeightAt(wx, wy);
             }
-            // Solve the 3×3 normal equations by Cramer's rule.
-            double[,] m = { { n, su, sv }, { su, suu, suv }, { sv, suv, svv } };
-            double det = Det(m);
-            if (Math.Abs(det) < 1e-9)
+            if (!PlaneFit(u, v, g, out double a, out double b, out double cc))
                 return new RestingPose(groundHeightAt(xy.X, xy.Y) + h, (Fdp.Core.Angle)(0f), (Fdp.Core.Angle)(0f));   // collinear contacts: no plane
-            double a = Det(new double[,] { { sg, su, sv }, { sug, suu, suv }, { svg, suv, svv } }) / det;
-            double b = Det(new double[,] { { n, sg, sv }, { su, sug, suv }, { sv, svg, svv } }) / det;
-            double cc = Det(new double[,] { { n, su, sg }, { su, suu, sug }, { sv, suv, svg } }) / det;
+            return PoseOn(a, b, cc, h);
+        }
 
-            float pitch = MathF.Atan((float)b);          // ground rising ahead ⇒ nose up
-            float roll = MathF.Atan((float)cc);          // ground rising to the left ⇒ left side up
-            // The reference point sits h above the plane along the plane's normal; for these slopes its height over the plane
-            // at the reference XY is h / cos(tilt).
-            float tilt = MathF.Atan(MathF.Sqrt((float)(b * b + cc * cc)));
+        /// <summary>
+        /// ⭐⭐ <c>CE-13011</c> (MF-1 B-2a, R-4404; 📄 docs/DESIGN_Terrain_Height.md §10.1 VG-6) — the pose of a ground HULL <paramref name="length"/> × <paramref name="width"/>
+        /// (ground-centred) at <paramref name="xy"/> facing <paramref name="yaw"/>: the ground under its FOUR corners (<see cref="Fdp.Toolkit.World.IWorldQuery.HullPointZ"/>,
+        /// a deck counts, a wall top never, a solid's top never — <see cref="Fdp.Toolkit.World.IWorldQuery.TryStandAt"/>) through the same plane fit as <see cref="RestingPose"/> — pitch from the front pair against the rear, roll from the left
+        /// against the right, the centre ON the plane (so a hull bridges a ditch). Allocation-free: the per-entity kinematics phase calls it every step.
+        /// </summary>
+        public static RestingPose HullPose(float length, float width, Vector2 xy, float yaw, Fdp.Toolkit.World.IWorldQuery world, float zHint)
+        {
+            float cos = MathF.Cos(yaw), sin = MathF.Sin(yaw), hl = length * 0.5f, hw = width * 0.5f;
+            Span<float> u = stackalloc float[4] { hl, hl, -hl, -hl };
+            Span<float> v = stackalloc float[4] { hw, -hw, hw, -hw };
+            Span<float> g = stackalloc float[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float x = xy.X + u[i] * cos - v[i] * sin, y = xy.Y + u[i] * sin + v[i] * cos;
+                // a corner INSIDE a solid (an obstacle's box a hull is crushing, a wall it is held at) does not rest on its top: the ground there
+                // (📐 found by CE4600's rail: two corners on a sandbag box lifted an IFV 0.5 m)
+                g[i] = world.TryStandAt(x, y, zHint, out _) ? world.HullPointZ(x, y, zHint) : world.GroundHeightAt(x, y);
+            }
+            if (!PlaneFit(u, v, g, out double a, out double b, out double cc))
+                return new RestingPose(world.HullPointZ(xy.X, xy.Y, zHint), (Fdp.Core.Angle)(0f), (Fdp.Core.Angle)(0f));
+            return PoseOn(a, b, cc, 0f);
+        }
+
+        /// <summary>The least-squares plane g = a + b·u + c·v through the samples (Cramer's rule on the 3×3 normal equations); false when they are collinear.</summary>
+        private static bool PlaneFit(ReadOnlySpan<float> u, ReadOnlySpan<float> v, ReadOnlySpan<float> g, out double a, out double b, out double c)
+        {
+            double su = 0, sv = 0, sg = 0, suu = 0, svv = 0, suv = 0, sug = 0, svg = 0;
+            int n = u.Length;
+            for (int i = 0; i < n; i++)
+            {
+                su += u[i]; sv += v[i]; sg += g[i]; suu += u[i] * u[i]; svv += v[i] * v[i]; suv += u[i] * v[i]; sug += u[i] * g[i]; svg += v[i] * g[i];
+            }
+            double det = Det3(n, su, sv, su, suu, suv, sv, suv, svv);
+            if (Math.Abs(det) < 1e-9) { a = b = c = 0; return false; }
+            a = Det3(sg, su, sv, sug, suu, suv, svg, suv, svv) / det;
+            b = Det3(n, sg, sv, su, sug, suv, sv, svg, svv) / det;
+            c = Det3(n, su, sg, su, suu, sug, sv, suv, svg) / det;
+            return true;
+        }
+
+        /// <summary>The pose on plane (a, b, c): ground rising ahead ⇒ nose up, rising to the left ⇒ left side up; the reference point <paramref name="h"/> above it
+        /// along its normal (for these slopes h / cos tilt over the plane at the reference XY).</summary>
+        private static RestingPose PoseOn(double a, double b, double c, float h)
+        {
+            float pitch = MathF.Atan((float)b), roll = MathF.Atan((float)c);
+            float tilt = MathF.Atan(MathF.Sqrt((float)(b * b + c * c)));
             return new RestingPose((float)a + h / MathF.Cos(tilt), (Fdp.Core.Angle)(pitch), (Fdp.Core.Angle)(roll));
         }
 
@@ -150,9 +190,7 @@ namespace Fdp.Toolkit.Tkb.Domain
                * Quaternion.CreateFromAxisAngle(Vector3.UnitY, -pose.Pitch)
                * Quaternion.CreateFromAxisAngle(Vector3.UnitX, pose.Roll);
 
-        private static double Det(double[,] m)
-            => m[0, 0] * (m[1, 1] * m[2, 2] - m[1, 2] * m[2, 1])
-             - m[0, 1] * (m[1, 0] * m[2, 2] - m[1, 2] * m[2, 0])
-             + m[0, 2] * (m[1, 0] * m[2, 1] - m[1, 1] * m[2, 0]);
+        private static double Det3(double m00, double m01, double m02, double m10, double m11, double m12, double m20, double m21, double m22)
+            => m00 * (m11 * m22 - m12 * m21) - m01 * (m10 * m22 - m12 * m20) + m02 * (m10 * m21 - m11 * m20);
     }
 }

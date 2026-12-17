@@ -77,6 +77,10 @@ namespace Hrot.Map.Definitions.Tkb
         public float OffRoadOpen { get; set; }
         public float OffRoadScrub { get; set; }
         public float OffRoadForest { get; set; }
+
+        /// <summary>⭐ CE-13005 (MF-1 B-2, VG-2) — this type's climb grade (degrees); 0 = not authored ⇒ tracked 30, wheeled 20
+        /// (<c>VehicleParametersDto.MaxClimbDegrees</c>).</summary>
+        public float MaxClimbDegrees { get; set; }
         
         /// <summary>
         /// Fuel capacity in liters (0 = unlimited).

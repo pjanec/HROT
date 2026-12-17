@@ -1,0 +1,29 @@
+using System;
+using System.Numerics;
+using Fdp.Toolkit.World;
+
+namespace CarKinem.Controllers
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13003</c> (MF-1a; 📄 docs/DESIGN_Terrain_Height.md §10 SL-2) — the GROUND's grade where a mover is: read from the height grid only
+    /// (<see cref="IWorldQuery.GroundHeightAt"/>), so a stair, a ramp, a roof or a floor is never a grade. The ONE reading the person's speed and step limit
+    /// use (and B-2's vehicle grade). Read-only and allocation-free: safe in the per-entity kinematics phase.
+    /// </summary>
+    public static class GroundGrade
+    {
+        /// <summary>Half the central difference's base (m): ±0.5 m spans one cell of a 1 m grid.</summary>
+        public const float SampleMetres = 0.5f;
+
+        /// <summary>The ground's rise per metre at <paramref name="at"/> along the unit direction <paramref name="dir"/> (negative = falling).</summary>
+        public static float Along(IWorldQuery world, Vector2 at, Vector2 dir)
+        {
+            var a = at + dir * SampleMetres;
+            var b = at - dir * SampleMetres;
+            return (world.GroundHeightAt(a.X, a.Y) - world.GroundHeightAt(b.X, b.Y)) / (2f * SampleMetres);
+        }
+
+        /// <summary>Is a body at height <paramref name="z"/> standing on the GROUND at <paramref name="at"/> (not a floor, a roof, a deck)?</summary>
+        public static bool OnGround(IWorldQuery world, Vector2 at, float z)
+            => MathF.Abs(z - world.GroundHeightAt(at.X, at.Y)) <= HumanGait.OnFloorTolerance;
+    }
+}

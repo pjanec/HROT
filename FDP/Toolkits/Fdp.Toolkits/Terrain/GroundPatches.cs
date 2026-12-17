@@ -408,7 +408,7 @@ namespace Fdp.Toolkit.Terrain
         Raise = 1,
         /// <summary>The natural ground − <see cref="GroundShape.Value"/>.</summary>
         Lower = 2,
-        /// <summary>⭐ CE-4593 (P-6, G-26) — a DITCH / foxhole strip: the natural ground − <see cref="GroundShape.Value"/> with STEEP banks (a skirt of 0.6 × the depth + 0.3 m — infantry's 60° walls, G-38).</summary>
+        /// <summary>⭐ CE-4593 (P-6, G-26) — a DITCH / foxhole strip: the natural ground − <see cref="GroundShape.Value"/> with banks of 1.5 × the depth (⭐ CE-13002: ≤ 45°, a man scrambles them, a vehicle cannot; ⛔ SUPERSEDED CE-4593's 0.6 × depth + 0.3 m — 63° at-ditch walls).</summary>
         Ditch = 3,
     }
 
@@ -493,7 +493,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-11111 — the skirt of a shape whose depth is its own value (every mode but <see cref="GroundShapeMode.Level"/>, which needs the ground under it): ONE rule for the height and the soil mask.</summary>
         public static float SkirtOf(in GroundShape s)
         {
-            if (s.Mode == GroundShapeMode.Ditch) return 0.6f * MathF.Abs(s.Value) + 0.3f;   // ⭐ CE-4593 — steep banks
+            // ⭐ CE-13002 (MF-1a SL-5; 📄 docs/DESIGN_Terrain_Height.md §10) — a ditch's banks are ≤ 45° like any cut (V-16): a man scrambles them, a vehicle
+            //   (≤ 30°) cannot. ⛔ SUPERSEDED CE-4593's 0.6·d + 0.3 — an at-ditch's banks were 63°, above every walker's limit (G-38 says "~45°, walkable").
+            if (s.Mode == GroundShapeMode.Ditch) return GroundPatches.SkirtPerMetreOfCut * MathF.Abs(s.Value);
             return MathF.Max(GroundPatches.MinSkirt, GroundPatches.SkirtPerMetreOfCut * MathF.Abs(s.Value));
         }
 
@@ -581,7 +583,7 @@ namespace Fdp.Toolkit.Terrain
 
         private static bool Reaches(Vector2[] quad, in GroundShape s, IReadOnlyList<RoadCorridor> corridors)
         {
-            float half = 0.5f * MathF.Max(Vector2.Distance(quad[0], quad[1]), Vector2.Distance(quad[0], quad[3])), bank = 0.6f * MathF.Abs(s.Value) + 0.3f;
+            float half = 0.5f * MathF.Max(Vector2.Distance(quad[0], quad[1]), Vector2.Distance(quad[0], quad[3])), bank = SkirtOf(s);   // ⭐ CE-13002 — the ditch's own banks (one rule)
             var centre = (quad[0] + quad[2]) * 0.5f;
             foreach (var c in corridors)
                 if (c.Line.Length >= 2 && RoadCorridors.Nearest(c.Line, centre, out _) < c.HalfWidth + bank + half) return true;

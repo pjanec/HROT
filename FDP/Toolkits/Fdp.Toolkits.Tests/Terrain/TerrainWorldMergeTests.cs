@@ -530,8 +530,9 @@ namespace Fdp.Toolkit.Terrain.Tests
             => FeatureExpander.OfKind(TerrainFeature.Ground, key, mode, heading, depth, order, at, line, FlatBase(), new TerrainAssets(), Array.Empty<string?>())[0];
 
         /// <summary>
-        /// ⭐ G-26 / G-28 — a ditch drawn along a line is 2 m wide × 1 m deep with steep banks, an obstacle area (every vehicle keeps out, D-2); an anti-tank ditch 4 × 2 m;
-        /// a foxhole at a click and a heading a 2 m dip, no obstacle. 🔴 Red-proof: a ditch's skirt the Lower's (1.5 × depth) ⇒ the bank point 1.5 m out is too deep.
+        /// ⭐ G-26 / G-28 — a ditch drawn along a line is 2 m wide × 1 m deep, an obstacle area (every vehicle keeps out, D-2); an anti-tank ditch 4 × 2 m;
+        /// a foxhole at a click and a heading a 2 m dip, no obstacle. ⭐ CE-13002 (MF-1a SL-5, D-1) — its banks are 1.5 × its depth wide, so never steeper than 45°
+        /// (a man scrambles them); ⛔ SUPERSEDED CE-4593's 0.6·d + 0.3 steep bank (63° on an at-ditch). 🔴 Red-proof: the old skirt ⇒ the steepest bank is above 45°.
         /// </summary>
         [Fact]
         public void CE4593_ADitch_IsASteepBankedStrip_AndAnObstacle_AFoxholeADip()
@@ -542,17 +543,47 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Ditch("f", "foxhole", 0f, 3, new Vector2(0f, -40f), 90f)));
             Assert.Equal(-1f, merged.GroundHeightAt(0f, 0f), 3);          // the floor
             Assert.Equal(-1f, merged.GroundHeightAt(5f, 0.9f), 2);        // still the floor at the edge of its 2 m
-            Assert.Equal(0f, merged.GroundHeightAt(0f, 2.0f), 3);          // past the 0.9 m bank: untouched
+            Assert.Equal(0f, merged.GroundHeightAt(0f, 4.0f), 3);          // past the bank (1.5 × depth, CE-13002): untouched
+            // ⭐ CE-13002 — no bank steeper than a man's limit (45°), sampled across both ditches every 5 cm
+            foreach (float yc in new[] { 0f, 30f })
+                for (float y = yc - 5f; y < yc + 5f; y += 0.05f)
+                {
+                    float grade = MathF.Abs(merged.GroundHeightAt(0f, y + 0.05f) - merged.GroundHeightAt(0f, y)) / 0.05f;
+                    Assert.True(grade <= MathF.Tan(global::CarKinem.Controllers.HumanGait.MaxSlopeDegrees * MathF.PI / 180f) + 0.02f,
+                        $"the ditch at y {yc} has a bank of {MathF.Atan(grade) * 180f / MathF.PI:F1}° at y {y:F2}");
+                }
             Assert.Equal(-2f, merged.GroundHeightAt(0f, 30f), 3);          // the anti-tank ditch
             Assert.Equal(-1f, merged.GroundHeightAt(0f, -40f), 3);         // the foxhole
             Assert.Equal(-1f, merged.GroundHeightAt(0.9f, -40f), 2);       // along its heading (east)
-            Assert.Equal(0f, merged.GroundHeightAt(0f, -42.5f), 3);        // across it, past its bank
+            Assert.Equal(0f, merged.GroundHeightAt(0f, -43f), 3);          // across it, past its bank (1.5 × depth, CE-13002; the next post)
             var obstacles = merged.GroundShapes.Where(g => g.Obstacle).ToList();
             Assert.Equal(2, obstacles.Count);                              // the two ditches, not the foxhole
             Assert.Equal(4, Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged).Count);   // two triangles each
             Assert.All(Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged), v => Assert.Equal(Fdp.Toolkit.Navigation.Recast.NavDoorways.CraterArea, v.Area));
         }
     
+        /// <summary>
+        /// ⭐ CE-13007 (MF-1 B-2 VG-5, D-2; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a vehicle sent onto an anti-tank ditch's FLOOR (a point it cannot stand on) is routed to
+        /// the NEAREST point it can reach, not refused; "is there a path to the floor?" still answers no. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
+        /// 🔴 Red-proof: no nearest-point step in RoutePlanner ⇒ no route.
+        /// </summary>
+        [Fact]
+        public void CE13007_SentOntoAnAntiTankDitchFloor_AVehicleIsRoutedToTheNearestPointItCanReach()
+        {
+            var merged = TerrainWorldMerge.Merge(FlatBase(), ShapeOverlay(
+                Ditch("a", "at-ditch", 0f, 1, Vector2.Zero, 0f, new Vector2(-20f, 30f), new Vector2(20f, 30f))));
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Vehicle, TileCache = null }.Build(merged)!;
+            var from = new Vector3(0f, -20f, 0f); var floor = new Vector3(0f, 30f, -2f);
+            uint mask = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle;
+            var planner = new Fdp.Toolkit.Navigation.RoutePlanner();
+            var backend = planner.Plan(new Fdp.Toolkit.Navigation.RouteQuery(from, floor, Fdp.Toolkit.Navigation.RoadUse.Neutral, Fdp.Toolkit.Navigation.NavigationBackend.Auto, mask),
+                default, nav, null, out _);
+            Assert.NotNull(backend);
+            var end = planner.Points[^1];
+            Assert.InRange(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(floor.X, floor.Y)), 2f, 12f);   // near the ditch, not in it
+            Assert.False(nav.PathExists(from, floor, mask));                                                        // and still no path to the floor itself
+        }
+
         /// <summary>
         /// ⭐ CE-5014 (user finding `2026-11-16`: "fences or ditches … are shown under the terrain, probably at zero altitude") — an overlay's pieces stand on the BASE's
         /// relief: a fence and a lone tree drawn on a 50 m slope have their base on the ground under them (the LOWEST along / under, TH-C), not at the overlay's flat

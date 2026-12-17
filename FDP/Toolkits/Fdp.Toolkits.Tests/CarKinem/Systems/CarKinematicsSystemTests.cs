@@ -4118,6 +4118,194 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        // ── ⭐⭐ CE-13003 (MF-1a SL-1…SL-3, D-1; 📄 docs/DESIGN_Terrain_Height.md §10) — a man feels the grade: Tobler's speed, a scramble, never above 45° ──
+
+        /// <summary>A 1 m grid, flat for y ≤ 0 and rising northwards at <paramref name="degrees"/> beyond (z = tan θ · y).</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld Incline(float degrees)
+        {
+            int n = 201; var h = new float[n * n]; float tan = MathF.Tan(degrees * MathF.PI / 180f);
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) h[r * n + c] = MathF.Max(0f, r - 100f) * tan;
+            return new Fdp.Toolkit.Terrain.TerrainWorld { Name = "incline", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f),
+                Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
+        }
+
+        /// <summary>A man at (0, <paramref name="startY"/>) on <paramref name="world"/>'s ground, sent north at <paramref name="speed"/>; walks <paramref name="seconds"/>, returns where he got.</summary>
+        private static Vector3 WalkNorth(Fdp.Toolkit.Terrain.TerrainWorld world, float startY, float speed, float seconds, bool manual = false)
+        {
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, manual ? new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f, Yaw = MathF.PI / 2f } : null);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(0f, startY, world.GroundHeightAt(0f, startY)), Rotation = SimMath.FacingNorth });
+            if (!manual) repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(0f, 90f, 0f), TargetSpeed = speed, ArrivalRadius = 0.3f });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            int frames = (int)(seconds * 60f);
+            for (int i = 0; i < frames; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            repo.Dispose();
+            return at;
+        }
+
+        /// <summary>⭐ SL-1 — Tobler, relative to the flat: fastest a touch downhill, 0.54 at 10°, 0.20 at 25°, the scramble floor from 35°; never above the wanted speed.</summary>
+        [Fact]
+        public void CE13003_SlopeSpeed_IsTobler_RelativeToTheFlat_FlooredAtTheScramble()
+        {
+            static float G(float deg) => MathF.Tan(deg * MathF.PI / 180f);
+            Assert.Equal(2f, global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, 0f), 3);
+            Assert.Equal(2f, global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(-2.9f)), 3);                // the fastest grade: no faster than wanted
+            Assert.InRange(global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(10f)) / 2f, 0.50f, 0.58f);
+            Assert.InRange(global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(25f)) / 2f, 0.18f, 0.22f);
+            Assert.True(global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(-25f)) < global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(-10f)));   // a steep descent is slower too
+            Assert.Equal(global::CarKinem.Controllers.HumanGait.ScrambleSpeed, global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, G(40f)), 3);
+            Assert.Equal(0.2f, global::CarKinem.Controllers.HumanGait.SlopeSpeed(0.2f, G(40f)), 3);               // a slower wish is kept
+            Assert.False(global::CarKinem.Controllers.HumanGait.SteeperThanWalkable(G(44f)));
+            Assert.True(global::CarKinem.Controllers.HumanGait.SteeperThanWalkable(G(46f)));
+        }
+
+        /// <summary>
+        /// ⭐ SL-1/SL-2 — up a 20° hill a man sent at 2 m/s keeps Tobler's share (~0.3), and on the flat all of it. 📐 PROBES_Trench_Slope Q2: 2.0 m/s on 0° and 25°.
+        /// 🔴 Red-proof: no SlopeSpeed in the person's target ⇒ he climbs ~2 m/s.
+        /// </summary>
+        [Fact]
+        public void CE13003_AManSentUpA20DegreeHill_KeepsToblersShare_OnTheFlatAllOfIt()
+        {
+            var flat = WalkNorth(Incline(20f), -60f, 2f, 10f);
+            Assert.InRange(flat.Y - -60f, 17f, 20.5f);                               // ~2 m/s on the flat
+            var hill = WalkNorth(Incline(20f), 5f, 2f, 10f);
+            float speed = (hill.Y - 5f) / 10f;
+            float tobler = global::CarKinem.Controllers.HumanGait.SlopeSpeed(2f, MathF.Tan(20f * MathF.PI / 180f));
+            Assert.InRange(speed, tobler * 0.85f, tobler * 1.1f);
+            Assert.Equal(hill.Y * MathF.Tan(20f * MathF.PI / 180f), hill.Z, 1);      // on the hillside
+        }
+
+        /// <summary>
+        /// ⭐ SL-1/SL-3 — a 40° bank is scrambled at 0.3 m/s; a 50° one is never climbed: he stops at its foot — sent by the AI or driven by an operator (FinishMove, CE-3173).
+        /// 🔴 Red-proof: no slope rule in FinishMove ⇒ he walks up the 50° bank.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13003_A40DegreeBankIsScrambled_A50DegreeOneNeverClimbed(bool manual)
+        {
+            var scramble = WalkNorth(Incline(40f), 2f, 2f, 10f, manual);
+            Assert.InRange(scramble.Y - 2f, 2f, 3.5f);                               // ~0.3 m/s up 40°
+            var wall = WalkNorth(Incline(50f), -3f, 2f, 10f, manual);
+            Assert.InRange(wall.Y, -1f, 0.6f);                                       // at the foot of the 50° slope
+            Assert.True(wall.Z < 0.6f, $"he must not climb it: z {wall.Z:F2}");
+        }
+
+        /// <summary>⭐ SL-3 — a man already on ground steeper than 45° (spawned there) may step DOWN off it: the rule never pins him. 🔴 Red-proof: drop the
+        /// downhill clause ⇒ he stands on the 50° slope for good.</summary>
+        [Fact]
+        public void CE13003_AManOnSteepGround_MayStepOffIt()
+        {
+            var w = Incline(50f);
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(w);
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(0f, 3f, w.GroundHeightAt(0f, 3f)), Rotation = SimMath.FromYaw(-MathF.PI / 2f) });
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(0f, -10f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.3f });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            for (int i = 0; i < 1500; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            Assert.True(repo.GetComponent<SimTransform>(e).Position.Y < 0f, $"he came down: y {repo.GetComponent<SimTransform>(e).Position.Y:F2}");
+            repo.Dispose();
+        }
+
+        // ── ⭐⭐ CE-13004…13006 / CE-13011 (MF-1 B-2 VG-3/VG-4, B-2a VG-6; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a hull feels the grade and rests on the ground ──
+
+        /// <summary>A <paramref name="cls"/> hull at (0, <paramref name="startY"/>) on <paramref name="world"/>, sent north at <paramref name="speed"/> (or driven
+        /// full ahead by an operator); after <paramref name="seconds"/> returns where it is and its pitch / roll (degrees, from its rotation).</summary>
+        private static (Vector3 At, float PitchDeg, float RollDeg, float MaxPitchStepDeg) DriveNorth(Fdp.Toolkit.Terrain.TerrainWorld world, VehicleClass cls,
+            float startY, float speed, float seconds, bool manual = false, float maxClimb = 0f)
+        {
+            var (repo, e) = ManualWorld(cls, manual ? new Fdp.Toolkit.Navigation.ManualDrive { Forward = 1f } : null);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            var p = repo.GetComponent<VehicleParams>(e); p.MaxClimbDegrees = maxClimb; repo.SetComponent(e, p);
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(0f, startY, world.GroundHeightAt(0f, startY)), Rotation = SimMath.FacingNorth });
+            if (!manual) repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(0f, 95f, 0f), TargetSpeed = speed, ArrivalRadius = 1f });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            float lastPitch = 0f, maxStep = 0f;
+            int frames = (int)(seconds * 60f);
+            for (int i = 0; i < frames; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                float pitchNow = MathF.Asin(Math.Clamp(Vector3.Transform(Vector3.UnitX, repo.GetComponent<SimTransform>(e).Rotation).Z, -1f, 1f));
+                if (i > 0) maxStep = MathF.Max(maxStep, MathF.Abs(pitchNow - lastPitch));
+                lastPitch = pitchNow;
+            }
+            var tf = repo.GetComponent<SimTransform>(e);
+            var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation); var l3 = Vector3.Transform(Vector3.UnitY, tf.Rotation);
+            float pitch = MathF.Asin(Math.Clamp(f3.Z, -1f, 1f));
+            float roll = MathF.Asin(Math.Clamp(l3.Z / MathF.Cos(pitch), -1f, 1f));
+            repo.Dispose();
+            const float D = 180f / MathF.PI;
+            return (tf.Position, pitch * D, roll * D, maxStep * D);
+        }
+
+        /// <summary>⭐ VG-2/VG-3 — the grade table: by class (tank 30, truck 25, car 20, bus 15), authored wins; the speed falls with sin θ to a crawl at the rating.</summary>
+        [Fact]
+        public void CE13005_TheGradeTable_ByClassAuthoredWins_SpeedFallsToACrawl()
+        {
+            Assert.Equal(30f, global::CarKinem.Controllers.VehicleGrade.ClimbOf(VehiclePresets.GetPreset(VehicleClass.Tank)));
+            Assert.Equal(25f, global::CarKinem.Controllers.VehicleGrade.ClimbOf(VehiclePresets.GetPreset(VehicleClass.Truck)));
+            Assert.Equal(20f, global::CarKinem.Controllers.VehicleGrade.ClimbOf(VehiclePresets.GetPreset(VehicleClass.PersonalCar)));
+            Assert.Equal(15f, global::CarKinem.Controllers.VehicleGrade.ClimbOf(VehiclePresets.GetPreset(VehicleClass.Bus)));
+            var authored = VehiclePresets.GetPreset(VehicleClass.PersonalCar); authored.MaxClimbDegrees = 27f;
+            Assert.Equal(27f, global::CarKinem.Controllers.VehicleGrade.ClimbOf(authored));
+            static float G(float deg) => MathF.Tan(deg * MathF.PI / 180f);
+            Assert.Equal(1f, global::CarKinem.Controllers.VehicleGrade.SpeedFactor(0f, 30f), 3);
+            Assert.InRange(global::CarKinem.Controllers.VehicleGrade.SpeedFactor(G(19f), 30f), 0.33f, 0.37f);     // the probe's M1 on 19°: 1 − sin19/sin30
+            Assert.Equal(global::CarKinem.Controllers.VehicleGrade.Crawl, global::CarKinem.Controllers.VehicleGrade.SpeedFactor(G(30f), 30f), 3);
+            Assert.True(global::CarKinem.Controllers.VehicleGrade.SpeedFactor(G(-20f), 30f) < 1f && global::CarKinem.Controllers.VehicleGrade.SpeedFactor(G(-20f), 30f) >= global::CarKinem.Controllers.VehicleGrade.DescentFloor);
+            Assert.True(global::CarKinem.Controllers.VehicleGrade.Beyond(G(26f), 25f));
+            Assert.False(global::CarKinem.Controllers.VehicleGrade.Beyond(G(-40f), 25f));                        // downhill is never "beyond"
+        }
+
+        /// <summary>⭐ VG-3 — a tank sent at 8 m/s up 19° keeps ~1/3 of it (8 m/s on the flat). 📐 PROBES_Trench_Slope Q3: 7.9–8.0 m/s on 15–19°.
+        /// 🔴 Red-proof: no SpeedFactor in the hull's target ⇒ 8 m/s up the hill.</summary>
+        [Fact]
+        public void CE13004_ATankSentUp19Degrees_KeepsAThird_OnTheFlatAll()
+        {
+            var flat = DriveNorth(Incline(19f), VehicleClass.Tank, -80f, 8f, 6f);
+            var hill = DriveNorth(Incline(19f), VehicleClass.Tank, 5f, 8f, 6f);
+            float flatSpeed = (flat.At.Y + 80f) / 6f, hillSpeed = (hill.At.Y - 5f) / 6f;
+            Assert.True(flatSpeed > 5f, $"flat {flatSpeed:F2} m/s");
+            Assert.InRange(hillSpeed / flatSpeed, 0.2f, 0.5f);
+        }
+
+        /// <summary>
+        /// ⭐ VG-4 (CE-13006) — a car (20°) never climbs 25°, sent by the AI or driven full ahead by an operator; a tank (30°) does. 🔴 Red-proof: no limit in
+        /// FinishMove ⇒ the car drives up the 25° slope.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13006_ACarNeverClimbsPastItsGrade_OnOrOffAPath_ATankDoes(bool manual)
+        {
+            var car = DriveNorth(Incline(25f), VehicleClass.PersonalCar, -12f, 6f, 12f, manual);
+            Assert.True(car.At.Z < 1.5f, $"the car must stop at the foot: z {car.At.Z:F2}, y {car.At.Y:F1}");
+            var tank = DriveNorth(Incline(25f), VehicleClass.Tank, -12f, 6f, 20f, manual);
+            Assert.True(tank.At.Z > 3f, $"the tank climbs 25°: z {tank.At.Z:F2}");
+        }
+
+        /// <summary>
+        /// ⭐ VG-6 (CE-13011) — on a 15° hill a hull pitches with the ground (within 2°), on the flat it stays level, and its pitch never steps faster than
+        /// HullTiltRadPerS. 🔴 Red-proof: heading-only rotation ⇒ pitch 0 on the hill.
+        /// </summary>
+        [Fact]
+        public void CE13011_AHullPitchesWithTheGround_LevelOnTheFlat_EasedLikeASuspension()
+        {
+            var hill = DriveNorth(Incline(15f), VehicleClass.Tank, 10f, 2f, 4f);
+            Assert.InRange(hill.PitchDeg, 13f, 17f);
+            Assert.InRange(MathF.Abs(hill.RollDeg), 0f, 1f);
+            Assert.True(hill.MaxPitchStepDeg <= CarKinematicsSystem.HullTiltRadPerS * 180f / MathF.PI / 60f + 0.01f, $"pitch stepped {hill.MaxPitchStepDeg:F3}° in a frame");
+            var flat = DriveNorth(Incline(15f), VehicleClass.Tank, -80f, 2f, 4f);
+            Assert.InRange(flat.PitchDeg, -0.5f, 0.5f);
+        }
+
         private static bool CarKem_MayBreak(EntityRepository repo, Entity e)
             => CarKinem.Controllers.HullBreakGate.MayBreak(repo, e, repo.GetComponent<NavState>(e));
     }

@@ -131,6 +131,7 @@ namespace CarKinem.Tkb
             p.OffRoadOpen   = dto.OffRoadOpen;
             p.OffRoadScrub  = dto.OffRoadScrub;
             p.OffRoadForest = dto.OffRoadForest;
+            p.MaxClimbDegrees = dto.MaxClimbDegrees;   // ⭐ CE-13005 — as authored (0 ⇒ the locomotion default where it is read)
 
             return p;
         }

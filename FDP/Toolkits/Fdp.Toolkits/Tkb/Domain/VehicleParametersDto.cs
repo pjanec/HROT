@@ -119,6 +119,13 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// </summary>
         public float OffRoadForest { get; init; }
 
+        /// <summary>
+        /// ⭐ <c>CE-13005</c> (MF-1 B-2, D-2; 📄 docs/DESIGN_Terrain_Height.md §10.1 VG-2) — the steepest grade this TYPE climbs (degrees): tanks and IFVs ~30,
+        /// wheeled military ~25, pickups and cars ~20. <c>0</c> = not authored ⇒ the locomotion's default (<c>VehicleGrade.ClimbOf</c>: tracked 30, wheeled 20).
+        /// The speed falls toward a crawl as the grade nears it, and no step climbs past it (on or off the navmesh).
+        /// </summary>
+        public float MaxClimbDegrees { get; init; }
+
         // ⛔ CE-2151 (R-2009 B2) — PassengerExposure MOVED to CarrierDefDto.Exposure (Gen.Carrier): one producer, the carrier's descriptor.
     }
 }

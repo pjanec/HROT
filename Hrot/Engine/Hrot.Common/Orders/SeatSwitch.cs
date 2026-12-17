@@ -138,14 +138,22 @@ public static class SeatSwitch
         return true;
     }
 
-    /// <summary>⭐ MS-5 (LK-6) — <paramref name="yaw"/> / <paramref name="pitch"/> held inside <paramref name="station"/>'s arc, measured off the
-    /// hull's heading <paramref name="hullYaw"/>; unchanged for a station that states no arc.</summary>
-    public static (float Yaw, float Pitch) Clamp(in StationSeat station, float hullYaw, float yaw, float pitch)
+    /// <summary>⭐ MS-5 (LK-6) — the world look <paramref name="yaw"/> / <paramref name="pitch"/> (radians) held inside <paramref name="station"/>'s arc, measured in the
+    /// HULL's frame; unchanged inside the arc, and for a station that states no arc.
+    /// ⭐ CE-13011 (MF-1 B-2a VG-7; 📄 docs/DESIGN_Terrain_Height.md §10.1) — the arc is the hull's: traverse and elevation through <c>BallisticAim.AnglesOf</c>, the AI gun's
+    /// own conversion (one implementation), so on a pitched or rolled hull a gunner meets his limit where the gun does. ⛔ SUPERSEDED: traverse off the hull's
+    /// HEADING and elevation off the HORIZON — off by the tilt once hulls rest on slopes.</summary>
+    public static (float Yaw, float Pitch) Clamp(in StationSeat station, in SimTransform hull, float yaw, float pitch)
     {
         if (station.HasArc == 0) return (yaw, pitch);
-        float rel = Fdp.Toolkit.Perception.Look.LookOf.Wrap(yaw - hullYaw);
-        rel = Math.Clamp(rel, station.TraverseMin, station.TraverseMax);
-        return (hullYaw + rel, Math.Clamp(pitch, station.ElevationMin, station.ElevationMax));
+        float cp = MathF.Cos(pitch);
+        var (az, el) = Fdp.Toolkit.Combat.BallisticAim.AnglesOf(in hull, new Vector3(cp * MathF.Cos(yaw), cp * MathF.Sin(yaw), MathF.Sin(pitch)));
+        az = Fdp.Toolkit.Perception.Look.LookOf.Wrap(az);
+        float ca = Math.Clamp(az, station.TraverseMin, station.TraverseMax), ce = Math.Clamp(el, station.ElevationMin, station.ElevationMax);
+        if (ca == az && ce == el) return (yaw, pitch);
+        float cc = MathF.Cos(ce);
+        var w = Vector3.Transform(new Vector3(cc * MathF.Cos(ca), cc * MathF.Sin(ca), MathF.Sin(ce)), hull.Rotation);
+        return (MathF.Atan2(w.Y, w.X), MathF.Asin(Math.Clamp(w.Z, -1f, 1f)));
     }
 
     private static bool Has<T>(EntityRepository w, Entity e) where T : unmanaged

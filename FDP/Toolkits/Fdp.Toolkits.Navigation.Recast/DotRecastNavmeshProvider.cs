@@ -49,6 +49,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     private static readonly RcVec3f SearchExtents = new(2f, 4f, 2f);
 
+
     // ── Per-layer state ──────────────────────────────────────────────────────
 
     private sealed class LayerState : IDisposable
@@ -222,9 +223,12 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
     /// <summary>⭐ R-220 — <c>FindNearestPoly</c> without its per-call allocation.</summary>
     private static DtStatus FindNearestPoly(DtNavMeshQuery query, RcVec3f center, IDtQueryFilter filter, out long nearestRef, out RcVec3f nearestPt)
+        => FindNearestPoly(query, center, SearchExtents, filter, out nearestRef, out nearestPt);
+
+    private static DtStatus FindNearestPoly(DtNavMeshQuery query, RcVec3f center, RcVec3f extents, IDtQueryFilter filter, out long nearestRef, out RcVec3f nearestPt)
     {
         var q = (t_nearest ??= new NearestPolyQuery()).Reset(query, center);
-        var status = query.QueryPolygons(center, SearchExtents, filter, q);
+        var status = query.QueryPolygons(center, extents, filter, q);
         nearestRef = status.Failed() ? 0 : q.NearestRef;
         nearestPt  = status.Failed() ? center : q.NearestPt;
         return status;
@@ -387,6 +391,23 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         => TryFindNearestPoly(position, layerMask, out _, out _);
 
     /// <inheritdoc/>
+    /// <inheritdoc/>
+    public bool ProjectNear(Vector3 position, float radius, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
+    {
+        var rc = ToRcVec(position);
+        var extents = new RcVec3f(radius, MathF.Max(SearchExtents.Y, radius * 0.5f), radius);
+        var snap = Current;
+        for (int li = 0; li < snap.States.Length; li++)
+        {
+            if (((uint)snap.Masks[li] & layerMask) == 0) continue;
+            var ls = snap.States[li];
+            var status = FindNearestPoly(ls.Query, rc, extents, ls.Filter, out long r, out RcVec3f np);
+            if (status.Succeeded() && r != 0) { snapped = ToVector3(np); return true; }
+        }
+        snapped = position;
+        return false;
+    }
+
     public bool ProjectToNavmesh(Vector3 position, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
     {
         if (TryFindNearestPoly(position, layerMask, out var layer, out var nearestPt))

@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md). R-4402: written BEFORE the feature, red until it lands. R-3130: every row here is a REALISM row (strict); outcomes are not judged. CE-13004, CE-13005, CE-13006, D-2 (R-4403).",
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md). R-4402: written BEFORE the feature, red until it lands. R-3130: every row here is a REALISM row (strict); outcomes are not judged. CE-13004, CE-13005, CE-13006, D-2 (R-4403). Grade rows (4)-(6) (backend MF-1 B-2/B-2a, 2026-12-17): the grade cue (DESIGN_Scenario_Regression §3), one vehicle navmesh layer for every vehicle (VG-1, user 2026-12-17) - the per-type grade lives in motion.",
  "runFor": 90,
  "golden": false,
  "expect": [
@@ -79,6 +79,67 @@
    ],
    "within": 3,
    "before": 90
+  },
+  {
+   "name": "(4) no tank on ground steeper than its type's grade (CE-13005, CE-13006)",
+   "never": {
+    "on": "grade",
+    "who": "*Tank",
+    "metric": "excess",
+    "op": ">",
+    "value": 1
+   }
+  },
+  {
+   "name": "(4) no technical on ground steeper than its type's grade (CE-13005, CE-13006)",
+   "never": {
+    "on": "grade",
+    "who": "*Technical",
+    "metric": "excess",
+    "op": ">",
+    "value": 1
+   }
+  },
+  {
+   "name": "(5) never at near-full ordered speed (> 7 of 8 m/s) on 15+ deg (CE-13004; the probe: an M1 at 8 m/s on 19 deg)",
+   "never": {
+    "on": "grade",
+    "who": "*Hill",
+    "metric": "ground",
+    "op": ">",
+    "value": 15,
+    "speed": 7
+   }
+  },
+  {
+   "name": "(6) on the hill drive the tank's hull pitches with the ground: nose up more than 8 deg (CE-13011, B-2a)",
+   "on": "grade",
+   "who": "Tank Hill",
+   "metric": "pitch",
+   "op": ">",
+   "value": 8,
+   "before": 90
+  },
+  {
+   "name": "(6) and its hull is never more than 5 deg off the ground under it, once it has settled (CE-13011, B-2a; a hull is spawned level and eases onto the slope in < 0.5 s)",
+   "never": {
+    "on": "grade",
+    "who": "*Tank",
+    "metric": "tilt",
+    "op": ">",
+    "value": 5
+   },
+   "after": 1
+  },
+  {
+   "name": "(6) on the flat the hull stays level: never more than 1 deg off (CE-13011, B-2a)",
+   "never": {
+    "on": "grade",
+    "who": "Tank Flat",
+    "metric": "tilt",
+    "op": ">",
+    "value": 1
+   }
   }
  ]
 }

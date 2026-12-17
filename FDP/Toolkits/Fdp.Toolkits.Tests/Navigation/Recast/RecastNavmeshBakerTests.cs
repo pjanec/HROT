@@ -145,9 +145,9 @@ public sealed class RecastNavmeshBakerTests
         var infantryP = baker.BakedParams[NavLayerMask.Infantry];
         var vehicleP  = baker.BakedParams[NavLayerMask.Vehicle];
 
-        // Infantry: 0.3 m radius, 60° slope.
+        // Infantry: 0.3 m radius; ⭐ CE-13003 (SL-4) the gait's 45° + 1 (Recast is strict) — was 60°.
         Assert.Equal(0.3f, infantryP.AgentRadius, precision: 4);
-        Assert.Equal(60f,  infantryP.MaxSlope,    precision: 4);
+        Assert.Equal(global::CarKinem.Controllers.HumanGait.MaxSlopeDegrees + 1f,  infantryP.MaxSlope,    precision: 4);
 
         // Vehicle: 1.8 m radius (CE-3027: the widest hull's half-width), 20° slope.
         Assert.Equal(1.8f, vehicleP.AgentRadius, precision: 4);

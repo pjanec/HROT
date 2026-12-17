@@ -432,6 +432,8 @@ namespace Hrot.Editor.Director
                     return CoverHolds(c) ? _rel : null;      // per unit (CE-2455 for)
                 case "heading":
                     return HeadingHolds(c) ? _rel : null;    // ⭐ CE-4774 — per unit
+                case "grade":
+                    return GradeHolds(c) ? _rel : null;      // ⭐ CE-13004 — per unit
                 case "still":
                     return StillHolds(c) ? _rel : null;      // ⭐ CE-2455 — per unit
                 case "exposed":
@@ -707,6 +709,51 @@ namespace Hrot.Editor.Director
                 if (d > 180f) d = 360f - d;
                 units++;
                 if (Compare(JsonValue.Create((double)d), c.Op, c.Value)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13004</c> (MF-1 B-2 / B-2a; 📄 docs/DESIGN_Terrain_Height.md §10.1) — the <c>grade</c> cue, per unit <see cref="AnchorSpec.Who"/> names, in degrees: <c>ground</c> |the
+        /// ground's grade under it along its heading| — a hull's from its four corners (<c>BodyGeometry.HullPose</c>), a man's from the grid (<c>GroundGrade.Along</c>): the
+        /// movement model's OWN readings · <c>pitch</c> its rotation's pitch (nose up +) · <c>tilt</c> |pitch − the ground's signed grade| · <c>excess</c> |ground| − its type's
+        /// grade (<c>VehicleGrade.ClimbOf</c>; a man <c>HumanGait.MaxSlopeDegrees</c>). <see cref="CheckCue.Speed"/> &gt; 0 ⇒ only units moving faster count.
+        /// <see cref="CheckCue.Quantifier"/> counts them. ⚠ Editor tier (the live world query).
+        /// </summary>
+        private bool GradeHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || _w.World is not { } world || Fdp.Toolkit.World.WorldQuery.Of(world) is not { } query) return false;
+            const float Deg = 180f / MathF.PI;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e) || !world.HasComponent<SimTransform>(e)) continue;
+                var tf = world.GetComponentRO<SimTransform>(e);
+                if (c.Speed > 0d && (!world.HasComponent<SimVelocity>(e)
+                    || new System.Numerics.Vector2(world.GetComponentRO<SimVelocity>(e).Linear.X, world.GetComponentRO<SimVelocity>(e).Linear.Y).Length() <= c.Speed)) continue;
+                var f3 = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation);
+                var dir = new System.Numerics.Vector2(f3.X, f3.Y);
+                if (dir.LengthSquared() < 1e-6f) continue;
+                dir = System.Numerics.Vector2.Normalize(dir);
+                var at = new System.Numerics.Vector2(tf.Position.X, tf.Position.Y);
+                bool hasParams = world.HasComponent<CarKinem.Core.VehicleParams>(e);
+                var p = hasParams ? world.GetComponentRO<CarKinem.Core.VehicleParams>(e) : default;
+                bool hull = hasParams && CarKinem.Controllers.HullClearance.HasHull(in p);
+                float ground = (hull
+                    ? (float)Fdp.Toolkit.Tkb.Domain.BodyGeometry.HullPose(p.Length, p.Width, at, MathF.Atan2(dir.Y, dir.X), query, tf.Position.Z).Pitch
+                    : MathF.Atan(CarKinem.Controllers.GroundGrade.Along(query, at, dir))) * Deg;
+                float pitch = MathF.Asin(Math.Clamp(f3.Z, -1f, 1f)) * Deg;
+                float climb = hull ? CarKinem.Controllers.VehicleGrade.ClimbOf(in p) : CarKinem.Controllers.HumanGait.MaxSlopeDegrees;
+                double value = c.Metric switch
+                {
+                    "ground" => MathF.Abs(ground),
+                    "pitch" => pitch,
+                    "tilt" => MathF.Abs(pitch - ground),
+                    _ => MathF.Abs(ground) - climb,   // excess
+                };
+                units++;
+                if (Compare(JsonValue.Create(value), c.Op, c.Value)) held++;
             }
             return Quantified(c.Quantifier, units, held);
         }

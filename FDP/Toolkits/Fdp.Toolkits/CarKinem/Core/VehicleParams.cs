@@ -59,5 +59,8 @@ namespace CarKinem.Core
         public float OffRoadOpen;
         public float OffRoadScrub;
         public float OffRoadForest;
+
+        // ⭐ CE-13005 (MF-1 B-2, VG-2) — this TYPE's climb grade (degrees); 0 = not authored ⇒ the locomotion default (VehicleGrade.ClimbOf)
+        public float MaxClimbDegrees;
     }
 }

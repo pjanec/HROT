@@ -68,7 +68,9 @@ public sealed class RecastNavmeshBaker
     private static readonly LayerParams InfantryParams = new()
     {
         AgentRadius   = 0.3f,
-        MaxSlope      = 60f,
+        // ⭐ CE-13003 (MF-1a SL-4; 📄 docs/DESIGN_Terrain_Height.md §10) — THE people limit, the gait's own (45°), + 1°: Recast keeps a triangle only when
+        //   STRICTLY flatter, and house-3f's upper flight is exactly 45°. ⛔ SUPERSEDED 60° (§10.1): men planned over ground no walker climbs.
+        MaxSlope      = global::CarKinem.Controllers.HumanGait.MaxSlopeDegrees + 1f,
         MaxStepHeight = 0.4f,
         AgentHeight   = 1.8f,
     };
@@ -79,7 +81,8 @@ public sealed class RecastNavmeshBaker
     private static readonly LayerParams VehicleParams = new()
     {
         AgentRadius   = 1.8f,
-        MaxSlope      = 20f,
+        // ⭐ CE-13005 (MF-1 B-2 VG-1; user 2026-12-17: one layer for every vehicle) — the wheeled grade, read from the one grade table
+        MaxSlope      = global::CarKinem.Controllers.VehicleGrade.WheeledLayerDegrees,
         // ⭐ CE-1048 (user-approved 2026-10-11) — at least ONE voxel (CellHeight 0.2 m): Recast's climb is floor(step / cell), and on
         //   relief neighbouring spans sit one voxel apart, so a step below a voxel filtered EVERY span on a slope as a ledge — the
         //   Vehicle layer was empty on any hill. 0.3 m covers a 20° slope over a 0.3 m cell (0.11 m) and a curb.
