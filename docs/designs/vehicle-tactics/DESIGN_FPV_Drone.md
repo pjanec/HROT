@@ -328,6 +328,11 @@ brain. ⭐ **The Brain half is BUILT `2026-10-16` as AirAttack's Dive profile** 
 > states `Thermal = ThermalDefaults.SmallDrone with { FireSeconds = 0 }` (its warhead is its fire); the recon / bomber quadcopters `SmallDrone` (a 30 s battery
 > fire) — ⛔ was the rotorcraft default's 900 s. ⚠ A burst on a tank's roof: the wreck falls to the ground inside the hull's footprint (a hull is no surface).
 
+> ⭐ **`2026-12-17` (CE-3580, backend; user: *"shouldn't the drone after explosion (if it carries explosives) disappear?"* · *"yes build it like that"*):** a drone
+> that IS its warhead (`DetonatesOnImpact`) is destroyed by its burst — **it disappears the frame after it** (`DroneImpactSystem` tears it down on its next pass, through
+> the one network destroy), so the blast and damage events of its burst still resolve it as the shooter. ⛔ SUPERSEDED (the same day, CE-3579): "the spent drone's
+> wreck stays". A shot-down drone (no burst) and any crashed aircraft keep their wreck: it falls to the surface under it (CE-3579) and burns its battery 30 s.
+
 ## ⛔ HISTORY
 
 - *2026-10-14, first draft (superseded the same day):* the drone had its own `PointMassFlightSystem` integrating its position (because

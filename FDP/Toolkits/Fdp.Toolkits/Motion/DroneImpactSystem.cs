@@ -30,9 +30,31 @@ namespace Fdp.Toolkit.Motion
         /// <summary>Bodies farther than this from the flyer (plus their own radius) are not tested.</summary>
         public const float NearRadiusM = 10f;
 
+        /// <summary>
+        /// ⭐ <c>CE-3580</c> (user, `2026-12-17`: <i>"shouldn't the drone after explosion (if it carries explosives) disappear?"</i>) — the drones whose warhead BURST on the last pass:
+        /// a drone that IS its warhead is destroyed by it (fragments, no wreck), so it is torn down at the start of the NEXT pass — one frame after its blast and damage events
+        /// went out, so their readers still resolve it as the shooter (CE-4155: the blast names the drone as Source). Through the one network destroy (every replica goes).
+        /// A shot-down drone (no burst) and a crashed aircraft keep their wreck. Grown, never shrunk (0 B per steady frame).
+        /// </summary>
+        [Fdp.Core.WorldDerived("the drones that burst on the last pass, torn down on this one")]
+        private readonly System.Collections.Generic.List<Entity> _burst = new();
+
+        /// <summary>⭐ CE-3580 — drones this node tore down after their burst (rails, diagnostics).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter")]
+        public long Spent { get; private set; }
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<FlightState>()) return;   // ⭐ CE-3293 S5 (R-3036 rule 8) — no hand pause gate: [TickMode(WhenTimeAdvances)] keeps this system off a frame that does not advance
+            // ⭐ CE-3580 — last pass's bursts: the drone was its own warhead — it is gone now
+            for (int i = 0; i < _burst.Count; i++)
+            {
+                var spent = _burst[i];
+                if (!repo.IsAlive(spent)) continue;
+                if (!Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, spent, "drone spent on its burst")) view.GetCommandBuffer().DestroyEntity(spent);
+                Spent++;
+            }
+            _burst.Clear();
             var world = WorldQuery.Of(repo);
             bool colliders = repo.IsComponentTypeRegistered<PhysicsCollider>();
             bool rounds = repo.IsComponentTypeRegistered<BallisticProjectile>();
@@ -121,6 +143,7 @@ namespace Fdp.Toolkit.Motion
                             Shooter = d, Target = hit, HitX = at.X, HitY = at.Y, HitZ = at.Z, Penetration = pen, Damage = dmg, Ammo = ammo,
                             TravelX = v.X, TravelY = v.Y, TravelZ = v.Z,
                         });
+                        _burst.Add(d);   // ⭐ CE-3580 — it is its warhead: torn down on the next pass
                     }
                     float max = health && repo.HasComponent<Health>(d) ? MathF.Max(1f, repo.GetComponentRO<Health>(d).Max) : 1f;
                     // ⭐ CE-4155 (SR-82) — NO Source on purpose: this is the drone's OWN destruction (HitEntity = d), nobody's harm. The harm it DID is
