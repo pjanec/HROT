@@ -160,3 +160,10 @@ Handoffs: [behaviors](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_
 CE-13017 · `front-trench-exit` 2/4 (in the trench first ⛔ CE-13015; leaves together ⛔ CE-13017) · `front-trench-assault` 2/4 → row (4) now judged only after
 an entry (it passed with none): no grenade, nobody enters ⛔ CE-13018. Tutorials 5/5. ⚠ `front-trench-move`'s Red only WATCHES: an attack order put the mover
 under fire at once and his contact reaction replaced the move (0 m moved).
+
+## 10. The terrain — `front-line`, 4 × 4 km (R-4407, CE-13019, → unreal-ig)
+
+🔒 User, `2026-12-17`: *"yes, 4x4 km, unreal-ig builds it"*. ⭐ Why a terrain of its own: the front is a 1–5 km grey zone of farmland cut by tree lines, with
+villages, trench lines and anti-tank ditches (research §1–§2), and what is seen within 10–25 km is struck in minutes — city-battle is a 1.5 km town, and no other
+terrain fits (air-range: empty hills; the rest ≤ 600 m). ⇒ MF-1's feature scenarios stay on city-battle; MF-2 onward and the M-series tutorials use `front-line`. 🔒 *"best of some real place can be mimicked. AI is not good at designing real terrains"* ⇒ imported from a real place (OSM + the Copernicus GLO-30 DEM, the existing OSM pipeline); only the fortifications are authored, along its real tree lines.
+[Handoff](../../blueprints/batches/HANDOFF_Coordinator_To_UnrealIg_Front_Line_Terrain.md).
