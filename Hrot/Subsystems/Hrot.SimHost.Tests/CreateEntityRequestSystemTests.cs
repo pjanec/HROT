@@ -1566,11 +1566,11 @@ namespace Hrot.SimHost.Tests
                 (Hrot.Map.Common.TkbEntityTypes.Infantry_Officer,            Fdp.Core.CommandHierarchy.TacticalDesignation.SquadLeader,       Fdp.Core.CommandHierarchy.FireTeam.None, "Squad 1 Leader",                   102f, 200f),
                 (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.TeamLeader,        Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Team Leader",            100f, 203f),
                 (Hrot.Map.Common.TkbEntityTypes.Infantry_AutomaticRifleman,  Fdp.Core.CommandHierarchy.TacticalDesignation.AutomaticRifleman, Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Automatic Rifleman",     97f, 203f),
-                (Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier,           Fdp.Core.CommandHierarchy.TacticalDesignation.Grenadier,         Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Grenadier",              94f, 203f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_Grenadier,          Fdp.Core.CommandHierarchy.TacticalDesignation.Grenadier,         Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Grenadier",              94f, 203f),
                 (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman,           Fdp.Core.CommandHierarchy.FireTeam.A,    "Squad 1 A Rifleman",               91f, 203f),
                 (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.TeamLeader,        Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Team Leader",            100f, 197f),
                 (Hrot.Map.Common.TkbEntityTypes.Infantry_AutomaticRifleman,  Fdp.Core.CommandHierarchy.TacticalDesignation.AutomaticRifleman, Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Automatic Rifleman",     97f, 197f),
-                (Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier,           Fdp.Core.CommandHierarchy.TacticalDesignation.Grenadier,         Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Grenadier",              94f, 197f),
+                (Hrot.Map.Common.TkbEntityTypes.Infantry_Grenadier,          Fdp.Core.CommandHierarchy.TacticalDesignation.Grenadier,         Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Grenadier",              94f, 197f),
                 (Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman,           Fdp.Core.CommandHierarchy.TacticalDesignation.Wingman,           Fdp.Core.CommandHierarchy.FireTeam.B,    "Squad 1 B Rifleman",               91f, 197f),
             };
             Assert.Equal(expected.Length, men.Count);

@@ -539,7 +539,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                 ? repo.GetComponent<SimTransform>(entity).Position
                 : WorldPoint.Zero;
             // ⭐ CE-3128 — built in ONE place with the replan (PathRequests), so the road use reaches the solver on both paths.
-            repo.Bus.Publish(PathRequests.FromIntent(repo, entity, in intent, from, ((long)entity.Index << 32) | (uint)repo.GlobalVersion));
+            repo.Bus.Publish(PathRequests.FromIntent(repo, entity, in intent, from));   // ⭐ CE-2581 — the id names the move
         }
 
         /// <summary>Infantry (no <see cref="VehicleState"/>) on a crowd host joins the crowd, targeted at the intent's

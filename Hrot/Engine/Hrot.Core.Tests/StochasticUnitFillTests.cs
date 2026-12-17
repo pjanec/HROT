@@ -20,6 +20,33 @@ namespace Hrot.Map.Common.Tests
             return HrotEnvironment.CreateTkb();
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-4987</c> — a squad is ONE body: every man of the roster has the rifleman's health, vision and DIS type (country 225); the grenadier differs
+        /// only by his hand grenades on mount 1 (M67 entry 0, smoke entry 1). 📐 Measured (tutorial T4b): the urban grenadier (2004) had health 100, vision
+        /// 150 m and DIS 3.1.0.1 against the others' 25 / 500 m / 3.1.225.1. 🔴 Red-proof: the roster's grenadier back on 2004 ⇒ health and vision differ.
+        /// </summary>
+        [Fact]
+        public void CE4987_ASquad_IsOneBody_TheGrenadierOnlyAddsGrenades()
+        {
+            var db = Db();
+            var rifleman = db.GetByType((TkbTypeId)TkbEntityTypes.Infantry_Rifleman)!;
+            float health = rifleman.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto>()!.MaxHealth;
+            float vision = rifleman.GetDescriptor<Fdp.Toolkit.Tkb.Domain.SensorCapabilitiesDto>()!.VisionRange;
+            var men = StochasticUnitFill.Leaves(db, (TkbTypeId)TkbEntityTypes.Unit_InfantrySquad);   // the composite's leaves, the way every host reads it
+            Assert.Equal(9, men.Count);
+            foreach (var man in men)
+            {
+                var t = db.GetByType(man.Type);
+                Assert.True(t != null, $"{man.Designation}: type {(long)man.Type} not in the catalogue");
+                Assert.Equal(health, t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto>()!.MaxHealth);
+                Assert.Equal(vision, t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.SensorCapabilitiesDto>()!.VisionRange);
+                Assert.Equal(rifleman.DisType.Country, t.DisType.Country);
+            }
+            var mounts = db.GetByType((TkbTypeId)TkbEntityTypes.Infantry_Grenadier)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>()!.Mounts;
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Grenade, mounts[1].Category);
+            Assert.Equal(new[] { (ulong)MunitionTkbCatalog.TkbM67Grenade, (ulong)MunitionTkbCatalog.TkbSmokeGrenade }, mounts[1].Loadout.ConvertAll(l => l.AmmoGuid).ToArray());
+        }
+
         [Fact]
         public void APlatoon_Flattens_ToTwentySevenMen_NineLeaders_EachSlotKeyedByItsLeaf_AndChildTypeInvertsIt()
         {
@@ -40,7 +67,7 @@ namespace Hrot.Map.Common.Tests
                 {
                     0 => TkbEntityTypes.Infantry_Officer,
                     2 or 6 => TkbEntityTypes.Infantry_AutomaticRifleman,
-                    3 or 7 => Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbGrenadier,
+                    3 or 7 => TkbEntityTypes.Infantry_Grenadier,   // ⭐ CE-4987 — the US grenadier (was the urban 2004)
                     _ => TkbEntityTypes.Infantry_Rifleman,
                 };
                 Assert.Equal((TkbTypeId)expected, StochasticUnitFill.ChildType(db, (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon, s.CompositeSlot));

@@ -104,6 +104,17 @@ namespace Hrot.AI.Behaviors.Brains
         }
     }
 
+    /// <summary>⭐ <c>CE-4975</c> — the vehicle SOP's "the task already runs the vehicle fight" row: the running task's declared conduct covers
+    /// <see cref="BehaviorNames.VehicleFightFromCover"/>'s (<see cref="SopConditions.TaskDoes"/>) — an attack order (<c>LandPlatformAttack</c>) IS that
+    /// cycle with a named target, so a contact reaction that would replace it can only lose the target.</summary>
+    public static class VehicleTaskConditions
+    {
+        private static readonly int FightFromCoverHash = Fdp.Toolkit.Behavior.BehaviorHash.FromName(BehaviorNames.VehicleFightFromCover);
+
+        [SharedAiCondition]
+        public static bool TaskRunsTheVehicleFight(Entity self, EntityRepository world) => SopConditions.TaskDoes(world, self, FightFromCoverHash);
+    }
+
     /// <summary>⭐ <c>CE-2307</c> (CH-1, CH-4) — the vehicle SOP's push-through test: the carrier has a live PASSENGER aboard (a passenger
     /// seat — not its crew, not a weapon in a station), it DRIVES (not standing) and it can move (no mobility kill).</summary>
     public static class ConvoyConditions

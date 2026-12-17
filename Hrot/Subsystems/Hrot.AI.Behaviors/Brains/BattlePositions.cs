@@ -13,8 +13,11 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class BattlePositions
     {
-        /// <summary>DA-85 — an order this wide (m) is an area; a smaller one is one position (E-1).</summary>
-        public const float AreaMetres = 40f;
+        /// <summary>DA-85 — an order this wide (m) is an area; a smaller one is one position (E-1). ⭐⭐ <c>CE-4988</c> (R-4399: <i>"let the platoon
+        /// spread its squads itself"</i>) — 20 m, was 40: above one building's own reach (DA-87: 8 m, half its longest face + 3 m for most) and below
+        /// a place. 📐 Tutorial T4b: a platoon told to Defend a crossroads at 30 m (the Orders tab's default) put both line squads on its one point —
+        /// their posts 15–28 m south, behind the houses, and the first defender shot came at 113.7 s. "This house" stays 8 m (tutorials T1 / T2).</summary>
+        public const float AreaMetres = 20f;
         /// <summary>DA-87 — a building squad's radius: half its longest face plus this (m), at least <see cref="MinBuildingRadius"/>.</summary>
         public const float BuildingMarginMetres = 3f, MinBuildingRadius = 8f;
         /// <summary>DA-88 — an open-ground squad stands this far beyond an obstacle's half-length in its lee (m) · open-ground squads this far

@@ -1,0 +1,31 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-4975 (tutorial T3): a vehicle's Attack order is carried through. From the header's Judge (1)-(3).",
+  "runFor": 120,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "(1) the Bradley fires",
+      "on": "shot",
+      "by": "M2 Bradley IFV 1"
+    },
+    {
+      "name": "(2) Rifleman 2 is down by 90 s",
+      "on": "field",
+      "who": "Rifleman 2",
+      "path": "Health.Current",
+      "op": "==",
+      "value": 0,
+      "before": 90
+    },
+    {
+      "name": "(3) the attack is never replaced by the contact reaction (VehicleFightFromCover)",
+      "never": {
+        "on": "task",
+        "who": "M2 Bradley IFV 1",
+        "is": "VehicleFightFromCover"
+      }
+    }
+  ]
+}

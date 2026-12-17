@@ -66,6 +66,7 @@ namespace Hrot.Core.Tkb
             [213] = D(3, 1, 222, 11, 25, 41, 0),   // Rifleman (anti-drone shotgun, red) — SISO Army · shotgun · Mossberg 590 12 ga (anti-drone, red)
             [214] = D(3, 1, 225, 130, 25, 38, 0),   // Hunter (12-gauge) — SISO Civilian · shotgun · Mossberg 500 12 ga (hunter)
             [215] = D(3, 1, 225, 11, 151, 0, 0),   // Observer (thermal sight) — SISO Army · sensors (thermal sight)
+            [216] = D(3, 1, 225, 11, 1, 20, 0),   // Rifleman (grenadier) — SISO Army · weapon non-specific · hand grenade (CE-4987: the rifleman's body + M67 grenades; the 2004 row's pattern, US Army) — added by coordinator at the ui (CE-6557) × backend (CE-4987) merge
             [400] = D(1, 2, 225, 21, 2, 1, 0),   // UH-60A Black Hawk — SISO UH-60A Blackhawk
             [401] = D(1, 2, 225, 1, 3, 3, 0),   // F-16C Fighting Falcon — SISO F-16C
             [402] = D(1, 2, 225, 4, 1, 23, 0),   // C-130H Hercules — SISO C-130H

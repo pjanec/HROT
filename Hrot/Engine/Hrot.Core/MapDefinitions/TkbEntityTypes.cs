@@ -205,6 +205,10 @@ namespace Hrot.Map.Common
         /// engine and a body yes) — the observer of <c>th-idling-tank</c>; the M1 / Bradley carriage stays withdrawn (CE-2349). ⛔ PERMANENT WIRE VALUE.
         /// 215 free on every lane 2026-11-18 (origin/behaviors, ui, coordinator, terrain, backend).</summary>
         public const long Infantry_ThermalObserver = 215;
+        /// <summary>⭐ <c>CE-4987</c> — the US GRENADIER: the rifleman's body (<c>Soldier</c>'s health, sensors, DIS 3.1.225.1) with hand grenades (M67 + smoke) on
+        /// mount 1 — so a squad is one body. Was the urban-combat Grenadier (2004: health 100, vision 150 m, DIS 3.1.0.1) in the US squad roster (CE-4953).
+        /// ⛔ PERMANENT WIRE VALUE. 216 free on every lane 2026-12-16 (origin/backend, behaviors, ui, coordinator, unreal-ig).</summary>
+        public const long Infantry_Grenadier = 216;
 
         // Tactical Graphics
         public const long TacGraphic_FireLine = 8801;

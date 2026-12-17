@@ -862,6 +862,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2588</c> — NOT SEEN when exposed, and the fresh evidence places him within <c>StandardInputs.CloseUnseenMetres</c> (8 m): a wall or a
+        /// floor is between them, so the peek is a LOOK — no blind burst, back down (his aim stays laid for when he SEES him). The same man
+        /// remembered 20 m off still gets the burst (<c>P6_R5</c>). 📐 bd-sixth-sense-clear: the posted defender burst into the stair's slab at the
+        /// attacker heard 5.4 m off and lost the meeting. 🔴 Red-proof: the CloseUnseen check dropped from <c>StartBurst</c> ⇒ a burst at 5 m.
+        /// </summary>
+        [Fact]
+        public void CE2588_NotSeen_HeardWithin8m_ThePeekIsALook_NoBlindBurst()
+        {
+            foreach (float range in new[] { 5f, 20f })
+            {
+                var d = new Duel(Window(), seen: false);
+                d.Repo.AddComponent(d.Self, new Fdp.Core.SimTransform { Position = Vector3.Zero });
+                ref var mem = ref d.Repo.GetComponentRW<TargetMemory>(d.Self);
+                mem.PositionsX[0] = range;
+                d.Step();
+                d.Answer(PeekAndFireNodes.CoverSite, 5, (0f, 0f, StanceId.Crouched));
+                Assert.Equal(PeekPhase.Expose, d.RunUntil(PeekPhase.Expose));
+                d.Run(12);
+                bool burst = d.Fires.Exists(f => f.Action == CombatConstants.ActionIdFireAtPoint);
+                Assert.True(range > 8f ? burst : !burst, $"range {range} m: burst {burst}");
+                Assert.Equal(0, d.AimedRounds);
+            }
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2366</c> B (R-2077; Peek and Fire §12.4) — NOT SEEN when exposed, and the only evidence is OLD (last seen 20 s ago): the
         /// exposure is a LOOK — no round of any kind, back down, and it still counts toward the spot's uses. (Fresh evidence keeps the
         /// burst: <c>P6_R5</c>, <c>P7_R1</c>.) 🔴 Red-proof: the freshness check dropped from <c>Expose</c> ⇒ a blind burst.
@@ -934,6 +959,40 @@ namespace Hrot.SimHost.Tests
 
             Assert.Equal(heard + new Vector3(0f, 0f, 1f), BurstWith(seenTick: 10, heardTick: 50));      // heard after seen: the sound
             Assert.Equal(EnemyAt + new Vector3(0f, 0f, 1f), BurstWith(seenTick: 90, heardTick: 50));    // seen after heard: the enemy
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-4991</c> — CE-2588's 8 m rule (no blind burst at a man unseen this close) does NOT apply to a sound HEARD THROUGH AN OPENING:
+        /// its point is the opening the sound came through (AQ106 F), the way to him, not where he is. The freshest evidence is a sound 5 m off:
+        /// heard through an opening ⇒ the burst flies; heard straight (a man behind the wall) ⇒ no burst. 📐 tut-1-house-duel: the defender's only
+        /// evidence was the attacker's shots placed at his own house's door, ~4 m from him, and he never fired.
+        /// 🔴 Red-proof: the opening exemption dropped from <c>StartBurst</c> ⇒ no burst in the first case.
+        /// </summary>
+        [Fact]
+        public void CE4991_ASoundHeardThroughAnOpening_IsNotAManBehindAWall_TheBurstFlies()
+        {
+            bool BurstAt(byte heardHow)
+            {
+                var d = new Duel(Window(), seen: false);
+                d.Repo.AddComponent(d.Self, new Fdp.Core.SimTransform { Position = Vector3.Zero });
+                ref var mem = ref d.Repo.GetComponentRW<TargetMemory>(d.Self);
+                mem.LastSeenTick[0] = 10;
+                mem.EntityIds[1] = -7;
+                mem.Anonymous[1] = heardHow;
+                mem.Freshness[1] = Fdp.Toolkit.Perception.PerceptionConstants.FreshnessSaturation;
+                mem.Modalities[1] = (byte)SensorModality.Acoustic;
+                mem.PositionsX[1] = 5f; mem.PositionsY[1] = 0f; mem.PositionsZ[1] = 0f;
+                mem.LastSeenTick[1] = 50;
+                mem.Count = 2;
+                d.Step();
+                d.Answer(PeekAndFireNodes.CoverSite, 5, (0f, 0f, StanceId.Crouched));
+                Assert.Equal(PeekPhase.Expose, d.RunUntil(PeekPhase.Expose));
+                d.Run(12);
+                return d.Fires.Exists(f => f.Action == CombatConstants.ActionIdFireAtPoint);
+            }
+
+            Assert.True(BurstAt(TargetMemory.HeardThroughAnOpening), "heard through an opening: the way to him — the burst flies");
+            Assert.False(BurstAt(TargetMemory.HeardStraight), "heard straight 5 m off: a man behind the wall — no burst (CE-2588)");
         }
 
         /// <summary>

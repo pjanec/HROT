@@ -499,12 +499,13 @@ namespace Hrot.SimHost.Tests
         /// before: measured live (<c>sq-defend-house</c>) the first contact flipped the posture to Suppress on the stairs and he stood there.
         /// </summary>
         [Fact]
-        public void CE2275_APostedManNotYetOnHisPost_GoesThere_WhateverTheDecision()
+        public unsafe void CE2275_APostedManNotYetOnHisPost_GoesThere_WhateverTheDecision()
         {
             var w = new World();
             w.Arm();
             w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero });
             w.Contact(armed: true);
+            w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[0] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
             w.Order("CombatPosture", PostedAway);
             for (int i = 0; i < 6; i++) w.Tick();
             Assert.NotEqual((byte)Fdp.Toolkit.Utility.Posture.AdvanceAndAttack, w.Winner("CombatPosture"));
@@ -536,6 +537,30 @@ namespace Hrot.SimHost.Tests
             At(0f, 10.5f); Assert.False(PostureNodes.OffPost(ref p, ref ws2, w.Unit, w.Repo), "his alternate is his post too");
             var none = new PeekAndFireParams();
             Assert.False(PostureNodes.OffPost(ref none, ref ws2, w.Unit, w.Repo), "no post: never");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2588</c> — a post SMALLER than <see cref="PostureNodes.OccupiedMetres"/> (a clearing drill's stack point, 1.2 m): occupied only
+        /// within its radius, and called back only beyond 1.5 m — never a band where he flips every tick. 📐 bd-sixth-sense-clear-known: between
+        /// 1.2 and 1.5 m the latch flipped each tick, the occupy branch stopped and re-issued his move, and he stood on the stair for 7 s.
+        /// 🔴 Red-proof: the old latch (occupied within 1.5, back beyond the radius) ⇒ the 1.3 m reads flip true / false.
+        /// </summary>
+        [Fact]
+        public void CE2588_OffPost_ASmallPost_HasNoBandWhereTheLatchFlips()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero });
+            var p = new PeekAndFireParams { Anchor = new Vector3(10f, 0f, 0f), AnchorRadius = 1.2f, MatchRadius = 1f };
+            var ws = default(OccupyState);
+            void At(float x) => w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(x, 0f, 0f);
+            bool Off() => PostureNodes.OffPost(ref p, ref ws, w.Unit, w.Repo);
+
+            At(8.7f);                       // 1.3 m off: not yet within his post's 1.2 m
+            for (int i = 0; i < 5; i++) Assert.True(Off(), $"1.3 m off, read {i}: still going, every time");
+            At(9f);  Assert.False(Off());   // 1.0 m: occupied
+            At(8.7f);
+            for (int i = 0; i < 5; i++) Assert.False(Off(), $"1.3 m after occupying, read {i}: he stays — no flip");
+            At(8.4f); Assert.True(Off(), "1.6 m: carried out, back");
         }
 
         /// <summary>
@@ -633,6 +658,49 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-4989</c> — FIRE DISCIPLINE: the suppress posture fires blind at a hidden man only when he was just lost or the round REACHES
+        /// his remembered spot (some stance's line is clear — <c>StanceToReach</c>). On bt-range: 50 m north through the 2 m wall at y 40
+        /// (x 10-18) ⇒ no blind round; the same 50 m through the gap at x 141 ⇒ blind fire; through the wall under an ordered ASSAULT ⇒ blind
+        /// fire (it buys the time to close, AQ89 / AQ115). 📐 Tutorial T4: 205 of the attackers' 216 rounds struck the houses a median 100 m short
+        /// of a defender they never saw; ⚠ a "near" rule instead silenced village-street-mg-flank's base of fire on the gun's window.
+        /// 🔴 Red-proof: the discipline off ⇒ blind fire through the wall.
+        /// </summary>
+        [Fact]
+        public unsafe void CE4989_SuppressFiresBlind_OnlyAtAManJustLostOrWhereTheRoundReaches()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "bt-range.world.geojson")),
+                "bt-range", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            int BlindFrom(float x, bool assault = false)
+            {
+                var w = new World();
+                w.Repo.SetSingletonManaged(terrain);
+                w.Arm();
+                w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+                SeesNothing(w);
+                w.Contact(armed: true);
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.PositionsX[mem.Count - 1] = x;
+                mem.PositionsY[mem.Count - 1] = 80f;
+                w.Order("CombatPosture", assault ? Objective[..^1] + ",\"assault\":true}" : Objective);
+                Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
+                w.Repo.AddComponent(w.Unit, new SimTransform { Position = new Vector3(x, 30f, 0f), Rotation = Quaternion.Identity });
+                PostureNodes.StanceToReach(w.Repo, w.Unit, new Vector3(x, 80f, 0f), null, out bool reaches);
+                Assert.Equal(x > 100f, reaches);   // the geometry this rail stands on
+                for (int i = 0; i < 10; i++)
+                {
+                    if (w.TaskName == "CombatPosture") Block(w, hash)->Choice.Winner = (byte)Fdp.Toolkit.Utility.Posture.Suppress;
+                    w.Tick();
+                }
+                Assert.Equal("CombatPosture", w.TaskName);
+                return BlindFireAsked(w);
+            }
+            Assert.Equal(0, BlindFrom(14f));                  // never seen, the wall in the way: he holds his rounds until he sees him
+            Assert.Equal(1, BlindFrom(141f));                 // the line is clear: the rounds reach the spot
+            Assert.Equal(1, BlindFrom(14f, assault: true));   // ordered to assault: blind fire buys the time to close (AQ89, AQ115)
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-8311</c> (D-15, user-approved 2026-11-20) — a man SUPPRESSING a hidden enemy never does it standing in the open, and never stops
         /// FIRING: while his firing-position search on the enemy's last-known spot has no answer he suppresses from the lowest stance whose line
         /// clears (no terrain here ⇒ prone); once it answers a point 4 m off he runs there crouched, still suppressing blind.
@@ -647,6 +715,7 @@ namespace Hrot.SimHost.Tests
             w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
             SeesNothing(w);
             w.Contact(armed: true);
+            w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[w.Repo.GetComponentRO<TargetMemory>(w.Unit).Count - 1] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
             w.Order("CombatPosture", Objective);
             Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
             void Suppressing(int ticks, Entity firing = default)
@@ -692,6 +761,7 @@ namespace Hrot.SimHost.Tests
                 w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
                 SeesNothing(w);
                 w.Contact(armed: true);
+                w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[w.Repo.GetComponentRO<TargetMemory>(w.Unit).Count - 1] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
                 w.Order("CombatPosture", Objective);
                 Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
                 if (!w.Repo.HasComponent<SimTransform>(w.Unit)) w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
@@ -928,6 +998,7 @@ namespace Hrot.SimHost.Tests
             w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
             SeesNothing(w);
             w.Contact(armed: true);
+            w.Repo.GetComponentRW<TargetMemory>(w.Unit).PositionsX[w.Repo.GetComponentRO<TargetMemory>(w.Unit).Count - 1] = 30f;   // ⭐ CE-2588 — 30 m off: an unseen man at his feet is not one Suppress fires at
             w.Order("CombatPosture", Objective);
             Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
             if (!w.Repo.HasComponent<SimTransform>(w.Unit)) w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });

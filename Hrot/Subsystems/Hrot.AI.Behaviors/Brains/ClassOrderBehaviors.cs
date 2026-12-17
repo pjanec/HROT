@@ -62,12 +62,12 @@ namespace Hrot.AI.Behaviors.Brains
         public static void ResolvePlatform(in AttackOrder order, ref CombatPostureBehavior.CombatPostureBlackboard block, EntityRepository world, Entity self)
             => CombatPostureBehavior.Resolve(new CombatPostureParamsJsonDto { Target = order.Target, Assault = true }, ref block, world, self);
 
-        [Behavior(BehaviorNames.PersonAttack, Params = typeof(AttackOrder), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Attacks a target or a location.")]
+        [Behavior(BehaviorNames.PersonAttack, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-3577: the CombatPosture fight */ Params = typeof(AttackOrder), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Attacks a target or a location.")]
         [BTreeDefinition(BehaviorNames.PersonAttack, Curated = true, Group = "Library/Orders", ParamsType = typeof(CombatPostureBehavior.CombatPostureBlackboard))]
         public static BTreeBuilder<CombatPostureBehavior.CombatPostureBlackboard, BTreeContext> BuildPersonAttack()
             => CombatPostureBehavior.BuildCombatPostureTree();
 
-        [Behavior(BehaviorNames.PlatformAttack, Params = typeof(AttackOrder), Categories = BehaviorCategory.MilitaryApc)]
+        [Behavior(BehaviorNames.PlatformAttack, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-3577: the CombatPosture fight */ Params = typeof(AttackOrder), Categories = BehaviorCategory.MilitaryApc)]
         [BTreeDefinition(BehaviorNames.PlatformAttack, Curated = true, Group = "Library/Orders", ParamsType = typeof(CombatPostureBehavior.CombatPostureBlackboard))]
         public static BTreeBuilder<CombatPostureBehavior.CombatPostureBlackboard, BTreeContext> BuildPlatformAttack()
             => CombatPostureBehavior.BuildCombatPostureTree();
