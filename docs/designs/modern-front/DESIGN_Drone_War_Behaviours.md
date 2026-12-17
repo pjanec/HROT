@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-17
-build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post (ONE block, revised with the user): DW-9…DW-12 await approval; not dispatched
+build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
 current-answer: §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
@@ -370,7 +370,7 @@ graph TD
 *What the picture shows: the post is found by what SHOWS — its antennas to a camera, and its own drones flying home — never by a radio
 detector on a drone; and everything the team needs (crew, link, launch point, jammer) is the one entity a strike can hit.*
 
-### 12.1 Revised `2026-12-17` — ONE block *(user: "Drone operator team is usually somewhere hidden in a bunker. So doesn't it make sense to make it one single block, like the operator place with antennas?")*
+### 12.1 ✅ APPROVED `2026-12-17` (R-4409) — ONE block *(user: "Drone operator team is usually somewhere hidden in a bunker. So doesn't it make sense to make it one single block, like the operator place with antennas?")*
 
 | # | decision | lean |
 |---|---|---|
