@@ -750,7 +750,7 @@ mesh (VG-1, the user's call on load time).
 | VG-7 | `SeatSwitch.Clamp(station, hull, yaw, pitch)` clamps in the hull frame through `BallisticAim.AnglesOf`; untouched inside the arc. ⚠ the possession camera stays horizon-level on a tilted hull (a stabilised view) — the arc is right, the view does not roll | rails `TiltedHullAimTests` |
 | heading readers | a sweep for the yaw-only form `2·atan2(q.Z, q.W)` found ONE production site, `TerrainBirth.cs:62` (the editor placing a NEW entity — level), so a tilted hull never reaches it; `FacingOf`, `HullYaw`, `LookState.YawOf`, `RotorcraftModel.YawOf`, `StaticObstacles.Yaw` take the forward vector or the full Euler yaw | ⚠ DIS / the Unreal IG: the bridge already converts pitch / roll (`SimTransformBridgeSystem.RotationToPitchRollDeg`, its rails); not measured end to end |
 
-### 10.2 B-4 — infantry keeps to a trench: the trench floor is cheaper ground *(CE-13016; R-4406; backend `2026-12-17`; build-state: BUILDING)*
+### 10.2 B-4 — infantry keeps to a trench: the trench floor is cheaper ground *(CE-13016; R-4406; backend `2026-12-17`; build-state: BUILT — see AS BUILT below)*
 
 🔒 User, `2026-12-17` (R-4406): *"shouldn't we consider the ditches the same? How can a soldier enter the ditch during the attack? How can it get out of it later?"*
 Handoff: [`HANDOFF_Coordinator_To_Backend_Modern_Front_Trench_Route.md`](blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Trench_Route.md) · feature
@@ -804,6 +804,13 @@ uses; the only signature change is the heuristic scale the A* is given.
 | TR-3 | ⭐ the filter exposes `HeuristicScale` = 0.7 when its mesh has trench polygons (the bake counts them), else 1; `RunAStar` multiplies its heuristic by it | admissible A*; no cost for meshes without trenches |
 | TR-4 | ⚠ a minefield over a trench is stamped `MinefieldCraterArea` (the composite) — no trench discount inside a minefield | stated limitation; the mines' price wins |
 | TR-5 | ⭐ the regression set: `navigation-and-terrain/*`, `convoy/*`, `front-slope-walk`, + `front-trench-move` rows (1)–(2) | the handoff's list |
+
+⭐ **§10.2 AS BUILT (`2026-12-17`, `956f340bf5`)** — as designed (TR-1…TR-5), no deviation. Rail `FightingPositionTests.CE13016_AManKeepsToTheTrench_NotTheStraightLineThroughTheOpen`
+(🔴 red-proved: factor 1 ⇒ the route passes within 3 m of the open point); `Fdp.Toolkits.Tests` filtered FightingPosition | UnderFireNav | MinefieldNav | Crater 36 / 0 / 0.
+📐 `front-trench-move` on city-battle with Red removed (debug API): the route follows the bays, ≥ 7.3 m from both open points. ⚠ As authored, its row (1) is held by
+the `FightFromCover` reaction pausing the move at first contact — **CE-3582 (→ behaviors)**, not the route. Regression (TR-5): navigation-and-terrain + convoy +
+`front-slope-walk` **15 / 17** — the two reds are CE-13014's, the same rows (`tt-dozer-breach` the fence rifle through the cut; `ua-squad-danger-crossing-hold` the
+SquadHold window), red at `02792ed11f` before MF-1.
 
 ## 11. ⭐ EVERY TERRAIN IS STORED AT 1 m — `R-11027`, `CE-11123` *(unreal-ig, `2026-12-17`; build-state: BUILT)*
 
