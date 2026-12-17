@@ -184,13 +184,20 @@ the recon drone's linger / follow, then the FPV's priority and lost-target rule,
 |---|---|
 | a thermal sensor is vision's chain (range, FOV, the same body-point sight lines through ground, roofs, leaves) **plus a contrast test**: seen only when \|target's hottest part − what it is seen against\| ≥ the sensor's `MinContrastK` — a cold object on warm ground counts as much as a warm one | `ThermalPerception.cs:56-70` (`ContrastOf`, `Reaches`) |
 | the hottest part = max(body, hot end, barrel); a living man's body = his CLOTHING 28 °C + up to 6 K when working hard; a fired barrel + up to 120 K | `ThermalScene.cs:244-276` (`Unit`) |
+| ⚠ **the face and hands ARE warmer** — `SkinC` = 33 °C + up to 6 K exists (CE-11086, R-11023) and the 3-D map's thermal view draws the head with it, but the AI's `ContrastOf` does **not** read it yet: a deferred decision, *"adding skin would raise every man's contrast by about 5 K and move behaviour goldens"* | `DESIGN_Sensor_View.md` §5g; `ThermalPerception.cs:64` |
 | ONE function for the AI sensor AND the 3-D map's thermal view | `ThermalPerception.cs:40-44` |
 | who has thermal sight today: the thermal observer (1 500 m, 4 K) and vehicles that author it; ⛔ **no drone** — the three drone types set only a daylight `SensorRange` | `NedTkbCatalog.cs:1760`, `:2279-2400` |
+
+**The face first (user `2026-12-17`: *"Are you sure that the hottest part of a soldier is his clothing? I would say it is his exposed parts, like the face and the hands and maybe the cigarette."*):**
+- ⭐ the AI's contrast takes the **skin** too — max(body, **skin**, hot end, barrel) — the decision §5g left open. Refinement: the skin counts
+  only when his **head point is in sight** (a man whose head is below the lip shows clothing only). Goldens move by ~5 K of contrast; judged by
+  realism (R-3130), not by the old endings.
+- ⏭ a **cigarette** (a tiny, very hot point — a classic night giveaway) is a later "light discipline" item, not in this slice.
 
 **The cloak — a kit flag on the soldier, one change in the one heat function:**
 - ⭐ an unmanaged, replicated kit component (`ThermalCloak`) on the man — set by the scenario (the M3 tutorial's *Thermal cloak* kit item, MF-3b);
   every node computes perception, so every node must have it.
-- ⭐ in `ThermalScene.Unit`, a cloaked living body's surface = **the air's temperature + a small leak** (design values: ~1 K still, more when
+- ⭐ in `ThermalScene.Unit`, a cloaked living body's surface — **clothing AND face** (the cloak has a hood) — = **the air's temperature + a small leak** (design values: ~1 K still, more when
   he runs; the cloak warms up over a long stay) instead of 28 °C ⇒ his contrast falls below most sensors' `MinContrastK`.
 - ⭐ it hides the BODY, not the **barrel**: a man who fires is a hot spot again for ~minutes (the barrel's own cooling) — RV-2 by physics.
 - ⭐ the contrast is two-sided, so a cloak at air temperature on ground the sun has warmed can show as a **cold** shape — realistic, free.
