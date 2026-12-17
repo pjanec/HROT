@@ -8,6 +8,7 @@ related-designs:
   - PLAN_Modern_Front.md — OWNS the programme (MF-1b) and D-4 (R-4403): "the trench is a FightingPosition"
   - ../group-maneuvers/DESIGN_Defend_And_Attack_Position.md — OWNS DA-8 / DA-J, the FightingPosition's place in the defence (phase 2); this file is its build
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS the earthworks (G-26…G-28 ditch / foxhole, G-36 / V-29 / V-30 their cover points); a fighting position is DERIVED from them
+  - ../../DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 — the DUGOUT (CE-13020): its front hole is a fighting position, its 2 m shelter is not (MaxDepth, DG-2)
   - ../../DESIGN_Terrain_Height.md — §10 SL-5: the earthworks' banks ≤ 45° (a man scrambles out)
   - ../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Modern_Front_MF1.md — H-2 / H-3 read what this publishes
   - ../../blueprints/batches/STEER_Coordinator_To_Backend_MF1_B3_Brain_Reads_No_Terrain.md — R-4405: the hole reaches the brain through the muscle
