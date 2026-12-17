@@ -749,3 +749,58 @@ mesh (VG-1, the user's call on load time).
 | VG-6 | `BodyGeometry.HullPose` shares `RestingPose`'s plane fit (`PlaneFit`, `PoseOn`); a corner **inside a solid** (`IWorldQuery.TryStandAt` false) reads the ground there, never the solid's top; a CRUSHING step neither lifts nor tilts the hull; the tilt is read back from the previous rotation (no new component in the parallel phase) and eased at 30 °/s | 📐 `CE4600`'s rail: two corners on a sandbag box lifted an IFV 0.5 m (the centre-only rule never saw the box until the centre rose into it — a wall ⇒ the crush) |
 | VG-7 | `SeatSwitch.Clamp(station, hull, yaw, pitch)` clamps in the hull frame through `BallisticAim.AnglesOf`; untouched inside the arc. ⚠ the possession camera stays horizon-level on a tilted hull (a stabilised view) — the arc is right, the view does not roll | rails `TiltedHullAimTests` |
 | heading readers | a sweep for the yaw-only form `2·atan2(q.Z, q.W)` found ONE production site, `TerrainBirth.cs:62` (the editor placing a NEW entity — level), so a tilted hull never reaches it; `FacingOf`, `HullYaw`, `LookState.YawOf`, `RotorcraftModel.YawOf`, `StaticObstacles.Yaw` take the forward vector or the full Euler yaw | ⚠ DIS / the Unreal IG: the bridge already converts pitch / roll (`SimTransformBridgeSystem.RotationToPitchRollDeg`, its rails); not measured end to end |
+
+### 10.2 B-4 — infantry keeps to a trench: the trench floor is cheaper ground *(CE-13016; R-4406; backend `2026-12-17`; build-state: BUILDING)*
+
+🔒 User, `2026-12-17` (R-4406): *"shouldn't we consider the ditches the same? How can a soldier enter the ditch during the attack? How can it get out of it later?"*
+Handoff: [`HANDOFF_Coordinator_To_Backend_Modern_Front_Trench_Route.md`](blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Trench_Route.md) · feature
+scenario `scenarios/demos/modern-front/front-trench-move` rows (1)–(2).
+
+**INVENTORY** (`2026-12-17`; grep — the graph index was being rebuilt after the coordinator merge and B-3's classes were not in it yet; ⚠ coverage cannot be checked):
+
+| what | where | role |
+|---|---|---|
+| a ditch / AT-ditch (an OBSTACLE ground shape, a quad) is baked as `CraterArea`: every vehicle keeps out, infantry crosses at the plain cost | `NavDoorways.Ditches` (`NavDoorways.cs:104-124`), `IsCrater` (`:144`) | ⭐ the trench floor is already its own area — only its PRICE is missing |
+| THE trench rule: Ditch-mode, obstacle, 4 points, depth 0.9–1.8 m | `FightingPositions.Of` (`FightingPositions.cs:45-63`) | ⭐ the one definition, reused (not copied) |
+| one filter prices every infantry polygon: woods factor, minefield factor, ⭐ the under-fire factor (CE-2468 UF-5: a polygon a known enemy SEES costs up to ×8) | `DoorAwareQueryFilter.GetCost` (`NavDoorways.cs:556-571`) | ⭐ the one place the rule goes |
+| the under-fire sight is a 5 m grid, target 1 m over the cell centre's ground | `UnderFireSight.cs:18, 48-55` | ⚠ a 2 m trench inside a seen cell is priced as SEEN — the trench never wins even under fire |
+| our A*: heuristic = straight distance × `HScale` | `CircleSearch.RunAStar` (`CircleSearch.cs:131-190`) | ⚠ a factor < 1 makes it over-estimate ⇒ scale it for a filter that can price below 1 |
+| the scenario: Blue is ordered at t = 0, Red (150 m) has not fired yet | `front-trench-move/scenario.json` | ⇒ an "only under threat" rule plans BEFORE any record exists — it cannot pass row (2) |
+
+**Design docs checked:** Fighting Position FP-1/FP-2 *applies* (the trench definition) · Minefields §9b UF-5 *applies* (the per-polygon cost seam and the under-fire
+factor this rule exempts) · Ground Patches G-9 / D-2 *applies* (ditches as `CraterArea`) · R-4405 *applies* (no brain-side terrain read: the price lives in the
+muscle's planner).
+
+⭐ **The proven solution:** terrain-aware infantry pathfinding prices cover as cheaper ground (area costs in the navmesh query: a trench / covered route preferred over
+open ground) — the standard Recast/Detour "area cost" mechanism, already used here for woods and minefields. Adopted.
+
+**Decision:** a trench floor gets its own area, `TrenchArea` (still a crater to every vehicle); for **infantry** it costs **×0.7** of open ground, **always**, and is
+**never** priced by the under-fire factor (a man on a 0.9–1.8 m deep floor is below the lip). The A* heuristic of a filter that prices a trench is scaled by 0.7
+so it stays admissible. ⇒ a trench route up to 1/0.7 ≈ 1.43 × the straight line wins; a longer detour does not.
+
+**Rejected:** *only under threat* — plans before any record (measured above), and the 5 m sight grid prices the trench as seen anyway · *a second planner / a brain
+rule* — R-4405, one planner · *raising every other polygon's cost instead* — rescales the door penalty and the under-fire factor that are in metres · *a finer sight
+grid* — 25× the cost of every record to fix one shape.
+
+```mermaid
+classDiagram
+  class FightingPositions { <<existing>> +Of(world, into) +IsTrench(GroundShape) bool NEW (the one predicate) }
+  class NavDoorways { <<existing>> +Ditches(world) marks TrenchArea when IsTrench NEW +TrenchArea = 8 NEW +IsTrench(area) NEW · IsCrater includes TrenchArea }
+  class DoorAwareQueryFilter { <<existing>> GetCost: trench ×TrenchFactor (infantry), no under-fire factor on it NEW · +HeuristicScale NEW }
+  class CircleSearch { <<existing>> RunAStar(…, heuristicScale) NEW parameter }
+  class DotRecastNavmeshProvider { <<existing>> FindPathBounded passes filter.HeuristicScale NEW }
+  NavDoorways ..> FightingPositions : IsTrench
+  DotRecastNavmeshProvider ..> CircleSearch
+  DotRecastNavmeshProvider ..> DoorAwareQueryFilter
+```
+
+*What the diagram shows:* the trench is defined once (`FightingPositions.IsTrench`) and read by the bake; its price lives in the one filter every ground route already
+uses; the only signature change is the heuristic scale the A* is given.
+
+| # | decision | why |
+|---|---|---|
+| TR-1 | ⭐⭐ `TrenchArea = 8` (free: 2–7 and 63 measured in use); `Ditches` stamps it for a shape `FightingPositions.IsTrench` accepts, `CraterArea` otherwise; `IsCrater` includes it | vehicles still keep out by the one `IsCrater` test |
+| TR-2 | ⭐⭐ infantry (`_canOpenDoors`): a trench polygon costs ×`TrenchCostFactor` = 0.7, ALWAYS; the under-fire factor is NOT applied to it | the scenario plans before any threat; the floor is below the lip |
+| TR-3 | ⭐ the filter exposes `HeuristicScale` = 0.7 when its mesh has trench polygons (the bake counts them), else 1; `RunAStar` multiplies its heuristic by it | admissible A*; no cost for meshes without trenches |
+| TR-4 | ⚠ a minefield over a trench is stamped `MinefieldCraterArea` (the composite) — no trench discount inside a minefield | stated limitation; the mines' price wins |
+| TR-5 | ⭐ the regression set: `navigation-and-terrain/*`, `convoy/*`, `front-slope-walk`, + `front-trench-move` rows (1)–(2) | the handoff's list |
