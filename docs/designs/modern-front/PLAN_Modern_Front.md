@@ -105,6 +105,7 @@ MF-1a (slopes), then MF-1b (the fighting position).
 | CE-13000 | this programme | coordinator |
 | CE-13001 · 13002 | earthworks on a coarse grid; the at-ditch's 63° banks | backend |
 | CE-13003 · 13004 · 13005 · 13006 · 13007 | slope ignored by people / vehicles; one vehicle grade; no slope limit off the navmesh; a silent unreachable move | backend |
+| CE-13011 | vehicles never tilt with the ground (R-4404: four corner samples, in the simulation, with D-2) | backend |
 | CE-13008 | riflemen never open or return fire (cause not traced) | behaviors |
 | CE-13009 · 13010 | the drone reaction drives a man out of his foxhole; he stands in it | behaviors |
 | CE-4993 | vehicle-unit tactics, re-scoped (R-4401) — becomes MF-5 | behaviors |
@@ -124,6 +125,8 @@ its tutorial step; the lane writes the feature's own design with UML (CLAUDE.md)
 | `front-slope-walk` | 6 — control flat; the hill slows him; he still tops it; the 45° berm costs time; the ditch is crossed; the anti-tank ditch is passed | CE-13003 (CE-13002) | backend |
 | `front-slope-vehicles` | 7 — control flat; ditches / berms driven round; both hill drives end · ⏳ grade rows wait for a ground-grade cue | CE-13004…13006 | backend |
 | `front-vehicle-unreachable` | 5 — the 30° tank drives up 24.7°; sent where it cannot go it drives to the nearest reachable point; the 20° pickup never tops 24.7° | CE-13005, CE-13007 | backend |
+
+⭐ `2026-12-17` (R-4404, user): the hull follows the ground — four corner samples write pitch and roll in the simulation, folded into B-2 as **B-2a** (CE-13011); the backend handoff was re-dispatched unstarted.
 
 Handoffs: [backend](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_MF1.md) ·
 [behaviors](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Modern_Front_MF1.md). Tutorial: [M1](../../presentation/TUTORIAL_Modern_Front.md).
