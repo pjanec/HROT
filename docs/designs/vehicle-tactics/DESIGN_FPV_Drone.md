@@ -283,7 +283,7 @@ before the commit is on the dive line; the committed one runs into the ground) �
 the window is still hit < 1.5 m; one inside it misses by at most Δv·(commit + delay); at least 3 of the 6 hit). Mutants: no commit · no
 delay ⇒ red.
 
-## 5f. The fibre-optic share — a scenario setting decides which drones a jammer can down *(CE-13022; D-3 / R-4403; backend `2026-12-17`; build-state: READY-TO-BUILD)*
+## 5f. The fibre-optic share — a scenario setting decides which drones a jammer can down *(CE-13022; D-3 / R-4403; backend `2026-12-17`; build-state: BUILT)*
 
 🔒 D-3 (R-4403, user-approved): *"the fibre-optic share becomes a scenario setting, default 100 %"*. It replaces A-6's global switch (R-2109: *"let's consider drones
 be unjammable"*) — 100 % is exactly that ruling, now data. Handoff: `batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming.md` C-3.
@@ -344,6 +344,13 @@ keeping `DronesUnjammable` beside the share — two places for one rule.
 no component ⇒ 1.0) red-proved; the feature scenarios `front-fibre-vs-jammer` (no setting: the FPV hits the jammer vehicle) and `front-radio-vs-jammer`
 (share 0: the FPV is jammed — `BatteryOut == 2` — and never bursts within 10 m of it); regression: `scenarios/demos/air/*` incl. `ua-drone-shelter`, the
 motorcycle swerve scenarios, `front-foxhole-vs-fpv`; parallel checks + stepped-hash 1/4/8 on `front-radio-vs-jammer`.
+
+
+**AS BUILT `2026-12-17` (backend, CE-13022 - obligation 5):** built as drawn; deviations, all measured:
+- **Component id 103** (`GlobalComponentIds.FibreOpticShare`): backend's 434-449 is full; `ComponentIdCatalogueTests` printed 34 free ids; 94-103 are used only by `Fdp.ModuleHost.Tests` fixtures (the `PlaceRequest` 94 precedent).
+- **Read through its own query** in `DroneJamming.ReadShare` (the `LethalityScales` shape), not through `WeatherField.GlobalOf`; `Hash01` = FNV-1a over the GUID's 16 bytes plus an avalanche step (FNV's low bits are weak). No scenario-load default is needed (absent = 1.0).
+- **No network descriptor** (unlike `WeatherConditions` / `LethalitySettings`): the share works wherever the drone's brain runs on the node that loaded the scenario (editor, `--mode all`); a cluster with brains elsewhere needs `dtFibreOpticShare` - follow-up. **FS-5:** the Scenario form is attribute-driven and has no row for it (nor for `LethalitySettings`) - [NOTE to ui](../../blueprints/batches/NOTE_Backend_To_Ui_Fibre_Optic_Share_Form.md).
+- **The scenarios' cues differ from "Done when":** `AirAttackState.BatteryOut` is dive NODE state, not a `[UnitMemory]` struct, so no `memory` row reads it; `front-radio-vs-jammer` judges its EFFECT (never within 300 m of the jammer; a burst beyond y=100; none south of it), the rail pins `BatteryOut == 2`. The jammer HMMWV drives off under the dive (measured ending near (950,15)), so `front-fibre-vs-jammer` judges the burst ON the jammer as a box of ~60 m round its start, not 10 m.
 
 ## 6. As-built `2026-10-14` (backend, handoff B11 — the Muscle half)
 

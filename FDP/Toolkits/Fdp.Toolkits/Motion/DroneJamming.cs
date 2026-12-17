@@ -32,7 +32,19 @@ namespace Fdp.Toolkit.Motion
         public static DroneJamming Of(EntityRepository repo) => s_of.GetValue(repo, static _ => new DroneJamming());
 
         /// <summary>The serial pre-pass: every live jammer's position, radius and force, this frame.</summary>
-        public static void PrepareFrame(EntityRepository repo) => Of(repo).Rebuild(repo);
+        public static void PrepareFrame(EntityRepository repo) { var j = Of(repo); j.ReadShare(repo); j.Rebuild(repo); }
+
+        private float _share = 1f;
+        private EntityQuery? _shareQuery;
+
+        /// <summary>⭐ CE-13022 — the scenario's fibre share (the World Environment's <see cref="FibreOpticShare"/>), once a frame in the serial pre-pass; none ⇒ 1.</summary>
+        private void ReadShare(EntityRepository repo)
+        {
+            _share = 1f;
+            if (!repo.IsComponentTypeRegistered<FibreOpticShare>()) return;
+            _shareQuery ??= repo.Query().With<FibreOpticShare>().Build();
+            foreach (var e in _shareQuery) { _share = Math.Clamp(repo.GetComponentRO<FibreOpticShare>(e).Share, 0f, 1f); break; }
+        }
 
         private void Rebuild(EntityRepository repo)
         {
@@ -64,21 +76,39 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-2436</c> AU-5 (A-6; user, `2026-11-15`: <i>"jamming is no longer effective because the drones are controlled by optical
-        /// wire" · "let's consider drones be unjammable"</i>) — drones are UNJAMMABLE: no jammer downs one. The jammer bubbles are still built and
-        /// read (<see cref="Of"/>) — ⛔ not removed (a jammer type and its rails stay; a future radio-controlled drone class could set this per
-        /// type); this switch is the one place the rule lives. Protection against a drone is physical: cover, dispersion, shooting it (A-10).
+        /// ⭐⭐ <c>CE-13022</c> (DESIGN_FPV_Drone §5f; replaces <c>CE-2436</c> A-6's global switch) — is <paramref name="drone"/> guided by an optical FIBRE, which no jammer
+        /// downs? The scenario's <see cref="FibreOpticShare"/> (read in <see cref="PrepareFrame"/>, absent = 1): ≥ 1 every drone, ≤ 0 none, else the drones whose fixed
+        /// hash of the <c>EntityGuid</c> (<see cref="Hash01"/>, no <c>Random</c>) is under the share — the same drones on every node and run. A drone with no
+        /// <c>EntityGuid</c> is fibre. Reads only the drone's OWN components (R-4212).
         /// </summary>
-        public static bool DronesUnjammable = true;
+        public static bool IsFibre(EntityRepository repo, Entity drone)
+        {
+            float share = Of(repo)._share;
+            if (share >= 1f) return true;
+            if (share <= 0f) return false;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() || !repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(drone)) return true;
+            return Hash01(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(drone).Value) < share;
+        }
 
-        /// <summary>True when <paramref name="drone"/>, at <paramref name="at"/>, is inside the bubble of a jammer of another force — never while
-        /// <see cref="DronesUnjammable"/> (the user's ruling, A-6).</summary>
-        public static bool Jammed(EntityRepository repo, Entity drone, Vector3 at) => !DronesUnjammable && InBubble(repo, drone, at);
+        /// <summary>A fixed 0..1 value of a GUID (FNV-1a over its 16 bytes): the same on every process — ⛔ never <c>string.GetHashCode</c> (randomized per process).</summary>
+        public static float Hash01(Guid id)
+        {
+            Span<byte> b = stackalloc byte[16];
+            id.TryWriteBytes(b);
+            uint h = 2166136261u;
+            for (int i = 0; i < 16; i++) { h ^= b[i]; h *= 16777619u; }
+            h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12;   // avalanche: FNV's low bits are weak
+            return (h >> 8) / 16777216f;
+        }
+
+        /// <summary>True when <paramref name="drone"/>, at <paramref name="at"/>, is inside the bubble of a jammer of another force AND is radio-guided
+        /// (<see cref="IsFibre"/> false) — a fibre drone is never jammed (CE-13022).</summary>
+        public static bool Jammed(EntityRepository repo, Entity drone, Vector3 at) => InBubble(repo, drone, at) && !IsFibre(repo, drone);
 
         /// <summary>
         /// ⭐ SD-S2c (devices §3.13c D-106) — the GEOMETRY of the rule alone: is <paramref name="drone"/>, at <paramref name="at"/>, inside the bubble of a jammer
-        /// of another force? ⭐ A RADIO link (a drone flown from a ground station, <c>RemoteLinkDto</c>) is cut by it whatever <see cref="DronesUnjammable"/> says —
-        /// that switch is the user's ruling on the AI's optical-fibre drones (A-6), and its own summary names a radio-controlled class as the exception.
+        /// of another force? ⭐ A RADIO link (a drone flown from a ground station, <c>RemoteLinkDto</c>) is cut by it whatever the fibre-optic share says —
+        /// the share (<see cref="FibreOpticShare"/>) is the scenario's setting for the AI's drones, and a ground-station radio link is always the radio kind.
         /// </summary>
         public static bool InBubble(EntityRepository repo, Entity drone, Vector3 at)
         {

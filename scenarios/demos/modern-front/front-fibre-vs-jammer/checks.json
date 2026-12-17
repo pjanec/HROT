@@ -1,0 +1,47 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000). CE-13022 (DESIGN_FPV_Drone.md \u00a75f): the fibre-optic share is a scenario setting (World.FibreOpticShare, default 1.0). R-4402: written BEFORE the feature, red until it lands. The dive's BatteryOut=2 is AirAttackState node state, NOT a [UnitMemory] struct, so a `memory` row cannot read it; its effect is judged instead.",
+ "runFor": 60,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) the FPV bursts on the jammer: within ~60 m of where it starts (north-east box) - the jammer drives off under the dive, measured ending near (950,15), so 10 m of its START is not the cue",
+   "on": "blast",
+   "by": "Drone Fibre",
+   "where": {
+    "burst.0": [
+     ">",
+     900
+    ],
+    "burst.1": [
+     ">",
+     -20
+    ]
+   }
+  },
+  {
+   "name": "(1) the FPV bursts on the jammer (south-west box)",
+   "on": "blast",
+   "by": "Drone Fibre",
+   "where": {
+    "burst.0": [
+     "<",
+     1020
+    ],
+    "burst.1": [
+     "<",
+     100
+    ]
+   }
+  },
+  {
+   "name": "(2) never jammed - the FPV flies into the 300 m ring round the jammer",
+   "on": "near",
+   "who": "Drone Fibre",
+   "point": [
+    960,
+    60
+   ],
+   "within": 300
+  }
+ ]
+}

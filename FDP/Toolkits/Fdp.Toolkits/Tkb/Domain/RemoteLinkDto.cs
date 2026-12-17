@@ -6,7 +6,7 @@ namespace Fdp.Toolkit.Tkb.Domain
     /// ⭐ Simulated devices SD-S2c (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13c D-106 / D-107) — a type that can be flown by RADIO from a ground
     /// station: the link's range from the station (the quality falls to 0 over its last 20 %) and how long it hovers when the link is lost before it returns
     /// home (the failsafe). ⭐ A radio link is what a jammer's bubble cuts (<c>DroneJamming.InBubble</c>) — the type a jammer can beat, whatever the AI drones'
-    /// <c>DronesUnjammable</c> rule says of the optical-fibre FPVs. Read by <c>RemotePilot</c> only.
+    /// fibre-optic share (<c>FibreOpticShare</c>) says of the optical-fibre FPVs. Read by <c>RemotePilot</c> only.
     /// </summary>
     [TkbDescriptor("Gen.RemoteLink")]
     public record RemoteLinkDto

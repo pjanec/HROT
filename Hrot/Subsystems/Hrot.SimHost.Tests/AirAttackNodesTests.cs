@@ -1715,24 +1715,101 @@ namespace Hrot.SimHost.Tests
         /// <c>JammerDto</c>) and loses its link — it comes down WHERE IT IS (<c>BatteryOut</c> = jammed), never reaching the tank; outside the bubble it
         /// pursued as before; a jammer of its OWN side spares it. The bubbles are the serial pre-pass's index (<c>DroneJamming.PrepareFrame</c>, called
         /// here as <c>BrainPhase</c> does). ✅ Red-proof: the jammed check dropped ⇒ it pursues on ⇒ red.
-        /// ⭐ <c>CE-2436</c> AU-5 (A-6, the user's ruling) — drones are UNJAMMABLE by default (<c>DroneJamming.DronesUnjammable</c>): the third case,
-        /// the enemy jammer with the default, the drone reaches the tank. The first two keep proving the jammer itself with the switch off.
+        /// ⭐ <c>CE-13022</c> (§5f; was <c>CE-2436</c> A-6's switch) — the third case: the fibre-optic share 1 (also: no component = 1) spares it, the drone reaches the tank;
+        /// the first two run at share 0 (every drone radio-guided).
         /// </summary>
         [Theory]
-        [InlineData(false, false)]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        public void CE7014_ADroneInAnEnemyJammersBubble_LosesItsLink_AndComesDownWhereItIs(bool ownSide, bool unjammable)
+        [InlineData(false, 0f)]
+        [InlineData(true, 0f)]
+        [InlineData(false, 1f)]
+        [InlineData(false, -1f)]   // −1 = no FibreOpticShare component at all ⇒ 1.0
+        public void CE7014_ADroneInAnEnemyJammersBubble_LosesItsLink_AndComesDownWhereItIs(bool ownSide, float share)
         {
-            bool was = Fdp.Toolkit.Motion.DroneJamming.DronesUnjammable;
-            Fdp.Toolkit.Motion.DroneJamming.DronesUnjammable = unjammable;
-            try { JammerCase(ownSide || unjammable); }
-            finally { Fdp.Toolkit.Motion.DroneJamming.DronesUnjammable = was; }
+            SetShare(share);
+            JammerCase(ownSide, ownSide || share != 0f);
         }
 
-        private void JammerCase(bool spared)
+        /// <summary>⭐ CE-13022 — the World Environment's share; a negative value leaves the world with none.</summary>
+        private Entity SetShare(float share)
         {
-            bool ownSide = spared;
+            Reg<Fdp.Toolkit.Motion.FibreOpticShare>();
+            if (share < 0f) return Entity.Null;
+            var env = _w.CreateEntity();
+            _w.AddComponent(env, new Fdp.Toolkit.Motion.FibreOpticShare { Share = share });
+            return env;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13022</c> (DESIGN_FPV_Drone §5f FS-1…FS-3) — <c>DroneJamming.IsFibre</c>: share 1 ⇒ never jammed (in an enemy bubble); 0 ⇒ jammed in a bubble only
+        /// (and not outside it); 0.5 ⇒ the draw is fixed per <c>EntityGuid</c> (asked twice, the same) and splits 200 drones near half; no component ⇒ 1.0;
+        /// a drone with no <c>EntityGuid</c> is fibre; the share is read in <c>PrepareFrame</c> (a change after it takes effect at the next).
+        /// ✅ Red-proofs: <c>Jammed</c> ignoring <c>IsFibre</c> ⇒ the share-1 row · the draw seeded by <c>Random</c> ⇒ the fixed-per-GUID row · the share read in
+        /// <c>Jammed</c> instead of <c>PrepareFrame</c> ⇒ the cached row · a default 0 instead of 1 ⇒ the no-component row.
+        /// </summary>
+        [Fact]
+        public void CE13022_TheFibreShare_DecidesWhichDronesAJammerCanDown_ByAFixedDrawPerGuid()
+        {
+            Reg<Fdp.Toolkit.Scenario.EntityGuid>();
+            Reg<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            const long JammerType = 9414;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var jt = new Fdp.Interfaces.TkbTemplate("test jammer 2", JammerType);
+            jt.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 100f });
+            db.Register(jt);
+            var jammer = _w.CreateEntity();
+            _w.AddComponent(jammer, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)JammerType });
+            _w.AddComponent(jammer, new EntityInfo { ForceId = ForceId.Friend });
+            var inside = new Vector3(10f, 0f, 20f); var outside = new Vector3(500f, 0f, 20f);
+
+            var d = _w.CreateEntity();
+            _w.AddComponent(d, new EntityInfo { ForceId = ForceId.Hostile });
+            _w.AddComponent(d, new Fdp.Toolkit.Scenario.EntityGuid(new Guid("f1302201-0000-4000-8000-0000000000aa")));
+
+            // no component ⇒ 1.0
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            Assert.True(Fdp.Toolkit.Motion.DroneJamming.IsFibre(_w, d));
+            Assert.False(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, d, inside));
+
+            // share 1 ⇒ never jammed; share 0 ⇒ jammed in the bubble only
+            var env = SetShare(1f);
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            Assert.False(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, d, inside));
+            // ⭐ read in PrepareFrame: a change after it does not take effect until the next
+            _w.SetComponent(env, new Fdp.Toolkit.Motion.FibreOpticShare { Share = 0f });
+            Assert.False(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, d, inside));
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            Assert.True(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, d, inside));
+            Assert.False(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, d, outside));
+
+            // 0.5 ⇒ fixed per GUID, ~half of 200
+            _w.SetComponent(env, new Fdp.Toolkit.Motion.FibreOpticShare { Share = 0.5f });
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            int fibre = 0;
+            var first = new bool[200];
+            for (int i = 0; i < 200; i++)
+            {
+                var x = _w.CreateEntity();
+                _w.AddComponent(x, new EntityInfo { ForceId = ForceId.Hostile });
+                _w.AddComponent(x, new Fdp.Toolkit.Scenario.EntityGuid(new Guid(i, 7, 9, 1, 2, 3, 4, 5, 6, 7, 8)));
+                first[i] = Fdp.Toolkit.Motion.DroneJamming.IsFibre(_w, x);
+                Assert.Equal(first[i], Fdp.Toolkit.Motion.DroneJamming.IsFibre(_w, x));       // the same on a second ask
+                Assert.Equal(first[i], !Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, x, inside));   // jammed ⇔ radio
+                if (first[i]) fibre++;
+            }
+            Assert.InRange(fibre, 70, 130);
+            // a new frame, the same draw
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            Assert.Equal(Fdp.Toolkit.Motion.DroneJamming.Hash01(new Guid(3, 7, 9, 1, 2, 3, 4, 5, 6, 7, 8)) < 0.5f, first[3]);
+
+            // no EntityGuid ⇒ fibre
+            var bare = _w.CreateEntity();
+            _w.AddComponent(bare, new EntityInfo { ForceId = ForceId.Hostile });
+            Assert.True(Fdp.Toolkit.Motion.DroneJamming.IsFibre(_w, bare));
+        }
+
+        private void JammerCase(bool ownSide, bool spared)
+        {
             const long JammerType = 9413;
             var drone = SpawnDrone(new Vector3(-600f, 0f, 60f));
             var tank = SpawnGround(Vector3.Zero, 2500f, vehicle: true, ForceId.Friend);
@@ -1744,7 +1821,7 @@ namespace Hrot.SimHost.Tests
             var jammer = _w.CreateEntity();
             _w.AddComponent(jammer, new SimTransform { Position = new Vector3(-250f, 0f, 0f), Rotation = Quaternion.Identity });
             _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)JammerType });
-            _w.AddComponent(jammer, new EntityInfo { ForceId = ownSide && !Fdp.Toolkit.Motion.DroneJamming.DronesUnjammable ? ForceId.Hostile : ForceId.Friend });
+            _w.AddComponent(jammer, new EntityInfo { ForceId = ownSide ? ForceId.Hostile : ForceId.Friend });
 
             var p = new AirAttackParams { Target = tank, Point = Vector3.Zero };
             var ws = default(AirAttackState);
@@ -1756,7 +1833,7 @@ namespace Hrot.SimHost.Tests
                 DroneStep(ref p, ref ws, drone, frame);
                 closest = MathF.Min(closest, new Vector2(_w.GetComponentRO<SimTransform>(drone).Position.X, _w.GetComponentRO<SimTransform>(drone).Position.Y).Length());
             }
-            if (ownSide)
+            if (spared)
             {
                 Assert.Equal(0, ws.BatteryOut);                          // its own side's jammer (or the unjammable rule) spares it: it reached the tank
                 Assert.True(closest < 20f, $"it pursued to the tank: closest {closest:F0} m");

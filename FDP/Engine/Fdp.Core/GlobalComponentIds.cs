@@ -421,6 +421,11 @@ namespace Fdp.Core
         /// brain-local (written by the one serial <c>EngagementFigureSystem</c>; never replicated). Id 96 measured FREE 2026-12-05 (origin/backend, ui, behaviors, coordinator).</summary>
         public const int MuzzleSweep             = 96;
 
+        /// <summary><c>FibreOpticShare</c> — ⭐ CE-13022 (docs/designs/vehicle-tactics/DESIGN_FPV_Drone.md §5f, D-3 / R-4403): the scenario's share of fibre-guided drones (0–1, absent = 1) on the World Environment.
+        /// Unmanaged, recorded, saved; Brain group, on every node. Id 103 measured FREE 2026-12-17 by <c>ComponentIdCatalogueTests</c> (backend's block 434–449 is full; 94–103: only
+        /// <c>Fdp.ModuleHost.Tests</c> fixtures use them — a project that never registers a Hrot type, the <c>PlaceRequest</c> 94 precedent).</summary>
+        public const int FibreOpticShare         = 103;
+
         /// <summary><c>RamOrder</c> — ⭐ CE-4622 K-2 (DESIGN_Checkpoint_And_Ramming.md RM-2, §5a): a hull's "I am ramming this" (the target, or a crowd): its
         /// avoidance skips the target, its breach gate lets it break a weak barrier. Unmanaged, recorded; Brain group, replicated (<c>dtRamOrder</c>, 196).
         /// ⚠ 126 fixed by the coordinator (127 taken by CheckpointWatch; 128 RELEASED to the air lane — MissileDefenceState, R-4285).</summary>

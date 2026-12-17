@@ -333,6 +333,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Malfunctions.MalfunctionControl>();            // ⭐ CE-2503 — a malfunction request (89), brain-local (the RuleControl twin)
         world.RegisterComponent<Fdp.Toolkit.ScenarioRules.Actions.ActionFailure>();      // ⭐ rules S2-d — the reason a shared action failed (CE-4165, 429)
         world.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();   // ⭐ CE-3216 S1 — authored weather (global and regional), on every node
+        world.RegisterComponent<Fdp.Toolkit.Motion.FibreOpticShare>();   // ⭐ CE-13022 — the scenario's share of fibre-guided drones (absent = 1), on the World Environment, on every node
         world.RegisterComponent<Fdp.Toolkit.Traffic.TrafficDemand>();   // ⭐ AQ93 R-4021 — the scenario's traffic settings, on every node
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();   // ⭐ CE-2152 — a person type that carries / drags a casualty
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();

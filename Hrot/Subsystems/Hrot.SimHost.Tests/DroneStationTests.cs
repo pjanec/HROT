@@ -223,8 +223,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ D-106 — THE LINK: quality 1 inside 80 % of the range, falling linearly to 0 at it; no station ⇒ lost; inside the bubble of a jammer of another
-        /// force ⇒ jammed and lost — ⭐ whatever <see cref="DroneJamming.DronesUnjammable"/> says (a radio link, not the AI's optical fibre).
-        /// 🔴 Red-proof (compiles): <c>RemoteLinks.Of</c> reading <c>DroneJamming.Jammed</c> (the unjammable switch) instead of <c>InBubble</c> ⇒ never jammed ⇒ red.
+        /// force ⇒ jammed and lost — ⭐ whatever the fibre-optic share says (a radio link, not the AI's optical fibre).
+        /// 🔴 Red-proof (compiles): <c>RemoteLinks.Of</c> reading <c>DroneJamming.Jammed</c> (the share-aware rule) instead of <c>InBubble</c> ⇒ never jammed ⇒ red.
         /// </summary>
         [Fact]
         public void SDS2c_TheLink_FallsOverTheLastFifth_IsLostWithNoStation_AndAJammerCutsIt()
@@ -240,7 +240,7 @@ namespace Hrot.SimHost.Tests
             r.W.AddComponent(jammer, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Ew_DroneJammer });
             r.W.AddComponent(jammer, new EntityInfo { ForceId = ForceId.Neutral });
             BrainPhase.Prepare(r.W);
-            Assert.True(DroneJamming.DronesUnjammable);
+            Assert.True(DroneJamming.IsFibre(r.W, r.Drone));   // no FibreOpticShare ⇒ 1.0: the AI drones are fibre, the radio link above is still cut
             var inBubble = RemoteLinks.Of(r.W, r.Drone, new Vector3(0f, 0f, 20f), new Vector3(1f, 0f, 0f), 5000f);
             Assert.Equal(1, inBubble.Jammed);
             Assert.Equal(1, inBubble.Lost);
