@@ -173,12 +173,12 @@ namespace Fdp.Toolkit.Navigation
                 // ⚠ "as near as it can" is for a goal it cannot STAND on, not for a whole region cut off: the corridor must end within NearestReachableMeters of the
                 //   goal. 📐 va-dozer-breach-wall: a SUMO car whose road a wall closes drove off-road round the wall's end to the river bank, 125 m short of its goal,
                 //   instead of waiting at the roadblock as it did before.
-                float shortBy = Vector2.Distance(Xy(_points[^1]), Xy(goal));
-                // ⚠ and on the mesh, only a corridor that really STOPS SHORT (Detour's partial): one that reaches the goal while PathCost called it incomplete is the
-                //   planner's own disagreement (📐 va-dozer-breach-wall: the end polygon picked under the goal is a stacked one the corridor never enters) — today's
-                //   answer stands (unreachable), never a new off-road route. Filed: CE-3578.
-                bool reachesIt = goal == q.End && shortBy < 1f;
-                if (reachesIt || Vector2.Distance(Xy(_points[^1]), Xy(q.End)) > NearestReachableMeters) { _points.Clear(); _traversals.Clear(); return null; }
+                // ⚠ and only a corridor that really STOPS SHORT of the goal's PLACE (x, y — an authored height is not a place: 📐 va-dozer-breach-wall's car was sent to
+                //   z 0 over ground at z 10, so the snap found the same spot 10 m up): one that reaches it while PathCost called it incomplete is the planner's own
+                //   disagreement (CE-3578) — today's answer stands (unreachable), never a new off-road route; that car drove round a roadblock, broke the sandbags
+                //   and reopened the road for SUMO.
+                float endToGoal = Vector2.Distance(Xy(_points[^1]), Xy(q.End));
+                if (endToGoal < 1f || endToGoal > NearestReachableMeters) { _points.Clear(); _traversals.Clear(); return null; }
                 return Finish(out distance, NavigationBackend.Navmesh);
             }
             return AppendNavmesh(navmesh, q.Start, q.End, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
