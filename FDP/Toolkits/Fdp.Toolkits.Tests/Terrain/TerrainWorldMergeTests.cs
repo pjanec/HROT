@@ -582,6 +582,31 @@ namespace Fdp.Toolkit.Terrain.Tests
             var end = planner.Points[^1];
             Assert.InRange(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(floor.X, floor.Y)), 2f, 12f);   // near the ditch, not in it
             Assert.False(nav.PathExists(from, floor, mask));                                                        // and still no path to the floor itself
+            // a MAN's request is not changed: an unreachable order stays an answer his behaviour reads
+            Assert.Null(planner.Plan(new Fdp.Toolkit.Navigation.RouteQuery(from, floor, Fdp.Toolkit.Navigation.RoadUse.Neutral, Fdp.Toolkit.Navigation.NavigationBackend.Auto,
+                (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry), default, nav, null, out _));
+        }
+
+        /// <summary>
+        /// ⭐ CE-13007 (VG-5) — a vehicle sent onto a 3 m berm's CREST (a vehicle-mesh island: flat on top, 45° flanks no hull climbs) drives to the nearest point it can
+        /// reach below it. 📐 Measured: the crest is walkable (y 18–22), its flanks are not, and the planner refused the order. 🔴 Red-proof: keep "on the mesh ⇒ unreachable" ⇒ no route.
+        /// </summary>
+        [Fact]
+        public void CE13007_SentOntoABermsCrest_AVehicleDrivesAsNearAsItCan()
+        {
+            int n = 201;
+            var flat = new TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new TerrainHeightGrid(new Vector2(-100f), 1f, n, n, new float[n * n]) };
+            var feat = FeatureExpander.OfKind(TerrainFeature.Ground, "b", "berm", 0f, 3f, 1, Vector2.Zero, new[] { new Vector2(-30f, 20f), new Vector2(30f, 20f) }, flat, new TerrainAssets(), Array.Empty<string?>());
+            var merged = TerrainWorldMerge.Merge(flat, TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(flat, feat).ToJsonString(), "o", new TerrainAssets(), flat.Height));
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Vehicle, TileCache = null }.Build(merged)!;
+            uint mask = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle;
+            var crest = new Vector3(15f, 20f, merged.GroundHeightAt(15f, 20f));
+            var planner = new Fdp.Toolkit.Navigation.RoutePlanner();
+            Assert.NotNull(planner.Plan(new Fdp.Toolkit.Navigation.RouteQuery(new Vector3(15f, -5f, 0f), crest, Fdp.Toolkit.Navigation.RoadUse.Neutral,
+                Fdp.Toolkit.Navigation.NavigationBackend.Auto, mask), default, nav, null, out _));
+            var end = planner.Points[^1];
+            Assert.InRange(end.Y, 8f, 15f);                     // at the berm's foot, on the near side
+            Assert.True(end.Z < 0.5f, $"on the ground, not the crest: z {end.Z:F2}");
         }
 
         /// <summary>
